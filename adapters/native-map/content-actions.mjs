@@ -9,6 +9,7 @@ import { flutterActions } from "./flutter.mts";
 import { browse } from "./browser-columns.mjs";
 import { accessories } from "./cell-accessories.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
+import { preparedActions } from "./prepared-widgets.mjs";
 import { contentValue } from "./content-values.mts";
 import { iconSymbol } from "./icon-names.mjs";
 import { grid } from "./cell-grids.mjs";
@@ -27,21 +28,16 @@ import { sharedItems } from "./shared-items.mjs";
 import { card, sharePreview } from "./share-previews.mjs";
 import { sheetActions } from "./sheet-detents.mjs";
 import { outline } from "./snapshot-rows.mjs";
-import { evenTicks, stepTicks } from "./slider-ticks.mjs";
-import { stepsActions } from "./steps.mjs";
 import { collectionActions } from "./collection-grids.mjs";
 import { edgeActions } from "./edge-rooms.mjs";
 import { sizingActions, maskActions, hiddenTextActions } from "./widgets.mts";
 import { stripActions } from "./strip-items.mjs";
 import { buttons, tabs } from "./tab-pages.mjs";
 import { columns, rows, table } from "./tables.mts";
-import { formatFacts, formatRows, formatWord } from "./text-formats.mjs";
 import { decorations } from "./window-decorations.mjs";
 import { shortcutText } from "./flutter-shortcuts.mjs";
 import { gtkShortcutsActions } from "./gtk-shortcuts.mjs";
 import { hosted, windowTabs } from "./window-tabs.mjs";
-import { runs } from "./text-runs.mjs";
-import { output, pieces } from "./written-values.mjs";
 import { movedContentActions } from "./moved-content.mjs";
 import { pagingActions } from "./paging-view.mjs";
 import { sceneWindowActions } from "./scene-windows.mjs";
@@ -88,17 +84,9 @@ export const ACTIONS = {
   windowTabs,
   hosted,
   browse,
-  formatRows,
-  formatFacts,
-  formatWord,
   sharedItems,
   sharePreview,
   card,
-  evenTicks,
-  stepTicks,
-  output,
-  pieces,
-  runs,
   // Child widgets, or a text written as one.
   children: contentValue("children"),
   // What code of the app makes of the content, which shows in its place.
@@ -235,7 +223,7 @@ export const ACTIONS = {
   ...sheetActions,
   ...flutterActions,
   ...gtkShortcutsActions,
-  ...stepsActions,
+  ...preparedActions,
   ...pagedRowsActions,
   ...cellPulseActions,
   ...gtkAboutActions,

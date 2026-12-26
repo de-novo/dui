@@ -9,6 +9,7 @@ mod arguments;
 mod bundles;
 mod colors;
 mod constraints;
+pub mod declarations;
 pub mod groups;
 mod named;
 mod paint;
