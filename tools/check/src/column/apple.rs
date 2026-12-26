@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(crate) const FIXTURE: &str = ".github/pr-evidence/apple-metrics/captures/samples.json";
 pub(super) const KEY: &str = "appkit-values@metrics";
 const VIEWS: [&str; 4] = ["1440x920@1x", "1440x920@2x", "390x844@1x", "390x844@2x"];
-const UNITS: [&str; 10] = [
+pub(super) const UNITS: [&str; 10] = [
     "ch", "ex", "cap", "ic", "lh", "rch", "rex", "rcap", "ric", "rlh",
 ];
 
@@ -25,9 +25,13 @@ struct Group {
 }
 
 fn expected() -> Result<(Host, BTreeMap<String, String>)> {
-    let manifest: Manifest = serde_json::from_str(include_str!(
+    controls(include_str!(
         "../../../../adapters/render-gpui/scripts/metric-lengths/apple.json"
-    ))?;
+    ))
+}
+
+pub(super) fn controls(text: &str) -> Result<(Host, BTreeMap<String, String>)> {
+    let manifest: Manifest = serde_json::from_str(text)?;
     let mut cells = BTreeMap::new();
     for group in manifest.groups {
         for (property, amount) in group.controls {

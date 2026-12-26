@@ -86,7 +86,7 @@
 > 2026-12-24：英文版新增了相交 3D 平面的规则（不绘制任何内容的盒子不参与切割，被切割平面的边缘不做平滑）。本译文尚未同步。
 
 <!-- gpui-column:status:start -->
-> 状态：单元证明列为 dui 0.4 G3 实验实现（8941 个单元中 7276 个已证明：其中 5833 个 dui 绘制其模型与 Chrome 相同，1443 个与平台宿主的工具包相同；0 个与 Chrome 的图片不同；1102 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；563 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
+> 状态：单元证明列为 dui 0.4 G3 实验实现（8941 个单元中 7540 个已证明：其中 5907 个 dui 绘制其模型与 Chrome 相同，1633 个与平台宿主的工具包相同；0 个与 Chrome 的图片不同；838 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；563 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
 <!-- gpui-column:status:end -->
 >
 > 已发布查看器角色（2026-12-18 决定；2026-12-20 发布）：此适配器构建 `dui.sh/demo/` 和 `dui open` 使用的单线程 GPUI WebAssembly 查看器（并与 `apps/desktop` 中的 `dui desktop` 共享 `dui-layout` 多根模型绘制）。发行二进制（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器，旧版 `apps/canvas` 查看器已从仓库中删除。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪（[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。
@@ -223,10 +223,10 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 
 | 结果 | 单元 |
 |---|---:|
-| 已证明：dui 绘制模型与 Chrome 相同 | 5833 |
-| 已证明：Chrome 无法绘制该值，dui 绘制它与平台宿主相同 | 1443 |
+| 已证明：dui 绘制模型与 Chrome 相同 | 5907 |
+| 已证明：Chrome 无法绘制该值，dui 绘制它与平台宿主相同 | 1633 |
 | 与 Chrome 的图片不同（`assertion-failed`） | 0 |
-| 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 1055 |
+| 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 791 |
 | 未证明：Web 渲染器尚未绘制该值（`no-official-renderer-proof`） | 0 |
 | 未证明：Web 渲染器自身对该值的图片尚未证明（`no-official-renderer-proof`） | 47 |
 | 未解析的值，绘制为占位符（`placeholder-only`） | 563 |
@@ -238,6 +238,8 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 
 没有单元的图片与 Chrome 的不同。
 <!-- gpui-column:results:end -->
+
+[未连接到窗口的 Mac Catalyst 对照样例](../../.github/pr-evidence/apple-arrows/README.md)直接在自定义 UIKit `Background` 上设置带符号的 `arrowOffset`。应用在黑色背景上绘制白色的 24×12 pt 三角形。在 390×844 和 1440×920 两种尺寸下，分别以 1× 和 2× 比较四条边，+14 pt、−18 pt 和省略值的结果均一致。35 种 `popoverArrowOffset` 形式只覆盖这一输入。存档保留了 56 个结果不同的直接对照样例，包括颜色和斜率差异以及省略宽度、高度和边的情况。验证边距所需的呈现容器缺失。这些结果不能证明自动定位、系统默认弹出框、iPhone 或 AppKit 的行为。
 
 矢量检查为每个值绘制一个内联 SVG，并在与未设置该样式时结果不同的位置取色，例如各填充规则下的内部轮廓。`textShadow` 检查在同一张截图中比较字形实心区域、周围留白与各平移副本。模糊半径为零时，验证正负偏移、颜色、图层顺序和继承。`wordSpacing` 检查对比两行文字，确认只有空格后的字形移动了 24 px。
 

@@ -156,6 +156,12 @@ fn keyword<'a>(values: &'a Values, name: &str) -> Option<&'a str> {
     }
 }
 
+// CSS accepts a single automatic inset for the pair, never "auto 0px".
+fn automatic_insets(values: &Values) -> bool {
+    keyword(values, "textDecorationInsetStart") == Some("auto")
+        && keyword(values, "textDecorationInsetEnd") == Some("auto")
+}
+
 fn color(values: &Values, name: &str) -> Option<u32> {
     match values.get(name) {
         Some(RValue::Color(value)) => Some(*value),
@@ -238,11 +244,14 @@ pub fn paints(values: &Values, property: &str) -> bool {
             keyword(values, property).is_some_and(|spaces| matches!(spaces, "none" | "all"))
         }
         "textDecorationSkipInk" => keyword(values, property).and_then(Skip::parse).is_some(),
-        // `auto` lets the user agent pick an inset, which CSS does not define yet.
-        "textDecorationInsetStart" | "textDecorationInsetEnd" => matches!(
-            values.get(property),
-            Some(RValue::Length(LengthValue::Px(_)))
-        ),
+        "textDecorationInsetStart" | "textDecorationInsetEnd" => {
+            matches!(
+                values.get(property),
+                Some(RValue::Length(
+                    LengthValue::Px(_) | LengthValue::Fraction(_)
+                ))
+            ) || automatic_insets(values)
+        }
         _ => false,
     }
 }
@@ -398,9 +407,23 @@ impl Lines {
         // of its decorating box, a negative one lengthens it. Text between those ends keeps
         // its own part of what is left.
         let reach = frame.reach;
-        let inset = |name: &str, applies: bool| match values.get(name) {
-            Some(RValue::Length(LengthValue::Px(value))) if applies => value * frame.scale,
-            _ => 0.0,
+        // Percentages take the whole decorated span on this line before
+        // either inset. Chrome's automatic inset is half the line weight,
+        // limited to one through two CSS pixels, including fractional edges.
+        let inset = |name: &str, applies: bool| {
+            if !applies {
+                return 0.0;
+            }
+            match values.get(name) {
+                Some(RValue::Length(LengthValue::Px(value))) => value * frame.scale,
+                Some(RValue::Length(LengthValue::Fraction(part))) => {
+                    part * (reach.right - reach.left)
+                }
+                Some(RValue::Keyword(_)) if automatic_insets(values) => {
+                    (exact / 2.0).clamp(frame.scale, 2.0 * frame.scale)
+                }
+                _ => 0.0,
+            }
         };
         let start = inset("textDecorationInsetStart", reach.first);
         let end = inset("textDecorationInsetEnd", reach.last);
@@ -1172,6 +1195,41 @@ mod tests {
     }
 
     #[test]
+    fn decoration_inset_percentages_use_the_untrimmed_decorating_span() {
+        let fraction = |value| RValue::Length(LengthValue::Fraction(value));
+        let styles = values(&[
+            ("textDecorationLine", word("underline")),
+            ("textDecorationInsetStart", fraction(0.25)),
+            ("textDecorationInsetEnd", fraction(-0.125)),
+        ]);
+        assert!(paints(&styles, "textDecorationInsetStart"));
+        let mut frame = FRAME;
+        frame.width = 40.0;
+        frame.reach.right = 80.0;
+        let first = Lines::new(&styles, frame).expect("first fragment");
+        assert_eq!((first.left, first.width), (20.0, 20.0));
+        frame.reach.left = -40.0;
+        frame.reach.right = 40.0;
+        let second = Lines::new(&styles, frame).expect("second fragment");
+        assert_eq!((second.left, second.width), (0.0, 50.0));
+    }
+
+    #[test]
+    fn decoration_inset_auto_tracks_thickness_with_two_bounds() {
+        for (weight, inset) in [(1.0, 1.0), (3.0, 1.5), (4.0, 2.0), (8.0, 2.0)] {
+            let styles = values(&[
+                ("textDecorationLine", word("overline")),
+                ("textDecorationInsetStart", word("auto")),
+                ("textDecorationInsetEnd", word("auto")),
+                ("textDecorationThickness", pixels(weight)),
+            ]);
+            assert!(paints(&styles, "textDecorationInsetEnd"));
+            let line = Lines::new(&styles, FRAME).expect("automatic inset");
+            assert_eq!((line.left, line.width), (inset, 50.0 - 2.0 * inset));
+        }
+    }
+
+    #[test]
     fn insets_shorten_the_lines_only_at_the_box_edges() {
         let styles = [
             ("textDecorationLine", word("underline")),
@@ -1222,7 +1280,7 @@ mod tests {
         ]);
         let drawn = Lines::new(&styles, frame).unwrap();
         assert_eq!((drawn.left, drawn.width), (10.0, 95.0));
-        // `auto` has no defined length yet, so it is not drawn as an inset.
+        // A solitary `auto` has no CSS counterpart. Only the pair is supported.
         let auto = values(&[("textDecorationInsetStart", word("auto"))]);
         assert!(!paints(&auto, "textDecorationInsetStart"));
         assert!(paints(&styles, "textDecorationInsetStart"));

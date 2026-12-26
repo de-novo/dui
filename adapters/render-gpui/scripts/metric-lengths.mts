@@ -158,9 +158,17 @@ export async function runMetrics() {
       "unknown metric option " + arg,
     );
   }
+  if (target === "flutter-caret") {
+    const { checkCaret } = await import("./flutter-caret-proof/check.mts");
+    return checkCaret();
+  }
   if (target === "flutter-focus") {
     const { runFocus } = await import("./flutter-focus.mts");
     return runFocus();
+  }
+  if (target === "android-lengths") {
+    const { check } = await import("./android-lengths/check.mts");
+    return check();
   }
   const base = optionPath("--out", "target/metric-checks");
   fs.mkdirSync(base, { recursive: true });
@@ -172,12 +180,20 @@ export async function runMetrics() {
       ? resolve(file)
       : proofsPath
     : undefined;
-  if (target === "appkit-values") {
-    const { apple, appleLedger, replayApple } = await import("./metric-lengths/apple.mts");
-    assert.ok(!filter || apple.groups.some((g) => g.picture === filter), "unknown metric picture");
+  if (target === "appkit-values" || target === "mac-catalyst-attributed-text") {
+    const { apple, appleLedger, replayApple, catalyst, catalystLedger, replayCatalyst } =
+      await import("./metric-lengths/apple.mts");
+    const [manifest, replay, register] =
+      target === catalyst.host
+        ? ([catalyst, replayCatalyst, catalystLedger] as const)
+        : ([apple, replayApple, appleLedger] as const);
+    assert.ok(
+      !filter || manifest.groups.some((g) => g.picture === filter),
+      "unknown metric picture",
+    );
     // A filtered report still verifies the complete SDK series before returning its subset.
-    const rows = replayApple(out);
-    const findings = appleLedger(rows, destination);
+    const rows = replay(out);
+    const findings = register(rows, destination);
     const subset = Object.entries(findings).filter(
       ([, value]) => !filter || value.startsWith("same picture as the proven " + filter + " ("),
     );

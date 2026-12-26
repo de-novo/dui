@@ -41,7 +41,10 @@ impl Examples {
             if fixture.starts_with("adapters/render-web/") {
                 self.chrome += 1;
             } else if fixture.starts_with("rules/controls/measured/")
+                || fixture == crate::column::arrows::FIXTURE
                 || fixture == crate::column::APPLE_METRICS
+                || fixture == crate::column::CATALYST_METRICS
+                || fixture == crate::column::COMPOSE_METRICS
             {
                 self.native_host += 1;
             } else {
@@ -107,6 +110,10 @@ impl Comparisons {
 
 fn platform(host: &str) -> Result<&'static str> {
     Ok(match host.split('-').next() {
+        Some("mac") if host == crate::column::arrows::HOST => {
+            "Mac Catalyst detached custom Background triangle"
+        }
+        Some("mac") if host == crate::column::CATALYST_HOST => "Mac Catalyst attributed text",
         Some("android") => "Android",
         Some("compose") => "Compose",
         Some("flutter") => "Flutter",
@@ -224,6 +231,64 @@ impl Evidence {
 mod tests {
     use super::*;
     use serde_json::{from_value, json};
+
+    #[test]
+    fn custom_background_offsets_stay_out_of_system_host_counts() -> Result {
+        let cells: Vec<Cell> = from_value(json!([
+            {"cell":"style.popoverArrowOffset=length:dp","status":"supported","fixture":crate::column::arrows::FIXTURE},
+            {"cell":"style.popoverArrowOffset=inherit","status":"supported","fixture":crate::column::arrows::FIXTURE}
+        ]))?;
+        let evidence = Evidence::collect(
+            &cells,
+            from_value(json!({
+                "hosts":{"custom":{"host":crate::column::arrows::HOST}},
+                "cells":{"custom style.popoverArrowOffset=length:dp":"shown in top-given",
+                "custom style.popoverArrowOffset=inherit":"same picture as the proven top-given with 14 dp"}
+            }))?,
+        )?;
+        assert_eq!(evidence.examples["popoverArrowOffset"].native_host, 2);
+        assert_eq!(evidence.platforms.len(), 1);
+        let custom = &evidence.platforms["Mac Catalyst detached custom Background triangle"];
+        assert_eq!((custom.direct, custom.equivalent), (1, 1));
+        Ok(())
+    }
+
+    #[test]
+    fn catalyst_equivalence_is_separate_from_ios_and_macos() -> Result {
+        let cells: Vec<Cell> = from_value(json!([
+            {"cell":"style.fixedGlyphAdvance=length:ch","status":"supported","fixture":crate::column::CATALYST_METRICS}
+        ]))?;
+        let evidence = Evidence::collect(
+            &cells,
+            from_value(json!({
+                "hosts":{"control":{"host":crate::column::CATALYST_HOST}},
+                "cells":{"control style.fixedGlyphAdvance=length:ch":"same picture as the proven fixedGlyphAdvance (light) with 24 dp"}
+            }))?,
+        )?;
+        assert_eq!(evidence.examples["fixedGlyphAdvance"].native_host, 1);
+        assert_eq!(evidence.platforms.len(), 1);
+        let host = &evidence.platforms["Mac Catalyst attributed text"];
+        assert_eq!((host.direct, host.equivalent), (0, 1));
+        assert_eq!(
+            (evidence.raw.direct, evidence.distinct_cells.equivalent),
+            (0, 1)
+        );
+        assert!(platform("mac-catalyst").is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn compose_attributes_only_the_measured_sdk_input() -> Result {
+        let cells: Vec<Cell> = from_value(json!([
+            {"cell":"style.listMarkerGap=length:ch","status":"supported","fixture":crate::column::COMPOSE_METRICS},
+            {"cell":"style.listMarkerGap=length:ex","status":"supported","fixture":".github/pr-evidence/compose-style-controls/results/replay.json"}
+        ]))?;
+        let evidence = Evidence::collect(&cells, from_value(json!({"hosts":{},"cells":{}}))?)?;
+        let examples = &evidence.examples["listMarkerGap"];
+        assert_eq!(examples.native_host, 1);
+        assert_eq!(examples.unattributed, 1);
+        Ok(())
+    }
 
     #[test]
     fn only_the_measured_apple_sample_is_an_attributed_native_fixture() -> Result {
