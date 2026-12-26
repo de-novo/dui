@@ -131,3 +131,11 @@ for (const w of [390, 1440]) {
   }
 }
 write("gpui", report);
+assert.equal(names.size, 7);
+assert.equal(properties.size, 11);
+assert.equal(cells.size, 18);
+for (const [, id, phase, pixels, , removed, wrong, reason] of report.slice(1)) {
+  assert.equal(pixels, 0, id);
+  assert.equal(reason, "-", id);
+  if (phase === "after") assert.ok(removed > 0 && wrong > 0, id);
+}

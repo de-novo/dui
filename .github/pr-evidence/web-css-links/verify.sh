@@ -20,6 +20,6 @@ done
 bash .github/pr-evidence/web-decoration-insets/clips.sh "$out"
 node "$dir/audit.mjs" "$out"
 for file in values.tsv winners.tsv effects.tsv gpui.tsv 390-after.png 1440-after.png;do
-  if [[ -e "$dir/$file" ]]; then cmp "$dir/$file" "$out/$file";fi
+  cmp "$dir/$file" "$out/$file"
 done
 exit "$status"
