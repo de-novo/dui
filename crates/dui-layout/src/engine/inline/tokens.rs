@@ -209,7 +209,7 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
                 width,
                 line_height: token.line_height,
                 space: false,
-                marker: Default::default(),
+                flush_suffix: false,
                 preserved_space: false,
                 pretty: false,
                 balance: None,
@@ -569,7 +569,7 @@ pub(in crate::engine) fn measured_token(
         unsupported_word_break: chars
             .iter()
             .any(|part| part.break_all && !part.ch.is_ascii()),
-        marker: Default::default(),
+        flush_suffix: false,
         preserved_space: chars.iter().any(|part| {
             wrapping_space(part.ch)
                 && part.ch != '\n'

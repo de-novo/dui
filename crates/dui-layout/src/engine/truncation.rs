@@ -8,7 +8,7 @@
 use super::{
     bidi, glyph_space,
     inline::{
-        items::{InlineSegment, InlineToken, Marker},
+        items::{InlineSegment, InlineToken},
         line_box::{InlineLine, InlineStrut},
     },
     style_values::keyword,
@@ -91,7 +91,7 @@ impl Ellipsis<'_> {
             width: self.measure.width,
             line_height: self.strut.line_height(),
             space: false,
-            marker: Default::default(),
+            flush_suffix: false,
             preserved_space: false,
             pretty: false,
             balance: None,
@@ -163,20 +163,13 @@ pub(super) fn truncate(
             .map_or(0, |segment| segment.bidi.paragraph);
         out.extend_from_slice(&tokens[done..part.tokens.start]);
         out.extend(head);
-        let mut token = ellipsis.token(paragraph);
-        token.marker = match position {
-            Position::MiddleBalanced => Marker::Balanced,
-            Position::Start { flush: true } | Position::Middle { flush: true }
-                if !tail.is_empty() =>
-            {
-                Marker::FlushSuffix
-            }
-            Position::End
-            | Position::EndFilled
-            | Position::Start { .. }
-            | Position::Middle { .. } => Marker::Normal,
-        };
-        out.push(token);
+        let mut marker = ellipsis.token(paragraph);
+        marker.flush_suffix = !tail.is_empty()
+            && matches!(
+                position,
+                Position::Start { flush: true } | Position::Middle { flush: true }
+            );
+        out.push(marker);
         out.extend(tail);
         done = part.tokens.end;
     }

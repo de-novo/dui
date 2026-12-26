@@ -1,10 +1,7 @@
 //! The places of the texts of a line: Chrome lays out in units of 1/64 px and rounds the width
 //! of each text on a line up to them, so what comes after a text starts on a whole unit.
 
-use super::{
-    items::{InlineToken, Marker},
-    line_box::InlineLine,
-};
+use super::{items::InlineToken, line_box::InlineLine};
 use crate::engine::solver::layout_units;
 use std::borrow::Cow;
 
@@ -52,10 +49,7 @@ fn more_of(tokens: &[InlineToken], line: &InlineLine) -> Vec<More> {
         let Some(token) = on_line.token else {
             continue;
         };
-        // A balanced ellipsis splits a line into two independently measured pieces.
-        // Its missing source node must not round up the head and the marker as
-        // separate inline boxes. Keep rounding at real boundaries within each piece.
-        if tokens[token].marker == Marker::Balanced || tokens[token].tab.is_some() {
+        if tokens[token].tab.is_some() {
             text = LineText::default();
             continue;
         }

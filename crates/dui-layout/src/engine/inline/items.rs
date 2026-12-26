@@ -361,17 +361,6 @@ pub(in crate::engine) struct InlineSegment {
     pub(in crate::engine) glyph: glyph_space::Glyph,
 }
 
-/// How a generated ellipsis shares a line with the retained text.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(in crate::engine) enum Marker {
-    #[default]
-    Normal,
-    /// The marker takes the free space before the retained suffix.
-    FlushSuffix,
-    /// Both ends and the marker keep the measured advances used for the cut.
-    Balanced,
-}
-
 #[derive(Clone, Debug)]
 pub(in crate::engine) struct InlineToken {
     /// No line may end before this token.
@@ -391,7 +380,8 @@ pub(in crate::engine) struct InlineToken {
     pub(in crate::engine) line_height: f64,
     pub(in crate::engine) space: bool,
     pub(in crate::engine) preserved_space: bool,
-    pub(in crate::engine) marker: Marker,
+    /// A truncation marker that takes the free space before the retained suffix.
+    pub(in crate::engine) flush_suffix: bool,
     pub(in crate::engine) pretty: bool,
     /// What another line costs when the lines of the block are balanced; see `balance`.
     pub(in crate::engine) balance: Option<f64>,
