@@ -84,3 +84,34 @@ test("a spring without stiffness keeps its diagnostic before looking for a dampi
   assert.throws(() => springOf("Compose", rule, { k: 0 }, 1), /The spring has no stiffness or no duration/);
   assert.throws(() => springOf("Compose", rule, { k: Infinity }, 1), MotionGap);
 });
+
+test("a stationary spring is already at rest and the two decaying modes stay finite", () => {
+  const spring = { mass: 1, stiffness: 100, damping: 6 };
+  for (const distance of [0, 1e-10, -1e-10]) assert.equal(restingAfter(spring, distance, 0), 0);
+  assert.throws(() => restingAfter(spring, NaN, 0), MotionGap);
+  assert.throws(() => restingAfter({ ...spring, mass: 0 }, 0, 0), MotionGap);
+  const late = springAt({ mass: 0.01, stiffness: 300, damping: 5.715767664977294 }, 3, 7, 5);
+  assert.equal(late.place.toPrecision(11), "3.7333651776e-127");
+  assert.equal(late.speed.toPrecision(11), "-2.1827875448e-125");
+});
+
+test("SwiftUI continues a track after a stationary, tiny or long overdamped spring", () => {
+  for (const [to, mass, stiffness, damping, duration] of [[0, 1, 100, 6], [1e-10, 1, 100, 6], [1, 0.01, 300, 5.715767664977294, 5]]) {
+    const spring = { type: "Spring", arguments: { mass, stiffness, damping } };
+    const keyframes = [
+      { type: "SpringKeyframe", arguments: { to, spring, duration } },
+      { type: "CubicKeyframe", arguments: { to: 3, duration: 0.5 } },
+    ];
+    const fact = {
+      platform: "iOS", motion: "animate", input: "transform.translation.x",
+      spec: { type: "KeyframeTrack", arguments: { initialValue: 0, keyframes } },
+      from: { syntax: "call", text: "track", location: { file: "A.swift", line: 1, column: 1, start: 0, end: 5 } },
+    };
+    const { animations, unresolved } = convertMotion([fact], { target: "card" });
+    assert.deepEqual(unresolved, []);
+    assert.equal(animations[0].timing.durationMs, duration ? 5500 : 500);
+    const frames = animations[0].tracks[0].keyframes;
+    assert.equal(frames.at(-1).value.operations[0].translate.x.value, 3);
+    assert.ok(frames.every(({ offset, value }, i) => Number.isFinite(value.operations[0].translate.x.value) && offset >= (frames[i - 1]?.offset ?? 0) && offset <= 1));
+  }
+});
