@@ -63,6 +63,23 @@ const REPEATED: &[(&str, &[&str])] = &[
 ];
 
 const PAIRS: &[(&str, [&str; 2])] = &[
+    // CSS Scroll Snap §6. Keep both sides logical until the writing mode is known.
+    (
+        "scroll-margin-block",
+        ["scroll-margin-block-start", "scroll-margin-block-end"],
+    ),
+    (
+        "scroll-margin-inline",
+        ["scroll-margin-inline-start", "scroll-margin-inline-end"],
+    ),
+    (
+        "scroll-padding-block",
+        ["scroll-padding-block-start", "scroll-padding-block-end"],
+    ),
+    (
+        "scroll-padding-inline",
+        ["scroll-padding-inline-start", "scroll-padding-inline-end"],
+    ),
     (
         "contain-intrinsic-size",
         ["contain-intrinsic-width", "contain-intrinsic-height"],

@@ -19,6 +19,7 @@ mod inheritance;
 mod inline_declarations;
 mod list_marker;
 mod logical;
+mod logical_inputs;
 mod mask;
 mod math;
 mod mathml;
