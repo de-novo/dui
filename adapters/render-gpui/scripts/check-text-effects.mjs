@@ -15,6 +15,7 @@ const apple = host === "appkit-values-truncation";
 assert.ok(apple || host === "flutter-text-mask");
 const cell = apple ? "style.truncationPosition=end" : "style.textMask=text";
 const series = {};
+const middle = {};
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const rgb = (a, b) => exactMarks(a, b, 2).reduce((n, bit) => n + bit, 0);
 
@@ -133,7 +134,10 @@ function check(dir, rows, width, height, scale, suffix) {
       assert.equal(rgb(official, reference("end")), 0);
       assert.equal(rgb(actual, image(output("end"))), 0);
     }
-    if (state === base) stats.push("-", "-");
+    if (state === base) {
+      stats.push("-", "-");
+      if (apple) middle[`${id}@${scale}x`] = row.verdict;
+    }
     console.log(stats.join("\t"));
   }
 }
@@ -152,4 +156,6 @@ for (const scale of [1, 2]) {
 
 // A whole series of independent effective controls qualifies a host finding.
 // The default-only control stays in the report, with zero omission change.
-assert.deepEqual(series, readProofs().series[`${host} ${cell}`]);
+const required = readProofs().series;
+assert.deepEqual(series, required[`${host} ${cell}`]);
+if (apple) assert.deepEqual(middle, required[`${host} style.truncationPosition=middle`]);

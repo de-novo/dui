@@ -2276,6 +2276,16 @@
       "390-reset@1x": "equal",
       "390-reset@2x": "near"
     },
+    "appkit-values-truncation style.truncationPosition=middle": {
+      "1440-columns-middle@1x": "near",
+      "1440-columns-middle@2x": "near",
+      "1440-middle@1x": "different",
+      "1440-middle@2x": "near",
+      "390-columns-middle@1x": "equal",
+      "390-columns-middle@2x": "near",
+      "390-middle@1x": "different",
+      "390-middle@2x": "different"
+    },
     "flutter-text-mask style.textMask=text": {
       "1440-hash@1x": "equal",
       "1440-hash@2x": "equal",

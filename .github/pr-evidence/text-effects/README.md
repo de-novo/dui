@@ -51,9 +51,11 @@ The full-width middle cases still differ in retained character count. For
 example, in the 390-wide 1× frame GPUI ends its ink at x=353 and the SDK
 at x=335. Even the reset with matching text has a one-pixel vertical offset
 in its ink at that size. The wider and higher-density comparisons do not
-establish equality for QuartzCore. Two of eight effective resets pass. The host ledger retains the direct 1×
-observation, but the matrix withholds support for end until every effective
-reset passes. The ledger's `series` groups the required controls by host
+establish equality for QuartzCore. Two of eight effective resets pass. The host
+ledger retains the direct 1× observations. The matrix withholds support for
+end until every effective reset passes. Only one of eight middle controls
+passes on macOS, so the existing GTK proof still backs middle.
+The ledger's `series` groups the required controls by host
 and cell across scales. The checker verifies those results against the
 comparator outputs. All eight effective Flutter controls pass.
 The platform verdict and the RGB count answer different questions.
