@@ -19,6 +19,7 @@ for (const file of fs.readdirSync(source).sort()) {
   const match = /^style\.(textDecorationInset(Start|End))--(.+)\.json$/.exec(file);
   if (!match) continue;
   const [, property, side, form] = match;
+  if (form === "unresolved") continue; // Labelled placeholders have no drawable winner.
   const model = JSON.parse(fs.readFileSync(join(source, file)));
   const root = model.components[0].root,
     target = root.children[0];
