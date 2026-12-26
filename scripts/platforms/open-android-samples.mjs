@@ -1,4 +1,4 @@
-// Sample values for the kinds of `adapters/native-map/open-android-kinds.mjs`.
+// Sample values for the kinds of `dui-native-map/src/android/open.rs`.
 const dp = (value) => ({ value, unit: "dp" });
 const plain = (value) => ({ value });
 const ink = [0, 1, 254, 255];
