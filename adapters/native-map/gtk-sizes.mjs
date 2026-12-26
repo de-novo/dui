@@ -227,6 +227,7 @@ export const gtkSizeRules = {
     const { rule, given, around } = tools;
     const mode = gtkWord(given("natural-wrap-mode"), "natural-wrap");
     if (mode === "inherit") return {};
-    return { gives: wanted(tools, numberOf(around(rule.widths[mode] ?? rule.widths.none, `the width of the text with the natural wrap mode ${mode}`), mode)) };
+    if (!Object.hasOwn(rule.widths, mode)) throw new Missing(`${mode} is no natural wrap mode`);
+    return { gives: wanted(tools, numberOf(around(rule.widths[mode], `the width of the text with the natural wrap mode ${mode}`), mode)) };
   },
 };

@@ -5,6 +5,7 @@
 // Facts: https://docs.gtk.org/gtk4/css-overview.html, css-properties.html,
 // class.CssProvider.html, class.Stack.html, class.PopoverMenu.html, class.Settings.html,
 // class.ApplicationWindow.html, class.MenuButton.html, class.CellAreaBox.html.
+import { place } from "./placement.mjs";
 import { Missing } from "./missing-fact.mjs";
 import { gtkWord } from "./gtk-sizes.mjs";
 import { numberOf } from "./scroll-facts.mjs";
@@ -15,6 +16,25 @@ const classOf = (value) => String(value?.api ?? value).split(".").at(-1).replace
 const SYMBOLIC = "-symbolic";
 const CENTER = { x: { alignment: 0.5 }, y: { alignment: 0.5 } };
 
+// Keep the host's source, targeting information and unrecognized values.
+// Only the selected GTK input paths cross the placement boundary.
+let enumPaths;
+export function gtkValues(facts) {
+  const entries = [];
+  for (const [index, fact] of facts.entries()) {
+    if (fact.platform !== "GTK" || fact.problem || fact.value === undefined) continue;
+    enumPaths ??= new Set(place({ gtk: "enumPaths" }, null));
+    if (enumPaths.has(fact.path)) entries.push({ index, path: fact.path, value: fact.value });
+  }
+  if (!entries.length) return facts;
+  const values = place({ gtk: "values" }, entries.map(({ path, value }) => ({ path, value })));
+  const result = facts.slice();
+  entries.forEach(({ index }, i) => {
+    if (values[i] !== null) result[index] = { ...facts[index], value: values[i] };
+  });
+  return result;
+}
+
 /** How the box of each layout manager places its children. */
 const MANAGERS = { BoxLayout: "flex", CellAreaBox: "flex", CenterLayout: "flex", GridLayout: "grid" };
 
@@ -23,9 +43,14 @@ function boxFacts(like, value, own) {
   const name = classOf(value);
   const display = MANAGERS[name];
   if (!display) throw new Missing(`The facts do not include how a ${name} places the children`);
+  const children = Object.entries(value.args ?? {}).map(([argument, item]) => {
+    const path = argument === "orientation" ? "Orientable.orientation" : `${name}.${argument}`;
+    // Baseline indices and enum members are unitless, even when numeric.
+    return like(path, item, argument.endsWith("spacing") && typeof item === "number" ? dp : {});
+  });
   return [
     like(own, undefined, { model: { property: "display", value: { kind: "keyword", value: display } } }),
-    ...Object.entries(value.args ?? {}).map(([argument, item]) => like(argument === "orientation" ? "Orientable.orientation" : `${name}.${argument}`, item, typeof item === "number" ? dp : {})),
+    ...gtkValues(children),
   ];
 }
 
@@ -37,9 +62,52 @@ function pictureOf(path) {
   return isShape ? [{ property: "background", value: { kind: "keyword", value: "currentcolor" } }, layers] : [layers];
 }
 
+const nodePaths = new Set(["Widget.css-name", "Widget.css-classes"]);
+const raw = (fact) => fact?.value?.value ?? fact?.value;
+
+// The two properties describe one node. Keep separate parts and states
+// independent, even when several are present in one element's facts.
+function nodeRules(facts, sheet, like) {
+  if (!sheet || typeof sheet !== "object" || Array.isArray(sheet)) throw new Missing("CssProvider.rules is not a sheet");
+  const selectors = Object.keys(sheet);
+  const nodes = new Map();
+  const take = [];
+  for (const [index, fact] of facts.entries()) {
+    if (fact.platform !== "GTK" || !nodePaths.has(fact.path) || fact.dropped) continue;
+    take.push(index);
+    const key = JSON.stringify([fact.on, fact.state]);
+    const node = nodes.get(key) ?? {};
+    node[fact.path === "Widget.css-name" ? "name" : "classes"] = fact;
+    node.last = fact;
+    nodes.set(key, node);
+  }
+  const instead = new Map();
+  for (const { name, classes, last } of nodes.values()) {
+    try {
+      if ((name && raw(name) === undefined) || (classes && raw(classes) === undefined)) throw new Missing("Missing GTK CSS node value");
+      const matches = place({ gtk: "selectors" }, { name: raw(name), classes: raw(classes), selectors });
+      const declarations = matches.flatMap(({ index, byClass }) => {
+        const source = (byClass ? classes : name) ?? last;
+        const rows = sheet[selectors[index]];
+        if (!Array.isArray(rows) || rows.some((row) => !Array.isArray(row) || typeof row[0] !== "string"))
+          throw new Missing(`Invalid declarations for ${selectors[index]}`);
+        return rows.map(([property, value, more]) => like(`Gtk.${property}`, value, {
+          ...source, unit: undefined, on: source.on, state: source.state, ...more,
+        }));
+      });
+      instead.set(last, declarations);
+    } catch (error) {
+      if (!(error instanceof Missing)) throw error;
+      instead.set(last, [{ ...last, value: undefined, problem: error.message }]);
+    }
+  }
+  return { take, instead };
+}
+
 export const gtkDesktopRules = {
   /** The declarations of the style sheet for a class, a name, a scheme or a theme. */
-  cssRules({ rule, read, around, like }) {
+  cssRules({ rule, read, around, like, facts }) {
+    if (nodePaths.has(read[0].path)) return nodeRules(facts, around(rule.sheet, "the declarations of the style sheets"), like);
     const value = read.at(-1).value?.value ?? read.at(-1).value;
     const words = rule.words ? [rule.words[gtkWord(value, rule.enum)]] : [value].flat();
     if (words[0] === null) return {};
@@ -59,12 +127,8 @@ export const gtkDesktopRules = {
 
   /** The parts of a font chooser that a level of detail leaves out. */
   fontLevel({ rule, read, like }) {
-    const value = read.at(-1).value?.value ?? read.at(-1).value;
-    const names = typeof value === "number" ? (rule.names?.[value] ?? value) : value;
-    const bits = String(names).split("|").map((name) => (typeof names === "number" ? names : rule.levels[gtkWord(name.trim(), rule.enum)]));
-    if (bits.includes(undefined)) throw new Missing(`${value} is no level of detail`);
-    const hidden = Object.entries(rule.parts).filter(([, bit]) => !bits.some((one) => one & bit));
-    return { gives: hidden.map(([on]) => like(rule.gives, false, { on })) };
+    const hidden = place({ gtk: "fontParts" }, { rule, value: read.at(-1).value });
+    return { gives: hidden.map((on) => like(rule.gives, false, { on })) };
   },
 
   /** The page of a stack, or the menu inside a menu, that shows; the others do not. */
