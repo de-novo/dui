@@ -1,7 +1,7 @@
 // What a control for a date or a time shows for its value: the texts of its slots and the
 // numbers of its days. rules/input/calendar-formats.v1.json has the format of each platform.
 // Everything counts in UTC, so a value without a zone reads as it is written.
-import { readFileSync } from "node:fs";
+import { plan } from "./control-resolution.mjs";
 import { instant, prepare, yearOf } from "./calendar-rust.mjs";
 import {
   daysAround,
@@ -19,9 +19,6 @@ import { prepareValue } from "./prepare-value.mjs";
 
 export { dateOf, secondsOf };
 
-const { controls } = JSON.parse(
-  readFileSync(new URL("../../rules/input/calendar-formats.v1.json", import.meta.url), "utf8"),
-);
 const LOCALE = "en-US";
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 
@@ -182,23 +179,12 @@ function checkedEntries(rule, values, locale) {
   return enteredFacts(rule.entered, values, format && new Intl.DateTimeFormat(locale, { ...format, timeZone: "UTC" }));
 }
 
-/** The facts of a control with those of its entered texts. A field that stands alone (`fails`)
- * has a state for a text that does not pass. */
-const withEntries = (found, { slots, numbers }, { fails }) => ({
-  ...found,
-  slots: { ...found.slots, ...slots },
-  ...(fails ? { states: [fails] } : { numbers: { ...found.numbers, ...numbers } }),
-});
-
-function fillGrid(found, rule, values, { shown, variant, locale }) {
-  if (rule.grid && shown)
-    Object.assign(
-      found.numbers,
-      daysOf({ ...values, shown, hasRows: rule.rows, isFilled: rule.weeks }),
-    );
+function fillGrid(found, rule, values, { shown, grid, locale }) {
+  if (grid.days)
+    Object.assign(found.numbers, daysOf({ ...values, shown, hasRows: rule.rows, isFilled: rule.weeks }));
   const months = [[shown, ""]];
   // A calendar that goes on with the next month under this one.
-  if (rule.following?.includes(variant) && shown) {
+  if (grid.next) {
     const next = following({ ...values, shown });
     months.push([next.shown, "next-"]);
     Object.assign(found.numbers, next.numbers);
@@ -206,21 +192,20 @@ function fillGrid(found, rule, values, { shown, variant, locale }) {
       textOf(rule.texts.month, { ...values, shown: next.shown }, locale),
     ];
   }
-  if (rule.grid && shown && values.allowed) {
+  if (grid.closed) {
     const closed = closedNumbers(values, months);
     if (closed) Object.assign(found.numbers, closed);
     else found.open = ["allowed"];
   }
-  const isNamed = values.weekStart !== undefined || (rule.weekdays && locale !== LOCALE);
-  if (rule.grid && isNamed)
+  if (grid.names)
     found.slots.weekdays = values.words?.weekdays
       ? values.words.weekdays.map((_, at, all) => all[(at + (values.weekStart ?? 0)) % 7])
       : weekdayNames(values.weekStart ?? 0, locale, rule.weekdays);
-  if (rule.weeks && shown) Object.assign(found.slots, daysAround(shown, found.numbers, rule));
+  if (grid.around) Object.assign(found.slots, daysAround(shown, found.numbers, rule));
   // A calendar of whole weeks shows all days of its rows.
-  if (rule.wholeWeeks && values.choice === "week" && shown)
+  if (grid.whole)
     Object.assign(found.slots, daysAround(shown, found.numbers, { weeks: found.numbers.rows }));
-  if (rule.grid && values.decorations && shown) {
+  if (grid.decorate) {
     found.numbers.decorated = 1;
     Object.assign(found.slots, decorationsOf(shown, values.decorations));
   }
@@ -230,8 +215,7 @@ function fillGrid(found, rule, values, { shown, variant, locale }) {
  * `first` and `last`, the time `hour` and `minute`, the timer's `seconds`, the `mode`.
  * A mode can be another kind of control. `open` names the values that do not say enough. `undefined` when the control has no such format or a needed value is missing. */
 export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }, given) {
-  const usual = own(own(controls, `${platform}/${look}`), kind);
-  const rule = prepare("rule", { control: usual, variant, mode: given.mode });
+  const rule = prepare("rule", { group: `${platform}/${look}`, kind, variant, mode: given.mode });
   const values = {
     ...given,
     end: endOf(given),
@@ -251,56 +235,72 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
     shown: instant(values.shown), selected: instant(selected), today: instant(values.today),
     first: instant(values.first), last: instant(values.last),
   }));
-  const found = { slots: {}, numbers: {}, ...(rule.kind && { kind: rule.kind }) };
-  if (rule.variant) found.variant = [variant, rule.variant].filter(Boolean).join("-");
+  const slots = {};
+  const lengths = {};
   for (const [slot, text] of Object.entries(rule.texts ?? {})) {
     const written = text.fields
       ? fieldsOf(text, values, locale)
       : textOf(text, { ...values, shown }, locale);
     if (written === undefined) continue;
-    found.slots[slot] = [written].flat();
-    if (text.unset && !(selected && values.end)) found.numbers[`${slot}-unset`] = 1;
-    if (text.isSelected && !entered) Object.assign(found, { selected: { ranges: [[0, written.length]], while: "always" }, numbers: { ...found.numbers, selecting: 1 } });
+    slots[slot] = [written].flat();
+    lengths[slot] = written.length;
   }
-  fillGrid(found, rule, values, { shown, variant, locale });
-  const time =
-    values.hour === undefined && selected
-      ? { hour: selected.getUTCHours(), minute: selected.getUTCMinutes() }
-      : values;
-  const parts = [];
-  if (rule.years) parts.push(yearsOf(rule.years, values, writerFor({ forms: values.words?.dates }, locale).year) ?? {});
-  if (rule.clock && time.hour !== undefined) {
-    parts.push(clockOf(rule.clock, { is24Hour: values.is24Hour, minute: 0, ...time }));
-    const { separator = ":", isPeriodFirst } = values.words?.clock ?? {};
-    if (separator !== ":") found.slots.separator = [separator];
-    // A letter needs more room than a mark.
-    if (separator === "h") found.numbers["wide-separator"] = 1;
-    if (isPeriodFirst) found.numbers["period-first"] = 1;
+  const time = values.hour === undefined && selected
+    ? { hour: selected.getUTCHours(), minute: selected.getUTCMinutes() }
+    : values;
+  const clock = values.words?.clock;
+  const display = prepare("display", {
+    rule, variant, lengths, entered: !!entered, range: !!(selected && values.end),
+    shown: !!shown, allowed: !!values.allowed, weekStart: values.weekStart !== undefined,
+    week: values.choice === "week", decorations: !!values.decorations, localized: locale !== LOCALE,
+    hour: time.hour !== undefined, seconds: values.seconds !== undefined, empty: !!values.isEmpty,
+    separator: clock?.separator, periodFirst: !!clock?.isPeriodFirst,
+  });
+  const found = display.header;
+  found.slots = slots;
+  fillGrid(found, rule, values, { shown, grid: display.grid, locale });
+  appendParts(found, display, rule, values, time, locale);
+  Object.assign(found.slots, ownDigits(rule, values, found));
+  if (display.empty) for (const name of ["hour", "minute"]) delete found.slots[name];
+  if (entered) {
+    Object.assign(found.slots, entered.slots);
+    if (display.states) found.states = display.states;
+    else Object.assign(found.numbers, entered.numbers);
   }
-  // A platform whose wheels have words of their own names them in `columns`.
-  if (rule.wheels?.columns) parts.push(dateWheels(rule.wheels, values, locale));
-  else if (rule.wheels && !rule.timer) {
-    // A control for a time alone may name its hour and minute and no date.
-    const { hour, minute } = values;
-    const chosen = selected ?? (hour === undefined ? undefined : ofFields({ year: 1970, hour, minute }));
-    parts.push(wheelsOf(rule.wheels, { ...values, selected: chosen }, locale));
-    if (rule.order && locale !== LOCALE) Object.assign(found.numbers, placesOf(rule.order, locale));
-  }
-  if (rule.numbers) parts.push(numbersAround(rule.numbers, values));
-  if (rule.timer && values.seconds !== undefined)
-    parts.push(
-      rule.wheels
-        ? timerWheels(rule, values, locale)
-        : timerOf(rule.timer, values.seconds, values.columns),
-    );
+  return found;
+}
+
+// Evaluate only the formatters selected by the rule, in their declared
+// order. An unavailable part still fails before any partial merge.
+function appendParts(found, display, rule, values, time, locale) {
+  const readers = {
+    years: () => yearsOf(rule.years, values, writerFor({ forms: values.words?.dates }, locale).year) ?? {},
+    clock() {
+      const { separator, ...numbers } = display.marks;
+      if (separator) found.slots.separator = separator;
+      Object.assign(found.numbers, numbers);
+      return clockOf(rule.clock, { is24Hour: values.is24Hour, minute: 0, ...time });
+    },
+    dateWheels: () => dateWheels(rule.wheels, values, locale),
+    wheels() {
+      const { hour, minute } = values;
+      const selected = values.selected ?? (hour === undefined ? undefined : ofFields({ year: 1970, hour, minute }));
+      return wheelsOf(rule.wheels, { ...values, selected }, locale);
+    },
+    order() {
+      Object.assign(found.numbers, placesOf(rule.order, locale));
+      return {};
+    },
+    numbers: () => numbersAround(rule.numbers, values),
+    timerWheels: () => timerWheels(rule, values, locale),
+    timer: () => timerOf(rule.timer, values.seconds, values.columns),
+  };
+  const parts = display.parts.map((name) => readers[name]());
   for (const { slots, numbers, variant } of parts) {
     Object.assign(found.slots, slots);
     Object.assign(found.numbers, numbers);
     if (variant) found.variant = variant;
   }
-  Object.assign(found.slots, ownDigits(rule, values, found));
-  if (rule.entered === "time" && values.isEmpty) for (const name of ["hour", "minute"]) delete found.slots[name];
-  return entered ? withEntries(found, entered, rule) : found;
 }
 
 const scalar = (kind) => (given) => prepare("scalar", { kind, given });
@@ -377,22 +377,16 @@ const READ = {
 
 /** The parts of an argument that holds several: a range of dates or a time of the day. */
 export function calendarParts(name, value) {
-  if (name === "range" && value !== null) {
-    const [selected, end] = Array.isArray(value)
-      ? value
-      : [value?.arguments?.start, value?.arguments?.end];
-    return { selected, end };
-  }
-  // Several chosen days, such as the set a calendar with many choices holds.
-  if (name === "selected" && Array.isArray(value))
-    return { selected: value[0] ?? null, others: value.slice(1) };
-  if (name === "limits" && value?.arguments)
-    return { first: value.arguments.start, last: value.arguments.end };
-  if (name === "limits")
-    return Array.isArray(value) ? { first: value[0], last: value[1] } : { first: null };
-  if (name === "time")
-    return { hour: value?.arguments?.hour, minute: value?.arguments?.minute ?? 0 };
-  return { [name]: value };
+  const fields = plan("calendarParts", { name, array: Array.isArray(value), null: value === null, args: name === "limits" && !!value?.arguments });
+  const read = (key) => {
+    if (key === "self") return value;
+    if (key === "head") return value[0] ?? null;
+    if (key === "tail") return value.slice(1);
+    if (key === null) return null;
+    if (key === "0" || key === "1") return value[key];
+    return key === "minute" ? value?.arguments?.minute ?? 0 : value?.arguments?.[key];
+  };
+  return Object.fromEntries(Object.entries(fields).map(([part, key]) => [part, read(key)]));
 }
 
 /** Whether a date control can read this value of an argument. */
@@ -407,11 +401,9 @@ export function calendarOf(control, given) {
   for (const [name, value] of Object.entries(given))
     values[name] = READ[name](value, given.zone) ?? undefined;
   // A calendar that counts its months from zero gives the chosen day in three numbers.
-  if (values.year !== undefined)
-    values.selected = dateOf({
-      year: values.year,
-      month: (values.month ?? 0) + 1,
-      day: values.day || 1,
-    });
+  if (values.year !== undefined) {
+    const { year, month, day } = values;
+    values.selected = dateOf(plan("calendarDate", { year, month, day }));
+  }
   return calendarFacts({ ...control, locale: values.locale }, values);
 }

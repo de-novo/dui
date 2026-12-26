@@ -134,6 +134,23 @@ fn composed_properties(css_property: &str, out: &mut BTreeSet<sm::StyleProperty>
         }
     }
 
+    // WrapCascade combines inherited and local winners after both parts
+    // compete. A text-wrap declaration also writes the mode when omitted.
+    if matches!(
+        name,
+        "white-space-collapse" | "text-wrap-mode" | "text-wrap"
+    ) {
+        out.insert(sm::StyleProperty::WhiteSpace);
+    }
+    // A vertical legacy box with proven clipping consumes this shorthand.
+    // Its box orientation is a prerequisite, not a count or ellipsis value.
+    if name == "-webkit-line-clamp" {
+        out.extend([
+            sm::StyleProperty::MaxLines,
+            sm::StyleProperty::BlockEllipsis,
+        ]);
+    }
+
     // Only caps requests reach compose_font_variant_caps. A feature
     // setting such as "smcp" never requests synthetic small capitals.
     if matches!(name, "font-variant-caps" | "font-variant" | "font") {
@@ -219,6 +236,52 @@ fn main() -> Result<(), Box<dyn Error>> {
 mod tests {
     use super::*;
     use sm::StyleProperty as P;
+
+    #[test]
+    fn logical_and_composed_inputs_have_only_their_proven_destinations() {
+        for (prefix, sides) in [
+            (
+                "scroll-margin",
+                [
+                    P::ScrollMarginTop,
+                    P::ScrollMarginRight,
+                    P::ScrollMarginBottom,
+                    P::ScrollMarginLeft,
+                ],
+            ),
+            (
+                "scroll-padding",
+                [
+                    P::ScrollPaddingTop,
+                    P::ScrollPaddingRight,
+                    P::ScrollPaddingBottom,
+                    P::ScrollPaddingLeft,
+                ],
+            ),
+        ] {
+            for axis in ["inline", "block"] {
+                let name = format!("{prefix}-{axis}");
+                assert_eq!(
+                    effective_model_properties(&name)
+                        .into_iter()
+                        .collect::<BTreeSet<_>>(),
+                    BTreeSet::from(sides)
+                );
+            }
+        }
+        for name in ["text-wrap-mode", "white-space-collapse"] {
+            assert_eq!(effective_model_properties(name), [P::WhiteSpace]);
+            assert!(dui_expand::model_properties_for_css_property(name).is_empty());
+        }
+        assert!(effective_model_properties("text-wrap").contains(&P::WhiteSpace));
+        assert_eq!(
+            effective_model_properties("-webkit-line-clamp")
+                .into_iter()
+                .collect::<BTreeSet<_>>(),
+            BTreeSet::from([P::MaxLines, P::BlockEllipsis])
+        );
+        assert!(effective_model_properties("-webkit-box-orient").is_empty());
+    }
 
     #[test]
     fn composed_winners_are_effective_only() {

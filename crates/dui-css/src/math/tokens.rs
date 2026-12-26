@@ -61,51 +61,6 @@ fn numeric_start(bytes: &[u8], at: usize) -> bool {
             && bytes.get(at + 1).is_some_and(|byte| byte.is_ascii_digit()))
 }
 
-fn scan_number(input: &str, at: &mut usize) -> Option<f64> {
-    let bytes = input.as_bytes();
-    let start = *at;
-    if matches!(bytes.get(*at), Some(b'+') | Some(b'-')) {
-        *at += 1;
-    }
-    let mut digits = false;
-    while bytes.get(*at).is_some_and(|byte| byte.is_ascii_digit()) {
-        digits = true;
-        *at += 1;
-    }
-    if bytes.get(*at) == Some(&b'.') && bytes.get(*at + 1).is_some_and(|byte| byte.is_ascii_digit())
-    {
-        *at += 1;
-        while bytes.get(*at).is_some_and(|byte| byte.is_ascii_digit()) {
-            digits = true;
-            *at += 1;
-        }
-    }
-    if !digits {
-        *at = start;
-        return None;
-    }
-    if matches!(bytes.get(*at), Some(b'e') | Some(b'E')) {
-        let exponent = *at;
-        let mut end = *at + 1;
-        if matches!(bytes.get(end), Some(b'+') | Some(b'-')) {
-            end += 1;
-        }
-        let exponent_digits = end;
-        while bytes.get(end).is_some_and(|byte| byte.is_ascii_digit()) {
-            end += 1;
-        }
-        if end > exponent_digits {
-            *at = end;
-        } else {
-            debug_assert_eq!(*at, exponent);
-        }
-    }
-    input[start..*at]
-        .parse::<f64>()
-        .ok()
-        .filter(|value| value.is_finite())
-}
-
 fn scan_ident(input: &str, at: &mut usize) -> Option<String> {
     let bytes = input.as_bytes();
     let start = *at;
@@ -122,44 +77,6 @@ fn scan_ident(input: &str, at: &mut usize) -> Option<String> {
         *at += 1;
     }
     Some(input[start..*at].to_ascii_lowercase())
-}
-
-fn length_unit(unit: &str) -> Option<LengthUnit> {
-    Some(match unit {
-        "svw" => LengthUnit::Svw,
-        "svh" => LengthUnit::Svh,
-        "lvw" => LengthUnit::Lvw,
-        "lvh" => LengthUnit::Lvh,
-        "dvw" => LengthUnit::Dvw,
-        "dvh" => LengthUnit::Dvh,
-        "vmin" => LengthUnit::Vmin,
-        "vmax" => LengthUnit::Vmax,
-        "cqmin" => LengthUnit::Cqmin,
-        "cqmax" => LengthUnit::Cqmax,
-        "cqw" => LengthUnit::Cqw,
-        "cqh" => LengthUnit::Cqh,
-        "cqi" => LengthUnit::Cqi,
-        "cqb" => LengthUnit::Cqb,
-        "vw" => LengthUnit::Vw,
-        "vh" => LengthUnit::Vh,
-        "rem" => LengthUnit::Rem,
-        "rlh" => LengthUnit::Rlh,
-        "rex" => LengthUnit::Rex,
-        "rch" => LengthUnit::Rch,
-        "rcap" => LengthUnit::Rcap,
-        "ric" => LengthUnit::Ric,
-        "em" => LengthUnit::Em,
-        "cap" => LengthUnit::Cap,
-        "ch" => LengthUnit::Ch,
-        "ex" => LengthUnit::Ex,
-        "ic" => LengthUnit::Ic,
-        "lh" => LengthUnit::Lh,
-        "px" => LengthUnit::Px,
-        "pt" => LengthUnit::Pt,
-        "dp" => LengthUnit::Dp,
-        "sp" => LengthUnit::Sp,
-        _ => return None,
-    })
 }
 
 pub(super) fn tokenize(input: &str) -> Result<Vec<Token>, MathError> {
@@ -258,7 +175,7 @@ pub(super) fn tokenize(input: &str) -> Result<Vec<Token>, MathError> {
 
 /// A number with the unit or the percent sign right behind it.
 fn numeric_token(input: &str, at: &mut usize) -> Result<Token, MathError> {
-    let value = scan_number(input, at)
+    let value = crate::css_text::scan_number(input, at)
         .ok_or_else(|| MathError::new("CSS math contains an invalid number"))?;
     if input.as_bytes().get(*at) == Some(&b'%') {
         *at += 1;
@@ -268,11 +185,22 @@ fn numeric_token(input: &str, at: &mut usize) -> Result<Token, MathError> {
     let Some(unit) = scan_ident(input, at) else {
         return Ok(Token::Number(value));
     };
-    let unit = length_unit(&unit).ok_or_else(|| {
+    let length = match unit.as_str() {
+        "dp" => Some(dui_core::source_model::Length {
+            value,
+            unit: LengthUnit::Dp,
+        }),
+        "sp" => Some(dui_core::source_model::Length {
+            value,
+            unit: LengthUnit::Sp,
+        }),
+        _ => crate::value::dimension(value, &unit),
+    }
+    .ok_or_else(|| {
         let unit = &input[unit_start..*at];
         MathError::new(format!(
             "CSS math unit `{unit}` is not representable as a length expression dimension"
         ))
     })?;
-    Ok(Token::Dimension(value, unit))
+    Ok(Token::Dimension(length.value, length.unit))
 }

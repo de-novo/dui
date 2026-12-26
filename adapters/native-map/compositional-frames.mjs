@@ -23,3 +23,11 @@ export function framesOf(layout, counts, view, scale = 2) {
   }
   return result;
 }
+
+export function collectionViews(layout, counts, view, items) {
+  const framed = items.some((item) => item.arguments?.frame);
+  const matches = Array.isArray(counts) && counts.reduce((total, count) => total + count, 0) === items.length;
+  const result = call({ placement: "collectionViews", value: { layout, counts, view, scale: 2, framed, matches } }, anchor);
+  if (result?.error) throw new Missing(result.error);
+  return result;
+}

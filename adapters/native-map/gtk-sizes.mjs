@@ -7,7 +7,6 @@
 // class.SizeGroup.html, class.Stack.html, class.ScrolledWindow.html, class.FlowBox.html,
 // class.GridView.html, class.CenterBox.html, class.Paned.html, class.Overlay.html.
 import { Missing } from "./missing-fact.mjs";
-import { modelFact, plainNumber } from "./model-facts.mjs";
 import { numberOf } from "./scroll-facts.mjs";
 import { place } from "./placement.mjs";
 
@@ -191,10 +190,17 @@ export const gtkSizeRules = {
   childRatio({ rule, given, near, take, around, like }) {
     const own = near("ratio");
     if (own !== undefined) take("ratio");
-    const gives = (ratio) => ({ gives: [modelFact(like, "aspectRatio", plainNumber(ratio), "child")] });
-    if (given("obey-child") !== true) return own === undefined ? {} : gives(own);
-    const { width, height } = around(rule.child, "the natural size of the child") ?? {};
-    return gives(Number(select("ratio", { width: numberOf(width, "width"), height: numberOf(height, "height") })));
+    let model;
+    if (given("obey-child") === true) {
+      const { width, height } = around(rule.child, "the natural size of the child") ?? {};
+      model = select("childRatio", { width: numberOf(width, "width"), height: numberOf(height, "height") });
+    } else {
+      if (own === undefined) return {};
+      model = select("childRatio", { own: measurement(own) });
+    }
+    // The wire preserves non-finite measurements as text until decoding.
+    if (typeof model.value.value === "string") model.value.value = Number(model.value.value);
+    return { gives: [like("model", undefined, { on: "child", model })] };
   },
 
   /** A column of a tree view as wide as its rows, or as fixed. */

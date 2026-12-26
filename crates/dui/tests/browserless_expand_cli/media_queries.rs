@@ -222,3 +222,69 @@ document.body.appendChild(main);
         );
     }
 }
+
+#[test]
+fn single_device_answers_reach_scripts_and_computed_styles_before_bootstrap() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(
+        root,
+        r#"
+const main = document.body.appendChild(document.createElement('main'));
+main.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+main.className = 'host';
+const sheet = document.head.appendChild(document.createElement('style'));
+const queries = ['(any-pointer)', '(any-pointer:fine)', '(any-pointer:coarse)', '(any-pointer:none)',
+  '(any-hover)', '(any-hover:hover)', 'not (any-hover)', '(any-pointer:coarse) and (min-width:300px)',
+  '(prefers-color-scheme)', '(unknown-feature:x)'];
+const pairs = queries.map(query => {
+  sheet.textContent = 'main { z-index:1 } @media ' + query + ' { main { z-index:2 } }';
+  return [matchMedia(query).matches, getComputedStyle(main).zIndex === '2'];
+});
+const bits = index => pairs.map(pair => Number(pair[index])).join('');
+main.dataset.values = [window.bootMedia, bits(0), bits(1)].join('/');
+"#,
+    );
+    let bootstrap = root.join("project/bootstrap.js");
+    fs::write(
+        &bootstrap,
+        r#"
+const input = window.__browserlessState;
+window.bootMedia = [input.media.pointer, Object.keys(input.media).length,
+  Object.hasOwn(input, '_duiMediaAnswers')].join(',');
+input.media.pointer = 'none';
+input.media.hover = 'hover';
+"#,
+    )
+    .expect("bootstrap");
+    let out = root.join("out.json");
+    for (pointer, hover, expected) in [
+        ("fine", "hover", "1100110010"),
+        ("coarse", "none", "1010001110"),
+        ("none", "none", "0001001010"),
+    ] {
+        let (response, error) = run_expand(
+            root,
+            &out,
+            &[
+                "--execute",
+                "--execute-bootstrap-js",
+                bootstrap.to_str().expect("path"),
+                "--media-env",
+                &format!("pointer={pointer}"),
+                "--media-env",
+                &format!("hover={hover}"),
+            ],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{error} {response}"
+        );
+        let tree = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let host = find_element_by_class(&tree, "host").expect("host");
+        assert_eq!(
+            host["props"]["data-values"]["value"],
+            format!("{pointer},6,false/{expected}/{expected}")
+        );
+    }
+}

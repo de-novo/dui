@@ -4,52 +4,35 @@
 // facts take that place, and none do while the state does not hold. `states` of a platform in
 // rules/input/native-surroundings.v1.json names the state of each block and the facts around the
 // element that say it. A state that nothing says is missing, never taken as off.
+import { plan } from "./control-resolution.mjs";
 import { Missing } from "./missing-fact.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const lastName = (path) => path.split(".").at(-1);
 
-/** What a value of one fact says of a state: the value itself, its opposite for `not`, and for
- * `is` whether the state has that value. */
-const said = ({ not, is }, value) => {
-  if (not) return { value: !value };
-  if (is === undefined) return { value: typeof value === "string" ? lastName(value) : value };
-  return value ? { value: is } : { other: is };
-};
+// State comparisons use scalar values only. An SDK object can be truthy but
+// cannot equal a table constant. Keep it and any cycles out of the request.
+function scalar(value) {
+  if (typeof value === "bigint" || typeof value === "number" && !Number.isFinite(value)) return value ? {} : null;
+  return value && ["function", "object", "symbol"].includes(typeof value) ? {} : value;
+}
 
-/** Every state that the facts around an element say, by its name or by the app's own key. The
- * last fact decides, as the app's last change does. */
 function statesOf(around, { facts, members, custom }) {
-  const known = new Map();
-  for (const { path, value: given } of around) {
+  const observe = ({ path, value: given }) => {
     const value = given?.result ?? given;
-    const rule = own(facts, path);
-    if (rule) known.set(rule.state, said(rule, value));
-    if (members.includes(path))
-      for (const [name, one] of Object.entries(value)) {
-        const inner = Object.entries(facts).find(([fact]) => lastName(fact) === name)?.[1];
-        if (inner) known.set(inner.state, said(inner, one));
-      }
-    if (custom.includes(path)) for (const [key, one] of Object.entries(value)) known.set(key, { value: one });
-  }
-  return known;
+    const entries = members.includes(path) || custom.includes(path) ? Object.entries(value).map(([key, one]) => [key, scalar(one)]) : undefined;
+    return { path, value: scalar(value), members: entries };
+  };
+  return plan("states", { facts, members, custom, around: around.filter(({ path }) => typeof path === "string").map(observe) });
 }
 
-/** The state that a block asks for, and the value that it has to have. */
-function wantedBy(rule, { key }, { keys }) {
-  if (!rule.byKey) return rule;
-  if (key === undefined) throw new Missing("The block holds in one state, and its facts do not include the key of the state");
-  return own(keys, lastName(key)) ?? { state: key };
-}
-
-function holds(rule, value, table, known) {
-  // The third argument of `state` is the app's own code.
-  if (value.active !== undefined) return value.active?.result ?? value.active;
-  const { state, is = true } = wantedBy(rule, value, table);
-  const found = known.get(state);
-  const isOpen = !found || (found.other !== undefined && found.other !== is);
-  if (isOpen) throw new Missing(`The block holds in one state of the element, and the facts around it do not include ${Object.keys(table.facts).find((path) => table.facts[path].state === state) ?? state}`);
-  return found.value === is;
+function holds(rule, value, { keys, facts }, known) {
+  const active = value.active;
+  const key = rule.byKey && active === undefined ? value.key : undefined;
+  const keyName = key === undefined ? undefined : lastName(key);
+  const result = plan("block", { rule, keys, facts, known, key, keyName, active: scalar(active?.result ?? active) });
+  if (result?.problem) throw new Missing(result.problem);
+  return result;
 }
 
 /** The facts with those of each block that holds in its place. */

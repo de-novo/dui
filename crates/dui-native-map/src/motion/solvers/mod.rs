@@ -7,6 +7,7 @@ mod path;
 mod rows;
 mod splines;
 mod spring;
+mod zoom;
 
 const INVALID: &str = "The movement needs finite numbers";
 const LIMIT: &str = "The movement needs too many samples";
@@ -43,6 +44,7 @@ fn frame(offset: f64, value: f64) -> F {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Solver {
+    Zoom,
     Frequency,
     Settle,
     Spring,
@@ -72,6 +74,7 @@ impl Solver {
     /// numeric ABI can preserve that pair's rounding for sampled trajectories.
     pub fn solve(self, v: &F, sin_cos: SinCos) -> Read<F> {
         match self {
+            Self::Zoom => zoom::run(v, sin_cos),
             Self::Frequency => clocks::frequency(v).map(number),
             Self::Settle => clocks::settle(v),
             Self::Spring => clocks::spring(v),

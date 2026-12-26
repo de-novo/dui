@@ -112,3 +112,42 @@ fn accepted_alternatives_and_substitutions_use_the_bound_limit() {
     .expect("binding");
     assert!(absent.at("changed").pairs().is_empty());
 }
+
+#[test]
+fn empty_omitted_and_inert_writes_have_different_effects() {
+    assert!(read(Action::Compound, r#"{"empty":true,"steps":[]}"#).is_none());
+    for steps in [
+        r#"[{"status":"omit"}]"#,
+        r#"[{"effective":true,"status":"inert"}]"#,
+    ] {
+        let plan =
+            read(Action::Compound, &format!(r#"{{"steps":{steps}}}"#)).expect("no visible effect");
+        assert!(plan.at("kept").items().is_empty());
+    }
+    assert!(
+        read(
+            Action::Compound,
+            r#"{"steps":[{"effective":true,"status":"omit"}]}"#
+        )
+        .is_none()
+    );
+}
+
+#[test]
+fn compound_ties_and_missing_reasons_keep_conversion_order() {
+    let request = r#"{"steps":[{"property":"left"},{"property":"width","missing":"unknown"},{"property":"left"},{"property":"right"},{"property":"left","precedence":1}]}"#;
+    let out = read(Action::Compound, request).expect("selection");
+    assert_eq!(
+        out.at("missing").items()[0].string("reason"),
+        Some("unknown")
+    );
+    assert_eq!(
+        out.at("ties").items(),
+        &[F::List(vec![F::numeric(0.), F::numeric(1.)])]
+    );
+    assert_eq!(out.at("kept").items()[0].string("property"), Some("right"));
+    assert_eq!(
+        out.at("kept").items()[1].field("index"),
+        Some(&F::numeric(3.))
+    );
+}

@@ -28,7 +28,7 @@ use crate::{
         list_marker::PreparedListMarker,
         natural_ratio,
         reasons::{push_unresolved_once, split_scrollbar_unresolved},
-        style_values::{keyword, number},
+        style_values::{keyword, number, signed_non_percent_style_length_px},
         text_rules,
         text_style::specified_font_size_of,
         text_width_rounding, truncation,
@@ -213,13 +213,21 @@ fn text_indent(
     )
 }
 
-/// What the style of a leaf asks for that layout leaves out.
-fn style_reasons(style: &ComputedStyle, natural: bool) -> Vec<String> {
-    let mut reasons = Vec::new();
-    if natural && text_rules::has_baseline_offset(style) {
-        reasons.push(text_rules::BASELINE_OFFSET_NO_TEXT.to_owned());
+/// A non-text leaf can declare a baseline measured directly from its frame.
+/// Keep a conflicting second edge, or an unresolved length, visible to the caller.
+fn leaf_baseline(style: &ComputedStyle, env: LayoutEnvironment, font_size: f64) -> Option<f64> {
+    if matches!(
+        style.values.get(&sm::StyleProperty::LastBaselineOffset),
+        Some(sm::StyleValue::Length { .. })
+    ) {
+        return None;
     }
-    reasons
+    signed_non_percent_style_length_px(
+        style.values.get(&sm::StyleProperty::FirstBaselineOffset),
+        env,
+        font_size,
+    )
+    .filter(|v| v.is_finite() && *v >= 0.0)
 }
 
 /// Why the lines of these tokens may break elsewhere in Chrome.
@@ -382,6 +390,7 @@ impl Builder<'_> {
         if containment.layout {
             self.layout_contained.insert(id.clone());
         }
+        let no_lines = text.is_empty() && inline_tokens.is_empty() && inline_items.is_empty();
         let context = LeafContext {
             text,
             style: text_style.clone(),
@@ -435,7 +444,13 @@ impl Builder<'_> {
         }
         unresolved.extend(indent_reason.map(str::to_owned));
         unresolved.extend(line_break_reasons(&inline_tokens, !no_wrap));
-        unresolved.extend(style_reasons(style, intrinsic.is_some()));
+        if (intrinsic.is_some() || no_lines) && text_rules::has_baseline_offset(style) {
+            if no_lines && let Some(distance) = leaf_baseline(style, self.env, font_size) {
+                self.box_rules.entry(id.clone()).or_default().leaf_baseline = Some(distance);
+            } else {
+                unresolved.push(text_rules::BASELINE_OFFSET_NO_TEXT.to_owned());
+            }
+        }
         if clamp_untokenized {
             unresolved.push(LINE_CLAMP_UNTOKENIZED.to_owned());
         }

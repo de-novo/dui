@@ -185,6 +185,21 @@ impl Inputs {
                 }
                 for name in entry.at("inputs").items().iter().filter_map(F::text) {
                     let key = format!("{platform}/{name}");
+                    if self.registry.rule(&key).is_some()
+                        || self.registry.unconverted(&key).is_some()
+                    {
+                        return Err(format!("Duplicate style binding {key}"));
+                    }
+                    if let Some(alias) = spec.string("as")
+                        && self.registry.rule(alias).is_none()
+                    {
+                        return Err(format!("Unknown defining input {alias}"));
+                    }
+                    if let Some(reason) = spec.string("reason")
+                        && self.registry.reason(reason).is_none()
+                    {
+                        return Err(format!("Unknown reason {reason}"));
+                    }
                     if self.direct(&key) {
                         return Err(format!("Duplicate native input {key}"));
                     }

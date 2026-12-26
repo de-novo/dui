@@ -196,3 +196,70 @@ pub(super) fn inert(v: &F) -> Option<F> {
         rule.pairs().iter().any(|(k, values)| hit(k, values))
     }))
 }
+
+// The host reports the outcome of just this conversion. The next write
+// may need a sibling lookup and must not run after an invalid result.
+pub(super) fn converted(v: &F) -> Option<F> {
+    if flag(v, "inert") {
+        return status("inert");
+    }
+    if !flag(v, "converted") {
+        if let Some(reason) = v.string("unresolved").filter(|s| !s.is_empty()) {
+            return Some(F::object([("missing", text(reason))]));
+        }
+        return if flag(v, "partial") && !flag(v, "listed") {
+            status("omit")
+        } else {
+            None
+        };
+    }
+    let mut out = F::object([(
+        "precedence",
+        given(v, "precedence")
+            .cloned()
+            .unwrap_or_else(|| F::numeric(0.)),
+    )]);
+    if flag(v, "default") {
+        out.put("default", F::Bool(true));
+    }
+    if let Some(keyword @ ("start" | "end")) = v.string("keyword") {
+        match v.string("direction")? {
+            "ltr" => {}
+            "rtl" => out.put(
+                "keyword",
+                text(if keyword == "start" { "end" } else { "start" }),
+            ),
+            _ => return None,
+        }
+    }
+    Some(out)
+}
+
+// A conversion can fail before later SDK reads. Fold its completed steps
+// only after the last read, keeping source handles and equality on the host.
+pub(super) fn compound(v: &F) -> Option<F> {
+    use crate::inputs::declarations::Action::Winners;
+    let mut writes = Vec::new();
+    let mut missing = Vec::new();
+    let mut effective = flag(v, "empty");
+    let mut idle = false;
+    for step in v.at("steps").items() {
+        effective |= flag(step, "effective");
+        if let Some(reason) = step.field("missing") {
+            missing.push(F::object([
+                ("property", step.field("property")?.clone()),
+                ("reason", reason.clone()),
+            ]));
+        } else if step.string("status") == Some("inert") {
+            idle = true
+        } else if !step.has("status") {
+            writes.push(step.clone())
+        }
+    }
+    if writes.is_empty() && effective && !idle && missing.is_empty() && inert(v)? != F::Bool(true) {
+        return None;
+    }
+    let mut out = Winners.read(&F::List(writes))?;
+    out.put("missing", F::List(missing));
+    Some(out)
+}

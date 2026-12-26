@@ -3,6 +3,7 @@
 // arguments mean; the look tables next to it say what the control looks like.
 import { barSlots, settled, windowAt, arranged, listContent, layout, contextual, withoutLimit, selectIn } from "./tree.mts";
 import { bindingFor, changeRules, contentRules, lookOf, nameIn, themeRules } from "./content.mts";
+import { plan } from "./control-resolution.mjs";
 import { tintAt } from "./app-tint.mjs";
 import { withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
 import { calendarOf, calendarParts } from "./calendar-values.mjs";
@@ -26,12 +27,6 @@ export { bindingFor, readControl };
 
 const isText = (value) => typeof value === "string";
 
-/** The arguments that hold one value of a calendar. */
-const argumentsFor = (platform, type, kind, value) => {
-  const { exact, any } = contentRules(platform, type, kind);
-  return Object.entries({ ...any, ...exact }).filter(([, rule]) => rule?.calendar === value).map(([name]) => name);
-};
-
 // What the date arguments of a control show. A text the application gives for a slot stays.
 // `$calendar` of a class says what it shows without the application's word.
 function withCalendar(control, { platform, type, speaker, environment: { today } = {} }, filled, ...found) {
@@ -41,10 +36,15 @@ function withCalendar(control, { platform, type, speaker, environment: { today }
   const shown = calendarOf({ platform, look: control.look, kind: control.kind, variant: control.variant }, { ...speaker.dates([control.look, control.kind]), ...(today && calendarParts("today", today)), ...usual, ...given });
   if (!shown) return;
   // Code of the app that was not run for every day on show.
-  for (const name of (shown.open ?? []).flatMap((value) => argumentsFor(platform, type, control.kind, value))) for (const list of [found[0].unresolved, found[0].uncalled]) list.push(name);
-  // The dialogs of Flutter that open with a field select the date in it.
-  if (shown.selected && !filled.text?.length) found[0].selected ??= shown.selected;
-  for (const [slot, items] of Object.entries(shown.slots)) if (!filled[slot]?.length) filled[slot] = items;
+  const { exact, any } = shown.open?.length ? contentRules(platform, type, control.kind) : {};
+  const dates = Object.entries({ ...any, ...exact }).map(([name, rule]) => [name, rule?.calendar]);
+  const planOfDate = plan("calendarSlots", {
+    open: shown.open, arguments: Object.fromEntries(dates), slots: Object.keys(shown.slots),
+    selected: !!shown.selected, filled: Object.keys(filled).filter((slot) => filled[slot]?.length),
+  });
+  for (const list of [found[0].unresolved, found[0].uncalled]) list.push(...planOfDate.open);
+  if (planOfDate.select) found[0].selected ??= shown.selected;
+  for (const slot of planOfDate.slots) filled[slot] = shown.slots[slot];
   const { kind = control.kind, variant = control.variant } = shown;
   return { ...withFacts(control, { states: shown.states ?? [], numbers: shown.numbers }), kind, ...(variant ? { variant } : {}) };
 }
@@ -59,24 +59,19 @@ function iconIn({ slots = {} }, children) {
 }
 
 /** What goes into each slot, from everything that was read of a widget. */
-function slotsOf(...found) {
-  const filled = {};
-  for (const { slots, replaced = new Set() } of found) {
-    for (const slot of replaced) delete filled[slot];
-    for (const [slot, items] of Object.entries(slots)) (filled[slot] ??= []).push(...items);
-  }
-  return filled;
+function slotsOf(found, defaults, hidden) {
+  const items = [];
+  const index = (item) => items.push(item) - 1;
+  const slotsOfGroup = (slots) => Object.fromEntries(Object.entries(slots).map(([key, row]) => [key, [...row].map(index)]));
+  const groups = found.map(({ slots, replaced = [] }) => ({ slots: slotsOfGroup(slots), replaced: [...replaced] }));
+  const first = defaults && found.slice(1).map((group) => group.first.map(index));
+  const slots = plan("slots", { groups, defaults: defaults && slotsOfGroup(defaults), first, hidden: [...(hidden ?? [])] });
+  return Object.fromEntries(Object.entries(slots).map(([key, row]) => [key, row.map((at) => items[at])]));
 }
-
-/** The controls that a person writes a text into. */
-const FIELDS = new Set(["text-field", "text-area", "number-field", "password-field", "search-field", "search-view", "autocomplete-field"]);
 
 /** The control of a widget with all its facts, and what goes into each of its slots. */
 function filledControl(node, read, own, rest) {
-  let filled = slotsOf(read, own, rest);
-  for (const [slot, items] of Object.entries(defaultContent(node))) if (!filled[slot]?.length) filled[slot] = items;
-  for (const { first } of [own, rest]) if (first.length) (filled.content ??= []).unshift(...first);
-  for (const slot of read.hidden ?? []) delete filled[slot];
+  let filled = slotsOf([read, own, rest], defaultContent(node), read.hidden);
   const { $dialog: dialog, $bar: bar, $offers: offers } = contentRules(node.platform, node.type).exact ?? {};
   if (dialog) filled = dialogSlots(filled, dialog, node.platform);
   if (offers) Object.assign(own.numbers, offeredRoom(filled.content ?? [], offers, node.arguments ?? {}));
@@ -100,10 +95,10 @@ function filledControl(node, read, own, rest) {
   filled = wheeled;
   filled = withLastLetter(filled, own.lastShows ?? rest.lastShows);
   // A field with an empty text is an empty field: its placeholder shows, and its label rests in it.
-  if (FIELDS.has(read.control.kind) && filled.text?.every((item) => item === "")) delete filled.text;
+  if (filled.text && plan("emptyText", { kind: read.control.kind, empty: filled.text.map((item) => item === "") })) delete filled.text;
   if (filled.content) filled.content = withSelected(filled.content, own.select ?? rest.select, ({ type }) => bindingFor(node.platform, type)?.kind);
   filled = withWords(filled, control, node.speaker, changeRules(node.platform).words);
-  return { control: withThemeColors(control, node.theme), slots: Object.entries(filled).sort(([a], [b]) => (a < b ? -1 : 1)) };
+  return { control: withThemeColors(control, node.theme), slots: plan("slotOrder", Object.keys(filled)).map((slot) => [slot, filled[slot]]) };
 }
 
 /** A tree of widget facts as a source-model node. `convert` turns the style facts of one
@@ -197,18 +192,18 @@ export function controlScreen(root, convert) {
       element.control = Object.keys(slotted).length ? { ...control, slots: slotted } : control;
     }
     // A widget that is no control shows its content as children, and has no other place.
-    const { content: held = [], ...places } = read ? {} : slotsOf(own, rest);
-    for (const slot of Object.keys(places)) unresolvedStyle.push({ ...from, reason: `The ${slot} of ${node.type} has no control to show it` });
-    const what = read ? "a known part of the control" : "converted";
-    for (const source of node.invalidRowLocations ?? [])
-      unresolvedStyle.push({ ...from, location: source, reason: "A list row has no widget type or text" });
-    for (const name of node.unread ?? []) unresolvedStyle.push({ ...from, reason: `What ${name} does to ${node.type} is not converted` });
-    for (const reason of [...own.missing, ...rest.missing]) unresolvedStyle.push({ ...from, reason });
-    const uncalled = [...own.uncalled, ...rest.uncalled];
-    for (const name of [...own.unresolved, ...rest.unresolved, ...Object.keys(rest.rest)])
-      unresolvedStyle.push({ ...from, reason: uncalled.includes(name) ? `What the code in ${name} of ${node.type} returns is not known` : `The argument ${name} of ${node.type} is not ${what}` });
-    const unknown = node.unknown ?? prepared.unknown;
-    if (unknown) unresolvedStyle.push({ ...from, reason: unknown });
+    const { content: held = [], ...places } = read ? {} : slotsOf([own, rest]);
+    const rows = node.invalidRowLocations ?? [];
+    const keys = Object.keys(places);
+    const problems = plan("problems", {
+      type: node.type, read: !!read, places: keys, rows: rows.map(() => true), unread: node.unread,
+      missing: [...own.missing, ...rest.missing], uncalled: [...own.uncalled, ...rest.uncalled],
+      unresolved: [...own.unresolved, ...rest.unresolved, ...Object.keys(rest.rest)], unknown: node.unknown ?? prepared.unknown,
+    });
+    problems.forEach((reason, index) => {
+      const at = index - keys.length;
+      unresolvedStyle.push({ ...from, ...(at >= 0 && at < rows.length ? { location: rows[at] } : {}), reason });
+    });
     const [inside, padding, slide] = listContent(node, [...withBetween(prepared.between, own.children), ...rest.children, ...held, ...(node.content ?? []), ...(node.children ?? [])], style);
     if (padding) style.push(padding);
     style.push(...declarations(slide, from));

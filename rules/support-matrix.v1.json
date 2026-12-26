@@ -24461,7 +24461,10 @@
       "canonicalCssProperty": "white-space",
       "cssInputNames": [
         "all",
-        "white-space"
+        "text-wrap",
+        "text-wrap-mode",
+        "white-space",
+        "white-space-collapse"
       ],
       "directChromeCssInputNames": [
         "white-space"
@@ -24482,12 +24485,36 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "text-wrap"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "text-wrap-mode"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "white-space"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "white-space-collapse"
         }
       ],
       "effectiveChromeCssInputNames": [
         "all",
-        "white-space"
+        "text-wrap",
+        "text-wrap-mode",
+        "white-space",
+        "white-space-collapse"
       ],
       "gpuiExamples": {
         "chrome": 8,
@@ -24564,7 +24591,10 @@
         ],
         "Web": [
           "all",
-          "white-space"
+          "text-wrap",
+          "text-wrap-mode",
+          "white-space",
+          "white-space-collapse"
         ],
         "iOS": [
           "iOS/QuartzCore.CATextLayer.isWrapped",
@@ -39591,11 +39621,25 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": null,
-      "cssInputNames": [],
+      "cssInputNames": [
+        "-webkit-line-clamp"
+      ],
       "directChromeCssInputNames": [],
-      "effectClasses": [],
-      "effectDetails": [],
-      "effectiveChromeCssInputNames": [],
+      "effectClasses": [
+        "conservative"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "-webkit-line-clamp"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "-webkit-line-clamp"
+      ],
       "gpuiExamples": {
         "chrome": 4,
         "concretePlaceholder": 0,
@@ -39683,6 +39727,9 @@
         "GTK": [
           "GTK/Label.lines"
         ],
+        "Web": [
+          "-webkit-line-clamp"
+        ],
         "iOS": [
           "iOS/SwiftUICore.EnvironmentValues.lineLimit",
           "iOS/SwiftUICore.View.lineLimit(_:)",
@@ -39706,11 +39753,25 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": null,
-      "cssInputNames": [],
+      "cssInputNames": [
+        "-webkit-line-clamp"
+      ],
       "directChromeCssInputNames": [],
-      "effectClasses": [],
-      "effectDetails": [],
-      "effectiveChromeCssInputNames": [],
+      "effectClasses": [
+        "conservative"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "-webkit-line-clamp"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "-webkit-line-clamp"
+      ],
       "gpuiExamples": {
         "chrome": 4,
         "concretePlaceholder": 0,
@@ -39775,6 +39836,9 @@
           "GTK/CellRendererText.ellipsize",
           "GTK/Label.ellipsize",
           "GTK/ProgressBar.ellipsize"
+        ],
+        "Web": [
+          "-webkit-line-clamp"
         ],
         "iOS": [
           "iOS/SwiftUICore.EnvironmentValues.lineLimit",
@@ -56782,7 +56846,9 @@
       "cssInputNames": [
         "all",
         "scroll-padding",
+        "scroll-padding-block",
         "scroll-padding-block-start",
+        "scroll-padding-inline",
         "scroll-padding-inline-end",
         "scroll-padding-inline-start",
         "scroll-padding-top"
@@ -56814,7 +56880,21 @@
           "affectsPaint": false,
           "category": "scroll",
           "classified": true,
+          "cssProperty": "scroll-padding-block"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
           "cssProperty": "scroll-padding-block-start"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
+          "cssProperty": "scroll-padding-inline"
         },
         {
           "affectsLayout": false,
@@ -56841,7 +56921,9 @@
       "effectiveChromeCssInputNames": [
         "all",
         "scroll-padding",
+        "scroll-padding-block",
         "scroll-padding-block-start",
+        "scroll-padding-inline",
         "scroll-padding-inline-end",
         "scroll-padding-inline-start",
         "scroll-padding-top"
@@ -56893,7 +56975,9 @@
         "Web": [
           "all",
           "scroll-padding",
+          "scroll-padding-block",
           "scroll-padding-block-start",
+          "scroll-padding-inline",
           "scroll-padding-inline-end",
           "scroll-padding-inline-start",
           "scroll-padding-top"
@@ -56908,8 +56992,10 @@
       "cssInputNames": [
         "all",
         "scroll-padding",
+        "scroll-padding-block",
         "scroll-padding-block-end",
         "scroll-padding-block-start",
+        "scroll-padding-inline",
         "scroll-padding-inline-end",
         "scroll-padding-inline-start",
         "scroll-padding-right"
@@ -56941,6 +57027,13 @@
           "affectsPaint": false,
           "category": "scroll",
           "classified": true,
+          "cssProperty": "scroll-padding-block"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
           "cssProperty": "scroll-padding-block-end"
         },
         {
@@ -56949,6 +57042,13 @@
           "category": "scroll",
           "classified": true,
           "cssProperty": "scroll-padding-block-start"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
+          "cssProperty": "scroll-padding-inline"
         },
         {
           "affectsLayout": false,
@@ -56975,8 +57075,10 @@
       "effectiveChromeCssInputNames": [
         "all",
         "scroll-padding",
+        "scroll-padding-block",
         "scroll-padding-block-end",
         "scroll-padding-block-start",
+        "scroll-padding-inline",
         "scroll-padding-inline-end",
         "scroll-padding-inline-start",
         "scroll-padding-right"
@@ -57028,8 +57130,10 @@
         "Web": [
           "all",
           "scroll-padding",
+          "scroll-padding-block",
           "scroll-padding-block-end",
           "scroll-padding-block-start",
+          "scroll-padding-inline",
           "scroll-padding-inline-end",
           "scroll-padding-inline-start",
           "scroll-padding-right"
@@ -57044,8 +57148,10 @@
       "cssInputNames": [
         "all",
         "scroll-padding",
+        "scroll-padding-block",
         "scroll-padding-block-end",
         "scroll-padding-bottom",
+        "scroll-padding-inline",
         "scroll-padding-inline-end",
         "scroll-padding-inline-start"
       ],
@@ -57076,6 +57182,13 @@
           "affectsPaint": false,
           "category": "scroll",
           "classified": true,
+          "cssProperty": "scroll-padding-block"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
           "cssProperty": "scroll-padding-block-end"
         },
         {
@@ -57084,6 +57197,13 @@
           "category": "scroll",
           "classified": true,
           "cssProperty": "scroll-padding-bottom"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
+          "cssProperty": "scroll-padding-inline"
         },
         {
           "affectsLayout": false,
@@ -57103,8 +57223,10 @@
       "effectiveChromeCssInputNames": [
         "all",
         "scroll-padding",
+        "scroll-padding-block",
         "scroll-padding-block-end",
         "scroll-padding-bottom",
+        "scroll-padding-inline",
         "scroll-padding-inline-end",
         "scroll-padding-inline-start"
       ],
@@ -57155,8 +57277,10 @@
         "Web": [
           "all",
           "scroll-padding",
+          "scroll-padding-block",
           "scroll-padding-block-end",
           "scroll-padding-bottom",
+          "scroll-padding-inline",
           "scroll-padding-inline-end",
           "scroll-padding-inline-start"
         ]
@@ -57170,8 +57294,10 @@
       "cssInputNames": [
         "all",
         "scroll-padding",
+        "scroll-padding-block",
         "scroll-padding-block-end",
         "scroll-padding-block-start",
+        "scroll-padding-inline",
         "scroll-padding-inline-end",
         "scroll-padding-inline-start",
         "scroll-padding-left"
@@ -57203,6 +57329,13 @@
           "affectsPaint": false,
           "category": "scroll",
           "classified": true,
+          "cssProperty": "scroll-padding-block"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
           "cssProperty": "scroll-padding-block-end"
         },
         {
@@ -57211,6 +57344,13 @@
           "category": "scroll",
           "classified": true,
           "cssProperty": "scroll-padding-block-start"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
+          "cssProperty": "scroll-padding-inline"
         },
         {
           "affectsLayout": false,
@@ -57237,8 +57377,10 @@
       "effectiveChromeCssInputNames": [
         "all",
         "scroll-padding",
+        "scroll-padding-block",
         "scroll-padding-block-end",
         "scroll-padding-block-start",
+        "scroll-padding-inline",
         "scroll-padding-inline-end",
         "scroll-padding-inline-start",
         "scroll-padding-left"
@@ -57290,8 +57432,10 @@
         "Web": [
           "all",
           "scroll-padding",
+          "scroll-padding-block",
           "scroll-padding-block-end",
           "scroll-padding-block-start",
+          "scroll-padding-inline",
           "scroll-padding-inline-end",
           "scroll-padding-inline-start",
           "scroll-padding-left"
@@ -57306,7 +57450,9 @@
       "cssInputNames": [
         "all",
         "scroll-margin",
+        "scroll-margin-block",
         "scroll-margin-block-start",
+        "scroll-margin-inline",
         "scroll-margin-inline-end",
         "scroll-margin-inline-start",
         "scroll-margin-top"
@@ -57338,7 +57484,21 @@
           "affectsPaint": false,
           "category": "scroll",
           "classified": true,
+          "cssProperty": "scroll-margin-block"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
           "cssProperty": "scroll-margin-block-start"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
+          "cssProperty": "scroll-margin-inline"
         },
         {
           "affectsLayout": false,
@@ -57365,7 +57525,9 @@
       "effectiveChromeCssInputNames": [
         "all",
         "scroll-margin",
+        "scroll-margin-block",
         "scroll-margin-block-start",
+        "scroll-margin-inline",
         "scroll-margin-inline-end",
         "scroll-margin-inline-start",
         "scroll-margin-top"
@@ -57417,7 +57579,9 @@
         "Web": [
           "all",
           "scroll-margin",
+          "scroll-margin-block",
           "scroll-margin-block-start",
+          "scroll-margin-inline",
           "scroll-margin-inline-end",
           "scroll-margin-inline-start",
           "scroll-margin-top"
@@ -57432,8 +57596,10 @@
       "cssInputNames": [
         "all",
         "scroll-margin",
+        "scroll-margin-block",
         "scroll-margin-block-end",
         "scroll-margin-block-start",
+        "scroll-margin-inline",
         "scroll-margin-inline-end",
         "scroll-margin-inline-start",
         "scroll-margin-right"
@@ -57465,6 +57631,13 @@
           "affectsPaint": false,
           "category": "scroll",
           "classified": true,
+          "cssProperty": "scroll-margin-block"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
           "cssProperty": "scroll-margin-block-end"
         },
         {
@@ -57473,6 +57646,13 @@
           "category": "scroll",
           "classified": true,
           "cssProperty": "scroll-margin-block-start"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
+          "cssProperty": "scroll-margin-inline"
         },
         {
           "affectsLayout": false,
@@ -57499,8 +57679,10 @@
       "effectiveChromeCssInputNames": [
         "all",
         "scroll-margin",
+        "scroll-margin-block",
         "scroll-margin-block-end",
         "scroll-margin-block-start",
+        "scroll-margin-inline",
         "scroll-margin-inline-end",
         "scroll-margin-inline-start",
         "scroll-margin-right"
@@ -57552,8 +57734,10 @@
         "Web": [
           "all",
           "scroll-margin",
+          "scroll-margin-block",
           "scroll-margin-block-end",
           "scroll-margin-block-start",
+          "scroll-margin-inline",
           "scroll-margin-inline-end",
           "scroll-margin-inline-start",
           "scroll-margin-right"
@@ -57568,8 +57752,10 @@
       "cssInputNames": [
         "all",
         "scroll-margin",
+        "scroll-margin-block",
         "scroll-margin-block-end",
         "scroll-margin-bottom",
+        "scroll-margin-inline",
         "scroll-margin-inline-end",
         "scroll-margin-inline-start"
       ],
@@ -57600,6 +57786,13 @@
           "affectsPaint": false,
           "category": "scroll",
           "classified": true,
+          "cssProperty": "scroll-margin-block"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
           "cssProperty": "scroll-margin-block-end"
         },
         {
@@ -57608,6 +57801,13 @@
           "category": "scroll",
           "classified": true,
           "cssProperty": "scroll-margin-bottom"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
+          "cssProperty": "scroll-margin-inline"
         },
         {
           "affectsLayout": false,
@@ -57627,8 +57827,10 @@
       "effectiveChromeCssInputNames": [
         "all",
         "scroll-margin",
+        "scroll-margin-block",
         "scroll-margin-block-end",
         "scroll-margin-bottom",
+        "scroll-margin-inline",
         "scroll-margin-inline-end",
         "scroll-margin-inline-start"
       ],
@@ -57679,8 +57881,10 @@
         "Web": [
           "all",
           "scroll-margin",
+          "scroll-margin-block",
           "scroll-margin-block-end",
           "scroll-margin-bottom",
+          "scroll-margin-inline",
           "scroll-margin-inline-end",
           "scroll-margin-inline-start"
         ]
@@ -57694,8 +57898,10 @@
       "cssInputNames": [
         "all",
         "scroll-margin",
+        "scroll-margin-block",
         "scroll-margin-block-end",
         "scroll-margin-block-start",
+        "scroll-margin-inline",
         "scroll-margin-inline-end",
         "scroll-margin-inline-start",
         "scroll-margin-left"
@@ -57727,6 +57933,13 @@
           "affectsPaint": false,
           "category": "scroll",
           "classified": true,
+          "cssProperty": "scroll-margin-block"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
           "cssProperty": "scroll-margin-block-end"
         },
         {
@@ -57735,6 +57948,13 @@
           "category": "scroll",
           "classified": true,
           "cssProperty": "scroll-margin-block-start"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
+          "cssProperty": "scroll-margin-inline"
         },
         {
           "affectsLayout": false,
@@ -57761,8 +57981,10 @@
       "effectiveChromeCssInputNames": [
         "all",
         "scroll-margin",
+        "scroll-margin-block",
         "scroll-margin-block-end",
         "scroll-margin-block-start",
+        "scroll-margin-inline",
         "scroll-margin-inline-end",
         "scroll-margin-inline-start",
         "scroll-margin-left"
@@ -57814,8 +58036,10 @@
         "Web": [
           "all",
           "scroll-margin",
+          "scroll-margin-block",
           "scroll-margin-block-end",
           "scroll-margin-block-start",
+          "scroll-margin-inline",
           "scroll-margin-inline-end",
           "scroll-margin-inline-start",
           "scroll-margin-left"
@@ -82336,13 +82560,6 @@
       "cssProperty": "-webkit-box-pack"
     },
     {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "-webkit-line-clamp"
-    },
-    {
       "affectsLayout": false,
       "affectsPaint": true,
       "category": "paint",
@@ -82802,34 +83019,6 @@
       "affectsPaint": false,
       "category": "scroll",
       "classified": true,
-      "cssProperty": "scroll-margin-block"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": false,
-      "category": "scroll",
-      "classified": true,
-      "cssProperty": "scroll-margin-inline"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": false,
-      "category": "scroll",
-      "classified": true,
-      "cssProperty": "scroll-padding-block"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": false,
-      "category": "scroll",
-      "classified": true,
-      "cssProperty": "scroll-padding-inline"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": false,
-      "category": "scroll",
-      "classified": true,
       "cssProperty": "scroll-snap-stop"
     },
     {
@@ -82873,13 +83062,6 @@
       "category": "conservative",
       "classified": false,
       "cssProperty": "text-rendering"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "text-wrap-mode"
     },
     {
       "affectsLayout": true,
@@ -83069,13 +83251,6 @@
       "category": "hint",
       "classified": true,
       "cssProperty": "view-transition-scope"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "white-space-collapse"
     },
     {
       "affectsLayout": false,
@@ -83453,26 +83628,26 @@
       "Web": {
         "aliases": 0,
         "bundles": 0,
-        "dedicatedProperties": 332,
+        "dedicatedProperties": 334,
         "gpuiExamples": {
-          "chrome": 5164,
+          "chrome": 5172,
           "concretePlaceholder": 10,
           "nativeHost": 18,
           "noOfficialProof": 186,
           "otherUnsupported": 0,
-          "placeholder": 346,
+          "placeholder": 348,
           "unattributed": 0,
-          "unresolved": 336
+          "unresolved": 338
         },
-        "linked": 610,
-        "mappedProperties": 336,
+        "linked": 617,
+        "mappedProperties": 338,
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 11,
         "partialGpui": 29,
         "registered": 733,
         "resetOnly": 4,
-        "unconverted": 123,
+        "unconverted": 116,
         "withoutGpuiExample": 15
       },
       "WinUI": {
@@ -83584,6 +83759,6 @@
         "withoutGpuiExample": 8
       }
     },
-    "unmappedChromeProperties": 123
+    "unmappedChromeProperties": 116
   }
 }

@@ -47,8 +47,8 @@ function siblingEdges(entries) {
   const rules = entries.map(({ fact, rule }) => ({ name: rule.part, ...fact.value }));
   if (rules.some(({ id, margins }) => typeof id !== "string" || !margins)) return;
   const { siblings, direction } = entries[0].fact;
-  const text = siblingConstraint(rules, (name) => siblings(ANDROID + name, { own: true }), direction);
-  return text && [{ property: "edgeConstraint", value: { kind: "keyword", value: `"${text}"` } }];
+  const facts = observed((name) => siblings(ANDROID + name, { own: true }), attributes);
+  return place("siblingEdges", { direction, rules, facts }) ?? undefined;
 }
 export const RELATIVE_GROUPS = {
   siblingEdges: [siblingEdges, "The other child of the layout, or a margin, is not known"],
