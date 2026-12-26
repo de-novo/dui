@@ -10,17 +10,14 @@
 // depends on the appearance, text size or accent color needs the fact's `environment`:
 // `{colorScheme, contrast, level, contentSize, accentColor}`. Without it the value stays
 // unresolved and names what is missing.
-import apple from "../../rules/input/native-values/apple.v1.json" with { type: "json" };
-import measured from "../../rules/input/native-values/apple-measured.v1.json" with { type: "json" };
-import { throughFamilies, hasOnly, isColor, problem, problemOf, typed, typeOf, textTab, systemMetrics } from "./inputs.mts";
-import { FONT_RECIPES } from "./apple-fonts.mjs";
+import { bind, request } from "./constructor-host.mjs";
+export { fitArguments, withDeclared } from "./constructor-host.mjs";
+import { throughFamilies, hasOnly, problem, problemOf, typed, typeOf } from "./inputs.mts";
+import { FONT_RECIPES } from "./font-host.mjs";
 import { PREPARED_RECIPES } from "./prepared-values.mjs";
 import { call } from "./rust.mts";
-import { meshLayers, meshPoints } from "./drawing.mts";
 
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-const finite = (arg) => (arg && arg.unit === undefined && Number.isFinite(arg.value) ? arg.value : undefined);
-const dp = (value) => ({ value, unit: "dp" });
 
 // The host supplies the type tags attached to resolved objects and retains
 // their identity when the constructor selects an existing argument.
@@ -58,103 +55,52 @@ const constructors = [
   "matrix", "matrixTranslate", "matrixScale", "matrixRotate", "matrixConcat", "matrixInvert", "matrixProjection", "matrixFrom",
 ];
 
-// --- Recipes ---
+// The selected fields remain the host's own objects. In particular a
+// repeated color or a copied argument keeps the original SDK tags.
+function make(name, args, { platform, environment, type, members }) {
+  const border = environment.buttonBorderShape;
+  const result = request("make", {
+    make: name, args, options: { type, members }, receiver: typeOf(args.self?.value),
+    border: border == null ? border : true,
+  });
+  if (!result) return;
+  if (result.reason) return problem(result.reason);
+  if (result.border || result.api) return resolveArg({ value: result.border ? border : { api: result.api } }, platform, {}, 0);
+  if (result.copy !== undefined) return result.copy ? { ...args.value } : args.value;
+  if (result.record) return typed(result.kind, args);
+  if (result.members) return typed(result.kind, Object.fromEntries(result.members.map((key) => [key, args.value])));
+  if (result.member) return typed(result.kind, { [result.member]: args });
+  if (result.tint) return typed(result.kind, { ...args.self.value, tint: args.color });
+  if (result.image) return typed("imagePaint", {
+    image: args[result.image]?.value, part: result.part ?? args.sourceRect?.value, scale: result.scale,
+  });
+  if (result.colors) {
+    result.value.colors = args[result.colors].value;
+    result.value.background = args.background?.value ?? result.value.background;
+  }
+  return typed(result.kind, result.value);
+}
 
-const own = (args) => args.self;
+const records = [
+  "same", "record", "textTab", "uniform", "passed", "buttonBorder", "glassTint", "gridFlexible", "meshGradient", "imagePaint",
+];
+const recipes = (names, read) => Object.fromEntries(names.map((name) => [name, (args, context) => read(name, args, context)]));
 const RECIPES = {
-  // An argument that already is the value, such as `UIColor(cgColor:)`.
-  same: ({ value }) => value && { ...value },
-  ...Object.fromEntries(constructors.map((name) => [name, (args, context) => construct(name, args, context)])),
-  // The arguments themselves, under the names of the type's members.
-  record: (args, { type }) => typed(type, args),
-  textTab,
+  ...recipes(constructors, construct),
+  ...recipes(records, make),
   ...PREPARED_RECIPES,
   ...FONT_RECIPES,
-  // A record whose members all take one argument.
-  uniform: ({ value }, { type, members }) =>
-    value && typed(type, Object.fromEntries(members.map((name) => [name, value]))),
-  // A call that hands on the one value it takes.
-  passed: ({ value }) => value,
-  // `ButtonShape`: the border shape the buttons around it take, and a capsule where none is set
-  // (measured with ImageRenderer, macOS 26.5). `buttonBorderShape` is a shape or null.
-  buttonBorder: (_, { platform, environment }) => {
-    const { buttonBorderShape: set } = environment;
-    if (set === undefined) return problem("The shape depends on the environment: buttonBorderShape");
-    return resolveArg({ value: set ?? { api: "SwiftUICore.Shape.capsule" } }, platform, {}, 0);
-  },
-  glassTint: (args) => {
-    const base = own(args)?.value;
-    return typeOf(base) === "glass" && args.color ? typed("glass", { ...base, tint: args.color }) : undefined;
-  },
-  gridFlexible: (flexible) => typed("gridSize", { flexible }),
-  // The points are shares of the box, row by row.
-  meshGradient: ({ width, height, points, bezierPoints, locations, colors, resolvedColors, background, smoothsColors, colorSpace }) => {
-    const value = {
-      width: finite(width),
-      height: finite(height),
-      points: meshPoints({ points: points?.value, bezierPoints: bezierPoints?.value, locations: locations?.value }),
-      colors: (colors ?? resolvedColors)?.value,
-      background: background?.value ?? [0, 0, 0, 0],
-      smoothsColors: smoothsColors?.value !== false,
-      colorSpace: colorSpace?.value ?? "device",
-    };
-    const sizes = [value.width, value.height].every((n) => Number.isInteger(n) && n >= 2 && n <= 65);
-    if (!sizes || ![value.points, value.colors].every(Array.isArray)) return;
-    if (!value.points.every(({ x, y }) => [x, y].every(Number.isFinite))) return;
-    if (![...value.colors, value.background].every(isColor)) return;
-    if (!["device", "perceptual"].includes(value.colorSpace)) return;
-    return typeof meshLayers(value) === "string" ? undefined : typed("meshGradient", value);
-  },
-  imagePaint: ({ image, _: plain, sourceRect, scale }) =>
-    typed("imagePaint", {
-      image: (image ?? plain)?.value,
-      part: sourceRect ? sourceRect.value : { x: 0, y: 0, width: 1, height: 1 },
-      scale: scale ? finite(scale) : 1,
-    }),
 };
 
-// --- The tables ---
-
-const entries = new Map();
-function define(input, entry) {
-  if (entries.has(input)) throw new Error("Duplicate native value " + input);
-  entries.set(input, entry);
+export const nativeValues = new Map();
+for (const [input, entry] of request("entries", null)) {
+  if (nativeValues.has(input)) throw new Error("Duplicate native value " + input);
+  if (entry.make && !Object.hasOwn(RECIPES, entry.make)) throw new Error("Unknown value recipe " + entry.make);
+  nativeValues.set(input, entry);
 }
-for (const group of apple.platforms)
-  for (const platform of group.platforms) {
-    const at = (path) => platform + "/" + path;
-    for (const { type, names } of group.cases ?? [])
-      for (const name of names) define(at(type + "." + name), { constant: name });
-    for (const { inputs, values, unit, type } of group.constants ?? []) {
-      for (const [path, value] of Object.entries(values ?? {})) define(at(path), { constant: value, unit, type });
-      for (const path of inputs ?? []) define(at(path), { constant: null, unit, type });
-    }
-    for (const { make, inputs, args, given, each, ...options } of group.makers ?? []) {
-      if (!Object.hasOwn(RECIPES, make)) throw new Error("Unknown value recipe " + make);
-      for (const path of inputs ?? []) define(at(path), { make, args, given, options });
-      // Names that differ only in what they give the recipe.
-      for (const [path, own] of Object.entries(each ?? {})) define(at(path), { make, args, given: { ...given, ...own }, options });
-    }
-    // Other names of the same value.
-    for (const [path, of] of Object.entries(group.same ?? {})) define(at(path), { same: of });
-  }
-for (const [platform, { colors, accentDependent = [], numbers }] of Object.entries(measured.platforms)) {
-  const lists = new Map();
-  for (const [path, variants] of Object.entries(colors)) {
-    const entry = { variants, follows: accentDependent.includes(path) };
-    const index = /^(.*)\[(\d+)\]$/.exec(path);
-    if (!index) define(platform + "/" + path, entry);
-    else lists.set(index[1], [...(lists.get(index[1]) ?? []), entry]);
-  }
-  for (const [path, list] of lists) define(platform + "/" + path, { list });
-  for (const [path, value] of Object.entries(numbers))
-    if (value < 1e6 && value > 1e-6) define(platform + "/" + path, { constant: value, unit: "dp" });
-}
-
-export const nativeValues = entries;
 
 function resolveNode({ api, args = {} }, platform, environment, depth) {
-  const entry = entries.get(throughFamilies(platform + "/" + api, (name) => entries.has(name)));
+  const entry = nativeValues.get(throughFamilies(platform + "/" + api, (name) => nativeValues.has(name)));
   if (entry?.same) return resolveNode({ api: entry.same, args }, platform, environment, depth + 1);
   if (!entry) return problem("Unknown SDK value " + api);
   if (entry.variants) return variantOf(entry.variants, environment, entry.follows);
@@ -175,17 +121,7 @@ function resolveNode({ api, args = {} }, platform, environment, depth) {
     if (reason) return problem(reason);
     given[name] = resolved;
   }
-  // The recipe's parameter names, where the declaration uses others.
-  const named = { ...given };
-  for (const [parameter, name] of Object.entries(entry.args ?? {})) {
-    delete named[name];
-    if (given[name] !== undefined) named[parameter] = given[name];
-  }
-  for (const [parameter, value] of Object.entries(entry.given ?? {}))
-    named[parameter] ??= isRecord(value) && Object.hasOwn(value, "value") ? { ...value } : { value };
-  // A literal number that stands for a length.
-  for (const parameter of entry.options.points ?? [])
-    if (finite(named[parameter]) !== undefined) named[parameter] = dp(named[parameter].value);
+  const named = bind(entry, given);
   return RECIPES[entry.make](named, { ...entry.options, written: args, platform, environment }) ?? problem("Unresolved arguments of " + api);
 }
 
@@ -212,17 +148,6 @@ function resolveIn(value, platform, environment, depth) {
     return items.find((item) => problemOf(item)) ?? items;
   }
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, inner(item)]));
-}
-
-/** Fills in the arguments a call leaves out, from the defaults of the declaration. */
-export function withDeclared(fact, declared) {
-  if (!declared || fact.unit !== undefined) return fact;
-  const { value } = fact;
-  const none = value === undefined || value === null;
-  if (!none && (!isRecord(value) || typeOf(value) !== undefined || value.api !== undefined)) return fact;
-  const given = Object.keys(value ?? {});
-  const left = Object.entries(declared).filter(([name]) => !given.some((key) => key === name || key.startsWith(name + ".")));
-  return left.length ? { ...fact, value: { ...value, ...structuredClone(Object.fromEntries(left)) } } : fact;
 }
 
 const mentionsApi = (value, depth = 0) =>
@@ -265,71 +190,6 @@ export function resolveValues(facts) {
     else next.unit = unit;
     return next;
   });
-}
-
-// A font record names its size `size`, which UIKit calls `pointSize`. Members the entry does
-// not read are dropped only when they say nothing beyond the entry's own members.
-function fontArguments(record, known) {
-  const { boldWeight, size, textStyle: _, ...rest } = record;
-  const name = known.has("size") || !known.has("pointSize") ? "size" : "pointSize";
-  return {
-    ...(size ? { [name]: size } : {}),
-    ...rest,
-    ...(boldWeight && known.has("boldWeight") ? { boldWeight } : {}),
-  };
-}
-
-// Fits a resolved value to the arguments an entry reads: a member of a structure becomes
-// `insets.top`, and a value whose kind the entry tells apart becomes `style.color`. A lone
-// structure passes its members, or itself under the one argument the entry names by kind.
-export function fitArguments(fact, known) {
-  if (problemOf(fact.value)) return fact;
-  // One path for two overloads: a plain length is the call that takes the length.
-  if (known?.has("length") && fact.unit !== undefined && fact.path?.endsWith("(_:)"))
-    return { ...fact, value: { length: { value: fact.value, unit: fact.unit } }, unit: undefined };
-  if (known === undefined || fact.unit !== undefined || !isRecord(fact.value)) {
-    const type = typeOf(fact.value);
-    if (known && type && fact.unit === undefined) {
-      const name = [...known].find((field) => field === type || field.endsWith("." + type));
-      if (name) return { ...fact, value: { [name]: { value: fact.value } } };
-    }
-    return fact;
-  }
-  // The one argument of a call that the entry reads as its members.
-  const [[only, lone] = [], ...more] = Object.entries(fact.value);
-  if (!more.length && typeOf(lone?.value) === "font" && ![...known].some((field) => field.split(".")[0] === only))
-    return fitArguments({ ...fact, value: lone.value }, known);
-  // Pass the runtime and the resolved face together. Named SDK text styles
-  // carry a line distance, while a plain font may carry an explicit gap.
-  const fitted = (value, textStyle = false) => {
-    const system = fact.environment?.system;
-    const metrics = system && known.has("ascentOverride") && systemMetrics(fact.platform, system, value, textStyle);
-    return { ...fact, value: metrics ? { ...value, ...metrics } : value };
-  };
-  if (typeOf(fact.value) === "font") return fitted(fontArguments(fact.value, known), !!fact.value.textStyle);
-  const flat = {};
-  const reads = (name) => [...known].some((field) => field.startsWith(name + "."));
-  const add = (name, arg) => {
-    // The reason why a value is not known is no member of it, and goes on with the fact.
-    if (problemOf(arg?.value)) {
-      flat[name] = arg;
-      return;
-    }
-    const type = typeOf(arg?.value) ?? (isColor(arg?.value) ? "color" : undefined);
-    if (!known.has(name) && type && known.has(name + "." + type)) flat[name + "." + type] = arg;
-    else if ((known.has(name) ? !type && reads(name) : type || reads(name)) && isRecord(arg.value) && Object.values(arg.value).every((v) => isRecord(v) && Object.hasOwn(v, "value")))
-      for (const [member, item] of Object.entries(arg.value)) add(name + "." + member, item);
-    else {
-      // A plain value under a name whose one member the entry reads, such as six numbers.
-      const members = known.has(name) || isRecord(arg?.value) ? [] : [...known].filter((field) => field.startsWith(name + "."));
-      flat[members.length === 1 ? members[0] : name] = arg;
-    }
-  };
-  const type = typeOf(fact.value);
-  const whole = type && [...known].find((field) => field === type || field.endsWith("." + type));
-  if (whole || (type && reads(type))) add(whole ?? type, { value: fact.value });
-  else for (const [name, arg] of Object.entries(fact.value)) add(name, arg);
-  return fitted(flat);
 }
 
 // Why a fact could not be resolved, when one of its values says so.
