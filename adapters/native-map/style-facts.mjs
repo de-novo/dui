@@ -85,8 +85,6 @@ function sideOf({ property, mirrored }, { direction, swapSides = true }) {
   return mirrored ? declaration("mirror", { property, mirrored, direction, swapSides: !!swapSides }) : { property };
 }
 
-const MIRRORED_KEYWORDS = { start: "end", end: "start" };
-
 // Every form a write can take, for callers that ask what an input may set.
 const forms = (write) =>
   write.by ? Object.values(write.by.cases).filter(Boolean).map((c) => ({ ...write, ...c })) : [write];
@@ -165,32 +163,23 @@ function convertCompound(rule, fact) {
             container: fact.container,
             parent: fact.parent,
           });
-    // The value is known and leaves this property as it is.
-    if (converted === NOTHING) {
-      inert = true;
+    const end = resolve("converted", {
+      inert: converted === NOTHING, converted: !!converted, unresolved: write.unresolved, partial: !!write.partial,
+      listed: !converted && !write.unresolved && !!write.partial && Object.hasOwn(write.values ?? {}, String(value)),
+      keyword: write.mirroredValues && converted && typeof converted.value === "string" ? converted.value : undefined,
+      direction: fact.direction, default: !!write.default, precedence: write.precedence,
+    });
+    if (!end) return;
+    if (end.status === "inert") inert = true;
+    if (end.status) continue;
+    if (end.missing) {
+      missing.push({ property: write.property, reason: end.missing });
       continue;
     }
-    // Physical alignment names a logical edge only with the text direction. The middle is
-    // the same in both.
-    if (write.mirroredValues && converted && Object.hasOwn(MIRRORED_KEYWORDS, converted.value)) {
-      if (!["ltr", "rtl"].includes(fact.direction)) return;
-      if (fact.direction === "rtl") converted.value = MIRRORED_KEYWORDS[converted.value];
-    }
-    if (!converted) {
-      // A write can be unknown independently of the other arguments.
-      if (write.unresolved) {
-        missing.push({ property: write.property, reason: write.unresolved });
-        continue;
-      }
-      // A partial write: it has no meaning for the given constant, and another one may.
-      if (write.partial && !Object.hasOwn(write.values ?? {}, String(value))) continue;
-      return;
-    }
-    // A platform default that any explicit setting of the property replaces.
-    const precedence = write.default ? -Infinity : (write.precedence ?? 0);
-    const result = { property: side.property, value: converted, precedence };
+    if (end.keyword) converted.value = end.keyword;
+    const result = { property: side.property, value: converted, precedence: end.default ? -Infinity : end.precedence };
     if (write.component) result.component = write.component;
-    if (write.default) result.default = true;
+    if (end.default) result.default = true;
     results.push(result);
   }
   if (results.length === 0 && effective) {

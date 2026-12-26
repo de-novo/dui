@@ -1,5 +1,6 @@
 // Pages with a bar of tabs: the entry of each page, the one that is chosen, and what stands
 // around the bar. An iPad shows the entries in a sidebar instead, with a heading over each group.
+import { plan } from "./control-resolution.mjs";
 import { isDeepStrictEqual } from "node:util";
 import { tabItemNumbers } from "./tree.mts";
 import { holds } from "./widgets.mts";
@@ -14,7 +15,6 @@ const put = (found, slot, items) => (found.slots[slot] ??= []).push(...items);
 const without = (given, names) => Object.fromEntries(Object.entries(given).filter(([name]) => !names.includes(name)));
 
 const ROW = "tab-sidebar-item";
-const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);
 
 /** Whether a page is an entry with a page in it: of the class `type`, or one of the `same`. */
 const isEntry = (page, { type, same = [] }) => page.type === type || same.includes(page.type);
@@ -67,10 +67,10 @@ function pageContent(page, rule) {
 // The page that is chosen: by its place, by a value it carries, or the page itself. A bar of
 // tabs always shows one, so it starts with the first.
 function chosenPage(pages, wanted, { by, stated }) {
-  if (wanted === undefined) return stated ? Math.max(pages.findIndex(({ arguments: given }) => lastName(own(given, stated[0])) === stated[1]), 0) : 0;
+  if (wanted === undefined) return stated ? plan("page", { stated: pages.map((page) => own(page.arguments, stated[0])), wanted: stated[1] }) : 0;
   if (Number.isInteger(wanted) && !by.length) return wanted;
   const isWanted = (page) => isDeepStrictEqual(page, wanted) || by.some((name) => page.arguments?.[name] === wanted);
-  return Math.max(pages.findIndex(isWanted), 0);
+  return plan("page", { match: pages.findIndex(isWanted) });
 }
 
 // A search tab stands apart from the others, in a circle of its own.
@@ -89,9 +89,7 @@ function asText(entry, { bare = [] }) {
 /** Which side of its page a bar stands on, and its size. Without tabs there is no bar. */
 function sideOf({ sides, sized }, given) {
   const by = sides && [sides.by].flat().find((name) => given[name] !== undefined);
-  const side = by && own(sides.of, lastName(given[by]));
-  const size = sized && lastName(given[sized]);
-  return { isHidden: side === null, look: { ...(side ? { variant: side } : {}), ...(size && size !== "regular" ? { size } : {}) } };
+  return plan("tabSide", { of: sides?.of, side: by && given[by], size: sized && given[sized] });
 }
 
 /** The bar with its entries, and the accessory above it. `itself` names the argument with what the
