@@ -53,6 +53,7 @@ mod emoji;
 mod first_line;
 mod focus_ring;
 mod font_families;
+mod font_unit_evidence;
 pub(crate) mod font_values;
 mod foreground;
 mod formula_lines;

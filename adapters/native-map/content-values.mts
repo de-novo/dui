@@ -2,7 +2,7 @@
 // Node side. Rust determines what to write, including writes before failure.
 import { transfer } from "./inputs.mts";
 import { namedEntries } from "./content.mts";
-import { ungrouped } from "./entry-groups.mjs";
+import { ungrouped, type Groups } from "./entry-groups.mjs";
 
 type Fields = Record<string, unknown>;
 type Found = {
@@ -25,7 +25,7 @@ type Writes = Pick<Found, "children" | "first" | "states" | "numbers" | "style">
 };
 type Context = {
   platform: string;
-  rule: Fields;
+  rule: Fields & { groups?: Groups };
   given: Fields;
   speaker: { say(key: unknown): unknown; complete(view: object, words: unknown): unknown };
 };

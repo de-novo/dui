@@ -8,6 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { optionPath } from "./option-path.mts";
 import { adapterRoot, drawInDui, option, repoRoot } from "./chrome-models.mjs";
 import { checkReport, compareScene } from "./flutter-layers/check.mts";
 import { measuredScene, sizes, targets } from "./flutter-layers/source.mts";
@@ -128,16 +129,14 @@ export async function checkFlutterLayers() {
       throw new Error(host + " uses fixed comparison settings, remove " + flag);
   }
   if (option("--filter", "modes") !== "modes") throw new Error("expected --filter modes");
-  const base = path.resolve(
-    option("--out", path.join(adapterRoot, "target/platform-pictures", host)),
-  );
+  const base = optionPath("--out", path.join(adapterRoot, "target/platform-pictures", host));
   fs.mkdirSync(base, { recursive: true });
   const out = fs.mkdtempSync(path.join(base, "run-"));
   const given = option("--proofs");
   const proof = path.resolve(
     given && !given.startsWith("--") ? given : path.join(out, "proofs.json"),
   );
-  const json = path.resolve(option("--json", path.join(out, "scores.json")));
+  const json = optionPath("--json", path.join(out, "scores.json"));
   // Refuse stale or shared files. Publishing evidence is a separate review step.
   for (const file of [proof, json]) {
     if (file === proofsPath || fs.existsSync(file))
