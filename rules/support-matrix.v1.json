@@ -58465,7 +58465,14 @@
         "unattributed": 0,
         "unresolved": 1
       },
-      "hostComparisons": {},
+      "hostComparisons": {
+        "Flutter": {
+          "direct": 13,
+          "equivalent": 0,
+          "noVisibleEffect": 0,
+          "unequal": 0
+        }
+      },
       "inherited": false,
       "property": "blendMode",
       "renderers": {
@@ -82560,7 +82567,7 @@
           "unequal": 0
         },
         "Flutter": {
-          "direct": 30,
+          "direct": 43,
           "equivalent": 312,
           "noVisibleEffect": 10,
           "unequal": 0
@@ -82591,18 +82598,18 @@
         }
       },
       "distinctCells": {
-        "direct": 200,
+        "direct": 213,
         "equivalent": 1048,
         "noVisibleEffect": 46,
         "unequal": 3
       },
       "raw": {
-        "direct": 317,
+        "direct": 330,
         "equivalent": 1604,
         "noVisibleEffect": 108,
         "unequal": 12
       },
-      "variants": 26
+      "variants": 27
     },
     "inputConverterRegistryEntries": 19,
     "modelProperties": 553,

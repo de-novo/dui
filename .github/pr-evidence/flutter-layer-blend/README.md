@@ -49,3 +49,18 @@ cargo run --manifest-path "$manifest" --locked --example flutter-blend
 The [example](../../../adapters/render-gpui/tools/draw-models/examples/flutter-blend/main.rs) runs each distinct SDK field set through the existing converter and validates the complete v1 model. `native/facts.jsonl` stores those sets. The zero-based row indices in `native/cases.json` identify the inputs for each box. The viewport, measured boxes, source trees, paint settings and resolved environment come from Flutter. The host PNGs are used only for verification. The renderer gets the model alone.
 
 The [scorer](../../../adapters/render-gpui/tools/draw-models/examples/flutter-blend/scores.rs) compares the unscaled RGBA arrays at each device scale. It records every differing RGB pixel, the count with any channel off by more than two, the largest channel difference and every alpha difference. It also compares the number of changed pixels against the original modes for each control, on each path. The reference and GPUI must agree on that count. The two visibility exceptions above are checked explicitly. `root` covers the whole window including the gaps. Geometry and diagnostic totals on a row refer to its entire scene. The [build digests](builds.txt) identify the two renderers. Each row of the whole-window tables includes the digest of the same input model supplied to both binaries.
+
+## Independent layer omissions
+
+The [attribution record](attribution.json) identifies the exact SDK inputs and records 52 comparisons. The [checker](../../../adapters/render-gpui/scripts/flutter-layers.mts) reads each viewport's `native/facts.jsonl` and `native/cases.json` and reconstructs the model through the converter. It uses only the `modes` and `omitted` Flutter PNGs at 1× and 2× as references. It draws the full scene and then removes just one layer declaration at a time. The SDK omission removes every named mode, so only the selected tile supplies its control. Every GPUI pixel outside that tile must stay unchanged.
+
+A direct finding requires all four size and scale combinations for a mode. Each run checks all 107 boxes, exact alpha and the exact set of changed pixels. RGB differences may be at most two channel levels, and more than eight pixels must show a visible effect after edge tolerance. The [host ledger](../../../adapters/render-gpui/fixtures/platform-verdicts.json) counts each of the 13 modes once. The matrix reports them under Flutter host comparisons for `blendMode`. The web column still reports its assertion failures. The GPUI column keeps these cells unsupported because the web comparison failed. This evidence covers only the saved layers described above and excludes `plus-darker`.
+
+To replay with the checked-in SDK captures, build both tools at the repository root, then run the command in the record. The checker compares fresh measurements and the exact host entries with the saved results and writes its outputs under a new scratch directory.
+
+```sh
+npm run build:native-map
+cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
+  --target-dir adapters/render-gpui/target --bin draw-models
+node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-layers --filter modes --check-ledger
+```

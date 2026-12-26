@@ -69,6 +69,11 @@
       "source": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4",
       "options": []
     },
+    "flutter-layers": {
+      "host": "flutter-layers",
+      "source": "Flutter 3.50.4 Canvas.saveLayer from .github/pr-evidence/flutter-layer-blend/{390x844,1440x920}/native at 1x and 2x",
+      "options": []
+    },
     "flutter-styles": {
       "host": "flutter-styles",
       "source": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4",
@@ -714,6 +719,19 @@
     "flutter style.wheelCurvature=token": "same picture as the proven date-picker+long-time-cupertino (dark) with number",
     "flutter style.wheelOffAxis=number": "shown in date-picker+long-time-cupertino (dark)",
     "flutter style.wheelOffAxis=token": "same picture as the proven date-picker+long-time-cupertino (dark) with number",
+    "flutter-layers style.blendMode=clear": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=destination": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=destination-atop": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=destination-in": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=destination-out": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=destination-over": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=modulate": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=plus": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=source": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=source-atop": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=source-in": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=source-out": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=xor": "shown in modes (both widths and scales)",
     "flutter-styles style.caretColor=color": "shown in style.caret_over_text-material3 (dark)",
     "flutter-styles style.caretColor=inherit": "same picture as the proven style.caret_over_text-material3 (dark) with color",
     "flutter-styles style.caretColor=token": "same picture as the proven style.caret_over_text-material3 (dark) with color",
