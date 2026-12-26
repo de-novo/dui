@@ -1,7 +1,8 @@
 //! A UIKit list layout reuses a table's section rules. Unrecognized
 //! separator options stay on the view for normal unresolved reporting.
 use super::{
-    F, Reader, args, entry, field, get, mark, merge, present, truthy, with_args, without, word,
+    F, Reader, args, entry, field, get, mark, merge, present, pushed, text, truthy, with_args,
+    without, word,
 };
 
 pub(super) fn lines(config: &F) -> Option<F> {
@@ -63,7 +64,11 @@ pub(super) fn collection(view: &F, rule: &F) -> F {
     let mut out = view.clone();
     out.put("type", rule.at("as").clone());
     let mut extra = without(facts, &["appearance"]);
-    if let Some(cells) = lines(facts.at("separatorConfiguration")) {
+    // The implicit configuration supplies defaults only when omitted.
+    if field(facts, "separatorConfiguration") == Some(&F::Null) {
+        pushed(&mut out, "unread", text("separatorConfiguration"));
+        extra.assign("separatorConfiguration", None)
+    } else if let Some(cells) = lines(facts.at("separatorConfiguration")) {
         out.put("cells", cells);
         extra.assign("separatorConfiguration", None)
     }
@@ -129,14 +134,20 @@ impl Reader<'_> {
         let F::List(entries) = key.map_or(view.at(slot), |k| given.at(k)) else {
             return out;
         };
-        let kinds = entries
+        // Number sections after removing absent views. Otherwise a gap
+        // can split a group or take the first position from its first row.
+        let shown = entries.iter().filter(|v| present(v)).collect::<Vec<_>>();
+        if shown.len() != entries.len() {
+            pushed(&mut out, "unread", text(key.unwrap_or(slot)))
+        }
+        let kinds = shown
             .iter()
             .map(|v| entry(v).then(|| self.kind(v)).flatten())
             .collect::<Vec<_>>();
         let lined = word(given.at("separatorStyle")) != "none";
         let cells = view.at("cells");
-        let rows = entries
-            .iter()
+        let rows = shown
+            .into_iter()
             .enumerate()
             .map(|(i, v)| {
                 if !matches!(kinds[i], Some("list-row" | "list-section-header")) {

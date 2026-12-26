@@ -23,6 +23,7 @@ struct List<'a, 'b> {
     rule: &'a F,
     chosen: &'a [F],
     section: F,
+    unread: bool,
 }
 
 fn remove(view: &F, names: &[&str]) -> F {
@@ -132,7 +133,7 @@ impl List<'_, '_> {
         (next, remove(view, &keys))
     }
 
-    fn section(&self, view: &F, around: &Around) -> F {
+    fn section(&mut self, view: &F, around: &Around) -> F {
         let given = args(view);
         let mut slots = F::object([]);
         let mut control = self.section.clone();
@@ -167,7 +168,11 @@ impl List<'_, '_> {
             })
     }
 
-    fn visit(&self, item: &F, around: &Around, depth: usize, out: &mut Vec<F>) {
+    fn visit(&mut self, item: &F, around: &Around, depth: usize, out: &mut Vec<F>) {
+        if !present(item) {
+            self.unread = true;
+            return;
+        }
         let group = has(self.rule.at("groups"), name(item));
         let stripped;
         let mut view = item;
@@ -191,7 +196,10 @@ impl List<'_, '_> {
         let outline = self.rule.at("outline");
         if has(outline.at("classes"), name(view)) {
             let given = args(view);
-            let label = first(given, outline.at("label")).unwrap_or(&F::Null);
+            let Some(label) = first(given, outline.at("label")).filter(|v| present(v)) else {
+                self.unread = true;
+                return;
+            };
             let open = get(given, outline, "open") == &F::Bool(true);
             out.push(place(self.row(label, around), depth, Some(open)));
             if open {
@@ -214,7 +222,7 @@ impl List<'_, '_> {
         }
     }
 
-    fn contents(&self, view: &F, around: &Around) -> Vec<F> {
+    fn contents(&mut self, view: &F, around: &Around) -> Vec<F> {
         let mut rows = vec![];
         for item in children(view) {
             self.visit(item, around, 0, &mut rows)
@@ -270,11 +278,12 @@ impl Reader<'_> {
             .or_else(|| rule.field("usual"));
         let mut section = F::object([("kind", text("list-section"))]);
         section.assign("variant", variant);
-        let reader = List {
+        let mut reader = List {
             reader: self,
             rule,
             chosen: items(get(given, rule, "chosen")),
             section,
+            unread: false,
         };
         let initial = Around {
             edits: Edits::new(given, rule),
@@ -283,16 +292,27 @@ impl Reader<'_> {
             header: F::Null,
             dress: F::object([]),
         };
-        let (mut around, rest) = reader.inherited(&list, &initial);
-        if !truthy(rule.at("loose")) {
-            return filled(&rest, reader.contents(&rest, &around));
+        let (mut around, mut rest) = reader.inherited(&list, &initial);
+        let loose = truthy(rule.at("loose"));
+        if loose {
+            around.tint = F::Null;
         }
-        around.tint = F::Null;
+        let rows = reader.contents(&rest, &around);
+        if reader.unread {
+            let source = rule
+                .string("made")
+                .filter(|k| field(args(view), k).is_some())
+                .unwrap_or("content");
+            pushed(&mut rest, "unread", text(source))
+        }
+        if !loose {
+            return filled(&rest, rows);
+        }
         let spacing = items(args(&rest).at("listSectionSpacing"))
             .first()
             .unwrap_or(&F::Null);
         let bare = remove(&rest, &["listSectionSpacing"]);
-        let sections = reader.loose(reader.contents(&bare, &around));
+        let sections = reader.loose(rows);
         let mut out = filled(&bare, spacing::spaced(&sections, spacing));
         let mut gives = F::object([]);
         gives.assign("variant", variant);

@@ -75,6 +75,11 @@ pub(super) fn read(found: &mut Found, value: &F, rule: &F, given: &F, platform: 
     };
     if let Some(key) = rule.string("cells") {
         found.rows(values.iter().map(|row| {
+            // A row can legitimately have no cells. A missing row must
+            // fail before at() turns its absent arguments into an empty list.
+            if !super::is_node(row) && !args(row).is_object() {
+                return None;
+            }
             let cells = args(row).at(key);
             if super::present(cells) && !matches!(cells, F::List(_)) {
                 return None;
