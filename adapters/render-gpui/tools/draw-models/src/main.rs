@@ -9,6 +9,7 @@
 //! With `DUI_DRAW_MAP` each model is painted as a card on a map that moved and came to rest,
 //! in as many frames as it takes: the pictures must be the same.
 //! With `DUI_DRAW_BOXES` set the report also has the place of every element (`boxes`).
+//! `DUI_DRAW_FONT_UNITS` adds measured native font units for alternate-length proof runs.
 //! `DUI_DRAW_SNAPPED` adds device-snapped box evidence on an unzoomed card at the origin.
 //! `DUI_DRAW_RGBA` also saves the original RGBA bytes in `OUT.png.rgba` for comparison.
 //! With `DUI_DRAW_STEPS` set a card is laid out with a rest after every step.
@@ -256,7 +257,7 @@ fn show(
         ..card_env(model, width, height, asset_dir)
     };
     let refused = Refused::default();
-    let (report, texts, boxes, snapped) = cx
+    let (report, texts, boxes, snapped, units) = cx
         .update_window(window.into(), |view, window, cx| {
             let card = lay_out(model, &env, window)?;
             let boxes = env::var_os("DUI_DRAW_BOXES")
@@ -270,6 +271,8 @@ fn show(
                 painted_texts(&card.layout.tree),
                 boxes,
                 snapped,
+                env::var_os("DUI_DRAW_FONT_UNITS")
+                    .map(|_| card.context.font_unit_evidence(window.text_system())),
             );
             let view = view
                 .downcast::<Sheet>()
@@ -296,6 +299,9 @@ fn show(
     }
     if let Some(snapped) = snapped {
         report["snapped"] = json!(snapped);
+    }
+    if let Some(units) = units {
+        report["fontUnits"] = units;
     }
     report["open"] = json!(open_points(model));
     Ok((report, refused))

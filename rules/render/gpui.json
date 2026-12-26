@@ -44123,63 +44123,83 @@
     },
     {
       "cell": "style.scrollbarInsetTop=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetTop=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetTop=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetTop=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetTop=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetTop=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetTop=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetTop=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetTop=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetTop=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetTop=length:pt",
@@ -44389,63 +44409,83 @@
     },
     {
       "cell": "style.scrollbarInsetBottom=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetBottom=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetBottom=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetBottom=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetBottom=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetBottom=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetBottom=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetBottom=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetBottom=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetBottom=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetBottom=length:pt",
@@ -44655,63 +44695,83 @@
     },
     {
       "cell": "style.scrollbarInsetStart=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetStart=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetStart=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetStart=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetStart=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetStart=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetStart=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetStart=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetStart=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetStart=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets_left-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets_left-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetStart=length:pt",
@@ -44921,63 +44981,83 @@
     },
     {
       "cell": "style.scrollbarInsetEnd=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetEnd=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetEnd=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetEnd=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetEnd=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetEnd=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetEnd=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetEnd=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetEnd=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetEnd=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.scrollbar_insets-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.scrollbar_insets-material3 (dark) with 5 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollbarInsetEnd=length:pt",
@@ -56514,63 +56594,83 @@
     },
     {
       "cell": "style.lensFocusOffsetY=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.lens_focus-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.lens_focus-material3 (dark) with 26 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetY=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.lens_focus-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.lens_focus-material3 (dark) with 26 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetY=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.lens_focus-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.lens_focus-material3 (dark) with 26 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetY=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.lens_focus-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.lens_focus-material3 (dark) with 26 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetY=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.lens_focus-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.lens_focus-material3 (dark) with 26 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetY=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.lens_focus-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.lens_focus-material3 (dark) with 26 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetY=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.lens_focus-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.lens_focus-material3 (dark) with 26 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetY=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.lens_focus-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.lens_focus-material3 (dark) with 26 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetY=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.lens_focus-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.lens_focus-material3 (dark) with 26 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetY=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.lens_focus-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.lens_focus-material3 (dark) with 26 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.lensFocusOffsetY=length:pt",
@@ -57032,63 +57132,83 @@
     },
     {
       "cell": "style.widthStep=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 50 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.widthStep=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 50 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.widthStep=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 50 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.widthStep=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 50 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.widthStep=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 50 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.widthStep=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 50 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.widthStep=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 50 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.widthStep=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 50 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.widthStep=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 50 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.widthStep=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 50 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.widthStep=length:pt",
@@ -57298,63 +57418,83 @@
     },
     {
       "cell": "style.heightStep=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.heightStep=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.heightStep=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.heightStep=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.heightStep=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.heightStep=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.heightStep=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.heightStep=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.heightStep=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.heightStep=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.size_steps-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.size_steps-material3 (dark) with 40 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.heightStep=length:pt",
@@ -59050,63 +59190,83 @@
     },
     {
       "cell": "style.caretOffsetX=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetX=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetX=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetX=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetX=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetX=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetX=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetX=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetX=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetX=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetX=length:pt",
@@ -59316,63 +59476,83 @@
     },
     {
       "cell": "style.caretOffsetY=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetY=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetY=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetY=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetY=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetY=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetY=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetY=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetY=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetY=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-styles --metric-lengths --filter style.caret_over_text-material3",
+      "detail": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4: same picture as the proven style.caret_over_text-material3 (dark) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretOffsetY=length:pt",

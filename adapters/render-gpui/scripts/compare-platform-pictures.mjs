@@ -386,6 +386,11 @@ if (look === "flutter-layers") {
 // `--seed #2e7d32` compares the cases that the host drew in an app of that color (`--seed` of the
 // host's own script): the colors that Material makes from it, or the tint of an Apple app.
 const seed = option("--seed");
+if (process.argv.includes("--metric-lengths")) {
+  const { runMetrics } = await import("./metric-lengths.mts");
+  await runMetrics();
+  process.exit(0);
+}
 const host = { ...HOSTS[look], ...(seed ? { measured: `target/${look}-host-seeded/measured.v1.json`, pictures: `target/${look}-host-seeded/pictures` } : {}) };
 /// A Cupertino app has the color itself as its primary color.
 const material = () => ({ colors: seedColors(look, seed), beside: { look: "cupertino", colors: { tint: { light: seed, dark: seed } } } });
