@@ -71,3 +71,9 @@ test("missing selections use supplied words and the nearest month inside the lim
   assert.deepEqual(calendarFacts(control, {}).slots, {});
   assert.equal(calendarFacts(picker, { mode: "missing" }), undefined);
 });
+
+test("a full turn backward on a localized wheel shows zero without a minus sign", () => {
+  const values = { selected: at("2024-02-29"), words: { wheels: {} }, secondStep: 15 };
+  const { slots } = wheelsOf({ second: { rows: 4, digits: 2 } }, values, "en-US");
+  assert.deepEqual(slots.second, ["00", "15", "30", "45", "00", "15", "30", "45", "00"]);
+});

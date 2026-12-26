@@ -5,6 +5,12 @@ use super::*;
 const HOUR: f64 = 3_600_000.;
 const MINUTE: f64 = 60_000.;
 
+// A full turn backward must land on positive zero. A signed zero
+// reaches the host unchanged and Intl would write a minus sign.
+fn wrap(value: f64, size: f64) -> f64 {
+    (value % size + size) % size
+}
+
 struct Row {
     value: f64,
     from: f64,
@@ -45,7 +51,7 @@ fn calendar_row(v: &F, c: &F, kind: &str, step: i32) -> Option<Row> {
     let offset = f64::from(step);
     match kind {
         "month" => {
-            let at = (n(v, "month")? + offset).rem_euclid(12.) as usize;
+            let at = wrap(n(v, "month")? + offset, 12.) as usize;
             let months = v.at("months").items();
             let from = months.get(at)?.number()?;
             Some(Row {
@@ -62,7 +68,7 @@ fn calendar_row(v: &F, c: &F, kind: &str, step: i32) -> Option<Row> {
             } else {
                 31.
             };
-            let day = (n(v, "day")? - 1. + offset).rem_euclid(length) + 1.;
+            let day = wrap(n(v, "day")? - 1. + offset, length) + 1.;
             let mut row = Row::span(day, n(v, "start")? + (day - 1.) * DAY, DAY);
             row.missing = day > days;
             Some(row)
@@ -113,7 +119,7 @@ fn row_at(v: &F, c: &F, kind: &str, step: i32) -> Option<Row> {
             if yes(c, "ends") && !(0. ..=23.).contains(&h) {
                 return None;
             }
-            let h = h.rem_euclid(24.);
+            let h = wrap(h, 24.);
             let shown = if long {
                 h
             } else if h % 12. == 0. {
@@ -126,7 +132,7 @@ fn row_at(v: &F, c: &F, kind: &str, step: i32) -> Option<Row> {
         "minute" | "second" => {
             let seconds = kind == "second";
             let stride = n(v, if seconds { "secondStep" } else { "minuteStep" }).unwrap_or(1.);
-            let value = (n(v, kind)? + offset * stride).rem_euclid(60.);
+            let value = wrap(n(v, kind)? + offset * stride, 60.);
             let base = midnight
                 + hour * HOUR
                 + if seconds {
@@ -224,7 +230,7 @@ pub(super) fn numbers(v: &F) -> Option<F> {
     let side = i32::from(size(v, "side")?);
     let digits = usize::from(size(v, "digits").unwrap_or(0));
     let rows = (-side..=side)
-        .map(|step| padded((chosen + f64::from(step)).rem_euclid(count), digits))
+        .map(|step| padded(wrap(chosen + f64::from(step), count), digits))
         .collect();
     Some(F::object([
         ("slots", F::object([("content", F::List(rows))])),
