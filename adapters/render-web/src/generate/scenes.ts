@@ -363,6 +363,17 @@ function gutterPaintScene(property: string, test?: Json): SceneNode | undefined 
     };
   }
   if (POSITION.has(property)) return positionScene();
+  // At 20px Arial distinguishes the automatic two-pixel line from its own one-pixel line.
+  if (
+    property === "textDecorationThickness" &&
+    test?.kind === "keyword" &&
+    ["auto", "from-font"].includes(test.value)
+  ) {
+    return textScene(
+      [decl("fontFamily", keyword("Arial")), decl("textDecorationLine", keyword("underline"))],
+      "HILL",
+    );
+  }
   if (DECORATION_DETAIL_PROPERTIES.has(property)) {
     return textScene([decl("textDecorationLine", keyword("underline"))]);
   }

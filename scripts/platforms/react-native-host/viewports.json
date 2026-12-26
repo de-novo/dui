@@ -1,0 +1,76 @@
+{
+  "constrained": ["zero-shrink", "negative-flex", "wrap", "wrap-center", "minimum"],
+  "cases": [
+    {
+      "name": "rtl-edges",
+      "omit": [
+        "/style/paddingStart", "/style/paddingEnd", "/style/paddingTop", "/style/paddingVertical",
+        "/style/gap", "/children/0/style/marginStart", "/children/0/style/marginHorizontal",
+        "/children/0/style/marginTop", "/children/0/style/marginVertical", "/children/1/style/marginBottom"
+      ],
+      "view": {
+        "style": {
+          "direction":"rtl", "backgroundColor":"#132643", "padding":8, "paddingHorizontal":19,
+          "paddingStart":64, "paddingEnd":32, "paddingVertical":24, "paddingTop":48, "gap":20
+        },
+        "children": [
+          {
+            "style": {
+              "backgroundColor":"#45C8B7", "height":"32%", "margin":3, "marginHorizontal":16,
+              "marginStart":44, "marginVertical":18, "marginTop":32, "padding":16, "flexDirection":"row", "gap":10
+            },
+            "children":[
+              {"style":{"backgroundColor":"#12494C","flex":2}},
+              {"style":{"backgroundColor":"#E0F7E9","flex":1}}
+            ]
+          },
+          {
+            "style":{"backgroundColor":"#FAAE55","flex":1,"marginVertical":12,"marginBottom":40,"padding":24,"gap":16},
+            "children":[
+              {"style":{"height":"40%","width":"65%","backgroundColor":"#6F361F"}},
+              {"style":{"flex":1,"backgroundColor":"#FFDB9D"}}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "flow",
+      "omit": [
+        "/style/padding", "/style/paddingBottom", "/style/alignItems", "/style/columnGap",
+        "/style/flexWrap", "/children/0/style/width", "/children/0/style/height"
+      ],
+      "view": {
+        "style":{"backgroundColor":"#E8E9F2","padding":24,"paddingBottom":64,"alignContent":"center","alignItems":"center",
+          "flexWrap":"wrap","flexDirection":"row","gap":10,"columnGap":16},
+        "children":[
+          {"style":{"backgroundColor":"#173456","height":128,"width":"50%"}},
+          {"style":{"backgroundColor":"#AA442C","height":234,"width":"35%"}},
+          {"style":{"backgroundColor":"#008679","height":196,"width":"80%"}}
+        ]
+      }
+    },
+    {
+      "name": "constraints",
+      "omit": ["/children/0/style/minHeight", "/children/0/style/minWidth", "/children/1/style/maxHeight", "/children/1/style/margin"],
+      "view": {
+        "style":{"padding":14,"backgroundColor":"#F9E8D0","gap":12},
+        "children":[
+          {"style":{"width":40,"height":54,"minWidth":160,"minHeight":140,"backgroundColor":"#BF513E"}},
+          {"style":{"height":"60%","maxHeight":306,"margin":12,"backgroundColor":"#733D42"}}
+        ]
+      }
+    },
+    {
+      "name": "anchored",
+      "omit": ["/children/1/style/position", "/children/1/style/end", "/children/1/style/bottom"],
+      "view": {
+        "style":{"backgroundColor":"#0E444A","direction":"rtl"},
+        "children":[
+          {"style":{"width":"55%","height":"33%","backgroundColor":"#9DD1CB"}},
+          {"style":{"position":"absolute","end":36,"bottom":40,"width":192,"height":105,"backgroundColor":"#F9B64C"}}
+        ]
+      }
+    }
+  ]
+}

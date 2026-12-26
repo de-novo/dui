@@ -27,6 +27,14 @@ The offline step combines Webref and Chromium data with SDK snapshots. It writes
 
 Use one dui style property per row in `concepts.csv`. Input columns list recorded paths, including indirect CSS effects. Renderer columns count supported test cases over registered cases. A blank means no record. Use `concept-inputs.csv` to trace each link to a declaration. A candidate may affect several properties. Its ID hashes platform, kind, path, declaration identity and source file, so changes to these fields require review. Group implementation issues by shared model concept. Keep unchecked candidates separate until evidence establishes a link.
 
+## What the comparisons establish
+
+Source links, layout comparisons and picture comparisons answer different questions. The [support matrix](support-matrix.md#source-platforms) counts distinct input spellings and model properties separately. A successful removal comparison establishes one conversion for that spelling. A host picture of a model value cannot establish that every input linked to the value draws correctly.
+
+- [Qt Quick](../../.github/pr-evidence/qt-quick-layers/README.md) matched 112 base and omission pairs on Metal across 21 of 29 registered inputs. The cases distinguish per-draw opacity from a clipped layer, including rotated content. Twelve 2× software references have incomplete pixels. Custom source rectangles and effects remain outside this comparison.
+- [Built CSS](../../.github/pr-evidence/web-decoration-thickness/README.md) produced identical underline masks in Chrome and GPUI for 24 page pairs covering `auto`, `from-font` and controls. The comparison uses the listed system fonts and horizontal lines. Whole-page RGB values can differ at glyph edges.
+- [React Native](../../.github/pr-evidence/react-native-layout/README.md) matched Yoga geometry for 136 trees with 548 boxes across two viewport sizes. The 41 removed style keys each changed geometry. These results cover the recorded trees only. Stretch with an aspect ratio, absolute percentage sizes, relative offsets in reversed flex layouts and flex minimum sizes remain open. Yoga supplies no paint reference.
+
 ## Offline conversion
 
 ```sh
@@ -334,6 +342,7 @@ Limits:
 - `autoSizeStepGranularity` and preset sizes have no model property, so the text fits without steps.
 - A gradient color of a border or of a tint stays unresolved.
 - Sizes in `ems` count line heights (`lh`), as `TextView` computes them.
+- Thirteen Android part colors write only `background` on the named part. The [color tests](../../crates/dui-native-map/tests/android_colors.rs) list the attributes and parts. Twelve have direct RGBA bindings. `focusedSearchResultHighlightColor` uses `searchResultHighlightColor` in the focused state. Resolved theme colors and color state lists retain their values. A shape, gradient, invalid channel or missing theme value stays unresolved. Only drawable inputs can supply the additional geometry and paint of a drawable.
 - A drawable resource as a `background` or `foreground` is resolved to `{drawable, …}`: `color`, `image` with the project path of a vector or bitmap, `shape` with its resolved elements, or `inset` with `inset`, `insetLeft`, `insetTop`, `insetRight`, `insetBottom` and another drawable as `child`.
   - A `ring` takes `innerRadius` or `innerRadiusRatio` (3), `thickness` or `thicknessRatio` (9), `useLevel` (true) and the drawable's `level` (0 to 10000), and becomes a `boxShape` around the middle of the box. The ratios count shares of the width, so they need a known `layout_width`. An open ring with a stroke has no form in the model. The stroke of a closed one becomes an inset shadow along both edges, so the fill ends under the outer edge of the stroke and not in its middle.
   - An inset may be a length or a fraction. A tiled picture inside one, and a fraction inside another inset, stay open. The padding that a drawable gives its view is not written.

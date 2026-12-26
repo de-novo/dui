@@ -385,7 +385,7 @@ export function controlScreen(root, convert) {
     const facts = [...factsOfOuter(node.platform, node.type, node.facts ?? []), ...factsInside({ ...node, kind })].filter((fact) => !own.handed.includes(fact));
     const { rest: general, told, numbers: sizes = {} } = read ? splitFacts({ ...read.control, platform: node.platform }, facts) : { rest: facts, told: [] };
     if (Object.keys(sizes).length) read.control = { ...read.control, numbers: { ...read.control.numbers, ...sizes } };
-    const { style: declared = [], unresolvedStyle = [], parts: dressed = [] } = general.length ? convert(general) : {};
+    const { style: declared = [], unresolvedStyle = [], parts: dressed = [] } = general.length ? convert(general, undefined, rules.styleOptions) : {};
     // The platform's own default comes first, then what stands around the widget makes of it, so
     // that a declaration of the widget wins.
     const lastLetter = (own.lastShows ?? rest.lastShows) ? [["textMask", "none"]] : [];
