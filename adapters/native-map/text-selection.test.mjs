@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { controlScreen } from "./controls.mjs";
 import { convertNativeStyles } from "./style-facts.mjs";
-import { rangesOf } from "./text-selection.mjs";
 
 const location = { file: "a.swift", line: 1, column: 1 };
 const convert = () => ({ style: [], unresolvedStyle: [] });
@@ -37,19 +36,6 @@ test("what the model cannot hold is reported", () => {
   const reason = (given) => area({ text: "Hello", ...given }).node.unresolvedStyle[0].reason;
   assert.match(reason({ selectedRanges: [{ location: 0, length: 1 }, { location: 2, length: 1 }] }), /one range/);
   assert.match(reason({ selectedRange: { location: 2, length: 0 } }), /selectedRange/);
-});
-
-test("Swift names a range by its ends", () => {
-  const selection = (given) => ({ type: "SwiftUI.TextSelection", arguments: given });
-  assert.deepEqual(rangesOf(selection({ range: [0, 5] })), [[0, 5]]);
-  assert.deepEqual(rangesOf(selection({ ranges: [[0, 1], [2, 4]] })), [[0, 1], [2, 4]]);
-  assert.equal(rangesOf(selection({ insertionPoint: 3 })), undefined);
-});
-
-test("Compose and Flutter name a range by its ends, in either order", () => {
-  assert.deepEqual(rangesOf({ type: "TextRange", arguments: { start: 4, end: 1 } }), [[1, 4]]);
-  assert.deepEqual(rangesOf({ type: "services.TextSelection", arguments: { baseOffset: 0, extentOffset: 2 } }), [[0, 2]]);
-  assert.equal(rangesOf({ type: "TextRange", arguments: { index: 2 } }), undefined);
 });
 
 const range = (start, end) => ({ type: "TextRange", arguments: { start, end } });

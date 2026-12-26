@@ -2,7 +2,7 @@
 // scroller of the style `legacy` takes room beside the content, also when nothing scrolls, unless
 // the view hides it then; one of the style `overlay` is not drawn while nothing moves.
 import { Missing } from "./missing-fact.mjs";
-import { beside } from "./overlays.mjs";
+import { beside } from "./tree.mts";
 
 /** The thickness of a legacy scroller of the regular size, `NSScroller.scrollerWidth(for:scrollerStyle:)`. */
 const THICK = 17;

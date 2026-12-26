@@ -5,7 +5,7 @@ import { androidChoices } from "./android-choices.mjs";
 import { appleChoices } from "./apple-styles.mjs";
 import { composeChoices } from "./compose-choices.mjs";
 import { flutterChoices } from "./flutter-choices.mjs";
-import { changeRules } from "./content-rules.mjs";
+import { changeRules } from "./content.mts";
 import { Missing } from "./missing-fact.mjs";
 import { stoppedValue } from "./stopped-animations.mjs";
 

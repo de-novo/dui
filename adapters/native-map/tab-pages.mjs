@@ -1,8 +1,8 @@
 // Pages with a bar of tabs: the entry of each page, the one that is chosen, and what stands
 // around the bar. An iPad shows the entries in a sidebar instead, with a heading over each group.
 import { isDeepStrictEqual } from "node:util";
-import { tabItemNumbers } from "./bar-appearance.mjs";
-import { holds } from "./rule-conditions.mjs";
+import { tabItemNumbers } from "./tree.mts";
+import { holds } from "./widgets.mts";
 import { areSwiped, dotsOf } from "./swiped-pages.mjs";
 import { pagesInSidebar } from "./tab-customization.mjs";
 import { asPinned, barAtTop } from "./top-tabs.mjs";
@@ -20,7 +20,7 @@ const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1)
 const isEntry = (page, { type, same = [] }) => page.type === type || same.includes(page.type);
 
 /** A page that names its entry without the boxes that its modifiers made around it
- * (widget-changes.mjs), and the pages of a group likewise. `boxes` keeps, for each page, what
+ * (content/widgets/mod.rs), and the pages of a group likewise. `boxes` keeps, for each page, what
  * puts those boxes around another node. */
 function unwrapped(page, rule, boxes) {
   if (page.type === "modified" && page.arguments?.[rule.entry] === undefined) {

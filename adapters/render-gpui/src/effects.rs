@@ -174,7 +174,7 @@ fn refused_declaration(declaration: &Value) -> bool {
         // Markers and truncated text are not drawn by the CPU group.
         || (property == "display" && word == Some("list-item"))
         || (property == "textOverflow" && word.is_some_and(|mode| mode != "clip"))
-        || (property == "blendMode" && word.is_some_and(|mode| !blend::known(mode)))
+        || (property == "blendMode" && word.is_some_and(|mode| !blend::known_layer(mode)))
         || (property == "visibility" && word.is_some_and(|mode| mode != "visible"))
         || ((property.ends_with("Style") && property.starts_with("border")
             || property == "outlineStyle")
@@ -392,7 +392,7 @@ pub(crate) fn support(
         // reports the ancestor groups it cannot draw.
         "blendMode" => match keyword(values, property) {
             None | Some("normal") => Ok(()),
-            Some(mode) if !blend::known(mode) => Err("unknown blend mode"),
+            Some(mode) if !blend::known_layer(mode) => Err("unknown blend mode"),
             Some(_) if group_refusal(node, values) => Err(BLEND_REASON),
             Some(_) => Ok(()),
         },
