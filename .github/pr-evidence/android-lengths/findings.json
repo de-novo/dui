@@ -20,5 +20,15 @@
   "style.initialScrollOffsetY=length:rcap": "same picture as the proven layout.scroll_initial_y (light) with 41 dp",
   "style.initialScrollOffsetY=length:ric": "same picture as the proven layout.scroll_initial_y (light) with 41 dp",
   "style.initialScrollOffsetY=length:rlh": "same picture as the proven layout.scroll_initial_y (light) with 41 dp",
-  "style.initialScrollOffsetY=length:percent": "same picture as the proven layout.scroll_initial_y (light) with 41 dp"
+  "style.initialScrollOffsetY=length:percent": "same picture as the proven layout.scroll_initial_y (light) with 41 dp",
+  "style.scrollEdgeEffectLength=length:ch": "same picture as the proven layout.fading_edge (light) with 24 dp",
+  "style.scrollEdgeEffectLength=length:ex": "same picture as the proven layout.fading_edge (light) with 24 dp",
+  "style.scrollEdgeEffectLength=length:cap": "same picture as the proven layout.fading_edge (light) with 24 dp",
+  "style.scrollEdgeEffectLength=length:ic": "same picture as the proven layout.fading_edge (light) with 24 dp",
+  "style.scrollEdgeEffectLength=length:lh": "same picture as the proven layout.fading_edge (light) with 24 dp",
+  "style.scrollEdgeEffectLength=length:rch": "same picture as the proven layout.fading_edge (light) with 24 dp",
+  "style.scrollEdgeEffectLength=length:rex": "same picture as the proven layout.fading_edge (light) with 24 dp",
+  "style.scrollEdgeEffectLength=length:rcap": "same picture as the proven layout.fading_edge (light) with 24 dp",
+  "style.scrollEdgeEffectLength=length:ric": "same picture as the proven layout.fading_edge (light) with 24 dp",
+  "style.scrollEdgeEffectLength=length:rlh": "same picture as the proven layout.fading_edge (light) with 24 dp"
 }
