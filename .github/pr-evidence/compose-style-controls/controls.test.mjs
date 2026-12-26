@@ -2,7 +2,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import fs from "node:fs";
 import { join } from "node:path";
-import { controls, groups, measured, rewrite, screens, complete, metric } from "./controls.mjs";
+import {
+  controls,
+  groups,
+  allGroups,
+  bindFrame,
+  measured,
+  rewrite,
+  screens,
+  complete,
+  metric,
+} from "./controls.mjs";
 import {
   effect,
   restored,
@@ -21,10 +31,10 @@ function trees() {
     })),
   }));
 }
-test("all 28 Compose cases have complete light originals and visible independent SDK controls", () => {
+test("all 39 Compose cases have complete light originals and visible independent SDK controls", () => {
   const native = join(import.meta.dirname, "native");
   const { cases } = JSON.parse(fs.readFileSync(join(native, "facts-0.json")));
-  const all = [...groups(true), ...groups(false)];
+  const all = allGroups();
   assert.deepEqual([...new Set(all.flatMap((g) => g.names))].sort(), Object.keys(cases).sort());
   for (const scale of [1, 2])
     for (const g of all) {
@@ -117,7 +127,7 @@ test("each result needs two widths and two scales exactly once", () => {
 test("only the selected declarations differ in the converted SDK trees", async () => {
   const { factTree } = await import("../../../adapters/render-gpui/scripts/style-cases.mjs");
   const raw = JSON.parse(fs.readFileSync(join(import.meta.dirname, "native/facts-0.json")));
-  for (const g of [...groups(false), ...groups(true)])
+  for (const g of allGroups())
     controls(
       g.names.map((n) => factTree("Compose")(raw.cases[n], "light")),
       g,
@@ -135,4 +145,73 @@ test("one global cell across hosts and spaces within a multiword value", async (
     }),
     [other],
   );
+});
+test("both marker widths and gaps are measurable from the SDK gutter", async () => {
+  const { verifyMarkers } = await import("./markers.mjs");
+  for (const g of allGroups().filter((g) => g.marker && !g.fixture))
+    for (const scale of [1, 2]) {
+      const p = g.names.map((id) =>
+        readPng(join(import.meta.dirname, "native/pictures", id + "-light@" + scale + "x.png")),
+      );
+      verifyMarkers(g, p, null, scale);
+      assert.throws(() => verifyMarkers(g, [p[0], p[0], p[2]], null, scale));
+    }
+});
+test("a missing comparison, invisible omission or foreign cell cannot enter the handoff", async () => {
+  const { coverage } = await import("./coverage.mjs");
+  const web = JSON.parse(fs.readFileSync("rules/render/web.json"));
+  const registry = JSON.parse(
+    fs.readFileSync("adapters/render-gpui/fixtures/platform-verdicts.json"),
+  );
+  const check = (data) => coverage(data, web, registry);
+  const failures = [];
+  for (const [width, height] of screens)
+    for (const scale of [1, 2])
+      for (const { property, fixture, series } of allGroups())
+        failures.push({
+          width,
+          height,
+          scale,
+          property,
+          fixture,
+          series,
+          reason: "control unavailable",
+        });
+  const run = { rows: [], scores: [], failures };
+  assert.deepEqual(check(run).cells, []);
+  const trial = failures.shift();
+  assert.throws(() => check(run), /unreported control/);
+  const score = { ...trial, changes: [80, 20], hostChanges: [52, 30], omission: 8 };
+  run.scores.push(score);
+  assert.throws(() => check(run), /no effect/);
+  score.omission = 10;
+  run.rows.push({ ...trial, cell: "style.width=length:px", basis: 20, values: [5, 10] });
+  assert.throws(() => check(run));
+});
+test("every equivalent marker form restores the original and alternate gutter lengths", () => {
+  for (const [width, height] of screens)
+    for (const form of marker.forms) {
+      const results = trees()
+        .slice(0, 2)
+        .map((root) => rewrite(root, marker, form, { width, height }));
+      assert.equal(results[0].basis, results[1].basis);
+      assert.notDeepEqual(results[0].value, results[1].value);
+      assert.equal(
+        results[0].tree.children[0].style[0].value.kind,
+        form === "clamp" ? "clamp" : "length",
+      );
+    }
+});
+test("never mix partial series or attach an unverified face to the frame", () => {
+  const rows = screens.flatMap(([width, height]) =>
+    [1, 2].map((scale) => ({
+      width,
+      height,
+      scale,
+      cell: "style.listMarkerSize=length:vw",
+      series: scale === 1 ? "a" : "b",
+    })),
+  );
+  assert.deepEqual(complete(rows), []);
+  assert.throws(() => bindFrame(trees()[0]));
 });

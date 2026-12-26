@@ -9,11 +9,21 @@ import {
   samePicture,
   restored,
 } from "../../../adapters/render-gpui/scripts/metric-lengths/proof.mts";
+import { coverage } from "./coverage.mjs";
+import { verifyMarkers } from "./markers.mjs";
 import { readPng } from "../../../adapters/render-gpui/scripts/png.mjs";
-import { groups, controls, measured, rewrite, complete, screens, missing } from "./controls.mjs";
+import {
+  allGroups,
+  bindFrame,
+  targets,
+  controls,
+  measured,
+  rewrite,
+  screens,
+} from "./controls.mjs";
 const out = resolve(process.argv[2]);
 const read = (file) => JSON.parse(fs.readFileSync(file));
-const tests = [...groups(false), ...groups(true)];
+const tests = allGroups();
 const rows = [],
   failures = [],
   scores = [];
@@ -49,13 +59,53 @@ function checkOfficial(dir, scale, g, verdicts, width, height) {
   }
   const roots = models.map((m) => m.components[0].root);
   const omitted = controls(roots, g);
+  if (g.marker) verifyMarkers(g, native, reports, scale);
   const hostChanges = [effect(native[0], native[1]), effect(native[0], native[2])];
   const changes = [effect(images[0], images[1]), effect(images[0], images[2])];
   return { models, roots, reports, images, omitted, hostChanges, changes };
 }
+function qualify(result, g, bound) {
+  for (const [i, id] of g.names.entries()) {
+    const { model, name } = bound.get(id);
+    const before = result.reports[i];
+    const report = read(name + ".png.json");
+    ready(report);
+    samePicture(result.images[i], readPng(name + ".png"));
+    assert.deepEqual(report.boxes, before.boxes);
+    assert.deepEqual(report.texts, before.texts);
+    const root = model.components[0].root;
+    const basis = measured(root, g, report);
+    for (const { node } of targets(root, g)) {
+      const prior = before.fontUnits[node.id];
+      assert.ok(prior && !prior.unavailable, prior?.unavailable ?? "missing target");
+      for (const unit of ["family", "size", "ch", "ex", "cap", "ic", "lh"])
+        assert.equal(basis[unit], prior[unit]);
+    }
+    result.models[i] = model;
+    result.roots[i] = root;
+    result.reports[i] = report;
+  }
+  result.omitted = controls(result.roots, g);
+  return true;
+}
 async function replay(width, height, scale) {
   const dir = join(out, width + "-" + scale);
   const verdicts = read(dir + ".json");
+  // A separate pass establishes the root units. Reports for the original
+  // host comparison always remain intact.
+  const bound = new Map();
+  const probes = [];
+  for (const id of new Set(tests.filter((g) => g.fixture).flatMap((g) => g.names))) {
+    const model = read(join(dir, "expanded", id + "-light.json"));
+    model.components[0].root = bindFrame(model.components[0].root);
+    const name = join(dir, id + "-frame");
+    fs.writeFileSync(name + ".json", JSON.stringify(model));
+    probes.push([name + ".json", name + ".png", width, height, scale, scale].join("\t"));
+    bound.set(id, { model, name });
+  }
+  const frames = join(dir, "frames.tsv");
+  fs.writeFileSync(frames, probes.join("\n") + "\n");
+  await drawInDui(frames, { plainGlyphs: true });
   const jobs = [],
     checks = [];
   function add(model, root) {
@@ -69,9 +119,17 @@ async function replay(width, height, scale) {
     return () => ({ report: read(name + ".png.json"), image: readPng(name + ".png") });
   }
   for (const g of tests) {
-    const key = { width, height, scale, property: g.property, fixture: g.fixture };
+    const key = {
+      width,
+      height,
+      scale,
+      property: g.property,
+      fixture: g.fixture,
+      series: g.series,
+    };
     const result = attempt(key, () => checkOfficial(dir, scale, g, verdicts, width, height));
     if (!result) continue;
+    if (g.fixture && !attempt(key, () => qualify(result, g, bound))) continue;
     const { models, roots, reports, images, omitted, hostChanges, changes } = result;
     const omit = add(models[0], omitted);
     const trial = [];
@@ -83,6 +141,7 @@ async function replay(width, height, scale) {
         attempt({ ...key, form }, () => {
           const pair = [0, 1].map((i) => rewrite(roots[i], g, form, { width, height }, basis[i]));
           assert.notDeepEqual(pair[0].value, pair[1].value);
+          assert.equal(pair[0].basis, pair[1].basis);
           const draws = pair.map(({ tree }, i) => add(models[i], tree));
           trial.push({ form, pair, draws });
         });
@@ -103,7 +162,7 @@ async function replay(width, height, scale) {
               ...key,
               cell: pair[0].cell,
               values: pair.map((p) => p.value),
-              basis: g.fixture ? basis[0][form.slice(7)] : g.size,
+              basis: pair[0].basis,
             });
           });
       }),
@@ -129,9 +188,17 @@ async function replay(width, height, scale) {
 }
 for (const [width, height] of screens)
   for (const scale of [1, 2]) await replay(width, height, scale);
-const cells = complete(rows);
-const available = read("adapters/render-gpui/fixtures/platform-verdicts.json");
-const report = { cells, gaps: missing(cells, available.cells), scores, failures, rows };
+const report = {
+  ...coverage(
+    { rows, failures, scores },
+    read("rules/render/web.json"),
+    read("adapters/render-gpui/fixtures/platform-verdicts.json"),
+  ),
+  scores,
+  failures,
+  rows,
+};
+const { cells } = report;
 fs.writeFileSync(join(out, "replay.json"), JSON.stringify(report, null, 2) + "\n");
 console.log(cells.length, "unique complete forms", failures.slice(0, 3));
 assert.ok(cells.length > 0, "no complete forms");
