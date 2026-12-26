@@ -89,3 +89,16 @@ test("a malformed descriptor receiver keeps unknown attribute diagnostics before
     assert.match(problemOf(make([])), /Unresolved arguments/);
   }
 });
+
+test("descriptor traits distinguish invalid numbers, arrays, explicit null and absent values", () => {
+  for (const key of ["weight", "width"]) {
+    const changed = (value) => resolve(descriptor({ textStyle: arg("body"), traits: arg({ [key]: arg(value) }) }), { contentSize: "large" });
+    for (const value of [null, [" \ufeff0.00\ufeff"], ["0b0"], [["0o0"]], ["0x0"]]) {
+      assert.equal(typeOf(changed(value)), "font");
+      assert.deepEqual(changed(value), changed(0));
+    }
+    for (const value of [undefined, NaN, Infinity, -Infinity, ["\u00850\u0085"], [["\u0085"]]]) {
+      assert.ok(problemOf(changed(value))?.includes(key + " of the font has no name"));
+    }
+  }
+});

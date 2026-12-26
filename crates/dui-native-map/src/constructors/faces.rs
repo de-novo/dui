@@ -148,15 +148,7 @@ fn amount(setting: &F) -> Option<f64> {
         F::Number(_) => v.number(),
         F::Null => Some(0.),
         F::Bool(b) => Some(f64::from(u8::from(*b))),
-        F::List(_) => {
-            let s = string(v);
-            if s.trim().is_empty() {
-                Some(0.)
-            } else {
-                s.trim().parse().ok()
-            }
-        }
-        F::Text(_) | F::Record(_) => None,
+        F::List(_) | F::Text(_) | F::Record(_) => None,
     }
 }
 

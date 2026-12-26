@@ -18,6 +18,25 @@ function observe(args, refs) {
   }));
 }
 
+// Preserve the host's primitive conversion of arrays. An invalid amount
+// must not turn into JSON null, which the SDK compares as an explicit zero.
+function observedTraits(args, attribute) {
+  const field = attribute ? args.value : args.attributes?.value?.traits;
+  if ((attribute && attribute !== "traits") || !field?.value) return args;
+  let traits = field.value;
+  for (const name of ["weight", "width"]) {
+    const value = traits[name]?.value;
+    if (Array.isArray(value) || (typeof value === "number" && !Number.isFinite(value))) {
+      const amount = Number(value);
+      traits = { ...traits, [name]: { ...traits[name], value: Number.isFinite(amount) ? amount : undefined } };
+    }
+  }
+  if (traits === field.value) return args;
+  const changed = { ...field, value: traits };
+  if (attribute) return { ...args, value: changed };
+  return { ...args, attributes: { ...args.attributes, value: { ...args.attributes.value, traits: changed } } };
+}
+
 function font(make) {
   return (args, { platform, environment, set, attribute }) => {
     const { fonts, contentSize, displayScale } = environment;
@@ -30,7 +49,7 @@ function font(make) {
     };
     const refs = [];
     const result = request("font", {
-      make, args: observe(args, refs), platform, tags, options: { set, attribute }, environment: { fonts, contentSize, displayScale },
+      make, args: observedTraits(observe(args, refs), attribute), platform, tags, options: { set, attribute }, environment: { fonts, contentSize, displayScale },
     });
     if (!result) return;
     if (result.reason) return problem(result.reason);
