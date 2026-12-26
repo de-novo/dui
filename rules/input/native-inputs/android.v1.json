@@ -3265,15 +3265,6 @@
     },
     {
      "reason": "component",
-     "needs": "TextStyle.shadow",
-     "inputs": [
-      "androidx.compose.ui.graphics.Shadow.blurRadius",
-      "androidx.compose.ui.graphics.Shadow.color",
-      "androidx.compose.ui.graphics.Shadow.offset"
-     ]
-    },
-    {
-     "reason": "component",
      "needs": "TextStyle.drawStyle",
      "inputs": [
       "androidx.compose.ui.graphics.drawscope.Stroke.width"
@@ -3322,36 +3313,6 @@
      "needs": "FontVariation.Setting",
      "inputs": [
       "androidx.compose.ui.text.font.FontVariation.Setting.axisName"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "LineHeightStyle.trim",
-     "inputs": [
-      "androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsFirstLineTop",
-      "androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsLastLineBottom"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "TextStyle.lineHeightStyle",
-     "inputs": [
-      "androidx.compose.ui.text.style.LineHeightStyle.mode"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "TextStyle.textDecoration",
-     "inputs": [
-      "androidx.compose.ui.text.style.TextDecoration.mask"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "TextStyle.textIndent",
-     "inputs": [
-      "androidx.compose.ui.text.style.TextIndent.firstLine",
-      "androidx.compose.ui.text.style.TextIndent.restLine"
      ]
     },
     {
@@ -3759,16 +3720,6 @@
      "inputs": [
       "androidx.compose.ui.graphics.blur.BlurStop.fraction",
       "androidx.compose.ui.graphics.blur.BlurStop.radius"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "BackgroundAnnotation.spread",
-     "inputs": [
-      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.left",
-      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.top",
-      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.right",
-      "androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.bottom"
      ]
     },
     {
@@ -5773,18 +5724,12 @@
      "reason": "component",
      "needs": "a member of the resolved drawable",
      "inputs": [
-      "R.attr.angle",
       "R.attr.bottom",
       "R.attr.bottomLeftRadius",
       "R.attr.bottomRightRadius",
-      "R.attr.centerColor",
-      "R.attr.centerX",
-      "R.attr.centerY",
       "R.attr.color",
       "R.attr.drawable",
       "R.attr.end",
-      "R.attr.endColor",
-      "R.attr.gradientRadius",
       "R.attr.innerRadius",
       "R.attr.innerRadiusRatio",
       "R.attr.inset",
@@ -5798,7 +5743,6 @@
       "R.attr.right",
       "R.attr.shape",
       "R.attr.start",
-      "R.attr.startColor",
       "R.attr.thickness",
       "R.attr.thicknessRatio",
       "R.attr.tileMode",
@@ -5807,7 +5751,6 @@
       "R.attr.top",
       "R.attr.topLeftRadius",
       "R.attr.topRightRadius",
-      "R.attr.type",
       "R.attr.useLevel",
       "R.attr.visible"
      ]
