@@ -71,7 +71,7 @@ export const androidPartRules = {
     const rows = select("padding", { variable, states: list.map(([, padding]) => paddingOf(padding)) });
     return { gives: rows.flatMap((row, i) => {
       const state = variable && list[i][0];
-      return Object.entries(row).map(([side, value]) => like("R.attr.padding" + side, value, { ...dp, direction: "ltr", ...(state && state !== "default" ? { state } : {}) }));
+      return Object.entries(row).map(([side, value]) => like("R.attr.padding" + side, value, { ...dp, direction: "ltr", ...(variable && state !== "default" ? { state } : {}) }));
     }) };
   },
 

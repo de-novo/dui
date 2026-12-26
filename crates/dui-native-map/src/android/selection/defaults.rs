@@ -38,7 +38,9 @@ fn faded(v: &F, share: f64) -> Result<String, F> {
         if nearest < 0. {
             out.push('-');
         }
-        out.push_str(&format!("{:02x}", nearest.abs() as u128));
+        // The sign counts toward the minimum length in padStart(2).
+        let digits = if nearest < 0. { 1 } else { 2 };
+        out.push_str(&format!("{:0digits$x}", nearest.abs() as u128));
     }
     Ok(out)
 }

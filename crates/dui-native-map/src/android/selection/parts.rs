@@ -183,7 +183,7 @@ fn language(v: &F) -> Option<F> {
     ]))
 }
 pub(super) fn read(kind: Kind, v: &F) -> Option<F> {
-    use Kind::*;
+    use self::Kind::*;
     let num = |k: &str| v.at(k).number();
     match kind {
         Clip => drawable(v, true),
