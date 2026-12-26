@@ -6,6 +6,7 @@ import fs from "node:fs";
 import { join, resolve } from "node:path";
 import { adapterRoot, option, repoRoot } from "../chrome-models.mjs";
 import { read, sizes } from "../metric-lengths/flutter.mts";
+import { eligible } from "../metric-lengths/ledger.mts";
 import { units } from "../metric-lengths/proof.mts";
 import { optionPath } from "../option-path.mts";
 import { proofsPath, readProofs, writeHostProofs } from "../platform-proofs.mjs";
@@ -74,15 +75,7 @@ export async function checkCaret() {
   const scores = await replay(source, out);
   assert.deepEqual(scores, read(join(archive, "scores.json")), "changed cursor measurements");
   const cells = findings(scores);
-  const web = read(join(repoRoot, "rules/render/web.json"));
-  for (const cell of Object.keys(cells))
-    assert.ok(
-      web.cells.some(
-        (r: { cell: string; reason?: string }) =>
-          r.cell === cell && r.reason === "no-official-renderer-proof",
-      ),
-      cell,
-    );
+  eligible(cells, [{ controls: { caretWidth: true } }]);
   if (process.argv.includes("--proofs")) {
     const path = option("--proofs");
     const file = path && !path.startsWith("--") ? resolve(path) : proofsPath;
