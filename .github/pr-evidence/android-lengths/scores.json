@@ -294,6 +294,140 @@
   {
     "w": 390,
     "h": 844,
+    "z": 1,
+    "layout": "fading_edge",
+    "property": "scrollEdgeEffectLength",
+    "changed": [
+      998,
+      1698,
+      998
+    ],
+    "scores": [
+      {
+        "p": "original",
+        "unit": "ch",
+        "basis": 8.8125,
+        "value": 2.723404255319149
+      },
+      {
+        "p": "original",
+        "unit": "ex",
+        "basis": 8.5625,
+        "value": 2.802919708029197
+      },
+      {
+        "p": "original",
+        "unit": "cap",
+        "basis": 11.4375,
+        "value": 2.098360655737705
+      },
+      {
+        "p": "original",
+        "unit": "ic",
+        "basis": 16,
+        "value": 1.5
+      },
+      {
+        "p": "original",
+        "unit": "lh",
+        "basis": 21,
+        "value": 1.1428571428571428
+      },
+      {
+        "p": "original",
+        "unit": "rch",
+        "basis": 9.9140625,
+        "value": 2.42080378250591
+      },
+      {
+        "p": "original",
+        "unit": "rex",
+        "basis": 9.6328125,
+        "value": 2.491484184914842
+      },
+      {
+        "p": "original",
+        "unit": "rcap",
+        "basis": 12.8671875,
+        "value": 1.8652094717668488
+      },
+      {
+        "p": "original",
+        "unit": "ric",
+        "basis": 18,
+        "value": 1.3333333333333333
+      },
+      {
+        "p": "original",
+        "unit": "rlh",
+        "basis": 24,
+        "value": 1
+      },
+      {
+        "p": "alternate",
+        "unit": "ch",
+        "basis": 8.8125,
+        "value": 2.0425531914893615
+      },
+      {
+        "p": "alternate",
+        "unit": "ex",
+        "basis": 8.5625,
+        "value": 2.102189781021898
+      },
+      {
+        "p": "alternate",
+        "unit": "cap",
+        "basis": 11.4375,
+        "value": 1.5737704918032787
+      },
+      {
+        "p": "alternate",
+        "unit": "ic",
+        "basis": 16,
+        "value": 1.125
+      },
+      {
+        "p": "alternate",
+        "unit": "lh",
+        "basis": 21,
+        "value": 0.8571428571428571
+      },
+      {
+        "p": "alternate",
+        "unit": "rch",
+        "basis": 9.9140625,
+        "value": 1.8156028368794326
+      },
+      {
+        "p": "alternate",
+        "unit": "rex",
+        "basis": 9.6328125,
+        "value": 1.8686131386861313
+      },
+      {
+        "p": "alternate",
+        "unit": "rcap",
+        "basis": 12.8671875,
+        "value": 1.3989071038251366
+      },
+      {
+        "p": "alternate",
+        "unit": "ric",
+        "basis": 18,
+        "value": 1
+      },
+      {
+        "p": "alternate",
+        "unit": "rlh",
+        "basis": 24,
+        "value": 0.75
+      }
+    ]
+  },
+  {
+    "w": 390,
+    "h": 844,
     "z": 2,
     "layout": "scroll_initial_x",
     "property": "initialScrollOffsetX",
@@ -580,6 +714,140 @@
         "unit": "percent",
         "basis": 84,
         "value": 19.047619047619047
+      }
+    ]
+  },
+  {
+    "w": 390,
+    "h": 844,
+    "z": 2,
+    "layout": "fading_edge",
+    "property": "scrollEdgeEffectLength",
+    "changed": [
+      4798,
+      7398,
+      4398
+    ],
+    "scores": [
+      {
+        "p": "original",
+        "unit": "ch",
+        "basis": 8.8125,
+        "value": 2.723404255319149
+      },
+      {
+        "p": "original",
+        "unit": "ex",
+        "basis": 8.5625,
+        "value": 2.802919708029197
+      },
+      {
+        "p": "original",
+        "unit": "cap",
+        "basis": 11.4375,
+        "value": 2.098360655737705
+      },
+      {
+        "p": "original",
+        "unit": "ic",
+        "basis": 16,
+        "value": 1.5
+      },
+      {
+        "p": "original",
+        "unit": "lh",
+        "basis": 21,
+        "value": 1.1428571428571428
+      },
+      {
+        "p": "original",
+        "unit": "rch",
+        "basis": 9.9140625,
+        "value": 2.42080378250591
+      },
+      {
+        "p": "original",
+        "unit": "rex",
+        "basis": 9.6328125,
+        "value": 2.491484184914842
+      },
+      {
+        "p": "original",
+        "unit": "rcap",
+        "basis": 12.8671875,
+        "value": 1.8652094717668488
+      },
+      {
+        "p": "original",
+        "unit": "ric",
+        "basis": 18,
+        "value": 1.3333333333333333
+      },
+      {
+        "p": "original",
+        "unit": "rlh",
+        "basis": 24,
+        "value": 1
+      },
+      {
+        "p": "alternate",
+        "unit": "ch",
+        "basis": 8.8125,
+        "value": 2.0425531914893615
+      },
+      {
+        "p": "alternate",
+        "unit": "ex",
+        "basis": 8.5625,
+        "value": 2.102189781021898
+      },
+      {
+        "p": "alternate",
+        "unit": "cap",
+        "basis": 11.4375,
+        "value": 1.5737704918032787
+      },
+      {
+        "p": "alternate",
+        "unit": "ic",
+        "basis": 16,
+        "value": 1.125
+      },
+      {
+        "p": "alternate",
+        "unit": "lh",
+        "basis": 21,
+        "value": 0.8571428571428571
+      },
+      {
+        "p": "alternate",
+        "unit": "rch",
+        "basis": 9.9140625,
+        "value": 1.8156028368794326
+      },
+      {
+        "p": "alternate",
+        "unit": "rex",
+        "basis": 9.6328125,
+        "value": 1.8686131386861313
+      },
+      {
+        "p": "alternate",
+        "unit": "rcap",
+        "basis": 12.8671875,
+        "value": 1.3989071038251366
+      },
+      {
+        "p": "alternate",
+        "unit": "ric",
+        "basis": 18,
+        "value": 1
+      },
+      {
+        "p": "alternate",
+        "unit": "rlh",
+        "basis": 24,
+        "value": 0.75
       }
     ]
   },
@@ -878,6 +1146,140 @@
   {
     "w": 1440,
     "h": 920,
+    "z": 1,
+    "layout": "fading_edge",
+    "property": "scrollEdgeEffectLength",
+    "changed": [
+      998,
+      1698,
+      998
+    ],
+    "scores": [
+      {
+        "p": "original",
+        "unit": "ch",
+        "basis": 8.8125,
+        "value": 2.723404255319149
+      },
+      {
+        "p": "original",
+        "unit": "ex",
+        "basis": 8.5625,
+        "value": 2.802919708029197
+      },
+      {
+        "p": "original",
+        "unit": "cap",
+        "basis": 11.4375,
+        "value": 2.098360655737705
+      },
+      {
+        "p": "original",
+        "unit": "ic",
+        "basis": 16,
+        "value": 1.5
+      },
+      {
+        "p": "original",
+        "unit": "lh",
+        "basis": 21,
+        "value": 1.1428571428571428
+      },
+      {
+        "p": "original",
+        "unit": "rch",
+        "basis": 9.9140625,
+        "value": 2.42080378250591
+      },
+      {
+        "p": "original",
+        "unit": "rex",
+        "basis": 9.6328125,
+        "value": 2.491484184914842
+      },
+      {
+        "p": "original",
+        "unit": "rcap",
+        "basis": 12.8671875,
+        "value": 1.8652094717668488
+      },
+      {
+        "p": "original",
+        "unit": "ric",
+        "basis": 18,
+        "value": 1.3333333333333333
+      },
+      {
+        "p": "original",
+        "unit": "rlh",
+        "basis": 24,
+        "value": 1
+      },
+      {
+        "p": "alternate",
+        "unit": "ch",
+        "basis": 8.8125,
+        "value": 2.0425531914893615
+      },
+      {
+        "p": "alternate",
+        "unit": "ex",
+        "basis": 8.5625,
+        "value": 2.102189781021898
+      },
+      {
+        "p": "alternate",
+        "unit": "cap",
+        "basis": 11.4375,
+        "value": 1.5737704918032787
+      },
+      {
+        "p": "alternate",
+        "unit": "ic",
+        "basis": 16,
+        "value": 1.125
+      },
+      {
+        "p": "alternate",
+        "unit": "lh",
+        "basis": 21,
+        "value": 0.8571428571428571
+      },
+      {
+        "p": "alternate",
+        "unit": "rch",
+        "basis": 9.9140625,
+        "value": 1.8156028368794326
+      },
+      {
+        "p": "alternate",
+        "unit": "rex",
+        "basis": 9.6328125,
+        "value": 1.8686131386861313
+      },
+      {
+        "p": "alternate",
+        "unit": "rcap",
+        "basis": 12.8671875,
+        "value": 1.3989071038251366
+      },
+      {
+        "p": "alternate",
+        "unit": "ric",
+        "basis": 18,
+        "value": 1
+      },
+      {
+        "p": "alternate",
+        "unit": "rlh",
+        "basis": 24,
+        "value": 0.75
+      }
+    ]
+  },
+  {
+    "w": 1440,
+    "h": 920,
     "z": 2,
     "layout": "scroll_initial_x",
     "property": "initialScrollOffsetX",
@@ -1164,6 +1566,140 @@
         "unit": "percent",
         "basis": 84,
         "value": 19.047619047619047
+      }
+    ]
+  },
+  {
+    "w": 1440,
+    "h": 920,
+    "z": 2,
+    "layout": "fading_edge",
+    "property": "scrollEdgeEffectLength",
+    "changed": [
+      4798,
+      7398,
+      4398
+    ],
+    "scores": [
+      {
+        "p": "original",
+        "unit": "ch",
+        "basis": 8.8125,
+        "value": 2.723404255319149
+      },
+      {
+        "p": "original",
+        "unit": "ex",
+        "basis": 8.5625,
+        "value": 2.802919708029197
+      },
+      {
+        "p": "original",
+        "unit": "cap",
+        "basis": 11.4375,
+        "value": 2.098360655737705
+      },
+      {
+        "p": "original",
+        "unit": "ic",
+        "basis": 16,
+        "value": 1.5
+      },
+      {
+        "p": "original",
+        "unit": "lh",
+        "basis": 21,
+        "value": 1.1428571428571428
+      },
+      {
+        "p": "original",
+        "unit": "rch",
+        "basis": 9.9140625,
+        "value": 2.42080378250591
+      },
+      {
+        "p": "original",
+        "unit": "rex",
+        "basis": 9.6328125,
+        "value": 2.491484184914842
+      },
+      {
+        "p": "original",
+        "unit": "rcap",
+        "basis": 12.8671875,
+        "value": 1.8652094717668488
+      },
+      {
+        "p": "original",
+        "unit": "ric",
+        "basis": 18,
+        "value": 1.3333333333333333
+      },
+      {
+        "p": "original",
+        "unit": "rlh",
+        "basis": 24,
+        "value": 1
+      },
+      {
+        "p": "alternate",
+        "unit": "ch",
+        "basis": 8.8125,
+        "value": 2.0425531914893615
+      },
+      {
+        "p": "alternate",
+        "unit": "ex",
+        "basis": 8.5625,
+        "value": 2.102189781021898
+      },
+      {
+        "p": "alternate",
+        "unit": "cap",
+        "basis": 11.4375,
+        "value": 1.5737704918032787
+      },
+      {
+        "p": "alternate",
+        "unit": "ic",
+        "basis": 16,
+        "value": 1.125
+      },
+      {
+        "p": "alternate",
+        "unit": "lh",
+        "basis": 21,
+        "value": 0.8571428571428571
+      },
+      {
+        "p": "alternate",
+        "unit": "rch",
+        "basis": 9.9140625,
+        "value": 1.8156028368794326
+      },
+      {
+        "p": "alternate",
+        "unit": "rex",
+        "basis": 9.6328125,
+        "value": 1.8686131386861313
+      },
+      {
+        "p": "alternate",
+        "unit": "rcap",
+        "basis": 12.8671875,
+        "value": 1.3989071038251366
+      },
+      {
+        "p": "alternate",
+        "unit": "ric",
+        "basis": 18,
+        "value": 1
+      },
+      {
+        "p": "alternate",
+        "unit": "rlh",
+        "basis": 24,
+        "value": 0.75
       }
     ]
   }
