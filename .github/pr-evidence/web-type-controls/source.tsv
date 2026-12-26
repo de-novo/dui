@@ -1,0 +1,193 @@
+w	h	group	family	property	value	style	baseline	wrong	text	supported	computed	lines	difference	score	wrongDifference
+390	844	0	Caps	font-variant-caps	small-caps	font-synthesis-small-caps:auto;	normal	all-small-caps	Ab 1e	true	small-caps	1	514	418	250
+390	844	0	Caps	font-variant-caps	all-small-caps	font-synthesis-small-caps:auto;	normal	small-caps	aBc 5Z	true	all-small-caps	1	1014	850	514
+390	844	0	Caps	font-variant-caps	petite-caps	font-synthesis-small-caps:auto;	normal	all-small-caps	éd Zo	true	petite-caps	1	889	481	250
+390	844	0	Caps	font-variant-caps	all-petite-caps	font-synthesis-small-caps:auto;	normal	small-caps	ABC 42	true	all-petite-caps	1	750	648	750
+390	844	0	Caps	font-variant-caps	unicase	font-synthesis-small-caps:auto;	normal	all-small-caps	Plain	true	unicase	1	250	216	1000
+390	844	0	Caps	font-variant-caps	titling-caps	font-synthesis-small-caps:auto;	normal	small-caps	Fix Qa	true	titling-caps	1	0	0	764
+390	844	0	Caps	font-variant-caps	var(--effective)	font-synthesis-small-caps:auto;	normal	all-small-caps	AB ab	true	small-caps	1	528	404	500
+390	844	0	Caps	font-variant-caps	normal	font-synthesis-small-caps:auto;	small-caps	all-small-caps	Mix 17	true	normal	1	500	432	750
+390	844	1	Caps	font-variant-caps	small-caps	font-synthesis-small-caps:none;	normal	all-small-caps	Ab 1e	true	small-caps	1	514	418	250
+390	844	1	Caps	font-variant-caps	all-small-caps	font-synthesis-small-caps:none;	normal	small-caps	aBc 5Z	true	all-small-caps	1	1014	850	514
+390	844	1	Caps	font-variant-caps	petite-caps	font-synthesis-small-caps:none;	normal	all-small-caps	éd Zo	true	petite-caps	1	500	426	250
+390	844	1	Caps	font-variant-caps	all-petite-caps	font-synthesis-small-caps:none;	normal	small-caps	ABC 42	true	all-petite-caps	1	750	648	750
+390	844	1	Caps	font-variant-caps	unicase	font-synthesis-small-caps:none;	normal	all-small-caps	Plain	true	unicase	1	1000	864	250
+390	844	1	Caps	font-variant-caps	titling-caps	font-synthesis-small-caps:none;	normal	small-caps	Fix Qa	true	titling-caps	1	0	0	764
+390	844	1	Caps	font-variant-caps	var(--effective)	font-synthesis-small-caps:none;	normal	all-small-caps	AB ab	true	small-caps	1	528	404	500
+390	844	1	Caps	font-variant-caps	normal	font-synthesis-small-caps:none;	small-caps	all-small-caps	Mix 17	true	normal	1	500	432	750
+390	844	2	Boxes	font-variant-caps	small-caps	font-synthesis-small-caps:auto;	normal	all-small-caps	Ab 1e	true	small-caps	1	1068	938	971
+390	844	2	Boxes	font-variant-caps	all-small-caps	font-synthesis-small-caps:auto;	normal	small-caps	aBc 5Z	true	all-small-caps	1	1773	1595	1182
+390	844	2	Boxes	font-variant-caps	petite-caps	font-synthesis-small-caps:auto;	normal	all-small-caps	éd Zo	true	petite-caps	1	1250	1014	651
+390	844	2	Boxes	font-variant-caps	all-petite-caps	font-synthesis-small-caps:auto;	normal	small-caps	ABC 42	true	all-petite-caps	1	1773	1595	1773
+390	844	2	Boxes	font-variant-caps	unicase	font-synthesis-small-caps:auto;	normal	all-small-caps	Plain	true	unicase	1	1242	1146	1220
+390	844	2	Boxes	font-variant-caps	titling-caps	font-synthesis-small-caps:auto;	normal	small-caps	Fix Qa	true	titling-caps	1	0	0	1379
+390	844	2	Boxes	font-variant-caps	var(--effective)	font-synthesis-small-caps:auto;	normal	all-small-caps	AB ab	true	small-caps	1	656	586	943
+390	844	2	Boxes	font-variant-caps	normal	font-synthesis-small-caps:auto;	small-caps	all-small-caps	Mix 17	true	normal	1	1284	1163	1773
+390	844	3	Boxes	font-variant-caps	small-caps	font-synthesis-small-caps:none;	normal	all-small-caps	Ab 1e	true	small-caps	1	0	0	0
+390	844	3	Boxes	font-variant-caps	all-small-caps	font-synthesis-small-caps:none;	normal	small-caps	aBc 5Z	true	all-small-caps	1	0	0	0
+390	844	3	Boxes	font-variant-caps	petite-caps	font-synthesis-small-caps:none;	normal	all-small-caps	éd Zo	true	petite-caps	1	0	0	0
+390	844	3	Boxes	font-variant-caps	all-petite-caps	font-synthesis-small-caps:none;	normal	small-caps	ABC 42	true	all-petite-caps	1	0	0	0
+390	844	3	Boxes	font-variant-caps	unicase	font-synthesis-small-caps:none;	normal	all-small-caps	Plain	true	unicase	1	0	0	0
+390	844	3	Boxes	font-variant-caps	titling-caps	font-synthesis-small-caps:none;	normal	small-caps	Fix Qa	true	titling-caps	1	0	0	0
+390	844	3	Boxes	font-variant-caps	var(--effective)	font-synthesis-small-caps:none;	normal	all-small-caps	AB ab	true	small-caps	1	0	0	0
+390	844	3	Boxes	font-variant-caps	normal	font-synthesis-small-caps:none;	small-caps	all-small-caps	Mix 17	true	normal	1	0	0	0
+390	844	4	Boxes	font-synthesis-position	none	font-variant-position:sub	auto	auto	Ab 1e	false		1	0	0	0
+390	844	4	Boxes	font-synthesis-position	none	font-variant-position:super	auto	auto	aBc 5Z	false		1	0	0	0
+390	844	4	Boxes	font-variant-position	sub		normal	normal	éd Zo	true	sub	1	0	0	0
+390	844	4	Boxes	font-variant-position	super		normal	normal	ABC 42	true	super	1	0	0	0
+390	844	4	Caps	font-synthesis-small-caps	none	font-variant-caps:small-caps	auto	auto	Plain	true	none	1	0	0	0
+390	844	4	Caps	font-synthesis-small-caps	none	font-variant-caps:petite-caps	auto	auto	Fix Qa	true	none	1	0	0	0
+390	844	4	Boxes	font-synthesis-small-caps	none	font-variant-caps:small-caps	auto	auto	AB ab	true	none	1	656	586	656
+390	844	4	Boxes	font-synthesis-small-caps	none	font-variant-caps:petite-caps	auto	auto	Mix 17	true	none	1	1284	1163	1284
+390	844	5	Boxes	font-synthesis-style	none	font-style:italic	auto	auto	Ab 1e	true	none	1	888	673	888
+390	844	5	Boxes	font-synthesis-style	oblique-only	font-style:italic	auto	auto	aBc 5Z	false	auto	1	0	0	0
+390	844	5	Boxes	font-synthesis-style	none	font-style:oblique	auto	auto	éd Zo	true	none	1	689	527	689
+390	844	5	Boxes	font-synthesis-style	oblique-only	font-style:oblique	auto	auto	ABC 42	false	auto	1	0	0	0
+390	844	5	Boxes	font-synthesis-weight	none	font-weight:700	auto	auto	Plain	true	none	1	770	0	770
+390	844	5	Boxes	font-feature-settings	"smcp" 1		normal	normal	Fix Qa	true	"smcp"	1	0	0	0
+390	844	5	Caps	font-feature-settings	"smcp" 1		normal	normal	AB ab	true	"smcp"	1	528	404	528
+390	844	5	Caps	font-feature-settings	"c2sc" 1		normal	normal	Mix 17	true	"c2sc"	1	250	216	250
+390	844	6	Caps	font-variant-caps	small-caps	font-synthesis-small-caps:auto;	normal	petite-caps	Ab Z	true	small-caps	1	250	216	0
+390	844	6	Caps	font-variant-caps	petite-caps	font-synthesis-small-caps:auto;	normal	small-caps	Ab Z	true	petite-caps	1	250	216	0
+390	844	6	Caps	font-variant-caps	all-small-caps	font-synthesis-small-caps:auto;	normal	all-petite-caps	Ab Z	true	all-small-caps	1	764	634	0
+390	844	6	Caps	font-variant-caps	all-petite-caps	font-synthesis-small-caps:auto;	normal	all-small-caps	Ab Z	true	all-petite-caps	1	764	634	0
+390	844	6	Caps	font-variant-caps	unicase	font-synthesis-small-caps:auto;	normal	small-caps	Ab Z	true	unicase	1	514	418	764
+390	844	6	Caps	font-variant-caps	titling-caps	font-synthesis-small-caps:auto;	normal	normal	Ab Z	true	titling-caps	1	0	0	0
+390	844	6	Caps	font-variant-caps	small-caps	font-synthesis-small-caps:auto;	normal	normal	ABC	true	small-caps	1	0	0	0
+390	844	6	Caps	font-variant-caps	unicase	font-synthesis-small-caps:auto;	normal	normal	plain	true	unicase	1	0	0	0
+390	844	7	Caps	font-variant-caps	small-caps	font-synthesis-small-caps:none;	normal	petite-caps	Ab Z	true	small-caps	1	250	216	0
+390	844	7	Caps	font-variant-caps	petite-caps	font-synthesis-small-caps:none;	normal	small-caps	Ab Z	true	petite-caps	1	250	216	0
+390	844	7	Caps	font-variant-caps	all-small-caps	font-synthesis-small-caps:none;	normal	all-petite-caps	Ab Z	true	all-small-caps	1	764	634	0
+390	844	7	Caps	font-variant-caps	all-petite-caps	font-synthesis-small-caps:none;	normal	all-small-caps	Ab Z	true	all-petite-caps	1	764	634	0
+390	844	7	Caps	font-variant-caps	unicase	font-synthesis-small-caps:none;	normal	small-caps	Ab Z	true	unicase	1	250	216	0
+390	844	7	Caps	font-variant-caps	titling-caps	font-synthesis-small-caps:none;	normal	normal	Ab Z	true	titling-caps	1	0	0	0
+390	844	7	Caps	font-variant-caps	small-caps	font-synthesis-small-caps:none;	normal	normal	ABC	true	small-caps	1	0	0	0
+390	844	7	Caps	font-variant-caps	unicase	font-synthesis-small-caps:none;	normal	normal	plain	true	unicase	1	1250	1080	1250
+390	844	8	Caps	font-variant-caps	small-caps	width:104px;line-height:32px;white-space:normal	normal	normal	Ab cD Ef	true	small-caps	2	764	634	764
+390	844	8	Caps	font-variant-caps	all-small-caps	width:104px;line-height:32px;white-space:normal	normal	normal	Ab cD Ef	true	all-small-caps	2	1528	1268	1528
+390	844	8	Caps	font-variant-caps	petite-caps	width:104px;line-height:32px;white-space:normal	normal	normal	Ab cD Ef	true	petite-caps	2	764	634	764
+390	844	8	Caps	font-variant-caps	unicase	width:104px;line-height:32px;white-space:normal	normal	normal	Ab cD Ef	true	unicase	2	764	634	764
+390	844	8	Boxes	font-variant-caps	small-caps	width:104px;line-height:32px;white-space:normal	normal	normal	Ab cD Ef	true	small-caps	2	1339	1176	1339
+390	844	8	Boxes	font-variant-caps	all-small-caps	width:104px;line-height:32px;white-space:normal	normal	normal	Ab cD Ef	true	all-small-caps	1	2177	1945	2177
+390	844	8	Boxes	font-variant-caps	petite-caps	width:104px;line-height:32px;white-space:normal	normal	normal	Ab cD Ef	true	petite-caps	2	1339	1176	1339
+390	844	8	Boxes	font-variant-caps	unicase	width:104px;line-height:32px;white-space:normal	normal	normal	Ab cD Ef	true	unicase	1	2539	2386	2539
+390	844	9	Caps	font-synthesis-position	auto	font-variant-position:super	none	none	Ab Z	false		1	0	0	0
+390	844	9	Caps	font-synthesis-position	auto	font-variant-position:sub	none	none	Ab Z	false		1	0	0	0
+390	844	9	Caps	font-feature-settings	"smcp" 0	font-variant-caps:small-caps	normal	"smcp" 1	Ab Z	true	"smcp" 0	1	250	216	250
+390	844	9	Caps	font-variant-caps	small-caps	font-feature-settings:'smcp' 0	normal	all-small-caps	Ab Z	true	small-caps	1	0	0	514
+390	844	9	Boxes	font-synthesis-position	auto	font-variant-position:super	none	none	Ab Z	false		1	0	0	0
+390	844	9	Boxes	font-synthesis-position	auto	font-variant-position:sub	none	none	Ab Z	false		1	0	0	0
+390	844	9	Boxes	font-feature-settings	"smcp" 0	font-variant-caps:small-caps	normal	"smcp" 1	Ab Z	true	"smcp" 0	1	0	0	0
+390	844	9	Boxes	font-variant-caps	small-caps	font-feature-settings:'smcp' 0	normal	all-small-caps	Ab Z	true	small-caps	1	675	565	913
+390	844	10	Palette	font-palette	light	--pick:dark	normal	dark	Ab Z	true	light	1	1008	945	1008
+390	844	10	Boxes	font-palette	light	--pick:dark	normal	dark	Ab Z	true	light	1	0	0	0
+390	844	10	Palette	font-palette	dark	--pick:dark	normal	light	Ab Z	true	dark	1	1008	870	1008
+390	844	10	Boxes	font-palette	dark	--pick:dark	normal	light	Ab Z	true	dark	1	0	0	0
+390	844	10	Palette	font-palette	normal	--pick:dark	light	light	Ab Z	true	normal	1	1008	945	1008
+390	844	10	Boxes	font-palette	normal	--pick:dark	light	light	Ab Z	true	normal	1	0	0	0
+390	844	10	Palette	font-palette	var(--pick)	--pick:dark	normal	light	Ab Z	true	dark	1	1008	870	1008
+390	844	10	Boxes	font-palette	var(--pick)	--pick:dark	normal	light	Ab Z	true	dark	1	0	0	0
+390	844	11	Boxes	font-synthesis-weight	none	font-weight:700;line-height:96px;font-size:30px	auto	auto	Ab	true	none	1	308	0	308
+390	844	11	Boxes	font-synthesis-weight	none	font-weight:700;line-height:96px;font-size:48px	auto	auto	Ab	true	none	1	531	0	531
+390	844	11	Boxes	font-synthesis-weight	none	font-weight:700;line-height:96px;font-size:60px	auto	auto	Ab	true	none	1	888	0	888
+390	844	11	Boxes	font-synthesis-weight	none	font-weight:700;line-height:96px;font-size:64px	auto	auto	Ab	true	none	1	715	0	715
+390	844	11	Boxes	font-synthesis-weight	none	font-weight:700;line-height:96px;font-size:72px	auto	auto	Ab	true	none	1	878	0	878
+390	844	11	Boxes	font-synthesis-weight	none	font-weight:700;line-height:96px;font-size:80px	auto	auto	Ab	true	none	1	1104	156	1104
+390	844	11	Boxes	font-synthesis-weight	none	font-weight:700;line-height:96px;font-size:90px	auto	auto	Ab	true	none	1	1332	176	1332
+390	844	11	Boxes	font-synthesis-weight	none	font-weight:700;line-height:96px;font-size:96px	auto	auto	Ab	true	none	1	1437	460	1437
+1440	920	0	Caps	font-variant-caps	small-caps	font-synthesis-small-caps:auto;	normal	all-small-caps	Ab 1e	true	small-caps	1	514	418	250
+1440	920	0	Caps	font-variant-caps	all-small-caps	font-synthesis-small-caps:auto;	normal	small-caps	aBc 5Z	true	all-small-caps	1	1014	850	514
+1440	920	0	Caps	font-variant-caps	petite-caps	font-synthesis-small-caps:auto;	normal	all-small-caps	éd Zo	true	petite-caps	1	889	481	250
+1440	920	0	Caps	font-variant-caps	all-petite-caps	font-synthesis-small-caps:auto;	normal	small-caps	ABC 42	true	all-petite-caps	1	750	648	750
+1440	920	0	Caps	font-variant-caps	unicase	font-synthesis-small-caps:auto;	normal	all-small-caps	Plain	true	unicase	1	250	216	1000
+1440	920	0	Caps	font-variant-caps	titling-caps	font-synthesis-small-caps:auto;	normal	small-caps	Fix Qa	true	titling-caps	1	0	0	764
+1440	920	0	Caps	font-variant-caps	var(--effective)	font-synthesis-small-caps:auto;	normal	all-small-caps	AB ab	true	small-caps	1	528	404	500
+1440	920	0	Caps	font-variant-caps	normal	font-synthesis-small-caps:auto;	small-caps	all-small-caps	Mix 17	true	normal	1	500	432	750
+1440	920	1	Caps	font-variant-caps	small-caps	font-synthesis-small-caps:none;	normal	all-small-caps	Ab 1e	true	small-caps	1	514	418	250
+1440	920	1	Caps	font-variant-caps	all-small-caps	font-synthesis-small-caps:none;	normal	small-caps	aBc 5Z	true	all-small-caps	1	1014	850	514
+1440	920	1	Caps	font-variant-caps	petite-caps	font-synthesis-small-caps:none;	normal	all-small-caps	éd Zo	true	petite-caps	1	500	426	250
+1440	920	1	Caps	font-variant-caps	all-petite-caps	font-synthesis-small-caps:none;	normal	small-caps	ABC 42	true	all-petite-caps	1	750	648	750
+1440	920	1	Caps	font-variant-caps	unicase	font-synthesis-small-caps:none;	normal	all-small-caps	Plain	true	unicase	1	1000	864	250
+1440	920	1	Caps	font-variant-caps	titling-caps	font-synthesis-small-caps:none;	normal	small-caps	Fix Qa	true	titling-caps	1	0	0	764
+1440	920	1	Caps	font-variant-caps	var(--effective)	font-synthesis-small-caps:none;	normal	all-small-caps	AB ab	true	small-caps	1	528	404	500
+1440	920	1	Caps	font-variant-caps	normal	font-synthesis-small-caps:none;	small-caps	all-small-caps	Mix 17	true	normal	1	500	432	750
+1440	920	2	Boxes	font-variant-caps	small-caps	font-synthesis-small-caps:auto;	normal	all-small-caps	Ab 1e	true	small-caps	1	1068	938	971
+1440	920	2	Boxes	font-variant-caps	all-small-caps	font-synthesis-small-caps:auto;	normal	small-caps	aBc 5Z	true	all-small-caps	1	1773	1595	1182
+1440	920	2	Boxes	font-variant-caps	petite-caps	font-synthesis-small-caps:auto;	normal	all-small-caps	éd Zo	true	petite-caps	1	1250	1014	651
+1440	920	2	Boxes	font-variant-caps	all-petite-caps	font-synthesis-small-caps:auto;	normal	small-caps	ABC 42	true	all-petite-caps	1	1773	1595	1773
+1440	920	2	Boxes	font-variant-caps	unicase	font-synthesis-small-caps:auto;	normal	all-small-caps	Plain	true	unicase	1	1242	1146	1220
+1440	920	2	Boxes	font-variant-caps	titling-caps	font-synthesis-small-caps:auto;	normal	small-caps	Fix Qa	true	titling-caps	1	0	0	1379
+1440	920	2	Boxes	font-variant-caps	var(--effective)	font-synthesis-small-caps:auto;	normal	all-small-caps	AB ab	true	small-caps	1	656	586	943
+1440	920	2	Boxes	font-variant-caps	normal	font-synthesis-small-caps:auto;	small-caps	all-small-caps	Mix 17	true	normal	1	1284	1163	1773
+1440	920	3	Boxes	font-variant-caps	small-caps	font-synthesis-small-caps:none;	normal	all-small-caps	Ab 1e	true	small-caps	1	0	0	0
+1440	920	3	Boxes	font-variant-caps	all-small-caps	font-synthesis-small-caps:none;	normal	small-caps	aBc 5Z	true	all-small-caps	1	0	0	0
+1440	920	3	Boxes	font-variant-caps	petite-caps	font-synthesis-small-caps:none;	normal	all-small-caps	éd Zo	true	petite-caps	1	0	0	0
+1440	920	3	Boxes	font-variant-caps	all-petite-caps	font-synthesis-small-caps:none;	normal	small-caps	ABC 42	true	all-petite-caps	1	0	0	0
+1440	920	3	Boxes	font-variant-caps	unicase	font-synthesis-small-caps:none;	normal	all-small-caps	Plain	true	unicase	1	0	0	0
+1440	920	3	Boxes	font-variant-caps	titling-caps	font-synthesis-small-caps:none;	normal	small-caps	Fix Qa	true	titling-caps	1	0	0	0
+1440	920	3	Boxes	font-variant-caps	var(--effective)	font-synthesis-small-caps:none;	normal	all-small-caps	AB ab	true	small-caps	1	0	0	0
+1440	920	3	Boxes	font-variant-caps	normal	font-synthesis-small-caps:none;	small-caps	all-small-caps	Mix 17	true	normal	1	0	0	0
+1440	920	4	Boxes	font-synthesis-position	none	font-variant-position:sub	auto	auto	Ab 1e	false		1	0	0	0
+1440	920	4	Boxes	font-synthesis-position	none	font-variant-position:super	auto	auto	aBc 5Z	false		1	0	0	0
+1440	920	4	Boxes	font-variant-position	sub		normal	normal	éd Zo	true	sub	1	0	0	0
+1440	920	4	Boxes	font-variant-position	super		normal	normal	ABC 42	true	super	1	0	0	0
+1440	920	4	Caps	font-synthesis-small-caps	none	font-variant-caps:small-caps	auto	auto	Plain	true	none	1	0	0	0
+1440	920	4	Caps	font-synthesis-small-caps	none	font-variant-caps:petite-caps	auto	auto	Fix Qa	true	none	1	0	0	0
+1440	920	4	Boxes	font-synthesis-small-caps	none	font-variant-caps:small-caps	auto	auto	AB ab	true	none	1	656	586	656
+1440	920	4	Boxes	font-synthesis-small-caps	none	font-variant-caps:petite-caps	auto	auto	Mix 17	true	none	1	1284	1163	1284
+1440	920	5	Boxes	font-synthesis-style	none	font-style:italic	auto	auto	Ab 1e	true	none	1	888	673	888
+1440	920	5	Boxes	font-synthesis-style	oblique-only	font-style:italic	auto	auto	aBc 5Z	false	auto	1	0	0	0
+1440	920	5	Boxes	font-synthesis-style	none	font-style:oblique	auto	auto	éd Zo	true	none	1	689	527	689
+1440	920	5	Boxes	font-synthesis-style	oblique-only	font-style:oblique	auto	auto	ABC 42	false	auto	1	0	0	0
+1440	920	5	Boxes	font-synthesis-weight	none	font-weight:700	auto	auto	Plain	true	none	1	770	0	770
+1440	920	5	Boxes	font-feature-settings	"smcp" 1		normal	normal	Fix Qa	true	"smcp"	1	0	0	0
+1440	920	5	Caps	font-feature-settings	"smcp" 1		normal	normal	AB ab	true	"smcp"	1	528	404	528
+1440	920	5	Caps	font-feature-settings	"c2sc" 1		normal	normal	Mix 17	true	"c2sc"	1	250	216	250
+1440	920	6	Caps	font-variant-caps	small-caps	font-synthesis-small-caps:auto;	normal	petite-caps	Ab Z	true	small-caps	1	250	216	0
+1440	920	6	Caps	font-variant-caps	petite-caps	font-synthesis-small-caps:auto;	normal	small-caps	Ab Z	true	petite-caps	1	250	216	0
+1440	920	6	Caps	font-variant-caps	all-small-caps	font-synthesis-small-caps:auto;	normal	all-petite-caps	Ab Z	true	all-small-caps	1	764	634	0
+1440	920	6	Caps	font-variant-caps	all-petite-caps	font-synthesis-small-caps:auto;	normal	all-small-caps	Ab Z	true	all-petite-caps	1	764	634	0
+1440	920	6	Caps	font-variant-caps	unicase	font-synthesis-small-caps:auto;	normal	small-caps	Ab Z	true	unicase	1	514	418	764
+1440	920	6	Caps	font-variant-caps	titling-caps	font-synthesis-small-caps:auto;	normal	normal	Ab Z	true	titling-caps	1	0	0	0
+1440	920	6	Caps	font-variant-caps	small-caps	font-synthesis-small-caps:auto;	normal	normal	ABC	true	small-caps	1	0	0	0
+1440	920	6	Caps	font-variant-caps	unicase	font-synthesis-small-caps:auto;	normal	normal	plain	true	unicase	1	0	0	0
+1440	920	7	Caps	font-variant-caps	small-caps	font-synthesis-small-caps:none;	normal	petite-caps	Ab Z	true	small-caps	1	250	216	0
+1440	920	7	Caps	font-variant-caps	petite-caps	font-synthesis-small-caps:none;	normal	small-caps	Ab Z	true	petite-caps	1	250	216	0
+1440	920	7	Caps	font-variant-caps	all-small-caps	font-synthesis-small-caps:none;	normal	all-petite-caps	Ab Z	true	all-small-caps	1	764	634	0
+1440	920	7	Caps	font-variant-caps	all-petite-caps	font-synthesis-small-caps:none;	normal	all-small-caps	Ab Z	true	all-petite-caps	1	764	634	0
+1440	920	7	Caps	font-variant-caps	unicase	font-synthesis-small-caps:none;	normal	small-caps	Ab Z	true	unicase	1	250	216	0
+1440	920	7	Caps	font-variant-caps	titling-caps	font-synthesis-small-caps:none;	normal	normal	Ab Z	true	titling-caps	1	0	0	0
+1440	920	7	Caps	font-variant-caps	small-caps	font-synthesis-small-caps:none;	normal	normal	ABC	true	small-caps	1	0	0	0
+1440	920	7	Caps	font-variant-caps	unicase	font-synthesis-small-caps:none;	normal	normal	plain	true	unicase	1	1250	1080	1250
+1440	920	8	Caps	font-variant-caps	small-caps	width:104px;line-height:32px;white-space:normal	normal	normal	Ab cD Ef	true	small-caps	2	764	634	764
+1440	920	8	Caps	font-variant-caps	all-small-caps	width:104px;line-height:32px;white-space:normal	normal	normal	Ab cD Ef	true	all-small-caps	2	1528	1268	1528
+1440	920	8	Caps	font-variant-caps	petite-caps	width:104px;line-height:32px;white-space:normal	normal	normal	Ab cD Ef	true	petite-caps	2	764	634	764
+1440	920	8	Caps	font-variant-caps	unicase	width:104px;line-height:32px;white-space:normal	normal	normal	Ab cD Ef	true	unicase	2	764	634	764
+1440	920	8	Boxes	font-variant-caps	small-caps	width:104px;line-height:32px;white-space:normal	normal	normal	Ab cD Ef	true	small-caps	2	1339	1176	1339
+1440	920	8	Boxes	font-variant-caps	all-small-caps	width:104px;line-height:32px;white-space:normal	normal	normal	Ab cD Ef	true	all-small-caps	1	2177	1945	2177
+1440	920	8	Boxes	font-variant-caps	petite-caps	width:104px;line-height:32px;white-space:normal	normal	normal	Ab cD Ef	true	petite-caps	2	1339	1176	1339
+1440	920	8	Boxes	font-variant-caps	unicase	width:104px;line-height:32px;white-space:normal	normal	normal	Ab cD Ef	true	unicase	1	2539	2386	2539
+1440	920	9	Caps	font-synthesis-position	auto	font-variant-position:super	none	none	Ab Z	false		1	0	0	0
+1440	920	9	Caps	font-synthesis-position	auto	font-variant-position:sub	none	none	Ab Z	false		1	0	0	0
+1440	920	9	Caps	font-feature-settings	"smcp" 0	font-variant-caps:small-caps	normal	"smcp" 1	Ab Z	true	"smcp" 0	1	250	216	250
+1440	920	9	Caps	font-variant-caps	small-caps	font-feature-settings:'smcp' 0	normal	all-small-caps	Ab Z	true	small-caps	1	0	0	514
+1440	920	9	Boxes	font-synthesis-position	auto	font-variant-position:super	none	none	Ab Z	false		1	0	0	0
+1440	920	9	Boxes	font-synthesis-position	auto	font-variant-position:sub	none	none	Ab Z	false		1	0	0	0
+1440	920	9	Boxes	font-feature-settings	"smcp" 0	font-variant-caps:small-caps	normal	"smcp" 1	Ab Z	true	"smcp" 0	1	0	0	0
+1440	920	9	Boxes	font-variant-caps	small-caps	font-feature-settings:'smcp' 0	normal	all-small-caps	Ab Z	true	small-caps	1	675	565	913
+1440	920	10	Palette	font-palette	light	--pick:dark	normal	dark	Ab Z	true	light	1	1008	945	1008
+1440	920	10	Boxes	font-palette	light	--pick:dark	normal	dark	Ab Z	true	light	1	0	0	0
+1440	920	10	Palette	font-palette	dark	--pick:dark	normal	light	Ab Z	true	dark	1	1008	870	1008
+1440	920	10	Boxes	font-palette	dark	--pick:dark	normal	light	Ab Z	true	dark	1	0	0	0
+1440	920	10	Palette	font-palette	normal	--pick:dark	light	light	Ab Z	true	normal	1	1008	945	1008
+1440	920	10	Boxes	font-palette	normal	--pick:dark	light	light	Ab Z	true	normal	1	0	0	0
+1440	920	10	Palette	font-palette	var(--pick)	--pick:dark	normal	light	Ab Z	true	dark	1	1008	870	1008
+1440	920	10	Boxes	font-palette	var(--pick)	--pick:dark	normal	light	Ab Z	true	dark	1	0	0	0
+1440	920	11	Boxes	font-synthesis-weight	none	font-weight:700;line-height:96px;font-size:30px	auto	auto	Ab	true	none	1	308	0	308
+1440	920	11	Boxes	font-synthesis-weight	none	font-weight:700;line-height:96px;font-size:48px	auto	auto	Ab	true	none	1	531	0	531
+1440	920	11	Boxes	font-synthesis-weight	none	font-weight:700;line-height:96px;font-size:60px	auto	auto	Ab	true	none	1	888	0	888
+1440	920	11	Boxes	font-synthesis-weight	none	font-weight:700;line-height:96px;font-size:64px	auto	auto	Ab	true	none	1	715	0	715
+1440	920	11	Boxes	font-synthesis-weight	none	font-weight:700;line-height:96px;font-size:72px	auto	auto	Ab	true	none	1	878	0	878
+1440	920	11	Boxes	font-synthesis-weight	none	font-weight:700;line-height:96px;font-size:80px	auto	auto	Ab	true	none	1	1104	156	1104
+1440	920	11	Boxes	font-synthesis-weight	none	font-weight:700;line-height:96px;font-size:90px	auto	auto	Ab	true	none	1	1332	176	1332
+1440	920	11	Boxes	font-synthesis-weight	none	font-weight:700;line-height:96px;font-size:96px	auto	auto	Ab	true	none	1	1437	460	1437

@@ -24,14 +24,16 @@ const fields = [
   "computed",
   "lines",
   "difference",
+  "score",
   "wrongDifference",
 ];
-assert.equal(measurements.length, 176);
+assert.equal(measurements.length, 192);
 table(
   "source",
   fields,
   measurements.map((m) => fields.map((f) => m[f])),
 );
+if (process.argv.includes("--source-only")) process.exit(0);
 const audit = read(join(out, "audit.json"));
 const contrasts = ["removed", "wrong", "absent"];
 const sides = ["chrome", "dui"];
@@ -57,7 +59,8 @@ table(
 table(
   "controls",
   ["width", "control", "comparison_px", "lines", "direct_lines", "diagnostic"],
-  audit.flatMap(({ w, interactions, broader }) => [
+  audit.flatMap(({ w, interactions, broader, installedFallback }) => [
+    [w, "installed/palette", "", "", "", JSON.stringify(installedFallback)],
     ...interactions.map((m) => [
       w,
       m.name,

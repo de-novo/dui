@@ -98,7 +98,8 @@ for (const w of [390, 1440]) {
       ...(row.equal && !row.undrawn && !row.reported.length ? {} : { diagnostic: row }),
     });
   }
-  results.push({ w, evaluations, interactions, broader });
+  assert.equal(interactions.length, 88);
+  results.push({ w, evaluations, interactions, broader, installedFallback: fallback.unrenderable });
   console.log(
     w,
     evaluations.length,

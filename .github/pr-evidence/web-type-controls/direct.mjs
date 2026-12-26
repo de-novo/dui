@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { ChromeCdp } from "../../../adapters/render-web/src/chrome.ts";
+import { marks } from "../../../adapters/render-gpui/scripts/picture-diff.mjs";
 import { readPng } from "../../../adapters/render-gpui/scripts/png.mjs";
 const out = resolve(process.argv[2]);
 assert.ok(process.env.DUI_CHROME && !fs.existsSync(out));
@@ -143,6 +144,18 @@ groups.push(
     ]),
   ),
 );
+// The synthetic weight change can be real and still fit entirely in the
+// edge neighborhood allowed by the ordinary picture comparison.
+groups.push(
+  [30, 48, 60, 64, 72, 80, 90, 96].map((size) => [
+    "Boxes",
+    "font-synthesis-weight",
+    "none",
+    "font-weight:700;line-height:96px;font-size:" + size + "px",
+    "auto",
+    "auto",
+  ]),
+);
 const samples = ["Ab 1e", "aBc 5Z", "e\u0301d Zo", "ABC 42", "Plain", "Fix Qa", "AB ab", "Mix 17"];
 const css =
   [...fonts, "Palette"]
@@ -190,13 +203,15 @@ try {
     const page = await chrome.page(w, h);
     for (const [group, rows] of groups.entries()) {
       const texts =
-        group === 8
-          ? rows.map(() => "Ab cD Ef")
-          : group >= 9
-            ? rows.map(() => "Ab Z")
-            : group >= 6
-              ? ["Ab Z", "Ab Z", "Ab Z", "Ab Z", "Ab Z", "Ab Z", "ABC", "plain"]
-              : samples;
+        group === 11
+          ? rows.map(() => "Ab")
+          : group === 8
+            ? rows.map(() => "Ab cD Ef")
+            : group >= 9
+              ? rows.map(() => "Ab Z")
+              : group >= 6
+                ? ["Ab Z", "Ab Z", "Ab Z", "Ab Z", "Ab Z", "Ab Z", "ABC", "plain"]
+                : samples;
       const html = join(out, group + ".html");
       fs.writeFileSync(
         html,
@@ -204,25 +219,30 @@ try {
           css +
           "</style><main>" +
           rows
-            .map(
-              ([family, property, value, style, base], i) =>
-                '<section style="' +
-                property +
-                ":" +
-                base +
-                '"><small>' +
-                family +
-                " · " +
-                value +
-                "</small>" +
-                property +
-                '<div style="font-family:DuiCell' +
-                family +
-                ";" +
-                style +
-                '">' +
-                texts[i] +
-                "</div></section>",
+            .map(([family, property, value, style, base], i) =>
+              group === 11
+                ? '<section style="padding:0;font-synthesis-weight:auto"><div style="font-family:DuiCellBoxes;' +
+                  style +
+                  '">' +
+                  texts[i] +
+                  "</div></section>"
+                : '<section style="' +
+                  property +
+                  ":" +
+                  base +
+                  '"><small>' +
+                  family +
+                  " · " +
+                  value +
+                  "</small>" +
+                  property +
+                  '<div style="font-family:DuiCell' +
+                  family +
+                  ";" +
+                  style +
+                  '">' +
+                  texts[i] +
+                  "</div></section>",
             )
             .join("") +
           "</main>",
@@ -250,6 +270,7 @@ try {
         captures[phase] = { image, result };
       }
       assert.deepEqual(captures.before.image.pixels, captures.omitted.image.pixels);
+      const changedPixels = marks(captures.before.image, captures.after.image, 24);
       const results = rows.map(([family, property, value, style, baseline, wrong], i) => ({
         w,
         h,
@@ -262,6 +283,9 @@ try {
         wrong,
         text: texts[i],
         ...captures.after.result.cells[i],
+        score: changedPixels
+          .subarray(w * 100 * i, w * 100 * (i + 1))
+          .reduce((sum, p) => sum + p, 0),
         difference: changed(captures.before.image, captures.after.image, i),
         wrongDifference: changed(captures.contrast.image, captures.after.image, i),
       }));
@@ -303,6 +327,7 @@ for (const w of [390, 1440]) {
     assert.equal(rows[5].difference, 0);
     assert.equal(rows[6].difference, 0);
   }
+  assert.ok(group(11)[6].score > 8);
   for (const row of group(10)) {
     assert.equal(row.supported, true);
     if (row.family === "Palette") assert.ok(row.difference > 8 && row.wrongDifference > 8);
