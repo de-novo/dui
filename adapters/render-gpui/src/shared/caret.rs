@@ -80,7 +80,8 @@ struct OwnSize {
 
 impl OwnSize {
     /// Center first, then snap only the top of an explicitly sized bar.
-    /// The target screen determines the grid even when the card is enlarged.
+    /// Use the physical paint surface, as for text baselines. The density
+    /// used for measuring advances can differ from the output resolution.
     fn paint_top(self, shape: Option<&str>, top: f64, device: f32) -> f64 {
         if self.height.is_some() && self.ratio.is_none() && matches!(shape, None | Some("bar")) {
             f64::from(super::glyph_baseline::on_device_row(top as f32, device))
@@ -151,7 +152,7 @@ impl SharedPainter<'_> {
             ratio: number(values, "caretAspectRatio"),
         };
         let caret = caret(line, shape, size_of_bar, f64::from(self.scale));
-        let top = size_of_bar.paint_top(shape, caret.y, self.env.device_scale / self.scale);
+        let top = size_of_bar.paint_top(shape, caret.y, window.scale_factor());
         // Without a color of its own a block has half the color of the text, which stays
         // readable on it.
         let (color, strength) = match control_part_color(values, "caretColor") {
