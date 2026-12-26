@@ -21,6 +21,7 @@ on:
       - "scripts/check-native-map*.mts"
       - "scripts/check-map-url.mts"
       - "scripts/chromium-page.mts"
+      - "scripts/png-ink.mts"
       - ".github/workflows/native-map.yml"
       - ".github/actions/setup-trunk/**"
   workflow_dispatch:

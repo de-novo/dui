@@ -679,6 +679,17 @@ mod tests {
         }
     }
 
+    fn debug_text(text: &str) -> &str {
+        &text[..text.floor_char_boundary(40)]
+    }
+
+    #[test]
+    fn debug_text_truncates_at_a_utf8_boundary() {
+        assert_eq!(debug_text(&"가".repeat(14)), "가".repeat(13));
+        assert_eq!(debug_text(&"a".repeat(42)), "a".repeat(40));
+        assert_eq!(debug_text("짧은 글"), "짧은 글");
+    }
+
     #[test]
     fn debug_dump_model_candidates() {
         let path = std::env::var("DUI_DEBUG_MODEL").unwrap_or_default();
@@ -708,11 +719,8 @@ mod tests {
                     "   cand score={} fact={}",
                     c.score,
                     match &c.fact {
-                        AssertionFact::Text { text, source } => format!(
-                            "text {:?} @{}",
-                            &text[..text.len().min(40)],
-                            source.component
-                        ),
+                        AssertionFact::Text { text, source } =>
+                            format!("text {:?} @{}", debug_text(text), source.component),
                         AssertionFact::Attribute {
                             name,
                             value,

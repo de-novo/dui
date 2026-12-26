@@ -7,7 +7,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
-import { findChrome, withChromiumPage, type ChromiumPage } from "./chromium-page.mts";
+import { findChrome, type ChromiumPage } from "./chromium-page.mts";
+import { withGpuiChromium, gpuiViewports } from "./verify-gpui-viewer.mts";
+import { openFixture, sectionCard } from "./gpui-fixture.mts";
 
 const root = resolve(import.meta.dirname, "..");
 const binary = resolve(process.env.DUI_BIN ?? join(root, "target/debug/dui"));
@@ -22,6 +24,7 @@ const elementMark = "element";
 type Button = { type: string | null; text: string };
 type Section = {
   caseId: string | null;
+  unresolved?: (string | undefined)[];
   title: string;
   detail: string;
   buttons: Button[];
@@ -66,13 +69,9 @@ async function evaluate<T>(page: ChromiumPage, expression: string): Promise<T> {
   return result.result?.value as T;
 }
 
-function cardExpression(mounted: boolean) {
-  const rootExpr = mounted
-    ? `document.querySelector('.approximate-model-content')?.shadowRoot`
-    : `document`;
+function cardExpression() {
   return `(() => {
-    const root = ${rootExpr};
-    if (!root) return null;
+    const root = document;
     const textOf = (el) => (el ? (el.textContent || "").replace(/\\s+/g, " ").trim() : "");
     const sections = [...root.querySelectorAll("section")].map((section) => ({
       caseId: section.getAttribute("data-case"),
@@ -126,57 +125,26 @@ function assertMounted(card: Card, mark: string) {
   const typed = section(card, "typed-failed");
   assert.deepEqual(element.buttons, [{ type: "button", text: mark }]);
   assert.equal(element.placeholders, 0);
-  assert.equal(callable.buttons[0]?.type, "button");
-  assert.equal(callable.buttons[0]?.text.includes("never invoked"), false);
-  assert.equal(callable.placeholders > 0, true, JSON.stringify(callable));
-  assert.equal(failed.title, "[resolvedTitle]");
+  // A render function is not a rendered element in the expanded model.
+  assert.deepEqual(callable.buttons, [{ type: "button", text: "" }]);
+  assert.equal(callable.placeholders, 0);
+  assert.deepEqual(failed.unresolved, ["title", "action"]);
+  assert.deepEqual(noted.unresolved, ["title", "detail", "action"]);
+  assert.deepEqual(empty.unresolved, ["title"]);
+  assert.deepEqual(typed.unresolved, ["title", "action"]);
+  assert.equal(failed.title, "");
   assert.equal(failed.detail, "");
-  assert.deepEqual(failed.buttons, [{ type: "button", text: "[shown]" }]);
-  assert.equal(noted.title, "[resolvedTitle]");
-  assert.equal(noted.detail, "[resolvedDetail]");
-  assert.deepEqual(noted.buttons, [{ type: "button", text: "[shown]" }]);
-  assert.equal(empty.title, "[resolvedTitle]");
+  assert.deepEqual(failed.buttons, [{ type: "button", text: "" }]);
+  assert.equal(noted.title, "");
+  assert.equal(noted.detail, "");
+  assert.deepEqual(noted.buttons, [{ type: "button", text: "" }]);
+  assert.equal(empty.title, "");
   assert.equal(empty.detail, "");
   assert.deepEqual(empty.buttons, [{ type: "button", text: "" }]);
   assert.equal(empty.placeholders, 1, JSON.stringify(empty));
-  assert.equal(typed.title, "[resolvedTitle]");
-  assert.deepEqual(typed.buttons, [{ type: "button", text: "[shown]" }]);
+  assert.equal(typed.title, "");
+  assert.deepEqual(typed.buttons, [{ type: "button", text: "" }]);
   assertNoInventedCopy(card);
-}
-
-async function openViewer(
-  page: ChromiumPage,
-  url: string,
-  screen: string,
-  width: number,
-  height: number,
-) {
-  const target = new URL(url);
-  target.searchParams.set("view", "overview");
-  target.searchParams.set("screen", screen);
-  target.searchParams.set("width", String(width));
-  target.searchParams.set("height", String(height));
-  await page.call("Emulation.setDeviceMetricsOverride", {
-    width,
-    height,
-    deviceScaleFactor: 1,
-    mobile: width < 600,
-  });
-  await page.call("Page.navigate", { url: String(target) });
-}
-
-async function waitMounted(page: ChromiumPage, mark: string, timeout: number) {
-  const start = performance.now();
-  let card: Card | null = null;
-  for (;;) {
-    card = await evaluate<Card | null>(page, cardExpression(true));
-    const element = card?.sections.find((item) => item.caseId === "element");
-    if (card && element?.buttons[0]?.text === mark) return card;
-    if (performance.now() - start > timeout) {
-      throw new Error(`mounted card did not show ${mark}; last=${JSON.stringify(card)}`);
-    }
-    await new Promise((resolve) => setTimeout(resolve, 40));
-  }
 }
 
 async function screenshot(page: ChromiumPage, file: string) {
@@ -338,7 +306,7 @@ try {
     saves: ReturnType<typeof summarize>;
   }[] = [];
 
-  await withChromiumPage(async (page) => {
+  await withGpuiChromium(gpuiViewports[0], async (page) => {
     for (const [width, height, name] of widths) {
       writeFileSync(sourcePath, original);
       await page.call("Emulation.setDeviceMetricsOverride", {
@@ -348,7 +316,7 @@ try {
         mobile: width < 600,
       });
       await page.call("Page.navigate", { url: nativeUrl });
-      const native = await evaluate<Card | null>(page, cardExpression(false));
+      const native = await evaluate<Card | null>(page, cardExpression());
       assert.ok(native, "native page has no card");
       assertNative(native);
       if (evidence) {
@@ -356,8 +324,8 @@ try {
         await screenshot(page, join(evidence, `native-${name}.png`));
       }
 
-      await openViewer(page, url, screen, width, height);
-      const mounted = await waitMounted(page, elementMark, 20_000);
+      const read = await openFixture(page, url, screen, width, height);
+      const mounted = sectionCard((await read(elementMark, 20_000)).root);
       assertMounted(mounted, elementMark);
       if (evidence) await screenshot(page, join(evidence, `${name}.png`));
 
@@ -370,11 +338,7 @@ try {
         const next = original.replace("<i>element</i>", `<i>${mark}</i>`);
         const started = performance.now();
         writeFileSync(sourcePath, next);
-        hot = await waitMounted(page, mark, 6_000);
-        await evaluate(
-          page,
-          "new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
-        );
+        hot = sectionCard((await read(mark, 6_000)).root);
         samples.push(performance.now() - started);
         assertMounted(hot, mark);
       }
@@ -394,6 +358,7 @@ try {
     fixture: "fixtures/field-shape",
     chrome: execFileSync(findChrome(), ["--version"], { encoding: "utf8" }).trim(),
     platform: process.platform,
+    measurement: "Source write to expanded model response, excluding GPUI repaint",
     runs,
   };
   if (evidence) {
@@ -413,7 +378,7 @@ try {
     }
     lines.push(
       "",
-      "The mounted card does not substitute the strings returned by the same-file accessor functions. Catalog binding stays downstream of this fixture.",
+      "The expanded model does not substitute the strings returned by the same-file accessor functions. Catalog binding stays downstream of this fixture.",
       "",
     );
     writeFileSync(join(evidence, "README.md"), lines.join("\n"));
