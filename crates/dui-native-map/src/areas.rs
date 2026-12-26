@@ -11,6 +11,7 @@ pub static AREAS: &[&Area] = &[
     &drawing::AREA,
     &inputs::AREA,
     &inputs::declarations::AREA,
+    &crate::android::AREA,
 ];
 
 /// The converter of every area, with the kinds not ported yet.
