@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { cellUses, withoutCell } from "../platform-proofs.mjs";
 import { marks } from "../picture-diff.mjs";
+import type { FactElement } from "../style-cases.mjs";
 import type { Picture } from "../pixels.mts";
 
 const local = ["ch", "ex", "cap", "ic", "lh"] as const;
@@ -10,18 +11,8 @@ type Local = (typeof local)[number];
 type Unit = Local | `r${Local}`;
 export const units: Unit[] = [...local, ...local.map((unit) => `r${unit}` as const)];
 
-type Declaration = {
-  property: string;
-  value: { kind: string; unit?: string; value: number | string };
-  when?: unknown;
-};
-export type Node = {
-  location: object;
-  id: string;
-  style: Declaration[];
-  children: Node[];
-  unresolvedStyle?: unknown[];
-};
+// This replay traverses element-only scenes. Other SDK trees may contain text.
+export type Node = Omit<FactElement, "children"> & { children: Node[] };
 type Metric =
   | ({ family: string; size: number; unavailable?: never } & Record<Unit, number>)
   | { unavailable: string };
@@ -109,11 +100,12 @@ export function alternatives(root: Node, property: string, report: Report, famil
     const tree = structuredClone(root);
     const length = declaration(target(tree, property), property);
     length.unit = unit;
-    length.value = amount / own[unit];
+    const value = amount / own[unit];
+    length.value = value;
     assert.ok(Number.isFinite(length.value) && length.value !== 0);
     const alternate = "style." + property + "=length:" + unit;
     assert.deepEqual(withoutCell(tree, alternate), omitted);
-    return { tree, cell: alternate, unit, value: length.value, basis: own[unit], original };
+    return { tree, cell: alternate, unit, value, basis: own[unit], original };
   });
 }
 
