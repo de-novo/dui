@@ -4,6 +4,10 @@ The two offscreen SDK hosts record the settings they actually used. The
 native mapper and control expander turn those settings into a source model
 for GPUI. Both hosts ran at 390 × 844 and 1440 × 920, at 1× and 2×.
 
+The QuartzCore comparisons below are the baseline from before the
+[balanced middle fit](../balanced-middle/README.md). That report retains
+the same host inputs and repeats the comparison with the new model value.
+
 ## Reading the comparisons
 
 Each row includes the platform comparator verdict and a separate count of
