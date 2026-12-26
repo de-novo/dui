@@ -74,7 +74,7 @@ fn convert(kind: &str, v: Option<&F>, ctx: &KindContext<'_>) -> Converted {
 fn combine(kind: &str, group: &[GroupEntry<'_>]) -> Option<Vec<Write>> {
     // The typed projection below omits source locations. Member groups need a
     // single declaration unless the host has already joined the XML spans.
-    if crate::android::members::handles(kind) {
+    if crate::android::members::handles(kind) || super::sdk::apple_members::handles(kind) {
         let first = group.first()?;
         for entry in group {
             let rule = super::declarations::defining_rule(&entry.fact.input())?;
@@ -224,6 +224,11 @@ pub static AREA: Area = Area {
         "composeTextIndents" => "The two paragraph indents need compatible text units",
         "composeTrimEdges" => "Both line height trim flags must be known",
         "composeShadowFields" => "The text shadow needs a resolved color, pixel offset and pixel blur radius",
+
+        "appleTransform3D" => "A layer transform needs all sixteen coefficients from one declaration",
+        "appleProjection" => "A projection needs all nine coefficients from one declaration",
+        "appleColorMatrix" => "A color matrix needs all twenty coefficients from one declaration",
+        "appleTextShadow" => "A text shadow needs its offset, blur radius and resolved color together",
 
         "layerEdges" => "The edges that a layer smooths are a list of its four, for a layer that may smooth them",
         "monochrome" => "A monochrome effect needs an opaque color, its amount and its bias",

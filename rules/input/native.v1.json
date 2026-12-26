@@ -25319,6 +25319,118 @@
       ]
     },
     {
+      "input": "iOS/QuartzCore.CATransform3D.m11",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m11",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m12",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m12",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m13",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m13",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m14",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m14",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m21",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m21",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m22",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m22",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m23",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m23",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m24",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m24",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m31",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m31",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m32",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m32",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m33",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m33",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m34",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m34",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m41",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m41",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m42",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m42",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m43",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m43",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m44",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m44",
+      "groupUnresolved": true
+    },
+    {
       "input": "iOS/SwiftUI.AsyncImage.init(url:scale:)",
       "writes": [
         {
@@ -26208,6 +26320,146 @@
       "modifier": "inner-first"
     },
     {
+      "input": "iOS/SwiftUICore.ColorMatrix.a1",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "a1",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.a2",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "a2",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.a3",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "a3",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.a4",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "a4",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.a5",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "a5",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.b1",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "b1",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.b2",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "b2",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.b3",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "b3",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.b4",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "b4",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.b5",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "b5",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.g1",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "g1",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.g2",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "g2",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.g3",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "g3",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.g4",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "g4",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.g5",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "g5",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.r1",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "r1",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.r2",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "r2",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.r3",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "r3",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.r4",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "r4",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.r5",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "r5",
+      "groupUnresolved": true
+    },
+    {
       "input": "iOS/SwiftUICore.FillStyle.isAntialiased",
       "property": "edgeRendering",
       "kind": "keyword",
@@ -26698,6 +26950,105 @@
       ],
       "noEffect": [
         false
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.ProjectionTransform.m11",
+      "property": "transform",
+      "kind": "appleProjection",
+      "part": "m11",
+      "groupUnresolved": true,
+      "also": [
+        "transformOriginX",
+        "transformOriginY"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.ProjectionTransform.m12",
+      "property": "transform",
+      "kind": "appleProjection",
+      "part": "m12",
+      "groupUnresolved": true,
+      "also": [
+        "transformOriginX",
+        "transformOriginY"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.ProjectionTransform.m13",
+      "property": "transform",
+      "kind": "appleProjection",
+      "part": "m13",
+      "groupUnresolved": true,
+      "also": [
+        "transformOriginX",
+        "transformOriginY"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.ProjectionTransform.m21",
+      "property": "transform",
+      "kind": "appleProjection",
+      "part": "m21",
+      "groupUnresolved": true,
+      "also": [
+        "transformOriginX",
+        "transformOriginY"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.ProjectionTransform.m22",
+      "property": "transform",
+      "kind": "appleProjection",
+      "part": "m22",
+      "groupUnresolved": true,
+      "also": [
+        "transformOriginX",
+        "transformOriginY"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.ProjectionTransform.m23",
+      "property": "transform",
+      "kind": "appleProjection",
+      "part": "m23",
+      "groupUnresolved": true,
+      "also": [
+        "transformOriginX",
+        "transformOriginY"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.ProjectionTransform.m31",
+      "property": "transform",
+      "kind": "appleProjection",
+      "part": "m31",
+      "groupUnresolved": true,
+      "also": [
+        "transformOriginX",
+        "transformOriginY"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.ProjectionTransform.m32",
+      "property": "transform",
+      "kind": "appleProjection",
+      "part": "m32",
+      "groupUnresolved": true,
+      "also": [
+        "transformOriginX",
+        "transformOriginY"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.ProjectionTransform.m33",
+      "property": "transform",
+      "kind": "appleProjection",
+      "part": "m33",
+      "groupUnresolved": true,
+      "also": [
+        "transformOriginX",
+        "transformOriginY"
       ]
     },
     {
@@ -30083,6 +30434,27 @@
         "true": "auto",
         "false": "manual"
       }
+    },
+    {
+      "input": "iOS/UIKit.NSShadow.shadowBlurRadius",
+      "property": "textShadow",
+      "kind": "appleTextShadow",
+      "part": "shadowBlurRadius",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/UIKit.NSShadow.shadowColor",
+      "property": "textShadow",
+      "kind": "appleTextShadow",
+      "part": "shadowColor",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/UIKit.NSShadow.shadowOffset",
+      "property": "textShadow",
+      "kind": "appleTextShadow",
+      "part": "shadowOffset",
+      "groupUnresolved": true
     },
     {
       "input": "iOS/UIKit.NSStringDrawingOptions.truncatesLastVisibleLine",
@@ -34480,6 +34852,27 @@
           "partial": true
         }
       ]
+    },
+    {
+      "input": "macOS/AppKit.NSShadow.shadowBlurRadius",
+      "property": "textShadow",
+      "kind": "appleTextShadow",
+      "part": "shadowBlurRadius",
+      "groupUnresolved": true
+    },
+    {
+      "input": "macOS/AppKit.NSShadow.shadowColor",
+      "property": "textShadow",
+      "kind": "appleTextShadow",
+      "part": "shadowColor",
+      "groupUnresolved": true
+    },
+    {
+      "input": "macOS/AppKit.NSShadow.shadowOffset",
+      "property": "textShadow",
+      "kind": "appleTextShadow",
+      "part": "shadowOffset",
+      "groupUnresolved": true
     },
     {
       "input": "macOS/AppKit.NSSlider.numberOfTickMarks",

@@ -2935,48 +2935,11 @@
    "unconverted": [
     {
      "reason": "component",
-     "needs": "iOS/QuartzCore.CALayer.transform",
-     "inputs": [
-      "QuartzCore.CATransform3D.m11",
-      "QuartzCore.CATransform3D.m12",
-      "QuartzCore.CATransform3D.m13",
-      "QuartzCore.CATransform3D.m14",
-      "QuartzCore.CATransform3D.m21",
-      "QuartzCore.CATransform3D.m22",
-      "QuartzCore.CATransform3D.m23",
-      "QuartzCore.CATransform3D.m24",
-      "QuartzCore.CATransform3D.m31",
-      "QuartzCore.CATransform3D.m32",
-      "QuartzCore.CATransform3D.m33",
-      "QuartzCore.CATransform3D.m34",
-      "QuartzCore.CATransform3D.m41",
-      "QuartzCore.CATransform3D.m42",
-      "QuartzCore.CATransform3D.m43",
-      "QuartzCore.CATransform3D.m44"
-     ]
-    },
-    {
-     "reason": "component",
      "needs": "iOS/SwiftUI.GridItem.init(_:spacing:alignment:)",
      "inputs": [
       "SwiftUI.GridItem.alignment",
       "SwiftUI.GridItem.size",
       "SwiftUI.GridItem.spacing"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "iOS/SwiftUI.View.projectionEffect(_:)",
-     "inputs": [
-      "SwiftUICore.ProjectionTransform.m11",
-      "SwiftUICore.ProjectionTransform.m12",
-      "SwiftUICore.ProjectionTransform.m13",
-      "SwiftUICore.ProjectionTransform.m21",
-      "SwiftUICore.ProjectionTransform.m22",
-      "SwiftUICore.ProjectionTransform.m23",
-      "SwiftUICore.ProjectionTransform.m31",
-      "SwiftUICore.ProjectionTransform.m32",
-      "SwiftUICore.ProjectionTransform.m33"
      ]
     },
     {
@@ -3006,31 +2969,6 @@
       "SwiftUICore.Color.ResolvedHDR.green",
       "SwiftUICore.Color.ResolvedHDR.opacity",
       "SwiftUICore.Color.ResolvedHDR.red"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "iOS/SwiftUICore.ColorMatrix.r1",
-     "inputs": [
-      "SwiftUICore.ColorMatrix.a1",
-      "SwiftUICore.ColorMatrix.a2",
-      "SwiftUICore.ColorMatrix.a3",
-      "SwiftUICore.ColorMatrix.a4",
-      "SwiftUICore.ColorMatrix.a5",
-      "SwiftUICore.ColorMatrix.b1",
-      "SwiftUICore.ColorMatrix.b2",
-      "SwiftUICore.ColorMatrix.b3",
-      "SwiftUICore.ColorMatrix.b4",
-      "SwiftUICore.ColorMatrix.b5",
-      "SwiftUICore.ColorMatrix.g1",
-      "SwiftUICore.ColorMatrix.g2",
-      "SwiftUICore.ColorMatrix.g3",
-      "SwiftUICore.ColorMatrix.g4",
-      "SwiftUICore.ColorMatrix.g5",
-      "SwiftUICore.ColorMatrix.r2",
-      "SwiftUICore.ColorMatrix.r3",
-      "SwiftUICore.ColorMatrix.r4",
-      "SwiftUICore.ColorMatrix.r5"
      ]
     },
     {
@@ -3217,15 +3155,6 @@
       "SwiftUICore.RotatedShape.angle",
       "SwiftUICore.RotatedShape.init(shape:angle:anchor:)",
       "SwiftUICore.RotatedShape.shape"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "iOS/UIKit.NSAttributedString.Key.shadow",
-     "inputs": [
-      "UIKit.NSShadow.shadowBlurRadius",
-      "UIKit.NSShadow.shadowColor",
-      "UIKit.NSShadow.shadowOffset"
      ]
     },
     {
@@ -5121,13 +5050,6 @@
     },
     {
      "reason": "component",
-     "needs": "iOS/SwiftUICore.GraphicsContext.Filter.colorMatrix(_:)",
-     "inputs": [
-      "SwiftUICore.ColorMatrix.r1"
-     ]
-    },
-    {
-     "reason": "component",
      "needs": "iOS/UIKit.UISlider.TrackConfiguration.init(allowsTickValuesOnly:neutralValue:enabledRange:ticks:)",
      "inputs": [
       "UIKit.UISlider.TrackConfiguration.Tick.position",
@@ -6940,15 +6862,6 @@
       "SwiftUICore._ShadowEffect.color",
       "SwiftUICore._ShadowEffect.offset",
       "SwiftUICore._ShadowEffect.radius"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "iOS/UIKit.NSAttributedString.Key.shadow",
-     "inputs": [
-      "AppKit.NSShadow.shadowBlurRadius",
-      "AppKit.NSShadow.shadowColor",
-      "AppKit.NSShadow.shadowOffset"
      ]
     },
     {
