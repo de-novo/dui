@@ -577,3 +577,18 @@ test("a Flutter height keeps its factor and rounds only the completed line", () 
     leadingDistribution: word("proportional"),
   });
 });
+
+test("a resolved multi-word strut family keeps its own style and weight", () => {
+  const strut = (name) => ["widgets.Text.strutStyle", {
+    fontFamily: { value: name },
+    fontWeight: { value: 700 },
+    fontStyle: { value: "italic" },
+  }];
+  const style = resolved("Flutter", [strut("Dui Strut")]);
+  assert.deepEqual(style.lineStrutFontFamily, word('"Dui Strut"'));
+  assert.deepEqual(style.lineStrutFontWeight, number(700));
+  assert.deepEqual(style.lineStrutFontStyle, word("italic"));
+  for (const name of ["", " A", "@font/name", 'A"B', "A,B", "A\\B", "漢".repeat(85)]) {
+    open("Flutter", [strut(name)]);
+  }
+});

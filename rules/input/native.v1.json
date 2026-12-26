@@ -16141,7 +16141,7 @@
         },
         {
           "property": "lineStrutFontFamily",
-          "kind": "quotedText",
+          "kind": "quotedFamily",
           "field": "fontFamily"
         },
         {
