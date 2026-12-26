@@ -69,7 +69,7 @@ for (const w of ["390", "1440"]) {
       if (engine === "parent" && !parent) continue;
       const path = engine === "parent" ? join(parent, w, "dui", name) : join(out, w, engine, name);
       const r = scan(path);
-      rows.push([w, id, engine, ...Object.values(r)]);
+      rows.push([w, id, engine, r.rect, r.black, r.text, r.solids, r.advance, r.scan]);
       if (engine === "dui" && id.startsWith("fontPalette")) {
         assert.equal(r.black, 0, id);
         assert.ok(r.text > 0, id);

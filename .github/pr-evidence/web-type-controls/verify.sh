@@ -36,12 +36,10 @@ if [[ -n "$parent" && -f "$parent" && -x "$parent" ]]; then
 fi
 node "$e/rgb.mjs" "$out" "$parent"
 node "$e/geometry.mjs" "$out" "$parent"
-for table in source inputs cells controls; do
+for table in source inputs cells controls fallbacks rgb; do
   cmp "$out/$table.tsv" "$e/$table.tsv"
 done
 if [[ -n "$parent" ]]; then
-  cmp "$out/fallbacks.tsv" "$e/fallbacks.tsv"
-  cmp "$out/rgb.tsv" "$e/rgb.tsv"
   cmp "$out/before-after.tsv" "$e/before-after.tsv"
   cmp "$out/geometry.tsv" "$e/geometry.tsv"
 fi
