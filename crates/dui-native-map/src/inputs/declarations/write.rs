@@ -14,10 +14,17 @@ use std::sync::LazyLock;
 fn selected(v: &F) -> Option<Rule> {
     let base = catalog::lookup(v.string("input")?)?;
     let mut rule = if base.writes.is_some() {
-        let w = catalog::selected(base, v)?;
-        // Typed constants such as font feature settings require integer
-        // tokens. Keep the original distinction between 1 and 1.0.
-        serde_json::from_value::<Rule>(w.to_json()).ok()?
+        let write = catalog::selected(base, v)?;
+        // Rule metadata is typed, but nested tables also carry declaration
+        // order (combination fields and keyword sets) and numeric token
+        // types (integer feature settings). Retain those tables verbatim.
+        let mut rule = serde_json::from_value::<Rule>(write.to_json()).ok()?;
+        rule.values = write.field("values").cloned();
+        rule.constant = write.field("constant").cloned();
+        for (key, field) in &mut rule.rest {
+            *field = write.field(key)?.clone();
+        }
+        rule
     } else {
         if base.part.is_some() {
             return None;
