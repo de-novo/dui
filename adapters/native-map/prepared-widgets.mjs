@@ -47,6 +47,8 @@ function marks(action) {
 
 function format(action) {
   return (found, value) => {
+    // JSON would turn a nonfinite number into the explicit empty selection.
+    if (typeof value === "number" && !Number.isFinite(value)) return false;
     const result = prepareValue(action, { value, weights: WEIGHTS });
     if (!result) return false;
     if (result.numbers) Object.assign(found.numbers, result.numbers);

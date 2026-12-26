@@ -55,3 +55,12 @@ test("supported script precedes a region match and invalid locales remain argume
   assert.equal(withLanguage(app("zh_Hant_CN"), {}, rules).environment.locale, "zh_Hant_TW");
   assert.equal(withLanguage(app("invalid"), {}, rules).arguments.locale, "invalid");
 });
+
+test("only an explicit null descriptor leaves the formatting buttons alone", () => {
+  const found = fresh();
+  assert.equal(ACTIONS.formatFacts(found, null), undefined);
+  for (const value of [undefined, NaN, Infinity, -Infinity]) {
+    assert.equal(ACTIONS.formatFacts(found, value), false);
+  }
+  assert.deepEqual(found, fresh());
+});

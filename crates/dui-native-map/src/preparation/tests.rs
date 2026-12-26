@@ -79,3 +79,15 @@ fn locale_uses_script_first_and_respects_supported_order() {
     .expect("locale");
     assert_eq!(answer.string("locale"), Some("zh_Hant_TW"));
 }
+
+#[test]
+fn a_capsule_with_an_unresolved_argument_has_no_default_radius() {
+    assert_eq!(read(Action::Capsule, r#"{"maximumRadius":{}}"#), None);
+    for input in ["{}", r#"{"maximumRadius":{"value":null}}"#] {
+        let shape = read(Action::Capsule, input).expect("optional maximum");
+        assert_eq!(
+            shape.at("value").at("cornerRadius").at("value"),
+            &num(9999.)
+        );
+    }
+}

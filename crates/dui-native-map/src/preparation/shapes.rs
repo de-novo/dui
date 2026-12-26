@@ -185,7 +185,7 @@ pub(super) fn container(v: &F) -> Option<F> {
 
 pub(super) fn capsule(v: &F) -> Option<F> {
     let radius = v.at("maximumRadius");
-    let radius = if radius.at("value") == &F::Null {
+    let radius = if !v.has("maximumRadius") || radius.field("value") == Some(&F::Null) {
         dp(9999.)
     } else if radius.string("unit") == Some("dp")
         && radius.at("value").number().is_none_or(|x| x >= 0.)
