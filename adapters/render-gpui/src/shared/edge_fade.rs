@@ -33,7 +33,32 @@ pub(super) fn apply(raster: &mut Raster, fade: &EdgeFade, border_box: Rect, scal
             .map(|(distance, length)| (distance / length).clamp(0.0, 1.0))
             .product();
         if coverage < 1.0 {
-            raster.pixels[index] = raster.pixels[index].map(|value| value * coverage as f32);
+            raster.pixels[index] = masked(raster.pixels[index], coverage);
         }
+    }
+}
+
+// The isolated fade mask and the premultiplied layer each have eight
+// bits per component. Round each before compositing over the background.
+fn masked(pixel: [f32; 4], coverage: f64) -> [f32; 4] {
+    let alpha = (coverage * 255.0).round() as f32;
+    pixel.map(|v| (v * alpha).round() / 255.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::masked;
+
+    #[test]
+    fn mask_and_layer_are_quantized_before_compositing() {
+        let ink = [32., 64., 128., 255.].map(|c| c / 255.);
+        let over_white = |distance: f64, length: f64| {
+            let [r, g, b, a] = masked(ink, distance / length);
+            [r, g, b].map(|c| ((c + 1. - a) * 255.).round() as u8)
+        };
+        assert_eq!(over_white(0.5, 24.), [251, 251, 253]);
+        assert_eq!(over_white(23.5, 24.), [36, 68, 130]);
+        assert_eq!(over_white(0.5, 48.), [252, 253, 254]);
+        assert_eq!(masked([0.; 4], 0.5), [0.; 4]);
     }
 }

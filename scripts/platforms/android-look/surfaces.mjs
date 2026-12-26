@@ -70,21 +70,27 @@ export function menuSeparator(facts) {
 }
 
 /// The bar of a view that scrolls, at the start of the content. Without a stated `extent` the
-/// box scrolls by itself, and shows its bar where the environment has bars that stay.
+/// box scrolls by itself, with the measured thickness unless the app sets its own.
 export function scrollbar(facts) {
   const [, width] = facts.run("scrollbar", "across", "$scrollThumb").parts[0];
-  facts.run("scrollbar.horizontal", "across", "$scrollThumb");
-  const thumb = (name, only, style) => ({ name, only: ["has:extent", only], style: { position: "absolute", background: "$scrollThumb", ...style } });
+  const [, height] = facts.run("scrollbar.horizontal", "across", "$scrollThumb").parts[0];
+  const thickness = (value) => ({ author: "scrollbarThickness", else: value });
+  const automatic = ["!has:extent", "!given:scrollbarThickness", "!given:scrollbarWidth=none"];
+  const thumb = (name, only, style) => ({ name, only: ["has:extent", "!given:scrollbarWidth=none", only], style: { position: "absolute", background: "$scrollThumb", ...style } });
   const extent = { times: "extent", percent: 100 };
   return look(
     {
       name: "box",
       style: { width: "fill", height: "fill", overflow: "auto", scrollbarColor: "$scrollThumb #00000000", direction: "column" },
-      when: [rule(["has:extent"], { overflow: "hidden" })],
+      when: [
+        rule(["has:extent"], { overflow: "hidden" }),
+        rule([...automatic, "!variant:horizontal"], { scrollbarThickness: width }),
+        rule([...automatic, "variant:horizontal"], { scrollbarThickness: height }),
+      ],
       parts: [
         { name: "content", style: { direction: "column" }, when: [rule(["variant:horizontal"], { height: "fill" })], slot: "content" },
-        thumb("thumb", "!variant:horizontal", { right: 0, top: 0, width, height: extent }),
-        thumb("lying", "variant:horizontal", { left: 0, bottom: 0, height: width, width: extent }),
+        thumb("thumb", "!variant:horizontal", { right: 0, top: 0, width: thickness(width), height: extent }),
+        thumb("lying", "variant:horizontal", { left: 0, bottom: 0, height: thickness(height), width: extent }),
       ],
     },
     ["Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls"],
