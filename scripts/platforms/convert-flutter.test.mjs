@@ -644,3 +644,124 @@ test("a Flutter layer paint supplies the style operator, independently of image 
   assert.deepEqual(resolved("Flutter", []), {});
   open("Flutter", [[path, "notAMode"]]);
 });
+
+test("Pango descriptions keep original targets, fields, priority and desktop DPI", () => {
+  const description = { family: "Noto Sans", weight: "PANGO_WEIGHT_SEMIBOLD", size: 12288, style: 2, stretch: 6, variant: 1 };
+  const expected = resolved("GTK", [
+    ["TextTag.family", "Noto Sans"], ["TextTag.weight", 600], ["TextTag.size", 12288],
+    ["TextTag.style", "italic"], ["TextTag.stretch", "expanded"], ["TextTag.variant", "small-caps"],
+  ]);
+  for (const path of [
+    "CellRendererText.font", "CellRendererText.font-desc", "TextTag.font", "TextTag.font-desc",
+    "Settings.gtk-font-name", "FontChooser.font", "FontChooser.font-desc", "FontDialogButton.font-desc",
+  ]) {
+    const value = path.endsWith("-desc") ? description : "Noto Sans Semi-Bold Italic Expanded Small-Caps 12";
+    const result = convert("GTK", [[path, value, undefined, { on: "label", state: "hover" }]]);
+    assert.deepEqual(result.style, []);
+    assert.equal(result.parts.length, 1);
+    const [part] = result.parts;
+    assert.equal(part.on, path.startsWith("Font") ? "label/preview" : "label");
+    assert.equal(part.state, "hover");
+    assert.deepEqual(part.unresolvedStyle, []);
+    assert.deepEqual(styles(part), expected, path);
+    for (const declaration of part.style) assert.deepEqual(declaration.from, from);
+  }
+  assert.deepEqual(resolved("GTK", [["TextTag.font-desc", { ...description, set_fields: 9 }]]),
+    { fontFamily: word("Noto Sans"), fontWeight: number(600) });
+  for (const facts of [
+    [["TextTag.weight", 500], ["Settings.gtk-font-name", "Sans Bold 12"]],
+    [["Settings.gtk-font-name", "Sans Bold 12"], ["TextTag.weight", 500]],
+  ]) {
+    assert.deepEqual(resolved("GTK", facts), { fontFamily: word("Sans"), fontSize: length(16, "px"), fontWeight: number(500) });
+  }
+  assert.deepEqual(resolved("GTK", [["TextTag.font", "Sans 12"], ["Settings.gtk-xft-dpi", 120 * 1024]]).fontSize, length(20, "px"));
+  assert.deepEqual(resolved("GTK", [["TextTag.font-desc", { weight: { value: 700 }, style: { value: 2 } }]]),
+    { fontWeight: number(700), fontStyle: word("italic") });
+  for (const [path, value] of [
+    ["TextTag.font", "Sans 15px"], ["TextTag.font-desc", { size: 15360, size_is_absolute: true }],
+    ["Label.attributes", [{ type: "absolute-size", value: 15360 }]],
+  ]) assert.deepEqual(resolved("GTK", [[path, value], ["Settings.gtk-xft-dpi", 120 * 1024]]).fontSize, length(15, "px"));
+  for (const value of ["", "Sans Bold Light 12", "Sans -12px", "Sans 12 @wght=400", "Sans East 12",
+    { weight: 1001 }, { set_fields: 9, family: "Sans" }, { size: 15360, size_is_absolute: 1 }, { unknown: 1 }]) {
+    open("GTK", [["TextTag.font-desc", value]]);
+  }
+});
+
+test("only whole, unambiguous Pango attributes reach the element", () => {
+  const weight = { type: "PANGO_ATTR_WEIGHT", value: 600, start_index: 0, end_index: 0xffffffff };
+  const attributes = [
+    weight, { type: "Pango.AttrType.STYLE", value: 2 }, { type: 17, value: 1024 },
+    { type: "foreground", value: { red: 65535, green: 32768, blue: 0 } },
+    { type: "allow-breaks", value: 0 }, { type: "underline", value: "PANGO_UNDERLINE_DOUBLE" },
+  ];
+  for (const path of ["Entry.attributes", "Text.attributes", "Inscription.attributes", "Label.attributes", "CellRendererText.attributes"]) {
+    assert.deepEqual(resolved("GTK", [[path, attributes]]), {
+      fontWeight: number(600), fontStyle: word("italic"), letterSpacing: length(1, "px"),
+      color: { kind: "color", value: "#ff8000ff" }, whiteSpace: word("pre"),
+      textDecorationLine: word("underline"), textDecorationStyle: word("double"),
+    });
+    assert.deepEqual(resolved("GTK", [[path, []]]), {});
+  }
+  for (const value of [
+    [{ ...weight, start_index: 1 }], [{ ...weight, end_index: 6 }], [weight, { type: 4, value: 300 }],
+    [weight, { type: 99, value: 1 }], [{ type: "PANGO_ATTR_WEIGHT" }],
+    [{ type: "size", value: 2048 }, { type: "scale", value: 2 }],
+    [{ type: "foreground", value: { red: -1, green: 0, blue: 0 } }],
+  ]) assert.deepEqual(open("GTK", [["Label.attributes", value]]), {});
+});
+
+test("WinUI qualified and numeric enum values preserve alias, no-effect and failure cases", () => {
+  for (const [name, ty, n, member, property, expected] of [
+    ["Visibility", "Visibility", 1, "Collapsed", "display", "none"],
+    ["CompositeMode", "ElementCompositeMode", 2, "MinBlend", "blendMode", "darken"],
+    ["HighContrastAdjustment", "ElementHighContrastAdjustment", 0, "None", "systemColorOverride", "none"],
+    ["HighContrastAdjustment", "ElementHighContrastAdjustment", 0xffffffff, "Auto", "systemColorOverride", "auto"],
+  ]) {
+    for (const suffix of ["", "Property"]) {
+      const path = "UIElement." + name + suffix;
+      for (const value of [n, ty + "." + member]) assert.deepEqual(resolved("WinUI", [[path, value]]), { [property]: word(expected) });
+      for (const value of [0.5, 42, "Other." + member]) open("WinUI", [[path, value]]);
+    }
+  }
+  for (const [name, n] of [["Visibility", 0], ["CompositeMode", 0], ["HighContrastAdjustment", 0x80000000]])
+    assert.deepEqual(resolved("WinUI", [["UIElement." + name, n]]), {});
+  assert.deepEqual(resolved("WinUI", [["UIElement.UseLayoutRoundingProperty", false]]), { pixelSnapping: word("none") });
+});
+
+test("WinUI points, vectors, rectangles and XAML matrix objects preserve their coordinates", () => {
+  const win = (path, value) => resolved("WinUI", [["UIElement." + path, value]]);
+  assert.deepEqual(win("RenderTransformOriginProperty", { X: 0.25, Y: 1 }),
+    { transformOriginX: length(25, "percent"), transformOriginY: length(100, "percent") });
+  const clip = { type: "RectangleGeometry", Rect: { X: 1, Y: 0, Width: 10, Height: 20 } };
+  assert.deepEqual(win("ClipProperty", clip), win("Clip", { x: 1, y: 0, width: 10, height: 20 }));
+  assert.deepEqual(win("Translation", { X: 4, Y: 8, Z: 0 }), win("Translation", { x: 4, y: 8, z: 0 }));
+  const Matrix = { M11: 1, M12: 2, M21: 3, M22: 4, OffsetX: 14, OffsetY: 2 };
+  const child = { type: "MatrixTransform", Matrix };
+  assert.deepEqual(win("RenderTransform", { type: "TransformGroup", Children: [child] }).transform.operations,
+    [{ matrix: { a: 1, b: 2, c: 3, d: 4, e: 14, f: 2 } }]);
+  open("WinUI", [["UIElement.RenderTransform", { ...child, M11: 2 }]]);
+  open("WinUI", [["UIElement.RenderTransform", { ...child, Matrix: { M11: 1 } }]]);
+  open("WinUI", [["UIElement.Clip", { ...clip, Transform: child }]]);
+  open("WinUI", [["UIElement.Translation", { X: 1, Y: 2 }]]);
+});
+
+test("Qt and WinUI name matrix fields in different vector conventions", () => {
+  const values = [1, 2, 0, 0, 3, 4, 0, 0, 0, 0, 1, 0, 14, 5, 0, 1];
+  const qt = {};
+  const win = {};
+  for (let i = 0; i < 16; i++) {
+    const row = Math.floor(i / 4) + 1;
+    const column = i % 4 + 1;
+    qt["m" + column + row] = win["M" + row + column] = values[i];
+  }
+  const item = { type: "Matrix4x4", matrix: qt };
+  const result = resolved("Qt", [["Item.transform", [{ type: "Rotation", angle: 90 }, item]]]);
+  assert.deepEqual(result.transform.operations, [{ rotate: { degrees: 90 } }, { matrix3d: values }]);
+  assert.deepEqual(resolved("WinUI", [["UIElement.TransformMatrix", win]]).transform.operations, [{ matrix3d: values }]);
+  assert.deepEqual(resolved("Qt", [["Item.transformOrigin", "Item.BottomRight"]]),
+    { transformOriginX: length(100, "percent"), transformOriginY: length(100, "percent") });
+  open("Qt", [["Item.transformOrigin", "Other.BottomRight"]]);
+  open("Qt", [["Item.transform", { ...item, matrix: { ...qt, m14: "14" } }]]);
+  open("Qt", [["Item.transform", { ...item, extra: 5 }]]);
+  open("WinUI", [["UIElement.TransformMatrix", qt]]);
+});

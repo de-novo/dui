@@ -5,6 +5,7 @@
 // Facts: https://docs.gtk.org/gtk4/css-overview.html, css-properties.html,
 // class.CssProvider.html, class.Stack.html, class.PopoverMenu.html, class.Settings.html,
 // class.ApplicationWindow.html, class.MenuButton.html, class.CellAreaBox.html.
+import { expandBundles, nativeBundles } from "./inputs.mts";
 import { place } from "./placement.mjs";
 import { Missing } from "./missing-fact.mjs";
 import { gtkWord } from "./gtk-sizes.mjs";
@@ -19,7 +20,32 @@ const CENTER = { x: { alignment: 0.5 }, y: { alignment: 0.5 } };
 // Keep the host's source, targeting information and unrecognized values.
 // Only the selected GTK input paths cross the placement boundary.
 let enumPaths;
-export function gtkValues(facts) {
+// Expand concrete Pango members before applying enum names and desktop DPI.
+// Leave references and opaque SDK values to the normal resolution pass.
+function textMembers(facts) {
+  const bundle = (fact) => fact.platform === "GTK" && !fact.problem && fact.unit === undefined &&
+    nativeBundles.get("GTK/" + fact.path)?.type === "GTK/TextTag";
+  if (!facts.some(bundle)) return facts;
+  const defaults = [];
+  const explicit = [];
+  for (const fact of facts) {
+    if (!bundle(fact)) {
+      explicit.push(fact);
+      continue;
+    }
+    const members = expandBundles([fact]);
+    if (members.some((member) => member.path === fact.path)) {
+      explicit.push(fact);
+      continue;
+    }
+    const target = fact.path === "Settings.gtk-font-name" ? defaults : explicit;
+    for (const member of members) target.push({ ...member, from: fact.from });
+  }
+  return [...defaults, ...explicit];
+}
+
+export function gtkValues(input) {
+  const facts = textMembers(input);
   const entries = [];
   for (const [index, fact] of facts.entries()) {
     if (fact.platform !== "GTK" || fact.problem || fact.value === undefined) continue;

@@ -468,15 +468,49 @@
           "of": "TextTag",
           "inputs": [
             "CellRendererText.attributes",
-            "CellRendererText.font",
-            "CellRendererText.font-desc",
             "Entry.attributes",
             "Inscription.attributes",
             "Label.attributes",
-            "Settings.gtk-font-name",
-            "Text.attributes",
+            "Text.attributes"
+          ],
+          "directAlso": [
+            "background",
+            "color",
+            "contentLanguage",
+            "fontFallback",
+            "fontFamily",
+            "fontFeatures",
+            "fontSize",
+            "fontStyle",
+            "fontVariationAxes",
+            "fontWeight",
+            "hyphenationCharacter",
+            "invisibleCharacterMarks",
+            "letterSpacing",
+            "lineThroughColor",
+            "lineThroughStyle",
+            "textDecorationColor",
+            "textDecorationLine",
+            "textDecorationStyle",
+            "verticalAlign",
+            "whiteSpace"
+          ]
+        },
+        {
+          "of": "TextTag",
+          "inputs": [
+            "CellRendererText.font",
+            "CellRendererText.font-desc",
             "TextTag.font",
             "TextTag.font-desc"
+          ],
+          "directAlso": [
+            "fontFamily",
+            "fontFeatures",
+            "fontSize",
+            "fontStyle",
+            "fontVariationAxes",
+            "fontWeight"
           ]
         },
         {
@@ -486,6 +520,29 @@
             "FontChooser.font",
             "FontChooser.font-desc",
             "FontDialogButton.font-desc"
+          ],
+          "directAlso": [
+            "fontFamily",
+            "fontFeatures",
+            "fontSize",
+            "fontStyle",
+            "fontVariationAxes",
+            "fontWeight"
+          ]
+        },
+        {
+          "of": "TextTag",
+          "style": true,
+          "inputs": [
+            "Settings.gtk-font-name"
+          ],
+          "directAlso": [
+            "fontFamily",
+            "fontFeatures",
+            "fontSize",
+            "fontStyle",
+            "fontVariationAxes",
+            "fontWeight"
           ]
         }
       ],
@@ -1652,6 +1709,12 @@
           ]
         },
         {
+          "as": "UIElement.UseLayoutRounding",
+          "inputs": [
+            "UIElement.UseLayoutRoundingProperty"
+          ]
+        },
+        {
           "as": "UIElement.Visibility",
           "inputs": [
             "UIElement.VisibilityProperty"
@@ -1693,13 +1756,6 @@
           "needs": "UIElement.Projection: its dependency property identifier",
           "inputs": [
             "UIElement.ProjectionProperty"
-          ]
-        },
-        {
-          "reason": "component",
-          "needs": "UIElement.UseLayoutRounding: its dependency property identifier",
-          "inputs": [
-            "UIElement.UseLayoutRoundingProperty"
           ]
         },
         {
