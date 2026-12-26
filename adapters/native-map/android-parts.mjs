@@ -6,28 +6,21 @@
 // ClipDrawable, ScaleDrawable, StateListDrawable, FastScroller, ListView, ActionBar.
 import { Missing } from "./missing-fact.mjs";
 import { colorValue, insetClip, lengthValue, modelFact, plainNumber } from "./model-facts.mjs";
-import { sixDecimals } from "./rust.mts";
+import { selection } from "./android-selection.mjs";
 import { numberOf } from "./scroll-facts.mjs";
 
 const dp = { unit: "dp" };
-const FULL_LEVEL = 10000;
-const flagsOf = (value) => String(value ?? "").split("|").map((flag) => flag.trim());
+const select = (part, value) => selection({ part }, value);
+const flagsOf = (value) => String(value ?? "");
 const isLink = (value) => value !== null && typeof value === "object" && typeof value.api === "string" && value.api.startsWith("R.attr.");
 const sizeOf = (value, what) => ({ width: numberOf(value?.width, `the width of ${what}`), height: numberOf(value?.height, `the height of ${what}`) });
 
-/** Where a gravity puts a box of one length in another. Without a word for the axis: `usual`. */
-function startOf(gravity, axis, room, own, usual) {
-  const words = axis === "x" ? { near: ["left", "start"], middle: "center_horizontal", far: ["right", "end"] } : { near: ["top"], middle: "center_vertical", far: ["bottom"] };
-  const has = (word) => gravity.includes(word);
-  if (words.near.some(has)) return 0;
-  if (words.far.some(has)) return room - own;
-  return has(words.middle) || has("center") ? (room - own) / 2 : usual(room, own);
+function paddingOf(padding) {
+  return Object.fromEntries(["left", "top", "right", "bottom"].map((k) => {
+    const value = padding?.[k] ?? 0;
+    return [k, typeof value === "object" ? value.value ?? null : value];
+  }));
 }
-const boxIn = (gravity, bounds, own) => {
-  const middle = (room, length) => (room - length) / 2;
-  const [left, top] = [startOf(gravity, "x", bounds.width, own.width, middle), startOf(gravity, "y", bounds.height, own.height, middle)];
-  return { left, top, right: left + own.width, bottom: top + own.height };
-};
 
 export const androidPartRules = {
   /** The colors and sizes of a theme for one part, in place of the attributes that name them. */
@@ -52,10 +45,7 @@ export const androidPartRules = {
   /** The part of a drawable that its level shows. */
   clippedByLevel({ rule, given, near, around, like }) {
     const [level, bounds] = [numberOf(around(rule.level, "the level of the drawable"), rule.level), sizeOf(around(rule.bounds, "the size of the drawable"), "the drawable")];
-    const flags = flagsOf(given("clipOrientation"));
-    const share = (name, length) => (flags.includes(name) ? (length * level) / FULL_LEVEL : length);
-    const rect = boxIn(flagsOf(near("gravity") ?? "left"), bounds, { width: share("horizontal", bounds.width), height: share("vertical", bounds.height) });
-    const inset = { top: rect.top, right: bounds.width - rect.right, bottom: bounds.height - rect.bottom, left: rect.left };
+    const inset = select("clip", { level, bounds, axes: flagsOf(given("clipOrientation")), gravity: flagsOf(near("gravity") ?? "left") });
     return { gives: [modelFact(like, "clipShape", insetClip(inset, "px"))] };
   },
 
@@ -69,10 +59,7 @@ export const androidPartRules = {
       const value = given(name);
       return value === undefined ? 0 : typeof value === "object" ? numberOf(value.value, name) / 100 : numberOf(value, name);
     };
-    const length = (name, side) => bounds[side] - Math.trunc(((bounds[side] - least[side]) * (FULL_LEVEL - level) * share(name)) / FULL_LEVEL);
-    const own = { width: length("scaleWidth", "width"), height: length("scaleHeight", "height") };
-    const rect = boxIn(flagsOf(given("scaleGravity") ?? "left"), bounds, own);
-    const place = { layout_x: rect.left, layout_y: rect.top, layout_width: own.width, layout_height: own.height };
+    const place = select("scale", { level, bounds, least, width: share("scaleWidth"), height: share("scaleHeight"), gravity: flagsOf(given("scaleGravity") ?? "left") });
     return { gives: Object.entries(place).map(([name, value]) => like(`R.attr.${name}`, value, { ...dp, on: "drawable" })) };
   },
 
@@ -80,18 +67,20 @@ export const androidPartRules = {
   statePadding({ rule, given, around, like }) {
     const states = around(rule.paddings, "the padding of each state of the drawable");
     const list = Object.entries(states);
-    const side = (padding, name) => numberOf(padding?.[name] ?? 0, name);
-    const gives = (padding, more) => ["Left", "Top", "Right", "Bottom"].map((name) => like(`R.attr.padding${name}`, side(padding, name.toLowerCase()), { ...dp, direction: "ltr", ...more }));
-    if (given("variablePadding") === true) return { gives: list.flatMap(([state, padding]) => gives(padding, state === "default" ? {} : { state })) };
-    const widest = Object.fromEntries(["left", "top", "right", "bottom"].map((name) => [name, Math.max(...list.map(([, padding]) => side(padding, name)))]));
-    return { gives: gives(widest) };
+    const variable = given("variablePadding") === true;
+    const rows = select("padding", { variable, states: list.map(([, padding]) => paddingOf(padding)) });
+    return { gives: rows.flatMap((row, i) => {
+      const state = variable && list[i][0];
+      return Object.entries(row).map(([side, value]) => like("R.attr.padding" + side, value, { ...dp, direction: "ltr", ...(state && state !== "default" ? { state } : {}) }));
+    }) };
   },
 
   /** A group that lines up the visible edges of its children and not their boxes. */
   opticalBounds({ rule, given, around, like }) {
     if (given("layoutMode") !== "opticalBounds") return {};
     const insets = around(rule.insets, "the optical insets of the child");
-    return { gives: ["Left", "Top", "Right", "Bottom"].map((name) => like(`R.attr.layout_margin${name}`, -numberOf(insets?.[name.toLowerCase()] ?? 0, name), { ...dp, direction: "ltr", on: "child" })) };
+    const [row] = select("optical", { states: [paddingOf(insets)] });
+    return { gives: Object.entries(row).map(([side, value]) => like("R.attr.layout_margin" + side, value, { ...dp, direction: "ltr", on: "child" })) };
   },
 
   /** The place of an icon that a row leaves out. */
@@ -102,9 +91,13 @@ export const androidPartRules = {
     const file = given("stateListAnimator");
     if (file === null) return {};
     const states = Array.isArray(file) ? file : around(`R.animator.${String(file).replace(/^.*\//, "")}`, "the states of the animator");
-    return {
-      gives: states.flatMap(({ state, sets }) => Object.entries(sets).map(([name, value]) => like(`R.attr.${rule.properties[name] ?? name}`, value, { ...(typeof value === "number" && /elevation|translation/.test(name) ? dp : {}), ...(state ? { state } : {}) }))),
-    };
+    const entries = states.flatMap(({ state, sets }) => Object.entries(sets).map(([key, value]) => ({ key, state, value })));
+    const fields = entries.map(({ key, value }) => ({ key, numeric: typeof value === "number" }));
+    const plan = select("animator", { fields, properties: rule.properties });
+    return { gives: plan.map(({ path, dp: length }, i) => {
+      const { state, value } = entries[i];
+      return like(path, value, { ...(length ? dp : {}), ...(state ? { state } : {}) });
+    }) };
   },
 
   /** The outline that casts the shadow of a view. */
@@ -113,7 +106,7 @@ export const androidPartRules = {
     if (provider === "background") return {};
     if (provider === "none") return { gives: [like(rule.gives, 0, dp)], change: (fact) => (rule.shadows.includes(fact.path) ? { ...fact, dropped: true } : fact) };
     const back = near("background");
-    if (back?.corners || (back?.shape ?? "rectangle") !== "rectangle") throw new Missing("The shadow follows the bounds of the view and its background another outline, for which the model has one");
+    select("outline", { corners: !!back?.corners, shape: back?.shape ?? "rectangle" });
     return {};
   },
 
@@ -126,19 +119,15 @@ export const androidPartRules = {
     const own = around(rule.bounds, "the place of the view itself");
     const at = (name) => numberOf(anchor?.[name], name);
     const from = (name) => numberOf(own?.[name], name);
-    return {
-      gives: [
-        like("R.attr.layout_x", at("left") - from("left"), { ...dp, on: "popup" }),
-        like("R.attr.layout_y", at("bottom") - from("top"), { ...dp, on: "popup" }),
-        like("R.attr.layout_width", at("right") - at("left"), { ...dp, on: "popup" }),
-      ],
-    };
+    const box = select("popup", { left: at("left"), x: from("left"), bottom: at("bottom"), y: from("top"), right: at("right") });
+    return { gives: Object.entries(box).map(([key, value]) => like("R.attr." + key, value, { ...dp, on: "popup" })) };
   },
 
   /** The parts of an action bar that its options show. */
   barParts({ rule, given, like }) {
     const flags = flagsOf(given("displayOptions"));
-    return { gives: Object.entries(rule.parts).map(([flag, on]) => like(rule.gives, flags.includes(flag) ? "visible" : "gone", { on })) };
+    const states = select("bar", { flags, flagsOf: Object.keys(rule.parts) });
+    return { gives: Object.values(rule.parts).map((on, i) => like(rule.gives, states[i], { on })) };
   },
 
   /** The highlight of the pressed row, over or under the row. */
@@ -154,7 +143,9 @@ export const androidPartRules = {
   /** The handle for fast scrolling, which only a long list shows. */
   fastScroll({ rule, given, near, around, like }) {
     if (given("fastScrollEnabled") !== true) return { gives: [like(rule.gives, "gone", { on: "fastScroll" })] };
-    const isLong = numberOf(around(rule.items, "how many items the list has"), rule.items) / numberOf(around(rule.shown, "how many of them it shows"), rule.shown) >= rule.pages;
+    const items = numberOf(around(rule.items, "how many items the list has"), rule.items);
+    const shown = numberOf(around(rule.shown, "how many of them it shows"), rule.shown);
+    const isLong = select("longList", { items, shown, pages: rule.pages });
     const isShown = isLong && (near("fastScrollAlwaysVisible") === true || around(rule.scrolls, "whether the list is being scrolled") === true);
     return { gives: [like(rule.gives, isShown ? "visible" : "gone", { on: "fastScroll" })] };
   },
@@ -162,19 +153,17 @@ export const androidPartRules = {
   /** The place of the text that the handle for fast scrolling shows. */
   fastScrollText({ rule, given, around, like }) {
     const list = numberOf(around(rule.list, "the size of the list")?.height, "height");
-    const half = numberOf(around(rule.text, "the size of the text of the handle")?.height, "height") / 2;
+    const height = numberOf(around(rule.text, "the size of the text of the handle")?.height, "height");
     const middle = numberOf(around(rule.thumb, "the middle of the handle"), rule.thumb);
-    const wanted = { atThumb: middle, aboveThumb: middle - half, floating: 0 }[given("fastScrollOverlayPosition")];
-    if (wanted === undefined) throw new Missing("The place of the text is not one of atThumb, aboveThumb and floating");
-    return { gives: [like(rule.gives, Math.min(Math.max(wanted, half), list - half) - half, { ...dp, on: "fastScroll/text" })] };
+    const top = select("thumb", { list, height, middle, position: String(given("fastScrollOverlayPosition")) });
+    return { gives: [like(rule.gives, top, { ...dp, on: "fastScroll/text" })] };
   },
 
   /** The track of the handle for fast scrolling: as long as the list, or shorter by half a handle
    * at each end, where the middle of the handle stops. */
   fastScrollTrack({ rule, given, around, like }) {
     const place = given("thumbPosition");
-    if (place === "inside") return {};
-    if (place !== "midpoint") throw new Missing("The place of the handle is not one of midpoint and inside");
+    if (!select("track", { place })) return {};
     const half = numberOf(around(rule.thumb, "the size of the handle")?.height, "height") / 2;
     return { gives: rule.gives.map((path) => like(path, half, { ...dp, on: "fastScroll/track" })) };
   },
@@ -190,11 +179,12 @@ export const androidPartRules = {
   /** The parts of a text that the system finds to be links. */
   foundLinks({ rule, given, around, like }) {
     const kinds = flagsOf(given("autoLink"));
-    if (kinds.includes("none")) return {};
+    if (!select("links", { flags: kinds })) return {};
     const links = around(rule.links, "the links in the text");
     if (!Array.isArray(links)) throw new Missing(`${rule.links} is not a list of links`);
+    const count = select("links", { flags: kinds, kinds: links.map(({ kind }) => kind) });
     return {
-      gives: links.filter(({ kind }) => kinds.includes("all") || kinds.includes(kind)).flatMap((link, index) => [
+      gives: Array.from({ length: count }).flatMap((_, index) => [
         modelFact(like, "textDecorationLine", { kind: "keyword", value: "underline" }, `link-${index + 1}`),
         like(rule.gives, around(rule.color, "the color of links"), { on: `link-${index + 1}` }),
       ]),
@@ -206,12 +196,10 @@ export const androidPartRules = {
     const files = new Map();
     for (const { path, value, on = "file-1" } of read) files.set(on, { ...files.get(on), [path.split(".").at(-1)]: value?.value ?? value });
     const wanted = (name) => facts.find(({ path, on }) => path === name && !on)?.value;
-    const weight = wanted(rule.weight) ?? (flagsOf(wanted(rule.style)).includes("bold") ? 700 : 400);
-    const isSlanted = flagsOf(wanted(rule.style)).includes("italic");
-    // The match of the system: a hundred of weight counts 1 and the other slant counts 2.
-    const farness = ({ fontWeight = 400, fontStyle = "normal" }) => Math.abs(fontWeight - weight) / 100 + ((fontStyle === "italic") === isSlanted ? 0 : 2);
-    const [best] = [...files.values()].filter(({ font }) => font).sort((one, other) => farness(one) - farness(other));
-    if (!best) throw new Missing("The facts do not include the file of the font");
+    const weight = wanted(rule.weight);
+    const list = [...files.values()];
+    const choices = list.map(({ font, fontWeight = 400, fontStyle }) => ({ present: !!font, weight: Number(fontWeight), italic: fontStyle === "italic" }));
+    const best = list[select("font", { files: choices, weight: weight == null ? undefined : Number(weight), style: flagsOf(wanted(rule.style)) })];
     const face = best.ttcIndex === undefined ? best.font : `${best.font}#${best.ttcIndex}`;
     return { gives: [like(rule.gives, around(`${rule.name}@${face}`, `the family name in the font ${face}`), { on: undefined })] };
   },
@@ -220,7 +208,7 @@ export const androidPartRules = {
   cursorBox({ given, like }) {
     const box = given("textCursorDrawable");
     if (box === null) return {};
-    if (box?.drawable !== "shape" || !Array.isArray(box.solid)) throw new Missing("The text cursor is a picture, and the model has a cursor of one color");
+    select("cursor", { drawable: box?.drawable, solid: Array.isArray(box?.solid) });
     const width = box.size?.width;
     return { gives: [modelFact(like, "caretColor", colorValue(box.solid)), ...(width ? [modelFact(like, "caretWidth", lengthValue(width.value, width.unit))] : [])] };
   },
@@ -236,9 +224,9 @@ export const androidPartRules = {
     };
     const size = numberOf(around(rule.own, "the metrics of the view's font")?.size, "the size of the view's font");
     const own = extents(rule.own, "the metrics of the view's font");
-    const [up, down] = extents(rule.locale, "the metrics of the font for the user's language").map((length, at) => Math.max(length - own[at], 0));
-    if (up + down === 0) return {};
-    const strut = { lineStrutLineHeight: (own[0] + own[1] + up + down) / size, lineStrutLeadingDistribution: up / (up + down), lineStrutLeading: 0 };
-    return { gives: Object.entries(strut).map(([property, value]) => modelFact(like, property, plainNumber(sixDecimals(value)))) };
+    const locale = extents(rule.locale, "the metrics of the font for the user's language");
+    const strut = select("language", { size, own, locale });
+    if (!Object.keys(strut).length) return {};
+    return { gives: Object.entries(strut).map(([property, value]) => modelFact(like, property, plainNumber(Number(value)))) };
   },
 };
