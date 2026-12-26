@@ -59,7 +59,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 78 | 0 | 0 | 0 | 6 | 1 | 0 | 0 | 0 |
 | `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 120 | 0 | 0 | 4 | 15 | 19 | 46 | 11 | 1 |
 | `Qt` | 29 | 29 | 0 | 0 | 0 | 24 | 20 | 0 | 0 | 1 | 2 | — | — | — | — |
-| `ReactNative` | 163 | 163 | 4 | 0 | 0 | 0 | 95 | 0 | 0 | 1 | 9 | — | — | — | — |
+| `ReactNative` | 163 | 163 | 4 | 0 | 0 | 0 | 96 | 0 | 0 | 1 | 9 | — | — | — | — |
 | `Web` | 733 | 610 | 0 | 0 | 0 | 123 | 332 | 4 | 0 | 11 | 29 | — | — | — | — |
 | `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 0 | 0 | 1 | 3 | — | — | — | — |
 | `iOS` | 1011 | 908 | 436 | 102 | 1 | 1518 | 240 | 0 | 0 | 16 | 55 | 97 | 465 | 19 | 2 |
@@ -340,7 +340,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `perspectiveOriginY` | `-webkit-perspective-origin`, `perspective-origin` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
 | `transformDepthMode` | `-webkit-transform-style`, `all`, `transform-style` | conservative | yes | no | — | — | — | — | — | — | — | 3 | — | 1 | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `backFaceVisibility` | `-webkit-backface-visibility`, `all`, `backface-visibility` | conservative | yes | no | — | — | — | — | — | — | 1 | 3 | — | 1 | 1 | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
-| `transformOriginZ` | `-webkit-transform-origin`, `-webkit-transform-origin-x`, `-webkit-transform-origin-y`, `-webkit-transform-origin-z`, `all`, `transform-origin` | conservative, transform | yes | no | — | — | — | — | — | — | — | 6 | — | 1 | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
+| `transformOriginZ` | `-webkit-transform-origin`, `-webkit-transform-origin-x`, `-webkit-transform-origin-y`, `-webkit-transform-origin-z`, `all`, `transform-origin` | conservative, transform | yes | no | — | — | — | — | — | — | 1 | 6 | — | 1 | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
 | `verticalGlyphOrientation` | `-webkit-text-orientation`, `all`, `text-orientation` | conservative | yes | yes | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 5/6 |
 | `combinedUprightText` | `-webkit-text-combine`, `all`, `text-combine-upright` | conservative | yes | yes | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 4/8 | 0/0 | 0/0 | 0/0 | 0/0 | 4/8 | layout 4/8 |
 | `bidiMode` | `all`, `unicode-bidi` | conservative | yes | no | 1 | 5 | — | — | — | — | — | 2 | — | 1 | — | 0/0 | 8/9 | 0/0 | 0/0 | 0/0 | 0/0 | 8/9 | layout 8/9 |
