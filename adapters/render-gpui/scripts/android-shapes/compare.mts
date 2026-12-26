@@ -8,6 +8,30 @@ import { different } from "../flutter-focus/measure.mts";
 import { ready } from "../metric-lengths/proof.mts";
 import { cases } from "./controls.mts";
 import { documentOf, remove } from "./model.mts";
+function bounds(picture: ReturnType<typeof image>) {
+  const { width, height, pixels } = picture;
+  let left = width,
+    top = height,
+    right = -1,
+    bottom = -1;
+  const bg = pixels.subarray(0, 4);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      if (
+        pixels[i] === bg[0] &&
+        pixels[i + 1] === bg[1] &&
+        pixels[i + 2] === bg[2] &&
+        pixels[i + 3] === bg[3]
+      )
+        continue;
+      left = Math.min(x, left);
+      top = Math.min(y, top);
+      right = Math.max(x, right);
+      bottom = Math.max(y, bottom);
+    }
+  return right < 0 ? null : [left, top, right + 1, bottom + 1];
+}
 const dir = process.argv[2];
 const rows = [];
 for (const [w, h] of sizes)
@@ -24,9 +48,9 @@ for (const [w, h] of sizes)
         docs.set(c.name + "_removed", off);
         const auto = structuredClone(off);
         const owner = field(auto.components[0].root);
-        const original = field(doc.components[0].root).style.findLast(
-          (d) => d.property === c.property,
-        );
+        const original = field(doc.components[0].root)
+          .style.filter((d) => d.property === c.property)
+          .at(-1);
         assert.equal(original?.property, c.property);
         assert.ok(original);
         owner.style.push({ ...original, value: { kind: "keyword", value: "auto" } });
@@ -43,7 +67,11 @@ for (const [w, h] of sizes)
         const row = report(out, name);
         const issues = [...row.open, ...row.unresolved, ...row.unrenderable];
         if (!issues.length) ready(row);
-        return { pixels: different(image(out, name), image(sdk, omitted)).count, issues };
+        return {
+          pixels: different(image(out, name), image(sdk, omitted)).count,
+          issues,
+          vsOmitted: different(image(out, name), image(out, omitted)).count,
+        };
       };
       const direct = different(actual, ref).count;
       const sdkEffect = different(ref, image(sdk, omitted)).count;
@@ -57,9 +85,12 @@ for (const [w, h] of sizes)
         key,
         ...c,
         direct,
+        sdkBounds: bounds(ref),
+        modelBounds: bounds(actual),
         sdkEffect,
         modelEffect,
         alternate,
+        modelAlternate: different(actual, image(out, other)).count,
         issues: measure(c.name).issues,
         ...controls,
       });

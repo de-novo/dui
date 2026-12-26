@@ -9,7 +9,7 @@ import { cellUses, sameLength } from "../platform-proofs.mjs";
 import { cases, type Case } from "./controls.mts";
 import { documentOf, remove } from "./model.mts";
 
-const ordinary =
+export const ordinary =
   "px rem em pt dp vw vh svw svh lvw lvh dvw dvh vmin vmax cqw cqh cqi cqb cqmin cqmax sp".split(
     " ",
   );
@@ -22,7 +22,11 @@ function metrics(doc: Doc, c: Case, base: Report) {
   ready(base);
   const local = base.fontUnits[field(root).id],
     top = base.fontUnits[root.id];
-  assert.ok(local && top && !("unavailable" in local) && !("unavailable" in top));
+  assert.ok(local && top && !("unavailable" in top));
+  if ("unavailable" in local) {
+    assert.equal(local.unavailable, "line differs from the natural line");
+    return local;
+  }
   assert.deepEqual([local.family, local.size, top.family, top.size], [face, 16, face, 18]);
   for (const unit of units) {
     assert.ok(Number.isFinite(local[unit]) && local[unit] > 0);
@@ -38,14 +42,19 @@ export function changes(doc: Doc, c: Case, base: Report, width: number, height: 
   return forms.map((form) => {
     const copy = structuredClone(doc);
     const root = copy.components[0].root;
-    const d = field(root).style.findLast((d) => d.property === c.property);
+    const d = field(root)
+      .style.filter((d) => d.property === c.property)
+      .at(-1);
     assert.ok(
       d && d.value.kind === "length" && d.value.unit === "dp" && d.value.value === c.amount,
     );
     const unit = units.find((u) => "length:" + u === form);
-    const value = unit
-      ? { kind: "length", unit, value: c.amount / own[unit] }
-      : sameLength(d.value, form, { fontSize: 16, rootFontSize: 18, screen: { width, height } });
+    if (unit && "unavailable" in own) return { form, blocked: own.unavailable };
+    const basis = unit && !("unavailable" in own) ? own[unit] : null;
+    const value =
+      unit && basis !== null
+        ? { kind: "length", unit, value: c.amount / basis }
+        : sameLength(d.value, form, { fontSize: 16, rootFontSize: 18, screen: { width, height } });
     assert.ok(value);
     d.value = value;
     const cell = "style." + c.property + "=" + form;
@@ -55,7 +64,7 @@ export function changes(doc: Doc, c: Case, base: Report, width: number, height: 
     // Deleting the px cell also removes a px default. Keep that outcome.
     const collision = form === "length:px" && cellUses(expected).has(cell);
     if (!collision) assert.deepEqual(off.components[0].root, expected);
-    return { copy, off, form, collision, basis: unit ? own[unit] : null };
+    return { copy, off, form, collision, basis };
   });
 }
 
@@ -71,14 +80,20 @@ export async function replay(dir: string, w: number, h: number, z: number) {
     const original = report(out, c.name),
       omitted = c.kind + "_omitted";
     const choices = changes(documentOf(c, w, h, z), c, original, w, h);
-    for (const { copy, off, form } of choices) {
+    for (const { copy, off, form, blocked } of choices) {
+      if (blocked !== undefined) continue;
+      assert.ok(copy && off);
       docs.set(form, copy);
       docs.set(form + "_off", off);
     }
     await draw(dest, w, h, z, docs);
     const target = image(sdk, c.name),
       fallback = image(sdk, omitted);
-    for (const { form, collision, basis } of choices) {
+    for (const { form, collision, basis, blocked } of choices) {
+      if (blocked !== undefined) {
+        rows.push({ key, name: c.name, property: c.property, form, reasons: [blocked] });
+        continue;
+      }
       const actual = image(dest, form),
         off = image(dest, form + "_off");
       const reasons = [];

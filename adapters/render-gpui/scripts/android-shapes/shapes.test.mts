@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { variantReasons } from "./audit.mts";
 import { cases, kinds } from "./controls.mts";
 import { documentOf, remove } from "./model.mts";
 test("each independent deletion returns exactly to the omitted control tree", () => {
@@ -16,4 +17,26 @@ test("each independent deletion returns exactly to the omitted control tree", ()
         assert.deepEqual(remove(doc, c.property).components[0].root, tree);
       }
     }
+});
+
+test("a bad deletion, hidden effect, diagnostic or shadowed default disqualifies a rewrite", () => {
+  const row = {
+    key: "390x844/1",
+    name: "clip_one",
+    property: "overflowClipRadius",
+    form: "length:dp",
+    direct: 0,
+    removed: 0,
+    effect: 36,
+    reasons: [],
+  };
+  assert.deepEqual(variantReasons(row), []);
+  for (const change of [
+    { removed: 1 },
+    { direct: 1 },
+    { effect: 0 },
+    { collision: true },
+    { reasons: ["missing face"] },
+  ])
+    assert.ok(variantReasons({ ...row, ...change }).length);
 });
