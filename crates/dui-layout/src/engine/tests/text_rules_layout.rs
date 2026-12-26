@@ -2926,7 +2926,7 @@ fn east_asian_spacing_uses_decimal_digits_across_scripts() {
     };
     // The two boundaries add one eighth of the 10px em each. Compare the
     // same text with spacing disabled, independently of glyph advances.
-    for digit in ['7', '١', '௧', '൧', '႐', '᪀', '𝟙'] {
+    for digit in ['7', '١', '௧', '൧', '႐', '᪀', '𝟙', '𐒠', '𑁦', '𑃰'] {
         let value = format!("漢{digit}あ");
         let plain = width(&value, "no-autospace");
         for mode in ["normal", "ideograph-numeric"] {
