@@ -119,15 +119,11 @@ function convertCompound(rule, fact) {
   const bound = argumentsOf(rule, fact);
   if (!bound) return;
   const results = [];
-  const missing = [];
-  // Whether some argument asked for a visible effect, so writing nothing would lose it.
-  let effective = rule.writes.length === 0;
-  // A value that the SDK documents to change nothing in this combination.
-  let inert = false;
+  const steps = [];
   for (const declared of rule.writes) {
     const write = chosen(declared, fact.siblings, fact.parent, rule.input);
     if (write === null) {
-      inert = true;
+      steps.push({ status: "inert" });
       continue;
     }
     if (!write) return;
@@ -139,17 +135,10 @@ function convertCompound(rule, fact) {
     const reads = ANDROID_KINDS.has(write.kind) || VIEW_KINDS.has(write.kind);
     const step = decision(write, bound.observed, fact.owner, value, reads);
     if (!step) return;
-    if (step.status === "omit") continue;
-    if (step.status === "inert") {
-      inert = true;
+    if (step.status !== "convert") {
+      steps.push({ ...step, property: write.property });
       continue;
     }
-    if (step.missing) {
-      effective ||= !!step.effective;
-      missing.push({ property: write.property, reason: step.missing });
-      continue;
-    }
-    effective = true;
     const converted =
       write.kind === "owner"
         ? constant(write.owners[fact.owner])
@@ -170,36 +159,18 @@ function convertCompound(rule, fact) {
       direction: fact.direction, default: !!write.default, precedence: write.precedence,
     });
     if (!end) return;
-    if (end.status === "inert") inert = true;
-    if (end.status) continue;
-    if (end.missing) {
-      missing.push({ property: write.property, reason: end.missing });
-      continue;
-    }
+    steps.push({ ...end, effective: true, property: end.missing ? write.property : side.property });
+    if (end.status || end.missing) continue;
     if (end.keyword) converted.value = end.keyword;
     const result = { property: side.property, value: converted, precedence: end.default ? -Infinity : end.precedence };
     if (write.component) result.component = write.component;
     if (end.default) result.default = true;
     results.push(result);
   }
-  if (results.length === 0 && effective) {
-    // Constants the SDK documents as drawing nothing, such as a rectangular box shape.
-    inert ||= resolve("inert", { noEffect: rule.noEffect, args: bound.observed });
-    if (!inert && missing.length === 0) return;
-  }
-  const winners = winningWrites(results);
-  if (winners) winners.missing = missing;
-  return winners;
-}
-
-// Keep converted values and source components intact. Only tied ranks
-// need the host's equality check on the serialized model values.
-function winningWrites(results) {
-  if (results.length < 2) return results;
-  const entries = results.map(({ property, precedence, default: fallback }) => ({ property, precedence, default: fallback }));
-  const { kept, ties } = declaration("winners", entries);
-  for (const [a, b] of ties) if (!same(results[a].value, results[b].value)) return;
-  return kept.map(({ index }) => results[index]);
+  const plan = resolve("compound", { steps, empty: rule.writes.length === 0, noEffect: rule.noEffect, args: bound.observed });
+  if (!plan) return;
+  for (const [a, b] of plan.ties) if (!same(results[a].value, results[b].value)) return;
+  return Object.assign(plan.kept.map(({ index }) => results[index]), { missing: plan.missing });
 }
 
 const DIRECTION_REASON = "It names a physical side, and the facts do not include the text direction";
