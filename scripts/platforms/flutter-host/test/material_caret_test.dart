@@ -34,10 +34,7 @@ void saveFacts(String path, TextField field, ThemeData theme, bool authored) {
   };
   final facts = [
     if (field.style != null)
-      {
-        'path': 'widgets.Text.style',
-        'value': font(field.style!)[1],
-      },
+      {'path': 'widgets.Text.style', 'value': font(field.style!)[1]},
     {
       'path': 'material.TextField.cursorColor',
       'value': bytes(field.cursorColor!),
