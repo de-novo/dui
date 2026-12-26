@@ -86,7 +86,7 @@
 > 2026-12-24：英文版新增了相交 3D 平面的规则（不绘制任何内容的盒子不参与切割，被切割平面的边缘不做平滑）。本译文尚未同步。
 
 <!-- gpui-column:status:start -->
-> 状态：单元证明列为 dui 0.4 G3 实验实现（8941 个单元中 7172 个已证明：其中 5833 个 dui 绘制其模型与 Chrome 相同，1339 个与平台宿主的工具包相同；0 个与 Chrome 的图片不同；1206 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；563 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
+> 状态：单元证明列为 dui 0.4 G3 实验实现（8941 个单元中 7287 个已证明：其中 5833 个 dui 绘制其模型与 Chrome 相同，1454 个与平台宿主的工具包相同；0 个与 Chrome 的图片不同；1091 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；563 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
 <!-- gpui-column:status:end -->
 >
 > 已发布查看器角色（2026-12-18 决定；2026-12-20 发布）：此适配器构建 `dui.sh/demo/` 和 `dui open` 使用的单线程 GPUI WebAssembly 查看器（并与 `apps/desktop` 中的 `dui desktop` 共享 `dui-layout` 多根模型绘制）。发行二进制（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器，旧版 `apps/canvas` 查看器已从仓库中删除。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪（[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。
@@ -224,9 +224,9 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | 结果 | 单元 |
 |---|---:|
 | 已证明：dui 绘制模型与 Chrome 相同 | 5833 |
-| 已证明：Chrome 无法绘制该值，dui 绘制它与平台宿主相同 | 1339 |
+| 已证明：Chrome 无法绘制该值，dui 绘制它与平台宿主相同 | 1454 |
 | 与 Chrome 的图片不同（`assertion-failed`） | 0 |
-| 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 1159 |
+| 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 1044 |
 | 未证明：Web 渲染器尚未绘制该值（`no-official-renderer-proof`） | 0 |
 | 未证明：Web 渲染器自身对该值的图片尚未证明（`no-official-renderer-proof`） | 47 |
 | 未解析的值，绘制为占位符（`placeholder-only`） | 563 |
@@ -290,6 +290,10 @@ node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 -
 # Record what a platform host's pictures prove of the values Chrome cannot draw
 # (a whole run in the host's own look; see compare-platform-pictures.mjs for each host).
 node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --proofs
+
+# Replay the AppKit alignment and Core Animation copy controls at both sizes and scales.
+npm run build:native-map
+node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths
 
 # Regenerate and validate the GPUI column and these documents.
 npm run generate:column

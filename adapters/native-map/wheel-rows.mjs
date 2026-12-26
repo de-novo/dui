@@ -1,14 +1,9 @@
 // The rows a wheel of a date or time picker shows: the chosen value between those around it,
 // as rules/input/calendar-formats.v1.json says for the platform (`wheels`).
 
-const DAY = 86400000;
-const around = (value, size) => ((value % size) + size) % size;
-const written = (number, digits = 1) => String(number).padStart(digits, "0");
+import { instant, prepare, yearOf } from "./calendar-rust.mjs";
 
-/** The fields of a date in UTC, in the order `Date.UTC` takes them. */
-const fieldsOf = (date) => [
-  date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), date.getUTCHours(), date.getUTCMinutes(), date.getUTCSeconds(),
-];
+const written = (number, digits = 1) => String(number).padStart(digits, "0");
 
 function textIn({ format, join }, locale) {
   const writer = new Intl.DateTimeFormat(locale, { ...format, timeZone: "UTC" });
@@ -34,81 +29,15 @@ export function writerFor({ text, digits = 1, forms, isAlone }, locale) {
   };
 }
 
-// What stands `step` rows from the chosen one in each column: its text and the moments
-// `[from, to)` it stands for. A row past the end of a column has none.
-const COLUMNS = {
-  month: ({ fields: [year, month], write, isPast }, step) => {
-    if (isPast(step)) return;
-    const at = around(month + step, 12);
-    return { text: write.month(Date.UTC(year, at)), from: Date.UTC(year, at), to: Date.UTC(year, at + 1) };
-  },
-  // A month shows the days it does not have too, unless the wheel is as long as the month.
-  day: ({ fields: [year, month, day], length, isPast, write }, step) => {
-    if (isPast(step)) return;
-    const at = around(day - 1 + step, length === "month" ? new Date(Date.UTC(year, month + 1, 0)).getUTCDate() : 31) + 1;
-    const from = Date.UTC(year, month, at);
-    return { text: write.day(at), from, to: from + DAY, isMissing: new Date(from).getUTCMonth() !== month };
-  },
-  year: ({ fields: [year], firstYear = 1, lastYear = Infinity, write }, step) => {
-    const at = year + step;
-    return at < firstYear || at > lastYear ? undefined : { text: write.year(at), from: Date.UTC(at, 0), to: Date.UTC(at + 1, 0) };
-  },
-  date: ({ fields: [year, month, day], text, isOpen, today, words }, step) => {
-    const from = Date.UTC(year, month, day + step);
-    const isToday = words?.today && today && from <= today.getTime() && today.getTime() < from + DAY;
-    const row = { text: isToday ? words.today : text(from), from, to: from + DAY };
-    return isOpen(row) ? row : undefined;
-  },
-  hour: ({ fields: [year, month, day, hour], is24Hour, ends, write }, step) => {
-    if (ends && (hour + step < 0 || hour + step > 23)) return;
-    const at = around(hour + step, 24);
-    const from = Date.UTC(year, month, day, at);
-    return { text: write.hour(is24Hour ? at : at % 12 || 12, is24Hour), from, to: from + 3600000 };
-  },
-  minute: ({ fields: [year, month, day, hour, minute], minuteStep = 1, write }, step) => {
-    const at = around(minute + step * minuteStep, 60);
-    const from = Date.UTC(year, month, day, hour, at);
-    return { text: write.number(at), from, to: from + 60000 };
-  },
-  second: ({ fields: [year, month, day, hour, minute, second], secondStep = 1, write }, step) => {
-    const at = around(second + step * secondStep, 60);
-    const from = Date.UTC(year, month, day, hour, minute, at);
-    return { text: write.number(at), from, to: from + 1000 };
-  },
-  // The two halves of the day, each for the same hour in it.
-  period: ({ fields: [year, month, day, hour], is24Hour, words }, step) => {
-    const half = Math.floor(hour / 12) + step;
-    if (is24Hour || half < 0 || half > 1) return;
-    const from = Date.UTC(year, month, day, (hour % 12) + half * 12);
-    return { text: (words?.periods ?? ["AM", "PM"])[half], from, to: from + 3600000 };
-  },
-};
-
-/** The first and the last row of each run of rows that cannot be chosen. */
-function closedRuns(rows, isOpen) {
-  const runs = [];
-  rows.forEach((row, at) => {
-    if (isOpen(row)) return;
-    if (runs.at(-1)?.[1] === at - 1) runs.at(-1)[1] = at;
-    else runs.push([at, at]);
-  });
-  return runs;
-}
-
 /** All names of the months, or one date in each, on lines of their own: a column is as wide as
  * the widest of them (`CupertinoDatePicker.getColumnWidth`), and which one that is, only the
  * font knows. */
 const oneInEachMonth = (text) => [...new Set(Array.from({ length: 12 }, (_, month) => text(Date.UTC(2018, month, 25))))].join("\n");
 
-/** The first and the last year of a wheel with years of its own, which the limits replace. */
-const yearsWithin = (years, { first, last }) => years && { firstYear: first?.getUTCFullYear() ?? years[0], lastYear: last?.getUTCFullYear() ?? years[1] };
-
 /** The rows of a wheel of the numbers from zero up to `count`, `side` on each side of the chosen
  * one. It has no ends: the last number stands above the first one. */
 export function numbersAround({ side, digits }, { count, chosen = 0 }) {
-  if (!(count > 0) || chosen < 0 || chosen >= count) return { slots: {}, numbers: {} };
-  const rows = Array.from({ length: 2 * side + 1 }, (_, at) => (((chosen - side + at) % count) + count) % count);
-  return { slots: { content: rows.map((row) => String(row).padStart(digits, "0")) }, numbers: { index: side } };
+  return prepare("numbers", { side, digits, count, chosen }) ?? { slots: {}, numbers: {} };
 }
 
 /** Where each wheel stands among the others, as `NAME-place`, in the order in which the language
@@ -119,33 +48,83 @@ export function placesOf(format, locale) {
   return Object.fromEntries(names.map((name, at) => [`${name}-place`, at]));
 }
 
-/** The rows of each of the `columns`, each of its own kind or of the kind `of`, around the date `selected`, within `first` and `last`,
- * the years `firstYear` to `lastYear` and in steps of `minuteStep` and `secondStep`. The
- * numbers name the chosen row (`<column>-row`) and the runs of rows that cannot be chosen
- * (`<column>-closed` to `<column>-closed-end`, then `<column>-closed-2`). */
-export function wheelsOf(columns, { selected, first, last, ...values }, locale) {
-  const found = { slots: {}, numbers: {} };
-  if (!selected) return found;
-  const isSameDay = (one) => one && Math.floor(one / DAY) === Math.floor(selected / DAY);
-  const isOpen = ({ from, to, isMissing }) => !isMissing && !(first >= to) && !(last < from);
-  for (const [name, { of = name, rows: reach, format, join, digits, ends, stops, length, years, fixed }] of Object.entries(columns)) {
-    const forms = values.words?.wheels;
+// Date.UTC also handles years 0..99 specially. Obtain boundaries from
+// that same service before Rust selects the visible rows and closed runs.
+function boundaries(columns, selected) {
+  const year = yearOf(selected);
+  const month = selected.getUTCMonth();
+  const day = selected.getUTCDate();
+  const years = {};
+  let months;
+  for (const [name, { of = name, rows }] of Object.entries(columns)) {
+    if (of === "month") months = Array.from({ length: 13 }, (_, at) => Date.UTC(year, at));
+    if (of === "year") {
+      for (let at = -rows; at <= rows + 1; at++) years[year + at] = Date.UTC(year + at, 0);
+    }
+  }
+  return {
+    year, month, day, years, months, selected: instant(selected),
+    start: Date.UTC(year, month), days: new Date(Date.UTC(year, month + 1, 0)).getUTCDate(),
+    midnight: Date.UTC(year, month, day), hour: selected.getUTCHours(),
+    minute: selected.getUTCMinutes(), second: selected.getUTCSeconds(),
+  };
+}
+
+function label(of, write, text, words, is24Hour) {
+  if (of === "date") return (value) => value === "today" ? words.today : text(value);
+  if (of === "hour") return (value) => write.hour(value, is24Hour);
+  if (of === "period") return (value) => (words?.periods ?? ["AM", "PM"])[value];
+  return write[of] ?? write.number;
+}
+
+/** Format the visible rows. Rust computes the selected row and the runs
+ * of unavailable rows against the same UTC limits as the date columns. */
+export function wheelsOf(columns, values, locale) {
+  const { selected, first, last, today, firstYear, lastYear, words, minuteStep, secondStep, is24Hour } = values;
+  if (!selected) return { slots: {}, numbers: {} };
+  const { slots: rows, numbers } = prepare("wheels", {
+    ...boundaries(columns, selected), columns, minuteStep, secondStep, is24Hour,
+    first: instant(first), last: instant(last), fromYear: yearOf(first), toYear: yearOf(last),
+    firstYear, lastYear, today: words?.today ? instant(today) : undefined, periods: words?.periods,
+  });
+  const slots = {};
+  for (const [name, values] of Object.entries(rows)) {
+    const { of = name, format, join, digits, fixed } = columns[name];
+    const forms = words?.wheels;
     const text = format && textIn(forms ? { format } : { format, join }, locale);
     const write = writerFor({ text, digits, forms, isAlone: !columns.day }, locale);
-    // A wheel that `stops` has nothing before the first day of all, or after the last one.
-    const isPast = (step) => stops === true && ((step < 0 && isSameDay(first)) || (step > 0 && isSameDay(last)));
-    const chosen = { ...yearsWithin(years, { first, last }), ...values, fields: fieldsOf(selected), text: of === "month" ? write.month : text, isOpen, isPast, ends, length, write };
-    const steps = Array.from({ length: 2 * reach + 1 }, (_, at) => at - reach);
-    const rows = steps.map((step) => ({ step, ...COLUMNS[of](chosen, step) })).filter((row) => row.text !== undefined);
-    if (!rows.length) continue;
-    found.slots[name] = rows.map((row) => row.text);
-    if (text && !fixed) found.slots[`${name}-widest`] = [oneInEachMonth(chosen.text)];
-    found.numbers[`${name}-row`] = rows.findIndex(({ step }) => step === 0);
-    closedRuns(rows, isOpen).forEach(([from, to], at) => {
-      const run = `${name}-closed${at ? `-${at + 1}` : ""}`;
-      found.numbers[run] = from;
-      found.numbers[`${run}-end`] = to;
-    });
+    slots[name] = values.map(label(of, write, text, words, is24Hour));
+    if (text && !fixed) slots[`${name}-widest`] = [oneInEachMonth(of === "month" ? write.month : text)];
   }
-  return found;
+  return { slots, numbers };
+}
+
+const isDayLong = (locale) => ["h23", "h24"].includes(new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle);
+
+// The column of rows that each wheel shows.
+const WHEELS = {
+  month: { of: "month", format: { month: "long" } },
+  day: { of: "day" },
+  year: { of: "year" },
+  weekday: { of: "date", format: { weekday: "short" } },
+  date: { of: "date", format: { month: "short", day: "numeric" } },
+  hour: { of: "hour", digits: 2 },
+  minute: { of: "minute", digits: 2 },
+  // The parts of a length of time, which starts at zero on the first day of 1970.
+  hours: { of: "hour" },
+  minutes: { of: "minute" },
+};
+
+/** The slots and numbers of the wheels `columns` names, by their slot: `side` entries on each
+ * side of the chosen one. The half of the day has two entries, and a day of 24 hours none.
+ * `units` are the words beside the wheels of a length of time. */
+export function dateWheels({ side, columns, units }, { selected, seconds, is24Hour }, locale) {
+  const date = units ? seconds !== undefined && new Date(seconds * 1000) : selected;
+  if (!date) return { slots: {}, numbers: {} };
+  const isLong = Boolean(units) || (is24Hour ?? isDayLong(locale));
+  const rules = Object.fromEntries(Object.values(columns)
+    .filter((name) => name !== "period")
+    .map((name) => [name, { ...WHEELS[name], rows: side }]));
+  const { slots } = wheelsOf(rules, { selected: date, is24Hour: isLong }, locale);
+  return prepare("named", { columns, side, units, slots, hour: date.getUTCHours(), is24Hour: isLong });
 }

@@ -38,6 +38,7 @@ export const SOURCES = {
   slider: `${DOCS}nsslider`,
   progress: `${DOCS}nsprogressindicator`,
   level: `${DOCS}nslevelindicator`,
+  levelTicks: "rules/controls/measured/appkit-level-ticks.json",
   field: `${DOCS}nstextfield`,
   form: "https://developer.apple.com/documentation/swiftui/form",
   iconLabel: "https://developer.apple.com/documentation/swiftui/label",

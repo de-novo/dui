@@ -14,15 +14,13 @@ import apple from "../../rules/input/native-values/apple.v1.json" with { type: "
 import measured from "../../rules/input/native-values/apple-measured.v1.json" with { type: "json" };
 import { throughFamilies, hasOnly, isColor, problem, problemOf, typed, typeOf, textTab, systemMetrics } from "./inputs.mts";
 import { FONT_RECIPES } from "./apple-fonts.mjs";
-import { SYMBOL_RECIPES } from "./symbol-configurations.mjs";
-import { CORNER_RECIPES } from "./corner-insets.mjs";
+import { PREPARED_RECIPES } from "./prepared-values.mjs";
 import { call } from "./rust.mts";
 import { meshLayers, meshPoints } from "./drawing.mts";
 
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const finite = (arg) => (arg && arg.unit === undefined && Number.isFinite(arg.value) ? arg.value : undefined);
 const dp = (value) => ({ value, unit: "dp" });
-const optional = (arg) => (arg === undefined || arg.value === null ? undefined : arg);
 
 // The host supplies the type tags attached to resolved objects and retains
 // their identity when the constructor selects an existing argument.
@@ -70,9 +68,8 @@ const RECIPES = {
   // The arguments themselves, under the names of the type's members.
   record: (args, { type }) => typed(type, args),
   textTab,
-  ...CORNER_RECIPES,
+  ...PREPARED_RECIPES,
   ...FONT_RECIPES,
-  ...SYMBOL_RECIPES,
   // A record whose members all take one argument.
   uniform: ({ value }, { type, members }) =>
     value && typed(type, Object.fromEntries(members.map((name) => [name, value]))),
@@ -85,40 +82,11 @@ const RECIPES = {
     if (set === undefined) return problem("The shape depends on the environment: buttonBorderShape");
     return resolveArg({ value: set ?? { api: "SwiftUICore.Shape.capsule" } }, platform, {}, 0);
   },
-  containerRelative: (_, { environment }) => containerRelative(environment.containerShape),
   glassTint: (args) => {
     const base = own(args)?.value;
     return typeOf(base) === "glass" && args.color ? typed("glass", { ...base, tint: args.color }) : undefined;
   },
   gridFlexible: (flexible) => typed("gridSize", { flexible }),
-  // A rounded rectangle whose corners are each a fixed radius or follow the container.
-  // `corners` names the corners that each argument sets.
-  cornerSet: (args, { corners, physical }) => {
-    const set = {};
-    for (const [name, targets] of Object.entries(corners)) {
-      if (args[name] === undefined) continue;
-      for (const target of targets) set[target] = args[name];
-    }
-    const names = physical ? PHYSICAL_CORNERS : LOGICAL_CORNERS;
-    const styles = names.map((name) => set[name] ?? (physical ? undefined : { value: { concentric: { value: true } } }));
-    if (!styles.every((style) => isRecord(style?.value))) return;
-    if (styles.every(({ value }) => value.concentric?.value === true)) {
-      const least = styles.map(({ value }) => optional(value.minimum) ?? dp(0));
-      const plain = least.map((item) => (typeOf(item.value) === "cornerStyle" ? item.value.fixed : item));
-      if (plain.some((item) => item?.unit !== "dp" || item.value !== plain[0].value)) return;
-      if (args.isUniform?.value === true) return problem("Uniform concentric corners need the container's shape");
-      return typed("concentricShape", { minimum: plain[0] });
-    }
-    if (styles.some(({ value }) => value.fixed?.unit !== "dp")) return problem("Fixed and concentric corners do not combine in the model");
-    const radii = Object.fromEntries(names.map((name, k) => [name + "Radius", styles[k].value.fixed]));
-    return typed("box", { kind: { value: "unevenRoundedRectangle" }, ...(physical ? { physical: { value: true } } : {}), ...radii });
-  },
-  // Half of the shorter side, up to a maximum. A radius larger than that is reduced to it.
-  capsuleCorners: ({ maximumRadius }) => {
-    const radius = optional(maximumRadius) ?? dp(9999);
-    if (radius.unit !== "dp" || radius.value < 0) return;
-    return typed("box", { kind: { value: "roundedRectangle" }, cornerRadius: radius });
-  },
   // The points are shares of the box, row by row.
   meshGradient: ({ width, height, points, bezierPoints, locations, colors, resolvedColors, background, smoothsColors, colorSpace }) => {
     const value = {
@@ -143,38 +111,7 @@ const RECIPES = {
       part: sourceRect ? sourceRect.value : { x: 0, y: 0, width: 1, height: 1 },
       scale: scale ? finite(scale) : 1,
     }),
-  shape: (args, { shape }) => {
-    const { cornerSize, cornerRadii, ...rest } = args;
-    const members = { ...rest };
-    if (cornerSize) {
-      const { width, height } = cornerSize.value ?? {};
-      if (!width || width.value !== height?.value || width.unit !== height.unit)
-        return problem("A corner with two different radii has no recorded curve");
-      members.cornerRadius = width;
-    }
-    if (cornerRadii) {
-      if (typeOf(cornerRadii.value) !== "cornerRadii") return;
-      for (const name of LOGICAL_CORNERS) members[name + "Radius"] = cornerRadii.value[name] ?? dp(0);
-    }
-    // A circle or ellipse lies inside its box; the other shapes keep the box.
-    return typed(["circle", "ellipse"].includes(shape) ? "inscribed" : "box", { kind: { value: shape }, ...members });
-  },
 };
-
-// `ContainerRelativeShape`: the rounded rectangle of the container with radii less by the smallest
-// of the four distances to its edges, and a rectangle where no container has a shape (measured
-// with ImageRenderer, macOS 26.5). `containerShape` is `{ cornerRadius, style, distance }` or null.
-function containerRelative(container) {
-  if (container === undefined) return problem("The shape depends on the environment: containerShape");
-  if (container === null) return typed("box", { kind: { value: "rectangle" } });
-  const [radius, distance] = [container.cornerRadius, container.distance];
-  if (![radius, distance].every((length) => length?.unit === "dp" && Number.isFinite(length.value))) return;
-  const style = container.style === undefined ? {} : { style: { value: container.style } };
-  return typed("box", { kind: { value: "roundedRectangle" }, cornerRadius: dp(Math.max(0, radius.value - distance.value)), ...style });
-}
-
-const LOGICAL_CORNERS = ["topLeading", "topTrailing", "bottomTrailing", "bottomLeading"];
-const PHYSICAL_CORNERS = ["topLeft", "topRight", "bottomRight", "bottomLeft"];
 
 // --- The tables ---
 

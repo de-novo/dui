@@ -1,6 +1,10 @@
 //! Derive the GPUI column from web cells, picture comparisons and host evidence.
+mod apple;
 mod docs;
+mod ledger;
+mod replicators;
 use crate::{Result, gpui_style, output};
+pub(crate) use apple::FIXTURE as APPLE_METRICS;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
@@ -22,9 +26,15 @@ struct Verdicts {
 #[derive(Deserialize, Serialize, Default)]
 #[serde(deny_unknown_fields)]
 struct Proofs {
+    #[serde(deserialize_with = "ledger::unique")]
     hosts: BTreeMap<String, Host>,
+    #[serde(deserialize_with = "ledger::unique")]
     cells: BTreeMap<String, String>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(
+        default,
+        deserialize_with = "ledger::series",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
     series: Series,
 }
 
@@ -126,6 +136,11 @@ fn verified_proofs(write: bool) -> Result<Proofs> {
     let mut proofs: Proofs = serde_json::from_slice(&fs::read(LEDGER)?)?;
     register(&mut proofs, write)?;
     proofs.validate_series()?;
+    replicators::verify(&proofs)?;
+    apple::verify(
+        &proofs,
+        &serde_json::from_slice(&fs::read("rules/render/web.json")?)?,
+    )?;
     Ok(proofs)
 }
 
@@ -199,7 +214,11 @@ fn from_host<'a>(cell: &'a str, proofs: &Proofs) -> Row<'a> {
                 "dui paints the cell's model as the {} host's toolkit draws it",
                 host.host
             )),
-            fixture: Some(format!("rules/controls/measured/{}.v1.json", host.host)),
+            fixture: Some(if key == apple::KEY {
+                APPLE_METRICS.into()
+            } else {
+                format!("rules/controls/measured/{}.v1.json", host.host)
+            }),
             check: Some(command.join(" ")),
             reason: None,
             detail: Some(detail),

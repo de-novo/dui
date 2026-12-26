@@ -213,14 +213,17 @@ Future<void> capture(
   Directory dir,
   String scene,
   int w,
-  int h,
-) async {
+  int h, {
+  Sample Function(String, GlobalKey, TextEditingController, FocusNode)? sample,
+}) async {
   final frame = GlobalKey(), tile = GlobalKey();
   final scrollController = ScrollController();
   final text = TextEditingController()
     ..selection = const TextSelection.collapsed(offset: 0);
   final focus = FocusNode();
-  final (widget, piece) = scene.startsWith('caret')
+  final (widget, piece) = sample != null
+      ? sample(scene, tile, text, focus)
+      : scene.startsWith('caret')
       ? caret(scene, tile, text, focus)
       : scene.startsWith('lens')
       ? lens(scene, tile)

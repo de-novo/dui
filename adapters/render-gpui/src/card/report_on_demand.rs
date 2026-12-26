@@ -27,7 +27,13 @@ impl Card {
             return known;
         }
         let env = &self.env;
-        let mut report = report_in_turns(model, env, self.layout.settles).await;
+        let mut report = report_in_turns(
+            model,
+            env,
+            self.layout.settles,
+            Some((&self.layout.tree, &self.layout.resolved_insets)),
+        )
+        .await;
         turn().await;
         report_layout(&mut report, &self.layout.tree);
         turn().await;

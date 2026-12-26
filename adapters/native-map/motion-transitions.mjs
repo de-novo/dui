@@ -8,11 +8,11 @@ import { glassEffects } from "./motion-glass.mjs";
 import { glyphEffects } from "./motion-glyphs.mjs";
 import { pointOf } from "./motion-places.mjs";
 import { roundsEffect } from "./motion-rounds.mjs";
-import { partTrack, transform } from "./motion-tracks.mjs";
+import { partTrack } from "./motion-tracks.mjs";
 import { partway } from "./motion-partway.mjs";
 import { veilEffect } from "./motion-veils.mjs";
 import { zoomEffects } from "./motion-zooms.mjs";
-import { argumentsOf, gap, isNode, isRecord, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
+import { argumentsOf, gap, isNode, isRecord, motionTable, numberOf, own, prepare, ruleOf } from "./motion-table.mjs";
 
 const CENTER = [0.5, 0.5];
 const OPPOSITE = { leading: "trailing", trailing: "leading", left: "right", right: "left", top: "bottom", bottom: "top" };
@@ -28,31 +28,26 @@ function outside(side, rtl) {
 
 const both = (phase, value) => (phase === "enter" ? [{ offset: 0, value }, { offset: 1 }] : [{ offset: 0 }, { offset: 1, value }]);
 
-/** The change that keeps `pivot` in place while the node scales around its own origin. */
-function pivotTrack(platform, frames, pivot, origin) {
-  const shift = (scale, axis) => ({ fraction: (pivot[axis] - origin[axis]) * (1 - (Array.isArray(scale) ? scale[axis] : scale)) });
-  const moved = frames.map(({ value, ...rest }) => (value === undefined ? rest : { ...rest, value: [shift(value, 0), shift(value, 1)] }));
-  return partTrack(platform, { part: "translate" }, moved);
+// Keep timing and easing references while replacing only the pivoted amounts.
+function pivoted(frames, pivot, origin, rotate) {
+  const moved = prepare("pivot", { frames: frames.map(({ value }) => ({ value })), pivot, origin, rotate });
+  return moved?.map((value, i) => {
+    const { value: _value, ...rest } = frames[i];
+    if (rotate) return { ...rest, value, composition: "add" };
+    return value === null ? rest : { ...rest, value };
+  });
 }
 
-/** The tracks that scale around a point. */
 export function scaleTracks(platform, frames, pivot = CENTER, origin = CENTER) {
   const tracks = [partTrack(platform, { part: "scale" }, frames)];
-  if (pivot.some((share, axis) => share !== origin[axis])) tracks.push(pivotTrack(platform, frames, pivot, origin));
+  const moved = pivoted(frames, pivot, origin, false);
+  if (moved) tracks.push(partTrack(platform, { part: "translate" }, moved));
   return tracks;
 }
 
-/** A turn around a point, as a list that moves the point to the origin and back. */
 export function rotateTracks(platform, frames, pivot = CENTER, origin = CENTER) {
-  const [x, y] = pivot.map((share, axis) => (share - origin[axis]) * 100);
-  if (!x && !y) return [partTrack(platform, { part: "rotate" }, frames)];
-  const move = (sign) => ({ translate: { x: { value: sign * x, unit: "percent" }, y: { value: sign * y, unit: "percent" } } });
-  const keyframes = frames.map(({ value = 0, ...rest }) => ({
-    ...rest,
-    value: transform(move(-1), { rotate: { degrees: value } }, move(1)),
-    composition: "add",
-  }));
-  return [{ property: "transform", part: "functions", keyframes }];
+  const keyframes = pivoted(frames, pivot, origin, true);
+  return [keyframes ? { property: "transform", part: "functions", keyframes } : partTrack(platform, { part: "rotate" }, frames)];
 }
 
 const share = (value) => {

@@ -18,7 +18,7 @@ use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 use taffy::{
     Direction,
-    prelude::{LengthPercentageAuto, Style},
+    prelude::{LengthPercentageAuto, Position, Style},
 };
 
 /// Why an inset is not applied.
@@ -109,10 +109,16 @@ fn insets(
 
 /// Take the insets off the margins of `out`. Returns whether a side kept its frame.
 fn apply(out: &mut Style, insets: OpticalInsets) -> bool {
+    // An explicit offset of an out-of-flow box locates its frame. Only
+    // axes left to alignment use the reduced margins. Constraint rules
+    // bypass margin adjustment and expand the solved rectangle instead.
+    let positioned = matches!(out.position, Position::Absolute | Position::Fixed);
+    let vertical = positioned && !(out.inset.top.is_auto() && out.inset.bottom.is_auto());
+    let horizontal = positioned && !(out.inset.left.is_auto() && out.inset.right.is_auto());
     let mut kept = false;
     for (side, inset) in insets.0.into_iter().enumerate() {
         let inset = inset as f32;
-        if inset == 0.0 {
+        if inset == 0.0 || [vertical, horizontal, vertical, horizontal][side] {
             continue;
         }
         let margin = match side {

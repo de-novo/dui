@@ -1,6 +1,6 @@
 // Convert one element's resolved SDK facts. The caller owns element identity,
 // modifier order, resource resolution and source locations. Never evaluate text.
-import { rustValue } from "./rust.mts";
+import { call, rustValue } from "./rust.mts";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import { shadowConflict, convertShape, outlineGap, hasArguments, hasOnly, SHAPE_KINDS, inputGroups, namedCalls, namedValues, definingInput, familyInput, nativeAliases, nativeBundles, nativeGaps } from "./inputs.mts";
 import { groups as drawingGroups, composeForeground } from "./drawing.mts";
@@ -48,74 +48,12 @@ export function unresolvedValue(from, reason) {
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-function shadowLayer(x, y, blur, unit, color, currentColor = false) {
-  if (![x, y, blur].every(Number.isFinite) || blur < 0) return;
-  const layer = { x: { value: x, unit }, y: { value: y, unit }, blur: { value: blur, unit } };
-  if (!currentColor) {
-    const rgba = convertValue("rgba", color);
-    if (rgba?.kind !== "color") return;
-    layer.color = rgba.value;
-  }
-  return layer;
-}
+// Pass observations, never a source object, callback or sibling resolver.
+const declaration = (action, value, encode) => call({ reader: { op: "declaration", action }, value }, encode);
 
-// Facts supply resolved SDK data. Preserve the whole layer stack or reject
-// the declaration, including shadow variants with unknown paint semantics.
-function textShadows(kind, value, unit) {
-  if (unit !== (kind === "flutterShadows" || kind === "attributedShadow" ? "dp" : "px")) return;
-  const stack = kind === "composeShadow" || kind === "attributedShadow" ? [value] : value;
-  if (!Array.isArray(stack) || stack.length > 32) return;
-  const layers = [];
-  for (const shadow of stack) {
-    let x, y, blur, color;
-    if (kind === "cssShadows") {
-      if (!hasOnly(shadow, ["x", "y", "blur", "color"])) return;
-      ({ x, y, blur, color } = shadow);
-    } else if (kind === "composeShadow") {
-      if (
-        !hasOnly(shadow, ["offset", "blurRadius", "color"]) ||
-        !hasOnly(shadow.offset, ["x", "y"])
-      )
-        return;
-      ({ x, y } = shadow.offset);
-      blur = shadow.blurRadius;
-      color = shadow.color;
-    } else if (kind === "attributedShadow") {
-      if (
-        !hasOnly(shadow, ["shadowOffset", "shadowBlurRadius", "shadowColor"]) ||
-        !hasOnly(shadow.shadowOffset, ["width", "height"])
-      )
-        return;
-      ({ width: x, height: y } = shadow.shadowOffset);
-      blur = shadow.shadowBlurRadius;
-      color = shadow.shadowColor;
-    } else {
-      if (
-        !hasOnly(shadow, ["offset", "blurSigma", "color"]) ||
-        !hasOnly(shadow.offset, ["dx", "dy"]) ||
-        !Number.isFinite(shadow.blurSigma)
-      )
-        return;
-      ({ dx: x, dy: y } = shadow.offset);
-      color = shadow.color;
-      // The SDK exposes the Gaussian sigma. The model stores twice sigma.
-      blur = shadow.blurSigma * 2;
-    }
-    const layer = shadowLayer(
-      x,
-      y,
-      blur,
-      unit,
-      color,
-      kind === "cssShadows" && !Object.hasOwn(shadow, "color"),
-    );
-    if (!layer) return;
-    layers.push(layer);
-  }
-  // CSS lists the front layer first. Flutter facts arrive in paint order.
-  if (kind === "cssShadows") layers.reverse();
-  return { kind: "textShadows", layers };
-}
+// A shadow field explicitly present with no value is still a field. In
+// particular CSS currentColor applies only when the color key is absent.
+const shadowField = (_, value) => value === undefined || ["function", "symbol", "bigint"].includes(typeof value) ? null : value;
 
 // A registry constant names a keyword, a number or a complete model value.
 function constant(meaning) {
@@ -128,105 +66,23 @@ export function axisGradient(value, coordinates, { isMask = false } = {}) {
 
 function convertValue(kind, value, unit, values, options = {}) {
   if (["composeShadow", "flutterShadows", "cssShadows", "attributedShadow"].includes(kind))
-    return textShadows(kind, value, unit);
+    return declaration("value", { kind, value, unit }, shadowField) ?? undefined;
   if (SHAPE_KINDS.has(kind)) return convertShape(kind, value, unit, options);
   const converted = rustValue(kind, value, unit, values, options);
   if (converted !== false) return converted;
-  // Alternating dash and gap lengths. A list of zeros has no repeatable pattern.
-  if (kind === "dashes") {
-    if (value === null || (Array.isArray(value) && value.length === 0))
-      return { kind: "keyword", value: "none" };
-    if (
-      unit !== "dp" ||
-      !Array.isArray(value) ||
-      !Array.from(value).every((n) => Number.isFinite(n) && n >= 0) ||
-      !value.some((n) => n > 0)
-    )
-      return;
-    return { kind: "dashPattern", dashes: value.map((n) => ({ value: n, unit })) };
-  }
+  if (kind === "dashes") return declaration("value", { kind, value, unit, invalid: typeof value === "number" && !Number.isFinite(value) }) ?? undefined;
   if (kind === "composeForeground") return composeForeground(convertAndroid, value, unit);
   if (ANDROID_KINDS.has(kind)) return convertAndroid(kind, value, unit, options);
   if (VIEW_KINDS.has(kind)) return convertView(kind, value, unit, options);
-  if (kind === "translate") {
-    if (!hasOnly(value, ["x", "y"])) return;
-    const [x, y] = [value.x, value.y].map((v) => convertValue("signedDp", v?.value, v?.unit));
-    return x && y
-      ? { kind: "transforms", operations: [{ translate: { x: strip(x), y: strip(y) } }] }
-      : undefined;
-  }
-  if (kind === "scale") {
-    if (!hasOnly(value, ["x", "y"])) return;
-    const [x, y] = [value.x, value.y];
-    if (![x, y].every((v) => v && v.unit === undefined && Number.isFinite(v.value))) return;
-    return { kind: "transforms", operations: [{ scale: { x: x.value, y: y.value } }] };
-  }
-  // A box clip with four elliptical corner radii.
-  if (kind === "cornerClip") {
-    const corners = ["topLeft", "topRight", "bottomRight", "bottomLeft"];
-    if (!hasOnly(value, corners.flatMap((c) => [c + "X", c + "Y"]))) return;
-    const round = {};
-    for (const c of corners) {
-      const [x, y] = [value[c + "X"], value[c + "Y"]].map((v) => convertValue("dp", v?.value, v?.unit));
-      if (!x || !y) return;
-      round[c] = { x: strip(x), y: strip(y) };
-    }
-    const zero = { value: 0, unit: "dp" };
-    return {
-      kind: "clipShape",
-      clips: [{ shape: { inset: { top: zero, right: zero, bottom: zero, left: zero, round } } }],
-    };
-  }
-  // A point in a box where -1 is the left or top edge and 1 the right or bottom edge.
-  if (kind === "alignmentPosition") {
-    if (!hasOnly(value, ["x", "y"])) return;
-    const axes = [value.x, value.y];
-    if (!axes.every((v) => v && v.unit === undefined && Number.isFinite(v.value))) return;
-    const [x, y] = axes.map((v) => ({ alignment: (v.value + 1) / 2 }));
-    return { kind: "position", x, y };
-  }
-  if (!Number.isFinite(value)) return;
-  switch (kind) {
-    // Flutter `BoxShadow.blurRadius`. The SDK turns it into a Gaussian sigma with
-    // `convertRadiusToSigma` (radius × 0.57735 + 0.5 when positive). The model stores
-    // twice sigma.
-    case "flutterBlurRadius":
-      if (unit !== "dp" || value < 0) return;
-      return { kind: "length", value: value > 0 ? 2 * (value * 0.57735 + 0.5) : 0, unit };
-    // A clip to the box with one corner radius.
-    case "roundedClip": {
-      if (unit !== "dp" || value < 0) return;
-      const zero = { value: 0, unit };
-      const r = { x: { value, unit }, y: { value, unit } };
-      const round = { topLeft: r, topRight: r, bottomRight: r, bottomLeft: r };
-      return {
-        kind: "clipShape",
-        clips: [{ shape: { inset: { top: zero, right: zero, bottom: zero, left: zero, round } } }],
-      };
-    }
-    default:
-      throw new Error("Unknown conversion " + kind);
-  }
+  if (["translate", "scale", "cornerClip", "alignmentPosition", "flutterBlurRadius", "roundedClip"].includes(kind))
+    return declaration("value", { kind, value, unit }) ?? undefined;
+  if (Number.isFinite(value)) throw new Error("Unknown conversion " + kind);
 }
 
-function strip({ value, unit }) {
-  return { value, unit };
+function sideOf({ property, mirrored }, { direction, swapSides = true }) {
+  return mirrored ? declaration("mirror", { property, mirrored, direction, swapSides: !!swapSides }) : { property };
 }
 
-// The opposite side: `marginEnd` for `marginStart`, `right` for `left`,
-// `borderTopRightRadius` for `borderTopLeftRadius`.
-const otherSide = (property) => {
-  if (/left|right/i.test(property))
-    return property.replace(/left|right/i, (side) => ({ left: "right", right: "left", Left: "Right", Right: "Left" })[side]);
-  return property.endsWith("Start") ? property.slice(0, -5) + "End" : property.slice(0, -3) + "Start";
-};
-// Whether the text direction decides the side a write names. `mirrored: "swapped"` marks
-// React Native's left and right names: `I18nManager` swaps them in right-to-left layouts, so
-// `left` acts as `start`, unless the fact says `swapSides: false`.
-function mirrors(write, { swapSides = true }) {
-  if (write.mirrored !== "swapped") return !!write.mirrored;
-  return /(Start|End)$/.test(write.property) ? !swapSides : swapSides;
-}
 const MIRRORED_KEYWORDS = { start: "end", end: "start" };
 
 // A write whose property or values another input of the same element chooses: a list extent
@@ -273,21 +129,7 @@ export function prepareOptionalRecord(fact) {
   return fact;
 }
 
-// One input that writes several properties: a call with named arguments, a value
-// object such as an inset or a text style, or one constant with several meanings.
-// The fact supplies every bound argument as `{value, unit}` under its documented name.
-// Arguments left at an SDK default must be supplied too. A missing name writes nothing.
-// `required` arguments must be present. `needs` lets a write apply only when other
-// arguments hold accepted constants (`true` accepts any non-null value). `substitute`
-// replaces a constant that the SDK documents to act as another under a condition.
-// An `owner` write takes a constant that depends on the element that owns the input;
-// an owner the write does not list leaves that property unresolved.
-function convertCompound(rule, fact) {
-  // Some inputs take one value object or a list of them, which has its own model value.
-  if (rule.list && Array.isArray(fact.value)) {
-    const value = convertValue(rule.list.kind, fact.value, fact.unit, undefined, rule.list);
-    return value && Object.assign([{ property: rule.list.property, value, precedence: 0 }], { missing: [] });
-  }
+function argumentsOf(rule, fact) {
   // An entry without writes reads named arguments when its inert constants are named.
   const whole =
     !rule.accepts &&
@@ -314,9 +156,66 @@ function convertCompound(rule, fact) {
     if (values.includes(args[field]?.value) && Number.isFinite(limit) && limit >= when.atLeast)
       args = { ...args, [field]: { value: as } };
   }
+  return args;
+}
+
+// Null skips an omitted argument. Undefined rejects a declaration
+// whose required parts or direction cannot be determined.
+function argumentOf(write, args, fact, side) {
+  let value, unit;
+  if (write.fields) {
+    const set = (name) => Object.hasOwn(args, name) && args[name].value !== null;
+    const roles = Object.entries(write.fields).filter(([, name]) => set(name));
+    // A `bare` call, such as `ignoresSafeArea()`, takes every default.
+    if (roles.length === 0 && !write.bare) return null;
+    // An argument left out takes the default its declaration states.
+    const defaults = write.defaults ?? {};
+    if (Object.keys(write.fields).some((role) => !set(write.fields[role]) && !Object.hasOwn(defaults, role)))
+      return;
+    value = { ...defaults, ...Object.fromEntries(roles.map(([role, name]) => [role, args[name]])) };
+  } else {
+    // An `always` constant holds whatever the arguments are.
+    const arg = write.always ? { value: true } : args[write.field ?? ""];
+    if (!arg) return null;
+    ({ value, unit } = arg);
+    // A side that the text direction mirrors: a physical side for a logical property, or a
+    // logical side for a physical one. With the element's resolved text direction it names
+    // one side. Without it, two equal sides still name both.
+    const mirrored = side.changes;
+    if (mirrored && fact.direction !== undefined) {
+      if (!["ltr", "rtl"].includes(fact.direction)) return;
+    } else if (mirrored && write.equalInput) {
+      // The other side is an input of its own, such as `paddingRight` for `paddingLeft`.
+      const other = fact.siblings?.(write.equalInput, { own: true });
+      if (!other || other.value !== value || other.unit !== unit) return;
+    } else if (mirrored && !write.equal) return;
+    else if (write.equal) {
+      const other = args[write.equal];
+      if (!other || other.value !== value || other.unit !== unit) return;
+    }
+  }
+  return { value, unit };
+}
+
+// One input that writes several properties: a call with named arguments, a value
+// object such as an inset or a text style, or one constant with several meanings.
+// The fact supplies every bound argument as `{value, unit}` under its documented name.
+// Arguments left at an SDK default must be supplied too. A missing name writes nothing.
+// `required` arguments must be present. `needs` lets a write apply only when other
+// arguments hold accepted constants (`true` accepts any non-null value). `substitute`
+// replaces a constant that the SDK documents to act as another under a condition.
+// An `owner` write takes a constant that depends on the element that owns the input;
+// an owner the write does not list leaves that property unresolved.
+function convertCompound(rule, fact) {
+  // Some inputs take one value object or a list of them, which has its own model value.
+  if (rule.list && Array.isArray(fact.value)) {
+    const value = convertValue(rule.list.kind, fact.value, fact.unit, undefined, rule.list);
+    return value && Object.assign([{ property: rule.list.property, value, precedence: 0 }], { missing: [] });
+  }
+  const args = argumentsOf(rule, fact);
+  if (!args) return;
   const results = [];
   const missing = [];
-  const written = new Map();
   // Whether some argument asked for a visible effect, so writing nothing would lose it.
   let effective = rule.writes.length === 0;
   // A value that the SDK documents to change nothing in this combination.
@@ -335,38 +234,11 @@ function convertCompound(rule, fact) {
       const members = Array.isArray(set) ? set : [set];
       if (!members.some((m) => write.when.any.includes(m))) continue;
     }
-    let value, unit;
-    if (write.fields) {
-      const set = (name) => Object.hasOwn(args, name) && args[name].value !== null;
-      const roles = Object.entries(write.fields).filter(([, name]) => set(name));
-      // A `bare` call, such as `ignoresSafeArea()`, takes every default.
-      if (roles.length === 0 && !write.bare) continue;
-      // An argument left out takes the default its declaration states.
-      const defaults = write.defaults ?? {};
-      if (Object.keys(write.fields).some((role) => !set(write.fields[role]) && !Object.hasOwn(defaults, role)))
-        return;
-      value = { ...defaults, ...Object.fromEntries(roles.map(([role, name]) => [role, args[name]])) };
-    } else {
-      // An `always` constant holds whatever the arguments are.
-      const arg = write.always ? { value: true } : args[write.field ?? ""];
-      if (!arg) continue;
-      ({ value, unit } = arg);
-      // A side that the text direction mirrors: a physical side for a logical property, or a
-      // logical side for a physical one. With the element's resolved text direction it names
-      // one side. Without it, two equal sides still name both.
-      const mirrored = mirrors(write, fact);
-      if (mirrored && fact.direction !== undefined) {
-        if (!["ltr", "rtl"].includes(fact.direction)) return;
-      } else if (mirrored && write.equalInput) {
-        // The other side is an input of its own, such as `paddingRight` for `paddingLeft`.
-        const other = fact.siblings?.(write.equalInput, { own: true });
-        if (!other || other.value !== value || other.unit !== unit) return;
-      } else if (mirrored && !write.equal) return;
-      else if (write.equal) {
-        const other = args[write.equal];
-        if (!other || other.value !== value || other.unit !== unit) return;
-      }
-    }
+    const side = sideOf(write, fact);
+    const arg = argumentOf(write, args, fact, side);
+    if (arg === null) continue;
+    if (!arg) return;
+    const { value, unit } = arg;
     if (write.skip?.includes(value)) {
       inert = true;
       continue;
@@ -432,22 +304,9 @@ function convertCompound(rule, fact) {
     }
     // A platform default that any explicit setting of the property replaces.
     const precedence = write.default ? -Infinity : (write.precedence ?? 0);
-    // Within one input, an explicit argument can override a value object it also takes.
-    const property =
-      mirrors(write, fact) && fact.direction === "rtl" ? otherSide(write.property) : write.property;
-    const earlier = written.get(property);
-    if (earlier) {
-      if (earlier.precedence === precedence) {
-        if (same(earlier.value, converted)) continue;
-        return;
-      }
-      if (earlier.precedence > precedence) continue;
-      results.splice(results.indexOf(earlier), 1);
-    }
-    const result = { property, value: converted, precedence };
+    const result = { property: side.property, value: converted, precedence };
     if (write.component) result.component = write.component;
     if (write.default) result.default = true;
-    written.set(property, result);
     results.push(result);
   }
   if (results.length === 0 && effective) {
@@ -458,8 +317,19 @@ function convertCompound(rule, fact) {
     );
     if (!inert && missing.length === 0) return;
   }
-  results.missing = missing;
-  return results;
+  const winners = winningWrites(results);
+  if (winners) winners.missing = missing;
+  return winners;
+}
+
+// Keep converted values and source components intact. Only tied ranks
+// need the host's equality check on the serialized model values.
+function winningWrites(results) {
+  if (results.length < 2) return results;
+  const entries = results.map(({ property, precedence, default: fallback }) => ({ property, precedence, default: fallback }));
+  const { kept, ties } = declaration("winners", entries);
+  for (const [a, b] of ties) if (!same(results[a].value, results[b].value)) return;
+  return kept.map(({ index }) => results[index]);
 }
 
 const DIRECTION_REASON = "It names a physical side, and the facts do not include the text direction";
@@ -535,145 +405,35 @@ export function convertNativeStyle({ platform, path, value, unit, from, owner, c
   ];
 }
 
-function groupedShadow(entries, sourceForGroup) {
+function groupedStyle(entries, sourceForGroup) {
   const { kind, property } = entries[0].rule;
-  const android = kind === "androidShadow";
-  const unit = android ? "px" : "dp";
-  const fields = new Map();
-  for (const {
-    fact,
-    rule: { part },
-  } of entries) {
-    if (fields.has(part) || fact.unit !== (part === "color" ? undefined : unit)) return;
-    fields.set(part, fact.value);
-  }
-  const from = sourceForGroup
-    ? sourceForGroup(entries.map(({ fact }) => fact.from))
-    : entries[0].fact.from;
-  if (!from) return;
-  const result = (layers) => ({
-    style: { property, from, value: { kind: "textShadows", layers } },
-    precedence: 0,
+  const parts = entries.map(({ fact: { value, unit }, rule: { part, values } }) => {
+    // A superseded scalar can be an opaque SDK object. Do not serialize it.
+    const structured = part === "*" || part === "color" || part === "offset";
+    const observed = structured || typeof value === "number" ? value : undefined;
+    const item = { part, value: observed, ...(unit === undefined ? {} : { unit }) };
+    if (part === "color" && value === null) item.clear = true;
+    if (values) Object.assign(item, { values, key: String(value) });
+    return item;
   });
-  // An explicitly nil UILabel ink clears the shadow regardless of offset.
-  const label = kind === "labelShadow";
-  if (label && fields.get("color") === null) return result([]);
-  let x = fields.get("x"),
-    y = fields.get("y");
-  if (!android) {
-    const offset = fields.get("offset");
-    if (!hasOnly(offset, ["width", "height"])) return;
-    ({ width: x, height: y } = offset);
-  }
-  const layer = shadowLayer(x, y, label ? 0 : fields.get("blur"), unit, fields.get("color"));
-  if (!layer) return;
-  // TextView removes the shadow when the radius is zero.
-  return result(android && layer.blur.value === 0 ? [] : [layer]);
-}
-
-// View transforms set by separate properties of one view. Translation moves the laid-out
-// view afterwards (Android `translationX`: "added post-layout"; Qt `x`/`y` are separate),
-// so it comes first in the model's list. Rotation and scale turn about the same pivot,
-// which `transformOriginX/Y` carry when an origin property moves it. They commute only
-// when the scale is uniform; otherwise the SDK reference does not state their order and
-// the group stays unresolved. The parts are separate assignments, so they combine across
-// source locations, and a later assignment of a part replaces the earlier one.
-function groupedTransform(entries, sourceForGroup) {
-  const parts = new Map();
-  for (const { fact, rule } of entries) parts.set(rule.part, fact);
-  const from = sourceForGroup
-    ? sourceForGroup(entries.map(({ fact }) => fact.from))
-    : entries.at(-1).fact.from;
-  if (!from) return;
-  const number = (name, fallback) => {
-    const fact = parts.get(name);
-    if (!fact) return fallback;
-    return fact.unit === undefined && Number.isFinite(fact.value) ? fact.value : undefined;
-  };
-  const length = (name) => {
-    const fact = parts.get(name);
-    if (!fact) return { value: 0, unit: "px" };
-    const value = convertValue("signedDimension", fact.value, fact.unit);
-    return value && strip(value);
-  };
-  // A view scales first and moves last.
-  const operations = [];
-  if (["scale", "scaleX", "scaleY"].some((name) => parts.has(name))) {
-    if (parts.has("scale") && (parts.has("scaleX") || parts.has("scaleY"))) return;
-    const uniform = number("scale", 1);
-    const [x, y] = [number("scaleX", uniform), number("scaleY", uniform)];
-    if (x === undefined || y === undefined) return;
-    if (parts.has("rotate") && x !== y) return;
-    operations.push({ scale: { x, y } });
-  }
-  const rotate = number("rotate");
-  if (parts.has("rotate")) {
-    if (rotate === undefined) return;
-    operations.push({ rotate: { degrees: rotate } });
-  }
-  if (parts.has("translateX") || parts.has("translateY")) {
-    const [x, y] = [length("translateX"), length("translateY")];
-    if (!x || !y) return;
-    operations.push({ translate: { x, y } });
-  }
-  return {
-    style: { property: "transform", from, value: { kind: "transforms", operations } },
-    precedence: 0,
-  };
-}
-
-// GTK multiplies the clamped CSS opacity by the widget's own opacity
-// (gtk/gtkwidget.c: `opacity = CLAMP (css_opacity, 0.0, 1.0) * priv->user_alpha / 255.0`).
-// A missing part is 1; a later value of a part replaces the earlier one.
-function groupedOpacity(entries, sourceForGroup) {
-  const parts = new Map();
-  for (const { fact, rule } of entries) parts.set(rule.part, fact);
-  let product = 1;
-  for (const { value, unit } of parts.values()) {
-    if (unit !== undefined || !Number.isFinite(value) || value < 0 || value > 1) return;
-    product *= value;
-  }
-  const from = sourceForGroup
-    ? sourceForGroup(entries.map(({ fact }) => fact.from))
-    : entries.at(-1).fact.from;
-  if (!from) return;
-  return { style: { property: "opacity", from, value: { kind: "number", value: product } }, precedence: 0 };
-}
-
-// Variation axes that several inputs of one text set. A later value of an axis wins, so an
-// icon's fill and weight keep each other. A `*` part supplies a whole `{tag: value}` map.
-function groupedAxes(entries, sourceForGroup) {
-  const axes = new Map();
-  for (const { fact, rule } of entries) {
-    if (rule.part !== "*") {
-      const amount = rule.values?.[fact.value] ?? fact.value;
-      if (fact.unit !== undefined || !Number.isFinite(amount)) return;
-      axes.set(rule.part, amount);
-      continue;
-    }
-    const map = convertShape("fontAxes", fact.value, fact.unit, {});
-    if (!map) return;
-    for (const { tag, value } of map.axes ?? []) axes.set(tag, value);
-  }
-  const from = sourceForGroup
-    ? sourceForGroup(entries.map(({ fact }) => fact.from))
-    : entries.at(-1).fact.from;
-  const value = from && convertShape("fontAxes", Object.fromEntries(axes), undefined, {});
-  return value && { style: { property: "fontVariationAxes", from, value }, precedence: 0 };
+  const plan = declaration("group", { kind, entries: parts }, kind.endsWith("Shadow") ? shadowField : undefined);
+  if (!plan) return;
+  const from = sourceForGroup ? sourceForGroup(entries.map(({ fact }) => fact.from)) : entries[plan.source].fact.from;
+  if (from && plan.value) return { style: { property, from, value: plan.value }, precedence: 0 };
 }
 
 // Groups whose parts are separate properties and whose combiner returns the styles alone.
 const PROPERTY_GROUPS = { ...inputGroups, ...ANDROID_GROUPS, ...RELATIVE_GROUPS, ...drawingGroups((...args) => convertAndroid(...args)) };
 const GROUPS = {
-  fontAxisSet: [groupedAxes, "A font variation axis is invalid"],
-  androidShadow: [groupedShadow, "Incomplete, ambiguous or invalid native text shadow"],
-  reactNativeShadow: [groupedShadow, "Incomplete, ambiguous or invalid native text shadow"],
-  labelShadow: [groupedShadow, "Incomplete, ambiguous or invalid native text shadow"],
+  fontAxisSet: [groupedStyle, "A font variation axis is invalid"],
+  androidShadow: [groupedStyle, "Incomplete, ambiguous or invalid native text shadow"],
+  reactNativeShadow: [groupedStyle, "Incomplete, ambiguous or invalid native text shadow"],
+  labelShadow: [groupedStyle, "Incomplete, ambiguous or invalid native text shadow"],
   viewTransform: [
-    groupedTransform,
+    groupedStyle,
     "Native transform parts are invalid or compose in an undocumented order",
   ],
-  opacityProduct: [groupedOpacity, "A native opacity factor is invalid"],
+  opacityProduct: [groupedStyle, "A native opacity factor is invalid"],
   ...PROPERTY_GROUPS,
 };
 // Groups of independent properties of one view, as opposed to the fields of one declaration.
@@ -686,36 +446,21 @@ const VIEW_GROUPS = new Set(["viewTransform", "opacityProduct", "fontAxisSet", .
 // the SDK documents to act in its place, or leaves the fact unresolved with its reason.
 // `scope: "parent"` names a fact of the parent, which one element's facts never show.
 function contextOf(rule, fact, facts) {
-  const converts = (other) => {
-    const results = convertNativeStyle(other);
-    return results.every((r) => !r.unresolvedStyle);
-  };
   for (const condition of rule.context ?? []) {
     if (condition.values && !condition.values.includes(fact.value)) continue;
     const inputs = [condition.input].flat();
-    const reason = condition.reason ?? "Its meaning depends on " + inputs.join(" and ");
-    if (condition.scope === "parent") return { reason };
-    const refs = inputs
-      .map((input) => facts.findLast((f) => definingInput(f.platform + "/" + f.path) === input))
-      .filter(Boolean);
-    const known = refs.filter(converts);
-    if (condition.when === "missing") {
-      if (known.length === 0) return { reason };
-      continue;
+    const refs = [];
+    if (condition.scope !== "parent") {
+      for (const input of inputs) {
+        const other = facts.findLast((f) => definingInput(f.platform + "/" + f.path) === input);
+        if (!other) continue;
+        const known = convertNativeStyle(other).every((r) => !r.unresolvedStyle);
+        const value = other.value;
+        refs.push({ known, isNull: value === null, value: typeof value === "object" ? undefined : value });
+      }
     }
-    if (condition.when === "present") {
-      if (refs.some((other) => other.value !== null)) return { reason };
-      continue;
-    }
-    if (known.length < refs.length)
-      return { reason: "Its meaning depends on " + inputs.join(" and ") + ", which is unresolved" };
-    const { any, atLeast } = condition.when;
-    const holds = known.some(({ value }) =>
-      any ? any.includes(value) : Number.isFinite(value) && value >= atLeast,
-    );
-    if (!holds) continue;
-    if (Object.hasOwn(condition, "as")) return { as: condition.as };
-    return { reason };
+    const decision = declaration("context", { condition, inputs, refs });
+    if (decision) return decision.substitute ? { as: condition.as } : decision;
   }
 }
 
@@ -794,15 +539,12 @@ export function inputWrites(input) {
   const rule = ruleFor(input);
   if (!rule) return (gapAffects.get(familyInput(input)) ?? []).map((property) => ({ property, precedence: Infinity }));
   const writes = (rule.writes ?? [rule]).concat(rule.list ?? []).flatMap(forms);
-  const unique = new Map();
-  for (const write of writes) {
-    const precedence = write.default ? -Infinity : (write.precedence ?? 0);
-    const entry = { property: write.property, precedence };
+  const entries = writes.map(({ property, precedence, mirrored, default: fallback }) => ({ property, precedence, both: !!mirrored, default: fallback }));
+  const { kept } = declaration("inventory", entries);
+  return kept.map(({ index, property }) => {
+    const write = writes[index];
+    const entry = { property, precedence: write.default ? -Infinity : (write.precedence ?? 0) };
     if (write.kind === "constant") entry.constant = constant(write.constant);
-    for (const property of write.mirrored ? [write.property, otherSide(write.property)] : [write.property]) {
-      const earlier = unique.get(property);
-      if (!earlier || earlier.precedence < precedence) unique.set(property, { ...entry, property });
-    }
-  }
-  return [...unique.values()];
+    return entry;
+  });
 }

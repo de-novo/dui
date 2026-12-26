@@ -60,6 +60,10 @@ impl Scene<'_> {
     /// A condition of one word: a place among the repetitions, or a state of the control.
     fn named(&self, condition: &str) -> Result<bool, String> {
         Ok(match condition {
+            "major-tick" => self.item.is_some_and(|item| {
+                let major = self.raw("majorTickMarks").unwrap_or(0.0) as usize;
+                super::is_major_tick(item.index, item.count, major)
+            }),
             "first" => self.place().is_some_and(Repetition::is_first),
             "last" => self.place().is_some_and(Repetition::is_last),
             "odd" => self.item.is_some_and(Repetition::is_odd),

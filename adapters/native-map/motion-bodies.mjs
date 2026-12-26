@@ -10,17 +10,12 @@
 import { groupShape, shapeOf } from "./body-shapes.mjs";
 import { step, STEP } from "./body-step.mjs";
 import { attachment, contactsOf } from "./motion-contacts.mjs";
-import { gap, numberOf, own, ruleOf } from "./motion-table.mjs";
-import { thinned } from "./motion-thin.mjs";
+import { gap, numberOf, own, prepare, ruleOf } from "./motion-table.mjs";
 import { partTrack } from "./motion-tracks.mjs";
 
-const LONGEST = 20;
 /** What a force of 1 does to an item of 100 × 100 points in a second. */
 const UNIT = 100;
 const GRAVITY = 1000;
-/** Points and degrees that no one sees. */
-const SEEN = 0.05;
-
 // An item keeps these values where no `UIDynamicItemBehavior` sets them.
 const MATTER = { density: 1, elasticity: 0.2, friction: 0.2, resistance: 0.1, angularResistance: 0.1, charge: 0 };
 
@@ -271,16 +266,11 @@ export function bodyPlaces(fact, steps) {
 /** The movement of the element among the items. */
 export function bodyMotion(fact) {
   const { platform, item = 0, seconds, trigger } = fact;
-  const steps = Math.round((seconds ?? LONGEST) / STEP);
-  const all = bodyPlaces(fact, steps).map((places) => places[item] ?? gap("The item of the element is not known"));
-  const last = all.at(-1);
-  const rests = all.findLastIndex((place) => place.some((value, axis) => Math.abs(value - last[axis]) > SEEN / 10)) + 1;
-  if (seconds === undefined && rests > steps - 1 / STEP) gap("endlessMovement");
-  const places = all.slice(0, seconds === undefined ? Math.max(rests, 1) + 1 : undefined);
-  const rows = places.map(([x, y, angle], index) => [index / (places.length - 1), x - all[0][0], y - all[0][1], (angle * 180) / Math.PI]);
-  const kept = thinned(rows, SEEN);
+  const steps = prepare("steps", { seconds, step: STEP });
+  const places = bodyPlaces(fact, steps).map((row) => row[item] ?? gap("The item of the element is not known"));
+  const { kept, durationMs, rotate } = prepare("trace", { places, fixed: seconds !== undefined, step: STEP });
   const frames = (value) => kept.map((row) => ({ offset: row[0], value: value(row) }));
   const tracks = [partTrack(platform, { part: "translate" }, frames(([, x, y]) => ({ x, y })), "px")];
-  if (rows.some(([, , , angle]) => Math.abs(angle) > SEEN)) tracks.push(partTrack(platform, { part: "rotate" }, frames(([, , , angle]) => angle)));
-  return [{ trigger, timing: { durationMs: (places.length - 1) * STEP * 1000, fill: "both" }, tracks }];
+  if (rotate) tracks.push(partTrack(platform, { part: "rotate" }, frames(([, , , angle]) => angle)));
+  return [{ trigger, timing: { durationMs, fill: "both" }, tracks }];
 }

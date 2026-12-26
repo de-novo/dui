@@ -144,9 +144,9 @@ pub use html_boxes::{broken_image_id, control_text_id, fieldset_content_id};
 pub use line_height_mode::field_line;
 pub use orthogonal::GlyphTurn;
 pub use output::{
-    BlockEllipsisAnchor, BoxNode, BoxTree, EdgeSizes, InlineBoxFragment, LayoutError, LayoutFacts,
-    LayoutInput, LayoutMeasurer, ListMarkerSymbol, NodeLayoutFacts, Size2, TextLineFragment,
-    TurningFacts,
+    BlockEllipsisAnchor, BoxNode, BoxTree, EdgeSizes, InlineBoxFragment, InsetExpressions,
+    LayoutError, LayoutFacts, LayoutInput, LayoutMeasurer, ListMarkerSymbol, NodeLayoutFacts,
+    ResolvedInsets, Size2, TextLineFragment, TurningFacts,
 };
 pub(crate) use ruby::Role as RubyRole;
 pub use scroll::{
@@ -185,10 +185,25 @@ pub async fn layout_model_with_units(
     input: &LayoutInput,
     measurer: &mut dyn TextMeasurer,
 ) -> Result<(BoxTree, LengthUnitsById), LayoutError> {
+    let (tree, units, _) = layout_model_for_paint(model, input, measurer).await?;
+    Ok((tree, units))
+}
+
+/// The same layout with its sparse record of successful inset calculations.
+/// The report can distinguish these from expressions awaiting a containing block.
+pub async fn layout_model_for_paint(
+    model: &sm::SourceModel,
+    input: &LayoutInput,
+    measurer: &mut dyn TextMeasurer,
+) -> Result<(BoxTree, LengthUnitsById, ResolvedInsets), LayoutError> {
     let (tree, facts) = layout_in_turns(model, input, measurer, &BTreeSet::new()).await?;
     turn().await;
     let units = units::length_units(model, input, &facts, measurer);
-    Ok((tree, units))
+    let insets = facts
+        .into_iter()
+        .filter_map(|(id, fact)| Some((id, fact.resolved_insets?)))
+        .collect();
+    Ok((tree, units, insets))
 }
 
 /// Lay out auto-width grids with proven horizontal inline-size containment.
