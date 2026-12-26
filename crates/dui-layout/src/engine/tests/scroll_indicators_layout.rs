@@ -181,3 +181,23 @@ fn content_that_runs_to_the_left_scrolls_from_its_right_end() {
     let thumb = rect(shown.horizontal.and_then(|bar| bar.thumb));
     assert_eq!(thumb, (117.44, 89.0, 79.56, 8.0));
 }
+
+#[test]
+fn a_horizontal_inset_bar_keeps_the_full_width_of_its_track() {
+    let mut styles = vec![
+        (P::OverflowY, keyword("hidden")),
+        (P::ScrollbarGutter, keyword("stable")),
+    ];
+    let web = scroller(200., styles.clone());
+    assert_eq!(box_by_id(&web, "s").scrollbar.right, 15.);
+    styles.push((P::ScrollbarThickness, px(10.)));
+    let tree = scroller(200., styles);
+    let shown = box_by_id(&tree, "s")
+        .scroll_indicators
+        .as_deref()
+        .expect("bar");
+    assert!(shown.vertical.is_none() && shown.corner.is_none());
+    let bar = shown.horizontal.expect("horizontal");
+    assert_eq!(rect(Some(bar.track)), (0., 90., 200., 10.));
+    assert_eq!(rect(bar.thumb), (0., 90., 100., 10.));
+}

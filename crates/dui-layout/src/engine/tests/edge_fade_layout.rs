@@ -51,6 +51,7 @@ fn soft_edges_fade_toward_the_overflow_by_the_length_left_to_scroll() {
     long.push((P::ScrollEdgeEffectLength, px(80.0)));
     let fade = scroller((300.0, 100.0), long).edge_fade.expect("fade");
     assert_eq!((fade.right, fade.bottom), (50.0, 0.0));
+    assert_eq!(fade.gradients, Some([0., 80., 0., 0.]));
     assert_eq!(scroller((100.0, 200.0), Vec::new()).edge_fade, None);
 }
 
