@@ -33,3 +33,15 @@ export function sameLength(
   form: string,
   context: { fontSize?: number; rootFontSize?: number; screen?: Screen },
 ): Length | { kind: "clamp"; min: Bound; preferred: Bound; max: Bound } | undefined;
+
+type ProofModel = {
+  components: { root: Tree; location: object }[];
+  documentStyle?: { rootFontSize?: { value: number } };
+  tokens?: object[];
+};
+export function rewrittenModel<T extends ProofModel>(
+  model: T,
+  proven: string,
+  form: string,
+  screen: Screen,
+): { model: T; original: Value } | undefined;
