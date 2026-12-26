@@ -1,4 +1,4 @@
-// Full-window Flutter evidence. Only a complete replay may publish equivalent lengths.
+// Full-window SDK evidence. Only a complete replay may publish equivalent lengths.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { join, resolve } from "node:path";
@@ -12,27 +12,14 @@ import {
   ready,
   restored,
   samePicture,
-  units,
   type Node,
   type Report,
 } from "./metric-lengths/proof.mts";
 import { readPng } from "./png.mjs";
 import { controlInputs, groups, steps, type Group } from "./metric-lengths/groups.mts";
-import { host, publish } from "./metric-lengths/ledger.mts";
+import { host, publish, summarize, type Score } from "./metric-lengths/ledger.mts";
+export { summarize };
 import { proofsPath, valueWords } from "./platform-proofs.mjs";
-
-type Score = {
-  width: number;
-  height: number;
-  scale: number;
-  cell: string;
-  basis: number;
-  value: number;
-  changed: number;
-  omission: number;
-  difference: number;
-  finding: string;
-};
 
 function renders(
   dir: string,
@@ -151,56 +138,10 @@ async function check(
   return scores;
 }
 
-export function summarize(rows: Score[], selected: Group[] = groups) {
-  const needed = new Map<string, string>();
-  for (const [w, h] of sizes)
-    for (const scale of [1, 2])
-      for (const group of selected)
-        for (const property of Object.keys(group.controls))
-          for (const unit of units) {
-            needed.set(
-              [w, h, scale, "style." + property + "=length:" + unit].join("/"),
-              group.picture,
-            );
-          }
-  const cells: Record<string, string> = {};
-  for (const {
-    width,
-    height,
-    scale,
-    cell,
-    finding,
-    omission,
-    difference,
-    basis,
-    value,
-    changed,
-  } of rows) {
-    const name = [width, height, scale, cell].join("/");
-    const picture = needed.get(name);
-    assert.ok(needed.delete(name), "unexpected or duplicate case");
-    assert.ok(omission > 8 && difference > 8);
-    assert.ok(Number.isFinite(basis) && basis > 0);
-    assert.ok(
-      Number.isFinite(value) &&
-        value !== 0 &&
-        Number.isFinite(changed) &&
-        changed !== 0 &&
-        changed !== value,
-    );
-    assert.ok(finding.startsWith("same picture as the proven " + picture + " (dark) with "));
-    if (cells[cell]) assert.equal(finding, cells[cell]);
-    cells[cell] = finding;
-  }
-  assert.equal(needed.size, 0, "incomplete proof");
-  return cells;
-}
-
 export async function runMetrics() {
-  assert.equal(option("--host", host), host);
+  const target = option("--host", host);
   const filter = option("--filter");
-  const selected = groups.filter((g) => !filter || g.picture === filter);
-  assert.ok(selected.length > 0, "unknown metric picture");
+  if (process.argv.includes("--filter")) assert.ok(filter, "missing metric picture");
   const recording = process.argv.includes("--proofs");
   if (recording) assert.ok(!process.argv.includes("--filter"), "cannot publish a filtered run");
   for (const arg of process.argv.slice(2).filter((x) => x.startsWith("--"))) {
@@ -217,11 +158,39 @@ export async function runMetrics() {
       "unknown metric option " + arg,
     );
   }
-  const source = optionPath("--host-data", ".github/pr-evidence/flutter-metric-lengths");
+  if (target === "flutter-focus") {
+    const { runFocus } = await import("./flutter-focus.mts");
+    return runFocus();
+  }
   const base = optionPath("--out", "target/metric-checks");
   fs.mkdirSync(base, { recursive: true });
   const out = fs.mkdtempSync(join(base, "proof-"));
   console.log("Metric proof directory", out);
+  const file = option("--proofs");
+  const destination = recording
+    ? file && !file.startsWith("--")
+      ? resolve(file)
+      : proofsPath
+    : undefined;
+  if (target === "appkit-values") {
+    const { apple, appleLedger, replayApple } = await import("./metric-lengths/apple.mts");
+    assert.ok(!filter || apple.groups.some((g) => g.picture === filter), "unknown metric picture");
+    // A filtered report still verifies the complete SDK series before returning its subset.
+    const rows = replayApple(out);
+    const findings = appleLedger(rows, destination);
+    const subset = Object.entries(findings).filter(
+      ([, value]) => !filter || value.startsWith("same picture as the proven " + filter + " ("),
+    );
+    fs.writeFileSync(
+      join(out, "equivalences.json"),
+      JSON.stringify(Object.fromEntries(subset), null, 2) + "\n",
+    );
+    return;
+  }
+  assert.equal(target, host);
+  const selected = groups.filter((g) => !filter || g.picture === filter);
+  assert.ok(selected.length > 0, "unknown metric picture");
+  const source = optionPath("--host-data", ".github/pr-evidence/flutter-metric-lengths");
   process.env.DUI_DRAW_FONTS = join(adapterRoot, "fonts");
   process.env.DUI_DRAW_BOXES = "1";
   process.env.DUI_DRAW_FONT_UNITS = "1";
@@ -232,9 +201,6 @@ export async function runMetrics() {
   const findings = summarize(scores, selected);
   fs.writeFileSync(join(out, "scores.json"), JSON.stringify(scores, null, 2) + "\n");
   fs.writeFileSync(join(out, "equivalences.json"), JSON.stringify(findings, null, 2) + "\n");
-  if (recording) {
-    const file = option("--proofs");
-    publish(file && !file.startsWith("--") ? resolve(file) : proofsPath, findings);
-  }
+  if (destination) publish(destination, findings);
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) await runMetrics();

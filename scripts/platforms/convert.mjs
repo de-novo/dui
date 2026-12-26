@@ -9,6 +9,7 @@ import {
   ruleFor,
   unresolvedValue,
 } from "../../adapters/native-map/style-facts.mjs";
+import { alignmentDimensions } from "../../adapters/native-map/auto-layout-tree.mjs";
 import { controlScreen } from "../../adapters/native-map/controls.mjs";
 import { argumentNames, definingInput, filterChain, readElements } from "../../adapters/native-map/inputs.mts";
 import { arrangeModifiers } from "../../adapters/native-map/compose-modifiers.mjs";
@@ -294,7 +295,8 @@ function place(facts, around) {
       if (fact[key] !== undefined && (typeof fact[key] !== "string" || !fact[key]))
         throw new Error("Invalid native source fact");
   }
-  return withSurroundings(facts.map((fact) => prepareOptionalRecord(checkedSdkFact(fact))), around);
+  const checked = facts.map((fact) => prepareOptionalRecord(checkedSdkFact(fact)));
+  return withSurroundings(alignmentDimensions(checked), around);
 }
 
 function convertPlaced(all, sourceForGroup, options) {
