@@ -26,7 +26,7 @@ pub(crate) use parse::{location_from_byte_range, parse_file, tree_error_ranges};
 pub(crate) use resolution::message_import;
 use std::{
     collections::{BTreeMap, BTreeSet},
-    sync::{Arc, Mutex, MutexGuard},
+    sync::{Arc, Mutex, MutexGuard, OnceLock},
 };
 use tree_sitter::{Node as Ast, Tree};
 
@@ -81,6 +81,8 @@ pub struct File {
     /// Source spelling to the canonical target chosen while scanning re-exports.
     pub reexports: BTreeMap<String, String>,
     pub dynamic_imports: BTreeMap<String, String>,
+    /// Literal aliases depend on both the syntax tree and the resolved imports.
+    pub(crate) dynamic_aliases: OnceLock<BTreeMap<String, (String, String)>>,
     /// Static JSON objects keyed by a default-import alias or `require:<specifier>`.
     /// A template specifier is never entered. The value is the file's object, not a fallback.
     pub json_modules: BTreeMap<String, JsonModule>,
@@ -158,6 +160,7 @@ impl dui_css::Stylesheet for File {
 impl File {
     pub(super) fn replace_tree(&mut self, tree: Tree) {
         self.tree = tree;
+        self.dynamic_aliases.take();
         self.mutation_cache.clear();
         self.assignment_cache.clear();
     }
