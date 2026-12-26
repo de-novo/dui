@@ -27,14 +27,14 @@ public final class LengthWindows {
     if (files.isEmpty()) throw new IllegalStateException("missing layouts");
     boolean metrics = args.length == 4 && args[3].equals("--metrics");
     for (int scale : List.of(1, 2)) {
-      draw(studio, files, Path.of(args[2]), 390, 844, scale, metrics);
-      draw(studio, files, Path.of(args[2]), 1440, 920, scale, metrics);
+      draw(studio, files, Path.of(args[2]), 390, 844, scale, metrics ? res.toPath() : null);
+      draw(studio, files, Path.of(args[2]), 1440, 920, scale, metrics ? res.toPath() : null);
     }
     studio.log.errors.forEach(System.err::println);
     System.exit(studio.log.errors.isEmpty() ? 0 : 1);
   }
 
-  private static void draw(Studio studio, List<Spec> files, Path out, int w, int h, int scale, boolean metrics) throws Exception {
+  private static void draw(Studio studio, List<Spec> files, Path out, int w, int h, int scale, Path resources) throws Exception {
     Path folder = Files.createDirectories(out.resolve(w + "x" + h).resolve(Integer.toString(scale)));
     RenderSession session = studio.open(Design.DEVICE.light, new Screen(false, scale), w, h);
     try {
@@ -42,8 +42,8 @@ public final class LengthWindows {
       FrameLayout page = (FrameLayout) session.getRootViews().get(0).getViewObject();
       for (Spec file : files) {
         String stem = file.source.replace(".xml", "");
-        if (metrics && stem.startsWith("invalid_")) {
-          session.execute(() -> TextSizes.invalid(page, file, folder.resolve(stem + ".txt")));
+        if (resources != null && stem.startsWith("invalid_")) {
+          session.execute(() -> TextSizes.invalid(page, resources.resolve("layout").resolve(file.source), folder.resolve(stem + ".txt")));
           continue;
         }
         session.execute(() -> {
@@ -67,7 +67,7 @@ public final class LengthWindows {
         session.execute(() -> {
           FrameLayout room = (FrameLayout) page.getChildAt(0);
           View child = room.getChildAt(0);
-          if (metrics) TextSizes.record(child, folder.resolve(stem + ".txt"));
+          if (resources != null) TextSizes.record(child, folder.resolve(stem + ".txt"));
           System.out.printf("%s/%s %d %d %d %d %d %d%n", w + "x" + h + "/" + scale, stem,
               room.getLeft() + child.getLeft(), room.getTop() + child.getTop(), child.getWidth(), child.getHeight(), child.getScrollX(), child.getScrollY());
         });

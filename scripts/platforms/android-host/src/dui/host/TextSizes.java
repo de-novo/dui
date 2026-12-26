@@ -1,14 +1,19 @@
 package dui.host;
 
+import static com.android.ide.common.rendering.api.ResourceNamespace.RES_AUTO;
+
 import android.view.View;
 import android.widget.TextView;
+import com.android.layoutlib.bridge.android.BridgeContext;
+import com.android.layoutlib.bridge.android.BridgeXmlBlockParser;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Locale;
-import java.util.Set;
+import org.kxml2.io.KXmlParser;
+import org.xmlpull.v1.XmlPullParser;
 
 /** Public TextView measurements taken after layout and drawing, in device pixels. */
 final class TextSizes {
@@ -22,17 +27,29 @@ final class TextSizes {
     }
   }
 
-  static void invalid(View page, Spec file, Path output) {
-    try {
-      file.build.in(page.getContext(), Set.of());
-    } catch (RuntimeException failure) {
-      Throwable cause = failure;
-      while (cause.getCause() != null) cause = cause.getCause();
-      if (!(cause instanceof IllegalArgumentException)) throw failure;
-      write(output, cause.toString());
-      return;
+  // BridgeInflater catches constructor exceptions and draws a placeholder.
+  // Supply the XML attributes to the same SDK constructor directly instead.
+  static void invalid(View page, Path file, Path output) {
+    try (var reader = Files.newBufferedReader(file)) {
+      KXmlParser input = new KXmlParser();
+      input.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true);
+      input.setInput(reader);
+      var attributes = new BridgeXmlBlockParser(input, (BridgeContext) page.getContext(), RES_AUTO);
+      while (attributes.next() != XmlPullParser.START_TAG) {
+        if (attributes.getEventType() == XmlPullParser.END_DOCUMENT) throw new IOException("Missing root");
+      }
+      if (!"TextView".equals(attributes.getName())) throw new IOException("Expected TextView");
+      try {
+        new TextView(page.getContext(), attributes);
+      } catch (IllegalArgumentException error) {
+        if (!error.toString().toLowerCase(Locale.US).contains("auto-size")) throw error;
+        write(output, error.toString());
+        return;
+      }
+    } catch (Exception failure) {
+      throw new IllegalStateException(file.toString(), failure);
     }
-    throw new IllegalStateException(file.source + " unexpectedly inflated");
+    throw new IllegalStateException(file + " unexpectedly inflated");
   }
 
   static void record(View child, Path output) {
