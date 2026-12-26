@@ -217,3 +217,39 @@ fn compiled_controls() {
         }
     }
 }
+
+// CSS View Transitions 1 §2.1.1 and Compositing 1 §3.4.1. A duplicate
+// prevents capture, but both named boxes still isolate their contents at rest.
+#[test]
+fn duplicate_transition_names_isolate_each_box_only_while_its_name_wins() {
+    let cases = expand_stylesheet(
+        ".first,.second,.reset,.invalid,.unreadable{view-transition-name:Hero}
+         .first{isolation:auto!important}
+         .second{view-transition-name:123px}
+         .reset{view-transition-name:none}
+         .invalid{--bad:one two;view-transition-name:var(--bad)}
+         .unreadable{view-transition-name:var(--absent)}
+         .class-only{view-transition-class:Hero}",
+        &[
+            "first",
+            "second",
+            "reset",
+            "invalid",
+            "unreadable",
+            "class-only",
+        ],
+    );
+    for el in &cases[..2] {
+        assert_keyword(el, P::Isolation, "isolate");
+        assert_eq!(
+            el.style
+                .iter()
+                .filter(|d| d.property == P::Isolation)
+                .count(),
+            1
+        );
+    }
+    for el in &cases[2..] {
+        assert_eq!(style_value(el, P::Isolation), None, "{}", el.id);
+    }
+}
