@@ -349,6 +349,11 @@ const SLOTS = {
 const ITEMS = { segments: "segment" };
 
 const look = option("--host", "appkit");
+if (look === "flutter-layers") {
+  const { checkFlutterLayers } = await import("./flutter-layers.mts");
+  await checkFlutterLayers();
+  process.exit(process.exitCode ?? 0);
+}
 // `--seed #2e7d32` compares the cases that the host drew in an app of that color (`--seed` of the
 // host's own script): the colors that Material makes from it, or the tint of an Apple app.
 const seed = option("--seed");
