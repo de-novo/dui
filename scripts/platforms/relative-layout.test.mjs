@@ -59,7 +59,27 @@ test("a view that is missing or gone, or a margin that is not known, leaves the 
   }
 });
 
-test("a layout without rules between its children keeps its own placement", () => {
-  const [value] = layout(view(`android:layout_centerInParent="true"`));
-  assert.equal(constraint(value), undefined);
+test("a parent-only center uses the child's width span and has exactly one constraint", () => {
+  const opening = '<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">';
+  const centered = view(`android:layout_centerInParent="true" android:id="@+id/a"`);
+  const text = 'android:layout_width="wrap_content"';
+  const start = opening.length + "<TextView ".length;
+  const expected = {
+    property: "edgeConstraint",
+    value: { kind: "keyword", value: '"center-x = parent.center-x, center-y = parent.center-y"' },
+    from: {
+      syntax: "inline", text,
+      location: { file: "res/layout/a.xml", line: 1, column: start + 1, start, end: start + text.length },
+    },
+  };
+  for (const extra of ["", view('android:layout_below="@id/a" android:layout_centerInParent="true"')]) {
+    const [center, sibling] = layout(centered + extra);
+    assert.deepEqual(center.style.filter((d) => d.property === "edgeConstraint"), [expected]);
+    assert.deepEqual(center.unresolvedStyle, []);
+    if (extra) {
+      assert.deepEqual(sibling.style.filter((d) => d.property === "edgeConstraint").map((d) => d.value.value),
+        ['"top = #a.bottom, center-x = parent.center-x, bottom <= parent.bottom"']);
+      assert.deepEqual(sibling.unresolvedStyle, []);
+    }
+  }
 });

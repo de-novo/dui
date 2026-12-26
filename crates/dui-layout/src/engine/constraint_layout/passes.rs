@@ -218,7 +218,11 @@ impl<'g> Passes<'g> {
             };
             let node = find_box(root_box, &id);
             let member = &self.members[&at];
+            let replaced = builder.box_rules.get(&id).and_then(|own| own.leaf_baseline);
             let below = |line: fn(&BoxNode) -> Option<f64>| {
+                if let Some(distance) = replaced {
+                    return Some(distance - member.optical.top());
+                }
                 node.and_then(|node| line(node).map(|line| line - node.y - member.optical.top()))
             };
             let rules = entries(&mut builder.records[at], &own.text)

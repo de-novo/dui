@@ -85,8 +85,6 @@ function sideOf({ property, mirrored }, { direction, swapSides = true }) {
   return mirrored ? declaration("mirror", { property, mirrored, direction, swapSides: !!swapSides }) : { property };
 }
 
-const MIRRORED_KEYWORDS = { start: "end", end: "start" };
-
 // Every form a write can take, for callers that ask what an input may set.
 const forms = (write) =>
   write.by ? Object.values(write.by.cases).filter(Boolean).map((c) => ({ ...write, ...c })) : [write];
@@ -121,15 +119,11 @@ function convertCompound(rule, fact) {
   const bound = argumentsOf(rule, fact);
   if (!bound) return;
   const results = [];
-  const missing = [];
-  // Whether some argument asked for a visible effect, so writing nothing would lose it.
-  let effective = rule.writes.length === 0;
-  // A value that the SDK documents to change nothing in this combination.
-  let inert = false;
+  const steps = [];
   for (const declared of rule.writes) {
     const write = chosen(declared, fact.siblings, fact.parent, rule.input);
     if (write === null) {
-      inert = true;
+      steps.push({ status: "inert" });
       continue;
     }
     if (!write) return;
@@ -141,17 +135,10 @@ function convertCompound(rule, fact) {
     const reads = ANDROID_KINDS.has(write.kind) || VIEW_KINDS.has(write.kind);
     const step = decision(write, bound.observed, fact.owner, value, reads);
     if (!step) return;
-    if (step.status === "omit") continue;
-    if (step.status === "inert") {
-      inert = true;
+    if (step.status !== "convert") {
+      steps.push({ ...step, property: write.property });
       continue;
     }
-    if (step.missing) {
-      effective ||= !!step.effective;
-      missing.push({ property: write.property, reason: step.missing });
-      continue;
-    }
-    effective = true;
     const converted =
       write.kind === "owner"
         ? constant(write.owners[fact.owner])
@@ -165,52 +152,25 @@ function convertCompound(rule, fact) {
             container: fact.container,
             parent: fact.parent,
           });
-    // The value is known and leaves this property as it is.
-    if (converted === NOTHING) {
-      inert = true;
-      continue;
-    }
-    // Physical alignment names a logical edge only with the text direction. The middle is
-    // the same in both.
-    if (write.mirroredValues && converted && Object.hasOwn(MIRRORED_KEYWORDS, converted.value)) {
-      if (!["ltr", "rtl"].includes(fact.direction)) return;
-      if (fact.direction === "rtl") converted.value = MIRRORED_KEYWORDS[converted.value];
-    }
-    if (!converted) {
-      // A write can be unknown independently of the other arguments.
-      if (write.unresolved) {
-        missing.push({ property: write.property, reason: write.unresolved });
-        continue;
-      }
-      // A partial write: it has no meaning for the given constant, and another one may.
-      if (write.partial && !Object.hasOwn(write.values ?? {}, String(value))) continue;
-      return;
-    }
-    // A platform default that any explicit setting of the property replaces.
-    const precedence = write.default ? -Infinity : (write.precedence ?? 0);
-    const result = { property: side.property, value: converted, precedence };
+    const end = resolve("converted", {
+      inert: converted === NOTHING, converted: !!converted, unresolved: write.unresolved, partial: !!write.partial,
+      listed: !converted && !write.unresolved && !!write.partial && Object.hasOwn(write.values ?? {}, String(value)),
+      keyword: write.mirroredValues && converted && typeof converted.value === "string" ? converted.value : undefined,
+      direction: fact.direction, default: !!write.default, precedence: write.precedence,
+    });
+    if (!end) return;
+    steps.push({ ...end, effective: true, property: end.missing ? write.property : side.property });
+    if (end.status || end.missing) continue;
+    if (end.keyword) converted.value = end.keyword;
+    const result = { property: side.property, value: converted, precedence: end.default ? -Infinity : end.precedence };
     if (write.component) result.component = write.component;
-    if (write.default) result.default = true;
+    if (end.default) result.default = true;
     results.push(result);
   }
-  if (results.length === 0 && effective) {
-    // Constants the SDK documents as drawing nothing, such as a rectangular box shape.
-    inert ||= resolve("inert", { noEffect: rule.noEffect, args: bound.observed });
-    if (!inert && missing.length === 0) return;
-  }
-  const winners = winningWrites(results);
-  if (winners) winners.missing = missing;
-  return winners;
-}
-
-// Keep converted values and source components intact. Only tied ranks
-// need the host's equality check on the serialized model values.
-function winningWrites(results) {
-  if (results.length < 2) return results;
-  const entries = results.map(({ property, precedence, default: fallback }) => ({ property, precedence, default: fallback }));
-  const { kept, ties } = declaration("winners", entries);
-  for (const [a, b] of ties) if (!same(results[a].value, results[b].value)) return;
-  return kept.map(({ index }) => results[index]);
+  const plan = resolve("compound", { steps, empty: rule.writes.length === 0, noEffect: rule.noEffect, args: bound.observed });
+  if (!plan) return;
+  for (const [a, b] of plan.ties) if (!same(results[a].value, results[b].value)) return;
+  return Object.assign(plan.kept.map(({ index }) => results[index]), { missing: plan.missing });
 }
 
 const DIRECTION_REASON = "It names a physical side, and the facts do not include the text direction";
