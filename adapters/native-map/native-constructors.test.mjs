@@ -77,3 +77,15 @@ test("a missing trait is distinct from a measured zero and missing face names ke
   const missing = descriptor({ family: arg("Example"), face: arg(undefined) });
   assert.match(problemOf(resolve(missing)), /does not name Example undefined$/);
 });
+
+test("a malformed descriptor receiver keeps unknown attribute diagnostics before any updates", () => {
+  for (const name of ["init(fontAttributes:)", "addingAttributes(_:)"]) {
+    const make = (fields) => resolve(call("UIKit.UIFontDescriptor." + name, {
+      self: arg(null), [name.startsWith("init") ? "fontAttributes" : "attributes"]: arg(fields),
+    }));
+    assert.equal(make({}), undefined);
+    assert.equal(make({ size: dp(17) }), undefined);
+    assert.match(problemOf(make({ unmeasured: arg(1) })), /attribute unmeasured/);
+    assert.match(problemOf(make([])), /Unresolved arguments/);
+  }
+});

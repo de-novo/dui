@@ -101,6 +101,11 @@ pub(super) fn apply(ctx: &Context<'_>, mut base: F, fields: &F) -> Face {
     {
         return Err(format!("The font attribute {key} is not modeled"));
     }
+    // Unknown keys are diagnosed even when the receiver did not resolve
+    // to a font. Known updates require a face and otherwise leave it absent.
+    if base == F::Null {
+        return Ok(base);
+    }
     for key in order {
         let Some(setting) = fields.field(key) else {
             continue;

@@ -70,10 +70,7 @@ pub(super) fn traits(ctx: &Context<'_>, mut base: F, names: &F) -> Face {
             _ if table.at("silent").items().contains(item) => (),
             _ if matches!(item, F::Null | F::Bool(false))
                 || item.text() == Some("")
-                || item.number() == Some(0.) =>
-            {
-                ()
-            }
+                || item.number() == Some(0.) => {}
             _ => {
                 return Err(format!(
                     "What {} makes of a font is not modeled",

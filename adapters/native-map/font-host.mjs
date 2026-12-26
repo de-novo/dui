@@ -34,6 +34,7 @@ function font(make) {
     });
     if (!result) return;
     if (result.reason) return problem(result.reason);
+    if (result.absent) return { value: undefined };
     if (result.original) return { value: args.self.value };
     if (result.unit) return result;
     for (const [name, member] of Object.entries(result.value)) {

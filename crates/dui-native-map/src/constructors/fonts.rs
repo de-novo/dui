@@ -262,7 +262,7 @@ impl Context<'_> {
             "fontTraits" => traits(self, own?.clone(), value(args, "symbolicTraits")),
             "fontAttributes" => {
                 let base = if args.has("self") {
-                    own?.clone()
+                    own.cloned().unwrap_or(F::Null)
                 } else {
                     family("Helvetica", 12., "regular", false)
                 };
@@ -358,6 +358,7 @@ pub(super) fn make(v: &F) -> Option<F> {
         return Some(F::object([("original", F::Bool(true))]));
     }
     match ctx.build(make)? {
+        Ok(F::Null) => Some(F::object([("absent", F::Bool(true))])),
         Ok(base) => Some(arg(base)),
         Err(reason) if !reason.is_empty() => Some(problem(reason)),
         Err(_) => None,
