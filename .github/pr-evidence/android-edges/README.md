@@ -24,7 +24,7 @@ The [direct results](direct.json) compare the original, alternate and omitted XM
 | Horizontal and vertical initial offsets | 0 | 0 | The prior proofs are checked unchanged. |
 | Text fitting step | 14,544 | 14,544 | The SDK label does not distinguish the original 7 sp from omission. No text change was made. |
 
-Counts sum the direct differences across both sizes and densities. Square strokes use 7/3 dp with separate alternates of 12/3 and 7/8. The rounded control uses 5/4, 12/4 and 5/8. Bar thickness is 10, 6 or the measured 4 dp. Fade length is 24, 18 or the default 12 dp. [Unit trials](scores.json) and [eligible cells](findings.json) use the pinned replay unchanged. The 22 offset cells remain verified. On this baseline the missing local face on a fading view also reports unresolved font extent padding, so the original negative test stops before it can verify the fade units. The follow-up proof tests that symptom separately. Registration is separate.
+Counts sum the direct differences across both sizes and densities. Square strokes use 7/3 dp with separate alternates of 12/3 and 7/8. The rounded control uses 5/4, 12/4 and 5/8. Bar thickness is 10, 6 or the measured 4 dp. Fade length is 24, 18 or the default 12 dp. [Unit trials](scores.json) and [eligible cells](findings.json) use the pinned replay unchanged. The 22 offset cells remain verified. On this baseline the missing local face on a fading view also reports unresolved font extent padding, so the original negative test stops before it can verify the fade units. The [integrated replay](../android-lengths/README.md#integrated-replay) tests that symptom separately and verifies ten more fade units. The commands below reproduce the earlier 22-cell result.
 
 ## Positions and independent controls
 

@@ -12,7 +12,7 @@ The [replay](scores.json) measures ch, ex, cap, ic and lh on the resolved local 
 
 ## Fading edges
 
-Use the renderer from `75fee909669f645f8dc919f7e89bcdfcecec45ef` with this proof update. The 24 dp and 18 dp fades and omission match exactly in both font contexts. Deleting the length restores the 12 dp default. Eighty substitutions and 80 deletions preserve pixels, boxes, text and font measurements across the ten local and root metric units. These ten findings are additional to the 22 offset findings. The SDK receives only Android dimensions.
+This batch combines the renderer at `75fee909669f645f8dc919f7e89bcdfcecec45ef` and the proof at `61f8c83d7042777dd57240bbbfa7b9b3d5ee80d5`. The 24 dp and 18 dp fades and omission match exactly in both font contexts. Deleting the length restores the 12 dp default. Eighty substitutions and 80 deletions preserve pixels, boxes, text and font measurements across the ten local and root metric units. These ten findings are additional to the 22 offset findings. The SDK receives only Android dimensions.
 
 The [48 negative controls](negative-controls.tsv) include 16 fade controls. All reject the requested unavailable face or glyph. On each of four missing local face runs the nested View also reports that it cannot resolve font extent padding. The Android check requires that exact symptom for those four cases alone and rejects any extra issue. All eligible pictures still pass the shared readiness check. The SDK source files, 24 offset pictures, offset comparison rows, offset unit scores and offset findings are unchanged.
 
@@ -20,6 +20,54 @@ The [48 negative controls](negative-controls.tsv) include 16 fade controls. All 
 
 Square strokes match both amounts of each property and XML omission. Removing one model declaration still differs from Android's zero gap or solid stroke. Rounded outlines retain differences. Left scrollbar thickness matches at 10, 6 and the default 4 dp, but enabled bars still report runtime position and fading. The SDK label does not distinguish the original 7 sp auto-size step from omission, and GPUI text differs. These groups supply no findings.
 
-## Replay
+## Integrated replay
 
-Use JDK 21, the repository layoutlib setup, native-map WebAssembly, expand_controls and draw-models. From the repository root run `node adapters/render-gpui/scripts/android-lengths/host.mts target/android-length-capture` with a fresh destination. Then run `node adapters/render-gpui/scripts/android-lengths/check.mts --host-data target/android-length-capture --out target/android-length-proof --proofs FILE` with FILE pointing to a copy of the platform ledger. Omitting --host-data replays the pinned inputs. The [input fingerprints](../../../rules/controls/measured/android-lengths.v1.json) cover all XML and SDK windows.
+Use a macOS checkout of this publication with Node 26, installed workspace dependencies, JDK 21 in `JAVA_HOME`, the repository Rust toolchain and its wasm32-unknown-unknown target. Use the full Git history including both pins below. Run from the repository root. The [window pairs and two clips](../android-edges/README.md) also show the extra scroll positions and describe how to reproduce the renderer-only measurements.
+
+```sh
+set -eu
+root=$PWD
+g=adapters/render-gpui
+a=.github/pr-evidence/android-lengths
+mkdir -p target
+work=$(mktemp -d "$root/target/android-publication.XXXXXXXX")
+export CARGO_BUILD_JOBS=4 CARGO_TARGET_DIR="$work/map"
+export DUI_ANDROID_HOST="$work/layoutlib" DUI_DRAW_FONTS="$work/compose-fonts"
+sh scripts/platforms/android-host/setup.sh "$DUI_ANDROID_HOST"
+mkdir "$DUI_DRAW_FONTS"
+cp "$DUI_ANDROID_HOST"/platform/data/fonts/{ComingSoon,Roboto-Regular}.ttf "$DUI_DRAW_FONTS/"
+npm run build:native-map
+cargo build --locked -p dui-core --example expand_controls --target-dir "$root/target"
+cargo build --locked --manifest-path "$g/tools/draw-models/Cargo.toml" --target-dir "$g/target" --bin draw-models
+bash "$a/replay.sh" "$work/replay"
+node --test --test-concurrency=2 "$a/../compose-style-controls/controls.test.mjs" "$g/scripts/compose-lengths.test.mjs" "$g/scripts/android-lengths/"*.test.mts
+```
+
+[Replay](replay.sh) calls the two proof writers, compares the 12 retained Compose pictures and all 108 Android pictures byte for byte and requires the private ledger to reproduce the tracked one. The [registration audit](../../../adapters/render-gpui/scripts/android-lengths/registration.mts) runs the original check on the exact files from `440c5c082a897726f3939678f0b8b7c77e5a1689`. It then checks the current findings, ledger, column and entire matrix against that publication with precisely ten more Android equivalents. The 22 offset findings, their scores, direct rows and 24 pictures stay identical. The [input fingerprints](../../../rules/controls/measured/android-lengths.v1.json) bind the source XML and SDK windows.
+
+For fresh Android SDK verification and regeneration, continue in the same shell. The following commands rewrite the generated files in this checkout. To reuse offline dependencies, copy the layoutlib jars to `$DUI_ANDROID_HOST/jars` before running setup above.
+
+```sh
+node "$g/scripts/android-lengths/host.mts" "$work/fresh" > "$work/geometry.txt"
+diff -qr "$work/fresh" "$a/source"
+cmp "$work/geometry.txt" "$a/geometry.txt"
+node "$g/scripts/android-lengths/check.mts" --host-data "$work/fresh" --out "$work/publish" --proofs "$g/fixtures/platform-verdicts.json"
+unset CARGO_TARGET_DIR
+npm run generate:column
+npm run docs:column
+npm run support:matrix
+npm run check:column
+npm run docs:column -- --check
+npm run support:matrix -- --check
+node "$g/scripts/android-lengths/registration.mts"
+git diff --exit-code
+```
+
+## Historical replay
+
+For the original 114 additions, use a separate clean checkout at `440c5c082a897726f3939678f0b8b7c77e5a1689` with its parent history, including the comparison base `019de562662aa70eaf60fa24d2cfda2eb8201ce7`. Follow [the pinned build and SDK instructions](https://github.com/de-novo/dui/blob/440c5c082a897726f3939678f0b8b7c77e5a1689/.github/pr-evidence/compose-style-controls/registration/README.md#replay-from-the-checkout) there. Its replay verifies 92 Compose and 22 Android equivalences. To run just that publication's data audit from the root of that checkout, use the following commands.
+
+```sh
+test "$(git rev-parse HEAD)" = 440c5c082a897726f3939678f0b8b7c77e5a1689
+node .github/pr-evidence/compose-style-controls/registration/check.mjs
+```
