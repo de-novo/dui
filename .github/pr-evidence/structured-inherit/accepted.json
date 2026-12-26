@@ -1,0 +1,3328 @@
+{
+ "accepted": 553,
+ "head": "3607991b386940472e99774430141945ca2ed921",
+ "items": {
+  "accentColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "activityOffset": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "alignContent": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "alignItems": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "alignSelf": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "alignmentBaseline": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "anchorName": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "anchorPlacement": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "anchorScope": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "appearance": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "aspectRatio": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "avoidLineBreakInside": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "backFaceVisibility": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "backdropBlur": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "background": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "backgroundClip": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "backgroundExtension": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "balancedLineCount": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "baselineChild": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "baselineGroupPosition": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "baselineSource": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "bidiMode": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "blendMode": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "blockEllipsis": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "blurRamp": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "borderBottomColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderBottomLeftRadius": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderBottomLeftRadiusY": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderBottomRightRadius": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderBottomRightRadiusY": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderBottomStyle": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderBottomWidth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderCollapse": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderDashGap": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderDashLength": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderImage": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderLeftColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderLeftStyle": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderLeftWidth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderRadius": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderRightColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderRightStyle": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderRightWidth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderSpacing": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderStyle": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderTopColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderTopLeftRadius": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderTopLeftRadiusY": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderTopRightRadius": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderTopRightRadiusY": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderTopStyle": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderTopWidth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "borderWidth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "bottom": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "boxDecorationBreak": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "boxShadow": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "boxShape": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "boxSizing": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "breakAfter": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "breakBefore": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "breakInside": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "captionSide": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "caretAspectRatio": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "caretColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "caretCornerRadius": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "caretHeight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "caretLayer": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "caretOffsetX": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "caretOffsetY": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "caretShape": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "caretWidth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "clear": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "clipFillRule": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "clipShape": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "color": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "colorScheme": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "columnCount": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "columnDividerBreak": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "columnDividerColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "columnDividerInsetCapEnd": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "columnDividerInsetCapStart": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "columnDividerInsetJunctionEnd": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "columnDividerInsetJunctionStart": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "columnDividerStyle": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "columnDividerVisibility": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "columnDividerWidth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "columnFill": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "columnGap": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "columnHeight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "columnSpan": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "columnWidth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "columnWrap": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "combinedUprightText": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "concentricCornerMinimum": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "containedIntrinsicHeight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "containedIntrinsicWidth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "containerType": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "containment": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "contentHuggingX": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "contentHuggingY": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "contentLanguage": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "contentMirroring": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "contentPrivacy": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "contentRedaction": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "contentResistanceX": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "contentResistanceY": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "contentTintColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "contentTintMode": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "contentVibrancy": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "contentVisibility": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "controlSize": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "controlThumbColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "controlTrackColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "cornerBottomLeftShape": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "cornerBottomRightShape": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "cornerFillColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "cornerRadiusBasis": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "cornerTopLeftShape": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "cornerTopRightShape": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "decorationArea": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "depthAlignment": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "direction": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "display": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "dividerOverlap": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "dominantBaseline": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "dotColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "dotRadius": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "dynamicRangeHeadroom": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "dynamicRangeLimit": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "edgeAntialiasing": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "edgeConstraint": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "edgeCutoutCenter": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "edgeCutoutEdge": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "edgeCutoutFilletRadius": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "edgeCutoutMargin": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "edgeCutoutOffset": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "edgeCutoutRadius": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "edgeRendering": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "elevation": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "elevationAmbientColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "elevationLight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "elevationSpotColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "elevationUnderBox": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "embeddedContentSizing": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "emptyCells": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fallbackFontSpacing": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "fieldSizing": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fillLayers": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "fillOpacity": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fillPaint": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fillRule": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "filter": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "filterColorSpace": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "filterFloodColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "filterFloodOpacity": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "filterLightingColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "firstBaselineOffset": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fittingAlternative": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "fixedGlyphAdvance": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "flexBasis": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "flexShareRounding": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "float": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fontAscentOverride": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fontDescentOverride": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fontExtentPadding": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fontFallback": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "fontFamily": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fontFeatures": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fontLeading": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fontMetricsRounding": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fontOpticalSize": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fontPalette": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "fontSize": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fontSizeAdjust": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fontSizeAdjustMetric": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fontStyle": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fontSynthesisPosition": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "fontSynthesisSmallCaps": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "fontSynthesisStyle": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fontSynthesisWeight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fontTracking": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "fontVariantCaps": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "fontVariationAxes": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "fontWeight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "foregroundLayers": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "gap": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "glyphAdvanceRounding": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "glyphHinting": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "glyphPlacement": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "glyphScaleX": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "glyphSkewX": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "glyphSmoothing": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "gradientStopColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "gradientStopOpacity": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "grainTexture": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "gridAutoColumns": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "gridAutoFlow": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "gridAutoRows": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "gridColumnEnd": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "gridColumnMinimum": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "gridColumnSpan": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "gridColumnStart": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "gridRowEnd": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "gridRowSpan": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "gridRowStart": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "gridTemplateAreas": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "gridTemplateColumns": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "gridTemplateRows": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "grow": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "hangingPunctuation": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "height": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "heightStep": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "hyphenation": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "hyphenationCharacter": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "hyphenationLimits": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "imageCrop": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "imageMinification": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "imageMinificationBias": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "imageOrientation": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "imageResolution": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "imageSampling": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "imageSlice": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "initialLetterSink": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "initialLetterSize": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "initialScrollOffsetX": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "initialScrollOffsetY": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "initialScrollPosition": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "initialScrollTarget": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "inlineTruncation": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "invisibleCharacterMarks": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "isolation": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "justifyContent": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "justifyItems": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "justifySelf": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "lastBaselineOffset": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "layoutQuarterTurns": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "leadingDistribution": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "left": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "lensFocusOffsetX": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "lensFocusOffsetY": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "lensMagnification": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "letterSpacing": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "letterSpacingEdges": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "lineBreakStrategy": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "lineBreakStrictness": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "lineGridSnap": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "lineHeight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "lineHeightMode": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "lineHeightMultiple": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "lineSpacing": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "lineStrutFontFamily": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "lineStrutFontSize": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "lineStrutFontStyle": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "lineStrutFontWeight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "lineStrutLeading": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "lineStrutLeadingDistribution": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "lineStrutLineHeight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "lineStrutMode": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "lineThroughColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "lineThroughStyle": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "listMarkerFormat": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "listMarkerGap": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "listMarkerSize": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "listStyleImage": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "listStylePosition": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "listStyleType": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "majorTickMarks": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "marginBottom": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "marginEnd": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "marginStart": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "marginTop": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "marginTrim": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "maskBorder": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "maskChannel": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "maskLayers": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "masonryTolerance": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "materialActivity": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "materialEmphasis": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "materialUnion": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "materialUnionDistance": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "mathDepth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "mathShift": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "mathStyle": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "maxHeight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "maxItemsPerLine": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "maxLineBoxHeight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "maxLines": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "maxWidth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "minHeight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "minInteractiveSize": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "minLineBoxHeight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "minLines": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "minWidth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "minimumLinesAfterBreak": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "minimumLinesBeforeBreak": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "offsetAnchorX": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "offsetAnchorY": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "offsetDistance": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "offsetPath": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "offsetPositionX": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "offsetPositionY": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "offsetRotateAngle": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "offsetRotateMode": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "opacity": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "opacityCompositing": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "opticalInsetBottom": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "opticalInsetEnd": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "opticalInsetStart": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "opticalInsetTop": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "order": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "outlineColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "outlineOffset": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "outlineStyle": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "outlineWidth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "overflowClipBox": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "overflowClipMargin": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "overflowClipRadius": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "overflowWrap": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "overflowX": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "overflowY": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "overlongLineAlign": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "paddingBottom": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "paddingEnd": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "paddingStart": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "paddingTop": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "paintOrder": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "paragraphSpacing": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "paragraphSpacingBefore": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "pathData": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "pathMarkerEnd": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "pathMarkerMid": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "pathMarkerStart": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "pathTrimEnd": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "pathTrimOffset": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "pathTrimStart": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "perspectiveDistance": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "perspectiveOriginX": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "perspectiveOriginY": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "pixelSnapping": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "placementAnchor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "placementArea": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "placementFallbackOrder": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "placementFallbacks": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "placementMarginBottom": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "placementMarginLeft": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "placementMarginRight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "placementMarginTop": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "placementVisibility": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "popoverArrowEdge": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "popoverArrowHeight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "popoverArrowOffset": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "popoverArrowWidth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "position": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "reflection": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "repeatedCopies": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "repeatedCopyBlueStep": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "repeatedCopyColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "repeatedCopyDelay": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "repeatedCopyGreenStep": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "repeatedCopyOffsetX": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "repeatedCopyOffsetY": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "repeatedCopyOpacityStep": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "repeatedCopyRedStep": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "repeatedCopyScale": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "repeatedCopyTurn": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "replacedContentFit": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "replacedContentPosition": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "resizeHandle": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "right": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "rowDividerBreak": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "rowDividerColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "rowDividerInsetCapEnd": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "rowDividerInsetCapStart": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "rowDividerInsetJunctionEnd": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "rowDividerInsetJunctionStart": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "rowDividerStyle": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "rowDividerVisibility": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "rowDividerWidth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "rowGap": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "rowStripeColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "rubyAlign": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "rubyOverhang": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "rubyPosition": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "safeAreaInsets": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "scrollEdgeEffect": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollEdgeEffectLength": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollEdgeLine": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollMarginBottom": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollMarginLeft": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollMarginRight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollMarginTop": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollMarkerGroup": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "scrollMarkers": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "scrollPaddingBottom": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollPaddingLeft": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollPaddingRight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollPaddingTop": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollSnapAlign": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollSnapType": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollbarColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollbarGutter": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollbarInsetBottom": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollbarInsetEnd": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollbarInsetStart": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollbarInsetTop": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollbarPlacement": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollbarThickness": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "scrollbarWidth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "selectionHandleColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "selectionHandles": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "selectionHighlightHeight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "selectionHighlightWidth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "shaderEffect": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "shadowBlur": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "shadowBlurStyle": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "shadowColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "shadowOutline": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "shadowSpread": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "shadowX": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "shadowY": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "shapeCenterX": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "shapeCenterY": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "shapeRadius": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "shapeRadiusX": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "shapeRadiusY": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "shapeX": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "shapeY": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "shrink": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "shrinkOrder": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "slotPlacement": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "spacePriority": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "strokeAlignment": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "strokeDashArray": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "strokeDashOffset": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "strokeLineCap": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "strokeLineJoin": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "strokeMiterlimit": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "strokeOpacity": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "strokePaint": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "strokeScaling": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "strokeWaveAmplitude": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "strokeWaveLength": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "strokeWidth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "subtreeFit": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "surfaceLighting": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "surfaceLightingBlend": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "surfaceMaterial": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "surfaceMaterialSystem": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "surfaceMaterialTint": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "surfaceReflection": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "surfaceRelief": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "symbolColorRenderingMode": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "symbolRenderingMode": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "symbolScale": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "symbolSecondaryColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "symbolTertiaryColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "symbolVariableValue": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "symbolVariableValueMode": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "symbolVariant": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "systemColorOverride": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "tabSize": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "tabStops": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "tableLayout": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "tallScriptGlyphVariant": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "textAlign": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textAlignLast": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textAnchor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textAutospace": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textBackgroundHeight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textBackgroundJoin": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textBackgroundSpreadBottom": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textBackgroundSpreadEnd": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textBackgroundSpreadStart": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textBackgroundSpreadTop": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textBoxEdge": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textBoxTrim": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textDecorationColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textDecorationInsetEnd": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "textDecorationInsetStart": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "textDecorationLine": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textDecorationSkipInk": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textDecorationSkipSpaces": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textDecorationStyle": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textDecorationThickness": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textEmphasisColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textEmphasisMark": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textEmphasisPosition": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textExclusion": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "textFillColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textFit": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textFitMaximumSize": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textFitMinimumSize": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textFitSizes": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textFitStep": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textIndent": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textJustify": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textLetterpress": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "textMask": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textScale": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textShadow": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textSizeAdjust": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "textSpacingTrim": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "textStrokeColor": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textStrokeWidth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textTransform": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textUnderlineOffset": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textUnderlinePosition": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textWidthBasis": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textWidthMeasure": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "textWidthRounding": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "tickMarkPositions": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "tickMarkSide": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "tickMarks": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "tileHeight": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "tileWidth": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "toneMapping": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "top": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "topLayer": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "topLayerScope": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "trackGap": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "transform": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "transformDepthMode": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "transformOriginX": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "transformOriginY": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "transformOriginZ": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "transformReferenceBox": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "truncationPosition": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "truncationTightening": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "truncationTighteningLimit": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "vectorColorInterpolation": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "vectorViewBox": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "verticalAlign": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "verticalGlyphOrientation": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "visibility": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "wheelCompactness": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "wheelCurvature": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "wheelOffAxis": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "unsupported"
+  },
+  "wheelPerspective": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "whiteSpace": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "width": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "widthStep": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "willChange": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "wordBreak": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "wordSpacing": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "wrap": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "wrapShape": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "wrapShapeImageThreshold": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "wrapShapeMargin": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "writingDirection": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "writingMode": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "zIndex": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  },
+  "zoom": {
+   "accepted": true,
+   "css": "ok",
+   "fixture": "ok",
+   "ledger": "supported"
+  }
+ },
+ "modelShapes": 2,
+ "properties": 553,
+ "rejected": 0,
+ "unresolvedControls": 1106
+}
