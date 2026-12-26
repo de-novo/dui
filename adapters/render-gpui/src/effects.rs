@@ -123,7 +123,6 @@ pub(crate) fn glyph_effect(values: &Values, env: &RenderEnv) -> bool {
 
 /// Declared properties whose paint the CPU group raster does not draw.
 const GROUP_REFUSED: &[&str] = &[
-    "textShadow",
     "textStrokeWidth",
     "textDecorationLine",
     "textEmphasisStyle",
@@ -164,10 +163,15 @@ fn refused_declaration(declaration: &Value) -> bool {
     let Some(property) = declaration.get("property").and_then(Value::as_str) else {
         return false;
     };
-    let word = declaration
-        .get("value")
-        .and_then(|value| value.get("value"))
-        .and_then(Value::as_str);
+    let value = &declaration["value"];
+    if property == "textShadow" {
+        // Expansion materializes the initial value and explicit clears as empty
+        // lists. Like the group painter, refuse actual shadows. Stay conservative
+        // when the declaration does not prove that the list is empty.
+        return value["kind"] != "textShadows"
+            || !value["layers"].as_array().is_some_and(Vec::is_empty);
+    }
+    let word = value["value"].as_str();
     GROUP_REFUSED.contains(&property)
         // A turned box is drawn; boxes that share a 3D space are not.
         || (property == "transformStyle" && word == Some("preserve-3d"))
