@@ -4,7 +4,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { anchoredViews } from "../../adapters/native-map/anchored-views.mjs";
 import { controlParts, splitFacts } from "../../adapters/native-map/parts.mts";
 import { bindingFor, readControl } from "../../adapters/native-map/controls.mjs";
-import { siblingFacts } from "../../adapters/native-map/relative-layout.mjs";
+import { placeChildren } from "./android-placement.mts";
+import { isSiblingRule, siblingConstraint, siblingFacts } from "../../adapters/native-map/relative-layout.mjs";
 import { onRowBaseline } from "./android-baselines.mjs";
 import { isOptical, layOutOptically } from "./android-optical.mjs";
 import { besideDashes, outlined, plain } from "./android-outline.mjs";
@@ -272,6 +273,7 @@ export function androidLayout(file, input, { direction, values, theme, resources
     const inside = bar === undefined ? {} : { parent: bar, slot: "floating-button" };
     return { ...element, ...inside, ...drawn, ...converted };
   });
+  placeChildren(elements, views, sides, { isSiblingRule, siblingConstraint });
   layOutOptically(elements, views);
   return views;
 }

@@ -174,6 +174,33 @@ function artwork() {
   }
   const chip = (baseline: number) =>
     `<ImageView ${size(26, 22)} ${src} android:scaleType="fitXY" android:baseline="${baseline}dp" />`;
+  const tile = (baseline: number) => chip(baseline).replace(src, 'android:background="#175278"');
+  const marker = tile(6).replace('android:baseline="6dp"', attr);
+  group(
+    "baseline_image",
+    "baseline",
+    "6dp",
+    "20dp",
+    box("LinearLayout", 'android:orientation="horizontal"', tile(16) + marker),
+  );
+  const anchor = (id: string, top: number, base: number) =>
+    tile(base).replace(
+      "<ImageView ",
+      `<ImageView android:id="@+id/${id}" android:layout_marginTop="${top}dp" android:layout_marginStart="44dp" `,
+    );
+  group(
+    "relative_baseline",
+    "layout_alignBaseline",
+    "@id/a",
+    "@id/b",
+    box(
+      "RelativeLayout",
+      pad,
+      anchor("a", 20, 16) +
+        anchor("b", 54, 10) +
+        tile(8).replace("<ImageView ", "<ImageView " + attr + " "),
+    ),
+  );
   const nested = `<LinearLayout ${size(32, 54)} android:orientation="vertical" ${attr}>${chip(6)}${chip(8)}</LinearLayout>`;
   group(
     "baseline_child",
@@ -182,6 +209,60 @@ function artwork() {
     "0",
     box("LinearLayout", 'android:orientation="horizontal"', chip(16) + nested),
   );
+}
+function additions() {
+  const rtl = 'android:layoutDirection="rtl" ';
+  const fixed = field(30, 18, 'android:layout_gravity="start|top"', "#1b557d");
+  for (const [name, dir] of [
+    ["ltr", ""],
+    ["rtl", rtl],
+  ]) {
+    group(
+      "stack_" + name,
+      "layout_gravity",
+      "end|bottom",
+      "center",
+      box("FrameLayout", dir + pad, fixed + field(24, 16, attr)),
+    );
+    group(
+      "gravity_x_" + name,
+      "layout_gravity",
+      "end",
+      "center_horizontal",
+      box("FrameLayout", dir + pad, field(24, 16, attr)),
+    );
+    const anchor = field(
+      38,
+      20,
+      'android:id="@+id/a" android:layout_marginStart="38dp"',
+      "#1b557d",
+    );
+    const next = field(28, 18, 'android:id="@+id/b" android:layout_marginStart="86dp"', "#217148");
+    group(
+      "relative_end_" + name,
+      "layout_toEndOf",
+      "@id/a",
+      "@id/b",
+      box("RelativeLayout", dir + pad, anchor + next + field(16, 12, attr)),
+    );
+  }
+  const dot = (base: number) =>
+    `<ImageView ${size(26, 22)} android:background="#175278" android:baseline="${base}dp" />`;
+  const col = `<LinearLayout ${size(32, 54)} android:orientation="vertical" ${attr}>${dot(6)}${dot(8)}</LinearLayout>`;
+  group(
+    "baseline_boxes",
+    "baselineAlignedChildIndex",
+    "1",
+    "0",
+    box("LinearLayout", 'android:orientation="horizontal"', dot(16) + col),
+  );
+  const scroll = fs
+    .readFileSync(join(source, "layout/scrollbar_left.xml"), "utf8")
+    .replace('android:verticalScrollbarPosition="left"', attr + ' android:scrollY="20dp" ' + rtl);
+  group("scroll_rtl", "verticalScrollbarPosition", "right", "left", scroll);
+  const slider = `<SeekBar ${ns} ${size(160, 18)} android:max="100" android:progress="50" ${attr} />`;
+  for (const key of ["progressBackgroundTint", "thumbTint", "progressTint"])
+    group("rail_" + key.toLowerCase(), key, "#175278", "#b43c23", slider);
 }
 function rails() {
   const slider = (extra: string) =>
@@ -203,6 +284,7 @@ relatives();
 gravity();
 artwork();
 rails();
+additions();
 export function names(one: Case, phase: (typeof phases)[number]) {
   const id = one.id + "_" + phase;
   const index = phases.indexOf(phase);

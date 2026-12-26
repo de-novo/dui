@@ -2,6 +2,8 @@
 // from these controls are never arguments to the XML reader or renderer.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { createHash } from "node:crypto";
+import { type Node } from "../metric-lengths/proof.mts";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { repoRoot } from "../chrome-models.mjs";
@@ -40,6 +42,10 @@ export async function convert(res: string) {
     }
   return { inputs, failures };
 }
+const digest = (pixels: Uint8Array | string) => createHash("sha256").update(pixels).digest("hex");
+function problems(node: Node): unknown[] {
+  return [...(node.unresolvedStyle ?? []), ...node.children.flatMap(problems)];
+}
 function counts(
   dir: string,
   root: string,
@@ -48,6 +54,7 @@ function counts(
   h: number,
   z: number,
   failures: Map<string, string>,
+  inputs: Inputs,
 ) {
   return cases.map((one) => {
     const files = phases.map((p) => names(one, p).id);
@@ -63,13 +70,27 @@ function counts(
       if (error) return { error };
       const result = report(dir, f);
       assert.equal(result.error, undefined);
-      const issues = [...result.open, ...result.unrenderable, ...result.unresolved];
+      assert.ok(result.boxes.length && result.fontUnits);
+      const source = inputs.get(f);
+      assert.ok(source);
+      const issues = [
+        ...problems(source.node),
+        ...result.open,
+        ...result.unrenderable,
+        ...result.unresolved,
+      ];
       const actual = image(dir, f);
       const diff = different(actual, sdk[i]).count;
       const wrong = different(actual, sdk[i === 0 ? 1 : 0]).count;
-      return { diff, wrong, issues };
+      return {
+        diff,
+        wrong,
+        issues,
+        model: digest(JSON.stringify(source.node)),
+        rgba: digest(actual.pixels),
+      };
     });
-    return { key, id: one.id, change, all };
+    return { key, id: one.id, change, all, sdk: sdk.map((image) => digest(image.pixels)) };
   });
 }
 export async function compare(root: string) {
@@ -81,7 +102,7 @@ export async function compare(root: string) {
       const dir = join(root, "dui", key);
       const docs = new Map([...inputs.keys()].map((id) => [id, model(inputs, id, w, h)]));
       await draw(dir, w, h, z, docs);
-      rows.push(...counts(dir, root, key, w, h, z, failures));
+      rows.push(...counts(dir, root, key, w, h, z, failures, inputs));
       console.log(key, docs.size, "models compared");
     }
   assert.equal(rows.length, cases.length * 4);
