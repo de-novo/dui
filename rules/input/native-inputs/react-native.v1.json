@@ -31,12 +31,6 @@
           "inputs": [
             "ViewStyle.experimental_backgroundSize"
           ]
-        },
-        {
-          "as": "ViewStyle.overflow",
-          "inputs": [
-            "ImageStyle.overflow"
-          ]
         }
       ],
       "bundles": [],

@@ -39458,6 +39458,27 @@
   "unresolved": 0
  },
  {
+  "input": "ReactNative/ImageStyle.overflow",
+  "value": "visible",
+  "style": [
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "visible"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "visible"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "ReactNative/ImageStyle.overlayColor",
   "value": [
    0,
@@ -39595,14 +39616,14 @@
    [
     "fontVariationAxes",
     {
+     "kind": "fontVariationAxes",
      "axes": [
       {
-       "origin": "explicit",
        "tag": "wght",
-       "value": 450
+       "value": 450,
+       "origin": "explicit"
       }
-     ],
-     "kind": "fontVariationAxes"
+     ]
     }
    ]
   ],

@@ -20976,6 +20976,27 @@
       ]
     },
     {
+      "input": "ReactNative/ImageStyle.overflow",
+      "writes": [
+        {
+          "property": "overflowX",
+          "kind": "keyword",
+          "values": {
+            "visible": "visible",
+            "hidden": "hidden"
+          }
+        },
+        {
+          "property": "overflowY",
+          "kind": "keyword",
+          "values": {
+            "visible": "visible",
+            "hidden": "hidden"
+          }
+        }
+      ]
+    },
+    {
       "input": "ReactNative/ImageStyle.overlayColor",
       "property": "cornerFillColor",
       "kind": "rgba"
@@ -21142,7 +21163,7 @@
     {
       "input": "ReactNative/TextStyle.fontVariationSettings",
       "property": "fontVariationAxes",
-      "kind": "fontAxes"
+      "kind": "reactNativeFontAxes"
     },
     {
       "input": "ReactNative/TextStyle.fontWeight",
@@ -21188,8 +21209,10 @@
       "kind": "keyword",
       "values": {
         "auto": "start",
-        "left": "start",
-        "right": "end",
+        "left": "left",
+        "right": "right",
+        "start": "start",
+        "end": "end",
         "center": "center",
         "justify": "justify"
       }
@@ -21332,7 +21355,7 @@
     {
       "input": "ReactNative/ViewStyle.aspectRatio",
       "property": "aspectRatio",
-      "kind": "positive"
+      "kind": "reactNativeAspectRatio"
     },
     {
       "input": "ReactNative/ViewStyle.backfaceVisibility",
@@ -23142,7 +23165,8 @@
         "hue": "hue",
         "saturation": "saturation",
         "color": "color",
-        "luminosity": "luminosity"
+        "luminosity": "luminosity",
+        "plus-lighter": "plus-lighter"
       }
     },
     {
@@ -23202,7 +23226,8 @@
           "kind": "keyword",
           "values": {
             "visible": "visible",
-            "hidden": "hidden"
+            "hidden": "hidden",
+            "scroll": "scroll"
           }
         },
         {
@@ -23210,7 +23235,8 @@
           "kind": "keyword",
           "values": {
             "visible": "visible",
-            "hidden": "hidden"
+            "hidden": "hidden",
+            "scroll": "scroll"
           }
         }
       ]

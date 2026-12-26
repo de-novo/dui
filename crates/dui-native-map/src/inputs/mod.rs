@@ -14,6 +14,7 @@ pub mod groups;
 mod named;
 mod paint;
 pub mod placement;
+mod react_native;
 mod register;
 mod sdk;
 pub mod shapes;
@@ -207,6 +208,7 @@ impl Inputs {
     /// Breadth first, most specific family first at each level.
     pub fn candidates(&self, input: &str) -> Vec<String> {
         let mut queue = vec![input.to_string()];
+        queue.extend(self.inherited_view_style(input));
         let mut i = 0;
         while i < queue.len() {
             for (prefix, from) in &self.families {

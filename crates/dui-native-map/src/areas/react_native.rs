@@ -7,11 +7,13 @@ use crate::{
 };
 use dui_core::source_model::StyleProperty;
 
+mod values;
+
 const SHADOW: &str = "reactNativeShadow";
 
 pub(super) static AREA: Area = Area {
     name: "react-native",
-    kinds: &[],
+    kinds: values::KINDS,
     controls: &[],
     groups: &[GroupKind {
         name: SHADOW,
