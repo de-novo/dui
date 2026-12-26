@@ -125,7 +125,13 @@ fn typography_picture_winners() {
                 css.push_str(&format!(" .target {{ {property}:{word} }}"));
             }
             let elements = expand_stylesheet(&css, &["target"]);
-            let style = &elements[0].style;
+            // The fixture already supplies its own user-agent defaults.
+            // Keep every compiled-sheet declaration, including wrong values.
+            let style: Vec<_> = elements[0]
+                .style
+                .iter()
+                .filter(|d| d.from.syntax != StyleSyntax::UserAgent)
+                .collect();
             assert!(
                 style
                     .iter()
@@ -134,6 +140,10 @@ fn typography_picture_winners() {
                 "{id} {phase} {style:?}"
             );
             assert!(style.iter().any(|d| d.property == P::Width));
+            assert!(
+                style.iter().any(|d| d.from.text.contains(*property)),
+                "missing {property} in {id} {phase}: {style:?}"
+            );
             assert!(
                 pictures
                     .insert(
