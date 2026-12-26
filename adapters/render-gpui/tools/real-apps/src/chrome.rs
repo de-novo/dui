@@ -31,7 +31,7 @@ impl Drop for Chrome {
 }
 
 impl Chrome {
-    pub fn start(program: &str) -> Result<Self, String> {
+    pub fn start(program: &str, options: &[&str]) -> Result<Self, String> {
         let profile = std::env::temp_dir().join(format!("real-apps-{}", std::process::id()));
         // Chrome reads commands from descriptor 3 and answers on 4; the shell puts the pipes there.
         let mut child = Command::new("/bin/sh")
@@ -54,6 +54,7 @@ impl Chrome {
                 "--force-device-scale-factor=1",
                 "--lang=en-US",
             ])
+            .args(options)
             .arg(format!("--user-data-dir={}", profile.display()))
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
