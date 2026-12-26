@@ -8,11 +8,17 @@ Layoutlib 17.1.1 (Android 17, light device theme, en-US) inflated [27 XML layout
 
 The horizontal layout requests 27 dp, 12 dp and omission. The vertical layout requests 41 dp, 16 dp and omission. Both have a 120×84 dp scrollport. The converter reads the layout and drawable XML. The host file uses the Android native language marker, Kotlin, to select native text metrics. The only added font context is a separate model control using Droid Sans Fallback at 16 px locally and 18 px at the root for non-text layouts. All original, alternate and omitted offset pictures remain exact with that context. The SDK does not consume metric units.
 
-The [replay](scores.json) measures ch, ex, cap, ic and lh on the resolved local and root fonts. Percent uses the corresponding scrollport dimension, checked against the actual box. Across both offsets, 176 unit substitutions and 176 deletions preserve pixels, boxes, text and font measurements. All 32 missing-face and missing-glyph controls reject measurement. The [22 findings](findings.json) are scoped to these two properties.
+The [replay](scores.json) measures ch, ex, cap, ic and lh on the resolved local and root fonts. Percent uses the corresponding scrollport dimension, checked against the actual box. Across both offsets, 176 unit substitutions and 176 deletions preserve pixels, boxes, text and font measurements. All 32 missing-face and missing-glyph controls reject measurement. The [findings](findings.json) preserve all 22 offset results.
+
+## Fading edges
+
+Use the renderer from `75fee909669f645f8dc919f7e89bcdfcecec45ef` with this proof update. The 24 dp and 18 dp fades and omission match exactly in both font contexts. Deleting the length restores the 12 dp default. Eighty substitutions and 80 deletions preserve pixels, boxes, text and font measurements across the ten local and root metric units. These ten findings are additional to the 22 offset findings. The SDK receives only Android dimensions.
+
+The [48 negative controls](negative-controls.tsv) include 16 fade controls. All reject the requested unavailable face or glyph. On each of four missing local face runs the nested View also reports that it cannot resolve font extent padding. The Android check requires that exact symptom for those four cases alone and rejects any extra issue. All eligible pictures still pass the shared readiness check. The SDK source files, 24 offset pictures, offset comparison rows, offset unit scores and offset findings are unchanged.
 
 ## Open controls
 
-The square stroke differs by one pixel at 1× and four at 2× in the original. Removing the dash width converts to a solid stroke, and removing the gap converts to zero. Deleting a single declaration does not reproduce either SDK omission. Rounded outlines differ at both scales. Fading edges and left scrollbar thickness retain differences and the renderer reports scroll-dependent thumb behavior. A preliminary fade of 12 dp matched omission, so the recorded alternate uses 18 dp. The 7 sp auto-size step has the same SDK picture as omission for this label, and the text also differs in GPUI. None of those groups supplies a finding.
+Square strokes match both amounts of each property and XML omission. Removing one model declaration still differs from Android's zero gap or solid stroke. Rounded outlines retain differences. Left scrollbar thickness matches at 10, 6 and the default 4 dp, but enabled bars still report runtime position and fading. The SDK label does not distinguish the original 7 sp auto-size step from omission, and GPUI text differs. These groups supply no findings.
 
 ## Replay
 
