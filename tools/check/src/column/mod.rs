@@ -207,7 +207,10 @@ fn from_host<'a>(cell: &'a str, proofs: &Proofs) -> Row<'a> {
             &host.host,
         ];
         command.extend(host.options.iter().map(String::as_str));
-        command.extend(["--filter", picture.split(' ').next().unwrap_or(picture)]);
+        // The Android XML checker accepts only the entire capture set.
+        if host.host != "android-lengths" {
+            command.extend(["--filter", picture.split(' ').next().unwrap_or(picture)]);
+        }
         return Row {
             cell,
             status: "supported",
@@ -451,6 +454,24 @@ pub use docs::update;
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn android_length_commands_replay_the_whole_sdk_set() -> Result {
+        let proofs: Proofs = serde_json::from_str(
+            r#"{
+            "hosts":{"android-lengths":{"host":"android-lengths","source":"SDK","options":["--metric-lengths"]}},
+            "cells":{"android-lengths style.initialScrollOffsetX=length:ch":"same picture as the proven layout.scroll_initial_x (light) with 27 dp"}
+        }"#,
+        )?;
+        let row = from_host("style.initialScrollOffsetX=length:ch", &proofs);
+        assert_eq!(
+            row.check.as_deref(),
+            Some(
+                "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-lengths --metric-lengths"
+            )
+        );
+        Ok(())
+    }
+
     #[test]
     fn a_required_series_needs_every_control_and_a_visible_effect() -> Result {
         let cell = "style.scrollEdgeLine=start end";
