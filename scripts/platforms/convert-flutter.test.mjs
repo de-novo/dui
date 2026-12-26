@@ -486,6 +486,7 @@ test("a strut style is the line strut, with the defaults StrutStyle documents", 
   // "Strut is defined independently from any text content or TextStyles": a field left out
   // takes the platform's default family, 14 logical pixels, w400 and normal.
   assert.deepEqual(resolved("Flutter", [strut({ forceStrutHeight: { value: true } })]), {
+    fontMetricsRounding: word("line-from-bottom"),
     lineStrutFontFamily: word("system-ui"),
     lineStrutFontSize: length(14, "dp"),
     lineStrutFontWeight: number(400),
@@ -576,4 +577,70 @@ test("a Flutter height keeps its factor and rounds only the completed line", () 
     ...expected,
     leadingDistribution: word("proportional"),
   });
+});
+
+test("a resolved multi-word strut family keeps its own style and weight", () => {
+  const strut = (name) => ["widgets.Text.strutStyle", {
+    fontFamily: { value: name },
+    fontWeight: { value: 700 },
+    fontStyle: { value: "italic" },
+  }];
+  const style = resolved("Flutter", [strut("Dui Strut")]);
+  assert.deepEqual(style.lineStrutFontFamily, word('"Dui Strut"'));
+  assert.deepEqual(style.lineStrutFontWeight, number(700));
+  assert.deepEqual(style.lineStrutFontStyle, word("italic"));
+  for (const name of ["O'Brien Sans", "Noto Sans (CJK)", "Mono-2.0", "思源 黑體"])
+    assert.deepEqual(resolved("Flutter", [strut(name)]).lineStrutFontFamily, word(`"${name}"`));
+  for (const name of ["", " A", "A ", "A\nB", "A\tB", "?font", "@font/name", 'A"B', "A,B", "A\\B", "漢".repeat(85)]) {
+    assert.deepEqual(open("Flutter", [strut(name)]), {});
+  }
+});
+
+test("an empty Flutter strut supplies no defaults and an unknown one stays open", () => {
+  assert.deepEqual(resolved("Flutter", []), {});
+  for (const path of ["widgets.Text.strutStyle", "widgets.RichText.strutStyle"]) {
+    for (const value of [null, {}, { fontStyle: { value: null } }])
+      assert.deepEqual(resolved("Flutter", [[path, value]]), {});
+    for (const value of [
+      undefined, "unknown", false, [],
+      { other: { value: null } },
+      { fontWeight: {} },
+      { fontWeight: undefined },
+      { fontStyle: { value: "slanted" } },
+      { fontFamily: { value: "Dui Strut", unit: "dp" } },
+      { fontSize: dp(20), extra: { value: true } },
+      // Flutter's kTextHeightNone is a sentinel, not a zero-height line.
+      { height: { value: 0 }, leadingDistribution: { value: "even" } },
+      { height: { value: 0 }, leading: { value: 0 } },
+    ]) assert.deepEqual(open("Flutter", [[path, value]]), {});
+  }
+});
+
+test("an explicit text rounding declaration wins over a Flutter strut default in either order", () => {
+  const style = ["widgets.Text.style", { height: { value: 1.25 }, leadingDistribution: { value: "even" } }];
+  const strut = ["widgets.Text.strutStyle", { fontSize: dp(20) }];
+  for (const facts of [[style, strut], [strut, style]]) {
+    for (const options of [undefined, unordered]) {
+      const inputs = facts.map(([path, value]) => ({ platform: "Flutter", path, value, from: { ...from, text: path } }));
+      const result = convertElement(inputs, undefined, options);
+      assert.deepEqual(result.unresolvedStyle, []);
+      const rounding = result.style.findLast(({ property }) => property === "fontMetricsRounding");
+      assert.deepEqual(rounding.value, word("line-from-bottom"));
+      assert.equal(rounding.from.text, style[0]);
+    }
+  }
+});
+
+test("a Flutter layer paint supplies the style operator, independently of image tint and drawing calls", () => {
+  const path = "dart:ui.Paint.blendMode";
+  const modes = {
+    srcOver: "normal", clear: "clear", src: "source", dst: "destination", dstOver: "destination-over",
+    srcIn: "source-in", dstIn: "destination-in", srcOut: "source-out", dstOut: "destination-out",
+    srcATop: "source-atop", dstATop: "destination-atop", xor: "xor", plus: "plus", modulate: "modulate",
+  };
+  for (const [mode, keyword] of Object.entries(modes)) {
+    assert.deepEqual(resolved("Flutter", [[path, mode]]), { blendMode: word(keyword) });
+  }
+  assert.deepEqual(resolved("Flutter", []), {});
+  open("Flutter", [[path, "notAMode"]]);
 });

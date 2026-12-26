@@ -146,6 +146,140 @@ test("a path casts the shadow of its layer in place of what the layer draws", ()
   assert.deepEqual(cast(path), ["shadowBlur", "shadowColor", "shadowOutline", "shadowSpread", "shadowX", "shadowY"]);
 });
 
+const layerShadow = (part, value, more) => fact("iOS/" + LAYER + "shadow" + part, value, more);
+const uiShadow = (part, value, more) => fact(U + "UIShadowProperties." + part, value, more);
+const triangle = { data: "M0 0H12L6 8Z", fillType: "nonzero" };
+const offset = (x, y) => ({ width: dp(x), height: dp(y) });
+
+test("UIKit casts from view bounds, CALayer from composited alpha without a path", () => {
+  const visible = uiShadow("opacity", 0.5);
+  const zero = [uiShadow("offset", offset(0, 0)), uiShadow("radius", 0, { unit: "dp" })];
+  const clear = fact("iOS/" + LAYER + "backgroundColor", [12, 34, 56, 0]);
+  const bounds = drawn(visible);
+  assert.deepEqual(bounds, drawn(...zero, visible));
+  assert.equal(bounds.shadowY.value, 0);
+  assert.equal(bounds.shadowBlur.value, 0);
+  assert.equal(bounds.shadowColor.value, "#00000080");
+  assert.equal(bounds.filter, undefined);
+  const tinted = drawn(visible, clear, uiShadow("color", [15, 90, 200, 128]), uiShadow("offset", offset(-4, 9)), uiShadow("radius", 5, { unit: "dp" }));
+  assert.deepEqual([tinted.shadowX.value, tinted.shadowY.value, tinted.shadowBlur.value, tinted.shadowColor.value], [-4, 9, 10, "#0f5ac840"]);
+  assert.equal(tinted.background.value, "#0c223800");
+  assert.equal(tinted.shadowOutline, undefined);
+  assert.equal(tinted.filter, undefined);
+  const cast = drawn(clear, layerShadow("Opacity", 0.5));
+  assert.equal(cast.filter.operations[0].kind, "dropShadow");
+  assert.equal(cast.shadowY, undefined);
+  assert.equal(drawn(...zero).shadowColor, undefined);
+  assert.equal(drawn(visible, uiShadow("opacity", 0)).shadowColor, undefined);
+});
+
+test("nullable shadow paths clear and replace an earlier path in declaration order", () => {
+  for (const [opacity, path, clear] of [
+    [uiShadow("opacity", 0.5), uiShadow("path", triangle), uiShadow("path", null)],
+    [layerShadow("Opacity", 0.5), layerShadow("Path", triangle), layerShadow("Path", null)],
+  ]) {
+    const ui = opacity.path.startsWith("UIKit.");
+    const normal = drawn(opacity);
+    for (const list of [[clear], [path, clear]]) {
+      assert.deepEqual(convertElement([opacity, ...list]).unresolvedStyle, []);
+      assert.deepEqual(drawn(opacity, ...list), { ...normal, shadowOutline: "none" });
+    }
+    for (const list of [[path], [clear, path]]) {
+      assert.deepEqual(convertElement([...list, opacity]).unresolvedStyle, []);
+      const cast = drawn(...list, opacity);
+      assert.equal(cast.shadowOutline.kind, "clipShape");
+      assert.equal(cast.shadowY.value, ui ? 0 : -3);
+      assert.equal(cast.shadowBlur.value, ui ? 0 : 6);
+      assert.equal(cast.filter, undefined);
+    }
+  }
+});
+
+test("resetting a shadow path preserves other filters in declaration order", () => {
+  const contrast = fact(S + "View.contrast(_:)", 1.5);
+  const [effect] = operations(contrast);
+  const [shadow] = operations(layerShadow("Opacity", 0.5));
+  for (const ui of [false, true]) {
+    const path = (value) => ui ? uiShadow("path", value) : layerShadow("Path", value);
+    for (const opacity of [0, 0.5]) {
+      const alpha = ui ? uiShadow("opacity", opacity) : layerShadow("Opacity", opacity);
+      const extra = ui || !opacity ? [] : [shadow];
+      for (const paths of [[], [path(null)], [path(triangle), path(null)]]) {
+        for (const first of [false, true]) {
+          const facts = first ? [contrast, alpha, ...paths] : [alpha, ...paths, contrast];
+          const { style, unresolvedStyle } = convertElement(facts);
+          assert.deepEqual(unresolvedStyle, []);
+          const filters = style.filter((s) => s.property === "filter");
+          assert.deepEqual(filters.map((s) => s.value.operations), [first ? [effect, ...extra] : [...extra, effect]]);
+        }
+      }
+      assert.deepEqual(operations(contrast, alpha, path(triangle)), [effect]);
+    }
+  }
+});
+
+test("gradient contents do not change how either SDK selects its shadow", () => {
+  const colors = (alpha) => fact("iOS/QuartzCore.CAGradientLayer.colors", [[9, 8, 7, alpha], [1, 2, 3, 255]]);
+  for (const opacity of [uiShadow("opacity", 1), layerShadow("Opacity", 1)]) {
+    const shadow = drawn(opacity);
+    const { fillLayers, ...rest } = drawn(colors(255), opacity);
+    assert.ok(fillLayers);
+    assert.deepEqual(rest, shadow);
+    // A translucent gradient remains unconverted, independently of the shadow.
+    assert.equal(convertElement([colors(0), opacity]).unresolvedStyle.length, 1);
+    assert.deepEqual(drawn(colors(0), opacity), shadow);
+  }
+});
+
+test("an unreadable shadow path cannot claim a bounds or alpha shadow", () => {
+  const ink = fact("iOS/" + LAYER + "backgroundColor", [1, 2, 3, 255]);
+  for (const value of [false, 0, "", { data: "bad" }, undefined, { api: "unknown" }]) {
+    for (const [opacity, path] of [
+      [uiShadow("opacity", 1), uiShadow("path", value)],
+      [layerShadow("Opacity", 1), layerShadow("Path", value)],
+    ]) {
+      const { style, unresolvedStyle } = convertElement([ink, opacity, path]);
+      assert.equal(unresolvedStyle.length, 2);
+      assert.match(unresolvedStyle[0].reason, /shadow/i);
+      assert.match(unresolvedStyle[1].reason, /unresolved|unknown/i);
+      assert.deepEqual(style.map((s) => s.property), ["background"]);
+    }
+  }
+});
+
+test("a background configuration preserves an explicit reset and a failed path read", () => {
+  const bundle = (path) => fact(U + "UIBackgroundConfiguration.shadowProperties", {
+    opacity: { value: 0.5 },
+    path,
+  });
+  const previous = uiShadow("path", triangle);
+  const reset = bundle({ value: null });
+  assert.deepEqual(drawn(previous, reset), { ...drawn(uiShadow("opacity", 0.5)), shadowOutline: "none" });
+  assert.deepEqual(convertElement([previous, reset]).unresolvedStyle, []);
+  const unknown = bundle({ value: null, problem: "Path is dynamic" });
+  const result = convertElement([unknown]);
+  assert.deepEqual(result.style, []);
+  assert.ok(result.unresolvedStyle.some((s) => s.reason === "Path is dynamic"));
+});
+
+test("bad shadow members cannot use defaults or discard a valid sibling", () => {
+  const ink = fact(U + "UIView.backgroundColor", [20, 30, 40, 255]);
+  for (const bad of [
+    uiShadow("color", { api: "unknown" }),
+    uiShadow("color", [1, 2, 3, 4], { unit: "dp" }),
+    uiShadow("offset", { width: dp(1) }),
+    uiShadow("radius", -1, { unit: "dp" }),
+    uiShadow("opacity", 2),
+    layerShadow("Radius", 2, { unit: "dp" }),
+  ]) {
+    const result = convertElement([ink, uiShadow("opacity", 0.5), bad]);
+    assert.ok(result.unresolvedStyle.length, bad.path);
+    assert.deepEqual(result.style.map((s) => s.property), ["background"], bad.path);
+  }
+  assert.ok(convertElement([uiShadow("radius", -1, { unit: "dp" })]).unresolvedStyle.length);
+  assert.deepEqual(drawn(uiShadow("opacity", 0)), {});
+});
+
 test("ticks are shares of the range of the slider", () => {
   const slider =
     "iOS/SwiftUI.Slider.init(value:in:neutralValue:enabledBounds:label:currentValueLabel:minimumValueLabel:maximumValueLabel:ticks:onEditingChanged:)";
@@ -250,4 +384,82 @@ test("a step of a superscript is four tenths of the line of the font", () => {
   const raised = (steps) => drawn(fact("macOS/AppKit.Foundation.AttributeScopes.superscript", steps)).verticalAlign;
   assert.deepEqual(raised(1), { kind: "length", value: 40, unit: "percent" });
   assert.deepEqual(raised(-2), { kind: "length", value: -80, unit: "percent" });
+});
+
+test("one shadow cannot mix UIKit and CALayer assignments, even to the same member", () => {
+  const ink = fact(U + "UIView.backgroundColor", [20, 30, 40, 255]);
+  for (const pair of [
+    [uiShadow("opacity", 0.5), layerShadow("Opacity", 1)],
+    [uiShadow("opacity", 1), layerShadow("Path", triangle)],
+    [uiShadow("path", null), layerShadow("Path", triangle)],
+    [uiShadow("radius", 3, { unit: "dp" }), layerShadow("Opacity", 1)],
+  ]) {
+    for (const facts of [pair, pair.toReversed()]) {
+      const { style, unresolvedStyle } = convertElement([ink, ...facts]);
+      assert.deepEqual(style.map((s) => s.property), ["background"]);
+      assert.equal(unresolvedStyle.length, 2);
+      assert.match(unresolvedStyle[0].reason, /UIKit.*CALayer/);
+    }
+  }
+  assert.deepEqual(drawn(uiShadow("path", triangle), uiShadow("path", null)), { shadowOutline: "none" });
+  assert.deepEqual(drawn(layerShadow("Path", null)), { shadowOutline: "none" });
+});
+
+test("independent filters compose on either side of one layer shadow", () => {
+  const contrast = fact(S + "View.contrast(_:)", 1.5);
+  const gray = fact(S + "View.grayscale(_:)", 0.5);
+  const opacity = layerShadow("Opacity", 0.5);
+  const invert = fact(S + "View.colorInvert()", {});
+  const a = operations(contrast)[0], b = operations(gray)[0], s = operations(opacity)[0];
+  for (const [list, expected] of [
+    [[opacity, contrast, gray], [s, a, b]],
+    [[gray, contrast, opacity], [b, a, s]],
+    [[contrast, opacity, gray], [a, s, b]],
+    [[contrast, invert, opacity, gray], [a, ...operations(invert), s, b]],
+    [[opacity, contrast, opacity, gray], [a, s, b]],
+    [[gray, opacity, layerShadow("Path", triangle), layerShadow("Path", null), contrast], [b, s, a]],
+    [[contrast, layerShadow("Opacity", 0), gray], [a, b]],
+  ]) {
+    const { style, unresolvedStyle } = convertElement(list);
+    assert.deepEqual(unresolvedStyle, []);
+    assert.deepEqual(style.filter((s) => s.property === "filter").map((s) => s.value.operations), [expected]);
+  }
+});
+
+test("a layer shadow cannot silently cross another effect or hide a failed filter", () => {
+  const ink = fact(U + "UIView.backgroundColor", [20, 30, 40, 255]);
+  const opacity = layerShadow("Opacity", 0.5);
+  const contrast = fact(S + "View.contrast(_:)", 1.5);
+  for (const facts of [
+    [opacity, contrast, layerShadow("Radius", 4, { unit: "dp" })],
+    [opacity, fact(S + "View.opacity(_:)", 0.7), contrast],
+    [contrast, fact(S + "View.opacity(_:)", 0.7), opacity],
+    [contrast, opacity, fact(S + "View.grayscale(_:)", -1)],
+  ]) {
+    const { style, unresolvedStyle } = convertElement([ink, ...facts]);
+    assert.ok(unresolvedStyle.length);
+    assert.ok(style.some((s) => s.property === "background"));
+    assert.ok(!style.some((s) => s.property === "filter"));
+  }
+  const unordered = convertElement([opacity, contrast], undefined, { unordered: true });
+  assert.ok(unordered.unresolvedStyle.length);
+  assert.deepEqual(unordered.style, []);
+});
+
+test("filter assignments need a single owner and a valid position", () => {
+  const multiply = fact(S + "GraphicsContext.Filter.colorMultiply(_:)", [0, 35, 80, 255]);
+  const luma = fact(S + "GraphicsContext.Filter.luminanceToAlpha", true);
+  const opacity = layerShadow("Opacity", 0.7);
+  for (const filter of [multiply, luma]) {
+    assert.equal(operations(filter).length, 1);
+    for (const pair of [[opacity, filter], [filter, opacity]]) {
+      assert.deepEqual(operations(...pair), pair.flatMap((f) => operations(f)));
+    }
+  }
+  for (const list of [[multiply, opacity, luma], [opacity, luma, multiply]]) {
+    const result = convertElement(list);
+    assert.deepEqual(result.style, []);
+    assert.equal(result.unresolvedStyle.length, 3);
+    assert.match(result.unresolvedStyle[0].reason, /Competing filter assignments/);
+  }
 });

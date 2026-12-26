@@ -16,6 +16,7 @@ on:
       - "crates/dui/src/viewer/**"
       - "crates/dui-core/src/model/capture.rs"
       - "scripts/chromium-page.mts"
+      - "scripts/png-ink.mts"
       - ".github/workflows/source-preview.yml"
       - ".github/actions/setup-trunk/**"
   workflow_dispatch:

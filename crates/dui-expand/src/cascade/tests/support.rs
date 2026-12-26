@@ -76,6 +76,7 @@ pub(super) fn measured_tree(table_identity: usize) -> ElementTree {
             inline_possible: crate::cascade::inline_evidence::InlinePossible::all(true),
             inline_custom_properties: BTreeMap::new(),
             inline_transform: Default::default(),
+            inline_font_size: None,
             inline_animation_declarations: Vec::new(),
             empty: Tri::Yes,
             strong_text: None,

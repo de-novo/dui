@@ -30,6 +30,22 @@
       "source": "Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5",
       "options": []
     },
+    "appkit-values-stripes": {
+      "host": "appkit-values-stripes",
+      "source": "AppKit.NSTableView usesAlternatingRowBackgroundColors, scripts/platforms/table-stripes, macOS Version 26.5 (Build 25F71)",
+      "options": [
+        "--scale",
+        "1"
+      ]
+    },
+    "appkit-values-stripes@2x": {
+      "host": "appkit-values-stripes",
+      "source": "AppKit.NSTableView usesAlternatingRowBackgroundColors, scripts/platforms/table-stripes, macOS Version 26.5 (Build 25F71)",
+      "options": [
+        "--scale",
+        "2"
+      ]
+    },
     "appkit@2x": {
       "host": "appkit",
       "source": "Measured by scripts/platforms/appkit-host with Xcode 26.6 Build version 17F113, macOS SDK 26.5",
@@ -51,6 +67,11 @@
     "flutter": {
       "host": "flutter",
       "source": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4",
+      "options": []
+    },
+    "flutter-layers": {
+      "host": "flutter-layers",
+      "source": "Flutter 3.50.4 Canvas.saveLayer from .github/pr-evidence/flutter-layer-blend/{390x844,1440x920}/native at 1x and 2x",
       "options": []
     },
     "flutter-styles": {
@@ -90,6 +111,38 @@
       "host": "iphone-values",
       "source": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5",
       "options": []
+    },
+    "swiftui-corners": {
+      "host": "swiftui-corners",
+      "source": "SwiftUI ImageRenderer, scripts/platforms/swiftui-corners.swift, macOS Version 26.5 (Build 25F71)",
+      "options": [
+        "--scale",
+        "1"
+      ]
+    },
+    "swiftui-corners@2x": {
+      "host": "swiftui-corners",
+      "source": "SwiftUI ImageRenderer, scripts/platforms/swiftui-corners.swift, macOS Version 26.5 (Build 25F71)",
+      "options": [
+        "--scale",
+        "2"
+      ]
+    },
+    "swiftui-stripes": {
+      "host": "swiftui-stripes",
+      "source": "SwiftUI.Table alternatingRowBackgrounds, scripts/platforms/table-stripes, macOS Version 26.5 (Build 25F71)",
+      "options": [
+        "--scale",
+        "1"
+      ]
+    },
+    "swiftui-stripes@2x": {
+      "host": "swiftui-stripes",
+      "source": "SwiftUI.Table alternatingRowBackgrounds, scripts/platforms/table-stripes, macOS Version 26.5 (Build 25F71)",
+      "options": [
+        "--scale",
+        "2"
+      ]
     },
     "uikit": {
       "host": "uikit",
@@ -449,6 +502,14 @@
     "appkit-values style.truncationTighteningLimit=inherit": "same picture as the proven text-tightened (light) with number",
     "appkit-values style.truncationTighteningLimit=number": "shown in text-tightened (light)",
     "appkit-values style.truncationTighteningLimit=token": "same picture as the proven text-tightened (light) with number",
+    "appkit-values-stripes style.rowStripeColor=auto": "shown in 1440-dark-on (dark)",
+    "appkit-values-stripes style.rowStripeColor=inherit": "same picture as the proven 1440-dark-reset (dark) with none",
+    "appkit-values-stripes style.rowStripeColor=none": "shown in 1440-dark-reset (dark)",
+    "appkit-values-stripes style.rowStripeColor=token": "same picture as the proven 1440-dark-reset (dark) with none",
+    "appkit-values-stripes@2x style.rowStripeColor=auto": "shown in 1440-dark-on (dark)",
+    "appkit-values-stripes@2x style.rowStripeColor=inherit": "same picture as the proven 1440-dark-reset (dark) with none",
+    "appkit-values-stripes@2x style.rowStripeColor=none": "shown in 1440-dark-reset (dark)",
+    "appkit-values-stripes@2x style.rowStripeColor=token": "same picture as the proven 1440-dark-reset (dark) with none",
     "appkit@2x style.cornerBottomLeftShape=continuous": "no visible effect in menu (dark-inactive)",
     "appkit@2x style.cornerBottomRightShape=continuous": "no visible effect in menu (dark-inactive)",
     "appkit@2x style.cornerTopLeftShape=continuous": "no visible effect in menu (dark-inactive)",
@@ -658,6 +719,19 @@
     "flutter style.wheelCurvature=token": "same picture as the proven date-picker+long-time-cupertino (dark) with number",
     "flutter style.wheelOffAxis=number": "shown in date-picker+long-time-cupertino (dark)",
     "flutter style.wheelOffAxis=token": "same picture as the proven date-picker+long-time-cupertino (dark) with number",
+    "flutter-layers style.blendMode=clear": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=destination": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=destination-atop": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=destination-in": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=destination-out": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=destination-over": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=modulate": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=plus": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=source": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=source-atop": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=source-in": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=source-out": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=xor": "shown in modes (both widths and scales)",
     "flutter-styles style.caretColor=color": "shown in style.caret_over_text-material3 (dark)",
     "flutter-styles style.caretColor=inherit": "same picture as the proven style.caret_over_text-material3 (dark) with color",
     "flutter-styles style.caretColor=token": "same picture as the proven style.caret_over_text-material3 (dark) with color",
@@ -1738,6 +1812,18 @@
     "iphone-values style.truncationTightening=inherit": "same picture as the proven text-tightened (light) with allow",
     "iphone-values style.truncationTightening=none": "no visible effect in text-clipped-center (light)",
     "iphone-values style.truncationTightening=token": "same picture as the proven text-tightened (light) with allow",
+    "swiftui-corners style.cornerBottomLeftShape=continuous": "shown in constrained-continuous (light)",
+    "swiftui-corners style.cornerBottomRightShape=continuous": "shown in constrained-continuous (light)",
+    "swiftui-corners style.cornerTopLeftShape=continuous": "shown in constrained-continuous (light)",
+    "swiftui-corners style.cornerTopRightShape=continuous": "shown in constrained-continuous (light)",
+    "swiftui-corners@2x style.cornerBottomLeftShape=continuous": "shown in constrained-continuous (light)",
+    "swiftui-corners@2x style.cornerBottomRightShape=continuous": "shown in constrained-continuous (light)",
+    "swiftui-corners@2x style.cornerTopLeftShape=continuous": "shown in constrained-continuous (light)",
+    "swiftui-corners@2x style.cornerTopRightShape=continuous": "shown in constrained-continuous (light)",
+    "swiftui-stripes style.rowStripeColor=auto": "used only where the pictures are not equal: 1440-dark-on (dark)",
+    "swiftui-stripes style.rowStripeColor=none": "used only where the pictures are not equal: 1440-dark-off (dark)",
+    "swiftui-stripes@2x style.rowStripeColor=auto": "used only where the pictures are not equal: 1440-dark-on (dark)",
+    "swiftui-stripes@2x style.rowStripeColor=none": "used only where the pictures are not equal: 1440-dark-off (dark)",
     "uikit style.pixelSnapping=auto": "no visible effect in list-row (dark-inactive)",
     "uikit style.pixelSnapping=none": "no visible effect in alert-dialog (dark-inactive)",
     "uikit style.surfaceLighting=none": "no visible effect in button.glass-large (dark-inactive)",

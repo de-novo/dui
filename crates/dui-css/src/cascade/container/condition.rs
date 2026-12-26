@@ -2,8 +2,8 @@
 
 use super::names::container_name_token_end;
 use super::query::{ContainerQueryParser, collect_container_logic_unsupported};
-use super::size::WidthRange;
 use crate::cascade::ident::container_name_ident;
+use crate::cascade::size::SizeRange;
 use dui_core::source_model as m;
 
 /// Copy the legacy conjunctive representation when the tree is exactly a conjunction.
@@ -26,7 +26,7 @@ fn plain_container_conjunction(
             }
         }
     }
-    let mut range = WidthRange::default();
+    let mut range = SizeRange::default();
     for leaf in width_leaves {
         let m::BuiltCssContainerLogic::Width {
             min_width: leaf_min,

@@ -58,6 +58,15 @@ fn signature_fingerprint(signature: &ElementCascadeSignature) -> u64 {
         &[direction, signature.inline_style_possible as u8],
     );
     hash_bytes(&mut hash, format!("{:?}", signature.inline_axes).as_bytes());
+    use super::transform::font::SizeInput;
+    match signature.transform_font {
+        SizeInput::Unknown => hash_bytes(&mut hash, &[0]),
+        SizeInput::Sheet { may_inherit } => hash_bytes(&mut hash, &[1, may_inherit as u8]),
+        SizeInput::Inline { px_bits, important } => {
+            hash_bytes(&mut hash, &[2, important as u8]);
+            hash_bytes(&mut hash, &px_bits.to_le_bytes());
+        }
+    }
     if let Some(text) = &signature.inline_transform {
         hash_bytes(&mut hash, &(text.len() as u64).to_le_bytes());
         hash_bytes(&mut hash, text.as_bytes());

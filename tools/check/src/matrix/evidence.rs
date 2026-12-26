@@ -110,6 +110,8 @@ fn platform(host: &str) -> Result<&'static str> {
         Some("gpui") if host == crate::gpui_style::HOST => "GPUI",
         Some("uikit" | "iphone") => "iOS",
         Some("appkit") => "macOS",
+        // SwiftUI is shared with iOS. Only the listed hosts run on macOS.
+        Some("swiftui") if matches!(host, "swiftui-corners" | "swiftui-stripes") => "macOS",
         _ => return Err(format!("unclassified GPUI host {host}").into()),
     })
 }
@@ -210,6 +212,62 @@ impl Evidence {
 mod tests {
     use super::*;
     use serde_json::{from_value, json};
+
+    #[test]
+    fn table_variants_keep_both_swiftui_gaps_and_one_appkit_reset() -> Result {
+        let cells: Vec<Cell> = from_value(json!([
+            {"cell":"style.rowStripeColor=auto","status":"supported"},
+            {"cell":"style.rowStripeColor=none","status":"supported"}
+        ]))?;
+        let evidence = Evidence::collect(
+            &cells,
+            from_value(json!({
+                "hosts":{
+                    "appkit-values-stripes":{"host":"appkit-values-stripes"},
+                    "swiftui-stripes":{"host":"swiftui-stripes"}
+                },
+                "cells":{
+                    "appkit-values-stripes style.rowStripeColor=none":"shown in reset",
+                    "swiftui-stripes style.rowStripeColor=none":"used only where the pictures are not equal: off",
+                    "swiftui-stripes style.rowStripeColor=auto":"used only where the pictures are not equal: on"
+                }
+            }))?,
+        )?;
+        assert_eq!(evidence.raw.unequal, 2);
+        assert_eq!(evidence.platforms["macOS"].direct, 1);
+        assert_eq!(evidence.platforms["macOS"].unequal, 1);
+        assert_eq!(evidence.distinct_cells.direct, 1);
+        Ok(())
+    }
+
+    #[test]
+    fn swiftui_corners_supersede_an_invisible_mac_example_once_across_scales() -> Result {
+        let cells: Vec<Cell> = from_value(json!([
+            {"cell":"style.cornerTopRightShape=continuous","status":"supported","fixture":"rules/controls/measured/swiftui-corners.v1.json"}
+        ]))?;
+        let evidence = Evidence::collect(
+            &cells,
+            from_value(json!({
+                "hosts":{
+                    "appkit":{"host":"appkit"},
+                    "swiftui-corners":{"host":"swiftui-corners"},
+                    "swiftui-corners@2x":{"host":"swiftui-corners"}
+                },
+                "cells":{
+                    "appkit style.cornerTopRightShape=continuous":"no visible effect in menu",
+                    "swiftui-corners style.cornerTopRightShape=continuous":"shown in desktop",
+                    "swiftui-corners@2x style.cornerTopRightShape=continuous":"shown in mobile"
+                }
+            }))?,
+        )?;
+        assert_eq!(evidence.raw.direct, 2);
+        assert_eq!(evidence.raw.no_visible_effect, 1);
+        assert_eq!(evidence.platforms["macOS"].direct, 1);
+        assert_eq!(evidence.platforms["macOS"].no_visible_effect, 0);
+        assert_eq!(evidence.distinct_cells.direct, 1);
+        assert!(platform("swiftui-unknown").is_err());
+        Ok(())
+    }
 
     #[test]
     fn preserves_spaces_and_counts_one_global_cell_across_host_variants() -> Result {

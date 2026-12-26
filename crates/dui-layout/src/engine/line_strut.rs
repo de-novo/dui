@@ -95,7 +95,13 @@ pub(in crate::engine) fn custom_strut(
     }
     let strut = strut_text(style, text, env);
     let size = strut.font.size;
+    // The strut may choose its own distribution without changing when the
+    // paragraph rounds. In particular a proportional share needs the raw
+    // ascent and descent of the selected face, even for a forced strut.
+    let from_bottom = matches!(share, Share::FromBottom(_));
     let share = match set(style, P::LineStrutLeadingDistribution) {
+        Some(sm::StyleValue::Number { value }) if from_bottom => Share::FromBottom(Some(*value)),
+        Some(_) if from_bottom => Share::FromBottom(None),
         Some(sm::StyleValue::Number { value }) => Share::Part(*value),
         Some(_) => Share::Proportional,
         None => share,
@@ -143,7 +149,7 @@ pub(in crate::engine) fn custom_strut(
             under_first: 0.0,
             above: 0.0,
             exact: false,
-            round_from_bottom: false,
+            round_from_bottom: from_bottom && set(style, P::LineStrutLineHeight).is_some(),
         }
     }))
 }

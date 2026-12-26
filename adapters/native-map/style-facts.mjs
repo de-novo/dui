@@ -2,7 +2,7 @@
 // modifier order, resource resolution and source locations. Never evaluate text.
 import { rustValue } from "./rust.mts";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
-import { convertShape, outlineGap, hasArguments, hasOnly, SHAPE_KINDS, inputGroups, namedCalls, namedValues, definingInput, familyInput, nativeAliases, nativeBundles, nativeGaps } from "./inputs.mts";
+import { shadowConflict, convertShape, outlineGap, hasArguments, hasOnly, SHAPE_KINDS, inputGroups, namedCalls, namedValues, definingInput, familyInput, nativeAliases, nativeBundles, nativeGaps } from "./inputs.mts";
 import { groups as drawingGroups, composeForeground } from "./drawing.mts";
 import { RELATIVE_GROUPS } from "./relative-layout.mjs";
 import { ANDROID_GROUPS, ANDROID_KINDS, convertAndroid, modelGap, NOTHING } from "./android-kinds.mjs";
@@ -257,6 +257,22 @@ function chosen(write, siblings, parent, target) {
 const forms = (write) =>
   write.by ? Object.values(write.by.cases).filter(Boolean).map((c) => ({ ...write, ...c })) : [write];
 
+// Check before resolving the surroundings. A supplied list of fonts can become
+// an empty record after selection and still requests the system strut.
+export function prepareOptionalRecord(fact) {
+  const { platform, path, value, unit, problem } = fact;
+  if (problem || unit !== undefined || typeof value !== "object" || Array.isArray(value)) return fact;
+  const rule = ruleFor(platform + "/" + path);
+  if (!rule?.emptyIsAbsent) return fact;
+  if (value === null) return { ...fact, dropped: true };
+  const args = Object.values(value);
+  // An undefined argument would disappear during serialization to the SDK reader.
+  if (args.includes(undefined)) return { ...fact, value: undefined };
+  if (hasArguments(rule.input, value) && args.every((arg) =>
+    arg === null || (hasOnly(arg, ["value"]) && arg.value === null))) return { ...fact, dropped: true };
+  return fact;
+}
+
 // One input that writes several properties: a call with named arguments, a value
 // object such as an inset or a text style, or one constant with several meanings.
 // The fact supplies every bound argument as `{value, unit}` under its documented name.
@@ -281,6 +297,7 @@ function convertCompound(rule, fact) {
   let args;
   if (whole) args = { "": { value: fact.value, unit: fact.unit } };
   else {
+    if (rule.emptyIsAbsent && fact.value === undefined) return;
     // A call that needs no argument, such as `wrapContentSize()`.
     args = fact.value ?? (rule.writes.some((write) => write.always || write.bare) ? {} : undefined);
     if (fact.unit !== undefined || !hasArguments(rule.input, args)) return;
@@ -710,14 +727,25 @@ export function convertNativeStyles(facts, sourceForGroup, others = []) {
   const consumed = new Set();
   const siblings = (input, { own = false } = {}) => {
     const inputs = [input].flat();
-    const named = (f) => inputs.includes(definingInput(f.platform + "/" + f.path)) && f.value !== undefined;
+    const named = (f) => {
+      const name = definingInput(f.platform + "/" + f.path);
+      // A missing value must reach the reader when only explicit null resets it.
+      return inputs.includes(name) && (f.value !== undefined || rules.get(name)?.nullResets);
+    };
     return facts.findLast(named) ?? (own ? undefined : others.findLast(named));
   };
+  const shadows = facts.filter((f) => {
+    const rule = ruleFor(f.platform + "/" + f.path);
+    return rule?.kind === "layerShadow" || rule?.property === "shadowOutline";
+  });
+  const conflict = shadows.length > 1 && shadowConflict(shadows.map((f) => f.path));
   const results = facts.map((fact, index) => {
+    if (conflict && shadows.includes(fact)) return [{ unresolvedStyle: { ...fact.from, reason: conflict } }];
     fact = { ...fact, siblings };
     const input = fact.platform + "/" + fact.path;
     const rule = ruleFor(input);
-    if (fact.problem) return failed(rule, input, fact.from, fact.problem);
+    // Some groups default absent members. Let the reader see failed assignments too.
+    if (fact.problem && !rule?.groupUnresolved) return failed(rule, input, fact.from, fact.problem);
     const context = rule && contextOf(rule, fact, facts);
     if (context?.reason) return failed(rule, input, fact.from, "Not converted here: " + context.reason);
     if (context) fact = { ...fact, value: context.as };
@@ -749,7 +777,7 @@ export function convertNativeStyles(facts, sourceForGroup, others = []) {
       results[entries.at(-1).index] = [result].flat().map((item) => ({ input: kind, ...item }));
     } else {
       for (const { fact, index } of entries) {
-        results[index] = [{ unresolvedStyle: { ...fact.from, reason } }];
+        results[index] = [{ unresolvedStyle: { ...fact.from, reason: fact.problem ?? reason } }];
       }
     }
   }

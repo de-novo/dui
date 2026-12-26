@@ -287,7 +287,8 @@ impl Builder<'_> {
             }
         };
         strut.exact = line_strut::exact(style);
-        strut.round_from_bottom =
+        // A custom strut can specify a line height independently of the text.
+        strut.round_from_bottom |=
             matches!(share, text_rules::Share::FromBottom(_)) && text.line_height.is_some();
         // CSS Inline 3 §text-box-trim applies to block containers and inline boxes. The
         // text of a flex or grid container sits in an anonymous item that does not inherit

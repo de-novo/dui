@@ -69,7 +69,7 @@ fn text_refusal(values: &Values) -> Option<&'static str> {
 /// Why a box's own effects cannot be drawn by a CPU group.
 fn node_refusal(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'static str> {
     let values = own(painter, node)?;
-    if isolation::blend_mode(values).is_some_and(|mode| !crate::blend::known(mode)) {
+    if isolation::blend_mode(values).is_some_and(|mode| !crate::blend::known_layer(mode)) {
         return Some("an unknown blend mode inside an effect group is not drawn");
     }
     if Behind::at(painter, node, values).is_err() {

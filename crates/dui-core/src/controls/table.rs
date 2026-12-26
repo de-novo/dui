@@ -140,6 +140,9 @@ pub(super) struct Part {
     /// Nothing in the slot is larger than this part.
     #[serde(default)]
     pub fits: bool,
+    /// The slot constrains the line box, but the glyph can paint outside it at its own size.
+    #[serde(default)]
+    pub natural_symbols: bool,
     /// Each repetition of the parts around holds the slot's nodes, copied.
     #[serde(default)]
     pub copies: bool,
