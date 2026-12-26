@@ -8,7 +8,7 @@ import { draw, image, report } from "../android-lengths/draw.mts";
 import { context, model, type Doc, type Inputs } from "../android-lengths/model.mts";
 import { different } from "../flutter-focus/measure.mts";
 import { ready } from "../metric-lengths/proof.mts";
-import { treeOf } from "../style-cases.mjs";
+
 import { cases } from "./controls.mts";
 
 export async function inputs(dir: string, density?: number) {
@@ -16,6 +16,7 @@ export async function inputs(dir: string, density?: number) {
     import(pathToFileURL(join(repoRoot, "scripts/platforms", file + ".mjs")).href);
   const { androidLayout } = await script("android"),
     { appResources } = await script("android-app");
+  const { treeOf } = await import(new URL("../style-cases.mjs", import.meta.url).href);
   const res = join(dir, "res"),
     resources = appResources(res),
     result: Inputs = new Map();
@@ -64,8 +65,8 @@ export async function compare(dir: string) {
         if (name.startsWith("invalid_")) continue;
         const doc = model(actual, name, w, h);
         docs.set(name, doc);
-        if (!name.includes("_1")) docs.set(name + "_context", context(doc));
-        if (!Object.is(JSON.stringify(value), JSON.stringify(before.get(name))))
+        if (/^(dash|gap)_/.test(name)) docs.set(name + "_context", context(doc));
+        if (JSON.stringify(value) !== JSON.stringify(before.get(name)))
           docs.set(name + "_before", model(before, name, w, h));
       }
       await draw(out, w, h, z, docs);
