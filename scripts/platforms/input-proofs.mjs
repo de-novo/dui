@@ -9,7 +9,7 @@ import { isDeepStrictEqual } from "node:util";
 import { changeRules, contentRule } from "../../adapters/native-map/content.mts";
 import { bindingFor, controlScreen } from "../../adapters/native-map/controls.mjs";
 import { callsOn } from "../../adapters/native-map/widget-changes.mjs";
-import { holds } from "../../adapters/native-map/rule-conditions.mjs";
+import { holds } from "../../adapters/native-map/widgets.mts";
 import { colorsOf } from "../../adapters/native-map/look-colors.mjs";
 import { placesOf, placesOfItems } from "./look-places.mjs";
 import { controlOf, lookTables } from "./look-tables.mjs";

@@ -28,11 +28,12 @@ type Constructors<'a> = BTreeMap<&'a str, Constructor<'a>>;
 #[derive(Serialize)]
 pub(super) struct Index {
     look: F,
-    shared: F,
-    bindings: BTreeMap<String, F>,
-    aliases: BTreeMap<String, String>,
-    names: BTreeMap<String, Vec<String>>,
-    common: BTreeMap<String, F>,
+    environment_inputs: std::collections::BTreeSet<String>,
+    pub(super) shared: F,
+    pub(super) bindings: BTreeMap<String, F>,
+    pub(super) aliases: BTreeMap<String, String>,
+    pub(super) names: BTreeMap<String, Vec<String>>,
+    pub(super) common: BTreeMap<String, F>,
 }
 
 fn packages(prefixes: &F) -> impl Iterator<Item = &str> {
@@ -131,7 +132,23 @@ impl Index {
         for (kind, v) in content.at("kinds").pairs() {
             common.insert(kind.clone(), overlay(any, v));
         }
+        // The transport can skip an empty environment if none of the
+        // arguments could supply one, without inspecting SDK values.
+        let env = content.at("environment");
+        let environment_inputs = env
+            .at("holders")
+            .pairs()
+            .iter()
+            .chain(
+                env.at("passes")
+                    .pairs()
+                    .iter()
+                    .flat_map(|(_, paths)| paths.pairs()),
+            )
+            .filter_map(|(path, _)| path.split('.').next().map(str::to_owned))
+            .collect();
         Self {
+            environment_inputs,
             look: table.at("look").clone(),
             shared: overlay(shared, &F::Null),
             bindings,

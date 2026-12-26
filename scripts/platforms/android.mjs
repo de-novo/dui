@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { anchoredViews } from "../../adapters/native-map/anchored-views.mjs";
-import { controlParts, splitFacts } from "../../adapters/native-map/control-parts.mjs";
+import { controlParts, splitFacts } from "../../adapters/native-map/parts.mts";
 import { bindingFor, readControl } from "../../adapters/native-map/controls.mjs";
 import { siblingFacts } from "../../adapters/native-map/relative-layout.mjs";
 import { onRowBaseline } from "./android-baselines.mjs";

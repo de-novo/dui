@@ -7,7 +7,7 @@ import { ungrouped } from "./entry-groups.mjs";
 import { pathOf, valueAt } from "./key-paths.mjs";
 import { resizedWidths } from "./resized-columns.mjs";
 import { tintColor } from "./row-labels.mjs";
-import { holds } from "./rule-conditions.mjs";
+import { holds } from "./widgets.mts";
 import { styleOf } from "./swiped-pages.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);

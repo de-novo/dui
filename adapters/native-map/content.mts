@@ -21,6 +21,7 @@ const db = (p: string) => (Object.hasOwn(index, p) ? index[p] : undefined);
 export const changeRules = (p: string) => table(p) ?? {};
 export const themeRules = (p: string) => table(p)?.themes;
 export const namedEntries = (p: string, k: string) => own(table(p)?.entries, k);
+export const environmentInputs = (p: string): string[] => db(p)?.environment_inputs ?? [];
 export const lookOf = (p: string) => db(p)?.look;
 
 export function bindingFor(platform: string, type: string) {

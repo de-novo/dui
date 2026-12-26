@@ -1,6 +1,6 @@
 // A stack of pages names what stands in the bar above them: SwiftUI and UIKit write the title
 // and the buttons on the page itself.
-import { holds } from "./rule-conditions.mjs";
+import { holds } from "./widgets.mts";
 import { topItem } from "./uikit-bars.mjs";
 
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
