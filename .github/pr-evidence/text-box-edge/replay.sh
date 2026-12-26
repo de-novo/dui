@@ -11,3 +11,5 @@ git rev-parse HEAD > "$out/head"
 cargo build --locked -p dui
 CARGO_TARGET_DIR="$PWD/target" cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml
 node .github/pr-evidence/text-box-edge/pages.mjs "$out" "$PWD/target/debug/dui" "$PWD/target/debug/draw-models"
+node .github/pr-evidence/text-box-edge/compare.mjs "$out"
+node .github/pr-evidence/text-box-edge/check.mjs "$out"
