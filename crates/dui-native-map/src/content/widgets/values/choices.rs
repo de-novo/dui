@@ -1,15 +1,23 @@
 //! Pages, selection, and controls whose entries form a finite sequence.
 use super::*;
 
+// Text attributes may contain decimal bounds. Do not coerce a missing
+// bound, a boolean or an array into a number when picking an icon.
+fn bound(v: &F) -> Option<f64> {
+    v.number()
+        .or_else(|| v.text()?.trim().parse().ok())
+        .filter(|n| n.is_finite())
+}
+
 pub(super) fn icons(i: &Input<'_>, out: &mut Writes) -> Option<()> {
     let [low, high] = i.rule.at("within").items() else {
         return None;
     };
-    let min = i.given.at(low.text()?).number()?;
-    let max = i.given.at(high.text()?).number()?;
+    let min = bound(i.given.at(low.text()?))?;
+    let max = bound(i.given.at(high.text()?))?;
     let current = defined(i.given, "value")
         .filter(present)
-        .map_or(Some(min), F::number)?;
+        .map_or(Some(min), bound)?;
     let at = (current - min) / (max - min);
     if !at.is_finite() {
         return None;
@@ -84,7 +92,7 @@ pub(super) fn pages(i: &Input<'_>, out: &mut Writes) -> Option<()> {
 }
 
 pub(super) fn length(i: &Input<'_>, out: &mut Writes) -> Option<()> {
-    let length = integer(i.value).filter(|n| (0.0..=f64::from(u32::MAX)).contains(n))? as usize;
+    let length = expansion_count(i.value)?;
     let k = i.rule.string("length")?;
     let prior = i.prior.items();
     let mut parts = Vec::new();

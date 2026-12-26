@@ -184,9 +184,10 @@ pub(super) fn glyph(i: &Input<'_>, out: &mut Writes) -> Option<()> {
         .map_or(&[][..], F::items)
         .iter()
         .filter_map(F::text);
-    let package = arg("fontPackage")
-        .and_then(F::text)
-        .filter(|s| !s.is_empty());
+    let package = match arg("fontPackage").filter(present) {
+        Some(value) => Some(value.text()?).filter(|s| !s.is_empty()),
+        None => None,
+    };
     let families = named
         .chain(fallback)
         .filter_map(|s| s.trim().rsplit('#').next().filter(|n| !n.is_empty()))
