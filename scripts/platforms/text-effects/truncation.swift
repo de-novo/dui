@@ -16,17 +16,22 @@ struct Sample {
   let width: Int
   let height: Int
   let modes: [CATextLayerTruncationMode]
+  let columns: Int?
   let text = "Archive-2026-12-26-incoming-documents-and-attachments-from-the-research-team.pdf"
   let fontSize: CGFloat = 30
 
   func draw(_ name: String, scale: Int) throws -> Record {
     let screen = CGRect(x: 0, y: 0, width: width, height: height)
-    let box = CGRect(x: 32, y: 80, width: width - 64, height: 52)
     guard let font = NSFont(name: "Courier", size: fontSize), let family = font.familyName,
           let space = CGColorSpace(name: CGColorSpace.sRGB),
           let context = CGContext(data: nil, width: width * scale, height: height * scale, bitsPerComponent: 8,
             bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
     else { throw CocoaError(.fileWriteUnknown) }
+    // Keep the full-width case and a second case with equal space on each
+    // side of the middle ellipsis. Courier uses one advance for every letter.
+    let advance = ("0" as NSString).size(withAttributes: [.font: font]).width
+    let span = columns.map { (CGFloat($0) + 0.5) * advance } ?? CGFloat(width - 64)
+    let box = CGRect(x: 32, y: 80, width: span, height: 52)
     let layer = CATextLayer()
     layer.frame = box
     layer.contentsScale = CGFloat(scale)
@@ -63,10 +68,13 @@ let states: [(String, [CATextLayerTruncationMode])] = [
   ("middle", [.middle]), ("end", [.end]), ("reset", [.middle, .end])]
 var cases: Record = [:]
 for (width, height) in [(390, 844), (1440, 920)] {
-  for (state, modes) in states {
-    let name = "\(width)-\(state)"
-    let sample = Sample(width: width, height: height, modes: modes)
-    for scale in [1, 2] { cases[name] = try sample.draw(name, scale: scale) }
+  let widths: [(String, Int?)] = [("", nil), ("-columns", width == 390 ? 15 : 63)]
+  for (suffix, columns) in widths {
+    for (state, modes) in states {
+      let name = "\(width)\(suffix)-\(state)"
+      let sample = Sample(width: width, height: height, modes: modes, columns: columns)
+      for scale in [1, 2] { cases[name] = try sample.draw(name, scale: scale) }
+    }
   }
 }
 let source = "QuartzCore.CATextLayer.truncationMode, scripts/platforms/text-effects, macOS " + ProcessInfo.processInfo.operatingSystemVersionString
