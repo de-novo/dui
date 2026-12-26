@@ -6,6 +6,8 @@ use serde_json::Value;
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc, sync::Arc};
 
 pub(super) type Image = Arc<gpui::RenderImage>;
+/// Pixel dimensions and logical extent. Equal pixel counts can have different backing scales.
+type SymbolSize = (u32, u32, (f32, f32));
 
 #[derive(Default)]
 pub(crate) struct Images {
@@ -18,7 +20,7 @@ pub(crate) struct Images {
     /// Those files at the last size each was drawn at.
     drawn: BTreeMap<(String, u32), (u32, u32, Option<Image>)>,
     /// Pictures of icon sets, likewise.
-    pub(super) symbols: BTreeMap<String, ((u32, u32), Option<Image>)>,
+    pub(super) symbols: BTreeMap<String, (SymbolSize, Option<Image>)>,
     /// The visible texels of cropped images: see [`image_view_box`].
     pub(super) parts: image_view_box::Parts,
 }

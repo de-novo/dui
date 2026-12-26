@@ -218,13 +218,13 @@ impl Picture {
         }
     }
 
-    pub(crate) fn pixels(&self, columns: u32, rows: u32) -> Option<Pixels> {
+    pub(crate) fn pixels(&self, columns: u32, rows: u32, _points: (f32, f32)) -> Option<Pixels> {
         match self {
             Self::Outlines(vector) => {
                 Pixels::from_raw(columns, rows, vector.pixels(columns, rows)?)
             }
             #[cfg(target_os = "macos")]
-            Self::System(image) => image.pixels(columns, rows),
+            Self::System(image) => image.pixels(columns, rows, _points),
         }
     }
 }
@@ -294,8 +294,31 @@ mod tests {
         let symbol = of(&node).expect("symbol");
         picture(&symbol, &look(&node, values), |_| None)
             .expect("picture")
-            .pixels(side, side)
+            .pixels(side, side, (side as f32, side as f32))
             .expect("pixels")
+    }
+
+    #[test]
+    fn each_palette_slot_can_follow_the_foreground_without_changing_the_other() {
+        let palette = values(&[
+            ("color", RValue::Color(0xb83871ff)),
+            ("symbolSecondaryColor", RValue::Color(0x1cbb3dff)),
+            ("symbolTertiaryColor", RValue::Color(0x5c27cdff)),
+        ]);
+        for slot in ["symbolSecondaryColor", "symbolTertiaryColor"] {
+            let mut bound = palette.clone();
+            bound.insert(slot.into(), RValue::Keyword("currentcolor".into()));
+            for ink in [0xb83871ff, 0x3e8fceff] {
+                bound.insert("color".into(), RValue::Color(ink));
+                let paint = look(&Value::Null, &bound);
+                let expected = if slot == "symbolSecondaryColor" {
+                    (ink, 0x5c27cdff)
+                } else {
+                    (0x1cbb3dff, ink)
+                };
+                assert_eq!((paint.second, paint.third), expected);
+            }
+        }
     }
 
     #[test]
