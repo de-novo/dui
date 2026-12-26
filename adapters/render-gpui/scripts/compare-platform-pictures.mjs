@@ -6,7 +6,7 @@
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|appkit-values|swiftui-corners|uikit|uikit-phone|uikit-values|iphone-values|ios-panels|ipad-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles|compose-styles|gtk-styles]
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|appkit-values|appkit-stripes|swiftui-stripes|swiftui-corners|uikit|uikit-phone|uikit-values|iphone-values|ios-panels|ipad-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles|compose-styles|gtk-styles]
 //     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
 //     [--proofs [FILE]] [--seed #RRGGBB]
 // --proofs records in fixtures/platform-verdicts.json (or FILE) what the host's pictures prove
@@ -78,7 +78,19 @@ const HOLDS_NOTHING = ["divider"];
 /// go; a model holds no such content.
 const hasKnownContent = (one) => Boolean(one.slots) || HOLDS_NOTHING.includes(one.kind) || !one.source.startsWith("SwiftUI.");
 
+// Both hosts record their table's actual row frames on macOS.
+const stripes = (name) => ({
+  measured: `target/${name}/measured.v1.json`,
+  pictures: `target/${name}/pictures`,
+  margin: 8,
+  windowColor: "window",
+  values: "appkit",
+  compared: () => true,
+});
+
 const HOSTS = {
+  "appkit-stripes": stripes("appkit-stripes"),
+  "swiftui-stripes": stripes("swiftui-stripes"),
   // SwiftUI ImageRenderer and the same SDK calls as facts, from scripts/platforms/swiftui-corners.swift.
   "swiftui-corners": {
     measured: "target/swiftui-corners/measured.v1.json",

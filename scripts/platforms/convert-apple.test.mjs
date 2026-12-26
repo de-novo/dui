@@ -1098,3 +1098,18 @@ test("a line that is too long wraps, runs on or starts at the left edge by its o
     assert.deepEqual(placed(type, "byWordWrapping", undefined, platform), [undefined, undefined, undefined]);
   }
 });
+
+test("macOS alternating row backgrounds preserve an explicit reset and diagnose unknown values", () => {
+  const setter = "macOS/AppKit.NSTableView.usesAlternatingRowBackgroundColors";
+  const modifier = "macOS/SwiftUI.View.alternatingRowBackgrounds(_:)";
+  for (const [input, on, off] of [[setter, true, false], [modifier, "enabled", "disabled"]]) {
+    assert.deepEqual(drawn([[input, on]]), { rowStripeColor: "auto" });
+    assert.deepEqual(drawn([[input, off]]), { rowStripeColor: "none" });
+    const invalid = convertElement([fact(input, "not-a-stripe")]);
+    assert.ok(invalid.unresolvedStyle.length > 0);
+    assert.ok(!invalid.style.some(({ value }) => value.kind === "keyword"));
+  }
+  const reset = convertElement([fact(setter, true), fact(setter, false)]);
+  assert.deepEqual(reset.unresolvedStyle, []);
+  assert.deepEqual(reset.style.map(({ value }) => value.value), ["auto", "none"]);
+});
