@@ -3521,6 +3521,16 @@
         "macOS/AppKit.NSAlert.showsHelp": "iOS/UIKit.UISearchBar.showsBookmarkButton",
         "macOS/AppKit.NSAlert.showsSuppressionButton": "iOS/UIKit.UISearchBar.showsBookmarkButton",
         "macOS/AppKit.NSApplication.userInterfaceLayoutDirection": "iOS/UIKit.UITraitCollection.layoutDirection",
+        "macOS/AppKit.NSBezierPath.CGPath": "iOS/UIKit.UIBezierPath.cgPath",
+        "macOS/AppKit.NSBezierPath.cgPath": "iOS/UIKit.UIBezierPath.cgPath",
+        "macOS/AppKit.NSBezierPath.init(cgPath:)": "iOS/UIKit.UIBezierPath.init(cgPath:)",
+        "macOS/AppKit.NSBezierPath.init(rect:)": "iOS/UIKit.UIBezierPath.init(rect:)",
+        "macOS/AppKit.NSBezierPath.lineCapStyle": "macOS/QuartzCore.CAShapeLayer.lineCap",
+        "macOS/AppKit.NSBezierPath.lineJoinStyle": "macOS/QuartzCore.CAShapeLayer.lineJoin",
+        "macOS/AppKit.NSBezierPath.lineWidth": "macOS/QuartzCore.CAShapeLayer.lineWidth",
+        "macOS/AppKit.NSBezierPath.miterLimit": "macOS/QuartzCore.CAShapeLayer.miterLimit",
+        "macOS/AppKit.NSBezierPath.setLineDash(_:count:phase:)": "iOS/UIKit.UIBezierPath.setLineDash(_:count:phase:)",
+        "macOS/AppKit.NSBezierPath.windingRule": "macOS/QuartzCore.CAShapeLayer.fillRule",
         "macOS/AppKit.NSBox.titleFont": "macOS/AppKit.NSControl.font",
         "macOS/AppKit.NSBrowser.backgroundColor": "iOS/UIKit.UIView.backgroundColor",
         "macOS/AppKit.NSBrowser.hasHorizontalScroller": "iOS/UIKit.UISearchBar.showsBookmarkButton",
@@ -3747,6 +3757,8 @@
         "macOS/SwiftUICore.HStackLayout.alignment": "iOS/SwiftUICore.HStack.init(alignment:spacing:content:)",
         "macOS/SwiftUICore.HStackLayout.spacing": "iOS/SwiftUICore.HStack.init(alignment:spacing:content:)",
         "macOS/SwiftUICore.ImageRenderer.scale": "iOS/UIKit.UIImage.scale",
+        "macOS/SwiftUICore.Path.cgPath": "iOS/SwiftUICore.Path.cgPath",
+        "macOS/SwiftUICore.Path.trimmedPath(from:to:)": "iOS/SwiftUICore.Path.trimmedPath(from:to:)",
         "macOS/SwiftUICore.Shape.fill(style:)": "iOS/SwiftUICore.Shape.fill(_:style:)",
         "macOS/SwiftUICore.ShapeStyle.blendMode(_:)": "iOS/SwiftUICore.View.blendMode(_:)",
         "macOS/SwiftUICore.VStackLayout.alignment": "iOS/SwiftUICore.VStack.init(alignment:spacing:content:)",
@@ -43001,6 +43013,7 @@
           "iOS/UIKit.UIBezierPath.lineWidth"
         ],
         "macOS": [
+          "macOS/AppKit.NSBezierPath.lineWidth",
           "macOS/QuartzCore.CAShapeLayer.lineWidth",
           "macOS/SwiftUICore.StrokeStyle.lineWidth",
           "macOS/SwiftUICore._StrokedShape.style"
@@ -43120,6 +43133,7 @@
           "iOS/UIKit.UIBezierPath.lineCapStyle"
         ],
         "macOS": [
+          "macOS/AppKit.NSBezierPath.lineCapStyle",
           "macOS/QuartzCore.CAShapeLayer.lineCap",
           "macOS/SwiftUICore.StrokeStyle.lineCap",
           "macOS/SwiftUICore._StrokedShape.style"
@@ -43235,6 +43249,7 @@
           "iOS/UIKit.UIBezierPath.lineJoinStyle"
         ],
         "macOS": [
+          "macOS/AppKit.NSBezierPath.lineJoinStyle",
           "macOS/QuartzCore.CAShapeLayer.lineJoin",
           "macOS/SwiftUICore.StrokeStyle.lineJoin",
           "macOS/SwiftUICore._StrokedShape.style"
@@ -43350,6 +43365,7 @@
           "iOS/UIKit.UIBezierPath.miterLimit"
         ],
         "macOS": [
+          "macOS/AppKit.NSBezierPath.miterLimit",
           "macOS/QuartzCore.CAShapeLayer.miterLimit",
           "macOS/SwiftUICore.StrokeStyle.miterLimit",
           "macOS/SwiftUICore._StrokedShape.style"
@@ -43451,9 +43467,11 @@
           "iOS/SwiftUICore.ShapeView.stroke(_:lineWidth:antialiased:)",
           "iOS/SwiftUICore.ShapeView.stroke(_:style:antialiased:)",
           "iOS/SwiftUICore.StrokeShapeView.init(shape:style:strokeStyle:isAntialiased:background:)",
-          "iOS/SwiftUICore.StrokeStyle.dash"
+          "iOS/SwiftUICore.StrokeStyle.dash",
+          "iOS/UIKit.UIBezierPath.setLineDash(_:count:phase:)"
         ],
         "macOS": [
+          "macOS/AppKit.NSBezierPath.setLineDash(_:count:phase:)",
           "macOS/QuartzCore.CAShapeLayer.lineDashPattern",
           "macOS/SwiftUICore.StrokeStyle.dash",
           "macOS/SwiftUICore._StrokedShape.style"
@@ -43555,9 +43573,11 @@
           "iOS/SwiftUICore.ShapeView.stroke(_:lineWidth:antialiased:)",
           "iOS/SwiftUICore.ShapeView.stroke(_:style:antialiased:)",
           "iOS/SwiftUICore.StrokeShapeView.init(shape:style:strokeStyle:isAntialiased:background:)",
-          "iOS/SwiftUICore.StrokeStyle.dashPhase"
+          "iOS/SwiftUICore.StrokeStyle.dashPhase",
+          "iOS/UIKit.UIBezierPath.setLineDash(_:count:phase:)"
         ],
         "macOS": [
+          "macOS/AppKit.NSBezierPath.setLineDash(_:count:phase:)",
           "macOS/QuartzCore.CAShapeLayer.lineDashPhase",
           "macOS/SwiftUICore.StrokeStyle.dashPhase",
           "macOS/SwiftUICore._StrokedShape.style"
@@ -45183,6 +45203,7 @@
           "iOS/UIKit.UIBezierPath.usesEvenOddFillRule"
         ],
         "macOS": [
+          "macOS/AppKit.NSBezierPath.windingRule",
           "macOS/QuartzCore.CAShapeLayer.fillRule",
           "macOS/SwiftUICore.FillStyle.isEOFilled",
           "macOS/SwiftUICore.Shape.fill(style:)",
@@ -47461,10 +47482,12 @@
         ],
         "iOS": [
           "iOS/QuartzCore.CAShapeLayer.strokeStart",
+          "iOS/SwiftUICore.Path.trimmedPath(from:to:)",
           "iOS/SwiftUICore.Shape.trim(from:to:)"
         ],
         "macOS": [
           "macOS/QuartzCore.CAShapeLayer.strokeStart",
+          "macOS/SwiftUICore.Path.trimmedPath(from:to:)",
           "macOS/SwiftUICore._TrimmedShape.startFraction"
         ]
       },
@@ -47531,10 +47554,12 @@
         ],
         "iOS": [
           "iOS/QuartzCore.CAShapeLayer.strokeEnd",
+          "iOS/SwiftUICore.Path.trimmedPath(from:to:)",
           "iOS/SwiftUICore.Shape.trim(from:to:)"
         ],
         "macOS": [
           "macOS/QuartzCore.CAShapeLayer.strokeEnd",
+          "macOS/SwiftUICore.Path.trimmedPath(from:to:)",
           "macOS/SwiftUICore._TrimmedShape.endFraction"
         ]
       },
@@ -73001,6 +73026,8 @@
           "iOS/SwiftUICore.DefaultGlassEffectShape.path(in:)",
           "iOS/SwiftUICore.Ellipse.path(in:)",
           "iOS/SwiftUICore.OffsetShape.path(in:)",
+          "iOS/SwiftUICore.Path.cgPath",
+          "iOS/SwiftUICore.Path.init(ellipseIn:)",
           "iOS/SwiftUICore.Path.path(in:)",
           "iOS/SwiftUICore.Rectangle.path(in:)",
           "iOS/SwiftUICore.RotatedShape.path(in:)",
@@ -73008,9 +73035,18 @@
           "iOS/SwiftUICore.ScaledShape.path(in:)",
           "iOS/SwiftUICore.Shape.path(in:)",
           "iOS/SwiftUICore.TransformedShape.path(in:)",
-          "iOS/SwiftUICore.UnevenRoundedRectangle.path(in:)"
+          "iOS/SwiftUICore.UnevenRoundedRectangle.path(in:)",
+          "iOS/UIKit.UIBezierPath.cgPath",
+          "iOS/UIKit.UIBezierPath.init(cgPath:)",
+          "iOS/UIKit.UIBezierPath.init(ovalIn:)",
+          "iOS/UIKit.UIBezierPath.init(rect:)"
         ],
         "macOS": [
+          "macOS/AppKit.NSBezierPath.CGPath",
+          "macOS/AppKit.NSBezierPath.cgPath",
+          "macOS/AppKit.NSBezierPath.init(cgPath:)",
+          "macOS/AppKit.NSBezierPath.init(rect:)",
+          "macOS/SwiftUICore.Path.cgPath",
           "macOS/SwiftUICore._ShapeIntersection.path(in:)",
           "macOS/SwiftUICore._ShapeLineIntersection.path(in:)",
           "macOS/SwiftUICore._ShapeLineSubtraction.path(in:)",
@@ -83521,13 +83557,13 @@
           "unattributed": 0,
           "unresolved": 240
         },
-        "linked": 908,
+        "linked": 916,
         "mappedProperties": 240,
         "noGpuiData": 0,
         "noWrites": 1,
         "noneSupportedGpui": 15,
         "partialGpui": 52,
-        "registered": 1011,
+        "registered": 1019,
         "resetOnly": 0,
         "separateRuleInputs": 35,
         "unconverted": 1518,
@@ -83548,7 +83584,7 @@
         "withoutGpuiExample": 15
       },
       "macOS": {
-        "aliases": 290,
+        "aliases": 302,
         "bundles": 6,
         "dedicatedProperties": 158,
         "gpuiExamples": {
@@ -83561,13 +83597,13 @@
           "unattributed": 0,
           "unresolved": 158
         },
-        "linked": 467,
+        "linked": 479,
         "mappedProperties": 158,
         "noGpuiData": 0,
         "noWrites": 2,
         "noneSupportedGpui": 8,
         "partialGpui": 21,
-        "registered": 475,
+        "registered": 487,
         "resetOnly": 0,
         "separateRuleInputs": 33,
         "unconverted": 1162,

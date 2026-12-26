@@ -46214,6 +46214,156 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUICore.Path.cgPath",
+  "value": {
+   "segments": [
+    {
+     "op": "moveTo",
+     "x": 3,
+     "y": 4
+    },
+    {
+     "op": "lineTo",
+     "x": 43,
+     "y": 4
+    }
+   ]
+  },
+  "style": [
+   [
+    "pathData",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "path": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": 3,
+           "y": 4
+          },
+          {
+           "kind": "line",
+           "x": 43,
+           "y": 4
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.Path.init(ellipseIn:)",
+  "value": {
+   "rect": {
+    "value": {
+     "x": 3,
+     "y": 4,
+     "width": 40,
+     "height": 32
+    }
+   }
+  },
+  "style": [
+   [
+    "pathData",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "path": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": 43,
+           "y": 20
+          },
+          {
+           "kind": "cubic",
+           "x1": 43,
+           "y1": 28.83655599729269,
+           "x2": 34.045694996615865,
+           "y2": 36,
+           "x": 23,
+           "y": 36
+          },
+          {
+           "kind": "cubic",
+           "x1": 11.954305003384135,
+           "y1": 36,
+           "x2": 3.0000000000000036,
+           "y2": 28.836555997292695,
+           "x": 3,
+           "y": 20.000000000000004
+          },
+          {
+           "kind": "cubic",
+           "x1": 3,
+           "y1": 11.163444002707308,
+           "x2": 11.954305003384128,
+           "y2": 4.000000000000002,
+           "x": 22.999999999999996,
+           "y": 4
+          },
+          {
+           "kind": "cubic",
+           "x1": 34.045694996615865,
+           "y1": 4,
+           "x2": 43,
+           "y2": 11.163444002707303,
+           "x": 43,
+           "y": 19.999999999999996
+          },
+          {
+           "kind": "close"
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.Path.trimmedPath(from:to:)",
+  "value": {
+   "from": {
+    "value": 0.25
+   },
+   "to": {
+    "value": 0.75
+   }
+  },
+  "style": [
+   [
+    "pathTrimStart",
+    {
+     "kind": "number",
+     "value": 0.25
+    }
+   ],
+   [
+    "pathTrimEnd",
+    {
+     "kind": "number",
+     "value": 0.75
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUICore.PinnedScrollableViews.sectionFooters",
   "on": "sectionFooter",
   "value": true,
@@ -55438,6 +55588,233 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIBezierPath.cgPath",
+  "value": {
+   "segments": [
+    {
+     "op": "moveTo",
+     "x": 3,
+     "y": 4
+    },
+    {
+     "op": "lineTo",
+     "x": 43,
+     "y": 4
+    }
+   ]
+  },
+  "style": [
+   [
+    "pathData",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "path": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": 3,
+           "y": 4
+          },
+          {
+           "kind": "line",
+           "x": 43,
+           "y": 4
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIBezierPath.init(cgPath:)",
+  "value": {
+   "cgPath": {
+    "value": {
+     "segments": [
+      {
+       "op": "moveTo",
+       "x": 3,
+       "y": 4
+      },
+      {
+       "op": "lineTo",
+       "x": 43,
+       "y": 4
+      }
+     ]
+    }
+   }
+  },
+  "style": [
+   [
+    "pathData",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "path": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": 3,
+           "y": 4
+          },
+          {
+           "kind": "line",
+           "x": 43,
+           "y": 4
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIBezierPath.init(ovalIn:)",
+  "value": {
+   "rect": {
+    "value": {
+     "x": 3,
+     "y": 4,
+     "width": 40,
+     "height": 32
+    }
+   }
+  },
+  "style": [
+   [
+    "pathData",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "path": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": 43,
+           "y": 20
+          },
+          {
+           "kind": "cubic",
+           "x1": 43,
+           "y1": 28.83655599729269,
+           "x2": 34.045694996615865,
+           "y2": 36,
+           "x": 23,
+           "y": 36
+          },
+          {
+           "kind": "cubic",
+           "x1": 11.954305003384135,
+           "y1": 36,
+           "x2": 3.0000000000000036,
+           "y2": 28.836555997292695,
+           "x": 3,
+           "y": 20.000000000000004
+          },
+          {
+           "kind": "cubic",
+           "x1": 3,
+           "y1": 11.163444002707308,
+           "x2": 11.954305003384128,
+           "y2": 4.000000000000002,
+           "x": 22.999999999999996,
+           "y": 4
+          },
+          {
+           "kind": "cubic",
+           "x1": 34.045694996615865,
+           "y1": 4,
+           "x2": 43,
+           "y2": 11.163444002707303,
+           "x": 43,
+           "y": 19.999999999999996
+          },
+          {
+           "kind": "close"
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIBezierPath.init(rect:)",
+  "value": {
+   "rect": {
+    "value": {
+     "x": 3,
+     "y": 4,
+     "width": 40,
+     "height": 32
+    }
+   }
+  },
+  "style": [
+   [
+    "pathData",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "path": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": 3,
+           "y": 4
+          },
+          {
+           "kind": "line",
+           "x": 43,
+           "y": 4
+          },
+          {
+           "kind": "line",
+           "x": 43,
+           "y": 36
+          },
+          {
+           "kind": "line",
+           "x": 3,
+           "y": 36
+          },
+          {
+           "kind": "close"
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIBezierPath.lineCapStyle",
   "value": "butt",
   "style": [
@@ -55490,6 +55867,57 @@
     {
      "kind": "number",
      "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIBezierPath.setLineDash(_:count:phase:)",
+  "value": {
+   "pattern": {
+    "value": [
+     2,
+     5,
+     3
+    ],
+    "unit": "dp"
+   },
+   "count": {
+    "value": 3
+   },
+   "phase": {
+    "value": -1,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "strokeDashArray",
+    {
+     "kind": "dashPattern",
+     "dashes": [
+      {
+       "value": 2,
+       "unit": "dp"
+      },
+      {
+       "value": 5,
+       "unit": "dp"
+      },
+      {
+       "value": 3,
+       "unit": "dp"
+      }
+     ]
+    }
+   ],
+   [
+    "strokeDashOffset",
+    {
+     "kind": "length",
+     "value": -1,
+     "unit": "dp"
     }
    ]
   ],

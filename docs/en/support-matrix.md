@@ -62,8 +62,8 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 9 | — | — | — | — |
 | `Web` | 733 | 610 | 0 | 0 | 0 | 123 | 332 | 4 | 0 | 11 | 29 | — | — | — | — |
 | `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 0 | 0 | 1 | 3 | — | — | — | — |
-| `iOS` | 1011 | 908 | 436 | 102 | 1 | 1518 | 240 | 0 | 0 | 15 | 52 | 97 | 465 | 19 | 2 |
-| `macOS` | 475 | 467 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 8 | 21 | 38 | 134 | 3 | 2 |
+| `iOS` | 1019 | 916 | 436 | 102 | 1 | 1518 | 240 | 0 | 0 | 15 | 52 | 97 | 465 | 19 | 2 |
+| `macOS` | 487 | 479 | 302 | 6 | 2 | 1162 | 158 | 0 | 0 | 8 | 21 | 38 | 134 | 3 | 2 |
 | `Mac Catalyst attributed text` | — | — | — | — | — | — | — | — | — | — | — | 0 | 20 | 0 | 0 |
 | `Mac Catalyst detached custom Background triangle` | — | — | — | — | — | — | — | — | — | — | — | 1 | 34 | 0 | 0 |
 
@@ -260,12 +260,12 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `fillPaint` | `all`, `fill` | conservative, paint | no | yes | 1 | 5 | — | — | — | — | — | 2 | — | 15 | 5 | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
 | `fillOpacity` | `all`, `fill-opacity` | conservative, paint | no | yes | 1 | 3 | — | — | — | — | — | 2 | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `strokePaint` | `all`, `stroke` | conservative, paint | no | yes | 3 | 3 | 4 | — | — | — | — | 2 | — | 10 | 2 | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
-| `strokeWidth` | `all`, `stroke-width` | conservative, paint | no | yes | 2 | 3 | 5 | — | — | — | — | 2 | — | 12 | 3 | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | 36/37 |
-| `strokeLineCap` | `all`, `stroke-linecap` | conservative, paint | no | yes | 1 | 4 | 3 | — | — | — | — | 2 | — | 12 | 3 | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
-| `strokeLineJoin` | `all`, `stroke-linejoin` | conservative, paint | no | yes | 1 | 2 | 1 | — | — | — | — | 2 | — | 12 | 3 | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
-| `strokeMiterlimit` | `all`, `stroke-miterlimit` | conservative, paint | no | yes | 1 | 2 | 1 | — | — | — | — | 2 | — | 12 | 3 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
-| `strokeDashArray` | `all`, `stroke-dasharray` | conservative, paint | no | yes | — | — | — | — | — | — | — | 2 | — | 11 | 3 | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 4/5 |
-| `strokeDashOffset` | `all`, `stroke-dashoffset` | conservative, paint | no | yes | — | — | — | — | — | — | — | 2 | — | 11 | 3 | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | 36/37 |
+| `strokeWidth` | `all`, `stroke-width` | conservative, paint | no | yes | 2 | 3 | 5 | — | — | — | — | 2 | — | 12 | 4 | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | 36/37 |
+| `strokeLineCap` | `all`, `stroke-linecap` | conservative, paint | no | yes | 1 | 4 | 3 | — | — | — | — | 2 | — | 12 | 4 | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
+| `strokeLineJoin` | `all`, `stroke-linejoin` | conservative, paint | no | yes | 1 | 2 | 1 | — | — | — | — | 2 | — | 12 | 4 | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
+| `strokeMiterlimit` | `all`, `stroke-miterlimit` | conservative, paint | no | yes | 1 | 2 | 1 | — | — | — | — | 2 | — | 12 | 4 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
+| `strokeDashArray` | `all`, `stroke-dasharray` | conservative, paint | no | yes | — | — | — | — | — | — | — | 2 | — | 12 | 4 | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 4/5 |
+| `strokeDashOffset` | `all`, `stroke-dashoffset` | conservative, paint | no | yes | — | — | — | — | — | — | — | 2 | — | 12 | 4 | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | 36/37 |
 | `strokeOpacity` | `all`, `stroke-opacity` | conservative, paint | no | yes | 1 | 3 | — | — | — | — | — | 2 | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `outlineColor` | `all`, `outline`, `outline-color` | conservative, paint | no | no | — | 24 | 145 | — | 1 | — | 2 | 3 | — | 7 | — | 0/4 | 3/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 3/4 |
 | `outlineStyle` | `all`, `outline`, `outline-style` | conservative, paint | no | no | — | 4 | 145 | — | 1 | — | 2 | 3 | — | 6 | — | 0/12 | 12/13 | 0/12 | 0/12 | 0/12 | 0/12 | 12/13 | 12/13 |
@@ -274,7 +274,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `borderImage` | `-webkit-border-image`, `border`, `border-image`, `border-image-outset`, `border-image-repeat`, `border-image-slice`, `border-image-source`, `border-image-width` | conservative, paint | no | no | — | — | — | — | 4 | — | — | 8 | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `maskBorder` | `-webkit-mask-box-image`, `-webkit-mask-box-image-outset`, `-webkit-mask-box-image-repeat`, `-webkit-mask-box-image-slice`, `-webkit-mask-box-image-source`, `-webkit-mask-box-image-width` | conservative | no | no | — | — | — | — | — | — | — | 6 | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `reflection` | `-webkit-box-reflect`, `all` | conservative | no | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
-| `fillRule` | `all`, `fill-rule` | conservative, paint | no | yes | 1 | 2 | 1 | — | — | — | — | 2 | — | 8 | 5 | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 4/5 |
+| `fillRule` | `all`, `fill-rule` | conservative, paint | no | yes | 1 | 2 | 1 | — | — | — | — | 2 | — | 8 | 6 | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 4/5 |
 | `clipFillRule` | `all`, `clip-rule` | conservative, paint | no | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 4/5 |
 | `gradientStopColor` | `all`, `stop-color` | conservative, paint | no | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 4/5 |
 | `gradientStopOpacity` | `all`, `stop-opacity` | conservative, paint | no | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
@@ -300,8 +300,8 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `shapeRadiusX` | `all`, `rx` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout 37/38 |
 | `shapeRadiusY` | `all`, `ry` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout 37/38 |
 | `transformReferenceBox` | `all`, `transform-box` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 7/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
-| `pathTrimStart` | — | — | no | no | 1 | 1 | — | — | — | — | — | — | — | 2 | 2 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
-| `pathTrimEnd` | — | — | no | no | 1 | 1 | — | — | — | — | — | — | — | 2 | 2 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
+| `pathTrimStart` | — | — | no | no | 1 | 1 | — | — | — | — | — | — | — | 3 | 3 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
+| `pathTrimEnd` | — | — | no | no | 1 | 1 | — | — | — | — | — | — | — | 3 | 3 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `pathTrimOffset` | — | — | no | no | 1 | 1 | — | — | — | — | — | — | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `pathMarkerStart` | `all`, `marker`, `marker-start` | conservative, paint | no | yes | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `pathMarkerMid` | `all`, `marker`, `marker-mid` | conservative, paint | no | yes | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
@@ -550,7 +550,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `tickMarks` | — | — | no | no | — | — | 2 | — | — | — | — | — | — | 1 | 4 | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 2/5 |
 | `tickMarkSide` | — | — | no | no | — | — | — | — | — | — | — | — | — | — | 4 | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | 0/7 |
 | `minInteractiveSize` | — | — | yes | no | — | 1 | 13 | — | — | — | — | — | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
-| `pathData` | `all`, `d` | conservative, paint | no | no | 1 | 2 | — | — | — | — | — | 2 | — | 18 | 8 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
+| `pathData` | `all`, `d` | conservative, paint | no | no | 1 | 2 | — | — | — | — | — | 2 | — | 24 | 13 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `vectorViewBox` | — | — | no | no | 2 | 2 | — | — | — | — | — | — | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `strokeAlignment` | — | — | no | no | — | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `strokeWaveAmplitude` | — | — | no | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | 35/36 |
