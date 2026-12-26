@@ -26261,6 +26261,12 @@
       "kind": "luminanceFilter"
     },
     {
+      "input": "iOS/SwiftUICore.GraphicsContext.addFilter(_:options:)",
+      "property": "filter",
+      "kind": "contextFilter",
+      "modifier": "outer-first"
+    },
+    {
       "input": "iOS/SwiftUICore.HStack.init(alignment:spacing:content:)",
       "writes": [
         {
@@ -33969,6 +33975,53 @@
       "kind": "rgba",
       "values": {
         "null": "none"
+      }
+    },
+    {
+      "input": "macOS/AppKit.NSGraphicsContext.compositingOperation",
+      "property": "blendMode",
+      "kind": "keyword",
+      "values": {
+        "clear": "clear",
+        "color": "color",
+        "colorBurn": "color-burn",
+        "colorDodge": "color-dodge",
+        "copy": "source",
+        "darken": "darken",
+        "destinationAtop": "destination-atop",
+        "destinationIn": "destination-in",
+        "destinationOut": "destination-out",
+        "destinationOver": "destination-over",
+        "difference": "difference",
+        "exclusion": "exclusion",
+        "hardLight": "hard-light",
+        "hue": "hue",
+        "lighten": "lighten",
+        "luminosity": "luminosity",
+        "multiply": "multiply",
+        "overlay": "overlay",
+        "plusDarker": "plus-darker",
+        "plusLighter": "plus-lighter",
+        "saturation": "saturation",
+        "screen": "screen",
+        "softLight": "soft-light",
+        "sourceAtop": "source-atop",
+        "sourceIn": "source-in",
+        "sourceOut": "source-out",
+        "sourceOver": "normal",
+        "xor": "xor"
+      }
+    },
+    {
+      "input": "macOS/AppKit.NSGraphicsContext.imageInterpolation",
+      "property": "imageSampling",
+      "kind": "keyword",
+      "values": {
+        "default": "auto",
+        "none": "pixelated",
+        "low": "smooth",
+        "medium": "smooth",
+        "high": "high-quality"
       }
     },
     {

@@ -35,6 +35,7 @@
 {"kind":"offsetPart","value":{"x":{"value":3,"unit":"dp"}},"options":{"axis":"dx","plus":1},"expected":{"kind":"length","value":4,"unit":"dp"}}
 {"kind":"reservedMargin","value":{"start":1,"end":2},"options":{"axis":"x"},"expected":{"kind":"lengthExpression","expression":{"kind":"sum","terms":[{"kind":"dimension","value":100,"unit":"percent"},{"kind":"dimension","value":-3,"unit":"px"}]}}}
 {"kind":"popoverRoom","value":true,"expected":{"kind":"keyword","value":"none"}}
+{"kind":"contextFilter","sdkType":"contextContrast","value":{"filter":{"value":{"amount":{"value":1.5}}},"options":{"value":[]}},"expected":{"kind":"filters","operations":[{"kind":"contrast","amount":1.5}]}}
 {"kind":"filterAmount","value":0.3,"options":{"filter":"contrast"},"expected":{"kind":"filters","operations":[{"kind":"contrast","amount":0.3}]}}
 {"kind":"filterHue","value":-15,"expected":{"kind":"filters","operations":[{"kind":"hueRotate","degrees":-15}]}}
 {"kind":"filterBlur","value":4,"unit":"dp","options":{},"expected":{"kind":"filters","operations":[{"kind":"blur","radius":{"value":4,"unit":"dp"}}]}}

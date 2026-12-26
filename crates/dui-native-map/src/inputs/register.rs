@@ -151,6 +151,7 @@ pub static AREA: Area = Area {
         "surfaceRelief",
         "lightBlend",
 
+        "contextFilter",
         "filterAmount",
         "filterHue",
         "filterBlur",

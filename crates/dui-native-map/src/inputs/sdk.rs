@@ -6,6 +6,7 @@ use super::{
 };
 use crate::foundation::{color::hex, number::six_decimals as tidy};
 use serde_json::{Value as V, json};
+mod apple_context;
 mod effects;
 mod fill;
 mod font_metrics;
@@ -113,6 +114,7 @@ pub(super) fn read(kind: &str, v: &V, u: &V, o: &V, element: &ElementInputs) -> 
     let free = || v.as_f64().filter(|_| u.is_null());
     let tag = element.sdk_type.as_deref();
     Some(match kind {
+        "contextFilter" => apple_context::read(v, tag?)?,
         "filterAmount" => {
             let n = free()?;
             if n < o["min"].as_f64().unwrap_or(0.) || n > o["max"].as_f64().unwrap_or(f64::INFINITY)

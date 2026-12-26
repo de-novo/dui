@@ -92,6 +92,9 @@ const KINDS = {
   turn: { value: 45 },
   frameOriginY: { value: 45 },
   maskedRadius: { value: ["layerMinXMinYCorner", "layerMaxXMaxYCorner"] },
+  contextFilter: {
+    value: { filter: api("SwiftUICore.GraphicsContext.Filter.contrast(_:)", { amount: { value: 1.5 } }) },
+  },
   filterAmount: { value: 0.5 },
   filterHue: { value: 90 },
   filterBlur: dp(3),
