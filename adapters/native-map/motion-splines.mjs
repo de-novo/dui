@@ -5,32 +5,6 @@ import { gap } from "./motion-table.mjs";
  * third of the tangent away from its end. */
 const THIRD = 1 / 3;
 
-const minus = (a, b) => [a[0] - b[0], a[1] - b[1]];
-
-/** The tangents of a centripetal Catmull-Rom segment from `b` to `c`: the knots lie as far
- * apart as the square root of the distance between the points. */
-function centripetalTangents([a, b, c, d], tension) {
-  const knot = (from, to) => Math.sqrt(Math.hypot(...minus(to, from)));
-  const [before, here, after] = [knot(a, b), knot(b, c), knot(c, d)];
-  const tangent = (axis, [p, q, r], first, second) =>
-    ((q[axis] - p[axis]) / first - (r[axis] - p[axis]) / (first + second) + (r[axis] - q[axis]) / second) * here * (1 - tension);
-  return [0, 1].map((axis) => [tangent(axis, [a, b, c], before, here), tangent(axis, [b, c, d], here, after)]);
-}
-
-/** The curve from (0, 0) to (1, 1) through `points`. The ends go on straight. */
-export function catmullRom(points, tension) {
-  const inner = [[0, 0], ...points, [1, 1]];
-  const mirrored = (end, next) => minus([2 * end[0], 2 * end[1]], next);
-  const all = [mirrored(inner[0], inner[1]), ...inner, mirrored(inner.at(-1), inner.at(-2))];
-  const segments = inner.slice(1).map((end, index) => {
-    const start = inner[index];
-    const [x, y] = centripetalTangents(all.slice(index, index + 4), tension);
-    return [start[0] + x[0] * THIRD, start[1] + y[0] * THIRD, end[0] - x[1] * THIRD, end[1] - y[1] * THIRD, ...end];
-  });
-  const ascending = segments.every(([x1, , x2, , x], index) => [x1, x2].every((at) => at >= inner[index][0] && at <= x));
-  return ascending ? { kind: "bezierPath", segments } : gap("The curve through the points goes back in time");
-}
-
 /** The slope at each point of a curve that never leaves the values around it: the mean of the
  * slopes on both sides, level where a side is level, and shortened where it would overshoot. */
 function monotoneSlopes(frames) {

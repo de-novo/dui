@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { join, resolve } from "node:path";
 import { adapterRoot, drawInDui, option } from "./chrome-models.mjs";
+import { optionPath } from "./option-path.mts";
 import { proofsPath } from "./platform-proofs.mjs";
 import { read, sizes } from "./metric-lengths/flutter.mts";
 import { cases, originals } from "./flutter-focus/controls.mts";
@@ -27,9 +28,9 @@ export async function runFocus() {
   );
   const recording = process.argv.includes("--proofs");
   if (recording) assert.ok(!filter, "cannot record a filtered replay");
-  const source = resolve(option("--host-data", archive));
+  const source = optionPath("--host-data", archive);
   verifyInputs(source);
-  const base = resolve(option("--out", "target/focus-checks"));
+  const base = optionPath("--out", "target/focus-checks");
   fs.mkdirSync(base, { recursive: true });
   const out = fs.mkdtempSync(join(base, "proof-"));
   const save = (name: string, data: unknown) =>

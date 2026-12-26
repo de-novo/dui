@@ -3,9 +3,9 @@ import fs from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { repoRoot } from "../chrome-models.mjs";
-import { factTree, factEnvironment } from "../style-cases.mjs";
+import { factEnvironment } from "../style-cases.mjs";
 import { cellUses, withoutCell } from "../platform-proofs.mjs";
-import { model, read, sizes } from "../metric-lengths/flutter.mts";
+import { metricTree, model, read, sizes } from "../metric-lengths/flutter.mts";
 import type { Node } from "../metric-lengths/proof.mts";
 
 export const cases = [
@@ -37,9 +37,9 @@ export function inputs(native: string, [property, given, off, other]: Case) {
   const tree = (name: string) => {
     const input = load(name);
     assert.deepEqual(factEnvironment(input), environment);
-    const root = factTree("Flutter")(input);
+    const root = metricTree(input);
     assert.ok(!JSON.stringify(root).includes('"unresolvedStyle"'), name);
-    return root as Node;
+    return root;
   };
   const direct = tree(given),
     changed = tree(other);
