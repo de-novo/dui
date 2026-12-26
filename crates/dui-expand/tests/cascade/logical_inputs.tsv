@@ -1,0 +1,19 @@
+# id|parent|context|property|prior|winner|wrong|physical CSS|model|prior value|winning value|wrong value
+margin-inline|||scroll-margin-inline|3px|11px 19px|6px 12px|scroll-margin-left|scrollMarginLeft|3px|11px|6px
+margin-rtl|direction:rtl|--insets:11px 19px|scroll-margin-inline|3px|var(--insets)|6px|scroll-margin-right|scrollMarginRight|3px|11px|6px
+margin-block|||scroll-margin-block|3px|-7px 21px|6px|scroll-margin-top|scrollMarginTop|3px|-7px|6px
+margin-bottom|||scroll-margin-block|3px|12px 21px|6px|scroll-margin-bottom|scrollMarginBottom|3px|21px|6px
+padding-inline|||scroll-padding-inline|3px|11px 19px|6px|scroll-padding-left|scrollPaddingLeft|3px|11px|6px
+padding-rtl|direction:rtl||scroll-padding-inline|3px|var(--missing,11px 19px)|6px|scroll-padding-right|scrollPaddingRight|3px|11px|6px
+padding-block|||scroll-padding-block|3px|15% 21px|6px|scroll-padding-top|scrollPaddingTop|3px|15%|6px
+padding-auto|||scroll-padding-block|3px|15% auto|6px|scroll-padding-bottom|scrollPaddingBottom|3px|auto|6px
+vertical-block|writing-mode:vertical-rl||scroll-margin-block|3px|11px 19px|6px|scroll-margin-right|scrollMarginRight|3px|11px|6px
+vertical-inline|writing-mode:vertical-lr;direction:rtl||scroll-padding-inline|3px|11px 19px|6px|scroll-padding-bottom|scrollPaddingBottom|3px|11px|6px
+collapse||white-space:normal;--spaces:preserve|white-space-collapse|collapse|var(--spaces)|preserve-breaks|white-space|whiteSpace|normal|pre-wrap|pre-line
+breaks||white-space:normal|white-space-collapse|collapse|preserve-breaks|preserve|white-space|whiteSpace|normal|pre-line|pre-wrap
+spaces||white-space:normal|white-space-collapse|collapse|break-spaces|preserve-breaks|white-space|whiteSpace|normal|break-spaces|pre-line
+nowrap||white-space:normal|text-wrap-mode|wrap|var(--missing,nowrap)|wrap|white-space|whiteSpace|normal|nowrap|normal
+wrap||white-space:nowrap preserve|text-wrap-mode|nowrap|wrap|nowrap|white-space|whiteSpace|pre|pre-wrap|pre
+pre||white-space:preserve wrap|text-wrap-mode|wrap|nowrap|wrap|white-space|whiteSpace|pre-wrap|pre|pre-wrap
+normal||white-space:pre-wrap|white-space-collapse|preserve|collapse|break-spaces|white-space|whiteSpace|pre-wrap|normal|break-spaces
+clamp||display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;--lines:2|-webkit-line-clamp|3|var(--lines)|1|-webkit-line-clamp|maxLines|3|2|1

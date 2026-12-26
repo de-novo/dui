@@ -175,6 +175,7 @@ impl SubstitutedDeclaration<'_> {
         if matches!(
             self.css_property,
             "display"
+                | "white-space"
                 | "zoom"
                 | "grid-auto-flow"
                 | "grid-auto-columns"

@@ -81,6 +81,14 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
 
 /// The value of a property whose grammar decides the whole text on its own.
 fn specific_value(css_property: &str, raw: &str) -> Option<m::StyleValue> {
+    if css_property == "white-space" && css_wide_keyword(raw).is_none() {
+        return Some(match crate::value::white_space::shorthand(raw) {
+            Some(keyword) => m::StyleValue::Keyword {
+                value: keyword.into(),
+            },
+            None => raw_unresolved(raw, "White-space combination has no model keyword"),
+        });
+    }
     if css_property == "display"
         && let Some((_, value)) = declaration(css_property, raw)
         && !matches!(value, m::StyleValue::Unresolved { .. })

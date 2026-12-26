@@ -70,6 +70,32 @@ pub(crate) fn declaration_text(text: &str) -> &str {
     }
 }
 
+/// Resolve only a single substituted integer. Never join adjacent tokens or
+/// treat the original declaration text as a numeric model value.
+pub(super) fn substituted_count(
+    text: &str,
+    ctx: super::element_ctx::ElementCascadeCtx<'_>,
+) -> Option<String> {
+    use super::custom_properties::{Substitution, substitute_vars};
+    let raw = declaration_text(text);
+    if !raw.to_ascii_lowercase().contains("var(") {
+        return None;
+    }
+    let Substitution::Value {
+        text,
+        standalone: true,
+        ..
+    } = substitute_vars(raw, ctx, &mut std::collections::BTreeSet::new(), 0)
+    else {
+        return None;
+    };
+    text.trim()
+        .parse::<u32>()
+        .ok()
+        .filter(|n| *n > 0)
+        .map(|n| n.to_string())
+}
+
 /// The single stylesheet winner of an unmodeled legacy property, if there is exactly one.
 fn single_winner<'a>(
     element: &'a sm::Element,
@@ -82,7 +108,7 @@ fn single_winner<'a>(
     let entry = entries.next()?;
     (entries.next().is_none()
         && entry.syntax == sm::StyleSyntax::Stylesheet
-        && entry.substituted_value.is_none())
+        && (css_property == "-webkit-line-clamp" || entry.substituted_value.is_none()))
     .then_some(entry)
 }
 
@@ -132,7 +158,10 @@ fn map_element(element: &mut sm::Element, writing_mode_unproven: bool) {
     };
     // CSS Overflow 4 §webkit-line-clamp: `none | <integer [1,∞]>`. `none` leaves the
     // legacy box a (non-web-compatible) flex container, which stays unresolved.
-    let Some(lines) = declaration_value(&clamp.text)
+    let Some(lines) = clamp
+        .substituted_value
+        .as_deref()
+        .unwrap_or_else(|| declaration_text(&clamp.text))
         .parse::<u32>()
         .ok()
         .filter(|lines| *lines >= 1)

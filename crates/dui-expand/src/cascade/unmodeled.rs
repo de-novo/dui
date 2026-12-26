@@ -270,9 +270,13 @@ fn unmodeled_style(
     let timing = animation_timing_declaration_property(css_property)
         || crate::motion::is_list_property(css_property);
     sm::UnmodeledStyle {
-        substituted_value: timing
-            .then(|| substituted_animation_value(&from.text, ctx))
-            .flatten(),
+        substituted_value: if css_property == "-webkit-line-clamp" {
+            super::line_clamp::substituted_count(&from.text, ctx)
+        } else {
+            timing
+                .then(|| substituted_animation_value(&from.text, ctx))
+                .flatten()
+        },
         css_property: css_property.to_owned(),
         syntax: from.syntax,
         text: from.text,

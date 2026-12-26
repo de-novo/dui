@@ -9,35 +9,12 @@ use crate::cascade::inherit::font_state::InheritedContext;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// The two longhands of a `white-space` keyword: what happens to white space, and whether
-/// lines wrap (CSS Text 4 §3).
-const WHITE_SPACE_PARTS: [(&str, &str, &str); 6] = [
-    ("normal", "collapse", "wrap"),
-    ("nowrap", "collapse", "nowrap"),
-    ("pre", "preserve", "nowrap"),
-    ("pre-wrap", "preserve", "wrap"),
-    ("pre-line", "preserve-breaks", "wrap"),
-    ("break-spaces", "break-spaces", "wrap"),
-];
+use dui_css::value::white_space::{keyword, parts};
 
 const PARTS: [&str; 2] = ["white-space-collapse", "text-wrap-mode"];
 
 fn is_part(entry: &sm::UnmodeledStyle) -> bool {
     PARTS.contains(&entry.css_property.as_str())
-}
-
-fn parts(keyword: &str) -> Option<[&'static str; 2]> {
-    WHITE_SPACE_PARTS
-        .into_iter()
-        .find(|(name, _, _)| *name == keyword)
-        .map(|(_, collapse, mode)| [collapse, mode])
-}
-
-fn keyword_of([collapse, mode]: [&str; 2]) -> Option<&'static str> {
-    WHITE_SPACE_PARTS
-        .into_iter()
-        .find(|part| part.1 == collapse && part.2 == mode)
-        .map(|(keyword, _, _)| keyword)
 }
 
 /// CSS Text 4: white-space sets both collapse and wrapping. text-wrap and
@@ -95,11 +72,15 @@ impl WrapCascade<'_> {
             return;
         };
         if let Some(from) = source {
-            let Some(keyword) = keyword_of([&winning[0], &winning[1]]) else {
-                return;
-            };
-            declaration.value = sm::StyleValue::Keyword {
-                value: keyword.into(),
+            declaration.value = match keyword([&winning[0], &winning[1]]) {
+                Some(value) => sm::StyleValue::Keyword {
+                    value: value.into(),
+                },
+                None => sm::StyleValue::Unresolved {
+                    text: from.text.clone(),
+                    reason: "White-space combination has no model keyword".into(),
+                    refinement: None,
+                },
             };
             declaration.from = from;
             declaration.cascade = None;
@@ -107,6 +88,9 @@ impl WrapCascade<'_> {
             declaration.provenance = None;
             let winner = (declaration.value.clone(), declaration.from.clone());
             context.insert(property, winner);
+            if matches!(declaration.value, sm::StyleValue::Unresolved { .. }) {
+                return;
+            }
         }
         entries.retain(|entry| !is_part(entry));
     }
@@ -133,6 +117,15 @@ fn winning_parts(
                 from,
                 ..
             } => (value, from),
+            Decision::Winner {
+                value: sm::StyleValue::Unresolved { text, .. },
+                declaration_css_property,
+                from,
+                ..
+            } if text.to_ascii_lowercase().contains("var(") => {
+                let word = substituted_part(ctx, &declaration_css_property, name, &text, &from)?;
+                (word, from)
+            }
             Decision::Winner { .. } | Decision::Unresolved { .. } => return None,
         };
         winning[part] = match value.as_str() {
@@ -143,6 +136,40 @@ fn winning_parts(
         source = Some(from);
     }
     Some((winning, source))
+}
+
+/// Substitution happens on the winning declaration, before extracting the
+/// mode from text-wrap. A computed-invalid inherited part behaves as unset.
+fn substituted_part(
+    ctx: ElementCascadeCtx<'_>,
+    property: &str,
+    name: &str,
+    text: &str,
+    from: &sm::StyleSource,
+) -> Option<String> {
+    use super::custom_properties::{Substitution, substitute_vars};
+    let raw = match substitute_vars(text, ctx, &mut BTreeSet::new(), 0) {
+        Substitution::Value {
+            text,
+            standalone: true,
+            ..
+        } => text,
+        Substitution::Invalid => return Some("unset".into()),
+        Substitution::Unknown | Substitution::Value { .. } => return None,
+    };
+    if dui_css::grammar::invalid_at_parse_time(property, &raw) || raw.trim().is_empty() {
+        return Some("unset".into());
+    }
+    let expanded = dui_css::expand_declaration(property, &raw, false, from.clone());
+    let part = expanded
+        .longhands
+        .into_iter()
+        .chain(expanded.omitted_longhand_resets)
+        .find(|longhand| longhand.css_property == name)?;
+    match part.value {
+        sm::StyleValue::Keyword { value } => Some(value),
+        _ => None,
+    }
 }
 
 fn decide(ctx: ElementCascadeCtx<'_>, names: [&str; 2]) -> Decision {
