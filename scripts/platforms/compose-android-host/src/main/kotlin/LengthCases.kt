@@ -26,16 +26,18 @@ internal enum class ControlFace {
 }
 
 private fun lengths(face: ControlFace): List<StyleCase> {
+    // Initialize the catalog in its normal order and reuse both retained originals.
+    val catalog = styleCases.associateBy { it.name }
     val tag = if (face == ControlFace.Device) "" else "fixture_"
     val base = Spread(3, 2, 3, 2)
     fun box(key: String, spread: Spread) = behind(tag + key, spread, corner = 4, border = 2, face = face)
     return buildList {
-        add(bullets(tag + "default", 0.25, 0.25, face))
+        add(if (tag.isEmpty()) catalog.getValue("bullets_default") else bullets(tag + "default", 0.25, 0.25, face))
         add(bullets(tag + "gap", 0.25, 0.5, face))
         add(bullets(tag + "size", 0.5, 0.25, face))
         add(bullets(tag + "zero_gap", 0.25, 0.0, face))
         add(bullets(tag + "zero_size", 0.0, 0.25, face))
-        add(box("border", base))
+        add(if (tag.isEmpty()) catalog.getValue("text_background_border") else box("border", base))
         for ((variant, value) in listOf("zero" to 0, "more" to 7)) {
             add(box(variant + "_start", base.copy(left = value)))
             add(box(variant + "_top", base.copy(top = value)))

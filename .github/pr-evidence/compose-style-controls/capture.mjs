@@ -10,6 +10,11 @@ const library = path.join(ROOT, "compose"),
   out = path.join(library, "drawn");
 assert(!fs.existsSync(out), "use a fresh DUI_ANDROID_HOST with no compose/drawn");
 const classpath = build();
+const fonts = path.join(out, "fonts");
+fs.mkdirSync(fonts, { recursive: true });
+for (const file of ["fonts/Roboto-Regular.ttf", "platform/data/fonts/ComingSoon.ttf"]) {
+  fs.symlinkSync(path.join(ROOT, file), path.join(fonts, path.basename(file)));
+}
 execFileSync(
   command("java"),
   [
@@ -17,6 +22,7 @@ execFileSync(
     "-Xmx2g",
     "-Ddui.library=" + library,
     "-Ddui.design=DEVICE",
+    "-Ddui.fonts=" + fonts,
     "-Ddui.cases=dui.host.LengthCases",
     "-Ddui.controlFont=" + path.resolve("adapters/render-gpui/fonts/DroidSansFallback.ttf"),
     "-cp",
