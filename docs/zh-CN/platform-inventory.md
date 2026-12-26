@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
+> 2026-12-26：英文版补充了目录如何处理别名的目标属性及字体测量数据，说明了 SDK 中缺失名称的诊断文件，并更新了支持矩阵的检查命令。本译文尚未同步。
 > 2026-12-26：英文版新增了 Android 的 13 个仅接受颜色的属性的转换规则，并说明了 Qt Quick、网页下划线粗细和 React Native 布局的对比范围与局限。本译文尚未同步。
 > 2026-12-26：英文版新增了 GPUI Style 前景边框绘制顺序的单值对照、原生记录和离线验证步骤。本译文尚未同步。
 > 2026-12-26：英文版新增了逐一移除原生输入及其别名以检查模型属性值变化的测试说明。本译文尚未同步。
@@ -167,10 +168,13 @@ Node 平台工具使用 `dui-native-map` 的 WebAssembly 构建。只需安装�
 ```sh
 rustup target add wasm32-unknown-unknown
 npm run build:native-map
+node scripts/platforms/native-samples.mjs --write
+npm run support:matrix -- --check
 python3 scripts/platforms/snapshot.py target/sdk-inputs
 python3 scripts/platforms/catalog.py target/sdk-inputs target/platforms
 python3 -B scripts/platforms/test_catalog.py
-node --test scripts/platforms/*.test.mjs scripts/support-matrix.test.mts
+node --test scripts/platforms/*.test.mjs
+cargo test -p dui-core --test native_style_fixtures
 ```
 
 离线步骤合并 Webref、Chromium 和 SDK 快照，输出来源哈希、候选清单和[映射](../../rules/input/native.v1.json)报告。候选项包括方法、重载和非视觉 API。覆盖范围有限。Apple 的两个平台各采集 4 个模块，iOS 使用公开符号图，macOS 扫描声明。Compose 覆盖 9 个模块。Qt 和 WinUI 包含类型索引及部分基类成员。名称缺失不能判定为不支持。标记、注解及 SDK 变更均可能影响提取。
