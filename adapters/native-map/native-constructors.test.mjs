@@ -55,3 +55,17 @@ test("a mesh requires every point and color, preserving explicit false and color
     assert.match(problemOf(resolve(call(api, { ...args, ...edit }))), /Unresolved arguments/);
   }
 });
+
+test("a font modifier retains untouched members and selects the current call's objects", () => {
+  for (let i = 0; i < 2; i += 1) {
+    const width = arg(() => i);
+    const self = typed("font", { size: dp(15), width, weight: arg("regular") });
+    const changed = resolve(call("SwiftUICore.Font.italic()", { self }));
+    assert.equal(changed.width, width);
+    assert.equal(changed.size, self.value.size);
+    const system = resolve(call("SwiftUICore.Font.system(size:weight:design:)", { size: dp(17), design: self }));
+    assert.equal(system.design.value, self.value);
+    const inactive = resolve(call("SwiftUICore.Font.bold(_:)", { self, isActive: arg(false) }));
+    assert.equal(inactive, self.value);
+  }
+});
