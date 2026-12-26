@@ -379,7 +379,7 @@ fn tabs(value: &F) -> Option<F> {
     Some(result)
 }
 
-fn normalized(path: &str, value: &F) -> Option<F> {
+pub(super) fn normalized(path: &str, value: &F) -> Option<F> {
     if TABS.paths.contains(&path) {
         return tabs(value);
     }

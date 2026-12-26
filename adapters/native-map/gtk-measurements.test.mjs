@@ -171,3 +171,62 @@ test("provider order breaks specificity ties independently of class and fact ord
   assert.equal(styles(split.parts[0]).minWidth, 61);
   assert.equal(split.parts[0].on, "icon");
 });
+
+test("GTK method arguments reach the same parts and dependent properties as direct writes", () => {
+  const label = convert([
+    ["Label.set_lines", 3, { owner: "Gtk.Label" }],
+    ["Label.set_ellipsize", { api: "Pango.EllipsizeMode.END" }],
+    ["Label.set_xalign", 0.5],
+  ]);
+  assert.equal(styles(label).maxLines, 3);
+  assert.equal(styles(label).textAlign, "center");
+  assert.equal(label.style.find(({ property }) => property === "maxLines").from.text, "Label.set_lines");
+  const cells = convert([
+    ["CellRenderer.set_padding", { xpad: 2, ypad: 4 }, { owner: "GtkCellRendererText" }],
+    ["CellRenderer.set_alignment", { xalign: 0.5, yalign: 1 }],
+    ["CellRenderer.set_fixed_size", { width: 32, height: 16 }],
+  ]);
+  assert.deepEqual(styles(cells), {
+    paddingStart: 2, paddingEnd: 2, paddingTop: 4, paddingBottom: 4,
+    justifyContent: "center", alignItems: "end", width: 32, height: 16, boxSizing: "border-box",
+  });
+  const chooser = convert([["FontChooser.set_font_desc", { weight: 700 }, { owner: "GtkFontButton", on: "box", state: "hover" }]]);
+  assert.equal(chooser.parts[0].on, "box/preview");
+  assert.equal(chooser.parts[0].state, "hover");
+  assert.equal(styles(chooser.parts[0]).fontWeight, 700);
+});
+
+test("GTK later writes clear only the affected member, part and state", () => {
+  const result = convert([
+    ["Widget.set_size_request", { width: 80, height: 30 }],
+    ["Widget.width-request", -1],
+    ["Widget.set_visible", false],
+    ["Widget.visible", true],
+    ["Widget.set_visible", false, { state: "disabled", on: "icon" }],
+    ["Widget.visible", false, { state: "hover" }],
+    ["Widget.set_visible", true, { state: "hover" }],
+  ]);
+  assert.deepEqual(styles(result), { minHeight: 30, boxSizing: "border-box" });
+  const disabled = result.parts.find(({ state }) => state === "disabled");
+  assert.equal(disabled.on, "icon");
+  assert.equal(styles(disabled).display, "none");
+  assert.ok(result.parts.every((part) => part === disabled || !part.style.length));
+  assert.deepEqual(styles(convert([["Label.set_attributes", [{ type: "weight", value: 700 }]], ["Label.set_attributes", null]])), {});
+  assert.deepEqual(styles(convert([["Paned.position", 12, { unit: "dp" }], ["Paned.set_position", -1]])), {});
+});
+
+test("a malformed GTK call cannot contribute a partial pair or a guessed default", () => {
+  for (const item of [
+    ["Widget.set_size_request", { width: 44 }],
+    ["Widget.set_size_request", { width: 44, height: -3 }],
+    ["CellRenderer.set_padding", { xpad: 4, ypad: 3.5 }],
+    ["Widget.set_margin_top", 12, { owner: "GtkGridLayout" }],
+    ["Label.set_attributes", [{ type: "weight", value: 700 }], { owner: "GtkEntry" }],
+    ["Widget.set_opacity", undefined],
+    ["Label.set_wrap_mode", "GTK_WRAP_CHAR"],
+  ]) {
+    const result = convert([item]);
+    assert.ok(result.unresolvedStyle.length, item[0]);
+    assert.ok(result.style.every(({ value }) => value.kind === "unresolved"), item[0]);
+  }
+});

@@ -10,16 +10,52 @@
       },
       "aliases": [
         {
+          "as": "AspectFrame.ratio",
+          "inputs": [
+            "AspectFrame.set_ratio"
+          ]
+        },
+        {
+          "as": "AspectFrame.xalign",
+          "inputs": [
+            "AspectFrame.set_xalign"
+          ]
+        },
+        {
+          "as": "AspectFrame.yalign",
+          "inputs": [
+            "AspectFrame.set_yalign"
+          ]
+        },
+        {
+          "as": "Box.baseline-child",
+          "inputs": [
+            "Box.set_baseline_child"
+          ]
+        },
+        {
+          "as": "Box.baseline-position",
+          "inputs": [
+            "Box.set_baseline_position"
+          ]
+        },
+        {
           "as": "Box.homogeneous",
           "inputs": [
-            "BoxLayout.homogeneous"
+            "Box.set_homogeneous",
+            "BoxLayout.homogeneous",
+            "BoxLayout.set_homogeneous"
           ]
         },
         {
           "as": "Box.spacing",
           "inputs": [
+            "Box.set_spacing",
+            "BoxLayout.set_spacing",
             "BoxLayout.spacing",
+            "CellAreaBox.set_spacing",
             "CellAreaBox.spacing",
+            "TreeViewColumn.set_spacing",
             "TreeViewColumn.spacing"
           ]
         },
@@ -27,20 +63,43 @@
           "as": "Box.spacing",
           "on": "item",
           "inputs": [
+            "IconView.set_spacing",
             "IconView.spacing"
+          ]
+        },
+        {
+          "as": "BoxLayout.baseline-child",
+          "inputs": [
+            "BoxLayout.set_baseline_child"
+          ]
+        },
+        {
+          "as": "BoxLayout.baseline-position",
+          "inputs": [
+            "BoxLayout.set_baseline_position"
           ]
         },
         {
           "as": "CellRenderer.width",
           "inputs": [
             "ColumnViewColumn.fixed-width",
-            "TreeViewColumn.fixed-width"
+            "ColumnViewColumn.set_fixed_width",
+            "TreeViewColumn.fixed-width",
+            "TreeViewColumn.set_fixed_width"
+          ]
+        },
+        {
+          "as": "CenterBox.baseline-position",
+          "inputs": [
+            "CenterBox.set_baseline_position"
           ]
         },
         {
           "as": "ColumnViewColumn.expand",
           "inputs": [
-            "TreeViewColumn.expand"
+            "ColumnViewColumn.set_expand",
+            "TreeViewColumn.expand",
+            "TreeViewColumn.set_expand"
           ]
         },
         {
@@ -51,57 +110,129 @@
           ]
         },
         {
+          "as": "DrawingArea.content-height",
+          "inputs": [
+            "DrawingArea.set_content_height"
+          ]
+        },
+        {
+          "as": "DrawingArea.content-width",
+          "inputs": [
+            "DrawingArea.set_content_width"
+          ]
+        },
+        {
           "as": "Editable.xalign",
           "inputs": [
+            "Editable.set_alignment",
+            "Inscription.set_xalign",
             "Inscription.xalign"
           ]
         },
         {
           "as": "Entry.invisible-char",
           "inputs": [
-            "Text.invisible-char"
+            "Entry.set_invisible_char",
+            "Text.invisible-char",
+            "Text.set_invisible_char"
           ]
         },
         {
           "as": "Entry.visibility",
           "inputs": [
+            "Entry.set_visibility",
+            "Text.set_visibility",
             "Text.visibility"
           ]
         },
         {
           "as": "FlowBox.column-spacing",
           "inputs": [
-            "IconView.column-spacing"
+            "FlowBox.set_column_spacing",
+            "IconView.column-spacing",
+            "IconView.set_column_spacing"
           ]
         },
         {
           "as": "FlowBox.row-spacing",
           "inputs": [
-            "IconView.row-spacing"
+            "FlowBox.set_row_spacing",
+            "IconView.row-spacing",
+            "IconView.set_row_spacing"
+          ]
+        },
+        {
+          "as": "GraphicsOffload.black-background",
+          "inputs": [
+            "GraphicsOffload.set_black_background"
+          ]
+        },
+        {
+          "as": "Grid.baseline-row",
+          "inputs": [
+            "Grid.set_baseline_row"
           ]
         },
         {
           "as": "Grid.column-homogeneous",
           "inputs": [
-            "GridLayout.column-homogeneous"
+            "Grid.set_column_homogeneous",
+            "GridLayout.column-homogeneous",
+            "GridLayout.set_column_homogeneous"
           ]
         },
         {
           "as": "Grid.column-spacing",
           "inputs": [
-            "GridLayout.column-spacing"
+            "Grid.set_column_spacing",
+            "GridLayout.column-spacing",
+            "GridLayout.set_column_spacing"
           ]
         },
         {
           "as": "Grid.row-homogeneous",
           "inputs": [
-            "GridLayout.row-homogeneous"
+            "Grid.set_row_homogeneous",
+            "GridLayout.row-homogeneous",
+            "GridLayout.set_row_homogeneous"
           ]
         },
         {
           "as": "Grid.row-spacing",
           "inputs": [
-            "GridLayout.row-spacing"
+            "Grid.set_row_spacing",
+            "GridLayout.row-spacing",
+            "GridLayout.set_row_spacing"
+          ]
+        },
+        {
+          "as": "GridLayout.baseline-row",
+          "inputs": [
+            "GridLayout.set_baseline_row"
+          ]
+        },
+        {
+          "as": "GridLayoutChild.column",
+          "inputs": [
+            "GridLayoutChild.set_column"
+          ]
+        },
+        {
+          "as": "GridLayoutChild.column-span",
+          "inputs": [
+            "GridLayoutChild.set_column_span"
+          ]
+        },
+        {
+          "as": "GridLayoutChild.row",
+          "inputs": [
+            "GridLayoutChild.set_row"
+          ]
+        },
+        {
+          "as": "GridLayoutChild.row-span",
+          "inputs": [
+            "GridLayoutChild.set_row_span"
           ]
         },
         {
@@ -167,30 +298,53 @@
           ]
         },
         {
+          "as": "IconView.item-width",
+          "inputs": [
+            "IconView.set_item_width"
+          ]
+        },
+        {
           "as": "IconView.margin",
           "on": "item",
           "inputs": [
-            "IconView.item-padding"
+            "IconView.item-padding",
+            "IconView.set_item_padding"
+          ]
+        },
+        {
+          "as": "IconView.margin",
+          "inputs": [
+            "IconView.set_margin"
+          ]
+        },
+        {
+          "as": "Image.pixel-size",
+          "inputs": [
+            "Image.set_pixel_size"
           ]
         },
         {
           "as": "Label.ellipsize",
           "inputs": [
-            "CellRendererText.ellipsize"
+            "CellRendererText.ellipsize",
+            "Label.set_ellipsize"
           ]
         },
         {
           "as": "Label.ellipsize",
           "on": "text",
           "inputs": [
-            "ProgressBar.ellipsize"
+            "ProgressBar.ellipsize",
+            "ProgressBar.set_ellipsize"
           ]
         },
         {
           "as": "Label.justify",
           "inputs": [
             "CellRendererText.alignment",
-            "TextView.justification"
+            "Label.set_justify",
+            "TextView.justification",
+            "TextView.set_justification"
           ]
         },
         {
@@ -201,29 +355,124 @@
           ]
         },
         {
+          "as": "Label.lines",
+          "inputs": [
+            "Label.set_lines"
+          ]
+        },
+        {
           "as": "Label.wrap",
           "on": "license",
           "inputs": [
+            "AboutDialog.set_wrap_license",
             "AboutDialog.wrap-license"
+          ]
+        },
+        {
+          "as": "Label.wrap",
+          "inputs": [
+            "Label.set_wrap"
+          ]
+        },
+        {
+          "as": "Label.wrap-mode",
+          "inputs": [
+            "Label.set_wrap_mode"
+          ]
+        },
+        {
+          "as": "Label.xalign",
+          "inputs": [
+            "Label.set_xalign"
           ]
         },
         {
           "as": "Label.yalign",
           "inputs": [
-            "Inscription.yalign"
+            "Inscription.set_yalign",
+            "Inscription.yalign",
+            "Label.set_yalign"
+          ]
+        },
+        {
+          "as": "MenuButton.direction",
+          "inputs": [
+            "MenuButton.set_direction"
+          ]
+        },
+        {
+          "as": "Notebook.tab-pos",
+          "inputs": [
+            "Notebook.set_tab_pos"
           ]
         },
         {
           "as": "Orientable.orientation",
           "inputs": [
-            "ListBase.orientation"
+            "ListBase.orientation",
+            "Orientable.set_orientation"
           ]
         },
         {
           "as": "Orientable.orientation",
           "on": "item",
           "inputs": [
-            "IconView.item-orientation"
+            "IconView.item-orientation",
+            "IconView.set_item_orientation"
+          ]
+        },
+        {
+          "as": "Paned.position",
+          "inputs": [
+            "Paned.set_position"
+          ]
+        },
+        {
+          "as": "Paned.shrink-end-child",
+          "inputs": [
+            "Paned.set_shrink_end_child"
+          ]
+        },
+        {
+          "as": "Paned.shrink-start-child",
+          "inputs": [
+            "Paned.set_shrink_start_child"
+          ]
+        },
+        {
+          "as": "Picture.can-shrink",
+          "inputs": [
+            "Picture.set_can_shrink"
+          ]
+        },
+        {
+          "as": "Picture.content-fit",
+          "inputs": [
+            "Picture.set_content_fit"
+          ]
+        },
+        {
+          "as": "Picture.isolate-contents",
+          "inputs": [
+            "Picture.set_isolate_contents"
+          ]
+        },
+        {
+          "as": "Picture.keep-aspect-ratio",
+          "inputs": [
+            "Picture.set_keep_aspect_ratio"
+          ]
+        },
+        {
+          "as": "Popover.position",
+          "inputs": [
+            "Popover.set_position"
+          ]
+        },
+        {
+          "as": "Text.propagate-text-width",
+          "inputs": [
+            "Text.set_propagate_text_width"
           ]
         },
         {
@@ -287,33 +536,76 @@
           ]
         },
         {
+          "as": "TextView.bottom-margin",
+          "inputs": [
+            "TextView.set_bottom_margin"
+          ]
+        },
+        {
           "as": "TextView.indent",
           "inputs": [
-            "TextTag.indent"
+            "TextTag.indent",
+            "TextView.set_indent"
+          ]
+        },
+        {
+          "as": "TextView.left-margin",
+          "inputs": [
+            "TextView.set_left_margin"
           ]
         },
         {
           "as": "TextView.pixels-above-lines",
           "inputs": [
-            "TextTag.pixels-above-lines"
+            "TextTag.pixels-above-lines",
+            "TextView.set_pixels_above_lines"
           ]
         },
         {
           "as": "TextView.pixels-below-lines",
           "inputs": [
-            "TextTag.pixels-below-lines"
+            "TextTag.pixels-below-lines",
+            "TextView.set_pixels_below_lines"
           ]
         },
         {
           "as": "TextView.pixels-inside-wrap",
           "inputs": [
-            "TextTag.pixels-inside-wrap"
+            "TextTag.pixels-inside-wrap",
+            "TextView.set_pixels_inside_wrap"
+          ]
+        },
+        {
+          "as": "TextView.right-margin",
+          "inputs": [
+            "TextView.set_right_margin"
+          ]
+        },
+        {
+          "as": "TextView.tabs",
+          "inputs": [
+            "Entry.set_tabs",
+            "Entry.tabs",
+            "Label.set_tabs",
+            "Label.tabs",
+            "Text.set_tabs",
+            "Text.tabs",
+            "TextTag.tabs",
+            "TextView.set_tabs"
+          ]
+        },
+        {
+          "as": "TextView.top-margin",
+          "inputs": [
+            "TextView.set_top_margin"
           ]
         },
         {
           "as": "TextView.wrap-mode",
           "inputs": [
-            "Inscription.wrap-mode"
+            "Inscription.set_wrap_mode",
+            "Inscription.wrap-mode",
+            "TextView.set_wrap_mode"
           ]
         },
         {
@@ -324,41 +616,132 @@
           ]
         },
         {
+          "as": "TreeExpander.hide-expander",
+          "inputs": [
+            "TreeExpander.set_hide_expander"
+          ]
+        },
+        {
+          "as": "TreeViewColumn.alignment",
+          "inputs": [
+            "TreeViewColumn.set_alignment"
+          ]
+        },
+        {
+          "as": "TreeViewColumn.max-width",
+          "inputs": [
+            "TreeViewColumn.set_max_width"
+          ]
+        },
+        {
+          "as": "TreeViewColumn.min-width",
+          "inputs": [
+            "TreeViewColumn.set_min_width"
+          ]
+        },
+        {
+          "as": "Widget.halign",
+          "inputs": [
+            "Widget.set_halign"
+          ]
+        },
+        {
+          "as": "Widget.hexpand",
+          "inputs": [
+            "Widget.set_hexpand"
+          ]
+        },
+        {
+          "as": "Widget.margin-bottom",
+          "inputs": [
+            "Widget.set_margin_bottom"
+          ]
+        },
+        {
+          "as": "Widget.margin-end",
+          "inputs": [
+            "Widget.set_margin_end"
+          ]
+        },
+        {
+          "as": "Widget.margin-start",
+          "inputs": [
+            "Widget.set_margin_start"
+          ]
+        },
+        {
+          "as": "Widget.margin-top",
+          "inputs": [
+            "Widget.set_margin_top"
+          ]
+        },
+        {
+          "as": "Widget.opacity",
+          "inputs": [
+            "Widget.set_opacity"
+          ]
+        },
+        {
           "as": "Widget.overflow",
           "inputs": [
-            "Svg.overflow"
+            "Svg.overflow",
+            "Svg.set_overflow",
+            "Widget.set_overflow"
+          ]
+        },
+        {
+          "as": "Widget.valign",
+          "inputs": [
+            "Widget.set_valign"
+          ]
+        },
+        {
+          "as": "Widget.vexpand",
+          "inputs": [
+            "Widget.set_vexpand"
           ]
         },
         {
           "as": "Widget.visible",
           "inputs": [
+            "CellRenderer.set_visible",
             "CellRenderer.visible",
+            "ColumnViewColumn.set_visible",
             "ColumnViewColumn.visible",
+            "StackPage.set_visible",
             "StackPage.visible",
-            "TreeViewColumn.visible"
+            "TreeViewColumn.set_visible",
+            "TreeViewColumn.visible",
+            "Widget.set_visible"
           ]
         },
         {
           "as": "Widget.visible",
           "on": "arrow",
           "inputs": [
+            "DropDown.set_show_arrow",
             "DropDown.show-arrow",
-            "Popover.has-arrow"
+            "Popover.has-arrow",
+            "Popover.set_has_arrow"
           ]
         },
         {
           "as": "Widget.visible",
           "on": "closeButton",
           "inputs": [
+            "InfoBar.set_show_close_button",
             "InfoBar.show-close-button",
+            "SearchBar.set_show_close_button",
             "SearchBar.show-close-button",
-            "Window.deletable"
+            "Window.deletable",
+            "Window.set_deletable"
           ]
         },
         {
           "as": "Widget.visible",
           "on": "dayNames",
           "inputs": [
+            "Calendar.set_show_day_names",
             "Calendar.show-day-names"
           ]
         },
@@ -373,6 +756,7 @@
           "as": "Widget.visible",
           "on": "expander",
           "inputs": [
+            "TreeView.set_show_expanders",
             "TreeView.show-expanders"
           ]
         },
@@ -380,6 +764,7 @@
           "as": "Widget.visible",
           "on": "fillLevel",
           "inputs": [
+            "Range.set_show_fill_level",
             "Range.show-fill-level"
           ]
         },
@@ -387,13 +772,15 @@
           "as": "Widget.visible",
           "on": "headers",
           "inputs": [
-            "TreeView.headers-visible"
+            "TreeView.headers-visible",
+            "TreeView.set_headers_visible"
           ]
         },
         {
           "as": "Widget.visible",
           "on": "heading",
           "inputs": [
+            "Calendar.set_show_heading",
             "Calendar.show-heading"
           ]
         },
@@ -401,6 +788,7 @@
           "as": "Widget.visible",
           "on": "peekIcon",
           "inputs": [
+            "PasswordEntry.set_show_peek_icon",
             "PasswordEntry.show-peek-icon"
           ]
         },
@@ -408,6 +796,7 @@
           "as": "Widget.visible",
           "on": "previewEntry",
           "inputs": [
+            "FontChooser.set_show_preview_entry",
             "FontChooser.show-preview-entry"
           ]
         },
@@ -415,6 +804,7 @@
           "as": "Widget.visible",
           "on": "tabs",
           "inputs": [
+            "Notebook.set_show_tabs",
             "Notebook.show-tabs"
           ]
         },
@@ -422,6 +812,7 @@
           "as": "Widget.visible",
           "on": "text",
           "inputs": [
+            "ProgressBar.set_show_text",
             "ProgressBar.show-text"
           ]
         },
@@ -436,6 +827,7 @@
           "as": "Widget.visible",
           "on": "titleButtons",
           "inputs": [
+            "HeaderBar.set_show_title_buttons",
             "HeaderBar.show-title-buttons"
           ]
         },
@@ -443,23 +835,16 @@
           "as": "Widget.visible",
           "on": "value",
           "inputs": [
-            "Scale.draw-value"
+            "Scale.draw-value",
+            "Scale.set_draw_value"
           ]
         },
         {
           "as": "Widget.visible",
           "on": "weekNumbers",
           "inputs": [
+            "Calendar.set_show_week_numbers",
             "Calendar.show-week-numbers"
-          ]
-        },
-        {
-          "as": "TextView.tabs",
-          "inputs": [
-            "Entry.tabs",
-            "Label.tabs",
-            "Text.tabs",
-            "TextTag.tabs"
           ]
         }
       ],
@@ -469,9 +854,13 @@
           "inputs": [
             "CellRendererText.attributes",
             "Entry.attributes",
+            "Entry.set_attributes",
             "Inscription.attributes",
+            "Inscription.set_attributes",
             "Label.attributes",
-            "Text.attributes"
+            "Label.set_attributes",
+            "Text.attributes",
+            "Text.set_attributes"
           ],
           "directAlso": [
             "background",
@@ -519,7 +908,10 @@
           "inputs": [
             "FontChooser.font",
             "FontChooser.font-desc",
-            "FontDialogButton.font-desc"
+            "FontChooser.set_font",
+            "FontChooser.set_font_desc",
+            "FontDialogButton.font-desc",
+            "FontDialogButton.set_font_desc"
           ],
           "directAlso": [
             "fontFamily",
@@ -543,6 +935,50 @@
             "fontStyle",
             "fontVariationAxes",
             "fontWeight"
+          ]
+        },
+        {
+          "of": "CellRenderer",
+          "inputs": [
+            "CellRenderer.set_alignment"
+          ],
+          "directAlso": [
+            "alignItems",
+            "justifyContent"
+          ]
+        },
+        {
+          "of": "CellRenderer",
+          "inputs": [
+            "CellRenderer.set_fixed_size"
+          ],
+          "directAlso": [
+            "boxSizing",
+            "height",
+            "width"
+          ]
+        },
+        {
+          "of": "CellRenderer",
+          "inputs": [
+            "CellRenderer.set_padding"
+          ],
+          "directAlso": [
+            "paddingBottom",
+            "paddingEnd",
+            "paddingStart",
+            "paddingTop"
+          ]
+        },
+        {
+          "of": "Widget",
+          "inputs": [
+            "Widget.set_size_request"
+          ],
+          "directAlso": [
+            "boxSizing",
+            "minHeight",
+            "minWidth"
           ]
         }
       ],
