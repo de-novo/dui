@@ -22,7 +22,9 @@ pub mod selection;
 mod tests;
 mod tonal;
 pub(crate) use tonal::scheme as tonal_scheme;
+mod typed;
 mod typography;
+pub use typed::AREA;
 
 macro_rules! kinds {
     ($($name:ident),+ $(,)?)=>{
@@ -99,6 +101,17 @@ pub(crate) fn declaration(kind: &str, input: &F) -> Option<F> {
         return value.value(input);
     }
     selection::view(serde_json::from_value(name).ok()?, input)
+}
+
+pub(crate) fn foreground(input: &F) -> Option<F> {
+    if input.has("unit") {
+        return None;
+    }
+    if let Some(solid) = crate::drawing::foreground::solid(&input.at("value").to_json()) {
+        serde_json::from_value(solid).ok()
+    } else {
+        Kind::ComposeBrush.value(input)
+    }
 }
 
 impl Kind {

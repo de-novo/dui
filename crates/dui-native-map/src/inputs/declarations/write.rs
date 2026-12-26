@@ -60,6 +60,13 @@ fn property(rule: &Rule, v: &F) -> Option<F> {
 fn registered(rule: &Rule, v: &F) -> Option<Converted> {
     static REGISTER: LazyLock<Option<Register>> = LazyLock::new(|| Register::new(AREAS, &[]).ok());
     let unit: FactUnit = serde_json::from_value(v.at("unit").to_json()).ok()?;
+    if yes(v, "constantsOnly") {
+        return crate::foundation::convert::mapped_constant(
+            rule.values.as_ref()?,
+            v.field("value"),
+            &unit,
+        );
+    }
     let context = KindContext {
         platform: v.string("input")?.split_once('/')?.0,
         unit: &unit,
@@ -105,18 +112,11 @@ pub(super) fn convert(v: &F) -> Option<F> {
         }
         result
     } else if kind == "composeForeground" {
-        if v.has("unit") {
-            return None;
+        let paint = crate::android::foreground(v)?;
+        if paint == F::Null {
+            return Some(F::object([("skip", F::Bool(true))]));
         }
-        if let Some(solid) = crate::drawing::foreground::solid(&v.at("value").to_json()) {
-            serde_json::from_value(solid).ok()?
-        } else {
-            let paint = crate::android::declaration("composeBrush", v)?;
-            if paint == F::Null {
-                return Some(F::object([("skip", F::Bool(true))]));
-            }
-            paint
-        }
+        paint
     } else {
         match registered(&rule, v) {
             None => return Some(F::object([("delegate", F::Bool(true))])),

@@ -2,7 +2,7 @@
 // modifier order, resource resolution and source locations. Never evaluate text.
 import { chosen, optional, argumentsOf, argumentOf, decision } from "./style-bindings.mjs";
 import { resolve } from "./style-resolution.mjs";
-import { call, registeredValue, rustValue } from "./rust.mts";
+import { call, rustValue } from "./rust.mts";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import { shapeDeclaration, outlineGap, SHAPE_KINDS, inputGroups, definingInput } from "./inputs.mts";
 import { groups as drawingGroups } from "./drawing.mts";
@@ -46,9 +46,11 @@ function convertValue(kind, value, unit, options, selection) {
     return declaration("write", { ...binding, value, unit }, shadowField) ?? undefined;
   const android = ANDROID_KINDS.has(kind);
   const view = VIEW_KINDS.has(kind);
-  if (registeredValue(kind) || options.values || !(android || view)) {
+  // Android readers still need observed siblings, owner and direction.
+  // Try exact registry constants first, then request only the needed facts.
+  if (options.values || !(android || view)) {
     const invalid = kind === "dashes" && typeof value === "number" && !Number.isFinite(value);
-    const answer = declaration("write", { ...binding, value, unit, invalid });
+    const answer = declaration("write", { ...binding, value, unit, invalid, constantsOnly: android || view || undefined });
     if (answer?.skip) return NOTHING;
     if (!answer?.delegate) return answer ?? undefined;
   }

@@ -50,6 +50,10 @@ impl Action {
     }
 }
 
+pub(crate) fn defining_rule(input: &str) -> Option<&'static crate::foundation::rules::Rule> {
+    catalog::lookup(input)
+}
+
 fn position(index: usize) -> Option<F> {
     Some(F::numeric(f64::from(u32::try_from(index).ok()?)))
 }
