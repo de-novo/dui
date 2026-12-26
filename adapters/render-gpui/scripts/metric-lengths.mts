@@ -4,17 +4,7 @@ import fs from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { adapterRoot, drawInDui, option } from "./chrome-models.mjs";
-import {
-  axes,
-  compareBoxes,
-  family,
-  inputs,
-  model,
-  read,
-  scenes,
-  sizes,
-  wrongFace,
-} from "./metric-lengths/flutter.mts";
+import { compareBoxes, family, model, read, sizes, wrongFace } from "./metric-lengths/flutter.mts";
 import {
   alternatives,
   effect,
@@ -26,6 +16,7 @@ import {
   type Report,
 } from "./metric-lengths/proof.mts";
 import { readPng } from "./png.mjs";
+import { controlInputs, groups, steps, type Group } from "./metric-lengths/groups.mts";
 import { host, publish } from "./metric-lengths/ledger.mts";
 import { proofsPath, valueWords } from "./platform-proofs.mjs";
 
@@ -42,7 +33,14 @@ type Score = {
   finding: string;
 };
 
-function renders(dir: string, width: number, height: number, scale: number) {
+function renders(
+  dir: string,
+  width: number,
+  height: number,
+  scale: number,
+  environment: unknown,
+  group: Group,
+) {
   const picture = (name: string) => join(dir, name + ".png");
   const scheduled = new Set<string>();
   return {
@@ -52,7 +50,7 @@ function renders(dir: string, width: number, height: number, scale: number) {
         assert.ok(!scheduled.has(name));
         scheduled.add(name);
         const file = join(dir, name + ".json");
-        fs.writeFileSync(file, JSON.stringify(model(root)));
+        fs.writeFileSync(file, JSON.stringify({ ...model(root, group === steps), environment }));
         return [file, picture(name), width, height, scale, 1].join("\t");
       });
       fs.writeFileSync(list, jobs.join("\n") + "\n");
@@ -67,53 +65,63 @@ function renders(dir: string, width: number, height: number, scale: number) {
   };
 }
 
-async function check(out: string, source: string, width: number, height: number, scale: number) {
+async function check(
+  out: string,
+  source: string,
+  width: number,
+  height: number,
+  scale: number,
+  group: Group,
+) {
   const size = width + "x" + height;
-  const native = join(source, size, "native");
-  const dir = join(out, size + "-" + scale);
-  fs.mkdirSync(dir);
-  const draw = renders(dir, width, height, scale);
-  const trees = inputs(native);
-  const missing = wrongFace(trees.given, "Absent metric proof face");
-  const latin = wrongFace(trees.given, "Roboto Mono");
+  const native = join(source, size, group === steps ? "native" : "controls");
+  const dir = join(out, size + "-" + scale, group.given);
+  fs.mkdirSync(dir, { recursive: true });
+  const { trees, environment } = controlInputs(group, native);
+  const draw = renders(dir, width, height, scale, environment, group);
+  const root = trees[group.given];
+  const missing = wrongFace(root, "Absent metric proof face", group.id);
+  const latin = wrongFace(root, "Roboto Mono", group.id);
   await draw.batch("controls", { ...trees, missing, latin });
-  const given = draw.report("given");
-  const base = draw.png("given");
+  const given = draw.report(group.given);
+  const base = draw.png(group.given);
   assert.deepEqual([base.width, base.height], [width * scale, height * scale]);
-  for (const scene of scenes) {
+  for (const scene of [group.given, ...Object.values(group.controls).flat()]) {
     const report = draw.report(scene);
     ready(report);
-    compareBoxes(report, native, scene);
+    compareBoxes(report, native, scene, group === steps ? undefined : group.id);
     assert.deepEqual(report.fontUnits, given.fontUnits);
     samePicture(draw.png(scene), readPng(join(native, scene + "-" + scale + ".png")));
   }
-  // A missing family and a real face without 水 must both fail the
-  // renderer's check, independent of the caller checking the family name.
   for (const name of ["missing", "latin"]) {
     const report = draw.report(name);
     assert.equal(
-      report.fontUnits["case.0"]?.unavailable,
+      report.fontUnits[group.id]?.unavailable,
       name === "missing" ? "missing face" : "missing metric glyph",
     );
-    assert.throws(() => alternatives(trees.given, "widthStep", report, family));
+    for (const property of Object.keys(group.controls))
+      assert.throws(() => alternatives(root, property, report, family));
   }
   const scores: Score[] = [];
-  for (const axis of axes) {
-    const property = axis.toLowerCase() + "Step";
-    const other = "other" + axis;
-    const omitted = "no" + axis;
+  for (const [property, [omitted, other]] of Object.entries(group.controls)) {
+    if (group !== steps) {
+      restored(draw.report(omitted), draw.report("omit-" + property));
+      samePicture(draw.png(omitted), draw.png("omit-" + property));
+    }
     const adjusted = draw.png(other);
     const omission = effect(base, draw.png(omitted));
     const difference = effect(base, adjusted);
     const direct = draw.report(other);
-    assert.notDeepEqual(given.boxes, direct.boxes);
-    assert.notDeepEqual(given.boxes, draw.report(omitted).boxes);
-    const same = alternatives(trees.given, property, given, family);
+    if (group === steps) {
+      assert.notDeepEqual(given.boxes, direct.boxes);
+      assert.notDeepEqual(given.boxes, draw.report(omitted).boxes);
+    }
+    const same = alternatives(root, property, given, family);
     const changed = alternatives(trees[other], property, direct, family);
     const variants: Record<string, Node> = {};
     for (const item of same) variants[property + "-" + item.unit] = item.tree;
     for (const item of changed) variants[other + "-" + item.unit] = item.tree;
-    await draw.batch(axis, variants);
+    await draw.batch(property, variants);
     for (const [index, { unit, value, cell, basis, original }] of same.entries()) {
       assert.equal(changed[index].unit, unit);
       assert.notEqual(changed[index].value, value);
@@ -134,8 +142,7 @@ async function check(out: string, source: string, width: number, height: number,
         omission,
         difference,
         finding:
-          "same picture as the proven style.size_steps-material3 (dark) with " +
-          valueWords(original),
+          "same picture as the proven " + group.picture + " (dark) with " + valueWords(original),
       });
     }
   }
@@ -143,16 +150,15 @@ async function check(out: string, source: string, width: number, height: number,
   return scores;
 }
 
-export function summarize(rows: Score[]) {
+export function summarize(rows: Score[], selected: Group[] = [steps]) {
   const needed = new Set<string>();
   for (const [w, h] of sizes)
     for (const scale of [1, 2])
-      for (const axis of axes)
-        for (const unit of units) {
-          needed.add(
-            [w, h, scale, "style." + axis.toLowerCase() + "Step=length:" + unit].join("/"),
-          );
-        }
+      for (const group of selected)
+        for (const property of Object.keys(group.controls))
+          for (const unit of units) {
+            needed.add([w, h, scale, "style." + property + "=length:" + unit].join("/"));
+          }
   const cells: Record<string, string> = {};
   for (const { width, height, scale, cell, finding, omission, difference } of rows) {
     assert.ok(
@@ -171,7 +177,8 @@ export function summarize(rows: Score[]) {
 export async function runMetrics() {
   assert.equal(option("--host", host), host);
   const filter = option("--filter");
-  if (filter) assert.equal(filter, "style.size_steps-material3");
+  const selected = groups.filter((g) => !filter || g.picture === filter);
+  assert.ok(selected.length > 0, "unknown metric picture");
   const recording = process.argv.includes("--proofs");
   if (recording) assert.ok(!process.argv.includes("--filter"), "cannot publish a filtered run");
   for (const arg of process.argv.slice(2).filter((x) => x.startsWith("--"))) {
@@ -198,8 +205,9 @@ export async function runMetrics() {
   process.env.DUI_DRAW_FONT_UNITS = "1";
   const scores: Score[] = [];
   for (const [w, h] of sizes)
-    for (const scale of [1, 2]) scores.push(...(await check(out, source, w, h, scale)));
-  const findings = summarize(scores);
+    for (const scale of [1, 2])
+      for (const group of selected) scores.push(...(await check(out, source, w, h, scale, group)));
+  const findings = summarize(scores, selected);
   fs.writeFileSync(join(out, "scores.json"), JSON.stringify(scores, null, 2) + "\n");
   fs.writeFileSync(join(out, "equivalences.json"), JSON.stringify(findings, null, 2) + "\n");
   if (recording) {

@@ -18,8 +18,10 @@ export const axes = ["Width", "Height"];
 export const family = "Droid Sans Fallback";
 export const read = (file: string) => JSON.parse(fs.readFileSync(file, "utf8"));
 
-export function model(root: Node) {
-  const source = "scripts/platforms/flutter-host/test/metric_lengths_test.dart";
+export function model(root: Node, steps = true) {
+  const source =
+    "scripts/platforms/flutter-host/test/" +
+    (steps ? "metric_lengths_test.dart" : "metric_controls_test.dart");
   const sha256 = createHash("sha256")
     .update(fs.readFileSync(join(repoRoot, source)))
     .digest("hex");
@@ -29,7 +31,7 @@ export function model(root: Node) {
     schemaVersion: 1,
     extractor: { name: "metric-proof", version: "1" },
     files: [{ path: "host", language: "dart", sha256 }],
-    components: [{ id: "host#steps", name: "steps", location: root.location, root }],
+    components: [{ id: "host#metrics", name: "metrics", location: root.location, root }],
     documentStyle: { rootFontSize: { value: size, unit: "px" }, colorScheme: "dark" },
   };
 }
@@ -66,11 +68,12 @@ export function inputs(native: string) {
   return trees;
 }
 
-export function compareBoxes(report: Report, native: string, scene: string) {
+export function compareBoxes(report: Report, native: string, scene: string, target?: string) {
   const expected = read(join(native, scene + ".boxes.json"));
-  assert.equal(expected.length, 3);
-  assert.equal(report.boxes.length, expected.length);
-  const actual = ["case", "case.0", "case.0.0"].map((id) => {
+  const ids = target ? ["case", target] : ["case", "case.0", "case.0.0"];
+  assert.equal(expected.length, ids.length);
+  if (!target) assert.equal(report.boxes.length, expected.length);
+  const actual = ids.map((id) => {
     const box = report.boxes.find((b) => b.id === id);
     assert.ok(box, id);
     return [box.x, box.y, box.width, box.height];
@@ -78,9 +81,14 @@ export function compareBoxes(report: Report, native: string, scene: string) {
   assert.deepEqual(actual, expected, scene);
 }
 
-export function wrongFace(root: Node, face: string) {
+export function wrongFace(root: Node, face: string, id = "case.0") {
   const changed = structuredClone(root);
-  const name = changed.children[0].style.find((d) => d.property === "fontFamily");
+  const node = id
+    .split(".")
+    .slice(1)
+    .reduce((parent, pos) => parent.children[Number(pos)], changed);
+  assert.equal(node.id, id);
+  const name = node.style.find((d) => d.property === "fontFamily");
   assert.ok(name);
   name.value.value = face;
   return changed;

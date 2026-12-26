@@ -11,7 +11,7 @@ import 'cases.dart' show Piece;
 import 'host_test.dart' show loadFont;
 import 'metric_lengths_test.dart'
     show family, font, itemStyle, paper, rootStyle;
-import 'styles.dart' show block, blue, bytes, column, dp, element, red, sand;
+import 'styles.dart' show block, blue, bytes, column, dp, element, green, red, sand;
 
 typedef Sample = (Widget, Piece);
 
@@ -26,7 +26,9 @@ Sample scroll(String scene, GlobalKey tile, ScrollController controller) {
     top: amount('Top', 6),
     bottom: amount('Bottom', 6),
   );
-  final (box, piece) = block(Colors.transparent, 80, 302);
+  // With 288 dp of track, a scroll range of 288/287 leaves one dp
+  // uncovered. A whole-pixel thumb edge isolates movement from partial coverage.
+  final (box, piece) = block(Colors.transparent, 80, 301 + 1 / 287);
   final bar = RawScrollbar(
     controller: controller,
     thumbVisibility: true,
@@ -77,7 +79,7 @@ Sample scroll(String scene, GlobalKey tile, ScrollController controller) {
 }
 
 Sample lens(String scene, GlobalKey tile) {
-  final (boxes, piece) = column([block(blue, 100, 40), block(red, 100, 40)]);
+  final (boxes, piece) = column([block(blue, 100, 28), block(green, 100, 12), block(red, 100, 40)]);
   final glass = RawMagnifier(
     key: tile,
     size: const Size(50, 20),
@@ -86,10 +88,10 @@ Sample lens(String scene, GlobalKey tile) {
       scene == 'lensNo'
           ? 0
           : scene == 'lensOther'
-          ? 8
+          ? 14
           : 26,
     ),
-    magnificationScale: 1.5,
+    magnificationScale: 2,
   );
   final text = DefaultTextStyle(style: itemStyle, child: glass);
   final positioned = Positioned(left: 20, top: 10, child: text);
@@ -229,7 +231,7 @@ Future<void> capture(
     ),
   );
   await tester.pump();
-  await tester.pump(const Duration(milliseconds: 250));
+  await tester.pump(scene.startsWith('caret') ? const Duration(milliseconds: 250) : const Duration(seconds: 1));
   if (scene.startsWith('caret')) expect(focus.hasFocus, isTrue);
   final tree = element(
     'Column',
