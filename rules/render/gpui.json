@@ -30603,9 +30603,11 @@
     },
     {
       "cell": "style.foregroundLayers=border",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "GPUI Style paints the frame border above its child and below the later sibling",
+      "fixture": "rules/controls/measured/gpui-style.v1.json",
+      "check": "cargo run --locked --quiet -p dui-check -- gpui-style",
+      "detail": "GPUI 0.3.0 Style on macOS at 1x, 390x844 and 1440x920: dui's picture of overlap (frame above child, below later sibling) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.foregroundLayers=inherit",

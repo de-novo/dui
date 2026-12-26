@@ -77,6 +77,18 @@ Run the same example with `--overlap` to write the [overlap comparison](../../.g
 
 The three overflow frames distinguish the rectangular masks used by GPUI 0.3.0. A non-visible horizontal overflow alone excludes the painted top and bottom edges. A non-visible vertical overflow alone excludes the painted left and right edges. When both axes clip, all four painted edges are excluded. An unpainted border still takes layout space. The last row tests min/max dimensions, flex basis and shrink under width pressure.
 
+The [host ledger](../../adapters/render-gpui/fixtures/platform-verdicts.json) credits GPUI Style only for `style.foregroundLayers=border`. Removing the border's width or color changes the picture but cannot establish paint order. The [recorded comparison](../../rules/controls/measured/gpui-style.v1.json) traces the value to `Style.border_widths` and drops just that one declaration from the overlap frame's model. The child then covers 204 border pixels at each size. The later sibling still covers 576 pixels, which show the border when the sibling's background is removed. The model's layout and prepaint bounds stay fixed when order alone changes.
+
+To refresh the record on macOS, run the first command below. It builds the tools and checks both base scenes, all 17 ordinary and 19 overlap source removals, and the model control at 390×844 and 1440×920. The second command checks the saved inputs, scores, pictures, bounds and ledger offline. Both the column and matrix checks include this offline check.
+
+```sh
+cargo run --locked --quiet -p dui-check -- gpui-style --record
+cargo run --locked --quiet -p dui-check -- gpui-style
+npm run generate:column
+npm run docs:column
+npm run support:matrix
+```
+
 ### Compound inputs
 
 One registry entry may write several properties. Such an entry has `writes` instead of one `property` and `kind`. A call or value object arrives as one fact whose `value` holds each bound argument or member as `{value, unit}` under its documented name, for example `{"horizontal": {"value": 16, "unit": "dp"}}` for Compose `padding(horizontal:)` or `{"left": …, "right": …, "top": …, "bottom": …}` for a Flutter `EdgeInsets`. The producer supplies arguments left at their SDK defaults. A name the entry does not list makes the whole fact unresolved, so a new overload or an unknown member never converts partly.

@@ -184,6 +184,24 @@ impl Converter {
     }
 }
 
+/// With the border dimensions, style and colors intact, remove only the frame's
+/// foreground order. This is a model control, not another native Style field.
+pub fn without_order(dir: &std::path::Path) -> Result<()> {
+    let mut model: Value = serde_json::from_slice(&std::fs::read(dir.join("base.json"))?)?;
+    let frame = &mut model["components"][0]["root"]["children"][0]["children"][0];
+    if frame["id"] != "frame" {
+        return Err("missing overlap frame".into());
+    }
+    let style = frame["style"].as_array_mut().ok_or("missing frame style")?;
+    let length = style.len();
+    style.retain(|s| s["property"] != "foregroundLayers");
+    if style.len() + 1 != length {
+        return Err("expected one foreground declaration".into());
+    }
+    std::fs::write(dir.join("without-order.json"), serde_json::to_vec(&model)?)?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
