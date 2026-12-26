@@ -1,7 +1,6 @@
+import { groundView, tintColor } from "./tree.mts";
 // What an app says of the place of a row in a list: the view behind it, and the lines over and
 // under it with their color. SwiftUI keeps these on the view of the row, and the list draws them.
-import { groundView } from "./grounds.mjs";
-import { tintColor } from "./row-labels.mjs";
 
 const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);
 

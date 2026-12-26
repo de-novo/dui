@@ -1,43 +1,26 @@
 // Turns the facts of a platform widget into the `control` of a source-model element. The
 // table rules/controls/bindings.v1.json says which class is which control and what its
 // arguments mean; the look tables next to it say what the control looks like.
+import { barSlots, settled, windowAt, arranged, listContent, layout, contextual, withoutLimit, selectIn } from "./tree.mts";
 import { bindingFor, changeRules, contentRules, lookOf, nameIn, themeRules } from "./content.mts";
 import { tintAt } from "./app-tint.mjs";
 import { withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
-import { barSlots } from "./bar-items.mjs";
 import { calendarOf, calendarParts } from "./calendar-values.mjs";
-import { settled } from "./widget-changes.mjs";
-import { withCurrentTab } from "./current-tab.mjs";
-import { withCounter } from "./field-counter.mjs";
 import { asCall, withContentColors } from "./content-colors.mjs";
 import { withDeviceParts } from "./device-parts.mjs";
 import { iconsInside, usualIcons, withIcons } from "./icon-theme.mjs";
-import { withWindow } from "./opened-windows.mjs";
 import { defaultContent, readContent, withSelected } from "./content-facts.mjs";
 import { composedArguments } from "./composed-widgets.mjs";
 import { themed } from "./theme-arguments.mjs";
 import { colorReaders, withThemeColors } from "./theme-colors.mjs";
 import { withInlineContent } from "./annotated-texts.mjs";
-import { standIn, withoutResult } from "./called-widgets.mjs";
-import { withLayout } from "./included-layouts.mjs";
-import { withLazyItems } from "./lazy-items.mjs";
-import { withModelRows } from "./gtk-model-lists.mjs";
 import { withWheelBands } from "./flutter.mts";
-import { slidDeclarations, withMovedBar } from "./moved-bars.mjs";
-import { withMovedDrawer } from "./moved-drawers.mjs";
-import { withOverflow } from "./overflow-items.mjs";
-import { asWindow, withAnchor, withButtonOrder, withPeekingSheet, withScrim } from "./own-windows.mjs";
-import { withRestingCarousel } from "./resting-carousels.mjs";
-import { withImpliedParts, withRoute } from "./route-bars.mjs";
-import { withoutLimit } from "./scroll-room.mjs";
-import { startPadding, withStart } from "./start-items.mjs";
 import { speakerAt, withLanguage, withWords } from "./local-words.mjs";
+import { withRoute, withImpliedParts } from "./route-bars.mjs";
 import { shownParts, withChildParts, controlParts, factsOfInner, factsOfOuter, splitFacts } from "./parts.mts";
 import { atPlace, statesAt, declarations, dialogSlots, offeredRoom, withLastLetter, entryControl, prepare, readControl, styled, withBetween, withFacts } from "./widgets.mts";
 import { withStoppedValues } from "./stopped-animations.mjs";
 import { withParts } from "./table-parts.mjs";
-import { selectIn } from "./text-selection.mjs";
-import { besideTarget } from "./tooltips.mjs";
 
 export { bindingFor, readControl };
 
@@ -137,24 +120,22 @@ export function controlScreen(root, convert) {
   const rootId = root?.id ?? "root";
   const build = (written, id, parent) => {
     const nameOf = (type, names) => nameIn(parent.platform, type, names);
-    const child = withLayout(changeRules(parent.platform).layouts, standIn(changeRules(parent.platform).replacedBy, written, nameOf), nameOf);
+    const child = layout(parent.platform, written);
     const one = isText(child) ? asCall(changeRules(parent.platform).contentColors, child, parent.texts) : child;
-    const item = isText(one) ? one : besideTarget(withWindow(parent.platform, one), changeRules(parent.platform).tooltips);
+    const [item, opened] = isText(one) ? [one, false] : windowAt(one, parent, id === rootId);
+    if (opened) return build(item, id, parent);
     const location = item.location ?? parent.location;
     if (isText(item)) return { kind: "text", id, parts: [{ kind: "literal", value: item }], location };
-    const opened = asWindow(changeRules(parent.platform).windows, item, parent, { isRoot: id === rootId });
-    if (opened) return build(opened, id, parent);
     const theme = tintAt(parent.platform, item, parent.theme);
     const rules = changeRules(parent.platform);
-    const still = withCounter(rules.fieldCounter, withCurrentTab(rules.tabPages, withStoppedValues(rules.animations, item), nameOf), nameOf);
+    const still = contextual(parent.platform, withStoppedValues(rules.animations, item));
     const routed = withRoute(rules.routeBars, still, nameOf);
     const spoken = withLanguage({ platform: parent.platform, apple: parent.apple, theme, ...routed, location }, parent.environment, rules.words);
     const placed = { ...atPlace(spoken, parent.environment, parent.platform), speaker: undefined };
     placed.speaker = speakerAt(placed.environment, screen, rules.words);
     const whole = withParts(placed.speaker.complete(withImpliedParts(rules.routeBars, withDeviceParts(rules, placed), nameOf)), (one) => styledKind(parent.platform, one));
-    const rested = withScrim(rules.windows, withPeekingSheet(rules.windows, withButtonOrder(rules.windows, withOverflow(rules.overflow, withMovedDrawer(rules.drawers, withRestingCarousel(rules.carousels, withModelRows(rules.modelLists, whole)), placed.environment?.density)))), theme);
-    const complete = withAnchor(rules.windows, rested, { isControl: kindIn(parent.platform, rested) !== undefined });
-    const colored = withContentColors(rules.contentColors, withInlineContent(rules.inlineContent, withStart(rules.lazyItems, withMovedBar(rules.movedBars, complete)), nameOf), { around: parent.texts, nameOf });
+    const complete = arranged(parent.platform, whole, theme);
+    const colored = withContentColors(rules.contentColors, withInlineContent(rules.inlineContent, complete, nameOf), { around: parent.texts, nameOf });
     const { node, look: iconLook } = withIcons(rules.icons, colored.node, parent.icons, nameOf);
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
@@ -220,10 +201,11 @@ export function controlScreen(root, convert) {
     const uncalled = [...own.uncalled, ...rest.uncalled];
     for (const name of [...own.unresolved, ...rest.unresolved, ...Object.keys(rest.rest)])
       unresolvedStyle.push({ ...from, reason: uncalled.includes(name) ? `What the code in ${name} of ${node.type} returns is not known` : `The argument ${name} of ${node.type} is not ${what}` });
-    const unknown = node.unknown ?? withoutResult(node, (type) => kind !== undefined || contentRules(node.platform, type).exact !== undefined);
+    const unknown = node.unknown ?? prepared.unknown;
     if (unknown) unresolvedStyle.push({ ...from, reason: unknown });
-    const inside = withLazyItems(rules.lazyItems, node, [...withBetween(prepared.between, own.children), ...rest.children, ...held, ...(node.content ?? []), ...(node.children ?? [])], { nameOf, location, style });
-    style.push(...startPadding(node, rules.lazyItems, style), ...declarations(slidDeclarations(node, style), from));
+    const [inside, padding, slide] = listContent(node, [...withBetween(prepared.between, own.children), ...rest.children, ...held, ...(node.content ?? []), ...(node.children ?? [])], style);
+    if (padding) style.push(padding);
+    style.push(...declarations(slide, from));
     // A group outside a control can still say which of its members is on.
     if (!read) inside.splice(0, inside.length, ...withSelected(inside, own.select, ({ type }) => bindingFor(node.platform, type)?.kind));
     node.icons = iconsIn(read?.control, "content");
@@ -246,13 +228,12 @@ export function controlScreen(root, convert) {
     return element;
   };
   if (!root?.location) throw new Error("A widget tree needs a source location");
-  const kindOf = ({ type }) => bindingFor(root.platform, type)?.kind;
   const compose = (node) => {
     const { platform } = root;
     const inner = factsOfInner(platform, node.type, node.facts);
     return composedArguments({ ...node, platform }, inner);
   };
-  const ready = themed(settled(root, changeRules(root.platform), kindOf), themeRules(root.platform), {
+  const ready = themed(settled(root), themeRules(root.platform), {
     compose,
     nameOf: (type, rules) => nameIn(root.platform, type, rules),
     colors: colorReaders(root.platform),
