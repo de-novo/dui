@@ -9,7 +9,7 @@ use super::{
 };
 use crate::hsla;
 use dui_layout::TextStyle;
-use gpui::{Font, FontFeatures, GlyphId, Pixels, TextRun, WindowTextSystem, px};
+use gpui::{Font, FontFeatures, GlyphId, LineLayout, ShapedLine, TextRun, WindowTextSystem, px};
 use std::{cell::Cell, rc::Rc, sync::Arc};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -184,20 +184,86 @@ pub(super) fn styled_runs(
     runs
 }
 
+/// Walk emitted clusters in visual order, including across font runs. A ligature
+/// may consume several graphemes, while a base and its marks share one origin.
+struct Tracking<'a> {
+    starts: Vec<(usize, &'a str)>,
+    previous: Option<usize>,
+    shape: dui_layout::GlyphShape,
+    spacing: f64,
+    word_spacing: f64,
+    shift: f64,
+    next: f64,
+}
+
+impl<'a> Tracking<'a> {
+    fn new(text: &'a str, spacing: f64, word_spacing: f64, shape: dui_layout::GlyphShape) -> Self {
+        Self {
+            starts: text.grapheme_indices(true).collect(),
+            previous: None,
+            shape,
+            spacing,
+            word_spacing,
+            shift: 0.0,
+            next: 0.0,
+        }
+    }
+
+    /// Keep the offset of each mark from the first glyph of its cluster.
+    fn place(&mut self, glyph: &gpui::ShapedGlyph) -> f64 {
+        let at = f64::from(f32::from(glyph.position.x)) * self.shape.scale_x;
+        let cluster = self.starts.partition_point(|&(i, _)| i <= glyph.index);
+        if self.previous != Some(cluster) {
+            let part = cluster
+                .checked_sub(1)
+                .and_then(|i| self.starts.get(i))
+                .map_or("", |&(_, s)| s);
+            self.previous = Some(cluster);
+            self.shift = self.next;
+            if let Some(advance) = self.shape.fixed_advance {
+                self.shift -= at;
+                // TextKit gives a zero-width break no slot. The shaper may
+                // emit a placeholder when the break ends a measured piece.
+                if part == "\u{200b}" {
+                    return self.next;
+                }
+                self.next += advance;
+            }
+            self.next += self.spacing + dui_layout::word_spacing_advance(part, self.word_spacing);
+        }
+        at + self.shift
+    }
+}
+
 pub(super) fn tracked_width(
-    width: Pixels,
+    layout: &LineLayout,
     text: &str,
     spacing: f64,
     word_spacing: f64,
     shape: Option<dui_layout::GlyphShape>,
 ) -> f64 {
+    if let Some(fixed) = shape.filter(|shape| shape.fixed_advance.is_some()) {
+        let mut tracking = Tracking::new(text, spacing, word_spacing, fixed);
+        for glyph in layout.runs.iter().flat_map(|run| &run.glyphs) {
+            tracking.place(glyph);
+        }
+        return tracking.next.max(0.0);
+    }
     dui_layout::shaped_text::tracked_width(
-        f64::from(f32::from(width)),
+        f64::from(f32::from(layout.width)),
         text,
         spacing,
         word_spacing,
         shape,
     )
+}
+
+/// Apply the same positions to ordinary text and the source image of a group.
+pub(super) fn apply_tracking(line: &mut ShapedLine, text: &str, font: &dui_layout::TextFont) {
+    let (spacing, word_spacing, shape) = (font.letter_spacing, font.word_spacing, font.glyphs);
+    if spacing != 0.0 || word_spacing != 0.0 || shape.is_some() {
+        **line = Arc::new(tracked_layout(line, text, spacing, word_spacing, shape));
+    }
 }
 
 pub(super) fn scale_fixed_advance(font: &mut dui_layout::TextFont, scale: f64) {
@@ -208,7 +274,7 @@ pub(super) fn scale_fixed_advance(font: &mut dui_layout::TextFont, scale: f64) {
 
 // GPUI caches untracked layouts. Preserve their shaping and move whole clusters
 // in paint order, even when the shaper returns descending source indices.
-pub(super) fn tracked_layout(
+fn tracked_layout(
     layout: &gpui::LineLayout,
     text: &str,
     spacing: f64,
@@ -216,40 +282,20 @@ pub(super) fn tracked_layout(
     shape: Option<dui_layout::GlyphShape>,
 ) -> gpui::LineLayout {
     let shape = shape.unwrap_or_default();
-    let starts: Vec<_> = text.grapheme_indices(true).collect();
-    let mut previous: Option<usize> = None;
-    let mut offset = 0.0;
-    // Where the font puts the cluster, and how many clusters are before it.
-    let (mut cluster_start, mut clusters) = (0.0, 0usize);
+    let mut tracking = Tracking::new(text, spacing, word_spacing, shape);
     let mut runs = layout.runs.clone();
     for run in &mut runs {
         let mut glyphs = std::mem::take(&mut run.glyphs).into_vec();
         for glyph in &mut glyphs {
-            let cluster = starts.partition_point(|&(i, _)| i <= glyph.index);
-            if let Some(last) = previous
-                && last != cluster
-            {
-                offset += spacing;
-                if let Some((_, part)) = last.checked_sub(1).and_then(|index| starts.get(index)) {
-                    offset += dui_layout::word_spacing_advance(part, word_spacing);
-                }
-            }
-            let at = f64::from(f32::from(glyph.position.x));
-            if previous != Some(cluster) {
-                clusters += usize::from(previous.is_some());
-                cluster_start = at;
-            }
-            previous = Some(cluster);
-            let at = match shape.fixed_advance {
-                Some(advance) => advance * clusters as f64 + (at - cluster_start) * shape.scale_x,
-                None => at * shape.scale_x,
-            };
-            glyph.position.x = px((at + offset) as f32);
+            glyph.position.x = px(tracking.place(glyph) as f32);
         }
         run.glyphs = gpui::ShapedGlyphs::from_vec(glyphs);
     }
     gpui::LineLayout {
-        width: px(tracked_width(layout.width, text, spacing, word_spacing, Some(shape)) as f32),
+        width: px(match shape.fixed_advance {
+            Some(_) => tracking.next.max(0.0),
+            None => tracked_width(layout, text, spacing, word_spacing, Some(shape)),
+        } as f32),
         runs,
         font_size: layout.font_size,
         ascent: layout.ascent,
@@ -361,5 +407,55 @@ mod tests {
         assert_eq!(tracked.runs[0].glyphs[0].position.x, px(0.));
         assert_eq!(tracked.runs[0].glyphs[1].position.x, px(2.));
         assert_eq!(tracked.runs[0].glyphs[2].position.x, px(2.));
+    }
+
+    #[test]
+    fn fixed_advances_follow_emitted_clusters_in_paint_order() {
+        let shape = Some(dui_layout::GlyphShape {
+            fixed_advance: Some(32.0),
+            ..Default::default()
+        });
+        let check = |text: &str, runs: Vec<gpui::ShapedRun>, expected: &[f32], width: f64| {
+            let layout = gpui::LineLayout {
+                width: px(55.),
+                runs,
+                ..Default::default()
+            };
+            let tracked = tracked_layout(&layout, text, 0., 0., shape);
+            let positions: Vec<_> = tracked
+                .runs
+                .iter()
+                .flat_map(|run| &run.glyphs)
+                .map(|g| f32::from(g.position.x))
+                .collect();
+            assert_eq!(positions, expected, "{text}");
+            assert_eq!(super::tracked_width(&layout, text, 0., 0., shape), width);
+            assert_eq!(tracked.width, px(width as f32));
+        };
+        check("fififi", vec![glyph_run(&[0, 2, 4])], &[0., 32., 64.], 96.);
+        check("海\u{200b}辺", vec![glyph_run(&[0, 6])], &[0., 32.], 64.);
+        check(
+            "海\u{200b}辺",
+            vec![glyph_run(&[0, 3, 6])],
+            &[0., 32., 32.],
+            64.,
+        );
+        check(
+            "אבגד",
+            vec![glyph_run(&[6, 4, 2, 0])],
+            &[0., 32., 64., 96.],
+            128.,
+        );
+        let mut mark = glyph_run(&[1]);
+        let mut glyphs = mark.glyphs.into_vec();
+        glyphs[0].position.x = px(4.);
+        mark.glyphs = gpui::ShapedGlyphs::from_vec(glyphs);
+        check(
+            "q\u{301}xt",
+            vec![glyph_run(&[0]), mark, glyph_run(&[3, 4])],
+            &[0., 4., 32., 64.],
+            96.,
+        );
+        check("\u{200b}", vec![], &[], 0.);
     }
 }

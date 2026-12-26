@@ -294,7 +294,7 @@ impl Setting {
         );
         let font = &self.style.font;
         tracked_width(
-            line.width,
+            &line,
             &glyphs,
             font.letter_spacing,
             font.word_spacing,
