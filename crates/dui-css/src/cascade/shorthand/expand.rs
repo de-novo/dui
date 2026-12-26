@@ -101,6 +101,10 @@ fn whole_shorthand<'v>(name: &str, value: &'v str) -> Option<Expansion<'v>> {
 fn expand<'v>(name: &str, value: &'v str) -> Expansion<'v> {
     let mut expansion = Expansion::new(value);
     let into = &mut expansion;
+    if let Some(sides) = super::targets::scroll_axis(name) {
+        box_sides::axes(name, *sides, into);
+        return expansion;
+    }
     match name {
         "padding" | "margin" | "inset" => box_sides::sides(name, into),
         "padding-inline" | "margin-inline" | "padding-block" | "margin-block" | "inset-inline"

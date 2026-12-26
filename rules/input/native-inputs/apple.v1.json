@@ -5333,6 +5333,79 @@
    },
    "aliases": [
     {
+     "as": "UIKit.UIBezierPath.cgPath",
+     "from": "iOS",
+     "inputs": [
+      "AppKit.NSBezierPath.cgPath",
+      "AppKit.NSBezierPath.CGPath"
+     ]
+    },
+    {
+     "as": "UIKit.UIBezierPath.init(cgPath:)",
+     "from": "iOS",
+     "inputs": [
+      "AppKit.NSBezierPath.init(cgPath:)"
+     ]
+    },
+    {
+     "as": "UIKit.UIBezierPath.init(rect:)",
+     "from": "iOS",
+     "inputs": [
+      "AppKit.NSBezierPath.init(rect:)"
+     ]
+    },
+    {
+     "as": "UIKit.UIBezierPath.setLineDash(_:count:phase:)",
+     "from": "iOS",
+     "inputs": [
+      "AppKit.NSBezierPath.setLineDash(_:count:phase:)"
+     ]
+    },
+    {
+     "as": "SwiftUICore.Path.cgPath",
+     "from": "iOS",
+     "inputs": [
+      "SwiftUICore.Path.cgPath"
+     ]
+    },
+    {
+     "as": "SwiftUICore.Path.trimmedPath(from:to:)",
+     "from": "iOS",
+     "inputs": [
+      "SwiftUICore.Path.trimmedPath(from:to:)"
+     ]
+    },
+    {
+     "as": "QuartzCore.CAShapeLayer.lineCap",
+     "inputs": [
+      "AppKit.NSBezierPath.lineCapStyle"
+     ]
+    },
+    {
+     "as": "QuartzCore.CAShapeLayer.lineJoin",
+     "inputs": [
+      "AppKit.NSBezierPath.lineJoinStyle"
+     ]
+    },
+    {
+     "as": "QuartzCore.CAShapeLayer.lineWidth",
+     "inputs": [
+      "AppKit.NSBezierPath.lineWidth"
+     ]
+    },
+    {
+     "as": "QuartzCore.CAShapeLayer.miterLimit",
+     "inputs": [
+      "AppKit.NSBezierPath.miterLimit"
+     ]
+    },
+    {
+     "as": "QuartzCore.CAShapeLayer.fillRule",
+     "inputs": [
+      "AppKit.NSBezierPath.windingRule"
+     ]
+    },
+    {
      "as": "AppKit.NSSlider.numberOfTickMarks",
      "inputs": [
       "AppKit.NSLevelIndicator.numberOfTickMarks",

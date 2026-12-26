@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import recorded from "../../fixtures/native-corners/swiftui-shapes.json" with { type: "json" };
 import { flattenSegments, subpaths } from "../../adapters/native-map/drawing.mts";
+import { convertNativeStyles } from "../../adapters/native-map/style-facts.mjs";
 import { convertElement } from "./convert.mjs";
 
 const from = { syntax: "inline", text: "test", location: { file: "test", line: 1, column: 1, start: 0, end: 4 } };
@@ -213,4 +214,84 @@ test("a container relative shape follows the shape of its container", () => {
   assert.equal(radius({ cornerRadius: dp(24), distance: dp(30) }), 0);
   assert.equal(radius(null), 0);
   assert.match(radius(undefined), /containerShape/);
+});
+
+// The SDK probe in .github/pr-evidence/apple-path-inputs uses these same
+// arguments. A call contributes both declarations at the call site.
+test("a Bezier dash changes both properties in source order and an explicit clear removes the pattern", () => {
+  for (const [platform, base] of [["macOS", "AppKit.NSBezierPath."], ["iOS", "UIKit.UIBezierPath."]]) {
+    const call = (pattern, count, phase, text) => ({
+      platform, path: base + "setLineDash(_:count:phase:)",
+      value: { pattern: dp(pattern), count: v(count), phase: dp(phase) },
+      from: { ...from, text },
+    });
+    const first = call([3, 4, 9], 2, 6, "prefix");
+    const second = call([2, 5, 3], 3, -1, "odd");
+    const off = call([], 0, 0, "clear");
+    const width = { platform, path: base + "lineWidth", ...dp(3), from };
+    const cases = [
+      [[first, width, second], second, [2, 5, 3], -1],
+      [[second, width, first], first, [3, 4], 6],
+      [[first, width, off], off, [], 0],
+      [[first, width], first, [3, 4], 6],
+    ];
+    for (const [facts, winner, pattern, phase] of cases) {
+      const converted = convertElement(facts);
+      assert.deepEqual(converted.unresolvedStyle, []);
+      const last = (name) => converted.style.findLast(({ property }) => property === name);
+      const array = last("strokeDashArray");
+      assert.equal(array.from.text, winner.from.text);
+      assert.equal(last("strokeDashOffset").from.text, winner.from.text);
+      assert.equal(last("strokeDashOffset").value.value, phase);
+      assert.equal(last("strokeWidth").value.value, 3);
+      if (pattern.length) assert.deepEqual(array.value.dashes, pattern.map(dp));
+      else assert.deepEqual(array.value, { kind: "keyword", value: "none" });
+    }
+    const writes = convertNativeStyles([first, second]);
+    assert.equal(writes.length, 4);
+    for (const [index, write] of writes.entries()) assert.equal(write.style.from, index < 2 ? first.from : second.from);
+    assert.deepEqual(convertElement([width]).style.map((s) => s.property), ["strokeWidth"]);
+    for (const bad of [call([3], 2, 1, "short"), call([1, -1], 2, 0, "negative"), call([1], 1, 0, "missing")]) {
+      if (bad.from.text === "missing") delete bad.value.phase;
+      const result = convertElement([bad]);
+      assert.ok(result.unresolvedStyle.length);
+      assert.ok(result.style.every(({ value }) => value.kind === "unresolved"));
+    }
+  }
+});
+
+test("trim fractions and a concrete path have independent provenance and no implicit arguments", () => {
+  const shape = { platform: "iOS", path: S + "Path.init(ellipseIn:)", value: { rect: v({ x: 3, y: 4, width: 40, height: 32 }) }, from };
+  const trim = { platform: "iOS", path: S + "Path.trimmedPath(from:to:)", value: { from: v(0.25), to: v(0.75) }, from: { ...from, text: "trim" } };
+  for (const facts of [[shape, trim], [trim, shape]]) {
+    const result = convertElement(facts);
+    assert.deepEqual(result.unresolvedStyle, []);
+    assert.equal(styleOf(result, "pathTrimStart").value, 0.25);
+    assert.equal(styleOf(result, "pathTrimEnd").value, 0.75);
+    assert.equal(styleOf(result, "pathData").clips[0].shape.path.segments[0].x, 43);
+    for (const style of result.style) assert.equal(style.from.text, style.property === "pathData" ? "test" : "trim");
+  }
+  assert.deepEqual(convertElement([shape]).style.map((s) => s.property), ["pathData"]);
+  for (const value of [{}, { from: v(0.2) }, { to: v(0.7) }, { from: dp(0), to: v(1) }])
+    assert.ok(convertElement([{ ...trim, value }]).unresolvedStyle.length);
+});
+
+test("an AppKit path needs a known axis and keeps the SDK winding and join names separate", () => {
+  const fact = (name, value) => ({ platform: "macOS", path: "AppKit.NSBezierPath." + name, value, from });
+  const path = fact("init(rect:)", { rect: v({ x: 3, y: 4, width: 40, height: 32 }) });
+  assert.ok(convertElement([path]).unresolvedStyle.length);
+  const key = (name) => ({ api: "AppKit.NSBezierPath." + name });
+  const result = convertElement([
+    { ...path, yAxis: "down" },
+    fact("windingRule", key("WindingRule.evenOdd")),
+    fact("lineJoinStyle", key("LineJoinStyle.bevel")),
+    fact("lineCapStyle", key("LineCapStyle.square")),
+    fact("miterLimit", 6),
+  ]);
+  assert.deepEqual(result.unresolvedStyle, []);
+  assert.equal(styleOf(result, "fillRule").value, "evenodd");
+  assert.equal(styleOf(result, "strokeLineCap").value, "square");
+  assert.equal(styleOf(result, "strokeLineJoin").value, "bevel");
+  assert.equal(styleOf(result, "strokeMiterlimit").value, 6);
+  assert.equal(styleOf(result, "pathData").clips[0].shape.path.segments.length, 5);
 });

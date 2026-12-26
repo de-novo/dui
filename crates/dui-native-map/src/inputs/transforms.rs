@@ -98,7 +98,27 @@ fn pivot([x, y]: [f64; 2], mut ops: Vec<V>) -> Vec<V> {
     ops
 }
 
+// QML matrix4x4 names the row first. Model matrix3d stores columns.
+// https://doc.qt.io/qt-6/qml-qtquick-matrix4x4.html
+fn qt_matrix(v: &V) -> Option<V> {
+    only(v, &["matrix"])?;
+    let fields = v["matrix"].as_object()?;
+    if fields.len() != 16 {
+        return None;
+    }
+    let mut values = Vec::with_capacity(16);
+    for column in 1..=4 {
+        for row in 1..=4 {
+            values.push(fields.get(&format!("m{row}{column}"))?.clone());
+        }
+    }
+    matrix(&V::Array(values))
+}
+
 fn qt(kind: &str, mut v: V) -> Option<Vec<V>> {
+    if kind == "Matrix4x4" {
+        return Some(vec![qt_matrix(&v)?]);
+    }
     if kind == "Translate" {
         let [x, y] = numbers(&v, ["x", "y"], &[])?;
         return Some(vec![shift(x, y)]);
@@ -136,11 +156,17 @@ fn xaml(kind: &str, mut v: V) -> Option<Vec<V>> {
             return chain(list(&v["Children"], 64)?, "xaml");
         }
         "MatrixTransform" => {
-            let n = numbers(
-                &v,
-                ["M11", "M12", "M21", "M22", "OffsetX", "OffsetY"],
-                &["M11", "M22"],
-            )?;
+            let keys = ["M11", "M12", "M21", "M22", "OffsetX", "OffsetY"];
+            let fields = if let Some(inner) = v.get("Matrix") {
+                only(&v, &["Matrix"])?;
+                if keys.iter().any(|key| !inner[*key].is_number()) {
+                    return None;
+                }
+                inner
+            } else {
+                &v
+            };
+            let n = numbers(fields, keys, &["M11", "M22"])?;
             return Some(vec![matrix(&json!(n))?]);
         }
         _ => return None,

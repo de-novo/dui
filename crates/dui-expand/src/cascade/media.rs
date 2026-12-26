@@ -322,27 +322,33 @@ fn require_media_environment(
     }
 }
 
-/// A feature written without a value holds when its value is not zero or `none`.
-fn boolean_feature_state(feature: &str, viewport: Option<Viewport>) -> Tri {
-    // Both defined prefers-color-scheme values are truthy in boolean context.
-    if feature == "prefers-color-scheme" {
-        return Tri::Yes;
-    }
-    let holds = viewport.and_then(|viewport| {
-        let media = viewport.media;
+impl MediaEnvironment {
+    /// Boolean context for a discrete feature of this device or user. A feature
+    /// outside this set needs other evidence, such as the dimensions of a window.
+    pub fn matches_bare_feature(self, feature: &str) -> Option<bool> {
         match feature {
-            "width" => Some(viewport.width > 0.0),
-            "height" => viewport.height.map(|height| height > 0.0),
-            "hover" => Some(media.hover != sm::MediaHover::None),
-            "pointer" => Some(media.pointer != sm::MediaPointer::None),
-            "forced-colors" => Some(media.forced_colors == sm::MediaForcedColors::Active),
-            "prefers-contrast" => Some(media.prefers_contrast != sm::MediaContrast::NoPreference),
+            "prefers-color-scheme" => Some(true),
+            "hover" => Some(self.hover != sm::MediaHover::None),
+            "pointer" => Some(self.pointer != sm::MediaPointer::None),
+            "forced-colors" => Some(self.forced_colors == sm::MediaForcedColors::Active),
+            "prefers-contrast" => Some(self.prefers_contrast != sm::MediaContrast::NoPreference),
             "prefers-reduced-motion" => {
-                Some(media.prefers_reduced_motion == sm::MediaReducedMotion::Reduce)
+                Some(self.prefers_reduced_motion == sm::MediaReducedMotion::Reduce)
             }
             _ => None,
         }
-    });
+    }
+}
+
+/// A feature written without a value holds when its value is not zero or `none`.
+fn boolean_feature_state(feature: &str, viewport: Option<Viewport>) -> Tri {
+    let holds = match feature {
+        // Both schemes are truthy even without a selected preference.
+        "prefers-color-scheme" if viewport.is_none() => Some(true),
+        "width" => viewport.map(|v| v.width > 0.0),
+        "height" => viewport.and_then(|v| v.height).map(|height| height > 0.0),
+        _ => viewport.and_then(|v| v.media.matches_bare_feature(feature)),
+    };
     match holds {
         Some(true) => Tri::Yes,
         Some(false) => Tri::No,

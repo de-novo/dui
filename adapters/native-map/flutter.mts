@@ -6,10 +6,17 @@ const [operations, actions]: [string[], string[]] = call({ flutter: "names" });
 type Scope = { rule: object; read: object[]; facts: object[]; environment: object[] };
 function resolve({ rule, read, facts, environment }: Scope) {
   const ids = read.map((f) => facts.indexOf(f));
-  return call({
+  const change = call({
     flutter: "surroundings",
     value: { rule, ids, facts, around: environment },
   });
+  // Keep replacements at their original positions, including interleaved
+  // declarations. Unchanged entries retain their host object identity.
+  if (change.instead) {
+    const replacements = change.instead;
+    change.instead = new Map(ids.map((i) => [facts[i], [replacements[i] ?? facts[i]]]));
+  }
+  return change;
 }
 
 export const flutterRules = Object.fromEntries(operations.map((name) => [name, resolve]));

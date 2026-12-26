@@ -16,6 +16,7 @@ mod spacing;
 mod text;
 mod transform;
 mod unit;
+pub mod white_space;
 
 pub use alignment::{alignment_keyword, alignment_shorthand, flex_keyword, unresolved_alignment};
 pub(crate) use angle::{angle_degrees_public, angle_or_zero};

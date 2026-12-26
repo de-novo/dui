@@ -48,6 +48,12 @@ const INPUTS = {
       with: [named("Android/R.attr.foreground", { drawable: "image", path: "res/drawable/a.png" })],
     },
   ],
+  // Flutter 3.50.4, packages/flutter/lib/src/rendering/list_wheel_viewport.dart:168-169,193
+  // and widgets/list_wheel_scroll_view.dart:604-605,640-641,1032-1033.
+  // Keep the generic positive sample as a control above the SDK limit.
+  "Flutter/rendering.RenderListWheelViewport.perspective": [plain(0.003), plain(1.5)],
+  "Flutter/widgets.ListWheelScrollView.perspective": [plain(0.003), plain(1.5)],
+  "Flutter/widgets.ListWheelViewport.perspective": [plain(0.003), plain(1.5)],
   "Flutter/widgets.Container.foregroundDecoration": [plain({ color: plain([0, 0, 0, 64]) })],
   "iOS/SwiftUICore.View.glassEffectUnion(id:namespace:)": [
     plain({ id: plain("play"), namespace: plain("bar") }),

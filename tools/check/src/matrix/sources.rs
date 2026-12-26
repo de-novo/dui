@@ -127,6 +127,8 @@ struct Alias {
 
 #[derive(Deserialize)]
 struct Bundle {
+    #[serde(rename = "directAlso")]
+    direct_also: Option<Vec<String>>,
     of: String,
     inputs: Vec<String>,
 }
@@ -242,13 +244,7 @@ impl Catalog {
                 }
             }
             for bundle in group.bundles {
-                for path in bundle.inputs {
-                    let id = format!("{platform}/{path}");
-                    let source = catalog.register(&id)?;
-                    source.registered += 1;
-                    source.bundles += 1;
-                    catalog.native.bundles.insert(id, bundle.of.clone());
-                }
+                catalog.bundle(&platform, bundle)?;
             }
             for gap in group.unconverted {
                 for path in gap.inputs {
@@ -257,6 +253,40 @@ impl Catalog {
             }
         }
         Ok(catalog)
+    }
+
+    // A member's routes do not automatically apply to its enclosing object.
+    // The removal suite requires a typed change for each explicit destination.
+    fn bundle(&mut self, platform: &str, bundle: Bundle) -> Result {
+        let direct = if let Some(names) = bundle.direct_also {
+            let count = names.len();
+            let set = names.into_iter().collect::<Set<_>>();
+            if count == 0 || set.len() != count || bundle.inputs.is_empty() || bundle.of.is_empty()
+            {
+                return Err(
+                    format!("invalid bundle destinations for {platform}/{}", bundle.of).into(),
+                );
+            }
+            Some(set)
+        } else {
+            None
+        };
+        for path in bundle.inputs {
+            let id = format!("{platform}/{path}");
+            if let Some(names) = &direct {
+                self.binding(&id, names, &Set::new(), None)?;
+                self.sources
+                    .get_mut(platform)
+                    .ok_or("missing bundle platform")?
+                    .bundles += 1;
+            } else {
+                let source = self.register(&id)?;
+                source.registered += 1;
+                source.bundles += 1;
+            }
+            self.native.bundles.insert(id, bundle.of.clone());
+        }
+        Ok(())
     }
 
     fn index_consumers(&mut self, rules: Consumers) -> Result {
@@ -441,6 +471,39 @@ mod tests {
             let id = format!("Compose/androidx.compose.{other}");
             assert!(catalog.routes[property]["Compose"].contains(&id));
             assert!(!clip.contains(&id));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn bundles_link_only_explicit_valid_destinations() -> Result {
+        let build = |bundles: Value| {
+            catalog(
+                json!([]),
+                json!([{
+                    "platform":"GTK","aliases":[],"unconverted":[], "bundles":bundles
+                }]),
+            )
+        };
+        let mut m = matrix();
+        let plain = json!({"of":"TextTag","inputs":["other"]});
+        let named = json!({"of":"TextTag","inputs":["font"],"directAlso":["a","c"]});
+        build(json!([plain, named]))?.attach(&mut m, Evidence::default())?;
+        assert_eq!(m["summary"]["sourcePlatforms"]["GTK"]["registered"], 2);
+        assert_eq!(m["summary"]["sourcePlatforms"]["GTK"]["bundles"], 2);
+        assert_eq!(m["summary"]["sourcePlatforms"]["GTK"]["linked"], 1);
+        for i in [0, 2] {
+            assert_eq!(
+                m["modelProperties"][i]["sourceInputs"]["GTK"],
+                json!(["GTK/font"])
+            );
+        }
+        assert!(m["modelProperties"][1]["sourceInputs"]["GTK"].is_null());
+        assert!(build(json!([named, {"of":"Other","inputs":["font"]}])).is_err());
+        for bad in [json!([]), json!(["a", "a"]), json!(["missing"])] {
+            let result = build(json!([{"of":"TextTag","inputs":["font"],"directAlso":bad}]))
+                .and_then(|c| c.attach(&mut matrix(), Evidence::default()));
+            assert!(result.is_err());
         }
         Ok(())
     }

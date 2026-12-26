@@ -1,4 +1,5 @@
 //! Resolved native drawing values, in source-model units.
+mod apple_paths;
 pub mod decoration;
 pub mod foreground;
 pub mod geometry;
@@ -37,6 +38,22 @@ pub static AREA: Area = Area {
     controls: &[],
     groups: groups::GROUPS,
     kinds: &[
+        ValueKind {
+            name: "bezierDash",
+            convert: |v, c| style(apple_paths::dash(v, c)),
+        },
+        ValueKind {
+            name: "pathTrim",
+            convert: |v, c| style(apple_paths::trim(v, c)),
+        },
+        ValueKind {
+            name: "applePathRect",
+            convert: |v, c| style(apple_paths::rectangle(v, c)),
+        },
+        ValueKind {
+            name: "cgPathElements",
+            convert: |v, c| style(apple_paths::elements(v, c)),
+        },
         ValueKind {
             name: "givenOutline",
             convert: |v, c| {

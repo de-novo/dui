@@ -1,4 +1,6 @@
 //! Matrix routes define the obligations. Samples and compound facts only supply inputs.
+mod desktop;
+
 use super::Result;
 use dui_native_map::inputs::INPUTS;
 use serde::Deserialize;
@@ -17,6 +19,7 @@ struct Row {
 
 pub struct Catalog {
     pub destinations: BTreeMap<String, BTreeSet<String>>,
+    pub bundles: BTreeMap<String, String>,
     pub aliases: BTreeMap<String, String>,
     defaults: BTreeMap<String, Vec<(String, Value)>>,
 }
@@ -27,6 +30,8 @@ impl Catalog {
         let rows: Vec<Row> = serde_json::from_value(matrix["modelProperties"].take())?;
         let aliases: BTreeMap<String, String> =
             serde_json::from_value(matrix["inputConverters"]["native"]["aliases"].take())?;
+        let bundles =
+            serde_json::from_value(matrix["inputConverters"]["native"]["bundles"].take())?;
         let mut destinations = BTreeMap::<String, BTreeSet<String>>::new();
         for row in rows {
             for (platform, ids) in row.source_inputs {
@@ -54,6 +59,7 @@ impl Catalog {
         }
         Ok(Self {
             destinations,
+            bundles,
             aliases,
             defaults: constant_defaults()?,
         })
@@ -101,6 +107,10 @@ pub struct Case {
 }
 
 impl Case {
+    pub fn isolated(&self) -> bool {
+        self.facts.len() == 1
+    }
+
     pub fn pair(&self) -> [Vec<&Value>; 2] {
         let full: Vec<_> = self.facts.iter().collect();
         let mut control = full.clone();
@@ -188,9 +198,29 @@ pub fn cases(catalog: &Catalog, samples: Vec<Vec<Value>>) -> Result<Vec<Case>> {
 }
 
 pub fn controls() -> impl Iterator<Item = Case> {
-    // A bad length, disabled line color, an all-default bullet list, and a
-    // real width whose incidental box-sizing default must not earn credit.
-    let cases: [(&str, Value, &[&str]); 4] = [
+    // Invalid, incomplete and inert values cannot establish reachability.
+    // A valid value must establish only the destinations it actually changes.
+    let cases: [(&str, Value, &[&str]); 8] = [
+        (
+            "GTK/Label.attributes",
+            json!({"value":[{"type":"allow-breaks","value":true}]}),
+            &[],
+        ),
+        (
+            "GTK/Label.attributes",
+            json!({"value":[{"type":"weight","value":700,"start_index":1}]}),
+            &[],
+        ),
+        (
+            "GTK/TextTag.font-desc",
+            json!({"value":{"set_fields":9,"family":"Sans"}}),
+            &[],
+        ),
+        (
+            "GTK/TextTag.font",
+            json!({"value":"Sans Bold 12"}),
+            &["fontFamily", "fontWeight", "fontSize"],
+        ),
         ("Android/R.attr.layout_width", json!({"value":"bad"}), &[]),
         (
             "GTK/TextTag.underline-rgba",
@@ -208,10 +238,13 @@ pub fn controls() -> impl Iterator<Item = Case> {
             &["width"],
         ),
     ];
-    cases.into_iter().map(|(id, fields, expected)| Case {
-        id: id.into(),
-        facts: vec![fact(id, fields).expect("control fact")],
-        at: 0,
-        expected: Some(expected),
-    })
+    cases
+        .into_iter()
+        .map(|(id, fields, expected)| Case {
+            id: id.into(),
+            facts: vec![fact(id, fields).expect("control fact")],
+            at: 0,
+            expected: Some(expected),
+        })
+        .chain(desktop::controls())
 }
