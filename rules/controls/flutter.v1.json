@@ -5578,6 +5578,7 @@
             "parts": [
               {
                 "name": "avatar-content",
+                "naturalSymbols": true,
                 "slot": "avatar",
                 "style": {
                   "maxWidth": "100%",

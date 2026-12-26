@@ -17,6 +17,7 @@ Spec example(
   String name, {
   bool avatar = true,
   bool? enabled,
+  bool action = false,
   double? theme,
   double? size,
   double? box,
@@ -42,11 +43,13 @@ Spec example(
             avatar: icon,
             iconTheme: icons,
             isEnabled: enabled,
+            onSelected: action ? (_) {} : null,
           ),
     type,
     {
       'label': 'Chip',
       if (enabled != null) 'isEnabled': enabled,
+      if (action) 'onSelected': true,
       if (avatar)
         'avatar': {
           'type': 'widgets.Icon',
@@ -82,11 +85,14 @@ Spec example(
 
 final probes = [
   dressedSpecs.singleWhere((s) => s.variant == 'chip_avatar'),
+  dressedSpecs.singleWhere((s) => s.variant == 'chip_removed'),
   example('bare'),
   example('absent', avatar: false),
   example('absent_theme', avatar: false, theme: 12),
-  example('enabled', enabled: true),
+  example('passive', enabled: true),
+  example('enabled', enabled: true, action: true),
   example('disabled', enabled: false),
+  example('disabled_action', enabled: false, action: true),
   example('theme', theme: 12),
   example('large', theme: 28),
   example('own', size: 14),
@@ -99,6 +105,32 @@ Future<void> save(ui.Image image, String path) async {
   final data = await image.toByteData(format: ui.ImageByteFormat.png);
   File('$path.png').writeAsBytesSync(data!.buffer.asUint8List());
   image.dispose();
+}
+
+// The icon may be centered in a larger stack. Record both in window coordinates.
+List<List<Object>> frames(RenderBox control) {
+  final result = <List<Object>>[];
+  void visit(RenderObject child) {
+    if (child is RenderBox &&
+        child.hasSize &&
+        (child is RenderStack ||
+            child is RenderParagraph ||
+            child is RenderPhysicalShape ||
+            child.runtimeType.toString() == '_RenderChip')) {
+      final pos = child.localToGlobal(Offset.zero);
+      result.add([
+        child.runtimeType.toString(),
+        pos.dx,
+        pos.dy,
+        child.size.width,
+        child.size.height,
+      ]);
+    }
+    child.visitChildren(visit);
+  }
+
+  visit(control);
+  return result;
 }
 
 void main() {
@@ -154,7 +186,8 @@ void main() {
           final slot = icons.isEmpty ? null : tester.getRect(find.byType(Icon));
           samples['$name-$width'] = {
             'theme': theme,
-            'slot': slot == null
+            'frames': frames(box),
+            'icon': slot == null
                 ? null
                 : [slot.left, slot.top, slot.width, slot.height],
             'labels': labels,

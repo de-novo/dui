@@ -1,4 +1,5 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
+> 2026-12-26：英文版新增了 Flutter Material 3 芯片的头像约束和图标主题尺寸优先级说明。本译文尚未同步。
 > 2026-12-26：英文版新增了原生样式输入按条件写入的目标属性和默认值说明。本译文尚未同步。
 > 2026-12-26：英文版补充了 `environment.system`、iPhone 系统字体的上升部和下降部测量方法，以及行距和布局优先级的图片比较结果。本译文尚未同步。
 > 2026-12-26：英文版新增了 Flutter 行高和基线的 `fontMetricsRounding: line-from-bottom` 取整规则及测量用例。本译文尚未同步。

@@ -9,10 +9,9 @@ use super::{
     images::{Image, Images},
     painter::SharedPainter,
     radii::{elliptical_radii, inset, snap},
-    style_values::{Values, edges, frame, keyword, length_px_value},
+    style_values::{Rect, Values, edges, frame, keyword, length_px_value},
 };
 use crate::{RenderEnv, symbol};
-use dui_core::source_model::Symbol;
 use dui_layout::BoxNode;
 use gpui::{Bounds, Corners, Window, point, px, size};
 use serde_json::Value;
@@ -45,16 +44,23 @@ impl SharedPaintContext {
     }
 }
 
-/// The symbol in `area`, or `false` when this renderer has no picture of it.
-fn draw(
+/// The window applies the current transform. A group has its own raster scale.
+pub(super) enum Target {
+    Window(f32),
+    Group(f32),
+}
+
+/// Share the glyph, tint, overhang and raster cache across both paint paths.
+/// An empty destination draws nothing. Missing pictures keep the caller's fallback.
+pub(super) fn picture(
     painter: &SharedPainter<'_>,
-    symbol: &Symbol,
     model_node: &Value,
     values: &Values,
-    area: super::style_values::Rect,
+    area: Rect,
     opacity: f32,
-    window: &mut Window,
-) -> bool {
+    target: Target,
+) -> Result<Option<(Image, Rect)>, ()> {
+    let symbol = symbol::of(model_node).ok_or(())?;
     let mut look = symbol::look(model_node, values);
     look.set_dark(painter.env.color_scheme == "dark");
     let mut adjust = image_content::adjust(values);
@@ -63,11 +69,11 @@ fn draw(
         look.set_ink(tint);
     }
     let mut images = painter.context.images.borrow_mut();
-    let picture = symbol::picture(symbol, &look, |name| {
+    let picture = symbol::picture(&symbol, &look, |name| {
         painter.context.symbol_file(name, painter.env, &images)
     });
     let Ok(picture) = picture else {
-        return false;
+        return Err(());
     };
     let em = length_px_value(values, "fontSize").unwrap_or(16.0 * painter.scale);
     let (width, height) = picture.extent(&look);
@@ -80,7 +86,7 @@ fn draw(
     };
     let (width, height) = (natural.0 * factor, natural.1 * factor);
     if width <= 0.0 || height <= 0.0 {
-        return true;
+        return Ok(None);
     }
     let (left, right) = picture.overhang();
     let (left, right) = (left * em * factor, right * em * factor);
@@ -91,16 +97,23 @@ fn draw(
         ),
         size: size(px(left + width + right), px(height)),
     };
-    let device = window.scale_factor();
-    let place = if crate::transform::active() {
-        place
-    } else {
-        snap(place, device)
+    let (place, stretch) = match target {
+        Target::Window(device) => {
+            let destination = if crate::transform::active() {
+                place
+            } else {
+                snap(place, device)
+            };
+            (
+                destination,
+                device * crate::transform::raster_stretch(destination),
+            )
+        }
+        Target::Group(scale) => (snap(place, scale), scale),
     };
     if place.is_empty() {
-        return true;
+        return Ok(None);
     }
-    let stretch = device * crate::transform::raster_stretch(place);
     let sides = (f32::from(place.size.width), f32::from(place.size.height));
     let (columns, rows) = crate::raster::svg_size(sides, stretch);
     let key = format!("{symbol:?}{look:?}{}{opacity}", adjust.key());
@@ -120,13 +133,7 @@ fn draw(
         }
         image
     });
-    drop(images);
-    let Some(image) = image else {
-        return false;
-    };
-    let image = crate::color_filter::image(image);
-    crate::transform::image(window, place, place, Corners::default(), image);
-    true
+    Ok(Some((image.ok_or(())?, place)))
 }
 
 pub(super) fn paint(
@@ -137,16 +144,19 @@ pub(super) fn paint(
     opacity: f32,
     window: &mut Window,
 ) {
-    let Some(symbol) = symbol::of(model_node) else {
-        return;
-    };
     let rect = frame(node);
     let (padding, radii) = inset(rect, elliptical_radii(values, rect), edges(node.border));
     let (area, _) = inset(padding, radii, edges(node.padding));
     if area.is_empty() || opacity <= 0.0 {
         return;
     }
-    if !draw(painter, &symbol, model_node, values, area, opacity, window) {
-        super::image_paint::paint_missing(area, window);
+    let target = Target::Window(window.scale_factor());
+    match picture(painter, model_node, values, area, opacity, target) {
+        Ok(Some((image, place))) => {
+            let image = crate::color_filter::image(image);
+            crate::transform::image(window, place, place, Corners::default(), image);
+        }
+        Ok(None) => {}
+        Err(()) => super::image_paint::paint_missing(area, window),
     }
 }

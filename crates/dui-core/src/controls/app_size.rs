@@ -8,6 +8,28 @@ use crate::source_model::{
     LengthUnit, Node, StyleDeclaration, StyleProperty as P, StyleSyntax, StyleValue as V,
 };
 
+/// A tight constraint also fixes the contribution of this part to its parent's
+/// intrinsic size. Otherwise a flex row can still reserve the look's preferred
+/// width before it clamps the child. Leave loose ranges and explicit sizes alone.
+pub(super) fn tight_sides(app: &mut Vec<StyleDeclaration>) {
+    for (size, min, max) in [
+        (P::Width, P::MinWidth, P::MaxWidth),
+        (P::Height, P::MinHeight, P::MaxHeight),
+    ] {
+        let last = |key| app.iter().rev().find(|d| d.property == key);
+        if last(size).is_none()
+            && let (Some(low), Some(high)) = (last(min), last(max))
+            && matches!(low.value, V::Length { .. })
+            && low.value == high.value
+        {
+            app.push(StyleDeclaration {
+                property: size,
+                ..low.clone()
+            });
+        }
+    }
+}
+
 /// Drops the look's minimum on each side that the app's own declarations fix.
 pub(super) fn yield_minimums(look: &mut Vec<StyleDeclaration>, app: &[StyleDeclaration]) {
     let fixes = |side: P| {
@@ -56,6 +78,31 @@ pub(super) fn fit(node: &mut Node, most: &[StyleDeclaration]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_fixed_sides_gain_an_intrinsic_size() {
+        let side = |property: &str, value: f64| -> StyleDeclaration {
+            serde_json::from_value(serde_json::json!({
+                "property":property,"value":{"kind":"length","value":value,"unit":"dp"},
+                "from":{"syntax":"inline","text":"box","location":{
+                    "file":"a","line":1,"column":1,"start":0,"end":1}}
+            }))
+            .expect("side")
+        };
+        let mut app = vec![
+            side("minWidth", 16.),
+            side("maxWidth", 16.),
+            side("minHeight", 14.),
+            side("maxHeight", 20.),
+        ];
+        tight_sides(&mut app);
+        assert_eq!(app.len(), 5);
+        assert_eq!(app[4], side("width", 16.));
+        app.push(side("maxHeight", 14.));
+        app.push(side("height", 12.));
+        tight_sides(&mut app);
+        assert_eq!(app.len(), 7);
+    }
 
     #[test]
     fn a_picture_keeps_its_own_limits_inside_those_of_its_part() {

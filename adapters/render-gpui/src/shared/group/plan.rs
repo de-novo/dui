@@ -48,6 +48,16 @@ pub(super) fn own<'a>(painter: &SharedPainter<'a>, node: &BoxNode) -> Option<&'a
         .flatten()
 }
 
+/// A symbol keeps the toolkit tag of the widget that supplied it.
+pub(super) fn is_picture(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
+    matches!(painter.tag(node), "svg" | "img")
+        || painter
+            .context
+            .nodes
+            .get(&node.id)
+            .is_some_and(|entry| entry.get("symbol").is_some())
+}
+
 /// Whether the box paints anything besides its own decoration.
 pub(super) fn has_content(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
     !node.children.is_empty()
@@ -55,7 +65,7 @@ pub(super) fn has_content(painter: &SharedPainter<'_>, node: &BoxNode) -> bool {
         || !node.inline_ellipses.is_empty()
         || !node.inline_fragments.is_empty()
         || !node.formula_lines.is_empty()
-        || matches!(painter.tag(node), "svg" | "img")
+        || is_picture(painter, node)
         || super::canvas::is_drawn(painter, &node.id)
 }
 
