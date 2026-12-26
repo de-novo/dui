@@ -1,0 +1,15 @@
+custom original DroidSansFallback 23.0 0.0 30.0 30.0 30.0 true
+custom tight DroidSansFallback 23.0 0.0 30.0 30.0 30.0 false
+custom loose DroidSansFallback 23.0 0.0 30.0 30.0 30.0 false
+system original .SFNS-Regular 23.0 0.0 27.0 27.0 27.0 true
+system tight .SFNS-Regular 23.0 0.0 27.0 27.0 27.0 false
+system loose .SFNS-Regular 23.0 0.0 27.0 27.0 27.0 false
+title original .SFNS-Regular 28.0 1.0234374999999973 32.9765625 34.0 34.0 true
+title tight .SFNS-Regular 28.0 -0.9628906250000018 32.9765625 32.9765625 32.9765625 true
+title loose .SFNS-Regular 28.0 3.0234375000000027 32.9765625 36.0 36.0 true
+body original .SFNS-Regular 17.0 1.986816406250001 20.021484375 22.00830078125 22.00830078125 true
+body tight .SFNS-Regular 17.0 -0.013183593749999334 20.021484375 20.021484375 20.021484375 true
+body loose .SFNS-Regular 17.0 3.9785156250000018 20.021484375 24.0 24.0 true
+regular original HelveticaNeue 23.0 0.6439971923828125 27.0 27.643997192382812 27.643997192382812 true
+regular tight HelveticaNeue 23.0 0.6439971923828125 27.0 27.643997192382812 27.643997192382812 false
+regular loose HelveticaNeue 23.0 0.6439971923828125 27.0 27.643997192382812 27.643997192382812 false
