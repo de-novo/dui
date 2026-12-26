@@ -1,7 +1,10 @@
 //! Resolve the defining input first. Expand every conditional branch for
 //! inventory, but only the selected branch for a concrete declaration.
 use super::*;
-use crate::{foundation::rules::Rule, inputs::INPUTS};
+use crate::{
+    foundation::{convert::constant, register::Converted, rules::Rule},
+    inputs::INPUTS,
+};
 
 pub(super) fn lookup(input: &str) -> Option<&'static Rule> {
     let db = INPUTS.as_ref().ok()?;
@@ -114,8 +117,17 @@ pub(super) fn properties(input: &str) -> Option<F> {
             ),
         ]);
         row.assign("default", write.field("default"));
-        if !write.has("kind") || write.string("kind") == Some("constant") {
-            row.assign("constant", write.field("constant"))
+        if (!write.has("kind") || write.string("kind") == Some("constant"))
+            && let Some(meaning) = write.field("constant")
+        {
+            let Converted::Value(value) = constant(meaning) else {
+                return None;
+            };
+            // Preserve the model's field order, just like a concrete write.
+            row.put(
+                "constant",
+                serde_json::from_slice(&serde_json::to_vec(&value).ok()?).ok()?,
+            );
         }
         rows.push(row);
     }

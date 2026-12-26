@@ -194,3 +194,71 @@ fn combination_fields_and_keyword_sets_follow_declaration_order() {
         );
     }
 }
+
+#[test]
+fn a_failed_origin_does_not_revert_either_axis_to_its_default() {
+    let plan = read(
+        Action::Rejected,
+        r#"{"input":"Qt/Item.transformOrigin","reason":"unknown pivot","text":"origin"}"#,
+    )
+    .expect("failure");
+    let [gap, x, y] = plan.items() else {
+        panic!("one diagnostic and two placeholders")
+    };
+    assert_eq!(
+        gap.at("unresolvedStyle").string("reason"),
+        Some("unknown pivot")
+    );
+    for (row, name) in [(x, "transformOriginX"), (y, "transformOriginY")] {
+        assert_eq!(row.at("placeholder"), &F::Bool(true));
+        assert_eq!(row.at("style").string("property"), Some(name));
+        let value = row.at("style").at("value");
+        assert_eq!(value.string("kind"), Some("unresolved"));
+        assert_eq!(value.string("text"), Some("origin"));
+        assert_eq!(value.string("reason"), Some("unknown pivot"));
+    }
+}
+
+#[test]
+fn partial_writes_keep_property_order_and_report_each_reason_once() {
+    let plan = read(
+        Action::Rejected,
+        r#"{"input":"grid","text":"grid()","missing":[
+        {"property":"columnGap","reason":"unknown spacing"},
+        {"property":"rowGap","reason":"unknown height"},
+        {"property":"columnGap","reason":"unknown spacing"}]}"#,
+    )
+    .expect("partial");
+    let [first, second, third, gap] = plan.items() else {
+        panic!("ordered writes and diagnostic")
+    };
+    assert_eq!(first, third);
+    assert_eq!(
+        second.at("style").at("value").string("reason"),
+        Some("unknown height")
+    );
+    assert_eq!(
+        gap.at("properties").items(),
+        &[text("columnGap"), text("rowGap"), text("columnGap")]
+    );
+    assert_eq!(
+        gap.at("unresolvedStyle").string("reason"),
+        Some("unknown spacing. unknown height")
+    );
+}
+
+#[test]
+fn inventory_keeps_the_model_value_with_its_property() {
+    let rows = read(
+        Action::Properties,
+        r#""Android/R.attr.childIndicatorStart""#,
+    )
+    .expect("inventory");
+    let [position, left, right] = rows.items() else {
+        panic!("position and both sides")
+    };
+    assert_eq!(position.string("property"), Some("position"));
+    assert_eq!(position.at("constant").string("kind"), Some("keyword"));
+    assert_eq!(position.at("constant").string("value"), Some("absolute"));
+    assert!(!left.has("constant") && !right.has("constant"));
+}

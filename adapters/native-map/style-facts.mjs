@@ -31,11 +31,6 @@ const declaration = (action, value, encode) => call({ reader: { op: "declaration
 // particular CSS currentColor applies only when the color key is absent.
 const shadowField = (_, value) => value === undefined || ["function", "symbol", "bigint"].includes(typeof value) ? null : value;
 
-// A registry constant names a keyword, a number or a complete model value.
-function constant(meaning) {
-  return rustValue("constant", undefined, undefined, undefined, { constant: meaning });
-}
-
 export function axisGradient(value, coordinates, { isMask = false } = {}) {
   return rustValue(isMask ? "alphaGradient" : "axisGradient", value, undefined, undefined, { coordinates });
 }
@@ -140,26 +135,24 @@ function convertCompound(rule, fact) {
   return Object.assign(plan.kept.map(({ index }) => results[index]), { missing: plan.missing });
 }
 
-const DIRECTION_REASON = "It names a physical side, and the facts do not include the text direction";
-
-// A failed fact. With `keepUnresolved` the entry's properties also get the unresolved
-// value, because their absence would read as a default the SDK does not use here, such
-// as a transform pivot at the centre.
-function failed(rule, input, from, reason) {
-  const results = [{ unresolvedStyle: { ...from, reason }, input }];
-  if (rule?.keepUnresolved)
-    for (const { property, precedence } of inputWrites(input))
-      if (!results.some((r) => r.style?.property === property))
-        results.push({
-          style: { property, value: unresolvedValue(from, reason), from },
-          precedence,
-          input,
-          placeholder: true,
-        });
-  return results;
+// Source locations retain their identity even when several placeholders
+// share one diagnostic. A missing axis can have its own reason.
+function failed(input, from, details) {
+  const rows = declaration("rejected", { input, text: from?.text, ...details });
+  for (const row of rows) {
+    if (row.style) {
+      row.style.from = from;
+      if (from.text === undefined) row.style.value.text = undefined;
+      if (row.default) row.precedence = -Infinity;
+      delete row.default;
+    } else {
+      row.unresolvedStyle = { ...from, ...row.unresolvedStyle };
+    }
+  }
+  return rows;
 }
 
-const gapOf = (value, size) => modelGap(value, size) ?? outlineGap(value, size) ?? "Unresolved native style value or unit";
+const gapOf = (value, size) => modelGap(value, size) ?? outlineGap(value, size);
 
 // `siblings` reads another resolved input of the same element by its defining name.
 export function convertNativeStyle({ platform, path, value, unit, from, owner, container, direction, size, parent, swapSides, yAxis, siblings }, consumed) {
@@ -172,31 +165,20 @@ export function convertNativeStyle({ platform, path, value, unit, from, owner, c
     const results = convertCompound(rule, given);
     if (!results) {
       const sided = direction === undefined && convertCompound(rule, { ...given, direction: "ltr" });
-      return failed(rule, input, from, sided ? DIRECTION_REASON : gapOf(value, size));
+      return failed(input, from, sided ? { sided: true } : { reason: gapOf(value, size) });
     }
     for (const { component } of results) if (component) consumed?.add(component);
     const output = results.map(({ style, precedence, default: fallback }) => {
       style.from = from;
       return { style, precedence, input, ...(fallback ? { default: true } : {}) };
     });
-    if (results.missing.length) {
-      for (const { property, reason } of results.missing)
-        output.push({
-          style: { property, value: unresolvedValue(from, reason), from },
-          precedence: 0,
-          input,
-          placeholder: true,
-        });
-      // Both axes can be unknown for different reasons on the same fact.
-      const reason = [...new Set(results.missing.map((item) => item.reason))].join(". ");
-      output.push({ unresolvedStyle: { ...from, reason }, input, properties: results.missing.map((item) => item.property) });
-    }
+    if (results.missing.length) output.push(...failed(input, from, { missing: results.missing }));
     return output;
   }
   const result = rule && !rule.part && convertValue(rule.kind, value, unit,
     { ...rule, siblings, direction, swapSides, size, owner, container, parent, yAxis }, { input });
   if (result === NOTHING) return [];
-  if (!result) return failed(rule, input, from, rule ? gapOf(value, size) : declaration("gap", input));
+  if (!result) return failed(input, from, { reason: rule ? gapOf(value, size) : undefined });
   result.style.from = from;
   return [{ style: result.style, precedence: result.precedence, input }];
 }
@@ -290,9 +272,9 @@ export function convertNativeStyles(facts, sourceForGroup, others = []) {
     fact = { ...fact, siblings };
     const input = fact.platform + "/" + fact.path;
     const rule = rules.get(row.name);
-    if (row.failed) return failed(rule, input, fact.from, fact.problem);
+    if (row.failed) return failed(input, fact.from, { reason: fact.problem });
     const context = contextOf(rule, row.conditions, facts);
-    if (context?.reason) return failed(rule, input, fact.from, "Not converted here: " + context.reason);
+    if (context?.reason) return failed(input, fact.from, { context: context.reason });
     if (context) fact = { ...fact, value: context.as };
     if (row.group === undefined) return convertNativeStyle(fact, consumed);
     if (!groups.has(row.group)) groups.set(row.group, []);
@@ -333,9 +315,9 @@ export function inputWrites(input) {
   // Displaced writes and group failures have no defining input.
   if (input === undefined) return [];
   return declaration("properties", input).map((row) => {
-    const { property, precedence } = row;
+    const { property, precedence, constant } = row;
     const entry = { property, precedence: row.gap ? Infinity : row.default ? -Infinity : precedence };
-    if (Object.hasOwn(row, "constant")) entry.constant = constant(row.constant);
+    if (Object.hasOwn(row, "constant")) entry.constant = constant;
     return entry;
   });
 }
