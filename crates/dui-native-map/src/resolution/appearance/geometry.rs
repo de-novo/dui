@@ -175,7 +175,7 @@ fn asked(v: &F, a: &F) -> Plan {
     Ok(if *pop { framed(w, h) } else { empty() })
 }
 pub(super) fn resolve(v: &F) -> Plan {
-    let a = || arguments(v.at("value"));
+    let a = || v.field("value").map_or_else(|| F::object([]), arguments);
     match v.string("action").unwrap_or("") {
         "ratioFrame" => ratio(v, &a()),
         "containerFrame" => container(v, &a(), false),

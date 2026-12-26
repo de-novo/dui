@@ -63,3 +63,22 @@ test("picture admission validates the whole list before recursively reading the 
   assert.equal(found.style[0], style);
   assert.deepEqual(found.unresolved, ["width"]);
 });
+
+test("absent, null and explicitly undefined members survive the observation boundary", () => {
+  for (const value of [undefined, null]) {
+    assert.throws(() => appleSizeRules.buttonWidth({ rule: {}, read: [{ value }], like: unused }),
+      { message: `The size ${value} of a button is not known` });
+  }
+  const rule = { size: "image", mode: "tile" };
+  const context = { rule, like, given: () => undefined, around: () => ({ width: 8, height: 4 }) };
+  const { gives } = appleImageRules.capInsets({ ...context, read: [{ value: { top: undefined, right: 2 } }] });
+  const { value } = gives[0].model;
+  assert.deepEqual(value.slice.right, { value: 25, unit: "percent" });
+  assert.ok(Object.hasOwn(value, "repeat"));
+  assert.equal(value.repeat, undefined);
+});
+
+test("an empty inner image does not inspect an unchosen style list", () => {
+  const read = () => ({ get style() { return unused(); } });
+  assert.equal(ACTIONS.image({}, { type: "Picture" }, { read }), false);
+});
