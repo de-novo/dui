@@ -1,5 +1,8 @@
 use super::*;
-use crate::{RenderEnv, page_fonts::PageFonts, serialized_inline_svg_in_box, svg_options};
+use crate::svg_options;
+#[cfg(not(target_family = "wasm"))]
+use crate::{RenderEnv, page_fonts::PageFonts, serialized_inline_svg_in_box};
+#[cfg(not(target_family = "wasm"))]
 use serde_json::{Value, json};
 
 #[test]
@@ -10,7 +13,9 @@ fn a_generic_family_the_machine_lacks_is_drawn_in_the_bundled_font() {
     assert!(fonts.faces().any(|face| face.families[0].0 == "Roboto"));
 }
 
-/// The faces of a page family with two weights and an italic.
+/// The native archive reader loads these three faces from the fixture directory.
+/// The web viewer receives font bytes from its host instead.
+#[cfg(not(target_family = "wasm"))]
 fn page() -> (Value, RenderEnv, PageFonts) {
     let face = |file: &str, weight: &str, style: &str, range: &str| {
         json!({"family": "Page", "weight": weight, "style": style, "unicodeRange": range,
@@ -41,6 +46,7 @@ type Shown = (f32, Vec<(u16, Style, bool)>);
 
 /// The width of each text of `drawing`, which stands in a page whose text is 20 pixels in the
 /// family of [`page`], and the faces of its letters by name, weight and slope.
+#[cfg(not(target_family = "wasm"))]
 fn drawn(drawing: &Value) -> Vec<Shown> {
     text_shadow::install_for_test();
     let (model, env, _fonts) = page();
@@ -79,18 +85,20 @@ fn collect(group: &usvg::Group, tree: &usvg::Tree, out: &mut Vec<Shown>) {
     }
 }
 
+#[cfg(not(target_family = "wasm"))]
 fn text(props: Value, content: &str) -> Value {
     json!({"kind": "element", "id": content, "tag": "text", "props": props, "style": [],
         "location": {}, "children": [{"kind": "text", "id": "t", "location": {},
             "parts": [{"kind": "literal", "value": content}]}]})
 }
 
+#[cfg(not(target_family = "wasm"))]
 fn drawing(texts: Vec<Value>) -> Value {
     json!({"kind": "element", "id": "s", "tag": "svg", "props": {}, "style": [],
         "location": {}, "children": texts})
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(not(target_family = "wasm"))]
 #[test]
 fn text_of_a_drawing_takes_the_family_weight_slope_and_spacing_of_the_page() {
     let prop = |name: &str, value: &str| json!({name: {"kind": "literal", "value": value}});
@@ -100,11 +108,14 @@ fn text_of_a_drawing_takes_the_family_weight_slope_and_spacing_of_the_page() {
         text(prop("fontStyle", "italic"), "AAAA"),
         text(prop("letterSpacing", "3"), "AAAA"),
         text(prop("fontSize", "40"), "AAAA"),
+        text(prop("fontFamily", "MissingDuiFamily, Roboto"), "AAAA"),
     ]));
     let (widths, faces): (Vec<_>, Vec<_>) = found.into_iter().unzip();
     assert_eq!(faces[0], vec![(400, Style::Normal, true); 4]);
     assert_eq!(faces[1], vec![(700, Style::Normal, true); 4]);
     assert_eq!(faces[2], vec![(400, Style::Italic, true); 4]);
+    // An explicit stack with a missing first choice still overrides the inherited page family.
+    assert_eq!(faces[5], vec![(400, Style::Normal, false); 4]);
     // An A of the test font is 0.485 em wide.
     assert!((widths[0] - 4.0 * 0.485 * 20.0).abs() < 0.1, "{widths:?}");
     assert!(
