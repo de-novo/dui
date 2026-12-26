@@ -3,40 +3,48 @@
 // widget radius before the theme radius. The painter uses it as a radius.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertElement } from "../../scripts/platforms/convert.mjs";
-import { controlTree } from "./controls.mjs";
+import { convertElements } from "../../scripts/platforms/convert.mjs";
+import { controlTree, type ControlNode as Node } from "./controls.mjs";
 
+const convertElement = (facts: Parameters<typeof convertElements>[0][number]) =>
+  convertElements([facts])[0];
 const location = { file: "widget.dart", line: 1, column: 1, start: 0, end: 1 };
 const fact = (path: string, value: unknown, unit?: string) => ({
-  platform: "Flutter", path, value, unit, from: { syntax: "inline", text: path, location },
+  platform: "Flutter",
+  path,
+  value,
+  unit,
+  from: { syntax: "inline", text: path, location },
 });
 type Fact = ReturnType<typeof fact>;
 const radius = (owner: string, n: unknown, unit = "dp") => fact(owner + ".splashRadius", n, unit);
 const make = (type: string, value: boolean, ...facts: Fact[]) =>
-  controlTree({
-    platform: "flutter", type, location, facts,
-    arguments: {
-      value, onChanged: true,
-      ...(type.includes("Radio") ? { groupValue: true } : {}),
-      ...(type.endsWith("ListTile") ? { title: "Enabled" } : {}),
+  controlTree(
+    {
+      platform: "flutter",
+      type,
+      location,
+      facts,
+      arguments: {
+        value,
+        onChanged: true,
+        ...(type.includes("Radio") ? { groupValue: true } : {}),
+        ...(type.endsWith("ListTile") ? { title: "Enabled" } : {}),
+      },
     },
-  }, convertElement);
+    convertElement,
+  );
 
-type Node = {
-  id: string;
-  control?: {
-    kind: string;
-    state?: string[];
-    parts?: { part: string; style: { property: string; value: unknown; from: Fact["from"] }[] }[];
-    slots?: Record<string, string[]>;
-  };
-  children?: Node[];
-  unresolvedStyle?: { reason: string; text: string }[];
-};
-const layer = (node: Node) => (node.control?.parts ?? [])
-  .filter(({ part }) => part === "state-layer").flatMap(({ style }) => style);
+const layer = (node: Node) =>
+  (node.control?.parts ?? [])
+    .filter(({ part }) => part === "state-layer")
+    .flatMap(({ style }) => style);
 const size = (n: number, from: Fact["from"]) =>
-  ["width", "height"].map(property => ({ property, value: { kind: "length", value: 2 * n, unit: "dp" }, from }));
+  ["width", "height"].map((property) => ({
+    property,
+    value: { kind: "length", value: 2 * n, unit: "dp" },
+    from,
+  }));
 
 for (const [name, kind, slot] of [
   ["Checkbox", "checkbox", "trailing"],
@@ -49,7 +57,7 @@ for (const [name, kind, slot] of [
   const control = (node: Node) => {
     if (node.control?.kind === kind) return node;
     assert.equal(node.control?.kind, "list-row");
-    const child = node.children?.find(c => c.control?.kind === kind);
+    const child = node.children?.find((c) => c.control?.kind === kind);
     assert.ok(child);
     assert.deepEqual(node.control?.slots?.[slot], [child.id]);
     assert.deepEqual(layer(node), []);
@@ -76,7 +84,10 @@ for (const [name, kind, slot] of [
           const node = make(type, checked, invalid);
           const target = control(node);
           assert.deepEqual(layer(target), []);
-          assert.deepEqual(target.unresolvedStyle?.map(x => x.text), [invalid.path]);
+          assert.deepEqual(
+            target.unresolvedStyle?.map((x) => x.text),
+            [invalid.path],
+          );
           if (type === tile) assert.equal(node.unresolvedStyle, undefined);
         }
       }
@@ -96,7 +107,10 @@ for (const [name, kind, slot] of [
   test(name + " prefers its own splash radius to a theme in either order", () => {
     const a = radius(theme, 22);
     const b = radius(widget, 11);
-    for (const pair of [[a, b], [b, a]]) {
+    for (const pair of [
+      [a, b],
+      [b, a],
+    ]) {
       const node = make(widget, true, ...pair);
       assert.deepEqual(layer(node).slice(-2), size(11, b.from));
       assert.equal(node.unresolvedStyle, undefined);
@@ -105,7 +119,7 @@ for (const [name, kind, slot] of [
     const title = fact("material.ListTileThemeData.textColor", [0, 0, 255, 255]);
     const row: Node = make(tile, true, tileRadius, title);
     assert.deepEqual(layer(control(row)), size(10, tileRadius.from));
-    const color = row.control?.parts?.find(p => p.part === "title")?.style[0];
+    const color = row.control?.parts?.find((p) => p.part === "title")?.style[0];
     assert.deepEqual(color?.value, { kind: "color", value: "#0000ffff" });
     assert.deepEqual(color?.from, title.from);
   });
@@ -120,21 +134,28 @@ test("Cupertino switch label colors keep distinct targets and explicit control g
   const off = fact(type + ".offLabelColor", [0, 0, 255, 255]);
   for (const checked of [false, true]) {
     assert.equal(make(type, checked).unresolvedStyle, undefined);
-    for (const [input, label, color] of [[on, "onLabel", "#ff0000ff"], [off, "offLabel", "#0000ffff"]] as const) {
+    for (const [input, label, color] of [
+      [on, "onLabel", "#ff0000ff"],
+      [off, "offLabel", "#0000ffff"],
+    ] as const) {
       const result = convertElement([input]);
       assert.deepEqual(result.style, []);
-      assert.deepEqual(result.parts, [{
-        on: label, style: [{ property: "color", value: { kind: "color", value: color }, from: input.from }],
-        unresolvedStyle: [],
-      }]);
+      assert.deepEqual(result.parts, [
+        {
+          on: label,
+          style: [{ property: "color", value: { kind: "color", value: color }, from: input.from }],
+          unresolvedStyle: [],
+        },
+      ]);
       const node: Node = make(type, checked, input);
       assert.equal(node.control?.state?.includes("checked") ?? false, checked);
       assert.equal(node.control?.parts, undefined);
-      assert.deepEqual(node.unresolvedStyle?.map(({ reason, text }) => [reason, text]), [
-        ["The color of " + label + " of " + type + " has no place in the model", input.path],
-      ]);
+      assert.deepEqual(
+        node.unresolvedStyle?.map(({ reason, text }) => [reason, text]),
+        [["The color of " + label + " of " + type + " has no place in the model", input.path]],
+      );
     }
     const both: Node = make(type, checked, on, off);
-    assert.deepEqual(both.unresolvedStyle?.map(x => x.text).sort(), [on.path, off.path].sort());
+    assert.deepEqual(both.unresolvedStyle?.map((x) => x.text).sort(), [on.path, off.path].sort());
   }
 });
