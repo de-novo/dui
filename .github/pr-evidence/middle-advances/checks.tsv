@@ -1,0 +1,81 @@
+case	scale	stage	textMatch	runsMatch	sdkWidth	width	delta	exact2	marks24	pngUnchanged	widths	origins	actual	sdk
+390-short	1	before	true	true	162.0263671875	162.0263671875	0	1034	3	true	162.0263671875	0	Hpmx I 28	Hpmx I 28
+390-short	1	after	true	true	162.0263671875	162.0263671875	0	1034	3	true	162.0263671875	0	Hpmx I 28	Hpmx I 28
+390-short	2	before	true	true	162.0263671875	162.0263671875	0	2784	1177	true	162.0263671875	0	Hpmx I 28	Hpmx I 28
+390-short	2	after	true	true	162.0263671875	162.0263671875	0	2784	1177	true	162.0263671875	0	Hpmx I 28	Hpmx I 28
+390-end	1	before	true	true	324.052734375	324.052734375	0	2037	4	true	306.0498046875,18.0029296875	0,306.0498046875	Archive-2026-12-2…	Archive-2026-12-2…
+390-end	1	after	true	true	324.052734375	324.052734375	0	2037	4	true	306.0498046875,18.0029296875	0,306.0498046875	Archive-2026-12-2…	Archive-2026-12-2…
+390-end	2	before	true	true	324.052734375	324.052734375	0	5413	2418	true	306.0498046875,18.0029296875	0,306.0498046875	Archive-2026-12-2…	Archive-2026-12-2…
+390-end	2	after	true	true	324.052734375	324.052734375	0	5413	2418	true	306.0498046875,18.0029296875	0,306.0498046875	Archive-2026-12-2…	Archive-2026-12-2…
+390-middle	1	before	true	false	306.0498046875	306.0703125	0.0205078125	2099	7	true	144.03125,18.015625,144.0234375	0,144.03125,162.046875	Archive-…team.pdf	Archive-…team.pdf
+390-middle	1	after	true	true	306.0498046875	306.0498046875	0	2099	7	true	144.0234375,18.0029296875,144.0234375	0,144.0234375,162.0263671875	Archive-…team.pdf	Archive-…team.pdf
+390-middle	2	before	true	false	306.0498046875	306.0703125	0.0205078125	5593	2477	false	144.03125,18.015625,144.0234375	0,144.03125,162.046875	Archive-…team.pdf	Archive-…team.pdf
+390-middle	2	after	true	true	306.0498046875	306.0498046875	0	5569	2476	false	144.0234375,18.0029296875,144.0234375	0,144.0234375,162.0263671875	Archive-…team.pdf	Archive-…team.pdf
+390-repeated	1	before	true	false	306.0498046875	306.0703125	0.0205078125	2026	6	true	144.03125,18.015625,144.0234375	0,144.03125,162.046875	ab-ab-ab…b-ab-ab-	ab-ab-ab…b-ab-ab-
+390-repeated	1	after	true	true	306.0498046875	306.0498046875	0	2026	6	true	144.0234375,18.0029296875,144.0234375	0,144.0234375,162.0263671875	ab-ab-ab…b-ab-ab-	ab-ab-ab…b-ab-ab-
+390-repeated	2	before	true	false	306.0498046875	306.0703125	0.0205078125	5132	2273	false	144.03125,18.015625,144.0234375	0,144.03125,162.046875	ab-ab-ab…b-ab-ab-	ab-ab-ab…b-ab-ab-
+390-repeated	2	after	true	true	306.0498046875	306.0498046875	0	5122	2270	false	144.0234375,18.0029296875,144.0234375	0,144.0234375,162.0263671875	ab-ab-ab…b-ab-ab-	ab-ab-ab…b-ab-ab-
+390-fallback	1	before	true	false	321.9439453125	321.97050857543945	0.026563262939475862	2362	9	true	151.984375,18.015625,151.97050857543945	0,151.984375,170	a中bArchi…am.pdf文x	a中bArchi…am.pdf文x
+390-fallback	1	after	true	false	321.9439453125	321.9439468383789	0.0000015258789289873675	2362	9	true	151.97050857543945,18.0029296875,151.97050857543945	0,151.97050857543945,169.97343826293945	a中bArchi…am.pdf文x	a中bArchi…am.pdf文x
+390-fallback	2	before	true	false	321.9439453125	321.97050857543945	0.026563262939475862	6392	2762	true	151.984375,18.015625,151.97050857543945	0,151.984375,170	a中bArchi…am.pdf文x	a中bArchi…am.pdf文x
+390-fallback	2	after	true	false	321.9439453125	321.9439468383789	0.0000015258789289873675	6392	2762	true	151.97050857543945,18.0029296875,151.97050857543945	0,151.97050857543945,169.97343826293945	a中bArchi…am.pdf文x	a中bArchi…am.pdf文x
+390-combining	1	before	true	false	306.0498046875	306.0703125	0.0205078125	2505	6	true	144.03125,18.015625,144.0234375	0,144.03125,162.046875	ábcábcáb…bcábcábc	ábcábcáb…bcábcábc
+390-combining	1	after	true	true	306.0498046875	306.0498046875	0	2505	6	true	144.0234375,18.0029296875,144.0234375	0,144.0234375,162.0263671875	ábcábcáb…bcábcábc	ábcábcáb…bcábcábc
+390-combining	2	before	true	false	306.0498046875	306.0703125	0.0205078125	6664	2563	false	144.03125,18.015625,144.0234375	0,144.03125,162.046875	ábcábcáb…bcábcábc	ábcábcáb…bcábcábc
+390-combining	2	after	true	true	306.0498046875	306.0498046875	0	6669	2564	false	144.0234375,18.0029296875,144.0234375	0,144.0234375,162.0263671875	ábcábcáb…bcábcábc	ábcábcáb…bcábcábc
+390-short-repeat	1	before	true	true	144.0234375	144.0234375	0	1201	4	true	144.0234375	0	abababab	abababab
+390-short-repeat	1	after	true	true	144.0234375	144.0234375	0	1201	4	true	144.0234375	0	abababab	abababab
+390-short-repeat	2	before	true	true	144.0234375	144.0234375	0	3145	1257	true	144.0234375	0	abababab	abababab
+390-short-repeat	2	after	true	true	144.0234375	144.0234375	0	3145	1257	true	144.0234375	0	abababab	abababab
+390-short-fallback	1	before	true	false	105.9087890625	105.9087905883789	0.0000015258789005656581	888	2	true	105.9087905883789	0	a中b文x	a中b文x
+390-short-fallback	1	after	true	false	105.9087890625	105.9087905883789	0.0000015258789005656581	888	2	true	105.9087905883789	0	a中b文x	a中b文x
+390-short-fallback	2	before	true	false	105.9087890625	105.9087905883789	0.0000015258789005656581	2392	1032	true	105.9087905883789	0	a中b文x	a中b文x
+390-short-fallback	2	after	true	false	105.9087890625	105.9087905883789	0.0000015258789005656581	2392	1032	true	105.9087905883789	0	a中b文x	a中b文x
+390-short-combining	1	before	true	true	90.0146484375	90.0146484375	0	795	3	true	90.0146484375	0	ábcdé	ábcdé
+390-short-combining	1	after	true	true	90.0146484375	90.0146484375	0	795	3	true	90.0146484375	0	ábcdé	ábcdé
+390-short-combining	2	before	true	true	90.0146484375	90.0146484375	0	2121	875	true	90.0146484375	0	ábcdé	ábcdé
+390-short-combining	2	after	true	true	90.0146484375	90.0146484375	0	2121	875	true	90.0146484375	0	ábcdé	ábcdé
+390-literal	1	before	true	true	54.0087890625	54.0087890625	0	354	1	true	54.0087890625	0	a…b	a…b
+390-literal	1	after	true	true	54.0087890625	54.0087890625	0	354	1	true	54.0087890625	0	a…b	a…b
+390-literal	2	before	true	true	54.0087890625	54.0087890625	0	975	374	true	54.0087890625	0	a…b	a…b
+390-literal	2	after	true	true	54.0087890625	54.0087890625	0	975	374	true	54.0087890625	0	a…b	a…b
+1440-short	1	before	true	true	162.0263671875	162.0263671875	0	1034	3	true	162.0263671875	0	Hpmx I 28	Hpmx I 28
+1440-short	1	after	true	true	162.0263671875	162.0263671875	0	1034	3	true	162.0263671875	0	Hpmx I 28	Hpmx I 28
+1440-short	2	before	true	true	162.0263671875	162.0263671875	0	2784	1177	true	162.0263671875	0	Hpmx I 28	Hpmx I 28
+1440-short	2	after	true	true	162.0263671875	162.0263671875	0	2784	1177	true	162.0263671875	0	Hpmx I 28	Hpmx I 28
+1440-end	1	before	true	true	1368.22265625	1368.22265625	0	9220	23	true	1350.2197265625,18.0029296875	0,1350.2197265625	Archive-2026-12-26-incoming-documents-and-attachments-from-the-research-tea…	Archive-2026-12-26-incoming-documents-and-attachments-from-the-research-tea…
+1440-end	1	after	true	true	1368.22265625	1368.22265625	0	9220	23	true	1350.2197265625,18.0029296875	0,1350.2197265625	Archive-2026-12-26-incoming-documents-and-attachments-from-the-research-tea…	Archive-2026-12-26-incoming-documents-and-attachments-from-the-research-tea…
+1440-end	2	before	true	true	1368.22265625	1368.22265625	0	24599	11025	true	1350.2197265625,18.0029296875	0,1350.2197265625	Archive-2026-12-26-incoming-documents-and-attachments-from-the-research-tea…	Archive-2026-12-26-incoming-documents-and-attachments-from-the-research-tea…
+1440-end	2	after	true	true	1368.22265625	1368.22265625	0	24599	11025	true	1350.2197265625,18.0029296875	0,1350.2197265625	Archive-2026-12-26-incoming-documents-and-attachments-from-the-research-tea…	Archive-2026-12-26-incoming-documents-and-attachments-from-the-research-tea…
+1440-middle	1	before	true	false	1350.2197265625	1350.2333984375	0.013671875	9208	25	false	666.109375,18.015625,666.1083984375	0,666.109375,684.125	Archive-2026-12-26-incoming-documents…ttachments-from-the-research-team.pdf	Archive-2026-12-26-incoming-documents…ttachments-from-the-research-team.pdf
+1440-middle	1	after	true	true	1350.2197265625	1350.2197265625	0	9214	23	false	666.1083984375,18.0029296875,666.1083984375	0,666.1083984375,684.111328125	Archive-2026-12-26-incoming-documents…ttachments-from-the-research-team.pdf	Archive-2026-12-26-incoming-documents…ttachments-from-the-research-team.pdf
+1440-middle	2	before	true	false	1350.2197265625	1350.2333984375	0.013671875	24572	10875	false	666.109375,18.015625,666.1083984375	0,666.109375,684.125	Archive-2026-12-26-incoming-documents…ttachments-from-the-research-team.pdf	Archive-2026-12-26-incoming-documents…ttachments-from-the-research-team.pdf
+1440-middle	2	after	true	true	1350.2197265625	1350.2197265625	0	24566	10880	false	666.1083984375,18.0029296875,666.1083984375	0,666.1083984375,684.111328125	Archive-2026-12-26-incoming-documents…ttachments-from-the-research-team.pdf	Archive-2026-12-26-incoming-documents…ttachments-from-the-research-team.pdf
+1440-repeated	1	before	true	false	1350.2197265625	1350.2333984375	0.013671875	8845	24	false	666.109375,18.015625,666.1083984375	0,666.109375,684.125	ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-a…-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-	ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-a…-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-
+1440-repeated	1	after	true	true	1350.2197265625	1350.2197265625	0	8859	24	false	666.1083984375,18.0029296875,666.1083984375	0,666.1083984375,684.111328125	ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-a…-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-	ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-a…-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-
+1440-repeated	2	before	true	false	1350.2197265625	1350.2333984375	0.013671875	22462	10147	false	666.109375,18.015625,666.1083984375	0,666.109375,684.125	ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-a…-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-	ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-a…-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-
+1440-repeated	2	after	true	true	1350.2197265625	1350.2197265625	0	22468	10166	false	666.1083984375,18.0029296875,666.1083984375	0,666.1083984375,684.111328125	ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-a…-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-	ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-a…-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-ab-
+1440-fallback	1	before	true	false	1366.1138671875	1366.1335945129395	0.019727325439362176	9482	27	false	674.0625,18.015625,674.0554695129395	0,674.0625,692.078125	a中bArchive-2026-12-26-incoming-docume…achments-from-the-research-team.pdf文x	a中bArchive-2026-12-26-incoming-docume…achments-from-the-research-team.pdf文x
+1440-fallback	1	after	true	false	1366.1138671875	1366.113868713379	0.0000015258788153005298	9481	29	false	674.0554695129395,18.0029296875,674.0554695129395	0,674.0554695129395,692.0583992004395	a中bArchive-2026-12-26-incoming-docume…achments-from-the-research-team.pdf文x	a中bArchive-2026-12-26-incoming-docume…achments-from-the-research-team.pdf文x
+1440-fallback	2	before	true	false	1366.1138671875	1366.1335945129395	0.019727325439362176	25274	11123	false	674.0625,18.015625,674.0554695129395	0,674.0625,692.078125	a中bArchive-2026-12-26-incoming-docume…achments-from-the-research-team.pdf文x	a中bArchive-2026-12-26-incoming-docume…achments-from-the-research-team.pdf文x
+1440-fallback	2	after	true	false	1366.1138671875	1366.113868713379	0.0000015258788153005298	25300	11144	false	674.0554695129395,18.0029296875,674.0554695129395	0,674.0554695129395,692.0583992004395	a中bArchive-2026-12-26-incoming-docume…achments-from-the-research-team.pdf文x	a中bArchive-2026-12-26-incoming-docume…achments-from-the-research-team.pdf文x
+1440-combining	1	before	true	false	1350.2197265625	1350.2333984375	0.013671875	11217	37	false	666.109375,18.015625,666.1083984375	0,666.109375,684.125	ábcábcábcábcábcábcábcábcábcábcábcábcá…cábcábcábcábcábcábcábcábcábcábcábcábc	ábcábcábcábcábcábcábcábcábcábcábcábcá…cábcábcábcábcábcábcábcábcábcábcábcábc
+1440-combining	1	after	true	true	1350.2197265625	1350.2197265625	0	11239	35	false	666.1083984375,18.0029296875,666.1083984375	0,666.1083984375,684.111328125	ábcábcábcábcábcábcábcábcábcábcábcábcá…cábcábcábcábcábcábcábcábcábcábcábcábc	ábcábcábcábcábcábcábcábcábcábcábcábcá…cábcábcábcábcábcábcábcábcábcábcábcábc
+1440-combining	2	before	true	false	1350.2197265625	1350.2333984375	0.013671875	29964	11667	false	666.109375,18.015625,666.1083984375	0,666.109375,684.125	ábcábcábcábcábcábcábcábcábcábcábcábcá…cábcábcábcábcábcábcábcábcábcábcábcábc	ábcábcábcábcábcábcábcábcábcábcábcábcá…cábcábcábcábcábcábcábcábcábcábcábcábc
+1440-combining	2	after	true	true	1350.2197265625	1350.2197265625	0	29981	11682	false	666.1083984375,18.0029296875,666.1083984375	0,666.1083984375,684.111328125	ábcábcábcábcábcábcábcábcábcábcábcábcá…cábcábcábcábcábcábcábcábcábcábcábcábc	ábcábcábcábcábcábcábcábcábcábcábcábcá…cábcábcábcábcábcábcábcábcábcábcábcábc
+1440-short-repeat	1	before	true	true	144.0234375	144.0234375	0	1201	4	true	144.0234375	0	abababab	abababab
+1440-short-repeat	1	after	true	true	144.0234375	144.0234375	0	1201	4	true	144.0234375	0	abababab	abababab
+1440-short-repeat	2	before	true	true	144.0234375	144.0234375	0	3145	1257	true	144.0234375	0	abababab	abababab
+1440-short-repeat	2	after	true	true	144.0234375	144.0234375	0	3145	1257	true	144.0234375	0	abababab	abababab
+1440-short-fallback	1	before	true	false	105.9087890625	105.9087905883789	0.0000015258789005656581	888	2	true	105.9087905883789	0	a中b文x	a中b文x
+1440-short-fallback	1	after	true	false	105.9087890625	105.9087905883789	0.0000015258789005656581	888	2	true	105.9087905883789	0	a中b文x	a中b文x
+1440-short-fallback	2	before	true	false	105.9087890625	105.9087905883789	0.0000015258789005656581	2392	1032	true	105.9087905883789	0	a中b文x	a中b文x
+1440-short-fallback	2	after	true	false	105.9087890625	105.9087905883789	0.0000015258789005656581	2392	1032	true	105.9087905883789	0	a中b文x	a中b文x
+1440-short-combining	1	before	true	true	90.0146484375	90.0146484375	0	795	3	true	90.0146484375	0	ábcdé	ábcdé
+1440-short-combining	1	after	true	true	90.0146484375	90.0146484375	0	795	3	true	90.0146484375	0	ábcdé	ábcdé
+1440-short-combining	2	before	true	true	90.0146484375	90.0146484375	0	2121	875	true	90.0146484375	0	ábcdé	ábcdé
+1440-short-combining	2	after	true	true	90.0146484375	90.0146484375	0	2121	875	true	90.0146484375	0	ábcdé	ábcdé
+1440-literal	1	before	true	true	54.0087890625	54.0087890625	0	354	1	true	54.0087890625	0	a…b	a…b
+1440-literal	1	after	true	true	54.0087890625	54.0087890625	0	354	1	true	54.0087890625	0	a…b	a…b
+1440-literal	2	before	true	true	54.0087890625	54.0087890625	0	975	374	true	54.0087890625	0	a…b	a…b
+1440-literal	2	after	true	true	54.0087890625	54.0087890625	0	975	374	true	54.0087890625	0	a…b	a…b
