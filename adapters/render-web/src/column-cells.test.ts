@@ -83,3 +83,57 @@ for (const [property, css] of Object.entries(structuredCss)) {
     }
   });
 }
+
+for (const axis of ["row", "column"]) {
+  for (const end of ["Start", "End"]) {
+    const property = `${axis}DividerInsetCap${end}`;
+    test(`${property} percentages have a crossing gap and an isolated endpoint`, () => {
+      const built = buildStyleCell(
+        {
+          id: `style.${property}=length:percent`,
+          group: "style",
+          property,
+          value: { kind: "length", unit: "percent" },
+        },
+        new Map(),
+      );
+      assert.ok(built);
+      const grid = built.model.components[0].root.children[0];
+      const positions = grid.children.map((child: Json) =>
+        ["gridRowStart", "gridColumnStart"].map(
+          (p) => child.style.find((d: Json) => d.property === p)?.value.value,
+        ),
+      );
+      assert.deepEqual(
+        positions,
+        axis === "column"
+          ? [
+              [2, 1],
+              [2, 2],
+            ]
+          : [
+              [1, 2],
+              [2, 2],
+            ],
+      );
+      const css = `${axis}-rule-inset-cap-${end.toLowerCase()}: 30%; `;
+      assert.equal(built.spec.views.length, 2);
+      for (const view of built.spec.views as Json[]) {
+        assert.ok(view.referenceHtml.includes(css));
+        assert.equal(view.referenceHtml.replace(css, ""), view.baselineHtml);
+        assert.ok(view.baselineHtml.includes(css.replace("30%", "60%")));
+        for (const dimension of ["row", "column"]) {
+          assert.ok(view.referenceHtml.includes(`${dimension}-rule-visibility-items: between`));
+          assert.ok(view.referenceHtml.includes(`${dimension}-rule-break: intersection`));
+        }
+        assert.ok(view.assertions.some((a: Json) => a.type === "regionEqual" && a.tolerance === 0));
+        assert.ok(
+          view.assertions.some(
+            (a: Json) =>
+              a.type === "regionsDiffer" && a.minDifferentPixels === (axis === "column" ? 24 : 36),
+          ),
+        );
+      }
+    });
+  }
+}
