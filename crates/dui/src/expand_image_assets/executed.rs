@@ -3,13 +3,12 @@
 use super::paths::{parent_directory, served_image_path, served_root_path};
 use super::remote::RemoteImages;
 use super::style_images::materialize_css_images;
-use super::{MAX_IMAGE_BYTES, MaterializeOutcome, Materializer};
+use super::{MaterializeOutcome, Materializer, read_image};
 use dui_core::source_model as sm;
 use dui_core::source_model::{Node, SourceModel};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs;
 use std::path::Path;
 
 /// Share one bounded image budget across the executed screens in a viewport.
@@ -110,18 +109,12 @@ impl ExecutedImages {
         url: &str,
         dependencies: &BTreeMap<String, String>,
     ) -> Option<String> {
-        use std::io::Read;
         if url.starts_with("//") || url.contains('\\') {
             return None;
         }
         let (path, extension) = served_image_path(root, url)?;
         let digest = dependencies.get(path.to_str()?)?;
-        let mut bytes = Vec::new();
-        fs::File::open(&path)
-            .ok()?
-            .take(MAX_IMAGE_BYTES + 1)
-            .read_to_end(&mut bytes)
-            .ok()?;
+        let bytes = read_image(&path)?;
         if format!("{:x}", Sha256::digest(&bytes)) != *digest {
             return None;
         }

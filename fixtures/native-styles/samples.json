@@ -44666,20 +44666,6 @@
   "unresolved": 0
  },
  {
-  "input": "iOS/SwiftUI.View.alternatingRowBackgrounds(_:)",
-  "value": "enabled",
-  "style": [
-   [
-    "rowStripeColor",
-    {
-     "kind": "keyword",
-     "value": "auto"
-    }
-   ]
-  ],
-  "unresolved": 0
- },
- {
   "input": "iOS/SwiftUI.View.backgroundExtensionEffect()",
   "value": true,
   "style": [
@@ -54379,7 +54365,7 @@
   "unresolved": 0
  },
  {
-  "input": "iOS/UIKit.NSParagraphStyle.addTabStop(_:)",
+  "input": "iOS/UIKit.NSMutableParagraphStyle.addTabStop(_:)",
   "value": {
    "api": "UIKit.NSTextTab.init(textAlignment:location:options:)",
    "args": {
@@ -54400,6 +54386,33 @@
     {
      "kind": "keyword",
      "value": "start 28px, center 40px, start 56px, start 84px, start 112px, start 140px, start 168px, start 196px, start 224px, start 252px, start 280px, start 308px, start 336px"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSMutableParagraphStyle.removeTabStop(_:)",
+  "value": {
+   "api": "UIKit.NSTextTab.init(textAlignment:location:options:)",
+   "args": {
+    "textAlignment": {
+     "value": {
+      "api": "UIKit.NSTextAlignment.natural"
+     }
+    },
+    "location": {
+     "value": 336,
+     "unit": "dp"
+    }
+   }
+  },
+  "style": [
+   [
+    "tabStops",
+    {
+     "kind": "keyword",
+     "value": "start 28px, start 56px, start 84px, start 112px, start 140px, start 168px, start 196px, start 224px, start 252px, start 280px, start 308px"
     }
    ]
   ],
@@ -54639,33 +54652,6 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
-    }
-   ]
-  ],
-  "unresolved": 0
- },
- {
-  "input": "iOS/UIKit.NSParagraphStyle.removeTabStop(_:)",
-  "value": {
-   "api": "UIKit.NSTextTab.init(textAlignment:location:options:)",
-   "args": {
-    "textAlignment": {
-     "value": {
-      "api": "UIKit.NSTextAlignment.natural"
-     }
-    },
-    "location": {
-     "value": 336,
-     "unit": "dp"
-    }
-   }
-  },
-  "style": [
-   [
-    "tabStops",
-    {
-     "kind": "keyword",
-     "value": "start 28px, start 56px, start 84px, start 112px, start 140px, start 168px, start 196px, start 224px, start 252px, start 280px, start 308px"
     }
    ]
   ],
@@ -63721,6 +63707,20 @@
        "value": 2
       }
      ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUI.View.alternatingRowBackgrounds(_:)",
+  "value": "enabled",
+  "style": [
+   [
+    "rowStripeColor",
+    {
+     "kind": "keyword",
+     "value": "auto"
     }
    ]
   ],

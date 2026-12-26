@@ -24,8 +24,8 @@ const INPUTS = {
   "macOS/SwiftUICore._ForegroundLayerColorMatrixEffect.background": [{ value: { matrix: { value: { r1: 0.5 } }, marked: { value: false } } }],
   "macOS/SwiftUICore._ForegroundLayerColorMatrixEffect.foreground": [{ value: { matrix: { value: { r1: 0.5 } }, marked: { value: true } } }],
   "iOS/UIKit.NSParagraphStyle.tabStops": [plain([tab("natural", 28), tab("center", 120)])],
-  "iOS/UIKit.NSParagraphStyle.addTabStop(_:)": [plain(tab("center", 40))],
-  "iOS/UIKit.NSParagraphStyle.removeTabStop(_:)": [plain(tab("natural", 336))],
+  "iOS/UIKit.NSMutableParagraphStyle.addTabStop(_:)": [plain(tab("center", 40))],
+  "iOS/UIKit.NSMutableParagraphStyle.removeTabStop(_:)": [plain(tab("natural", 336))],
   "GTK/TextView.tabs": [
     plain({ positionsInPixels: true, tabs: [{ alignment: "decimal", location: 64 }] }),
   ],

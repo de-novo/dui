@@ -32,7 +32,7 @@
    ]
   },
   {
-   "from": "iOS/SwiftUI.View",
+   "from": "macOS/SwiftUI.View",
    "types": [
     "macOS/SwiftUI.SwiftUICore.View"
    ]
@@ -67,6 +67,12 @@
    "from": "iOS/SwiftUICore.AttributeScopes.SwiftUIAttributes",
    "types": [
     "macOS/SwiftUICore.Foundation.AttributeScopes"
+   ]
+  },
+  {
+   "from": "iOS/UIKit.NSMutableParagraphStyle",
+   "types": [
+    "macOS/AppKit.NSMutableParagraphStyle"
    ]
   },
   {

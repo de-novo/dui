@@ -62,8 +62,8 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 16 | — | — | — | — |
 | `Web` | 733 | 599 | 0 | 0 | 0 | 134 | 311 | 4 | 0 | 13 | 43 | — | — | — | — |
 | `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 0 | 0 | 1 | 4 | — | — | — | — |
-| `iOS` | 1012 | 909 | 440 | 102 | 1 | 1518 | 241 | 0 | 0 | 17 | 81 | 97 | 465 | 19 | 2 |
-| `macOS` | 473 | 465 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 9 | 39 | 5 | 9 | 7 | 0 |
+| `iOS` | 1011 | 908 | 440 | 102 | 1 | 1518 | 240 | 0 | 0 | 17 | 80 | 97 | 465 | 19 | 2 |
+| `macOS` | 474 | 466 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 9 | 39 | 5 | 9 | 7 | 0 |
 
 - **Inputs.** Native registrations come from [native.v1.json](../../rules/input/native.v1.json) and [native-inputs](../../rules/input/native-inputs). Registered IDs comprise linked IDs, bundles whose members convert separately, and entries without a property write. Aliases share their defining entry’s routes, even across platforms. Each entry or alias group keeps its own `directAlso` destinations. Routes include conditional writes and companion defaults, so a single conversion can use a subset. Unconverted native IDs have a recorded reason and are outside registrations. Web registrations are measured CSS names, including the unconverted names in Table 2. The inventory excludes dynamic family expansions, value constants and unassessed APIs.
 - **Concepts.** Each source counts a property once. Dedicated concepts have an input other than the CSS reset `all`. The three GPUI counts cover only dedicated concepts and ignore the `=unresolved` sentinel. No GPUI data means no concrete example is recorded. None supported means every recorded example is unsupported. Partial GPUI means both supported and unsupported examples exist, including concrete placeholders. The same GPUI examples can occur under several sources. A route can be conditional, require other inputs or accept only some values.
@@ -627,7 +627,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `caretAspectRatio` | — | — | no | yes | — | — | — | — | 1 | — | — | — | — | — | — | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 3/5 |
 | `fontFallback` | — | — | yes | yes | — | — | — | — | 1 | — | — | — | — | — | — | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
 | `fallbackFontSpacing` | — | — | yes | yes | 1 | — | — | — | — | — | — | — | — | — | — | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
-| `rowStripeColor` | — | — | no | no | — | — | — | — | — | — | — | — | — | 1 | 1 | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 3/6 |
+| `rowStripeColor` | — | — | no | no | — | — | — | — | — | — | — | — | — | — | 2 | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 3/6 |
 | `textScale` | — | — | yes | yes | — | — | 21 | — | — | — | — | — | — | 1 | — | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 4/6 |
 | `cornerFillColor` | — | — | no | no | — | — | — | — | — | — | 1 | — | — | — | — | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
 | `trackGap` | — | — | no | no | 1 | — | — | — | — | — | — | — | — | — | — | 0/0 | 1/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 1/5 |

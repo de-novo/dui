@@ -6,6 +6,7 @@
 //! `installed_packages` and `module_paths` know where modules live.
 
 mod aliases;
+mod columns;
 mod compiler_facts;
 mod declarations;
 mod imports;
@@ -26,7 +27,7 @@ pub(crate) use parse::{location_from_byte_range, parse_file, tree_error_ranges};
 pub(crate) use resolution::message_import;
 use std::{
     collections::{BTreeMap, BTreeSet},
-    sync::{Arc, Mutex, MutexGuard},
+    sync::{Arc, Mutex, MutexGuard, OnceLock},
 };
 use tree_sitter::{Node as Ast, Tree};
 
@@ -66,6 +67,7 @@ pub struct File {
     pub path: String,
     pub src: String,
     pub tree: Tree,
+    columns: columns::Columns,
     pub imports: BTreeSet<String>,
     /// Resolved static imports in source order. The schema stores the sorted set in `imports`;
     /// stylesheet discovery uses this evaluation-order trace without executing the modules.
@@ -81,6 +83,8 @@ pub struct File {
     /// Source spelling to the canonical target chosen while scanning re-exports.
     pub reexports: BTreeMap<String, String>,
     pub dynamic_imports: BTreeMap<String, String>,
+    /// Literal aliases depend on both the syntax tree and the resolved imports.
+    pub(crate) dynamic_aliases: OnceLock<BTreeMap<String, (String, String)>>,
     /// Static JSON objects keyed by a default-import alias or `require:<specifier>`.
     /// A template specifier is never entered. The value is the file's object, not a fallback.
     pub json_modules: BTreeMap<String, JsonModule>,
@@ -153,13 +157,19 @@ impl dui_css::Stylesheet for File {
     fn tree(&self) -> &Tree {
         &self.tree
     }
+
+    fn loc(&self, node: Ast<'_>) -> Location {
+        File::loc(self, node)
+    }
 }
 
 impl File {
     pub(super) fn replace_tree(&mut self, tree: Tree) {
         self.tree = tree;
+        self.dynamic_aliases.take();
         self.mutation_cache.clear();
         self.assignment_cache.clear();
+        self.columns = columns::Columns::default();
     }
 
     pub fn text(&self, n: Ast<'_>) -> &str {
@@ -170,10 +180,7 @@ impl File {
         Location {
             file: self.path.clone(),
             line: p.row as u32 + 1,
-            column: self.src[n.start_byte() - p.column..n.start_byte()]
-                .chars()
-                .count() as u32
-                + 1,
+            column: self.columns.column(&self.src, n.start_byte(), p.column),
             start: n.start_byte() as u32,
             end: n.end_byte() as u32,
         }
