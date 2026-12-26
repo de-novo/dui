@@ -126,14 +126,15 @@ pub(super) fn picture(
     let sides = (f32::from(place.size.width), f32::from(place.size.height));
     let (columns, rows) = crate::raster::svg_size(sides, stretch);
     let key = format!("{symbol:?}{look:?}{}{opacity}", adjust.key());
+    let size = (columns, rows, sides);
     let known = images
         .symbols
         .get(&key)
-        .filter(|(size, _)| *size == (columns, rows))
+        .filter(|(cached, _)| *cached == size)
         .map(|(_, image)| image.clone());
     let image: Option<Image> = known.unwrap_or_else(|| {
         let image = picture
-            .pixels(columns, rows)
+            .pixels(columns, rows, sides)
             .map(|mut pixels| {
                 if symbol.glyph.is_some() {
                     look.tint_glyph(&mut pixels);
@@ -141,7 +142,7 @@ pub(super) fn picture(
                 crate::render_image(image_content::apply(pixels, adjust))
             })
             .and_then(|image| crate::image_with_opacity(image, opacity));
-        let old = images.symbols.insert(key, ((columns, rows), image.clone()));
+        let old = images.symbols.insert(key, (size, image.clone()));
         if let Some((_, Some(old))) = old {
             crate::raster::discard(old);
         }
