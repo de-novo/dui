@@ -50,7 +50,7 @@ pub(crate) use warped_drawings::drawing;
 use warped_images::{Key, paint_warped};
 pub(crate) use warped_images::{image, raster_image, tile};
 pub(crate) use warped_shadows::shadow;
-pub(crate) use warped_text::line;
+pub(crate) use warped_text::{TIE, line};
 use whole_pixels::onto_pixels;
 pub(crate) use whole_pixels::{Owner, inside as onto_pixels_inside};
 

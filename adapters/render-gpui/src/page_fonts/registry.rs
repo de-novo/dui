@@ -180,6 +180,10 @@ thread_local! {
     /// The files of the prepared faces and the family GPUI knows each by, without those whose
     /// glyphs are pictures in colour.
     static PREPARED_FILES: RefCell<Vec<(String, Arc<[u8]>)>> = const { RefCell::new(Vec::new()) };
+    // GPUI on macOS labels every glyph of a colour face as a picture.
+    // Keep just the layer membership for mixed outline and COLR v0 faces.
+    static COLOUR_LAYERS: RefCell<BTreeMap<String, Rc<[bool]>>> =
+        const { RefCell::new(BTreeMap::new()) };
     static REGISTERED: Cell<usize> = const { Cell::new(0) };
 }
 
@@ -386,7 +390,33 @@ fn has_one_colour(file: &[u8]) -> bool {
 fn keep_file(family: &str, file: Arc<[u8]>) {
     if has_one_colour(&file) {
         PREPARED_FILES.with(|files| files.borrow_mut().push((family.to_owned(), file)));
+    } else if let Some(layers) = layer_membership(&file) {
+        COLOUR_LAYERS.with(|known| known.borrow_mut().insert(family.to_owned(), layers));
     }
+}
+
+/// A plain outline in a layered face takes the text colour. Other picture
+/// formats and paint graphs stay with the platform text system.
+fn layer_membership(file: &[u8]) -> Option<Rc<[bool]>> {
+    let face = ttf_parser::Face::parse(file, 0).ok()?;
+    let table = |tag| face.raw_face().table(ttf_parser::Tag::from_bytes(tag));
+    if table(b"COLR")?.get(..2)? != [0, 0]
+        || [b"SVG ", b"sbix", b"CBDT"]
+            .iter()
+            .any(|tag| table(tag).is_some())
+    {
+        return None;
+    }
+    let layers = face.tables().colr?;
+    Some(
+        (0..face.number_of_glyphs())
+            .map(|id| layers.contains(ttf_parser::GlyphId(id)))
+            .collect(),
+    )
+}
+
+pub(crate) fn colour_layers(family: &str) -> Option<Rc<[bool]>> {
+    COLOUR_LAYERS.with(|known| known.borrow().get(family).cloned())
 }
 
 /// The place of the prepared face with the family name `family`, whose glyphs are outlines.
@@ -435,6 +465,17 @@ mod tests {
         assert!(kept("kept-sans", "DuiTestSans-Regular.woff2"));
         assert!(!kept("kept-colour", "DuiTestColor-COLRv0.ttf"));
         assert!(prepared_face("never-prepared").is_none());
+    }
+
+    #[test]
+    fn a_plain_glyph_in_a_layered_face_uses_the_text_colour() {
+        let file = fixture("DuiTestColor-COLRv0.ttf");
+        let face = ttf_parser::Face::parse(&file, 0).expect("face");
+        let layers = layer_membership(&file).expect("COLR v0");
+        let layered = |c| layers[usize::from(face.glyph_index(c).expect("test glyph").0)];
+        assert!(layered('A'));
+        assert!(!layered(' '));
+        assert!(layer_membership(&fixture("DuiTestColor-COLRv1.ttf")).is_none());
     }
 
     #[test]

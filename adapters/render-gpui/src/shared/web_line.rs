@@ -100,9 +100,50 @@ pub(super) fn shape(
     runs: &[TextRun],
 ) -> ShapedLine {
     let mut line = system.shape_line(text.to_owned().into(), px(size), runs, None);
+    mark_plain_outlines(&mut line, runs, system);
     position(&mut line, runs, system);
     super::emoji::reserve(&mut line);
     line
+}
+
+// A platform may flag a whole colour font as emoji. A glyph with no
+// layers needs the usual text fill and subpixel placement. Never apply a
+// source face's glyph indices to a substituted font.
+fn mark_plain_outlines(line: &mut ShapedLine, source: &[TextRun], system: &WindowTextSystem) {
+    let mut changed = None;
+    for (i, run) in line.runs.iter().enumerate() {
+        if !run.glyphs.iter().any(|g| g.is_emoji) {
+            continue;
+        }
+        let Some(layers) = source.iter().find_map(|r| {
+            let layers = crate::page_fonts::colour_layers(&r.font.family)?;
+            (system.resolve_font(&r.font) == run.font_id).then_some(layers)
+        }) else {
+            continue;
+        };
+        let plain =
+            |g: &gpui::ShapedGlyph| g.is_emoji && layers.get(g.id.0 as usize) == Some(&false);
+        if run.glyphs.iter().any(plain) {
+            let runs = changed.get_or_insert_with(|| line.runs.clone());
+            let mut glyphs = std::mem::take(&mut runs[i].glyphs).into_vec();
+            for glyph in &mut glyphs {
+                if plain(glyph) {
+                    glyph.is_emoji = false;
+                }
+            }
+            runs[i].glyphs = ShapedGlyphs::from_vec(glyphs);
+        }
+    }
+    if let Some(runs) = changed {
+        **line = Arc::new(LineLayout {
+            width: line.width,
+            runs,
+            font_size: line.font_size,
+            ascent: line.ascent,
+            descent: line.descent,
+            len: line.len,
+        });
+    }
 }
 
 fn position(line: &mut ShapedLine, runs: &[TextRun], system: &WindowTextSystem) {
