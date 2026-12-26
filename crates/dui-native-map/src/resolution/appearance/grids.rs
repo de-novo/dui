@@ -214,7 +214,7 @@ pub(super) fn grid(v: &F) -> Option<F> {
         }
         cells.push(item)
     }
-    Ok(F::object([
+    Some(F::object([
         ("style", F::List(direction("column", v.at("down")))),
         ("row", F::List(row)),
         ("count", num((cells.len() as f64 / cols).ceil())),

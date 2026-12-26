@@ -14,6 +14,7 @@ export function plan(family, input, context) {
     if (!result.slot) return result;
     const { key, slot, op, reason } = result;
     const value = op === "near" ? near(key === "near" ? rule.scaling.near : rule[key])
+      : op === "take" ? (context.take(rule[key]), undefined)
       : op === "given" ? given(key)
       : around(key === "around" ? rule.scaling.around : rule[key], reason);
     answers[slot] = { value };

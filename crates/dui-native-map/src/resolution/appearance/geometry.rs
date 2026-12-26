@@ -185,6 +185,8 @@ pub(super) fn resolve(v: &F) -> Plan {
         "buttonWidth" => button(&a()),
         "askedSize" => asked(v, &a()),
         "dimmedTint" => dimmed(v),
+        "marginInsets" => margin_insets(v),
+        "bolderText" => weight(v),
         "keptMargins" => margins(v),
         "turnedContent" => turned(v),
         "strokeInside" | "strokedShape" => masks::stroke(v),
@@ -303,4 +305,99 @@ fn turned(v: &F) -> Plan {
         ("transformOriginY", percent(if down { 0. } else { 100. })),
     ]);
     Ok(F::object([("content", models)]))
+}
+
+fn word(v: &F) -> Option<&str> {
+    v.string("api").or_else(|| v.text()).map(last)
+}
+pub(super) fn weight(v: &F) -> Plan {
+    const NAMES: [&str; 9] = [
+        "ultraLight",
+        "thin",
+        "light",
+        "regular",
+        "medium",
+        "semibold",
+        "bold",
+        "heavy",
+        "black",
+    ];
+    match word(v.at("value")) {
+        Some("regular") => return Ok(F::object([])),
+        Some("bold") => {}
+        _ => {
+            return Err(fail(&format!(
+                "{} names no weight of the system",
+                js(v.field("path"))
+            )));
+        }
+    }
+    if answer(v, "font", "near", "font", "")?.has("value")
+        && !answer(v, "check", "near", "own", "")?.has("value")
+    {
+        return Err(fail(
+            "The weight that the font of the text has by itself is not given",
+        ));
+    }
+    let own = answer(v, "weightHere", "near", "own", "")?;
+    if own.has("value") {
+        answer(v, "consume", "take", "own", "")?;
+    }
+    let weight = match given(own, "value") {
+        Some(value) => value,
+        None => around(v, "weight", "the weight of the text around it")?,
+    };
+    let name = if *weight == F::Null {
+        "regular".to_owned()
+    } else {
+        word(weight)
+            .map(str::to_owned)
+            .unwrap_or_else(|| js(Some(weight)))
+    };
+    let i = NAMES
+        .iter()
+        .position(|s| *s == name)
+        .ok_or_else(|| fail(&format!("The weight {name} is not known")))?;
+    let next = if i < 3 {
+        i + 1
+    } else {
+        (i + 2).min(NAMES.len() - 1)
+    };
+    Ok(gives(text(NAMES[next])))
+}
+fn margin_insets(v: &F) -> Plan {
+    const EDGES: [&str; 4] = ["top", "leading", "bottom", "trailing"];
+    let mut edges = Vec::new();
+    if let Some(arg) = v.field("value") {
+        let values = if matches!(arg, F::List(_)) {
+            arg.items()
+        } else {
+            std::slice::from_ref(arg)
+        };
+        for value in values {
+            let edge = word(value);
+            if !edge.is_some_and(|k| k == "all" || EDGES.contains(&k)) {
+                let shown = edge.map_or_else(|| value.to_json(), serde_json::Value::from);
+                return Err(fail(&format!("The edge {shown} is not known")));
+            }
+            edges.push(edge.unwrap_or_default())
+        }
+    }
+    let margins = around(v, "margins", "the margins of the view")?;
+    let insets = answer(v, "insets", "near", "insets", "")?.at("value");
+    let mut result = F::object([]);
+    for k in EDGES {
+        let base = insets.at(k);
+        let margin = if edges.contains(&"all") || edges.contains(&k) {
+            margins.field(k)
+        } else {
+            Some(&F::Null)
+        };
+        let numeric = |n: &F| matches!(n, F::Bool(_) | F::Null | F::Number(_));
+        if !numeric(base) || !margin.is_some_and(numeric) {
+            return Err(fail("The margins of the view are not given for each edge"));
+        }
+        result.put(k, dp(number(base) + number(margin.unwrap_or(&F::Null))))
+    }
+    Ok(F::object([("value", result), ("take", text("insets"))]))
 }
