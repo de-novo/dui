@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { marks } from "./picture-diff.mjs";
+import { exactMarks, marks } from "./picture-diff.mjs";
 import { cellUses, withoutCell } from "./platform-proofs.mjs";
 import { readPng } from "./png.mjs";
 
@@ -46,20 +46,18 @@ function compare(a, b) {
     const bottom = Math.floor(index / a.width) >= a.height / 2;
     counts[Number(right) + 2 * Number(bottom)] += 1;
   });
-  let rgb = 0;
+  const rgb = total(exactMarks(a, b, 2));
   let alpha = 0;
   for (let pixel = 0; pixel < a.width * a.height; pixel += 1) {
     const i = pixel * a.channels;
     const j = pixel * b.channels;
-    if (Math.abs(a.pixels[i] - b.pixels[j]) > 2 ||
-        Math.abs(a.pixels[i + 1] - b.pixels[j + 1]) > 2 ||
-        Math.abs(a.pixels[i + 2] - b.pixels[j + 2]) > 2) rgb += 1;
     if ((a.channels === 4 ? a.pixels[i + 3] : 255) !== (b.channels === 4 ? b.pixels[j + 3] : 255)) alpha += 1;
   }
   assert.equal(alpha, 0);
   return { marked: total(counts), quadrants: counts, rgb, alpha };
 }
 
+console.log(["case", "comparison", "marked", "topLeft", "topRight", "bottomLeft", "bottomRight", "RGB>2", "alpha"].join("\t"));
 for (const scale of [1, 2]) {
   const dir = path.join(runs, `${scale}x`);
   const rows = read(path.join(runs, `${scale}.json`));
@@ -68,6 +66,9 @@ for (const scale of [1, 2]) {
   const drawn = (id) => readPng(path.join(dir, "dui", `${id}-light.png`));
   const expanded = (id) => read(path.join(dir, "expanded", `${id}-light.json`));
   for (const name of ["desktop", "mobile", "uneven", "constrained"]) {
+    const record = (comparison, { marked, quadrants, rgb, alpha }) => {
+      console.log([`${name}@${scale}x`, comparison, marked, ...quadrants, rgb, alpha].join("\t"));
+    };
     const id = `${name}-continuous`;
     const circular = `${name}-circular`;
     const uniform = ["desktop", "mobile"].includes(name);
@@ -95,14 +96,20 @@ for (const scale of [1, 2]) {
       nativeCurves: compare(native, round),
       duiCurves: compare(dui, drawn(circular)),
     };
+    record("GPUI vs SwiftUI continuous", controls.continuous);
+    record("GPUI vs SwiftUI circular", controls.circular);
     if (uniform) {
       const implicit = reference(`${name}-implicit`);
       const defaultDui = drawn(`${name}-implicit`);
       assert.ok(native.pixels.equals(implicit.pixels));
       assert.ok(dui.pixels.equals(defaultDui.pixels));
-      controls.implicit = compare(defaultDui, implicit);
+      record("GPUI vs SwiftUI implicit", compare(defaultDui, implicit));
+      record("SwiftUI explicit vs default", compare(native, implicit));
+      record("GPUI explicit vs default", compare(dui, defaultDui));
     }
-    const removed = cells.map((cell, at) => {
+    record("SwiftUI continuous vs circular", controls.nativeCurves);
+    record("GPUI continuous vs circular", controls.duiCurves);
+    cells.forEach((cell, at) => {
       const png = omitted(expanded(id), cell);
       const other = readPng(png);
       const changed = compare(other, dui);
@@ -113,8 +120,12 @@ for (const scale of [1, 2]) {
       }
       // With this declaration absent, just this corner should match SwiftUI's circle.
       assert.ok(compare(other, round).quadrants[at] <= 8, `${id}: ${cell} did not revert to circular`);
-      return { corner: corners[at], changed, missed, file: path.basename(png) };
+      if (uniform) {
+        const fallback = readPng(omitted(expanded(`${name}-implicit`), cell));
+        assert.ok(other.pixels.equals(fallback.pixels), `${cell}: implicit omission differs`);
+      }
+      record(`omit ${corners[at]} vs GPUI`, changed);
+      record(`omit ${corners[at]} vs SwiftUI`, missed);
     });
-    console.log(JSON.stringify({ id, scale, controls, removed }));
   }
 }
