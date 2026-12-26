@@ -571,22 +571,87 @@ fn a_flex_container_of_text_is_not_trimmed() {
 }
 
 #[test]
-fn trimming_through_block_children_is_reported() {
+fn trimming_through_block_children_uses_the_lines_font() {
     let section = trimmed(
         None,
         vec![sm::Node::Element(element(
             "p",
-            "p",
+            "div",
             vec![text("t", "Body")],
         ))],
     );
+    assert_eq!(section.height, 10.0);
     assert!(
         section
             .unresolved
             .iter()
-            .any(|reason| reason.starts_with("textBoxTrim:")),
-        "{section:?}"
+            .all(|reason| !reason.starts_with("textBoxTrim:"))
     );
+}
+
+#[test]
+fn trim_only_the_outer_lines_and_use_each_blocks_own_edge() {
+    let mut root = element(
+        "root",
+        "div",
+        html(
+            &mut concat!(
+                "<div id='first' style='font-size:10px'>one</div>",
+                "<div id='middle'>two</div>",
+                "<div id='wrap'><div id='last' style='text-box-edge:ex text'>three</div></div>"
+            ),
+            &mut 0,
+        ),
+    );
+    root.style.extend([
+        declaration(P::FontSize, px(20.0)),
+        declaration(P::LineHeight, px(40.0)),
+        declaration(P::TextBoxTrim, keyword("both")),
+        declaration(P::TextBoxEdge, keyword("cap alphabetic")),
+    ]);
+    let tree = layout_test_tree_with_measurer(
+        root,
+        &mut MetricMeasurer(DeterministicTextMeasurer::default()),
+    );
+    let first = box_by_id(&tree, "first");
+    assert_eq!(first.text_lines[0].baseline, 7.0);
+    assert_eq!(first.height, 24.0);
+    assert_eq!(box_by_id(&tree, "middle").height, 40.0);
+    assert_eq!(box_by_id(&tree, "last").height, 30.0);
+    assert_eq!(box_by_id(&tree, "wrap").height, 30.0);
+    assert_eq!(box_by_id(&tree, "root").height, 94.0);
+}
+
+#[test]
+fn an_intervening_edge_blocks_only_its_own_side() {
+    for (style, height) in [
+        ("padding-top:5px", 31.0),
+        ("padding-bottom:5px", 33.0),
+        ("padding-top:5px;padding-bottom:5px", 50.0),
+        ("border-bottom-width:3px;border-bottom-style:solid", 31.0),
+        ("padding-top:0", 14.0),
+        ("text-box-trim:none;text-box-edge:auto", 20.0),
+        ("display:flex", 40.0),
+        ("display:grid", 40.0),
+        (
+            "padding-top:2px;padding-bottom:2px;text-box-trim:trim-both;text-box-edge:ex text",
+            18.0,
+        ),
+    ] {
+        let source = format!("<div id='child' style='{style}'>body</div>");
+        let mut root = element("root", "div", html(&mut source.as_str(), &mut 0));
+        root.style.extend([
+            declaration(P::FontSize, px(20.0)),
+            declaration(P::LineHeight, px(40.0)),
+            declaration(P::TextBoxTrim, keyword("both")),
+            declaration(P::TextBoxEdge, keyword("cap alphabetic")),
+        ]);
+        let tree = layout_test_tree_with_measurer(
+            root,
+            &mut MetricMeasurer(DeterministicTextMeasurer::default()),
+        );
+        assert_eq!(box_by_id(&tree, "child").height, height, "{style}");
+    }
 }
 
 #[test]

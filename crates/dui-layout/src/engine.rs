@@ -115,6 +115,7 @@ mod table;
 #[cfg(test)]
 mod tests;
 mod text_fit;
+mod text_box_edge;
 mod text_rules;
 mod text_scale;
 mod text_selection;
