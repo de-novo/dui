@@ -21263,6 +21263,18 @@
       }
     },
     {
+      "input": "ReactNative/TextStyle.verticalAlign",
+      "property": "alignContent",
+      "kind": "keyword",
+      "values": {
+        "auto": "start",
+        "top": "start",
+        "middle": "center",
+        "bottom": "end"
+      },
+      "precedence": 1
+    },
+    {
       "input": "ReactNative/TextStyle.writingDirection",
       "writes": [
         {

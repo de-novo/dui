@@ -39758,6 +39758,20 @@
   "unresolved": 0
  },
  {
+  "input": "ReactNative/TextStyle.verticalAlign",
+  "value": "auto",
+  "style": [
+   [
+    "alignContent",
+    {
+     "kind": "keyword",
+     "value": "start"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "ReactNative/TextStyle.writingDirection",
   "value": "ltr",
   "style": [

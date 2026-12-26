@@ -40,15 +40,7 @@
         }
       ],
       "bundles": [],
-      "unconverted": [
-        {
-          "reason": "component",
-          "needs": "TextStyle.textAlignVertical: the same setting under its web name",
-          "inputs": [
-            "TextStyle.verticalAlign"
-          ]
-        }
-      ]
+      "unconverted": []
     }
   ]
 }

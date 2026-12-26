@@ -91,7 +91,6 @@ pub const NOT_PORTED: &[NotPorted] = not_ported! {
     "parentEdge" => "android",
     "pixels" => "android",
     "raisedBy" => "android",
-    "reactNativeShadow" => "react-native",
     "roundedClip" => "drawing",
     "scale" => "android",
     "shadowAlpha" => "android",

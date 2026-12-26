@@ -1,0 +1,46 @@
+{
+ "cases": [
+  {
+   "name": "Vertical alignment uses middle",
+   "facts": [{"input": "ReactNative/TextStyle.verticalAlign", "value": "middle"}],
+   "style": [
+    {"property": "alignContent", "value": {"kind": "keyword", "value": "center"}}
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "The center spelling belongs to textAlignVertical only",
+   "facts": [{"input": "ReactNative/TextStyle.verticalAlign", "value": "center"}],
+   "style": [],
+   "unresolved": 1
+  },
+  {
+   "name": "A string of variants becomes one sorted feature map",
+   "facts": [
+    {"input": "ReactNative/TextStyle.fontVariant", "value": "tabular-nums small-caps"}
+   ],
+   "style": [
+    {
+     "property": "fontFeatures",
+     "value": {
+      "kind": "fontFeatures",
+      "settings": [{"tag": "smcp", "value": 1}, {"tag": "tnum", "value": 1}]
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "The default empty array leaves feature settings absent",
+   "facts": [{"input": "ReactNative/TextStyle.fontVariant", "value": []}],
+   "style": [],
+   "unresolved": 0
+  },
+  {
+   "name": "An unknown variant invalidates the whole value",
+   "facts": [{"input": "ReactNative/TextStyle.fontVariant", "value": "small-caps unknown"}],
+   "style": [],
+   "unresolved": 1
+  }
+ ]
+}
