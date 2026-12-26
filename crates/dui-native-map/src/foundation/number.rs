@@ -55,7 +55,7 @@ pub fn four_decimals(n: f64) -> f64 {
     fixed(n, 1e4)
 }
 
-fn fixed(n: f64, scale: f64) -> f64 {
+pub(crate) fn fixed(n: f64, scale: f64) -> f64 {
     if n.abs() >= 1e16 / scale {
         return n;
     }
