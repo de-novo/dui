@@ -19,6 +19,7 @@ use crate::{
     style::ComputedStyle,
 };
 use dui_core::source_model as sm;
+use unicode_properties::{GeneralCategory, UnicodeGeneralCategory};
 use unicode_segmentation::UnicodeSegmentation;
 
 const HALF_WIDTH: &str = "halt";
@@ -212,14 +213,14 @@ fn letter(ch: char) -> bool {
         && !matches!(ch as u32, 0x2160..=0x2188 | 0x24b6..=0x24e9)
 }
 
+/// CSS Text 4 §8.4.1 separates decimal digits (Nd) from ideographs. Fullwidth
+/// digits already occupy their own cell. Other numeric characters, such as
+/// fractions and number signs, do not take this space.
 fn digit(ch: char) -> bool {
-    // Of the numeric characters only the decimal digits count.
     ch.is_ascii_digit()
-        || (ch.is_numeric()
-            && matches!(ch as u32, 0x660..=0x9ef | 0xa66..=0xb6f | 0xbe6..=0xbef | 0xc66..=0xc6f
-                | 0xce6..=0xcef | 0xd66..=0xd6f | 0xde6..=0xf29 | 0x1040..=0x1099
-                | 0x17e0..=0x17e9 | 0x1810..=0x19d9 | 0x1a80..=0x1c59 | 0xa620..=0xabf9
-                | 0x1d7ce..=0x1d7ff))
+        || (!ch.is_ascii()
+            && !('０'..='９').contains(&ch)
+            && ch.general_category() == GeneralCategory::DecimalNumber)
 }
 
 fn mark(ch: char) -> bool {

@@ -2912,3 +2912,41 @@ fn a_box_that_fits_several_texts_exactly_shows_no_ellipsis() {
         }
     }
 }
+
+#[test]
+fn east_asian_spacing_uses_decimal_digits_across_scripts() {
+    let width = |value: &str, mode: &str| {
+        let mut root = sized_text_root("root", value, 300.);
+        root.style
+            .push(declaration(P::TextAutospace, keyword(mode)));
+        let tree = layout_test_tree(root);
+        let lines = &box_by_id(&tree, "root").text_lines;
+        assert!(lines.iter().all(|line| line.line == 0));
+        lines.iter().map(|line| line.width).sum::<f64>()
+    };
+    // The two boundaries add one eighth of the 10px em each. Compare the
+    // same text with spacing disabled, independently of glyph advances.
+    for digit in ['7', '١', '௧', '൧', '႐', '᪀', '𝟙'] {
+        let value = format!("漢{digit}あ");
+        let plain = width(&value, "no-autospace");
+        for mode in ["normal", "ideograph-numeric"] {
+            assert_eq!(width(&value, mode), plain + 2.5, "{value} {mode}");
+        }
+        assert_eq!(width(&value, "ideograph-alpha"), plain);
+    }
+    for value in [
+        "漢７あ",
+        "漢৴あ",
+        "漢༪あ",
+        "漢Ⅳあ",
+        "漢①あ",
+        "漢 ௧ あ",
+        "漢、௧。あ",
+    ] {
+        assert_eq!(
+            width(value, "normal"),
+            width(value, "no-autospace"),
+            "{value}"
+        );
+    }
+}
