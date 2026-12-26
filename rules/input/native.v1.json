@@ -12473,6 +12473,7 @@
       "writes": [
         {
           "property": "textMask",
+          "precedence": 1,
           "by": {
             "input": "Flutter/material.TextField.obscureText",
             "cases": {

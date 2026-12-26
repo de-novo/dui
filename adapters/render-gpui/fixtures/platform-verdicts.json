@@ -46,6 +46,22 @@
         "2"
       ]
     },
+    "appkit-values-truncation": {
+      "host": "appkit-values-truncation",
+      "source": "QuartzCore.CATextLayer.truncationMode, scripts/platforms/text-effects, macOS Version 26.5 (Build 25F71)",
+      "options": [
+        "--scale",
+        "1"
+      ]
+    },
+    "appkit-values-truncation@2x": {
+      "host": "appkit-values-truncation",
+      "source": "QuartzCore.CATextLayer.truncationMode, scripts/platforms/text-effects, macOS Version 26.5 (Build 25F71)",
+      "options": [
+        "--scale",
+        "2"
+      ]
+    },
     "appkit@2x": {
       "host": "appkit",
       "source": "Measured by scripts/platforms/appkit-host with Xcode 26.6 Build version 17F113, macOS SDK 26.5",
@@ -69,10 +85,31 @@
       "source": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4",
       "options": []
     },
+    "flutter-layers": {
+      "host": "flutter-layers",
+      "source": "Flutter 3.50.4 Canvas.saveLayer from .github/pr-evidence/flutter-layer-blend/{390x844,1440x920}/native at 1x and 2x",
+      "options": []
+    },
     "flutter-styles": {
       "host": "flutter-styles",
       "source": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4",
       "options": []
+    },
+    "flutter-text-mask": {
+      "host": "flutter-text-mask",
+      "source": "Flutter EditableText, scripts/platforms/text-effects, Flutter 3.50.4 • channel stable • https://github.com/flutter/flutter.git",
+      "options": [
+        "--scale",
+        "1"
+      ]
+    },
+    "flutter-text-mask@2x": {
+      "host": "flutter-text-mask",
+      "source": "Flutter EditableText, scripts/platforms/text-effects, Flutter 3.50.4 • channel stable • https://github.com/flutter/flutter.git",
+      "options": [
+        "--scale",
+        "2"
+      ]
     },
     "gpui-style": {
       "host": "gpui-style",
@@ -505,6 +542,12 @@
     "appkit-values-stripes@2x style.rowStripeColor=inherit": "same picture as the proven 1440-dark-reset (dark) with none",
     "appkit-values-stripes@2x style.rowStripeColor=none": "shown in 1440-dark-reset (dark)",
     "appkit-values-stripes@2x style.rowStripeColor=token": "same picture as the proven 1440-dark-reset (dark) with none",
+    "appkit-values-truncation style.truncationPosition=end": "shown in 390-columns-reset (light)",
+    "appkit-values-truncation style.truncationPosition=inherit": "same picture as the proven 390-columns-reset (light) with end",
+    "appkit-values-truncation style.truncationPosition=middle": "shown in 390-columns-middle (light)",
+    "appkit-values-truncation style.truncationPosition=token": "same picture as the proven 390-columns-reset (light) with end",
+    "appkit-values-truncation@2x style.truncationPosition=end": "used only where the pictures are not equal: 1440-columns-end (light)",
+    "appkit-values-truncation@2x style.truncationPosition=middle": "used only where the pictures are not equal: 1440-columns-middle (light)",
     "appkit@2x style.cornerBottomLeftShape=continuous": "no visible effect in menu (dark-inactive)",
     "appkit@2x style.cornerBottomRightShape=continuous": "no visible effect in menu (dark-inactive)",
     "appkit@2x style.cornerTopLeftShape=continuous": "no visible effect in menu (dark-inactive)",
@@ -714,6 +757,19 @@
     "flutter style.wheelCurvature=token": "same picture as the proven date-picker+long-time-cupertino (dark) with number",
     "flutter style.wheelOffAxis=number": "shown in date-picker+long-time-cupertino (dark)",
     "flutter style.wheelOffAxis=token": "same picture as the proven date-picker+long-time-cupertino (dark) with number",
+    "flutter-layers style.blendMode=clear": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=destination": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=destination-atop": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=destination-in": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=destination-out": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=destination-over": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=modulate": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=plus": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=source": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=source-atop": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=source-in": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=source-out": "shown in modes (both widths and scales)",
+    "flutter-layers style.blendMode=xor": "shown in modes (both widths and scales)",
     "flutter-styles style.caretColor=color": "shown in style.caret_over_text-material3 (dark)",
     "flutter-styles style.caretColor=inherit": "same picture as the proven style.caret_over_text-material3 (dark) with color",
     "flutter-styles style.caretColor=token": "same picture as the proven style.caret_over_text-material3 (dark) with color",
@@ -1061,6 +1117,14 @@
     "flutter-styles style.widthStep=length:vmin": "same picture as the proven style.size_steps-material3 (dark) with 50 dp",
     "flutter-styles style.widthStep=length:vw": "same picture as the proven style.size_steps-material3 (dark) with 50 dp",
     "flutter-styles style.widthStep=token": "same picture as the proven style.size_steps-material3 (dark) with 50 dp",
+    "flutter-text-mask style.caretHeight=length:lh": "no visible effect in 1440-hash (light)",
+    "flutter-text-mask style.fontMetricsRounding=line-from-bottom": "no visible effect in 1440-hash (light)",
+    "flutter-text-mask style.pixelSnapping=none": "no visible effect in 1440-hash (light)",
+    "flutter-text-mask style.textMask=text": "shown in 1440-hash (light)",
+    "flutter-text-mask@2x style.caretHeight=length:lh": "no visible effect in 1440-hash (light)",
+    "flutter-text-mask@2x style.fontMetricsRounding=line-from-bottom": "no visible effect in 1440-hash (light)",
+    "flutter-text-mask@2x style.pixelSnapping=none": "no visible effect in 1440-hash (light)",
+    "flutter-text-mask@2x style.textMask=text": "shown in 1440-hash (light)",
     "gpui-style style.foregroundLayers=border": "shown in overlap (frame above child, below later sibling)",
     "gtk style.pixelSnapping=auto": "no visible effect in table (dark-inactive)",
     "gtk style.pixelSnapping=half-down": "no visible effect in segmented-control-attention (dark-inactive)",
@@ -2200,5 +2264,37 @@
     "uikit@2x style.pixelSnapping=auto": "no visible effect in list-row (dark-inactive)",
     "uikit@2x style.pixelSnapping=none": "no visible effect in alert-dialog (dark-inactive)",
     "uikit@2x style.surfaceLighting=none": "no visible effect in button.glass-large (dark-inactive)"
+  },
+  "series": {
+    "appkit-values-truncation style.truncationPosition=end": {
+      "1440-columns-reset@1x": "near",
+      "1440-columns-reset@2x": "near",
+      "1440-reset@1x": "near",
+      "1440-reset@2x": "near",
+      "390-columns-reset@1x": "equal",
+      "390-columns-reset@2x": "near",
+      "390-reset@1x": "equal",
+      "390-reset@2x": "near"
+    },
+    "appkit-values-truncation style.truncationPosition=middle": {
+      "1440-columns-middle@1x": "near",
+      "1440-columns-middle@2x": "near",
+      "1440-middle@1x": "different",
+      "1440-middle@2x": "near",
+      "390-columns-middle@1x": "equal",
+      "390-columns-middle@2x": "near",
+      "390-middle@1x": "different",
+      "390-middle@2x": "different"
+    },
+    "flutter-text-mask style.textMask=text": {
+      "1440-hash@1x": "equal",
+      "1440-hash@2x": "equal",
+      "1440-star@1x": "equal",
+      "1440-star@2x": "equal",
+      "390-hash@1x": "equal",
+      "390-hash@2x": "equal",
+      "390-star@1x": "equal",
+      "390-star@2x": "equal"
+    }
   }
 }
