@@ -2,10 +2,12 @@ import csv
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
-from catalog import (INPUT_FILES, ROOT, build, canonical, extract, generic_inputs, native_inputs, native_values, properties,
-                     shared_types, through_families, web_inputs, write_crosswalk)
+from catalog import (INPUT_FILES, ROOT, build, canonical, extract, generate, generic_inputs, linked_bindings,
+                     native_inputs, native_values, properties, sdk_values, shared_types, through_families,
+                     web_inputs, write_crosswalk)
 
 
 class Inventory(unittest.TestCase):
@@ -126,6 +128,45 @@ class Inventory(unittest.TestCase):
         bindings, assessed = native_inputs(registry, [json.loads(f.read_text()) for f in INPUT_FILES])
         self.assertFalse(bindings.keys() & assessed.keys())
         self.assertGreater(len(bindings), len(registry["entries"]))
+
+    def test_measurements_do_not_hide_registered_sdk_values(self):
+        self.assertIn("iOS/SwiftUICore.Color.accentColor", sdk_values())
+
+    def test_routes_follow_each_spelling_without_changing_the_shared_entry(self):
+        entry = {"property": "left", "kind": "dp"}
+        bindings = {"Kit/A.x": entry, "Kit/B.x": entry}
+        rows = [{"property": "right", "sourceInputs": {"Kit": ["Kit/A.x"]}},
+                {"property": "left", "sourceInputs": {"Kit": list(bindings), "Web": ["left"]}}]
+        linked = linked_bindings(bindings, rows)
+        self.assertEqual(properties(linked["Kit/A.x"]), ["left", "right"])
+        self.assertEqual(properties(linked["Kit/B.x"]), ["left"])
+        self.assertEqual(properties(entry), ["left"])
+        with self.assertRaisesRegex(ValueError, "Stale native support matrix"):
+            linked_bindings(bindings, rows[:1])
+
+    def test_catalog_matches_all_native_routes_including_color_only_parts(self):
+        registry = json.loads((ROOT / "rules/input/native.v1.json").read_text())
+        bindings, _ = native_inputs(registry, [json.loads(f.read_text()) for f in INPUT_FILES])
+        rows = json.loads((ROOT / "rules/support-matrix.v1.json").read_text())["modelProperties"]
+        linked = linked_bindings(bindings, rows)
+        self.assertEqual({(name, p) for name, binding in linked.items() for p in properties(binding)},
+                         {(name, row["property"]) for row in rows
+                          for platform, names in row["sourceInputs"].items() if platform != "Web"
+                          for name in names})
+        self.assertEqual(properties(linked["Android/R.attr.focusedSearchResultHighlightColor"]), ["background"])
+        self.assertIn("fillLayers", properties(linked["Android/R.attr.background"]))
+
+    def test_missing_sdk_names_still_fail_and_keep_diagnostics_separate(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("catalog.build", return_value=([], {})):
+            out = Path(tmp)
+            with self.assertRaisesRegex(ValueError, "Bindings missing from SDK snapshots"):
+                generate(out, out)
+            self.assertFalse((out / "catalog.csv").exists())
+            self.assertIn("Android/R.attr.statusBarColor", (out / "incomplete/missing.txt").read_text().splitlines())
+            self.assertTrue((out / "incomplete/bindings.csv").is_file())
+            hashes = json.loads((out / "incomplete/sources.json").read_text())
+            self.assertIn("rules/input/native-values/apple-font-traits.v1.json", hashes)
+            self.assertIn("rules/input/native-values/apple-system-font.v1.json", hashes)
 
     def test_fail_on_markup_drift(self):
         with tempfile.TemporaryDirectory() as tmp:

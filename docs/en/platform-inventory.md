@@ -9,17 +9,22 @@ The Node platform tools use the WebAssembly build of `dui-native-map`. Install t
 ```sh
 rustup target add wasm32-unknown-unknown
 npm run build:native-map
+node scripts/platforms/native-samples.mjs --write
+npm run support:matrix -- --check
 python3 scripts/platforms/snapshot.py target/sdk-inputs
 python3 scripts/platforms/catalog.py target/sdk-inputs target/platforms
 python3 -B scripts/platforms/test_catalog.py
-node --test scripts/platforms/*.test.mjs scripts/support-matrix.test.mts
-node scripts/platforms/native-samples.mjs --write
+node --test scripts/platforms/*.test.mjs
 cargo test -p dui-core --test native_style_fixtures
 ```
 
 The [platform converter tests](../../scripts/platforms/convert.test.mjs) run a [Rust check](../../crates/dui-native-map/examples/native-input-coverage/main.rs) for every native input linked from `modelProperties[].sourceInputs`. It sends each spelling, including aliases, through `convertElements` with and without just that fact. A passing example changes the final value of a declared property on the same part and state, with a resolved value that the v1 reader accepts. Fixed fallback constants such as border-box sizing alone do not count. This checks that at least one value reaches the model. Other values, other destinations and pixel accuracy need separate tests.
 
 The check reuses the [sample builder](../../scripts/platforms/native-samples.mjs). For a group or conditional input that needs more context, add one ordered array of facts per line in [compound-inputs.jsonl](../../crates/dui-native-map/examples/native-input-coverage/compound-inputs.jsonl). Each fact names its full `input` and supplies its SDK value and any required unit or context. The check removes one fact at a time and retains its neighbors in order. An incomplete group can be unresolved in the removal control.
+
+The catalog reads the [matrix](../../rules/support-matrix.v1.json) for every spelling’s model destinations, including mirrored writes and additional properties specific to an alias. It checks that the registered writes appear there. Apple font metrics and trait measurements contribute source hashes without adding SDK names.
+
+If a registered or assessed name is missing from the SDK snapshots, the command still fails. It puts diagnostic tables under `target/platforms/incomplete/` and lists missing names in `missing.txt`. The binding table includes all declared routes. Only observed declarations enter the candidate catalog and crosswalk. A missing name does not create a candidate or a renderer result.
 
 The offline step combines Webref and Chromium data with SDK snapshots. It writes source hashes, a candidate catalog and a [binding](../../rules/input/native.v1.json) report. Candidates include methods, overloads and nonvisual APIs. Coverage is partial. The Apple inputs cover four modules each, using public symbol graphs for iOS and declaration scanning for macOS. Compose covers nine modules. Qt and WinUI include type indexes and selected base members. A missing name is inconclusive. Markup, annotations and SDK changes can affect extraction.
 
