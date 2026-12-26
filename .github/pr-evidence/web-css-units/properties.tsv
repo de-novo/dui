@@ -1,0 +1,85 @@
+properties	css_inputs
+backdropBlur	backdrop-filter
+borderBottomLeftRadius	border-bottom-left-radius border-end-start-radius
+borderBottomRightRadius	border-bottom-right-radius border-end-end-radius
+borderBottomWidth	border border-block border-block-end border-block-end-width border-bottom border-bottom-width
+borderImage	border-image-outset border-image-width
+borderLeftWidth	border border-inline border-inline-start border-inline-start-width border-inline-width border-left border-left-width
+borderRightWidth	border border-inline border-inline-end border-inline-end-width border-right border-right-width
+borderSpacing	border-spacing
+borderTopLeftRadius	border-radius border-start-start-radius border-top-left-radius
+borderTopRightRadius	border-start-end-radius border-top-right-radius
+borderTopWidth	border border-block border-block-start border-block-start-width border-block-width border-top border-top-width border-width
+borderWidth	border
+bottom	bottom inset-block-end
+boxShadow	box-shadow
+clipShape	clip-path
+columnDividerWidth	column-rule column-rule-width
+columnGap	column-gap
+columnWidth	column-width columns
+fillLayers	background-image background-position
+filter	filter
+flexBasis	flex flex-basis
+fontSize	font font-size
+gridAutoColumns	grid-auto-columns
+gridAutoRows	grid-auto-rows
+gridTemplateColumns	grid-template-columns
+gridTemplateRows	grid-template-rows
+height	block-size height
+left	inset-inline inset-inline-start left
+letterSpacing	letter-spacing
+lineHeight	line-height
+marginBottom	margin-block-end margin-bottom
+marginEnd	margin-inline-end margin-right
+marginStart	margin-inline margin-inline-start margin-left
+marginTop	margin margin-block margin-block-start margin-top
+maskLayers	mask-image mask-position mask-size
+maxHeight	max-block-size max-height
+maxWidth	max-inline-size max-width
+minHeight	min-block-size min-height
+minWidth	min-inline-size min-width
+outlineOffset	outline-offset
+outlineWidth	outline outline-width
+overflowClipMargin	overflow-clip-margin
+paddingBottom	padding-block-end padding-bottom
+paddingEnd	padding-inline-end padding-right
+paddingStart	padding-inline padding-inline-start padding-left
+paddingTop	padding padding-block padding-block-start padding-top
+perspectiveDistance	perspective
+perspectiveOriginX	perspective-origin
+replacedContentPosition	object-position
+right	inset-inline-end right
+rowGap	gap row-gap
+scrollMarginBottom	scroll-margin-block-end scroll-margin-bottom
+scrollMarginLeft	scroll-margin-inline-start scroll-margin-left
+scrollMarginRight	scroll-margin-inline-end scroll-margin-right
+scrollMarginTop	scroll-margin scroll-margin-block-start scroll-margin-top
+scrollPaddingBottom	scroll-padding-block-end scroll-padding-bottom
+scrollPaddingLeft	scroll-padding-inline-start scroll-padding-left
+scrollPaddingRight	scroll-padding-inline-end scroll-padding-right
+scrollPaddingTop	scroll-padding scroll-padding-block-start scroll-padding-top
+shadowX	box-shadow
+shapeCenterX	cx
+shapeCenterY	cy
+shapeRadius	r
+shapeRadiusX	rx
+shapeRadiusY	ry
+shapeX	x
+shapeY	y
+strokeDashArray	stroke-dasharray
+strokeDashOffset	stroke-dashoffset
+strokeWidth	stroke-width
+tabSize	tab-size
+textDecorationThickness	text-decoration text-decoration-thickness
+textIndent	text-indent
+textShadow	text-shadow
+textUnderlineOffset	text-underline-offset
+tileWidth	background-size
+top	inset inset-block inset-block-start top
+transform	transform translate
+transformOriginX	transform-origin
+verticalAlign	vertical-align
+width	inline-size width
+wordSpacing	word-spacing
+wrapShape	shape-outside
+wrapShapeMargin	shape-margin

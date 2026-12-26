@@ -1,6 +1,7 @@
 //! Check the actual compiled-sheet winners, including shorthands that emit
 //! more than one model property. A property name alone is not a success.
-use crate::support::cases::expand_stylesheet;
+use crate::support::{cases::expand_stylesheet, values::assert_length_px};
+use dui_core::source_model::StyleProperty as P;
 use dui_core::source_model::{Element, StyleSyntax, StyleValue};
 use serde_json::{Value, json};
 
@@ -49,11 +50,25 @@ fn row(property: &str, template: &str, context: &str) -> Value {
         .zip(&parsed)
         .filter_map(|(input, found)| (distinct && found == target).then_some(*input))
         .collect::<Vec<_>>();
+    if distinct || !context.is_empty() {
+        assert_eq!(hits, SAMPLES[..SAMPLES.len() - 2], "{property}: {parsed:?}");
+        assert_ne!(
+            &parsed[SAMPLES.len() - 1],
+            target,
+            "{property} invalid unit"
+        );
+        assert_ne!(
+            &parsed[SAMPLES.len() - 1],
+            control,
+            "{property} invalid unit"
+        );
+    }
     json!({"css":property,"template":template,"context":context,"matches":hits,"target":target,"control":control,"invalid":parsed.last()})
 }
 
 #[test]
 fn compiled_length_inventory() {
+    let mut distinct = 0;
     for line in include_str!("absolute_lengths.txt")
         .lines()
         .filter(|l| !l.starts_with('#'))
@@ -61,9 +76,16 @@ fn compiled_length_inventory() {
         let (template, names) = line.split_once('|').expect("value | properties");
         for name in names.split_ascii_whitespace() {
             let evidence = row(name, template.trim(), "");
+            if evidence["matches"]
+                .as_array()
+                .is_some_and(|hits| !hits.is_empty())
+            {
+                distinct += 1;
+            }
             println!("length-evidence {evidence}");
         }
     }
+    assert_eq!(distinct, 138, "standalone properties with distinct winners");
 }
 
 // With no border style, a border width computes to zero. With no image
@@ -106,43 +128,57 @@ fn compiled_length_companions() {
 }
 
 #[test]
-fn mixed_units_in_the_cascade_retain_order_and_use_the_right_context() {
-    use crate::support::values::assert_length_px;
-    use dui_core::source_model::StyleProperty as P;
+fn mixed_units_in_shorthands_and_substituted_values() {
     let elements = expand_stylesheet(
-        r#"
-        main { width:2in; letter-spacing:1pc }
-        .a { margin: .25in .635cm 6.35mm 25.4Q; padding: 1pc 2pc; padding-inline-start: .5in }
-        .b { --u: .25in; width:calc(var(--u) + 1pc); height:var(--missing, 25.4Q) }
-        .c { width:inherit; letter-spacing:unset; padding-left:2pc; padding-left:initial }
-        .d { width:1pc; width:1pcx; margin:3pc; margin:4pc 2pp; padding: 6.35mm; padding:-1cm }
-        .e { width:8px; height:.25in }
-        @media (min-width: 10in) { .e { width:2pc } }
-        @media (max-width: 1in) { .e { height:9pc } }
-        .f { direction:rtl; padding-inline-start:.25in; padding-inline-end:2pc; padding-right:.5in }
-    "#,
-        &["a", "b", "c", "d", "e", "f"],
+        ".a { margin:.25in .635cm 6.35mm 25.4Q; padding:1pc 2pc; padding-inline-start:.5in }
+         .b { --u:.25in; width:calc(var(--u) + 1pc); height:var(--missing, 25.4Q) }",
+        &["a", "b"],
     );
     for property in [P::MarginTop, P::MarginBottom, P::MarginStart, P::MarginEnd] {
         assert_length_px(&elements[0], property, 24.);
     }
-    for (i, p, x) in [
-        (0, P::PaddingTop, 16.),
-        (0, P::PaddingStart, 48.),
-        (0, P::PaddingEnd, 32.),
-        (1, P::Width, 40.),
-        (1, P::Height, 24.),
-        (2, P::Width, 192.),
-        (2, P::LetterSpacing, 16.),
-        (2, P::PaddingStart, 0.),
-        (3, P::Width, 16.),
-        (3, P::MarginBottom, 48.),
-        (3, P::PaddingTop, 24.),
-        (4, P::Width, 32.),
-        (4, P::Height, 24.),
-        (5, P::PaddingStart, 48.),
-        (5, P::PaddingEnd, 32.),
-    ] {
-        assert_length_px(&elements[i], p, x);
-    }
+    assert_length_px(&elements[0], P::PaddingTop, 16.);
+    assert_length_px(&elements[0], P::PaddingStart, 48.);
+    assert_length_px(&elements[0], P::PaddingEnd, 32.);
+    assert_length_px(&elements[1], P::Width, 40.);
+    assert_length_px(&elements[1], P::Height, 24.);
+}
+
+#[test]
+fn absolute_lengths_inherit_reset_and_preserve_a_valid_prior_declaration() {
+    let elements = expand_stylesheet(
+        "main { width:2in; letter-spacing:1pc }
+         .reset { width:inherit; letter-spacing:unset; padding-left:2pc; padding-left:initial }
+         .invalid { width:1pc; width:1pcx; margin:3pc; margin:4pc 2pp; padding:6.35mm; padding:-1cm }",
+        &["reset","invalid"],
+    );
+    assert_length_px(&elements[0], P::Width, 192.);
+    assert_length_px(&elements[0], P::LetterSpacing, 16.);
+    assert_length_px(&elements[0], P::PaddingStart, 0.);
+    assert_length_px(&elements[1], P::Width, 16.);
+    assert_length_px(&elements[1], P::MarginBottom, 48.);
+    assert_length_px(&elements[1], P::PaddingTop, 24.);
+}
+
+#[test]
+fn absolute_media_bounds_use_the_css_reference_pixel() {
+    let elements = expand_stylesheet(
+        ".target { width:8px; height:.25in }
+         @media (min-width: 10in) { .target { width:2pc } }
+         @media (max-width: 1in) { .target { height:9pc } }",
+        &["target"],
+    );
+    assert_length_px(&elements[0], P::Width, 32.);
+    assert_length_px(&elements[0], P::Height, 24.);
+}
+
+#[test]
+fn logical_and_physical_lengths_compete_in_the_inherited_direction() {
+    let elements = expand_stylesheet(
+        "main {direction:rtl}
+         .target {padding-inline-start:.25in; padding-inline-end:2pc; padding-right:.5in}",
+        &["target"],
+    );
+    assert_length_px(&elements[0], P::PaddingStart, 48.);
+    assert_length_px(&elements[0], P::PaddingEnd, 32.);
 }
