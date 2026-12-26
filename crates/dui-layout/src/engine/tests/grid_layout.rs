@@ -756,3 +756,53 @@ fn clipped_rows_of_a_centered_grid_keep_the_height_of_their_contents() {
     let [grid, name, mail] = rows("stretch");
     assert_eq!((grid, name + mail), (32.0, 32.0));
 }
+
+#[test]
+fn structured_inherit_uses_the_whole_grid_track_list_and_rejects_stale_tracks() {
+    use sm::StyleProperty as P;
+    for (property, flow) in [
+        (P::GridTemplateColumns, "column"),
+        (P::GridTemplateRows, "row"),
+        (P::GridAutoColumns, "column"),
+        (P::GridAutoRows, "row"),
+    ] {
+        let old = declaration(property, fixed_grid_tracks(&[23., 23., 23.]));
+        let request = declaration(property, keyword("inherit"));
+        let tracks = declaration(property, fixed_grid_tracks(&[50., 70., 50.]));
+        let place = |parent: Vec<sm::StyleDeclaration>, child: Vec<sm::StyleDeclaration>| {
+            let mut grid = test_grid(&["a", "b", "c"]);
+            grid.style.push(declaration(P::GridAutoFlow, keyword(flow)));
+            grid.style.extend(child);
+            let mut root = element("parent", "div", vec![sm::Node::Element(grid)]);
+            root.style = parent;
+            let tree = layout_test_tree(root);
+            let last = box_by_id(&tree, "c");
+            let offset = if flow == "column" { last.x } else { last.y };
+            (offset, box_by_id(&tree, "grid").unresolved.clone())
+        };
+        let parent = vec![old.clone(), tracks.clone()];
+        let inherited = place(parent.clone(), vec![old.clone(), request.clone()]);
+        assert_eq!(inherited, (120., vec![]), "{property:?}");
+        assert_eq!(inherited, place(parent.clone(), vec![tracks.clone()]));
+        assert_eq!(place(parent, vec![request.clone(), old.clone()]).0, 46.);
+        let unknown = declaration(
+            property,
+            sm::StyleValue::Unresolved {
+                text: "inherit".into(),
+                reason: "unknown tracks".into(),
+                refinement: None,
+            },
+        );
+        let missing = place(vec![], vec![old.clone(), request.clone()]);
+        assert_eq!(missing, place(vec![], vec![]));
+        let failed = place(vec![tracks, unknown], vec![old, request]);
+        assert_eq!(failed.0, missing.0);
+        assert!(
+            failed
+                .1
+                .iter()
+                .any(|s| s.ends_with("no proven inherited value")),
+            "{property:?}: {failed:?}"
+        );
+    }
+}

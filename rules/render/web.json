@@ -15316,8 +15316,10 @@
     },
     {
       "cell": "style.gridTemplateColumns=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for gridTemplateColumns",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.grid.json#style.gridTemplateColumns=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridTemplateColumns=inherit"
     },
     {
       "cell": "style.gridTemplateColumns=token",
@@ -15385,8 +15387,10 @@
     },
     {
       "cell": "style.gridTemplateRows=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for gridTemplateRows",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.grid.json#style.gridTemplateRows=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridTemplateRows=inherit"
     },
     {
       "cell": "style.gridTemplateRows=token",
@@ -15540,8 +15544,10 @@
     },
     {
       "cell": "style.gridAutoColumns=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for gridAutoColumns",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.grid.json#style.gridAutoColumns=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoColumns=inherit"
     },
     {
       "cell": "style.gridAutoColumns=token",
@@ -15609,8 +15615,10 @@
     },
     {
       "cell": "style.gridAutoRows=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for gridAutoRows",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.grid.json#style.gridAutoRows=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.gridAutoRows=inherit"
     },
     {
       "cell": "style.gridAutoRows=token",
@@ -15887,8 +15895,10 @@
     },
     {
       "cell": "style.transform=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter emits transform operations in reverse CSS order so the model order is the visible operation order",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.transform.json#style.transform=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.transform=inherit"
     },
     {
       "cell": "style.transform=token",
@@ -17317,8 +17327,10 @@
     },
     {
       "cell": "style.fillLayers=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for fillLayers",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.fill.json#style.fillLayers=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.fillLayers=inherit"
     },
     {
       "cell": "style.fillLayers=token",
@@ -41801,8 +41813,10 @@
     },
     {
       "cell": "style.maskLayers=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS mask-image of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.mask.json#style.maskLayers=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.maskLayers=inherit"
     },
     {
       "cell": "style.maskLayers=token",
@@ -41898,8 +41912,10 @@
     },
     {
       "cell": "style.filter=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter writes the model value as the CSS filter of the same meaning",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.filter=inherit"
     },
     {
       "cell": "style.filter=token",
