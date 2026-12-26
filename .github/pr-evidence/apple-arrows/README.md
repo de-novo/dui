@@ -1,7 +1,11 @@
-# Detached popover arrows on Mac Catalyst
+# Directly set signed offsets on a detached custom UIKit Background
 
-The [host](Arrows.swift) sets `UIPopoverBackgroundView.arrowOffset` on
-[the fixture background](../../../scripts/platforms/value-host/Popovers.swift).
+On Mac Catalyst the [host](Arrows.swift) directly sets a signed
+`UIPopoverBackgroundView.arrowOffset` on the application's
+[custom Background](../../../scripts/platforms/value-host/Popovers.swift).
+The application draws the triangle with `UIBezierPath` in `Background.draw`.
+UIKit supplies the API and rasterization. The harness supplies the edge
+and offset.
 It draws the view into a UIKit image context without a window, presentation,
 or simulator. The 132×72 pt body starts at (40, 64). The view extends
 outward by the arrow height on the requested edge. The [input builder](inputs.mts)
@@ -15,7 +19,7 @@ each at 1× and 2×. All 48 [full images](direct.tsv) agree byte for byte.
 The smallest [effects](effects.tsv) are 254 marks on omission and 304
 on changing the amount. Both exceed the required eight.
 
-The [offset candidates](findings.json) contain one direct dp result and
+The [offset findings](findings.json) contain one direct dp result and
 34 equivalent forms, including ten local and root font units. Each of
 the 35 forms must pass both amounts on all four edges in all four views.
 All 1,120 [comparisons](forms.tsv) restore the pixels, boxes and reports.
@@ -26,13 +30,16 @@ metric. The registered Droid Sans Fallback face is 18 pt at the root and
 length conversion independently of the drawing. The model uses a light
 color scheme with explicit ink and ground colors.
 
-These are isolated measurements. The shared ledger and model are
-unchanged. No iPhone, AppKit, presentation or automatic placement result
-is implied.
+The [source model](../../../docs/en/source-model.md) defines the signed
+distance from an edge midpoint. The [picture gate](../../../docs/en/render-gpui.md)
+requires the declared value, an equal host picture and a visible change on
+removal. These observations cover that model value on this custom background
+only. They establish no system placement, stock popover, iPhone, AppKit or
+source extraction result.
 
 ## Failures retained
 
-At the same +14 pt offset, crossing geometry with ink and ground isolates
+Of 120 direct controls, 64 match and 56 differ. At the same +14 pt offset, crossing geometry with ink and ground isolates
 two differences. The following counts are differing RGBA pixels at 1× / 2×.
 Both viewport sizes give the same counts.
 
@@ -76,3 +83,12 @@ The [frame index](frames.tsv) verifies each original RGBA buffer in
 [1440×920 1×](1440x920-1x.mp4) and [1440×920 2×](1440x920-2x.mp4).
 Each clip shows GPUI with the offset omitted, then native +14, GPUI
 +14 in ic, native −18 and GPUI −18 in ric. Only the input changes.
+
+
+The full registration check runs the live group. It pins the input program,
+application drawing, reports and captures before it accepts a ledger entry.
+Pass `--record` to the check to add this host after the live comparison.
+
+```sh
+DUI_DRAW_MODELS=PATH_TO_DRAW_MODELS cargo run --locked -p dui-check -- custom-arrows
+```

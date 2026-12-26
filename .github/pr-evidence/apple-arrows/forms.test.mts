@@ -65,6 +65,7 @@ test("each finding needs both signs on each side in all four views", () => {
 test("the detached host keeps failed edges, defaults and weak effects out of the findings", () => {
   assert.equal(hashes.size, 120);
   assert.equal(comparisons.length, 120);
+  assert.equal(comparisons.filter((r) => r[3] !== r[4]).length, 56);
   const observed = JSON.parse(read("captures/observations.json"));
   for (const [view, key, delta, sdk, gpui] of comparisons) {
     const c = controls().find((row) => row.key === key);

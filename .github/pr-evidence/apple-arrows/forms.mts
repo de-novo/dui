@@ -55,8 +55,8 @@ export function classify(scores: Score[]) {
       .map((cell) => [
         cell,
         cell === direct
-          ? "shown in top-given (light)"
-          : "same picture as the proven top-given (light) with 14 dp",
+          ? "shown in top-given (light, detached custom UIKit Background, application triangle, directly set signed offset)"
+          : "same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp",
       ]),
   );
 }

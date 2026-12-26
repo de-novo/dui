@@ -1,4 +1,6 @@
-// Use the application's actual background, independently of presentation.
+// Mac Catalyst, detached custom UIKit Background. The application provides
+// the triangle in Background.draw. This harness directly sets the signed
+// arrowOffset. No system placement or stock popover is under test.
 // Do not call present(_:animated:), make a window or start UIApplication.
 import UIKit
 
