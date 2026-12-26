@@ -9,6 +9,7 @@ use crate::source_model::{
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod android_bars;
 mod app_values;
 mod calendar_parts;
 mod compose_parts;

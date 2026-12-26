@@ -217,7 +217,7 @@ pub struct BoxNode {
     /// How far the content of this scroll container fades toward its edges
     /// (`scrollEdgeEffect`), at its initial scroll position.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub edge_fade: Option<EdgeFade>,
+    pub edge_fade: Option<Box<EdgeFade>>,
     /// The notch cut into one of the box's edges (`edgeCutout`), which its background,
     /// border, shadow and clip follow.
     #[serde(default, skip_serializing_if = "Option::is_none")]

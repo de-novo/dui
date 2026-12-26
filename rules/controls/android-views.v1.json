@@ -3099,6 +3099,7 @@
       "source": "measured",
       "open": [
         {
+          "if": ["!given:scrollbarWidth=none"],
           "what": "Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls"
         }
       ],
@@ -3112,7 +3113,36 @@
           "scrollbarColor": "$scrollThumb #00000000",
           "direction": "column"
         },
-        "when": [{"if": ["has:extent"], "style": {"overflow": "hidden"}}],
+        "when": [
+          {"if": ["has:extent"], "style": {"overflow": "hidden"}},
+          {
+            "if": [
+              "!has:extent",
+              "given:scrollbarGutter=stable",
+              "variant:horizontal",
+              "!given:scrollbarWidth=none"
+            ],
+            "style": {"overflowX": "scroll", "overflowY": "hidden"}
+          },
+          {
+            "if": [
+              "!has:extent",
+              "!given:scrollbarThickness",
+              "!given:scrollbarWidth=none",
+              "!variant:horizontal"
+            ],
+            "style": {"scrollbarThickness": 4}
+          },
+          {
+            "if": [
+              "!has:extent",
+              "!given:scrollbarThickness",
+              "!given:scrollbarWidth=none",
+              "variant:horizontal"
+            ],
+            "style": {"scrollbarThickness": 4}
+          }
+        ],
         "parts": [
           {
             "name": "content",
@@ -3127,25 +3157,39 @@
           },
           {
             "name": "thumb",
-            "only": ["has:extent", "!variant:horizontal"],
+            "only": [
+              "has:extent",
+              "!given:scrollbarWidth=none",
+              "!variant:horizontal"
+            ],
             "style": {
               "position": "absolute",
               "background": "$scrollThumb",
               "right": 0,
               "top": 0,
-              "width": 4,
+              "width": {
+                "author": "scrollbarThickness",
+                "else": 4
+              },
               "height": {"times": "extent", "percent": 100}
             }
           },
           {
             "name": "lying",
-            "only": ["has:extent", "variant:horizontal"],
+            "only": [
+              "has:extent",
+              "!given:scrollbarWidth=none",
+              "variant:horizontal"
+            ],
             "style": {
               "position": "absolute",
               "background": "$scrollThumb",
               "left": 0,
               "bottom": 0,
-              "height": 4,
+              "height": {
+                "author": "scrollbarThickness",
+                "else": 4
+              },
               "width": {"times": "extent", "percent": 100}
             }
           }

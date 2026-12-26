@@ -11,7 +11,7 @@
 use super::style_values::{Values, with_opacity};
 use crate::{hsla, parse_color};
 use dui_layout::{BoxNode, IndicatorRect, ScrollIndicator};
-use gpui::{Bounds, Corners, Window, point, px, size};
+use gpui::{Bounds, Corners, Hsla, Rgba, Window, point, px, size};
 
 const TRACK: u32 = 0xfafafaff;
 const CONTENT_LINE: u32 = 0xe8e8e8ff;
@@ -159,8 +159,26 @@ pub(super) fn fills(node: &BoxNode, values: &Values) -> Vec<Fill> {
     out
 }
 
+/// An indicator with its own thickness uses an eight-bit premultiplied
+/// source. Give GPUI the straight components that yield that source when
+/// it blends the quad. Leave CSS indicators and group opacity alone.
+fn indicator_ink(color: u32, own: bool) -> Hsla {
+    let ink = hsla(color);
+    if !own || ink.a <= 0. || ink.a >= 1. {
+        return ink;
+    }
+    let Rgba { r, g, b, a } = Rgba::from(ink);
+    let alpha = a * 255.;
+    let [r, g, b] = [r, g, b].map(|channel| (channel * alpha).round() / alpha);
+    Rgba { r, g, b, a }.into()
+}
+
 /// Fill the scroll indicators of `node`.
 pub(super) fn paint(node: &BoxNode, values: &Values, opacity: f32, window: &mut Window) {
+    let own = matches!(
+        values.get("scrollbarThickness"),
+        Some(crate::RValue::Length(_))
+    );
     for fill in fills(node, values) {
         let bounds = Bounds::new(
             point(px(fill.x as f32), px(fill.y as f32)),
@@ -171,7 +189,7 @@ pub(super) fn paint(node: &BoxNode, values: &Values, opacity: f32, window: &mut 
         } else {
             px(0.0)
         };
-        let ink = with_opacity(hsla(fill.color), opacity);
+        let ink = with_opacity(indicator_ink(fill.color, own), opacity);
         crate::transform::fill_rect(window, bounds, Corners::all(radius), ink);
     }
 }
@@ -209,6 +227,21 @@ mod tests {
             horizontal: None,
             corner: Some(rect(185.0, 85.0, 15.0, 15.0)),
         }
+    }
+
+    #[test]
+    fn an_eight_bit_source_over_the_window_and_contrasting_backgrounds() {
+        let thumb = 0x5d5f6884;
+        assert_eq!(indicator_ink(thumb, false), hsla(thumb));
+        let Rgba { r, g, b, a } = Rgba::from(indicator_ink(thumb, true));
+        let over = |base: [u8; 3]| {
+            std::array::from_fn::<_, 3, _>(|i| {
+                ([r, g, b][i] * a * 255. + f32::from(base[i]) * (1. - a)).round() as u8
+            })
+        };
+        assert_eq!(over([0; 3]), [48, 49, 54]);
+        assert_eq!(over([255; 3]), [171, 172, 177]);
+        assert_eq!(over([237, 237, 246]), [162, 163, 173]);
     }
 
     #[test]
