@@ -1,4 +1,5 @@
 // What each kind of rule in rules/input/content.v1.json does with the value of an argument.
+import { appearance } from "./appearance.mjs";
 import { plan } from "./control-resolution.mjs";
 import { column, panes, selects, selectsTexts, groundActions } from "./tree.mts";
 import { meshView, partImageActions, particles } from "./drawing.mts";
@@ -55,9 +56,12 @@ const optionsOf = (rule, given) =>
 
 const text = (value) => (typeof value === "number" ? String(value) : value);
 
-function list(value) {
-  const items = (Array.isArray(value) ? value : [value]).map(text).filter((item) => item !== null);
-  return items.every((item) => isText(item) || isNode(item) || item?.control) ? items : undefined;
+function firstPicture(found, value, context) {
+  const items = (Array.isArray(value) ? value : [value]).map(text);
+  const first = appearance("content", { action: "first", items: items.map((item) => ({
+    null: item === null, text: isText(item) ? item : undefined, node: isNode(item), control: !!item?.control,
+  })) });
+  return first === undefined ? false : ACTIONS.image(found, items[first], context);
 }
 
 // A part of a control that the platform makes itself, such as one segment. `controlTree`
@@ -107,17 +111,19 @@ export const ACTIONS = {
     if (!isNode(value)) return ACTIONS.children(found, value);
     const inner = read({ platform, ...value });
     // Only children move over: an object that holds anything else is not such a list.
-    const slots = Object.keys(inner.slots).length + Object.keys(inner.rest).length;
-    if (inner.unresolved.length || inner.symbol || inner.image || slots) return false;
+    if (!appearance("content", { action: "inline", slots: !!Object.keys(inner.slots).length,
+      rest: !!Object.keys(inner.rest).length, unresolved: !!inner.unresolved.length, picture: !!(inner.symbol || inner.image) })) return false;
     found.children.push(...inner.children);
   },
   // A class that shows every picture as an icon (`asIcon`) has a size of its own for it.
   image(found, value, { platform, rule, read }) {
     if (isNode(value)) {
       const inner = read({ platform, ...value });
-      if (!inner.image && !inner.symbol) return false;
+      const styles = appearance("content", { action: "image", picture: !!(inner.image || inner.symbol),
+        icon: !!rule.asIcon, properties: inner.style?.map(([property]) => property) });
+      if (!styles) return false;
       Object.assign(found, { image: inner.image, symbol: inner.symbol });
-      found.style.push(...inner.style.filter(([property]) => !(rule.asIcon && property === "fontSize")));
+      found.style.push(...styles.map((i) => inner.style[i]));
       found.unresolved.push(...inner.unresolved);
     } else {
       if (!isText(value) || !value) return false;
@@ -125,9 +131,7 @@ export const ACTIONS = {
     }
   },
   // The first picture of a sequence, which shows while the sequence has not begun.
-  firstPicture(found, value, context) {
-    return list(value)?.length ? ACTIONS.image(found, list(value)[0], context) : false;
-  },
+  firstPicture,
   symbol(found, value, { platform, rule, given, apple, read }) {
     if (isNode(value)) return ACTIONS.image(found, value, { platform, rule, read });
     // `Icons.adaptive` has two icons for a name: `apple` says the app runs on iOS or macOS.
@@ -245,11 +249,12 @@ export const ACTIONS = {
   // on a side is the number `NAME-1` of the control, and its text the slot of that name.
   ticks(found, value, { rule, given }) {
     if (!Array.isArray(value)) return false;
-    const counts = {};
-    for (const { arguments: tick } of value) {
-      const side = own(rule.ticks, tick?.[rule.at]);
-      if (!side || !Number.isFinite(tick.value)) return false;
-      const name = `${side}-${(counts[side] = (counts[side] ?? 0) + 1)}`;
+    const names = appearance("content", { action: "ticks", sides: rule.ticks, items: value.map((item) => ({
+      key: String(item?.arguments?.[rule.at]), valid: Number.isFinite(item?.arguments?.value),
+    })) });
+    for (const [index, { arguments: tick }] of value.entries()) {
+      const name = names[index];
+      if (!name) return false;
       found.numbers[name] = tick.value;
       const text = tick[rule.text];
       if (text != null && ACTIONS.markup(found, text, { rule: { markup: name }, given }) === false) return false;
