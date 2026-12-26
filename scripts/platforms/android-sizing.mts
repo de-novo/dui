@@ -8,6 +8,15 @@ type Write = {
   value: { kind: string; value: unknown; unit?: string };
 };
 
+type Fact = { path: string; from: unknown; unit?: string; value?: unknown };
+
+// The converter serializes and restores sources, so object identity alone
+// cannot link a winning declaration to the resource its attribute resolved.
+function span(from: unknown) {
+  const { location } = (from ?? {}) as { location?: { file: string; start: number; end: number } };
+  return location && JSON.stringify([location.file, location.start, location.end]);
+}
+
 type Plan = {
   replace: [number, Write["value"]][];
   append: [number, string, Write["value"]][];
@@ -20,8 +29,17 @@ export function textSizing(
   attributes: Record<string, string>,
   density?: number,
   unresolvedStyle?: unknown[],
+  facts: Fact[] = [],
 ) {
-  const declarations = style.map(({ property, value }) => ({ property, value }));
+  const inputs = new Map<string, Omit<Fact, "from">>();
+  for (const { from, path, unit, value } of facts) {
+    const key = span(from);
+    if (key && typeof value === "number") inputs.set(key, { path, unit, value });
+  }
+  const declarations = style.map(({ property, value, from }) => {
+    const key = span(from);
+    return { property, value, input: key ? inputs.get(key) : undefined };
+  });
   const plan: Plan = call({
     android: "textSizing",
     value: { tag, attributes, density, style: declarations },

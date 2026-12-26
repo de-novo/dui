@@ -66,3 +66,22 @@ test("literal px sizes resolve only on a TextView and leave SP defaults intact",
     }
   }
 });
+
+test("only the same XML source span can supply a resolved device measurement", () => {
+  const location = { file: "layout.xml", start: 24, end: 50 };
+  const from = { location, text: 'a:textSize="@dimen/device"' };
+  for (const [source, expected] of [
+    [{ ...location }, 21],
+    [{ ...location, file: "different.xml" }, 42],
+    [{ ...location, start: 23 }, 42],
+    [{ ...location, end: 51 }, 42],
+  ] as const) {
+    const style = [
+      { property: "fontSize", value: { kind: "length", unit: "px", value: 42 }, from },
+    ];
+    const fact = { path: "R.attr.textSize", from: { location: source }, value: 42, unit: "px" };
+    textSizing(style, "TextView", { textSize: "@dimen/device" }, 2, [], [fact]);
+    assert.equal(style[0].value.value, expected);
+    assert.equal(style[0].from, from);
+  }
+});

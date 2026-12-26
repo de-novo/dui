@@ -252,7 +252,7 @@ export function androidLayout(file, input, { direction, values, theme, resources
     const converted = convert(rest);
     if (parents.has(index)) clipAtPadding(source, converted, convert);
     if (drawn.control) styleParts(drawn.control, facts, converted, convert);
-    textSizing(converted.style, element.tag, literals, density, converted.unresolvedStyle);
+    textSizing(converted.style, element.tag, literals, density, converted.unresolvedStyle, rest);
     const constraint = siblings.constraints.get(index) ?? anchored.constraints.get(index);
     if (constraint?.reason)
       converted.unresolvedStyle.push({ ...constraint.from, reason: constraint.reason });

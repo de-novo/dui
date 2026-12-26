@@ -137,3 +137,75 @@ test("invalid uniform values keep their XML locations and do not acquire an omit
     assert.ok(!view.style.some((d) => d.property === "textFitStep" && d.from === view.last("textFit").from));
   }
 });
+
+const dimensions = appResources(fileURLToPath(new URL("../../fixtures/android-dimensions/res", import.meta.url)));
+const fitMode = 'android:autoSizeTextType="uniform"';
+function dimensionViews(attrs, density) {
+  const file = "res/layout/dimensions.xml";
+  const children = attrs.map((a) => '<TextView android:text="π" ' + a + "/>").join("\n");
+  const xml = Buffer.from('<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android">\n' + children + "</FrameLayout>");
+  const [, ...rows] = androidLayout(file, xml, { direction: "ltr", resources: dimensions, density });
+  assert.equal(rows.length, attrs.length);
+  for (const row of rows)
+    for (const { location, text } of [...row.style.map((d) => d.from), ...row.unresolvedStyle]) {
+      assert.equal(location.file, file);
+      assert.equal(xml.subarray(location.start, location.end).toString(), text);
+    }
+  return rows;
+}
+
+test("the same 42 device pixels reach each TextView property through literal and resource XML", () => {
+  const pairs = [
+    ["textSize", "fontSize"],
+    ["autoSizeMinTextSize", "textFitMinimumSize"],
+    ["autoSizeMaxTextSize", "textFitMaximumSize"],
+    ["autoSizeStepGranularity", "textFitStep"],
+  ];
+  const sources = ["42px", "@dimen/device", "@dimen/alternate", "@dimen/logical", "@dimen/scaled", "@dimen/missing", null];
+  const attrs = pairs.flatMap(([key]) => sources.map((raw) =>
+    (key === "textSize" ? "" : fitMode + " ") + (raw ? 'android:' + key + '="' + raw + '"' : "")));
+  for (const density of [1, 2, 2.625, undefined]) {
+    const rows = dimensionViews(attrs, density);
+    for (const [index, [key, property]] of pairs.entries()) {
+      const offset = index * sources.length;
+      const [direct, reference, other, logical, scaled, missing, omitted] = rows.slice(offset, offset + sources.length);
+      const last = (view) => view.style.findLast((d) => d.property === property);
+      const source = (name) => 'android:' + key + '="@dimen/' + name + '"';
+      assert.equal(last(reference).from.text, source("device"));
+      assert.deepEqual(last(reference).value, last(direct).value);
+      assert.deepEqual(last(logical).value, { kind: "length", unit: "dp", value: 42 });
+      assert.deepEqual(last(scaled).value, { kind: "length", unit: "sp", value: 42 });
+      assert.ok(missing.unresolvedStyle.some((d) => d.text === source("missing")));
+      assert.ok(!missing.style.some((d) => d.property === property && d.value.kind === "length"));
+      if (property === "textFitStep") assert.equal(last(missing), undefined);
+      if (density === undefined) {
+        assert.ok(reference.unresolvedStyle.some((d) => d.text === source("device") && /density/.test(d.reason)));
+        continue;
+      }
+      assert.deepEqual(reference.unresolvedStyle, []);
+      assert.deepEqual(last(reference).value, { kind: "length", unit: "px", value: 42 / density });
+      assert.equal(last(other).value.value, 36 / density);
+      assert.notDeepEqual(last(omitted)?.value, last(reference).value);
+      if (property === "textFitStep") assert.equal(last(omitted).value.value, 1 / density);
+    }
+  }
+});
+
+test("resolved step and range errors retain the resource declaration and cannot create a stride", () => {
+  const maximum = 'android:autoSizeMaxTextSize="@dimen/device"';
+  const bad = [
+    'android:autoSizeStepGranularity="@dimen/zero"',
+    'android:autoSizeStepGranularity="@dimen/negative"',
+    'android:autoSizeMinTextSize="@dimen/zero"',
+    'android:autoSizeMinTextSize="21dp" ' + maximum,
+    'android:autoSizeMinTextSize="@dimen/device" ' + maximum,
+  ];
+  const views = dimensionViews(bad.map((attrs) => fitMode + " " + attrs), 2);
+  for (const [index, row] of views.entries()) {
+    assert.ok(row.unresolvedStyle.some((d) => d.text === (index < 3 ? bad[index] : maximum)));
+    assert.ok(!row.style.some((d) => d.property === "textFitStep" && d.from.text === fitMode));
+  }
+  const [valid] = dimensionViews([fitMode + " " + bad[3]], 1);
+  assert.deepEqual(valid.unresolvedStyle, []);
+  assert.equal(styleOf(valid).textFitStep, 1);
+});

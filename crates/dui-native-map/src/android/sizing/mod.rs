@@ -22,8 +22,8 @@ fn digits(s: &str) -> bool {
     !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
 }
 
-// XML extraction distinguishes a written device length from a dimension
-// resource, theme default or SP value. The typed winner supplies the amount.
+// A literal has a device unit in the XML. A resource needs a separate
+// typed resolution at the same XML span, checked below.
 fn device_literal(raw: &str) -> bool {
     let Some(number) = raw.strip_suffix("px") else {
         return false;
@@ -56,13 +56,25 @@ fn physical(declaration: &F, attributes: &F) -> Option<f64> {
         _ => return None,
     };
     let value = declaration.at("value");
-    if !device_literal(attributes.string(name)?)
-        || value.string("kind")? != "length"
-        || value.string("unit")? != "px"
-    {
+    if value.string("kind")? != "length" || value.string("unit")? != "px" {
         return None;
     }
-    value.at("value").number()
+    let amount = value.at("value").number()?;
+    let raw = attributes.string(name)?;
+    if !device_literal(raw) {
+        // A source spelling alone cannot authorize conversion. Defaults
+        // and unrelated declarations may write the very same property.
+        let resource = raw.strip_prefix("@dimen/")?;
+        let fact = declaration.field("input")?;
+        if resource.is_empty()
+            || fact.string("path")?.strip_prefix("R.attr.")? != name
+            || fact.string("unit")? != "px"
+            || fact.at("value").number() != Some(amount)
+        {
+            return None;
+        }
+    }
+    Some(amount)
 }
 
 fn uniform(style: &[F], attributes: &F) -> Option<usize> {
@@ -96,7 +108,11 @@ fn density(input: &F) -> Option<f64> {
 // Compare only like units. In particular, screen density by itself is
 // not a measurement of the scaling applied to SP. A supplied preset list
 // selects the candidates instead of a min/max/stride ladder.
-fn invalid_ladder(style: &[F], attributes: &F) -> Option<(usize, &'static str)> {
+fn invalid_ladder(
+    style: &[F],
+    attributes: &F,
+    scaled: &[(usize, F)],
+) -> Option<(usize, &'static str)> {
     if attributes.has("autoSizePresetSizes")
         || style
             .iter()
@@ -108,6 +124,11 @@ fn invalid_ladder(style: &[F], attributes: &F) -> Option<(usize, &'static str)> 
         let i = style
             .iter()
             .rposition(|d| d.string("property") == Some(name))?;
+        // A physical px length divided by pixels per dp can be compared
+        // with dp. Do not use this equivalence for an unmeasured px value.
+        if let Some((_, logical)) = scaled.iter().find(|(index, _)| *index == i) {
+            return Some((i, logical.at("value").number()?, "dp"));
+        }
         let value = style[i].at("value");
         if value.string("kind")? != "length" {
             return None;
@@ -155,7 +176,7 @@ pub(super) fn plan(input: &F) -> Plan {
     let Some(at) = uniform(style, attributes) else {
         return edits;
     };
-    if let Some(failure) = invalid_ladder(style, attributes) {
+    if let Some(failure) = invalid_ladder(style, attributes, &edits.replace) {
         edits.unresolved.push(failure);
         return edits;
     }
