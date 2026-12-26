@@ -96,7 +96,11 @@ fn open_calendar_arguments_follow_callback_order_without_overwriting_captions() 
     assert_eq!(plan.at("select"), &F::Bool(false));
     assert_eq!(
         read(Action::CalendarDate, json!({"year":2024,"month":0,"day":0})),
-        fact(json!({"year":2024,"month":1,"day":1}))
+        F::object([
+            ("year", F::numeric(2024.)),
+            ("month", F::numeric(1.)),
+            ("day", F::numeric(1.)),
+        ])
     );
 }
 

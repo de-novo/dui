@@ -62,9 +62,13 @@ export function withSelected(items, select, kindOf) {
   // The state of the chosen one.
   const { on = "selected" } = rule;
   return items.map((item, index) => {
-    const same = rule.item && !item.control && kindOf(item) === rule.item;
+    const part = !!rule.item && !item.control;
+    const same = part && kindOf(item) === rule.item;
     const chosen = !!is(item, index);
-    const mark = controlPlan("mark", { part: !!rule.item, same: !!same, control: !!item.control, node: isNode(item), chosen });
+    // An unchosen value may be missing. Its control is not read unless
+    // we need to wrap it or apply a state.
+    const control = !part && chosen && !!item.control;
+    const mark = controlPlan("mark", { part, same, control, node: !part && chosen && !control && isNode(item), chosen });
     if (mark === "wrap") return partOf(item, rule.item, chosen ? [on] : []);
     if (mark === "give") return { ...item, gives: { ...item.gives, states: [...(item.gives?.states ?? []), on] } };
     if (mark === "control") return { ...item, control: { ...item.control, state: [...(item.control.state ?? []), on] } };

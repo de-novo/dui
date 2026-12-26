@@ -106,3 +106,12 @@ test("physical sides bind direction lazily and keep the SDK member", () => {
   assert.equal(fact.value["bottomLeft.y"], member);
   assert.deepEqual(calls, ["textDirection"]);
 });
+
+test("unselected values need no control or node lookup", () => {
+  const item = { get control() { return assert.fail("unexpected control lookup"); } };
+  const items = [null, undefined, item];
+  const selected = withSelected(items, { rule: {}, is: () => false }, assert.fail);
+  assert.equal(selected[0], null);
+  assert.equal(selected[1], undefined);
+  assert.equal(selected[2], item);
+});

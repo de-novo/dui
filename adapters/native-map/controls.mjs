@@ -62,7 +62,7 @@ function iconIn({ slots = {} }, children) {
 function slotsOf(found, defaults, hidden) {
   const items = [];
   const index = (item) => items.push(item) - 1;
-  const slotsOfGroup = (slots) => Object.fromEntries(Object.entries(slots).map(([key, row]) => [key, row.map(index)]));
+  const slotsOfGroup = (slots) => Object.fromEntries(Object.entries(slots).map(([key, row]) => [key, [...row].map(index)]));
   const groups = found.map(({ slots, replaced = [] }) => ({ slots: slotsOfGroup(slots), replaced: [...replaced] }));
   const first = defaults && found.slice(1).map((group) => group.first.map(index));
   const slots = plan("slots", { groups, defaults: defaults && slotsOfGroup(defaults), first, hidden: [...(hidden ?? [])] });
