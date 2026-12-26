@@ -8104,7 +8104,6 @@
         "Qt/Item.state": "not-visual",
         "Qt/Item.states": "not-visual",
         "Qt/Item.transitions": "not-visual",
-        "ReactNative/TextStyle.verticalAlign": "component",
         "WinUI/UIElement.AllowDrop": "not-visual",
         "WinUI/UIElement.CacheMode": "not-visual",
         "WinUI/UIElement.CanDrag": "not-visual",
@@ -38283,6 +38282,7 @@
         ],
         "ReactNative": [
           "ReactNative/TextStyle.textAlignVertical",
+          "ReactNative/TextStyle.verticalAlign",
           "ReactNative/ViewStyle.alignContent"
         ],
         "Web": [
@@ -83399,18 +83399,15 @@
           "unattributed": 0,
           "unresolved": 95
         },
-        "linked": 162,
+        "linked": 163,
         "mappedProperties": 95,
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 1,
         "partialGpui": 9,
-        "registered": 162,
+        "registered": 163,
         "resetOnly": 0,
-        "unconverted": 1,
-        "unconvertedByReason": {
-          "component": 1
-        },
+        "unconverted": 0,
         "withoutGpuiExample": 1
       },
       "Web": {

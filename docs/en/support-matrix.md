@@ -59,7 +59,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 78 | 0 | 0 | 0 | 6 | 1 | 0 | 0 | 0 |
 | `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 120 | 0 | 0 | 4 | 15 | 19 | 46 | 11 | 1 |
 | `Qt` | 29 | 29 | 0 | 0 | 0 | 24 | 20 | 0 | 0 | 1 | 2 | — | — | — | — |
-| `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 9 | — | — | — | — |
+| `ReactNative` | 163 | 163 | 5 | 0 | 0 | 0 | 95 | 0 | 0 | 1 | 9 | — | — | — | — |
 | `Web` | 733 | 610 | 0 | 0 | 0 | 123 | 332 | 4 | 0 | 11 | 29 | — | — | — | — |
 | `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 0 | 0 | 1 | 3 | — | — | — | — |
 | `iOS` | 1011 | 908 | 436 | 102 | 1 | 1518 | 240 | 0 | 0 | 16 | 55 | 97 | 465 | 19 | 2 |
@@ -78,20 +78,20 @@ Each assessed ID has one [registry reason](platform-inventory.md#assessed-gaps).
 
 | Reason | `Android` | `Compose` | `Flutter` | `GPUI` | `GTK` | `Qt` | `ReactNative` | `WinUI` | `iOS` | `macOS` | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `component` | 38 | 143 | 120 | 0 | 59 | 0 | 1 | 7 | 202 | 187 | 757 |
-| `context` | 1 | 17 | 87 | 0 | 21 | 2 | 0 | 0 | 364 | 190 | 682 |
-| `device` | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 3 |
-| `element` | 0 | 0 | 131 | 0 | 6 | 0 | 0 | 0 | 77 | 49 | 263 |
-| `layout-result` | 0 | 60 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 1 | 64 |
-| `measure-code` | 0 | 35 | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 0 | 38 |
-| `no-recipe` | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 333 | 344 | 678 |
-| `not-a-style` | 2 | 51 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 53 |
-| `not-visual` | 13 | 54 | 275 | 5 | 149 | 9 | 0 | 13 | 442 | 358 | 1318 |
-| `resource` | 6 | 9 | 1 | 0 | 10 | 0 | 0 | 0 | 69 | 7 | 102 |
-| `runtime-state` | 0 | 2 | 0 | 0 | 2 | 0 | 0 | 3 | 2 | 0 | 9 |
-| `shorthand` | 0 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 1 | 0 | 18 |
-| `surroundings` | 80 | 96 | 291 | 0 | 113 | 13 | 0 | 0 | 22 | 26 | 641 |
-| **Assessed** | 142 | 467 | 905 | 5 | 377 | 24 | 1 | 25 | 1518 | 1162 | 4626 |
+| `component` | 38 | 143 | 120 | 0 | 59 | 0 | — | 7 | 202 | 187 | 756 |
+| `context` | 1 | 17 | 87 | 0 | 21 | 2 | — | 0 | 364 | 190 | 682 |
+| `device` | 2 | 0 | 0 | 0 | 0 | 0 | — | 0 | 1 | 0 | 3 |
+| `element` | 0 | 0 | 131 | 0 | 6 | 0 | — | 0 | 77 | 49 | 263 |
+| `layout-result` | 0 | 60 | 0 | 0 | 0 | 0 | — | 0 | 3 | 1 | 64 |
+| `measure-code` | 0 | 35 | 0 | 0 | 0 | 0 | — | 1 | 2 | 0 | 38 |
+| `no-recipe` | 0 | 0 | 0 | 0 | 0 | 0 | — | 1 | 333 | 344 | 678 |
+| `not-a-style` | 2 | 51 | 0 | 0 | 0 | 0 | — | 0 | 0 | 0 | 53 |
+| `not-visual` | 13 | 54 | 275 | 5 | 149 | 9 | — | 13 | 442 | 358 | 1318 |
+| `resource` | 6 | 9 | 1 | 0 | 10 | 0 | — | 0 | 69 | 7 | 102 |
+| `runtime-state` | 0 | 2 | 0 | 0 | 2 | 0 | — | 3 | 2 | 0 | 9 |
+| `shorthand` | 0 | 0 | 0 | 0 | 17 | 0 | — | 0 | 1 | 0 | 18 |
+| `surroundings` | 80 | 96 | 291 | 0 | 113 | 13 | — | 0 | 22 | 26 | 641 |
+| **Assessed** | 142 | 467 | 905 | 5 | 377 | 24 | — | 25 | 1518 | 1162 | 4625 |
 | With separate rules (subset) | 80 | 69 | 218 | — | 113 | 13 | — | — | 35 | 33 | 561 |
 
 The last row counts distinct assessed IDs also named by [surroundings rules and value handlers](../../rules/input/native-surroundings.v1.json) or [drawing operations](../../rules/input/drawing.v1.json). A dash in that row means neither table has operations for the platform or there are no assessments. The generator matches full platform and path exactly. `inputConverters.native.separateRules` lists the operations by ID. A rule may require other facts and does not establish a direct style route or pixel match. An absent match leaves handling elsewhere unknown. The generator does not infer handlers from verdict labels, name fragments or output fields.
@@ -224,7 +224,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `justifyItems` | `all`, `justify-items`, `place-items` | conservative | yes | no | — | 2 | 3 | — | — | — | — | 3 | — | 5 | 2 | 0/8 | 7/8 | 4/8 | 4/8 | 4/8 | 4/8 | 7/8 | layout 7/8 |
 | `justifySelf` | `all`, `justify-self`, `place-self` | conservative | yes | no | 7 | 4 | 3 | — | 2 | — | — | 3 | — | 2 | 1 | 0/9 | 9/10 | 5/9 | 5/9 | 5/9 | 5/9 | 9/10 | layout 9/10 |
 | `alignSelf` | `-webkit-align-self`, `align-self`, `all`, `place-self` | conservative | yes | no | 6 | 26 | 4 | 1 | 3 | — | 1 | 4 | — | 1 | 2 | 0/9 | 9/10 | 5/9 | 5/9 | 5/9 | 5/9 | 9/10 | layout 9/10 |
-| `alignContent` | `-webkit-align-content`, `align-content`, `all`, `place-content` | conservative | yes | no | 1 | 8 | 5 | 1 | — | — | 2 | 4 | — | 1 | — | 0/11 | 10/11 | 7/11 | 7/11 | 7/11 | 7/11 | 10/11 | layout 10/11 |
+| `alignContent` | `-webkit-align-content`, `align-content`, `all`, `place-content` | conservative | yes | no | 1 | 8 | 5 | 1 | — | — | 3 | 4 | — | 1 | — | 0/11 | 10/11 | 7/11 | 7/11 | 7/11 | 7/11 | 10/11 | layout 10/11 |
 | `fillLayers` | `-webkit-background-clip`, `-webkit-background-origin`, `-webkit-background-size`, `all`, `background`, `background-blend-mode`, `background-clip`, `background-image`, `background-origin`, `background-position`, `background-position-x`, `background-position-y`, `background-repeat`, `background-size` | conservative, paint | no | no | 67 | 107 | 11 | 1 | 7 | — | 8 | 14 | — | 39 | 26 | 0/4 | 3/4 | 0/3 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `backgroundClip` | `-webkit-background-clip`, `all`, `background`, `background-clip` | conservative, paint | no | no | — | 3 | — | — | 1 | — | — | 4 | — | — | — | 0/0 | 6/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | 6/7 |
 | `appearance` | `-webkit-appearance`, `all`, `appearance` | conservative | yes | no | — | — | — | — | — | — | — | 3 | — | — | — | 0/8 | 7/8 | 0/8 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
