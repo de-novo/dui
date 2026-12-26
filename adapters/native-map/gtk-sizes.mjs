@@ -24,6 +24,27 @@ function sizesOf(value, name) {
   if (!Array.isArray(value) || !value.length) throw new Missing(`${name} is not a list of sizes`);
   return value;
 }
+// Coerce before JSON can collapse undefined, NaN and infinities to null.
+// These rules use Math.max semantics. Groups and cells require finite numbers instead.
+function measurement(value) {
+  const number = +value;
+  if (Object.is(number, -0)) return "-0";
+  return Number.isFinite(number) ? number : String(number);
+}
+
+function readWidth(value) {
+  if (value?.error) throw new Missing(value.error);
+  return value;
+}
+
+// Only the host knows whether + on an SDK value adds or concatenates.
+function measuredColumns(room, widths, gap) {
+  if (typeof gap === "number") return { room, widths: Array.from(widths, measurement), gap: measurement(gap) };
+  const span = room + gap;
+  const widest = Number(select("column", Array.from(widths, measurement)));
+  return { room, span: measurement(span), pitch: measurement(widest + gap) };
+}
+
 /** A widget as wide as it wants to be, unless it fills the room that its parent gives. */
 function wanted({ rule, near, around, like }, size) {
   const align = gtkWord(near(rule.align) ?? "fill", "align");
@@ -80,14 +101,15 @@ export const gtkSizeRules = {
     const on = (index) => (rule.each ? { ...dp, on: `${rule.each}-${index + 1}` } : dp);
     const largest = select("group", { ...input, sizes });
     const targets = rule.each ? sizes.map((_, index) => index) : [0];
-    return { gives: targets.flatMap((index) => Object.entries(largest).map(([side, value]) => like(rule.gives[side], value, on(index)))) };
+    return { gives: targets.flatMap((index) => Object.entries(largest).map(([side, value]) => like(rule.gives[side], readWidth(value), on(index)))) };
   },
 
   /** The widths of the cells that a shared context lines up. */
   sharedCells({ rule, around, like }) {
     const views = sizesOf(around(rule.views, "the widths of the cells of every view of the context"), rule.views);
-    const cells = select("cells", { views, name: rule.views });
-    return { gives: cells.map((width, cell) => like(rule.gives, width, { ...dp, on: `cell-${cell + 1}` })) };
+    const rows = views.map((row) => Array.isArray(row) ? row.map((value) => typeof value === "number" && !Number.isFinite(value) ? String(value) : value) : null);
+    const cells = select("cells", { views: rows, name: rule.views });
+    return { gives: cells.map((width, cell) => like(rule.gives, readWidth(width), { ...dp, on: `cell-${cell + 1}` })) };
   },
 
   /** A scrolled window as large as its content, within its limits, or without regard to it. */
@@ -114,14 +136,17 @@ export const gtkSizeRules = {
     });
     if (own > 0) return columns(own);
     const [least, most] = rule.limits.map((name) => given(name) ?? near(name));
-    const input = { least: Number(least ?? 1), most: most == null ? rule.usual : Number(most) };
+    const input = { least: measurement(least ?? 1), most: measurement(most ?? rule.usual ?? Infinity) };
     const fixed = select("columns", input);
-    if (fixed !== null) return columns(fixed);
+    if (fixed !== null) return columns(Number(fixed));
     const room = numberOf(around(rule.room, "the width of the box"), rule.room);
     const widths = around(rule.children, "the natural widths of the children");
-    const count = select("columns", { ...input, room, widths: widths ?? [], name: rule.children, homogeneous: given("homogeneous") === true, even: !!rule.even, gap: near(rule.gap) ?? 0 });
-    if (count === null) throw new RangeError("Invalid array length");
-    return columns(count);
+    if (!Array.isArray(widths) || !widths.length) throw new Missing(`${rule.children} is not a list of widths`);
+    // FlowBox compares the original values, including object identity, before reading the gap.
+    if (given("homogeneous") !== true && rule.even && new Set(widths).size !== 1)
+      throw new Missing("Children of different widths make columns whose widths the documentation does not say");
+    const measured = measuredColumns(room, widths, near(rule.gap) ?? 0);
+    return columns(Number(select("columns", { ...input, ...measured })));
   },
 
   /** Which of three children gives way when a center box has no room for all. */
@@ -139,9 +164,11 @@ export const gtkSizeRules = {
     const position = near("position");
     if (position === undefined) throw new Missing("The facts do not include the position of the divider");
     const [before, now] = [rule.before, rule.now].map((name) => numberOf(around(name, "the width of the widget now and before the change"), name));
-    const at = select("pane", { before, now, position, same: start === end, end: !!end });
+    const same = start === end;
+    const input = end || (same && before !== now) ? {} : typeof position === "number" ? { position: measurement(position) } : { sum: measurement(position + now) };
+    const at = select("pane", { before, now, ...input, same, end: !!end });
     take("position");
-    return { gives: [like(rule.gives, at, dp)] };
+    return { gives: [like(rule.gives, at === null ? position : Number(at), dp)] };
   },
 
   /** An overlay child that is cut at the edges of the overlay. */
@@ -182,7 +209,7 @@ export const gtkSizeRules = {
     if (!name) throw new Missing(`${sizing} is no sizing of a column`);
     const widths = around(name, "the widths of the cells of the column");
     if (!Array.isArray(widths) || !widths.length) throw new Missing(`${name} is not a list of widths`);
-    return { gives: [like(rule.gives, select("column", widths.map(Number)) ?? NaN, dp)] };
+    return { gives: [like(rule.gives, Number(select("column", Array.from(widths, measurement))), dp)] };
   },
 
   /** A cell whose text wraps at a width of its own. */

@@ -84,3 +84,56 @@ fn empty_and_unsupported_groups_have_distinct_causes() {
             .is_some_and(|e| e.contains("asks each view"))
     );
 }
+
+#[test]
+fn every_width_contributes_to_the_maximum() {
+    let column = |row| Action::Gtk(gtk::Kind::Column).read(&fact(row));
+    assert_eq!(column(json!([4.5, "NaN", 12])), text("NaN"));
+    assert_eq!(column(json!([4.5, null])), text("NaN"));
+    assert_eq!(column(json!([1, "Infinity"])), text("Infinity"));
+    assert_eq!(column(json!(["-Infinity", 3])), n(3.));
+    assert_eq!(column(json!(["-0", "-0"])), text("-0"));
+    assert_eq!(column(json!([0, "-0"])), n(0.));
+}
+
+#[test]
+fn clamp_columns_only_after_all_measurements() {
+    let columns = |v: &F| Action::Gtk(gtk::Kind::Columns).read(v);
+    let mut input = fact(json!({"least":2,"most":8,"room":90,"gap":1,"widths":[1,28]}));
+    assert_eq!(columns(&input), n(3.));
+    input.put("widths", fact(json!([1, "NaN"])));
+    assert_eq!(columns(&input), text("NaN"));
+    input.put("widths", fact(json!([1, "Infinity"])));
+    assert_eq!(columns(&input), n(2.));
+    input.put("gap", text("NaN"));
+    assert_eq!(columns(&input), text("NaN"));
+    input.put("most", n(2.));
+    assert_eq!(columns(&input), n(2.));
+}
+
+#[test]
+fn a_missing_row_is_not_an_empty_cell() {
+    let cells =
+        |rows| Action::Gtk(gtk::Kind::Cells).read(&fact(json!({"name":"cells","views":rows})));
+    assert_eq!(
+        cells(json!([[12], null])).string("error"),
+        Some("cells is not a list of rows of widths")
+    );
+    let result = cells(json!([[12, null, "bad"], [5, 8]]));
+    assert_eq!(&result.items()[..2], &[n(12.), n(8.)]);
+    assert_eq!(
+        result.items()[2].string("error"),
+        Some("cells is not one number")
+    );
+}
+
+#[test]
+fn invalid_divider_arithmetic_cannot_invent_a_position() {
+    let pane = |v| Action::Gtk(gtk::Kind::Pane).read(&fact(v));
+    assert_eq!(pane(json!({"now":12,"before":3,"sum":"NaN"})), text("NaN"));
+    assert_eq!(
+        pane(json!({"now":12,"before":3,"sum":2.512})),
+        n(2.512 - 3.)
+    );
+    assert!(pane(json!({"now":12,"before":3,"same":true})).has("error"));
+}

@@ -61,45 +61,84 @@ fn center(v: &F) -> Result<F> {
     }
     Ok(F::List(widths.into_iter().map(n).collect()))
 }
-fn columns(v: &F) -> Result<F> {
-    let invalid =
-        v.at("least").number().is_none() || (v.has("most") && v.at("most").number().is_none());
-    let least = v.at("least").number().unwrap_or(1.).max(1.);
-    let most = v.at("most").number().unwrap_or(f64::INFINITY).max(least);
-    if !invalid && least == most {
-        return Ok(n(least));
+// Measurements used by Math.max arrive after host coercion. JSON numbers
+// cannot represent exceptional results, including the sign of zero.
+fn measured(v: &F) -> f64 {
+    match v.text() {
+        Some("Infinity") => f64::INFINITY,
+        Some("-Infinity") => f64::NEG_INFINITY,
+        Some("-0") => -0.,
+        _ => v.number().unwrap_or(f64::NAN),
     }
-    if !v.has("widths") {
-        return Ok(F::Null);
+}
+fn encoded(x: f64) -> F {
+    if !x.is_finite() {
+        text(js_text(x))
+    } else if x == 0. && x.is_sign_negative() {
+        text("-0")
+    } else {
+        n(x)
     }
-    let widths = v.at("widths").items();
-    if widths.is_empty() {
-        return Err(format!(
-            "{} is not a list of widths",
-            v.string("name").unwrap_or_default()
-        ));
+}
+fn widest(v: &F) -> f64 {
+    let mut maximum = f64::NEG_INFINITY;
+    for item in v.items() {
+        let value = measured(item);
+        if value.is_nan() {
+            return value;
+        }
+        if value > maximum || (value == 0. && maximum == 0. && value.is_sign_positive()) {
+            maximum = value;
+        }
     }
-    if yes(v, "even") && !yes(v, "homogeneous") && widths.iter().any(|x| x != &widths[0]) {
-        return Err(
-            "Children of different widths make columns whose widths the documentation does not say"
-                .into(),
-        );
+    maximum
+}
+
+fn columns(v: &F) -> F {
+    let least = measured(v.at("least"));
+    let most = v.field("most").map_or(f64::INFINITY, measured);
+    // NaN never makes the limits equal. Still request the measurements
+    // so a missing list or ambiguous FlowBox is reported first.
+    if least.is_nan() || most.is_nan() {
+        return if v.has("room") {
+            encoded(f64::NAN)
+        } else {
+            F::Null
+        };
     }
-    if invalid {
-        return Ok(F::Null);
+    let least = least.max(1.);
+    let most = most.max(least);
+    if least == most {
+        return encoded(least);
     }
-    let widest = widths
-        .iter()
-        .filter_map(F::number)
-        .fold(f64::NEG_INFINITY, f64::max);
-    let gap = val(v, "gap");
-    let count = ((val(v, "room") + gap) / (widest + gap)).floor();
-    let count = if count.is_nan() {
+    if !v.has("room") {
+        return F::Null;
+    }
+    let (span, pitch) = if v.has("span") {
+        (measured(v.at("span")), measured(v.at("pitch")))
+    } else {
+        let gap = measured(v.at("gap"));
+        (measured(v.at("room")) + gap, widest(v.at("widths")) + gap)
+    };
+    let count = (span / pitch).floor();
+    encoded(if count.is_nan() {
         count
     } else {
         count.max(least).min(most)
-    };
-    Ok(n(count))
+    })
+}
+
+// A later failure must not suppress the source callbacks for earlier
+// sides or cells. The host consumes each result in declaration order.
+fn largest<'a>(items: impl Iterator<Item = &'a F>, name: &str) -> F {
+    let mut maximum = f64::NEG_INFINITY;
+    for item in items {
+        match number(item, name) {
+            Ok(value) => maximum = maximum.max(value),
+            Err(reason) => return obj([("error", text(reason))]),
+        }
+    }
+    n(maximum)
 }
 fn group(v: &F) -> Result<F> {
     let mode = v.string("mode").unwrap_or_default();
@@ -121,29 +160,30 @@ fn group(v: &F) -> Result<F> {
     }
     let mut out = obj([]);
     for k in sides {
-        let mut largest = f64::NEG_INFINITY;
-        for item in v.at("sizes").items() {
-            largest = largest.max(number(item.at(k), k)?);
-        }
-        out.put(k, n(largest));
+        out.put(
+            k,
+            largest(v.at("sizes").items().iter().map(|item| item.at(k)), k),
+        );
     }
     Ok(out)
 }
 fn cells(v: &F) -> Result<F> {
     let name = v.string("name").unwrap_or_default();
     let views = v.at("views").items();
+    if views.iter().any(|row| !matches!(row, F::List(_))) {
+        return Err(format!("{name} is not a list of rows of widths"));
+    }
     let count = views.iter().map(|x| x.items().len()).max().unwrap_or(0);
+    let zero = n(0.);
     let mut result = vec![];
     for i in 0..count {
-        let mut largest = f64::NEG_INFINITY;
-        for row in views {
-            let value = match row.items().get(i) {
-                None | Some(F::Null) => 0.,
-                Some(x) => number(x, name)?,
-            };
-            largest = largest.max(value);
-        }
-        result.push(n(largest));
+        let column = views.iter().map(|row| {
+            row.items()
+                .get(i)
+                .filter(|item| **item != F::Null)
+                .unwrap_or(&zero)
+        });
+        result.push(largest(column, name));
     }
     Ok(F::List(result))
 }
@@ -191,7 +231,7 @@ pub(super) fn read(kind: Kind, v: &F) -> Result<F> {
         Kind::Characters => Ok(characters(v)),
         Kind::Group => group(v),
         Kind::Cells => cells(v),
-        Kind::Columns => columns(v),
+        Kind::Columns => Ok(columns(v)),
         Kind::Center => center(v),
         Kind::Clip => clip(v),
         Kind::Lines => {
@@ -216,9 +256,12 @@ pub(super) fn read(kind: Kind, v: &F) -> Result<F> {
                 );
             }
             Ok(if yes(v, "end") {
-                v.at("position").clone()
+                F::Null // Keep the original position, including its identity.
             } else {
-                n(at("position") + now - before)
+                let sum = v
+                    .field("sum")
+                    .map_or_else(|| measured(v.at("position")) + now, measured);
+                encoded(sum - before)
             })
         }
         Kind::Ratio => {
@@ -229,11 +272,7 @@ pub(super) fn read(kind: Kind, v: &F) -> Result<F> {
                 text(js_text(x))
             })
         }
-        Kind::Column => Ok(n(v
-            .items()
-            .iter()
-            .map(|x| x.number().unwrap_or(f64::NAN))
-            .fold(f64::NEG_INFINITY, f64::max))),
+        Kind::Column => Ok(encoded(widest(v))),
         Kind::Wrap => Ok(v
             .at("width")
             .number()
