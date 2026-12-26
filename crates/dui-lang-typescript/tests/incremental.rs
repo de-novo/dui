@@ -200,6 +200,41 @@ export default function App() {
 }
 
 #[test]
+fn dynamic_aliases_follow_a_new_target_without_reparsing_the_importer() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let root = temp.path();
+    write(
+        root,
+        "main.tsx",
+        r#"const { Child } = await import("./child");
+export default function App() { return <main><Child /><Child /></main>; }"#,
+    );
+    let child = "export function Child() { return <p>lazy</p>; }";
+    write(root, "child/index.tsx", child);
+    let entry = root.join("main.tsx");
+    let mut cache = ParseCache::default();
+    let (before, _) = extract_incremental(root, &entry, &mut cache).expect("initial");
+    write(root, "child.tsx", child);
+    let (after, stats) = extract_incremental(root, &entry, &mut cache).expect("new target");
+    assert!(stats.reused.iter().any(|path| path == "main.tsx"));
+    for (model, target) in [
+        (&before, "child/index.tsx#Child"),
+        (&after, "child.tsx#Child"),
+    ] {
+        use dui_core::source_model::Node;
+        let app = model.component("main.tsx#App").expect("app");
+        let Node::Element(main) = &app.root else {
+            panic!("expected main element");
+        };
+        assert_eq!(main.children.len(), 2);
+        for child in &main.children {
+            assert!(matches!(child, Node::Instance(instance) if instance.component == target));
+        }
+    }
+    assert_eq!(after, extract(root, &entry).expect("fresh"));
+}
+
+#[test]
 fn dependency_prop_signature_edits_invalidate_dependent_renders() {
     let temp = tempfile::tempdir().expect("tempdir");
     let root = temp.path();

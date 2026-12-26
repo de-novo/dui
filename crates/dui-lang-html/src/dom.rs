@@ -43,19 +43,34 @@ pub(super) struct Dom {
     pub(crate) nodes: Vec<DomNode>,
 }
 
+const COLUMN_STRIDE: usize = 1024;
+
 struct LineIndex {
     starts: Vec<usize>,
+    // Byte offset and one-based Unicode column, only on long lines.
+    checkpoints: Vec<(usize, u32)>,
 }
 
 impl LineIndex {
     fn new(src: &str) -> Self {
         let mut starts = vec![0];
+        let mut checkpoints = Vec::new();
+        let (mut offset, mut column) = (0, 1);
         for (index, byte) in src.bytes().enumerate() {
             if byte == b'\n' {
-                starts.push(index + 1);
+                offset = index + 1;
+                column = 1;
+                starts.push(offset);
+            } else if index - offset >= COLUMN_STRIDE && src.is_char_boundary(index) {
+                column += src[offset..index].chars().count() as u32;
+                offset = index;
+                checkpoints.push((offset, column));
             }
         }
-        Self { starts }
+        Self {
+            starts,
+            checkpoints,
+        }
     }
 
     fn location(&self, path: &str, src: &str, start: usize, end: usize) -> m::Location {
@@ -66,7 +81,17 @@ impl LineIndex {
             .partition_point(|&offset| offset <= start)
             .saturating_sub(1);
         let line_start = self.starts[line_idx];
-        let column = src[line_start..start].chars().count() as u32 + 1;
+        let (offset, base) = if start - line_start >= COLUMN_STRIDE {
+            let next = self.checkpoints.partition_point(|&(byte, _)| byte <= start);
+            self.checkpoints[..next]
+                .last()
+                .copied()
+                .filter(|&(byte, _)| byte >= line_start)
+                .unwrap_or((line_start, 1))
+        } else {
+            (line_start, 1)
+        };
+        let column = base + src[offset..start].chars().count() as u32;
         m::Location {
             file: path.into(),
             line: line_idx as u32 + 1,
@@ -196,6 +221,24 @@ mod tests {
     };
     use dui_core::source_model as m;
     use std::{collections::BTreeSet, fs, path::Path};
+
+    #[test]
+    fn long_line_columns_match_unicode_prefixes_in_any_lookup_order() {
+        let src = format!(
+            "{}🙂{}\r\n{}\n끝",
+            "a".repeat(1023),
+            "한é".repeat(500),
+            "x".repeat(1024)
+        );
+        let lines = super::LineIndex::new(&src);
+        for (start, _) in src.char_indices().rev() {
+            let location = lines.location("page.html", &src, start, start);
+            let prefix = &src[..start];
+            assert_eq!(location.line, prefix.matches('\n').count() as u32 + 1);
+            let tail = prefix.rsplit('\n').next().expect("line");
+            assert_eq!(location.column, tail.chars().count() as u32 + 1);
+        }
+    }
 
     #[test]
     fn implied_parents_and_first_anchor_have_distinct_ids_at_the_same_offset() {
