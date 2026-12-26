@@ -6,6 +6,7 @@ mod bindings;
 mod choice;
 mod colors;
 mod companion;
+mod controls;
 mod modifiers;
 mod order;
 #[cfg(test)]
@@ -15,6 +16,7 @@ mod theme;
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Action {
+    Control(controls::Action),
     Palette,
     Pair,
     Seed,
@@ -32,6 +34,7 @@ pub enum Action {
     Choose,
     Optional,
     Decision,
+    Converted,
     Inert,
     Overrides,
     Precedence,
@@ -43,6 +46,7 @@ pub enum Action {
 impl Action {
     pub fn read(self, v: &F) -> Option<F> {
         match self {
+            Self::Control(action) => action.read(v),
             Self::Palette => colors::palette(v),
             Self::Pair => colors::pair(v),
             Self::Seed => colors::seed(v),
@@ -60,6 +64,7 @@ impl Action {
             Self::Choose => bindings::choose(v),
             Self::Optional => bindings::optional(v),
             Self::Decision => bindings::decision(v),
+            Self::Converted => bindings::converted(v),
             Self::Inert => bindings::inert(v),
             Self::Overrides => order::overrides(v),
             Self::Precedence => order::precedence(v),
