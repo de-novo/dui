@@ -59658,9 +59658,11 @@
     },
     {
       "cell": "style.rowStripeColor=none",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values-stripes host's toolkit draws it",
+      "fixture": "rules/controls/measured/appkit-values-stripes.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values-stripes --scale 1 --filter 1440-dark-reset",
+      "detail": "AppKit.NSTableView usesAlternatingRowBackgroundColors, scripts/platforms/table-stripes, macOS Version 26.5 (Build 25F71): dui's picture of 1440-dark-reset (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.rowStripeColor=auto",

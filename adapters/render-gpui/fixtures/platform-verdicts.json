@@ -30,6 +30,22 @@
       "source": "Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5",
       "options": []
     },
+    "appkit-values-stripes": {
+      "host": "appkit-values-stripes",
+      "source": "AppKit.NSTableView usesAlternatingRowBackgroundColors, scripts/platforms/table-stripes, macOS Version 26.5 (Build 25F71)",
+      "options": [
+        "--scale",
+        "1"
+      ]
+    },
+    "appkit-values-stripes@2x": {
+      "host": "appkit-values-stripes",
+      "source": "AppKit.NSTableView usesAlternatingRowBackgroundColors, scripts/platforms/table-stripes, macOS Version 26.5 (Build 25F71)",
+      "options": [
+        "--scale",
+        "2"
+      ]
+    },
     "appkit@2x": {
       "host": "appkit",
       "source": "Measured by scripts/platforms/appkit-host with Xcode 26.6 Build version 17F113, macOS SDK 26.5",
@@ -102,6 +118,22 @@
     "swiftui-corners@2x": {
       "host": "swiftui-corners",
       "source": "SwiftUI ImageRenderer, scripts/platforms/swiftui-corners.swift, macOS Version 26.5 (Build 25F71)",
+      "options": [
+        "--scale",
+        "2"
+      ]
+    },
+    "swiftui-stripes": {
+      "host": "swiftui-stripes",
+      "source": "SwiftUI.Table alternatingRowBackgrounds, scripts/platforms/table-stripes, macOS Version 26.5 (Build 25F71)",
+      "options": [
+        "--scale",
+        "1"
+      ]
+    },
+    "swiftui-stripes@2x": {
+      "host": "swiftui-stripes",
+      "source": "SwiftUI.Table alternatingRowBackgrounds, scripts/platforms/table-stripes, macOS Version 26.5 (Build 25F71)",
       "options": [
         "--scale",
         "2"
@@ -465,6 +497,14 @@
     "appkit-values style.truncationTighteningLimit=inherit": "same picture as the proven text-tightened (light) with number",
     "appkit-values style.truncationTighteningLimit=number": "shown in text-tightened (light)",
     "appkit-values style.truncationTighteningLimit=token": "same picture as the proven text-tightened (light) with number",
+    "appkit-values-stripes style.rowStripeColor=auto": "shown in 1440-dark-on (dark)",
+    "appkit-values-stripes style.rowStripeColor=inherit": "same picture as the proven 1440-dark-reset (dark) with none",
+    "appkit-values-stripes style.rowStripeColor=none": "shown in 1440-dark-reset (dark)",
+    "appkit-values-stripes style.rowStripeColor=token": "same picture as the proven 1440-dark-reset (dark) with none",
+    "appkit-values-stripes@2x style.rowStripeColor=auto": "shown in 1440-dark-on (dark)",
+    "appkit-values-stripes@2x style.rowStripeColor=inherit": "same picture as the proven 1440-dark-reset (dark) with none",
+    "appkit-values-stripes@2x style.rowStripeColor=none": "shown in 1440-dark-reset (dark)",
+    "appkit-values-stripes@2x style.rowStripeColor=token": "same picture as the proven 1440-dark-reset (dark) with none",
     "appkit@2x style.cornerBottomLeftShape=continuous": "no visible effect in menu (dark-inactive)",
     "appkit@2x style.cornerBottomRightShape=continuous": "no visible effect in menu (dark-inactive)",
     "appkit@2x style.cornerTopLeftShape=continuous": "no visible effect in menu (dark-inactive)",
@@ -1762,6 +1802,10 @@
     "swiftui-corners@2x style.cornerBottomRightShape=continuous": "shown in constrained-continuous (light)",
     "swiftui-corners@2x style.cornerTopLeftShape=continuous": "shown in constrained-continuous (light)",
     "swiftui-corners@2x style.cornerTopRightShape=continuous": "shown in constrained-continuous (light)",
+    "swiftui-stripes style.rowStripeColor=auto": "used only where the pictures are not equal: 1440-dark-on (dark)",
+    "swiftui-stripes style.rowStripeColor=none": "used only where the pictures are not equal: 1440-dark-off (dark)",
+    "swiftui-stripes@2x style.rowStripeColor=auto": "used only where the pictures are not equal: 1440-dark-on (dark)",
+    "swiftui-stripes@2x style.rowStripeColor=none": "used only where the pictures are not equal: 1440-dark-off (dark)",
     "uikit style.pixelSnapping=auto": "no visible effect in list-row (dark-inactive)",
     "uikit style.pixelSnapping=none": "no visible effect in alert-dialog (dark-inactive)",
     "uikit style.surfaceLighting=none": "no visible effect in button.glass-large (dark-inactive)",

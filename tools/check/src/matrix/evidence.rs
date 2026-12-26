@@ -110,8 +110,8 @@ fn platform(host: &str) -> Result<&'static str> {
         Some("gpui") if host == crate::gpui_style::HOST => "GPUI",
         Some("uikit" | "iphone") => "iOS",
         Some("appkit") => "macOS",
-        // SwiftUI is shared with iOS. Only this host runs on macOS.
-        Some("swiftui") if host == "swiftui-corners" => "macOS",
+        // SwiftUI is shared with iOS. Only the listed hosts run on macOS.
+        Some("swiftui") if matches!(host, "swiftui-corners" | "swiftui-stripes") => "macOS",
         _ => return Err(format!("unclassified GPUI host {host}").into()),
     })
 }
@@ -212,6 +212,33 @@ impl Evidence {
 mod tests {
     use super::*;
     use serde_json::{from_value, json};
+
+    #[test]
+    fn table_variants_keep_both_swiftui_gaps_and_one_appkit_reset() -> Result {
+        let cells: Vec<Cell> = from_value(json!([
+            {"cell":"style.rowStripeColor=auto","status":"supported"},
+            {"cell":"style.rowStripeColor=none","status":"supported"}
+        ]))?;
+        let evidence = Evidence::collect(
+            &cells,
+            from_value(json!({
+                "hosts":{
+                    "appkit-values-stripes":{"host":"appkit-values-stripes"},
+                    "swiftui-stripes":{"host":"swiftui-stripes"}
+                },
+                "cells":{
+                    "appkit-values-stripes style.rowStripeColor=none":"shown in reset",
+                    "swiftui-stripes style.rowStripeColor=none":"used only where the pictures are not equal: off",
+                    "swiftui-stripes style.rowStripeColor=auto":"used only where the pictures are not equal: on"
+                }
+            }))?,
+        )?;
+        assert_eq!(evidence.raw.unequal, 2);
+        assert_eq!(evidence.platforms["macOS"].direct, 1);
+        assert_eq!(evidence.platforms["macOS"].unequal, 1);
+        assert_eq!(evidence.distinct_cells.direct, 1);
+        Ok(())
+    }
 
     #[test]
     fn swiftui_corners_supersede_an_invisible_mac_example_once_across_scales() -> Result {
