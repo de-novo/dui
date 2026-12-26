@@ -8125,6 +8125,10 @@
     },
     {
       "input": "Compose/androidx.compose.ui.graphics.GraphicsLayerModifierKt.graphicsLayer",
+      "directAlso": [
+        "elevationUnderBox",
+        "overflowClipRadius"
+      ],
       "writes": [
         {
           "property": "opacity",
@@ -9649,7 +9653,8 @@
         {
           "property": "textBackgroundHeight",
           "kind": "constant",
-          "constant": "line"
+          "constant": "line",
+          "default": true
         }
       ]
     },
@@ -9683,7 +9688,32 @@
         {
           "property": "textBackgroundHeight",
           "kind": "constant",
-          "constant": "line"
+          "constant": "line",
+          "default": true,
+          "fields": {
+            "left": "left",
+            "top": "top",
+            "right": "right",
+            "bottom": "bottom"
+          },
+          "defaults": {
+            "left": {
+              "value": 0,
+              "unit": "dp"
+            },
+            "top": {
+              "value": 0,
+              "unit": "dp"
+            },
+            "right": {
+              "value": 0,
+              "unit": "dp"
+            },
+            "bottom": {
+              "value": 0,
+              "unit": "dp"
+            }
+          }
         }
       ]
     },
@@ -18134,6 +18164,9 @@
     {
       "input": "GTK/Gtk.background-clip",
       "property": "fillLayers",
+      "directAlso": [
+        "backgroundClip"
+      ],
       "kind": "fillLayerSet",
       "part": "clip"
     },

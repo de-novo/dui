@@ -54,10 +54,10 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | Source | Registered | Linked | Aliases | Bundles | No writes | Unconverted | Dedicated concepts | Reset only | No GPUI data | None supported | Partial GPUI | Direct | Equivalent | No visible effect | Unequal |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `Android` | 519 | 391 | 147 | 120 | 8 | 142 | 163 | 0 | 0 | 3 | 35 | 37 | 265 | 3 | 0 |
-| `Compose` | 1014 | 846 | 563 | 166 | 2 | 467 | 188 | 0 | 0 | 1 | 45 | 31 | 152 | 10 | 0 |
+| `Compose` | 1014 | 846 | 563 | 166 | 2 | 467 | 190 | 0 | 0 | 2 | 46 | 31 | 152 | 10 | 0 |
 | `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 200 | 0 | 0 | 6 | 52 | 30 | 312 | 10 | 0 |
 | `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 78 | 0 | 0 | 0 | 6 | 1 | 0 | 0 | 0 |
-| `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 119 | 0 | 0 | 4 | 16 | 19 | 46 | 11 | 1 |
+| `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 120 | 0 | 0 | 4 | 16 | 19 | 46 | 11 | 1 |
 | `Qt` | 29 | 29 | 0 | 0 | 0 | 24 | 20 | 0 | 0 | 1 | 2 | — | — | — | — |
 | `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 13 | — | — | — | — |
 | `Web` | 733 | 599 | 0 | 0 | 0 | 134 | 311 | 4 | 0 | 13 | 31 | — | — | — | — |
@@ -224,7 +224,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `alignSelf` | `-webkit-align-self`, `align-self`, `all`, `place-self` | conservative | yes | no | 6 | 26 | 4 | 1 | 3 | — | 1 | 4 | — | 1 | 2 | 0/9 | 9/10 | 5/9 | 5/9 | 5/9 | 5/9 | 9/10 | layout 9/10 |
 | `alignContent` | `-webkit-align-content`, `align-content`, `all`, `place-content` | conservative | yes | no | 1 | 8 | 5 | 1 | — | — | 2 | 4 | — | 1 | — | 0/11 | 10/11 | 7/11 | 7/11 | 7/11 | 7/11 | 10/11 | layout 10/11 |
 | `fillLayers` | `-webkit-background-clip`, `-webkit-background-origin`, `-webkit-background-size`, `all`, `background`, `background-blend-mode`, `background-clip`, `background-image`, `background-origin`, `background-position`, `background-position-x`, `background-position-y`, `background-repeat`, `background-size` | conservative, paint | no | no | 67 | 107 | 11 | 1 | 7 | — | 8 | 14 | — | 39 | 26 | 0/4 | 3/4 | 0/3 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
-| `backgroundClip` | `-webkit-background-clip`, `all`, `background`, `background-clip` | conservative, paint | no | no | — | 3 | — | — | — | — | — | 4 | — | — | — | 0/0 | 6/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | 6/7 |
+| `backgroundClip` | `-webkit-background-clip`, `all`, `background`, `background-clip` | conservative, paint | no | no | — | 3 | — | — | 1 | — | — | 4 | — | — | — | 0/0 | 6/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | 6/7 |
 | `appearance` | `-webkit-appearance`, `all`, `appearance` | conservative | yes | no | — | — | — | — | — | — | — | 3 | — | — | — | 0/8 | 7/8 | 0/8 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
 | `visibility` | `all`, `visibility` | conservative | no | yes | 4 | 1 | 2 | 1 | — | — | — | 2 | — | 2 | 1 | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
 | `tabSize` | `all`, `tab-size` | conservative | yes | yes | — | — | — | — | — | — | — | 2 | — | 2 | — | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
@@ -331,7 +331,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `emptyCells` | `all`, `empty-cells` | conservative | yes | yes | — | — | — | — | — | — | — | 2 | — | — | 1 | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `overflowClipBox` | — | — | yes | no | 2 | — | — | — | — | — | — | — | — | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 5/6 |
 | `overflowClipMargin` | — | — | yes | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
-| `overflowClipRadius` | — | — | yes | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 0/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 0/37 |
+| `overflowClipRadius` | — | — | yes | no | — | 1 | — | — | — | — | — | — | — | — | — | 0/0 | 0/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 0/37 |
 | `resizeHandle` | `all`, `resize` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 6/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | layout 6/7 |
 | `perspectiveDistance` | `-webkit-perspective`, `all`, `perspective` | conservative | yes | no | — | — | — | — | — | — | — | 3 | 2 | 1 | — | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
 | `perspectiveOriginX` | — | — | yes | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
@@ -644,7 +644,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `contentResistanceX` | — | — | yes | no | — | — | — | — | — | — | — | — | — | 2 | — | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 2/5 |
 | `contentResistanceY` | — | — | yes | no | — | — | — | — | — | — | — | — | — | 2 | — | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |
 | `topLayerScope` | — | — | no | no | — | 1 | — | — | — | — | — | — | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 4/5 |
-| `elevationUnderBox` | — | — | no | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 3/6 |
+| `elevationUnderBox` | — | — | no | no | — | 1 | — | — | — | — | — | — | — | — | — | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 3/6 |
 | `glyphAdvanceRounding` | — | — | yes | yes | — | 2 | — | — | 1 | — | — | — | — | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 5/6 |
 | `textWidthRounding` | — | — | yes | yes | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 5/6 |
 | `decorationArea` | — | — | yes | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 7/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |

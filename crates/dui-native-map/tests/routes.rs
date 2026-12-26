@@ -3,6 +3,7 @@
 use dui_core::source_model::accepts_style_value;
 use dui_native_map::{
     FactValue,
+    drawing::layers,
     inputs::{ElementInputs, INPUTS, groups},
 };
 use serde_json::{Value, json};
@@ -15,6 +16,32 @@ type Writes = BTreeMap<String, Value>;
 static TABLE: LazyLock<Value> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../../rules/input/native.v1.json")).expect("registry")
 });
+
+#[test]
+fn constants_on_named_calls_have_a_trigger() {
+    // Only a whole-value rule has an implicit argument. A named call must
+    // bind each constant to an argument or explicitly allow a bare call.
+    let bound = |write: &Value| {
+        write["field"].as_str().is_some_and(|s| !s.is_empty())
+            || write["fields"].as_object().is_some_and(|m| !m.is_empty())
+    };
+    for entry in TABLE["entries"].as_array().expect("entries") {
+        let Some(writes) = entry["writes"].as_array() else {
+            continue;
+        };
+        if !writes.iter().any(bound) && entry["required"].is_null() && entry["accepts"].is_null() {
+            continue;
+        }
+        for write in writes.iter().filter(|w| w["kind"] == "constant") {
+            assert!(
+                bound(write) || write["always"] == true,
+                "{}: {} needs field, fields or always",
+                entry["input"],
+                write["property"]
+            );
+        }
+    }
+}
 
 fn rule(input: &str) -> &'static Value {
     let name = INPUTS.as_ref().expect("inputs").lookup(input).2;
@@ -70,6 +97,60 @@ fn changed(entries: &[Value]) -> Writes {
     let mut after = writes(entries);
     after.retain(|key, value| before.get(key) != Some(value));
     after
+}
+
+#[test]
+fn direct_routes_belong_to_the_input_that_supplies_the_effect() {
+    // The clip list sets the color box even without images. Adding images
+    // merely changes which list entry is last (CSS Backgrounds 3 §3.1).
+    let clip = "GTK/Gtk.background-clip";
+    let boxes = fact(clip, json!(["padding-box", "content-box"]));
+    let color_box = changed(&[boxes]);
+    assert_eq!(color_box["backgroundClip"]["value"], "padding-box");
+
+    // Compare the same layer before and after lowering its opacity. Both
+    // effects are produced by the single graphicsLayer call.
+    let layer = "Compose/androidx.compose.ui.graphics.GraphicsLayerModifierKt.graphicsLayer";
+    let additions = |alpha: f64| {
+        let item = |property: &str, value: Value| json!({"input":layer, "index":0, "style":{"property":property,"value":value}});
+        let items = [
+            item("opacity", json!({"kind":"number","value":alpha})),
+            item("elevation", length(6)),
+            item("borderTopLeftRadius", length(4)),
+        ];
+        json!(layers::additions(&items, layers::Pass::Both))
+    };
+    assert_eq!(additions(1.), json!([]));
+    let faded = additions(0.5);
+    for name in ["elevationUnderBox", "overflowClipRadius"] {
+        assert!(
+            faded
+                .as_array()
+                .expect("additions")
+                .iter()
+                .any(|w| w["property"] == name)
+        );
+    }
+
+    // Group origins, the depth of a sibling shadow, and the display mode
+    // of a complete grid are not controlled by the individual value.
+    for (id, property, direct) in [
+        (clip, "backgroundClip", true),
+        ("GTK/Gtk.background-image", "backgroundClip", false),
+        (layer, "elevationUnderBox", true),
+        (layer, "overflowClipRadius", true),
+        ("Android/R.attr.columnWidth", "display", false),
+        ("WinUI/UIElement.Translation", "elevation", false),
+        ("WinUI/UIElement.Translation", "transformOriginX", false),
+        ("WinUI/UIElement.Translation", "transformOriginY", false),
+        ("WinUI/UIElement.TransformMatrix", "transformOriginX", false),
+        ("WinUI/UIElement.TransformMatrix", "transformOriginY", false),
+    ] {
+        let declared = rule(id)["directAlso"]
+            .as_array()
+            .is_some_and(|names| names.iter().any(|n| n == property));
+        assert_eq!(declared, direct, "{id}: {property}");
+    }
 }
 
 #[test]
