@@ -42,6 +42,7 @@ impl Examples {
                 self.chrome += 1;
             } else if fixture.starts_with("rules/controls/measured/")
                 || fixture == crate::column::APPLE_METRICS
+                || fixture == crate::column::COMPOSE_METRICS
             {
                 self.native_host += 1;
             } else {
@@ -224,6 +225,19 @@ impl Evidence {
 mod tests {
     use super::*;
     use serde_json::{from_value, json};
+
+    #[test]
+    fn compose_attributes_only_the_measured_sdk_input() -> Result {
+        let cells: Vec<Cell> = from_value(json!([
+            {"cell":"style.listMarkerGap=length:ch","status":"supported","fixture":crate::column::COMPOSE_METRICS},
+            {"cell":"style.listMarkerGap=length:ex","status":"supported","fixture":".github/pr-evidence/compose-style-controls/results/replay.json"}
+        ]))?;
+        let evidence = Evidence::collect(&cells, from_value(json!({"hosts":{},"cells":{}}))?)?;
+        let examples = &evidence.examples["listMarkerGap"];
+        assert_eq!(examples.native_host, 1);
+        assert_eq!(examples.unattributed, 1);
+        Ok(())
+    }
 
     #[test]
     fn only_the_measured_apple_sample_is_an_attributed_native_fixture() -> Result {
