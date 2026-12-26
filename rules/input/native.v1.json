@@ -2514,6 +2514,12 @@
       "kind": "rgba"
     },
     {
+      "input": "Android/R.attr.textColorHighlight",
+      "property": "background",
+      "kind": "rgba",
+      "on": "selectedText"
+    },
+    {
       "input": "Android/R.attr.textDirection",
       "writes": [
         {

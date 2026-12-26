@@ -1,6 +1,6 @@
 //! Android 37.2, framework res/values/attrs.xml (layoutlib-resources 17.1.1).
-//! These part backgrounds declare only format="color". A reference can supply
-//! a color or a color state list, but it cannot add a drawable's geometry.
+//! The part backgrounds declare format="color", or "reference|color" for
+//! textColorHighlight. A reference cannot add a drawable's geometry.
 use dui_native_map::{
     Converter, FactUnit, FactValue, converter,
     foundation::register::{Converted, KindContext},
@@ -19,6 +19,7 @@ const BACKGROUNDS: &[(&str, &str)] = &[
     ("numbersSelectorColor", "numbers/selector"),
     ("searchResultHighlightColor", "searchResult"),
     ("statusBarColor", "statusBar"),
+    ("textColorHighlight", "selectedText"),
     ("windowSplashScreenBackground", "splashScreen"),
     ("windowSplashScreenIconBackgroundColor", "splashScreen/icon"),
     ("yearListSelectorColor", "yearList/selector"),
@@ -82,6 +83,7 @@ fn only_colors_reach_the_declared_part_and_state() {
             &color,
             &dash,
             &gradient,
+            &json!({"drawable":"image","path":"res/drawable/hero.png"}),
             &json!([256, 0, 0, 255]),
             &json!("@color/missing"),
         ] {
@@ -102,6 +104,27 @@ fn only_colors_reach_the_declared_part_and_state() {
             }
         }
     }
+}
+
+#[test]
+fn selection_color_resolves_on_the_text_and_rejects_drawable_references() {
+    let map = converter().expect("converter");
+    let theme = serde_json::from_value(json!({
+        "R.attr.colorAccent":{"value":[17,34,51,0]},
+        "R.attr.background":{"value":{"drawable":"shape","solid":[17,34,51,128],
+            "corners":{"radius":{"value":8,"unit":"dp"}}}}
+    }))
+    .expect("resolved theme");
+    let highlight = |name: &str| placed("textColorHighlight", json!({"api":name}), &theme);
+    let color = highlight("R.attr.colorAccent");
+    assert_eq!(color[0].string("on"), Some("selectedText"));
+    assert_color(&map, &color[0], "#11223300");
+    let shape = highlight("R.attr.background");
+    assert_eq!(shape[0].at("value").string("drawable"), Some("shape"));
+    assert!(matches!(
+        background(&map, &shape[0]),
+        Converted::Unconverted(_)
+    ));
 }
 
 #[test]

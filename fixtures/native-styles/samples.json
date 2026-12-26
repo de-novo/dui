@@ -4664,6 +4664,26 @@
   "unresolved": 0
  },
  {
+  "input": "Android/R.attr.textColorHighlight",
+  "on": "selectedText",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Android/R.attr.textDirection",
   "value": "ltr",
   "style": [

@@ -1,6 +1,6 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
 > 2026-12-26: 영어판에 카탈로그의 별칭별 대상 속성, 글꼴 측정 자료의 처리 방식, SDK에서 찾지 못한 이름의 진단 파일과 지원 표 확인 명령이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-26: 영어판에 Android의 색상 전용 속성 13개에 대한 변환 규칙과 Qt Quick, 웹 밑줄 두께, React Native 레이아웃 비교의 검증 범위 및 한계가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-26: 영어판에 Qt Quick, 웹 밑줄 두께, React Native 레이아웃 비교의 검증 범위 및 한계가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-26: 영어판에 GPUI Style의 전경 테두리 그리기 순서를 한 값만 제거해 확인하는 방법과 네이티브 기록 및 오프라인 검증 절차가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-26: 영어판에 네이티브 입력과 별칭을 하나씩 제거해 모델 속성값의 변화를 확인하는 테스트가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-26: 영어판에 네이티브 스타일 입력의 조건별 대상 속성과 기본값, GPUI 전경 테두리와 형제 요소의 그리기 순서, 축별 잘림과 겹침 비교 방법에 관한 설명이 추가되었다. GTK에서 말줄임표 뒤의 텍스트를 줄 끝에 맞추는 방식과 두 테마의 비교 결과도 설명한다. 이 번역은 아직 동기화되지 않았다.
@@ -202,6 +202,8 @@ node scripts/platforms/convert.mjs < facts.json
 ```
 
 Android 명령은 UTF-8 레이아웃 XML의 계층, 미대응 속성, 원문 범위를 보존한다. 등록된 필드의 리소스 참조는 미확정으로 남긴다. 두 번째 명령은 요소 하나의 입력 배열을 순서대로 받는다. 각 입력은 플랫폼, 소속이 명시된 경로, 값, 선택적 단위와 [스타일 출처](source-model.md)인 `from`을 제공한다. 길이는 확인된 모델 단위로, 색상은 RGBA 4바이트로 전달한다. 미확정 입력에는 원문과 이유가 남는다. 두 명령은 선언 조각을 스키마로 검증한다. 기본 매핑 경로에는 연결되지 않았으며 네이티브 레이아웃, 캐스케이드, 수정자 순서와 렌더링은 검증하지 않는다.
+
+Android의 부분별 색상 속성 14개는 해당 부분의 `background`만 지정한다. [색상 테스트](../../crates/dui-native-map/tests/android_colors.rs)에 각 속성과 적용 대상이 있다. 13개는 RGBA를 직접 변환하고 `focusedSearchResultHighlightColor`는 포커스 상태의 `searchResultHighlightColor`를 사용한다. [`textColorHighlight`](https://developer.android.com/reference/android/R.attr#textColorHighlight)는 색상 또는 색상으로 해석되는 참조를 받는다. `selectedText` 배경은 알파를 유지한 채 텍스트의 `when.highlight = "selection"` 스타일로 합쳐진다. 도형의 단색 채우기, 이미지, 그라데이션, 잘못된 색상이나 미확정 참조는 선택 색상을 지정하지 않는다. 뷰 배경과 선택 핸들은 계속 드로어블을 받는다.
 
 CSS `word-spacing`과 Flutter `painting.TextStyle.wordSpacing`은 모델의 `wordSpacing`에 연결된다. 웹은 `normal`과 음수를 포함한 길이를 지원하며 백분율은 미확정으로 남긴다. Flutter 오프라인 변환에는 `dp` 단위를 명시해야 한다. GPUI는 공백 처리 후 줄 너비를 측정할 때와 글리프를 배치할 때 모두 단어 구분자에 간격을 적용한다.
 

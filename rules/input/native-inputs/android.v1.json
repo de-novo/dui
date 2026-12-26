@@ -4371,13 +4371,6 @@
     },
     {
      "as": "R.attr.background",
-     "on": "selectedText",
-     "inputs": [
-      "R.attr.textColorHighlight"
-     ]
-    },
-    {
-     "as": "R.attr.background",
      "on": "selectionHandle",
      "inputs": [
       "R.attr.textSelectHandle"
