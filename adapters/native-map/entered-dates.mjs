@@ -1,6 +1,8 @@
 // The texts that a hand left in the fields of a dialog for a date or a time, once they were
 // checked: what is wrong with them and which message says so. `entered` holds the texts in the
 // order of the fields.
+import { instant, prepare } from "./calendar-rust.mjs";
+
 const isText = (value) => typeof value === "string";
 const escaped = (text) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -24,12 +26,10 @@ export function dateIn(text, writer) {
 function enteredDates({ entered, first, last, words, ...own }, writer) {
   const says = (name) => own[`${name}Error`] ?? words?.errors?.[name]?.();
   const dates = entered.map((text) => dateIn(text, writer));
-  const messages = dates.map((date) => {
-    if (!date) return says("format");
-    if ((first && date < first) || (last && date > last)) return says("outside");
-  });
+  const check = prepare("entry", { dates: dates.map(instant), first: instant(first), last: instant(last) });
+  const messages = check.messages.map((key) => key ? says(key) : undefined);
   const failed = dates.map((date, at) => !date || messages[at] !== undefined);
-  if (!failed.includes(true) && dates[0] > dates[1]) [failed[0], messages[0]] = [true, says("order")];
+  if (!failed.includes(true) && check.reversed) [failed[0], messages[0]] = [true, says("order")];
   if (!failed.includes(true)) return;
   const slots = {};
   const numbers = {};
@@ -42,12 +42,9 @@ function enteredDates({ entered, first, last, words, ...own }, writer) {
   return { slots, numbers, values: entered.length > 1 ? { selected: dates[0], end: dates[1] } : {} };
 }
 
-const isWithin = (text, least, most) => /^\d+$/.test(text) && Number(text) >= least && Number(text) <= most;
-
 /** The facts of an entered hour and minute, which share one message. */
 function enteredTime({ entered: [hour, minute], is24Hour, timeError, words }) {
-  const isHour = is24Hour ? isWithin(hour, 0, 23) : isWithin(hour, 1, 12);
-  const isMinute = isWithin(minute, 0, 59);
+  const [isHour, isMinute] = prepare("entry", { time: [hour, minute], is24Hour });
   if (isHour && isMinute) return;
   const message = timeError ?? words?.errors?.time?.();
   return {

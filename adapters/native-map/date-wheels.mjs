@@ -1,5 +1,6 @@
 // The rolling wheels of UIDatePicker: the rows of wheel-rows.mjs under the slots the look of the
 // picker has, and the words beside the wheels of a length of time.
+import { prepare } from "./calendar-rust.mjs";
 import { wheelsOf } from "./wheel-rows.mjs";
 
 const isDayLong = (locale) => ["h23", "h24"].includes(new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle);
@@ -25,21 +26,9 @@ export function dateWheels({ side, columns, units }, { selected, seconds, is24Ho
   const date = units ? seconds !== undefined && new Date(seconds * 1000) : selected;
   if (!date) return { slots: {}, numbers: {} };
   const isLong = Boolean(units) || (is24Hour ?? isDayLong(locale));
-  const slots = {};
-  const numbers = {};
-  for (const [slot, name] of Object.entries(columns)) {
-    if (name === "period") {
-      if (isLong) continue;
-      slots[`${slot}-wheel`] = ["AM", "PM"];
-      numbers.period = date.getUTCHours() < 12 ? 0 : 1;
-      continue;
-    }
-    // The wheels turn on past the dates that can be chosen.
-    slots[`${slot}-wheel`] = wheelsOf({ [name]: { ...WHEELS[name], rows: side } }, { selected: date, is24Hour: isLong }, locale).slots[name];
-  }
-  for (const [slot, words] of Object.entries(units ?? {})) {
-    const value = Number(slots[`${slot}-wheel`][side]);
-    slots[`${slot}-unit`] = [value === 1 ? words.one : words.other];
-  }
-  return { slots, numbers };
+  const rules = Object.fromEntries(Object.values(columns)
+    .filter((name) => name !== "period")
+    .map((name) => [name, { ...WHEELS[name], rows: side }]));
+  const { slots } = wheelsOf(rules, { selected: date, is24Hour: isLong }, locale);
+  return prepare("named", { columns, side, units, slots, hour: date.getUTCHours(), is24Hour: isLong });
 }

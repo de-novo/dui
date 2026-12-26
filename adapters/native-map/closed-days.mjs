@@ -1,6 +1,7 @@
 // The days that the app's own code does not allow in a calendar. The caller runs the code for the
 // days on show and gives what it returned for each, by the date (`{ result: { "2026-12-25": false } }`),
 // and for the years in the same way. Code that the app does not have allows every day.
+import { prepare } from "./calendar-rust.mjs";
 import { returned } from "./callback-results.mjs";
 
 const DAY = 86_400_000;
@@ -22,10 +23,8 @@ export function allowedDays(value) {
 export function closedDays({ allowed: { days, years } = {}, shown }) {
   const [year, month] = [shown.getUTCFullYear(), shown.getUTCMonth()];
   const [start, next] = [Date.UTC(year, month, 1), Date.UTC(year, month + 1, 1)];
-  const isOpenYear = years ? years[year] : true;
-  if (isOpenYear === undefined) return;
-  const answers = Array.from({ length: (next - start) / DAY }, (_, at) => isOpenYear && (days ? days[new Date(start + at * DAY).toISOString().slice(0, 10)] : true));
-  if (answers.includes(undefined)) return;
-  const closed = answers.flatMap((isOpen, at) => (isOpen ? [] : [at]));
-  return Object.fromEntries(closed.map((day, at) => [at ? `closed-${at + 1}` : "closed", day]));
+  const keys = Array.from({ length: (next - start) / DAY }, (_, at) =>
+    new Date(start + at * DAY).toISOString().slice(0, 10),
+  );
+  return prepare("closed", { year: String(year), keys, days, years });
 }
