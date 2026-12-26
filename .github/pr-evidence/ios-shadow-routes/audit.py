@@ -11,6 +11,7 @@ proof = Path(__file__).resolve().parent.parent / "ios-shadow-contracts"
 sys.path.insert(0, str(proof))
 from sheets import dp, raw, run, shadow
 
+RETIRED = {("iOS/UIKit.UIShadowProperties."+k, "filter") for k in ("color", "offset", "opacity", "radius")}
 root, frozen, out = map(Path, sys.argv[1:])
 origin = dict(syntax="inline", text="test", location=dict(file="probe", line=1, column=1, start=0, end=4))
 
@@ -49,7 +50,7 @@ def shadow_links(before, after):
     names = {key[0] for key in keys}
     edges = {(n, p) for n, p in after if n in names}
     removed = {(n, p) for n, p in before-after if n in names}
-    assert removed == {("iOS/UIKit.UIShadowProperties."+k, "filter") for k in ["color","offset","opacity","radius"]}
+    assert removed == RETIRED
     assert len(names) == 10 and len(edges) == 46
     seen, direct, written = set(), set(), set()
     lines = ["input\trow\tat\tchanges\n"]
@@ -131,13 +132,21 @@ def standard():
     return {tuple(s.split("\t")) for s in text.splitlines() if "\t" in s}
 
 
+def check_routes(before, merged, after):
+    # Keep every historical obligation and every destination of the ten
+    # probed spellings. Later, unrelated routes belong to the live gate only.
+    names = {key[0] for key, _ in probes()}
+    scoped = {edge for edge in after if edge in merged or edge[0] in names}
+    assert len(merged-before) == 3 and not before-merged
+    assert merged-scoped == RETIRED and not scoped-merged
+    assert len({n for n, _ in before}) == len({n for n, _ in scoped}) == 5725
+
+
 matrix = "rules/support-matrix.v1.json"
 before = links(json.loads((frozen/matrix).read_bytes()))
 merged = links(json.loads(subprocess.check_output(["git", "show", "43d35ae040ec551af16bdd788492bd88e391ec6b:"+matrix], cwd=root)))
 after = links(json.loads((root/matrix).read_bytes()))
-assert len(merged-before) == 3 and not before-merged
-assert len(merged-after) == 4 and not after-merged
-assert len({n for n, _ in before}) == len({n for n, _ in after}) == 5725
+check_routes(before, merged, after)
 print("frozen, merged, current native routes", len(before), len(merged), len(after))
 edges, seen = shadow_links(before, after)
 alias_controls()
