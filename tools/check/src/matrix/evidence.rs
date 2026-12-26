@@ -40,7 +40,9 @@ impl Examples {
             let fixture = cell.fixture.as_deref().unwrap_or_default();
             if fixture.starts_with("adapters/render-web/") {
                 self.chrome += 1;
-            } else if fixture.starts_with("rules/controls/measured/") {
+            } else if fixture.starts_with("rules/controls/measured/")
+                || fixture == crate::column::APPLE_METRICS
+            {
                 self.native_host += 1;
             } else {
                 self.unattributed += 1;
@@ -222,6 +224,19 @@ impl Evidence {
 mod tests {
     use super::*;
     use serde_json::{from_value, json};
+
+    #[test]
+    fn only_the_measured_apple_sample_is_an_attributed_native_fixture() -> Result {
+        let cells: Vec<Cell> = from_value(json!([
+            {"cell":"style.opticalInsetTop=length:ch","status":"supported","fixture":crate::column::APPLE_METRICS},
+            {"cell":"style.opticalInsetTop=length:ex","status":"supported","fixture":".github/pr-evidence/apple-metrics/other.json"}
+        ]))?;
+        let evidence = Evidence::collect(&cells, from_value(json!({"hosts":{},"cells":{}}))?)?;
+        let examples = &evidence.examples["opticalInsetTop"];
+        assert_eq!(examples.native_host, 1);
+        assert_eq!(examples.unattributed, 1);
+        Ok(())
+    }
 
     #[test]
     fn incomplete_controls_keep_the_raw_match_without_platform_credit() -> Result {

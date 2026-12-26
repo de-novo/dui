@@ -13,6 +13,10 @@ node adapters/render-gpui/scripts/compare-chrome-pictures.mjs {options} --verdic
 # (a whole run in the host's own look; see compare-platform-pictures.mjs for each host).
 node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --proofs
 
+# Replay the AppKit alignment and Core Animation copy controls at both sizes and scales.
+npm run build:native-map
+node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths
+
 # Regenerate and validate the GPUI column and these documents.
 npm run generate:column
 npm run check:column

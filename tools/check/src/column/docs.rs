@@ -22,7 +22,11 @@ fn counts(cells: &[Value]) -> Result<Counts> {
         let detail = cell["detail"].as_str().unwrap_or_default();
         match (cell["status"].as_str(), cell["reason"].as_str()) {
             (Some("supported"), _) if fixture.starts_with("adapters/render-web/") => c.proven += 1,
-            (Some("supported"), _) if fixture.starts_with("rules/controls/") => c.host_proven += 1,
+            (Some("supported"), _)
+                if fixture.starts_with("rules/controls/") || fixture == super::APPLE_METRICS =>
+            {
+                c.host_proven += 1
+            }
             (_, Some("assertion-failed")) => {
                 c.differs += 1;
                 let id = cell["cell"].as_str().ok_or("missing cell")?;

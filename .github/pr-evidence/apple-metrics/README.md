@@ -1,8 +1,9 @@
 # Apple metric lengths
 
 This opt-in macOS check covers six model lengths. It uses AppKit Auto Layout,
-Core Animation and SwiftUI offscreen. It changes no product code, verdicts or
-support matrix. It makes no iOS or device claim.
+Core Animation and SwiftUI offscreen. Only the AppKit and Core Animation
+controls contribute metric equivalences to the macOS column. These
+measurements make no iOS or device claim.
 
 ## Positive controls
 
@@ -81,3 +82,20 @@ bash .github/pr-evidence/apple-metrics/replay.sh path/to/draw-models
 Adding `--recorded` reuses the SDK captures and still draws every GPUI model.
 For just the archived evidence and native conversion checks use
 `node --test .github/pr-evidence/apple-metrics/inputs.test.mts`.
+
+## Registry replay
+
+The generated per-cell checks use the pinned SDK samples and draw fresh GPUI
+models. Both filters (`alignment` and `copies`) verify the entire set and
+select which findings to report. A filtered run cannot update the ledger.
+
+```sh
+node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --tool path/to/draw-models
+```
+
+Use `--proofs` on a complete run to update only the Apple metric variant.
+All four viewport and scale combinations are required for each cell. Any
+missing font or metric glyph in a positive control, a failed rejection of
+the negative controls, or a fixed-dimension mismatch stops publication.
+The 60 findings are equivalent lengths. The original dp observations and
+the excluded corner comparisons receive no additional credit.

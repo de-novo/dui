@@ -107,9 +107,13 @@ function check(
     ["latin", "missing metric glyph"],
   ]) {
     const report = draw.report(group + "-" + negative);
+    ready(report);
     assert.equal(report.fontUnits["case.0"].unavailable, reason);
     for (const property of properties)
-      assert.throws(() => alternatives(root, property, report, family));
+      assert.throws(
+        () => alternatives(root, property, report, family),
+        /unverified face or glyphs/,
+      );
   }
   for (const [i, property] of properties.entries()) {
     const name = group + "-" + i;

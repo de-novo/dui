@@ -45273,63 +45273,83 @@
     },
     {
       "cell": "style.opticalInsetTop=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 4 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetTop=length:pt",
@@ -45537,63 +45557,83 @@
     },
     {
       "cell": "style.opticalInsetBottom=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 2 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetBottom=length:pt",
@@ -45803,63 +45843,83 @@
     },
     {
       "cell": "style.opticalInsetStart=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetStart=length:pt",
@@ -46067,63 +46127,83 @@
     },
     {
       "cell": "style.opticalInsetEnd=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter alignment",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven alignment (light) with 8 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.opticalInsetEnd=length:pt",
@@ -51362,63 +51442,83 @@
     },
     {
       "cell": "style.repeatedCopyOffsetX=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 32 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetX=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 32 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetX=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 32 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetX=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 32 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetX=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 32 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetX=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 32 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetX=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 32 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetX=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 32 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetX=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 32 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetX=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 32 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetX=length:pt",
@@ -51628,63 +51728,83 @@
     },
     {
       "cell": "style.repeatedCopyOffsetY=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetY=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetY=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetY=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetY=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetY=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetY=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetY=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetY=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetY=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths --filter copies",
+      "detail": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS: same picture as the proven copies (light) with 6 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.repeatedCopyOffsetY=length:pt",
