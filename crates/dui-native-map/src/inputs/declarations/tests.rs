@@ -174,3 +174,23 @@ fn nested_feature_constants_preserve_integer_tokens() {
     assert_eq!(feature.string("tag"), Some("tnum"));
     assert_eq!(feature.at("value").number(), Some(1.0));
 }
+
+#[test]
+fn combination_fields_and_keyword_sets_follow_declaration_order() {
+    let trim = r#"{
+        "input":"Flutter/widgets.Text.textHeightBehavior","index":0,
+        "element":{"siblings":{}},
+        "value":{"end":{"value":true},"start":{"value":false}}
+    }"#;
+    let decoration = r#"{
+        "input":"Flutter/widgets.Text.style","index":10,
+        "value":["lineThrough","underline"]
+    }"#;
+    for (input, expected) in [(trim, "start"), (decoration, "underline line-through")] {
+        let reply = read(Action::Write, input).expect("text declaration");
+        assert_eq!(
+            reply.at("style").at("value").string("value"),
+            Some(expected)
+        );
+    }
+}
