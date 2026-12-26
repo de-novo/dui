@@ -8,24 +8,13 @@ import { layerFrames } from "./motion-layers.mjs";
 import { animatorState, besideTiming, drivenTiming, stillTiming, zoomTiming } from "./motion-running.mjs";
 import { sampledTiming } from "./motion-samples.mjs";
 import { settlingSpring, springOf } from "./motion-springs.mjs";
-import { argumentsOf, gap, isNode, isRecord, listOf, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
+import { argumentsOf, gap, isNode, isRecord, listOf, motion, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
 
 const UNITS = { ms: 1, s: 1000 };
-const DURATION = { days: 864e5, hours: 36e5, minutes: 6e4, seconds: 1000, milliseconds: 1, microseconds: 0.001 };
 
-// `0:0:0.3` in XAML: hours, minutes and seconds.
-function timeSpan(text) {
-  const parts = text.split(":").map(Number);
-  if (parts.length !== 3 || !parts.every(Number.isFinite)) gap("The duration is not known", text);
-  return (parts[0] * 3600 + parts[1] * 60 + parts[2]) * 1000;
-}
-
-/** A time of the source in milliseconds. */
 export function milliseconds(platform, value, unit, what) {
-  if (isNode(value) && value.type === "Duration")
-    return Object.entries(value.arguments ?? {}).reduce((sum, [name, count]) => sum + count * (own(DURATION, name) ?? gap("The duration is not known", name)), 0);
-  if (unit === "timeSpan" && typeof value === "string") return timeSpan(value);
-  return numberOf(platform, value, what) * (UNITS[unit] ?? 1);
+  const n = motion("time", { platform, value: value === Infinity ? "infinite" : value, unit, what });
+  return n === "infinite" ? Infinity : n;
 }
 
 const clean = (record) => Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined));
@@ -33,51 +22,21 @@ const some = (value) => (value ? value : undefined);
 /** A curve of the model, which leaves out the straight line. */
 export const curved = (easing) => (easing?.kind === "linear" ? undefined : easing);
 
-/** The timing at another speed. A spring runs faster by its constants. */
+// Frame values may be SDK objects. Only their clocks and easings change.
 function faster({ timing, frames }, speed) {
-  if (!(speed > 0)) gap("A speed that is not positive has no timing in the model");
-  const time = (value) => (value === undefined ? undefined : value / speed);
-  const curve = (easing) => (easing ? fasterCurve(easing, speed) : undefined);
-  const { delayMs, durationMs, easing, reverseEasing } = timing;
+  const result = motion("faster", { timing, speed, curves: frames?.map((frame) => frame.easing) });
   return {
-    timing: clean({ ...timing, delayMs: time(delayMs), durationMs: time(durationMs), easing: curve(easing), reverseEasing: curve(reverseEasing) }),
-    frames: frames?.map((frame) => clean({ ...frame, easing: curve(frame.easing) })),
+    timing: result.timing,
+    frames: frames?.map((frame, i) => clean({ ...frame, easing: result.curves[i] ?? undefined })),
   };
 }
 
-function fasterCurve(easing, speed) {
-  if (easing.kind === "spring") {
-    const { stiffness, damping, velocity, stepMs } = easing;
-    return clean({ ...easing, stiffness: stiffness * speed ** 2, damping: damping * speed, velocity: velocity && velocity * speed, stepMs: stepMs && stepMs / speed });
-  }
-  if (easing.kind === "decay") return { ...easing, rate: easing.rate * speed };
-  const inner = ["easing", "first", "second"].filter((field) => easing[field]);
-  return { ...easing, ...Object.fromEntries(inner.map((field) => [field, fasterCurve(easing[field], speed)])) };
-}
-
-/** The timing `count` times over. Every repetition waits for the delay again. */
 function repeated({ timing, frames }, count, { alternate, mirrored, reversedDelay } = {}) {
-  if (timing.iterations !== undefined) gap("nestedRepeat");
-  if (timing.durationMs === undefined) gap("springLength");
-  const delay = timing.delayMs ?? 0;
-  if (delay && alternate && reversedDelay) gap("reversedDelay");
-  if (delay && frames) gap("The delay before repeated keyframes has no place in the model");
-  const total = delay + timing.durationMs;
-  const easing = delay
-    ? { kind: "interval", start: delay / total, end: 1, easing: timing.easing ?? { kind: "linear" } }
-    : timing.easing;
-  return {
-    timing: clean({
-      ...timing,
-      delayMs: undefined,
-      durationMs: total,
-      iterations: count === Infinity ? "infinite" : count,
-      direction: alternate ? "alternate" : undefined,
-      easing,
-      reverseEasing: alternate && mirrored && easing ? flipped(easing) : timing.reverseEasing,
-    }),
-    frames,
-  };
+  const clock = motion("repeat", {
+    timing, count: count === Infinity ? "infinite" : count, alternate, mirrored,
+    reversedDelay: !!reversedDelay, frames: !!frames,
+  });
+  return { timing: clock, frames };
 }
 
 // Compose, Android and Flutter name the mode; SwiftUI, UIKit and XAML have a switch.
@@ -91,7 +50,7 @@ function alternates(platform, rule, values) {
  * XAML the way there and back is one. */
 function legs(platform, rule, values, alternate, durationMs) {
   const value = values[rule.count];
-  if (rule.unit === "timeSpan" && typeof value === "string" && value.includes(":")) return timeSpan(value) / durationMs;
+  if (rule.unit === "timeSpan" && typeof value === "string" && value.includes(":")) return milliseconds(platform, value, rule.unit, rule.count) / durationMs;
   const count = numberOf(platform, value === -1 ? "infinite" : value, rule.count);
   if (rule.counting === "again") return count + 1;
   return rule.counting === "cycles" && alternate ? count * 2 : count;
