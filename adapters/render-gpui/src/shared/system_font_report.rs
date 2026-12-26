@@ -2,7 +2,7 @@
 //! spacing the font brings, need the file of the font. The browser viewer and other systems than
 //! macOS have no such file; their fonts bring no spacing, so there only the axes are missing.
 
-use super::font_families::names_system_font;
+use super::font_families::{names_system_font, shared_family_names};
 use crate::{RenderReport, issue, page_fonts};
 use dui_core::source_model::FontVariationAxisOrigin as Origin;
 use dui_layout::{BoxNode, TextFont};
@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 
 /// Add one issue for each property and value that is not drawn.
 pub(super) fn add(report: &mut RenderReport, root: &BoxNode, web: bool) {
+    reconcile_palette(report, root, web);
     let mut missing = BTreeMap::new();
     collect(root, web, &mut missing);
     for (value, property) in missing {
@@ -20,6 +21,45 @@ pub(super) fn add(report: &mut RenderReport, root: &BoxNode, web: bool) {
             true,
         ));
     }
+}
+
+/// The legacy painter cannot select a palette. The shared painter can, but
+/// only for faces prepared from files. Resolve just that legacy issue against
+/// the actual text, including inherited values and resets on descendants.
+fn reconcile_palette(report: &mut RenderReport, root: &BoxNode, web: bool) {
+    let Some(reason) = crate::text_limits::reason("fontPalette") else {
+        return;
+    };
+    let legacy = crate::unsupported("fontPalette", reason);
+    if !report.unrenderable.contains(&legacy) {
+        return;
+    }
+    let mut seen = false;
+    if palettes_drawn(root, web, &mut seen) && seen {
+        report.unrenderable.retain(|issue| issue != &legacy);
+    }
+}
+
+fn palettes_drawn(node: &BoxNode, web: bool, seen: &mut bool) -> bool {
+    for line in &node.text_lines {
+        let font = &line.style.font;
+        // An ancestor can be reset at the text. Even then require proof
+        // that the rendered face was prepared, not an installed fallback.
+        if !matches!(font.palette.as_deref(), None | Some("light" | "dark")) {
+            return false;
+        }
+        let families = shared_family_names(&font.family, web);
+        if !families
+            .first()
+            .is_some_and(|alias| page_fonts::prepared_for_text(alias, font, &line.text))
+        {
+            return false;
+        }
+        *seen = true;
+    }
+    node.children
+        .iter()
+        .all(|child| palettes_drawn(child, web, seen))
 }
 
 fn collect(node: &BoxNode, web: bool, missing: &mut BTreeMap<String, &'static str>) {

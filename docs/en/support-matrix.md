@@ -23,20 +23,20 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 553
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 123
-- Model properties with zero supported renderer cells anywhere: 55
+- Model properties with zero supported renderer cells anywhere: 52
 - Top-level input registry files: 19
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 7511/8912 |
+| `gpui` | 7528/8912 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
-| `web` | 5880/8912 |
+| `web` | 5903/8912 |
 
-Of the supported GPUI style cells, 5878 use Chrome as the primary reference, 1633 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 838 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5895 use Chrome as the primary reference, 1633 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 821 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
 Across 40 host variants, the raw verdicts record 337 direct matches, 1987 equivalent pictures, 114 cases with no visible effect and 14 with only unequal pictures. Counting each cell once across all hosts gives 217 direct matches, 1429 equivalent pictures, 43 with no visible effect and 5 unequal.
 
@@ -45,8 +45,8 @@ Concrete values drawn as placeholders appear in `summary.concretePlaceholderCell
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
 - Consumed by dui-layout: 308
-- Paint only: 216
-- Unsupported gpui style cells and no geometry consumption: 29
+- Paint only: 217
+- Unsupported gpui style cells and no geometry consumption: 28
 - Recorded by neither source: 0
 
 ### Source platforms
@@ -54,13 +54,13 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | Source | Registered | Linked | Aliases | Bundles | No writes | Unconverted | Dedicated concepts | Reset only | No GPUI data | None supported | Partial GPUI | Direct | Equivalent | No visible effect | Unequal |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `Android` | 519 | 391 | 147 | 120 | 8 | 142 | 163 | 0 | 0 | 3 | 32 | 37 | 297 | 3 | 0 |
-| `Compose` | 1014 | 846 | 563 | 166 | 2 | 467 | 190 | 0 | 0 | 2 | 37 | 31 | 244 | 10 | 0 |
+| `Compose` | 1014 | 846 | 563 | 166 | 2 | 467 | 190 | 0 | 0 | 2 | 36 | 31 | 244 | 10 | 0 |
 | `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 200 | 0 | 0 | 5 | 38 | 45 | 455 | 9 | 0 |
 | `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 78 | 0 | 0 | 0 | 6 | 1 | 0 | 0 | 0 |
 | `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 120 | 0 | 0 | 4 | 15 | 19 | 46 | 11 | 1 |
 | `Qt` | 29 | 29 | 0 | 0 | 0 | 24 | 20 | 0 | 0 | 1 | 2 | — | — | — | — |
 | `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 9 | — | — | — | — |
-| `Web` | 733 | 610 | 0 | 0 | 0 | 123 | 332 | 4 | 0 | 14 | 29 | — | — | — | — |
+| `Web` | 733 | 610 | 0 | 0 | 0 | 123 | 332 | 4 | 0 | 11 | 29 | — | — | — | — |
 | `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 0 | 0 | 1 | 3 | — | — | — | — |
 | `iOS` | 1011 | 908 | 436 | 102 | 1 | 1518 | 240 | 0 | 0 | 16 | 57 | 97 | 465 | 19 | 2 |
 | `macOS` | 475 | 467 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 9 | 22 | 11 | 69 | 3 | 2 |
@@ -403,12 +403,12 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `hyphenationCharacter` | `-webkit-hyphenate-character`, `all`, `hyphenate-character` | conservative | yes | yes | — | — | — | — | 1 | — | — | 3 | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `lineBreakStrictness` | `-webkit-line-break`, `all`, `line-break` | conservative, text-layout | yes | yes | 1 | 6 | — | — | — | — | — | 3 | — | — | — | 0/0 | 7/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
 | `contentLanguage` | `-webkit-locale`, `all` | conservative | yes | yes | 1 | 6 | 182 | — | 2 | — | — | 2 | — | 4 | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
-| `fontSynthesisWeight` | `all`, `font-synthesis`, `font-synthesis-weight` | conservative | yes | yes | — | 3 | — | — | — | — | — | 3 | — | — | — | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |
-| `fontSynthesisStyle` | `all`, `font-synthesis`, `font-synthesis-style` | conservative | yes | yes | — | 3 | — | — | — | — | — | 3 | — | — | — | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 3/6 |
-| `fontSynthesisSmallCaps` | `all`, `font-synthesis`, `font-synthesis-small-caps` | conservative | yes | yes | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
-| `fontVariantCaps` | `font`, `font-variant`, `font-variant-caps` | conservative | yes | yes | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 0/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/10 | layout 0/10 |
+| `fontSynthesisWeight` | `all`, `font-synthesis`, `font-synthesis-weight` | conservative | yes | yes | — | 3 | — | — | — | — | — | 3 | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
+| `fontSynthesisStyle` | `all`, `font-synthesis`, `font-synthesis-style` | conservative | yes | yes | — | 3 | — | — | — | — | — | 3 | — | — | — | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/6 | layout 4/6 |
+| `fontSynthesisSmallCaps` | `all`, `font-synthesis`, `font-synthesis-small-caps` | conservative | yes | yes | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
+| `fontVariantCaps` | `font`, `font-variant`, `font-variant-caps` | conservative | yes | yes | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 6/10 | 0/0 | 0/0 | 0/0 | 0/0 | 6/10 | layout 6/10 |
 | `fontSynthesisPosition` | `all`, `font-synthesis`, `font-synthesis-position` | conservative | yes | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
-| `fontPalette` | `all`, `font-palette` | conservative, paint | no | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |
+| `fontPalette` | `all`, `font-palette` | conservative, paint | no | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
 | `fontSizeAdjust` | `font-size-adjust` | conservative | yes | yes | — | — | — | — | — | — | — | 1 | — | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 5/6 |
 | `fontSizeAdjustMetric` | `font-size-adjust` | conservative | yes | yes | — | — | — | — | — | — | — | 1 | — | — | — | 0/0 | 7/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
 | `textSizeAdjust` | `-webkit-text-size-adjust`, `all`, `text-size-adjust` | conservative, text-inflation | yes | yes | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |

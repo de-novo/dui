@@ -11,6 +11,7 @@ mod container;
 mod corner_shape;
 mod css_wide;
 mod custom_properties;
+mod font_capitals;
 mod generated_content;
 mod grid;
 mod has;

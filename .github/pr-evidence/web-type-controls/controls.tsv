@@ -1,0 +1,225 @@
+width	control	comparison_px	lines	direct_lines	diagnostic
+390	installed/palette				[{"property":"fontPalette","text":"fontPalette","reason":"gpui 0.3 `Font` has no palette selector; color glyphs paint with the font's default palette","unrenderable":true}]
+390	Caps/auto/normal	0	1		-
+390	Caps/auto/small-caps	0	1		-
+390	Caps/auto/small-caps/features	0	1		-
+390	Caps/auto/all-small-caps	0	1		-
+390	Caps/auto/all-small-caps/features	0	1		-
+390	Caps/auto/petite-caps	0	1		-
+390	Caps/auto/petite-caps/features	0	1		-
+390	Caps/auto/all-petite-caps	0	1		-
+390	Caps/auto/all-petite-caps/features	0	1		-
+390	Caps/auto/unicase	0	1		-
+390	Caps/auto/unicase/features	0	1		-
+390	Caps/auto/titling-caps	0	1		-
+390	Caps/auto/titling-caps/features	0	1		-
+390	Caps/none/normal	0	1		-
+390	Caps/none/small-caps	0	1		-
+390	Caps/none/small-caps/features	0	1		-
+390	Caps/none/all-small-caps	0	1		-
+390	Caps/none/all-small-caps/features	0	1		-
+390	Caps/none/petite-caps	0	1		-
+390	Caps/none/petite-caps/features	0	1		-
+390	Caps/none/all-petite-caps	0	1		-
+390	Caps/none/all-petite-caps/features	0	1		-
+390	Caps/none/unicase	0	1		-
+390	Caps/none/unicase/features	0	1		-
+390	Caps/none/titling-caps	0	1		-
+390	Caps/none/titling-caps/features	0	1		-
+390	Caps/feature-only	0	1		-
+390	Caps/feature-off	0	1		-
+390	Caps/upper/normal	0	1		-
+390	Caps/upper/small-caps	0	1		-
+390	Caps/upper/all-small-caps	0	1		-
+390	Caps/upper/unicase	0	1		-
+390	Caps/lower/normal	0	1		-
+390	Caps/lower/small-caps	0	1		-
+390	Caps/lower/all-small-caps	0	1		-
+390	Caps/lower/unicase	0	1		-
+390	Caps/accent/normal	0	1		-
+390	Caps/accent/small-caps	55	1		{"name":"5c04c58e0cf7a2e00c3d68f77bc7162a2a2d83146c59a15adf7e9cd067cc43f5.json","pixels":55,"text":"55 pixels in 13x21 at 0,11","reported":[],"equal":false}
+390	Caps/accent/all-small-caps	55	1		{"name":"483b0ccd622d11a727ec5cda8f6bab7e8b1fa970ca719cf0938cdbafb521516e.json","pixels":55,"text":"55 pixels in 13x21 at 0,11","reported":[],"equal":false}
+390	Caps/accent/unicase	0	1		-
+390	Caps/wrap/normal	0	2		-
+390	Caps/wrap/small-caps	0	2	2	-
+390	Caps/wrap/all-small-caps	0	2	2	-
+390	Caps/wrap/unicase	0	2	2	-
+390	Boxes/auto/normal	0	1		-
+390	Boxes/auto/small-caps	0	1		-
+390	Boxes/auto/small-caps/features	0	1		-
+390	Boxes/auto/all-small-caps	0	1		-
+390	Boxes/auto/all-small-caps/features	0	1		-
+390	Boxes/auto/petite-caps	0	1		-
+390	Boxes/auto/petite-caps/features	0	1		-
+390	Boxes/auto/all-petite-caps	0	1		-
+390	Boxes/auto/all-petite-caps/features	0	1		-
+390	Boxes/auto/unicase	0	1		-
+390	Boxes/auto/unicase/features	0	1		-
+390	Boxes/auto/titling-caps	0	1		-
+390	Boxes/auto/titling-caps/features	0	1		-
+390	Boxes/none/normal	0	1		-
+390	Boxes/none/small-caps	0	1		-
+390	Boxes/none/small-caps/features	0	1		-
+390	Boxes/none/all-small-caps	0	1		-
+390	Boxes/none/all-small-caps/features	0	1		-
+390	Boxes/none/petite-caps	0	1		-
+390	Boxes/none/petite-caps/features	0	1		-
+390	Boxes/none/all-petite-caps	0	1		-
+390	Boxes/none/all-petite-caps/features	0	1		-
+390	Boxes/none/unicase	0	1		-
+390	Boxes/none/unicase/features	0	1		-
+390	Boxes/none/titling-caps	0	1		-
+390	Boxes/none/titling-caps/features	0	1		-
+390	Boxes/feature-only	0	1		-
+390	Boxes/feature-off	0	1		-
+390	Boxes/upper/normal	0	1		-
+390	Boxes/upper/small-caps	0	1		-
+390	Boxes/upper/all-small-caps	0	1		-
+390	Boxes/upper/unicase	0	1		-
+390	Boxes/lower/normal	0	1		-
+390	Boxes/lower/small-caps	0	1		-
+390	Boxes/lower/all-small-caps	0	1		-
+390	Boxes/lower/unicase	0	1		-
+390	Boxes/accent/normal	0	1		-
+390	Boxes/accent/small-caps	0	1		-
+390	Boxes/accent/all-small-caps	0	1		-
+390	Boxes/accent/unicase	0	1		-
+390	Boxes/wrap/normal	0	2		-
+390	Boxes/wrap/small-caps	0	2	2	-
+390	Boxes/wrap/all-small-caps	0	1	1	-
+390	Boxes/wrap/unicase	0	1	1	-
+390	style.fontFeatures--smcp-without-the-font.json	0			-
+390	style.fontPalette--dark.json	0			-
+390	style.fontPalette--inherit.json	0			-
+390	style.fontPalette--light.json	0			-
+390	style.fontPalette--normal.json	0			-
+390	style.fontSynthesisSmallCaps--none-made.json	0			-
+390	style.fontSynthesisSmallCaps--none-own.json	0			-
+390	style.fontSynthesisStyle--auto.json	2			-
+390	style.fontSynthesisStyle--inherit.json	0			-
+390	style.fontSynthesisStyle--none.json	0			-
+390	style.fontSynthesisWeight--auto.json	1			-
+390	style.fontSynthesisWeight--inherit.json	0			-
+390	style.fontSynthesisWeight--none.json	0			-
+390	style.fontVariantCaps--all-small-caps-made.json	0			-
+390	style.fontVariantCaps--all-small-caps-own.json	0			-
+390	style.fontVariantCaps--petite-caps-made.json	0			-
+390	style.fontVariantCaps--petite-caps-own.json	0			-
+390	style.fontVariantCaps--small-caps-made.json	0			-
+390	style.fontVariantCaps--small-caps-own.json	0			-
+390	style.fontVariantCaps--titling-caps-made.json	0			-
+390	style.fontVariantCaps--titling-caps-own.json	0			-
+390	style.fontVariantCaps--unicase-made.json	0			-
+390	style.fontVariantCaps--unicase-own.json	0			-
+1440	installed/palette				[{"property":"fontPalette","text":"fontPalette","reason":"gpui 0.3 `Font` has no palette selector; color glyphs paint with the font's default palette","unrenderable":true}]
+1440	Caps/auto/normal	0	1		-
+1440	Caps/auto/small-caps	0	1		-
+1440	Caps/auto/small-caps/features	0	1		-
+1440	Caps/auto/all-small-caps	0	1		-
+1440	Caps/auto/all-small-caps/features	0	1		-
+1440	Caps/auto/petite-caps	0	1		-
+1440	Caps/auto/petite-caps/features	0	1		-
+1440	Caps/auto/all-petite-caps	0	1		-
+1440	Caps/auto/all-petite-caps/features	0	1		-
+1440	Caps/auto/unicase	0	1		-
+1440	Caps/auto/unicase/features	0	1		-
+1440	Caps/auto/titling-caps	0	1		-
+1440	Caps/auto/titling-caps/features	0	1		-
+1440	Caps/none/normal	0	1		-
+1440	Caps/none/small-caps	0	1		-
+1440	Caps/none/small-caps/features	0	1		-
+1440	Caps/none/all-small-caps	0	1		-
+1440	Caps/none/all-small-caps/features	0	1		-
+1440	Caps/none/petite-caps	0	1		-
+1440	Caps/none/petite-caps/features	0	1		-
+1440	Caps/none/all-petite-caps	0	1		-
+1440	Caps/none/all-petite-caps/features	0	1		-
+1440	Caps/none/unicase	0	1		-
+1440	Caps/none/unicase/features	0	1		-
+1440	Caps/none/titling-caps	0	1		-
+1440	Caps/none/titling-caps/features	0	1		-
+1440	Caps/feature-only	0	1		-
+1440	Caps/feature-off	0	1		-
+1440	Caps/upper/normal	0	1		-
+1440	Caps/upper/small-caps	0	1		-
+1440	Caps/upper/all-small-caps	0	1		-
+1440	Caps/upper/unicase	0	1		-
+1440	Caps/lower/normal	0	1		-
+1440	Caps/lower/small-caps	0	1		-
+1440	Caps/lower/all-small-caps	0	1		-
+1440	Caps/lower/unicase	0	1		-
+1440	Caps/accent/normal	0	1		-
+1440	Caps/accent/small-caps	55	1		{"name":"5c04c58e0cf7a2e00c3d68f77bc7162a2a2d83146c59a15adf7e9cd067cc43f5.json","pixels":55,"text":"55 pixels in 13x21 at 0,11","reported":[],"equal":false}
+1440	Caps/accent/all-small-caps	55	1		{"name":"483b0ccd622d11a727ec5cda8f6bab7e8b1fa970ca719cf0938cdbafb521516e.json","pixels":55,"text":"55 pixels in 13x21 at 0,11","reported":[],"equal":false}
+1440	Caps/accent/unicase	0	1		-
+1440	Caps/wrap/normal	0	2		-
+1440	Caps/wrap/small-caps	0	2	2	-
+1440	Caps/wrap/all-small-caps	0	2	2	-
+1440	Caps/wrap/unicase	0	2	2	-
+1440	Boxes/auto/normal	0	1		-
+1440	Boxes/auto/small-caps	0	1		-
+1440	Boxes/auto/small-caps/features	0	1		-
+1440	Boxes/auto/all-small-caps	0	1		-
+1440	Boxes/auto/all-small-caps/features	0	1		-
+1440	Boxes/auto/petite-caps	0	1		-
+1440	Boxes/auto/petite-caps/features	0	1		-
+1440	Boxes/auto/all-petite-caps	0	1		-
+1440	Boxes/auto/all-petite-caps/features	0	1		-
+1440	Boxes/auto/unicase	0	1		-
+1440	Boxes/auto/unicase/features	0	1		-
+1440	Boxes/auto/titling-caps	0	1		-
+1440	Boxes/auto/titling-caps/features	0	1		-
+1440	Boxes/none/normal	0	1		-
+1440	Boxes/none/small-caps	0	1		-
+1440	Boxes/none/small-caps/features	0	1		-
+1440	Boxes/none/all-small-caps	0	1		-
+1440	Boxes/none/all-small-caps/features	0	1		-
+1440	Boxes/none/petite-caps	0	1		-
+1440	Boxes/none/petite-caps/features	0	1		-
+1440	Boxes/none/all-petite-caps	0	1		-
+1440	Boxes/none/all-petite-caps/features	0	1		-
+1440	Boxes/none/unicase	0	1		-
+1440	Boxes/none/unicase/features	0	1		-
+1440	Boxes/none/titling-caps	0	1		-
+1440	Boxes/none/titling-caps/features	0	1		-
+1440	Boxes/feature-only	0	1		-
+1440	Boxes/feature-off	0	1		-
+1440	Boxes/upper/normal	0	1		-
+1440	Boxes/upper/small-caps	0	1		-
+1440	Boxes/upper/all-small-caps	0	1		-
+1440	Boxes/upper/unicase	0	1		-
+1440	Boxes/lower/normal	0	1		-
+1440	Boxes/lower/small-caps	0	1		-
+1440	Boxes/lower/all-small-caps	0	1		-
+1440	Boxes/lower/unicase	0	1		-
+1440	Boxes/accent/normal	0	1		-
+1440	Boxes/accent/small-caps	0	1		-
+1440	Boxes/accent/all-small-caps	0	1		-
+1440	Boxes/accent/unicase	0	1		-
+1440	Boxes/wrap/normal	0	2		-
+1440	Boxes/wrap/small-caps	0	2	2	-
+1440	Boxes/wrap/all-small-caps	0	1	1	-
+1440	Boxes/wrap/unicase	0	1	1	-
+1440	style.fontFeatures--smcp-without-the-font.json	0			-
+1440	style.fontPalette--dark.json	0			-
+1440	style.fontPalette--inherit.json	0			-
+1440	style.fontPalette--light.json	0			-
+1440	style.fontPalette--normal.json	0			-
+1440	style.fontSynthesisSmallCaps--none-made.json	0			-
+1440	style.fontSynthesisSmallCaps--none-own.json	0			-
+1440	style.fontSynthesisStyle--auto.json	2			-
+1440	style.fontSynthesisStyle--inherit.json	0			-
+1440	style.fontSynthesisStyle--none.json	0			-
+1440	style.fontSynthesisWeight--auto.json	1			-
+1440	style.fontSynthesisWeight--inherit.json	0			-
+1440	style.fontSynthesisWeight--none.json	0			-
+1440	style.fontVariantCaps--all-small-caps-made.json	0			-
+1440	style.fontVariantCaps--all-small-caps-own.json	0			-
+1440	style.fontVariantCaps--petite-caps-made.json	0			-
+1440	style.fontVariantCaps--petite-caps-own.json	0			-
+1440	style.fontVariantCaps--small-caps-made.json	0			-
+1440	style.fontVariantCaps--small-caps-own.json	0			-
+1440	style.fontVariantCaps--titling-caps-made.json	0			-
+1440	style.fontVariantCaps--titling-caps-own.json	0			-
+1440	style.fontVariantCaps--unicase-made.json	0			-
+1440	style.fontVariantCaps--unicase-own.json	0			-

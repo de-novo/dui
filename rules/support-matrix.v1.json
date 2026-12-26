@@ -60285,10 +60285,10 @@
         "font-synthesis-weight"
       ],
       "gpuiExamples": {
-        "chrome": 0,
+        "chrome": 1,
         "concretePlaceholder": 0,
         "nativeHost": 3,
-        "noOfficialProof": 1,
+        "noOfficialProof": 0,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -60310,7 +60310,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 3,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -60330,7 +60330,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         }
       },
@@ -60392,10 +60392,10 @@
         "font-synthesis-style"
       ],
       "gpuiExamples": {
-        "chrome": 0,
+        "chrome": 1,
         "concretePlaceholder": 0,
         "nativeHost": 3,
-        "noOfficialProof": 2,
+        "noOfficialProof": 1,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -60417,7 +60417,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 3,
+          "supported": 4,
           "total": 6
         },
         "gtk": {
@@ -60437,7 +60437,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 4,
           "total": 6
         }
       },
@@ -60499,10 +60499,10 @@
         "font-synthesis-small-caps"
       ],
       "gpuiExamples": {
-        "chrome": 0,
+        "chrome": 4,
         "concretePlaceholder": 0,
         "nativeHost": 0,
-        "noOfficialProof": 4,
+        "noOfficialProof": 0,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -60517,7 +60517,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         },
         "gtk": {
@@ -60537,7 +60537,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         }
       },
@@ -60592,10 +60592,10 @@
         "font-variant-caps"
       ],
       "gpuiExamples": {
-        "chrome": 0,
+        "chrome": 6,
         "concretePlaceholder": 0,
         "nativeHost": 0,
-        "noOfficialProof": 9,
+        "noOfficialProof": 3,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -60610,7 +60610,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 6,
           "total": 10
         },
         "gtk": {
@@ -60630,7 +60630,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 6,
           "total": 10
         }
       },
@@ -60770,10 +60770,10 @@
         "font-palette"
       ],
       "gpuiExamples": {
-        "chrome": 0,
+        "chrome": 5,
         "concretePlaceholder": 0,
         "nativeHost": 0,
-        "noOfficialProof": 5,
+        "noOfficialProof": 0,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -60788,7 +60788,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -60808,7 +60808,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 5,
           "total": 6
         }
       },
@@ -83000,17 +83000,17 @@
       "style.shadowY=length:percent"
     ],
     "gpuiChromeTestable": {
-      "noWebForm": 791,
+      "noWebForm": 774,
       "placeholder": 563,
       "referenceCannotDraw": 47,
-      "supported": 7511,
-      "total": 7511
+      "supported": 7528,
+      "total": 7528
     },
     "gpuiExamples": {
-      "chrome": 5878,
+      "chrome": 5895,
       "concretePlaceholder": 10,
       "nativeHost": 1633,
-      "noOfficialProof": 838,
+      "noOfficialProof": 821,
       "otherUnsupported": 0,
       "placeholder": 563,
       "unattributed": 0,
@@ -83089,14 +83089,14 @@
     },
     "inputConverterRegistryEntries": 19,
     "modelProperties": 553,
-    "modelPropertiesWithoutRendererSupport": 55,
+    "modelPropertiesWithoutRendererSupport": 52,
     "renderers": {
       "android": {
         "supported": 211,
         "total": 1623
       },
       "gpui": {
-        "supported": 7511,
+        "supported": 7528,
         "total": 8912
       },
       "gtk": {
@@ -83116,7 +83116,7 @@
         "total": 1589
       },
       "web": {
-        "supported": 5880,
+        "supported": 5903,
         "total": 8912
       }
     },
@@ -83161,10 +83161,10 @@
         "bundles": 166,
         "dedicatedProperties": 190,
         "gpuiExamples": {
-          "chrome": 2339,
+          "chrome": 2341,
           "concretePlaceholder": 3,
           "nativeHost": 415,
-          "noOfficialProof": 195,
+          "noOfficialProof": 193,
           "otherUnsupported": 0,
           "placeholder": 193,
           "unattributed": 0,
@@ -83175,7 +83175,7 @@
         "noGpuiData": 0,
         "noWrites": 2,
         "noneSupportedGpui": 2,
-        "partialGpui": 37,
+        "partialGpui": 36,
         "registered": 1014,
         "resetOnly": 0,
         "separateRuleInputs": 69,
@@ -83355,10 +83355,10 @@
         "bundles": 0,
         "dedicatedProperties": 332,
         "gpuiExamples": {
-          "chrome": 5150,
+          "chrome": 5167,
           "concretePlaceholder": 10,
           "nativeHost": 15,
-          "noOfficialProof": 203,
+          "noOfficialProof": 186,
           "otherUnsupported": 0,
           "placeholder": 346,
           "unattributed": 0,
@@ -83368,12 +83368,12 @@
         "mappedProperties": 336,
         "noGpuiData": 0,
         "noWrites": 0,
-        "noneSupportedGpui": 14,
+        "noneSupportedGpui": 11,
         "partialGpui": 29,
         "registered": 733,
         "resetOnly": 4,
         "unconverted": 123,
-        "withoutGpuiExample": 18
+        "withoutGpuiExample": 15
       },
       "WinUI": {
         "aliases": 9,
