@@ -1,0 +1,48 @@
+// Frozen before moving motion dispatch to Rust. Compare concrete curve
+// values, field order and the original wording of negative cases.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { convertMotion } from "../../scripts/platforms/convert-motion.mjs";
+import { curveOf } from "./motion-curves.mjs";
+import { argumentsOf, MotionGap, ruleOf } from "./motion-table.mjs";
+import { timingOf } from "./motion-timing.mjs";
+
+test("named and parameterized curves keep ordered points and unresolved reasons", () => {
+  const file = new URL("../../crates/dui-native-map/tests/motion_curves.jsonl", import.meta.url);
+  for (const row of readFileSync(file, "utf8").trim().split("\n")) {
+    const [, [platform, spec], expected] = JSON.parse(row);
+    const read = () => curveOf(platform, spec);
+    if (expected.gap) assert.throws(read, { name: "Error", message: expected.gap });
+    else assert.equal(JSON.stringify(read()), JSON.stringify(expected.result), row);
+  }
+});
+
+test("renamed inputs preserve the original reference, including an explicitly absent override", () => {
+  const value = { callback: () => "猫" };
+  const rule = { rename: { incoming: "child" }, defaults: { child: "fallback", flag: true }, switches: { flag: { child: "on", another: 2 } } };
+  assert.equal(argumentsOf(rule, { incoming: value }).child, value);
+  assert.deepEqual(argumentsOf(rule, { incoming: undefined }), { child: undefined, flag: true, another: 2 });
+  assert.deepEqual(Object.keys(argumentsOf(rule, { incoming: value })), ["child", "flag", "another"]);
+  assert.throws(() => argumentsOf(rule, { ["__proto__"]: 0, "起点": 1 }), /argument: __proto__, 起点/);
+  assert.equal(ruleOf("iOS", "curves", "constructor"), undefined);
+});
+
+test("unknown motion in the middle retains its source and does not consume a target id", () => {
+  const change = (easing, line) => ({
+    platform: "Compose", motion: "animate", input: "alpha", values: { from: 0, to: 1 },
+    spec: { type: "tween", arguments: { easing } },
+    from: { syntax: "modifier", text: "α", location: { file: "動き.kt", line, column: 2, start: 1, end: 3 } },
+  });
+  const missing = change("不明", 7);
+  const result = convertMotion([change("LinearEasing", 4), missing, change("FastOutSlowInEasing", 8)], { target: "card" });
+  assert.deepEqual(result.animations.map(({ id, location }) => [id, location.line]), [["card/motion-1", 4], ["card/motion-2", 8]]);
+  assert.deepEqual(result.unresolved, [{ ...missing.from, reason: "The curve is not known: 不明" }]);
+});
+
+test("delays within an alternating repeat preserve their own unsupported reason", () => {
+  const tween = { type: "tween", arguments: { durationMillis: 250, delayMillis: 50, easing: "LinearEasing" } };
+  const repeat = (repeatMode) => timingOf("Compose", { type: "repeatable", arguments: { iterations: 2, animation: tween, repeatMode } });
+  assert.equal(repeat("RepeatMode.Restart").timing.easing.start, 1 / 6);
+  assert.throws(() => repeat("RepeatMode.Reverse"), MotionGap);
+});
