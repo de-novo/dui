@@ -1,5 +1,6 @@
 // The shared scene of each property, where its value visibly matters.
 import { cellFont } from "../cell-fonts.js";
+import { div, stage, target, type Style } from "../cell-rows/kit.js";
 import { cellRow } from "../cell-rows/index.js";
 import type { Json } from "../cells.js";
 import { bareLength } from "../clip-shape-values.js";
@@ -41,6 +42,67 @@ export function findParentOfTarget(node: SceneNode): SceneNode | undefined {
     if (found) return found;
   }
   return undefined;
+}
+
+// These properties do not inherit by default. Keep the child free of an earlier
+// declaration so dropping its sole inherit measures exactly the default behavior.
+const structuredParents: Record<string, Json> = {
+  transform: {
+    kind: "transforms",
+    operations: [{ translate: { x: bareLength(12), y: bareLength(6) } }],
+  },
+  filter: { kind: "filters", operations: [{ kind: "invert", amount: 1 }] },
+  fillLayers: {
+    kind: "fillLayers",
+    layers: [
+      {
+        paint: {
+          kind: "linearGradient",
+          angle: 90,
+          stops: [{ color: "#15457b" }, { color: "#12ad92" }],
+        },
+      },
+    ],
+  },
+  maskLayers: {
+    kind: "fillLayers",
+    layers: [
+      {
+        paint: {
+          kind: "linearGradient",
+          angle: 90,
+          stops: [{ color: "#000000" }, { color: "#00000000" }],
+        },
+      },
+    ],
+  },
+  gridAutoRows: { kind: "tracks", tracks: [bareLength(18), bareLength(32)] },
+  gridAutoColumns: { kind: "tracks", tracks: [bareLength(22), bareLength(46)] },
+  gridTemplateRows: { kind: "tracks", tracks: [bareLength(14), bareLength(38)] },
+  gridTemplateColumns: { kind: "tracks", tracks: [bareLength(34), bareLength(52)] },
+};
+
+export function structuredInheritance(property: string): SceneNode | undefined {
+  const value = structuredParents[property];
+  if (!value) return undefined;
+  const style: Style = { width: "96px", height: "64px", background: "#da532d" };
+  const children: SceneNode[] = [];
+  if (value.kind === "tracks") {
+    // Only the child is a grid. Two stretched items reveal the inherited track
+    // boundaries even when the omitted tracks would divide the space equally.
+    const columns = property.endsWith("Columns");
+    style.display = "grid";
+    style.gridAutoFlow = columns ? "column" : "row";
+    style[columns ? "gridTemplateRows" : "gridTemplateColumns"] = {
+      kind: "tracks",
+      tracks: [bareLength(columns ? 64 : 96)],
+    };
+    children.push(div({ background: "#15457b" }), div({ background: "#12ad92" }));
+  }
+  // Different widths give the child its own gradient origin and scale. Its
+  // colored backing remains visible if the inherited layer is lost.
+  const parent = { width: "128px", height: "80px", background: "#d4e1ef", [property]: value };
+  return stage([div(parent, [target(div(style, children))])]);
 }
 
 const FLEX_CONTAINER = new Set([

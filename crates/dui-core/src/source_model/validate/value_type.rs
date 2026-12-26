@@ -253,6 +253,22 @@ const BACKGROUND_CLIP: &[&str] = &[
     "inherit",
 ];
 
+impl StyleProperty {
+    /// A concrete value must be a whole list of tracks, operations or layers.
+    /// An unresolved replacement cannot leave an older list available to `inherit`.
+    pub fn requires_list(self) -> bool {
+        self.simple().is_none()
+            && matches!(
+                ValueType::of(self),
+                ValueType::Tracks
+                    | ValueType::Transforms
+                    | ValueType::FillLayers
+                    | ValueType::MaskLayers
+                    | ValueType::Filters
+            )
+    }
+}
+
 impl ValueType {
     /// The keywords the type takes as a whole value. A scalar takes `inherit` too, and any
     /// keyword when its set is open.
@@ -279,14 +295,14 @@ impl ValueType {
             | Self::TextShadows
             | Self::BorderSpacing
             | Self::Position
-            | Self::UnderlinePosition => INHERIT,
-            Self::BackgroundClip => BACKGROUND_CLIP,
-            Self::Tracks
+            | Self::UnderlinePosition
+            | Self::Tracks
             | Self::Transforms
             | Self::FillLayers
             | Self::MaskLayers
-            | Self::Filters
-            | Self::BackdropFilters => &[],
+            | Self::Filters => INHERIT,
+            Self::BackgroundClip => BACKGROUND_CLIP,
+            Self::BackdropFilters => &[],
         }
     }
 

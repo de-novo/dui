@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { Json } from "./cells.js";
+import { buildStyleCell } from "./generate/style-cell.js";
 import { columnCells } from "./column-cells.js";
 
 const cells = (...ids: string[]) => ids.map((id) => ({ id }));
@@ -32,3 +34,52 @@ test("committed cells keep their order and a new one follows the one it is deriv
     "style.b=1",
   ]);
 });
+
+// The reference substitutes the parent's literal. Its baseline must remove
+// only the child's declaration, with no earlier declaration left behind.
+const structuredCss = {
+  filter: "filter: invert(1)",
+  transform: "transform: translate(12px, 6px)",
+  fillLayers: "background-image: linear-gradient(90deg, #15457b, #12ad92)",
+  maskLayers: "mask-image: linear-gradient(90deg, #000000, #00000000)",
+  gridAutoRows: "grid-auto-rows: 18px 32px",
+  gridAutoColumns: "grid-auto-columns: 22px 46px",
+  gridTemplateRows: "grid-template-rows: 14px 38px",
+  gridTemplateColumns: "grid-template-columns: 34px 52px",
+};
+
+for (const [property, css] of Object.entries(structuredCss)) {
+  test(`structured ${property} inheritance has a literal reference and an omission control`, () => {
+    const built = buildStyleCell(
+      { id: `style.${property}=inherit`, group: "style", property, value: { kind: "inherit" } },
+      new Map(),
+    );
+    assert.ok(built);
+    const parent = built.model.components[0].root.children[0];
+    const values = (node: Json) =>
+      (node.style as Json[]).filter((d) => d.property === property).map((d) => d.value);
+    const parentValues = values(parent);
+    assert.equal(parentValues.length, 1);
+    const list = parentValues[0].tracks ?? parentValues[0].operations ?? parentValues[0].layers;
+    assert.ok(Array.isArray(list) && list.length > 0);
+    assert.deepEqual(values(parent.children[0]), [{ kind: "keyword", value: "inherit" }]);
+    const views = built.spec.views as Json[];
+    assert.deepEqual(
+      views.map((v) => [v.width, v.height]),
+      [
+        [390, 844],
+        [1440, 920],
+      ],
+    );
+    for (const view of views) {
+      assert.equal(view.referenceHtml.split(css).length, 3);
+      assert.equal(view.baselineHtml.split(css).length, 2);
+      assert.ok(view.assertions.some((a: Json) => a.type === "regionEqual" && a.tolerance === 2));
+      assert.ok(
+        view.assertions.some(
+          (a: Json) => a.type === "regionsDiffer" && a.minDifferentPixels >= 256,
+        ),
+      );
+    }
+  });
+}

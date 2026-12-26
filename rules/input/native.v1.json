@@ -8125,6 +8125,10 @@
     },
     {
       "input": "Compose/androidx.compose.ui.graphics.GraphicsLayerModifierKt.graphicsLayer",
+      "directAlso": [
+        "elevationUnderBox",
+        "overflowClipRadius"
+      ],
       "writes": [
         {
           "property": "opacity",
@@ -18167,6 +18171,9 @@
     {
       "input": "GTK/Gtk.background-clip",
       "property": "fillLayers",
+      "directAlso": [
+        "backgroundClip"
+      ],
       "kind": "fillLayerSet",
       "part": "clip"
     },
