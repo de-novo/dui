@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-26: 영어판에 Flutter 레이어의 `blendMode`와 개별 그리기 명령의 `DrawBlend`가 각각 적용되는 시점이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-26: 영어판에 그리기 범위를 상자로 제한하는 합성 방식 `opacityCompositing: bounded-group`이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-26: 영어판에 `textDecorationThickness`의 `auto`와 `from-font` 키워드 및 글꼴 측정값을 구할 수 없을 때의 처리 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-26: 영어판에 GTK에서 남은 텍스트를 줄 끝에 맞추는 `truncationPosition` 값 `start-flush`와 `middle-flush`, GPUI 전경 테두리와 형제 요소의 그리기 순서, 축별 잘림과 겹침 비교 방법이 추가되었다. 줄 높이 반올림이 상자의 `lh` 단위에 미치는 영향도 설명한다. 이 번역은 아직 동기화되지 않았다.

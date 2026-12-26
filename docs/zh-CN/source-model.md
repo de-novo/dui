@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-26：英文版补充了 Flutter 图层的 `blendMode` 与单条绘制命令的 `DrawBlend` 各自的生效时机。本译文尚未同步。
 > 2026-12-26：英文版新增了以边框盒为图层范围的合成方式 `opacityCompositing: bounded-group`。本译文尚未同步。
 > 2026-12-26：英文版新增了 `textDecorationThickness` 的 `auto` 和 `from-font` 关键字及无法读取字体度量时的处理规则。本译文尚未同步。
 > 2026-12-26：英文版新增了 GTK 将保留的后缀对齐到行尾的 `truncationPosition` 值 `start-flush` 和 `middle-flush`，并说明了 GPUI 前景边框与兄弟元素的绘制顺序、分轴裁剪和重叠比较方法。英文版还说明了行高取整对盒子尺寸单位 `lh` 的影响。本译文尚未同步。
