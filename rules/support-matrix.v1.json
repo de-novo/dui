@@ -53783,6 +53783,9 @@
         }
       },
       "sourceInputs": {
+        "ReactNative": [
+          "ReactNative/ViewStyle.transformOrigin"
+        ],
         "Web": [
           "-webkit-transform-origin",
           "-webkit-transform-origin-x",
@@ -83424,19 +83427,19 @@
       "ReactNative": {
         "aliases": 4,
         "bundles": 0,
-        "dedicatedProperties": 95,
+        "dedicatedProperties": 96,
         "gpuiExamples": {
-          "chrome": 1769,
+          "chrome": 1804,
           "concretePlaceholder": 5,
           "nativeHost": 14,
           "noOfficialProof": 52,
           "otherUnsupported": 0,
-          "placeholder": 100,
+          "placeholder": 101,
           "unattributed": 0,
-          "unresolved": 95
+          "unresolved": 96
         },
         "linked": 163,
-        "mappedProperties": 95,
+        "mappedProperties": 96,
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 1,
