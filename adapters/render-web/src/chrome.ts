@@ -48,6 +48,15 @@ export class ChromeCdp {
     this.process = process;
     this.socket = socket;
     this.profile = profile;
+    // Chrome can exit before acknowledging Browser.close. No reply can arrive
+    // after disconnect, so settle outstanding commands without the 45s wait.
+    socket.addEventListener("close", () => {
+      for (const { timeout, reject } of this.pending.values()) {
+        clearTimeout(timeout);
+        reject(new Error("DevTools WebSocket closed"));
+      }
+      this.pending.clear();
+    });
   }
 
   static async launch(options: { scrollbars?: "hidden" | "classic" } = {}): Promise<ChromeCdp> {
@@ -128,6 +137,8 @@ export class ChromeCdp {
   }
 
   send(method: string, params: CdpResult = {}, sessionId?: string): Promise<CdpResult> {
+    if (this.socket.readyState !== WebSocket.OPEN)
+      return Promise.reject(new Error("DevTools WebSocket closed"));
     const id = this.nextId;
     this.nextId += 1;
     const message: CdpResult = { id, method, params };
