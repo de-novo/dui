@@ -1,6 +1,7 @@
 // What a native widget shows besides its style: texts, pictures, icons and child widgets.
 // rules/input/content.v1.json says for each argument where it goes. A platform control
 // takes its own arguments first (controls.mjs); this module reads the rest.
+import { plan as controlPlan } from "./control-resolution.mjs";
 import { contentRules } from "./content.mts";
 import { returned } from "./callback-results.mjs";
 import { ACTIONS, partOf } from "./content-actions.mjs";
@@ -61,10 +62,12 @@ export function withSelected(items, select, kindOf) {
   // The state of the chosen one.
   const { on = "selected" } = rule;
   return items.map((item, index) => {
-    if (rule.item && !item.control && kindOf(item) !== rule.item) return partOf(item, rule.item, is(item, index) ? [on] : []);
-    if (!is(item, index)) return item;
-    if (rule.item && !item.control) return { ...item, gives: { ...item.gives, states: [...(item.gives?.states ?? []), on] } };
-    if (item.control) return { ...item, control: { ...item.control, state: [...(item.control.state ?? []), on] } };
-    return isNode(item) ? { ...item, arguments: { ...item.arguments, ...rule.more, [rule.select]: rule.to ?? true } } : item;
+    const same = rule.item && !item.control && kindOf(item) === rule.item;
+    const chosen = !!is(item, index);
+    const mark = controlPlan("mark", { part: !!rule.item, same: !!same, control: !!item.control, node: isNode(item), chosen });
+    if (mark === "wrap") return partOf(item, rule.item, chosen ? [on] : []);
+    if (mark === "give") return { ...item, gives: { ...item.gives, states: [...(item.gives?.states ?? []), on] } };
+    if (mark === "control") return { ...item, control: { ...item.control, state: [...(item.control.state ?? []), on] } };
+    return mark === "argument" ? { ...item, arguments: { ...item.arguments, ...rule.more, [rule.select]: rule.to ?? true } } : item;
   });
 }
