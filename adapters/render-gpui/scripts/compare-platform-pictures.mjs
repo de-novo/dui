@@ -6,7 +6,7 @@
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|appkit-values|swiftui-corners|uikit|uikit-phone|uikit-values|iphone-values|ios-panels|ipad-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles|compose-styles|gtk-styles]
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|appkit-values|appkit-values-truncation|swiftui-corners|uikit|uikit-phone|uikit-values|iphone-values|ios-panels|ipad-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles|compose-styles|gtk-styles]
 //     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
 //     [--proofs [FILE]] [--seed #RRGGBB]
 // --proofs records in fixtures/platform-verdicts.json (or FILE) what the host's pictures prove
@@ -143,6 +143,15 @@ const HOSTS = {
     compared: () => true,
     // macOS thickens glyphs for its own screens; an iPhone does not.
     plainGlyphs: true,
+  },
+  // Ordered truncation settings on a macOS CATextLayer.
+  "appkit-values-truncation": {
+    measured: "target/appkit-values-truncation/measured.v1.json",
+    pictures: "target/appkit-values-truncation/pictures",
+    margin: 0,
+    windowColor: "window",
+    values: "appkit",
+    compared: () => true,
   },
   // The same for the values that only AppKit has.
   "appkit-values": {

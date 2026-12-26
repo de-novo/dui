@@ -132,9 +132,11 @@ function rootOf({ root, tree }, platform) {
 /// The measured document of a value host as the comparison reads one: each case with its frame.
 export function valueCases(host, measured) {
   const found = Object.entries(measured.cases).map(([id, { size: [width, height], gap }]) => {
-    const { exact, limit, root, shows } = cases[host][id];
+    // Some hosts read the tree from the running toolkit, including its row frames.
+    const sample = measured.cases[id].root ? measured.cases[id] : undefined;
+    const { exact, limit, root, shows } = sample ?? cases[host][id];
     const labels = textPlaces(root).map((place) => ({ ...place, text: shows ?? place.text }));
-    return [id, { kind: id, states: [], source: "case", scenes: {}, exact, limit, gap, geometry: { frame: { width, height } }, parts: { labels } }];
+    return [id, { sample, kind: id, states: [], source: "case", scenes: {}, exact, limit, gap, geometry: { frame: { width, height } }, parts: { labels } }];
   });
   return { ...measured, colors: { window: measured.window }, cases: Object.fromEntries(found) };
 }
@@ -148,7 +150,7 @@ export function valueModel(host, margin, background) {
   return (id, one, scene, width, height) => {
     const dark = scene.startsWith("dark");
     const { width: across, height: down } = one.geometry.frame;
-    const place = { kind: "element", id: "case", tag: "div", location, style: [declare("position", keyword("absolute")), declare("left", px(margin)), declare("top", px(margin)), declare("width", px(across)), declare("height", px(down))], children: [rootOf(cases[host][id], PLATFORM[host])] };
+    const place = { kind: "element", id: "case", tag: "div", location, style: [declare("position", keyword("absolute")), declare("left", px(margin)), declare("top", px(margin)), declare("width", px(across)), declare("height", px(down))], children: [rootOf(one.sample ?? cases[host][id], PLATFORM[host])] };
     const window = { kind: "element", id: "root", tag: "div", location, style: [...(BASE[host] ?? []), declare("position", keyword("relative")), declare("width", px(width)), declare("height", px(height)), declare("background", { kind: "color", value: background(one, dark) })], children: [place] };
     return {
       schemaVersion: 1,
