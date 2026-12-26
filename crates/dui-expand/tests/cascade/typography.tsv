@@ -1,0 +1,26 @@
+# id	lang	width	text	context	property	before	winner	wrong
+signed	en	104	incomprehensible representation	hyphens:auto	hyphenate-limit-chars	40	+015	auto
+integer	en	104	incomprehensible representation	hyphens:auto	hyphenate-limit-chars	40	calc(12 + 3)	auto
+leading	en	104	incomprehensible representation	hyphens:auto	hyphenate-limit-chars	40	000015	auto
+initial	en	104	incomprehensible representation	hyphens:auto	hyphenate-limit-chars	40	auto 06	auto
+final	en	104	incomprehensible representation	hyphens:auto	hyphenate-limit-chars	40	auto auto 6	15
+automatic	en	104	incomprehensible representation		hyphens	none	auto	manual
+manual	en	104	extra­ordinary docu­mentation	hyphens:manual	hyphenate-character	auto	"="	"~~"
+manual-limit	en	104	extra­ordinary docu­mentation	hyphens:manual	hyphenate-limit-chars	40	auto 06	1 1 1
+preserve	en	156	a   day in the sun   at last		white-space	nowrap	preserve wrap	normal
+collapse	en	156	a   day in the sun   at last		white-space	pre	wrap collapse	pre-wrap
+nowrap	en	156	a   day in the sun   at last		white-space	normal	preserve nowrap	nowrap
+breaks	en	156	a   day\nin the sun   at last		white-space	nowrap	wrap preserve-breaks	pre-wrap
+spaces	en	156	a   day in the sun   at last		white-space	pre-wrap	wrap break-spaces	normal
+balance	en	156	a day in the sun at last		text-wrap	nowrap	balance	wrap pretty
+mode	en	156	a day in the sun at last		text-wrap-mode	nowrap	wrap	nowrap
+style	en	156	a day in the sun at last		text-wrap-style	auto	balance	stable
+overflow	en	104	incomprehensible representation		overflow-wrap	normal	anywhere	normal
+words	en	104	incomprehensible representation		word-break	normal	break-all	break-word
+spacing	en	156	a day in the sun at last		word-spacing	normal	8px	-2px
+tracking	en	156	a day in the sun at last		letter-spacing	1px	3px	-1px
+adjacent	ja	264	「本」「本」「本」		text-spacing-trim	space-all	normal	space-all
+soft	ja	96	「本」「本」「本」	white-space:pre-wrap	text-spacing-trim	normal	space-first	space-all
+start	ja	96	本本本本「本」本	white-space:pre-wrap	text-spacing-trim	space-all	trim-start	normal
+forced	ja	96	「本」\n「本」	white-space:pre-line	text-spacing-trim	normal	trim-start	space-all
+loose	ja	96	本本本本々本々本（（本））	white-space:pre-wrap	line-break	normal	loose	strict

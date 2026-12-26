@@ -92,3 +92,60 @@ fn later_wrap_shorthand_preserves_the_collapse_component() {
     expect(&elements[0], P::LineBreakStrategy, "balance");
     expect(&elements[2], P::LineBreakStrategy, "pretty");
 }
+
+/// The capture replay consumes the actual winning declarations, with origins,
+/// from this test. Each case starts with a fresh compiled stylesheet.
+#[test]
+fn typography_picture_winners() {
+    let mut pictures = std::collections::BTreeMap::new();
+    for row in include_str!("typography.tsv")
+        .lines()
+        .filter(|r| !r.starts_with('#'))
+    {
+        let fields: Vec<_> = row.split('\t').collect();
+        let [id, lang, width, _, context, property, before, winner, wrong] = fields.as_slice()
+        else {
+            panic!("invalid typography row {row}");
+        };
+        let font = if *lang == "ja" {
+            "font-size:24px;line-height:32px;font-family:'Hiragino Sans'"
+        } else {
+            "font-size:20px;line-height:24px;font-family:Arial"
+        };
+        let common = format!(
+            ".target {{ width:{width}px; {font}; -webkit-locale:\"{lang}\"; {context}; {property}:{before} }}"
+        );
+        for (phase, value) in [
+            ("before", None),
+            ("after", Some(winner)),
+            ("wrong", Some(wrong)),
+        ] {
+            let mut css = common.clone();
+            if let Some(word) = value {
+                css.push_str(&format!(" .target {{ {property}:{word} }}"));
+            }
+            let elements = expand_stylesheet(&css, &["target"]);
+            let style = &elements[0].style;
+            assert!(
+                style
+                    .iter()
+                    .all(|d| d.from.syntax == StyleSyntax::Stylesheet
+                        && !matches!(d.value, V::Unresolved { .. })),
+                "{id} {phase} {style:?}"
+            );
+            assert!(style.iter().any(|d| d.property == P::Width));
+            assert!(
+                pictures
+                    .insert(
+                        format!("{id}-{phase}"),
+                        serde_json::json!({"css":css,"style":style})
+                    )
+                    .is_none()
+            );
+        }
+    }
+    println!(
+        "typography-pictures {}",
+        serde_json::to_string(&pictures).expect("pictures")
+    );
+}
