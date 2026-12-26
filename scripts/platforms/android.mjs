@@ -239,9 +239,11 @@ export function androidLayout(file, input, { direction, values, theme, resources
     const { literals, parent } = elements[index];
     return siblings.facts[index].flatMap((fact) => withResource(fact, literals, elements[parent], resources));
   };
-  const drawable = ["shape", "inset"].includes(elements[0]?.tag)
+  const drawable = ["shape", "inset", "layer-list", "bitmap"].includes(elements[0]?.tag)
     ? androidValue("drawableXml", {
-        nodes: elements.map(({ tag, parent, opening }, index) => ({ tag, parent, opening, facts: resolved(index) })),
+        nodes: elements.map(({ tag, parent, opening, literals }, index) => ({
+          tag, parent, opening, attributes: Object.keys(literals), facts: resolved(index),
+        })),
       })
     : undefined;
   const views = elements.map((source, index) => {

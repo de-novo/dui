@@ -5721,19 +5721,9 @@
    ],
    "unconverted": [
     {
-     "reason": "component",
-     "needs": "a member of the resolved drawable",
+     "reason": "context",
+     "needs": "the drawing owner that acts on the drawable's initial visibility (a static Drawable.draw call does not hide it)",
      "inputs": [
-      "R.attr.bottom",
-      "R.attr.end",
-      "R.attr.left",
-      "R.attr.paddingMode",
-      "R.attr.right",
-      "R.attr.start",
-      "R.attr.tileMode",
-      "R.attr.tileModeX",
-      "R.attr.tileModeY",
-      "R.attr.top",
       "R.attr.visible"
      ]
     },
@@ -5889,13 +5879,6 @@
       "R.attr.windowShowWallpaper",
       "R.attr.windowTranslucentNavigation",
       "R.attr.windowTranslucentStatus"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "the picture that the content rule of the image view reads",
-     "inputs": [
-      "R.attr.src"
      ]
     }
    ]
