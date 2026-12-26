@@ -3,7 +3,7 @@
 //
 // Facts: https://developer.android.com/reference/kotlin/androidx/compose/material3/SwipeToDismissBoxState,
 // https://developer.android.com/reference/kotlin/androidx/compose/material3/pulltorefresh/PullToRefreshDefaults
-import { overlay } from "./overlays.mjs";
+import { overlay } from "./tree.mts";
 
 const isText = (value) => typeof value === "string";
 const isNode = (value) => !!value && typeof value === "object" && isText(value.type);

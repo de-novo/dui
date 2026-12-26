@@ -1,6 +1,7 @@
 {
-  "description": "What color an icon of Flutter has that says none. `icons`: the classes that ask the nearest `IconTheme`, not the text around them. `data`: the class of an icon theme, whose arguments become facts of the icon, those of `lengths` in dp. `roots`: the themes of an app, and the look that has the color of their icons. `themes`: the widgets that give a theme of their own; one with `merges` keeps the rest of the theme around it, another has `color` when it says none. `controls` and `classes`: where a control colors its icons itself, in all of its slots or in those listed.",
+  "description": "What color an icon of Flutter has that says none. `icons`: the classes that ask the nearest `IconTheme`, not the text around them. `data`: the class of an icon theme, whose arguments become facts of the icon, those of `lengths` in dp. `roots`: the themes of an app, and the look that has the color of their icons. `themes`: the widgets that give a theme of their own; one with `merges` keeps the rest of the theme around it, another has `color` when it says none. `controls` and `classes`: where a control colors its icons itself, in all of its slots or in those listed. `slots` gives icon defaults and the widget and theme inputs that override them independently of box constraints.",
   "sources": [
+    {"platform": "flutter", "url": "https://github.com/flutter/flutter/blob/3.50.4/packages/flutter/lib/src/material/chip.dart", "facts": "Material 3 wraps the avatar with the widget or chip theme over its default icon theme. The avatar box has separate constraints."},
     {"platform": "flutter", "url": "https://github.com/flutter/flutter/blob/3.50.4/packages/flutter/lib/src/widgets/icon.dart", "facts": "an icon takes the color of the nearest IconTheme"},
     {"platform": "flutter", "url": "https://github.com/flutter/flutter/blob/3.50.4/packages/flutter/lib/src/material/theme_data.dart", "facts": "the icon theme of a Material theme: 87% black in a light one, white in a dark one"},
     {"platform": "flutter", "url": "https://github.com/flutter/flutter/blob/3.50.4/packages/flutter/lib/src/cupertino/theme.dart", "facts": "the icon theme of a Cupertino theme: its primary color"},
@@ -20,6 +21,15 @@
             "color": [0, 0, 0, 255]
           },
           "widgets.IconTheme.merge": {"merges": true}
+        },
+        "slots": {
+          "flutter/chip": {
+            "avatar": {
+              "defaults": {"size": {"value": 18, "unit": "dp"}},
+              "widget": ["material.Chip.iconTheme", "material.InputChip.iconTheme", "material.ActionChip.iconTheme", "material.FilterChip.iconTheme", "material.ChoiceChip.iconTheme", "material.RawChip.iconTheme"],
+              "theme": "material.ChipThemeData.iconTheme"
+            }
+          }
         },
         "controls": {
           "cupertino/back-button": true,

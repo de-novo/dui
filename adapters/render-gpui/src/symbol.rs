@@ -128,6 +128,17 @@ impl Look {
         self.dark = dark;
     }
 
+    /// A letter in an icon font is monochrome. Give its outline the same
+    /// coverage treatment as other glyphs, then apply the declared ink alpha.
+    pub(crate) fn tint_glyph(&self, pixels: &mut Pixels) {
+        let [red, green, blue, opacity] = self.ink.to_be_bytes();
+        let tone = crate::glyph_tone::Tone::of_color(self.ink);
+        for pixel in pixels.pixels_mut() {
+            let alpha = tone.share(pixel.0[3]) * f32::from(opacity);
+            pixel.0 = [blue, green, red, alpha.round() as u8];
+        }
+    }
+
     /// The value of one axis: what the element sets, or its font weight.
     fn axis(&self, tag: &str) -> Option<f32> {
         self.axes
@@ -285,6 +296,19 @@ mod tests {
             .expect("picture")
             .pixels(side, side)
             .expect("pixels")
+    }
+
+    #[test]
+    fn icon_font_coverage_keeps_the_ink_alpha_separate() {
+        let style = values(&[("color", RValue::Color(0xffeeee80))]);
+        let mut mask = Pixels::from_fn(3, 1, |x, _| {
+            image::Rgba([0, 0, 0, [0, 128, 255][x as usize]])
+        });
+        look(&Value::Null, &style).tint_glyph(&mut mask);
+        assert_eq!(mask.get_pixel(0, 0).0[3], 0);
+        assert_eq!(mask.get_pixel(2, 0).0, [238, 238, 255, 128]);
+        let expected = (crate::glyph_tone::Tone::of_color(0xffeeee80).share(128) * 128.).round();
+        assert_eq!(mask.get_pixel(1, 0).0[3], expected as u8);
     }
 
     #[test]

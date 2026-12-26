@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
-import { platforms as content } from "../../adapters/native-map/content-tables.mjs";
+import { platforms as content } from "../../adapters/native-map/content.mts";
 import { bindingFor, controlTree, readControl } from "../../adapters/native-map/controls.mjs";
 import { androidLayout } from "./android.mjs";
 import { convertElement } from "./convert.mjs";

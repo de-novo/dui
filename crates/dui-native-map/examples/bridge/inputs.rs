@@ -1,4 +1,8 @@
 //! Tools only. Preserve member order and distinguish a missing result from a value.
+#[path = "parts.rs"]
+mod parts;
+#[path = "content.rs"]
+mod widgets;
 use dui_native_map::{
     FactValue as F,
     inputs::{self, AREA, ElementInputs, INPUTS, groups, shapes},
@@ -10,6 +14,17 @@ use serde_json::{Value as V, to_vec};
 #[serde(tag = "op", rename_all = "camelCase")]
 pub enum Reader {
     Tables,
+    Parts {
+        action: parts::Parts,
+    },
+    Content,
+    Widget {
+        action: widgets::Widget,
+    },
+    Candidates {
+        prefixes: F,
+    },
+    Argument,
     Lookup,
     Resolve {
         theme: F,
@@ -48,7 +63,13 @@ impl Reader {
             .as_ref()
             .map_err(<serde_json::Error as serde::de::Error>::custom)?;
         let name = value.text().unwrap_or_default();
+        use dui_native_map::content;
         match self {
+            Self::Parts { action } => action.reply(&value, db),
+            Self::Content => widgets::install(&value),
+            Self::Widget { action } => action.reply(&value),
+            Self::Candidates { prefixes } => to_vec(&content::candidates(&prefixes, name)),
+            Self::Argument => to_vec(&content::argument(&value)),
             Self::Tables => {
                 let kinds = AREA.kinds.iter().map(|k| k.name).collect::<Vec<_>>();
                 let sets = AREA
