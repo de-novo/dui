@@ -81,7 +81,7 @@ fn constant_key(value: &FactValue, unit: &FactUnit) -> Option<String> {
     }
 }
 
-pub(super) fn constant(meaning: &FactValue) -> Converted {
+pub(crate) fn constant(meaning: &FactValue) -> Converted {
     match meaning {
         FactValue::Text(text) => Converted::Value(sm::StyleValue::Keyword {
             value: text.clone(),

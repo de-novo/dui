@@ -79,3 +79,35 @@ test("a percentage shape on a fill and an inner border shares a radius basis", (
     else assert.equal(actual.background.value, "#010203ff");
   }
 });
+
+test("a rejected origin keeps both axes and the SDK problem before its placeholders", () => {
+  const input = { platform: "Qt", path: "Item.transformOrigin", from, problem: "unknown pivot" };
+  const [gap, ...writes] = convertNativeStyles([input]);
+  assert.equal(gap.unresolvedStyle.reason, input.problem);
+  assert.equal(gap.unresolvedStyle.location, from.location);
+  assert.deepEqual(writes.map((row) => row.style.property), ["transformOriginX", "transformOriginY"]);
+  for (const { style, precedence, placeholder } of writes) {
+    assert.equal(style.from, from);
+    assert.deepEqual(style.value, { kind: "unresolved", text: from.text, reason: input.problem });
+    assert.equal(precedence, 0);
+    assert.equal(placeholder, true);
+  }
+});
+
+test("automatic grid spacing preserves separate writes and one shared diagnostic", () => {
+  const path = "SwiftUI.Grid.init(alignment:horizontalSpacing:verticalSpacing:content:)";
+  const value = { horizontalSpacing: { value: null }, verticalSpacing: { value: null } };
+  const [column, row, gap] = convertNativeStyles([{ platform: "iOS", path, value, from }]);
+  assert.deepEqual(gap.properties, ["columnGap", "rowGap"]);
+  assert.equal(gap.unresolvedStyle.location, from.location);
+  assert.equal(gap.unresolvedStyle.reason, "The value names the platform's own spacing, which the SDK does not state");
+  for (const [index, write] of [column, row].entries()) {
+    assert.equal(write.style.property, gap.properties[index]);
+    assert.equal(write.style.from, from);
+    assert.equal(write.style.value.reason, gap.unresolvedStyle.reason);
+    assert.equal(write.placeholder, true);
+  }
+  assert.deepEqual(inputWrites("iOS/" + path)[0], {
+    property: "display", precedence: 0, constant: { kind: "keyword", value: "grid" },
+  });
+});

@@ -5,6 +5,7 @@ use serde::Deserialize;
 
 mod catalog;
 mod groups;
+mod rejected;
 mod shadows;
 mod sources;
 mod values;
@@ -18,6 +19,7 @@ pub enum Action {
     Sources,
     Write,
     Gap,
+    Rejected,
     Group,
     Value,
     Context,
@@ -33,6 +35,7 @@ impl Action {
             Self::Sources => sources::plan(input),
             Self::Write => write::convert(input),
             Self::Gap => catalog::gap(input.text()?),
+            Self::Rejected => rejected::plan(input),
             Self::Group => write::group(input),
             Self::Value => values::convert(input),
             Self::Context => winners::context(input),
