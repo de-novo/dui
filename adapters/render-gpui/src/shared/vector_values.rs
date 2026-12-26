@@ -215,7 +215,7 @@ impl Drawing<'_, '_> {
         let own = (self.units)(node);
         let needed = |property: &str| read_styles::needs_style(tag, property);
         let (tokens, env) = (self.tokens, self.env);
-        let computed = compute_wanted_style(node, parent, tokens, env, own, &needed);
+        let computed = compute_wanted_style(node, parent, tokens, env, own, &needed, None);
         let wanted = |property: &str| read_styles::reads_style(tag, property);
         let style = styles(node, &computed, tokens, env, (own, root), &wanted);
         if style.as_array().is_some_and(|style| !style.is_empty()) {

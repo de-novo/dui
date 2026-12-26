@@ -135,6 +135,9 @@ pub(crate) fn length_px(
         "vmax" => Some(LengthValue::Px(number * env.width.max(env.height) / 100.0)),
         _ => None,
     }
+    .filter(|length| match length {
+        LengthValue::Px(px) | LengthValue::Fraction(px) => px.is_finite(),
+    })
 }
 
 pub(crate) fn condition_applies(condition: Option<&Value>, env: &RenderEnv) -> bool {
@@ -410,7 +413,34 @@ pub(crate) fn compute_style_in(
     env: &RenderEnv,
     units: ElementUnits<'_>,
 ) -> ComputedStyle {
-    compute_wanted_style(node, parent_values, tokens, env, units, &|_| true)
+    compute_wanted_style(node, parent_values, tokens, env, units, &|_| true, None)
+}
+
+/// Insets are consumed by layout. Only that layout can vouch for a
+/// percentage expression. Never evaluate it against the paint viewport.
+fn resolved_inset(
+    placed: &dui_layout::InsetExpressions,
+    declaration: &Value,
+    env: &RenderEnv,
+    font_size: f32,
+) -> bool {
+    use dui_core::source_model::StyleProperty as P;
+    let Ok(side @ (P::Top | P::Right | P::Bottom | P::Left)) =
+        P::deserialize(&declaration["property"])
+    else {
+        return false;
+    };
+    let Some(expression) = placed.get(&side) else {
+        return false;
+    };
+    let value = &declaration["value"];
+    value["kind"] == "lengthExpression"
+        && matches!(
+            calculation::read(value, env, font_size),
+            Some(RValue::Calculation(_))
+        )
+        && dui_core::source_model::LengthExpressionNode::deserialize(&value["expression"])
+            .is_ok_and(|stated| stated == *expression)
 }
 
 /// The same without the declarations of properties that are not `wanted`.
@@ -421,6 +451,7 @@ pub(crate) fn compute_wanted_style(
     env: &RenderEnv,
     units: ElementUnits<'_>,
     wanted: &dyn Fn(&str) -> bool,
+    solved: Option<&dui_layout::InsetExpressions>,
 ) -> ComputedStyle {
     let mut values = BTreeMap::new();
     for (property, value) in parent_values {
@@ -497,6 +528,11 @@ pub(crate) fn compute_wanted_style(
                 declared.insert(property.clone());
                 values.insert(property.clone(), value);
             }
+            Err(render_issue)
+                if render_issue.reason == CALCULATION
+                    && solved.is_some_and(|placed| {
+                        resolved_inset(placed, declaration, env, font_size)
+                    }) => {}
             Err(render_issue) => {
                 // A failed replacement cannot supply an earlier list to an inheriting child.
                 if StyleProperty::deserialize(&declaration["property"])
