@@ -21,6 +21,7 @@ use super::evidence::{CandidateRuleIds, Decision, Tri, WritingProof, unresolved_
 use super::fill::{compose_fill_geometry_decision, derive_fill_scalar_decision};
 use super::font_weight::resolve_font_weight_keywords;
 use super::grid_placement::derive_grid_span_decision;
+use super::inline::Sheets;
 use super::line_widths::{border_width_keyword_value, outline_width_keyword_value};
 use super::logical_competition::{
     corner_logical_competition_may_apply, physical_size_property,
@@ -39,8 +40,8 @@ use super::system_color::resolve_system_color;
 use super::text_decoration::resolve_text_decoration_inherit;
 use super::transform::{
     compose_transform_decisions, identity_transform_value, independent_transform_property_decision,
-    independent_translate_decision, initial_grid_template_none_decision,
-    initial_transform_none_decision, motion_path_present, svg_child_with_transform_attribute,
+    initial_grid_template_none_decision, initial_transform_none_decision, motion_path_present,
+    resolve_transform_inherit, svg_child_with_transform_attribute,
 };
 use super::value_text::style_value_css_text;
 use super::writing_proof::writing_proof;
@@ -252,10 +253,19 @@ fn decide_uncached(
         Ok(decision) => decision,
         Err(reason) => return unproven(reason),
     };
+    let sheets = Sheets {
+        ctx,
+        settled_execution,
+    };
+    let decision = if property == sm::StyleProperty::Transform {
+        resolve_transform_inherit(sheets, "transform", decision)
+    } else {
+        decision
+    };
     let explicit_identity = explicit_svg_identity(ctx, property, &decision);
     let decision = model_value(ctx, property, decision);
     let decision = if property == sm::StyleProperty::Transform {
-        compose_transform(ctx, decision, explicit_identity)
+        compose_transform(sheets, decision, explicit_identity)
     } else if property == sm::StyleProperty::ClipShape {
         compose_clip(ctx, decision, settled_execution)
     } else {
@@ -464,13 +474,15 @@ fn explicit_svg_identity(
 }
 
 fn compose_transform(
-    ctx: ElementCascadeCtx<'_>,
+    sheets: Sheets<'_>,
     transform: Decision,
     explicit_identity: Option<Decision>,
 ) -> Decision {
-    let translate = independent_translate_decision(ctx);
-    let scale = independent_transform_property_decision(ctx, "scale");
-    let rotate = independent_transform_property_decision(ctx, "rotate");
+    let ctx = sheets.ctx;
+    let [scale, translate, rotate] = ["scale", "translate", "rotate"].map(|name| {
+        let decision = independent_transform_property_decision(ctx, name);
+        initial_transform_none_decision(resolve_transform_inherit(sheets, name, decision))
+    });
     let motion = independent_transform_property_decision(ctx, "offset-path");
     let motion = motion_path_present(&motion);
     match compose_transform_decisions(transform, scale, translate, rotate, motion) {

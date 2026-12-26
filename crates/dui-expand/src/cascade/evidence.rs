@@ -93,6 +93,7 @@ pub(super) struct ElementCascadeSignature {
     pub(super) direction_proof: Option<SelectorDirectionality>,
     pub(super) inline_axes: (directionality::InlineAxis, directionality::InlineAxis),
     pub(super) inline_style_possible: bool,
+    pub(super) inline_transform: Option<String>,
     pub(super) inline_custom_properties: BTreeMap<String, String>,
     pub(super) inline_animation_declarations: Vec<(String, String, bool)>,
     pub(super) presentation_attributes: BTreeMap<String, Option<String>>,
