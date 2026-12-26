@@ -7,12 +7,13 @@ import { readProofs } from "./platform-proofs.mjs";
 const apple = "appkit-values-truncation";
 const flutter = "flutter-text-mask";
 const controls = {
-  [apple]: { middle: "style.truncationPosition=middle", reset: "style.truncationPosition=end", end: null },
+  [apple]: { middle: "style.truncationPosition=middle-balanced", reset: "style.truncationPosition=end", end: null },
   [flutter]: { star: "style.textMask=text", hash: "style.textMask=text", plain: null },
 };
 
 function required(host) {
-  const path = new URL(`../../../.github/pr-evidence/text-effects/${host}.tsv`, import.meta.url);
+  const file = host === apple ? "balanced-middle/after.tsv" : `text-effects/${host}.tsv`;
+  const path = new URL(`../../../.github/pr-evidence/${file}`, import.meta.url);
   const [header, ...rows] = readFileSync(path, "utf8").trimEnd().split("\n");
   assert.equal(header, "sample\tscale\tverdict\tRGB>2\tSDK change\tGPUI change\tcomparator\ttext\tvalues\tpainted\tomission change\tomission vs SDK");
   const samples = new Map();
@@ -36,7 +37,7 @@ function required(host) {
           samples.delete(key);
           if (cell) (expected[`${host} ${cell}`] ??= {})[key] = fields[2];
           if (state === "end") assert.equal(fields[10], "0", key);
-          if (["reset", "star", "hash"].includes(state)) assert.ok(Number(fields[10]) > 0, key);
+          if (["middle", "reset", "star", "hash"].includes(state)) assert.ok(Number(fields[10]) > 0, key);
         }
       }
     }
