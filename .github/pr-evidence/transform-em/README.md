@@ -28,3 +28,14 @@ At `e9592b847`, 40 of 42 pages at each size matched Chrome at every RGB coordina
 The two negative controls were the only differences. The metric case differed from Chrome at 9,320 pixels and the size case at 18,768, counting any channel difference above two. Both exactly matched the omission controls in GPUI. Each produced three unresolved transform reports, one per descendant. All 42 pages also reported the shared root font and color scheme fallbacks.
 
 The focused run passed 24 transform tests and 20 CSS value tests. Formatting and Clippy with warnings denied passed for both crates.
+
+## CSS point thresholds
+
+The [four media probes](media.tsv) check a separate regression exposed by accepting CSS points. Reading the numeric part as pixels reversed both mobile choices. CSS defines 72pt as 96px, independent of the initial font and display scale.
+
+| Viewport | Width bound | Equivalent in CSS pixels | Minimum matches | Maximum matches |
+| --- | --- | --- | --- | --- |
+| 390 × 844 | 310pt | 413⅓px | No | Yes |
+| 1440 × 920 | 1100pt | 1466⅔px | No | Yes |
+
+The Rust regressions cover both axes, inclusive and strict bounds, equality, negation and a missing viewport or height. At exactly 292.5pt wide and 633pt high, the mobile viewport satisfies both inclusive bounds and neither strict bound. The desktop equivalents are 1080pt and 690pt. A 15pt document root sets the model's root size to 20px, so its 30rem branch begins at 600px. Logical platform pixels keep their original scale. The captures above document transform inheritance only.

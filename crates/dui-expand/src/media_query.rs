@@ -27,21 +27,8 @@ pub fn media_query_match(
 }
 
 fn media_length_px(text: &str, initial_font_size: f64) -> Option<f64> {
-    let text = text.trim().to_ascii_lowercase();
-    if text == "0" {
-        return Some(0.0);
-    }
-    for (suffix, scale) in [
-        ("px", 1.0),
-        ("rem", initial_font_size),
-        ("em", initial_font_size),
-    ] {
-        if let Some(number) = text.strip_suffix(suffix) {
-            let value = number.trim().parse::<f64>().ok()?;
-            return value.is_finite().then_some(value * scale);
-        }
-    }
-    None
+    let length = dui_css::value::numeric_length(text)?;
+    dui_css::evaluation::media_length_px(&length, initial_font_size)
 }
 
 fn media_range_feature(feature: &str, viewport: Viewport) -> Option<bool> {
@@ -52,26 +39,21 @@ fn media_range_feature(feature: &str, viewport: Viewport) -> Option<bool> {
         "height" => viewport.height,
         _ => None,
     };
-    let compare = |actual: f64, op: &str, bound: f64| match op {
-        "<" => actual < bound,
-        "<=" => actual <= bound,
-        ">" => actual > bound,
-        ">=" => actual >= bound,
-        _ => false,
-    };
     match parts.as_slice() {
-        [name, op, bound] if matches!(*op, "<" | "<=" | ">" | ">=") => {
-            Some(compare(dimension(name)?, op, length(bound)?))
-        }
-        [bound, op, name] if matches!(*op, "<" | "<=" | ">" | ">=") => {
-            // In range syntax the operator faces the dimension: 400px <= width means width >= 400px.
-            let reversed = match *op {
-                "<" => ">",
-                "<=" => ">=",
-                ">" => "<",
-                _ => "<=",
+        [left, op, right] => {
+            let (lhs, rhs) = if matches!(*left, "width" | "height") {
+                (dimension(left)?, length(right)?)
+            } else {
+                (length(left)?, dimension(right)?)
             };
-            Some(compare(dimension(name)?, reversed, length(bound)?))
+            match *op {
+                "<" => Some(lhs < rhs),
+                "<=" => Some(lhs <= rhs),
+                "=" => Some(lhs == rhs),
+                ">" => Some(lhs > rhs),
+                ">=" => Some(lhs >= rhs),
+                _ => None,
+            }
         }
         [lower, lower_op, name, upper_op, upper]
             if matches!(*lower_op, "<" | "<=") && matches!(*upper_op, "<" | "<=") =>
