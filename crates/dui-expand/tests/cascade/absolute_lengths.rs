@@ -155,8 +155,9 @@ fn absolute_lengths_inherit_reset_and_preserve_a_valid_prior_declaration() {
     let elements = expand_stylesheet(
         "main { width:2in; letter-spacing:1pc }
          .reset { width:inherit; letter-spacing:unset; padding-left:2pc; padding-left:initial }
-         .invalid { width:1pc; width:1pcx; margin:3pc; margin:4pc 2pp; padding:6.35mm; padding:-1cm }",
-        &["reset","invalid"],
+         .invalid { width:1pc; width:1pcx; margin:3pc; margin:4pc 2pp; padding:6.35mm; padding:-1cm }
+         .signed { padding:1pc; padding:2pc -1%; margin:-.25in }",
+        &["reset","invalid","signed"],
     );
     assert_length_px(&elements[0], P::Width, 192.);
     assert_length_px(&elements[0], P::LetterSpacing, 16.);
@@ -164,6 +165,8 @@ fn absolute_lengths_inherit_reset_and_preserve_a_valid_prior_declaration() {
     assert_length_px(&elements[1], P::Width, 16.);
     assert_length_px(&elements[1], P::MarginBottom, 48.);
     assert_length_px(&elements[1], P::PaddingTop, 24.);
+    assert_length_px(&elements[2], P::PaddingTop, 16.);
+    assert_length_px(&elements[2], P::MarginTop, -24.);
 }
 
 #[test]

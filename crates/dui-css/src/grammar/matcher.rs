@@ -483,6 +483,15 @@ impl<'a> Matcher<'a> {
                 .math_function_match(pos)
                 .unwrap_or_else(|| BTreeSet::from([pos + 1]));
         }
+        // The type grammar expands to two unbounded alternatives. Check the
+        // reference's bounds on literals before that expansion loses them.
+        // A math function is range-checked only once its value is computed.
+        if name == "length-percentage"
+            && let Some(Cv::Dimension { value, .. } | Cv::Percentage(value)) = self.tokens.get(pos)
+            && !self.range_ok(*value, min, max)
+        {
+            return out;
+        }
         if let Some(primitive) = self.match_primitive(name, min, max, pos) {
             return primitive;
         }

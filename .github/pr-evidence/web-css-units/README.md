@@ -10,6 +10,8 @@ The [fixture](../../../crates/dui-expand/tests/cascade/absolute_lengths.txt) cov
 
 At each viewport Chrome accepted all 924 forms. Each changed the computed value from the previous declaration and the wrong value. Removal restored the prior value and an invalid declaration had no effect. 912 serializations matched the pixel control. [Twelve exceptions](exceptions.tsv) remain separate. Gradient stops retain their input units in ten cases. The outline offset is 23px for 6.35mm and 25.4Q in Chrome 161, compared with the mathematical 24px. The converter does not emulate this rounding.
 
+The first invalid-value run exposed a lost grammar range. A literal `padding:-1cm` replaced a valid 24px winner with −37.795px. The matcher now checks literal bounds before expanding `<length-percentage>`. At both widths the additional browser checks preserve 16px padding under a negative length or a partly negative shorthand and accept a −24px margin. These controls add no IDs.
+
 [Visible effects](effects.tsv) measure unmodified Chrome captures for 20 of the properties at each size. Every tile changes on omission and on the wrong value. Each matches its 24px control exactly. The movies show the prior, winning and removed declarations. The other properties have computed-style evidence only. This is input evidence and makes no GPUI claim.
 
 ## Replay

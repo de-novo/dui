@@ -105,14 +105,31 @@ try {
           ]);
           observations.push({ name, before, records, removed: value("") });
         }
+        const bounds = ["padding:-1cm", "padding:2pc -1%", "margin:-.25in"].map(
+          (rule) => {
+            sheet.textContent = ".target{padding:1pc;margin:0;" + rule + "}";
+            const style = getComputedStyle(el);
+            return [
+              rule,
+              CSS.supports(rule),
+              style.paddingTop,
+              style.marginTop,
+            ];
+          },
+        );
         el.remove();
         sheet.textContent = "";
-        return { dpr: devicePixelRatio, observations };
+        return { dpr: devicePixelRatio, observations, bounds };
       },
       inputs,
       forms,
     );
     assert.equal(measured.dpr, 1);
+    assert.deepEqual(measured.bounds, [
+      ["padding:-1cm", false, "16px", "0px"],
+      ["padding:2pc -1%", false, "16px", "0px"],
+      ["margin:-.25in", true, "16px", "-24px"],
+    ]);
     for (const r of measured.observations)
       assert.equal(r.before, r.removed, r.name);
     fs.writeFileSync(join(out, w + ".json"), JSON.stringify(measured));
