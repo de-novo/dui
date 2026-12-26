@@ -7,11 +7,11 @@
 //   has an `id`, and `NSLayoutConstraint.constant`, `priority` or `isActive` names it with `of`.
 // - The model names an element by its place in the tree, so `#id` becomes that name at the end.
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
+import { place } from "./placement.mjs";
 import { definingInput } from "./inputs.mts";
 import { unresolvedValue } from "./style-facts.mjs";
 
 const PARTS = new Map(registry.entries.filter(({ kind }) => kind === "viewConstraints").map(({ input, part }) => [input, part]));
-const LISTS = ["list", "near", "away"];
 const partOf = ({ platform, path }) => PARTS.get(definingInput(`${platform}/${path}`));
 const LENGTH = /\.NSLayoutDimension\.constraint\(\w+ToConstant:\)$/;
 const makes = (fact) => partOf(fact) !== undefined || LENGTH.test(fact.path);
@@ -71,16 +71,7 @@ function settledValue(value, settings, met) {
   return { ...rest, args: withSettings(rest.args, settings[id]) };
 }
 
-const listOn = (fact, constraints) => ({ ...fact, path: fact.platform === "macOS" ? "AppKit.NSView.constraints" : "UIKit.UIView.constraints", value: constraints });
-const asList = (fact) => listOn(fact, [{ api: fact.path, args: fact.value }]);
-
-/** A plain length of the view itself, whose side alone says what it is. */
-function ownLength(value) {
-  const side = value.self?.value ?? value.self;
-  return isRecord(side) && side.item === "self" && !side.guide ? { ...value, self: { value: side.attribute } } : value;
-}
-
-function settledFact(fact, settings, met, facts) {
+function settledFact(fact, settings, met) {
   if (!makes(fact)) return fact;
   const { id, ...rest } = fact;
   const own = settings[id] ?? {};
@@ -88,80 +79,83 @@ function settledFact(fact, settings, met, facts) {
   const value = settledValue(rest.value, settings, inside);
   for (const name of inside) met.add(name);
   if ([...inside].some((name) => Object.values(settings[name] ?? {}).includes(null))) return { ...rest, value, problem: "Several views set the same member of this constraint, in an order that is not known" };
-  const next = { ...rest, value: isRecord(value) ? withSettings(value, own) : value };
-  return dimension(next, facts);
+  return { ...rest, value: isRecord(value) ? withSettings(value, own) : value };
 }
 
-// A plain length holds always, with full strength, and for the whole frame.
-function dimension(next, facts) {
-  if (!LENGTH.test(next.path) || !isRecord(next.value)) return next;
-  return hasInsets(next, facts) || ["priority", "isActive"].some((name) => next.value[name] !== undefined) ? asList(next) : { ...next, value: ownLength(next.value) };
-}
-
-/** Whether a view has insets between its frame and the rectangle that constraints hold for. */
-const hasInsets = (target, facts) => facts.some(({ platform, path, on, state }) =>
-  platform === target.platform && on === target.on && (state === undefined || state === target.state) &&
-  /\.(?:withA|a)lignmentRectInsets(?:\(_:\))?$/.test(path));
-
-// Single-element callers bypass the tree reader. Preserve alignment sizes as
-// constraints before the SDK constructors resolve the list's anchor values.
-export function alignmentDimensions(facts) {
-  return facts.map((fact) => dimension(fact, facts));
+// Only the constraint arguments and their scope participate in geometry.
+export function alignmentDimensions(facts, conflicts = new Set()) {
+  if (!facts.some((f) => LENGTH.test(f.path))) return facts;
+  const inputs = facts.map(({ platform, path, on, state, value }, i) => ({
+    platform, path, on, state, length: !conflicts.has(i) && LENGTH.test(path),
+    insets: /\.(?:withA|a)lignmentRectInsets(?:\(_:\))?$/.test(path),
+    value: LENGTH.test(path) ? value : undefined,
+  }));
+  const edits = place("dimensions", inputs);
+  return facts.map((fact, i) => {
+    if (!edits[i]) return fact;
+    if (edits[i] === true) {
+      const side = fact.value.self?.value ?? fact.value.self;
+      return { ...fact, value: { ...fact.value, self: { value: side.attribute } } };
+    }
+    return { ...fact, path: edits[i], value: [{ api: fact.path, args: fact.value }] };
+  });
 }
 
 function withLaterSettings(root) {
   const settings = laterSettings(root);
   const met = new Set();
-  const settled = eachView(root, (node) => (node.facts ? { ...node, facts: node.facts.map((fact) => settledFact(fact, settings, met, node.facts)) } : { ...node }));
+  const settled = eachView(root, (node) => {
+    if (!node.facts) return { ...node };
+    const conflicts = new Set();
+    const facts = node.facts.map((fact, i) => {
+      const next = settledFact(fact, settings, met);
+      if (next.problem && next.problem !== fact.problem) conflicts.add(i);
+      return next;
+    });
+    return { ...node, facts: alignmentDimensions(facts, conflicts) };
+  });
   // A setting of a constraint that nobody makes stays, and is reported.
   return eachView(settled, (node) => (node.facts ? { ...node, facts: node.facts.filter(({ path, of }) => !(SETTER.test(path) && met.has(of))) } : { ...node }));
 }
 
 // --- Constraints on the view around the one they move ---
 
-/** `value` with every item it names seen from the child `id`. */
-function seenFrom(id, value) {
-  if (Array.isArray(value)) return value.map((one) => seenFrom(id, one));
-  if (value === "self") return "superview";
-  if (value === `#${id}`) return "self";
-  return isRecord(value) ? Object.fromEntries(Object.entries(value).map(([name, one]) => [name, seenFrom(id, one)])) : value;
-}
-
-const names = (value, id) => (typeof value === "string" ? value === `#${id}` : value !== null && typeof value === "object" && Object.values(value).some((one) => names(one, id)));
-
-/** The constraints in a list, and the list with others in their place. */
-function listed({ value }) {
-  if (Array.isArray(value)) return [value, (list) => list];
-  const [name, given] = Object.entries(value ?? {}).find(([, one]) => isRecord(one) && (Array.isArray(one.value) || isRecord(one.value))) ?? [];
-  if (!name) return;
-  return [[given.value].flat(), (list) => ({ ...value, [name]: { ...given, value: list } })];
-}
-
-/** What a fact of a view says of each of its children, and what it keeps for itself. */
-function dealt(fact, ids) {
-  const named = ids.filter((id) => names(fact.value, id));
-  if (!makes(fact) || !named.length) return { kept: [fact], handed: [] };
-  const part = partOf(fact);
-  if (part === "format") return { kept: [], handed: named.map((id) => [id, { ...fact, value: seenFrom(id, fact.value) }]) };
-  const list = LISTS.includes(part) ? listed(fact) : [[{ api: fact.path, args: fact.value }], (value) => value];
-  if (!list) return { kept: [fact], handed: [] };
-  const [constraints, within] = list;
-  const holding = (some) => (LISTS.includes(part) ? { ...fact, value: within(some) } : listOn(fact, some));
-  const own = constraints.filter((one) => !named.some((id) => names(one, id)));
-  return {
-    kept: own.length ? [holding(own)] : [],
-    handed: named.map((id) => [id, holding(seenFrom(id, constraints.filter((one) => names(one, id))))]),
+// Only names and the structure around them matter to ownership. Preserve
+// opaque leaves (including explicit undefined) by position through JSON.
+function constraintPlan(facts, ids) {
+  const leaves = [];
+  const preserve = (v) => {
+    if (Array.isArray(v)) return v.map(preserve);
+    if (isRecord(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, preserve(x)]));
+    if (typeof v === "string" && (v.startsWith("#") || v === "self")) return v;
+    return leaves.push(v) - 1;
   };
+  const restore = (v) => {
+    if (Array.isArray(v)) return v.map(restore);
+    if (isRecord(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, restore(x)]));
+    return typeof v === "number" ? leaves[v] : v;
+  };
+  const inputs = facts.map((fact) => fact && { ...fact, value: preserve(fact.value) });
+  const plans = place("constraints", { ids: ids.map(String), facts: inputs });
+  for (const plan of plans) if (plan) {
+    if (plan.kept) plan.kept.value = restore(plan.kept.value);
+    for (const { edit } of plan.handed) edit.value = restore(edit.value);
+  }
+  return plans;
 }
 
 function withHandedConstraints(node) {
   const lists = [node.children, node.content, ...Object.values(node.slots ?? {})].filter(Array.isArray);
   const ids = lists.flat().flatMap((one) => (isView(one) && one.id !== undefined ? [one.id] : []));
-  const shares = (node.facts ?? []).map((fact) => dealt(fact, ids));
-  const handed = shares.flatMap((share) => share.handed);
+  if (!ids.length || !node.facts?.some(makes)) return { ...node };
+  const facts = node.facts.map((fact) => makes(fact) ? {
+    part: partOf(fact) ?? "single", path: fact.path, platform: fact.platform, value: fact.value,
+  } : null);
+  const plans = constraintPlan(facts, ids);
+  const handed = plans.flatMap((plan, i) => plan ? plan.handed.map(({ index, edit }) => [ids[index], { ...node.facts[i], ...edit }]) : []);
   if (!handed.length) return { ...node };
   const take = (list) => list.map((one) => (isView(one) ? { ...one, facts: [...(one.facts ?? []), ...handed.flatMap(([id, fact]) => (id === one.id ? [fact] : []))] } : one));
-  const next = { ...node, facts: shares.flatMap((share) => share.kept) };
+  const next = { ...node, facts: node.facts.flatMap((fact, i) => !plans[i] ? [fact] : plans[i].kept ? [{ ...fact, ...plans[i].kept }] : []) };
   for (const name of ["children", "content"]) if (Array.isArray(node[name])) next[name] = take(node[name]);
   if (node.slots) next.slots = Object.fromEntries(Object.entries(node.slots).map(([name, list]) => [name, Array.isArray(list) ? take(list) : list]));
   return next;

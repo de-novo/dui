@@ -1,17 +1,18 @@
 // The parts that a bar of Flutter takes from the route it is on: the way back, the menu of a
 // drawer and the title. The app says which pages lie below; without that the parts stay open.
 // `routeBars` of rules/input/content names the routes, the bars and their arguments.
+import { plan } from "./control-resolution.mjs";
+
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
-const isGiven = (value) => value !== undefined && value !== null;
 const without = (args, names) => Object.fromEntries(Object.entries(args ?? {}).filter(([name]) => !names.includes(name)));
 
 const FACTS = ["canPop", "isFirst", "title", "previousTitle", "fullscreenDialog"];
 
 /** What a route hands down to the bars in it. */
-function routeFacts({ canPop, isFirst, title, previousTitle, fullscreenDialog }, { isPage = false, isTitled = false }) {
-  const isAbove = canPop ?? (typeof isFirst === "boolean" ? !isFirst : undefined);
-  return { isPage, isTitled, canPop: isAbove, title, previousTitle, isDialog: fullscreenDialog === true };
+function routeFacts({ canPop, isFirst, title, previousTitle, fullscreenDialog }, route) {
+  const flags = plan("route", { canPop, isFirst, fullscreenDialog, route });
+  return { isPage: flags.isPage, isTitled: flags.isTitled, canPop: flags.canPop, title, previousTitle, isDialog: flags.isDialog };
 }
 
 /** The page on top of a navigator, which knows the one below. */
@@ -38,65 +39,37 @@ export function withRoute(rules, node, nameOf) {
   if (rules.resting.some((one) => nameOf(node.type, { [one]: true }) === one)) return { ...node, environment: { ...node.environment, isResting: true } };
   const drawers = own(rules.scaffolds, nameOf(node.type, rules.scaffolds));
   if (!drawers) return node;
-  const has = Object.fromEntries(Object.entries(drawers).map(([name, argument]) => [name, isGiven(own(node.arguments, argument))]));
+  const has = Object.fromEntries(Object.entries(drawers).map(([name, argument]) => [name, own(node.arguments, argument) != null]));
   return { ...node, environment: { ...node.environment, drawers: has } };
 }
 
-// The back arrow of Cupertino has its own room at the start; a widget of the app gets that of the bar.
-const IMPLIED = { numbers: { "implied-back": 1 } };
-
-/** The part at the start of a bar, or why it is not known. */
-function impliedLeading({ type, arguments: args }, { leading: flag, below, parts, cancel }, { route, drawers = {}, isInSheet }, speaker) {
-  if (drawers.drawer && parts.drawer) return { leading: { type: parts.drawer } };
-  if (route?.canPop === undefined) {
-    const isAsked = route || args[flag] === true;
-    if (isGiven(args[below])) return IMPLIED;
-    return isAsked ? { unknown: `${type} shows a way back when a page lies below it, and the facts do not include that` } : {};
-  }
-  if (!route.canPop) return { [below]: undefined };
-  if (cancel) {
-    if (route.isDialog && route.isPage) return { [below]: undefined, leading: { type: cancel.type, gives: { variant: cancel.variant }, arguments: { child: speaker.say(cancel.word) } } };
-    if (isInSheet) return { [below]: undefined };
-    if (isGiven(args[below])) return IMPLIED;
-    if (route.isTitled && route.previousTitle === undefined) return { ...IMPLIED, leading: { type: parts.back }, unknown: `${type} shows the title of the page below it, and the facts do not include that` };
-    return { ...IMPLIED, ...(isGiven(route.previousTitle) && route.isTitled ? { [below]: route.previousTitle } : { leading: { type: parts.back } }) };
-  }
-  return { leading: { type: route.isDialog ? parts.close : parts.back } };
-}
-
-function impliedTitle({ type, arguments: args }, [name, flag], { route }) {
-  if (isGiven(args[name]) || args[flag] === false) return {};
-  if (route) return route.isTitled && isGiven(route.title) ? { [name]: route.title } : {};
-  return args[flag] ? { unknown: `${type} shows the title of its route, and the facts do not include that` } : {};
-}
-
-/** A bar whose large title shows in portrait only: in landscape it is the small one, with that
- * title in the middle when it has none there. */
-function atOrientation({ collapses }, node, { orientation }) {
-  if (!collapses || String(orientation).split(".").at(-1) !== collapses.in) return node;
-  const { [collapses.from]: large, ...rest } = node.arguments;
-  const title = rest[collapses.to] ?? large;
-  return { ...node, type: collapses.type, arguments: { ...rest, ...(isGiven(title) && { [collapses.to]: title }) } };
-}
-
-/** A bar with the parts that it takes from its place. What the app gives stands instead of them. */
+// Keep title widgets, arguments and callback results by reference. In particular
+// an explicitly absent argument still has an insertion position if it is filled.
 export function withImpliedParts(rules, node, nameOf) {
   const bar = own(rules?.bars, nameOf(node.type, rules?.bars));
   if (!bar) return node;
-  const { environment = {}, speaker } = node;
-  const args = { ...node.arguments };
-  const [titled, titleFlag] = bar.title ?? [];
-  const found = [];
-  if (isGiven(args.leading) || args[bar.leading] === false) found.push({ [bar.below]: undefined });
-  else found.push(impliedLeading({ ...node, arguments: args }, bar, environment, speaker));
-  if (titled) found.push(impliedTitle({ ...node, arguments: args }, bar.title, environment));
-  if (bar.actions && !args.actions?.length && args[bar.actions] !== false && environment.drawers?.endDrawer) found.push({ actions: [{ type: bar.parts.endDrawer }] });
-  const unknown = [node.unknown, ...found.map((one) => one.unknown)].find(Boolean);
-  if (environment.isResting && bar.rests && args[bar.rests] !== false) found.push({ numbers: { resting: 1 } });
-  const numbers = Object.assign({}, node.gives?.numbers, ...found.map((one) => one.numbers));
-  const given = Object.assign(args, ...found.map((one) => ({ ...one, unknown: undefined, numbers: undefined })));
-  const read = [bar.leading, bar.actions, bar.rests, titleFlag];
-  const known = Object.entries(given).filter(([name, value]) => value !== undefined && !read.includes(name));
+  const { environment = {}, arguments: args = {}, speaker } = node;
+  const { drawers, route, isResting, isInSheet, orientation } = environment;
+  const handles = [];
+  const keep = (value) => value == null || typeof value === "boolean" ? value : { ref: handles.push(value) - 1 };
+  const read = (value) => {
+    if (value?.cancel) {
+      const { type, variant, word } = bar.cancel;
+      return { type, gives: { variant }, arguments: { child: speaker.say(word) } };
+    }
+    return value?.ref === undefined ? value : handles[value.ref];
+  };
+  const planned = plan("bar", {
+    type: node.type, bar, orientation: String(orientation), resting: !!isResting, sheet: !!isInSheet,
+    drawer: !!drawers?.drawer, endDrawer: !!drawers?.endDrawer, actions: !!args.actions?.length, askedTitle: !!args[bar.title?.[1]],
+    route: route && { canPop: route.canPop === undefined ? undefined : !!route.canPop, isDialog: !!route.isDialog, isPage: !!route.isPage,
+      isTitled: !!route.isTitled, title: keep(route.title), previousTitle: keep(route.previousTitle) },
+    args: Object.fromEntries(Object.entries(args).map(([key, value]) => [key, keep(value) ?? null])),
+  });
+  const numbers = { ...node.gives?.numbers, ...planned.numbers };
+  const unknown = node.unknown || planned.unknown;
+  const known = Object.entries(planned.arguments).filter(([key, value]) => value !== null || args[key] !== undefined);
+  const given = Object.fromEntries(known.map(([key, value]) => [key, read(value)]));
   const gives = Object.keys(numbers).length ? { gives: { ...node.gives, numbers } } : {};
-  return atOrientation(bar, { ...node, ...(unknown ? { unknown } : {}), ...gives, arguments: Object.fromEntries(known) }, environment);
+  return { ...node, ...(planned.type && { type: planned.type }), ...(unknown ? { unknown } : {}), ...gives, arguments: given };
 }

@@ -40,6 +40,11 @@ fn run() -> Result {
             [flag] if flag == "--record" => gpui_style::run(true),
             _ => Err("usage: dui-check gpui-style [--record]".into()),
         },
+        Some("custom-arrows") => match &args[1..] {
+            [] => column::arrows::run(false),
+            [flag] if flag == "--record" => column::arrows::run(true),
+            _ => Err("usage: dui-check custom-arrows [--record]".into()),
+        },
         Some("column") => column::run(args.iter().any(|s| s == "--write"), args.iter().any(|s| s == "--list")),
         Some("column-docs") => column::update(args.iter().any(|s| s == "--check")),
         Some("matrix") => matrix::run(args.iter().any(|s| s == "--check")),
@@ -52,7 +57,7 @@ fn run() -> Result {
             independence::check()
         }
         Some("independence") => independence::check(),
-        _ => Err("usage: dui-check version [--published] | style | matrix [--check] | model | additive | gpui-style [--record] | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses".into()),
+        _ => Err("usage: dui-check version [--published] | style | matrix [--check] | model | additive | gpui-style [--record] | custom-arrows [--record] | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses".into()),
     }
 }
 

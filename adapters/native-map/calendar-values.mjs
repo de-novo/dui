@@ -1,6 +1,7 @@
 // What a control for a date or a time shows for its value: the texts of its slots and the
 // numbers of its days. rules/input/calendar-formats.v1.json has the format of each platform.
 // Everything counts in UTC, so a value without a zone reads as it is written.
+import { plan } from "./control-resolution.mjs";
 import { readFileSync } from "node:fs";
 import { instant, prepare, yearOf } from "./calendar-rust.mjs";
 import {
@@ -377,22 +378,16 @@ const READ = {
 
 /** The parts of an argument that holds several: a range of dates or a time of the day. */
 export function calendarParts(name, value) {
-  if (name === "range" && value !== null) {
-    const [selected, end] = Array.isArray(value)
-      ? value
-      : [value?.arguments?.start, value?.arguments?.end];
-    return { selected, end };
-  }
-  // Several chosen days, such as the set a calendar with many choices holds.
-  if (name === "selected" && Array.isArray(value))
-    return { selected: value[0] ?? null, others: value.slice(1) };
-  if (name === "limits" && value?.arguments)
-    return { first: value.arguments.start, last: value.arguments.end };
-  if (name === "limits")
-    return Array.isArray(value) ? { first: value[0], last: value[1] } : { first: null };
-  if (name === "time")
-    return { hour: value?.arguments?.hour, minute: value?.arguments?.minute ?? 0 };
-  return { [name]: value };
+  const fields = plan("calendarParts", { name, array: Array.isArray(value), null: value === null, args: name === "limits" && !!value?.arguments });
+  const read = (key) => {
+    if (key === "self") return value;
+    if (key === "head") return value[0] ?? null;
+    if (key === "tail") return value.slice(1);
+    if (key === null) return null;
+    if (key === "0" || key === "1") return value[key];
+    return key === "minute" ? value?.arguments?.minute ?? 0 : value?.arguments?.[key];
+  };
+  return Object.fromEntries(Object.entries(fields).map(([part, key]) => [part, read(key)]));
 }
 
 /** Whether a date control can read this value of an argument. */
@@ -407,11 +402,9 @@ export function calendarOf(control, given) {
   for (const [name, value] of Object.entries(given))
     values[name] = READ[name](value, given.zone) ?? undefined;
   // A calendar that counts its months from zero gives the chosen day in three numbers.
-  if (values.year !== undefined)
-    values.selected = dateOf({
-      year: values.year,
-      month: (values.month ?? 0) + 1,
-      day: values.day || 1,
-    });
+  if (values.year !== undefined) {
+    const { year, month, day } = values;
+    values.selected = dateOf(plan("calendarDate", { year, month, day }));
+  }
   return calendarFacts({ ...control, locale: values.locale }, values);
 }

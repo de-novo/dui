@@ -24,7 +24,13 @@ fn counts(cells: &[Value]) -> Result<Counts> {
             (Some("supported"), _) if fixture.starts_with("adapters/render-web/") => c.proven += 1,
             (Some("supported"), _)
                 if fixture.starts_with("rules/controls/")
-                    || matches!(fixture, super::APPLE_METRICS | super::COMPOSE_METRICS) =>
+                    || matches!(
+                        fixture,
+                        super::APPLE_METRICS
+                            | super::arrows::FIXTURE
+                            | super::CATALYST_METRICS
+                            | super::COMPOSE_METRICS
+                    ) =>
             {
                 c.host_proven += 1
             }
