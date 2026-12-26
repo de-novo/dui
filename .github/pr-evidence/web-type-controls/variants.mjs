@@ -51,6 +51,28 @@ const family = installed.components[0].root.children[0].style.find(
 family.value = keyword("Arial");
 manifest.installed = save(installed);
 
+// The palette file contains printable ASCII only. Exercise the real font
+// stack, including a missing scalar and a mark kept in the preceding run.
+manifest.fallbacks = {};
+for (const [id, text, stack = "DuiCellPalette, Arial"] of [
+  ["prepared", "AB"],
+  ["installed-only", "Ω", "Arial"],
+  ["mixed", "AΩB"],
+  ["other-installed", "AΩB", "DuiCellPalette, Menlo"],
+  ["unassigned", "A\u0378B"],
+  ["acute", "A\u0301B"],
+  ["selector", "A\ufe0fB"],
+  ["combined", "A\u0301Ω\u0378B"],
+]) {
+  const model = read("style.fontPalette--dark.json");
+  const target = model.components[0].root.children[0];
+  target.children[0].parts[0].value = text;
+  target.style.find((d) => d.property === "fontFamily").value = keyword(stack);
+  const dark = save(model);
+  target.style.at(-1).value = keyword("light");
+  manifest.fallbacks[id] = { text, dark, light: save(model) };
+}
+
 const seeds = {
   Caps: read("style.fontVariantCaps--small-caps.json"),
   Boxes: read("style.fontSynthesisSmallCaps--auto.json"),

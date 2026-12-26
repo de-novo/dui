@@ -102,6 +102,31 @@ table(
   ),
 );
 table(
+  "fallbacks",
+  [
+    "width",
+    "control",
+    "codepoints",
+    "advance",
+    "palette_score",
+    "rgb_vs_AB",
+    "warning",
+    "comparison_px",
+  ],
+  audit.flatMap(({ w, mixed }) =>
+    Object.entries(mixed).map(([id, m]) => [
+      w,
+      id,
+      [...m.text].map((ch) => ch.codePointAt(0).toString(16)).join(" "),
+      m.width,
+      m.score,
+      m.removed,
+      m.warning,
+      m.comparison,
+    ]),
+  ),
+);
+table(
   "controls",
   ["width", "control", "comparison_px", "lines", "direct_lines", "diagnostic"],
   audit.flatMap(({ w, interactions, broader, installedFallback }) => [
