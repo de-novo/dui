@@ -192,6 +192,14 @@ The names that the web platform lists but Chrome does not support stay out of th
 
 ### Apple values and calls
 
+A macOS `QuartzCore.CATextLayer.truncationMode` of `middle` maps to
+`truncationPosition=middle-balanced`. After reserving the ellipsis, each
+end keeps the longest whole grapheme sequence that fits half the remaining
+advance. The [native measurements](../../.github/pr-evidence/balanced-middle/README.md)
+include proportional text and both odd and even character capacities.
+The iOS binding and the other Apple text controls keep their previous values.
+
+
 A fact may hold a call of the SDK in place of a resolved value. The value is then `{api, args}`: `api` is the declared name, and `args` holds each argument as `{value, unit}` under the parameter name of the declaration.
 
 ```json
