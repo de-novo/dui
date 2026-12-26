@@ -293,28 +293,35 @@ const mentionsApi = (value, depth = 0) =>
     ? typeof value.api === "string" || Object.values(value).some((item) => mentionsApi(item, depth + 1))
     : false;
 
-// JSON can spell a lone UTF-16 surrogate but the Rust string reader
-// cannot represent it. Reject the affected SDK fact before either pass.
+// Unpaired UTF-16 surrogates and bigint values cannot cross the
+// JSON-to-Rust boundary. Report the affected fact so one malformed
+// argument cannot abort the entire batch.
 function readable(value, depth = 0) {
   if (typeof value === "string") return value.isWellFormed();
+  if (typeof value === "bigint") return false;
   if (!value || typeof value !== "object") return true;
-  if (depth > 64) return false;
+  // Leave room for the request envelope and the enclosing fact below
+  // serde_json's nesting limit, even for a cyclic argument.
+  if (depth > 96) return false;
   return Object.entries(value).every(([key, item]) => key.isWellFormed() && readable(item, depth + 1));
 }
 
-export function checkedSdkFact(fact) {
-  if (!mentionsApi(fact.value) || (readable(fact.value) && readable(fact.environment))) return fact;
+function checked(fact) {
+  if (readable(fact.value) && readable(fact.environment)) return fact;
   const { environment: _, ...rest } = fact;
-  return { ...rest, ...problem("Unreadable SDK value") };
+  const reason = "Unreadable SDK value";
+  return { ...rest, ...problem(reason), problem: reason };
 }
+
+export const checkedSdkFact = (fact) => mentionsApi(fact.value) ? checked(fact) : fact;
 
 // Replaces every named value inside the facts of one element. A fact without one is
 // returned as it is.
 export function resolveValues(facts) {
   return facts.map((fact) => {
     if (!mentionsApi(fact.value)) return fact;
-    const checked = checkedSdkFact(fact);
-    if (checked !== fact) return checked;
+    const input = checked(fact);
+    if (input !== fact) return input;
     const { value, unit } = resolveArg({ value: fact.value, unit: fact.unit }, fact.platform, fact.environment ?? {}, 0);
     const next = { ...fact, value };
     if (unit === undefined) delete next.unit;

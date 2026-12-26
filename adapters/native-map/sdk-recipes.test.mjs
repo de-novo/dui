@@ -74,3 +74,15 @@ test("unpaired surrogates in SDK keys or values do not abort a batch", () => {
     }
   }
 });
+
+test("an SDK prominence is one enum case and never the stringification of an object", () => {
+  for (const step of [[named("UIKit.UIColor.Prominence.primary")], { toString: null }, 1n]) {
+    const fact = tint(named("UIKit.UIColor.withProminence(_:)", {
+      self: arg(named("UIKit.UIColor.red")), prominence: arg(step),
+    }));
+    const reason = problemOf(resolveValues([fact])[0].value);
+    assert.match(reason, /Unresolved arguments|Unreadable SDK value/);
+    const result = convertElement([fact]);
+    assert.deepEqual(result.unresolvedStyle.map((issue) => [issue.location, issue.reason]), [[location, reason]]);
+  }
+});
