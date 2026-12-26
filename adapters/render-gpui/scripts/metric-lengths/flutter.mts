@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { join } from "node:path";
 import { repoRoot } from "../chrome-models.mjs";
-import { factTree } from "../style-cases.mjs";
+import { factTree, type FactElement } from "../style-cases.mjs";
 import { readProofs, withoutCell } from "../platform-proofs.mjs";
 import type { Node, Report } from "./proof.mts";
 
@@ -36,6 +36,18 @@ export function model(root: Node, steps = true) {
   };
 }
 
+export function metricTree(input: { tree: unknown }): Node {
+  function check(node: FactElement): asserts node is Node {
+    for (const child of node.children) {
+      assert.equal(child.kind, "element", "unexpected text in length control");
+      check(child);
+    }
+  }
+  const root = factTree("Flutter")(input);
+  check(root);
+  return root;
+}
+
 export function inputs(native: string) {
   const trees: Record<string, Node> = {};
   const known = read(join(repoRoot, "rules/controls/measured/flutter-styles.v1.json")).cases[
@@ -55,7 +67,7 @@ export function inputs(native: string) {
         known.tree,
       );
     }
-    trees[scene] = factTree("Flutter")(raw);
+    trees[scene] = metricTree(raw);
   }
   const { cells } = readProofs();
   for (const axis of axes) {
