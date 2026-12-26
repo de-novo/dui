@@ -62,7 +62,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 13 | — | — | — | — |
 | `Web` | 733 | 599 | 0 | 0 | 0 | 134 | 311 | 4 | 0 | 13 | 31 | — | — | — | — |
 | `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 0 | 0 | 1 | 3 | — | — | — | — |
-| `iOS` | 1011 | 908 | 440 | 102 | 1 | 1518 | 240 | 0 | 0 | 17 | 72 | 97 | 465 | 19 | 2 |
+| `iOS` | 1011 | 908 | 436 | 102 | 1 | 1518 | 240 | 0 | 0 | 17 | 72 | 97 | 465 | 19 | 2 |
 | `macOS` | 474 | 466 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 9 | 35 | 5 | 9 | 7 | 0 |
 
 - **Inputs.** Native registrations come from [native.v1.json](../../rules/input/native.v1.json) and [native-inputs](../../rules/input/native-inputs). Registered IDs comprise linked IDs, bundles whose members convert separately, and entries without a property write. Aliases share their defining entry’s routes, even across platforms. Each entry or alias group keeps its own `directAlso` destinations. Routes include conditional writes and companion defaults, so a single conversion can use a subset. Unconverted native IDs have a recorded reason and are outside registrations. Web registrations are measured CSS names, including the unconverted names in Table 2. The inventory excludes dynamic family expansions, value constants and unassessed APIs.
@@ -482,7 +482,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `lineThroughStyle` | — | — | no | no | — | — | — | 2 | 4 | — | — | — | — | 4 | — | 0/0 | 8/9 | 0/0 | 0/0 | 0/0 | 0/0 | 8/9 | 8/9 |
 | `minLines` | — | — | yes | no | 2 | 2 | 5 | — | — | — | — | — | — | 1 | 1 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |
 | `maskLayers` | `-webkit-mask`, `-webkit-mask-clip`, `-webkit-mask-composite`, `-webkit-mask-image`, `-webkit-mask-origin`, `-webkit-mask-position`, `-webkit-mask-repeat`, `-webkit-mask-size`, `all`, `mask`, `mask-clip`, `mask-composite`, `mask-image`, `mask-mode`, `mask-origin`, `mask-position`, `mask-repeat`, `mask-size` | conservative, paint | no | no | — | — | — | — | — | — | — | 18 | — | 2 | 1 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
-| `filter` | `-webkit-filter`, `all`, `filter` | conservative, paint | yes | no | — | 10 | 11 | — | 3 | — | 1 | 3 | — | 23 | 15 | 0/0 | 13/14 | 0/0 | 0/0 | 0/0 | 0/0 | 13/14 | layout 13/14 |
+| `filter` | `-webkit-filter`, `all`, `filter` | conservative, paint | yes | no | — | 10 | 11 | — | 3 | — | 1 | 3 | — | 19 | 15 | 0/0 | 13/14 | 0/0 | 0/0 | 0/0 | 0/0 | 13/14 | layout 13/14 |
 | `offsetPath` | `offset-path` | conservative | yes | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 11/12 | 0/0 | 0/0 | 0/0 | 0/0 | 11/12 | layout 11/12 |
 | `offsetDistance` | `all`, `offset`, `offset-distance` | conservative | yes | no | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
 | `offsetRotateMode` | — | — | yes | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 5/6 |
