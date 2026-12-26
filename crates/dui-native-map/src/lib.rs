@@ -17,6 +17,7 @@ pub mod foundation;
 pub mod inputs;
 pub mod motion;
 pub mod not_ported;
+pub mod placement;
 pub mod preparation;
 pub mod recipes;
 pub mod resolution;

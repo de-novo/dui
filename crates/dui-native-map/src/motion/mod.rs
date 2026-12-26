@@ -4,6 +4,7 @@ use crate::FactValue as F;
 use serde::Deserialize;
 use std::sync::LazyLock;
 mod arguments;
+pub mod assembly;
 mod curves;
 mod points;
 pub mod prepare;
@@ -169,6 +170,7 @@ fn numeric(platform: &str, value: &F, what: &str) -> Read<f64> {
 #[serde(rename_all = "camelCase")]
 pub enum Action {
     Prepare(prepare::Action),
+    Assemble(assembly::Action),
     Solve(solvers::Solver),
     Table,
     Gaps,
@@ -187,6 +189,7 @@ impl Action {
         let value = input.at("value");
         match self {
             Self::Prepare(action) => action.read(input),
+            Self::Assemble(action) => action.read(input),
             Self::Solve(action) => action.read(input),
             Self::Gaps => Ok(data()?.at("gaps").clone()),
             Self::Table => table(platform).cloned(),
