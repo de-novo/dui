@@ -1,0 +1,36 @@
+import fs from "node:fs";
+import { join } from "node:path";
+
+export const groups = {
+  clip: ["overflowClipRadius", 16, 32, 100, 80],
+  field: ["overflowClipRadius", 16, 32, 100, 80],
+  round: ["overflowClipRadius", 0, 32, 100, 80],
+  gap: ["borderDashGap", 3, 8, 90, 50],
+  dash: ["borderDashLength", 7, 12, 90, 50],
+  size: ["listMarkerSize", 8, 16, 100, 32],
+  space: ["listMarkerGap", 6, 12, 100, 32],
+} as const;
+export type Kind = keyof typeof groups;
+export const kinds = Object.keys(groups) as Kind[];
+export const phases = ["one", "two", "omitted", "zero"] as const;
+export const cases = kinds.flatMap((kind) => {
+  const [property, one, two, width, height] = groups[kind];
+  return phases.map((phase, i) => ({
+    kind,
+    property,
+    name: kind + "_" + phase,
+    phase,
+    amount: [one, two, -1, 0][i],
+    width,
+    height,
+  }));
+});
+export type Case = (typeof cases)[number];
+export function resources(res: string) {
+  fs.mkdirSync(join(res, "layout"), { recursive: true });
+  fs.writeFileSync(
+    join(res, "..", "shapes.tsv"),
+    cases.map((c) => [c.name, c.kind, c.amount, c.width, c.height].join("\t")).join("\n") + "\n",
+    { flag: "wx" },
+  );
+}
