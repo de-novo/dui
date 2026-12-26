@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-26：英文版补充了 Flutter 图层的 `blendMode` 与单条绘制命令的 `DrawBlend` 各自的生效时机。本译文尚未同步。
 > 2026-12-26：英文版新增了以边框盒为图层范围的合成方式 `opacityCompositing: bounded-group`。本译文尚未同步。
 > 2026-12-26：英文版已将原生控件规则和样式处理的链接更新为对应的 Rust 模块。本译文尚未同步。
 > 2026-12-26：英文版新增了 `textDecorationThickness` 的 `auto` 和 `from-font` 关键字及无法读取字体度量时的处理规则。本译文尚未同步。
