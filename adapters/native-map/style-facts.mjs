@@ -2,43 +2,17 @@
 // modifier order, resource resolution and source locations. Never evaluate text.
 import { chosen, optional, argumentsOf, argumentOf, decision } from "./style-bindings.mjs";
 import { resolve } from "./style-resolution.mjs";
-import { call, rustValue } from "./rust.mts";
+import { call, registeredValue, rustValue } from "./rust.mts";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
-import { shadowConflict, convertShape, outlineGap, SHAPE_KINDS, inputGroups, namedCalls, namedValues, definingInput, familyInput, nativeAliases, nativeBundles, nativeGaps } from "./inputs.mts";
+import { convertShape, outlineGap, SHAPE_KINDS, inputGroups, definingInput } from "./inputs.mts";
 import { groups as drawingGroups, composeForeground } from "./drawing.mts";
 import { RELATIVE_GROUPS } from "./relative-layout.mjs";
 import { ANDROID_GROUPS, ANDROID_KINDS, convertAndroid, modelGap, NOTHING } from "./android-kinds.mjs";
 import { convertView, VIEW_KINDS } from "./android-views.mjs";
 
-const rules = new Map();
-for (const entry of registry.entries) {
-  if (rules.has(entry.input)) throw new Error("Duplicate style binding " + entry.input);
-  rules.set(entry.input, entry);
-}
-// Assessed inputs that stay unconverted, each with the reason from its SDK documentation.
-// `affects` names model properties whose converted value the gap makes incomplete.
-const unconverted = new Map();
-const gapAffects = new Map();
-for (const { input, reason, affects } of registry.unconverted ?? []) {
-  if (rules.has(input) || unconverted.has(input))
-    throw new Error("Duplicate style assessment " + input);
-  if (!Object.hasOwn(registry.reasons, reason)) throw new Error("Unknown reason " + reason);
-  unconverted.set(input, registry.reasons[reason]);
-  if (affects) gapAffects.set(input, affects);
-}
-
-for (const [input, { reason, needs }] of nativeGaps) {
-  if (rules.has(input) || unconverted.has(input))
-    throw new Error("Duplicate style assessment " + input);
-  if (!Object.hasOwn(registry.reasons, reason)) throw new Error("Unknown reason " + reason);
-  unconverted.set(input, registry.reasons[reason] + (needs ? " (" + needs + ")" : ""));
-}
-for (const [input, { as }] of nativeAliases) {
-  if (rules.has(input) || unconverted.has(input)) throw new Error("Duplicate style binding " + input);
-  if (!rules.has(as)) throw new Error("Unknown defining input " + as);
-}
-for (const input of nativeBundles.keys())
-  if (rules.has(input) || unconverted.has(input)) throw new Error("Duplicate style binding " + input);
+// The native register checks definitions, aliases, bundles and reasons.
+// Keep raw declarations here for the SDK argument and shape readers.
+const rules = new Map(registry.entries.map((entry) => [entry.input, entry]));
 
 export const ruleFor = (input) => rules.get(definingInput(input));
 
@@ -66,12 +40,13 @@ export function axisGradient(value, coordinates, { isMask = false } = {}) {
   return rustValue(isMask ? "alphaGradient" : "axisGradient", value, undefined, undefined, { coordinates });
 }
 
-function convertValue(kind, value, unit, values, options = {}) {
+// A specialized reader can require SDK type tags or request another
+// original fact. Its result still goes through the defining declaration.
+function specialized(kind, value, unit, options) {
+  if (kind === "owner") return constant(options.owners[options.owner]);
   if (["composeShadow", "flutterShadows", "cssShadows", "attributedShadow"].includes(kind))
     return declaration("value", { kind, value, unit }, shadowField) ?? undefined;
   if (SHAPE_KINDS.has(kind)) return convertShape(kind, value, unit, options);
-  const converted = rustValue(kind, value, unit, values, options);
-  if (converted !== false) return converted;
   if (kind === "dashes") return declaration("value", { kind, value, unit, invalid: typeof value === "number" && !Number.isFinite(value) }) ?? undefined;
   if (kind === "composeForeground") return composeForeground(convertAndroid, value, unit);
   if (ANDROID_KINDS.has(kind)) return convertAndroid(kind, value, unit, options);
@@ -81,13 +56,21 @@ function convertValue(kind, value, unit, values, options = {}) {
   if (Number.isFinite(value)) throw new Error("Unknown conversion " + kind);
 }
 
+function convertValue(kind, value, unit, options, selection) {
+  const { direction, swapSides = true, yAxis } = options;
+  const binding = { ...selection, direction, swapSides: !!swapSides, yAxis };
+  if (!SHAPE_KINDS.has(kind) && kind !== "owner" && (registeredValue(kind) || options.values)) {
+    const answer = declaration("write", { ...binding, value, unit });
+    if (!answer?.delegate) return answer ?? undefined;
+  }
+  const prepared = specialized(kind, value, unit, options);
+  if (!prepared || prepared === NOTHING) return prepared;
+  return declaration("write", { ...binding, prepared }) ?? undefined;
+}
+
 function sideOf({ property, mirrored }, { direction, swapSides = true }) {
   return mirrored ? declaration("mirror", { property, mirrored, direction, swapSides: !!swapSides }) : { property };
 }
-
-// Every form a write can take, for callers that ask what an input may set.
-const forms = (write) =>
-  write.by ? Object.values(write.by.cases).filter(Boolean).map((c) => ({ ...write, ...c })) : [write];
 
 // Check before resolving the surroundings. A supplied list of fonts can become
 // an empty record after selection and still requests the system strut.
@@ -113,14 +96,14 @@ export function prepareOptionalRecord(fact) {
 function convertCompound(rule, fact) {
   // Some inputs take one value object or a list of them, which has its own model value.
   if (rule.list && Array.isArray(fact.value)) {
-    const value = convertValue(rule.list.kind, fact.value, fact.unit, undefined, rule.list);
-    return value && Object.assign([{ property: rule.list.property, value, precedence: 0 }], { missing: [] });
+    const result = convertValue(rule.list.kind, fact.value, fact.unit, rule.list, { input: rule.input, list: true });
+    return result && Object.assign([result], { missing: [] });
   }
   const bound = argumentsOf(rule, fact);
   if (!bound) return;
   const results = [];
   const steps = [];
-  for (const declared of rule.writes) {
+  for (const [index, declared] of rule.writes.entries()) {
     const write = chosen(declared, fact.siblings, fact.parent, rule.input);
     if (write === null) {
       steps.push({ status: "inert" });
@@ -139,37 +122,27 @@ function convertCompound(rule, fact) {
       steps.push({ ...step, property: write.property });
       continue;
     }
-    const converted =
-      write.kind === "owner"
-        ? constant(write.owners[fact.owner])
-        : convertValue(write.kind, value, unit, write.values, {
-            ...write,
-            siblings: fact.siblings,
-            direction: fact.direction,
-            size: fact.size,
-            yAxis: fact.yAxis,
-            owner: fact.owner,
-            container: fact.container,
-            parent: fact.parent,
-          });
+    const result = convertValue(write.kind, value, unit, {
+      ...write, siblings: fact.siblings, direction: fact.direction, swapSides: fact.swapSides,
+      size: fact.size, yAxis: fact.yAxis, owner: fact.owner, container: fact.container, parent: fact.parent,
+    }, { input: rule.input, index, choice: write.choice });
+    if (result?.style) {
+      steps.push({ effective: true, property: result.style.property, precedence: result.precedence, default: result.default });
+      if (result.default) result.precedence = -Infinity;
+      if (write.component) result.component = write.component;
+      results.push(result);
+      continue;
+    }
     const end = resolve("converted", {
-      inert: converted === NOTHING, converted: !!converted, unresolved: write.unresolved, partial: !!write.partial,
-      listed: !converted && !write.unresolved && !!write.partial && Object.hasOwn(write.values ?? {}, String(value)),
-      keyword: write.mirroredValues && converted && typeof converted.value === "string" ? converted.value : undefined,
-      direction: fact.direction, default: !!write.default, precedence: write.precedence,
+      inert: result === NOTHING, converted: false, unresolved: write.unresolved, partial: !!write.partial,
+      listed: !result && !write.unresolved && !!write.partial && Object.hasOwn(write.values ?? {}, String(value)),
     });
     if (!end) return;
     steps.push({ ...end, effective: true, property: end.missing ? write.property : side.property });
-    if (end.status || end.missing) continue;
-    if (end.keyword) converted.value = end.keyword;
-    const result = { property: side.property, value: converted, precedence: end.default ? -Infinity : end.precedence };
-    if (write.component) result.component = write.component;
-    if (end.default) result.default = true;
-    results.push(result);
   }
   const plan = resolve("compound", { steps, empty: rule.writes.length === 0, noEffect: rule.noEffect, args: bound.observed });
   if (!plan) return;
-  for (const [a, b] of plan.ties) if (!same(results[a].value, results[b].value)) return;
+  for (const [a, b] of plan.ties) if (!same(results[a].style.value, results[b].style.value)) return;
   return Object.assign(plan.kept.map(({ index }) => results[index]), { missing: plan.missing });
 }
 
@@ -208,12 +181,10 @@ export function convertNativeStyle({ platform, path, value, unit, from, owner, c
       return failed(rule, input, from, sided ? DIRECTION_REASON : gapOf(value, size));
     }
     for (const { component } of results) if (component) consumed?.add(component);
-    const output = results.map(({ property, value, precedence, default: fallback }) => ({
-      style: { property, value, from },
-      precedence,
-      input,
-      ...(fallback ? { default: true } : {}),
-    }));
+    const output = results.map(({ style, precedence, default: fallback }) => {
+      style.from = from;
+      return { style, precedence, input, ...(fallback ? { default: true } : {}) };
+    });
     if (results.missing.length) {
       for (const { property, reason } of results.missing)
         output.push({
@@ -228,26 +199,16 @@ export function convertNativeStyle({ platform, path, value, unit, from, owner, c
     }
     return output;
   }
-  const converted =
-    rule && !rule.part && convertValue(rule.kind, value, unit, rule.values, { ...rule, siblings, direction, size, owner, container, parent, yAxis });
-  if (converted === NOTHING) return [];
-  if (!converted) {
-    const reason = !rule
-      ? unconverted.has(familyInput(input))
-        ? "Not converted: " + unconverted.get(familyInput(input))
-        : namedValues.has(input) || namedCalls.has(input)
-          ? "A named value sets nothing by itself; another input reads it"
-          : "Unmapped native style input"
-      : gapOf(value, size);
-    return failed(rule, input, from, reason);
-  }
-  return [
-    { style: { property: rule.property, value: converted, from }, precedence: rule.precedence ?? 0, input },
-  ];
+  const result = rule && !rule.part && convertValue(rule.kind, value, unit,
+    { ...rule, siblings, direction, swapSides, size, owner, container, parent, yAxis }, { input });
+  if (result === NOTHING) return [];
+  if (!result) return failed(rule, input, from, rule ? gapOf(value, size) : declaration("gap", input));
+  result.style.from = from;
+  return [{ style: result.style, precedence: result.precedence, input }];
 }
 
 function groupedStyle(entries, sourceForGroup) {
-  const { kind, property } = entries[0].rule;
+  const { kind, input } = entries[0].rule;
   const parts = entries.map(({ fact: { value, unit }, rule: { part, values } }) => {
     // A superseded scalar can be an opaque SDK object. Do not serialize it.
     const structured = part === "*" || part === "color" || part === "offset";
@@ -257,10 +218,12 @@ function groupedStyle(entries, sourceForGroup) {
     if (values) Object.assign(item, { values, key: String(value) });
     return item;
   });
-  const plan = declaration("group", { kind, entries: parts }, kind.endsWith("Shadow") ? shadowField : undefined);
+  const plan = declaration("group", { input, kind, entries: parts }, kind.endsWith("Shadow") ? shadowField : undefined);
   if (!plan) return;
   const from = sourceForGroup ? sourceForGroup(entries.map(({ fact }) => fact.from)) : entries[plan.source].fact.from;
-  if (from && plan.value) return { style: { property, from, value: plan.value }, precedence: 0 };
+  if (!from || !plan.style) return;
+  plan.style.from = from;
+  return { style: plan.style, precedence: 0 };
 }
 
 // Groups whose parts are separate properties and whose combiner returns the styles alone.
@@ -277,29 +240,19 @@ const GROUPS = {
   opacityProduct: [groupedStyle, "A native opacity factor is invalid"],
   ...PROPERTY_GROUPS,
 };
-// Groups of independent properties of one view, as opposed to the fields of one declaration.
-const VIEW_GROUPS = new Set(["viewTransform", "opacityProduct", "fontAxisSet", ...Object.keys(PROPERTY_GROUPS)]);
 
-// Element context: whether another fact of the same element changes what this fact means.
-// The condition reads the last fact of the named input. `missing` holds when that input is
-// absent or unresolved; `any` and `atLeast` test its value, and an unresolved value leaves
-// this fact unresolved. A holding condition either substitutes the constant `as`, which
-// the SDK documents to act in its place, or leaves the fact unresolved with its reason.
-// `scope: "parent"` names a fact of the parent, which one element's facts never show.
-function contextOf(rule, fact, facts) {
-  for (const condition of rule.context ?? []) {
-    if (condition.values && !condition.values.includes(fact.value)) continue;
+// Rust selects references by defining name. Read only the conditions
+// reached before the first replacement or rejection.
+function contextOf(rule, conditions, facts) {
+  for (const { index, refs: indices } of conditions ?? []) {
+    const condition = rule.context[index];
     const inputs = [condition.input].flat();
-    const refs = [];
-    if (condition.scope !== "parent") {
-      for (const input of inputs) {
-        const other = facts.findLast((f) => definingInput(f.platform + "/" + f.path) === input);
-        if (!other) continue;
-        const known = convertNativeStyle(other).every((r) => !r.unresolvedStyle);
-        const value = other.value;
-        refs.push({ known, isNull: value === null, value: typeof value === "object" ? undefined : value });
-      }
-    }
+    const refs = indices.map((i) => {
+      const other = facts[i];
+      const known = convertNativeStyle(other).every((r) => !r.unresolvedStyle);
+      const value = other.value;
+      return { known, isNull: value === null, value: typeof value === "object" ? undefined : value };
+    });
     const decision = declaration("context", { condition, inputs, refs });
     if (decision) return decision.substitute ? { as: condition.as } : decision;
   }
@@ -311,44 +264,45 @@ function contextOf(rule, fact, facts) {
 export function convertNativeStyles(facts, sourceForGroup, others = []) {
   const groups = new Map();
   const consumed = new Set();
-  const siblings = (input, { own = false } = {}) => {
-    const inputs = [input].flat();
-    const named = (f) => {
-      const name = definingInput(f.platform + "/" + f.path);
-      // A missing value must reach the reader when only explicit null resets it.
-      return inputs.includes(name) && (f.value !== undefined || rules.get(name)?.nullResets);
-    };
-    return facts.findLast(named) ?? (own ? undefined : others.findLast(named));
-  };
-  const shadows = facts.filter((f) => {
-    const rule = ruleFor(f.platform + "/" + f.path);
-    return rule?.kind === "layerShadow" || rule?.property === "shadowOutline";
-  });
-  const conflict = shadows.length > 1 && shadowConflict(shadows.map((f) => f.path));
-  const results = facts.map((fact, index) => {
-    if (conflict && shadows.includes(fact)) return [{ unresolvedStyle: { ...fact.from, reason: conflict } }];
-    fact = { ...fact, siblings };
+  const sources = new Map();
+  const observe = (fact) => {
     const input = fact.platform + "/" + fact.path;
     const rule = ruleFor(input);
-    // Some groups default absent members. Let the reader see failed assignments too.
-    if (fact.problem && !rule?.groupUnresolved) return failed(rule, input, fact.from, fact.problem);
-    const context = rule && contextOf(rule, fact, facts);
+    const row = { input, absent: fact.value === undefined, problem: !!fact.problem };
+    if (rule?.context && (fact.value == null || ["number", "string", "boolean"].includes(typeof fact.value)))
+      row.value = fact.value;
+    if (rule?.part && !sourceForGroup) {
+      const { syntax, text, location: { file, line, column, start, end } } = fact.from;
+      const key = JSON.stringify([syntax, text, file, line, column, start, end]);
+      if (!sources.has(key)) sources.set(key, sources.size);
+      row.source = sources.get(key);
+    }
+    return row;
+  };
+  const plan = declaration("sources", {
+    facts: facts.map(observe), join: !!sourceForGroup,
+    others: others.map((f) => ({ input: f.platform + "/" + f.path, absent: f.value === undefined })),
+  });
+  const siblings = (input, { own = false } = {}) => {
+    const names = [input].flat();
+    const match = ([name]) => names.includes(name);
+    const local = plan.own.find(match);
+    if (local) return facts[local[1]];
+    if (!own) return others[plan.inherited.find(match)?.[1]];
+  };
+  const results = facts.map((fact, index) => {
+    const row = plan.rows[index];
+    if (row.conflict) return [{ unresolvedStyle: { ...fact.from, reason: row.conflict } }];
+    fact = { ...fact, siblings };
+    const input = fact.platform + "/" + fact.path;
+    const rule = rules.get(row.name);
+    if (row.failed) return failed(rule, input, fact.from, fact.problem);
+    const context = contextOf(rule, row.conditions, facts);
     if (context?.reason) return failed(rule, input, fact.from, "Not converted here: " + context.reason);
     if (context) fact = { ...fact, value: context.as };
-    if (!rule?.part) return convertNativeStyle(fact, consumed);
-    // Combine resolved parts only within one declaration. A syntax adapter
-    // that holds the source bytes can join attribute spans for one element.
-    const {
-      syntax,
-      text,
-      location: { file, line, column, start, end },
-    } = fact.from;
-    const key =
-      sourceForGroup || VIEW_GROUPS.has(rule.kind)
-        ? rule.kind
-      : JSON.stringify([rule.kind, syntax, text, file, line, column, start, end]);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push({ fact, index, rule });
+    if (row.group === undefined) return convertNativeStyle(fact, consumed);
+    if (!groups.has(row.group)) groups.set(row.group, []);
+    groups.get(row.group).push({ fact, index, rule });
     return [];
   });
   for (const entries of groups.values()) {
@@ -357,7 +311,12 @@ export function convertNativeStyles(facts, sourceForGroup, others = []) {
     const native = Object.hasOwn(PROPERTY_GROUPS, kind);
     const from = native && (sourceForGroup?.(entries.map(({ fact }) => fact.from)) ?? entries.at(-1).fact.from);
     const result = native
-      ? combine(entries, axisGradient)?.map(({ usual, ...style }) => ({ style: { ...style, from }, ...(usual ? { precedence: -Infinity, default: true } : { precedence: 0 }) }))
+      ? combine(entries, axisGradient)?.map((style) => {
+          const usual = style.usual;
+          delete style.usual;
+          style.from = from;
+          return { style, ...(usual ? { precedence: -Infinity, default: true } : { precedence: 0 }) };
+        })
       : combine(entries, sourceForGroup);
     if (result) {
       results[entries.at(-1).index] = [result].flat().map((item) => ({ input: kind, ...item }));
@@ -377,15 +336,10 @@ export function convertNativeStyles(facts, sourceForGroup, others = []) {
 // write also names its constant, which does not depend on the fact's value. An assessed
 // gap lists the properties it makes incomplete, ranked above every write.
 export function inputWrites(input) {
-  const rule = ruleFor(input);
-  if (!rule) return (gapAffects.get(familyInput(input)) ?? []).map((property) => ({ property, precedence: Infinity }));
-  const writes = (rule.writes ?? [rule]).concat(rule.list ?? []).flatMap(forms);
-  const entries = writes.map(({ property, precedence, mirrored, default: fallback }) => ({ property, precedence, both: !!mirrored, default: fallback }));
-  const { kept } = declaration("inventory", entries);
-  return kept.map(({ index, property }) => {
-    const write = writes[index];
-    const entry = { property, precedence: write.default ? -Infinity : (write.precedence ?? 0) };
-    if (write.kind === "constant") entry.constant = constant(write.constant);
+  return declaration("properties", input).map((row) => {
+    const { property, precedence } = row;
+    const entry = { property, precedence: row.gap ? Infinity : row.default ? -Infinity : precedence };
+    if (Object.hasOwn(row, "constant")) entry.constant = constant(row.constant);
     return entry;
   });
 }

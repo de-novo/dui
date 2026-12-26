@@ -98,3 +98,44 @@ fn contextual_conditions_keep_the_documented_reason() {
     );
     assert!(read(Action::Context, &v.replace("value\":2", "value\":1")).is_none());
 }
+
+#[test]
+fn direct_write_couples_the_declared_property_and_accepted_value() {
+    let input = r#"{"input":"Android/R.attr.alpha","value":0.25}"#;
+    let answer = read(Action::Write, input).expect("opacity");
+    let style = answer.at("style");
+    assert_eq!(style.string("property"), Some("opacity"));
+    assert_eq!(style.at("value").at("value").number(), Some(0.25));
+    for invalid in ["null", "-1", "true", "[]"] {
+        assert_eq!(read(Action::Write, &input.replace("0.25", invalid)), None);
+    }
+    assert_eq!(
+        read(
+            Action::Write,
+            r#"{"input":"Android/R.attr.alpha","value":0.25,"unit":"sp"}"#
+        ),
+        None
+    );
+}
+
+#[test]
+fn physical_writes_and_parent_cases_resolve_before_the_source_is_attached() {
+    let request = r#"{"input":"Android/R.attr.childIndicatorStart","index":1,"direction":"rtl","value":3,"unit":"dp"}"#;
+    let out = read(Action::Write, request).expect("length");
+    assert_eq!(out.at("style").string("property"), Some("right"));
+    let parent = r#"{"input":"Compose/androidx.compose.foundation.lazy.LazyListScope.stickyHeader","index":1,"choice":"row"}"#;
+    let out = read(Action::Write, parent).expect("sticky offset");
+    assert_eq!(out.at("style").string("property"), Some("left"));
+    assert_eq!(out.at("style").at("value").string("unit"), Some("dp"));
+    assert_eq!(read(Action::Write, &parent.replace("row", "unknown")), None);
+}
+
+#[test]
+fn explicit_reset_remains_visible_while_ordinary_missing_values_do_not() {
+    let plan=read(Action::Sources,r#"{"facts":[{"input":"Android/R.attr.alpha","absent":true},{"input":"iOS/QuartzCore.CALayer.shadowPath","absent":true}],"others":[{"input":"Android/R.attr.alpha"}]}"#).expect("sources");
+    let [row] = plan.at("own").items() else {
+        panic!("only reset")
+    };
+    assert_eq!(row.items()[1].number(), Some(1.));
+    assert_eq!(plan.at("inherited").items().len(), 1);
+}
