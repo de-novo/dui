@@ -75,10 +75,23 @@ fn attribution(s: &Value) -> String {
 
 fn source_rows(s: &Value, sources: &[&String]) -> String {
     let mut rows = vec![];
-    for name in sources {
-        let source = &s["sourcePlatforms"][*name];
-        let hosts = &s["hostComparisons"]["byPlatform"][*name];
+    // A comparison host can have evidence without being an input registry.
+    let other_hosts = s["hostComparisons"]["byPlatform"]
+        .as_object()
+        .into_iter()
+        .flat_map(|map| map.keys())
+        .filter(|name| !sources.contains(name));
+    for name in sources.iter().copied().chain(other_hosts) {
+        let source = &s["sourcePlatforms"][name];
+        let hosts = &s["hostComparisons"]["byPlatform"][name];
         let mut cells = vec![code(name)];
+        let counts = |data: &Value, key: &str| {
+            if data.is_null() {
+                "—".into()
+            } else {
+                data[key].to_string()
+            }
+        };
         cells.extend(
             [
                 "registered",
@@ -93,16 +106,10 @@ fn source_rows(s: &Value, sources: &[&String]) -> String {
                 "noneSupportedGpui",
                 "partialGpui",
             ]
-            .map(|key| source[key].to_string()),
+            .map(|key| counts(source, key)),
         );
         cells.extend(
-            ["direct", "equivalent", "noVisibleEffect", "unequal"].map(|key| {
-                if hosts.is_null() {
-                    "—".into()
-                } else {
-                    hosts[key].to_string()
-                }
-            }),
+            ["direct", "equivalent", "noVisibleEffect", "unequal"].map(|key| counts(hosts, key)),
         );
         rows.push(row(cells));
     }
@@ -356,4 +363,27 @@ fn assessment_table_distinguishes_zero_matches_from_missing_data() {
     let table = assessments(&summary, &sources);
     assert!(table.contains("| `component` | 1 | 0 | — | 1 |"));
     assert!(table.contains("| With separate rules (subset) | 0 | — | — | 0 |"));
+}
+
+#[test]
+fn comparison_only_host_has_no_source_registry_counts() {
+    let summary = serde_json::json!({
+        "sourcePlatforms":{"iOS":{"registered":42}},
+        "hostComparisons":{"byPlatform":{
+          "Mac Catalyst attributed text":{"direct":0,"equivalent":20,"noVisibleEffect":0,"unequal":0},
+          "iOS":{"direct":1,"equivalent":0,"noVisibleEffect":0,"unequal":0}
+        }}
+    });
+    let sources = summary["sourcePlatforms"]
+        .as_object()
+        .expect("platforms")
+        .keys()
+        .collect::<Vec<_>>();
+    let rows = source_rows(&summary, &sources);
+    assert_eq!(rows.lines().count(), 2);
+    assert!(rows.starts_with("| `iOS` | 42 |"));
+    let host = rows.lines().nth(1).expect("comparison host");
+    assert!(host.starts_with("| `Mac Catalyst attributed text` |"));
+    assert_eq!(host.matches('—').count(), 11);
+    assert!(host.ends_with("| 0 | 20 | 0 | 0 |"));
 }

@@ -191,6 +191,13 @@
       "source": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5",
       "options": []
     },
+    "mac-catalyst-attributed-text@metrics": {
+      "host": "mac-catalyst-attributed-text",
+      "source": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift",
+      "options": [
+        "--metric-lengths"
+      ]
+    },
     "swiftui-corners": {
       "host": "swiftui-corners",
       "source": "SwiftUI ImageRenderer, scripts/platforms/swiftui-corners.swift, macOS Version 26.5 (Build 25F71)",
@@ -2224,6 +2231,26 @@
     "iphone-values style.truncationTightening=inherit": "same picture as the proven text-tightened (light) with allow",
     "iphone-values style.truncationTightening=none": "no visible effect in text-clipped-center (light)",
     "iphone-values style.truncationTightening=token": "same picture as the proven text-tightened (light) with allow",
+    "mac-catalyst-attributed-text@metrics style.fixedGlyphAdvance=length:cap": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+    "mac-catalyst-attributed-text@metrics style.fixedGlyphAdvance=length:ch": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+    "mac-catalyst-attributed-text@metrics style.fixedGlyphAdvance=length:ex": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+    "mac-catalyst-attributed-text@metrics style.fixedGlyphAdvance=length:ic": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+    "mac-catalyst-attributed-text@metrics style.fixedGlyphAdvance=length:lh": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+    "mac-catalyst-attributed-text@metrics style.fixedGlyphAdvance=length:rcap": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+    "mac-catalyst-attributed-text@metrics style.fixedGlyphAdvance=length:rch": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+    "mac-catalyst-attributed-text@metrics style.fixedGlyphAdvance=length:rex": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+    "mac-catalyst-attributed-text@metrics style.fixedGlyphAdvance=length:ric": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+    "mac-catalyst-attributed-text@metrics style.fixedGlyphAdvance=length:rlh": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
+    "mac-catalyst-attributed-text@metrics style.paragraphSpacingBefore=length:cap": "same picture as the proven paragraphSpacingBefore (light) with 10 dp",
+    "mac-catalyst-attributed-text@metrics style.paragraphSpacingBefore=length:ch": "same picture as the proven paragraphSpacingBefore (light) with 10 dp",
+    "mac-catalyst-attributed-text@metrics style.paragraphSpacingBefore=length:ex": "same picture as the proven paragraphSpacingBefore (light) with 10 dp",
+    "mac-catalyst-attributed-text@metrics style.paragraphSpacingBefore=length:ic": "same picture as the proven paragraphSpacingBefore (light) with 10 dp",
+    "mac-catalyst-attributed-text@metrics style.paragraphSpacingBefore=length:lh": "same picture as the proven paragraphSpacingBefore (light) with 10 dp",
+    "mac-catalyst-attributed-text@metrics style.paragraphSpacingBefore=length:rcap": "same picture as the proven paragraphSpacingBefore (light) with 10 dp",
+    "mac-catalyst-attributed-text@metrics style.paragraphSpacingBefore=length:rch": "same picture as the proven paragraphSpacingBefore (light) with 10 dp",
+    "mac-catalyst-attributed-text@metrics style.paragraphSpacingBefore=length:rex": "same picture as the proven paragraphSpacingBefore (light) with 10 dp",
+    "mac-catalyst-attributed-text@metrics style.paragraphSpacingBefore=length:ric": "same picture as the proven paragraphSpacingBefore (light) with 10 dp",
+    "mac-catalyst-attributed-text@metrics style.paragraphSpacingBefore=length:rlh": "same picture as the proven paragraphSpacingBefore (light) with 10 dp",
     "swiftui-corners style.cornerBottomLeftShape=continuous": "shown in constrained-continuous (light)",
     "swiftui-corners style.cornerBottomRightShape=continuous": "shown in constrained-continuous (light)",
     "swiftui-corners style.cornerTopLeftShape=continuous": "shown in constrained-continuous (light)",
@@ -3579,6 +3606,126 @@
       "390-hash@2x": "equal",
       "390-star@1x": "equal",
       "390-star@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.fixedGlyphAdvance=length:cap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.fixedGlyphAdvance=length:ch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.fixedGlyphAdvance=length:ex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.fixedGlyphAdvance=length:ic": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.fixedGlyphAdvance=length:lh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.fixedGlyphAdvance=length:rcap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.fixedGlyphAdvance=length:rch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.fixedGlyphAdvance=length:rex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.fixedGlyphAdvance=length:ric": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.fixedGlyphAdvance=length:rlh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.paragraphSpacingBefore=length:cap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.paragraphSpacingBefore=length:ch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.paragraphSpacingBefore=length:ex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.paragraphSpacingBefore=length:ic": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.paragraphSpacingBefore=length:lh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.paragraphSpacingBefore=length:rcap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.paragraphSpacingBefore=length:rch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.paragraphSpacingBefore=length:rex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.paragraphSpacingBefore=length:ric": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-catalyst-attributed-text style.paragraphSpacingBefore=length:rlh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
     }
   }
 }

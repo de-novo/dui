@@ -48111,63 +48111,83 @@
     },
     {
       "cell": "style.fixedGlyphAdvance=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter fixedGlyphAdvance",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven fixedGlyphAdvance (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fixedGlyphAdvance=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter fixedGlyphAdvance",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven fixedGlyphAdvance (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fixedGlyphAdvance=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter fixedGlyphAdvance",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven fixedGlyphAdvance (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fixedGlyphAdvance=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter fixedGlyphAdvance",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven fixedGlyphAdvance (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fixedGlyphAdvance=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter fixedGlyphAdvance",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven fixedGlyphAdvance (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fixedGlyphAdvance=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter fixedGlyphAdvance",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven fixedGlyphAdvance (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fixedGlyphAdvance=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter fixedGlyphAdvance",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven fixedGlyphAdvance (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fixedGlyphAdvance=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter fixedGlyphAdvance",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven fixedGlyphAdvance (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fixedGlyphAdvance=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter fixedGlyphAdvance",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven fixedGlyphAdvance (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fixedGlyphAdvance=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter fixedGlyphAdvance",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven fixedGlyphAdvance (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.fixedGlyphAdvance=length:pt",
@@ -61096,63 +61116,83 @@
     },
     {
       "cell": "style.paragraphSpacingBefore=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter paragraphSpacingBefore",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven paragraphSpacingBefore (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.paragraphSpacingBefore=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter paragraphSpacingBefore",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven paragraphSpacingBefore (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.paragraphSpacingBefore=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter paragraphSpacingBefore",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven paragraphSpacingBefore (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.paragraphSpacingBefore=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter paragraphSpacingBefore",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven paragraphSpacingBefore (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.paragraphSpacingBefore=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter paragraphSpacingBefore",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven paragraphSpacingBefore (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.paragraphSpacingBefore=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter paragraphSpacingBefore",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven paragraphSpacingBefore (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.paragraphSpacingBefore=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter paragraphSpacingBefore",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven paragraphSpacingBefore (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.paragraphSpacingBefore=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter paragraphSpacingBefore",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven paragraphSpacingBefore (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.paragraphSpacingBefore=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter paragraphSpacingBefore",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven paragraphSpacingBefore (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.paragraphSpacingBefore=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the mac-catalyst-attributed-text host's toolkit draws it",
+      "fixture": ".github/pr-evidence/apple-text-metrics/captures/samples.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host mac-catalyst-attributed-text --metric-lengths --filter paragraphSpacingBefore",
+      "detail": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift: same picture as the proven paragraphSpacingBefore (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.paragraphSpacingBefore=length:pt",
