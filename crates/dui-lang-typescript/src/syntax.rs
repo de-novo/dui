@@ -6,6 +6,7 @@
 //! `installed_packages` and `module_paths` know where modules live.
 
 mod aliases;
+mod columns;
 mod compiler_facts;
 mod declarations;
 mod imports;
@@ -66,6 +67,7 @@ pub struct File {
     pub path: String,
     pub src: String,
     pub tree: Tree,
+    columns: columns::Columns,
     pub imports: BTreeSet<String>,
     /// Resolved static imports in source order. The schema stores the sorted set in `imports`;
     /// stylesheet discovery uses this evaluation-order trace without executing the modules.
@@ -153,6 +155,10 @@ impl dui_css::Stylesheet for File {
     fn tree(&self) -> &Tree {
         &self.tree
     }
+
+    fn loc(&self, node: Ast<'_>) -> Location {
+        File::loc(self, node)
+    }
 }
 
 impl File {
@@ -160,6 +166,7 @@ impl File {
         self.tree = tree;
         self.mutation_cache.clear();
         self.assignment_cache.clear();
+        self.columns = columns::Columns::default();
     }
 
     pub fn text(&self, n: Ast<'_>) -> &str {
@@ -170,10 +177,7 @@ impl File {
         Location {
             file: self.path.clone(),
             line: p.row as u32 + 1,
-            column: self.src[n.start_byte() - p.column..n.start_byte()]
-                .chars()
-                .count() as u32
-                + 1,
+            column: self.columns.column(&self.src, n.start_byte(), p.column),
             start: n.start_byte() as u32,
             end: n.end_byte() as u32,
         }
