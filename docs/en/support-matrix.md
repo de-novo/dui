@@ -29,14 +29,14 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 7035/8911 |
+| `gpui` | 7043/8911 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
-| `web` | 5794/8911 |
+| `web` | 5802/8911 |
 
-Of the supported GPUI style cells, 5792 use Chrome as the primary reference, 1243 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 1313 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5800 use Chrome as the primary reference, 1243 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 1305 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
 Across 20 host variants, the raw verdicts record 305 direct matches, 1600 equivalent pictures, 108 cases with no visible effect and 8 with only unequal pictures. Counting each cell once across all hosts gives 195 direct matches, 1048 equivalent pictures, 50 with no visible effect and 3 unequal.
 
@@ -53,17 +53,17 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 
 | Source | Registered | Linked | Aliases | Bundles | No writes | Unconverted | Dedicated concepts | Reset only | No GPUI data | None supported | Partial GPUI | Direct | Equivalent | No visible effect | Unequal |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `Android` | 519 | 391 | 147 | 120 | 8 | 142 | 163 | 0 | 0 | 3 | 44 | 37 | 265 | 3 | 0 |
-| `Compose` | 1014 | 846 | 563 | 166 | 2 | 467 | 188 | 0 | 0 | 1 | 50 | 31 | 152 | 10 | 0 |
-| `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 200 | 0 | 0 | 6 | 58 | 30 | 312 | 10 | 0 |
-| `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 78 | 0 | 0 | 0 | 9 | 1 | 0 | 0 | 0 |
-| `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 119 | 0 | 0 | 4 | 21 | 19 | 46 | 11 | 1 |
-| `Qt` | 29 | 29 | 0 | 0 | 0 | 24 | 20 | 0 | 0 | 1 | 3 | — | — | — | — |
-| `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 16 | — | — | — | — |
-| `Web` | 733 | 599 | 0 | 0 | 0 | 134 | 311 | 4 | 0 | 13 | 43 | — | — | — | — |
-| `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 0 | 0 | 1 | 4 | — | — | — | — |
-| `iOS` | 1011 | 908 | 440 | 102 | 1 | 1518 | 240 | 0 | 0 | 17 | 80 | 97 | 465 | 19 | 2 |
-| `macOS` | 474 | 466 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 9 | 39 | 5 | 9 | 7 | 0 |
+| `Android` | 519 | 391 | 147 | 120 | 8 | 142 | 163 | 0 | 0 | 3 | 39 | 37 | 265 | 3 | 0 |
+| `Compose` | 1014 | 846 | 563 | 166 | 2 | 467 | 188 | 0 | 0 | 1 | 45 | 31 | 152 | 10 | 0 |
+| `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 200 | 0 | 0 | 6 | 52 | 30 | 312 | 10 | 0 |
+| `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 78 | 0 | 0 | 0 | 6 | 1 | 0 | 0 | 0 |
+| `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 119 | 0 | 0 | 4 | 16 | 19 | 46 | 11 | 1 |
+| `Qt` | 29 | 29 | 0 | 0 | 0 | 24 | 20 | 0 | 0 | 1 | 2 | — | — | — | — |
+| `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 13 | — | — | — | — |
+| `Web` | 733 | 599 | 0 | 0 | 0 | 134 | 311 | 4 | 0 | 13 | 35 | — | — | — | — |
+| `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 0 | 0 | 1 | 3 | — | — | — | — |
+| `iOS` | 1011 | 908 | 440 | 102 | 1 | 1518 | 240 | 0 | 0 | 17 | 74 | 97 | 465 | 19 | 2 |
+| `macOS` | 474 | 466 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 9 | 35 | 5 | 9 | 7 | 0 |
 
 - **Inputs.** Native registrations come from [native.v1.json](../../rules/input/native.v1.json) and [native-inputs](../../rules/input/native-inputs). Registered IDs comprise linked IDs, bundles whose members convert separately, and entries without a property write. Aliases share their defining entry’s routes, even across platforms. Each entry or alias group keeps its own `directAlso` destinations. Routes include conditional writes and companion defaults, so a single conversion can use a subset. Unconverted native IDs have a recorded reason and are outside registrations. Web registrations are measured CSS names, including the unconverted names in Table 2. The inventory excludes dynamic family expansions, value constants and unassessed APIs.
 - **Concepts.** Each source counts a property once. Dedicated concepts have an input other than the CSS reset `all`. The three GPUI counts cover only dedicated concepts and ignore the `=unresolved` sentinel. No GPUI data means no concrete example is recorded. None supported means every recorded example is unsupported. Partial GPUI means both supported and unsupported examples exist, including concrete placeholders. The same GPUI examples can occur under several sources. A route can be conditional, require other inputs or accept only some values.
@@ -200,19 +200,19 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `overflowY` | `all`, `overflow`, `overflow-block`, `overflow-inline`, `overflow-y` | conservative | yes | no | 5 | 18 | 102 | 1 | 3 | — | 2 | 5 | — | 10 | 7 | 0/8 | 7/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | layout 7/8 |
 | `writingDirection` | `all`, `direction` | conservative | yes | yes | 2 | 6 | 21 | — | 1 | — | 2 | 2 | — | 7 | 13 | 0/5 | 4/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 4/5 |
 | `boxSizing` | `-webkit-box-sizing`, `all`, `box-sizing` | conservative | yes | no | 19 | 6 | 53 | 4 | 10 | — | 7 | 3 | — | 79 | 61 | 0/5 | 4/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 4/5 |
-| `gridTemplateColumns` | `all`, `grid`, `grid-template`, `grid-template-columns` | conservative, grid | yes | no | 3 | 4 | 3 | 1 | — | — | — | 4 | — | 1 | — | 0/10 | 8/10 | 0/10 | 0/10 | 0/10 | 0/10 | 8/10 | layout 8/10 |
-| `gridTemplateRows` | `all`, `grid`, `grid-template`, `grid-template-rows` | conservative, grid | yes | no | 1 | 4 | 1 | 1 | — | — | — | 4 | — | 1 | — | 0/10 | 8/10 | 0/10 | 0/10 | 0/10 | 0/10 | 8/10 | layout 8/10 |
+| `gridTemplateColumns` | `all`, `grid`, `grid-template`, `grid-template-columns` | conservative, grid | yes | no | 3 | 4 | 3 | 1 | — | — | — | 4 | — | 1 | — | 0/10 | 9/10 | 0/10 | 0/10 | 0/10 | 0/10 | 9/10 | layout 9/10 |
+| `gridTemplateRows` | `all`, `grid`, `grid-template`, `grid-template-rows` | conservative, grid | yes | no | 1 | 4 | 1 | 1 | — | — | — | 4 | — | 1 | — | 0/10 | 9/10 | 0/10 | 0/10 | 0/10 | 0/10 | 9/10 | layout 9/10 |
 | `gridTemplateAreas` | `all`, `grid`, `grid-template`, `grid-template-areas` | conservative, grid | yes | no | — | — | — | — | — | — | — | 4 | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `gridAutoFlow` | `all`, `grid`, `grid-auto-flow` | conservative, grid | yes | no | — | 4 | — | — | 2 | — | — | 3 | — | 1 | — | 0/0 | 6/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | layout 6/7 |
-| `gridAutoColumns` | `all`, `grid`, `grid-auto-columns` | conservative, grid | yes | no | — | — | 3 | — | 4 | — | — | 3 | — | — | — | 0/0 | 8/10 | 0/0 | 0/0 | 0/0 | 0/0 | 8/10 | layout 8/10 |
-| `gridAutoRows` | `all`, `grid`, `grid-auto-rows` | conservative, grid | yes | no | 1 | — | — | — | 4 | — | — | 3 | — | — | — | 0/0 | 8/10 | 0/0 | 0/0 | 0/0 | 0/0 | 8/10 | layout 8/10 |
+| `gridAutoColumns` | `all`, `grid`, `grid-auto-columns` | conservative, grid | yes | no | — | — | 3 | — | 4 | — | — | 3 | — | — | — | 0/0 | 9/10 | 0/0 | 0/0 | 0/0 | 0/0 | 9/10 | layout 9/10 |
+| `gridAutoRows` | `all`, `grid`, `grid-auto-rows` | conservative, grid | yes | no | 1 | — | — | — | 4 | — | — | 3 | — | — | — | 0/0 | 9/10 | 0/0 | 0/0 | 0/0 | 0/0 | 9/10 | layout 9/10 |
 | `gridColumnStart` | `all`, `grid-area`, `grid-column`, `grid-column-start` | conservative | yes | no | 1 | 3 | — | 1 | 1 | — | — | 4 | — | — | 1 | 0/5 | 5/6 | 0/5 | 0/5 | 0/5 | 0/5 | 5/6 | layout 5/6 |
 | `gridColumnEnd` | `all`, `grid-area`, `grid-column`, `grid-column-end` | conservative | yes | no | — | 1 | — | 1 | — | — | — | 4 | — | — | — | 0/5 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 5/6 |
 | `gridColumnSpan` | `grid-column-end` | conservative | yes | no | 2 | 4 | — | — | 1 | — | — | — | — | 1 | 1 | 0/4 | 3/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 3/4 |
 | `gridRowStart` | `all`, `grid-area`, `grid-row`, `grid-row-start` | conservative | yes | no | 1 | 3 | — | 1 | 1 | — | — | 4 | — | — | 1 | 0/5 | 5/6 | 0/5 | 0/5 | 0/5 | 0/5 | 5/6 | layout 5/6 |
 | `gridRowEnd` | `all`, `grid-area`, `grid-row`, `grid-row-end` | conservative | yes | no | — | 1 | — | 1 | — | — | — | 4 | — | — | — | 0/5 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 5/6 |
 | `gridRowSpan` | `grid-row-end` | conservative | yes | no | 1 | 4 | — | — | 1 | — | — | — | — | — | 1 | 0/4 | 3/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 3/4 |
-| `transform` | `-webkit-transform`, `all`, `rotate`, `scale`, `transform`, `translate` | conservative, transform | yes | no | 9 | 31 | 23 | — | 3 | 3 | 1 | 6 | 8 | 36 | 16 | 0/7 | 5/7 | 0/7 | 0/7 | 0/7 | 0/7 | 5/7 | layout 5/7 |
+| `transform` | `-webkit-transform`, `all`, `rotate`, `scale`, `transform`, `translate` | conservative, transform | yes | no | 9 | 31 | 23 | — | 3 | 3 | 1 | 6 | 8 | 36 | 16 | 0/7 | 6/7 | 0/7 | 0/7 | 0/7 | 0/7 | 6/7 | layout 6/7 |
 | `transformOriginX` | `-webkit-transform-origin`, `-webkit-transform-origin-x`, `-webkit-transform-origin-y`, `-webkit-transform-origin-z`, `all`, `transform-origin` | conservative, transform | yes | no | 2 | 6 | 15 | — | 2 | 2 | 1 | 6 | 4 | 9 | 12 | 0/21 | 36/37 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | layout 36/37 |
 | `transformOriginY` | `-webkit-transform-origin`, `-webkit-transform-origin-x`, `-webkit-transform-origin-y`, `-webkit-transform-origin-z`, `all`, `transform-origin` | conservative, transform | yes | no | 2 | 6 | 15 | — | 2 | 2 | 1 | 6 | 4 | 9 | 12 | 0/21 | 36/37 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | layout 36/37 |
 | `isolation` | `all`, `isolation` | conservative, paint | no | no | — | 3 | — | — | 1 | — | 1 | 2 | — | 2 | 1 | 0/5 | 4/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | 4/5 |
@@ -223,7 +223,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `justifySelf` | `all`, `justify-self`, `place-self` | conservative | yes | no | 7 | 4 | 3 | — | 2 | — | — | 3 | — | 2 | 1 | 0/9 | 9/10 | 5/9 | 5/9 | 5/9 | 5/9 | 9/10 | layout 9/10 |
 | `alignSelf` | `-webkit-align-self`, `align-self`, `all`, `place-self` | conservative | yes | no | 6 | 26 | 4 | 1 | 3 | — | 1 | 4 | — | 1 | 2 | 0/9 | 9/10 | 5/9 | 5/9 | 5/9 | 5/9 | 9/10 | layout 9/10 |
 | `alignContent` | `-webkit-align-content`, `align-content`, `all`, `place-content` | conservative | yes | no | 1 | 8 | 5 | 1 | — | — | 2 | 4 | — | 1 | — | 0/11 | 10/11 | 7/11 | 7/11 | 7/11 | 7/11 | 10/11 | layout 10/11 |
-| `fillLayers` | `-webkit-background-clip`, `-webkit-background-origin`, `-webkit-background-size`, `all`, `background`, `background-blend-mode`, `background-clip`, `background-image`, `background-origin`, `background-position`, `background-position-x`, `background-position-y`, `background-repeat`, `background-size` | conservative, paint | no | no | 67 | 107 | 11 | 1 | 7 | — | 8 | 14 | — | 39 | 26 | 0/4 | 2/4 | 0/3 | 0/0 | 0/0 | 0/0 | 2/4 | 2/4 |
+| `fillLayers` | `-webkit-background-clip`, `-webkit-background-origin`, `-webkit-background-size`, `all`, `background`, `background-blend-mode`, `background-clip`, `background-image`, `background-origin`, `background-position`, `background-position-x`, `background-position-y`, `background-repeat`, `background-size` | conservative, paint | no | no | 67 | 107 | 11 | 1 | 7 | — | 8 | 14 | — | 39 | 26 | 0/4 | 3/4 | 0/3 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `backgroundClip` | `-webkit-background-clip`, `all`, `background`, `background-clip` | conservative, paint | no | no | — | 3 | — | — | — | — | — | 4 | — | — | — | 0/0 | 6/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | 6/7 |
 | `appearance` | `-webkit-appearance`, `all`, `appearance` | conservative | yes | no | — | — | — | — | — | — | — | 3 | — | — | — | 0/8 | 7/8 | 0/8 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
 | `visibility` | `all`, `visibility` | conservative | no | yes | 4 | 1 | 2 | 1 | — | — | — | 2 | — | 2 | 1 | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
@@ -481,8 +481,8 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `lineThroughColor` | — | — | no | no | — | — | — | 2 | 3 | — | — | — | — | 4 | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
 | `lineThroughStyle` | — | — | no | no | — | — | — | 2 | 4 | — | — | — | — | 4 | — | 0/0 | 8/9 | 0/0 | 0/0 | 0/0 | 0/0 | 8/9 | 8/9 |
 | `minLines` | — | — | yes | no | 2 | 2 | 5 | — | — | — | — | — | — | 1 | 1 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |
-| `maskLayers` | `-webkit-mask`, `-webkit-mask-clip`, `-webkit-mask-composite`, `-webkit-mask-image`, `-webkit-mask-origin`, `-webkit-mask-position`, `-webkit-mask-repeat`, `-webkit-mask-size`, `all`, `mask`, `mask-clip`, `mask-composite`, `mask-image`, `mask-mode`, `mask-origin`, `mask-position`, `mask-repeat`, `mask-size` | conservative, paint | no | no | — | — | — | — | — | — | — | 18 | — | 2 | 1 | 0/0 | 2/4 | 0/0 | 0/0 | 0/0 | 0/0 | 2/4 | 2/4 |
-| `filter` | `-webkit-filter`, `all`, `filter` | conservative, paint | yes | no | — | 10 | 11 | — | 3 | — | 1 | 3 | — | 23 | 15 | 0/0 | 12/14 | 0/0 | 0/0 | 0/0 | 0/0 | 12/14 | layout 12/14 |
+| `maskLayers` | `-webkit-mask`, `-webkit-mask-clip`, `-webkit-mask-composite`, `-webkit-mask-image`, `-webkit-mask-origin`, `-webkit-mask-position`, `-webkit-mask-repeat`, `-webkit-mask-size`, `all`, `mask`, `mask-clip`, `mask-composite`, `mask-image`, `mask-mode`, `mask-origin`, `mask-position`, `mask-repeat`, `mask-size` | conservative, paint | no | no | — | — | — | — | — | — | — | 18 | — | 2 | 1 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
+| `filter` | `-webkit-filter`, `all`, `filter` | conservative, paint | yes | no | — | 10 | 11 | — | 3 | — | 1 | 3 | — | 23 | 15 | 0/0 | 13/14 | 0/0 | 0/0 | 0/0 | 0/0 | 13/14 | layout 13/14 |
 | `offsetPath` | `offset-path` | conservative | yes | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 11/12 | 0/0 | 0/0 | 0/0 | 0/0 | 11/12 | layout 11/12 |
 | `offsetDistance` | `all`, `offset`, `offset-distance` | conservative | yes | no | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
 | `offsetRotateMode` | — | — | yes | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 5/6 |

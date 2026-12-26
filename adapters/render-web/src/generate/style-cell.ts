@@ -17,7 +17,14 @@ import {
 } from "../fixturelib.js";
 import { differentValue } from "./contrast.js";
 import { replacedPixelAssertions, replacedReferenceGeometry } from "./replaced.js";
-import { GRID_CHILD, IMPLICIT_GRID, findParentOfTarget, findTarget, sceneFor } from "./scenes.js";
+import {
+  GRID_CHILD,
+  IMPLICIT_GRID,
+  findParentOfTarget,
+  findTarget,
+  sceneFor,
+  structuredInheritance,
+} from "./scenes.js";
 import { representativeValue, valueForCell } from "./test-values.js";
 
 /**
@@ -102,11 +109,12 @@ export function mappingFor(property: string): string {
   );
 }
 
-function assertions(property: string, cell: Cell): Json[] {
+function assertions(property: string, cell: Cell, structured: boolean): Json[] {
   const checks: Json[] = [
     { type: "regionEqual", target: TARGET_STAGE, reference: REFERENCE_STAGE, tolerance: 2 },
   ];
   if (
+    structured ||
     (property === "textDecorationThickness" &&
       cell.value?.kind === "keyword" &&
       ["auto", "from-font"].includes(cell.value.keyword)) ||
@@ -123,7 +131,12 @@ function assertions(property: string, cell: Cell): Json[] {
     // A table row is proved only where its value changes what Chrome paints.
     cellRow(property)
   ) {
-    checks.push({ type: "regionsDiffer", reference: REFERENCE_STAGE, baseline: BASELINE_STAGE });
+    checks.push({
+      type: "regionsDiffer",
+      reference: REFERENCE_STAGE,
+      baseline: BASELINE_STAGE,
+      ...(structured ? { minDifferentPixels: 256 } : {}),
+    });
   }
   checks.push(...replacedPixelAssertions(property, cell));
   return checks;
@@ -195,7 +208,12 @@ function fitSceneToCell(
 }
 
 /** The views of a cell: its stages, markup and assertions in each view. */
-function cellViews(property: string, cell: Cell, prepared: ReturnType<typeof prepareScene>) {
+function cellViews(
+  property: string,
+  cell: Cell,
+  prepared: ReturnType<typeof prepareScene>,
+  structured: boolean,
+) {
   const views = VIEWS.map((view) => {
     const artifacts = sceneArtifacts(prepared, view);
     return {
@@ -208,7 +226,7 @@ function cellViews(property: string, cell: Cell, prepared: ReturnType<typeof pre
       referenceHtml: artifacts.referenceHtml,
       baselineHtml: artifacts.baselineHtml,
       actions: [],
-      assertions: assertions(property, cell).filter(
+      assertions: assertions(property, cell, structured).filter(
         (assertion) =>
           !(
             property === "borderSpacing" &&
@@ -231,13 +249,13 @@ function cellViews(property: string, cell: Cell, prepared: ReturnType<typeof pre
   return views;
 }
 
-export function buildStyleCell(
+function contrastScene(
   cell: Cell,
+  property: string,
+  test: Json,
   acceptance: Map<string, PropertyAcceptance>,
-): { model: Json; spec: Json } | undefined {
-  if (!cell.property || !cell.value || cell.value.kind === "unresolved") return undefined;
-  const property = cell.property;
-  const test = valueForCell(cell);
+): SceneNode {
+  if (!cell.value) throw new Error("missing cell value");
   const scene = sceneFor(property, test);
   const target = findTarget(scene);
   if (!target) throw new Error(`no target for ${cell.id}`);
@@ -256,13 +274,25 @@ export function buildStyleCell(
     if (!parent) throw new Error(`no inherit parent for ${cell.id}`);
     parent.style = [...(parent.style ?? []), decl(property, representativeValue(property))];
   }
+  return scene;
+}
+
+export function buildStyleCell(
+  cell: Cell,
+  acceptance: Map<string, PropertyAcceptance>,
+): { model: Json; spec: Json } | undefined {
+  if (!cell.property || !cell.value || cell.value.kind === "unresolved") return undefined;
+  const property = cell.property;
+  const test = valueForCell(cell);
+  const structured = cell.value.kind === "inherit" ? structuredInheritance(property) : undefined;
+  const scene = structured ?? contrastScene(cell, property, test, acceptance);
   const tokens = cell.value.kind === "token" ? tokenFor(representativeValue(property)) : [];
   const input =
     property === "replacedContentFit" || property === "replacedContentPosition"
       ? { assetBaseUrl: "https://fixture.invalid/" }
       : (cellRow(property)?.input ?? {});
   const prepared = prepareScene(scene, decl(property, test), tokens, input);
-  const views = cellViews(property, cell, prepared);
+  const views = cellViews(property, cell, prepared, structured !== undefined);
   const first = sceneArtifacts(prepared, VIEWS[0]);
   // Scroll-indicator effects are invisible in the default capture browser: it hides
   // scrollbars, which also zeroes every classic gutter. These cells capture in a browser
@@ -279,6 +309,7 @@ export function buildStyleCell(
     model: first.model,
     spec: {
       cell: cell.id,
+      ...(structured ? { requireResolved: true } : {}),
       input: prepared.input,
       ...(referenceGeometry ? { referenceGeometry } : {}),
       views,
