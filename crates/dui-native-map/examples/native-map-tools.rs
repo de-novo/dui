@@ -81,6 +81,7 @@ fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
         let value = input.value.unwrap_or(FactValue::Null);
         return match name.as_str() {
             "names" => serde_json::to_vec(&flutter::names()),
+            "controlStyles" => serde_json::to_vec(&flutter::control_styles(&value)),
             "icons" => {
                 let scope: flutter::IconScope = serde_json::from_value(value.to_json())?;
                 serde_json::to_vec(&scope.inherited())

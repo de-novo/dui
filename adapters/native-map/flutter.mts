@@ -78,3 +78,40 @@ export function withWheelBands(control: object, slots: object, bands?: unknown[]
   if (!bands) return { control, slots };
   return call({ flutter: "wheels", value: { control, slots, bands } }) ?? undefined;
 }
+
+// Rust chooses the source and the path on its control. Reuse the original
+// objects so SDK identity, source ranges and member problems survive the split.
+type Argument = { value?: unknown; unit?: string; problem?: string };
+type Pick = { index: number; path: string; keys: string[]; problem?: string };
+type Control = {
+  type?: string;
+  platform: string;
+  arguments?: { icon?: unknown; decoration?: unknown };
+  facts?: (Argument & { path: string })[];
+};
+export function withFlutterStyles(node: Control, kind?: string) {
+  const { platform, type, facts } = node;
+  if (platform !== "flutter" || !type || !kind || !facts?.length) return node;
+  const picks: Pick[] | null = call({
+    flutter: "controlStyles",
+    value: {
+      type,
+      kind,
+      hasIcon: node.arguments?.icon != null,
+      decorationRemoved: node.arguments?.decoration === null,
+      facts,
+    },
+  });
+  if (!picks) return node;
+  return {
+    ...node,
+    facts: picks.map(({ index, path, keys, problem }) => {
+      const source = facts[index];
+      if (problem) return { ...source, value: undefined, problem: source.problem ?? problem };
+      if (!keys.length && source.path === path) return source;
+      let arg: Argument = source;
+      for (const key of keys) arg = (arg.value as Record<string, Argument>)[key];
+      return { ...source, path, value: arg.value, unit: arg.unit, problem: arg.problem };
+    }),
+  };
+}
