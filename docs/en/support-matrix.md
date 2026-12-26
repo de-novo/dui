@@ -23,20 +23,20 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 553
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 134
-- Model properties with zero supported renderer cells anywhere: 58
+- Model properties with zero supported renderer cells anywhere: 56
 - Top-level input registry files: 19
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 7372/8912 |
+| `gpui` | 7446/8912 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
-| `web` | 5806/8912 |
+| `web` | 5880/8912 |
 
-Of the supported GPUI style cells, 5804 use Chrome as the primary reference, 1568 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 977 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5878 use Chrome as the primary reference, 1568 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 903 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
 Across 38 host variants, the raw verdicts record 336 direct matches, 1923 equivalent pictures, 114 cases with no visible effect and 14 with only unequal pictures. Counting each cell once across all hosts gives 216 direct matches, 1365 equivalent pictures, 43 with no visible effect and 5 unequal.
 
@@ -45,8 +45,8 @@ Concrete values drawn as placeholders appear in `summary.concretePlaceholderCell
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
 - Consumed by dui-layout: 308
-- Paint only: 213
-- Unsupported gpui style cells and no geometry consumption: 32
+- Paint only: 215
+- Unsupported gpui style cells and no geometry consumption: 30
 - Recorded by neither source: 0
 
 ### Source platforms
@@ -420,8 +420,8 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `textEmphasisMark` | `-webkit-text-emphasis`, `-webkit-text-emphasis-style`, `all`, `text-emphasis`, `text-emphasis-style` | conservative | yes | yes | — | — | — | — | — | — | — | 5 | — | — | — | 0/0 | 14/15 | 0/0 | 0/0 | 0/0 | 0/0 | 14/15 | layout 14/15 |
 | `textEmphasisColor` | `-webkit-text-emphasis`, `-webkit-text-emphasis-color`, `all`, `text-emphasis`, `text-emphasis-color` | conservative, paint | no | yes | — | — | — | — | — | — | — | 5 | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 4/5 |
 | `textEmphasisPosition` | `-webkit-text-emphasis-position`, `all`, `text-emphasis-position` | conservative | yes | yes | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 6/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | layout 6/7 |
-| `textDecorationInsetStart` | — | — | no | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 0/38 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | 0/38 |
-| `textDecorationInsetEnd` | — | — | no | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 0/38 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | 0/38 |
+| `textDecorationInsetStart` | — | — | no | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | 37/38 |
+| `textDecorationInsetEnd` | — | — | no | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | 37/38 |
 | `textAutospace` | `all`, `text-autospace` | conservative | yes | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 4/11 | 0/0 | 0/0 | 0/0 | 0/0 | 4/11 | layout 4/11 |
 | `textSpacingTrim` | `all`, `text-spacing-trim` | conservative | yes | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 0/16 | 0/0 | 0/0 | 0/0 | 0/0 | 0/16 | layout 0/16 |
 | `initialLetterSize` | — | — | yes | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |

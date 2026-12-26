@@ -61857,10 +61857,10 @@
       "effectDetails": [],
       "effectiveChromeCssInputNames": [],
       "gpuiExamples": {
-        "chrome": 0,
+        "chrome": 37,
         "concretePlaceholder": 0,
         "nativeHost": 0,
-        "noOfficialProof": 37,
+        "noOfficialProof": 0,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -61875,7 +61875,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 37,
           "total": 38
         },
         "gtk": {
@@ -61895,7 +61895,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 37,
           "total": 38
         }
       },
@@ -61912,10 +61912,10 @@
       "effectDetails": [],
       "effectiveChromeCssInputNames": [],
       "gpuiExamples": {
-        "chrome": 0,
+        "chrome": 37,
         "concretePlaceholder": 0,
         "nativeHost": 0,
-        "noOfficialProof": 37,
+        "noOfficialProof": 0,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -61930,7 +61930,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 37,
           "total": 38
         },
         "gtk": {
@@ -61950,7 +61950,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 37,
           "total": 38
         }
       },
@@ -82586,17 +82586,17 @@
       "style.shadowY=length:percent"
     ],
     "gpuiChromeTestable": {
-      "noWebForm": 930,
+      "noWebForm": 856,
       "placeholder": 563,
       "referenceCannotDraw": 47,
-      "supported": 7372,
-      "total": 7372
+      "supported": 7446,
+      "total": 7446
     },
     "gpuiExamples": {
-      "chrome": 5804,
+      "chrome": 5878,
       "concretePlaceholder": 10,
       "nativeHost": 1568,
-      "noOfficialProof": 977,
+      "noOfficialProof": 903,
       "otherUnsupported": 0,
       "placeholder": 563,
       "unattributed": 0,
@@ -82663,14 +82663,14 @@
     },
     "inputConverterRegistryEntries": 19,
     "modelProperties": 553,
-    "modelPropertiesWithoutRendererSupport": 58,
+    "modelPropertiesWithoutRendererSupport": 56,
     "renderers": {
       "android": {
         "supported": 211,
         "total": 1623
       },
       "gpui": {
-        "supported": 7372,
+        "supported": 7446,
         "total": 8912
       },
       "gtk": {
@@ -82690,7 +82690,7 @@
         "total": 1589
       },
       "web": {
-        "supported": 5806,
+        "supported": 5880,
         "total": 8912
       }
     },
