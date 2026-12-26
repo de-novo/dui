@@ -35242,9 +35242,11 @@
     },
     {
       "cell": "style.textMask=text",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk host: no visible effect in password-field (dark-inactive); gtk-default host: no visible effect in password-field (dark-inactive)"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-text-mask host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-text-mask.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-text-mask --scale 1 --filter 1440-hash",
+      "detail": "Flutter EditableText, scripts/platforms/text-effects, Flutter 3.50.4 • channel stable • https://github.com/flutter/flutter.git: dui's picture of 1440-hash (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.textMask=none",
@@ -39605,17 +39607,19 @@
     },
     {
       "cell": "style.truncationPosition=end",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk host: no visible effect in text-label-overflow-end (dark-inactive); gtk-default host: no visible effect in text-label-overflow-end (dark-inactive)"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-values-truncation host's toolkit draws it",
+      "fixture": "rules/controls/measured/appkit-values-truncation.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values-truncation --scale 1 --filter 390-columns-reset",
+      "detail": "QuartzCore.CATextLayer.truncationMode, scripts/platforms/text-effects, macOS Version 26.5 (Build 25F71): dui's picture of 390-columns-reset (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.truncationPosition=middle",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the gtk host's toolkit draws it",
-      "fixture": "rules/controls/measured/gtk.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --filter text-label-overflow-middle",
-      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1, libadwaita 1.10.0: dui's picture of text-label-overflow-middle (dark-inactive) is equal to the host's, and drawing it without the value changes it"
+      "mapping": "dui paints the cell's model as the appkit-values-truncation host's toolkit draws it",
+      "fixture": "rules/controls/measured/appkit-values-truncation.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values-truncation --scale 1 --filter 390-columns-middle",
+      "detail": "QuartzCore.CATextLayer.truncationMode, scripts/platforms/text-effects, macOS Version 26.5 (Build 25F71): dui's picture of 390-columns-middle (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.truncationPosition=end-filled",
