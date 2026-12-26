@@ -649,7 +649,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `textWidthRounding` | — | — | yes | yes | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 5/6 |
 | `decorationArea` | — | — | yes | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 7/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
 | `shrinkOrder` | — | — | yes | no | — | 2 | — | — | — | — | — | — | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
-| `fontMetricsRounding` | — | — | yes | yes | — | — | 167 | — | 1 | — | — | — | — | — | — | 0/0 | 4/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | layout 4/8 |
+| `fontMetricsRounding` | — | — | yes | yes | — | — | 176 | — | 1 | — | — | — | — | — | — | 0/0 | 4/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | layout 4/8 |
 | `letterSpacingEdges` | — | — | yes | yes | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `activityOffset` | — | — | no | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/4 |
 | `selectionHandles` | — | — | no | yes | — | — | 1 | — | — | — | — | — | — | — | — | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 0/6 |

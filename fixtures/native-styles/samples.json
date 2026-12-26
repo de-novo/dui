@@ -31922,6 +31922,13 @@
   },
   "style": [
    [
+    "fontMetricsRounding",
+    {
+     "kind": "keyword",
+     "value": "line-from-bottom"
+    }
+   ],
+   [
     "lineStrutFontSize",
     {
      "kind": "length",
@@ -31984,6 +31991,13 @@
   },
   "style": [
    [
+    "fontMetricsRounding",
+    {
+     "kind": "keyword",
+     "value": "line-from-bottom"
+    }
+   ],
+   [
     "lineStrutFontFamily",
     {
      "kind": "keyword",
@@ -32044,6 +32058,13 @@
    }
   },
   "style": [
+   [
+    "fontMetricsRounding",
+    {
+     "kind": "keyword",
+     "value": "line-from-bottom"
+    }
+   ],
    [
     "lineStrutFontFamily",
     {
@@ -32106,6 +32127,13 @@
   },
   "style": [
    [
+    "fontMetricsRounding",
+    {
+     "kind": "keyword",
+     "value": "line-from-bottom"
+    }
+   ],
+   [
     "lineStrutFontFamily",
     {
      "kind": "keyword",
@@ -32162,13 +32190,20 @@
   "input": "Flutter/widgets.Text.strutStyle",
   "value": {
    "height": {
-    "value": 1
+    "value": 1.5
    },
    "leadingDistribution": {
     "value": "even"
    }
   },
   "style": [
+   [
+    "fontMetricsRounding",
+    {
+     "kind": "keyword",
+     "value": "line-from-bottom"
+    }
+   ],
    [
     "lineStrutFontFamily",
     {
@@ -32216,7 +32251,7 @@
     "lineStrutLineHeight",
     {
      "kind": "number",
-     "value": 1
+     "value": 1.5
     }
    ],
    [
@@ -32237,6 +32272,13 @@
    }
   },
   "style": [
+   [
+    "fontMetricsRounding",
+    {
+     "kind": "keyword",
+     "value": "line-from-bottom"
+    }
+   ],
    [
     "lineStrutFontFamily",
     {
@@ -32298,6 +32340,13 @@
    }
   },
   "style": [
+   [
+    "fontMetricsRounding",
+    {
+     "kind": "keyword",
+     "value": "line-from-bottom"
+    }
+   ],
    [
     "lineStrutFontFamily",
     {
@@ -32366,6 +32415,13 @@
    }
   },
   "style": [
+   [
+    "fontMetricsRounding",
+    {
+     "kind": "keyword",
+     "value": "line-from-bottom"
+    }
+   ],
    [
     "lineStrutFontFamily",
     {
