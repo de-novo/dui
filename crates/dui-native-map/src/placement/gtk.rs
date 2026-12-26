@@ -14,6 +14,7 @@ pub enum Kind {
     Pane,
     Clip,
     Ratio,
+    ChildRatio,
     Column,
     Wrap,
 }
@@ -263,6 +264,18 @@ pub(super) fn read(kind: Kind, v: &F) -> Result<F> {
                     .map_or_else(|| measured(v.at("position")) + now, measured);
                 encoded(sum - before)
             })
+        }
+        Kind::ChildRatio => {
+            let ratio = if let Some(own) = v.field("own") {
+                measured(own)
+            } else {
+                number(v.at("width"), "width")? / number(v.at("height"), "height")?
+            };
+            Ok(declaration(
+                "aspectRatio",
+                "number",
+                encoded(six_decimals(ratio)),
+            ))
         }
         Kind::Ratio => {
             let x = at("width") / at("height");

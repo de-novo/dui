@@ -23,22 +23,22 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 553
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 123
-- Model properties with zero supported renderer cells anywhere: 52
+- Model properties with zero supported renderer cells anywhere: 51
 - Top-level input registry files: 19
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 7543/8912 |
+| `gpui` | 7595/8912 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
 | `web` | 5903/8912 |
 
-Of the supported GPUI style cells, 5892 use Chrome as the primary reference, 1651 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 806 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5892 use Chrome as the primary reference, 1703 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 754 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
-Across 43 host variants, the raw verdicts record 349 direct matches, 2010 equivalent pictures, 114 cases with no visible effect and 14 with only unequal pictures. Counting each cell once across all hosts gives 218 direct matches, 1447 equivalent pictures, 43 with no visible effect and 5 unequal.
+Across 45 host variants, the raw verdicts record 364 direct matches, 2052 equivalent pictures, 114 cases with no visible effect and 14 with only unequal pictures. Counting each cell once across all hosts gives 228 direct matches, 1489 equivalent pictures, 43 with no visible effect and 5 unequal.
 
 Concrete values drawn as placeholders appear in `summary.concretePlaceholderCells` and count toward unsupported values. The recorded cells are `style.backdropBlur=length:percent`, `style.borderBottomWidth=length:percent`, `style.borderLeftWidth=length:percent`, `style.borderRightWidth=length:percent`, `style.borderTopWidth=length:percent`, `style.borderWidth=length:percent`, `style.shadowBlur=length:percent`, `style.shadowSpread=length:percent`, `style.shadowX=length:percent`, `style.shadowY=length:percent`.
 
@@ -62,8 +62,8 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 9 | — | — | — | — |
 | `Web` | 733 | 610 | 0 | 0 | 0 | 123 | 332 | 4 | 0 | 11 | 29 | — | — | — | — |
 | `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 0 | 0 | 1 | 3 | — | — | — | — |
-| `iOS` | 1011 | 908 | 436 | 102 | 1 | 1518 | 240 | 0 | 0 | 16 | 55 | 97 | 465 | 19 | 2 |
-| `macOS` | 475 | 467 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 9 | 20 | 23 | 92 | 3 | 2 |
+| `iOS` | 1011 | 908 | 436 | 102 | 1 | 1518 | 240 | 0 | 0 | 15 | 52 | 97 | 465 | 19 | 2 |
+| `macOS` | 475 | 467 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 8 | 21 | 38 | 134 | 3 | 2 |
 | `Mac Catalyst attributed text` | — | — | — | — | — | — | — | — | — | — | — | 0 | 20 | 0 | 0 |
 | `Mac Catalyst detached custom Background triangle` | — | — | — | — | — | — | — | — | — | — | — | 1 | 34 | 0 | 0 |
 
@@ -498,9 +498,9 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `materialUnion` | — | — | no | no | — | — | — | — | — | — | — | — | — | 1 | 1 | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
 | `surfaceLighting` | — | — | no | no | — | 2 | — | — | — | — | — | — | — | — | — | 0/0 | 3/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | 3/9 |
 | `shaderEffect` | — | — | no | no | — | — | — | — | — | 1 | — | — | — | 3 | — | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | 0/7 |
-| `anchorPlacement` | — | — | yes | no | 2 | 4 | 6 | — | 2 | — | — | — | — | 1 | 2 | 0/0 | 6/11 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | layout 6/11 |
+| `anchorPlacement` | — | — | yes | no | 2 | 4 | 6 | — | 2 | — | — | — | — | 1 | 2 | 0/0 | 9/11 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | layout 9/11 |
 | `edgeConstraint` | — | — | yes | no | 13 | — | — | — | — | — | — | — | — | 26 | 6 | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |
-| `safeAreaInsets` | — | — | yes | no | — | — | — | — | — | — | — | — | — | 11 | 5 | 0/0 | 0/12 | 0/0 | 0/0 | 0/0 | 0/0 | 0/12 | layout 0/12 |
+| `safeAreaInsets` | — | — | yes | no | — | — | — | — | — | — | — | — | — | 11 | 5 | 0/0 | 9/12 | 0/0 | 0/0 | 0/0 | 0/0 | 0/12 | layout 9/12 |
 | `slotPlacement` | — | — | yes | no | 1 | — | — | — | — | — | — | — | — | — | — | 0/0 | 0/11 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | layout 0/11 |
 | `depthAlignment` | — | — | yes | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
 | `fittingAlternative` | — | — | yes | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout 0/7 |
@@ -581,10 +581,10 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `popoverArrowWidth` | — | — | no | no | — | 1 | — | — | — | — | — | — | — | 1 | — | 0/0 | 25/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 25/37 |
 | `popoverArrowHeight` | — | — | no | no | — | 1 | — | — | — | — | — | — | — | 1 | — | 0/0 | 25/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 25/37 |
 | `popoverArrowOffset` | — | — | no | no | — | — | — | — | — | — | — | — | — | 1 | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
-| `placementMarginTop` | — | — | yes | no | — | — | — | — | — | — | — | — | — | 2 | — | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
-| `placementMarginBottom` | — | — | yes | no | — | — | — | — | — | — | — | — | — | 2 | — | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
-| `placementMarginLeft` | — | — | yes | no | — | — | — | — | — | — | — | — | — | 2 | — | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
-| `placementMarginRight` | — | — | yes | no | — | — | — | — | — | — | — | — | — | 2 | — | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
+| `placementMarginTop` | — | — | yes | no | — | — | — | — | — | — | — | — | — | 2 | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 35/36 |
+| `placementMarginBottom` | — | — | yes | no | — | — | — | — | — | — | — | — | — | 2 | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 35/36 |
+| `placementMarginLeft` | — | — | yes | no | — | — | — | — | — | — | — | — | — | 2 | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 35/36 |
+| `placementMarginRight` | — | — | yes | no | — | — | — | — | — | — | — | — | — | 2 | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 35/36 |
 | `tickMarkPositions` | — | — | no | no | — | — | — | — | — | — | — | — | — | 3 | — | 0/0 | 2/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 2/5 |
 | `majorTickMarks` | — | — | no | no | — | — | — | — | — | — | — | — | — | — | 2 | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/4 |
 | `materialUnionDistance` | — | — | no | no | — | — | — | — | — | — | — | — | — | 2 | 1 | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |

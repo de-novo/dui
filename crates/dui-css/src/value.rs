@@ -45,7 +45,8 @@ pub use transform::{
     rotate_value, scale_value, svg_transform_attribute_value, transform_origin,
     transform_origin_depth, transform_value, translate_value,
 };
-pub use unit::numeric_length;
+pub(crate) use unit::dimension;
+pub use unit::{absolute_unit_px, numeric_length};
 
 #[cfg(test)]
 mod tests;

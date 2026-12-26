@@ -98,3 +98,167 @@ fn contextual_conditions_keep_the_documented_reason() {
     );
     assert!(read(Action::Context, &v.replace("value\":2", "value\":1")).is_none());
 }
+
+#[test]
+fn direct_write_couples_the_declared_property_and_accepted_value() {
+    let input = r#"{"input":"Android/R.attr.alpha","value":0.25}"#;
+    let answer = read(Action::Write, input).expect("opacity");
+    let style = answer.at("style");
+    assert_eq!(style.string("property"), Some("opacity"));
+    assert_eq!(style.at("value").at("value").number(), Some(0.25));
+    for invalid in ["null", "-1", "true", "[]"] {
+        assert_eq!(read(Action::Write, &input.replace("0.25", invalid)), None);
+    }
+    assert_eq!(
+        read(
+            Action::Write,
+            r#"{"input":"Android/R.attr.alpha","value":0.25,"unit":"sp"}"#
+        ),
+        None
+    );
+}
+
+#[test]
+fn physical_writes_and_parent_cases_resolve_before_the_source_is_attached() {
+    let request = r#"{"input":"Android/R.attr.childIndicatorStart","index":1,"direction":"rtl","value":3,"unit":"dp"}"#;
+    let out = read(Action::Write, request).expect("length");
+    assert_eq!(out.at("style").string("property"), Some("right"));
+    let parent = r#"{"input":"Compose/androidx.compose.foundation.lazy.LazyListScope.stickyHeader","index":1,"choice":"row"}"#;
+    let out = read(Action::Write, parent).expect("sticky offset");
+    assert_eq!(out.at("style").string("property"), Some("left"));
+    assert_eq!(out.at("style").at("value").string("unit"), Some("dp"));
+    assert_eq!(read(Action::Write, &parent.replace("row", "unknown")), None);
+}
+
+#[test]
+fn explicit_reset_remains_visible_while_ordinary_missing_values_do_not() {
+    let plan=read(Action::Sources,r#"{"facts":[{"input":"Android/R.attr.alpha","absent":true},{"input":"iOS/QuartzCore.CALayer.shadowPath","absent":true}],"others":[{"input":"Android/R.attr.alpha"}]}"#).expect("sources");
+    let [row] = plan.at("own").items() else {
+        panic!("only reset")
+    };
+    assert_eq!(row.items()[1].number(), Some(1.));
+    assert_eq!(plan.at("inherited").items().len(), 1);
+}
+
+#[test]
+fn the_owner_and_element_select_the_value_with_its_property() {
+    let tint = r#"{"input":"Android/R.attr.tint","index":1,"owner":"ImageView"}"#;
+    let selected = read(Action::Write, tint).expect("tint mode");
+    assert_eq!(
+        selected.at("style").string("property"),
+        Some("contentTintMode")
+    );
+    assert_eq!(
+        selected.at("style").at("value").string("value"),
+        Some("source-atop")
+    );
+    assert!(read(Action::Write, &tint.replace("ImageView", "unknown")).is_none());
+    let row = r#"{"input":"Flutter/rendering.RenderRotatedBox.quarterTurns","value":2,"element":{"siblings":{}}}"#;
+    let shape = read(Action::Write, row).expect("rotation");
+    assert_eq!(
+        shape.at("style").string("property"),
+        Some("layoutQuarterTurns")
+    );
+    assert!(read(Action::Write, &row.replace("2,", "0.5,")).is_none());
+}
+
+#[test]
+fn nested_feature_constants_preserve_integer_tokens() {
+    let input = r#"{"input":"iOS/SwiftUICore.View.monospacedDigit()","index":0}"#;
+    let pair = read(Action::Write, input).expect("tabular digits");
+    let style = pair.at("style");
+    assert_eq!(style.string("property"), Some("fontFeatures"));
+    let [feature] = style.at("value").at("settings").items() else {
+        panic!("single setting")
+    };
+    assert_eq!(feature.string("tag"), Some("tnum"));
+    assert_eq!(feature.at("value").number(), Some(1.0));
+}
+
+#[test]
+fn combination_fields_and_keyword_sets_follow_declaration_order() {
+    let trim = r#"{
+        "input":"Flutter/widgets.Text.textHeightBehavior","index":0,
+        "element":{"siblings":{}},
+        "value":{"end":{"value":true},"start":{"value":false}}
+    }"#;
+    let decoration = r#"{
+        "input":"Flutter/widgets.Text.style","index":10,
+        "value":["lineThrough","underline"]
+    }"#;
+    for (input, expected) in [(trim, "start"), (decoration, "underline line-through")] {
+        let reply = read(Action::Write, input).expect("text declaration");
+        assert_eq!(
+            reply.at("style").at("value").string("value"),
+            Some(expected)
+        );
+    }
+}
+
+#[test]
+fn a_failed_origin_does_not_revert_either_axis_to_its_default() {
+    let plan = read(
+        Action::Rejected,
+        r#"{"input":"Qt/Item.transformOrigin","reason":"unknown pivot","text":"origin"}"#,
+    )
+    .expect("failure");
+    let [gap, x, y] = plan.items() else {
+        panic!("one diagnostic and two placeholders")
+    };
+    assert_eq!(
+        gap.at("unresolvedStyle").string("reason"),
+        Some("unknown pivot")
+    );
+    for (row, name) in [(x, "transformOriginX"), (y, "transformOriginY")] {
+        assert_eq!(row.at("placeholder"), &F::Bool(true));
+        assert_eq!(row.at("style").string("property"), Some(name));
+        let value = row.at("style").at("value");
+        assert_eq!(value.string("kind"), Some("unresolved"));
+        assert_eq!(value.string("text"), Some("origin"));
+        assert_eq!(value.string("reason"), Some("unknown pivot"));
+    }
+}
+
+#[test]
+fn partial_writes_keep_property_order_and_report_each_reason_once() {
+    let plan = read(
+        Action::Rejected,
+        r#"{"input":"grid","text":"grid()","missing":[
+        {"property":"columnGap","reason":"unknown spacing"},
+        {"property":"rowGap","reason":"unknown height"},
+        {"property":"columnGap","reason":"unknown spacing"}]}"#,
+    )
+    .expect("partial");
+    let [first, second, third, gap] = plan.items() else {
+        panic!("ordered writes and diagnostic")
+    };
+    assert_eq!(first, third);
+    assert_eq!(
+        second.at("style").at("value").string("reason"),
+        Some("unknown height")
+    );
+    assert_eq!(
+        gap.at("properties").items(),
+        &[text("columnGap"), text("rowGap"), text("columnGap")]
+    );
+    assert_eq!(
+        gap.at("unresolvedStyle").string("reason"),
+        Some("unknown spacing. unknown height")
+    );
+}
+
+#[test]
+fn inventory_keeps_the_model_value_with_its_property() {
+    let rows = read(
+        Action::Properties,
+        r#""Android/R.attr.childIndicatorStart""#,
+    )
+    .expect("inventory");
+    let [position, left, right] = rows.items() else {
+        panic!("position and both sides")
+    };
+    assert_eq!(position.string("property"), Some("position"));
+    assert_eq!(position.at("constant").string("kind"), Some("keyword"));
+    assert_eq!(position.at("constant").string("value"), Some("absolute"));
+    assert!(!left.has("constant") && !right.has("constant"));
+}

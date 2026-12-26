@@ -133,19 +133,13 @@ pub fn calc_tokens(inner: &str) -> Option<Vec<CalcToken>> {
         }
         if c.is_ascii_digit() || c == '.' || matches!(c, '+' | '-') {
             let start = i;
-            if matches!(c, '+' | '-') {
+            crate::css_text::scan_number(inner, &mut i)?;
+            if bytes.get(i) == Some(&b'%') {
                 i += 1;
-            }
-            while i < bytes.len() {
-                let c = bytes[i] as char;
-                if c.is_ascii_alphanumeric() || matches!(c, '.' | '%') {
+            } else {
+                while bytes.get(i).is_some_and(u8::is_ascii_alphabetic) {
                     i += 1;
-                } else {
-                    break;
                 }
-            }
-            if start == i || (start + 1 == i && matches!(&inner[start..i], "+" | "-")) {
-                return None;
             }
             tokens.push(CalcToken::Operand(inner[start..i].to_owned()));
             continue;
@@ -332,6 +326,8 @@ pub fn convert_length_unit(left: &mut m::Length, right: &mut m::Length) -> bool 
     }
     use m::LengthUnit as U;
     match (left.unit, right.unit) {
+        (U::Pt, U::Px) => right.value *= 72.0 / 96.0,
+        (U::Px, U::Pt) => right.value *= 96.0 / 72.0,
         (U::Rem, U::Px) => right.value /= 16.,
         (U::Px, U::Rem) => right.value *= 16.,
         _ => return false,
