@@ -38874,6 +38874,9 @@
           "Compose/androidx.compose.ui.text.SpanStyle.brush",
           "Compose/androidx.compose.ui.text.TextStyle.brush"
         ],
+        "GTK": [
+          "GTK/Gtk.background-clip"
+        ],
         "Web": [
           "-webkit-background-clip",
           "all",
@@ -53051,7 +53054,11 @@
           "total": 37
         }
       },
-      "sourceInputs": {},
+      "sourceInputs": {
+        "Compose": [
+          "Compose/androidx.compose.ui.graphics.GraphicsLayerModifierKt.graphicsLayer"
+        ]
+      },
       "viewerCssProperty": null,
       "webResetOnly": false
     },
@@ -79815,7 +79822,11 @@
           "total": 6
         }
       },
-      "sourceInputs": {},
+      "sourceInputs": {
+        "Compose": [
+          "Compose/androidx.compose.ui.graphics.GraphicsLayerModifierKt.graphicsLayer"
+        ]
+      },
       "viewerCssProperty": null,
       "webResetOnly": false
     },
@@ -82664,23 +82675,23 @@
       "Compose": {
         "aliases": 563,
         "bundles": 166,
-        "dedicatedProperties": 188,
+        "dedicatedProperties": 190,
         "gpuiExamples": {
           "chrome": 2339,
           "concretePlaceholder": 3,
-          "nativeHost": 296,
-          "noOfficialProof": 272,
+          "nativeHost": 299,
+          "noOfficialProof": 310,
           "otherUnsupported": 0,
-          "placeholder": 191,
+          "placeholder": 193,
           "unattributed": 0,
-          "unresolved": 188
+          "unresolved": 190
         },
         "linked": 846,
-        "mappedProperties": 188,
+        "mappedProperties": 190,
         "noGpuiData": 0,
         "noWrites": 2,
-        "noneSupportedGpui": 1,
-        "partialGpui": 45,
+        "noneSupportedGpui": 2,
+        "partialGpui": 46,
         "registered": 1014,
         "resetOnly": 0,
         "separateRuleInputs": 69,
@@ -82696,7 +82707,7 @@
           "runtime-state": 2,
           "surroundings": 96
         },
-        "withoutGpuiExample": 1
+        "withoutGpuiExample": 2
       },
       "Flutter": {
         "aliases": 2240,
@@ -82763,19 +82774,19 @@
       "GTK": {
         "aliases": 92,
         "bundles": 13,
-        "dedicatedProperties": 119,
+        "dedicatedProperties": 120,
         "gpuiExamples": {
-          "chrome": 1754,
+          "chrome": 1760,
           "concretePlaceholder": 4,
           "nativeHost": 43,
           "noOfficialProof": 52,
           "otherUnsupported": 0,
-          "placeholder": 123,
+          "placeholder": 124,
           "unattributed": 0,
-          "unresolved": 119
+          "unresolved": 120
         },
         "linked": 294,
-        "mappedProperties": 119,
+        "mappedProperties": 120,
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 4,

@@ -109,7 +109,7 @@ impl Case {
     }
 }
 
-fn fact(id: &str, mut fields: Value) -> Result<Value> {
+pub(super) fn fact(id: &str, mut fields: Value) -> Result<Value> {
     let (platform, path) = id.split_once('/').ok_or("invalid input ID")?;
     let obj = fields.as_object_mut().ok_or("expected fact")?;
     if obj.keys().any(|key| {
