@@ -8,7 +8,9 @@
 //! The condition of a container gets spaces too: in the block of a rule the grammar takes
 //! `@container card (width > 1px) { --a: b;` for one statement, which lost that declaration and
 //! gave the rest of the block to the rule around it, without the condition. A comparison in a
-//! media query within such a block does the same, so one word stands for the query there.
+//! media query can also lose the entire rule at the top level when a length comes first.
+//! Give the grammar a simple query with the same source span. The cascade reads the
+//! actual comparison from the original text.
 
 use super::ident::consume_ident_token;
 use super::string::{find_subslice, skip_string};
@@ -59,7 +61,7 @@ struct Scan<'a> {
     unread: Vec<Range<usize>>,
     /// Semicolons that end nothing, and conditions of containers, that the grammar cannot read.
     empty: Vec<Range<usize>>,
-    /// Where a media query in a block starts, which is blanked and may not be missing.
+    /// Where to put a word back into a blanked media query.
     queries: Vec<usize>,
 }
 
@@ -114,11 +116,21 @@ impl<'a> Scan<'a> {
         if self.bytes.get(end) == Some(&b'{') {
             if at_rule && self.depth > 0 {
                 self.empty.extend(self.condition("@container", start, end));
-                if let Some(query) = self.condition("@media", start, end)
-                    && query.start > start + "@media".len()
-                {
+            }
+            if at_rule && let Some(query) = self.condition("@media", start, end) {
+                let text = self.text[query.clone()].trim_end();
+                if self.depth > 0 && query.start > start + "@media".len() {
                     self.queries.push(query.start);
                     self.empty.push(query);
+                } else if let Some(open) = text.find('(')
+                    && text.ends_with(')')
+                    && let Some(op) = text[open..].find(['<', '>', '='])
+                {
+                    // Keep both parentheses, even in compact @media(…) rules. Blanking
+                    // the inside preserves the query node's extent and every newline.
+                    self.queries.push(query.start + open + op);
+                    self.empty
+                        .push(query.start + open + 1..query.start + text.len() - 1);
                 }
             }
             self.depth += 1;

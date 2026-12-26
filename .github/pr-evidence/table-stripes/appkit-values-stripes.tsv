@@ -1,0 +1,73 @@
+host	width	scene	scale	comparison	RGB>2	alpha	RGB>2 after rows	verdict
+appkit-values-stripes	390	light	1	on GPUI vs host	0	0	0	equal
+appkit-values-stripes	390	light	1	off GPUI vs host	0	0	0	equal
+appkit-values-stripes	390	light	1	reset GPUI vs host	0	0	0	equal
+appkit-values-stripes	390	light	1	on vs off host	148104	0	112200	control
+appkit-values-stripes	390	light	1	on vs off GPUI	148104	0	112200	control
+appkit-values-stripes	390	light	1	reset vs off host	0	0	0	control
+appkit-values-stripes	390	light	1	reset vs off GPUI	0	0	0	control
+appkit-values-stripes	390	light	1	without reset vs on host	0	0	0	control
+appkit-values-stripes	390	light	1	without reset vs reset host	148104	0	112200	control
+appkit-values-stripes	390	light	2	on GPUI vs host	0	0	0	equal
+appkit-values-stripes	390	light	2	off GPUI vs host	0	0	0	equal
+appkit-values-stripes	390	light	2	reset GPUI vs host	0	0	0	equal
+appkit-values-stripes	390	light	2	on vs off host	592416	0	448800	control
+appkit-values-stripes	390	light	2	on vs off GPUI	592416	0	448800	control
+appkit-values-stripes	390	light	2	reset vs off host	0	0	0	control
+appkit-values-stripes	390	light	2	reset vs off GPUI	0	0	0	control
+appkit-values-stripes	390	light	2	without reset vs on host	0	0	0	control
+appkit-values-stripes	390	light	2	without reset vs reset host	592416	0	448800	control
+appkit-values-stripes	390	dark	1	on GPUI vs host	0	0	0	equal
+appkit-values-stripes	390	dark	1	off GPUI vs host	0	0	0	equal
+appkit-values-stripes	390	dark	1	reset GPUI vs host	0	0	0	equal
+appkit-values-stripes	390	dark	1	on vs off host	148104	0	112200	control
+appkit-values-stripes	390	dark	1	on vs off GPUI	148104	0	112200	control
+appkit-values-stripes	390	dark	1	reset vs off host	0	0	0	control
+appkit-values-stripes	390	dark	1	reset vs off GPUI	0	0	0	control
+appkit-values-stripes	390	dark	1	without reset vs on host	0	0	0	control
+appkit-values-stripes	390	dark	1	without reset vs reset host	148104	0	112200	control
+appkit-values-stripes	390	dark	2	on GPUI vs host	0	0	0	equal
+appkit-values-stripes	390	dark	2	off GPUI vs host	0	0	0	equal
+appkit-values-stripes	390	dark	2	reset GPUI vs host	0	0	0	equal
+appkit-values-stripes	390	dark	2	on vs off host	592416	0	448800	control
+appkit-values-stripes	390	dark	2	on vs off GPUI	592416	0	448800	control
+appkit-values-stripes	390	dark	2	reset vs off host	0	0	0	control
+appkit-values-stripes	390	dark	2	reset vs off GPUI	0	0	0	control
+appkit-values-stripes	390	dark	2	without reset vs on host	0	0	0	control
+appkit-values-stripes	390	dark	2	without reset vs reset host	592416	0	448800	control
+appkit-values-stripes	1440	light	1	on GPUI vs host	0	0	0	equal
+appkit-values-stripes	1440	light	1	off GPUI vs host	0	0	0	equal
+appkit-values-stripes	1440	light	1	reset GPUI vs host	0	0	0	equal
+appkit-values-stripes	1440	light	1	on vs off host	615168	0	410112	control
+appkit-values-stripes	1440	light	1	on vs off GPUI	615168	0	410112	control
+appkit-values-stripes	1440	light	1	reset vs off host	0	0	0	control
+appkit-values-stripes	1440	light	1	reset vs off GPUI	0	0	0	control
+appkit-values-stripes	1440	light	1	without reset vs on host	0	0	0	control
+appkit-values-stripes	1440	light	1	without reset vs reset host	615168	0	410112	control
+appkit-values-stripes	1440	light	2	on GPUI vs host	0	0	0	equal
+appkit-values-stripes	1440	light	2	off GPUI vs host	0	0	0	equal
+appkit-values-stripes	1440	light	2	reset GPUI vs host	0	0	0	equal
+appkit-values-stripes	1440	light	2	on vs off host	2460672	0	1640448	control
+appkit-values-stripes	1440	light	2	on vs off GPUI	2460672	0	1640448	control
+appkit-values-stripes	1440	light	2	reset vs off host	0	0	0	control
+appkit-values-stripes	1440	light	2	reset vs off GPUI	0	0	0	control
+appkit-values-stripes	1440	light	2	without reset vs on host	0	0	0	control
+appkit-values-stripes	1440	light	2	without reset vs reset host	2460672	0	1640448	control
+appkit-values-stripes	1440	dark	1	on GPUI vs host	0	0	0	equal
+appkit-values-stripes	1440	dark	1	off GPUI vs host	0	0	0	equal
+appkit-values-stripes	1440	dark	1	reset GPUI vs host	0	0	0	equal
+appkit-values-stripes	1440	dark	1	on vs off host	615168	0	410112	control
+appkit-values-stripes	1440	dark	1	on vs off GPUI	615168	0	410112	control
+appkit-values-stripes	1440	dark	1	reset vs off host	0	0	0	control
+appkit-values-stripes	1440	dark	1	reset vs off GPUI	0	0	0	control
+appkit-values-stripes	1440	dark	1	without reset vs on host	0	0	0	control
+appkit-values-stripes	1440	dark	1	without reset vs reset host	615168	0	410112	control
+appkit-values-stripes	1440	dark	2	on GPUI vs host	0	0	0	equal
+appkit-values-stripes	1440	dark	2	off GPUI vs host	0	0	0	equal
+appkit-values-stripes	1440	dark	2	reset GPUI vs host	0	0	0	equal
+appkit-values-stripes	1440	dark	2	on vs off host	2460672	0	1640448	control
+appkit-values-stripes	1440	dark	2	on vs off GPUI	2460672	0	1640448	control
+appkit-values-stripes	1440	dark	2	reset vs off host	0	0	0	control
+appkit-values-stripes	1440	dark	2	reset vs off GPUI	0	0	0	control
+appkit-values-stripes	1440	dark	2	without reset vs on host	0	0	0	control
+appkit-values-stripes	1440	dark	2	without reset vs reset host	2460672	0	1640448	control

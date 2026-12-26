@@ -304,6 +304,7 @@ impl ElementRecord {
             declaration.property == sm::StyleProperty::Display
                 && declaration.from.syntax != sm::StyleSyntax::Stylesheet
         });
+        self.inline_font_size = super::transform::font::InlineSize::read(element);
         self.inline_transform = super::inline::TransformInput::read(element);
         self.inline_custom_properties = inline_custom_properties(element);
         self.inline_animation_declarations = inline_animation_declarations(element);

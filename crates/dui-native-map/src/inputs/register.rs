@@ -77,6 +77,10 @@ fn combine(kind: &str, group: &[GroupEntry<'_>]) -> Option<Vec<Write>> {
         .map(|entry| {
             let mut fact = F::object([]);
             fact.put("platform", F::Text(entry.fact.platform.clone()));
+            fact.put("path", F::Text(entry.fact.path.clone()));
+            if let Some(problem) = &entry.fact.problem {
+                fact.put("problem", F::Text(problem.clone()));
+            }
             fact.assign("value", entry.fact.value.as_ref());
             fact.assign("unit", unit(&entry.fact.unit).as_ref());
             F::object([("fact", fact), ("rule", options(entry.rule))])

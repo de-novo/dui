@@ -441,3 +441,16 @@ fn font_family_list_uses_browser_canonical_multiword_quoting() {
         Some("\"Already Quoted\", monospace".into())
     );
 }
+
+#[test]
+fn literal_points_retain_their_absolute_unit() {
+    assert_eq!(
+        numeric_length("15pt"),
+        Some(m::Length {
+            value: 15.0,
+            unit: m::LengthUnit::Pt
+        })
+    );
+    assert_eq!(numeric_length("15ptx"), None);
+    assert_eq!(numeric_length("NaNpt"), None);
+}

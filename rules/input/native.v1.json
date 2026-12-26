@@ -24364,6 +24364,7 @@
         "shadowColor"
       ],
       "kind": "layerShadow",
+      "groupUnresolved": true,
       "part": "color"
     },
     {
@@ -24377,6 +24378,7 @@
         "shadowColor"
       ],
       "kind": "layerShadow",
+      "groupUnresolved": true,
       "part": "offset"
     },
     {
@@ -24390,17 +24392,16 @@
         "shadowColor"
       ],
       "kind": "layerShadow",
+      "groupUnresolved": true,
       "part": "opacity"
     },
     {
       "input": "iOS/QuartzCore.CALayer.shadowPath",
-      "writes": [
-        {
-          "property": "shadowOutline",
-          "kind": "pathOutline",
-          "space": "layer"
-        }
-      ]
+      "property": "shadowOutline",
+      "kind": "pathOutline",
+      "space": "layer",
+      "yAxis": "down",
+      "nullResets": true
     },
     {
       "input": "iOS/QuartzCore.CALayer.shadowRadius",
@@ -24413,6 +24414,7 @@
         "shadowColor"
       ],
       "kind": "layerShadow",
+      "groupUnresolved": true,
       "part": "radius"
     },
     {
@@ -31648,6 +31650,58 @@
       ],
       "assigns": true,
       "on": "cancelButton"
+    },
+    {
+      "input": "iOS/UIKit.UIShadowProperties.color",
+      "property": "shadowColor",
+      "also": [
+        "shadowX",
+        "shadowY",
+        "shadowBlur",
+        "shadowSpread"
+      ],
+      "kind": "layerShadow",
+      "groupUnresolved": true,
+      "part": "color"
+    },
+    {
+      "input": "iOS/UIKit.UIShadowProperties.offset",
+      "property": "shadowX",
+      "also": [
+        "shadowY",
+        "shadowBlur",
+        "shadowSpread",
+        "shadowColor"
+      ],
+      "kind": "layerShadow",
+      "groupUnresolved": true,
+      "part": "offset"
+    },
+    {
+      "input": "iOS/UIKit.UIShadowProperties.opacity",
+      "property": "shadowColor",
+      "also": [
+        "shadowX",
+        "shadowY",
+        "shadowBlur",
+        "shadowSpread"
+      ],
+      "kind": "layerShadow",
+      "groupUnresolved": true,
+      "part": "opacity"
+    },
+    {
+      "input": "iOS/UIKit.UIShadowProperties.radius",
+      "property": "shadowBlur",
+      "also": [
+        "shadowX",
+        "shadowY",
+        "shadowSpread",
+        "shadowColor"
+      ],
+      "kind": "layerShadow",
+      "groupUnresolved": true,
+      "part": "radius"
     },
     {
       "input": "iOS/UIKit.UISlider.TrackConfiguration.init(allowsTickValuesOnly:neutralValue:enabledRange:numberOfTicks:)",

@@ -1,5 +1,7 @@
 //! `transform`, `translate`, `rotate` and `scale` composed into one transform.
 
+pub(super) mod font;
+
 use super::animation_override::css_animation_may_override;
 use super::css_wide::unresolved_css_wide_decision;
 use super::element_ctx::ElementCascadeCtx;
@@ -157,11 +159,11 @@ pub(super) fn resolve_transform_inherit(
             } if value == "inherit" => continue,
             Decision::Absent => break,
             Decision::Unresolved { reason, .. } => return unknown(&reason),
-            Decision::Winner { value, .. } => {
-                if let sm::StyleValue::Transforms { operations } = &value
-                    && operations.iter().any(needs_parent_units)
+            Decision::Winner { mut value, .. } => {
+                if let sm::StyleValue::Transforms { operations } = &mut value
+                    && let Err(reason) = freeze_distances(sheets, operations)
                 {
-                    return unknown("the parent's font or container metrics are required");
+                    return unknown(reason);
                 }
                 return decision.with_value(value);
             }
@@ -172,42 +174,57 @@ pub(super) fn resolve_transform_inherit(
     })
 }
 
-/// Percentages still refer to the child's reference box. Local lengths would
-/// instead have to be frozen at the declaring ancestor before inheritance.
-fn needs_parent_units(operation: &sm::TransformOperation) -> bool {
+/// Only local units need the declaring element. Percentages stay relative
+/// to the inheriting element's reference box, even beside a frozen distance.
+fn freeze_distances(
+    sheets: Sheets<'_>,
+    operations: &mut [sm::TransformOperation],
+) -> Result<(), &'static str> {
     use sm::{LengthUnit as U, TransformOperation as Op};
-    let local = |length: &sm::Length| {
-        matches!(
-            length.unit,
-            U::Em
-                | U::Ex
-                | U::Ch
-                | U::Cap
-                | U::Ic
-                | U::Lh
-                | U::Cqw
-                | U::Cqh
-                | U::Cqi
-                | U::Cqb
-                | U::Cqmin
-                | U::Cqmax
-        )
-    };
-    match operation {
-        Op::Translate(op) => {
-            local(&op.translate.x)
-                || local(&op.translate.y)
-                || op.translate.z.as_ref().is_some_and(local)
+    let mut size = None;
+    let mut freeze = |length: &mut sm::Length| {
+        if length.unit == U::Em {
+            let px = size
+                .get_or_insert_with(|| font::specified_px(sheets))
+                .ok_or("the declaring element's font size is unproven")?;
+            length.value *= px;
+            if !length.value.is_finite() {
+                return Err("the inherited distance is not finite");
+            }
+            length.unit = U::Px;
+        } else if matches!(length.unit, U::Ex | U::Ch | U::Cap | U::Ic | U::Lh) {
+            return Err("font metrics are required");
+        } else if super::inherit::length::container_unit(length.unit) {
+            return Err("container metrics are required");
         }
-        Op::Perspective(op) => op.perspective.distance.as_ref().is_some_and(local),
-        Op::Scale(_)
-        | Op::Rotate(_)
-        | Op::Rotate3d(_)
-        | Op::Skew(_)
-        | Op::Matrix(_)
-        | Op::Matrix3d(_) => false,
-        Op::Offset(_) | Op::TranslateInContainer(_) => true,
+        Ok(())
+    };
+    for operation in operations {
+        match operation {
+            Op::Translate(op) => {
+                freeze(&mut op.translate.x)?;
+                freeze(&mut op.translate.y)?;
+                if let Some(z) = &mut op.translate.z {
+                    freeze(z)?;
+                }
+            }
+            Op::Perspective(op) => {
+                if let Some(distance) = &mut op.perspective.distance {
+                    freeze(distance)?;
+                }
+            }
+            Op::Scale(_)
+            | Op::Rotate(_)
+            | Op::Rotate3d(_)
+            | Op::Skew(_)
+            | Op::Matrix(_)
+            | Op::Matrix3d(_) => {}
+            Op::Offset(_) | Op::TranslateInContainer(_) => {
+                return Err("layout geometry is required");
+            }
+        }
     }
+    Ok(())
 }
 
 /// Whether the `offset-path` decision puts the element on a path. `none` has no offset

@@ -10,6 +10,86 @@ mod text;
 
 pub use text::tab;
 
+pub use super::sdk::shadow_conflict;
+use dui_core::source_model::StyleValue;
+
+#[derive(serde::Deserialize)]
+struct Chain {
+    filters: Vec<Effect>,
+    facts: Vec<Position>,
+}
+
+#[derive(serde::Deserialize)]
+struct Effect {
+    index: usize,
+    input: String,
+    value: Option<StyleValue>,
+}
+
+#[derive(serde::Deserialize)]
+struct Position {
+    part: Option<String>,
+    modifier: Option<String>,
+    filter: bool,
+}
+
+/// A shadow is one effect. Only the last write to each part counts when
+/// determining whether another modifier splits that effect.
+pub fn filter_chain(request: &F) -> Result<StyleValue, &'static str> {
+    let Chain { filters, facts } = serde_json::from_value(request.to_json())
+        .map_err(|_| "Could not read the layer effects")?;
+    let mut operations = Vec::new();
+    let mut assignment = false;
+    let mut shadow = None;
+    let mut start = facts.len();
+    let mut end = 0;
+    for entry in filters {
+        let index = entry.index;
+        let position = facts.get(index).ok_or("Missing effect position")?;
+        let Some(StyleValue::Filters { operations: next }) = entry.value else {
+            return Err("An unresolved effect prevents composing the layer shadow");
+        };
+        if entry.input == "layerShadow" {
+            if next.is_empty() {
+                continue;
+            }
+            if shadow.replace(index).is_some() {
+                return Err("Multiple layer shadows need separate targets");
+            }
+        } else if position.modifier.as_deref() != Some("inner-first") {
+            if assignment {
+                return Err("Competing filter assignments have no defined composition order");
+            }
+            assignment = true;
+        }
+        start = start.min(index);
+        end = end.max(index);
+        operations.extend(next);
+    }
+    let mut parts = std::collections::BTreeMap::new();
+    for (i, fact) in facts.iter().enumerate() {
+        if let Some(part) = &fact.part {
+            parts.insert(part, i);
+        }
+    }
+    let first = shadow
+        .and_then(|_| parts.into_values().min())
+        .unwrap_or(start);
+    for (i, fact) in facts.iter().enumerate() {
+        if fact.part.is_some() {
+            continue;
+        }
+        if fact.filter {
+            if first < i && shadow.is_some_and(|at| i < at) {
+                return Err("An effect separates members of the layer shadow");
+            }
+        } else if start.min(first) < i && i < end && fact.modifier.is_some() {
+            return Err("An intervening modifier needs a separate effect layer");
+        }
+    }
+    Ok(StyleValue::Filters { operations })
+}
+
 pub fn combine(kind: &str, entries: &[F], context: &ElementInputs) -> Option<Vec<V>> {
     if kind == "viewConstraints" {
         return super::constraints::group(entries);
