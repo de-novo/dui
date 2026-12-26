@@ -245,3 +245,23 @@ pub(super) fn constraint(v: &F) -> Option<F> {
     let result = lines.join(", ");
     (!result.contains("NaN") && !result.contains("undefined")).then(|| text(result))
 }
+
+// A whole-layout caller also needs the unquoted constraint for children
+// without a sibling rule. Only a declared group writes this model property.
+pub(super) fn edges(v: &F) -> Option<F> {
+    let rules = v.at("rules").items();
+    if rules.is_empty()
+        || rules
+            .iter()
+            .any(|r| r.string("id").is_none() || r.at("margins") == &F::Null)
+    {
+        return None;
+    }
+    let constraint = constraint(v)?;
+    let value = constraint.text().filter(|s| !s.is_empty())?;
+    Some(F::List(vec![declaration(
+        "edgeConstraint",
+        "keyword",
+        text(format!("\"{value}\"")),
+    )]))
+}
