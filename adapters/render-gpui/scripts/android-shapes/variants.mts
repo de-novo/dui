@@ -80,11 +80,18 @@ export async function replay(dir: string, w: number, h: number, z: number) {
     const original = report(out, c.name),
       omitted = c.kind + "_omitted";
     const choices = changes(documentOf(c, w, h, z), c, original, w, h);
-    for (const { copy, off, form, blocked } of choices) {
+    // Delete each cell independently. Share the draw only when the entire
+    // resulting document is identical, including its source and environment.
+    const deleted = (collision: boolean | undefined) =>
+      collision ? "default_removed" : "override_removed";
+    for (const { copy, off, form, blocked, collision } of choices) {
       if (blocked !== undefined) continue;
       assert.ok(copy && off);
       docs.set(form, copy);
-      docs.set(form + "_off", off);
+      const key = deleted(collision);
+      const previous = docs.get(key);
+      if (previous) assert.deepEqual(off, previous);
+      else docs.set(key, off);
     }
     await draw(dest, w, h, z, docs);
     const target = image(sdk, c.name),
@@ -95,11 +102,11 @@ export async function replay(dir: string, w: number, h: number, z: number) {
         continue;
       }
       const actual = image(dest, form),
-        off = image(dest, form + "_off");
+        off = image(dest, deleted(collision));
       const reasons = [];
       for (const [ref, variant] of [
         [original, form],
-        [report(out, omitted), form + "_off"],
+        [report(out, omitted), deleted(collision)],
       ] as const) {
         try {
           restored(ref, report(dest, variant));
