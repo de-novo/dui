@@ -37,6 +37,20 @@ npm --prefix adapters/render-web run check:cell -- style.width=length:px
 
 验证器 crate 有意位于根 Cargo workspace 之外，并有自己的 lock 文件。TypeScript 包也有自己的 lock 文件；依赖版本是精确版本，并表示在 `dependency-catalog.json` 中。
 
+## 继承结构化值
+
+`filter`、`transform`、`fillLayers`、`maskLayers`、`gridAutoRows`、`gridAutoColumns`、`gridTemplateRows` 和 `gridTemplateColumns` 的 `inherit` 单元在父元素上指定非空列表。子元素仅声明一次待测属性。Chrome 参考图将父元素的字面值直接指定给子元素。基线图仅移除子元素的这条声明。
+
+[离线比较工具](../../tools/check/examples/structured_inherit.rs) 在 Chrome 和 GPUI 中以 390×844 和 1440×920 绘制全部三个模型。在每个渲染器中，继承与直接赋值的图片必须完全相同。移除声明后，至少 256 个像素的某个 RGBA 通道差值必须大于 2。工具还会检查每个模型的渲染器诊断和常规 GPUI 图片判定。结果表另列两个渲染器之间最大的通道差值。
+
+生成夹具后，在 macOS 上将 `DUI_CHROME` 设置为记录的 Chrome 版本，从仓库根目录执行以下命令。请使用新的输出目录。在目录后加上 `--record`，仅当两种尺寸都通过检查时才会更新八项判定。
+
+```sh
+cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
+  --target-dir adapters/render-gpui/target --bin draw-models
+cargo run --locked -p dui-check --example structured_inherit -- target/inherit
+```
+
 ## 范围说明
 
 在 Web 没有单一原生 API 的地方，适配器自行实现平台语义：中立 flex/grid 映射、点图案、五部分阴影字段、使用夹具字体缩放的 `sp` 长度、有序 transform 操作、`lineSpacing`、layer 顺序、role、条件声明以及 motion 触发器/easing。unresolved 值绘制成带标签的 placeholder。它们作为 placeholder 得到证明，而不是算作原生属性支持。

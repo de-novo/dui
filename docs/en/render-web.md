@@ -32,6 +32,20 @@ npm --prefix adapters/render-web run check:cell -- style.width=length:px
 
 The validator crate is intentionally outside the root Cargo workspace and has its own lock file. The TypeScript package also has its own lock file; dependency versions are exact and represented in `dependency-catalog.json`.
 
+## Inheriting a structured value
+
+The `inherit` cells for `filter`, `transform`, `fillLayers`, `maskLayers`, `gridAutoRows`, `gridAutoColumns`, `gridTemplateRows` and `gridTemplateColumns` give the parent a nonempty list. The child has exactly one declaration of the tested property. The Chrome reference uses the parent's literal value on the child. The baseline omits only that declaration.
+
+The [offline comparison](../../tools/check/examples/structured_inherit.rs) draws all three models in Chrome and GPUI at 390×844 and 1440×920. In each renderer the inherited and literal pictures must match exactly. Omitting the declaration must change at least 256 pixels by more than 2 in an RGBA channel. The comparison also checks renderer diagnostics and the normal GPUI picture verdict for each model. The scores report the largest channel differences between renderers separately.
+
+After generating the fixtures, run these commands from the repository root on macOS with `DUI_CHROME` set to the recorded Chrome build. Use a fresh output directory. Add `--record` after the directory to update the eight verdicts only after both sizes pass.
+
+```sh
+cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
+  --target-dir adapters/render-gpui/target --bin draw-models
+cargo run --locked -p dui-check --example structured_inherit -- target/inherit
+```
+
 ## Coverage notes
 
 The adapter implements platform semantics itself where the web has no single native API: neutral flex/grid mapping, dot patterns, the five-part shadow fields, `sp` lengths with the fixture font scale, ordered transform operations, `lineSpacing`, layer order, roles, conditional declarations, and motion triggers/easings. Unresolved values are drawn as labelled placeholders. They are proven as placeholders rather than treated as native property support.
