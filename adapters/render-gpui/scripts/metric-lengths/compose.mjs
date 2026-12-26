@@ -12,6 +12,7 @@ import {
   complete,
   screens,
 } from "../../../../.github/pr-evidence/compose-style-controls/controls.mjs";
+import { verifyClamps } from "../../../../.github/pr-evidence/compose-style-controls/clamps.mjs";
 import { coverage } from "../../../../.github/pr-evidence/compose-style-controls/coverage.mjs";
 
 const home = join(repoRoot, ".github/pr-evidence/compose-style-controls");
@@ -57,6 +58,7 @@ export function verifyCompose(report, observations) {
   // itself (including every measured quantity and negative) must not change.
   for (const field of ["cells", "scores", "rows", "failures"])
     assert.deepEqual(report[field], baseline[field], "changed Compose " + field);
+  verifyClamps(report);
   assert.equal(observations, stock, "changed SDK verdicts");
   const equal = new Set(
     stock

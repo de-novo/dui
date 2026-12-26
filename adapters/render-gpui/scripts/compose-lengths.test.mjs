@@ -9,6 +9,24 @@ import { restored, samePicture } from "./metric-lengths/proof.mts";
 const read = (file) =>
   readFileSync(join(repoRoot, ".github/pr-evidence/compose-style-controls/results", file), "utf8");
 const reference = JSON.parse(read("replay.json"));
+// Synthetic branch results for mutation tests. Publication requires an actual
+// draw for each branch, always checked against both original SDK doses.
+reference.clamps = reference.scores
+  .filter((r) => r.series === "device" && r.property.startsWith("listMarker"))
+  .map(({ width, height, scale, property, changes }) => ({
+    width,
+    height,
+    scale,
+    property,
+    wrongDoseMarks: changes[0],
+    trials: [5, 10].flatMap((px) =>
+      [
+        { branch: "low", operands: [px, px - 1, px + 1] },
+        { branch: "middle", operands: [px - 1, px, px + 1] },
+        { branch: "high", operands: [px - 1, px + 1, px] },
+      ].map((row) => ({ ...row, px, marker: [23 - px, property === "listMarkerGap" ? 5 : px] })),
+    ),
+  }));
 const checks = read("controls.tsv");
 const verify = (change) => {
   const data = structuredClone(reference);
@@ -80,4 +98,17 @@ test("one subpixel, font measure, line, channel or pixel invalidates a replay", 
   const png = { width: 1, height: 1, channels: 4, pixels: Buffer.alloc(4) };
   assert.throws(() => samePicture(png, { ...png, pixels: Buffer.from([0, 0, 0, 1]) }));
   assert.throws(() => samePicture(png, { ...png, channels: 3 }));
+});
+
+test("both marker clamps require three different branches at each SDK dose", () => {
+  verify((d) => delete d.clamps);
+  verify((d) => d.clamps.pop());
+  verify((d) => d.clamps[0].trials.pop());
+  verify((d) => (d.clamps[0].wrongDoseMarks = 0));
+  verify((d) => (d.clamps[0].trials[0].operands = [5, 5, 5]));
+  verify((d) => (d.clamps[0].trials[0].operands = [6, 1, 7]));
+  verify((d) => (d.clamps[0].trials[1].operands = [5, 5, 7]));
+  verify((d) => (d.clamps[0].trials[5].operands = [1, 10, 11]));
+  verify((d) => (d.clamps[1].trials[3].marker[1] += 1e-12));
+  verify((d) => (d.clamps[1].trials[3].marker[0] += 1));
 });

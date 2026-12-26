@@ -9,6 +9,7 @@ import {
   samePicture,
   restored,
 } from "../../../adapters/render-gpui/scripts/metric-lengths/proof.mts";
+import { scheduleClamps } from "./clamps.mjs";
 import { coverage } from "./coverage.mjs";
 import { verifyMarkers } from "./markers.mjs";
 import { readPng } from "../../../adapters/render-gpui/scripts/png.mjs";
@@ -24,6 +25,7 @@ import {
 const out = resolve(process.argv[2]);
 const read = (file) => JSON.parse(fs.readFileSync(file));
 const tests = allGroups();
+const clamps = [];
 const rows = [],
   failures = [],
   scores = [];
@@ -131,6 +133,12 @@ async function replay(width, height, scale) {
     if (!result) continue;
     if (g.fixture && !attempt(key, () => qualify(result, g, bound))) continue;
     const { models, roots, reports, images, omitted, hostChanges, changes } = result;
+    if (g.marker && g.series === "device") {
+      const readClamps = scheduleClamps(key, g, result, add);
+      checks.push(() =>
+        attempt({ ...key, form: "unequal clamp" }, () => clamps.push(readClamps())),
+      );
+    }
     const omit = add(models[0], omitted);
     const trial = [];
     const basis = attempt(key, () =>
@@ -189,6 +197,7 @@ async function replay(width, height, scale) {
 for (const [width, height] of screens)
   for (const scale of [1, 2]) await replay(width, height, scale);
 const report = {
+  clamps,
   ...coverage(
     { rows, failures, scores },
     read("rules/render/web.json"),
