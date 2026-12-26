@@ -211,6 +211,10 @@ export async function runMetrics() {
       "unknown metric option " + arg,
     );
   }
+  if (option("--host") === "flutter-caret") {
+    const { checkCaret } = await import("./flutter-caret-proof/check.mts");
+    return checkCaret();
+  }
   if (option("--host") === "flutter-focus") {
     const { runFocus } = await import("./flutter-focus.mts");
     return runFocus();

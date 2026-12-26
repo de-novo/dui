@@ -1,0 +1,178 @@
+[
+  {
+    "w": 390,
+    "h": 844,
+    "z": 1,
+    "name": "23-round",
+    "r": 3,
+    "pixels": 20,
+    "asymmetric": 0,
+    "paintedRedError": 164,
+    "areaRedError": 144
+  },
+  {
+    "w": 390,
+    "h": 844,
+    "z": 1,
+    "name": "23-smaller",
+    "r": 1,
+    "pixels": 4,
+    "asymmetric": 0,
+    "paintedRedError": 28,
+    "areaRedError": 24
+  },
+  {
+    "w": 390,
+    "h": 844,
+    "z": 1,
+    "name": "32-round",
+    "r": 10,
+    "pixels": 70,
+    "asymmetric": 18,
+    "paintedRedError": 1488,
+    "areaRedError": 1472
+  },
+  {
+    "w": 390,
+    "h": 844,
+    "z": 1,
+    "name": "32-smaller",
+    "r": 6,
+    "pixels": 36,
+    "asymmetric": 4,
+    "paintedRedError": 470,
+    "areaRedError": 500
+  },
+  {
+    "w": 390,
+    "h": 844,
+    "z": 2,
+    "name": "23-round",
+    "r": 6,
+    "pixels": 36,
+    "asymmetric": 4,
+    "paintedRedError": 470,
+    "areaRedError": 500
+  },
+  {
+    "w": 390,
+    "h": 844,
+    "z": 2,
+    "name": "23-smaller",
+    "r": 2,
+    "pixels": 12,
+    "asymmetric": 0,
+    "paintedRedError": 112,
+    "areaRedError": 96
+  },
+  {
+    "w": 390,
+    "h": 844,
+    "z": 2,
+    "name": "32-round",
+    "r": 20,
+    "pixels": 136,
+    "asymmetric": 30,
+    "paintedRedError": 1165,
+    "areaRedError": 1095
+  },
+  {
+    "w": 390,
+    "h": 844,
+    "z": 2,
+    "name": "32-smaller",
+    "r": 12,
+    "pixels": 81,
+    "asymmetric": 22,
+    "paintedRedError": 578,
+    "areaRedError": 512
+  },
+  {
+    "w": 1440,
+    "h": 920,
+    "z": 1,
+    "name": "23-round",
+    "r": 3,
+    "pixels": 20,
+    "asymmetric": 0,
+    "paintedRedError": 164,
+    "areaRedError": 144
+  },
+  {
+    "w": 1440,
+    "h": 920,
+    "z": 1,
+    "name": "23-smaller",
+    "r": 1,
+    "pixels": 4,
+    "asymmetric": 0,
+    "paintedRedError": 28,
+    "areaRedError": 24
+  },
+  {
+    "w": 1440,
+    "h": 920,
+    "z": 1,
+    "name": "32-round",
+    "r": 10,
+    "pixels": 70,
+    "asymmetric": 18,
+    "paintedRedError": 1488,
+    "areaRedError": 1472
+  },
+  {
+    "w": 1440,
+    "h": 920,
+    "z": 1,
+    "name": "32-smaller",
+    "r": 6,
+    "pixels": 36,
+    "asymmetric": 4,
+    "paintedRedError": 470,
+    "areaRedError": 500
+  },
+  {
+    "w": 1440,
+    "h": 920,
+    "z": 2,
+    "name": "23-round",
+    "r": 6,
+    "pixels": 36,
+    "asymmetric": 4,
+    "paintedRedError": 470,
+    "areaRedError": 500
+  },
+  {
+    "w": 1440,
+    "h": 920,
+    "z": 2,
+    "name": "23-smaller",
+    "r": 2,
+    "pixels": 12,
+    "asymmetric": 0,
+    "paintedRedError": 112,
+    "areaRedError": 96
+  },
+  {
+    "w": 1440,
+    "h": 920,
+    "z": 2,
+    "name": "32-round",
+    "r": 20,
+    "pixels": 136,
+    "asymmetric": 30,
+    "paintedRedError": 1165,
+    "areaRedError": 1095
+  },
+  {
+    "w": 1440,
+    "h": 920,
+    "z": 2,
+    "name": "32-smaller",
+    "r": 12,
+    "pixels": 81,
+    "asymmetric": 22,
+    "paintedRedError": 578,
+    "areaRedError": 512
+  }
+]

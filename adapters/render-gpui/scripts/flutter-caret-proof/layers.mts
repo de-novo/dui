@@ -23,7 +23,11 @@ export function widgetLayer(tree: ReturnType<typeof metricTree>, defaults: unkno
   const own = field.style.filter((d) => d.property === "caretLayer");
   assert.equal(own.length, 1);
   const i = field.style.indexOf(own[0]);
-  field.style.splice(i, own[0].value.value === "below-text" ? 1 : 0, ...layer);
+  if (own[0].value.value === "below-text") assert.deepEqual(own[0], layer[0]);
+  else {
+    assert.deepEqual(own[0].value, { kind: "keyword", value: "above-text" });
+    field.style.splice(i, 0, ...layer);
+  }
   return result;
 }
 const names = ["implicit", "under", "over", "removed", "bare"];
