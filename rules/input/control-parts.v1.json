@@ -47,6 +47,7 @@
             "trackColor",
             "trackOutlineColor",
             "overlayColor",
+            "splashRadius",
             "hoverColor"
           ]
         },
@@ -58,6 +59,7 @@
             "fillColor",
             "side",
             "overlayColor",
+            "splashRadius",
             "hoverColor"
           ],
           "renamed": {
@@ -70,6 +72,7 @@
             "activeColor",
             "fillColor",
             "overlayColor",
+            "splashRadius",
             "hoverColor"
           ],
           "renamed": {
@@ -240,7 +243,7 @@
             "Switch.trackOutlineColor": [{"to": ["track"]}],
             "Switch.trackOutlineWidth": [{"to": ["track"]}]
           },
-          "open": ["offLabel"]
+          "open": ["offLabel", "onLabel"]
         },
         "checkbox": {
           "names": {"box": ["box"], "checkmark": ["mark"], "overlay": ["state-layer"]},
