@@ -156,3 +156,63 @@ test("a frame has the size of its element, the document around it keeps its own"
     ["150px", "2", "720px"],
   );
 });
+
+test("host answers and standalone keywords select the same rules and script branches", () => {
+  const media = {
+    "prefers-color-scheme": "dark",
+    "prefers-contrast": "custom",
+    "forced-colors": "active",
+    "prefers-reduced-motion": "no-preference",
+    pointer: "coarse",
+    hover: "none",
+  };
+  const answers = {
+    "prefers-color-scheme": { keyword: "dark", bare: true },
+    "prefers-contrast": { keyword: "custom", bare: true },
+    "forced-colors": { keyword: "active", bare: true },
+    "prefers-reduced-motion": { keyword: "no-preference", bare: false },
+    pointer: { keyword: "coarse", bare: true },
+    "any-pointer": { keyword: "coarse", bare: true },
+    hover: { keyword: "none", bare: false },
+    "any-hover": { keyword: "none", bare: false },
+  };
+  const queries = Object.entries(answers).flatMap(([name, { keyword }]) => [
+    `(${name})`,
+    `(${name}: ${keyword})`,
+    `not (${name})`,
+  ]);
+  queries.push(
+    "(any-hover: hover)",
+    "(any-pointer: fine)",
+    "(prefers-contrast: more)",
+    "(pointer: coarse) and (min-width: 900px)",
+    "(prefers-color-scheme: light), (max-width: 40px)",
+    "(unknown-feature: fast)",
+  );
+  const script = `${helpers}
+    const queries = ${JSON.stringify(queries)};
+    return [queries.map(both), computed("color-scheme: light dark; color: light-dark(red, blue)", "color")];`;
+  const legacy = evaluate(script, { state: { media } });
+  // Conflicting old keywords expose any path still computing from the bootstrap copy.
+  const host = evaluate(script, {
+    state: { media: { pointer: "fine", hover: "hover" }, _duiMediaAnswers: answers },
+  });
+  assert.deepEqual(host, legacy);
+  const expected = Object.values(answers).flatMap(({ bare }) => [bare, true, !bare]);
+  expected.push(false, false, false, true, false, false);
+  assert.deepEqual(host, [expected.map((answer) => [answer, answer]), "rgb(0, 0, 255)"]);
+});
+
+test("missing or incomplete answers leave the engine's own conditions intact", () => {
+  const script = `${helpers}
+    return ["(width: 1440px)", "(height: 920px)", "(unknown-feature: fast)",
+            "(hover)", "(pointer: fine)", "(prefers-color-scheme: light)"].map(both);`;
+  const state = {
+    media: { pointer: "none", hover: "none", "prefers-color-scheme": "dark" },
+    _duiMediaAnswers: { width: { bare: false }, height: { keyword: "off" } },
+  };
+  assert.deepEqual(
+    evaluate(script, { state }),
+    evaluate(script, { state: { _duiMediaAnswers: {} } }),
+  );
+});

@@ -848,7 +848,6 @@
         "Flutter/cupertino.CupertinoSwitch.inactiveThumbColor": "Flutter/material.Switch.thumbColor",
         "Flutter/cupertino.CupertinoSwitch.inactiveTrackColor": "Flutter/material.Switch.trackColor",
         "Flutter/cupertino.CupertinoSwitch.offLabelColor": "Flutter/painting.TextStyle.color",
-        "Flutter/cupertino.CupertinoSwitch.onLabelColor": "Flutter/painting.TextStyle.color",
         "Flutter/cupertino.CupertinoSwitch.thumbColor": "Flutter/material.Switch.thumbColor",
         "Flutter/cupertino.CupertinoSwitch.trackColor": "Flutter/material.Switch.trackColor",
         "Flutter/cupertino.CupertinoSwitch.trackOutlineColor": "Flutter/material.Switch.trackOutlineColor",
@@ -1154,7 +1153,6 @@
         "Flutter/material.Checkbox.overlayColor": "Flutter/painting.BoxDecoration.color",
         "Flutter/material.Checkbox.shape": "Flutter/material.Material.shape",
         "Flutter/material.Checkbox.side": "Flutter/painting.OutlinedBorder.side",
-        "Flutter/material.Checkbox.splashRadius": "Flutter/material.CircleAvatar.radius",
         "Flutter/material.CheckboxListTile.activeColor": "Flutter/material.Checkbox.activeColor",
         "Flutter/material.CheckboxListTile.checkColor": "Flutter/painting.TextStyle.color",
         "Flutter/material.CheckboxListTile.checkboxScaleFactor": "Flutter/widgets.AnimatedScale.scale",
@@ -1171,7 +1169,6 @@
         "Flutter/material.CheckboxListTile.selectedTileColor": "Flutter/painting.BoxDecoration.color",
         "Flutter/material.CheckboxListTile.shape": "Flutter/material.Material.shape",
         "Flutter/material.CheckboxListTile.side": "Flutter/painting.OutlinedBorder.side",
-        "Flutter/material.CheckboxListTile.splashRadius": "Flutter/material.CircleAvatar.radius",
         "Flutter/material.CheckboxListTile.tileColor": "Flutter/painting.BoxDecoration.color",
         "Flutter/material.CheckboxListTile.titleAlignment": "Flutter/material.ListTile.titleAlignment",
         "Flutter/material.CheckboxMenuButton.clipBehavior": "Flutter/widgets.Flex.clipBehavior",
@@ -1181,7 +1178,6 @@
         "Flutter/material.CheckboxThemeData.overlayColor": "Flutter/painting.BoxDecoration.color",
         "Flutter/material.CheckboxThemeData.shape": "Flutter/material.Material.shape",
         "Flutter/material.CheckboxThemeData.side": "Flutter/painting.OutlinedBorder.side",
-        "Flutter/material.CheckboxThemeData.splashRadius": "Flutter/material.CircleAvatar.radius",
         "Flutter/material.CheckmarkableChipAttributes.checkmarkColor": "Flutter/painting.TextStyle.color",
         "Flutter/material.CheckmarkableChipAttributes.showCheckmark": "Flutter/material.Badge.isLabelVisible",
         "Flutter/material.Chip.avatarBoxConstraints": "Flutter/widgets.Container.constraints",
@@ -1928,7 +1924,6 @@
         "Flutter/material.Radio.materialTapTargetSize": "Flutter/material.Checkbox.materialTapTargetSize",
         "Flutter/material.Radio.overlayColor": "Flutter/painting.BoxDecoration.color",
         "Flutter/material.Radio.side": "Flutter/painting.OutlinedBorder.side",
-        "Flutter/material.Radio.splashRadius": "Flutter/material.CircleAvatar.radius",
         "Flutter/material.RadioListTile.activeColor": "Flutter/material.Checkbox.activeColor",
         "Flutter/material.RadioListTile.contentPadding": "Flutter/widgets.Padding.padding",
         "Flutter/material.RadioListTile.controlAffinity": "Flutter/material.CheckboxListTile.controlAffinity",
@@ -1946,7 +1941,6 @@
         "Flutter/material.RadioListTile.radioSide": "Flutter/painting.OutlinedBorder.side",
         "Flutter/material.RadioListTile.selectedTileColor": "Flutter/painting.BoxDecoration.color",
         "Flutter/material.RadioListTile.shape": "Flutter/material.Material.shape",
-        "Flutter/material.RadioListTile.splashRadius": "Flutter/material.CircleAvatar.radius",
         "Flutter/material.RadioListTile.tileColor": "Flutter/painting.BoxDecoration.color",
         "Flutter/material.RadioListTile.titleAlignment": "Flutter/material.ListTile.titleAlignment",
         "Flutter/material.RadioMenuButton.clipBehavior": "Flutter/widgets.Flex.clipBehavior",
@@ -1956,7 +1950,6 @@
         "Flutter/material.RadioThemeData.materialTapTargetSize": "Flutter/material.Checkbox.materialTapTargetSize",
         "Flutter/material.RadioThemeData.overlayColor": "Flutter/painting.BoxDecoration.color",
         "Flutter/material.RadioThemeData.side": "Flutter/painting.OutlinedBorder.side",
-        "Flutter/material.RadioThemeData.splashRadius": "Flutter/material.CircleAvatar.radius",
         "Flutter/material.RangeSlider.activeColor": "Flutter/material.Checkbox.activeColor",
         "Flutter/material.RangeSlider.inactiveColor": "Flutter/material.Switch.trackColor",
         "Flutter/material.RangeSlider.overlayColor": "Flutter/painting.BoxDecoration.color",
@@ -2229,7 +2222,6 @@
         "Flutter/material.Switch.inactiveTrackColor": "Flutter/material.Switch.trackColor",
         "Flutter/material.Switch.overlayColor": "Flutter/painting.BoxDecoration.color",
         "Flutter/material.Switch.padding": "Flutter/widgets.Padding.padding",
-        "Flutter/material.Switch.splashRadius": "Flutter/material.CircleAvatar.radius",
         "Flutter/material.SwitchListTile.activeColor": "Flutter/material.Checkbox.activeColor",
         "Flutter/material.SwitchListTile.activeThumbColor": "Flutter/material.Switch.thumbColor",
         "Flutter/material.SwitchListTile.activeTrackColor": "Flutter/material.Switch.trackColor",
@@ -2245,14 +2237,12 @@
         "Flutter/material.SwitchListTile.overlayColor": "Flutter/painting.BoxDecoration.color",
         "Flutter/material.SwitchListTile.selectedTileColor": "Flutter/painting.BoxDecoration.color",
         "Flutter/material.SwitchListTile.shape": "Flutter/material.Material.shape",
-        "Flutter/material.SwitchListTile.splashRadius": "Flutter/material.CircleAvatar.radius",
         "Flutter/material.SwitchListTile.thumbColor": "Flutter/material.Switch.thumbColor",
         "Flutter/material.SwitchListTile.tileColor": "Flutter/painting.BoxDecoration.color",
         "Flutter/material.SwitchListTile.trackColor": "Flutter/material.Switch.trackColor",
         "Flutter/material.SwitchListTile.trackOutlineColor": "Flutter/material.Switch.trackOutlineColor",
         "Flutter/material.SwitchThemeData.overlayColor": "Flutter/painting.BoxDecoration.color",
         "Flutter/material.SwitchThemeData.padding": "Flutter/widgets.Padding.padding",
-        "Flutter/material.SwitchThemeData.splashRadius": "Flutter/material.CircleAvatar.radius",
         "Flutter/material.SwitchThemeData.thumbColor": "Flutter/material.Switch.thumbColor",
         "Flutter/material.SwitchThemeData.trackColor": "Flutter/material.Switch.trackColor",
         "Flutter/material.SwitchThemeData.trackOutlineColor": "Flutter/material.Switch.trackOutlineColor",
@@ -2967,7 +2957,6 @@
         "Flutter/widgets.ToggleablePainter.inactiveColor": "Flutter/painting.BoxDecoration.color",
         "Flutter/widgets.ToggleablePainter.inactiveReactionColor": "Flutter/painting.BoxDecoration.color",
         "Flutter/widgets.ToggleablePainter.reactionColor": "Flutter/painting.BoxDecoration.color",
-        "Flutter/widgets.ToggleablePainter.splashRadius": "Flutter/material.CircleAvatar.radius",
         "Flutter/widgets.TrackingScrollController.initialScrollOffset": "Flutter/widgets.ScrollController.initialScrollOffset",
         "Flutter/widgets.Transform.filterQuality": "Flutter/widgets.Image.filterQuality",
         "Flutter/widgets.TreeSliverNode.isExpanded": "Flutter/material.Badge.isLabelVisible",
@@ -3076,6 +3065,7 @@
         "GTK/TreeViewColumn.spacing": "GTK/Box.spacing",
         "GTK/TreeViewColumn.visible": "GTK/Widget.visible",
         "GTK/Window.deletable": "GTK/Widget.visible",
+        "ReactNative/ImageStyle.overflow": "ReactNative/ViewStyle.overflow",
         "ReactNative/ViewStyle.experimental_backgroundImage": "ReactNative/ViewStyle.backgroundImage",
         "ReactNative/ViewStyle.experimental_backgroundPosition": "ReactNative/ViewStyle.backgroundPosition",
         "ReactNative/ViewStyle.experimental_backgroundRepeat": "ReactNative/ViewStyle.backgroundRepeat",
@@ -3531,16 +3521,6 @@
         "macOS/AppKit.NSAlert.showsHelp": "iOS/UIKit.UISearchBar.showsBookmarkButton",
         "macOS/AppKit.NSAlert.showsSuppressionButton": "iOS/UIKit.UISearchBar.showsBookmarkButton",
         "macOS/AppKit.NSApplication.userInterfaceLayoutDirection": "iOS/UIKit.UITraitCollection.layoutDirection",
-        "macOS/AppKit.NSBezierPath.CGPath": "iOS/UIKit.UIBezierPath.cgPath",
-        "macOS/AppKit.NSBezierPath.cgPath": "iOS/UIKit.UIBezierPath.cgPath",
-        "macOS/AppKit.NSBezierPath.init(cgPath:)": "iOS/UIKit.UIBezierPath.init(cgPath:)",
-        "macOS/AppKit.NSBezierPath.init(rect:)": "iOS/UIKit.UIBezierPath.init(rect:)",
-        "macOS/AppKit.NSBezierPath.lineCapStyle": "macOS/QuartzCore.CAShapeLayer.lineCap",
-        "macOS/AppKit.NSBezierPath.lineJoinStyle": "macOS/QuartzCore.CAShapeLayer.lineJoin",
-        "macOS/AppKit.NSBezierPath.lineWidth": "macOS/QuartzCore.CAShapeLayer.lineWidth",
-        "macOS/AppKit.NSBezierPath.miterLimit": "macOS/QuartzCore.CAShapeLayer.miterLimit",
-        "macOS/AppKit.NSBezierPath.setLineDash(_:count:phase:)": "iOS/UIKit.UIBezierPath.setLineDash(_:count:phase:)",
-        "macOS/AppKit.NSBezierPath.windingRule": "macOS/QuartzCore.CAShapeLayer.fillRule",
         "macOS/AppKit.NSBox.titleFont": "macOS/AppKit.NSControl.font",
         "macOS/AppKit.NSBrowser.backgroundColor": "iOS/UIKit.UIView.backgroundColor",
         "macOS/AppKit.NSBrowser.hasHorizontalScroller": "iOS/UIKit.UISearchBar.showsBookmarkButton",
@@ -3767,8 +3747,6 @@
         "macOS/SwiftUICore.HStackLayout.alignment": "iOS/SwiftUICore.HStack.init(alignment:spacing:content:)",
         "macOS/SwiftUICore.HStackLayout.spacing": "iOS/SwiftUICore.HStack.init(alignment:spacing:content:)",
         "macOS/SwiftUICore.ImageRenderer.scale": "iOS/UIKit.UIImage.scale",
-        "macOS/SwiftUICore.Path.cgPath": "iOS/SwiftUICore.Path.cgPath",
-        "macOS/SwiftUICore.Path.trimmedPath(from:to:)": "iOS/SwiftUICore.Path.trimmedPath(from:to:)",
         "macOS/SwiftUICore.Shape.fill(style:)": "iOS/SwiftUICore.Shape.fill(_:style:)",
         "macOS/SwiftUICore.ShapeStyle.blendMode(_:)": "iOS/SwiftUICore.View.blendMode(_:)",
         "macOS/SwiftUICore.VStackLayout.alignment": "iOS/SwiftUICore.VStack.init(alignment:spacing:content:)",
@@ -8126,6 +8104,7 @@
         "Qt/Item.state": "not-visual",
         "Qt/Item.states": "not-visual",
         "Qt/Item.transitions": "not-visual",
+        "ReactNative/TextStyle.verticalAlign": "component",
         "WinUI/UIElement.AllowDrop": "not-visual",
         "WinUI/UIElement.CacheMode": "not-visual",
         "WinUI/UIElement.CanDrag": "not-visual",
@@ -17425,9 +17404,6 @@
           "Flutter/material.ButtonStyle.fixedSize",
           "Flutter/material.ButtonStyle.iconSize",
           "Flutter/material.CarouselView.itemExtent",
-          "Flutter/material.Checkbox.splashRadius",
-          "Flutter/material.CheckboxListTile.splashRadius",
-          "Flutter/material.CheckboxThemeData.splashRadius",
           "Flutter/material.CircleAvatar.radius",
           "Flutter/material.Dialog.alignment",
           "Flutter/material.DialogTheme.alignment",
@@ -17454,11 +17430,8 @@
           "Flutter/material.PopupMenuThemeData.iconSize",
           "Flutter/material.ProgressIndicatorThemeData.stopIndicatorRadius",
           "Flutter/material.Radio.innerRadius",
-          "Flutter/material.Radio.splashRadius",
           "Flutter/material.RadioListTile.radioInnerRadius",
-          "Flutter/material.RadioListTile.splashRadius",
           "Flutter/material.RadioThemeData.innerRadius",
-          "Flutter/material.RadioThemeData.splashRadius",
           "Flutter/material.ReorderableListView.itemExtent",
           "Flutter/material.ReorderableListView.shrinkWrap",
           "Flutter/material.RoundRangeSliderThumbShape.disabledThumbRadius",
@@ -17482,9 +17455,6 @@
           "Flutter/material.StepStyle.connectorThickness",
           "Flutter/material.Stepper.connectorThickness",
           "Flutter/material.Stepper.stepIconWidth",
-          "Flutter/material.Switch.splashRadius",
-          "Flutter/material.SwitchListTile.splashRadius",
-          "Flutter/material.SwitchThemeData.splashRadius",
           "Flutter/material.Tab.preferredSize",
           "Flutter/material.TabBar.preferredSize",
           "Flutter/material.TabBarView.viewportFraction",
@@ -17558,8 +17528,7 @@
           "Flutter/widgets.SliverFixedExtentList.itemExtent",
           "Flutter/widgets.SliverPersistentHeaderDelegate.maxExtent",
           "Flutter/widgets.SliverReorderableList.itemExtent",
-          "Flutter/widgets.Stack.fit",
-          "Flutter/widgets.ToggleablePainter.splashRadius"
+          "Flutter/widgets.Stack.fit"
         ],
         "GPUI": [
           "GPUI/Style.size"
@@ -17897,9 +17866,6 @@
           "Flutter/material.ButtonStyle.fixedSize",
           "Flutter/material.ButtonStyle.iconSize",
           "Flutter/material.CarouselView.itemExtent",
-          "Flutter/material.Checkbox.splashRadius",
-          "Flutter/material.CheckboxListTile.splashRadius",
-          "Flutter/material.CheckboxThemeData.splashRadius",
           "Flutter/material.CircleAvatar.radius",
           "Flutter/material.DataTable.dataRowHeight",
           "Flutter/material.DataTable.headingRowHeight",
@@ -17937,11 +17903,8 @@
           "Flutter/material.PopupMenuThemeData.iconSize",
           "Flutter/material.ProgressIndicatorThemeData.stopIndicatorRadius",
           "Flutter/material.Radio.innerRadius",
-          "Flutter/material.Radio.splashRadius",
           "Flutter/material.RadioListTile.radioInnerRadius",
-          "Flutter/material.RadioListTile.splashRadius",
           "Flutter/material.RadioThemeData.innerRadius",
-          "Flutter/material.RadioThemeData.splashRadius",
           "Flutter/material.ReorderableListView.itemExtent",
           "Flutter/material.ReorderableListView.shrinkWrap",
           "Flutter/material.RoundRangeSliderThumbShape.disabledThumbRadius",
@@ -17965,9 +17928,6 @@
           "Flutter/material.SliverAppBar.expandedHeight",
           "Flutter/material.SliverAppBar.toolbarHeight",
           "Flutter/material.Stepper.stepIconHeight",
-          "Flutter/material.Switch.splashRadius",
-          "Flutter/material.SwitchListTile.splashRadius",
-          "Flutter/material.SwitchThemeData.splashRadius",
           "Flutter/material.Tab.height",
           "Flutter/material.Tab.preferredSize",
           "Flutter/material.TabBar.dividerHeight",
@@ -18052,8 +18012,7 @@
           "Flutter/widgets.SliverFixedExtentList.itemExtent",
           "Flutter/widgets.SliverPersistentHeaderDelegate.maxExtent",
           "Flutter/widgets.SliverReorderableList.itemExtent",
-          "Flutter/widgets.Stack.fit",
-          "Flutter/widgets.ToggleablePainter.splashRadius"
+          "Flutter/widgets.Stack.fit"
         ],
         "GPUI": [
           "GPUI/Style.size"
@@ -19559,7 +19518,6 @@
           "Flutter/cupertino.CupertinoSearchTextField.style",
           "Flutter/cupertino.CupertinoSegmentedControl.disabledTextColor",
           "Flutter/cupertino.CupertinoSwitch.offLabelColor",
-          "Flutter/cupertino.CupertinoSwitch.onLabelColor",
           "Flutter/cupertino.CupertinoTabBar.activeColor",
           "Flutter/cupertino.CupertinoTabBar.inactiveColor",
           "Flutter/cupertino.CupertinoTextField.placeholderStyle",
@@ -24503,7 +24461,10 @@
       "canonicalCssProperty": "white-space",
       "cssInputNames": [
         "all",
-        "white-space"
+        "text-wrap",
+        "text-wrap-mode",
+        "white-space",
+        "white-space-collapse"
       ],
       "directChromeCssInputNames": [
         "white-space"
@@ -24524,12 +24485,36 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "text-wrap"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "text-wrap-mode"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "white-space"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "white-space-collapse"
         }
       ],
       "effectiveChromeCssInputNames": [
         "all",
-        "white-space"
+        "text-wrap",
+        "text-wrap-mode",
+        "white-space",
+        "white-space-collapse"
       ],
       "gpuiExamples": {
         "chrome": 8,
@@ -24606,7 +24591,10 @@
         ],
         "Web": [
           "all",
-          "white-space"
+          "text-wrap",
+          "text-wrap-mode",
+          "white-space",
+          "white-space-collapse"
         ],
         "iOS": [
           "iOS/QuartzCore.CATextLayer.isWrapped",
@@ -38325,7 +38313,6 @@
         ],
         "ReactNative": [
           "ReactNative/TextStyle.textAlignVertical",
-          "ReactNative/TextStyle.verticalAlign",
           "ReactNative/ViewStyle.alignContent"
         ],
         "Web": [
@@ -39634,11 +39621,25 @@
     {
       "affectsGeometry": true,
       "canonicalCssProperty": null,
-      "cssInputNames": [],
+      "cssInputNames": [
+        "-webkit-line-clamp"
+      ],
       "directChromeCssInputNames": [],
-      "effectClasses": [],
-      "effectDetails": [],
-      "effectiveChromeCssInputNames": [],
+      "effectClasses": [
+        "conservative"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "-webkit-line-clamp"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "-webkit-line-clamp"
+      ],
       "gpuiExamples": {
         "chrome": 4,
         "concretePlaceholder": 0,
@@ -39726,6 +39727,9 @@
         "GTK": [
           "GTK/Label.lines"
         ],
+        "Web": [
+          "-webkit-line-clamp"
+        ],
         "iOS": [
           "iOS/SwiftUICore.EnvironmentValues.lineLimit",
           "iOS/SwiftUICore.View.lineLimit(_:)",
@@ -39749,11 +39753,25 @@
     {
       "affectsGeometry": false,
       "canonicalCssProperty": null,
-      "cssInputNames": [],
+      "cssInputNames": [
+        "-webkit-line-clamp"
+      ],
       "directChromeCssInputNames": [],
-      "effectClasses": [],
-      "effectDetails": [],
-      "effectiveChromeCssInputNames": [],
+      "effectClasses": [
+        "conservative"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "-webkit-line-clamp"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "-webkit-line-clamp"
+      ],
       "gpuiExamples": {
         "chrome": 4,
         "concretePlaceholder": 0,
@@ -39818,6 +39836,9 @@
           "GTK/CellRendererText.ellipsize",
           "GTK/Label.ellipsize",
           "GTK/ProgressBar.ellipsize"
+        ],
+        "Web": [
+          "-webkit-line-clamp"
         ],
         "iOS": [
           "iOS/SwiftUICore.EnvironmentValues.lineLimit",
@@ -40868,171 +40889,7 @@
           "Compose/androidx.compose.ui.text.TextStyle.fontFeatureSettings"
         ],
         "Flutter": [
-          "Flutter/cupertino.CupertinoDialogAction.textStyle",
-          "Flutter/cupertino.CupertinoSearchTextField.placeholderStyle",
-          "Flutter/cupertino.CupertinoSearchTextField.style",
-          "Flutter/cupertino.CupertinoTextField.placeholderStyle",
-          "Flutter/cupertino.CupertinoTextField.style",
-          "Flutter/cupertino.CupertinoTextThemeData.actionSmallTextStyle",
-          "Flutter/cupertino.CupertinoTextThemeData.actionTextStyle",
-          "Flutter/cupertino.CupertinoTextThemeData.dateTimePickerTextStyle",
-          "Flutter/cupertino.CupertinoTextThemeData.navActionTextStyle",
-          "Flutter/cupertino.CupertinoTextThemeData.navLargeTitleTextStyle",
-          "Flutter/cupertino.CupertinoTextThemeData.navTitleTextStyle",
-          "Flutter/cupertino.CupertinoTextThemeData.pickerTextStyle",
-          "Flutter/cupertino.CupertinoTextThemeData.tabLabelTextStyle",
-          "Flutter/cupertino.CupertinoTextThemeData.textStyle",
-          "Flutter/material.ActionChip.labelStyle",
-          "Flutter/material.AlertDialog.contentTextStyle",
-          "Flutter/material.AlertDialog.titleTextStyle",
-          "Flutter/material.AppBar.titleTextStyle",
-          "Flutter/material.AppBar.toolbarTextStyle",
-          "Flutter/material.AppBarTheme.titleTextStyle",
-          "Flutter/material.AppBarTheme.toolbarTextStyle",
-          "Flutter/material.AppBarThemeData.titleTextStyle",
-          "Flutter/material.AppBarThemeData.toolbarTextStyle",
-          "Flutter/material.Badge.textStyle",
-          "Flutter/material.BadgeThemeData.textStyle",
-          "Flutter/material.BottomNavigationBar.selectedLabelStyle",
-          "Flutter/material.BottomNavigationBar.unselectedLabelStyle",
-          "Flutter/material.BottomNavigationBarThemeData.selectedLabelStyle",
-          "Flutter/material.BottomNavigationBarThemeData.unselectedLabelStyle",
-          "Flutter/material.ButtonStyle.textStyle",
-          "Flutter/material.Chip.labelStyle",
-          "Flutter/material.ChipAttributes.labelStyle",
-          "Flutter/material.ChipThemeData.labelStyle",
-          "Flutter/material.ChipThemeData.secondaryLabelStyle",
-          "Flutter/material.ChoiceChip.labelStyle",
-          "Flutter/material.DataTable.dataTextStyle",
-          "Flutter/material.DataTable.headingTextStyle",
-          "Flutter/material.DataTableThemeData.dataTextStyle",
-          "Flutter/material.DataTableThemeData.headingTextStyle",
-          "Flutter/material.DatePickerThemeData.dayStyle",
-          "Flutter/material.DatePickerThemeData.headerHeadlineStyle",
-          "Flutter/material.DatePickerThemeData.headerHelpStyle",
-          "Flutter/material.DatePickerThemeData.rangePickerHeaderHeadlineStyle",
-          "Flutter/material.DatePickerThemeData.rangePickerHeaderHelpStyle",
-          "Flutter/material.DatePickerThemeData.toggleButtonTextStyle",
-          "Flutter/material.DatePickerThemeData.weekdayStyle",
-          "Flutter/material.DatePickerThemeData.yearStyle",
-          "Flutter/material.DialogTheme.contentTextStyle",
-          "Flutter/material.DialogTheme.titleTextStyle",
-          "Flutter/material.DialogThemeData.contentTextStyle",
-          "Flutter/material.DialogThemeData.titleTextStyle",
-          "Flutter/material.DropdownButton.style",
-          "Flutter/material.DropdownMenu.textStyle",
-          "Flutter/material.DropdownMenuThemeData.textStyle",
-          "Flutter/material.FilterChip.labelStyle",
-          "Flutter/material.FloatingActionButton.extendedTextStyle",
-          "Flutter/material.FloatingActionButtonThemeData.extendedTextStyle",
-          "Flutter/material.InputChip.labelStyle",
-          "Flutter/material.InputDecoration.counterStyle",
-          "Flutter/material.InputDecoration.errorStyle",
-          "Flutter/material.InputDecoration.floatingLabelStyle",
-          "Flutter/material.InputDecoration.helperStyle",
-          "Flutter/material.InputDecoration.hintStyle",
-          "Flutter/material.InputDecoration.labelStyle",
-          "Flutter/material.InputDecoration.prefixStyle",
-          "Flutter/material.InputDecoration.suffixStyle",
-          "Flutter/material.InputDecorationTheme.counterStyle",
-          "Flutter/material.InputDecorationTheme.errorStyle",
-          "Flutter/material.InputDecorationTheme.floatingLabelStyle",
-          "Flutter/material.InputDecorationTheme.helperStyle",
-          "Flutter/material.InputDecorationTheme.hintStyle",
-          "Flutter/material.InputDecorationTheme.labelStyle",
-          "Flutter/material.InputDecorationTheme.prefixStyle",
-          "Flutter/material.InputDecorationTheme.suffixStyle",
-          "Flutter/material.InputDecorationThemeData.counterStyle",
-          "Flutter/material.InputDecorationThemeData.errorStyle",
-          "Flutter/material.InputDecorationThemeData.floatingLabelStyle",
-          "Flutter/material.InputDecorationThemeData.helperStyle",
-          "Flutter/material.InputDecorationThemeData.hintStyle",
-          "Flutter/material.InputDecorationThemeData.labelStyle",
-          "Flutter/material.InputDecorationThemeData.prefixStyle",
-          "Flutter/material.InputDecorationThemeData.suffixStyle",
-          "Flutter/material.InputDecorator.baseStyle",
-          "Flutter/material.ListTile.leadingAndTrailingTextStyle",
-          "Flutter/material.ListTile.subtitleTextStyle",
-          "Flutter/material.ListTile.titleTextStyle",
-          "Flutter/material.ListTileThemeData.leadingAndTrailingTextStyle",
-          "Flutter/material.ListTileThemeData.subtitleTextStyle",
-          "Flutter/material.ListTileThemeData.titleTextStyle",
-          "Flutter/material.Material.textStyle",
-          "Flutter/material.MaterialBanner.contentTextStyle",
-          "Flutter/material.MaterialBannerThemeData.contentTextStyle",
-          "Flutter/material.NavigationBar.labelTextStyle",
-          "Flutter/material.NavigationBarThemeData.labelTextStyle",
-          "Flutter/material.NavigationDrawerThemeData.labelTextStyle",
-          "Flutter/material.NavigationRail.selectedLabelTextStyle",
-          "Flutter/material.NavigationRail.unselectedLabelTextStyle",
-          "Flutter/material.NavigationRailThemeData.selectedLabelTextStyle",
-          "Flutter/material.NavigationRailThemeData.unselectedLabelTextStyle",
-          "Flutter/material.PopupMenuItem.labelTextStyle",
-          "Flutter/material.PopupMenuItem.textStyle",
-          "Flutter/material.PopupMenuThemeData.labelTextStyle",
-          "Flutter/material.PopupMenuThemeData.textStyle",
-          "Flutter/material.RawChip.labelStyle",
-          "Flutter/material.RawMaterialButton.textStyle",
-          "Flutter/material.SearchAnchor.headerHintStyle",
-          "Flutter/material.SearchAnchor.headerTextStyle",
-          "Flutter/material.SearchBar.hintStyle",
-          "Flutter/material.SearchBar.textStyle",
-          "Flutter/material.SearchBarThemeData.hintStyle",
-          "Flutter/material.SearchBarThemeData.textStyle",
-          "Flutter/material.SearchDelegate.searchFieldStyle",
-          "Flutter/material.SearchViewThemeData.headerHintStyle",
-          "Flutter/material.SearchViewThemeData.headerTextStyle",
-          "Flutter/material.SelectableText.style",
-          "Flutter/material.SimpleDialog.contentTextStyle",
-          "Flutter/material.SimpleDialog.titleTextStyle",
-          "Flutter/material.SliderThemeData.valueIndicatorTextStyle",
-          "Flutter/material.SliverAppBar.titleTextStyle",
-          "Flutter/material.SliverAppBar.toolbarTextStyle",
-          "Flutter/material.SnackBarThemeData.contentTextStyle",
-          "Flutter/material.StepStyle.indexStyle",
-          "Flutter/material.TabBar.labelStyle",
-          "Flutter/material.TabBar.unselectedLabelStyle",
-          "Flutter/material.TabBarTheme.labelStyle",
-          "Flutter/material.TabBarTheme.unselectedLabelStyle",
-          "Flutter/material.TabBarThemeData.labelStyle",
-          "Flutter/material.TabBarThemeData.unselectedLabelStyle",
-          "Flutter/material.TextField.style",
-          "Flutter/material.TextTheme.bodyLarge",
-          "Flutter/material.TextTheme.bodyMedium",
-          "Flutter/material.TextTheme.bodySmall",
-          "Flutter/material.TextTheme.displayLarge",
-          "Flutter/material.TextTheme.displayMedium",
-          "Flutter/material.TextTheme.displaySmall",
-          "Flutter/material.TextTheme.headlineLarge",
-          "Flutter/material.TextTheme.headlineMedium",
-          "Flutter/material.TextTheme.headlineSmall",
-          "Flutter/material.TextTheme.labelLarge",
-          "Flutter/material.TextTheme.labelMedium",
-          "Flutter/material.TextTheme.labelSmall",
-          "Flutter/material.TextTheme.titleLarge",
-          "Flutter/material.TextTheme.titleMedium",
-          "Flutter/material.TextTheme.titleSmall",
-          "Flutter/material.TimePickerThemeData.dayPeriodTextStyle",
-          "Flutter/material.TimePickerThemeData.dialTextStyle",
-          "Flutter/material.TimePickerThemeData.helpTextStyle",
-          "Flutter/material.TimePickerThemeData.hourMinuteTextStyle",
-          "Flutter/material.TimePickerThemeData.timeSelectorSeparatorTextStyle",
-          "Flutter/material.ToggleButtons.textStyle",
-          "Flutter/material.ToggleButtonsThemeData.textStyle",
-          "Flutter/material.Tooltip.textStyle",
-          "Flutter/material.TooltipThemeData.textStyle",
-          "Flutter/painting.InlineSpan.style",
-          "Flutter/painting.TextStyle.fontFeatures",
-          "Flutter/rendering.RenderErrorBox.textStyle",
-          "Flutter/widgets.AnimatedDefaultTextStyle.style",
-          "Flutter/widgets.Banner.textStyle",
-          "Flutter/widgets.BannerPainter.textStyle",
-          "Flutter/widgets.DefaultTextStyle.style",
-          "Flutter/widgets.DefaultTextStyleTransition.style",
-          "Flutter/widgets.EditableText.style",
-          "Flutter/widgets.SpellCheckConfiguration.misspelledTextStyle",
-          "Flutter/widgets.Text.style",
-          "Flutter/widgets.WidgetsApp.textStyle"
+          "Flutter/painting.TextStyle.fontFeatures"
         ],
         "GPUI": [
           "GPUI/TextStyle.font_features"
@@ -41207,168 +41064,7 @@
           "Compose/androidx.compose.ui.text.font.ResourceFont.variationSettings"
         ],
         "Flutter": [
-          "Flutter/cupertino.CupertinoDialogAction.textStyle",
-          "Flutter/cupertino.CupertinoSearchTextField.placeholderStyle",
-          "Flutter/cupertino.CupertinoSearchTextField.style",
-          "Flutter/cupertino.CupertinoTextField.placeholderStyle",
-          "Flutter/cupertino.CupertinoTextField.style",
-          "Flutter/cupertino.CupertinoTextThemeData.actionSmallTextStyle",
-          "Flutter/cupertino.CupertinoTextThemeData.actionTextStyle",
-          "Flutter/cupertino.CupertinoTextThemeData.dateTimePickerTextStyle",
-          "Flutter/cupertino.CupertinoTextThemeData.navActionTextStyle",
-          "Flutter/cupertino.CupertinoTextThemeData.navLargeTitleTextStyle",
-          "Flutter/cupertino.CupertinoTextThemeData.navTitleTextStyle",
-          "Flutter/cupertino.CupertinoTextThemeData.pickerTextStyle",
-          "Flutter/cupertino.CupertinoTextThemeData.tabLabelTextStyle",
-          "Flutter/cupertino.CupertinoTextThemeData.textStyle",
-          "Flutter/material.ActionChip.labelStyle",
-          "Flutter/material.AlertDialog.contentTextStyle",
-          "Flutter/material.AlertDialog.titleTextStyle",
-          "Flutter/material.AppBar.titleTextStyle",
-          "Flutter/material.AppBar.toolbarTextStyle",
-          "Flutter/material.AppBarTheme.titleTextStyle",
-          "Flutter/material.AppBarTheme.toolbarTextStyle",
-          "Flutter/material.AppBarThemeData.titleTextStyle",
-          "Flutter/material.AppBarThemeData.toolbarTextStyle",
-          "Flutter/material.Badge.textStyle",
-          "Flutter/material.BadgeThemeData.textStyle",
-          "Flutter/material.BottomNavigationBar.selectedLabelStyle",
-          "Flutter/material.BottomNavigationBar.unselectedLabelStyle",
-          "Flutter/material.BottomNavigationBarThemeData.selectedLabelStyle",
-          "Flutter/material.BottomNavigationBarThemeData.unselectedLabelStyle",
-          "Flutter/material.ButtonStyle.textStyle",
-          "Flutter/material.Chip.labelStyle",
-          "Flutter/material.ChipAttributes.labelStyle",
-          "Flutter/material.ChipThemeData.labelStyle",
-          "Flutter/material.ChipThemeData.secondaryLabelStyle",
-          "Flutter/material.ChoiceChip.labelStyle",
-          "Flutter/material.DataTable.dataTextStyle",
-          "Flutter/material.DataTable.headingTextStyle",
-          "Flutter/material.DataTableThemeData.dataTextStyle",
-          "Flutter/material.DataTableThemeData.headingTextStyle",
-          "Flutter/material.DatePickerThemeData.dayStyle",
-          "Flutter/material.DatePickerThemeData.headerHeadlineStyle",
-          "Flutter/material.DatePickerThemeData.headerHelpStyle",
-          "Flutter/material.DatePickerThemeData.rangePickerHeaderHeadlineStyle",
-          "Flutter/material.DatePickerThemeData.rangePickerHeaderHelpStyle",
-          "Flutter/material.DatePickerThemeData.toggleButtonTextStyle",
-          "Flutter/material.DatePickerThemeData.weekdayStyle",
-          "Flutter/material.DatePickerThemeData.yearStyle",
-          "Flutter/material.DialogTheme.contentTextStyle",
-          "Flutter/material.DialogTheme.titleTextStyle",
-          "Flutter/material.DialogThemeData.contentTextStyle",
-          "Flutter/material.DialogThemeData.titleTextStyle",
-          "Flutter/material.DropdownButton.style",
-          "Flutter/material.DropdownMenu.textStyle",
-          "Flutter/material.DropdownMenuThemeData.textStyle",
-          "Flutter/material.FilterChip.labelStyle",
-          "Flutter/material.FloatingActionButton.extendedTextStyle",
-          "Flutter/material.FloatingActionButtonThemeData.extendedTextStyle",
-          "Flutter/material.InputChip.labelStyle",
-          "Flutter/material.InputDecoration.counterStyle",
-          "Flutter/material.InputDecoration.errorStyle",
-          "Flutter/material.InputDecoration.floatingLabelStyle",
-          "Flutter/material.InputDecoration.helperStyle",
-          "Flutter/material.InputDecoration.hintStyle",
-          "Flutter/material.InputDecoration.labelStyle",
-          "Flutter/material.InputDecoration.prefixStyle",
-          "Flutter/material.InputDecoration.suffixStyle",
-          "Flutter/material.InputDecorationTheme.counterStyle",
-          "Flutter/material.InputDecorationTheme.errorStyle",
-          "Flutter/material.InputDecorationTheme.floatingLabelStyle",
-          "Flutter/material.InputDecorationTheme.helperStyle",
-          "Flutter/material.InputDecorationTheme.hintStyle",
-          "Flutter/material.InputDecorationTheme.labelStyle",
-          "Flutter/material.InputDecorationTheme.prefixStyle",
-          "Flutter/material.InputDecorationTheme.suffixStyle",
-          "Flutter/material.InputDecorationThemeData.counterStyle",
-          "Flutter/material.InputDecorationThemeData.errorStyle",
-          "Flutter/material.InputDecorationThemeData.floatingLabelStyle",
-          "Flutter/material.InputDecorationThemeData.helperStyle",
-          "Flutter/material.InputDecorationThemeData.hintStyle",
-          "Flutter/material.InputDecorationThemeData.labelStyle",
-          "Flutter/material.InputDecorationThemeData.prefixStyle",
-          "Flutter/material.InputDecorationThemeData.suffixStyle",
-          "Flutter/material.InputDecorator.baseStyle",
-          "Flutter/material.ListTile.leadingAndTrailingTextStyle",
-          "Flutter/material.ListTile.subtitleTextStyle",
-          "Flutter/material.ListTile.titleTextStyle",
-          "Flutter/material.ListTileThemeData.leadingAndTrailingTextStyle",
-          "Flutter/material.ListTileThemeData.subtitleTextStyle",
-          "Flutter/material.ListTileThemeData.titleTextStyle",
-          "Flutter/material.Material.textStyle",
-          "Flutter/material.MaterialBanner.contentTextStyle",
-          "Flutter/material.MaterialBannerThemeData.contentTextStyle",
-          "Flutter/material.NavigationBar.labelTextStyle",
-          "Flutter/material.NavigationBarThemeData.labelTextStyle",
-          "Flutter/material.NavigationDrawerThemeData.labelTextStyle",
-          "Flutter/material.NavigationRail.selectedLabelTextStyle",
-          "Flutter/material.NavigationRail.unselectedLabelTextStyle",
-          "Flutter/material.NavigationRailThemeData.selectedLabelTextStyle",
-          "Flutter/material.NavigationRailThemeData.unselectedLabelTextStyle",
-          "Flutter/material.PopupMenuItem.labelTextStyle",
-          "Flutter/material.PopupMenuItem.textStyle",
-          "Flutter/material.PopupMenuThemeData.labelTextStyle",
-          "Flutter/material.PopupMenuThemeData.textStyle",
-          "Flutter/material.RawChip.labelStyle",
-          "Flutter/material.RawMaterialButton.textStyle",
-          "Flutter/material.SearchAnchor.headerHintStyle",
-          "Flutter/material.SearchAnchor.headerTextStyle",
-          "Flutter/material.SearchBar.hintStyle",
-          "Flutter/material.SearchBar.textStyle",
-          "Flutter/material.SearchBarThemeData.hintStyle",
-          "Flutter/material.SearchBarThemeData.textStyle",
-          "Flutter/material.SearchDelegate.searchFieldStyle",
-          "Flutter/material.SearchViewThemeData.headerHintStyle",
-          "Flutter/material.SearchViewThemeData.headerTextStyle",
-          "Flutter/material.SelectableText.style",
-          "Flutter/material.SimpleDialog.contentTextStyle",
-          "Flutter/material.SimpleDialog.titleTextStyle",
-          "Flutter/material.SliderThemeData.valueIndicatorTextStyle",
-          "Flutter/material.SliverAppBar.titleTextStyle",
-          "Flutter/material.SliverAppBar.toolbarTextStyle",
-          "Flutter/material.SnackBarThemeData.contentTextStyle",
-          "Flutter/material.StepStyle.indexStyle",
-          "Flutter/material.TabBar.labelStyle",
-          "Flutter/material.TabBar.unselectedLabelStyle",
-          "Flutter/material.TabBarTheme.labelStyle",
-          "Flutter/material.TabBarTheme.unselectedLabelStyle",
-          "Flutter/material.TabBarThemeData.labelStyle",
-          "Flutter/material.TabBarThemeData.unselectedLabelStyle",
-          "Flutter/material.TextField.style",
-          "Flutter/material.TextTheme.bodyLarge",
-          "Flutter/material.TextTheme.bodyMedium",
-          "Flutter/material.TextTheme.bodySmall",
-          "Flutter/material.TextTheme.displayLarge",
-          "Flutter/material.TextTheme.displayMedium",
-          "Flutter/material.TextTheme.displaySmall",
-          "Flutter/material.TextTheme.headlineLarge",
-          "Flutter/material.TextTheme.headlineMedium",
-          "Flutter/material.TextTheme.headlineSmall",
-          "Flutter/material.TextTheme.labelLarge",
-          "Flutter/material.TextTheme.labelMedium",
-          "Flutter/material.TextTheme.labelSmall",
-          "Flutter/material.TextTheme.titleLarge",
-          "Flutter/material.TextTheme.titleMedium",
-          "Flutter/material.TextTheme.titleSmall",
-          "Flutter/material.TimePickerThemeData.dayPeriodTextStyle",
-          "Flutter/material.TimePickerThemeData.dialTextStyle",
-          "Flutter/material.TimePickerThemeData.helpTextStyle",
-          "Flutter/material.TimePickerThemeData.hourMinuteTextStyle",
-          "Flutter/material.TimePickerThemeData.timeSelectorSeparatorTextStyle",
-          "Flutter/material.ToggleButtons.textStyle",
-          "Flutter/material.ToggleButtonsThemeData.textStyle",
-          "Flutter/material.Tooltip.textStyle",
-          "Flutter/material.TooltipThemeData.textStyle",
-          "Flutter/painting.InlineSpan.style",
           "Flutter/painting.TextStyle.fontVariations",
-          "Flutter/rendering.RenderErrorBox.textStyle",
-          "Flutter/widgets.AnimatedDefaultTextStyle.style",
-          "Flutter/widgets.Banner.textStyle",
-          "Flutter/widgets.BannerPainter.textStyle",
-          "Flutter/widgets.DefaultTextStyle.style",
-          "Flutter/widgets.DefaultTextStyleTransition.style",
-          "Flutter/widgets.EditableText.style",
           "Flutter/widgets.Icon.fill",
           "Flutter/widgets.Icon.grade",
           "Flutter/widgets.Icon.opticalSize",
@@ -41376,10 +41072,7 @@
           "Flutter/widgets.IconThemeData.fill",
           "Flutter/widgets.IconThemeData.grade",
           "Flutter/widgets.IconThemeData.opticalSize",
-          "Flutter/widgets.IconThemeData.weight",
-          "Flutter/widgets.SpellCheckConfiguration.misspelledTextStyle",
-          "Flutter/widgets.Text.style",
-          "Flutter/widgets.WidgetsApp.textStyle"
+          "Flutter/widgets.IconThemeData.weight"
         ],
         "GTK": [
           "GTK/CellRendererText.stretch",
@@ -43372,7 +43065,6 @@
           "iOS/UIKit.UIBezierPath.lineWidth"
         ],
         "macOS": [
-          "macOS/AppKit.NSBezierPath.lineWidth",
           "macOS/QuartzCore.CAShapeLayer.lineWidth",
           "macOS/SwiftUICore.StrokeStyle.lineWidth",
           "macOS/SwiftUICore._StrokedShape.style"
@@ -43492,7 +43184,6 @@
           "iOS/UIKit.UIBezierPath.lineCapStyle"
         ],
         "macOS": [
-          "macOS/AppKit.NSBezierPath.lineCapStyle",
           "macOS/QuartzCore.CAShapeLayer.lineCap",
           "macOS/SwiftUICore.StrokeStyle.lineCap",
           "macOS/SwiftUICore._StrokedShape.style"
@@ -43608,7 +43299,6 @@
           "iOS/UIKit.UIBezierPath.lineJoinStyle"
         ],
         "macOS": [
-          "macOS/AppKit.NSBezierPath.lineJoinStyle",
           "macOS/QuartzCore.CAShapeLayer.lineJoin",
           "macOS/SwiftUICore.StrokeStyle.lineJoin",
           "macOS/SwiftUICore._StrokedShape.style"
@@ -43724,7 +43414,6 @@
           "iOS/UIKit.UIBezierPath.miterLimit"
         ],
         "macOS": [
-          "macOS/AppKit.NSBezierPath.miterLimit",
           "macOS/QuartzCore.CAShapeLayer.miterLimit",
           "macOS/SwiftUICore.StrokeStyle.miterLimit",
           "macOS/SwiftUICore._StrokedShape.style"
@@ -43826,11 +43515,9 @@
           "iOS/SwiftUICore.ShapeView.stroke(_:lineWidth:antialiased:)",
           "iOS/SwiftUICore.ShapeView.stroke(_:style:antialiased:)",
           "iOS/SwiftUICore.StrokeShapeView.init(shape:style:strokeStyle:isAntialiased:background:)",
-          "iOS/SwiftUICore.StrokeStyle.dash",
-          "iOS/UIKit.UIBezierPath.setLineDash(_:count:phase:)"
+          "iOS/SwiftUICore.StrokeStyle.dash"
         ],
         "macOS": [
-          "macOS/AppKit.NSBezierPath.setLineDash(_:count:phase:)",
           "macOS/QuartzCore.CAShapeLayer.lineDashPattern",
           "macOS/SwiftUICore.StrokeStyle.dash",
           "macOS/SwiftUICore._StrokedShape.style"
@@ -43932,11 +43619,9 @@
           "iOS/SwiftUICore.ShapeView.stroke(_:lineWidth:antialiased:)",
           "iOS/SwiftUICore.ShapeView.stroke(_:style:antialiased:)",
           "iOS/SwiftUICore.StrokeShapeView.init(shape:style:strokeStyle:isAntialiased:background:)",
-          "iOS/SwiftUICore.StrokeStyle.dashPhase",
-          "iOS/UIKit.UIBezierPath.setLineDash(_:count:phase:)"
+          "iOS/SwiftUICore.StrokeStyle.dashPhase"
         ],
         "macOS": [
-          "macOS/AppKit.NSBezierPath.setLineDash(_:count:phase:)",
           "macOS/QuartzCore.CAShapeLayer.lineDashPhase",
           "macOS/SwiftUICore.StrokeStyle.dashPhase",
           "macOS/SwiftUICore._StrokedShape.style"
@@ -45562,7 +45247,6 @@
           "iOS/UIKit.UIBezierPath.usesEvenOddFillRule"
         ],
         "macOS": [
-          "macOS/AppKit.NSBezierPath.windingRule",
           "macOS/QuartzCore.CAShapeLayer.fillRule",
           "macOS/SwiftUICore.FillStyle.isEOFilled",
           "macOS/SwiftUICore.Shape.fill(style:)",
@@ -47841,12 +47525,10 @@
         ],
         "iOS": [
           "iOS/QuartzCore.CAShapeLayer.strokeStart",
-          "iOS/SwiftUICore.Path.trimmedPath(from:to:)",
           "iOS/SwiftUICore.Shape.trim(from:to:)"
         ],
         "macOS": [
           "macOS/QuartzCore.CAShapeLayer.strokeStart",
-          "macOS/SwiftUICore.Path.trimmedPath(from:to:)",
           "macOS/SwiftUICore._TrimmedShape.startFraction"
         ]
       },
@@ -47913,12 +47595,10 @@
         ],
         "iOS": [
           "iOS/QuartzCore.CAShapeLayer.strokeEnd",
-          "iOS/SwiftUICore.Path.trimmedPath(from:to:)",
           "iOS/SwiftUICore.Shape.trim(from:to:)"
         ],
         "macOS": [
           "macOS/QuartzCore.CAShapeLayer.strokeEnd",
-          "macOS/SwiftUICore.Path.trimmedPath(from:to:)",
           "macOS/SwiftUICore._TrimmedShape.endFraction"
         ]
       },
@@ -54168,9 +53848,6 @@
         }
       },
       "sourceInputs": {
-        "ReactNative": [
-          "ReactNative/ViewStyle.transformOrigin"
-        ],
         "Web": [
           "-webkit-transform-origin",
           "-webkit-transform-origin-x",
@@ -57169,7 +56846,9 @@
       "cssInputNames": [
         "all",
         "scroll-padding",
+        "scroll-padding-block",
         "scroll-padding-block-start",
+        "scroll-padding-inline",
         "scroll-padding-inline-end",
         "scroll-padding-inline-start",
         "scroll-padding-top"
@@ -57201,7 +56880,21 @@
           "affectsPaint": false,
           "category": "scroll",
           "classified": true,
+          "cssProperty": "scroll-padding-block"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
           "cssProperty": "scroll-padding-block-start"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
+          "cssProperty": "scroll-padding-inline"
         },
         {
           "affectsLayout": false,
@@ -57228,7 +56921,9 @@
       "effectiveChromeCssInputNames": [
         "all",
         "scroll-padding",
+        "scroll-padding-block",
         "scroll-padding-block-start",
+        "scroll-padding-inline",
         "scroll-padding-inline-end",
         "scroll-padding-inline-start",
         "scroll-padding-top"
@@ -57280,7 +56975,9 @@
         "Web": [
           "all",
           "scroll-padding",
+          "scroll-padding-block",
           "scroll-padding-block-start",
+          "scroll-padding-inline",
           "scroll-padding-inline-end",
           "scroll-padding-inline-start",
           "scroll-padding-top"
@@ -57295,8 +56992,10 @@
       "cssInputNames": [
         "all",
         "scroll-padding",
+        "scroll-padding-block",
         "scroll-padding-block-end",
         "scroll-padding-block-start",
+        "scroll-padding-inline",
         "scroll-padding-inline-end",
         "scroll-padding-inline-start",
         "scroll-padding-right"
@@ -57328,6 +57027,13 @@
           "affectsPaint": false,
           "category": "scroll",
           "classified": true,
+          "cssProperty": "scroll-padding-block"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
           "cssProperty": "scroll-padding-block-end"
         },
         {
@@ -57336,6 +57042,13 @@
           "category": "scroll",
           "classified": true,
           "cssProperty": "scroll-padding-block-start"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
+          "cssProperty": "scroll-padding-inline"
         },
         {
           "affectsLayout": false,
@@ -57362,8 +57075,10 @@
       "effectiveChromeCssInputNames": [
         "all",
         "scroll-padding",
+        "scroll-padding-block",
         "scroll-padding-block-end",
         "scroll-padding-block-start",
+        "scroll-padding-inline",
         "scroll-padding-inline-end",
         "scroll-padding-inline-start",
         "scroll-padding-right"
@@ -57415,8 +57130,10 @@
         "Web": [
           "all",
           "scroll-padding",
+          "scroll-padding-block",
           "scroll-padding-block-end",
           "scroll-padding-block-start",
+          "scroll-padding-inline",
           "scroll-padding-inline-end",
           "scroll-padding-inline-start",
           "scroll-padding-right"
@@ -57431,8 +57148,10 @@
       "cssInputNames": [
         "all",
         "scroll-padding",
+        "scroll-padding-block",
         "scroll-padding-block-end",
         "scroll-padding-bottom",
+        "scroll-padding-inline",
         "scroll-padding-inline-end",
         "scroll-padding-inline-start"
       ],
@@ -57463,6 +57182,13 @@
           "affectsPaint": false,
           "category": "scroll",
           "classified": true,
+          "cssProperty": "scroll-padding-block"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
           "cssProperty": "scroll-padding-block-end"
         },
         {
@@ -57471,6 +57197,13 @@
           "category": "scroll",
           "classified": true,
           "cssProperty": "scroll-padding-bottom"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
+          "cssProperty": "scroll-padding-inline"
         },
         {
           "affectsLayout": false,
@@ -57490,8 +57223,10 @@
       "effectiveChromeCssInputNames": [
         "all",
         "scroll-padding",
+        "scroll-padding-block",
         "scroll-padding-block-end",
         "scroll-padding-bottom",
+        "scroll-padding-inline",
         "scroll-padding-inline-end",
         "scroll-padding-inline-start"
       ],
@@ -57542,8 +57277,10 @@
         "Web": [
           "all",
           "scroll-padding",
+          "scroll-padding-block",
           "scroll-padding-block-end",
           "scroll-padding-bottom",
+          "scroll-padding-inline",
           "scroll-padding-inline-end",
           "scroll-padding-inline-start"
         ]
@@ -57557,8 +57294,10 @@
       "cssInputNames": [
         "all",
         "scroll-padding",
+        "scroll-padding-block",
         "scroll-padding-block-end",
         "scroll-padding-block-start",
+        "scroll-padding-inline",
         "scroll-padding-inline-end",
         "scroll-padding-inline-start",
         "scroll-padding-left"
@@ -57590,6 +57329,13 @@
           "affectsPaint": false,
           "category": "scroll",
           "classified": true,
+          "cssProperty": "scroll-padding-block"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
           "cssProperty": "scroll-padding-block-end"
         },
         {
@@ -57598,6 +57344,13 @@
           "category": "scroll",
           "classified": true,
           "cssProperty": "scroll-padding-block-start"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
+          "cssProperty": "scroll-padding-inline"
         },
         {
           "affectsLayout": false,
@@ -57624,8 +57377,10 @@
       "effectiveChromeCssInputNames": [
         "all",
         "scroll-padding",
+        "scroll-padding-block",
         "scroll-padding-block-end",
         "scroll-padding-block-start",
+        "scroll-padding-inline",
         "scroll-padding-inline-end",
         "scroll-padding-inline-start",
         "scroll-padding-left"
@@ -57677,8 +57432,10 @@
         "Web": [
           "all",
           "scroll-padding",
+          "scroll-padding-block",
           "scroll-padding-block-end",
           "scroll-padding-block-start",
+          "scroll-padding-inline",
           "scroll-padding-inline-end",
           "scroll-padding-inline-start",
           "scroll-padding-left"
@@ -57693,7 +57450,9 @@
       "cssInputNames": [
         "all",
         "scroll-margin",
+        "scroll-margin-block",
         "scroll-margin-block-start",
+        "scroll-margin-inline",
         "scroll-margin-inline-end",
         "scroll-margin-inline-start",
         "scroll-margin-top"
@@ -57725,7 +57484,21 @@
           "affectsPaint": false,
           "category": "scroll",
           "classified": true,
+          "cssProperty": "scroll-margin-block"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
           "cssProperty": "scroll-margin-block-start"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
+          "cssProperty": "scroll-margin-inline"
         },
         {
           "affectsLayout": false,
@@ -57752,7 +57525,9 @@
       "effectiveChromeCssInputNames": [
         "all",
         "scroll-margin",
+        "scroll-margin-block",
         "scroll-margin-block-start",
+        "scroll-margin-inline",
         "scroll-margin-inline-end",
         "scroll-margin-inline-start",
         "scroll-margin-top"
@@ -57804,7 +57579,9 @@
         "Web": [
           "all",
           "scroll-margin",
+          "scroll-margin-block",
           "scroll-margin-block-start",
+          "scroll-margin-inline",
           "scroll-margin-inline-end",
           "scroll-margin-inline-start",
           "scroll-margin-top"
@@ -57819,8 +57596,10 @@
       "cssInputNames": [
         "all",
         "scroll-margin",
+        "scroll-margin-block",
         "scroll-margin-block-end",
         "scroll-margin-block-start",
+        "scroll-margin-inline",
         "scroll-margin-inline-end",
         "scroll-margin-inline-start",
         "scroll-margin-right"
@@ -57852,6 +57631,13 @@
           "affectsPaint": false,
           "category": "scroll",
           "classified": true,
+          "cssProperty": "scroll-margin-block"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
           "cssProperty": "scroll-margin-block-end"
         },
         {
@@ -57860,6 +57646,13 @@
           "category": "scroll",
           "classified": true,
           "cssProperty": "scroll-margin-block-start"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
+          "cssProperty": "scroll-margin-inline"
         },
         {
           "affectsLayout": false,
@@ -57886,8 +57679,10 @@
       "effectiveChromeCssInputNames": [
         "all",
         "scroll-margin",
+        "scroll-margin-block",
         "scroll-margin-block-end",
         "scroll-margin-block-start",
+        "scroll-margin-inline",
         "scroll-margin-inline-end",
         "scroll-margin-inline-start",
         "scroll-margin-right"
@@ -57939,8 +57734,10 @@
         "Web": [
           "all",
           "scroll-margin",
+          "scroll-margin-block",
           "scroll-margin-block-end",
           "scroll-margin-block-start",
+          "scroll-margin-inline",
           "scroll-margin-inline-end",
           "scroll-margin-inline-start",
           "scroll-margin-right"
@@ -57955,8 +57752,10 @@
       "cssInputNames": [
         "all",
         "scroll-margin",
+        "scroll-margin-block",
         "scroll-margin-block-end",
         "scroll-margin-bottom",
+        "scroll-margin-inline",
         "scroll-margin-inline-end",
         "scroll-margin-inline-start"
       ],
@@ -57987,6 +57786,13 @@
           "affectsPaint": false,
           "category": "scroll",
           "classified": true,
+          "cssProperty": "scroll-margin-block"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
           "cssProperty": "scroll-margin-block-end"
         },
         {
@@ -57995,6 +57801,13 @@
           "category": "scroll",
           "classified": true,
           "cssProperty": "scroll-margin-bottom"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
+          "cssProperty": "scroll-margin-inline"
         },
         {
           "affectsLayout": false,
@@ -58014,8 +57827,10 @@
       "effectiveChromeCssInputNames": [
         "all",
         "scroll-margin",
+        "scroll-margin-block",
         "scroll-margin-block-end",
         "scroll-margin-bottom",
+        "scroll-margin-inline",
         "scroll-margin-inline-end",
         "scroll-margin-inline-start"
       ],
@@ -58066,8 +57881,10 @@
         "Web": [
           "all",
           "scroll-margin",
+          "scroll-margin-block",
           "scroll-margin-block-end",
           "scroll-margin-bottom",
+          "scroll-margin-inline",
           "scroll-margin-inline-end",
           "scroll-margin-inline-start"
         ]
@@ -58081,8 +57898,10 @@
       "cssInputNames": [
         "all",
         "scroll-margin",
+        "scroll-margin-block",
         "scroll-margin-block-end",
         "scroll-margin-block-start",
+        "scroll-margin-inline",
         "scroll-margin-inline-end",
         "scroll-margin-inline-start",
         "scroll-margin-left"
@@ -58114,6 +57933,13 @@
           "affectsPaint": false,
           "category": "scroll",
           "classified": true,
+          "cssProperty": "scroll-margin-block"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
           "cssProperty": "scroll-margin-block-end"
         },
         {
@@ -58122,6 +57948,13 @@
           "category": "scroll",
           "classified": true,
           "cssProperty": "scroll-margin-block-start"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": false,
+          "category": "scroll",
+          "classified": true,
+          "cssProperty": "scroll-margin-inline"
         },
         {
           "affectsLayout": false,
@@ -58148,8 +57981,10 @@
       "effectiveChromeCssInputNames": [
         "all",
         "scroll-margin",
+        "scroll-margin-block",
         "scroll-margin-block-end",
         "scroll-margin-block-start",
+        "scroll-margin-inline",
         "scroll-margin-inline-end",
         "scroll-margin-inline-start",
         "scroll-margin-left"
@@ -58201,8 +58036,10 @@
         "Web": [
           "all",
           "scroll-margin",
+          "scroll-margin-block",
           "scroll-margin-block-end",
           "scroll-margin-block-start",
+          "scroll-margin-inline",
           "scroll-margin-inline-end",
           "scroll-margin-inline-start",
           "scroll-margin-left"
@@ -73388,8 +73225,6 @@
           "iOS/SwiftUICore.DefaultGlassEffectShape.path(in:)",
           "iOS/SwiftUICore.Ellipse.path(in:)",
           "iOS/SwiftUICore.OffsetShape.path(in:)",
-          "iOS/SwiftUICore.Path.cgPath",
-          "iOS/SwiftUICore.Path.init(ellipseIn:)",
           "iOS/SwiftUICore.Path.path(in:)",
           "iOS/SwiftUICore.Rectangle.path(in:)",
           "iOS/SwiftUICore.RotatedShape.path(in:)",
@@ -73397,18 +73232,9 @@
           "iOS/SwiftUICore.ScaledShape.path(in:)",
           "iOS/SwiftUICore.Shape.path(in:)",
           "iOS/SwiftUICore.TransformedShape.path(in:)",
-          "iOS/SwiftUICore.UnevenRoundedRectangle.path(in:)",
-          "iOS/UIKit.UIBezierPath.cgPath",
-          "iOS/UIKit.UIBezierPath.init(cgPath:)",
-          "iOS/UIKit.UIBezierPath.init(ovalIn:)",
-          "iOS/UIKit.UIBezierPath.init(rect:)"
+          "iOS/SwiftUICore.UnevenRoundedRectangle.path(in:)"
         ],
         "macOS": [
-          "macOS/AppKit.NSBezierPath.CGPath",
-          "macOS/AppKit.NSBezierPath.cgPath",
-          "macOS/AppKit.NSBezierPath.init(cgPath:)",
-          "macOS/AppKit.NSBezierPath.init(rect:)",
-          "macOS/SwiftUICore.Path.cgPath",
           "macOS/SwiftUICore._ShapeIntersection.path(in:)",
           "macOS/SwiftUICore._ShapeLineIntersection.path(in:)",
           "macOS/SwiftUICore._ShapeLineSubtraction.path(in:)",
@@ -82734,13 +82560,6 @@
       "cssProperty": "-webkit-box-pack"
     },
     {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "-webkit-line-clamp"
-    },
-    {
       "affectsLayout": false,
       "affectsPaint": true,
       "category": "paint",
@@ -83200,34 +83019,6 @@
       "affectsPaint": false,
       "category": "scroll",
       "classified": true,
-      "cssProperty": "scroll-margin-block"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": false,
-      "category": "scroll",
-      "classified": true,
-      "cssProperty": "scroll-margin-inline"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": false,
-      "category": "scroll",
-      "classified": true,
-      "cssProperty": "scroll-padding-block"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": false,
-      "category": "scroll",
-      "classified": true,
-      "cssProperty": "scroll-padding-inline"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": false,
-      "category": "scroll",
-      "classified": true,
       "cssProperty": "scroll-snap-stop"
     },
     {
@@ -83271,13 +83062,6 @@
       "category": "conservative",
       "classified": false,
       "cssProperty": "text-rendering"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "text-wrap-mode"
     },
     {
       "affectsLayout": true,
@@ -83467,13 +83251,6 @@
       "category": "hint",
       "classified": true,
       "cssProperty": "view-transition-scope"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "white-space-collapse"
     },
     {
       "affectsLayout": false,
@@ -83692,7 +83469,7 @@
         "withoutGpuiExample": 2
       },
       "Flutter": {
-        "aliases": 2251,
+        "aliases": 2240,
         "bundles": 218,
         "dedicatedProperties": 200,
         "gpuiExamples": {
@@ -83705,13 +83482,13 @@
           "unattributed": 0,
           "unresolved": 200
         },
-        "linked": 2568,
+        "linked": 2557,
         "mappedProperties": 200,
         "noGpuiData": 0,
         "noWrites": 49,
         "noneSupportedGpui": 5,
         "partialGpui": 38,
-        "registered": 2835,
+        "registered": 2824,
         "resetOnly": 0,
         "separateRuleInputs": 218,
         "unconverted": 905,
@@ -83821,53 +83598,56 @@
         "withoutGpuiExample": 1
       },
       "ReactNative": {
-        "aliases": 4,
+        "aliases": 5,
         "bundles": 0,
-        "dedicatedProperties": 96,
+        "dedicatedProperties": 95,
         "gpuiExamples": {
-          "chrome": 1804,
+          "chrome": 1769,
           "concretePlaceholder": 5,
           "nativeHost": 14,
           "noOfficialProof": 52,
           "otherUnsupported": 0,
-          "placeholder": 101,
+          "placeholder": 100,
           "unattributed": 0,
-          "unresolved": 96
+          "unresolved": 95
         },
-        "linked": 163,
-        "mappedProperties": 96,
+        "linked": 162,
+        "mappedProperties": 95,
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 1,
         "partialGpui": 9,
-        "registered": 163,
+        "registered": 162,
         "resetOnly": 0,
-        "unconverted": 0,
+        "unconverted": 1,
+        "unconvertedByReason": {
+          "component": 1
+        },
         "withoutGpuiExample": 1
       },
       "Web": {
         "aliases": 0,
         "bundles": 0,
-        "dedicatedProperties": 332,
+        "dedicatedProperties": 334,
         "gpuiExamples": {
-          "chrome": 5164,
+          "chrome": 5172,
           "concretePlaceholder": 10,
           "nativeHost": 18,
           "noOfficialProof": 186,
           "otherUnsupported": 0,
-          "placeholder": 346,
+          "placeholder": 348,
           "unattributed": 0,
-          "unresolved": 336
+          "unresolved": 338
         },
-        "linked": 610,
-        "mappedProperties": 336,
+        "linked": 617,
+        "mappedProperties": 338,
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 11,
         "partialGpui": 29,
         "registered": 733,
         "resetOnly": 4,
-        "unconverted": 123,
+        "unconverted": 116,
         "withoutGpuiExample": 15
       },
       "WinUI": {
@@ -83916,13 +83696,13 @@
           "unattributed": 0,
           "unresolved": 240
         },
-        "linked": 916,
+        "linked": 908,
         "mappedProperties": 240,
         "noGpuiData": 0,
         "noWrites": 1,
         "noneSupportedGpui": 15,
         "partialGpui": 52,
-        "registered": 1019,
+        "registered": 1011,
         "resetOnly": 0,
         "separateRuleInputs": 35,
         "unconverted": 1518,
@@ -83943,7 +83723,7 @@
         "withoutGpuiExample": 15
       },
       "macOS": {
-        "aliases": 302,
+        "aliases": 290,
         "bundles": 6,
         "dedicatedProperties": 158,
         "gpuiExamples": {
@@ -83956,13 +83736,13 @@
           "unattributed": 0,
           "unresolved": 158
         },
-        "linked": 479,
+        "linked": 467,
         "mappedProperties": 158,
         "noGpuiData": 0,
         "noWrites": 2,
         "noneSupportedGpui": 8,
         "partialGpui": 21,
-        "registered": 487,
+        "registered": 475,
         "resetOnly": 0,
         "separateRuleInputs": 33,
         "unconverted": 1162,
@@ -83979,6 +83759,6 @@
         "withoutGpuiExample": 8
       }
     },
-    "unmappedChromeProperties": 123
+    "unmappedChromeProperties": 116
   }
 }

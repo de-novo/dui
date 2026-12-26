@@ -3,7 +3,9 @@
 type Longhands = &'static [&'static str];
 
 pub(in crate::cascade) fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
-    let own = spacing(name)
+    let own = scroll_axis(name)
+        .map(|sides| sides.as_slice())
+        .or_else(|| spacing(name))
         .or_else(|| border(name))
         .or_else(|| logical_border(name))
         .or_else(|| layout(name))
@@ -47,6 +49,20 @@ const BORDER_SIDES: [&str; 12] = [
     "border-left-style",
     "border-left-color",
 ];
+
+/// CSS Scroll Snap §6. Keep the two sides logical until the element's
+/// writing mode and direction determine the physical winners.
+pub(super) fn scroll_axis(name: &str) -> Option<&'static [&'static str; 2]> {
+    match name {
+        "scroll-margin-block" => Some(&["scroll-margin-block-start", "scroll-margin-block-end"]),
+        "scroll-margin-inline" => Some(&["scroll-margin-inline-start", "scroll-margin-inline-end"]),
+        "scroll-padding-block" => Some(&["scroll-padding-block-start", "scroll-padding-block-end"]),
+        "scroll-padding-inline" => {
+            Some(&["scroll-padding-inline-start", "scroll-padding-inline-end"])
+        }
+        _ => None,
+    }
+}
 
 /// Padding, margins, insets, and what a box does with its contents.
 fn spacing(name: &str) -> Option<Longhands> {
