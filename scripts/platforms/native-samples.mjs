@@ -79,6 +79,7 @@ function scalar(write) {
     case "family":
     case "composeFamily":
       return { value: "Inter" };
+    case "quotedFamily":
     case "quotedText":
       return { value: "en" };
     case "constant":

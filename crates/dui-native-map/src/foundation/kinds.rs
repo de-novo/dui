@@ -205,6 +205,21 @@ fn family(given: Option<&FactValue>, context: &KindContext<'_>) -> Converted {
     })
 }
 
+/// One literal font family in the model's quoted text form. Multi-word names
+/// are common. Keep references, escapes and ambiguous lists unresolved.
+fn quoted_family(given: Option<&FactValue>, context: &KindContext<'_>) -> Converted {
+    let Converted::Value(sm::StyleValue::Keyword { value }) = family(given, context) else {
+        return gap();
+    };
+    // The 256-byte limit for quoted model text includes both quotes.
+    if value.len() > 254 || value.trim_end() != value || value.contains([',', '\\']) {
+        return gap();
+    }
+    Converted::Value(sm::StyleValue::Keyword {
+        value: format!("\"{value}\""),
+    })
+}
+
 /// A word in quotes: letters, digits and dashes, at most 64.
 fn quoted_text(given: Option<&FactValue>, context: &KindContext<'_>) -> Converted {
     let Some(text) = given.and_then(FactValue::text) else {
@@ -262,6 +277,7 @@ pub const KINDS: &[ValueKind] = &[
     kind!("uniformScale", |v, c| transform(v, c, false)),
     kind!("rgba", rgba),
     kind!("family", family),
+    kind!("quotedFamily", quoted_family),
     kind!("quotedText", quoted_text),
     kind!("flexWeight", flex_weight),
     kind!("dp", |v, c| dp(v, c, false)),
