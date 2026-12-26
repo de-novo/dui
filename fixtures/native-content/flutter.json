@@ -424,7 +424,7 @@
     {
       "widget": {"type":"material.InputChip","arguments":{"label":{"type":"widgets.Text","arguments":{"data":"One"}},"visualDensity":"VisualDensity.compact"}},
       "proves": {"arguments/visualDensity":["material.InputChip.visualDensity"]},
-      "gives": {"tag":"material.InputChip","control":{"kind":"chip","look":"flutter","variant":"input","numbers":{"density-horizontal":-2,"density-vertical":-2}},"slots":{"label":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["One"]}]}}
+      "gives": {"tag":"material.InputChip","control":{"kind":"chip","look":"flutter","variant":"input","numbers":{"density-horizontal":-2,"density-vertical":-2,"no-action":1},"state":["disabled"]},"slots":{"label":[{"tag":"widgets.Text","control":{"kind":"text-label","look":"flutter"},"content":["One"]}]}}
     },
     {
       "widget": {"type":"material.IconButton","arguments":{"icon":{"type":"widgets.Icon","arguments":{"icon":"Icons.add"}},"visualDensity":"VisualDensity.compact"}},
@@ -974,7 +974,7 @@
     {
       "widget": {"type":"material.InputChip","arguments":{"label":"Add","tooltip":"Add a row","isTooltipVisible":true}},
       "proves": {"arguments/tooltip":["material.InputChip.tooltip"]},
-      "gives": {"tag":"tooltip target","style":{"position":"relative"},"content":[{"tag":"material.InputChip","control":{"kind":"chip","look":"flutter","variant":"input"},"slots":{"label":["Add"]}},{"tag":"overlay","style":{"position":"absolute","top":50,"marginTop":24,"left":50,"width":0,"display":"flex","justifyContent":"center","topLayer":"painted"},"content":[{"tag":"content","style":{"shrink":0},"content":[{"tag":"material.Tooltip","control":{"kind":"tooltip","look":"flutter"},"slots":{"text":["Add a row"]}}]}]}]}
+      "gives": {"tag":"tooltip target","style":{"position":"relative"},"content":[{"tag":"material.InputChip","control":{"kind":"chip","look":"flutter","variant":"input","state":["disabled"],"numbers":{"no-action":1}},"slots":{"label":["Add"]}},{"tag":"overlay","style":{"position":"absolute","top":50,"marginTop":24,"left":50,"width":0,"display":"flex","justifyContent":"center","topLayer":"painted"},"content":[{"tag":"content","style":{"shrink":0},"content":[{"tag":"material.Tooltip","control":{"kind":"tooltip","look":"flutter"},"slots":{"text":["Add a row"]}}]}]}]}
     },
     {
       "widget": {"type":"material.RawChip","arguments":{"label":"Add","tooltip":"Add a row","isTooltipVisible":true}},

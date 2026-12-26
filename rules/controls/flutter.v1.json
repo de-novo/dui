@@ -5539,7 +5539,12 @@
           {
             "if": ["disabled", "selected"],
             "style": {"background": "$onSurface/0.12", "borderColor": "#00000000"}
-          }
+          },
+          {
+            "if": ["is:no-action=1", "!selected"],
+            "style": {"color": "$onSurfaceVariant/0.38", "borderColor": "$outlineVariant"}
+          },
+          {"if": ["is:no-action=1", "selected"], "style": {"color": "$onSecondaryContainer/0.38"}}
         ],
         "parts": [
           {
@@ -5567,17 +5572,28 @@
               "minHeight": 16,
               "alignItems": "center",
               "justifyContent": "center",
-              "overflow": "hidden",
               "color": "$primary"
             },
             "when": [
               {"if": ["variant:input"], "style": {"color": "$onSurfaceVariant"}},
               {"if": ["selected", "!variant:input"], "style": {"color": "$onSecondaryContainer"}},
               {"if": ["selected", "variant:input"], "style": {"color": "$primary"}},
-              {"if": ["disabled"], "style": {"color": "$onSurface", "opacity": 0.38}}
+              {"if": ["disabled"], "style": {"color": "$onSurface", "opacity": 0.38}},
+              {"if": ["is:no-action=1", "!selected"], "style": {"color": "$onSurfaceVariant"}},
+              {"if": ["is:no-action=1", "selected"], "style": {"color": "$primary"}}
             ],
             "parts": [
-              {"name": "avatar-content", "slot": "avatar"},
+              {
+                "name": "avatar-content",
+                "naturalSymbols": true,
+                "slot": "avatar",
+                "style": {
+                  "maxWidth": "100%",
+                  "height": "100%",
+                  "alignItems": "center",
+                  "justifyContent": "center"
+                }
+              },
               {
                 "name": "scrim",
                 "only": ["selected"],
