@@ -96,8 +96,9 @@ jobs:
             fixtures/toggle/package-lock.json
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          cache-on-failure: true
-          cache-workspace-crates: true
+          # Reuse dependencies from main across viewer jobs. PR caches are scoped to one PR.
+          shared-key: linux-gpui-viewer
+          save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           workspaces: |
             . -> target
             adapters/render-gpui -> target
