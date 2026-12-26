@@ -113,6 +113,9 @@ impl<'a> Call<'a> {
         if self.value("stiffness").is_some() {
             let k = self.read("stiffness")?;
             let mass = self.optional("mass", 1.)?;
+            if k <= 0. {
+                return Err(STIFFNESS.into());
+            }
             if self.value("damping").is_some() {
                 let mut damping = self.read("damping")?;
                 if self.rule.has("capped") && self.value("capped") != Some(&F::Bool(true)) {

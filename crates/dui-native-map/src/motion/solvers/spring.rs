@@ -5,16 +5,18 @@ const LEFT: f64 = 1e-4;
 const LOOK_SECONDS: f64 = 1e-4;
 
 struct Spring {
+    sin_cos: SinCos,
     slowed: f64,
     frequency_squared: f64,
 }
 impl Spring {
-    fn read(v: &F) -> Read<Self> {
+    fn read(v: &F, sin_cos: SinCos) -> Read<Self> {
         let mass = get(v, "mass")?;
         if mass <= 0. {
             return Err(INVALID.into());
         }
         Ok(Self {
+            sin_cos,
             slowed: finite(get(v, "damping")? / (2. * mass))?,
             frequency_squared: finite(get(v, "stiffness")? / mass)?,
         })
@@ -30,7 +32,8 @@ impl Spring {
         } else {
             let angle = turn * t;
             let (even, odd) = if square < 0. {
-                (angle.cos(), angle.sin() / turn)
+                let (sin, cos) = (self.sin_cos)(angle);
+                (cos, sin / turn)
             } else {
                 (angle.cosh(), angle.sinh() / turn)
             };
@@ -52,8 +55,8 @@ impl Spring {
         Ok(self.state(-1., speed, t)?[0].abs())
     }
 }
-pub(super) fn at(v: &F) -> Read<F> {
-    let spring = Spring::read(v.at("spring"))?;
+pub(super) fn at(v: &F, sin_cos: SinCos) -> Read<F> {
+    let spring = Spring::read(v.at("spring"), sin_cos)?;
     let [place, speed] = spring.state(get(v, "place")?, get(v, "speed")?, get(v, "seconds")?)?;
     Ok(F::object([
         ("place", number(place)),
@@ -65,17 +68,17 @@ pub(super) fn creeps(v: &F) -> Read<F> {
         get(v, "damping")? > 2. * (get(v, "stiffness")? * get(v, "mass")?).sqrt() * (1. + 1e-9),
     ))
 }
-fn moving(v: &F) -> Read<Spring> {
+fn moving(v: &F, sin_cos: SinCos) -> Read<Spring> {
     let s = v.at("spring");
     if s.at("damping").number().unwrap_or_default() <= 0. {
         return Err(NO_REST.into());
     }
-    Spring::read(s)
+    Spring::read(s, sin_cos)
 }
 // Preserve repeated addition: a multiplied step can change the first
 // crossing at a threshold, which changes the number of frames.
-pub(super) fn resting(v: &F) -> Read<f64> {
-    let s = moving(v)?;
+pub(super) fn resting(v: &F, sin_cos: SinCos) -> Read<f64> {
+    let s = moving(v, sin_cos)?;
     let (way, speed) = (get(v, "way")?, get(v, "speed")?);
     if s.slowed < s.frequency_squared.sqrt() * (1. - 1e-9) {
         return finite(((way.abs() + (speed - s.slowed * way).abs()) / LEFT).ln() / s.slowed);
@@ -89,8 +92,8 @@ pub(super) fn resting(v: &F) -> Read<f64> {
     }
     Err(LIMIT.into())
 }
-pub(super) fn reach(v: &F) -> Read<f64> {
-    let spring = moving(v)?;
+pub(super) fn reach(v: &F, sin_cos: SinCos) -> Read<f64> {
+    let spring = moving(v, sin_cos)?;
     let distance = get(v, "distance")?.abs();
     let threshold = get(v, "threshold")?;
     if threshold <= 0. {
@@ -150,11 +153,11 @@ fn trace(s: Spring, t: Trace) -> Read<F> {
         ("easing", easing),
     ]))
 }
-pub(super) fn started(v: &F) -> Read<F> {
-    let seconds = reach(v)?.max(default(v, "atLeast", 0.)?);
+pub(super) fn started(v: &F, sin_cos: SinCos) -> Read<F> {
+    let seconds = reach(v, sin_cos)?.max(default(v, "atLeast", 0.)?);
     let steps = (seconds / LOOK_SECONDS).ceil().max(1.) as usize;
     trace(
-        moving(v)?,
+        moving(v, sin_cos)?,
         Trace {
             seconds,
             steps,
@@ -165,7 +168,7 @@ pub(super) fn started(v: &F) -> Read<F> {
         },
     )
 }
-pub(super) fn resume(v: &F) -> Read<F> {
+pub(super) fn resume(v: &F, sin_cos: SinCos) -> Read<F> {
     let s = v.at("spring");
     let ratio = get(s, "damping")? / (2. * (get(s, "stiffness")? * default(s, "mass", 1.)?).sqrt());
     if !ratio.is_finite() || ratio <= 0. || ratio > 1. + 1e-6 {
@@ -175,6 +178,7 @@ pub(super) fn resume(v: &F) -> Read<F> {
     let ratio = ratio.min(1.);
     let w = clocks::damped(seconds, ratio, 0., 0.001)?;
     let spring = Spring {
+        sin_cos,
         frequency_squared: w * w,
         slowed: ratio * w,
     };

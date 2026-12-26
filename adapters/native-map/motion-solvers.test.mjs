@@ -78,3 +78,9 @@ test("nonfinite inputs and unreachable thresholds fail before constructing a tra
   assert.throws(() => springAt(spring, 0, 1, NaN), MotionGap);
   assert.throws(() => framesAlong([{ kind: "move", x: 0, y: 0 }, { kind: "line", x: 1e308, y: Infinity }]), MotionGap);
 });
+
+test("a spring without stiffness keeps its diagnostic before looking for a damping ratio", () => {
+  const rule = { stiffness: "k", ratio: "ratio" };
+  assert.throws(() => springOf("Compose", rule, { k: 0 }, 1), /The spring has no stiffness or no duration/);
+  assert.throws(() => springOf("Compose", rule, { k: Infinity }, 1), MotionGap);
+});

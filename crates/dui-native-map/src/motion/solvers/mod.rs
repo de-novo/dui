@@ -62,20 +62,27 @@ pub enum Solver {
     Smooth,
     Segment,
 }
+pub type SinCos = fn(f64) -> (f64, f64);
 impl Solver {
     pub(super) fn read(self, v: &F) -> Read<F> {
+        self.solve(v, f64::sin_cos)
+    }
+
+    /// The native converter uses Rust's sine and cosine. A host with its own
+    /// numeric ABI can preserve that pair's rounding for sampled trajectories.
+    pub fn solve(self, v: &F, sin_cos: SinCos) -> Read<F> {
         match self {
             Self::Frequency => clocks::frequency(v).map(number),
             Self::Settle => clocks::settle(v),
             Self::Spring => clocks::spring(v),
             Self::Decay => clocks::friction(v, false),
             Self::Fling => clocks::friction(v, true),
-            Self::At => spring::at(v),
+            Self::At => spring::at(v, sin_cos),
             Self::Creeps => spring::creeps(v),
-            Self::Resting => spring::resting(v).map(number),
-            Self::Reach => spring::reach(v).map(number),
-            Self::Started => spring::started(v),
-            Self::Resume => spring::resume(v),
+            Self::Resting => spring::resting(v, sin_cos).map(number),
+            Self::Reach => spring::reach(v, sin_cos).map(number),
+            Self::Started => spring::started(v, sin_cos),
+            Self::Resume => spring::resume(v, sin_cos),
             Self::Pattern => path::pattern(v),
             Self::Cubic => path::cubic(v),
             Self::Along => path::along(v),
