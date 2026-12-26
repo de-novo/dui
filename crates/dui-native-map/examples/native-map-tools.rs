@@ -29,6 +29,7 @@ struct Input {
     reader: Option<inputs::Reader>,
     matrix: Option<Operation>,
     drawing: Option<String>,
+    android: Option<dui_native_map::android::Action>,
     flutter: Option<String>,
     shape: Option<Shape>,
     #[serde(flatten)]
@@ -52,6 +53,9 @@ fn convert(register: &Register, bytes: &[u8]) -> serde_json::Result<Vec<u8>> {
 }
 
 fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
+    if let Some(action) = input.android {
+        return action.reply(input.value.as_ref().unwrap_or(&FactValue::Null));
+    }
     if let Some(name) = input.flutter {
         use dui_native_map::flutter;
         let value = input.value.unwrap_or(FactValue::Null);

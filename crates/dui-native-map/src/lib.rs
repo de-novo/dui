@@ -6,6 +6,7 @@
 
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 
+pub mod android;
 mod areas;
 pub mod content;
 pub mod drawing;
