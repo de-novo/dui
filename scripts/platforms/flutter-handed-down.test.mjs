@@ -48,6 +48,8 @@ test("a page with a tab bar follows its controller, or where the bar starts", ()
   const controller = (args) => ({ type: "cupertino.CupertinoTabController", arguments: args });
   const second = { marked: [false, true], shown: ["b"], open: undefined };
   assert.deepEqual(page(controller({ initialIndex: 1 })), second);
+  assert.deepEqual(page(controller({ index: undefined, initialIndex: 1 })), second);
+  assert.deepEqual(page(controller({ index: null, initialIndex: 0 }), 1), second);
   assert.deepEqual(page(controller({ initialIndex: 0, index: 1 })), second);
   assert.deepEqual(page(undefined, 1), second);
   assert.deepEqual(page().shown, ["a"]);

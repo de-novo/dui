@@ -2,7 +2,7 @@
 // shown page takes the first one that there is: its own one while it is shown, the one for whichever
 // page is shown, its own one, and the one for every page (UIPageControl.h). A picture for the shown
 // page takes the room of the usual one, measured in the iPhone's runtime (iOS 26.5).
-import { overlay } from "./overlays.mjs";
+import { overlay } from "./tree.mts";
 
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
 const DOT = { control: { kind: "page-dot" } };

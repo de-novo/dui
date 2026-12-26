@@ -1,6 +1,6 @@
 // What a button without a configuration (`UIButton(type:)`) shows beside its title and its picture:
 // the shadow of the title, and where the insets of the application move the two.
-import { tintColor } from "./row-labels.mjs";
+import { tintColor } from "./tree.mts";
 
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
 const SIDES = ["top", "left", "bottom", "right"];

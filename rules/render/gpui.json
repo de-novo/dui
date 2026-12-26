@@ -23612,9 +23612,11 @@
     },
     {
       "cell": "style.cornerTopLeftShape=continuous",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; appkit host: no visible effect in menu (dark-inactive); appkit@2x host: no visible effect in menu (dark-inactive)"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the swiftui-corners host's toolkit draws it",
+      "fixture": "rules/controls/measured/swiftui-corners.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host swiftui-corners --scale 1 --filter constrained-continuous",
+      "detail": "SwiftUI ImageRenderer, scripts/platforms/swiftui-corners.swift, macOS Version 26.5 (Build 25F71): dui's picture of constrained-continuous (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.cornerTopLeftShape=inherit",
@@ -23659,9 +23661,11 @@
     },
     {
       "cell": "style.cornerTopRightShape=continuous",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; appkit host: no visible effect in menu (dark-inactive); appkit@2x host: no visible effect in menu (dark-inactive)"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the swiftui-corners host's toolkit draws it",
+      "fixture": "rules/controls/measured/swiftui-corners.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host swiftui-corners --scale 1 --filter constrained-continuous",
+      "detail": "SwiftUI ImageRenderer, scripts/platforms/swiftui-corners.swift, macOS Version 26.5 (Build 25F71): dui's picture of constrained-continuous (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.cornerTopRightShape=inherit",
@@ -23706,9 +23710,11 @@
     },
     {
       "cell": "style.cornerBottomRightShape=continuous",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; appkit host: no visible effect in menu (dark-inactive); appkit@2x host: no visible effect in menu (dark-inactive)"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the swiftui-corners host's toolkit draws it",
+      "fixture": "rules/controls/measured/swiftui-corners.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host swiftui-corners --scale 1 --filter constrained-continuous",
+      "detail": "SwiftUI ImageRenderer, scripts/platforms/swiftui-corners.swift, macOS Version 26.5 (Build 25F71): dui's picture of constrained-continuous (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.cornerBottomRightShape=inherit",
@@ -23753,9 +23759,11 @@
     },
     {
       "cell": "style.cornerBottomLeftShape=continuous",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; appkit host: no visible effect in menu (dark-inactive); appkit@2x host: no visible effect in menu (dark-inactive)"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the swiftui-corners host's toolkit draws it",
+      "fixture": "rules/controls/measured/swiftui-corners.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host swiftui-corners --scale 1 --filter constrained-continuous",
+      "detail": "SwiftUI ImageRenderer, scripts/platforms/swiftui-corners.swift, macOS Version 26.5 (Build 25F71): dui's picture of constrained-continuous (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.cornerBottomLeftShape=inherit",

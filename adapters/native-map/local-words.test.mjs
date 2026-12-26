@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { changeRules } from "./content-rules.mjs";
+import { changeRules } from "./content.mts";
 import { controlScreen } from "./controls.mjs";
 import { speakerAt } from "./local-words.mjs";
 
