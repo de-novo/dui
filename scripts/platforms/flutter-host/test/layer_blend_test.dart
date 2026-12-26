@@ -265,7 +265,10 @@ Future<void> capture(
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
-        child: RepaintBoundary(key: key, child: root.child),
+        child: DefaultTextStyle(
+          style: const TextStyle(fontSize: 14),
+          child: RepaintBoundary(key: key, child: root.child),
+        ),
       ),
     );
     await tester.pump();
@@ -274,7 +277,13 @@ Future<void> capture(
       final r = tester.getRect(find.byKey(entry.value));
       boxes[entry.key] = [r.left, r.top, r.width, r.height];
     }
-    cases[name] = {'root': root.node, 'boxes': boxes};
+    final context = key.currentContext!;
+    cases[name] = {
+      'root': root.node,
+      'boxes': boxes,
+      'fontSize': DefaultTextStyle.of(context).style.fontSize!,
+      'brightness': MediaQuery.platformBrightnessOf(context).name,
+    };
     final boundary =
         key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
     await tester.runAsync(() async {

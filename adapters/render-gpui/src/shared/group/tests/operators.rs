@@ -54,6 +54,10 @@ fn layer_operators_cover_translucent_source_and_destination() {
 #[test]
 fn a_clipped_source_replaces_transparent_holes_without_erasing_other_siblings() {
     for scale in [1, 2] {
+        // The Flutter scene uses Positioned siblings. A static sibling is
+        // painted below the stacking context that the blend creates.
+        let mut front = red();
+        front["position"] = keyword("absolute");
         let specs = [
             ("page", None, [0., 0., 32., 12., 0.], blue()),
             (
@@ -76,12 +80,14 @@ fn a_clipped_source_replaces_transparent_holes_without_erasing_other_siblings() 
                 [12., 0., 14., 12., 0.],
                 json!({"backgroundColor":color("#00ff00")}),
             ),
-            ("front", Some("parent"), [16., 0., 2., 12., 0.], red()),
+            ("static", Some("parent"), [12., 0., 2., 12., 0.], red()),
+            ("front", Some("parent"), [16., 0., 2., 12., 0.], front),
         ];
         let out = draw(&specs, area(32., 12.), scale as f32);
         let sample = |x| at(&out, x * scale, 6 * scale);
         assert_eq!(sample(6), [1., 0., 0., 1.]);
         assert_eq!(sample(10), [0., 0., 1., 1.]);
+        assert_eq!(sample(13), [0., 1., 0., 1.]);
         assert_eq!(sample(14), [0., 1., 0., 1.]);
         assert_eq!(sample(17), [1., 0., 0., 1.]);
         assert_eq!(sample(22), [1., 0., 0., 1.]);

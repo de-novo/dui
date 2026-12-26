@@ -97,6 +97,8 @@ fn models(dir: &Path, cases: &Value) -> Result<()> {
     for (name, case) in cases.as_object().ok_or("cases")? {
         let root = element(&case["root"], &rows)?;
         let model = json!({"schemaVersion":1,"extractor":{"name":"flutter-layer","version":"1"},
+            "documentStyle":{"rootFontSize":{"value":case["fontSize"],"unit":"px"},
+                "colorScheme":case["brightness"]},
             "files":[{"path":INPUT,"language":"json","sha256":sha}],
             "components":[{"id":"facts.jsonl#scene","name":"scene","location":root["location"],"root":root}]});
         let bytes = serde_json::to_vec(&model)?;

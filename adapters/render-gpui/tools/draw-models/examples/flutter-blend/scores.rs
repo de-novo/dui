@@ -41,8 +41,10 @@ impl Area {
             let start = 4 * (row * stride + self.x);
             let range = start..start + 4 * self.w;
             for (x, y) in a[range.clone()]
-                .chunks_exact(4)
-                .zip(b[range].chunks_exact(4))
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(b[range].as_chunks::<4>().0)
             {
                 let rgb = x[0]
                     .abs_diff(y[0])
@@ -87,6 +89,7 @@ pub(super) fn write(dir: &Path, cases: &Value, w: usize, h: usize) -> Result<()>
         scores,
         "scale\tcase\tregion\trgb\trgb_gt2\tmax_rgb\talpha\thost_changed_from_modes\tdui_changed_from_modes\tmoved_boxes_in_scene\topen_in_scene"
     )?;
+    let mut failures = Vec::new();
     for scale in [1, 2] {
         let pixels = |who: &str, name: &str| -> Result<Vec<u8>> {
             let rgba = fs::read(dir.join(format!("{who}/{name}-{scale}.png.rgba")))?;
@@ -114,8 +117,29 @@ pub(super) fn write(dir: &Path, cases: &Value, w: usize, h: usize) -> Result<()>
                     "{scale}\t{name}\t{id}\t{}\t{}\t{}\t{}\t{flutter}\t{gpui}\t{moved}\t{open}",
                     d.rgb, d.over_two, d.max, d.alpha
                 )?;
+                // The destination operator leaves the earlier siblings untouched.
+                // The other operators must have visible, source-driven witnesses.
+                let identical = match name.as_str() {
+                    "modes" => true,
+                    "empty" => id == "dst",
+                    "over" | "omitted" => matches!(id.as_str(), "default" | "srcOver"),
+                    "changed" => false,
+                    _ => return Err("unknown scene".into()),
+                };
+                if d.over_two != 0
+                    || d.alpha != 0
+                    || moved != 0
+                    || open != 0
+                    || flutter != gpui
+                    || (flutter == 0) != identical
+                {
+                    failures.push(format!("{name} {scale}x {id}"));
+                }
             }
         }
+    }
+    if !failures.is_empty() {
+        return Err(format!("see scores.tsv: {failures:?}").into());
     }
     Ok(())
 }
