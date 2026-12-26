@@ -133,6 +133,9 @@ impl Inputs {
             .field("value")
             .and_then(|form| adapt(input, form))
             .unwrap_or_else(|| input.clone());
+        if platform == "ReactNative" && !fact.has("unit") && !fact.has("problem") {
+            super::react_native::prepare(&key, &mut fact);
+        }
         if let Some(part) = entry.string("part") {
             join(&mut fact, "on", Some(part))
         } else {

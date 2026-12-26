@@ -5,12 +5,15 @@ use crate::foundation::convert::{BuildError, Converter};
 use crate::foundation::register::Area;
 use crate::{drawing, foundation, inputs};
 
+mod react_native;
+
 pub static AREAS: &[&Area] = &[
     &foundation::AREA,
     &drawing::AREA,
     &inputs::AREA,
     &inputs::declarations::AREA,
     &crate::android::AREA,
+    &react_native::AREA,
 ];
 
 /// Build all readers and verify coverage of every kind named by the tables.

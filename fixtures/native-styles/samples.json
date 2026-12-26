@@ -39458,6 +39458,27 @@
   "unresolved": 0
  },
  {
+  "input": "ReactNative/ImageStyle.overflow",
+  "value": "visible",
+  "style": [
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "visible"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "visible"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "ReactNative/ImageStyle.overlayColor",
   "value": [
    0,
@@ -39595,14 +39616,14 @@
    [
     "fontVariationAxes",
     {
+     "kind": "fontVariationAxes",
      "axes": [
       {
-       "origin": "explicit",
        "tag": "wght",
-       "value": 450
+       "value": 450,
+       "origin": "explicit"
       }
-     ],
-     "kind": "fontVariationAxes"
+     ]
     }
    ]
   ],
@@ -39752,6 +39773,20 @@
     {
      "kind": "keyword",
      "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/TextStyle.verticalAlign",
+  "value": "auto",
+  "style": [
+   [
+    "alignContent",
+    {
+     "kind": "keyword",
+     "value": "start"
     }
    ]
   ],
@@ -42304,6 +42339,26 @@
   "style": [
    [
     "transformOriginY",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.transformOrigin",
+  "value": {
+   "z": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "transformOriginZ",
     {
      "kind": "length",
      "value": 2,

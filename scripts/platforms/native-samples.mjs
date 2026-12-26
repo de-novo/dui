@@ -61,6 +61,7 @@ function scalar(write) {
     case "opacity":
     case "number":
       return { value: 0.5 };
+    case "reactNativeAspectRatio":
     case "positive":
     case "uniformScale":
       return { value: 1.5 };
@@ -96,6 +97,7 @@ function scalar(write) {
       return { value: ["Noto Sans", "serif"] };
     case "fontFeatures":
       return { value: { smcp: true, ss01: 2 } };
+    case "reactNativeFontAxes":
     case "fontAxes":
       return { value: { wght: 450 } };
     case "fontAxis":

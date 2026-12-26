@@ -101,3 +101,95 @@ fn combined_dispatch_converts_present_values_and_rejects_missing_ones() {
         );
     }
 }
+
+#[test]
+fn react_native_values_have_one_owner_and_no_anonymous_fallback() {
+    use dui_native_map::foundation::rules::Rule;
+
+    let native = converter().expect("combined register");
+    let area = AREAS
+        .iter()
+        .find(|area| area.name == "react-native")
+        .expect("React Native area");
+    assert!(area.groups.is_empty() && area.selectors.is_empty() && area.controls.is_empty());
+    assert_eq!(area.kinds.len(), 2);
+    for (input, kind, property) in [
+        (
+            "ReactNative/ViewStyle.aspectRatio",
+            "reactNativeAspectRatio",
+            "aspectRatio",
+        ),
+        (
+            "ReactNative/TextStyle.fontVariationSettings",
+            "reactNativeFontAxes",
+            "fontVariationAxes",
+        ),
+    ] {
+        let rule = native.rules.rule(input).expect("defining rule");
+        assert_eq!(rule.kind.as_deref(), Some(kind));
+        assert_eq!(rule.property.as_deref(), Some(property));
+        let reader = area
+            .kinds
+            .iter()
+            .find(|entry| entry.name == kind)
+            .expect("value reader");
+        assert!(
+            matches!(native.register.kind(kind), Some(Registered::Value(entry)) if std::ptr::eq(*entry,reader))
+        );
+    }
+    let given = FactValue::Text("auto".into());
+    for kind in [None, Some(""), Some("unlisted"), Some("reactNativeShadow")] {
+        let rule = Rule {
+            kind: kind.map(str::to_owned),
+            values: Some(FactValue::object([("auto", given.clone())])),
+            ..Rule::default()
+        };
+        let context = KindContext {
+            platform: "ReactNative",
+            rule: &rule,
+            unit: &FactUnit::None,
+        };
+        assert!(
+            native
+                .register
+                .convert_declaration(Some(&given), None, &context)
+                .is_none()
+        );
+        assert!(
+            native
+                .register
+                .convert_value(kind.unwrap_or_default(), Some(&given), &context)
+                .is_none()
+        );
+    }
+}
+
+#[test]
+fn legacy_and_projected_shadow_parts_use_the_same_registered_declaration() {
+    let color = "ReactNative/TextStyle.textShadowColor";
+    let radius = "ReactNative/TextStyle.textShadowRadius";
+    let offset = "ReactNative/TextStyle.textShadowOffset";
+    let read = |members: serde_json::Value| {
+        let mut request = json!({"kind":"reactNativeShadow","input":offset});
+        for (key, value) in members.as_object().expect("members") {
+            request[key] = value.clone();
+        }
+        declarations::Action::Group.read(&serde_json::from_value(request).expect("request"))
+    };
+    let old = read(json!({"entries":[
+        {"part":"offset","value":{"width":-2,"height":1},"unit":"dp"},
+        {"part":"color","value":[0,1,254,255]},
+        {"part":"blur","value":0,"unit":"dp"}
+    ]}))
+    .expect("legacy declaration");
+    let mut new = json!({"facts":[
+        {"input":offset,"value":{"width":-2,"height":1},"unit":"dp"},
+        {"input":color,"value":[0,1,254,255]},
+        {"input":radius,"value":0,"unit":"dp"}
+    ]});
+    assert_eq!(old.at("source").number(), Some(0.));
+    assert_eq!(old.at("style").string("property"), Some("textShadow"));
+    assert_eq!(read(new.clone()), Some(old));
+    new["facts"][1]["input"] = json!("iOS/UIKit.UILabel.shadowColor");
+    assert!(read(new).is_none());
+}
