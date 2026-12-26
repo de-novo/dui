@@ -16,6 +16,7 @@ pub enum Reader {
     },
     Expand,
     FilterChain,
+    ShadowConflict,
     Only {
         keys: Vec<String>,
     },
@@ -73,7 +74,8 @@ impl Reader {
             }
             Self::Resolve { theme } => to_vec(&db.resolve(value.items(), &theme)),
             Self::Expand => to_vec(&db.expand(value.items())),
-            Self::FilterChain => to_vec(&groups::filter_chain(value.items())),
+            Self::FilterChain => to_vec(&groups::filter_chain(&value)),
+            Self::ShadowConflict => to_vec(&groups::shadow_conflict(value.items())),
             Self::Only { keys } => {
                 let names = keys.iter().map(String::as_str).collect::<Vec<_>>();
                 to_vec(&shapes::only(&value.to_json(), &names).is_some())

@@ -385,3 +385,81 @@ test("a step of a superscript is four tenths of the line of the font", () => {
   assert.deepEqual(raised(1), { kind: "length", value: 40, unit: "percent" });
   assert.deepEqual(raised(-2), { kind: "length", value: -80, unit: "percent" });
 });
+
+test("one shadow cannot mix UIKit and CALayer assignments, even to the same member", () => {
+  const ink = fact(U + "UIView.backgroundColor", [20, 30, 40, 255]);
+  for (const pair of [
+    [uiShadow("opacity", 0.5), layerShadow("Opacity", 1)],
+    [uiShadow("opacity", 1), layerShadow("Path", triangle)],
+    [uiShadow("path", null), layerShadow("Path", triangle)],
+    [uiShadow("radius", 3, { unit: "dp" }), layerShadow("Opacity", 1)],
+  ]) {
+    for (const facts of [pair, pair.toReversed()]) {
+      const { style, unresolvedStyle } = convertElement([ink, ...facts]);
+      assert.deepEqual(style.map((s) => s.property), ["background"]);
+      assert.equal(unresolvedStyle.length, 2);
+      assert.match(unresolvedStyle[0].reason, /UIKit.*CALayer/);
+    }
+  }
+  assert.deepEqual(drawn(uiShadow("path", triangle), uiShadow("path", null)), { shadowOutline: "none" });
+  assert.deepEqual(drawn(layerShadow("Path", null)), { shadowOutline: "none" });
+});
+
+test("independent filters compose on either side of one layer shadow", () => {
+  const contrast = fact(S + "View.contrast(_:)", 1.5);
+  const gray = fact(S + "View.grayscale(_:)", 0.5);
+  const opacity = layerShadow("Opacity", 0.5);
+  const invert = fact(S + "View.colorInvert()", {});
+  const a = operations(contrast)[0], b = operations(gray)[0], s = operations(opacity)[0];
+  for (const [list, expected] of [
+    [[opacity, contrast, gray], [s, a, b]],
+    [[gray, contrast, opacity], [b, a, s]],
+    [[contrast, opacity, gray], [a, s, b]],
+    [[contrast, invert, opacity, gray], [a, ...operations(invert), s, b]],
+    [[opacity, contrast, opacity, gray], [a, s, b]],
+    [[gray, opacity, layerShadow("Path", triangle), layerShadow("Path", null), contrast], [b, s, a]],
+    [[contrast, layerShadow("Opacity", 0), gray], [a, b]],
+  ]) {
+    const { style, unresolvedStyle } = convertElement(list);
+    assert.deepEqual(unresolvedStyle, []);
+    assert.deepEqual(style.filter((s) => s.property === "filter").map((s) => s.value.operations), [expected]);
+  }
+});
+
+test("a layer shadow cannot silently cross another effect or hide a failed filter", () => {
+  const ink = fact(U + "UIView.backgroundColor", [20, 30, 40, 255]);
+  const opacity = layerShadow("Opacity", 0.5);
+  const contrast = fact(S + "View.contrast(_:)", 1.5);
+  for (const facts of [
+    [opacity, contrast, layerShadow("Radius", 4, { unit: "dp" })],
+    [opacity, fact(S + "View.opacity(_:)", 0.7), contrast],
+    [contrast, fact(S + "View.opacity(_:)", 0.7), opacity],
+    [contrast, opacity, fact(S + "View.grayscale(_:)", -1)],
+  ]) {
+    const { style, unresolvedStyle } = convertElement([ink, ...facts]);
+    assert.ok(unresolvedStyle.length);
+    assert.ok(style.some((s) => s.property === "background"));
+    assert.ok(!style.some((s) => s.property === "filter"));
+  }
+  const unordered = convertElement([opacity, contrast], undefined, { unordered: true });
+  assert.ok(unordered.unresolvedStyle.length);
+  assert.deepEqual(unordered.style, []);
+});
+
+test("filter assignments need a single owner and a valid position", () => {
+  const multiply = fact(S + "GraphicsContext.Filter.colorMultiply(_:)", [0, 35, 80, 255]);
+  const luma = fact(S + "GraphicsContext.Filter.luminanceToAlpha", true);
+  const opacity = layerShadow("Opacity", 0.7);
+  for (const filter of [multiply, luma]) {
+    assert.equal(operations(filter).length, 1);
+    for (const pair of [[opacity, filter], [filter, opacity]]) {
+      assert.deepEqual(operations(...pair), pair.flatMap((f) => operations(f)));
+    }
+  }
+  for (const list of [[multiply, opacity, luma], [opacity, luma, multiply]]) {
+    const result = convertElement(list);
+    assert.deepEqual(result.style, []);
+    assert.equal(result.unresolvedStyle.length, 3);
+    assert.match(result.unresolvedStyle[0].reason, /Competing filter assignments/);
+  }
+});

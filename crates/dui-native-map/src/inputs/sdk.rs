@@ -18,6 +18,7 @@ mod properties;
 mod text;
 
 pub(super) use layers::group;
+pub use layers::shadow_conflict;
 pub use outline::gap as outline_gap;
 pub(super) use properties::cells;
 pub use properties::gap as font_gap;

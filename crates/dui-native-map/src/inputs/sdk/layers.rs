@@ -33,7 +33,15 @@ pub(crate) fn group(kind: &str, entries: &[F], element: &ElementInputs) -> Optio
         "layerFrame" => frame.writes(crate::inputs::constraints::placed(element)),
         "paragraphIndent" => indent(&parts),
         "layerGradient" => gradient(&parts),
-        "layerShadow" => shadow(&parts, element),
+        "layerShadow" => shadow(
+            source(
+                entries
+                    .iter()
+                    .map(|e| e.at("fact").string("path").unwrap_or_default()),
+            )?,
+            &parts,
+            element,
+        ),
         _ => super::effects::group(
             kind,
             &parts,
@@ -77,19 +85,29 @@ fn gradient(parts: &Parts) -> Option<Vec<V>> {
 }
 
 // UIKit/UIShadowProperties.h and QuartzCore/CALayer.h share the color and
-// opacity defaults. The alias does not imply the same offset or silhouette.
+// opacity defaults. Offset, radius and silhouette belong to the source API.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ShadowSource {
     Layer,
     View,
 }
 
+// Validate all assignments before last-wins resolution can hide a different owner.
+fn source<'a>(paths: impl Iterator<Item = &'a str>) -> Option<ShadowSource> {
+    let mut sources = paths.map(ShadowSource::of);
+    let first = sources.next()?;
+    sources.all(|owner| owner == first).then_some(first)
+}
+
+/// The outline is a separate write, including for a path-only declaration.
+pub fn shadow_conflict(paths: &[F]) -> Option<&'static str> {
+    (paths.len() > 1 && source(paths.iter().filter_map(F::text)).is_none())
+        .then_some("UIKit and CALayer shadows need separate targets")
+}
+
 impl ShadowSource {
-    fn of(fact: &V) -> Self {
-        if fact["path"]
-            .as_str()
-            .is_some_and(|p| p.starts_with("UIKit.UIShadowProperties."))
-        {
+    fn of(path: &str) -> Self {
+        if path.starts_with("UIKit.UIShadowProperties.") {
             Self::View
         } else {
             Self::Layer
@@ -100,7 +118,7 @@ impl ShadowSource {
         if let Some(path) = element.siblings.get("path") {
             if path.get("problem").is_some()
                 || path.get("unit").is_some()
-                || path.get("path").is_some() && Self::of(path) != self
+                || path["path"].as_str().is_some_and(|p| Self::of(p) != self)
             {
                 return None;
             }
@@ -116,14 +134,11 @@ impl ShadowSource {
     }
 }
 
-fn shadow(parts: &Parts, element: &ElementInputs) -> Option<Vec<V>> {
-    let source = ShadowSource::of(parts.values().next()?);
-    if !parts
-        .values()
-        .all(|f| f.get("problem").is_none() && ShadowSource::of(f) == source)
-    {
+fn shadow(source: ShadowSource, parts: &Parts, element: &ElementInputs) -> Option<Vec<V>> {
+    if parts.values().any(|f| f.get("problem").is_some()) {
         return None;
     }
+    let alpha = source.uses_alpha(element)?;
     let (default_y, default_radius) = match source {
         ShadowSource::Layer => (-3., 3.),
         ShadowSource::View => (0., 0.),
@@ -168,7 +183,7 @@ fn shadow(parts: &Parts, element: &ElementInputs) -> Option<Vec<V>> {
             ShadowSource::View => vec![],
         });
     }
-    if source.uses_alpha(element)? {
+    if alpha {
         return Some(vec![write("filter", filters(&[model]))]);
     }
     // The box supplies the bounds. Only a supplied path may set an outline.

@@ -125,6 +125,34 @@ function orderByPrecedence(results) {
 
 const isModifier = (result) => !!ruleFor(result.input ?? "")?.modifier;
 
+// Run before repeated modifier diagnostics so the layer can sit between
+// independent modifiers. Pass the original positions of grouped assignments.
+function composeLayerFilters(results, facts) {
+  if (!results.some((r) => r.input === "layerShadow" && r.style?.property === "filter")) return results;
+  const filters = results.filter((r) => r.style
+    ? r.style.property === "filter"
+    : r.input && blockedBy(r).some((w) => w.property === "filter"));
+  if (filters.length < 2) return results;
+  const chain = filterChain({
+    filters: filters.map(({ input, index, style }) => ({ input, index, value: style?.value })),
+    facts: facts.map((f) => {
+      const input = f.platform + "/" + f.path;
+      const rule = ruleFor(input);
+      return {
+        part: rule?.kind === "layerShadow" ? rule.part : undefined,
+        modifier: rule?.modifier,
+        filter: inputWrites(input).some((w) => w.property === "filter"),
+      };
+    }),
+  });
+  const winner = filters.findLast((r) => r.input !== "layerShadow");
+  return results.flatMap((r) => {
+    if (!filters.includes(r) || !r.style) return [r];
+    if (chain.Err) return [{ index: r.index, unresolvedStyle: { ...r.style.from, reason: chain.Err } }];
+    return r === winner ? [{ ...r, style: { ...r.style, value: chain.Ok } }] : [];
+  });
+}
+
 // Facts in declaration order, where the later declaration of a property wins.
 function orderFacts(results, facts) {
   // A plain property assignment replaces what an earlier assignment of the same input
@@ -135,6 +163,7 @@ function orderFacts(results, facts) {
     if (results.some((r) => r.index === index && r.unresolvedStyle)) return;
     results = results.filter((r) => !(r.style && r.input === input && r.index < index));
   });
+  results = composeLayerFilters(results, facts);
   // Modifiers wrap one another: repeated padding adds up, the outer size constraint wins and
   // transforms compose. One element's declarations cannot express that, so every
   // declaration of a property that two modifier calls set stays unresolved. Equal keywords
@@ -197,17 +226,7 @@ function orderFacts(results, facts) {
         .slice(0, k)
         .some((o) => o.default && o.style.property === r.style.property && same(o.style.value, r.style.value)),
   );
-  const ordered = [...defaults, ...output.filter((r) => !r.default)];
-  const filters = ordered.filter((r) => r.style?.property === "filter");
-  if (filters.length < 2) return ordered;
-  const chain = filterChain(filters.map(({ input, style }) => ({ input, value: style.value })));
-  if (!chain) return ordered;
-  const [shadow, index, value] = chain;
-  const winner = filters[index];
-  return ordered.flatMap((r) => {
-    if (r === winner) return [{ ...r, style: { ...r.style, value } }];
-    return r === filters[shadow] ? [] : [r];
-  });
+  return [...defaults, ...output.filter((r) => !r.default)];
 }
 
 const sourceOf = ({ syntax, text, location }) => ({ syntax, text, location });

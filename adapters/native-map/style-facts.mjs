@@ -2,7 +2,7 @@
 // modifier order, resource resolution and source locations. Never evaluate text.
 import { rustValue } from "./rust.mts";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
-import { convertShape, outlineGap, hasArguments, hasOnly, SHAPE_KINDS, inputGroups, namedCalls, namedValues, definingInput, familyInput, nativeAliases, nativeBundles, nativeGaps } from "./inputs.mts";
+import { shadowConflict, convertShape, outlineGap, hasArguments, hasOnly, SHAPE_KINDS, inputGroups, namedCalls, namedValues, definingInput, familyInput, nativeAliases, nativeBundles, nativeGaps } from "./inputs.mts";
 import { groups as drawingGroups, composeForeground } from "./drawing.mts";
 import { RELATIVE_GROUPS } from "./relative-layout.mjs";
 import { ANDROID_GROUPS, ANDROID_KINDS, convertAndroid, modelGap, NOTHING } from "./android-kinds.mjs";
@@ -717,7 +717,13 @@ export function convertNativeStyles(facts, sourceForGroup, others = []) {
     };
     return facts.findLast(named) ?? (own ? undefined : others.findLast(named));
   };
+  const shadows = facts.filter((f) => {
+    const rule = ruleFor(f.platform + "/" + f.path);
+    return rule?.kind === "layerShadow" || rule?.property === "shadowOutline";
+  });
+  const conflict = shadows.length > 1 && shadowConflict(shadows.map((f) => f.path));
   const results = facts.map((fact, index) => {
+    if (conflict && shadows.includes(fact)) return [{ unresolvedStyle: { ...fact.from, reason: conflict } }];
     fact = { ...fact, siblings };
     const input = fact.platform + "/" + fact.path;
     const rule = ruleFor(input);

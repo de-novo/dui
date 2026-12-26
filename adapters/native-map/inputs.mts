@@ -157,6 +157,9 @@ export const hex = (value: unknown) => call(hexRequest(value)) ?? undefined;
 export const isColor = (value: unknown) => hex(value) !== undefined;
 export const length = (value: unknown, options = {}) =>
   call({ reader: { op: "length", ...options }, value }) ?? undefined;
+export function shadowConflict(value: string[]) {
+  return call({ reader: { op: "shadowConflict" }, value });
+}
 export function filterChain(value: unknown) {
   return call({ reader: { op: "filterChain" }, value });
 }

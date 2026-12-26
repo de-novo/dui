@@ -77,6 +77,24 @@ fn each_api_uses_its_own_defaults_for_explicit_and_implicit_outlines() {
 }
 
 #[test]
+fn a_reassignment_cannot_change_the_owner_of_a_shadow() {
+    for ui in [true, false] {
+        assert!(shadow(&[opacity(ui), opacity(!ui)], None).is_none());
+        let mut hidden = opacity(ui);
+        hidden["fact"]["value"] = json!(0);
+        let path = if ui {
+            "QuartzCore.CALayer.shadowPath"
+        } else {
+            "UIKit.UIShadowProperties.path"
+        };
+        assert!(shadow(&[hidden], Some(json!({"path":path, "value":null}))).is_none());
+        let cast = shadow(&[opacity(ui), opacity(ui)], None).expect("same family");
+        assert_eq!(cast.get("shadowSpread").is_some(), ui);
+        assert_eq!(cast.get("filter").is_some(), !ui);
+    }
+}
+
+#[test]
 fn a_bad_path_does_not_turn_into_a_different_shadow() {
     for f in [
         json!({}),
@@ -108,7 +126,7 @@ fn registered_readers_keep_the_source_api_and_distinguish_missing_from_null() {
         unit: &FactUnit::None,
         rule: db.rules.rule(input).expect("defining input"),
     };
-    let opacity = context("iOS/QuartzCore.CALayer.shadowOpacity");
+    let opacity = context("iOS/UIKit.UIShadowProperties.opacity");
     let Some(Registered::Group(group)) = db.register.kind("layerShadow") else {
         panic!("missing shadow group");
     };
@@ -131,5 +149,41 @@ fn registered_readers_keep_the_source_api_and_distinguish_missing_from_null() {
     assert!(matches!(outline(None), Some(Converted::Unconverted(_))));
     for input in [FactValue::Null, FactValue::Text("M0 0H10V10Z".into())] {
         assert!(matches!(outline(Some(&input)), Some(Converted::Value(_))));
+    }
+}
+
+#[test]
+fn only_layer_members_register_an_alpha_filter_route() {
+    let db = converter().expect("native converters");
+    for (member, suffix) in [
+        ("color", "Color"),
+        ("offset", "Offset"),
+        ("opacity", "Opacity"),
+        ("radius", "Radius"),
+    ] {
+        let view = format!("iOS/UIKit.UIShadowProperties.{member}");
+        let layer = format!("iOS/QuartzCore.CALayer.shadow{suffix}");
+        for (input, alpha) in [(view, false), (layer, true)] {
+            let rule = db.rules.rule(&input).expect("explicit shadow binding");
+            assert_eq!(rule.part.as_deref(), Some(member));
+            let mut properties = rule.rest["also"]
+                .items()
+                .iter()
+                .filter_map(FactValue::text)
+                .chain(rule.property.as_deref())
+                .collect::<Vec<_>>();
+            properties.sort_unstable();
+            let mut expected = vec![
+                "shadowBlur",
+                "shadowColor",
+                "shadowSpread",
+                "shadowX",
+                "shadowY",
+            ];
+            if alpha {
+                expected.insert(0, "filter");
+            }
+            assert_eq!(properties, expected, "{input}");
+        }
     }
 }
