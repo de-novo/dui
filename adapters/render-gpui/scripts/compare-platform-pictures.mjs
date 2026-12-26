@@ -9,7 +9,9 @@
 //   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|appkit-values|appkit-values-stripes|swiftui-stripes|swiftui-corners|uikit|uikit-phone|uikit-values|iphone-values|ios-panels|ipad-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles|compose-styles|gtk-styles]
 //     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
 //     [--proofs [FILE]] [--seed #RRGGBB]
-// --proofs records in fixtures/platform-verdicts.json (or FILE) what the host's pictures prove
+// For --host flutter-layers, use the pinned Flutter captures and --check-ledger.
+// It always writes a separate proof, and never updates either renderer column.
+// For control hosts, --proofs records in fixtures/platform-verdicts.json (or FILE) what the host's pictures prove
 // of the render cells whose value Chrome cannot draw (platform-proofs.mjs): each equal picture
 // that declares such a value is drawn again without it, and proves the cell when that changes
 // dui's picture. It needs a whole run in the host's own look.

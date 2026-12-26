@@ -1,7 +1,9 @@
 // node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-layers
-//   --out <scratch> --proofs <new-file> [--json <scores>] [--tool <draw-models>]
+//   [--out <scratch>] [--proofs <new-file>] [--json <scores>] [--tool <draw-models>]
+//   [--check-ledger] compares the complete replay with the committed record.
 // The layer host always checks both sizes and both scales before reporting any cell.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -9,13 +11,17 @@ import { pathToFileURL } from "node:url";
 import { adapterRoot, drawInDui, option, repoRoot } from "./chrome-models.mjs";
 import { checkReport, compareScene } from "./flutter-layers/check.mts";
 import { measuredScene, sizes, targets } from "./flutter-layers/source.mts";
-import { hostFindings, proofsPath, writeHostProofs } from "./platform-proofs.mjs";
+import { hostFindings, proofsPath, readProofs, writeHostProofs } from "./platform-proofs.mjs";
 import { readPng } from "./png.mjs";
 
 const host = "flutter-layers";
 const scales = [1, 2];
-const source = "Flutter 3.50.4 Canvas.saveLayer at 390x844 and 1440x920, 1x and 2x";
-const archive = path.join(repoRoot, ".github/pr-evidence/flutter-layer-blend");
+const captures = ".github/pr-evidence/flutter-layer-blend";
+const archive = path.join(repoRoot, captures);
+const source = `Flutter 3.50.4 Canvas.saveLayer from ${captures}/{390x844,1440x920}/native at 1x and 2x`;
+const entry = { host, source, options: [] };
+const check =
+  "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-layers --filter modes --check-ledger";
 
 type Score = { width: number; height: number; scale: number; cell: string; visible: number };
 
@@ -37,6 +43,44 @@ export function findings(scores: Score[]) {
   const wanted = targets.map(({ cell }) => cell);
   const shown = new Map(wanted.map((cell) => [cell, { shown: "modes (both widths and scales)" }]));
   return hostFindings({ wanted, equal: [], unequal: [], shown });
+}
+
+// Pin only the host inputs read by this comparison. The SDK produced both
+// windows. The GPUI pictures and models in the original archive are not inputs.
+function inputs() {
+  const hashes: Record<string, string> = {};
+  for (const [w, h] of sizes) {
+    const pictures = scales.flatMap((s) => [`modes-${s}.png`, `omitted-${s}.png`]);
+    for (const name of ["cases.json", "facts.jsonl", ...pictures]) {
+      const file = `${captures}/${w}x${h}/native/${name}`;
+      hashes[file] = createHash("sha256")
+        .update(fs.readFileSync(path.join(repoRoot, file)))
+        .digest("hex");
+    }
+  }
+  return hashes;
+}
+
+type Measurement = Score & { changed: number; maxRGB: number; controlMaxRGB: number };
+type RecordFile = { check: string; inputs: Record<string, string>; scores: Measurement[] };
+
+export function checkLedger(record: RecordFile, ledger = readProofs()) {
+  assert.equal(record.check, check);
+  assert.deepEqual(record.inputs, inputs());
+  assert.deepEqual(ledger.hosts[host], entry);
+  const names = Object.keys(ledger.hosts).filter((key) => ledger.hosts[key].host === host);
+  assert.deepEqual(names, [host]);
+  for (const { changed, visible, maxRGB, controlMaxRGB } of record.scores) {
+    assert.ok(Number.isSafeInteger(changed) && changed > 0);
+    assert.ok(Number.isSafeInteger(visible) && visible > 8);
+    for (const n of [maxRGB, controlMaxRGB]) assert.ok(Number.isInteger(n) && n >= 0 && n <= 2);
+  }
+  const expected = Object.entries(findings(record.scores)).map(([cell, note]) => [
+    host + " " + cell,
+    note,
+  ]);
+  const actual = Object.entries(ledger.cells).filter(([key]) => key.startsWith(host + " "));
+  assert.deepEqual(Object.fromEntries(actual), Object.fromEntries(expected));
 }
 
 async function checkSize(out: string, width: number, height: number) {
@@ -101,7 +145,7 @@ export async function checkFlutterLayers() {
   }
   assert.notEqual(proof, json);
   const previous = process.env.DUI_DRAW_BOXES;
-  const scores: Score[] = [];
+  const scores: Measurement[] = [];
   try {
     process.env.DUI_DRAW_BOXES = "1";
     for (const [w, h] of sizes) scores.push(...(await checkSize(out, w, h)));
@@ -110,9 +154,18 @@ export async function checkFlutterLayers() {
     else process.env.DUI_DRAW_BOXES = previous;
   }
   const cells = findings(scores);
+  const record = { check, inputs: inputs(), scores };
+  if (process.argv.includes("--check-ledger")) {
+    const saved = JSON.parse(fs.readFileSync(path.join(archive, "attribution.json"), "utf8"));
+    checkLedger(saved);
+    assert.deepEqual(record, saved, "Flutter layer measurements changed");
+  }
+  fs.writeFileSync(path.join(out, "attribution.json"), JSON.stringify(record, null, 2) + "\n", {
+    flag: "wx",
+  });
   fs.writeFileSync(json, JSON.stringify(scores, null, 2) + "\n", { flag: "wx" });
   const staged = path.join(out, "proofs.json");
-  writeHostProofs(host, { host, source, options: [] }, cells, staged);
+  writeHostProofs(host, entry, cells, staged);
   if (proof !== staged) fs.copyFileSync(staged, proof, fs.constants.COPYFILE_EXCL);
   console.log(
     host +
