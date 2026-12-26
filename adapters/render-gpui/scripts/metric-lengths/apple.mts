@@ -16,10 +16,13 @@ export const apple: {
   options: string[];
   groups: { picture: string; controls: Record<string, number> }[];
 } = read(join(repoRoot, "adapters/render-gpui/scripts/metric-lengths/apple.json"));
-const { groups, ...entry } = apple;
+export const catalyst: typeof apple = read(
+  join(repoRoot, "adapters/render-gpui/scripts/metric-lengths/catalyst.json"),
+);
+const attributed = join(repoRoot, ".github/pr-evidence/apple-text-metrics");
 export const variant = apple.host + "@metrics";
 
-export function scoresFrom(text: string): Score[] {
+export function scoresFrom(text: string, groups = apple.groups): Score[] {
   const [header, ...lines] = text.trimEnd().split("\n");
   assert.equal(
     header,
@@ -69,14 +72,40 @@ export function replayApple(out: string) {
   return scoresFrom(fs.readFileSync(join(out, "scores.tsv"), "utf8"));
 }
 
+export function replayCatalyst(out: string) {
+  assert.ok(!process.argv.includes("--host-data"), "use the committed SDK inputs");
+  const tool = optionPath("--tool", join(adapterRoot, "target/debug/draw-models"));
+  execFileSync(process.execPath, [join(attributed, "check.mts"), tool, out], {
+    cwd: repoRoot,
+    stdio: "inherit",
+  });
+  for (const name of ["images.tsv", "fractions.tsv", "findings.json", "scores.tsv"]) {
+    assert.ok(
+      fs.readFileSync(join(out, name)).equals(fs.readFileSync(join(attributed, name))),
+      "stale attributed text " + name,
+    );
+  }
+  return scoresFrom(fs.readFileSync(join(out, "scores.tsv"), "utf8"), catalyst.groups);
+}
+
 export function appleLedger(rows: Score[], file?: string) {
+  return ledger(apple, home, rows, file);
+}
+
+export function catalystLedger(rows: Score[], file?: string) {
+  return ledger(catalyst, attributed, rows, file);
+}
+
+function ledger(manifest: typeof apple, home: string, rows: Score[], file?: string) {
+  const { groups, ...entry } = manifest;
+  const variant = entry.host + "@metrics";
   const findings = summarize(rows, groups, "light");
   // Bind every reported amount and effect to its independent, archived SDK control.
-  assert.deepEqual(rows, scoresFrom(fs.readFileSync(join(home, "scores.tsv"), "utf8")));
+  assert.deepEqual(rows, scoresFrom(fs.readFileSync(join(home, "scores.tsv"), "utf8"), groups));
   eligible(findings, groups);
   const series: Record<string, Record<string, string>> = {};
   for (const { width, height, scale, cell } of rows) {
-    const key = apple.host + " " + cell;
+    const key = entry.host + " " + cell;
     const view = width + "x" + height + "@" + scale + "x";
     (series[key] ??= {})[view] = "equal";
   }
@@ -102,7 +131,7 @@ export function appleLedger(rows: Score[], file?: string) {
     );
     for (const [cell, finding] of Object.entries(findings)) {
       assert.equal(result.cells[variant + " " + cell], finding);
-      const key = apple.host + " " + cell;
+      const key = entry.host + " " + cell;
       assert.deepEqual(result.series?.[key], series[key]);
     }
   }

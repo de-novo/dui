@@ -1,11 +1,13 @@
 //! Derive the GPUI column from web cells, picture comparisons and host evidence.
 mod apple;
+mod catalyst;
 mod compose;
 mod docs;
 mod ledger;
 mod replicators;
 use crate::{Result, gpui_style, output};
 pub(crate) use apple::FIXTURE as APPLE_METRICS;
+pub(crate) use catalyst::{FIXTURE as CATALYST_METRICS, HOST as CATALYST_HOST};
 pub(crate) use compose::FIXTURE as COMPOSE_METRICS;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -141,6 +143,7 @@ fn verified_proofs(write: bool) -> Result<Proofs> {
     replicators::verify(&proofs)?;
     let web = serde_json::from_slice(&fs::read("rules/render/web.json")?)?;
     apple::verify(&proofs, &web)?;
+    catalyst::verify(&proofs, &web)?;
     compose::verify(&proofs, &web)?;
     Ok(proofs)
 }
@@ -220,6 +223,8 @@ fn from_host<'a>(cell: &'a str, proofs: &Proofs) -> Row<'a> {
             )),
             fixture: Some(if key == apple::KEY {
                 APPLE_METRICS.into()
+            } else if key == catalyst::KEY {
+                CATALYST_METRICS.into()
             } else if key == compose::KEY {
                 COMPOSE_METRICS.into()
             } else {
