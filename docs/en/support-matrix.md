@@ -29,14 +29,14 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 7043/8911 |
+| `gpui` | 7047/8911 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
-| `web` | 5802/8911 |
+| `web` | 5806/8911 |
 
-Of the supported GPUI style cells, 5800 use Chrome as the primary reference, 1243 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 1305 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5804 use Chrome as the primary reference, 1243 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 1301 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
 Across 20 host variants, the raw verdicts record 305 direct matches, 1600 equivalent pictures, 108 cases with no visible effect and 8 with only unequal pictures. Counting each cell once across all hosts gives 195 direct matches, 1048 equivalent pictures, 50 with no visible effect and 3 unequal.
 
@@ -53,16 +53,16 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 
 | Source | Registered | Linked | Aliases | Bundles | No writes | Unconverted | Dedicated concepts | Reset only | No GPUI data | None supported | Partial GPUI | Direct | Equivalent | No visible effect | Unequal |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `Android` | 519 | 391 | 147 | 120 | 8 | 142 | 163 | 0 | 0 | 3 | 39 | 37 | 265 | 3 | 0 |
+| `Android` | 519 | 391 | 147 | 120 | 8 | 142 | 163 | 0 | 0 | 3 | 35 | 37 | 265 | 3 | 0 |
 | `Compose` | 1014 | 846 | 563 | 166 | 2 | 467 | 188 | 0 | 0 | 1 | 45 | 31 | 152 | 10 | 0 |
 | `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 200 | 0 | 0 | 6 | 52 | 30 | 312 | 10 | 0 |
 | `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 78 | 0 | 0 | 0 | 6 | 1 | 0 | 0 | 0 |
 | `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 119 | 0 | 0 | 4 | 16 | 19 | 46 | 11 | 1 |
 | `Qt` | 29 | 29 | 0 | 0 | 0 | 24 | 20 | 0 | 0 | 1 | 2 | — | — | — | — |
 | `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 13 | — | — | — | — |
-| `Web` | 733 | 599 | 0 | 0 | 0 | 134 | 311 | 4 | 0 | 13 | 35 | — | — | — | — |
+| `Web` | 733 | 599 | 0 | 0 | 0 | 134 | 311 | 4 | 0 | 13 | 31 | — | — | — | — |
 | `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 0 | 0 | 1 | 3 | — | — | — | — |
-| `iOS` | 1011 | 908 | 440 | 102 | 1 | 1518 | 240 | 0 | 0 | 17 | 74 | 97 | 465 | 19 | 2 |
+| `iOS` | 1011 | 908 | 440 | 102 | 1 | 1518 | 240 | 0 | 0 | 17 | 72 | 97 | 465 | 19 | 2 |
 | `macOS` | 474 | 466 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 9 | 35 | 5 | 9 | 7 | 0 |
 
 - **Inputs.** Native registrations come from [native.v1.json](../../rules/input/native.v1.json) and [native-inputs](../../rules/input/native-inputs). Registered IDs comprise linked IDs, bundles whose members convert separately, and entries without a property write. Aliases share their defining entry’s routes, even across platforms. Each entry or alias group keeps its own `directAlso` destinations. Routes include conditional writes and companion defaults, so a single conversion can use a subset. Unconverted native IDs have a recorded reason and are outside registrations. Web registrations are measured CSS names, including the unconverted names in Table 2. The inventory excludes dynamic family expansions, value constants and unassessed APIs.
@@ -315,12 +315,12 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `rowDividerStyle` | `all`, `row-rule`, `row-rule-style`, `rule`, `rule-style` | conservative, paint | no | no | 5 | — | 3 | — | — | — | — | 5 | — | 3 | — | 0/0 | 12/13 | 0/0 | 0/0 | 0/0 | 0/0 | 12/13 | 12/13 |
 | `columnDividerColor` | `-webkit-column-rule`, `-webkit-column-rule-color`, `all`, `column-rule`, `column-rule-color`, `rule`, `rule-color` | conservative, paint | no | no | 3 | — | 3 | — | — | — | — | 7 | — | — | 2 | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 4/5 |
 | `rowDividerColor` | `all`, `row-rule`, `row-rule-color`, `rule`, `rule-color` | conservative, paint | no | no | 4 | 3 | 3 | — | — | — | — | 5 | — | 5 | 2 | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 4/5 |
-| `columnDividerInsetCapStart` | `all`, `column-rule-inset`, `column-rule-inset-cap`, `column-rule-inset-cap-start`, `column-rule-inset-start`, `rule-inset`, `rule-inset-cap`, `rule-inset-start` | conservative, paint | no | no | 1 | — | — | — | — | — | — | 8 | — | — | — | 0/0 | 36/38 | 0/0 | 0/0 | 0/0 | 0/0 | 36/38 | 36/38 |
-| `columnDividerInsetCapEnd` | `all`, `column-rule-inset`, `column-rule-inset-cap`, `column-rule-inset-cap-end`, `column-rule-inset-end`, `rule-inset`, `rule-inset-cap`, `rule-inset-end` | conservative, paint | no | no | 1 | — | — | — | — | — | — | 8 | — | — | — | 0/0 | 36/38 | 0/0 | 0/0 | 0/0 | 0/0 | 36/38 | 36/38 |
+| `columnDividerInsetCapStart` | `all`, `column-rule-inset`, `column-rule-inset-cap`, `column-rule-inset-cap-start`, `column-rule-inset-start`, `rule-inset`, `rule-inset-cap`, `rule-inset-start` | conservative, paint | no | no | 1 | — | — | — | — | — | — | 8 | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | 37/38 |
+| `columnDividerInsetCapEnd` | `all`, `column-rule-inset`, `column-rule-inset-cap`, `column-rule-inset-cap-end`, `column-rule-inset-end`, `rule-inset`, `rule-inset-cap`, `rule-inset-end` | conservative, paint | no | no | 1 | — | — | — | — | — | — | 8 | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | 37/38 |
 | `columnDividerInsetJunctionStart` | `all`, `column-rule-inset`, `column-rule-inset-junction`, `column-rule-inset-junction-start`, `column-rule-inset-start`, `rule-inset`, `rule-inset-junction`, `rule-inset-start` | conservative, paint | no | no | — | — | — | — | — | — | — | 8 | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | 37/38 |
 | `columnDividerInsetJunctionEnd` | `all`, `column-rule-inset`, `column-rule-inset-end`, `column-rule-inset-junction`, `column-rule-inset-junction-end`, `rule-inset`, `rule-inset-end`, `rule-inset-junction` | conservative, paint | no | no | — | — | — | — | — | — | — | 8 | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | 37/38 |
-| `rowDividerInsetCapStart` | `all`, `row-rule-inset`, `row-rule-inset-cap`, `row-rule-inset-cap-start`, `row-rule-inset-start`, `rule-inset`, `rule-inset-cap`, `rule-inset-start` | conservative, paint | no | no | 1 | — | — | — | — | — | — | 8 | — | 4 | — | 0/0 | 36/38 | 0/0 | 0/0 | 0/0 | 0/0 | 36/38 | 36/38 |
-| `rowDividerInsetCapEnd` | `all`, `row-rule-inset`, `row-rule-inset-cap`, `row-rule-inset-cap-end`, `row-rule-inset-end`, `rule-inset`, `rule-inset-cap`, `rule-inset-end` | conservative, paint | no | no | 1 | — | — | — | — | — | — | 8 | — | 4 | — | 0/0 | 36/38 | 0/0 | 0/0 | 0/0 | 0/0 | 36/38 | 36/38 |
+| `rowDividerInsetCapStart` | `all`, `row-rule-inset`, `row-rule-inset-cap`, `row-rule-inset-cap-start`, `row-rule-inset-start`, `rule-inset`, `rule-inset-cap`, `rule-inset-start` | conservative, paint | no | no | 1 | — | — | — | — | — | — | 8 | — | 4 | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | 37/38 |
+| `rowDividerInsetCapEnd` | `all`, `row-rule-inset`, `row-rule-inset-cap`, `row-rule-inset-cap-end`, `row-rule-inset-end`, `rule-inset`, `rule-inset-cap`, `rule-inset-end` | conservative, paint | no | no | 1 | — | — | — | — | — | — | 8 | — | 4 | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | 37/38 |
 | `rowDividerInsetJunctionStart` | `all`, `row-rule-inset`, `row-rule-inset-junction`, `row-rule-inset-junction-start`, `row-rule-inset-start`, `rule-inset`, `rule-inset-junction`, `rule-inset-start` | conservative, paint | no | no | — | — | — | — | — | — | — | 8 | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | 37/38 |
 | `rowDividerInsetJunctionEnd` | `all`, `row-rule-inset`, `row-rule-inset-end`, `row-rule-inset-junction`, `row-rule-inset-junction-end`, `rule-inset`, `rule-inset-end`, `rule-inset-junction` | conservative, paint | no | no | — | — | — | — | — | — | — | 8 | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | 37/38 |
 | `columnDividerBreak` | `all`, `column-rule-break`, `rule-break` | conservative, paint | no | no | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
