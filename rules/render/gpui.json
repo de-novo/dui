@@ -48335,63 +48335,83 @@
     },
     {
       "cell": "style.caretWidth=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-caret host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-caret.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-caret --metric-lengths --filter material.TextField.empty-10",
+      "detail": "Flutter 3.50.4, Material TextField, scripts/platforms/flutter-host/test/material_caret_test.dart: same picture as the proven material.TextField.empty-10 (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-caret host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-caret.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-caret --metric-lengths --filter material.TextField.empty-10",
+      "detail": "Flutter 3.50.4, Material TextField, scripts/platforms/flutter-host/test/material_caret_test.dart: same picture as the proven material.TextField.empty-10 (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-caret host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-caret.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-caret --metric-lengths --filter material.TextField.empty-10",
+      "detail": "Flutter 3.50.4, Material TextField, scripts/platforms/flutter-host/test/material_caret_test.dart: same picture as the proven material.TextField.empty-10 (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-caret host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-caret.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-caret --metric-lengths --filter material.TextField.empty-10",
+      "detail": "Flutter 3.50.4, Material TextField, scripts/platforms/flutter-host/test/material_caret_test.dart: same picture as the proven material.TextField.empty-10 (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-caret host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-caret.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-caret --metric-lengths --filter material.TextField.empty-10",
+      "detail": "Flutter 3.50.4, Material TextField, scripts/platforms/flutter-host/test/material_caret_test.dart: same picture as the proven material.TextField.empty-10 (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-caret host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-caret.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-caret --metric-lengths --filter material.TextField.empty-10",
+      "detail": "Flutter 3.50.4, Material TextField, scripts/platforms/flutter-host/test/material_caret_test.dart: same picture as the proven material.TextField.empty-10 (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-caret host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-caret.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-caret --metric-lengths --filter material.TextField.empty-10",
+      "detail": "Flutter 3.50.4, Material TextField, scripts/platforms/flutter-host/test/material_caret_test.dart: same picture as the proven material.TextField.empty-10 (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-caret host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-caret.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-caret --metric-lengths --filter material.TextField.empty-10",
+      "detail": "Flutter 3.50.4, Material TextField, scripts/platforms/flutter-host/test/material_caret_test.dart: same picture as the proven material.TextField.empty-10 (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-caret host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-caret.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-caret --metric-lengths --filter material.TextField.empty-10",
+      "detail": "Flutter 3.50.4, Material TextField, scripts/platforms/flutter-host/test/material_caret_test.dart: same picture as the proven material.TextField.empty-10 (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-caret host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-caret.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-caret --metric-lengths --filter material.TextField.empty-10",
+      "detail": "Flutter 3.50.4, Material TextField, scripts/platforms/flutter-host/test/material_caret_test.dart: same picture as the proven material.TextField.empty-10 (light) with 10 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.caretWidth=length:pt",

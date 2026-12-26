@@ -92,6 +92,13 @@
       "source": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4",
       "options": []
     },
+    "flutter-caret": {
+      "host": "flutter-caret",
+      "source": "Flutter 3.50.4, Material TextField, scripts/platforms/flutter-host/test/material_caret_test.dart",
+      "options": [
+        "--metric-lengths"
+      ]
+    },
     "flutter-focus": {
       "host": "flutter-focus",
       "source": "Flutter 3.50.4, RawMagnifier and EditableText, scripts/platforms/flutter-host/test/focus_controls_test.dart",
@@ -838,6 +845,16 @@
     "flutter style.wheelCurvature=token": "same picture as the proven date-picker+long-time-cupertino (dark) with number",
     "flutter style.wheelOffAxis=number": "shown in date-picker+long-time-cupertino (dark)",
     "flutter style.wheelOffAxis=token": "same picture as the proven date-picker+long-time-cupertino (dark) with number",
+    "flutter-caret style.caretWidth=length:cap": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
+    "flutter-caret style.caretWidth=length:ch": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
+    "flutter-caret style.caretWidth=length:ex": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
+    "flutter-caret style.caretWidth=length:ic": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
+    "flutter-caret style.caretWidth=length:lh": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
+    "flutter-caret style.caretWidth=length:rcap": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
+    "flutter-caret style.caretWidth=length:rch": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
+    "flutter-caret style.caretWidth=length:rex": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
+    "flutter-caret style.caretWidth=length:ric": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
+    "flutter-caret style.caretWidth=length:rlh": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
     "flutter-focus style.caretHeight=length:cap": "same picture as the proven caret (dark) with 14 dp",
     "flutter-focus style.caretHeight=length:ch": "same picture as the proven caret (dark) with 14 dp",
     "flutter-focus style.caretHeight=length:ex": "same picture as the proven caret (dark) with 14 dp",
