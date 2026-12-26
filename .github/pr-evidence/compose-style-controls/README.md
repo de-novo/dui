@@ -4,6 +4,8 @@ The [capture](capture.mjs) uses the installed Android 17 layoutlib host (SDK 37.
 
 The SDK records a **tight control frame** on its 411×891 host. It did not capture a 1440×920 or 390×844 Android window. The stock comparator independently expands the model and draws it at both of those viewport sizes at 1× and 2×. Only its usual top-left crop is compared with the SDK frame. Full-window GPUI pixels, boxes, text and font reports must then match exactly between the direct and equivalent expressions of each amount.
 
+[Combined registration and offline replay](registration/README.md) covers the two independent hosts, the additional unequal-operand clamp checks and the exact change to the shared ledger.
+
 ## Verified results
 
 The guarded M5 replay at `f24df936bed181029bc366be157fd4190dad63b4` found **92 distinct additional forms** against the registry at `9230675e7`. [The candidate list](results/candidates.json) gives the independent SDK original, alternate and zero for each. [Stock verdicts](results/controls.tsv) cover 156 comparisons, with 38 of 39 equal at 1× and 36 of 39 equal at 2× at each width. [The replay record](results/replay.json) preserves successful trials and rejections. Partial trials contribute no additional cells.
