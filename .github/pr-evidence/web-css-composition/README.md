@@ -6,21 +6,42 @@ The [Blink property definitions](https://chromium.googlesource.com/chromium/src/
 - Read [mask positions](https://drafts.fxtf.org/css-masking-1/#the-mask-position) on a nonrepeating tile. The independent Rust cases check repeated lists in painter order, cascade rank, shorthand resets and invalid cross-axis keywords.
 - A [view transition name](https://drafts.csswg.org/css-view-transitions-1/#view-transition-name-prop) forms a stacking context at rest. A blending child exposes the change against the ancestor backdrop. Check the computed name in Chrome and the isolation effect in the model. Explicit `none` is the wrong-value control.
 
-Run the matrix audit on the isolated branch with a fresh generated matrix. It checks exact changes against the frozen base and prints the remaining names. Keep any generated output in a separate commit.
+## Replay
+
+On the designated capture Mac, use Node 26, Chrome for Testing in `DUI_CHROME`, ffmpeg with libx264, the Web adapter dependencies and a `draw-models` binary built from this checkout. Run from the repository root with a fresh destination. The picture comparator builds the Web adapter.
+
+```sh
+out="$(mktemp -d)/proof"
+bash .github/pr-evidence/web-css-composition/verify.sh "$out" \
+  adapters/render-gpui/target/debug/draw-models
+```
+
+The runner records the revision, browser version, focused Cargo logs and individual step logs. It exits unsuccessfully on any failure and still attempts the independent comparisons, overviews and clips. Keep the whole directory, including failed captures.
+
+### Drawing checks
+
+The `axis_inputs::` tests emit 25 expanded models from compiled CSS. Each has a fixed 280 × 180 stage without media queries. The same model is drawn at 390 × 844 and 1440 × 920. Only the source replay sets the authored CSS in Chrome. The Web reference renderer and GPUI both receive the model through the standard picture comparator. The source text, SHA-256, declarations, spans and open issues are in `scan.log`. The comparison inputs are in `models/`, and the comparator's prepared copies and raw reports are under `gpui-390/` and `gpui-1440/`.
+
+- `results.json` checks computed source values and the stage pixels across absence, presence, a wrong value, removal and restoration. A transition name tests static isolation only. No transition runs.
+- `gpui.tsv` and `comparison.json` record all 50 Web/GPUI pairs. Each needs a clean report, zero ordinary differences and zero full-frame RGB differences. RGB counts each pixel with any changed RGB channel once, ignoring alpha. The extra `gt2` column counts pixels with any channel differing by more than two. Source-to-model stage differences are separate diagnostics.
+- `effects.tsv` checks 150 comparisons across source, Web and GPUI. Presence must change stage pixels against absence, removal and the wrong value. Removal must reproduce absence and restoration must reproduce presence across the entire frame. Missing pictures and renderer diagnostics remain failures.
+- Each `WIDTH-PHASE.png` places the corresponding source, Web and GPUI stage crops side by side. `390.mp4` and `1440.mp4` step through these five states. Counts come from the original images before scaling or encoding. The overviews are evidence of the attempts. Check the reports before claiming parity.
+
+### Timeline conversion and sampling
+
+`named_timelines::` tests a parent scroll source, a child view subject and a parent target with a descendant view subject exposed by `timeline-scope`. The Rust test checks the exact expanded node IDs, Y axis, range and sampled opacity. The source replay measures scroll positions 0, 50, 100, 150 and 200 px in a 100 px scrollport with 300 px of content. The corresponding progress inputs to Rust are offset / 200 for scroll and (offset + 100) / 400 for view. A missing progress input must leave an open note.
+
+`timeline.json` preserves 15 CSS cases, their typed animations or open reasons, and Chrome observations at both widths. Each family compares a 25%–75% range, wrong 0%–50% longhands and an omitted range. Omitting the definition or scope, changing name case or naming a different scope must leave the model open without a clock animation. Chrome can measure a non-auto view inset. The model leaves that case open and the replay records Chrome's result separately. These are conversion and supplied-progress sampling checks only. They do not demonstrate live GPUI scrolling or painting.
+
+## Isolated mapping audit
+
+The five-link audit compares the original generated matrix with its frozen base. The combined branch has independent mappings, so use the two historical inputs for this audit. Run the normal matrix check on the combined head after regeneration.
 
 ```sh
 dir=.github/pr-evidence/web-css-composition
 tmp=$(mktemp -d)
 git show 026703414:rules/support-matrix.v1.json > "$tmp/base.json"
-cargo run --locked -q -p dui-check -- matrix
-node "$dir/audit.mjs" "$tmp/base.json"
+git show 88b898375:rules/support-matrix.v1.json > "$tmp/composed.json"
+node "$dir/audit.mjs" "$tmp/base.json" "$tmp/composed.json"
 cargo run --locked -q -p dui-check -- matrix --check
 ```
-
-On the designated capture Mac with Node 26 and `DUI_CHROME` set to Chrome for Testing, run from the repository root.
-
-```sh
-bash .github/pr-evidence/web-css-composition/verify.sh "$(mktemp -d)/proof"
-```
-
-The Rust test emits each tested stylesheet and typed winner. The replay checks absence, presence, a wrong value, removal and restoration at 390 × 844 and 1440 × 920. It records computed values, model declarations, PNGs and counts of changed RGB pixels in the 280 × 180 stage. Removal must reproduce absence and restoration must reproduce presence exactly. The comparison measures CSS effects in Chrome. It does not establish renderer parity.

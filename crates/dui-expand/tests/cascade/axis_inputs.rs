@@ -1,10 +1,13 @@
 //! Compiled CSS inputs that overlap an existing model winner.
-use crate::support::cases::expand_stylesheet;
+use crate::support::cases::{expand, expand_stylesheet};
+use crate::support::model::{element, model, nested_target};
 use crate::support::values::{assert_keyword, assert_length_px, style_value};
+use dui_core::source_model as sm;
 use dui_core::source_model::{
     Element, LengthUnit, StyleProperty as P, StyleSyntax, StyleValue as V,
 };
 use serde_json::json;
+use sha2::{Digest, Sha256};
 
 fn positions(element: &Element, expected: &[&str]) {
     let Some(V::FillLayers { layers }) = style_value(element, P::MaskLayers) else {
@@ -118,9 +121,72 @@ fn only_a_proven_transition_name_adds_isolation() {
 const MASK: &str = "mask-image:linear-gradient(red,blue);mask-position:8px 12px;mask-size:52px 32px;mask-repeat:no-repeat";
 const ORIGIN: &str = "perspective:200px;perspective-origin:30px 25px";
 
+/// Give both renderers the same expanded tree, including the backdrop and the
+/// descendant whose projection or blending depends on the winner.
+fn scene(css: &str) -> sm::SourceModel {
+    let probe = element("probe", "div", "probe", vec![], vec![]);
+    let target = element("target", "div", "target", vec![probe], vec![]);
+    let stage = element("stage", "main", "stage", vec![target], vec![]);
+    let mut source = model(stage, vec![], vec![]);
+    let file = "styles/app.css";
+    let sheet = dui_css::StylesheetFile::parse(file, css.into()).expect("compiled scene");
+    source.files.push(sm::SourceFile {
+        path: file.into(),
+        language: sm::Language::Css,
+        sha256: format!("{:x}", Sha256::digest(css.as_bytes())),
+        imports: vec![],
+    });
+    source.built_css_cascade = Some(dui_css::parse_file(&sheet).model);
+    expand(&source, Some(1440.)).model
+}
+
+fn scene_css(base: &str) -> String {
+    let subject = match base {
+        MASK => ".target{background-color:#1164ba}",
+        ORIGIN => {
+            ".probe{width:60px;height:42px;background-color:#1164ba;transform:translate3d(58px,23px,50px)}"
+        }
+        _ => ".probe{width:200px;height:100px;background-color:#1b8cc5;mix-blend-mode:multiply}",
+    };
+    format!(
+        ".stage{{display:block;position:relative;width:280px;height:180px;background-color:#f5bc61}}\
+         .target{{display:block;position:absolute;left:40px;top:40px;width:200px;height:100px;{base}}}\
+         .probe{{display:block}}{subject}"
+    )
+}
+
+fn check_effect(el: &Element, probe: &Element, base: &str, expected: &str) -> Vec<P> {
+    assert_length_px(el, P::Width, 200.);
+    assert_length_px(el, P::Height, 100.);
+    if base == MASK {
+        positions(el, &[expected]);
+        return vec![P::MaskLayers];
+    }
+    if base == ORIGIN {
+        assert_length_px(el, P::PerspectiveDistance, 200.);
+        assert!(matches!(
+            style_value(probe, P::Transform),
+            Some(V::Transforms { operations }) if !operations.is_empty()
+        ));
+        let (x, y) = expected.split_once(' ').expect("pair");
+        let px = |s: &str| s.trim_end_matches("px").parse().expect("length");
+        assert_length_px(el, P::PerspectiveOriginX, px(x));
+        assert_length_px(el, P::PerspectiveOriginY, px(y));
+        return vec![P::PerspectiveOriginX, P::PerspectiveOriginY];
+    }
+    assert_keyword(probe, P::BlendMode, "multiply");
+    if expected == "Hero" {
+        assert_keyword(el, P::Isolation, "isolate");
+        vec![P::Isolation]
+    } else {
+        assert_eq!(style_value(el, P::Isolation), None);
+        Vec::new()
+    }
+}
+
 #[test]
 fn compiled_controls() {
-    for (input, base, after, wrong, baseline, winning, other) in [
+    let cases = [
         (
             "-webkit-mask-position-x",
             MASK,
@@ -166,7 +232,8 @@ fn compiled_controls() {
             "Hero",
             "none",
         ),
-    ] {
+    ];
+    for (input, base, after, wrong, baseline, winning, other) in cases {
         for (phase, word, expected) in [
             ("absent", None, baseline),
             ("present", Some(after), winning),
@@ -174,27 +241,14 @@ fn compiled_controls() {
             ("removed", None, baseline),
             ("restored", Some(after), winning),
         ] {
-            let mut css = format!(".target{{width:200px;height:100px;{base}}}");
+            let mut css = scene_css(base);
             if let Some(value) = word {
                 css.push_str(&format!(".target{{{input}:{value}}}"));
             }
-            let el = &expand_stylesheet(&css, &["target"])[0];
-            let properties = if base == MASK {
-                positions(el, &[expected]);
-                vec![P::MaskLayers]
-            } else if base == ORIGIN {
-                let (x, y) = expected.split_once(' ').expect("pair");
-                let px = |s: &str| s.trim_end_matches("px").parse().expect("length");
-                assert_length_px(el, P::PerspectiveOriginX, px(x));
-                assert_length_px(el, P::PerspectiveOriginY, px(y));
-                vec![P::PerspectiveOriginX, P::PerspectiveOriginY]
-            } else if expected == "Hero" {
-                assert_keyword(el, P::Isolation, "isolate");
-                vec![P::Isolation]
-            } else {
-                assert_eq!(style_value(el, P::Isolation), None);
-                Vec::new()
-            };
+            let model = scene(&css);
+            let el = &nested_target(&model, &[0]);
+            let probe = nested_target(&model, &[0, 0]);
+            let properties = check_effect(el, &probe, base, expected);
             let style = el
                 .style
                 .iter()
@@ -212,7 +266,7 @@ fn compiled_controls() {
             }
             println!(
                 "axis-input {}",
-                json!({"input":input,"phase":phase,"css":css,"expected":expected,"style":style,"unmodeled":el.unmodeled_style,"issues":el.unresolved_style})
+                json!({"input":input,"phase":phase,"css":css,"expected":expected,"model":model,"style":style,"unmodeled":el.unmodeled_style,"issues":el.unresolved_style})
             );
         }
     }

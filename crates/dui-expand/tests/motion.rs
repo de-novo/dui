@@ -587,4 +587,158 @@ mod named_timelines {
             })
         );
     }
+
+    // One 100px scrollport and a 300px subject. These offsets are playback
+    // inputs, not measurements inferred by the converter from CSS dimensions.
+    fn timeline_css(family: &str, phase: &str) -> String {
+        let mut css = String::from(
+            "@keyframes fade{from{opacity:0}to{opacity:1}}\
+             .parent{width:200px;height:100px;overflow:auto;scrollbar-width:none}\
+             .child{width:200px;height:300px;background-color:#1164ba}",
+        );
+        let target = if family == "scope" { "parent" } else { "child" };
+        css.push_str(&format!(
+            ".{target}{{opacity:0.2;animation:fade 1s linear both;animation-timeline:--Read;"
+        ));
+        css.push_str(match phase {
+            "wrong" => "animation-range-start:0%;animation-range-end:50%}",
+            "no-range" => "}",
+            _ => "animation-range:25% 75%}",
+        });
+        if family == "scope" {
+            css.push_str(".child{--name:--Read;view-timeline:var(--name) y}");
+        }
+        if phase != "omitted" {
+            css.push_str(match family {
+                "scroll" => ".parent{scroll-timeline:--Read y}",
+                "view" => ".child{view-timeline-name:--Read;view-timeline-axis:y;view-timeline-inset:auto}",
+                "scope" => ".parent{timeline-scope:--Read}",
+                _ => panic!("unknown family"),
+            });
+        }
+        css.push_str(match phase {
+            "inset" => ".child{view-timeline-inset:10px}",
+            "case" => ".parent{scroll-timeline-name:--read;scroll-timeline-axis:y}",
+            "blocked" => ".parent{timeline-scope:--Other}",
+            _ => "",
+        });
+        css
+    }
+
+    fn sampled_opacity(expansion: &MotionExpansion, family: &str, along: f64) -> f64 {
+        let moment = Moment {
+            progress: BTreeMap::from([(only(expansion).id.clone(), along)]),
+            ..Moment::default()
+        };
+        let sampled = sample(&expansion.expanded.model, &moment, |_| Places::new());
+        assert_eq!(sampled.notes, []);
+        let parent = sampled.model.components[0].root.children()[0];
+        let target = if family == "scope" {
+            parent
+        } else {
+            parent.children()[0]
+        };
+        let sm::Node::Element(el) = target else {
+            panic!("element")
+        };
+        let style = el
+            .style
+            .iter()
+            .rev()
+            .find(|d| d.property == P::Opacity)
+            .expect("opacity");
+        let V::Number { value } = &style.value else {
+            panic!("numeric opacity")
+        };
+        *value
+    }
+
+    fn bound_samples(expansion: &MotionExpansion, family: &str, phase: &str) -> Vec<Value> {
+        let (parent, child) = ids(expansion);
+        let animation = only(expansion);
+        let edges = match phase {
+            "present" => (0.25, 0.75),
+            "wrong" => (0., 0.5),
+            "no-range" => (0., 1.),
+            _ => panic!("not a bound timeline"),
+        };
+        let range = (phase != "no-range").then_some(TimelineRange {
+            start: edges.0,
+            end: edges.1,
+        });
+        let axis = ScrollAxis::Y;
+        let expected = if family == "scroll" {
+            AnimationTimeline::Scroll {
+                source: Some(parent.clone()),
+                axis,
+                range,
+            }
+        } else {
+            AnimationTimeline::View {
+                subject: Some(child.clone()),
+                axis,
+                range,
+            }
+        };
+        assert_eq!(animation.timeline.as_ref(), Some(&expected));
+        assert_eq!(
+            animation.target,
+            if family == "scope" { parent } else { child }
+        );
+        let missing = sample(&expansion.expanded.model, &Moment::default(), |_| {
+            Places::new()
+        });
+        assert!(missing.notes.iter().any(
+            |note| matches!(note.kind, MotionNoteKind::Open(reason) if reason.contains("progress"))
+        ));
+        [0, 50, 100, 150, 200]
+            .into_iter()
+            .map(|offset| {
+                let along = if family == "scroll" {
+                    f64::from(offset) / 200.
+                } else {
+                    (f64::from(offset) + 100.) / 400.
+                };
+                let opacity = sampled_opacity(expansion, family, along);
+                let expected = ((along - edges.0) / (edges.1 - edges.0)).clamp(0., 1.);
+                assert!(
+                    (opacity - expected).abs() < 1e-6,
+                    "{family} {along} {opacity}"
+                );
+                json!({"offset":offset,"progress":along,"opacity":opacity})
+            })
+            .collect()
+    }
+
+    #[test]
+    fn compiled_timeline_controls() {
+        for (family, fallback) in [("scroll", "case"), ("view", "inset"), ("scope", "blocked")] {
+            for phase in ["present", "wrong", "no-range", "omitted", fallback] {
+                let css = timeline_css(family, phase);
+                let expansion = motion(&css);
+                let samples = if matches!(phase, "present" | "wrong" | "no-range") {
+                    bound_samples(&expansion, family, phase)
+                } else {
+                    assert!(expansion.expanded.model.animations.is_empty(), "{css}");
+                    let reason = if phase == "inset" {
+                        "inset needs geometry"
+                    } else {
+                        "no matching named timeline"
+                    };
+                    assert!(
+                        expansion.notes.iter().any(|note| matches!(note.kind, MotionNoteKind::Open(text) if text.contains(reason))),
+                        "{css} {:?}", expansion.notes
+                    );
+                    Vec::new()
+                };
+                println!(
+                    "timeline-input {}",
+                    json!({
+                        "family":family,"phase":phase,"css":css,"samples":samples,
+                        "animations":expansion.expanded.model.animations,"notes":format!("{:?}",expansion.notes)
+                    })
+                );
+            }
+        }
+    }
 }

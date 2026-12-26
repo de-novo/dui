@@ -1,27 +1,22 @@
 // Replay the built stylesheet tested by Rust. Compare RGB only inside the static stage.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { readPng } from "../../../adapters/render-gpui/scripts/png.mjs";
 import { ChromeCdp } from "../../../adapters/render-web/src/chrome.ts";
+import {
+  differences,
+  inputs,
+  phases,
+  picture,
+  records,
+  sizes,
+} from "./proof.mjs";
 
 const out = resolve(process.argv[2]);
-const phases = ["absent", "present", "wrong", "removed", "restored"];
-const inputs = [
-  "-webkit-mask-position-x",
-  "-webkit-mask-position-y",
-  "-webkit-perspective-origin-x",
-  "-webkit-perspective-origin-y",
-  "view-transition-name",
-];
-const rows = fs
-  .readFileSync(join(out, "scan.log"), "utf8")
-  .split("\n")
-  .flatMap((line) => {
-    const hit = line.match(/axis-input (\{.+\})$/);
-    return hit ? [JSON.parse(hit[1])] : [];
-  });
+const rows = records(out, "scan.log", "axis-input");
 assert.equal(rows.length, inputs.length * phases.length);
 const groups = new Map();
 for (const input of inputs) {
@@ -43,22 +38,33 @@ for (const input of inputs) {
   groups.set(input, { read, entries });
 }
 
-// Give the geometry a visible subject. A named element isolates the child's blend
-// with the ancestor backdrop even though computed isolation itself can stay auto.
-function scene(read) {
-  const subject = {
-    "mask-position": ".target{background:#1164ba}",
-    "perspective-origin":
-      "i{display:block;width:60px;height:42px;background:#1164ba;transform:translate3d(58px,23px,50px)}",
-    "view-transition-name":
-      "i{display:block;width:100%;height:100%;background:#1b8cc5;mix-blend-mode:multiply}",
-  }[read];
-  return (
-    "<!doctype html><meta charset=utf-8><style>body{margin:0}main{padding:40px;width:200px;height:100px;background:#f5bc61}" +
-    subject +
-    "</style><style id=sheet></style><main><div class=target><i></i></div></main>"
+// Preserve the real expanded declarations and their source spans in the drawing input.
+fs.mkdirSync(join(out, "models"));
+for (const row of rows) {
+  const { input, phase, model, css, style } = row;
+  const target = model.components[0].root.children[0];
+  const properties = [
+    "maskLayers",
+    "perspectiveOriginX",
+    "perspectiveOriginY",
+    "isolation",
+  ];
+  assert.deepEqual(
+    target.style.filter((d) => properties.includes(d.property)),
+    style,
+    input,
+  );
+  const sheet = model.files.find((f) => f.path === "styles/app.css");
+  assert.equal(sheet.sha256, createHash("sha256").update(css).digest("hex"));
+  fs.writeFileSync(
+    join(out, "models", input + "-" + phase + ".json"),
+    JSON.stringify(model) + "\n",
   );
 }
+
+const scene =
+  "<!doctype html><meta charset=utf-8><style>body{margin:0}</style><style id=sheet></style>" +
+  "<main class=stage><div class=target><div class=probe></div></div></main>";
 
 async function render(css, input, read) {
   document.querySelector("#sheet").textContent = css;
@@ -75,37 +81,17 @@ async function render(css, input, read) {
   };
 }
 
-function changed(a, b) {
-  assert.equal(a.width, b.width);
-  assert.equal(a.height, b.height);
-  assert.ok(a.width >= 280 && a.height >= 180);
-  let count = 0;
-  for (let y = 0; y < 180; y++) {
-    for (let x = 0; x < 280; x++) {
-      const k = y * a.width + x;
-      if (
-        [0, 1, 2].some(
-          (c) => a.pixels[k * a.channels + c] !== b.pixels[k * b.channels + c],
-        )
-      )
-        count++;
-    }
-  }
-  return count;
-}
+const changed = (a, b) => differences(a, b, 280, 180).rgb;
 
 const browser = await ChromeCdp.launch();
 const failures = [];
 const results = [];
 try {
-  for (const [w, h] of [
-    [390, 844],
-    [1440, 920],
-  ]) {
+  for (const [w, h] of sizes) {
     for (const [input, { read, entries }] of groups) {
       const page = await browser.page(w, h);
       const html = join(out, read + ".html");
-      fs.writeFileSync(html, scene(read));
+      fs.writeFileSync(html, scene);
       await browser.navigate(page, pathToFileURL(html).href);
       const frames = {};
       const observations = [];
@@ -121,7 +107,7 @@ try {
         observations.push({ phase, expected, actual, style });
         if (!actual.accepts || actual.value !== expected)
           failures.push({ w, input, phase, actual, expected });
-        const file = join(out, [w, input, phase].join("-") + ".png");
+        const file = picture(out, w, input, phase, "source");
         fs.writeFileSync(file, await browser.screenshot(page));
         frames[phase] = readPng(file);
         assert.equal(frames[phase].width, w);
