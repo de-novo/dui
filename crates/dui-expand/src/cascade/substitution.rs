@@ -53,6 +53,7 @@ impl ElementCascadeCtx<'_> {
         };
         let value = match substitute_vars(text, self, &mut BTreeSet::new(), 0) {
             Substitution::Unknown => return decision,
+            Substitution::Invalid if declaration.scroll_inset() => Some(scroll_reset()),
             Substitution::Invalid => (property == sm::StyleProperty::MaskLayers)
                 .then(|| invalid_mask_geometry(css_properties))
                 .flatten(),
@@ -89,7 +90,20 @@ struct SubstitutedDeclaration<'a> {
     pending_shorthand: bool,
 }
 
+/// A scroll inset is not inherited. A computed-invalid shorthand resets
+/// both sides even if one of its tokens was a perfectly good length.
+fn scroll_reset() -> sm::StyleValue {
+    sm::StyleValue::Keyword {
+        value: "unset".into(),
+    }
+}
+
 impl SubstitutedDeclaration<'_> {
+    fn scroll_inset(&self) -> bool {
+        self.css_property.starts_with("scroll-margin")
+            || self.css_property.starts_with("scroll-padding")
+    }
+
     /// The value `text` gives the property; `None` when it cannot hold such a value.
     fn value(&self, text: &str, exact_typed: Option<sm::StyleValue>) -> Option<sm::StyleValue> {
         let property = self.property;
@@ -103,6 +117,12 @@ impl SubstitutedDeclaration<'_> {
                 text,
                 "Cannot determine style value locally from built CSS",
             ));
+        }
+        if self.scroll_inset()
+            && (css_token_stream_empty(text)
+                || dui_css::grammar::invalid_at_parse_time(self.css_property, text))
+        {
+            return Some(scroll_reset());
         }
         if css_token_stream_empty(text) {
             return Some(invalid_substitution_value(property).unwrap_or_else(|| {
@@ -175,6 +195,7 @@ impl SubstitutedDeclaration<'_> {
         if matches!(
             self.css_property,
             "display"
+                | "white-space"
                 | "zoom"
                 | "grid-auto-flow"
                 | "grid-auto-columns"
