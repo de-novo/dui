@@ -35242,9 +35242,11 @@
     },
     {
       "cell": "style.textMask=text",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk host: no visible effect in password-field (dark-inactive); gtk-default host: no visible effect in password-field (dark-inactive)"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the flutter-text-mask host's toolkit draws it",
+      "fixture": "rules/controls/measured/flutter-text-mask.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-text-mask --scale 1 --filter 1440-hash",
+      "detail": "Flutter EditableText, scripts/platforms/text-effects, Flutter 3.50.4 • channel stable • https://github.com/flutter/flutter.git: dui's picture of 1440-hash (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.textMask=none",
@@ -39607,7 +39609,7 @@
       "cell": "style.truncationPosition=end",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk host: no visible effect in text-label-overflow-end (dark-inactive); gtk-default host: no visible effect in text-label-overflow-end (dark-inactive)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; appkit-values-truncation host: shown in 390-columns-reset (light) (2/8 required comparisons equal); appkit-values-truncation@2x host: used only where the pictures are not equal: 1440-columns-end (light) (2/8 required comparisons equal); gtk host: no visible effect in text-label-overflow-end (dark-inactive); gtk-default host: no visible effect in text-label-overflow-end (dark-inactive)"
     },
     {
       "cell": "style.truncationPosition=middle",

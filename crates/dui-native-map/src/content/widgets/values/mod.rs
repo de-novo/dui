@@ -100,6 +100,18 @@ fn index(i: usize) -> F {
 fn integer(v: &F) -> Option<f64> {
     v.number().filter(|n| n.fract() == 0.)
 }
+// Per counted slot, one scalar can generate thousands of nested control
+// records in Wasm and again in the host. Bound this amplification before
+// allocation. 4096 allows at most 8192 new part and control records per slot.
+// This is a tool budget, not an SDK limit. Reject the whole write on overflow.
+const MAX_SLOT_ITEMS: usize = 4096;
+fn expansion_count(value: &F) -> Option<usize> {
+    let n = integer(value)?;
+    (0.0..=MAX_SLOT_ITEMS as f64)
+        .contains(&n)
+        .then_some(n as usize)
+}
+
 fn same(a: &F, b: &F) -> bool {
     !matches!(a, F::Record(_) | F::List(_)) && a == b
 }

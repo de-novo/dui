@@ -274,14 +274,14 @@ impl Image {
         }
     }
 
-    pub(crate) fn pixels(&self, columns: u32, rows: u32) -> Option<Pixels> {
-        let mut bytes = in_appearance(self.dark, || self.drawn(columns, rows))??;
+    pub(crate) fn pixels(&self, columns: u32, rows: u32, points: (f32, f32)) -> Option<Pixels> {
+        let mut bytes = in_appearance(self.dark, || self.drawn(columns, rows, points))??;
         self.color(&mut bytes, columns as usize);
         Pixels::from_raw(columns, rows, bytes)
     }
 
     /// The pixels as AppKit draws them, premultiplied RGBA.
-    fn drawn(&self, columns: u32, rows: u32) -> Option<Vec<u8>> {
+    fn drawn(&self, columns: u32, rows: u32, points: (f32, f32)) -> Option<Vec<u8>> {
         let _alone = DRAWING.lock().unwrap_or_else(PoisonError::into_inner);
         let (width, height) = (columns as isize, rows as isize);
         // SAFETY: a null plane pointer asks AppKit to own the pixels, and the name is one of
@@ -301,13 +301,15 @@ impl Image {
                 32,
             )
         }?;
+        // AppKit fits the symbol to points. A denser bitmap is a higher
+        // backing scale, not a larger icon drawn at one pixel per point.
+        let size = NSSize::new(points.0.into(), points.1.into());
+        bitmap.setSize(size);
         let context = NSGraphicsContext::graphicsContextWithBitmapImageRep(&bitmap)?;
         NSGraphicsContext::saveGraphicsState_class();
         NSGraphicsContext::setCurrentContext(Some(&context));
-        self.image.drawInRect(NSRect::new(
-            NSPoint::new(0.0, 0.0),
-            NSSize::new(columns.into(), rows.into()),
-        ));
+        self.image
+            .drawInRect(NSRect::new(NSPoint::new(0.0, 0.0), size));
         context.flushGraphics();
         NSGraphicsContext::restoreGraphicsState_class();
         let data = bitmap.bitmapData();
@@ -331,7 +333,9 @@ pub(super) fn shaded_square(ink: u32, side: u32) -> Option<Vec<u8>> {
         fill: "gradient".to_owned(),
         ..super::look(&serde_json::Value::Null, &super::Values::new())
     };
-    Image::named("square", &look).ok()?.drawn(side, side)
+    Image::named("square", &look)
+        .ok()?
+        .drawn(side, side, (side as f32, side as f32))
 }
 
 #[cfg(test)]
@@ -365,7 +369,10 @@ mod tests {
                 ..red.clone()
             },
         );
-        let pixels = disc.expect("symbol").pixels(40, 40).expect("pixels");
+        let pixels = disc
+            .expect("symbol")
+            .pixels(40, 40, (40.0, 40.0))
+            .expect("pixels");
         assert_eq!(pixels.get_pixel(20, 20).0, [0, 0, 255, 255]);
         assert_eq!(pixels.get_pixel(0, 0).0[3], 0);
         // `person.crop.circle.badge.plus` has a badge in the second layer.
@@ -376,7 +383,7 @@ mod tests {
             ..red
         };
         let badge = Image::named("person.crop.circle.badge.plus", &palette).expect("symbol");
-        let pixels = badge.pixels(80, 80).expect("pixels");
+        let pixels = badge.pixels(80, 80, (80.0, 80.0)).expect("pixels");
         let has = |wanted: [u8; 4]| pixels.pixels().any(|pixel| pixel.0 == wanted);
         assert!(has([0, 0, 255, 255]) && has([255, 0, 0, 255]));
         assert!(Image::named("no.such.symbol", &look()).is_err());
@@ -384,7 +391,7 @@ mod tests {
 
     fn drawn(name: &str, look: &Look) -> Pixels {
         let image = Image::named(name, look).expect("symbol");
-        image.pixels(100, 100).expect("pixels")
+        image.pixels(100, 100, (100.0, 100.0)).expect("pixels")
     }
 
     #[test]

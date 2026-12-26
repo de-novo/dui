@@ -44,3 +44,27 @@ fn a_bad_fit_still_replaces_the_previous_picture() {
     assert_eq!(writes.reset_slot.as_deref(), Some("image"));
     assert!(writes.slots.is_empty());
 }
+
+#[test]
+fn counted_slots_are_bounded_before_any_write() {
+    let read = |n| {
+        Action::Length.read(&F::object([
+            (
+                "rule",
+                F::object([("length", text("content")), ("item", text("segment"))]),
+            ),
+            ("prior", F::List(vec![text("first")])),
+            ("value", F::numeric(n)),
+        ]))
+    };
+    let limit = super::MAX_SLOT_ITEMS as f64;
+    for n in [limit + 1., f64::from(u32::MAX), -1., 1.5] {
+        let writes = read(n);
+        assert_eq!(writes.answer, Some(F::Bool(false)));
+        assert!(writes.slots.is_empty() && writes.reset_slot.is_none());
+    }
+    let full = read(limit);
+    assert_eq!(full.slots[0].1.len(), super::MAX_SLOT_ITEMS);
+    assert_eq!(full.slots[0].1[0], text("first"));
+    assert!(read(0.).slots[0].1.is_empty());
+}
