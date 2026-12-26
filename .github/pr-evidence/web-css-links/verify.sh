@@ -8,7 +8,8 @@ export DUI_DRAW_BOXES=1
 mkdir "$out"
 git rev-parse HEAD
 "$DUI_CHROME" --version
-cargo test --locked -p dui-expand --test cascade -- logical_inputs:: --nocapture --test-threads=1 > "$out/scan.log" 2>&1 || { tail -16 "$out/scan.log" | cut -c1-200;exit 1; }
+status=0
+cargo test --locked -p dui-expand --test cascade -- logical_inputs:: --nocapture --test-threads=1 > "$out/scan.log" 2>&1 || { tail -16 "$out/scan.log" | cut -c1-200;status=1; }
 node "$dir/capture.mjs" "$out"
 for w in 390 1440;do
  h=844
@@ -18,3 +19,7 @@ for w in 390 1440;do
 done
 bash .github/pr-evidence/web-decoration-insets/clips.sh "$out"
 node "$dir/audit.mjs" "$out"
+for file in values.tsv winners.tsv effects.tsv gpui.tsv 390-after.png 1440-after.png;do
+  if [[ -e "$dir/$file" ]]; then cmp "$dir/$file" "$out/$file";fi
+done
+exit "$status"
