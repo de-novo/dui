@@ -86,8 +86,8 @@ pub(super) fn marks(i: &Input<'_>, out: &mut Writes) -> Option<()> {
         .find(|(k, _)| defined(i.given, k).is_some())
         .map_or(i.rule.at("marks"), |(_, v)| v);
     for item in list(i.value) {
-        let name = class(item).map_or_else(|| key(item), str::to_owned);
-        for value in list(table.field(last(&name))?) {
+        let name = class(item).map_or_else(|| short_name(item), |s| last(s).to_owned());
+        for value in list(table.field(&name)?) {
             mark(value, out)?
         }
     }

@@ -19,12 +19,8 @@ pub(super) fn shows(i: &Input<'_>, out: &mut Writes) -> Option<()> {
 }
 
 pub(super) fn stands(i: &Input<'_>, out: &mut Writes) -> Option<()> {
-    let name = key(i.value);
-    let entry = i
-        .rule
-        .at("stands")
-        .field(last(&name))
-        .filter(|v| truthy(v))?;
+    let name = short_name(i.value);
+    let entry = i.rule.at("stands").field(&name).filter(|v| truthy(v))?;
     for (k, v) in entry.pairs() {
         match k.as_str() {
             "variant" => {
@@ -45,7 +41,7 @@ pub(super) fn places(i: &Input<'_>, out: &mut Writes) -> Option<()> {
     let places = by
         .string("by")
         .and_then(|k| defined(i.given, k))
-        .and_then(|v| by.field(last(&key(v))))
+        .and_then(|v| by.field(&short_name(v)))
         .filter(present)
         .unwrap_or(i.rule.at("places"))
         .items();

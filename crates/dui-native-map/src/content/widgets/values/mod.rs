@@ -3,7 +3,7 @@
 //! Return those writes in encounter order alongside the action's answer.
 use super::{F, last, list, node, pair, placement, text, word};
 use crate::{
-    content::{arguments::truthy, bindings::key},
+    content::{arguments::truthy, bindings},
     foundation::number::js_text,
 };
 use serde::{Deserialize, Serialize};
@@ -59,6 +59,30 @@ impl<'a> Input<'a> {
     fn arg(&self, name: &str) -> Option<&'a F> {
         defined(self.given, self.rule.string(name)?)
     }
+}
+
+// A list used as a property key joins its members, with an empty
+// field for null. Only a string input is a qualified SDK name.
+fn key(v: &F) -> String {
+    match v {
+        F::List(values) => values
+            .iter()
+            .map(|item| {
+                if *item == F::Null {
+                    String::new()
+                } else {
+                    key(item)
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(","),
+        F::Number(number) => js_text(number.value),
+        F::Text(_) | F::Record(_) | F::Bool(_) | F::Null => bindings::key(v),
+    }
+}
+
+fn short_name(v: &F) -> String {
+    v.text().map_or_else(|| key(v), |s| last(s).to_owned())
 }
 
 fn defined<'a>(v: &'a F, k: &str) -> Option<&'a F> {
