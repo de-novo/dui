@@ -131,44 +131,51 @@ jobs:
           export DUI_CHROMIUM="$(command -v google-chrome)"
           "$DUI_CHROMIUM" --version
           export DUI_VIEWER=gpui
-          npm run check:inspect
-          npm run check:m1
-          npm run check:i18n
-          npm run check:cache
-          npm run check:recheck
-          npm run check:diff
-          npm run check:viewer
-          npm run check:viewer-renders
+          # The standalone npm checks repeat these prerequisites for each script.
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          tsc --project scripts
+          cargo build --locked
+          node scripts/check-inspect.mts
+          node scripts/check-m1-gates.mts
+          node scripts/check-i18n.mts
+          node scripts/check-cache.mts
+          cargo test --locked -p dui recheck
+          # Restore the workspace build after the package-specific test.
+          cargo build --locked
+          node scripts/check-recheck.mts
+          node scripts/check-diff.mts
+          node scripts/check-viewer.mts
+          node scripts/check-viewer-renders.mts
           node scripts/check-responsive-preview.mts
           npm run build:site
           node scripts/verify-pages-demo.mts --layout-only
-          npm run check:example
-          npm run check:transitions
-          npm run check:comments
-          npm run check:audit
-          npm run check:design-audit
-          npm run check:query-params
-          npm run check:p2-rules
-          npm run check:ui-sdk-primitives
-          npm run check:real-api
-          npm run check:branch-diff
-          npm run check:universal-web
-          npm run check:tui
-          npm run check:android
-          npm run check:ios
-          npm run check:electron
-          npm run check:radix-nextjs
-          npm run check:box-model
-          npm run check:compiler-oracles
-          npm run check:reliability
-          npm run check:settle
-          npm run check:browserless-map
-          npm run check:map-thumbnails
-          npm run check:fact-overlays
-          npm run check:html-snapshots
-          npm run check:html-cards
-          npm run check:auth-pr-diff
-          npm run check:vite7
+          node scripts/check-dispatch.mts
+          node scripts/check-transitions.mts
+          node scripts/check-comments.mts
+          node scripts/check-audit.mts
+          node scripts/check-design-audit.mts
+          node scripts/check-query-params.mts
+          node scripts/check-p2-rules.mts
+          node scripts/check-ui-sdk-primitives.mts
+          node scripts/check-real-api.mts
+          node scripts/check-branch-diff.mts
+          node scripts/check-universal-web.mts
+          node scripts/check-tui.mts
+          node scripts/check-android.mts
+          node scripts/check-ios.mts
+          node scripts/check-electron.mts
+          node scripts/check-radix-nextjs.mts
+          node scripts/check-box-model.mts
+          node scripts/check-compiler-oracles.mts
+          node scripts/check-reliability.mts
+          node scripts/check-settle.mts
+          node scripts/check-browserless-map.mts
+          node scripts/check-map-thumbnails.mts
+          node scripts/check-fact-overlays.mts
+          node scripts/check-html-snapshots.mts
+          node scripts/check-html-cards.mts
+          node scripts/check-auth-and-pr-diff.mts
+          node scripts/check-vite7.mts
   # The Chrome proofs of every cell take longer than one job may run, so three jobs check
   # interleaved thirds of the cells; each also regenerates the fixtures and runs the tests.
   render-web-cells:
