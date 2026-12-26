@@ -78476,8 +78476,8 @@
       "gpuiExamples": {
         "chrome": 0,
         "concretePlaceholder": 0,
-        "nativeHost": 3,
-        "noOfficialProof": 2,
+        "nativeHost": 4,
+        "noOfficialProof": 1,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -78485,7 +78485,7 @@
       },
       "hostComparisons": {
         "macOS": {
-          "direct": 1,
+          "direct": 2,
           "equivalent": 2,
           "noVisibleEffect": 0,
           "unequal": 0
@@ -78499,7 +78499,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 3,
+          "supported": 4,
           "total": 6
         },
         "gtk": {
@@ -82528,17 +82528,17 @@
       "style.shadowY=length:percent"
     ],
     "gpuiChromeTestable": {
-      "noWebForm": 1250,
+      "noWebForm": 1249,
       "placeholder": 563,
       "referenceCannotDraw": 47,
-      "supported": 7051,
-      "total": 7051
+      "supported": 7052,
+      "total": 7052
     },
     "gpuiExamples": {
       "chrome": 5804,
       "concretePlaceholder": 10,
-      "nativeHost": 1247,
-      "noOfficialProof": 1297,
+      "nativeHost": 1248,
+      "noOfficialProof": 1296,
       "otherUnsupported": 0,
       "placeholder": 563,
       "unattributed": 0,
@@ -82583,25 +82583,25 @@
           "unequal": 2
         },
         "macOS": {
-          "direct": 9,
+          "direct": 10,
           "equivalent": 9,
           "noVisibleEffect": 3,
           "unequal": 0
         }
       },
       "distinctCells": {
-        "direct": 199,
+        "direct": 200,
         "equivalent": 1048,
         "noVisibleEffect": 46,
         "unequal": 3
       },
       "raw": {
-        "direct": 313,
-        "equivalent": 1600,
+        "direct": 317,
+        "equivalent": 1604,
         "noVisibleEffect": 108,
-        "unequal": 8
+        "unequal": 12
       },
-      "variants": 22
+      "variants": 26
     },
     "inputConverterRegistryEntries": 19,
     "modelProperties": 553,
@@ -82612,7 +82612,7 @@
         "total": 1623
       },
       "gpui": {
-        "supported": 7051,
+        "supported": 7052,
         "total": 8911
       },
       "gtk": {
@@ -82970,8 +82970,8 @@
         "gpuiExamples": {
           "chrome": 1711,
           "concretePlaceholder": 2,
-          "nativeHost": 391,
-          "noOfficialProof": 247,
+          "nativeHost": 392,
+          "noOfficialProof": 246,
           "otherUnsupported": 0,
           "placeholder": 160,
           "unattributed": 0,
