@@ -91,7 +91,7 @@
     "adapters/render-gpui/tools/draw-models/examples/gpui-style/overlap.rs": "e9c169d63a62dfd881baeabcc34dc46989b97728ebac328cb48815f73628cb79",
     "adapters/render-gpui/tools/draw-models/examples/gpui-style/scene.rs": "5d9fccc3bff1ed194734f52ce8e1017984850d80877691259b16a582aa7af0d5",
     "adapters/render-gpui/tools/draw-models/examples/gpui-style/score.rs": "ebeeefe3eb38c3fc3022df35355be8bd29ffef86871fb23f39dcd7f110118bca",
-    "adapters/render-gpui/tools/draw-models/src/main.rs": "9fd77b1c10f7e2aa01c305fbcd3706c7b68bcc1bd9e76fa58bacd54a3fa8e9b7"
+    "adapters/render-gpui/tools/draw-models/src/main.rs": "fdd29c27499447cc726132c19594731b5b71f6e342c9b5ac9b077bbd824bc9c8"
   },
   "schemaVersion": 1
 }
