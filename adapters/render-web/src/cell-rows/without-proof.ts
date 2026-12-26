@@ -293,6 +293,11 @@ export function withoutProofReason(property: string): string | undefined {
 const WITHOUT_PROOF_CELLS: { reason: string; cells: string[] }[] = [
   {
     reason:
+      "CSS paints the border below the content. The web adapter's foreground overlay draws fill layers only.",
+    cells: ["style.foregroundLayers=border"],
+  },
+  {
+    reason:
       "Chrome's -webkit-text-security takes only none, disc, circle and square, so a mask of a character the model names has no CSS to draw it",
     cells: ["style.textMask=text"],
   },

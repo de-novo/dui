@@ -12,7 +12,7 @@
     "fontMetricsRounding": "line"
   },
   "sources": {
-    "flutterType": "rules/controls/measured/flutter.v1.json: the line heights are 1.27 * 22 and 1.12 * 57, not the whole numbers of the type scale, and Flutter rounds the place of the baseline from them",
+    "flutterTheme": "rules/controls/measured/flutter-theme.v1.json (scripts/platforms/flutter-host/test/theme_test.dart): Theme.of in the Android Material 3 host, light and dark, Roboto at scale 1. Regenerate with cargo run -p dui-check --example flutter_theme -- --write.",
     "measured": "rules/controls/measured/flutter.v1.json (scripts/platforms/flutter-host, flutter test)",
     "flutterIcon": "https://github.com/flutter/flutter/blob/3.50.4/packages/flutter/lib/src/material/theme_data.dart: the icon theme of a theme without one of its own is kDefaultIconDarkColor in a light theme and kDefaultIconLightColor in a dark one",
     "flutterTooltip": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Tooltip-class.html: a gray box with 0.9 of alpha, white in a dark theme, at least 32dp tall with 16dp at the sides, and 24dp with 8dp and smaller letters on a desktop",
@@ -22,7 +22,6 @@
     "flutterSlider": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/Slider-class.html: the 2023 Material 3 slider that Flutter draws by default, its track inset by the 24dp overlay radius, the active part 2dp taller than the 4dp track, the widget as tall as the overlay and as wide as its parent lets it be. With https://api.flutter.dev/flutter/material/Slider/year2023.html false it draws the 2024 slider with a 16dp track, a 4dp handle and a gap of 6dp on each side of it. The shapes are those of https://api.flutter.dev/flutter/material/SliderThemeData-class.html",
     "flutterProgress": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/CircularProgressIndicator-class.html: the 2023 Material 3 ring Flutter draws by default is 36dp, its 4dp stroke centered on the box edge (strokeAlign center); Compose's is 40dp. With year2023 false the ring is 40dp in 4dp of padding, its stroke lies inside, and it and the bar of https://api.flutter.dev/flutter/material/LinearProgressIndicator-class.html leave a gap of 4dp before the track",
     "flutterTextField": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/InputDecoration-class.html: Flutter's default decoration is an underline without a fill, 8dp above and below a 24dp line, at least 48dp tall and with no inset at the sides, and the field is as wide as its parent; Compose's TextField is filled and 56dp tall. A dense field has 4dp around the line, or 12dp in an outline, and no minimum, a collapsed one no room at all, and one unit of https://api.flutter.dev/flutter/material/VisualDensity-class.html adds 4dp",
-    "flutterColors": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/ColorScheme-class.html: the text colors of Flutter's tinted containers are the lighter ones of the 2024 palette",
     "flutterCalendar": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/CalendarDatePicker-class.html, https://api.flutter.dev/flutter/material/YearPicker-class.html: seven columns of 48dp rows inside 12dp, the chosen day filled, today outlined, and three columns of years between two lines",
     "flutterDatePicker": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/DatePickerDialog-class.html, https://api.flutter.dev/flutter/material/DateRangePickerDialog-class.html: the dialog in portrait, the entry mode with a field, and the range that covers the screen",
     "flutterTimePicker": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/material/TimePickerDialog-class.html: the dial and the entry mode with two fields, in portrait",
@@ -55,99 +54,81 @@
     "flutterGridPaper": "rules/controls/measured/flutter.v1.json and https://api.flutter.dev/flutter/widgets/GridPaper-class.html: lines of 1, 0.5 and 0.25dp in the middle of each step"
   },
   "colors": {
-    "tooltipFill": {"light": "#616161e6", "dark": "#ffffffe6", "source": "flutterTooltip"},
-    "tooltipText": {"light": "#ffffff", "dark": "#000000", "source": "flutterTooltip"},
-    "icon": {"light": "#000000dd", "dark": "#ffffff", "source": "flutterIcon"},
-    "hintColor": {
-      "light": "#00000099",
-      "dark": "#ffffff99",
-      "source": "flutterDropdownButton"
-    },
-    "unselectedWidget": {
-      "light": "#0000008a",
-      "dark": "#ffffffb3",
-      "source": "flutterClassicTabs"
-    },
-    "chosenTab": {
-      "light": "$primary",
-      "dark": "$secondary",
-      "source": "flutterClassicTabs"
-    },
-    "disabledColor": {
-      "light": "#00000061",
-      "dark": "#ffffff61",
-      "source": "flutterListTile"
-    },
-    "onPrimaryContainer": {
-      "light": "#4f378b",
-      "dark": "#eaddff",
-      "source": "flutterColors"
-    },
-    "onSecondaryContainer": {
-      "light": "#4a4458",
-      "dark": "#e8def8",
-      "source": "flutterColors"
-    },
-    "onTertiaryContainer": {
-      "light": "#633b48",
-      "dark": "#ffd8e4",
-      "source": "flutterColors"
-    },
-    "onErrorContainer": {
-      "light": "#8c1d18",
-      "dark": "#f9dedc",
-      "source": "flutterColors"
-    },
-    "ink": {
-      "light": "#000000",
-      "dark": "#ffffff",
-      "source": "flutterToolbar"
-    },
-    "fadedInk": {
-      "light": "#000000dd",
-      "dark": "#ffffff",
-      "source": "flutterToolbar"
-    },
-    "selectionToolbar": {
-      "light": "#ffffff",
-      "dark": "#424242",
-      "source": "flutterToolbar"
-    },
-    "searchIcon": {"light": "#9e9e9e", "dark": "#9e9e9e", "source": "flutterSearchView"},
-    "logoInk": {
-      "light": "#757575",
-      "dark": "#757575",
-      "source": "flutterLogo",
-      "author": "color"
-    }
+    "chosenTab": {"dark":"$secondary","light":"$primary","source":"flutterClassicTabs"},
+    "disabledColor": {"dark":"#ffffff61","light":"#00000061","source":"flutterListTile"},
+    "error": {"dark":"#f2b8b5","light":"#b3261e","source":"flutterTheme"},
+    "errorContainer": {"dark":"#8c1d18","light":"#f9dedc","source":"flutterTheme"},
+    "fadedInk": {"dark":"#ffffff","light":"#000000dd","source":"flutterToolbar"},
+    "hintColor": {"dark":"#ffffff99","light":"#00000099","source":"flutterDropdownButton"},
+    "icon": {"dark":"#ffffff","light":"#000000dd","source":"flutterIcon"},
+    "ink": {"dark":"#ffffff","light":"#000000","source":"flutterToolbar"},
+    "inverseOnSurface": {"dark":"#322f35","light":"#f5eff7","source":"flutterTheme"},
+    "inversePrimary": {"dark":"#6750a4","light":"#d0bcff","source":"flutterTheme"},
+    "inverseSurface": {"dark":"#e6e0e9","light":"#322f35","source":"flutterTheme"},
+    "logoInk": {"author":"color","dark":"#757575","light":"#757575","source":"flutterLogo"},
+    "onError": {"dark":"#601410","light":"#ffffff","source":"flutterTheme"},
+    "onErrorContainer": {"dark":"#f9dedc","light":"#8c1d18","source":"flutterTheme"},
+    "onPrimary": {"dark":"#381e72","light":"#ffffff","source":"flutterTheme"},
+    "onPrimaryContainer": {"dark":"#eaddff","light":"#4f378b","source":"flutterTheme"},
+    "onPrimaryFixed": {"dark":"#21005d","light":"#21005d","source":"flutterTheme"},
+    "onPrimaryFixedVariant": {"dark":"#4f378b","light":"#4f378b","source":"flutterTheme"},
+    "onSecondary": {"dark":"#332d41","light":"#ffffff","source":"flutterTheme"},
+    "onSecondaryContainer": {"dark":"#e8def8","light":"#4a4458","source":"flutterTheme"},
+    "onSecondaryFixed": {"dark":"#1d192b","light":"#1d192b","source":"flutterTheme"},
+    "onSecondaryFixedVariant": {"dark":"#4a4458","light":"#4a4458","source":"flutterTheme"},
+    "onSurface": {"dark":"#e6e0e9","light":"#1d1b20","source":"flutterTheme"},
+    "onSurfaceVariant": {"dark":"#cac4d0","light":"#49454f","source":"flutterTheme"},
+    "onTertiary": {"dark":"#492532","light":"#ffffff","source":"flutterTheme"},
+    "onTertiaryContainer": {"dark":"#ffd8e4","light":"#633b48","source":"flutterTheme"},
+    "onTertiaryFixed": {"dark":"#31111d","light":"#31111d","source":"flutterTheme"},
+    "onTertiaryFixedVariant": {"dark":"#633b48","light":"#633b48","source":"flutterTheme"},
+    "outline": {"dark":"#938f99","light":"#79747e","source":"flutterTheme"},
+    "outlineVariant": {"dark":"#49454f","light":"#cac4d0","source":"flutterTheme"},
+    "primary": {"dark":"#d0bcff","light":"#6750a4","source":"flutterTheme"},
+    "primaryContainer": {"dark":"#4f378b","light":"#eaddff","source":"flutterTheme"},
+    "primaryFixed": {"dark":"#eaddff","light":"#eaddff","source":"flutterTheme"},
+    "primaryFixedDim": {"dark":"#d0bcff","light":"#d0bcff","source":"flutterTheme"},
+    "scrim": {"dark":"#000000","light":"#000000","source":"flutterTheme"},
+    "searchIcon": {"dark":"#9e9e9e","light":"#9e9e9e","source":"flutterSearchView"},
+    "secondary": {"dark":"#ccc2dc","light":"#625b71","source":"flutterTheme"},
+    "secondaryContainer": {"dark":"#4a4458","light":"#e8def8","source":"flutterTheme"},
+    "secondaryFixed": {"dark":"#e8def8","light":"#e8def8","source":"flutterTheme"},
+    "secondaryFixedDim": {"dark":"#ccc2dc","light":"#ccc2dc","source":"flutterTheme"},
+    "selectionToolbar": {"dark":"#424242","light":"#ffffff","source":"flutterToolbar"},
+    "shadow": {"dark":"#000000","light":"#000000","source":"flutterTheme"},
+    "surface": {"dark":"#141218","light":"#fef7ff","source":"flutterTheme"},
+    "surfaceBright": {"dark":"#3b383e","light":"#fef7ff","source":"flutterTheme"},
+    "surfaceContainer": {"dark":"#211f26","light":"#f3edf7","source":"flutterTheme"},
+    "surfaceContainerHigh": {"dark":"#2b2930","light":"#ece6f0","source":"flutterTheme"},
+    "surfaceContainerHighest": {"dark":"#36343b","light":"#e6e0e9","source":"flutterTheme"},
+    "surfaceContainerLow": {"dark":"#1d1b20","light":"#f7f2fa","source":"flutterTheme"},
+    "surfaceContainerLowest": {"dark":"#0f0d13","light":"#ffffff","source":"flutterTheme"},
+    "surfaceDim": {"dark":"#141218","light":"#ded8e1","source":"flutterTheme"},
+    "surfaceTint": {"dark":"#d0bcff","light":"#6750a4","source":"flutterTheme"},
+    "tertiary": {"dark":"#efb8c8","light":"#7d5260","source":"flutterTheme"},
+    "tertiaryContainer": {"dark":"#633b48","light":"#ffd8e4","source":"flutterTheme"},
+    "tertiaryFixed": {"dark":"#ffd8e4","light":"#ffd8e4","source":"flutterTheme"},
+    "tertiaryFixedDim": {"dark":"#efb8c8","light":"#efb8c8","source":"flutterTheme"},
+    "tooltipFill": {"dark":"#ffffffe6","light":"#616161e6","source":"flutterTooltip"},
+    "tooltipText": {"dark":"#000000","light":"#ffffff","source":"flutterTooltip"},
+    "unselectedWidget": {"dark":"#ffffffb3","light":"#0000008a","source":"flutterClassicTabs"}
   },
   "text": {
-    "headlineMedium": {
-      "style": {
-        "fontSize": 28,
-        "lineHeight": 36,
-        "fontWeight": 400,
-        "letterSpacing": 0
-      },
-      "source": "flutterAppBar"
-    },
-    "displayMedium": {
-      "style": {
-        "fontSize": 45,
-        "lineHeight": 52,
-        "fontWeight": 400,
-        "letterSpacing": 0
-      },
-      "source": "flutterTimePicker"
-    },
-    "titleLarge": {
-      "style": {"fontSize": 22, "lineHeight": 27.94, "fontWeight": 400, "letterSpacing": 0},
-      "source": "flutterType"
-    },
-    "displayLarge": {
-      "style": {"fontSize": 57, "lineHeight": 63.84, "fontWeight": 400, "letterSpacing": -0.25},
-      "source": "flutterType"
-    }
+    "bodyLarge": {"source":"flutterTheme","style":{"fontSize":16.0,"fontWeight":400,"letterSpacing":0.5,"lineHeight":24.0}},
+    "bodyMedium": {"source":"flutterTheme","style":{"fontSize":14.0,"fontWeight":400,"letterSpacing":0.25,"lineHeight":20.02}},
+    "bodySmall": {"source":"flutterTheme","style":{"fontSize":12.0,"fontWeight":400,"letterSpacing":0.4,"lineHeight":15.96}},
+    "displayLarge": {"source":"flutterTheme","style":{"fontSize":57.0,"fontWeight":400,"letterSpacing":-0.25,"lineHeight":63.84}},
+    "displayMedium": {"source":"flutterTheme","style":{"fontSize":45.0,"fontWeight":400,"letterSpacing":0.0,"lineHeight":52.2}},
+    "displaySmall": {"source":"flutterTheme","style":{"fontSize":36.0,"fontWeight":400,"letterSpacing":0.0,"lineHeight":43.92}},
+    "headlineLarge": {"source":"flutterTheme","style":{"fontSize":32.0,"fontWeight":400,"letterSpacing":0.0,"lineHeight":40.0}},
+    "headlineMedium": {"source":"flutterTheme","style":{"fontSize":28.0,"fontWeight":400,"letterSpacing":0.0,"lineHeight":36.12}},
+    "headlineSmall": {"source":"flutterTheme","style":{"fontSize":24.0,"fontWeight":400,"letterSpacing":0.0,"lineHeight":31.92}},
+    "labelLarge": {"source":"flutterTheme","style":{"fontSize":14.0,"fontWeight":500,"letterSpacing":0.1,"lineHeight":20.02}},
+    "labelMedium": {"source":"flutterTheme","style":{"fontSize":12.0,"fontWeight":500,"letterSpacing":0.5,"lineHeight":15.96}},
+    "labelSmall": {"source":"flutterTheme","style":{"fontSize":11.0,"fontWeight":500,"letterSpacing":0.5,"lineHeight":15.95}},
+    "titleLarge": {"source":"flutterTheme","style":{"fontSize":22.0,"fontWeight":400,"letterSpacing":0.0,"lineHeight":27.94}},
+    "titleMedium": {"source":"flutterTheme","style":{"fontSize":16.0,"fontWeight":500,"letterSpacing":0.15,"lineHeight":24.0}},
+    "titleSmall": {"source":"flutterTheme","style":{"fontSize":14.0,"fontWeight":500,"letterSpacing":0.1,"lineHeight":20.02}}
   },
   "glyphs": {
     "cancel": {

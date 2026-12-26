@@ -591,7 +591,7 @@ simple_styles! {
     FontExtentPadding, "fontExtentPadding", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "font-extents"]);
     TruncationPosition, "truncationPosition", false, true, SimpleInitial::Keyword("end"),
-        SimpleValue::Keywords(&["end", "end-filled", "start", "middle"]);
+        SimpleValue::Keywords(&["end", "end-filled", "start", "middle", "start-flush", "middle-flush"]);
     OverlongLineAlign, "overlongLineAlign", true, true, SimpleInitial::Keyword("start"),
         SimpleValue::Keywords(&["start", "left", "aligned"]);
     TextWidthBasis, "textWidthBasis", true, true, SimpleInitial::Keyword("available"),
@@ -741,7 +741,7 @@ simple_styles! {
         SimpleValue::TabStops(&["none"]);
     InvisibleCharacterMarks, "invisibleCharacterMarks", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Groups { single: &["none"],
-        groups: &[&["spaces"], &["tabs"], &["line-breaks"], &["controls"]] };
+        groups: &[&["spaces"], &["tabs"], &["separators"], &["line-breaks"], &["controls"], &["ignorables"]] };
     SymbolVariant, "symbolVariant", true, false, SimpleInitial::Keyword("none"),
         SimpleValue::Groups { single: &["none"], groups: &[&["circle", "square", "rectangle"],
         &["fill"], &["slash"]] };

@@ -190,6 +190,8 @@ test("the two switches of a layout manager join into one set of marks", () => {
     marks(shows("InvisibleCharacters", true), shows("ControlCharacters", true)),
     "spaces controls",
   );
+  assert.equal(marks(shows("InvisibleCharacters", true)), "spaces");
+  assert.equal(marks(shows("ControlCharacters", true)), "controls");
   assert.equal(marks(shows("InvisibleCharacters", false)), "none");
 });
 

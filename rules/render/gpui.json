@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models and compared with Google Chrome for Testing 161.0.8219.4 drawing the same models through the web renderer, --line-height 24; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json"
   },
-  "sourceModelCommit": "5aa8ce569636dd3b3ab3354f57cb7e0f84bdd1ca",
+  "sourceModelCommit": "d7d30d3b4feb9ced4bd68cc409c644cbfd17798e",
   "cells": [
     {
       "cell": "style.display=none",
@@ -30602,6 +30602,12 @@
       "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.foregroundLayers--none.json"
     },
     {
+      "cell": "style.foregroundLayers=border",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
       "cell": "style.foregroundLayers=inherit",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
@@ -35218,7 +35224,7 @@
       "cell": "style.textMask=text",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk host: no visible effect in password-field (dark-inactive); gtk-default host: no visible effect in password-field (dark-inactive)"
     },
     {
       "cell": "style.textMask=none",
@@ -39598,6 +39604,22 @@
       "fixture": "rules/controls/measured/appkit-values.v1.json",
       "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --filter text-before-space",
       "detail": "Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5: dui's picture of text-before-space (light) is equal to the host's, and drawing it without the value changes it"
+    },
+    {
+      "cell": "style.truncationPosition=start-flush",
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --filter text-label-overflow-start",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1, libadwaita 1.10.0: dui's picture of text-label-overflow-start (dark-inactive) is equal to the host's, and drawing it without the value changes it"
+    },
+    {
+      "cell": "style.truncationPosition=middle-flush",
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --filter text-label-overflow-middle",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1, libadwaita 1.10.0: dui's picture of text-label-overflow-middle (dark-inactive) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.truncationPosition=inherit",
@@ -46180,7 +46202,7 @@
       "cell": "style.pixelSnapping=auto",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: no visible effect in control-slider-thumb (light); uikit host: no visible effect in list-row (dark-inactive); uikit-values host: no visible effect in control-slider-thumb (light); uikit@2x host: no visible effect in list-row (dark-inactive)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk host: no visible effect in table (dark-inactive); gtk-default host: no visible effect in table (dark-inactive); iphone-values host: no visible effect in control-slider-thumb (light); uikit host: no visible effect in list-row (dark-inactive); uikit-values host: no visible effect in control-slider-thumb (light); uikit@2x host: no visible effect in list-row (dark-inactive)"
     },
     {
       "cell": "style.pixelSnapping=round",
@@ -46198,19 +46220,21 @@
       "cell": "style.pixelSnapping=half-down",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; appkit host: no visible effect in alert-dialog (dark-inactive); appkit-values host: no visible effect in slider-marks (light); appkit@2x host: no visible effect in alert-dialog (dark-inactive)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; appkit host: no visible effect in alert-dialog (dark-inactive); appkit-values host: no visible effect in slider-marks (light); appkit@2x host: no visible effect in alert-dialog (dark-inactive); gtk host: no visible effect in segmented-control-attention (dark-inactive)"
     },
     {
       "cell": "style.pixelSnapping=text-point",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-advances_exact (dark)"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --filter about-dialog-authors",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1, libadwaita 1.10.0: dui's picture of about-dialog-authors (light-inactive) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.pixelSnapping=text-nearest-point",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk host: no visible effect in keyboard-shortcuts-window-height-12 (dark); gtk-default host: no visible effect in keyboard-shortcuts-window-height-12 (dark-inactive)"
     },
     {
       "cell": "style.pixelSnapping=text-pixel",
@@ -47403,32 +47427,46 @@
       "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
     },
     {
+      "cell": "style.invisibleCharacterMarks=separators",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof",
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+    },
+    {
       "cell": "style.invisibleCharacterMarks=line-breaks",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-marks_line_breaks (dark)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-marks_line_breaks (dark); gtk-styles@2x host: no visible effect in style-marks_line_breaks (dark)"
     },
     {
       "cell": "style.invisibleCharacterMarks=controls",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: used only where the pictures are not equal: style-marks_ignorables (dark); iphone-values host: no visible effect in text-marks-control (light); uikit-values host: no visible effect in text-marks-control (light)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; iphone-values host: no visible effect in text-marks-control (light); uikit-values host: no visible effect in text-marks-control (light)"
+    },
+    {
+      "cell": "style.invisibleCharacterMarks=ignorables",
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --filter style-marks_ignorables",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: dui's picture of style-marks_ignorables (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.invisibleCharacterMarks=inherit",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-marks-invisible",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-marks-invisible (light) with spaces, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --filter style-marks_ignorables",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: same picture as the proven style-marks_ignorables (dark) with ignorables, whose picture is equal to the host's"
     },
     {
       "cell": "style.invisibleCharacterMarks=token",
       "status": "supported",
-      "mapping": "dui paints the cell's model as the iphone-values host's toolkit draws it",
-      "fixture": "rules/controls/measured/iphone-values.v1.json",
-      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host iphone-values --filter text-marks-invisible",
-      "detail": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5: same picture as the proven text-marks-invisible (light) with spaces, whose picture is equal to the host's"
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --filter style-marks_ignorables",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: same picture as the proven style-marks_ignorables (dark) with ignorables, whose picture is equal to the host's"
     },
     {
       "cell": "style.invisibleCharacterMarks=unresolved",
@@ -56105,7 +56143,7 @@
       "cell": "style.glyphHinting=none",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-advances_exact (dark)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-advances_exact (dark); gtk-styles@2x host: no visible effect in style-advances_exact (dark)"
     },
     {
       "cell": "style.glyphHinting=auto",
@@ -56165,7 +56203,7 @@
       "cell": "style.glyphPlacement=pixel",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; compose-styles host: no visible effect in style.bullets_default (dark); gtk-styles host: no visible effect in style-advances_whole (dark)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; compose-styles host: no visible effect in style.bullets_default (dark); gtk-styles host: no visible effect in style-advances_whole (dark); gtk-styles@2x host: no visible effect in style-advances_whole (dark)"
     },
     {
       "cell": "style.glyphPlacement=free",
@@ -56767,7 +56805,7 @@
       "cell": "style.baselineGroupPosition=top",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-baseline_top (dark)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-baseline_top (dark); gtk-styles@2x host: no visible effect in style-baseline_top (dark)"
     },
     {
       "cell": "style.baselineGroupPosition=bottom",
@@ -59527,7 +59565,7 @@
       "cell": "style.fontFallback=none",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: used only where the pictures are not equal: style-no_fallback (dark)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: used only where the pictures are not equal: style-no_fallback (dark); gtk-styles@2x host: used only where the pictures are not equal: style-no_fallback (dark)"
     },
     {
       "cell": "style.fontFallback=auto",
@@ -61398,9 +61436,11 @@
     },
     {
       "cell": "style.fontMetricsRounding=none",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-advances_exact (dark); iphone-values host: no visible effect in constraint-edges (light)"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the gtk-styles host's toolkit draws it",
+      "fixture": "rules/controls/measured/gtk-styles.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk-styles --scale 2 --filter style-background_glyphs",
+      "detail": "Measured by scripts/platforms/gtk-host on Ubuntu 26.10, GTK 4.24.1: dui's picture of style-background_glyphs (dark) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.fontMetricsRounding=auto",
@@ -61418,7 +61458,7 @@
       "cell": "style.fontMetricsRounding=whole",
       "status": "unsupported",
       "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-advances_whole (dark)"
+      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; gtk-styles host: no visible effect in style-advances_whole (dark); gtk-styles@2x host: no visible effect in style-advances_whole (dark)"
     },
     {
       "cell": "style.fontMetricsRounding=line-from-bottom",

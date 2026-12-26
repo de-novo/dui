@@ -600,17 +600,27 @@
     },
     {
       "input": "Android/R.attr.dropDownHorizontalOffset",
-      "property": "marginTop",
+      "property": "marginStart",
       "kind": "boxOffset",
       "part": "x",
-      "on": "popup"
+      "on": "popup",
+      "also": [
+        "marginEnd",
+        "marginTop",
+        "marginBottom"
+      ]
     },
     {
       "input": "Android/R.attr.dropDownVerticalOffset",
       "property": "marginTop",
       "kind": "boxOffset",
       "part": "y",
-      "on": "popup"
+      "on": "popup",
+      "also": [
+        "marginBottom",
+        "marginStart",
+        "marginEnd"
+      ]
     },
     {
       "input": "Android/R.attr.elegantTextHeight",
@@ -5728,7 +5738,11 @@
         "pageSize": [
           "Fill"
         ]
-      }
+      },
+      "directAlso": [
+        "width",
+        "shrink"
+      ]
     },
     {
       "input": "Compose/androidx.compose.foundation.pager.PagerKt.VerticalPager",
@@ -5809,7 +5823,11 @@
         "pageSize": [
           "Fill"
         ]
-      }
+      },
+      "directAlso": [
+        "height",
+        "shrink"
+      ]
     },
     {
       "input": "Compose/androidx.compose.foundation.shape.CornerBasedShape.bottomEnd",
@@ -7413,7 +7431,10 @@
       "input": "Compose/androidx.compose.ui.draw.AlphaKt.alpha",
       "property": "opacity",
       "kind": "opacity",
-      "modifier": "outer-first"
+      "modifier": "outer-first",
+      "also": [
+        "clipShape"
+      ]
     },
     {
       "input": "Compose/androidx.compose.ui.draw.BackdropBlurKt.backdropBlur",
@@ -7526,7 +7547,11 @@
         {
           "property": "filter",
           "kind": "composeBlur",
-          "field": "radius"
+          "field": "radius",
+          "also": [
+            "overflowX",
+            "overflowY"
+          ]
         },
         {
           "property": "filter",
@@ -7534,7 +7559,11 @@
           "fields": {
             "x": "radiusX",
             "y": "radiusY"
-          }
+          },
+          "also": [
+            "overflowX",
+            "overflowY"
+          ]
         }
       ],
       "accepts": {
@@ -8300,7 +8329,11 @@
         {
           "property": "filter",
           "kind": "composeBlur",
-          "field": "renderEffect"
+          "field": "renderEffect",
+          "also": [
+            "overflowX",
+            "overflowY"
+          ]
         },
         {
           "property": "backdropBlur",
@@ -8384,7 +8417,10 @@
     {
       "input": "Compose/androidx.compose.ui.graphics.GraphicsLayerScope.alpha",
       "property": "opacity",
-      "kind": "opacity"
+      "kind": "opacity",
+      "directAlso": [
+        "clipShape"
+      ]
     },
     {
       "input": "Compose/androidx.compose.ui.graphics.GraphicsLayerScope.ambientShadowColor",
@@ -8437,7 +8473,10 @@
         "Saturation": "saturation",
         "Color": "color",
         "Luminosity": "luminosity"
-      }
+      },
+      "directAlso": [
+        "clipShape"
+      ]
     },
     {
       "input": "Compose/androidx.compose.ui.graphics.GraphicsLayerScope.cameraDistance",
@@ -8475,7 +8514,10 @@
       "writes": [
         {
           "property": "filter",
-          "kind": "composeFilter"
+          "kind": "composeFilter",
+          "also": [
+            "clipShape"
+          ]
         }
       ]
     },
@@ -8497,7 +8539,10 @@
           "values": {
             "Offscreen": "isolate"
           },
-          "partial": true
+          "partial": true,
+          "also": [
+            "clipShape"
+          ]
         }
       ]
     },
@@ -8506,7 +8551,11 @@
       "writes": [
         {
           "property": "filter",
-          "kind": "composeBlur"
+          "kind": "composeBlur",
+          "also": [
+            "overflowX",
+            "overflowY"
+          ]
         },
         {
           "property": "transform",
@@ -10690,7 +10739,12 @@
       "input": "Flutter/material.Badge.alignment",
       "property": "left",
       "kind": "badgePoint",
-      "part": "alignment"
+      "part": "alignment",
+      "also": [
+        "position",
+        "top",
+        "transform"
+      ]
     },
     {
       "input": "Flutter/material.Badge.isLabelVisible",
@@ -10717,7 +10771,12 @@
       "input": "Flutter/material.Badge.offset",
       "property": "left",
       "kind": "badgePoint",
-      "part": "offset"
+      "part": "offset",
+      "also": [
+        "position",
+        "top",
+        "transform"
+      ]
     },
     {
       "input": "Flutter/material.BottomAppBar.notchMargin",
@@ -11822,7 +11881,12 @@
       "property": "top",
       "kind": "menuPoint",
       "part": "offset",
-      "on": "menu"
+      "on": "menu",
+      "also": [
+        "left",
+        "right",
+        "placementFallbacks"
+      ]
     },
     {
       "input": "Flutter/material.MenuAnchor.crossAxisUnconstrained",
@@ -11895,7 +11959,12 @@
       "input": "Flutter/material.MenuStyle.alignment",
       "property": "top",
       "kind": "menuPoint",
-      "part": "alignment"
+      "part": "alignment",
+      "also": [
+        "left",
+        "right",
+        "placementFallbacks"
+      ]
     },
     {
       "input": "Flutter/material.ModalBottomSheetRoute.isScrollControlled",
@@ -11956,7 +12025,12 @@
       "property": "marginTop",
       "kind": "boxOffset",
       "part": "whole",
-      "on": "menu"
+      "on": "menu",
+      "also": [
+        "marginBottom",
+        "marginStart",
+        "marginEnd"
+      ]
     },
     {
       "input": "Flutter/material.PopupMenuButton.position",
@@ -12115,7 +12189,12 @@
       "property": "top",
       "kind": "menuPoint",
       "part": "submenu",
-      "on": "menu"
+      "on": "menu",
+      "also": [
+        "left",
+        "right",
+        "placementFallbacks"
+      ]
     },
     {
       "input": "Flutter/material.Switch.thumbColor",
@@ -12382,7 +12461,10 @@
       "input": "Flutter/material.Tooltip.verticalOffset",
       "property": "marginTop",
       "kind": "tooltipGap",
-      "part": "offset"
+      "part": "offset",
+      "also": [
+        "marginBottom"
+      ]
     },
     {
       "input": "Flutter/material.TooltipThemeData.preferBelow",
@@ -13087,13 +13169,23 @@
       "input": "Flutter/rendering.FollowerLayer.linkedOffset",
       "property": "left",
       "kind": "followerLink",
-      "part": "linked"
+      "part": "linked",
+      "also": [
+        "top",
+        "position",
+        "placementVisibility"
+      ]
     },
     {
       "input": "Flutter/rendering.FollowerLayer.unlinkedOffset",
       "property": "left",
       "kind": "followerLink",
-      "part": "unlinked"
+      "part": "unlinked",
+      "also": [
+        "top",
+        "position",
+        "placementVisibility"
+      ]
     },
     {
       "input": "Flutter/rendering.OpacityLayer.alpha",
@@ -13211,27 +13303,48 @@
     },
     {
       "input": "Flutter/rendering.RenderFollowerLayer.followerAnchor",
-      "property": "left",
+      "property": "transform",
       "kind": "followerLink",
-      "part": "follower"
+      "part": "follower",
+      "also": [
+        "position",
+        "left",
+        "top",
+        "placementVisibility"
+      ]
     },
     {
       "input": "Flutter/rendering.RenderFollowerLayer.leaderAnchor",
       "property": "left",
       "kind": "followerLink",
-      "part": "target"
+      "part": "target",
+      "also": [
+        "top",
+        "position",
+        "placementVisibility"
+      ]
     },
     {
       "input": "Flutter/rendering.RenderFollowerLayer.offset",
       "property": "left",
       "kind": "followerLink",
-      "part": "offset"
+      "part": "offset",
+      "also": [
+        "top",
+        "position",
+        "placementVisibility"
+      ]
     },
     {
       "input": "Flutter/rendering.RenderFollowerLayer.showWhenUnlinked",
-      "property": "left",
+      "property": "placementVisibility",
       "kind": "followerLink",
-      "part": "shown"
+      "part": "shown",
+      "also": [
+        "position",
+        "left",
+        "top"
+      ]
     },
     {
       "input": "Flutter/rendering.RenderImage.scale",
@@ -15270,13 +15383,23 @@
       "input": "Flutter/widgets.RawScrollbar.crossAxisMargin",
       "property": "scrollbarInsetTop",
       "kind": "scrollbarMargins",
-      "part": "cross"
+      "part": "cross",
+      "also": [
+        "scrollbarInsetBottom",
+        "scrollbarInsetStart",
+        "scrollbarInsetEnd"
+      ]
     },
     {
       "input": "Flutter/widgets.RawScrollbar.mainAxisMargin",
       "property": "scrollbarInsetTop",
       "kind": "scrollbarMargins",
-      "part": "main"
+      "part": "main",
+      "also": [
+        "scrollbarInsetBottom",
+        "scrollbarInsetStart",
+        "scrollbarInsetEnd"
+      ]
     },
     {
       "input": "Flutter/widgets.RawScrollbar.minThumbLength",
@@ -15308,7 +15431,12 @@
       "input": "Flutter/widgets.RawScrollbar.padding",
       "property": "scrollbarInsetTop",
       "kind": "scrollbarMargins",
-      "part": "padding"
+      "part": "padding",
+      "also": [
+        "scrollbarInsetBottom",
+        "scrollbarInsetStart",
+        "scrollbarInsetEnd"
+      ]
     },
     {
       "input": "Flutter/widgets.RawScrollbar.radius",
@@ -15546,19 +15674,34 @@
       "input": "Flutter/widgets.ScrollbarPainter.crossAxisMargin",
       "property": "scrollbarInsetTop",
       "kind": "scrollbarMargins",
-      "part": "cross"
+      "part": "cross",
+      "also": [
+        "scrollbarInsetBottom",
+        "scrollbarInsetStart",
+        "scrollbarInsetEnd"
+      ]
     },
     {
       "input": "Flutter/widgets.ScrollbarPainter.mainAxisMargin",
       "property": "scrollbarInsetTop",
       "kind": "scrollbarMargins",
-      "part": "main"
+      "part": "main",
+      "also": [
+        "scrollbarInsetBottom",
+        "scrollbarInsetStart",
+        "scrollbarInsetEnd"
+      ]
     },
     {
       "input": "Flutter/widgets.ScrollbarPainter.padding",
       "property": "scrollbarInsetTop",
       "kind": "scrollbarMargins",
-      "part": "padding"
+      "part": "padding",
+      "also": [
+        "scrollbarInsetBottom",
+        "scrollbarInsetStart",
+        "scrollbarInsetEnd"
+      ]
     },
     {
       "input": "Flutter/widgets.ScrollbarPainter.scrollbarOrientation",
@@ -16588,10 +16731,35 @@
         {
           "property": "borderStyle",
           "kind": "constant",
-          "field": "top",
           "constant": "solid",
+          "default": true,
+          "always": true
+        },
+        {
+          "property": "borderColor",
+          "kind": "constant",
+          "constant": {
+            "kind": "color",
+            "value": "#00000000"
+          },
+          "always": true,
+          "default": true
+        },
+        {
+          "property": "foregroundLayers",
+          "kind": "constant",
+          "constant": "border",
+          "always": true,
           "default": true
         }
+      ],
+      "required": [
+        [
+          "top",
+          "right",
+          "bottom",
+          "left"
+        ]
       ]
     },
     {
@@ -16644,14 +16812,24 @@
     },
     {
       "input": "GPUI/Style.display",
-      "property": "display",
-      "kind": "keyword",
-      "values": {
-        "Flex": "flex",
-        "Block": "block",
-        "Grid": "grid",
-        "None": "none"
-      }
+      "writes": [
+        {
+          "property": "display",
+          "kind": "keyword",
+          "values": {
+            "Flex": "flex",
+            "Block": "block",
+            "Grid": "grid",
+            "None": "none"
+          }
+        },
+        {
+          "property": "pixelSnapping",
+          "kind": "constant",
+          "constant": "round",
+          "default": true
+        }
+      ]
     },
     {
       "input": "GPUI/Style.flex_basis",
@@ -16677,14 +16855,24 @@
     },
     {
       "input": "GPUI/Style.flex_direction",
-      "property": "direction",
-      "kind": "keyword",
-      "values": {
-        "Row": "row",
-        "Column": "column",
-        "RowReverse": "row-reverse",
-        "ColumnReverse": "column-reverse"
-      }
+      "writes": [
+        {
+          "property": "direction",
+          "kind": "keyword",
+          "values": {
+            "Row": "row",
+            "Column": "column",
+            "RowReverse": "row-reverse",
+            "ColumnReverse": "column-reverse"
+          }
+        },
+        {
+          "property": "display",
+          "kind": "constant",
+          "constant": "block",
+          "default": true
+        }
+      ]
     },
     {
       "input": "GPUI/Style.flex_grow",
@@ -17240,7 +17428,14 @@
       "property": "textDecorationLine",
       "kind": "decorationSet",
       "part": "strikethrough",
-      "record": true
+      "record": true,
+      "also": [
+        "textDecorationStyle",
+        "textDecorationThickness",
+        "textDecorationColor",
+        "lineThroughColor",
+        "lineThroughStyle"
+      ]
     },
     {
       "input": "GPUI/TextStyle.text_align",
@@ -17266,7 +17461,14 @@
       "property": "textDecorationLine",
       "kind": "decorationSet",
       "part": "underline",
-      "record": true
+      "record": true,
+      "also": [
+        "textDecorationStyle",
+        "textDecorationThickness",
+        "textDecorationColor",
+        "lineThroughColor",
+        "lineThroughStyle"
+      ]
     },
     {
       "input": "GPUI/TextStyle.white_space",
@@ -18628,8 +18830,8 @@
           "property": "truncationPosition",
           "kind": "keyword",
           "values": {
-            "start": "start",
-            "middle": "middle",
+            "start": "start-flush",
+            "middle": "middle-flush",
             "end": "end"
           },
           "partial": true
@@ -19377,13 +19579,19 @@
       "values": {
         "none": false,
         "single": "solid"
-      }
+      },
+      "also": [
+        "textDecorationStyle"
+      ]
     },
     {
       "input": "GTK/TextTag.overline-rgba",
-      "property": "textDecorationLine",
+      "property": "textDecorationColor",
       "kind": "decorationSet",
-      "part": "overlineColor"
+      "part": "overlineColor",
+      "also": [
+        "lineThroughColor"
+      ]
     },
     {
       "input": "GTK/TextTag.right-margin",
@@ -19422,12 +19630,12 @@
     {
       "input": "GTK/TextTag.show-spaces",
       "property": "invisibleCharacterMarks",
-      "kind": "keyword",
+      "kind": "keywordSet",
       "values": {
         "none": "none",
-        "spaces": "spaces tabs line-breaks",
+        "spaces": "spaces tabs separators",
         "line-breaks": "line-breaks",
-        "ignorables": "controls"
+        "ignorables": "ignorables"
       }
     },
     {
@@ -19467,13 +19675,20 @@
       "values": {
         "false": false,
         "true": "solid"
-      }
+      },
+      "also": [
+        "textDecorationStyle",
+        "lineThroughStyle"
+      ]
     },
     {
       "input": "GTK/TextTag.strikethrough-rgba",
-      "property": "textDecorationLine",
+      "property": "textDecorationColor",
       "kind": "decorationSet",
-      "part": "strikethroughColor"
+      "part": "strikethroughColor",
+      "also": [
+        "lineThroughColor"
+      ]
     },
     {
       "input": "GTK/TextTag.style",
@@ -19497,13 +19712,20 @@
         "single-line": "solid",
         "double-line": "double",
         "error-line": "wavy"
-      }
+      },
+      "also": [
+        "textDecorationStyle",
+        "lineThroughStyle"
+      ]
     },
     {
       "input": "GTK/TextTag.underline-rgba",
-      "property": "textDecorationLine",
+      "property": "textDecorationColor",
       "kind": "decorationSet",
-      "part": "underlineColor"
+      "part": "underlineColor",
+      "also": [
+        "lineThroughColor"
+      ]
     },
     {
       "input": "GTK/TextTag.variant",
@@ -31234,9 +31456,13 @@
     },
     {
       "input": "iOS/UIKit.UIScrollView.horizontalScrollIndicatorInsets",
-      "property": "scrollbarInsetTop",
+      "property": "scrollbarInsetStart",
       "kind": "indicatorInsets",
-      "part": "horizontal"
+      "part": "horizontal",
+      "also": [
+        "scrollbarInsetBottom",
+        "scrollbarInsetEnd"
+      ]
     },
     {
       "input": "iOS/UIKit.UIScrollView.scrollIndicatorInsets",
@@ -31271,7 +31497,12 @@
       "input": "iOS/UIKit.UIScrollView.verticalScrollIndicatorInsets",
       "property": "scrollbarInsetTop",
       "kind": "indicatorInsets",
-      "part": "vertical"
+      "part": "vertical",
+      "also": [
+        "scrollbarInsetBottom",
+        "scrollbarInsetEnd",
+        "scrollbarInsetStart"
+      ]
     },
     {
       "input": "iOS/UIKit.UISearchBar.showsBookmarkButton",

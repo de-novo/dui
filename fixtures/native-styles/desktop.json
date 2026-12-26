@@ -424,6 +424,20 @@
      }
     },
     {
+     "property": "borderColor",
+     "value": {
+      "kind": "color",
+      "value": "#00000000"
+     }
+    },
+    {
+     "property": "foregroundLayers",
+     "value": {
+      "kind": "keyword",
+      "value": "border"
+     }
+    },
+    {
      "property": "borderStyle",
      "value": {
       "kind": "keyword",
@@ -506,6 +520,20 @@
      }
     },
     {
+     "property": "borderColor",
+     "value": {
+      "kind": "color",
+      "value": "#00000000"
+     }
+    },
+    {
+     "property": "foregroundLayers",
+     "value": {
+      "kind": "keyword",
+      "value": "border"
+     }
+    },
+    {
      "property": "borderTopWidth",
      "value": {
       "kind": "length",
@@ -581,6 +609,13 @@
    ],
    "style": [
     {
+     "property": "display",
+     "value": {
+      "kind": "keyword",
+      "value": "block"
+     }
+    },
+    {
      "property": "direction",
      "value": {
       "kind": "keyword",
@@ -614,6 +649,13 @@
     }
    ],
    "style": [
+    {
+     "property": "display",
+     "value": {
+      "kind": "keyword",
+      "value": "block"
+     }
+    },
     {
      "property": "direction",
      "value": {

@@ -70,6 +70,21 @@ test("tab stops of a paragraph style: a list, or edits of the twelve default sto
   assert.equal(stops(["GTK/TextTag.tabs", null]), "none");
 });
 
+test("Pango show flags distinguish separators, line breaks and default ignorables", () => {
+  const input = "GTK/TextTag.show-spaces";
+  const marks = (flags) => drawn([input, flags]).invisibleCharacterMarks;
+  assert.equal(marks("none"), "none");
+  assert.equal(marks("spaces"), "spaces tabs separators");
+  assert.equal(marks("line-breaks"), "line-breaks");
+  assert.equal(marks("ignorables"), "ignorables");
+  assert.equal(
+    marks(["ignorables", "line-breaks", "spaces"]),
+    "spaces tabs separators line-breaks ignorables",
+  );
+  open([input, ["none", "ignorables"]]);
+  open([input, ["spaces", "unknown"]]);
+});
+
 test("SwiftUI shader effects name the kind of the app's shader", () => {
   for (const on of ["iOS/SwiftUICore.View.", "macOS/SwiftUICore.VisualEffect."]) {
     const effect = (call, more) => drawn([on + call, more ?? null]).shaderEffect;

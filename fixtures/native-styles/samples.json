@@ -33197,6 +33197,20 @@
     }
    ],
    [
+    "borderColor",
+    {
+     "kind": "color",
+     "value": "#00000000"
+    }
+   ],
+   [
+    "foregroundLayers",
+    {
+     "kind": "keyword",
+     "value": "border"
+    }
+   ],
+   [
     "borderTopWidth",
     {
      "kind": "length",
@@ -33216,6 +33230,27 @@
    }
   },
   "style": [
+   [
+    "borderStyle",
+    {
+     "kind": "keyword",
+     "value": "solid"
+    }
+   ],
+   [
+    "borderColor",
+    {
+     "kind": "color",
+     "value": "#00000000"
+    }
+   ],
+   [
+    "foregroundLayers",
+    {
+     "kind": "keyword",
+     "value": "border"
+    }
+   ],
    [
     "borderRightWidth",
     {
@@ -33237,6 +33272,27 @@
   },
   "style": [
    [
+    "borderStyle",
+    {
+     "kind": "keyword",
+     "value": "solid"
+    }
+   ],
+   [
+    "borderColor",
+    {
+     "kind": "color",
+     "value": "#00000000"
+    }
+   ],
+   [
+    "foregroundLayers",
+    {
+     "kind": "keyword",
+     "value": "border"
+    }
+   ],
+   [
     "borderBottomWidth",
     {
      "kind": "length",
@@ -33256,6 +33312,27 @@
    }
   },
   "style": [
+   [
+    "borderStyle",
+    {
+     "kind": "keyword",
+     "value": "solid"
+    }
+   ],
+   [
+    "borderColor",
+    {
+     "kind": "color",
+     "value": "#00000000"
+    }
+   ],
+   [
+    "foregroundLayers",
+    {
+     "kind": "keyword",
+     "value": "border"
+    }
+   ],
    [
     "borderLeftWidth",
     {
@@ -33379,6 +33456,13 @@
   "value": "Flex",
   "style": [
    [
+    "pixelSnapping",
+    {
+     "kind": "keyword",
+     "value": "round"
+    }
+   ],
+   [
     "display",
     {
      "kind": "keyword",
@@ -33413,6 +33497,13 @@
   "input": "GPUI/Style.flex_direction",
   "value": "Row",
   "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "block"
+    }
+   ],
    [
     "direction",
     {
@@ -36341,7 +36432,7 @@
     "truncationPosition",
     {
      "kind": "keyword",
-     "value": "start"
+     "value": "start-flush"
     }
    ]
   ],
@@ -36382,7 +36473,7 @@
     "truncationPosition",
     {
      "kind": "keyword",
-     "value": "start"
+     "value": "start-flush"
     }
    ],
    [
@@ -36416,7 +36507,7 @@
     "truncationPosition",
     {
      "kind": "keyword",
-     "value": "middle"
+     "value": "middle-flush"
     }
    ],
    [
@@ -36567,7 +36658,7 @@
     "truncationPosition",
     {
      "kind": "keyword",
-     "value": "start"
+     "value": "start-flush"
     }
    ],
    [
@@ -36601,7 +36692,7 @@
     "truncationPosition",
     {
      "kind": "keyword",
-     "value": "middle"
+     "value": "middle-flush"
     }
    ],
    [
@@ -37531,13 +37622,15 @@
  },
  {
   "input": "GTK/TextTag.show-spaces",
-  "value": "none",
+  "value": [
+   "spaces"
+  ],
   "style": [
    [
     "invisibleCharacterMarks",
     {
      "kind": "keyword",
-     "value": "none"
+     "value": "spaces tabs separators"
     }
    ]
   ],

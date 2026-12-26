@@ -60,7 +60,19 @@ fn grouped_and_quoted_values_have_one_spelling() {
         assert!(!accepts(P::Containment, value), "{value:?}");
     }
     assert!(accepts(P::InvisibleCharacterMarks, "spaces line-breaks"));
-    assert!(!accepts(P::InvisibleCharacterMarks, "tabs spaces"));
+    assert!(accepts(
+        P::InvisibleCharacterMarks,
+        "spaces tabs separators line-breaks ignorables"
+    ));
+    assert!(accepts(P::InvisibleCharacterMarks, "spaces controls"));
+    for value in [
+        "tabs spaces",
+        "ignorables ignorables",
+        "none ignorables",
+        "control",
+    ] {
+        assert!(!accepts(P::InvisibleCharacterMarks, value));
+    }
     assert!(accepts(P::TextMask, "disc"));
     assert!(accepts(P::TextMask, "\"*\""));
     for value in ["*", "\"", "\"\"", "\"a\"b\"", "\"\n\""] {

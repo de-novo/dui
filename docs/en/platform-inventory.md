@@ -17,6 +17,10 @@ node scripts/platforms/native-samples.mjs --write
 cargo test -p dui-core --test native_style_fixtures
 ```
 
+The [platform converter tests](../../scripts/platforms/convert.test.mjs) run a [Rust check](../../crates/dui-native-map/examples/native-input-coverage/main.rs) for every native input linked from `modelProperties[].sourceInputs`. It sends each spelling, including aliases, through `convertElements` with and without just that fact. A passing example changes the final value of a declared property on the same part and state, with a resolved value that the v1 reader accepts. Fixed fallback constants such as border-box sizing alone do not count. This checks that at least one value reaches the model. Other values, other destinations and pixel accuracy need separate tests.
+
+The check reuses the [sample builder](../../scripts/platforms/native-samples.mjs). For a group or conditional input that needs more context, add one ordered array of facts per line in [compound-inputs.jsonl](../../crates/dui-native-map/examples/native-input-coverage/compound-inputs.jsonl). Each fact names its full `input` and supplies its SDK value and any required unit or context. The check removes one fact at a time and retains its neighbors in order. An incomplete group can be unresolved in the removal control.
+
 The offline step combines Webref and Chromium data with SDK snapshots. It writes source hashes, a candidate catalog and a [binding](../../rules/input/native.v1.json) report. Candidates include methods, overloads and nonvisual APIs. Coverage is partial. The Apple inputs cover four modules each, using public symbol graphs for iOS and declaration scanning for macOS. Compose covers nine modules. Qt and WinUI include type indexes and selected base members. A missing name is inconclusive. Markup, annotations and SDK changes can affect extraction.
 
 `unchecked` means no assessment. `unmapped` identifies a measured CSS gap. `unconverted:<reason>` marks an assessed native input that stays unconverted for the [reason](#assessed-gaps) the registry records. `converter-inert` marks an input whose accepted constants draw nothing. `converter-value` marks a constant or constructor that converts inside another input, such as a named color. A native binding accepts only the indicated value shape. Renderer fractions count [existing model test cells](support-matrix.md) for each concept. Empty cells have no recorded tests. These counts do not measure source execution or pixel fidelity.
@@ -52,6 +56,26 @@ The [text shadow model](source-model.md#6-style) uses one `textShadow` property.
 | [`UIKit.UILabel`](https://developer.apple.com/documentation/uikit/uilabel/shadowcolor) | `shadowColor`, `shadowOffset: {width, height}` | Logical offsets in `dp`, no blur. Explicit `null` color clears the effect. |
 
 Supply related fields once per declaration with the same `from`. The XML reader groups attributes only within one element and records the source range from the first through the last contributing attribute. Duplicate or incomplete groups retain their original sources in `unresolvedStyle`. Provide colors without a unit. The converter uses `dp` for resolved UIKit logical points. The model's `pt` represents a typographic length. The GPUI blur is approximate and does not establish pixel parity with a native toolkit.
+
+### Compare GPUI Style with native GPUI
+
+The opt-in [GPUI Style check](../../adapters/render-gpui/tools/draw-models/examples/gpui-style/main.rs) runs two paths from the [same resolved fields](../../adapters/render-gpui/tools/draw-models/examples/gpui-style/scene.rs). The [reference](../../adapters/render-gpui/tools/draw-models/examples/gpui-style/native.rs) builds GPUI 0.3.0 divs, records their child bounds at prepaint and captures the native headless renderer. It uses neither the source model nor dui layout or painting. The other path sends the fields to `scripts/platforms/convert.mjs`, then runs the normal `draw-models` validation, layout and GPUI paint. The two paths share the toolkit's GPU backend. This comparison checks conversion and drawing decisions above it.
+
+On macOS, after building the native converter as above, run from the repository root with a working headless GPU renderer.
+
+```sh
+cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
+  --target-dir adapters/render-gpui/target --bin draw-models --example gpui-style
+adapters/render-gpui/target/debug/examples/gpui-style
+```
+
+Under `target/gpui-style` each viewport has the source facts, models, native and dui pictures, bounds and `scores.tsv`. Each removal must change both pictures. The check fails on an unresolved or refused style, different prepaint bounds, or any RGB channel or alpha differing by more than 2. It also records exact channel differences and fractional layout differences before snapping. A native capture failure stops the run. Neither path is used on startup.
+
+GPUI's default display is block even if a flex direction is specified. A display declaration supplies the inherited device-pixel rounding rule. Border widths alone reserve space with transparent ink. GPUI paints the background and border independently, so the antialiased edge of an opaque round border can still show the background underneath. The `foregroundLayers: border` value preserves that coverage and puts the border above content that reaches into it. The `per-draw` rule applies opacity separately to overlapping draws.
+
+Run the same example with `--overlap` to write the [overlap comparison](../../.github/pr-evidence/gpui-style-overlap/README.md) to `target/gpui-style-overlap`. It compares the base scene and 19 single-field removals at each size. An in-flow frame paints its border after its children and before a later overlapping sibling. The second row exercises both a translucent stacking context and, with opacity removed, ordinary positioned content. The two paths use GPUI's resolved `Relative` default when a position is removed. The source records that fallback separately from the `Absolute` declaration. Producers must supply relative positioning where it affects an inset, a containing block or sibling order.
+
+The three overflow frames distinguish the rectangular masks used by GPUI 0.3.0. A non-visible horizontal overflow alone excludes the painted top and bottom edges. A non-visible vertical overflow alone excludes the painted left and right edges. When both axes clip, all four painted edges are excluded. An unpainted border still takes layout space. The last row tests min/max dimensions, flex basis and shrink under width pressure.
 
 ### Compound inputs
 
@@ -164,6 +188,13 @@ The dictionary of a font descriptor names each attribute by the last part of its
 node scripts/platforms/apple-fonts.mjs           # compare with the files
 node scripts/platforms/apple-fonts.mjs --write   # record
 ```
+
+The [support matrix](support-matrix.md) lists possible destinations of an input. A binding's `property` and `also` entries include conditional writes and companion defaults. Aliases share those routes. The `directAlso` list belongs only to the binding or alias group that declares it. For example, Compose layer alpha can cause a clip, while ripple alpha cannot. The set does not say that a particular value writes every property, or that a picture proves one.
+
+- GTK text tag colors need an active decoration. A single line takes `textDecorationColor`. With a second line, a strike takes `lineThroughColor`, which defaults to `currentcolor` if only the other line specifies ink. A color by itself cannot enable a line.
+- A horizontal UIKit indicator uses left, right and bottom. A vertical one uses top, bottom and right. Right means end in LTR and start in RTL. Both indicators must agree on shared edges. Flutter scrollbars use the chosen edge and its two ends.
+- An offset can supply a zero margin on the other axis. A menu writes the leading edge for its direction and a fallback. A follower can supply absolute placement and default visibility even when only one anchor is set. The follower anchor can also translate the box.
+- Compose pagers size the page along the scrolling axis. A fixed page also disables shrinking. An offscreen layer can add a clip, while a blur can clip overflow on both axes.
 
 These fields of an entry describe Swift calls:
 
@@ -916,7 +947,13 @@ A row of a shortcuts window for a gesture shows a hand in GTK. The hand is GTK's
 
 A list, a grid or a table that shows a model has parts of its own. The title of a section is a `list-section-header`; in a table its variant is `table`, and it takes the whole width. The arrow and the indent of a row in a tree are a `tree-expander` inside the row, with the numbers `depth`, `children` for a row that can open and `bare` without `indent-for-icon`. A column that can be sorted (`sortable`) keeps the room of the arrow. A cell of a `GtkGridView` takes `share` of the width. A cell of a `GtkIconView` has the variant `icons`: all are 62 points wide, their text wraps in that width, and each is as high as the highest of its line. In a header, `ascending` or `descending` is the place of the sorted column, whose arrow follows its title.
 
+A GTK label with `ellipsize` set to `start` or `middle` keeps the last letter at the end of its line. The converter writes `truncationPosition: start-flush` or `middle-flush`. For a `GtkInscription`, the two GTK looks keep the authored `start` or `middle` on the control and apply the corresponding flush value to its text. After rounding the text runs, the layout adds the remaining space to the ellipsis advance. The glyph keeps its measured width.
+
+The [archived inscription comparison](../../.github/pr-evidence/gtk-ellipsis/README.md) covers both themes, four scenes, two scales and four overflow settings. All 64 pictures compare equal. Removing the authored position restores the default end ellipsis. Removing the explicit `end` has no visible effect, so that case gives no independent proof of the position.
+
 GTK's GPU renderers put the baseline of a text on the nearest whole pixel. Only the Cairo renderer, which the host uses, puts it on quarters of a pixel, so some texts of the pictures stand up to half a pixel from where a screen shows them.
+
+The comparison counts text pixels separately. One limit remains for Adwaita Sans. The renderer does not apply the weight axis of this variable font, so bold labels look too light and regular ones too heavy.
 
 In a tree, a cell that is an expander (`is-expander`) shows the picture of `pixbuf-expander-open` for open and for closed rows. With `pixbuf-expander-closed` alone it shows its own `pixbuf`. That is what GTK 4.24.1 draws, so dui does the same.
 
@@ -925,7 +962,7 @@ Two cells of a list move by the number that an app sets, so their pictures are f
 - A `GtkCellRendererProgress` that pulses shows a block of one fifth of its bar, in whole points. Each pulse moves it by one twelfth of the free room, and 24 pulses take it there and back. Its bar is as high as its text, 18 points.
 - A `GtkCellRendererSpinner` has twelve spokes of 2 by 5 points that start 3 points from its middle. The opacity of each is one twelfth more than that of the one before, and each pulse turns the wheel by 30 degrees. The spokes are black in both schemes.
 
-Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the counts over all states and the four scenes are 868 equal, 24 near, 0 different and 4 limited of 896. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
+Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk`, the original 896-picture run across the four scenes recorded 868 equal, 24 near, 0 different and 4 limited. The look written from the documentation alone had 118 equal, 75 near and 587 different of 784.
 
 | Kind | Equal | Near | Different | Limited | What differs |
 |---|---|---|---|---|---|
@@ -976,7 +1013,7 @@ Compared with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs -
 
 An app without libadwaita shows GTK's own default theme, the `gtk` look. `DUI_GTK_THEME=gtk run.sh ROOT OUT` draws it. Copy that `OUT` to `target/gtk-default-host`; the same `gtk-controls.mjs --write` then records [`rules/controls/measured/gtk-default.v1.json`](../../rules/controls/measured/gtk-default.v1.json), and `node scripts/platforms/gtk-look.mjs --write` turns it into [`rules/controls/gtk.v1.json`](../../rules/controls/gtk.v1.json). The look extends no other: every color of the theme differs from those of `adwaita`, so no entry would draw the same. The builders of `scripts/platforms/gtk-look` are shared where only colors differ; the edges, graded fills and lines of this theme are in `scripts/platforms/gtk-default-look`. A kind the host does not draw is not in the table. The `gtk` bindings give the `adwaita` look, because source code alone does not say which theme runs; an input that knows names the look.
 
-Compared with `--host gtk-default`, the counts are 854 equal, 38 near, 0 different and 4 limited of 896:
+Compared with `--host gtk-default`, the counts are 854 equal, 38 near, 0 different and 4 limited in the original 896-picture run.
 
 | Kind | Equal | Near | Different | Limited | What differs |
 |---|---|---|---|---|---|
@@ -1139,8 +1176,6 @@ Compared with `--host android-material2`, all 446 pictures of the 223 cases are 
 
 A layout names a view of the library by its class or by its style. The design is the one that the view's own style names, `@style/Widget.Material3.*` or `@style/Widget.MaterialComponents.*`, or else that of the theme, `Theme.Material3.*` or `Theme.MaterialComponents.*`, given as `androidLayout(file, xml, {theme})`. Without either it is Material 3, except for a class that only the older design has. With such a theme or style a plain `Button`, `CheckBox` or `RadioButton` is the library's view too, as the library's own inflater decides. The text typed into a `TextInputEditText` belongs to the `TextInputLayout` around it, and a button inside a `MaterialButtonToggleGroup` is a segment. A toolbar gives the picture buttons in it a style of their own, with larger pictures, and a floating toolbar is upright when the row in it is. A `NavigationView` has round corners inside a `DrawerLayout` and none beside the page. A `RecyclerView` whose `layoutManager` is `CarouselLayoutManager` is a carousel; its items come from the application's adapter, so the layout alone leaves it empty. A drawer and a `SearchView` show their open state, although an application starts with both closed: a layout does not say when they open.
 
-Two limits do not show in these counts, because text pixels count apart. The renderer does not apply the weight axis of the variable font Adwaita Sans, so bold labels look too light and regular ones too heavy. An inscription cut at the start or in the middle keeps its last letter at the end of the box in GTK, and dui puts the letters right after the ellipsis.
-
 macOS thickens the strokes of glyphs for its own screens (`AppleFontSmoothing`). Android and GTK do not, so the comparison with these hosts turns that off for the program that draws our pictures, under a name of its own (`draw-models-plain`); the setting of the user stays as it is.
 
 Text pixels count apart, because the two sides rasterize glyphs differently. So the comparison checks each text itself ([`picture-texts.mjs`](../../adapters/render-gpui/scripts/picture-texts.mjs)): at the place the host recorded for it, both pictures must show ink of the text's color, or neither. Texts that are there cover from 0.46 to 1.6 times the host's ink, and the check asks for a quarter of it. This decides before the other pixels do and has three verdicts of its own:
@@ -1191,7 +1226,7 @@ What the cases found and the model cannot say yet:
 - **`LineHeightStyle.Mode.PerLine` in Compose.** Android's text layout gives the lines after a taller line that line's font metrics too. dui measures every line by its own content, so the cases put the taller word in the last line.
 - **`BlurredEdgeTreatment.Rectangle` in Compose** clips the blur at the edge of the element. The model has no value for it, so the cases use `Unbounded`.
 - **Grain and the blur of what is behind an element** are not in a released Compose library, so no picture shows them.
-- **Marks for characters that draw nothing in GTK** (`show-spaces`). The pictures show them: `␣` for a space, a small arrow for a tab, a dot for a no-break space and a box with letters for a control character. They take other widths than the characters. dui draws no marks.
+- **Marks for characters that draw nothing in GTK** (`TextTag.show-spaces`). [Pango show flags](https://docs.gtk.org/Pango/flags.ShowFlags.html) can be combined. The `spaces` flag maps to `spaces tabs separators`, `line-breaks` to `line-breaks` and `ignorables` to `ignorables`. The [host probes](../../scripts/platforms/gtk-host/marks.py) distinguish the return arrow at U+2028 from LF and U+2029, which show no arrow. At five sizes they show a dot for U+00A0 and U+2003 and boxed labels for U+00AD, U+200B, U+200C, U+200D, U+200E, U+202A, U+2060 and U+FEFF. Other default ignorables and separators without measurements remain unresolved, as do joiners outside the measured simple context. TextKit’s invisible-character switch marks spaces alone. Its control-character switch has no measured visible mark.
 - **A character without a glyph in GTK** (`fallback: false`) is a box with its code. dui draws the character from another font and reports `fontFallback`.
 - **The line at the edge of a scrolled Android view** is tinted with the color of the theme. The cases use the host's DeviceDefault theme, so another theme may give it another color.
 

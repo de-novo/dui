@@ -81,6 +81,7 @@ pub struct TextSelectionBoxes {
 /// How one text node is highlighted.
 struct Node {
     text: String,
+    marked_spaces: bool,
     height: String,
     width: String,
     /// The ascent and the descent of the strut of its paragraph.
@@ -211,6 +212,11 @@ impl<'a> Walk<'a, '_> {
                 text.id.as_str(),
                 Node {
                     text: sm::literal_text(&text.parts).unwrap_or_default(),
+                    marked_spaces: crate::invisible_marks::Marks::of(keyword(
+                        &style.values,
+                        sm::StyleProperty::InvisibleCharacterMarks,
+                    ))
+                    .spaces,
                     height: word(sm::StyleProperty::SelectionHighlightHeight),
                     width: word(sm::StyleProperty::SelectionHighlightWidth),
                     strut: self.strut,
@@ -276,10 +282,14 @@ fn collect<'a>(node: &'a BoxNode, out: &mut BTreeMap<&'a str, Vec<(&'a BoxNode, 
 /// The source byte of each drawn character of the fragments, in order, and the end of the
 /// source text each fragment covers, including the white space collapsed after it. `None`
 /// when the drawn text does not follow the source text.
-fn align(source: &str, fragments: &[&str]) -> Option<Vec<(Vec<Option<usize>>, usize)>> {
+fn align(
+    source: &str,
+    fragments: &[&str],
+    marked_spaces: bool,
+) -> Option<Vec<(Vec<Option<usize>>, usize)>> {
     let mut chars = source.char_indices().peekable();
     let mut out = Vec::new();
-    for shown in fragments {
+    for (index, shown) in fragments.iter().enumerate() {
         let mut bytes = Vec::new();
         for ch in shown.chars() {
             loop {
@@ -288,7 +298,12 @@ fn align(source: &str, fragments: &[&str]) -> Option<Vec<(Vec<Option<usize>>, us
                     bytes.push(None);
                     break;
                 };
-                if source_ch == ch || (ch == ' ' && source_ch.is_whitespace()) {
+                if source_ch == ch
+                    || (ch == ' ' && source_ch.is_whitespace())
+                    || (ch == '␣'
+                        && marked_spaces
+                        && super::inline::white_space::wrapping_space(source_ch))
+                {
                     bytes.push(Some(at));
                     chars.next();
                     break;
@@ -305,8 +320,15 @@ fn align(source: &str, fragments: &[&str]) -> Option<Vec<(Vec<Option<usize>>, us
             }
         }
         // White space a wrap collapsed belongs to the line before it.
+        // A preserved tab, separator or marked space can start its own fragment.
+        let next = fragments
+            .get(index + 1)
+            .and_then(|text| text.chars().next());
         while let Some(&(_, source_ch)) = chars.peek() {
-            if !source_ch.is_whitespace() {
+            if !source_ch.is_whitespace()
+                || next == Some(source_ch)
+                || (marked_spaces && source_ch == ' ' && next == Some('␣'))
+            {
                 break;
             }
             chars.next();
@@ -370,7 +392,7 @@ fn across<'a>(
         .iter()
         .map(|fragment| fragment.text.as_str())
         .collect();
-    let aligned = align(&node.text, &texts)
+    let aligned = align(&node.text, &texts, node.marked_spaces)
         .ok_or("the drawn text does not follow the source text, so the selection is not placed")?;
     let mut runs = Vec::new();
     for (index, ((bytes, line_end), &(owner, at))) in aligned.iter().zip(fragments).enumerate() {
@@ -396,13 +418,28 @@ fn across<'a>(
                 .count();
             if end >= *line_end { last + added } else { last }
         });
-        let measured = measurer
-            .measure(&fragment.text, &fragment.style, None)
-            .width;
-        if (measured - fragment.width).abs() > 0.5 {
+        // A tab ends its fragment at the resolved stop. Graphic marks have one
+        // source character and an advance independent of the font's invisible glyph.
+        let placed = fragment.text.ends_with('\t')
+            || fragment
+                .style
+                .font
+                .glyphs
+                .is_some_and(|shape| shape.mark.is_some());
+        if !placed
+            && (measurer
+                .measure(&fragment.text, &fragment.style, None)
+                .width
+                - fragment.width)
+                .abs()
+                > 0.5
+        {
             return Err("the line is justified or spaced, so the selection is not placed");
         }
         let at_char = |count: usize, measurer: &mut dyn TextMeasurer| {
+            if placed && count == bytes.len() {
+                return fragment.x + fragment.width;
+            }
             let prefix: String = fragment.text.chars().take(count).collect();
             fragment.x + measurer.measure(&prefix, &fragment.style, None).width
         };

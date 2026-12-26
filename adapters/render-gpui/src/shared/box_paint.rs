@@ -60,7 +60,7 @@ impl<'a> SharedPainter<'a> {
                 }
                 let (padding, padding_radii) = inset(rect, radii, edges(part.border));
                 box_shadow::paint_inset(window, rect, (padding, padding_radii), &shadows);
-                self.paint_border_lines(&part, &values, opacity, window);
+                self.paint_border_under(&part, &values, opacity, window);
             };
             // A cloned part is a whole box with its own edges, so nothing is cut.
             if last == 0 || clone {
@@ -139,13 +139,25 @@ impl<'a> SharedPainter<'a> {
                 }
                 let (padding, padding_radii) = inset(rect, radii, edges(part.border));
                 box_shadow::paint_inset(window, rect, (padding, padding_radii), &shadows);
-                self.paint_border_lines(&part, values, opacity, window);
+                self.paint_border_under(&part, values, opacity, window);
             });
         }
     }
 
+    fn paint_border_under(
+        &self,
+        node: &BoxNode,
+        values: &Values,
+        opacity: f32,
+        window: &mut Window,
+    ) {
+        if keyword(values, "foregroundLayers") != Some("border") {
+            self.paint_border_lines(node, values, opacity, window);
+        }
+    }
+
     /// The border image when one is drawn, the border lines otherwise.
-    fn paint_border_lines(
+    pub(super) fn paint_border_lines(
         &self,
         node: &BoxNode,
         values: &Values,
@@ -281,7 +293,7 @@ impl<'a> SharedPainter<'a> {
         popover_arrow::paint(node, values, opacity, window);
         let (padding, padding_radii) = inset(rect, radii, edges(node.border));
         box_shadow::paint_inset(window, rect, (padding, padding_radii), &shadows);
-        self.paint_border_lines(node, values, opacity, window);
+        self.paint_border_under(node, values, opacity, window);
         if let Some(entry) = bar {
             let look = (self.env, self.dark(&node.id));
             control_value::paint(node, entry, values, look, opacity, window);

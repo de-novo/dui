@@ -11016,7 +11016,8 @@
           "Flutter/widgets.Wrap.direction"
         ],
         "GPUI": [
-          "GPUI/Style.display"
+          "GPUI/Style.display",
+          "GPUI/Style.flex_direction"
         ],
         "GTK": [
           "GTK/Box.homogeneous",
@@ -11689,9 +11690,13 @@
           "Compose/androidx.compose.foundation.lazy.grid.LazyGridDslKt.LazyHorizontalGrid",
           "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyHorizontalStaggeredGrid",
           "Compose/androidx.compose.foundation.pager.PagerKt.HorizontalPager",
+          "Compose/androidx.compose.ui.draw.BlurKt.blur",
           "Compose/androidx.compose.ui.draw.ShadowKt.shadow",
+          "Compose/androidx.compose.ui.graphics.GraphicsLayerModifierKt.graphicsLayer",
           "Compose/androidx.compose.ui.graphics.GraphicsLayerScope.clip",
-          "Compose/androidx.compose.ui.graphics.layer.GraphicsLayer.clip"
+          "Compose/androidx.compose.ui.graphics.GraphicsLayerScope.renderEffect",
+          "Compose/androidx.compose.ui.graphics.layer.GraphicsLayer.clip",
+          "Compose/androidx.compose.ui.graphics.layer.GraphicsLayer.renderEffect"
         ],
         "Flutter": [
           "Flutter/cupertino.CupertinoFormSection.clipBehavior",
@@ -12940,7 +12945,9 @@
       },
       "sourceInputs": {
         "Compose": [
-          "Compose/androidx.compose.foundation.layout.FlexConfigScope.shrink"
+          "Compose/androidx.compose.foundation.layout.FlexConfigScope.shrink",
+          "Compose/androidx.compose.foundation.pager.PagerKt.HorizontalPager",
+          "Compose/androidx.compose.foundation.pager.PagerKt.VerticalPager"
         ],
         "Flutter": [
           "Flutter/material.MenuItemButton.overflowAxis"
@@ -16537,6 +16544,8 @@
       },
       "sourceInputs": {
         "Android": [
+          "Android/R.attr.dropDownHorizontalOffset",
+          "Android/R.attr.dropDownVerticalOffset",
           "Android/R.attr.keyPreviewOffset",
           "Android/R.attr.layout_margin",
           "Android/R.attr.layout_marginBottom",
@@ -16567,6 +16576,7 @@
           "Flutter/material.DialogThemeData.insetPadding",
           "Flutter/material.DrawerHeader.margin",
           "Flutter/material.MaterialBanner.margin",
+          "Flutter/material.PopupMenuButton.offset",
           "Flutter/material.RefreshProgressIndicator.indicatorMargin",
           "Flutter/material.SimpleDialog.insetPadding",
           "Flutter/material.SnackBar.margin",
@@ -16575,7 +16585,9 @@
           "Flutter/material.Stepper.stepIconMargin",
           "Flutter/material.Tab.iconMargin",
           "Flutter/material.Tooltip.margin",
+          "Flutter/material.Tooltip.verticalOffset",
           "Flutter/material.TooltipThemeData.margin",
+          "Flutter/material.TooltipThemeData.verticalOffset",
           "Flutter/material.UnderlineTabIndicator.insets",
           "Flutter/material.UserAccountsDrawerHeader.margin",
           "Flutter/material.VerticalDivider.endIndent",
@@ -16827,6 +16839,8 @@
       },
       "sourceInputs": {
         "Android": [
+          "Android/R.attr.dropDownHorizontalOffset",
+          "Android/R.attr.dropDownVerticalOffset",
           "Android/R.attr.layout_margin",
           "Android/R.attr.layout_marginHorizontal",
           "Android/R.attr.layout_marginLeft",
@@ -16862,6 +16876,7 @@
           "Flutter/material.DividerThemeData.indent",
           "Flutter/material.DrawerHeader.margin",
           "Flutter/material.MaterialBanner.margin",
+          "Flutter/material.PopupMenuButton.offset",
           "Flutter/material.PopupMenuDivider.indent",
           "Flutter/material.RefreshProgressIndicator.indicatorMargin",
           "Flutter/material.SimpleDialog.insetPadding",
@@ -17126,6 +17141,8 @@
       },
       "sourceInputs": {
         "Android": [
+          "Android/R.attr.dropDownHorizontalOffset",
+          "Android/R.attr.dropDownVerticalOffset",
           "Android/R.attr.layout_margin",
           "Android/R.attr.layout_marginEnd",
           "Android/R.attr.layout_marginHorizontal",
@@ -17159,6 +17176,7 @@
           "Flutter/material.DividerThemeData.endIndent",
           "Flutter/material.DrawerHeader.margin",
           "Flutter/material.MaterialBanner.margin",
+          "Flutter/material.PopupMenuButton.offset",
           "Flutter/material.PopupMenuDivider.endIndent",
           "Flutter/material.RefreshProgressIndicator.indicatorMargin",
           "Flutter/material.SimpleDialog.insetPadding",
@@ -17357,6 +17375,7 @@
           "Compose/androidx.compose.foundation.layout.WindowInsetsSizeKt.windowInsetsStartWidth",
           "Compose/androidx.compose.foundation.lazy.LazyItemScope.fillParentMaxSize",
           "Compose/androidx.compose.foundation.lazy.LazyItemScope.fillParentMaxWidth",
+          "Compose/androidx.compose.foundation.pager.PagerKt.HorizontalPager",
           "Compose/androidx.compose.foundation.style.PlacementModifierScope.width",
           "Compose/androidx.compose.material3.DragHandleSizes.draggedSize",
           "Compose/androidx.compose.material3.DragHandleSizes.pressedSize",
@@ -17810,6 +17829,7 @@
           "Compose/androidx.compose.foundation.layout.WindowInsetsSizeKt.windowInsetsTopHeight",
           "Compose/androidx.compose.foundation.lazy.LazyItemScope.fillParentMaxHeight",
           "Compose/androidx.compose.foundation.lazy.LazyItemScope.fillParentMaxSize",
+          "Compose/androidx.compose.foundation.pager.PagerKt.VerticalPager",
           "Compose/androidx.compose.foundation.style.PlacementModifierScope.height",
           "Compose/androidx.compose.material3.DragHandleSizes.draggedSize",
           "Compose/androidx.compose.material3.DragHandleSizes.pressedSize",
@@ -21129,7 +21149,8 @@
           "Flutter/material.ToggleButtonsThemeData.selectedBorderColor"
         ],
         "GPUI": [
-          "GPUI/Style.border_color"
+          "GPUI/Style.border_color",
+          "GPUI/Style.border_widths"
         ],
         "ReactNative": [
           "ReactNative/ViewStyle.borderBlockEndWidth",
@@ -24054,11 +24075,8 @@
           "GTK/CellRendererText.underline",
           "GTK/Gtk.text-decoration-line",
           "GTK/TextTag.overline",
-          "GTK/TextTag.overline-rgba",
           "GTK/TextTag.strikethrough",
-          "GTK/TextTag.strikethrough-rgba",
-          "GTK/TextTag.underline",
-          "GTK/TextTag.underline-rgba"
+          "GTK/TextTag.underline"
         ],
         "ReactNative": [
           "ReactNative/TextStyle.textDecorationLine"
@@ -25014,12 +25032,23 @@
           "Compose/androidx.compose.material3.RippleThemeConfiguration.Focus.InsetRing.outerStrokeInset"
         ],
         "Flutter": [
+          "Flutter/material.Badge.alignment",
+          "Flutter/material.Badge.offset",
+          "Flutter/material.BadgeThemeData.alignment",
+          "Flutter/material.BadgeThemeData.offset",
           "Flutter/material.RefreshIndicator.displacement",
           "Flutter/material.SliverAppBar.pinned",
+          "Flutter/rendering.FollowerLayer.linkedOffset",
+          "Flutter/rendering.FollowerLayer.showWhenUnlinked",
+          "Flutter/rendering.FollowerLayer.unlinkedOffset",
           "Flutter/rendering.RelativeRect.bottom",
           "Flutter/rendering.RelativeRect.left",
           "Flutter/rendering.RelativeRect.right",
           "Flutter/rendering.RelativeRect.top",
+          "Flutter/rendering.RenderFollowerLayer.followerAnchor",
+          "Flutter/rendering.RenderFollowerLayer.leaderAnchor",
+          "Flutter/rendering.RenderFollowerLayer.offset",
+          "Flutter/rendering.RenderFollowerLayer.showWhenUnlinked",
           "Flutter/rendering.StackParentData.bottom",
           "Flutter/rendering.StackParentData.left",
           "Flutter/rendering.StackParentData.right",
@@ -25032,6 +25061,10 @@
           "Flutter/widgets.AnimatedPositionedDirectional.end",
           "Flutter/widgets.AnimatedPositionedDirectional.start",
           "Flutter/widgets.AnimatedPositionedDirectional.top",
+          "Flutter/widgets.CompositedTransformFollower.followerAnchor",
+          "Flutter/widgets.CompositedTransformFollower.offset",
+          "Flutter/widgets.CompositedTransformFollower.showWhenUnlinked",
+          "Flutter/widgets.CompositedTransformFollower.targetAnchor",
           "Flutter/widgets.Positioned.bottom",
           "Flutter/widgets.Positioned.left",
           "Flutter/widgets.Positioned.right",
@@ -25282,16 +25315,31 @@
         "Flutter": [
           "Flutter/cupertino.CupertinoSheetRoute.topGap",
           "Flutter/cupertino.CupertinoSheetTransition.topGap",
+          "Flutter/material.Badge.alignment",
+          "Flutter/material.Badge.offset",
+          "Flutter/material.BadgeThemeData.alignment",
+          "Flutter/material.BadgeThemeData.offset",
           "Flutter/material.DropdownMenu.alignmentOffset",
           "Flutter/material.MenuAnchor.alignmentOffset",
           "Flutter/material.MenuStyle.alignment",
           "Flutter/material.RefreshIndicator.displacement",
           "Flutter/material.SliverAppBar.pinned",
           "Flutter/material.SubmenuButton.alignmentOffset",
+          "Flutter/rendering.FollowerLayer.linkedOffset",
+          "Flutter/rendering.FollowerLayer.showWhenUnlinked",
+          "Flutter/rendering.FollowerLayer.unlinkedOffset",
           "Flutter/rendering.RelativeRect.top",
+          "Flutter/rendering.RenderFollowerLayer.followerAnchor",
+          "Flutter/rendering.RenderFollowerLayer.leaderAnchor",
+          "Flutter/rendering.RenderFollowerLayer.offset",
+          "Flutter/rendering.RenderFollowerLayer.showWhenUnlinked",
           "Flutter/rendering.StackParentData.top",
           "Flutter/widgets.AnimatedPositioned.top",
           "Flutter/widgets.AnimatedPositionedDirectional.top",
+          "Flutter/widgets.CompositedTransformFollower.followerAnchor",
+          "Flutter/widgets.CompositedTransformFollower.offset",
+          "Flutter/widgets.CompositedTransformFollower.showWhenUnlinked",
+          "Flutter/widgets.CompositedTransformFollower.targetAnchor",
           "Flutter/widgets.Positioned.top",
           "Flutter/widgets.PositionedDirectional.top",
           "Flutter/widgets.SliverPersistentHeader.pinned"
@@ -25563,7 +25611,11 @@
           "Compose/androidx.compose.material3.ScaffoldKt.Scaffold"
         ],
         "Flutter": [
+          "Flutter/material.DropdownMenu.alignmentOffset",
+          "Flutter/material.MenuAnchor.alignmentOffset",
+          "Flutter/material.MenuStyle.alignment",
           "Flutter/material.Scaffold.floatingActionButtonLocation",
+          "Flutter/material.SubmenuButton.alignmentOffset",
           "Flutter/rendering.RelativeRect.right",
           "Flutter/rendering.StackParentData.right",
           "Flutter/widgets.AnimatedPositioned.right",
@@ -26014,7 +26066,11 @@
           "Flutter/material.Badge.offset",
           "Flutter/material.BadgeThemeData.alignment",
           "Flutter/material.BadgeThemeData.offset",
+          "Flutter/material.DropdownMenu.alignmentOffset",
+          "Flutter/material.MenuAnchor.alignmentOffset",
+          "Flutter/material.MenuStyle.alignment",
           "Flutter/material.Scaffold.floatingActionButtonLocation",
+          "Flutter/material.SubmenuButton.alignmentOffset",
           "Flutter/rendering.FollowerLayer.linkedOffset",
           "Flutter/rendering.FollowerLayer.showWhenUnlinked",
           "Flutter/rendering.FollowerLayer.unlinkedOffset",
@@ -34810,9 +34866,13 @@
           "Compose/androidx.compose.foundation.lazy.grid.LazyGridDslKt.LazyVerticalGrid",
           "Compose/androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridDslKt.LazyVerticalStaggeredGrid",
           "Compose/androidx.compose.foundation.pager.PagerKt.VerticalPager",
+          "Compose/androidx.compose.ui.draw.BlurKt.blur",
           "Compose/androidx.compose.ui.draw.ShadowKt.shadow",
+          "Compose/androidx.compose.ui.graphics.GraphicsLayerModifierKt.graphicsLayer",
           "Compose/androidx.compose.ui.graphics.GraphicsLayerScope.clip",
-          "Compose/androidx.compose.ui.graphics.layer.GraphicsLayer.clip"
+          "Compose/androidx.compose.ui.graphics.GraphicsLayerScope.renderEffect",
+          "Compose/androidx.compose.ui.graphics.layer.GraphicsLayer.clip",
+          "Compose/androidx.compose.ui.graphics.layer.GraphicsLayer.renderEffect"
         ],
         "Flutter": [
           "Flutter/cupertino.CupertinoFormSection.clipBehavior",
@@ -36940,10 +37000,15 @@
           "Compose/androidx.compose.ui.graphics.vector.VectorGroup.translationY"
         ],
         "Flutter": [
+          "Flutter/material.Badge.alignment",
+          "Flutter/material.Badge.offset",
+          "Flutter/material.BadgeThemeData.alignment",
+          "Flutter/material.BadgeThemeData.offset",
           "Flutter/material.CheckboxListTile.checkboxScaleFactor",
           "Flutter/material.FlexibleSpaceBar.expandedTitleScale",
           "Flutter/material.RadioListTile.radioScaleFactor",
           "Flutter/material.Scaffold.floatingActionButtonLocation",
+          "Flutter/rendering.RenderFollowerLayer.followerAnchor",
           "Flutter/rendering.RenderFractionalTranslation.translation",
           "Flutter/rendering.RenderTransform.transform",
           "Flutter/rendering.TransformLayer.transform",
@@ -36951,6 +37016,7 @@
           "Flutter/widgets.AnimatedRotation.turns",
           "Flutter/widgets.AnimatedScale.scale",
           "Flutter/widgets.AnimatedSlide.offset",
+          "Flutter/widgets.CompositedTransformFollower.followerAnchor",
           "Flutter/widgets.Container.transform",
           "Flutter/widgets.FractionalTranslation.translation",
           "Flutter/widgets.RotationTransition.turns",
@@ -40332,9 +40398,18 @@
       },
       "sourceInputs": {
         "Compose": [
+          "Compose/androidx.compose.ui.draw.AlphaKt.alpha",
           "Compose/androidx.compose.ui.draw.ClipKt.clip",
           "Compose/androidx.compose.ui.draw.ClipKt.clipToBounds",
-          "Compose/androidx.compose.ui.graphics.GraphicsLayerModifierKt.graphicsLayer"
+          "Compose/androidx.compose.ui.graphics.GraphicsLayerModifierKt.graphicsLayer",
+          "Compose/androidx.compose.ui.graphics.GraphicsLayerScope.alpha",
+          "Compose/androidx.compose.ui.graphics.GraphicsLayerScope.blendMode",
+          "Compose/androidx.compose.ui.graphics.GraphicsLayerScope.colorFilter",
+          "Compose/androidx.compose.ui.graphics.GraphicsLayerScope.compositingStrategy",
+          "Compose/androidx.compose.ui.graphics.layer.GraphicsLayer.alpha",
+          "Compose/androidx.compose.ui.graphics.layer.GraphicsLayer.blendMode",
+          "Compose/androidx.compose.ui.graphics.layer.GraphicsLayer.colorFilter",
+          "Compose/androidx.compose.ui.graphics.layer.GraphicsLayer.compositingStrategy"
         ],
         "Flutter": [
           "Flutter/rendering.ClipRectLayer.clipBehavior",
@@ -41357,8 +41432,15 @@
           "Flutter/widgets.Text.style",
           "Flutter/widgets.WidgetsApp.textStyle"
         ],
+        "GPUI": [
+          "GPUI/TextStyle.strikethrough",
+          "GPUI/TextStyle.underline"
+        ],
         "GTK": [
-          "GTK/Gtk.text-decoration-color"
+          "GTK/Gtk.text-decoration-color",
+          "GTK/TextTag.overline-rgba",
+          "GTK/TextTag.strikethrough-rgba",
+          "GTK/TextTag.underline-rgba"
         ],
         "ReactNative": [
           "ReactNative/TextStyle.textDecorationColor"
@@ -41635,8 +41717,17 @@
           "Flutter/widgets.Text.style",
           "Flutter/widgets.WidgetsApp.textStyle"
         ],
+        "GPUI": [
+          "GPUI/TextStyle.strikethrough",
+          "GPUI/TextStyle.underline"
+        ],
         "GTK": [
-          "GTK/Gtk.text-decoration-style"
+          "GTK/CellRendererText.strikethrough",
+          "GTK/CellRendererText.underline",
+          "GTK/Gtk.text-decoration-style",
+          "GTK/TextTag.overline",
+          "GTK/TextTag.strikethrough",
+          "GTK/TextTag.underline"
         ],
         "ReactNative": [
           "ReactNative/TextStyle.textDecorationStyle"
@@ -41748,6 +41839,10 @@
       "sourceInputs": {
         "Flutter": [
           "Flutter/painting.TextStyle.decorationThickness"
+        ],
+        "GPUI": [
+          "GPUI/TextStyle.strikethrough",
+          "GPUI/TextStyle.underline"
         ],
         "Web": [
           "all",
@@ -55790,7 +55885,7 @@
         "chrome": 4,
         "concretePlaceholder": 0,
         "nativeHost": 0,
-        "noOfficialProof": 0,
+        "noOfficialProof": 1,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -55806,7 +55901,7 @@
         },
         "gpui": {
           "supported": 4,
-          "total": 5
+          "total": 6
         },
         "gtk": {
           "supported": 0,
@@ -55826,7 +55921,7 @@
         },
         "web": {
           "supported": 4,
-          "total": 5
+          "total": 6
         }
       },
       "sourceInputs": {
@@ -55842,6 +55937,9 @@
         "Flutter": [
           "Flutter/widgets.AnimatedContainer.foregroundDecoration",
           "Flutter/widgets.Container.foregroundDecoration"
+        ],
+        "GPUI": [
+          "GPUI/Style.border_widths"
         ]
       },
       "viewerCssProperty": null,
@@ -56149,6 +56247,19 @@
         }
       },
       "sourceInputs": {
+        "Flutter": [
+          "Flutter/rendering.FollowerLayer.linkedOffset",
+          "Flutter/rendering.FollowerLayer.showWhenUnlinked",
+          "Flutter/rendering.FollowerLayer.unlinkedOffset",
+          "Flutter/rendering.RenderFollowerLayer.followerAnchor",
+          "Flutter/rendering.RenderFollowerLayer.leaderAnchor",
+          "Flutter/rendering.RenderFollowerLayer.offset",
+          "Flutter/rendering.RenderFollowerLayer.showWhenUnlinked",
+          "Flutter/widgets.CompositedTransformFollower.followerAnchor",
+          "Flutter/widgets.CompositedTransformFollower.offset",
+          "Flutter/widgets.CompositedTransformFollower.showWhenUnlinked",
+          "Flutter/widgets.CompositedTransformFollower.targetAnchor"
+        ],
         "Web": [
           "all",
           "position-visibility"
@@ -58254,6 +58365,12 @@
         }
       },
       "sourceInputs": {
+        "Flutter": [
+          "Flutter/material.DropdownMenu.alignmentOffset",
+          "Flutter/material.MenuAnchor.alignmentOffset",
+          "Flutter/material.MenuStyle.alignment",
+          "Flutter/material.SubmenuButton.alignmentOffset"
+        ],
         "Web": [
           "all",
           "position-try",
@@ -59478,7 +59595,14 @@
         "unattributed": 0,
         "unresolved": 1
       },
-      "hostComparisons": {},
+      "hostComparisons": {
+        "GTK": {
+          "direct": 0,
+          "equivalent": 0,
+          "noVisibleEffect": 1,
+          "unequal": 0
+        }
+      },
       "inherited": true,
       "property": "textMask",
       "renderers": {
@@ -65076,7 +65200,7 @@
       "gpuiExamples": {
         "chrome": 0,
         "concretePlaceholder": 0,
-        "nativeHost": 5,
+        "nativeHost": 7,
         "noOfficialProof": 1,
         "otherUnsupported": 0,
         "placeholder": 1,
@@ -65085,7 +65209,7 @@
       },
       "hostComparisons": {
         "GTK": {
-          "direct": 2,
+          "direct": 4,
           "equivalent": 2,
           "noVisibleEffect": 1,
           "unequal": 0
@@ -65111,8 +65235,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 5,
-          "total": 7
+          "supported": 7,
+          "total": 9
         },
         "gtk": {
           "supported": 0,
@@ -65132,7 +65256,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 7
+          "total": 9
         }
       },
       "sourceInputs": {
@@ -66903,6 +67027,15 @@
         }
       },
       "sourceInputs": {
+        "GPUI": [
+          "GPUI/TextStyle.strikethrough",
+          "GPUI/TextStyle.underline"
+        ],
+        "GTK": [
+          "GTK/TextTag.overline-rgba",
+          "GTK/TextTag.strikethrough-rgba",
+          "GTK/TextTag.underline-rgba"
+        ],
         "iOS": [
           "iOS/SwiftUICore.AttributeScopes.SwiftUIAttributes.strikethroughStyle",
           "iOS/SwiftUICore.Text.strikethrough(_:color:)",
@@ -66965,6 +67098,16 @@
         }
       },
       "sourceInputs": {
+        "GPUI": [
+          "GPUI/TextStyle.strikethrough",
+          "GPUI/TextStyle.underline"
+        ],
+        "GTK": [
+          "GTK/CellRendererText.strikethrough",
+          "GTK/CellRendererText.underline",
+          "GTK/TextTag.strikethrough",
+          "GTK/TextTag.underline"
+        ],
         "iOS": [
           "iOS/SwiftUICore.AttributeScopes.SwiftUIAttributes.strikethroughStyle",
           "iOS/SwiftUICore.Text.strikethrough(_:color:)",
@@ -69068,7 +69211,6 @@
           "Flutter/widgets.ScrollbarPainter.padding"
         ],
         "iOS": [
-          "iOS/UIKit.UIScrollView.horizontalScrollIndicatorInsets",
           "iOS/UIKit.UIScrollView.scrollIndicatorInsets",
           "iOS/UIKit.UIScrollView.verticalScrollIndicatorInsets"
         ],
@@ -69139,8 +69281,20 @@
         }
       },
       "sourceInputs": {
+        "Flutter": [
+          "Flutter/material.ScrollbarThemeData.crossAxisMargin",
+          "Flutter/material.ScrollbarThemeData.mainAxisMargin",
+          "Flutter/widgets.RawScrollbar.crossAxisMargin",
+          "Flutter/widgets.RawScrollbar.mainAxisMargin",
+          "Flutter/widgets.RawScrollbar.padding",
+          "Flutter/widgets.ScrollbarPainter.crossAxisMargin",
+          "Flutter/widgets.ScrollbarPainter.mainAxisMargin",
+          "Flutter/widgets.ScrollbarPainter.padding"
+        ],
         "iOS": [
-          "iOS/UIKit.UIScrollView.scrollIndicatorInsets"
+          "iOS/UIKit.UIScrollView.horizontalScrollIndicatorInsets",
+          "iOS/UIKit.UIScrollView.scrollIndicatorInsets",
+          "iOS/UIKit.UIScrollView.verticalScrollIndicatorInsets"
         ],
         "macOS": [
           "macOS/AppKit.NSScrollView.scrollerInsets",
@@ -69209,8 +69363,20 @@
         }
       },
       "sourceInputs": {
+        "Flutter": [
+          "Flutter/material.ScrollbarThemeData.crossAxisMargin",
+          "Flutter/material.ScrollbarThemeData.mainAxisMargin",
+          "Flutter/widgets.RawScrollbar.crossAxisMargin",
+          "Flutter/widgets.RawScrollbar.mainAxisMargin",
+          "Flutter/widgets.RawScrollbar.padding",
+          "Flutter/widgets.ScrollbarPainter.crossAxisMargin",
+          "Flutter/widgets.ScrollbarPainter.mainAxisMargin",
+          "Flutter/widgets.ScrollbarPainter.padding"
+        ],
         "iOS": [
-          "iOS/UIKit.UIScrollView.scrollIndicatorInsets"
+          "iOS/UIKit.UIScrollView.horizontalScrollIndicatorInsets",
+          "iOS/UIKit.UIScrollView.scrollIndicatorInsets",
+          "iOS/UIKit.UIScrollView.verticalScrollIndicatorInsets"
         ],
         "macOS": [
           "macOS/AppKit.NSScrollView.scrollerInsets",
@@ -69279,8 +69445,20 @@
         }
       },
       "sourceInputs": {
+        "Flutter": [
+          "Flutter/material.ScrollbarThemeData.crossAxisMargin",
+          "Flutter/material.ScrollbarThemeData.mainAxisMargin",
+          "Flutter/widgets.RawScrollbar.crossAxisMargin",
+          "Flutter/widgets.RawScrollbar.mainAxisMargin",
+          "Flutter/widgets.RawScrollbar.padding",
+          "Flutter/widgets.ScrollbarPainter.crossAxisMargin",
+          "Flutter/widgets.ScrollbarPainter.mainAxisMargin",
+          "Flutter/widgets.ScrollbarPainter.padding"
+        ],
         "iOS": [
-          "iOS/UIKit.UIScrollView.scrollIndicatorInsets"
+          "iOS/UIKit.UIScrollView.horizontalScrollIndicatorInsets",
+          "iOS/UIKit.UIScrollView.scrollIndicatorInsets",
+          "iOS/UIKit.UIScrollView.verticalScrollIndicatorInsets"
         ],
         "macOS": [
           "macOS/AppKit.NSScrollView.scrollerInsets",
@@ -69623,8 +69801,8 @@
       "gpuiExamples": {
         "chrome": 0,
         "concretePlaceholder": 0,
-        "nativeHost": 3,
-        "noOfficialProof": 7,
+        "nativeHost": 4,
+        "noOfficialProof": 6,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -69650,9 +69828,9 @@
           "unequal": 0
         },
         "GTK": {
-          "direct": 0,
-          "equivalent": 0,
-          "noVisibleEffect": 1,
+          "direct": 1,
+          "equivalent": 2,
+          "noVisibleEffect": 3,
           "unequal": 0
         },
         "iOS": {
@@ -69676,7 +69854,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 3,
+          "supported": 4,
           "total": 11
         },
         "gtk": {
@@ -69701,6 +69879,9 @@
         }
       },
       "sourceInputs": {
+        "GPUI": [
+          "GPUI/Style.display"
+        ],
         "Qt": [
           "Qt/Item.anchors.alignWhenCentered"
         ],
@@ -70833,8 +71014,8 @@
       "gpuiExamples": {
         "chrome": 0,
         "concretePlaceholder": 0,
-        "nativeHost": 3,
-        "noOfficialProof": 4,
+        "nativeHost": 4,
+        "noOfficialProof": 5,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -70842,10 +71023,10 @@
       },
       "hostComparisons": {
         "GTK": {
-          "direct": 0,
-          "equivalent": 0,
+          "direct": 1,
+          "equivalent": 2,
           "noVisibleEffect": 1,
-          "unequal": 1
+          "unequal": 0
         },
         "iOS": {
           "direct": 1,
@@ -70862,8 +71043,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 3,
-          "total": 8
+          "supported": 4,
+          "total": 10
         },
         "gtk": {
           "supported": 0,
@@ -70883,7 +71064,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 8
+          "total": 10
         }
       },
       "sourceInputs": {
@@ -80058,8 +80239,8 @@
       "gpuiExamples": {
         "chrome": 0,
         "concretePlaceholder": 0,
-        "nativeHost": 3,
-        "noOfficialProof": 4,
+        "nativeHost": 4,
+        "noOfficialProof": 3,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -80073,9 +80254,9 @@
           "unequal": 0
         },
         "GTK": {
-          "direct": 0,
-          "equivalent": 0,
-          "noVisibleEffect": 2,
+          "direct": 1,
+          "equivalent": 2,
+          "noVisibleEffect": 1,
           "unequal": 0
         },
         "iOS": {
@@ -80093,7 +80274,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 3,
+          "supported": 4,
           "total": 8
         },
         "gtk": {
@@ -82519,13 +82700,13 @@
       "noWebForm": 1263,
       "placeholder": 565,
       "referenceCannotDraw": 51,
-      "supported": 7026,
-      "total": 7026
+      "supported": 7031,
+      "total": 7031
     },
     "gpuiExamples": {
       "chrome": 5789,
       "concretePlaceholder": 12,
-      "nativeHost": 1237,
+      "nativeHost": 1242,
       "noOfficialProof": 1314,
       "otherUnsupported": 0,
       "placeholder": 565,
@@ -82553,10 +82734,10 @@
           "unequal": 0
         },
         "GTK": {
-          "direct": 14,
-          "equivalent": 40,
-          "noVisibleEffect": 9,
-          "unequal": 2
+          "direct": 19,
+          "equivalent": 46,
+          "noVisibleEffect": 11,
+          "unequal": 1
         },
         "iOS": {
           "direct": 97,
@@ -82572,18 +82753,18 @@
         }
       },
       "distinctCells": {
-        "direct": 189,
+        "direct": 194,
         "equivalent": 1048,
-        "noVisibleEffect": 49,
-        "unequal": 4
+        "noVisibleEffect": 50,
+        "unequal": 3
       },
       "raw": {
-        "direct": 284,
-        "equivalent": 1554,
-        "noVisibleEffect": 92,
+        "direct": 304,
+        "equivalent": 1600,
+        "noVisibleEffect": 108,
         "unequal": 8
       },
-      "variants": 18
+      "variants": 19
     },
     "inputConverterRegistryEntries": 19,
     "modelProperties": 553,
@@ -82594,8 +82775,8 @@
         "total": 1623
       },
       "gpui": {
-        "supported": 7026,
-        "total": 8905
+        "supported": 7031,
+        "total": 8910
       },
       "gtk": {
         "supported": 448,
@@ -82615,7 +82796,7 @@
       },
       "web": {
         "supported": 5791,
-        "total": 8905
+        "total": 8910
       }
     },
     "sourcePlatforms": {
@@ -82626,8 +82807,8 @@
         "gpuiExamples": {
           "chrome": 2109,
           "concretePlaceholder": 1,
-          "nativeHost": 320,
-          "noOfficialProof": 248,
+          "nativeHost": 322,
+          "noOfficialProof": 249,
           "otherUnsupported": 0,
           "placeholder": 164,
           "unattributed": 0,
@@ -82638,7 +82819,7 @@
         "noGpuiData": 0,
         "noWrites": 8,
         "noneSupportedGpui": 3,
-        "partialGpui": 44,
+        "partialGpui": 45,
         "registered": 519,
         "resetOnly": 0,
         "separateRuleInputs": 80,
@@ -82661,8 +82842,8 @@
         "gpuiExamples": {
           "chrome": 2333,
           "concretePlaceholder": 3,
-          "nativeHost": 293,
-          "noOfficialProof": 277,
+          "nativeHost": 295,
+          "noOfficialProof": 278,
           "otherUnsupported": 0,
           "placeholder": 191,
           "unattributed": 0,
@@ -82673,7 +82854,7 @@
         "noGpuiData": 0,
         "noWrites": 2,
         "noneSupportedGpui": 1,
-        "partialGpui": 50,
+        "partialGpui": 51,
         "registered": 1014,
         "resetOnly": 0,
         "separateRuleInputs": 69,
@@ -82694,23 +82875,23 @@
       "Flutter": {
         "aliases": 2240,
         "bundles": 218,
-        "dedicatedProperties": 195,
+        "dedicatedProperties": 200,
         "gpuiExamples": {
-          "chrome": 2664,
+          "chrome": 2697,
           "concretePlaceholder": 12,
-          "nativeHost": 315,
-          "noOfficialProof": 305,
+          "nativeHost": 391,
+          "noOfficialProof": 335,
           "otherUnsupported": 0,
-          "placeholder": 207,
+          "placeholder": 212,
           "unattributed": 0,
-          "unresolved": 195
+          "unresolved": 200
         },
         "linked": 2557,
-        "mappedProperties": 195,
+        "mappedProperties": 200,
         "noGpuiData": 0,
         "noWrites": 49,
         "noneSupportedGpui": 6,
-        "partialGpui": 56,
+        "partialGpui": 60,
         "registered": 2824,
         "resetOnly": 0,
         "separateRuleInputs": 218,
@@ -82728,23 +82909,23 @@
       "GPUI": {
         "aliases": 0,
         "bundles": 1,
-        "dedicatedProperties": 71,
+        "dedicatedProperties": 78,
         "gpuiExamples": {
-          "chrome": 1405,
-          "concretePlaceholder": 4,
-          "nativeHost": 25,
-          "noOfficialProof": 14,
+          "chrome": 1468,
+          "concretePlaceholder": 6,
+          "nativeHost": 29,
+          "noOfficialProof": 21,
           "otherUnsupported": 0,
-          "placeholder": 75,
+          "placeholder": 84,
           "unattributed": 0,
-          "unresolved": 71
+          "unresolved": 78
         },
         "linked": 47,
-        "mappedProperties": 71,
+        "mappedProperties": 78,
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 0,
-        "partialGpui": 8,
+        "partialGpui": 11,
         "registered": 48,
         "resetOnly": 0,
         "unconverted": 5,
@@ -82756,19 +82937,19 @@
       "GTK": {
         "aliases": 92,
         "bundles": 13,
-        "dedicatedProperties": 117,
+        "dedicatedProperties": 119,
         "gpuiExamples": {
-          "chrome": 1736,
+          "chrome": 1749,
           "concretePlaceholder": 4,
-          "nativeHost": 39,
+          "nativeHost": 43,
           "noOfficialProof": 57,
           "otherUnsupported": 0,
-          "placeholder": 121,
+          "placeholder": 123,
           "unattributed": 0,
-          "unresolved": 117
+          "unresolved": 119
         },
         "linked": 294,
-        "mappedProperties": 117,
+        "mappedProperties": 119,
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 4,
@@ -82796,8 +82977,8 @@
         "gpuiExamples": {
           "chrome": 408,
           "concretePlaceholder": 0,
-          "nativeHost": 3,
-          "noOfficialProof": 16,
+          "nativeHost": 4,
+          "noOfficialProof": 15,
           "otherUnsupported": 0,
           "placeholder": 20,
           "unattributed": 0,
@@ -82880,8 +83061,8 @@
         "gpuiExamples": {
           "chrome": 176,
           "concretePlaceholder": 0,
-          "nativeHost": 3,
-          "noOfficialProof": 56,
+          "nativeHost": 4,
+          "noOfficialProof": 55,
           "otherUnsupported": 0,
           "placeholder": 11,
           "unattributed": 0,
@@ -82912,8 +83093,8 @@
         "gpuiExamples": {
           "chrome": 2630,
           "concretePlaceholder": 4,
-          "nativeHost": 671,
-          "noOfficialProof": 467,
+          "nativeHost": 674,
+          "noOfficialProof": 468,
           "otherUnsupported": 0,
           "placeholder": 245,
           "unattributed": 0,
@@ -82952,7 +83133,7 @@
         "gpuiExamples": {
           "chrome": 1706,
           "concretePlaceholder": 2,
-          "nativeHost": 385,
+          "nativeHost": 387,
           "noOfficialProof": 255,
           "otherUnsupported": 0,
           "placeholder": 160,
