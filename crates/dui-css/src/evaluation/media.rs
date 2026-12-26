@@ -179,6 +179,8 @@ mod tests {
             ("(width < 292.5pt)", false),
             ("(width >= 292.5pt)", true),
             ("(width <= 292.5pt)", true),
+            ("(width >= calc(390px + 1px))", false),
+            ("(calc(290pt + 2.5pt) >= width)", true),
             ("(292.5pt>=width)", true),
             ("(292.5pt>width)", false),
             ("(292.5pt = width)", true),

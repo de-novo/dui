@@ -163,7 +163,8 @@ impl SizeRange {
     /// Range syntax: `width <op> length`, `length <op> width` or a two-sided range.
     fn range_feature(&mut self, feature: &str, axes: &[&str]) -> Option<bool> {
         let spaced = space_comparisons(feature);
-        let tokens: Vec<&str> = spaced.split_ascii_whitespace().collect();
+        // A calc() expression is one operand even when its arithmetic needs spaces.
+        let tokens = crate::value::css_components(&spaced)?;
         let is_feature = |token: &&str| axes.contains(token);
         self.inline_size = tokens.iter().find(|token| is_feature(token))? == &"inline-size";
         Some(match tokens.as_slice() {
