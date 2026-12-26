@@ -26,7 +26,7 @@ The scope is a single independent declaration in a plain horizontal native conte
 
 [All 360 scores](scores.json) cover nine properties, ten units, two viewports and two scales. The 720 rewrites restore both amounts. Each of the five groups also tests a missing face and missing glyph at every size and scale. All 90 findings are equivalent, with no new direct claims.
 
-The archive contains the converted inputs as SDK facts, measured rectangles, full Flutter pictures and the corresponding GPUI baselines. The replay draws the remaining GPUI images from scratch.
+The archive contains the original SDK facts, measured rectangles, full Flutter pictures and the corresponding GPUI baselines. The replay draws the remaining GPUI images from scratch.
 
 | Viewport | Flutter | GPUI |
 | --- | --- | --- |
@@ -34,6 +34,18 @@ The archive contains the converted inputs as SDK facts, measured rectangles, ful
 | 1440 × 920 | [1×](1440x920/native/given-1.png) · [2×](1440x920/native/given-2.png) | [1×](1440x920/dui/given-1.png) · [2×](1440x920/dui/given-2.png) |
 
 The table shows the size steps. The adjacent `controls` folders hold the other Flutter scenes. Each `dui` folder holds the GPUI baselines and the four step controls at both scales. At 1× the standard visible mark count was 2,959 for omitting widthStep, 3,299 for omitting heightStep and 1,999 for changing either amount. At 2× the corresponding counts were 11,839, 13,199 and 7,999.
+
+## Three controls without new credit
+
+Every row below was checked at both widths. The counts are exact RGBA pixel differences between the Flutter default and GPUI with the explicit dp declaration removed. The counts were the same at each width.
+
+| Omitted value | Flutter control | 1× | 2× | Reason to withhold credit |
+| --- | --- | ---: | ---: | --- |
+| `scrollbarThickness` | `leftNoWidth` | 1,722 | 6,888 | The default bar differs from Flutter's. |
+| `caretWidth` | `caretNoWidth` | 14 | 56 | Flutter's default cursor is wider. |
+| `caretHeight` | `caretNoHeight` | 0 | 0 | The input supplies a one-line default and an explicit height. Rewriting the height as `lh` would give two declarations for the same cell, so a cell omission could erase both. The single-declaration check refuses this target. |
+
+For a repeat of this probe, use the full replay below. In each `<width>x<height>-<scale>` directory take `left/left.json` or `caret/caret.json`. Apply `withoutCell` from [platform-proofs.mjs](../../../adapters/render-gpui/scripts/platform-proofs.mjs) to `components[0].root` with `style.<property>=length:dp`. Draw the resulting model at the same dimensions and scale with the same fonts. Compare its RGBA bytes against `controls/<Flutter control>-<scale>.png` in the corresponding archive. The GPUI omissions are saved as `dui/omitted-<property>-<scale>.png`. This diagnostic is separate from the 90 findings.
 
 ## Replay from the root
 
