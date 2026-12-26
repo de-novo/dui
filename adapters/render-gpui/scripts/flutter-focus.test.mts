@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { cases, inputs } from "./flutter-focus/controls.mts";
+import { amounts } from "./flutter-focus/redraw.mts";
 import { drop, variants } from "./flutter-focus/variants.mts";
 import { archive, findings, host, verifyInputs, type Score } from "./flutter-focus/ledger.mts";
 import { different, exact, type Measurement } from "./flutter-focus/measure.mts";
@@ -105,4 +106,15 @@ test("no credit survives a missing scale, duplicate, altered amount or failure",
     assert.equal(ledger[host + " " + cell], finding);
   assert.equal(Object.keys(ledger).filter((k) => k.startsWith(host + " ")).length, 44);
   assert.match(ledger["flutter-styles style.lensFocusOffsetX=length:dp"], /^no visible effect/);
+});
+
+test("live scores preserve exactly the fields stored in the archive", () => {
+  const scores: Score[] = read(join(archive, "scores.json"));
+  for (const { form, basis, amount, other } of scores) {
+    const live = amounts({ form, basis, value: amount }, { form, basis, value: other });
+    assert.deepEqual(live, JSON.parse(JSON.stringify(live)));
+  }
+  assert.throws(() =>
+    amounts({ form: "length:ch", basis: 8, value: 2 }, { form: "length:ch", basis: 8 }),
+  );
 });

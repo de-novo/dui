@@ -18,6 +18,24 @@ function originals(dir: string, scale: number) {
   return { png, report };
 }
 
+// Only font-relative alternatives carry measurements. Absent keys must
+// stay absent when the score is saved as JSON and read back for comparison.
+export function amounts(
+  item: Pick<Variant, "form" | "value" | "basis">,
+  other: Pick<Variant, "form" | "value" | "basis">,
+) {
+  assert.equal(item.form, other.form);
+  assert.equal(item.basis, other.basis);
+  if (item.basis === undefined) {
+    assert.equal(item.value, undefined);
+    assert.equal(other.value, undefined);
+    return {};
+  }
+  assert.ok(Number.isFinite(item.value) && Number.isFinite(other.value));
+  assert.notEqual(item.value, other.value);
+  return { basis: item.basis, amount: item.value, other: other.value };
+}
+
 export async function redraw(
   out: string,
   group: Case,
@@ -87,11 +105,6 @@ export async function redraw(
   const direct = variants(group, trees.direct, trees.omitted, report("direct"), screen);
   const other = variants(group, trees.changed, trees.omitted, report("changed"), screen);
   for (const [i, item] of direct.entries()) {
-    assert.equal(item.form, other[i].form);
-    if (item.basis !== undefined) {
-      assert.equal(item.basis, other[i].basis);
-      assert.notEqual(item.value, other[i].value);
-    }
     rows.push({
       property,
       name,
@@ -99,9 +112,7 @@ export async function redraw(
       height,
       scale,
       form: item.form,
-      basis: item.basis,
-      amount: item.value,
-      other: other[i].value,
+      ...amounts(item, other[i]),
     });
   }
   return rows;
