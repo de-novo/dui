@@ -269,7 +269,9 @@ test("Android XML leaves unrelated children and a lone unaligned frame child in 
     assert.equal(children.length, count);
     assert.equal(parent.style.some((d) => d.property.startsWith("grid") || d.value.value === "grid"), false);
     for (const child of children) {
-      assert.deepEqual(child.style.map((d) => [d.property, d.value.value]), [["opacity", 0.6]]);
+      const expected = [["opacity", 0.6]];
+      if (tag === "LinearLayout") expected.push(["alignSelf", "baseline"]);
+      assert.deepEqual(child.style.map((d) => [d.property, d.value.value]), expected);
       assert.deepEqual(child.unresolvedStyle, []);
     }
   }
