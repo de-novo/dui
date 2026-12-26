@@ -67,3 +67,14 @@ test("the parser supplies the geometry, including explicit failures", () => {
   assert.throws(() => read(() => "source path unavailable"), /source path unavailable/);
   assert.throws(() => read(() => [{ kind: "move", x: 0, y: 0 }, { kind: "line", x: 0, y: 0 }]), /must not end/);
 });
+
+test("nonfinite inputs and unreachable thresholds fail before constructing a trajectory", () => {
+  const spring = { mass: 1, stiffness: 100, damping: 20 };
+  for (const threshold of [0, -1, NaN, Infinity]) {
+    assert.throws(() => restSeconds(spring, { distance: 1, speed: 0 }, threshold), MotionGap);
+  }
+  assert.throws(() => settlingSpring(0, 1), MotionGap);
+  assert.throws(() => settlingSpring(0.5, 1, { rest: -1 }), MotionGap);
+  assert.throws(() => springAt(spring, 0, 1, NaN), MotionGap);
+  assert.throws(() => framesAlong([{ kind: "move", x: 0, y: 0 }, { kind: "line", x: 1e308, y: Infinity }]), MotionGap);
+});

@@ -1,16 +1,14 @@
 // Measured or computed places as few keyframes: straight lines between the kept rows stay close
 // to all the others.
 
-/** How far the straight line from one row to another misses a value of the row between. */
-function farthest(row, start, end, share) {
-  let far = 0;
-  for (let axis = 1; axis < start.length; axis++) far = Math.max(far, Math.abs(row[axis] - start[axis] - share * (end[axis] - start[axis])));
-  return far;
-}
+import { motion } from "./motion-table.mjs";
 
 /** The rows `[offset, ...values]` that straight lines need to miss none by more than `seen`.
  * `misses` says by how much, where not every value counts alike. */
-export function thinned(rows, seen, misses = farthest) {
+export function thinned(rows, seen, misses) {
+  // Numeric rows cross only once. A caller-defined outline metric must
+  // see the original objects at every comparison.
+  if (!misses) return motion({ solve: "thin" }, { rows, seen }).map((index) => rows[index]);
   const kept = new Set([0, rows.length - 1]);
   const pending = [[0, rows.length - 1]];
   while (pending.length) {

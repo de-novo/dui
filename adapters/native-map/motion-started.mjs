@@ -10,14 +10,9 @@ import { ballistic } from "./motion-ballistic.mjs";
 import { anchoredFling, decaysTo } from "./motion-anchored-flings.mjs";
 import { momentum } from "./motion-momentum.mjs";
 import { snapFling } from "./motion-snap-flings.mjs";
-import { restSeconds, springAt } from "./motion-springs.mjs";
-import { thinned } from "./motion-thin.mjs";
-import { gap, isRecord, numberOf, own, ruleOf } from "./motion-table.mjs";
+import { restSeconds } from "./motion-springs.mjs";
+import { gap, isRecord, motion, numberOf, own, ruleOf } from "./motion-table.mjs";
 import { timingOf } from "./motion-timing.mjs";
-
-/** The steps in which the end of a spring is looked for, and what no one sees of its way. */
-const ROW_SECONDS = 1e-4;
-const SEEN = 0.000005;
 
 const clean = (record) =>
   Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined));
@@ -25,21 +20,8 @@ const clean = (record) =>
 /** A spring that Compose ends once the reach of its swing is within `threshold` of the goal, as
  * the share of the way it has done: Compose estimates its length by that reach (SpringEstimation.kt,
  * https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/animation/animation-core/src/commonMain/kotlin/androidx/compose/animation/core/SpringEstimation.kt). */
-function resting(spring, share, threshold, atLeast = 0) {
-  const seconds = Math.max(restSeconds(spring, share, threshold), atLeast);
-  const steps = Math.max(1, Math.ceil(seconds / ROW_SECONDS));
-  const rows = Array.from({ length: steps + 1 }, (_, step) => [
-    step / steps,
-    1 + springAt(spring, -1, share.speed, (step * seconds) / steps).place,
-  ]);
-  rows[steps][1] = 1;
-  return {
-    durationMs: seconds * 1000,
-    easing: {
-      kind: "points",
-      points: thinned(rows, SEEN).map(([input, output]) => ({ input, output })),
-    },
-  };
+function resting(spring, { distance, speed }, threshold, atLeast = 0) {
+  return motion({ solve: "started" }, { spring, distance, speed, threshold, atLeast });
 }
 
 /** The ends of the change, which only the application has. */
