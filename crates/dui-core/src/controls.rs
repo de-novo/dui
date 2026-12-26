@@ -20,6 +20,7 @@ mod selected_text;
 mod shapes;
 mod size_class;
 mod style_marks;
+pub use style_marks::is_major_tick;
 mod table;
 mod value;
 
@@ -232,7 +233,7 @@ pub fn expand_with(
     };
     for component in &mut model.components {
         size_class::spread(&mut component.root, None, looks);
-        drawing.expand(&mut component.root)?;
+        drawing.expand(&mut component.root, style_marks::Marks::default())?;
     }
     if !drawing.animations.is_empty() {
         model.animations.append(&mut drawing.animations);
@@ -255,14 +256,16 @@ struct Drawing<'a> {
 }
 
 impl Drawing<'_> {
-    fn expand(&mut self, node: &mut Node) -> Result<(), String> {
+    fn expand(&mut self, node: &mut Node, parent: style_marks::Marks) -> Result<(), String> {
+        let mut marks = parent;
         if let Node::Element(element) = node {
-            style_marks::take(element, self.looks);
+            marks = parent.on(element);
+            marks.take(element, self.looks);
             hands::hand_down(element, self.looks)?;
         }
         // The app's content first: a control may hold other controls.
         for child in node.children_mut() {
-            self.expand(child)?;
+            self.expand(child, marks)?;
         }
         if let Node::Element(element) = node
             && element

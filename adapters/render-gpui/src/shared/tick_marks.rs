@@ -61,8 +61,12 @@ fn even(count: usize) -> Vec<f32> {
 }
 
 fn marks(places: &[f32], larger: usize) -> Vec<Mark> {
-    let steps = places.len().saturating_sub(1).max(1);
-    let full = |index: usize| larger < 2 || (index * (larger - 1)).is_multiple_of(steps);
+    // A plain web row keeps the full length until there are competing sizes.
+    let full = |index| {
+        larger < 2
+            || places.len() == 1
+            || dui_core::controls::is_major_tick(index, places.len(), larger)
+    };
     places
         .iter()
         .enumerate()
