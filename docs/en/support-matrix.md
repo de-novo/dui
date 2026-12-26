@@ -22,7 +22,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 - Model properties: 553
 - Measured Chrome CSS properties: 733
-- Measured Chrome CSS properties with no model mapping: 123
+- Measured Chrome CSS properties with no model mapping: 116
 - Model properties with zero supported renderer cells anywhere: 52
 - Top-level input registry files: 19
 
@@ -60,7 +60,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 120 | 0 | 0 | 4 | 15 | 19 | 46 | 11 | 1 |
 | `Qt` | 29 | 29 | 0 | 0 | 0 | 24 | 20 | 0 | 0 | 1 | 2 | — | — | — | — |
 | `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 9 | — | — | — | — |
-| `Web` | 733 | 610 | 0 | 0 | 0 | 123 | 332 | 4 | 0 | 11 | 29 | — | — | — | — |
+| `Web` | 733 | 617 | 0 | 0 | 0 | 116 | 334 | 4 | 0 | 11 | 29 | — | — | — | — |
 | `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 0 | 0 | 1 | 3 | — | — | — | — |
 | `iOS` | 1011 | 908 | 436 | 102 | 1 | 1518 | 240 | 0 | 0 | 16 | 55 | 97 | 465 | 19 | 2 |
 | `macOS` | 475 | 467 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 9 | 20 | 23 | 92 | 3 | 2 |
@@ -160,7 +160,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `captionSide` | `all`, `caption-side` | conservative | yes | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `verticalAlign` | `all`, `vertical-align` | conservative | yes | no | — | 3 | 2 | — | 2 | — | — | 2 | — | 3 | 4 | 0/11 | 47/48 | 0/11 | 0/11 | 0/11 | 0/11 | 47/48 | layout 47/48 |
 | `textTransform` | `all`, `text-transform` | conservative | yes | yes | 1 | — | — | — | 1 | — | 1 | 2 | — | 3 | 1 | 0/7 | 7/8 | 0/7 | 0/7 | 0/7 | 0/7 | 7/8 | layout 7/8 |
-| `whiteSpace` | `all`, `white-space` | conservative | yes | yes | 4 | 2 | 6 | 1 | 6 | — | — | 2 | — | 7 | 4 | 0/9 | 8/9 | 0/9 | 0/9 | 0/9 | 0/9 | 8/9 | layout 8/9 |
+| `whiteSpace` | `all`, `text-wrap`, `text-wrap-mode`, `white-space`, `white-space-collapse` | conservative | yes | yes | 4 | 2 | 6 | 1 | 6 | — | — | 5 | — | 7 | 4 | 0/9 | 8/9 | 0/9 | 0/9 | 0/9 | 0/9 | 8/9 | layout 8/9 |
 | `wordBreak` | `all`, `word-break` | conservative | yes | yes | 1 | 6 | — | — | 4 | — | — | 2 | — | 2 | 1 | 0/0 | 7/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
 | `overflowWrap` | `all`, `overflow-wrap`, `word-wrap` | conservative, text-layout | yes | yes | — | — | — | — | 4 | — | — | 3 | — | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 5/6 |
 | `backdropBlur` | `all`, `backdrop-filter` | conservative, paint | no | no | — | 4 | 9 | — | — | — | — | 2 | — | — | 2 | 0/21 | 46/48 | 0/21 | 0/21 | 0/21 | 0/21 | 46/48 | 46/48 |
@@ -234,8 +234,8 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `listStyleImage` | `all`, `list-style`, `list-style-image` | conservative, list | yes | no | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 7/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
 | `listStylePosition` | `all`, `list-style`, `list-style-position` | conservative, list | yes | no | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `containerType` | `all`, `container`, `container-type` | conservative | yes | no | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 5/6 |
-| `maxLines` | — | — | yes | no | 5 | 4 | 22 | 1 | 1 | — | — | — | — | 7 | 5 | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
-| `blockEllipsis` | — | — | no | yes | 1 | 2 | 7 | — | 3 | — | — | — | — | 13 | 5 | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 4/5 |
+| `maxLines` | `-webkit-line-clamp` | conservative | yes | no | 5 | 4 | 22 | 1 | 1 | — | — | 1 | — | 7 | 5 | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
+| `blockEllipsis` | `-webkit-line-clamp` | conservative | no | yes | 1 | 2 | 7 | — | 3 | — | — | 1 | — | 13 | 5 | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 4/5 |
 | `textIndent` | `all`, `text-indent` | conservative, text-layout | yes | yes | — | 3 | — | — | 2 | — | — | 2 | — | 3 | — | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
 | `lineBreakStrategy` | `all`, `text-wrap`, `text-wrap-style` | conservative | yes | yes | 1 | 6 | — | — | — | — | — | 3 | — | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 5/6 |
 | `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | — | — | — | — | 1 | — | — | 2 | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
@@ -373,14 +373,14 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `initialScrollOffsetY` | — | — | yes | no | 1 | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 36/38 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout 36/38 |
 | `scrollSnapType` | `all`, `scroll-snap-type` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 8/11 | 0/0 | 0/0 | 0/0 | 0/0 | 8/11 | layout 8/11 |
 | `scrollSnapAlign` | `all`, `scroll-snap-align` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 18/19 | 0/0 | 0/0 | 0/0 | 0/0 | 18/19 | layout 18/19 |
-| `scrollPaddingTop` | `all`, `scroll-padding`, `scroll-padding-block-start`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-top` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 6 | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout 37/38 |
-| `scrollPaddingRight` | `all`, `scroll-padding`, `scroll-padding-block-end`, `scroll-padding-block-start`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-right` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 7 | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout 37/38 |
-| `scrollPaddingBottom` | `all`, `scroll-padding`, `scroll-padding-block-end`, `scroll-padding-bottom`, `scroll-padding-inline-end`, `scroll-padding-inline-start` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 6 | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout 37/38 |
-| `scrollPaddingLeft` | `all`, `scroll-padding`, `scroll-padding-block-end`, `scroll-padding-block-start`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-left` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 7 | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout 37/38 |
-| `scrollMarginTop` | `all`, `scroll-margin`, `scroll-margin-block-start`, `scroll-margin-inline-end`, `scroll-margin-inline-start`, `scroll-margin-top` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 6 | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
-| `scrollMarginRight` | `all`, `scroll-margin`, `scroll-margin-block-end`, `scroll-margin-block-start`, `scroll-margin-inline-end`, `scroll-margin-inline-start`, `scroll-margin-right` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 7 | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
-| `scrollMarginBottom` | `all`, `scroll-margin`, `scroll-margin-block-end`, `scroll-margin-bottom`, `scroll-margin-inline-end`, `scroll-margin-inline-start` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 6 | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
-| `scrollMarginLeft` | `all`, `scroll-margin`, `scroll-margin-block-end`, `scroll-margin-block-start`, `scroll-margin-inline-end`, `scroll-margin-inline-start`, `scroll-margin-left` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 7 | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
+| `scrollPaddingTop` | `all`, `scroll-padding`, `scroll-padding-block`, `scroll-padding-block-start`, `scroll-padding-inline`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-top` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 8 | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout 37/38 |
+| `scrollPaddingRight` | `all`, `scroll-padding`, `scroll-padding-block`, `scroll-padding-block-end`, `scroll-padding-block-start`, `scroll-padding-inline`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-right` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 9 | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout 37/38 |
+| `scrollPaddingBottom` | `all`, `scroll-padding`, `scroll-padding-block`, `scroll-padding-block-end`, `scroll-padding-bottom`, `scroll-padding-inline`, `scroll-padding-inline-end`, `scroll-padding-inline-start` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 8 | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout 37/38 |
+| `scrollPaddingLeft` | `all`, `scroll-padding`, `scroll-padding-block`, `scroll-padding-block-end`, `scroll-padding-block-start`, `scroll-padding-inline`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-left` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 9 | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout 37/38 |
+| `scrollMarginTop` | `all`, `scroll-margin`, `scroll-margin-block`, `scroll-margin-block-start`, `scroll-margin-inline`, `scroll-margin-inline-end`, `scroll-margin-inline-start`, `scroll-margin-top` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 8 | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
+| `scrollMarginRight` | `all`, `scroll-margin`, `scroll-margin-block`, `scroll-margin-block-end`, `scroll-margin-block-start`, `scroll-margin-inline`, `scroll-margin-inline-end`, `scroll-margin-inline-start`, `scroll-margin-right` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 9 | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
+| `scrollMarginBottom` | `all`, `scroll-margin`, `scroll-margin-block`, `scroll-margin-block-end`, `scroll-margin-bottom`, `scroll-margin-inline`, `scroll-margin-inline-end`, `scroll-margin-inline-start` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 8 | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
+| `scrollMarginLeft` | `all`, `scroll-margin`, `scroll-margin-block`, `scroll-margin-block-end`, `scroll-margin-block-start`, `scroll-margin-inline`, `scroll-margin-inline-end`, `scroll-margin-inline-start`, `scroll-margin-left` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 9 | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
 | `scrollMarkerGroup` | `all`, `scroll-marker-group` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
 | `anchorName` | `all`, `anchor-name` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |
 | `anchorScope` | `all`, `anchor-scope` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
@@ -682,7 +682,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `-webkit-box-ordinal-group` | conservative |
 | `-webkit-box-orient` | conservative |
 | `-webkit-box-pack` | conservative |
-| `-webkit-line-clamp` | conservative |
 | `-webkit-mask-position-x` | paint |
 | `-webkit-mask-position-y` | paint |
 | `-webkit-perspective-origin-x` | conservative |
@@ -748,10 +747,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `reading-order` | interaction |
 | `scroll-axis-lock` | scroll |
 | `scroll-behavior` | scroll |
-| `scroll-margin-block` | scroll |
-| `scroll-margin-inline` | scroll |
-| `scroll-padding-block` | scroll |
-| `scroll-padding-inline` | scroll |
 | `scroll-snap-stop` | scroll |
 | `scroll-timeline` | animation-timing |
 | `scroll-timeline-axis` | animation-timing |
@@ -759,7 +754,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `size` | print |
 | `speak` | aural |
 | `text-rendering` | conservative |
-| `text-wrap-mode` | conservative |
 | `timeline-scope` | conservative |
 | `timeline-trigger` | conservative |
 | `timeline-trigger-activation-range` | conservative |
@@ -787,7 +781,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `view-transition-group` | hint |
 | `view-transition-name` | hint |
 | `view-transition-scope` | hint |
-| `white-space-collapse` | conservative |
 | `window-drag` | interaction |
 
 ## Non-style renderer cells
