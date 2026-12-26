@@ -53,7 +53,7 @@ export function variantReasons(r: Trial) {
   if (!r.effect) failures.push("effect unproven");
   return failures;
 }
-function audit(dir: string) {
+export function audit(dir: string) {
   const source: Source[] = JSON.parse(fs.readFileSync(join(dir, "results.json"), "utf8"));
   const trials: Trial[] = JSON.parse(fs.readFileSync(join(dir, "variants.json"), "utf8"));
   unique(
@@ -94,7 +94,9 @@ function audit(dir: string) {
       continue;
     }
     for (const form of forms) {
-      const selected = trials.filter((r) => r.name.startsWith(kind + "_") && r.form === form);
+      const selected: Trial[] = trials.filter(
+        (r) => r.name.startsWith(kind + "_") && r.form === form,
+      );
       unique(
         selected.map((r) => r.key + "/" + r.name),
         named.map((r) => r.key + "/" + r.name),

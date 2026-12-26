@@ -5,11 +5,11 @@ import { pathToFileURL } from "node:url";
 import { repoRoot } from "../chrome-models.mjs";
 import { resources } from "./controls.mts";
 
-export async function capture(out: string) {
+export async function capture(out: string, prepare = resources) {
   const platform = join(repoRoot, "scripts/platforms/android-controls.mjs");
   const { build, command, ROOT } = await import(pathToFileURL(platform).href);
   const res = join(out, "res");
-  resources(res);
+  prepare(res);
   const cp = build();
   execFileSync(
     command("java"),

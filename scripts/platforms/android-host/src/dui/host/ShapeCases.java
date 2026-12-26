@@ -2,6 +2,7 @@ package dui.host;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.drawable.GradientDrawable;
@@ -27,29 +28,37 @@ final class ShapeCases extends View {
       String[] fields = row.split("\t");
       return new Spec("shape", fields[0], (context, states) -> {
         FrameLayout room = new FrameLayout(context);
-        ShapeCases view = new ShapeCases(context, fields[1], Integer.parseInt(fields[2]));
+        ShapeCases view = new ShapeCases(context, fields);
         int width = Integer.parseInt(fields[3]);
         int height = Integer.parseInt(fields[4]);
-        room.addView(view, width * view.scale, height * view.scale);
+        FrameLayout parent = room;
+        if (view.kind.equals("scope")) {
+          parent = new FrameLayout(context);
+          parent.setClipChildren(false);
+          room.addView(parent, width * view.scale, height * view.scale);
+        }
+        parent.addView(view, width * view.scale, height * view.scale);
         return room;
       });
     }).toList();
   }
 
-  private ShapeCases(Context context, String kind, int value) {
+  private ShapeCases(Context context, String[] fields) {
     super(context);
-    this.kind = kind;
+    kind = fields[1];
     float density = getResources().getDisplayMetrics().density;
     scale = Math.round(density);
     if (scale != density || (scale != 1 && scale != 2)) throw new IllegalArgumentException("density");
+    int value = Integer.parseInt(fields[scale == 2 && fields.length == 7 ? 6 : 2]);
+    int stroke = fields.length == 7 ? Integer.parseInt(fields[5]) : 2;
     amount = value < 0 ? -1 : value * scale;
     paint.setColor(INK);
     if (kind.equals("gap") || kind.equals("dash")) {
       GradientDrawable shape = new GradientDrawable();
       boolean gap = kind.equals("gap");
       // The first call stays in force if the second is omitted.
-      shape.setStroke(2 * scale, INK, gap ? 7 * scale : 0, gap ? 0 : 3 * scale);
-      if (amount >= 0) shape.setStroke(2 * scale, INK, gap ? 7 * scale : amount, gap ? amount : 3 * scale);
+      shape.setStroke(stroke * scale, INK, gap ? 7 * scale : 0, gap ? 0 : 3 * scale);
+      if (amount >= 0) shape.setStroke(stroke * scale, INK, gap ? 7 * scale : amount, gap ? amount : 3 * scale);
       setBackground(shape);
     }
   }
@@ -57,7 +66,7 @@ final class ShapeCases extends View {
   @Override
   protected void onDraw(Canvas canvas) {
     switch (kind) {
-      case "clip", "field", "round" -> clipped(canvas);
+      case "clip", "field", "round", "scope", "outline" -> clipped(canvas);
       case "size", "space" -> marker(canvas);
       case "dash", "gap" -> { /* The drawable is the entire control. */ }
       default -> throw new IllegalArgumentException(kind);
@@ -66,6 +75,15 @@ final class ShapeCases extends View {
 
   private void clipped(Canvas canvas) {
     int radius = amount < 0 && kind.equals("round") ? 16 * scale : amount;
+    if (kind.equals("outline") && amount < 0) {
+      GradientDrawable background = new GradientDrawable();
+      background.setCornerRadius(16 * scale);
+      background.setBounds(0, 0, getWidth(), getHeight());
+      Outline outline = new Outline();
+      background.getOutline(outline);
+      if (outline.getRadius() != 16 * scale) throw new IllegalStateException("unexpected outline");
+      radius = Math.round(outline.getRadius());
+    }
     int save = canvas.save();
     if (radius >= 0) {
       Path path = new Path();

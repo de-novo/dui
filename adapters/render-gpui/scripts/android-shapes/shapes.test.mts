@@ -3,6 +3,8 @@ import test from "node:test";
 import { variantReasons } from "./audit.mts";
 import { cases, kinds } from "./controls.mts";
 import { documentOf, remove } from "./model.mts";
+import { originals, reference, reset } from "./resets.mts";
+import { resetReasons } from "./findings.mts";
 test("each independent deletion returns exactly to the omitted control tree", () => {
   for (const z of [1, 2])
     for (const kind of kinds) {
@@ -39,4 +41,45 @@ test("a bad deletion, hidden effect, diagnostic or shadowed default disqualifies
     { reasons: ["missing face"] },
   ])
     assert.ok(variantReasons({ ...row, ...change }).length);
+});
+
+test("an auto reset keeps both explicit arms intact when removed", () => {
+  for (const c of originals) {
+    const doc = reference(c, 390, 844, 1, 2);
+    for (const form of c.kind === "clip" ? ["inherit", "token"] : ["auto"]) {
+      const { copy, off } = reset(doc, c, form);
+      assert.notDeepEqual(copy, off);
+      if (form === "auto") assert.deepEqual(off, doc);
+    }
+  }
+});
+test("an explicit regular pattern never proves a missing SDK dash", () => {
+  const sample = {
+    key: "390x844/1",
+    property: "overflowClipRadius",
+    name: "round_2_one_auto",
+    form: "auto",
+    strokeCase: false,
+    issues: [],
+    direct: 0,
+    removed: 0,
+    sourceError: 0,
+    alternateError: 0,
+    omissionError: 0,
+    effect: 36,
+    sdkEffect: 36,
+    wrong: 36,
+    baseChange: 72,
+    vsOmitted: 0,
+  };
+  assert.deepEqual(resetReasons(sample), []);
+  for (const change of [
+    { strokeCase: true },
+    { removed: 1 },
+    { wrong: 0 },
+    { effect: 0 },
+    { sdkEffect: 35 },
+    { issues: ["missing attribute"] },
+  ])
+    assert.ok(resetReasons({ ...sample, ...change }).length);
 });
