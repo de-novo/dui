@@ -2,9 +2,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { cases, groups, kinds, type Case } from "./controls.mts";
+import { cases, groups, kinds, ordinary, type Case } from "./controls.mts";
 import { units } from "../metric-lengths/proof.mts";
-import { ordinary } from "./variants.mts";
 type Control = { pixels: number; issues: unknown[]; vsOmitted: number };
 type Source = Case & {
   key: string;
@@ -23,6 +22,7 @@ type Trial = {
   property: string;
   form: string;
   collision?: boolean;
+  basis?: number | null;
   direct?: number;
   removed?: number;
   effect?: number;
@@ -40,17 +40,24 @@ export function sourceReasons(row: Source) {
   if (row.phase === "one" || row.phase === "two") {
     assert.ok(row.removed && row.auto);
     if (row.removed.pixels !== 0 || row.removed.vsOmitted !== 0) reasons.push("deletion differs");
-    if (!(row.alternate > 0 && row.modelAlternate > 0)) reasons.push("alternate has no effect");
-    if (!(row.sdkEffect > 0 && row.modelEffect > 0)) reasons.push("omission has no effect");
+    if (!(row.alternate > 8 && row.alternate === row.modelAlternate))
+      reasons.push("alternate effect too small or inconsistent");
+    if (!(row.sdkEffect > 8 && row.sdkEffect === row.modelEffect))
+      reasons.push("omission effect too small or inconsistent");
   }
   return reasons;
 }
-export function variantReasons(r: Trial) {
+export function variantReasons(r: Trial, sdkEffect: number) {
   const failures = [...r.reasons];
   if (r.collision) failures.push("deletion also removes default");
   if (r.direct !== 0) failures.push("rewrite not exact");
   if (r.removed !== 0) failures.push("deletion not exact");
-  if (!r.effect) failures.push("effect unproven");
+  if (!(sdkEffect > 8 && r.effect === sdkEffect)) failures.push("effect unproven");
+  if (
+    units.some((u) => r.form === "length:" + u) &&
+    !(typeof r.basis === "number" && Number.isFinite(r.basis) && r.basis > 0)
+  )
+    failures.push("missing metric basis");
   return failures;
 }
 export function audit(dir: string) {
@@ -60,6 +67,9 @@ export function audit(dir: string) {
     source.map((r) => r.key + "/" + r.name),
     screens.flatMap((key) => cases.map((c) => key + "/" + c.name)),
   );
+  for (const c of cases)
+    for (const row of source.filter((r) => r.name === c.name))
+      for (const k of Object.keys(c) as (keyof Case)[]) assert.equal(row[k], c[k]);
   const forms = [...ordinary, ...units].map((u) => "length:" + u).concat("clamp");
   assert.equal(forms.length, 33);
   const output = ["fixture\tcell\ttrials\tcandidate\treasons"];
@@ -101,8 +111,17 @@ export function audit(dir: string) {
         selected.map((r) => r.key + "/" + r.name),
         named.map((r) => r.key + "/" + r.name),
       );
-      for (const r of selected) assert.equal(r.property, property);
-      line(form, selected.flatMap(variantReasons), selected.length);
+      const failures = selected.flatMap((r) => {
+        assert.equal(r.property, property);
+        const original = named.find((s) => s.key === r.key && s.name === r.name);
+        assert.ok(original);
+        return variantReasons(r, original.sdkEffect);
+      });
+      for (const key of screens) {
+        const pair = selected.filter((r) => r.key === key);
+        if (pair[0].basis !== pair[1].basis) failures.push("metric basis changed between arms");
+      }
+      line(form, failures, selected.length);
     }
   }
   assert.equal(trials.length, (kinds.length - 1) * forms.length * 2 * screens.length);

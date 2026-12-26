@@ -36,3 +36,14 @@ export function resources(res: string) {
     { flag: "wx" },
   );
 }
+
+export const ordinary =
+  "px rem em pt dp vw vh svw svh lvw lvh dvw dvh vmin vmax cqw cqh cqi cqb cqmin cqmax sp".split(
+    " ",
+  );
+
+export const widths = [2, 4, 10];
+export const originals = cases.filter(
+  (c) => ["one", "two"].includes(c.phase) && ["dash", "gap", "clip", "round"].includes(c.kind),
+);
+export const id = (c: Case, stroke: number) => c.kind + "_" + stroke;

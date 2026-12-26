@@ -6,13 +6,9 @@ import { draw, image, report } from "../android-lengths/draw.mts";
 import { different } from "../flutter-focus/measure.mts";
 import { measuredBasis, ready, restored, units, type Report } from "../metric-lengths/proof.mts";
 import { cellUses, sameLength } from "../platform-proofs.mjs";
-import { cases, type Case } from "./controls.mts";
+import { cases, ordinary, type Case } from "./controls.mts";
 import { documentOf, remove } from "./model.mts";
 
-export const ordinary =
-  "px rem em pt dp vw vh svw svh lvw lvh dvw dvh vmin vmax cqw cqh cqi cqb cqmin cqmax sp".split(
-    " ",
-  );
 function metrics(doc: Doc, c: Case, base: Report) {
   const root = doc.components[0].root;
   if (c.kind !== "space" && c.kind !== "size")

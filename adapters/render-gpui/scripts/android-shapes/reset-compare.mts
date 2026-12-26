@@ -8,7 +8,8 @@ import { draw, image, report } from "../android-lengths/draw.mts";
 import type { Doc } from "../android-lengths/model.mts";
 import { different } from "../flutter-focus/measure.mts";
 import { ready, restored } from "../metric-lengths/proof.mts";
-import { id, originals, reference, reset, sample, widths } from "./resets.mts";
+import { id, originals, widths } from "./controls.mts";
+import { reference, reset, sample } from "./resets.mts";
 
 async function compare(dir: string, w: number, h: number, z: number) {
   const key = w + "x" + h + "/" + z,
@@ -27,7 +28,7 @@ async function compare(dir: string, w: number, h: number, z: number) {
       docs.set(source, base);
       docs.set(omitted, reference(sample(c.kind, "omitted"), w, h, z, stroke));
       for (const form of c.kind === "clip" ? ["token", "inherit"] : ["auto"]) {
-        const { copy, off } = reset(base, c, form);
+        const { copy, off } = reset(base, c, form, { width: w, height: h });
         const name = source + "_" + form;
         docs.set(name, copy);
         docs.set(name + "_off", off);

@@ -4,14 +4,9 @@ import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { cellUses, rewrittenModel } from "../platform-proofs.mjs";
 import { field, type Doc } from "../android-lengths/model.mts";
-import { cases, type Case } from "./controls.mts";
+import { cases, id, type Case } from "./controls.mts";
 import { documentOf, remove } from "./model.mts";
 
-export const widths = [2, 4, 10];
-export const originals = cases.filter(
-  (c) => ["one", "two"].includes(c.phase) && ["dash", "gap", "clip", "round"].includes(c.kind),
-);
-export const id = (c: Case, stroke: number) => c.kind + "_" + stroke;
 export function sample(kind: string, phase: string) {
   const c = cases.find((c) => c.kind === kind && c.phase === phase);
   assert.ok(c);
@@ -71,7 +66,7 @@ export function reference(c: Case, w: number, h: number, z: number, stroke: numb
     .digest("hex");
   return doc;
 }
-export function reset(doc: Doc, c: Case, form: string) {
+export function reset(doc: Doc, c: Case, form: string, screen: { width: number; height: number }) {
   const cell = "style." + c.property + "=";
   const copy = structuredClone(doc);
   if (form === "auto") {
@@ -81,7 +76,7 @@ export function reset(doc: Doc, c: Case, form: string) {
     owner.style.push({ ...source, value: { kind: "keyword", value: "auto" } });
   } else {
     assert.ok(c.kind === "clip" && ["inherit", "token"].includes(form));
-    const result = rewrittenModel(copy, cell + "length:dp", form, {});
+    const result = rewrittenModel(copy, cell + "length:dp", form, screen);
     assert.ok(result);
     Object.assign(copy, result.model);
   }

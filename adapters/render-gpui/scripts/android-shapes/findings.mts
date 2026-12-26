@@ -5,8 +5,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { audit } from "./audit.mts";
 import { units } from "../metric-lengths/proof.mts";
-import { originals, widths, id } from "./resets.mts";
-import { groups } from "./controls.mts";
+import { originals, widths, id, groups } from "./controls.mts";
 
 type Trial = {
   key: string;
@@ -36,7 +35,7 @@ export function resetReasons(t: Trial) {
   if (t.strokeCase) reasons.push("explicit SDK pattern only");
   return reasons;
 }
-function findings(dir: string) {
+export function findings(dir: string) {
   audit(dir);
   const proposals: Record<string, string> = {};
   const rows = fs.readFileSync(join(dir, "candidates.tsv"), "utf8").trim().split("\n").slice(1);
@@ -85,6 +84,10 @@ function findings(dir: string) {
   }
   fs.writeFileSync(join(dir, "reset-controls.tsv"), resetRows.join("\n") + "\n");
   fs.writeFileSync(join(dir, "findings.json"), JSON.stringify(proposals, null, 2) + "\n");
+  const table = ["host\tcell\ttrials\treference"];
+  for (const cell of Object.keys(proposals).sort())
+    table.push(["android-shapes", cell, 8, proposals[cell]].join("\t"));
+  fs.writeFileSync(join(dir, "host.tsv"), table.join("\n") + "\n");
   console.log(Object.keys(proposals).length, "local Android shape findings");
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url)

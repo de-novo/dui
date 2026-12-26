@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { variantReasons } from "./audit.mts";
-import { cases, kinds } from "./controls.mts";
+import { cases, kinds, originals } from "./controls.mts";
 import { documentOf, remove } from "./model.mts";
-import { originals, reference, reset } from "./resets.mts";
+import { reference, reset } from "./resets.mts";
 import { resetReasons } from "./findings.mts";
 test("each independent deletion returns exactly to the omitted control tree", () => {
   for (const z of [1, 2])
@@ -32,22 +32,25 @@ test("a bad deletion, hidden effect, diagnostic or shadowed default disqualifies
     effect: 36,
     reasons: [],
   };
-  assert.deepEqual(variantReasons(row), []);
+  assert.deepEqual(variantReasons(row, 36), []);
   for (const change of [
     { removed: 1 },
     { direct: 1 },
     { effect: 0 },
+    { effect: 35 },
+    { form: "length:cap" },
+    { form: "length:cap", basis: -1 },
     { collision: true },
     { reasons: ["missing face"] },
   ])
-    assert.ok(variantReasons({ ...row, ...change }).length);
+    assert.ok(variantReasons({ ...row, ...change }, 36).length);
 });
 
 test("an auto reset keeps both explicit arms intact when removed", () => {
   for (const c of originals) {
     const doc = reference(c, 390, 844, 1, 2);
     for (const form of c.kind === "clip" ? ["inherit", "token"] : ["auto"]) {
-      const { copy, off } = reset(doc, c, form);
+      const { copy, off } = reset(doc, c, form, { width: 390, height: 844 });
       assert.notDeepEqual(copy, off);
       if (form === "auto") assert.deepEqual(off, doc);
     }
