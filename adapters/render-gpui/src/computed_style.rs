@@ -5,7 +5,8 @@ use crate::{
     LengthValue, RValue, RenderEnv, RenderIssue, calculation, dark_page, decoration, issue,
     orient_paint_images, parse_color, px_length_value, shared, text_shadow, unsupported,
 };
-use dui_core::source_model::{SIMPLE_STYLES, SimpleStyle};
+use dui_core::source_model::{SIMPLE_STYLES, SimpleStyle, StyleProperty};
+use serde::Deserialize;
 use serde_json::Value;
 use shared::paint_units::ElementUnits;
 use std::{
@@ -334,7 +335,6 @@ pub(crate) fn resolve_style_value(
         // A reflection is a structured value like a filter list; `shared::group` reads it.
         "reflection" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
         "textShadows" if property == "textShadow" => {
-            use serde::Deserialize;
             let layers = value
                 .get("layers")
                 .filter(|v| {
@@ -497,7 +497,16 @@ pub(crate) fn compute_wanted_style(
                 declared.insert(property.clone());
                 values.insert(property.clone(), value);
             }
-            Err(render_issue) => issues.push(render_issue),
+            Err(render_issue) => {
+                // A failed replacement cannot supply an earlier list to an inheriting child.
+                if StyleProperty::deserialize(&declaration["property"])
+                    .is_ok_and(StyleProperty::requires_list)
+                {
+                    values.remove(property);
+                    declared.remove(property);
+                }
+                issues.push(render_issue);
+            }
         }
     }
     if let Some(shadow) = shadow {
