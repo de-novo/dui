@@ -210,6 +210,40 @@ function artwork() {
     box("LinearLayout", 'android:orientation="horizontal"', chip(16) + nested),
   );
 }
+function chains() {
+  // Put both anchors beyond a third sibling. Their near margins can no
+  // longer cancel the distance from the parent to the edge being tested.
+  const stem = field(30, 24, 'android:id="@+id/seed"', "#af9f3e");
+  const a = field(
+    42,
+    32,
+    'android:id="@+id/a" android:layout_below="@id/seed" android:layout_toEndOf="@id/seed"',
+    "#1b557d",
+  );
+  const b = field(
+    32,
+    24,
+    'android:id="@+id/b" android:layout_below="@id/a" android:layout_toEndOf="@id/a"',
+    "#217148",
+  );
+  for (const name of ["above", "toLeftOf", "toStartOf"])
+    group(
+      "chain_" + name.toLowerCase(),
+      "layout_" + name,
+      "@id/a",
+      "@id/b",
+      box("RelativeLayout", pad, stem + a + b + field(16, 12, attr)),
+    );
+  const over = field(32, 20, 'android:layout_marginTop="-4dp"');
+  for (const tag of ["FrameLayout", "LinearLayout", "RelativeLayout"])
+    group(
+      "clip_" + tag.toLowerCase(),
+      "clipToPadding",
+      "false",
+      "true",
+      box(tag, pad + " " + attr, over),
+    );
+}
 function additions() {
   const rtl = 'android:layoutDirection="rtl" ';
   const fixed = field(30, 18, 'android:layout_gravity="start|top"', "#1b557d");
@@ -285,6 +319,7 @@ gravity();
 artwork();
 rails();
 additions();
+chains();
 export function names(one: Case, phase: (typeof phases)[number]) {
   const id = one.id + "_" + phase;
   const index = phases.indexOf(phase);
