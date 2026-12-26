@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { convertElement } from "../../scripts/platforms/convert.mjs";
 import rules from "../../rules/input/native-surroundings.v1.json" with { type: "json" };
 import { gtkSizeRules } from "./gtk-sizes.mjs";
 import { Missing } from "./missing-fact.mjs";
@@ -78,4 +79,95 @@ test("the divider uses the supplied position and consumes it only after resolvin
   assert.ok(Number.isNaN(read("bad", false)));
   assert.throws(() => read(2, true), /share the change/);
   assert.deepEqual(calls, ["position", "position"]);
+});
+
+// Use the same converter as the GTK host's style proofs.
+const gtkFact = ([path, value, extra]) => ({
+  platform: "GTK", path, value, ...extra,
+  from: { syntax: "inline", text: path, location: { file: "view.ui", line: 1, column: 1, start: 0, end: 1 } },
+});
+const convert = (facts, around = []) => convertElement(facts.map(gtkFact), undefined, { around: around.map(gtkFact) });
+const styles = (result) => {
+  assert.deepEqual(result.unresolvedStyle ?? [], []);
+  return Object.fromEntries(result.style.map(({ property, value }) => [property, value.value]));
+};
+
+test("numeric GTK values and C constants reach the same declarations as the SDK nicks", () => {
+  for (const [path, number, constant, nick] of [
+    ["Box.baseline-position", 0, "GTK_BASELINE_POSITION_TOP", "top"],
+    ["ScrolledWindow.window-placement", 1, "GTK_CORNER_BOTTOM_LEFT", "bottom-left"],
+    ["Popover.position", 3, "GTK_POS_BOTTOM", "bottom"],
+    ["MenuButton.direction", 0, "GTK_ARROW_UP", "up"],
+    ["Picture.content-fit", 3, "GTK_CONTENT_FIT_SCALE_DOWN", "scale-down"],
+    ["Label.ellipsize", 3, "PANGO_ELLIPSIZE_END", "end"],
+    ["Label.wrap-mode", 0, "PANGO_WRAP_WORD", "word"],
+    ["TextView.wrap-mode", 0, "GTK_WRAP_NONE", "none"],
+    ["CellRendererText.alignment", 1, "PANGO_ALIGN_CENTER", "center"],
+    ["TextTag.style", 2, "PANGO_STYLE_ITALIC", "italic"],
+    ["Settings.gtk-font-rendering", 0, "GTK_FONT_RENDERING_AUTOMATIC", "automatic"],
+  ]) {
+    const expected = convert([[path, nick]]);
+    assert.ok(Object.keys(styles(expected)).length, path);
+    for (const value of [number, constant]) assert.deepEqual(convert([[path, value]]), expected, path);
+  }
+});
+
+test("nested box arguments keep indices unitless and orientation decides the missing baseline", () => {
+  const box = (orientation, index) => styles(convert([["Widget.layout-manager", {
+    api: "Gtk.BoxLayout", args: { orientation, "baseline-position": 0, "baseline-child": index, spacing: 7 },
+  }]]));
+  assert.deepEqual(box(1, -1), { display: "flex", direction: "column", baselineGroupPosition: "top", baselineChild: "none", gap: 7 });
+  assert.equal(box(0, -1).baselineChild, "auto");
+  assert.equal(box("GTK_ORIENTATION_VERTICAL", 0).baselineChild, 0);
+  assert.deepEqual(styles(convert([["Label.natural-wrap-mode", 0]])), {});
+  assert.equal(styles(convert([["Label.natural-wrap-mode", 2], ["Widget.halign", 1, { parent: "vertical" }]],
+    [["Pango.Layout.word-wrapped-width", 87]])).maxWidth, 87);
+  assert.ok(convert([["Label.natural-wrap-mode", 3]]).unresolvedStyle.length);
+});
+
+test("show flags and tab alignment preserve zero, text direction and missing inputs", () => {
+  const marks = (value) => convert([["TextTag.show-spaces", value]]);
+  assert.equal(styles(marks(0)).invisibleCharacterMarks, "none");
+  assert.equal(styles(marks(7)).invisibleCharacterMarks, "spaces tabs separators line-breaks ignorables");
+  assert.deepEqual(marks("PANGO_SHOW_SPACES | PANGO_SHOW_LINE_BREAKS"), marks(3));
+  for (const value of [8, -1, 0.25, "none|spaces", ["spaces", "unknown"]]) assert.ok(marks(value).unresolvedStyle.length);
+  const tabs = { positionsInPixels: false, tabs: [
+    { alignment: 0, location: 10240 }, { alignment: "PANGO_TAB_RIGHT", location: 20480 },
+    { alignment: 2, location: 30720 }, { alignment: "Pango.TabAlign.DECIMAL", location: 40960 },
+  ] };
+  assert.equal(styles(convert([["Label.tabs", tabs, { direction: "rtl" }]])).tabStops, "end 10px, start 20px, center 30px, decimal 40px");
+  assert.ok(convert([["Label.tabs", tabs]]).unresolvedStyle.length);
+  assert.equal(styles(convert([["TextTag.tabs", null]])).tabStops, "none");
+});
+
+test("the chooser accepts flag lists but the dialog only accepts a single level", () => {
+  const chooser = (value) => convert([["FontChooser.level", value]]);
+  assert.deepEqual(chooser(["GTK_FONT_CHOOSER_LEVEL_STYLE", "size"]), chooser(3));
+  assert.deepEqual(chooser(0).parts.map(({ on }) => on), ["faces", "size", "variations", "features"]);
+  assert.ok(chooser(16).unresolvedStyle.length);
+  assert.ok(convert([["FontDialogButton.level", 4]]).unresolvedStyle.length);
+  assert.deepEqual(convert([["FontDialogButton.level", 2]]).parts.map(({ on }) => on), ["dialog/features"]);
+});
+
+test("provider order breaks specificity ties independently of class and fact order", () => {
+  const width = (value) => [["min-width", value, { unit: "px" }]];
+  const sheet = ["CssProvider.rules", {
+    "button.suggested-action.pill": width(86), ".pill": width(40),
+    "button.pill, .pill": width(61), "button": width(24), ".suggested-action": width(54),
+    ".other > button": width(200), "button:hover": width(300), "entry.pill": width(400),
+  }];
+  for (const classes of [["pill", "suggested-action"], ["suggested-action", "pill"]]) {
+    const facts = [["Widget.css-classes", classes], ["Widget.css-name", "button"]];
+    for (const order of [facts, facts.toReversed()]) {
+      const result = convert(order, [sheet]);
+      assert.equal(styles(result).minWidth, 86);
+      assert.deepEqual(result.style.map(({ value }) => value.value), [24, 40, 54, 61, 86]);
+      assert.equal(result.style.at(-1).from.text, "Widget.css-classes");
+    }
+    assert.equal(styles(convert([facts[0]], [sheet])).minWidth, 54);
+  }
+  const split = convert([["Widget.css-name", "button"], ["Widget.css-classes", ["pill"], { on: "icon" }]], [sheet]);
+  assert.equal(styles(split).minWidth, 24);
+  assert.equal(styles(split.parts[0]).minWidth, 61);
+  assert.equal(split.parts[0].on, "icon");
 });

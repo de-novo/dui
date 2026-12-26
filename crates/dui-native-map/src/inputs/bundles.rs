@@ -1,5 +1,7 @@
 use super::{F, Inputs};
 
+mod desktop;
+
 pub(super) fn join(fact: &mut F, key: &str, extra: Option<&str>) {
     let name = [fact.string(key), extra]
         .into_iter()
@@ -146,6 +148,13 @@ impl Inputs {
         join(&mut fact, "on", inner.as_deref());
         fact.assign("inner", None);
         join(&mut fact, "state", entry.string("state"));
+        if !fact.has("unit") && !fact.has("problem") {
+            desktop::prepare(
+                &mut fact,
+                entry.string("as").unwrap_or(&key),
+                entry.string("type"),
+            );
+        }
         let ty = bundle
             .and_then(|b| b.string("type"))
             .and_then(|name| name.split_once('/'));
@@ -161,7 +170,15 @@ impl Inputs {
         let members = fact.at("value").clone();
         let problem = fact.field("problem").cloned();
         for (name, member) in members.pairs() {
-            let path = format!("{base}.{name}");
+            // Absolute Pango sizes are pixels and must bypass desktop point scaling.
+            let path = if entry.string("type") == Some("GTK/TextTag")
+                && name == "size"
+                && member.string("unit") == Some("px")
+            {
+                "Gtk.font-size".to_owned()
+            } else {
+                format!("{base}.{name}")
+            };
             if member.field("value") == Some(&F::Null) {
                 let defining = self.lookup(&format!("{platform}/{path}")).2;
                 let needs_null = self.registry.rule(&defining).is_some_and(|rule| {

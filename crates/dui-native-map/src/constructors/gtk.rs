@@ -4,7 +4,7 @@ use super::*;
 fn plain(s: &str) -> String {
     s.to_lowercase().replace('-', "")
 }
-fn weight(word: &str) -> Option<f64> {
+pub(crate) fn weight(word: &str) -> Option<f64> {
     Some(match word {
         "thin" => 100.,
         "ultralight" | "extralight" => 200.,
@@ -46,7 +46,7 @@ fn style(s: &str) -> bool {
                 | "ultraexpanded"
         )
 }
-fn decimal(s: &str) -> Option<f64> {
+pub(crate) fn decimal(s: &str) -> Option<f64> {
     fn digits(t: &str) -> bool {
         !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit())
     }

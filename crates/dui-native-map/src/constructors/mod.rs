@@ -11,7 +11,7 @@ mod faces;
 mod fit;
 mod fonts;
 pub(crate) use fonts::weight;
-mod gtk;
+pub(crate) mod gtk;
 mod named;
 mod paints;
 mod tables;
