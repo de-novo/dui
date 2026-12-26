@@ -1,0 +1,37 @@
+series	variant	cell	passed	results
+scale	off	-	6	6 baseline, 2 pixels
+scale	medium	style.symbolScale=medium	4	2 pixels, 2 off pixels, 4 shown
+scale	small	style.symbolScale=small	6	6 shown, 2 off pixels
+geometric	off	-	6	6 baseline, 2 pixels
+geometric	medium	style.symbolScale=medium	6	6 shown, 2 off pixels
+geometric	small	style.symbolScale=small	6	6 shown, 2 off pixels
+thermometer	off	-	8	8 baseline
+thermometer	draw	style.symbolVariableValueMode=draw	8	8 shown
+thermometer	reset	style.symbolVariableValueMode=auto	0	8 pixels
+dial	off	-	8	8 baseline
+dial	color	style.symbolVariableValueMode=color	8	8 shown
+dial	reset	style.symbolVariableValueMode=auto	0	8 pixels
+button	off	-	0	8 unrenderable
+button	regular	style.controlSize=regular	0	8 unrenderable
+button	extraLarge	style.controlSize=extra-large	0	8 unrenderable
+variant	off	-	8	8 baseline
+variant	none	style.symbolVariant=none	0	8 pixels
+variant	rectangle	style.symbolVariant=rectangle	8	8 shown
+flat	off	-	8	8 baseline
+flat	flat	style.symbolColorRenderingMode=flat	8	8 shown
+flat	reset	style.symbolColorRenderingMode=auto	8	8 shown
+draw	off	-	8	8 baseline
+draw	draw	style.symbolVariableValueMode=draw	4	4 shown, 4 no joint effect
+draw	reset	style.symbolVariableValueMode=auto	0	4 pixels, 4 no joint effect
+color	off	-	0	8 pixels
+color	color	style.symbolVariableValueMode=color	0	8 off pixels
+color	reset	style.symbolVariableValueMode=auto	0	8 off pixels
+template	off	-	8	8 baseline
+template	template	style.contentTintColor=currentcolor	0	8 no joint effect
+template	original	style.contentTintColor=none	0	8 pixels
+control	off	-	0	8 unrenderable
+control	regular	style.controlSize=regular	0	8 unrenderable
+control	extraLarge	style.controlSize=extra-large	0	8 unrenderable
+value	off	-	8	8 baseline
+value	nil	absent:style.symbolVariableValue=none	0	8 not declared
+value	some	style.symbolVariableValue=number	8	8 shown
