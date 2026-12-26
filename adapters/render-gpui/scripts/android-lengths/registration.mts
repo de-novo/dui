@@ -1,0 +1,117 @@
+// The first publication has its own exact counts. Execute its unmodified
+// audit with the inputs it actually published, then check the entire delta.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+
+const pin = "440c5c082a897726f3939678f0b8b7c77e5a1689";
+const evidence = ".github/pr-evidence";
+const compose = evidence + "/compose-style-controls";
+const android = evidence + "/android-lengths";
+const audit = compose + "/registration/check.mjs";
+const ledger = "adapters/render-gpui/fixtures/platform-verdicts.json";
+const column = "rules/render/gpui.json";
+const matrix = "rules/support-matrix.v1.json";
+const git = (...args: string[]) => execFileSync("git", args, { maxBuffer: 32 * 1024 * 1024 });
+const prior = (path: string) => JSON.parse(git("show", pin + ":" + path).toString());
+const live = (path: string) => JSON.parse(fs.readFileSync(path, "utf8"));
+
+function historical() {
+  const cwd = fs.mkdtempSync(join(tmpdir(), "android-registration-"));
+  try {
+    for (const file of [
+      audit,
+      ledger,
+      column,
+      matrix,
+      compose + "/results/candidates.json",
+      android + "/findings.json",
+    ]) {
+      const path = join(cwd, file);
+      fs.mkdirSync(dirname(path), { recursive: true });
+      fs.writeFileSync(path, git("show", pin + ":" + file));
+    }
+    const dir = git("rev-parse", "--absolute-git-dir").toString().trim();
+    execFileSync(process.execPath, [audit], {
+      cwd,
+      stdio: "inherit",
+      env: { ...process.env, GIT_DIR: dir },
+    });
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
+}
+
+function offsets() {
+  for (const name of ["scores.json", "direct.json"]) {
+    const path = android + "/" + name;
+    const offset = (row: { property: string }) => /^initialScrollOffset[XY]$/.test(row.property);
+    const before = prior(path).filter(offset);
+    assert.equal(before.length, 8);
+    assert.deepEqual(live(path).filter(offset), before);
+  }
+  const paths = git("ls-tree", "-r", "--name-only", pin, "--", android + "/dui")
+    .toString()
+    .split("\n")
+    .filter((p) => p.includes("/scroll_initial_"));
+  assert.equal(paths.length, 24);
+  for (const path of paths)
+    assert.ok(fs.readFileSync(path).equals(git("show", pin + ":" + path)), path);
+}
+
+function registration() {
+  const before = prior(ledger);
+  const findings = prior(android + "/findings.json");
+  assert.equal(Object.keys(findings).length, 22);
+  const units = ["ch", "ex", "cap", "ic", "lh", "rch", "rex", "rcap", "ric", "rlh"];
+  const expected = prior(column);
+  const template = expected.cells.find(
+    (r: { cell: string }) => r.cell === "style.initialScrollOffsetX=length:ch",
+  );
+  assert.equal(template.status, "supported");
+  for (const unit of units) {
+    const cell = "style.scrollEdgeEffectLength=length:" + unit;
+    const finding = "same picture as the proven layout.fading_edge (light) with 24 dp";
+    const key = "android-lengths " + cell;
+    assert.ok(!Object.keys(before.cells).some((k) => k.endsWith(" " + cell)), cell);
+    before.cells[key] = findings[cell] = finding;
+    const i = expected.cells.findIndex((r: { cell: string }) => r.cell === cell);
+    assert.equal(expected.cells[i].status, "unsupported");
+    assert.equal(expected.cells[i].reason, "no-official-renderer-proof");
+    const detail =
+      before.hosts["android-lengths"].source +
+      ": " +
+      finding +
+      ", whose picture is equal to the host's";
+    expected.cells[i] = { ...template, cell, detail };
+  }
+  assert.deepEqual(live(android + "/findings.json"), findings);
+  assert.deepEqual(live(ledger), before);
+  assert.deepEqual(live(column), expected);
+}
+
+function support() {
+  const expected = prior(matrix);
+  const row = expected.modelProperties.find(
+    (r: { property: string }) => r.property === "scrollEdgeEffectLength",
+  );
+  for (const part of [row, expected.summary]) {
+    part.gpuiExamples.nativeHost += 10;
+    part.gpuiExamples.noOfficialProof -= 10;
+    part.renderers.gpui.supported += 10;
+  }
+  row.hostComparisons.Android.equivalent += 10;
+  const hosts = expected.summary.hostComparisons;
+  hosts.byPlatform.Android.equivalent += 10;
+  hosts.distinctCells.equivalent += 10;
+  hosts.raw.equivalent += 10;
+  assert.deepEqual(live(matrix), expected);
+}
+
+historical();
+offsets();
+registration();
+support();
+console.log("10 fade equivalences added, all 22 offsets and unrelated rows preserved");
