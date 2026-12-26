@@ -1,5 +1,6 @@
 //! Derive the GPUI column from web cells, picture comparisons and host evidence.
 mod apple;
+pub(crate) mod arrows;
 mod catalyst;
 mod compose;
 mod docs;
@@ -139,13 +140,18 @@ fn verified_proofs(write: bool) -> Result<Proofs> {
     gpui_style::check()?;
     let mut proofs: Proofs = serde_json::from_slice(&fs::read(LEDGER)?)?;
     register(&mut proofs, write)?;
-    proofs.validate_series()?;
-    replicators::verify(&proofs)?;
-    let web = serde_json::from_slice(&fs::read("rules/render/web.json")?)?;
-    apple::verify(&proofs, &web)?;
-    catalyst::verify(&proofs, &web)?;
-    compose::verify(&proofs, &web)?;
+    validate_proofs(&proofs)?;
     Ok(proofs)
+}
+
+fn validate_proofs(proofs: &Proofs) -> Result {
+    proofs.validate_series()?;
+    replicators::verify(proofs)?;
+    let web = serde_json::from_slice(&fs::read("rules/render/web.json")?)?;
+    apple::verify(proofs, &web)?;
+    arrows::verify(proofs, &web)?;
+    catalyst::verify(proofs, &web)?;
+    compose::verify(proofs, &web)
 }
 
 pub(crate) fn style_ledger(write: bool) -> Result {
@@ -201,6 +207,17 @@ fn from_host<'a>(cell: &'a str, proofs: &Proofs) -> Row<'a> {
                 ),
                 fixture: Some(gpui_style::FIXTURE.into()),
                 check: Some("cargo run --locked --quiet -p dui-check -- gpui-style".into()),
+                reason: None,
+                detail: Some(detail),
+            };
+        }
+        if key == arrows::HOST {
+            return Row {
+                cell,
+                status: "supported",
+                mapping: Some("Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst".into()),
+                fixture: Some(arrows::FIXTURE.into()),
+                check: Some("cargo run --locked --quiet -p dui-check -- custom-arrows".into()),
                 reason: None,
                 detail: Some(detail),
             };
