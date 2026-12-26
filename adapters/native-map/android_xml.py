@@ -131,6 +131,10 @@ def parse(data, file):
             if key not in fields:
                 continue
             value = literal(raw)
+            if tag == "inset" and key.startswith("inset") and re.fullmatch(f"{NUMBER}%", raw):
+                amount = float(raw[:-1])
+                if math.isfinite(amount):
+                    value = {"value": amount, "unit": "percent"}
             # A registry entry, or each property it writes, lists its named constants.
             # An assessed gap has neither writes nor a kind; the converter reports its reason.
             writes = fields[key].get("writes", [fields[key]])
