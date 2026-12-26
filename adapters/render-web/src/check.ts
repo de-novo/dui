@@ -534,6 +534,10 @@ async function parsedNow(
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
+  const workersIndex = args.indexOf("--workers");
+  const workers = workersIndex < 0 ? 2 : Number(args[workersIndex + 1]);
+  if (!Number.isInteger(workers) || workers < 1 || workers > 4)
+    throw new Error("--workers must be an integer from 1 to 4");
   const cellIndex = args.indexOf("--cell");
   const selected = cellIndex >= 0 ? [args[cellIndex + 1]] : [];
   const limitIndex = args.indexOf("--limit");
@@ -666,7 +670,7 @@ async function main(): Promise<void> {
         }
       }
     };
-    await Promise.all(Array.from({ length: Math.min(2, cells.length) }, () => worker()));
+    await Promise.all(Array.from({ length: Math.min(workers, cells.length) }, () => worker()));
   } finally {
     const settled = await Promise.allSettled(browsers.values());
     for (const entry of settled) {
