@@ -3065,7 +3065,6 @@
         "GTK/TreeViewColumn.spacing": "GTK/Box.spacing",
         "GTK/TreeViewColumn.visible": "GTK/Widget.visible",
         "GTK/Window.deletable": "GTK/Widget.visible",
-        "ReactNative/ImageStyle.overflow": "ReactNative/ViewStyle.overflow",
         "ReactNative/ViewStyle.experimental_backgroundImage": "ReactNative/ViewStyle.backgroundImage",
         "ReactNative/ViewStyle.experimental_backgroundPosition": "ReactNative/ViewStyle.backgroundPosition",
         "ReactNative/ViewStyle.experimental_backgroundRepeat": "ReactNative/ViewStyle.backgroundRepeat",
@@ -83386,7 +83385,7 @@
         "withoutGpuiExample": 1
       },
       "ReactNative": {
-        "aliases": 5,
+        "aliases": 4,
         "bundles": 0,
         "dedicatedProperties": 95,
         "gpuiExamples": {
