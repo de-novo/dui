@@ -1130,36 +1130,10 @@ impl BoxTrim {
             "both" => (true, true),
             _ => return Self::default(),
         };
-        let edge = keyword(&style.values, sm::StyleProperty::TextBoxEdge).unwrap_or("auto");
-        let (over, under) = match edge {
-            "auto" => ("text", "text"),
-            pair => pair.split_once(' ').unwrap_or((pair, pair)),
-        };
-        let natural = TextStyle {
-            line_height: None,
-            ..text.clone()
-        };
-        let text_metrics = measurer
-            .first_available_font_metrics(&natural)
-            .map(|(ascent, descent)| (ascent.round(), descent.round()));
-        let font = measurer.font_metrics(&natural);
-        let ideographic = ruby::em_box_descent(&natural, measurer);
-        let over = match over {
-            "text" => text_metrics.map(|(ascent, _)| ascent),
-            "cap" => font.cap_height,
-            "ex" => font.x_height,
-            "ideographic" => Some(natural.font.size - ideographic),
-            _ => None,
-        };
-        let under = match under {
-            "text" => text_metrics.map(|(_, descent)| descent),
-            "alphabetic" => Some(0.0),
-            "ideographic" => Some(ideographic),
-            _ => None,
-        };
+        let edges = super::text_box_edge::TextBoxEdge::of(style).measure(text, measurer);
         Self {
-            start: over.filter(|_| start),
-            end: under.filter(|_| end),
+            start: edges.start.filter(|_| start),
+            end: edges.end.filter(|_| end),
             ..Self::default()
         }
     }

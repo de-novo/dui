@@ -23,7 +23,8 @@ fn counts(cells: &[Value]) -> Result<Counts> {
         match (cell["status"].as_str(), cell["reason"].as_str()) {
             (Some("supported"), _) if fixture.starts_with("adapters/render-web/") => c.proven += 1,
             (Some("supported"), _)
-                if fixture.starts_with("rules/controls/") || fixture == super::APPLE_METRICS =>
+                if fixture.starts_with("rules/controls/")
+                    || matches!(fixture, super::APPLE_METRICS | super::COMPOSE_METRICS) =>
             {
                 c.host_proven += 1
             }
@@ -172,5 +173,20 @@ fn markers_are_unique_and_replacement_is_idempotent() -> Result {
     assert!(replace(&mut text, "missing", "new", "demo").is_err());
     text.push_str("<!-- gpui-column:x:start -->");
     assert!(replace(&mut text, "x", "new", "demo").is_err());
+    Ok(())
+}
+
+#[test]
+fn compose_host_facts_count_but_replay_records_do_not() -> Result {
+    let row = |fixture: &str| serde_json::json!({"status": "supported", "fixture": fixture});
+    let measured = counts(&[row(super::COMPOSE_METRICS)])?;
+    assert_eq!(measured.host_proven, 1);
+    assert_eq!(measured.proven, 0);
+    assert!(
+        counts(&[row(
+            ".github/pr-evidence/compose-style-controls/results/replay.json"
+        )])
+        .is_err()
+    );
     Ok(())
 }

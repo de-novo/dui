@@ -10,6 +10,13 @@
       "source": "Measured by scripts/platforms/android-host with layoutlib, Android 17 (SDK 37.2, build CLR4.261002.059)",
       "options": []
     },
+    "android-lengths": {
+      "host": "android-lengths",
+      "source": "Android 17 layoutlib 17.1.1, scripts/platforms/android-host/src/dui/host/LengthWindows.java",
+      "options": [
+        "--metric-lengths"
+      ]
+    },
     "android-material": {
       "host": "android-material",
       "source": "Measured by scripts/platforms/android-host with layoutlib, Material Components for Android 1.14.0, Android 17 (SDK 37.2, build CLR4.261002.059)",
@@ -23,6 +30,11 @@
     "appkit": {
       "host": "appkit",
       "source": "Measured by scripts/platforms/appkit-host with Xcode 26.6 Build version 17F113, macOS SDK 26.5",
+      "options": []
+    },
+    "appkit-replicators": {
+      "host": "appkit-replicators",
+      "source": "QuartzCore CAReplicatorLayer, .github/pr-evidence/appkit-ticks/reference.swift, offscreen macOS",
       "options": []
     },
     "appkit-values": {
@@ -87,10 +99,24 @@
       "source": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059)",
       "options": []
     },
+    "compose-styles@metrics": {
+      "host": "compose-styles",
+      "source": "Measured by scripts/platforms/android-host with layoutlib, Jetpack Compose 1.14.0-alpha01, Android 17 (SDK 37.2, build CLR4.261002.059)",
+      "options": [
+        "--metric-lengths"
+      ]
+    },
     "flutter": {
       "host": "flutter",
       "source": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4",
       "options": []
+    },
+    "flutter-caret": {
+      "host": "flutter-caret",
+      "source": "Flutter 3.50.4, Material TextField, scripts/platforms/flutter-host/test/material_caret_test.dart",
+      "options": [
+        "--metric-lengths"
+      ]
     },
     "flutter-focus": {
       "host": "flutter-focus",
@@ -522,6 +548,28 @@
     "android-layouts style.textWidthMeasure=token": "same picture as the proven layout.ink_width_unshifted (dark) with ink",
     "android-layouts style.trackGap=none": "shown in layout.split_track_off-disabled (dark)",
     "android-layouts style.trackGap=thumb": "no visible effect in layout.split_track (dark)",
+    "android-lengths style.initialScrollOffsetX=length:cap": "same picture as the proven layout.scroll_initial_x (light) with 27 dp",
+    "android-lengths style.initialScrollOffsetX=length:ch": "same picture as the proven layout.scroll_initial_x (light) with 27 dp",
+    "android-lengths style.initialScrollOffsetX=length:ex": "same picture as the proven layout.scroll_initial_x (light) with 27 dp",
+    "android-lengths style.initialScrollOffsetX=length:ic": "same picture as the proven layout.scroll_initial_x (light) with 27 dp",
+    "android-lengths style.initialScrollOffsetX=length:lh": "same picture as the proven layout.scroll_initial_x (light) with 27 dp",
+    "android-lengths style.initialScrollOffsetX=length:percent": "same picture as the proven layout.scroll_initial_x (light) with 27 dp",
+    "android-lengths style.initialScrollOffsetX=length:rcap": "same picture as the proven layout.scroll_initial_x (light) with 27 dp",
+    "android-lengths style.initialScrollOffsetX=length:rch": "same picture as the proven layout.scroll_initial_x (light) with 27 dp",
+    "android-lengths style.initialScrollOffsetX=length:rex": "same picture as the proven layout.scroll_initial_x (light) with 27 dp",
+    "android-lengths style.initialScrollOffsetX=length:ric": "same picture as the proven layout.scroll_initial_x (light) with 27 dp",
+    "android-lengths style.initialScrollOffsetX=length:rlh": "same picture as the proven layout.scroll_initial_x (light) with 27 dp",
+    "android-lengths style.initialScrollOffsetY=length:cap": "same picture as the proven layout.scroll_initial_y (light) with 41 dp",
+    "android-lengths style.initialScrollOffsetY=length:ch": "same picture as the proven layout.scroll_initial_y (light) with 41 dp",
+    "android-lengths style.initialScrollOffsetY=length:ex": "same picture as the proven layout.scroll_initial_y (light) with 41 dp",
+    "android-lengths style.initialScrollOffsetY=length:ic": "same picture as the proven layout.scroll_initial_y (light) with 41 dp",
+    "android-lengths style.initialScrollOffsetY=length:lh": "same picture as the proven layout.scroll_initial_y (light) with 41 dp",
+    "android-lengths style.initialScrollOffsetY=length:percent": "same picture as the proven layout.scroll_initial_y (light) with 41 dp",
+    "android-lengths style.initialScrollOffsetY=length:rcap": "same picture as the proven layout.scroll_initial_y (light) with 41 dp",
+    "android-lengths style.initialScrollOffsetY=length:rch": "same picture as the proven layout.scroll_initial_y (light) with 41 dp",
+    "android-lengths style.initialScrollOffsetY=length:rex": "same picture as the proven layout.scroll_initial_y (light) with 41 dp",
+    "android-lengths style.initialScrollOffsetY=length:ric": "same picture as the proven layout.scroll_initial_y (light) with 41 dp",
+    "android-lengths style.initialScrollOffsetY=length:rlh": "same picture as the proven layout.scroll_initial_y (light) with 41 dp",
     "android-material style.elevationUnderBox=band": "shown in list-row-hovered (light)",
     "android-material style.elevationUnderBox=inherit": "same picture as the proven list-row-hovered (light) with band",
     "android-material style.elevationUnderBox=token": "same picture as the proven list-row-hovered (light) with band",
@@ -542,6 +590,7 @@
     "appkit style.pixelSnapping=none": "shown in button-picture-mini-pressed (dark-inactive)",
     "appkit style.pixelSnapping=token": "same picture as the proven button-picture-mini-pressed (dark-inactive) with none",
     "appkit style.surfaceLighting=none": "no visible effect in alert-dialog-swiftui (dark-inactive)",
+    "appkit-replicators style.repeatedCopyColor=inherit": "shown in nested (light)",
     "appkit-values style.pixelSnapping=half-down": "no visible effect in slider-marks (light)",
     "appkit-values style.rowStripeColor=auto": "shown in table-stripes (light)",
     "appkit-values style.rowStripeColor=inherit": "same picture as the proven table-stripes (light) with auto",
@@ -830,6 +879,98 @@
     "compose-styles style.textBackgroundSpreadTop=length:vmin": "same picture as the proven style.text_background_border (dark) with 2 dp",
     "compose-styles style.textBackgroundSpreadTop=length:vw": "same picture as the proven style.text_background_border (dark) with 2 dp",
     "compose-styles style.textBackgroundSpreadTop=token": "same picture as the proven style.text_background_border (dark) with 2 dp",
+    "compose-styles@metrics style.listMarkerGap=clamp": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:cap": "same picture as the proven style.bullets_fixture_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:ch": "same picture as the proven style.bullets_fixture_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:cqb": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:cqh": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:cqi": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:cqmax": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:cqmin": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:cqw": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:dp": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:dvh": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:dvw": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:ex": "same picture as the proven style.bullets_fixture_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:ic": "same picture as the proven style.bullets_fixture_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:lh": "same picture as the proven style.bullets_fixture_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:lvh": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:lvw": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:pt": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:px": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:rcap": "same picture as the proven style.bullets_fixture_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:rch": "same picture as the proven style.bullets_fixture_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:rem": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:rex": "same picture as the proven style.bullets_fixture_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:ric": "same picture as the proven style.bullets_fixture_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:rlh": "same picture as the proven style.bullets_fixture_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:sp": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:svh": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:svw": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:vh": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:vmax": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:vmin": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerGap=length:vw": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=clamp": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=length:cap": "same picture as the proven style.bullets_fixture_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=length:cqmax": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=length:dp": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=length:dvh": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=length:ic": "same picture as the proven style.bullets_fixture_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=length:lh": "same picture as the proven style.bullets_fixture_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=length:lvh": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=length:pt": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=length:px": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=length:rcap": "same picture as the proven style.bullets_fixture_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=length:rch": "same picture as the proven style.bullets_fixture_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=length:rem": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=length:rex": "same picture as the proven style.bullets_fixture_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=length:ric": "same picture as the proven style.bullets_fixture_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=length:rlh": "same picture as the proven style.bullets_fixture_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=length:sp": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=length:svh": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=length:vh": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.listMarkerSize=length:vmax": "same picture as the proven style.bullets_default (light) with 0.25 em",
+    "compose-styles@metrics style.textBackgroundSpreadBottom=length:cap": "same picture as the proven style.text_background_word_border (light) with 2 dp",
+    "compose-styles@metrics style.textBackgroundSpreadBottom=length:ch": "same picture as the proven style.text_background_word_border (light) with 2 dp",
+    "compose-styles@metrics style.textBackgroundSpreadBottom=length:ex": "same picture as the proven style.text_background_word_border (light) with 2 dp",
+    "compose-styles@metrics style.textBackgroundSpreadBottom=length:ic": "same picture as the proven style.text_background_word_border (light) with 2 dp",
+    "compose-styles@metrics style.textBackgroundSpreadBottom=length:lh": "same picture as the proven style.text_background_word_border (light) with 2 dp",
+    "compose-styles@metrics style.textBackgroundSpreadBottom=length:rcap": "same picture as the proven style.text_background_word_border (light) with 2 dp",
+    "compose-styles@metrics style.textBackgroundSpreadBottom=length:rch": "same picture as the proven style.text_background_word_border (light) with 2 dp",
+    "compose-styles@metrics style.textBackgroundSpreadBottom=length:rex": "same picture as the proven style.text_background_word_border (light) with 2 dp",
+    "compose-styles@metrics style.textBackgroundSpreadBottom=length:ric": "same picture as the proven style.text_background_word_border (light) with 2 dp",
+    "compose-styles@metrics style.textBackgroundSpreadBottom=length:rlh": "same picture as the proven style.text_background_word_border (light) with 2 dp",
+    "compose-styles@metrics style.textBackgroundSpreadEnd=length:cap": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadEnd=length:ch": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadEnd=length:ex": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadEnd=length:ic": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadEnd=length:lh": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadEnd=length:rcap": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadEnd=length:rch": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadEnd=length:rex": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadEnd=length:ric": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadEnd=length:rlh": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadStart=length:cap": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadStart=length:ch": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadStart=length:ex": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadStart=length:ic": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadStart=length:lh": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadStart=length:rcap": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadStart=length:rch": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadStart=length:rex": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadStart=length:ric": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadStart=length:rlh": "same picture as the proven style.text_background_word_border (light) with 3 dp",
+    "compose-styles@metrics style.textBackgroundSpreadTop=length:cap": "same picture as the proven style.text_background_word_border (light) with 2 dp",
+    "compose-styles@metrics style.textBackgroundSpreadTop=length:ch": "same picture as the proven style.text_background_word_border (light) with 2 dp",
+    "compose-styles@metrics style.textBackgroundSpreadTop=length:ex": "same picture as the proven style.text_background_word_border (light) with 2 dp",
+    "compose-styles@metrics style.textBackgroundSpreadTop=length:ic": "same picture as the proven style.text_background_word_border (light) with 2 dp",
+    "compose-styles@metrics style.textBackgroundSpreadTop=length:lh": "same picture as the proven style.text_background_word_border (light) with 2 dp",
+    "compose-styles@metrics style.textBackgroundSpreadTop=length:rcap": "same picture as the proven style.text_background_word_border (light) with 2 dp",
+    "compose-styles@metrics style.textBackgroundSpreadTop=length:rch": "same picture as the proven style.text_background_word_border (light) with 2 dp",
+    "compose-styles@metrics style.textBackgroundSpreadTop=length:rex": "same picture as the proven style.text_background_word_border (light) with 2 dp",
+    "compose-styles@metrics style.textBackgroundSpreadTop=length:ric": "same picture as the proven style.text_background_word_border (light) with 2 dp",
+    "compose-styles@metrics style.textBackgroundSpreadTop=length:rlh": "same picture as the proven style.text_background_word_border (light) with 2 dp",
     "flutter style.pixelSnapping=none": "no visible effect in button-material3 (dark)",
     "flutter style.wheelCompactness=inherit": "same picture as the proven date-picker+long-time-cupertino (dark) with number",
     "flutter style.wheelCompactness=number": "shown in date-picker+long-time-cupertino (dark)",
@@ -838,6 +979,16 @@
     "flutter style.wheelCurvature=token": "same picture as the proven date-picker+long-time-cupertino (dark) with number",
     "flutter style.wheelOffAxis=number": "shown in date-picker+long-time-cupertino (dark)",
     "flutter style.wheelOffAxis=token": "same picture as the proven date-picker+long-time-cupertino (dark) with number",
+    "flutter-caret style.caretWidth=length:cap": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
+    "flutter-caret style.caretWidth=length:ch": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
+    "flutter-caret style.caretWidth=length:ex": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
+    "flutter-caret style.caretWidth=length:ic": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
+    "flutter-caret style.caretWidth=length:lh": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
+    "flutter-caret style.caretWidth=length:rcap": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
+    "flutter-caret style.caretWidth=length:rch": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
+    "flutter-caret style.caretWidth=length:rex": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
+    "flutter-caret style.caretWidth=length:ric": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
+    "flutter-caret style.caretWidth=length:rlh": "same picture as the proven material.TextField.empty-10 (light) with 10 dp",
     "flutter-focus style.caretHeight=length:cap": "same picture as the proven caret (dark) with 14 dp",
     "flutter-focus style.caretHeight=length:ch": "same picture as the proven caret (dark) with 14 dp",
     "flutter-focus style.caretHeight=length:ex": "same picture as the proven caret (dark) with 14 dp",
@@ -2481,6 +2632,12 @@
     "uikit@2x style.surfaceLighting=none": "no visible effect in button.glass-large (dark-inactive)"
   },
   "series": {
+    "appkit-replicators style.repeatedCopyColor=inherit": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
     "appkit-values style.opticalInsetBottom=length:cap": {
       "1440x920@1x": "equal",
       "1440x920@2x": "equal",
@@ -2860,6 +3017,558 @@
       "390-columns-middle@2x": "near",
       "390-middle@1x": "equal",
       "390-middle@2x": "near"
+    },
+    "compose-styles style.listMarkerGap=clamp": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:cap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:ch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:cqb": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:cqh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:cqi": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:cqmax": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:cqmin": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:cqw": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:dp": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:dvh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:dvw": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:ex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:ic": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:lh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:lvh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:lvw": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:pt": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:px": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:rcap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:rch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:rem": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:rex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:ric": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:rlh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:sp": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:svh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:svw": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:vh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:vmax": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:vmin": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerGap=length:vw": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=clamp": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=length:cap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=length:cqmax": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=length:dp": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=length:dvh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=length:ic": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=length:lh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=length:lvh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=length:pt": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=length:px": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=length:rcap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=length:rch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=length:rem": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=length:rex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=length:ric": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=length:rlh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=length:sp": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=length:svh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=length:vh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.listMarkerSize=length:vmax": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadBottom=length:cap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadBottom=length:ch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadBottom=length:ex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadBottom=length:ic": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadBottom=length:lh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadBottom=length:rcap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadBottom=length:rch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadBottom=length:rex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadBottom=length:ric": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadBottom=length:rlh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadEnd=length:cap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadEnd=length:ch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadEnd=length:ex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadEnd=length:ic": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadEnd=length:lh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadEnd=length:rcap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadEnd=length:rch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadEnd=length:rex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadEnd=length:ric": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadEnd=length:rlh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadStart=length:cap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadStart=length:ch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadStart=length:ex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadStart=length:ic": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadStart=length:lh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadStart=length:rcap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadStart=length:rch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadStart=length:rex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadStart=length:ric": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadStart=length:rlh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadTop=length:cap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadTop=length:ch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadTop=length:ex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadTop=length:ic": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadTop=length:lh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadTop=length:rcap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadTop=length:rch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadTop=length:rex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadTop=length:ric": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "compose-styles style.textBackgroundSpreadTop=length:rlh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
     },
     "flutter-text-mask style.textMask=text": {
       "1440-hash@1x": "equal",

@@ -158,9 +158,17 @@ export async function runMetrics() {
       "unknown metric option " + arg,
     );
   }
+  if (target === "flutter-caret") {
+    const { checkCaret } = await import("./flutter-caret-proof/check.mts");
+    return checkCaret();
+  }
   if (target === "flutter-focus") {
     const { runFocus } = await import("./flutter-focus.mts");
     return runFocus();
+  }
+  if (target === "android-lengths") {
+    const { check } = await import("./android-lengths/check.mts");
+    return check();
   }
   const base = optionPath("--out", "target/metric-checks");
   fs.mkdirSync(base, { recursive: true });

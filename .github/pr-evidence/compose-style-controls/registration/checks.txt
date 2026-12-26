@@ -1,0 +1,45 @@
+Guarded M5 replay at 16bd36af99075cad72bac0ba4f3f9a4dedc8736b (selected output)
+Verified SDK facts, captures and font inputs
+Both SDK captures match
+39 pictures: {"equal":38,"near":1}
+39 pictures: {"equal":36,"near":3}
+39 pictures: {"equal":38,"near":1}
+39 pictures: {"equal":36,"near":3}
+390 844 1 drawn 279 verified so far 94 rejections 15
+390 844 2 drawn 278 verified so far 206 rejections 34
+1440 920 1 drawn 279 verified so far 305 rejections 44
+1440 920 2 drawn 278 verified so far 417 rejections 63
+92 Compose equivalences, 0 direct additions
+390x844/1 9 Android groups compared
+390x844/2 9 Android groups compared
+1440x920/1 9 Android groups compared
+1440x920/2 9 Android groups compared
+390 1 initialScrollOffsetX 0 failed variants
+390 1 initialScrollOffsetY 0 failed variants
+390 2 initialScrollOffsetX 0 failed variants
+390 2 initialScrollOffsetY 0 failed variants
+1440 1 initialScrollOffsetX 0 failed variants
+1440 1 initialScrollOffsetY 0 failed variants
+1440 2 initialScrollOffsetX 0 failed variants
+1440 2 initialScrollOffsetY 0 failed variants
+22 verified Android lengths
+compose-styles@metrics 92 equivalent, 0 direct
+android-lengths 22 equivalent, 0 direct
+Preserved 36 hosts, 2273 findings and 64 mandatory series
+114 distinct additions, all other column entries unchanged
+Native examples 1568 without an official proof 977
+ℹ tests 110
+ℹ suites 0
+ℹ pass 110
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7629.213792
+render column ok: 8941 cells, 7401 supported, 1540 unsupported
+checked GPUI docs: 7401/8941 proven, 1568 by platform hosts
+{"checked":["rules/support-matrix.v1.json","docs/en/support-matrix.md"],"ok":true}
+
+Rust checker at 42a4048cf8d9fb9202016dceb501ef16f5db8470 (same checker code)
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 0.01s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 49 filtered out; finished in 0.00s
