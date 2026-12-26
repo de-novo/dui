@@ -1,16 +1,16 @@
 // The resources of the small application in android-host/app, resolved as its layouts name them.
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { androidValue } from "../../adapters/native-map/android-kinds.mjs";
 
 const SCRIPT = fileURLToPath(new URL("android_app.py", import.meta.url));
-const LENGTH = /^(-?[0-9.]+)(dp|sp|px)$/;
 const COLOR = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const NAMED = /^@(?:\+)?((?:array|color|dimen|drawable)\/\w+)$/;
 
 /// A length as `{value, unit}`, a color as its four bytes, a number or a plain word.
 export function literal(raw) {
-  const length = raw.match(LENGTH);
-  if (length) return { value: Number(length[1]), unit: length[2] };
+  const length = androidValue("resourceDimension", raw);
+  if (length) return length;
   if (!COLOR.test(raw)) return raw !== "" && Number.isFinite(Number(raw)) ? Number(raw) : raw;
   const short = raw.length <= 5 ? raw.slice(1).replace(/./g, "$&$&") : raw.slice(1);
   const bytes = [...Buffer.from(short.length === 6 ? `ff${short}` : short, "hex")];

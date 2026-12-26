@@ -52,3 +52,88 @@ test("scroll indicators are flags", () => {
   const lines = ["scroll_indicators", "scroll_indicator_end", "scroll_indicators_sides"].map((name) => styleOf(views(name)[0]).scrollEdgeLine);
   assert.deepEqual(lines, ["top bottom", "end", "start end"]);
 });
+
+// Follow the measured fit comparison's application path. The resource
+// resolver supplies dimensions, and the screen supplies the scale.
+const label = (name) => readFileSync(path.join(RES, "layout", name + ".xml"), "utf8");
+function mappedLabel(xml, density) {
+  const file = "res/layout/label.xml";
+  const [view] = androidLayout(file, xml, { direction: "ltr", resources, density });
+  const bytes = Buffer.from(xml);
+  for (const { location, text } of [...view.style.map((d) => d.from), ...view.unresolvedStyle]) {
+    assert.equal(location.file, file);
+    assert.equal(bytes.subarray(location.start, location.end).toString(), text);
+  }
+  const last = (property) => view.style.findLast((d) => d.property === property);
+  return { last, ...view };
+}
+
+test("the app passes device density through XML fitting without changing SP defaults", () => {
+  const xml = "<!-- π -->\n" + label("auto_size_step");
+  const explicit = 'android:autoSizeStepGranularity="7sp"';
+  const omitted = xml.replace(explicit, "");
+  for (const density of [1, 2, 2.625]) {
+    const view = mappedLabel(omitted, density);
+    const mode = view.last("textFit");
+    assert.equal(mode.from.text, 'android:autoSizeTextType="uniform"');
+    assert.equal(view.last("glyphPlacement").value.value, "pixel");
+    assert.equal(view.last("glyphPlacement").from, mode.from);
+    assert.equal(view.last("textFitStep").from, mode.from);
+    assert.deepEqual(view.last("textFitStep").value, { kind: "length", value: 1 / density, unit: "px" });
+    assert.deepEqual(view.last("textFitMinimumSize").value, { kind: "length", value: 10, unit: "sp" });
+    assert.deepEqual(view.last("textFitMaximumSize").value, { kind: "length", value: 60, unit: "sp" });
+    const step = mappedLabel(xml, density).last("textFitStep");
+    assert.deepEqual(step.value, { kind: "length", value: 7, unit: "sp" });
+    assert.equal(step.from.text, explicit);
+    const pixels = mappedLabel(xml.replace("7sp", "2px"), density).last("textFitStep");
+    assert.equal(pixels.value.value, 2 / density);
+    assert.equal(pixels.from.text, explicit.replace("7sp", "2px"));
+  }
+  const without = mappedLabel(omitted);
+  assert.equal(without.last("textFitStep"), undefined);
+  assert.equal(without.last("glyphPlacement"), undefined);
+  assert.ok(without.unresolvedStyle.some((d) => d.text === without.last("textFit").from.text && /density/.test(d.reason)));
+});
+
+test("resolved, omitted and unavailable preset arrays have distinct app results", () => {
+  const xml = label("auto_size_presets");
+  const preset = 'android:autoSizePresetSizes="@array/sizes"';
+  const full = mappedLabel(xml, 2);
+  assert.deepEqual(full.unresolvedStyle, []);
+  assert.equal(full.last("textFitSizes").value.value, '"12 17 40"');
+  assert.equal(full.last("textFitSizes").from.text, preset);
+  assert.equal(full.last("textFitStep"), undefined);
+  const omitted = mappedLabel(xml.replace(preset, ""), 2);
+  assert.equal(omitted.last("textFitSizes"), undefined);
+  assert.equal(omitted.last("textFitStep").value.value, 0.5);
+  assert.deepEqual(omitted.last("textFitMinimumSize").value, { kind: "length", value: 12, unit: "sp" });
+  assert.deepEqual(omitted.last("textFitMaximumSize").value, { kind: "length", value: 112, unit: "sp" });
+  for (const bad of ['android:autoSizePresetSizes="@array/missing"', 'android:autoSizeStepGranularity="@dimen/missing"']) {
+    const open = mappedLabel(xml.replace(preset, bad), 2);
+    assert.ok(open.unresolvedStyle.some((entry) => entry.text === bad));
+    assert.equal(open.last("textFitStep"), undefined);
+  }
+});
+
+test("fixed labels retain the chosen unit and acquire no fit declarations", () => {
+  const xml = '<TextView xmlns:android="http://schemas.android.com/apk/res/android" android:textSize="20.5sp" android:text="Fixed"/>';
+  for (const [raw, value, unit] of [["20.5sp", 20.5, "sp"], ["41px", 20.5, "px"], ["21dp", 21, "dp"]]) {
+    const fixed = mappedLabel(xml.replace("20.5sp", raw), 2);
+    assert.deepEqual(fixed.last("fontSize").value, { kind: "length", value, unit });
+    assert.equal(fixed.last("fontSize").from.text, 'android:textSize="' + raw + '"');
+    assert.equal(fixed.last("textFit"), undefined);
+    assert.equal(fixed.last("textFitStep"), undefined);
+    assert.equal(fixed.last("glyphPlacement"), undefined);
+  }
+  const missing = mappedLabel(xml.replace("20.5sp", "41px"));
+  assert.ok(missing.unresolvedStyle.some((d) => d.text === 'android:textSize="41px"' && /density/.test(d.reason)));
+});
+
+test("invalid uniform values keep their XML locations and do not acquire an omitted stride", () => {
+  const base = label("auto_size_step");
+  for (const [old, bad] of [["7sp","0sp"],["7sp","-2sp"],["60sp","10sp"],["10sp","0sp"]]) {
+    const view = mappedLabel(base.replace(old, bad), 2);
+    assert.ok(view.unresolvedStyle.some((d) => d.text.endsWith('="' + bad + '"')), bad);
+    assert.ok(!view.style.some((d) => d.property === "textFitStep" && d.from === view.last("textFit").from));
+  }
+});
