@@ -150,23 +150,44 @@ async function check(
   return scores;
 }
 
-export function summarize(rows: Score[], selected: Group[] = [steps]) {
-  const needed = new Set<string>();
+export function summarize(rows: Score[], selected: Group[] = groups) {
+  const needed = new Map<string, string>();
   for (const [w, h] of sizes)
     for (const scale of [1, 2])
       for (const group of selected)
         for (const property of Object.keys(group.controls))
           for (const unit of units) {
-            needed.add([w, h, scale, "style." + property + "=length:" + unit].join("/"));
+            needed.set(
+              [w, h, scale, "style." + property + "=length:" + unit].join("/"),
+              group.picture,
+            );
           }
   const cells: Record<string, string> = {};
-  for (const { width, height, scale, cell, finding, omission, difference } of rows) {
-    assert.ok(
-      needed.delete([width, height, scale, cell].join("/")),
-      "unexpected or duplicate case",
-    );
+  for (const {
+    width,
+    height,
+    scale,
+    cell,
+    finding,
+    omission,
+    difference,
+    basis,
+    value,
+    changed,
+  } of rows) {
+    const name = [width, height, scale, cell].join("/");
+    const picture = needed.get(name);
+    assert.ok(needed.delete(name), "unexpected or duplicate case");
     assert.ok(omission > 8 && difference > 8);
-    assert.match(finding, /^same picture as the proven /);
+    assert.ok(Number.isFinite(basis) && basis > 0);
+    assert.ok(
+      Number.isFinite(value) &&
+        value !== 0 &&
+        Number.isFinite(changed) &&
+        changed !== 0 &&
+        changed !== value,
+    );
+    assert.ok(finding.startsWith("same picture as the proven " + picture + " (dark) with "));
     if (cells[cell]) assert.equal(finding, cells[cell]);
     cells[cell] = finding;
   }

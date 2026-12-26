@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { tmpdir } from "node:os";
 import { key, publish } from "./metric-lengths/ledger.mts";
-import { readProofs } from "./platform-proofs.mjs";
+import { controlInputs, groups, steps } from "./metric-lengths/groups.mts";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -16,7 +16,7 @@ import {
   units,
   type Report,
 } from "./metric-lengths/proof.mts";
-import { cellUses, sameLength } from "./platform-proofs.mjs";
+import { readProofs, cellUses, sameLength } from "./platform-proofs.mjs";
 import { readPng } from "./png.mjs";
 
 const archive = join(repoRoot, ".github/pr-evidence/flutter-metric-lengths");
@@ -110,10 +110,17 @@ test("a pixel match cannot mask layout drift, a placeholder or an invisible cont
 test("all four configurations must prove equivalence without claiming a direct finding", () => {
   const rows = read(join(archive, "scores.json"));
   const cells = summarize(rows);
-  assert.equal(Object.keys(cells).length, 20);
+  assert.equal(Object.keys(cells).length, 90);
   assert.throws(() => summarize(rows.slice(1)), /incomplete/);
   assert.throws(() => summarize([...rows, rows[0]]), /duplicate/);
-  for (const invalid of [{ omission: 8 }, { difference: 8 }, { finding: "shown in a host" }]) {
+  for (const invalid of [
+    { omission: 8 },
+    { difference: 8 },
+    { basis: 0 },
+    { changed: rows[0].value },
+    { finding: "shown in a host" },
+    { finding: "same picture as the proven unrelated (dark) with 50 dp" },
+  ]) {
     assert.throws(() => summarize([{ ...rows[0], ...invalid }, ...rows.slice(1)]));
   }
 });
@@ -127,6 +134,7 @@ test("the metric host imports only equivalent gaps and preserves unrelated findi
     fs.writeFileSync(file, JSON.stringify(existing));
     publish(file, cells);
     const result = readProofs(file);
+    assert.deepEqual(result, existing);
     assert.equal(result.hosts[key].host, "flutter-styles");
     assert.deepEqual(result.hosts[key].options, ["--metric-lengths"]);
     const others = (data: typeof existing) =>
@@ -150,4 +158,26 @@ test("the metric host imports only equivalent gaps and preserves unrelated findi
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test("compound SDK inputs isolate the proven value and reject simultaneous changes", () => {
+  const native = join(archive, "390x844/controls");
+  for (const group of groups) {
+    if (group === steps) continue;
+    const { trees } = controlInputs(group, native);
+    for (const [property, [zero, other]] of Object.entries(group.controls)) {
+      const omitted = trees["omit-" + property];
+      assert.ok(!cellUses(omitted).has("style." + property + "=length:dp"));
+      for (const name of [zero, other]) assert.notDeepEqual(trees[group.given], trees[name]);
+    }
+  }
+  const caret = groups.find((g) => g.given === "caret");
+  assert.ok(caret);
+  const mixed = {
+    ...caret,
+    controls: { caretOffsetX: ["caretNoX", "caretOtherY"] as [string, string] },
+  };
+  assert.throws(() => controlInputs(mixed, native));
+  const root = controlInputs(caret, native).trees.caret;
+  assert.throws(() => alternatives(root, "caretHeight", report, family), /needs one caretHeight/);
 });

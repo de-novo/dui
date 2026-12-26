@@ -11,7 +11,8 @@ import 'cases.dart' show Piece;
 import 'host_test.dart' show loadFont;
 import 'metric_lengths_test.dart'
     show family, font, itemStyle, paper, rootStyle;
-import 'styles.dart' show block, blue, bytes, column, dp, element, green, red, sand;
+import 'styles.dart'
+    show block, blue, bytes, column, dp, element, green, red, sand;
 
 typedef Sample = (Widget, Piece);
 
@@ -79,7 +80,11 @@ Sample scroll(String scene, GlobalKey tile, ScrollController controller) {
 }
 
 Sample lens(String scene, GlobalKey tile) {
-  final (boxes, piece) = column([block(blue, 100, 28), block(green, 100, 12), block(red, 100, 40)]);
+  final (boxes, piece) = column([
+    block(blue, 100, 28),
+    block(green, 100, 12),
+    block(red, 100, 40),
+  ]);
   final glass = RawMagnifier(
     key: tile,
     size: const Size(50, 20),
@@ -231,7 +236,11 @@ Future<void> capture(
     ),
   );
   await tester.pump();
-  await tester.pump(scene.startsWith('caret') ? const Duration(milliseconds: 250) : const Duration(seconds: 1));
+  await tester.pump(
+    scene.startsWith('caret')
+        ? const Duration(milliseconds: 250)
+        : const Duration(seconds: 1),
+  );
   if (scene.startsWith('caret')) expect(focus.hasFocus, isTrue);
   final tree = element(
     'Column',
