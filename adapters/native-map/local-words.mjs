@@ -3,6 +3,7 @@
 // word goes into which slot; rules/input/flutter-words.v1.json has the words of every language.
 // Without a language the words are the platform's usual ones, and the screen says so.
 import { readFileSync } from "node:fs";
+import { prepareValue } from "./prepare-value.mjs";
 import { weekStartOf } from "./calendar-weeks.mjs";
 
 const { languages } = JSON.parse(readFileSync(new URL("../../rules/input/flutter-words.v1.json", import.meta.url), "utf8"));
@@ -11,35 +12,15 @@ const isText = (value) => typeof value === "string";
 const isNode = (value) => !!value && typeof value === "object" && isText(value.type);
 const USUAL = "en";
 
-/** The parts of a locale, written as `zh_Hant_TW` or `zh-TW`, or as the object of the platform. */
-function localeParts(value) {
-  const given = isNode(value) ? value.arguments : undefined;
-  if (given) return isText(given.languageCode) ? { language: given.languageCode, script: given.scriptCode ?? undefined, region: given.countryCode ?? undefined } : undefined;
-  const [, language, script, region] = /^([A-Za-z]{2,3})(?:[-_]([A-Za-z]{4}))?(?:[-_]([A-Za-z]{2}|\d{3}))?$/.exec(isText(value) ? value : "") ?? [];
-  return language && { language: language.toLowerCase(), script, region: region?.toUpperCase() };
+// Resolve once per locale string. Keep the ICU services and dictionary on the host.
+const cache = new Map();
+function localeNames(locale) {
+  if (cache.has(locale)) return cache.get(locale);
+  const result = prepareValue("localeNames", locale);
+  if (isText(locale) && cache.size < 256) cache.set(locale, result);
+  return result;
 }
-const nameOf = ({ language, script, region }) => [language, script, region].filter(Boolean).join("_");
-
-/** The one of the locales that an app supports which Flutter takes for the one it is given: the
- * nearest one, or else the first.
- * https://api.flutter.dev/flutter/widgets/basicLocaleListResolution.html */
-function resolved(wanted, supported) {
-  const same = (...names) => supported.find((one) => names.every((name) => one[name] === wanted[name]));
-  return (
-    same("language", "script", "region") ?? (wanted.script && same("language", "script")) ?? (wanted.region && same("language", "region")) ?? same("language") ?? supported[0]
-  );
-}
-
-// Traditional Chinese has its words under the region that they were written for.
-const ALIASES = { zh_Hant: "zh_TW", zh_Hant_TW: "zh_TW", zh_Hant_HK: "zh_HK" };
-
-/** The names under which the table has a locale, the nearest one first. */
-function namesOf(locale) {
-  const parts = localeParts(locale) ?? { language: USUAL };
-  const { language, script, region } = parts;
-  const names = [parts, { language, region }, { language, script }].map((one) => ALIASES[nameOf(one)] ?? nameOf(one));
-  return [...new Set([...names, language])].filter((name) => own(languages, name));
-}
+const namesOf = (locale) => localeNames(locale).names.filter((name) => own(languages, name));
 
 /** How a language writes the parts of a date. One whose dates the package does not have gets those
  * of English. */
@@ -55,8 +36,9 @@ const tagOf = (locale) => `${locale.replaceAll("_", "-")}-u-ca-gregory-nu-${DIGI
 /** The first digit of the numbers of a language, when it is not that of Latin: `zeros` by locale.
  * It can differ from that of the dates, as in Arabic outside Egypt. */
 function zeroOf(locale, zeros) {
-  const { language, region } = localeParts(locale) ?? {};
-  return own(zeros, nameOf({ language, region })) ?? own(zeros, language);
+  if (locale === undefined) return;
+  const { language, regional } = localeNames(locale);
+  return own(zeros, regional) ?? own(zeros, language);
 }
 
 const languageHas = (name, label) => {
@@ -92,13 +74,13 @@ export function withLanguage(node, outer = {}, { holders = {}, libraries = [] } 
     if (value !== undefined && value !== null) delete args[name];
     return value ?? undefined;
   };
-  const wanted = localeParts(own(args, names.locale));
-  const supported = names.supported && [own(args, names.supported) ?? names.usual].flat().map(localeParts);
-  if (wanted && (!supported || supported.every(Boolean))) {
+  const supported = names.supported && [own(args, names.supported) ?? names.usual].flat();
+  const selection = prepareValue("language", { wanted: own(args, names.locale), supported });
+  if (selection?.locale !== undefined) {
     take(names.locale);
-    here.locale = nameOf(supported ? resolved(wanted, supported) : wanted);
+    here.locale = selection.locale;
   }
-  if (supported?.every(Boolean)) take(names.supported);
+  if (supported && selection?.valid) take(names.supported);
   const delegates = [own(args, names.delegates) ?? []].flat();
   const given = delegates.filter((one) => isNode(one) && isWords(one) && libraryOf(one, libraries));
   if (given.length) here.words = { ...outer.words, ...ownWords(given, libraries) };
@@ -114,7 +96,7 @@ const filled = (text, values) => text.replaceAll(/\$(\w+)/g, (all, name) => own(
  * names the language there or the word itself. What it says is noted in `screen`. */
 export function speakerAt({ locale, words, isGlobal, targetPlatform } = {}, screen = {}, rules = {}) {
   // The usual delegates have English words of their own; those of the package have every language.
-  const isTranslated = locale !== undefined && (isGlobal || localeParts(locale).language !== USUAL);
+  const isTranslated = locale !== undefined && (isGlobal || localeNames(locale).language !== USUAL);
   const note = () => {
     if (screen.language?.source !== "default") screen.language = locale ? { language: locale.replaceAll("_", "-"), source: "state" } : { language: USUAL, source: "default" };
   };
@@ -158,9 +140,9 @@ function datesOf(rule, { locale: named, isTranslated, words = {}, say, isKnown, 
   const letters = own(words, "material.narrowWeekdays") ?? (locale && datesFor(locale).weekdays);
   if (rule.weeks && letters) found.words.weekdays = letters;
   if (rule.clock && isKnown(rule.clock)) {
-    const format = own(CLOCKS, lastName(say(rule.clock))) ?? say(rule.clock);
-    found.is24Hour = format.startsWith("H");
-    found.words.clock = { separator: /[.h](?=[ ']*mm)/.exec(format)?.[0] ?? ":", isPeriodFirst: format.startsWith("a") };
+    const { is24Hour, clock } = prepareValue("clockFormat", say(rule.clock));
+    found.is24Hour = is24Hour;
+    found.words.clock = clock;
   }
   if (rule.wheels && isTranslated) found.words.wheels = datesFor(locale);
   if (rule.weeks && isTranslated) found.words.dates = datesFor(locale);
@@ -178,22 +160,6 @@ function datesOf(rule, { locale: named, isTranslated, words = {}, say, isKnown, 
   return found;
 }
 
-// The formats of a time as the code of an app names them: members of `TimeOfDayFormat`.
-const CLOCKS = { HH_colon_mm: "HH:mm", HH_dot_mm: "HH.mm", H_colon_mm: "H:mm", h_colon_mm_space_a: "h:mm a", a_space_h_colon_mm: "a h:mm", frenchCanadian: "HH 'h' mm" };
-
-const lastName = (value) => (isText(value) ? value.split(".").at(-1) : value);
-
-/** The word of a rule: of one label, or of the one that another argument chooses (`by`, `of`).
- * A label without a library is one of the `library` around it. `with` names the arguments whose
- * values stand in the word. */
-function chosenWord({ word, by, of = {}, upper = [], with: values = [] }, args, { say, library }) {
-  const sort = lastName(own(args, by));
-  const label = word ?? own(of, sort);
-  if (!label || !values.every((name) => isText(own(args, name)))) return;
-  const text = say(label.includes(".") ? label : `${library}.${label}`, args);
-  return upper.includes(sort) ? text.toUpperCase() : text;
-}
-
 /** The widget with the words that its class writes for the arguments that the app left out. */
 function completed(node, rules = {}, { say, library }) {
   const found = own(rules, node?.type);
@@ -205,9 +171,12 @@ function completed(node, rules = {}, { say, library }) {
       if (isNode(args[name])) args[name] = completed(args[name], rules, { say, library: rule.inside });
       continue;
     }
-    if ([name, ...(rule.unless ?? [])].some((one) => own(args, one) !== undefined && own(args, one) !== null)) continue;
-    const text = chosenWord(rule, args, { say, library });
-    if (text !== undefined) args[name] = text;
+    const keys = [rule.by, ...(rule.unless ?? []), ...(rule.with ?? [])];
+    const observed = Object.fromEntries(keys.map((key) => [key, own(args, key)]));
+    const plan = prepareValue("word", { rule, args: observed, current: args[name], library });
+    if (!plan) continue;
+    const text = say(plan.label, args);
+    args[name] = plan.upper ? text.toUpperCase() : text;
   }
   return { ...node, arguments: args };
 }
@@ -217,8 +186,9 @@ function completed(node, rules = {}, { say, library }) {
 export function withWords(slots, control, speaker, { slots: rules = {} } = {}) {
   const names = [`${control.look}/${control.kind}`, `${control.look}/${control.kind}:${control.variant}`];
   const output = { ...slots };
-  for (const [slot, label] of Object.entries(Object.assign({}, ...names.map((name) => own(rules, name))))) {
-    if (output[slot]?.length || label === null) continue;
+  const filled = Object.keys(slots).filter((name) => slots[name]?.length);
+  const plan = prepareValue("wordSlots", { usual: own(rules, names[0]), variant: own(rules, names[1]), filled });
+  for (const [slot, label] of Object.entries(plan)) {
     if (speaker.isKnown(label)) output[slot] = [speaker.say(label)];
     else speaker.say(label);
   }

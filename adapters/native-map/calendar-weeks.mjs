@@ -1,21 +1,12 @@
 // The weeks of a month on show: on which weekday it begins, what stands above its columns and
 // which days of the months around it fill its rows. Everything counts in UTC.
+import { prepare, instant } from "./calendar-rust.mjs";
 import { minimalDaysOf } from "./cldr-facts.mjs";
 
 export const DAY = 86_400_000;
 
 const monthStart = (date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
 const nextMonth = (date) => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1));
-
-/** The place of the ends of a range on the month on show. One that lies in another month is
- * before the first day or after the last one. In a month whose rows are filled up, the days
- * around it belong to no range, so one that goes on after the month ends on its last day. */
-function rangeOf(selected, end, [start, next], isFilled) {
-  if (!selected || !end || end < start || selected >= next) return {};
-  const days = (next - start) / DAY;
-  if (isFilled) return selected >= start && end >= next ? { "range-end": days - 1 } : {};
-  return { ...(selected < start && { index: -1 }), ...(end >= next && { "range-end": days }) };
-}
 
 /** The numbers of the grid of days. A day outside the month on show has none. `hasRows` counts
  * the weeks of the month, and `isFilled` is a month with the days around it. */
@@ -31,26 +22,13 @@ export function daysOf({
   hasRows,
   isFilled,
 }) {
-  const [start, next] = [monthStart(shown), nextMonth(shown)];
-  const place = (date) =>
-    date && date >= start && date < next ? date.getUTCDate() - 1 : undefined;
-  const days = (next - start) / DAY;
-  const firstWeekday = (start.getUTCDay() - weekStart + 7) % 7;
-  const chosen = [selected, ...others].map(place).filter((number) => number !== undefined);
-  const numbers = {
-    days,
-    firstWeekday,
-    rows: hasRows ? Math.ceil((firstWeekday + days) / 7) : undefined,
-    // `index`, `index-2` and so on when several days are chosen.
-    ...Object.fromEntries(chosen.map((number, at) => [at ? `index-${at + 1}` : "index", number])),
-    "range-end": place(end),
-    today: place(today),
-    // The first and last day that can be chosen, when the month has others.
-    "first-enabled": place(first) || undefined,
-    "last-enabled": last && last < new Date(next - DAY) ? place(last) : undefined,
-    ...rangeOf(selected, end, [start, next], isFilled),
-  };
-  return Object.fromEntries(Object.entries(numbers).filter(([, number]) => number !== undefined));
+  const start = monthStart(shown);
+  return prepare("days", {
+    start: instant(start), next: instant(nextMonth(shown)), weekday: start.getUTCDay(),
+    selected: instant(selected), others: others.map(instant), end: instant(end),
+    today: instant(today), first: instant(first), last: instant(last), weekStart,
+    hasRows: Boolean(hasRows), isFilled: Boolean(isFilled),
+  });
 }
 
 /** The first day of the month after the one on show, and the numbers of its grid: those of the
@@ -97,28 +75,24 @@ export function weekStartOf(locale) {
 export function weekOf({ weekOfYear, yearForWeekOfYear }, locale, weekStart = weekStartOf(locale)) {
   const minimalDays = minimalDaysOf(locale);
   const newYear = Date.UTC(yearForWeekOfYear, 0, 1);
-  const before = (new Date(newYear).getUTCDay() - weekStart + 7) % 7;
-  const first = newYear - before * DAY + (7 - before < minimalDays ? 7 * DAY : 0);
-  const selected = first + (weekOfYear - 1) * 7 * DAY;
-  return { selected: new Date(selected), end: new Date(selected + 6 * DAY) };
+  const week = prepare("week", {
+    newYear, weekday: new Date(newYear).getUTCDay(), weekStart, minimalDays, weekOfYear,
+  });
+  return { selected: new Date(week?.selected), end: new Date(week?.end) };
 }
 
 /** The days of the month before and of the month after that fill `weeks` rows. With `leads` a
  * month that begins on the first day of a week still comes after a week of the month before. */
 export function daysAround(shown, { days, firstWeekday }, { weeks, leads }) {
-  const start = monthStart(shown);
-  const lead = leads && firstWeekday === 0 ? 7 : firstWeekday;
-  const before = Array.from({ length: lead }, (_, at) =>
-    String(new Date(start - (lead - at) * DAY).getUTCDate()),
-  );
-  const after = Array.from({ length: weeks * 7 - lead - days }, (_, at) => String(at + 1));
-  return Object.fromEntries(Object.entries({ before, after }).filter(([, list]) => list.length));
+  const previous = new Date(instant(monthStart(shown)) - DAY).getUTCDate();
+  return prepare("around", { days, firstWeekday, weeks, leads: Boolean(leads), previous });
 }
 
 /** The slot of each day of the month on show that the application decorates. */
-export const decorationsOf = (shown, decorations) =>
-  Object.fromEntries(
-    decorations
-      .filter(({ date }) => date >= monthStart(shown) && date < nextMonth(shown))
-      .map(({ date, decoration }) => [`decoration-${date.getUTCDate()}`, [decoration]]),
-  );
+export function decorationsOf(shown, decorations) {
+  const positions = prepare("decorations", {
+    start: instant(monthStart(shown)), next: instant(nextMonth(shown)),
+    dates: decorations.map(({ date }) => instant(date)),
+  });
+  return Object.fromEntries(Object.entries(positions).map(([slot, at]) => [slot, [decorations[at].decoration]]));
+}

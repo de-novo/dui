@@ -1,62 +1,27 @@
-// `UIImage.SymbolConfiguration` as one record, as UIKit adds its settings up and takes them
-// away again (measured on Mac Catalyst 26.5). The later setting wins, except that a weight of
-// its own stays over the weight of a text style, whichever comes last. A text style takes the
-// place of a point size and a point size that of a text style.
+// Host bindings for UIKit settings. Rust chooses which original font,
+// color, weight and scale members survive the configuration operations.
 import { FONT_RECIPES } from "./apple-fonts.mjs";
-import { isColor, problemOf, typed, typeOf } from "./inputs.mts";
+import { problemOf, typed, typeOf } from "./inputs.mts";
+import { prepareValue } from "./prepare-value.mjs";
 
-const RECORD = "symbolConfiguration";
+const isConfiguration = (arg) => typeOf(arg?.value) === "symbolConfiguration";
 
-// `styleWeight` is the weight of the text style that gave the size, and `ownWeight` a weight
-// of its own; `weight` is the one that draws.
-function join(...parts) {
+export function configuration(args, environment) {
+  const { font, textStyle, self, other, paletteColors } = args;
+  const styled = font ?? (textStyle && FONT_RECIPES.textStyle({ style: textStyle }, environment));
+  if (problemOf(styled?.value)) return styled;
+  const fields = prepareValue("symbol", {
+    args, self: isConfiguration(self), other: isConfiguration(other),
+    font: typeOf(styled?.value) === "font" ? styled.value : undefined,
+  });
+  if (!fields) return;
   const members = {};
-  for (const part of parts) {
-    if (part.pointSize) delete members.styleWeight;
-    Object.assign(members, part);
+  for (const [key, field] of Object.entries(fields)) {
+    if (field.base) members[key] = args[field.base].value[field.member];
+    else if (field.font) members[key] = styled.value[field.font];
+    else if (field.source) members[key] = args[field.source];
+    else if (field.palette !== undefined) members[key] = { value: paletteColors.value[field.palette] };
+    else members[key] = field;
   }
-  delete members.weight;
-  const weight = members.ownWeight ?? members.styleWeight;
-  return weight ? { ...members, weight } : members;
+  return typed("symbolConfiguration", members);
 }
-
-const hasWeight = (weight) => (weight?.value ?? "unspecified") !== "unspecified";
-
-const drop = (record, names) => join(Object.fromEntries(Object.entries(record).filter(([name]) => !names.includes(name))));
-
-const WITHOUT = {
-  /** The size of the text style stays, its weight goes. */
-  textStyle: (record) => drop(record, ["styleWeight"]),
-  scale: (record) => drop(record, ["scale"]),
-  weight: (record) => drop(record, ["ownWeight"]),
-  pointSizeAndWeight: (record) => drop(record, record.styleWeight ? ["ownWeight"] : ["ownWeight", "pointSize"]),
-};
-
-function sizeOf({ size, weight = { value: "regular" } }, isStyle) {
-  return { pointSize: size, [isStyle ? "styleWeight" : "ownWeight"]: weight };
-}
-
-function colorsOf({ hierarchicalColor, paletteColors, mode }) {
-  const members = hierarchicalColor ? { mode: { value: "hierarchical" }, primary: hierarchicalColor } : {};
-  if (paletteColors) {
-    const list = paletteColors.value;
-    if (!Array.isArray(list) || !list.length || list.length > 3 || !list.every(isColor)) return;
-    members.mode = { value: "palette" };
-    ["primary", "secondary", "tertiary"].forEach((name, k) => list[k] && (members[name] = { value: list[k] }));
-  }
-  return mode ? { ...members, mode } : members;
-}
-
-export const SYMBOL_RECIPES = {
-  [RECORD]: ({ self, other, font, textStyle, hierarchicalColor, paletteColors, mode, weight, without, ...rest }, environment) => {
-    const base = [self, other].filter(Boolean).map(({ value }) => (typeOf(value) === RECORD ? value : undefined));
-    if (base.includes(undefined)) return;
-    const styled = font ?? (textStyle && FONT_RECIPES.textStyle({ style: textStyle }, environment));
-    if (problemOf(styled?.value)) return styled;
-    const colors = colorsOf({ hierarchicalColor, paletteColors, mode });
-    if (!colors || ((font || textStyle) && typeOf(styled?.value) !== "font")) return;
-    const size = styled ? sizeOf(styled.value, !font) : {};
-    const members = join(...base, rest, hasWeight(weight) ? { ownWeight: weight } : {}, size, colors);
-    return typed(RECORD, without ? WITHOUT[without.value](members) : members);
-  },
-};

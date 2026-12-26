@@ -14,6 +14,7 @@ mod calendar_parts;
 mod compose_parts;
 mod drawings;
 mod edge_parts;
+mod level_ticks;
 mod moves;
 mod parts;
 mod selected_text;

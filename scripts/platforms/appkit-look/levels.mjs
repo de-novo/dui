@@ -1,4 +1,5 @@
 // The level indicators: bars whose color follows the warning and critical values, and stars.
+import ticks from "../../../rules/controls/measured/appkit-level-ticks.json" with { type: "json" };
 import { ACCESSORY, ACCESSORY_OPEN, accessoryGauges } from "../accessory-gauge.mjs";
 import { star } from "../shapes.mjs";
 import { round } from "./facts.mjs";
@@ -70,16 +71,46 @@ function accessories(facts) {
   return accessoryGauges(facts, colors, { open: { fontSize: 24, marginBottom: 2, fontWeight: 500 }, whole: { fontSize: 25.2, fontWeight: 500 } });
 }
 
+const withTicks = ["variant:continuous", "has:tickMarks", "!is:tickMarks=0"];
+
+/// Each division is measured from the far end, rounded down to whole points.
+/// The first tick is flush with the start. A lone tick is centered.
+function tickRow(side) {
+  const { rowHeight, width, insetFromEnd, major, minor } = ticks;
+  const start = side === "before" ? 0 : rowHeight - major.height;
+  const right = { times: "to-end", percent: 100, plus: insetFromEnd, floor: true };
+  return {
+    name: side,
+    source: "levelTicks",
+    only: [...withTicks, `has:mark-${side}`],
+    style: { height: rowHeight },
+    parts: [{
+      name: "tick",
+      repeat: "tickMarks",
+      style: { position: "absolute", pixelSnapping: side === "before" ? "round" : "round-half-down", width, right, top: start + (major.height - minor.height) / 2, height: minor.height, background: "$levelMinor" },
+      when: [
+        { if: ["first"], style: { right: { percent: 100, plus: -width } } },
+        { if: ["first", "last"], style: { right: { percent: 50, plus: -width / 2, floor: true } } },
+        { if: ["major-tick"], style: { top: start, height: major.height, background: "$levelMajor" } },
+      ],
+    }],
+  };
+}
+
 /// A capacity bar: `continuous` is one track with its filled part, `discrete` a row of cells.
 /// `linear` is the gauge of SwiftUI, the first with labels around it.
 export function gauge(facts) {
   const { height } = facts.frame("gauge.continuous");
+  for (const [name, { light, dark }] of [["levelMinor", ticks.minor], ["levelMajor", ticks.major]]) {
+    facts.add(name, { light, dark, source: "levelTicks" });
+  }
   const words = (slot, style = {}) => ({ name: slot, only: [`!${ACCESSORY}`, `slot:${slot}`], style: { whiteSpace: "nowrap", ...style }, slot });
   return {
     source: "level",
     defaults: { minimum: 0, maximum: 5, value: 0, warning: 0, critical: 0 },
     open: [
-      { if: ["has:tickMarks"], what: "The tick marks under the bar" },
+      { if: ["has:tickMarks", "!variant:continuous"], what: "The tick marks under the bar" },
+      { if: [...withTicks, "has:mark-before", "has:mark-after"], what: "Marks on both sides of a level indicator" },
       { if: [TIERED, "!is:minimum=0"], what: "Where the colors of the cells change when the level does not begin at zero" },
       ...ACCESSORY_OPEN,
     ],
@@ -87,6 +118,8 @@ export function gauge(facts) {
       name: "root",
       style: { width: "fill", direction: "column", alignItems: "stretch", height, color: "$label" },
       when: [
+        { if: withTicks, style: { height: ticks.intrinsicHeight, justifyContent: "center" } },
+        { if: [...withTicks, "has:mark-before", "has:mark-after"], style: { height: ticks.intrinsicHeight + ticks.rowHeight } },
         { if: ["variant:linear"], style: { height: "auto", justifyContent: "center", lineHeight: 16 } },
         { if: [ACCESSORY], style: { height: "auto" } },
         { if: ["variant:accessory-circular|accessory-circular-capacity"], style: { width: "auto" } },
@@ -94,7 +127,9 @@ export function gauge(facts) {
       parts: [
         ...accessories(facts),
         words("label", { alignSelf: "center", marginBottom: 8 }),
+        tickRow("before"),
         { name: "row", only: [`!${ACCESSORY}`], style: { alignItems: "center", gap: 8 }, parts: [words("minimum-label"), bar(facts), words("maximum-label")] },
+        tickRow("after"),
         words("value-label", { alignSelf: "center", marginTop: 5 }),
       ],
     },
