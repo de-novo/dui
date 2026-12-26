@@ -15,7 +15,9 @@ fn selected(v: &F) -> Option<Rule> {
     let base = catalog::lookup(v.string("input")?)?;
     let mut rule = if base.writes.is_some() {
         let w = catalog::selected(base, v)?;
-        serde_json::from_slice::<Rule>(&serde_json::to_vec(&w).ok()?).ok()?
+        // Typed constants such as font feature settings require integer
+        // tokens. Keep the original distinction between 1 and 1.0.
+        serde_json::from_value::<Rule>(w.to_json()).ok()?
     } else {
         if base.part.is_some() {
             return None;
@@ -24,6 +26,10 @@ fn selected(v: &F) -> Option<Rule> {
     };
     if let Some(axis) = v.field("yAxis") {
         rule.rest.insert("yAxis".into(), axis.clone());
+    }
+    if rule.kind.as_deref() == Some("owner") {
+        rule.constant = Some(rule.rest.get("owners")?.field(v.string("owner")?)?.clone());
+        rule.kind = Some("constant".to_owned());
     }
     Some(rule)
 }
@@ -57,11 +63,66 @@ fn registered(rule: &Rule, v: &F) -> Option<Converted> {
         .convert_value(rule.kind.as_deref()?, v.field("value"), &context)
 }
 
+fn shape(rule: &Rule, v: &F) -> Option<F> {
+    let mut options = crate::inputs::register::options(rule);
+    for field in ["direction", "size", "container", "parent", "owner", "yAxis"] {
+        options.assign(field, v.field(field));
+    }
+    let context = serde_json::from_value(v.at("element").to_json()).ok()?;
+    let value = shapes::read(
+        rule.kind.as_deref()?,
+        v.at("value"),
+        &v.at("unit").to_json(),
+        &options,
+        &context,
+    )?;
+    serde_json::from_value(value).ok()
+}
+
 pub(super) fn convert(v: &F) -> Option<F> {
     let rule = selected(v)?;
-    let mut value = if let Some(value) = v.field("prepared") {
-        // A reader with SDK dependencies returned its concrete model value.
-        value.clone()
+    let kind = rule.kind.as_deref()?;
+    let mut value = if v.has("element") {
+        shape(&rule, v)?
+    } else if matches!(
+        kind,
+        "dashes"
+            | "composeShadow"
+            | "flutterShadows"
+            | "cssShadows"
+            | "attributedShadow"
+            | "translate"
+            | "scale"
+            | "cornerClip"
+            | "alignmentPosition"
+            | "flutterBlurRadius"
+            | "roundedClip"
+    ) {
+        let mut request = v.clone();
+        request.put("kind", text(kind));
+        values::convert(&request)?
+    } else if let Some(args) = v.field("android") {
+        let result = crate::android::declaration(kind, args)?;
+        if result == F::Null {
+            return Some(F::object([("skip", F::Bool(true))]));
+        }
+        if result.has("ask") || result.has("error") {
+            return Some(result);
+        }
+        result
+    } else if kind == "composeForeground" {
+        if v.has("unit") {
+            return None;
+        }
+        if let Some(solid) = crate::drawing::foreground::solid(&v.at("value").to_json()) {
+            serde_json::from_value(solid).ok()?
+        } else {
+            let paint = crate::android::declaration("composeBrush", v)?;
+            if paint == F::Null {
+                return Some(F::object([("skip", F::Bool(true))]));
+            }
+            paint
+        }
     } else {
         match registered(&rule, v) {
             None => return Some(F::object([("delegate", F::Bool(true))])),

@@ -41,7 +41,11 @@ pub(super) fn selected(rule: &Rule, v: &F) -> Option<F> {
     if yes(v, "list") {
         return rule.rest.get("list").cloned();
     }
-    let i = usize::try_from(v.at("index").number()? as u64).ok()?;
+    let n = number(v.at("index"))?;
+    if n < 0. || n.fract() != 0. {
+        return None;
+    }
+    let i = n as usize;
     let write = rule.writes.as_ref()?.get(i)?;
     if !write.has("by") {
         return Some(write.clone());

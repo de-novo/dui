@@ -4,8 +4,8 @@ import { chosen, optional, argumentsOf, argumentOf, decision } from "./style-bin
 import { resolve } from "./style-resolution.mjs";
 import { call, registeredValue, rustValue } from "./rust.mts";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
-import { convertShape, outlineGap, SHAPE_KINDS, inputGroups, definingInput } from "./inputs.mts";
-import { groups as drawingGroups, composeForeground } from "./drawing.mts";
+import { shapeDeclaration, outlineGap, SHAPE_KINDS, inputGroups, definingInput } from "./inputs.mts";
+import { groups as drawingGroups } from "./drawing.mts";
 import { RELATIVE_GROUPS } from "./relative-layout.mjs";
 import { ANDROID_GROUPS, ANDROID_KINDS, convertAndroid, modelGap, NOTHING } from "./android-kinds.mjs";
 import { convertView, VIEW_KINDS } from "./android-views.mjs";
@@ -40,32 +40,26 @@ export function axisGradient(value, coordinates, { isMask = false } = {}) {
   return rustValue(isMask ? "alphaGradient" : "axisGradient", value, undefined, undefined, { coordinates });
 }
 
-// A specialized reader can require SDK type tags or request another
-// original fact. Its result still goes through the defining declaration.
-function specialized(kind, value, unit, options) {
-  if (kind === "owner") return constant(options.owners[options.owner]);
-  if (["composeShadow", "flutterShadows", "cssShadows", "attributedShadow"].includes(kind))
-    return declaration("value", { kind, value, unit }, shadowField) ?? undefined;
-  if (SHAPE_KINDS.has(kind)) return convertShape(kind, value, unit, options);
-  if (kind === "dashes") return declaration("value", { kind, value, unit, invalid: typeof value === "number" && !Number.isFinite(value) }) ?? undefined;
-  if (kind === "composeForeground") return composeForeground(convertAndroid, value, unit);
-  if (ANDROID_KINDS.has(kind)) return convertAndroid(kind, value, unit, options);
-  if (VIEW_KINDS.has(kind)) return convertView(kind, value, unit, options);
-  if (["translate", "scale", "cornerClip", "alignmentPosition", "flutterBlurRadius", "roundedClip"].includes(kind))
-    return declaration("value", { kind, value, unit }) ?? undefined;
-  if (Number.isFinite(value)) throw new Error("Unknown conversion " + kind);
-}
-
+// Keep callback-driven platform readers lazy. Never serialize an opaque
+// SDK argument before a reader has requested its concrete value.
 function convertValue(kind, value, unit, options, selection) {
   const { direction, swapSides = true, yAxis } = options;
   const binding = { ...selection, direction, swapSides: !!swapSides, yAxis };
-  if (!SHAPE_KINDS.has(kind) && kind !== "owner" && (registeredValue(kind) || options.values)) {
-    const answer = declaration("write", { ...binding, value, unit });
+  if (SHAPE_KINDS.has(kind)) return shapeDeclaration(kind, value, unit, options, binding);
+  if (kind === "owner") return declaration("write", { ...binding, owner: options.owner }) ?? undefined;
+  if (["composeShadow", "flutterShadows", "cssShadows", "attributedShadow"].includes(kind))
+    return declaration("write", { ...binding, value, unit }, shadowField) ?? undefined;
+  const android = ANDROID_KINDS.has(kind);
+  const view = VIEW_KINDS.has(kind);
+  if (registeredValue(kind) || options.values || !(android || view)) {
+    const invalid = kind === "dashes" && typeof value === "number" && !Number.isFinite(value);
+    const answer = declaration("write", { ...binding, value, unit, invalid });
+    if (answer?.skip) return NOTHING;
     if (!answer?.delegate) return answer ?? undefined;
   }
-  const prepared = specialized(kind, value, unit, options);
-  if (!prepared || prepared === NOTHING) return prepared;
-  return declaration("write", { ...binding, prepared }) ?? undefined;
+  if (android) return convertAndroid(kind, value, unit, options, binding);
+  if (view) return convertView(kind, value, unit, options, binding);
+  if (Number.isFinite(value)) throw new Error("Unknown conversion " + kind);
 }
 
 function sideOf({ property, mirrored }, { direction, swapSides = true }) {
@@ -336,6 +330,8 @@ export function convertNativeStyles(facts, sourceForGroup, others = []) {
 // write also names its constant, which does not depend on the fact's value. An assessed
 // gap lists the properties it makes incomplete, ranked above every write.
 export function inputWrites(input) {
+  // Displaced writes and group failures have no defining input.
+  if (input === undefined) return [];
   return declaration("properties", input).map((row) => {
     const { property, precedence } = row;
     const entry = { property, precedence: row.gap ? Infinity : row.default ? -Infinity : precedence };

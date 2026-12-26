@@ -139,3 +139,38 @@ fn explicit_reset_remains_visible_while_ordinary_missing_values_do_not() {
     assert_eq!(row.items()[1].number(), Some(1.));
     assert_eq!(plan.at("inherited").items().len(), 1);
 }
+
+#[test]
+fn the_owner_and_element_select_the_value_with_its_property() {
+    let tint = r#"{"input":"Android/R.attr.tint","index":1,"owner":"ImageView"}"#;
+    let selected = read(Action::Write, tint).expect("tint mode");
+    assert_eq!(
+        selected.at("style").string("property"),
+        Some("contentTintMode")
+    );
+    assert_eq!(
+        selected.at("style").at("value").string("value"),
+        Some("source-atop")
+    );
+    assert!(read(Action::Write, &tint.replace("ImageView", "unknown")).is_none());
+    let row = r#"{"input":"Flutter/rendering.RenderRotatedBox.quarterTurns","value":2,"element":{"siblings":{}}}"#;
+    let shape = read(Action::Write, row).expect("rotation");
+    assert_eq!(
+        shape.at("style").string("property"),
+        Some("layoutQuarterTurns")
+    );
+    assert!(read(Action::Write, &row.replace("2,", "0.5,")).is_none());
+}
+
+#[test]
+fn nested_feature_constants_preserve_integer_tokens() {
+    let input = r#"{"input":"iOS/SwiftUICore.View.monospacedDigit()","index":0}"#;
+    let pair = read(Action::Write, input).expect("tabular digits");
+    let style = pair.at("style");
+    assert_eq!(style.string("property"), Some("fontFeatures"));
+    let [feature] = style.at("value").at("settings").items() else {
+        panic!("single setting")
+    };
+    assert_eq!(feature.string("tag"), Some("tnum"));
+    assert_eq!(feature.at("value").number(), Some(1.0));
+}

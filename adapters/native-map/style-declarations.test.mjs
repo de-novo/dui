@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { convertElement } from "../../scripts/platforms/convert.mjs";
 import { convertNativeStyles, inputWrites } from "./style-facts.mjs";
 import { resolveValues, factProblem } from "./native-values.mjs";
 
@@ -7,6 +8,7 @@ const from = { syntax: "inline", text: "source", location: { file: "test", line:
 const fact = (path, value, unit) => ({ platform: "Android", path, value, unit, from });
 
 test("accepted declarations retain source identity and failures keep their own location", () => {
+  assert.deepEqual(inputWrites(undefined), []);
   const bad = fact("R.attr.transformPivotX", "missing");
   const next = fact("R.attr.alpha", 0.5);
   next.from = { ...from, text: "second" };
@@ -35,4 +37,45 @@ test("an earlier unknown SDK argument wins over malformed following fields", () 
   const bad = { value: { api: "notAColor" } };
   assert.equal(factProblem(color({ white: bad, alpha: null })), "Unknown SDK value notAColor");
   assert.match(factProblem(color({ alpha: null, white: bad })), /Unreadable arguments/);
+});
+
+const dp = (value) => ({ value, unit: "dp" });
+const color = [1, 2, 3, 255];
+const styles = (target) => Object.fromEntries(target.style.map(({ property, value }) => [property, value]));
+
+test("a dashed drawable keeps the stroke on the element or the alias target", () => {
+  const stroke = { width: dp(2), color, dashWidth: dp(5), dashGap: dp(3) };
+  const drawable = { drawable: "shape", stroke };
+  const direct = convertElement([fact("R.attr.background", drawable)]);
+  const split = convertElement([fact("R.attr.backgroundSplit", drawable)]);
+  assert.deepEqual(split.style, []);
+  assert.equal(split.parts[0].on, "splitBar");
+  assert.deepEqual(styles(direct), styles(split.parts[0]));
+  const actual = styles(direct);
+  assert.deepEqual(actual.borderStyle, { kind: "keyword", value: "dashed" });
+  assert.equal(actual.borderColor.value, "#010203ff");
+  assert.deepEqual(actual.borderWidth, { kind: "length", ...dp(2) });
+  assert.deepEqual(actual.borderDashLength, { kind: "length", ...dp(5) });
+  assert.deepEqual(actual.borderDashGap, { kind: "length", ...dp(3) });
+  const invalid = { ...drawable, stroke: { ...stroke, dashGap: dp(-1) } };
+  const rejected = convertElement([fact("R.attr.background", invalid)]);
+  assert.ok(rejected.unresolvedStyle.length);
+  assert.equal(styles(rejected).borderDashGap, undefined);
+});
+
+test("a percentage shape on a fill and an inner border shares a radius basis", () => {
+  const api = "androidx.compose.foundation.shape.RoundedCornerShapeKt.RoundedCornerShape";
+  const shape = { value: { api, args: { size: { value: 25, unit: "percent" } } } };
+  for (const [name, extra] of [["BackgroundKt.background", {}], ["BorderKt.border", { width: dp(2) }]]) {
+    const path = "androidx.compose.foundation." + name;
+    const value = { color: { value: color }, shape, ...extra };
+    const target = convertElement([{ platform: "Compose", path, from, value }]);
+    assert.deepEqual(target.unresolvedStyle, []);
+    const actual = styles(target);
+    for (const side of ["TopLeft", "TopRight", "BottomRight", "BottomLeft"])
+      assert.deepEqual(actual["border" + side + "Radius"], { kind: "length", value: 25, unit: "percent" });
+    assert.deepEqual(actual.cornerRadiusBasis, { kind: "keyword", value: "short-side" });
+    if (extra.width) assert.deepEqual(actual.outlineOffset, { kind: "length", ...dp(-2) });
+    else assert.equal(actual.background.value, "#010203ff");
+  }
 });
