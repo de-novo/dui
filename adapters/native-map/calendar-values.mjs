@@ -13,72 +13,17 @@ import {
   weekStartOf,
 } from "./calendar-weeks.mjs";
 import { periodSpaces } from "./cldr-facts.mjs";
-import { allowedDays, closedDays } from "./closed-days.mjs";
-import { dateWheels } from "./date-wheels.mjs";
-import { enteredFacts, enteredTexts } from "./entered-dates.mjs";
-import { dayNumbers, dialNumbers, inDigits } from "./number-digits.mjs";
-import { numbersAround, placesOf, wheelsOf, writerFor } from "./wheel-rows.mjs";
-import { yearsOf } from "./year-list.mjs";
+import { allowedDays, closedDays, dateOf, enteredFacts, enteredTexts, ofFields, secondsOf, yearsOf } from "./calendar-host.mjs";
+import { dateWheels, numbersAround, placesOf, wheelsOf, writerFor } from "./wheel-rows.mjs";
+import { prepareValue } from "./prepare-value.mjs";
+
+export { dateOf, secondsOf };
 
 const { controls } = JSON.parse(
   readFileSync(new URL("../../rules/input/calendar-formats.v1.json", import.meta.url), "utf8"),
 );
 const LOCALE = "en-US";
-const isRecord = (value) => !!value && typeof value === "object" && !Array.isArray(value);
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
-
-/** The fields of a date an application writes: `{year, month, day, hour, minute, second}`,
- * also as the arguments of an object such as `DateTime`. */
-function ofFields(value) {
-  const { year, month = 1, day = 1, hour = 0, minute = 0, second = 0 } = value.arguments ?? value;
-  const fields = [year, month, day, hour, minute, second];
-  return fields.every(Number.isInteger)
-    ? new Date(Date.UTC(year, month - 1, day, hour, minute, second))
-    : undefined;
-}
-
-// The time an instant has in a zone, as if it were written there.
-function inZone(date, timeZone) {
-  const format = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-    second: "numeric",
-  });
-  return ofFields(
-    Object.fromEntries(format.formatToParts(date).map(({ type, value }) => [type, Number(value)])),
-  );
-}
-
-/** A date as UTC fields: from its fields, an ISO text, the `mm/dd/yyyy` of an Android layout
- * or milliseconds since 1970. An instant,
- * which a number and a text with a zone are, takes the zone of the control. */
-export function dateOf(value, timeZone = "UTC") {
-  if (isRecord(value)) return ofFields(value);
-  const american = typeof value === "string" && value.match(/^(\d\d?)\/(\d\d?)\/(\d{4})$/);
-  if (american) return ofFields({ month: +american[1], day: +american[2], year: +american[3] });
-  const text = typeof value === "string";
-  if (!text && !Number.isFinite(value)) return;
-  const instant = !text || /(Z|[+-]\d\d:?\d\d)$/.test(value);
-  const date = new Date(text && !instant && value.includes("T") ? value + "Z" : value);
-  if (Number.isNaN(date.getTime())) return;
-  return instant && timeZone !== "UTC" ? inZone(date, timeZone) : date;
-}
-
-/** A length of time in seconds: a number of them, or an object such as `Duration`. */
-export function secondsOf(value) {
-  if (Number.isFinite(value)) return value;
-  if (!isRecord(value)) return;
-  const { hours = 0, minutes = 0, seconds = 0 } = value.arguments ?? value;
-  // Preserve numeric coercion of multiplied fields. An added string or
-  // object would concatenate, so it cannot yield a finite duration.
-  if (typeof seconds === "string" || (typeof seconds === "object" && seconds !== null)) return;
-  return prepare("duration", { hours: Number(hours), minutes: Number(minutes), seconds: Number(seconds) });
-}
 
 // The caller distinguishes an absent skeleton from a present field with
 // no width, for which Intl uses its default.
@@ -165,12 +110,7 @@ const clockOf = (rule, { hour, minute, is24Hour }) =>
 const timeParts = (seconds) => prepare("parts", seconds);
 
 function timerOf(names, seconds, columns = "hms") {
-  const { hour, minute, second } = timeParts(seconds);
-  const slots = {};
-  if (columns.includes("h")) slots.hour = [`${hour} ${hour === 1 ? names.hour : names.hours}`];
-  if (columns.includes("m")) slots.minute = [`${minute} ${names.minute}`];
-  if (columns.includes("s")) slots.second = [`${second} ${names.second}`];
-  return { slots, numbers: {} };
+  return prepareValue("timer", { names, columns, parts: timeParts(seconds) });
 }
 
 /** The wheels of a timer, whose columns start at nothing, and the name beside each. */
@@ -220,8 +160,10 @@ const weekStartFor = (rule, { weekLocale }, locale) =>
 function ownDigits(rule, { words, is24Hour }, { slots, numbers }) {
   const zero = words?.zero;
   if (!zero) return {};
-  const clock = rule.clock && Object.fromEntries(["hour", "minute"].filter((name) => slots[name]).map((name) => [name, slots[name].map((text) => inDigits(text, zero))]));
-  return { ...(rule.grid && dayNumbers(numbers.days, zero)), ...clock, ...(numbers.hour !== undefined && dialNumbers(is24Hour, zero)) };
+  return prepareValue("digits", {
+    zero, days: rule.grid ? numbers.days : undefined, dial: numbers.hour !== undefined, long: is24Hour,
+    hour: rule.clock ? slots.hour : undefined, minute: rule.clock ? slots.minute : undefined,
+  });
 }
 
 /** The numbers of the days that the app does not allow, in the month on show and, under names of

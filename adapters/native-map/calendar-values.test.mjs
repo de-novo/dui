@@ -2,10 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { calendarFacts, calendarOf, dateOf, isCalendarValue, secondsOf } from "./calendar-values.mjs";
 import { daysOf, weekOf } from "./calendar-weeks.mjs";
-import { closedDays } from "./closed-days.mjs";
-import { dateIn } from "./entered-dates.mjs";
+import { closedDays, dateIn, yearsOf } from "./calendar-host.mjs";
 import { wheelsOf } from "./wheel-rows.mjs";
-import { yearsOf } from "./year-list.mjs";
 
 const at = (day) => new Date(day);
 const picker = { platform: "flutter", look: "flutter", kind: "date-picker" };

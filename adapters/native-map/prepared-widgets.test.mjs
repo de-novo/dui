@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ACTIONS } from "./content-actions.mjs";
-import { formatted, withClockText } from "./clock-texts.mjs";
-import { clearOf } from "./corner-insets.mjs";
+import { formatted, withClockText } from "./calendar-host.mjs";
+import { clearOf } from "./prepared-values.mjs";
 import { withLanguage } from "./local-words.mjs";
 
 const fresh = () => ({ children: [], numbers: {}, slots: {}, unresolved: [], uncalled: [] });
