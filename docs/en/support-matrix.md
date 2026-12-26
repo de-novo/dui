@@ -29,16 +29,16 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 7031/8910 |
+| `gpui` | 7032/8910 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
 | `web` | 5791/8910 |
 
-Of the supported GPUI style cells, 5789 use Chrome as the primary reference, 1242 use a native host and 0 have no classified reference. Of 565 placeholders, 553 mark `=unresolved` and 12 stand in for concrete values. Another 1314 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5789 use Chrome as the primary reference, 1243 use a native host and 0 have no classified reference. Of 565 placeholders, 553 mark `=unresolved` and 12 stand in for concrete values. Another 1313 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
-Across 19 host variants, the raw verdicts record 304 direct matches, 1600 equivalent pictures, 108 cases with no visible effect and 8 with only unequal pictures. Counting each cell once across all hosts gives 194 direct matches, 1048 equivalent pictures, 50 with no visible effect and 3 unequal.
+Across 20 host variants, the raw verdicts record 305 direct matches, 1600 equivalent pictures, 108 cases with no visible effect and 8 with only unequal pictures. Counting each cell once across all hosts gives 195 direct matches, 1048 equivalent pictures, 50 with no visible effect and 3 unequal.
 
 Concrete values drawn as placeholders appear in `summary.concretePlaceholderCells` and count toward unsupported values. The recorded cells are `style.backdropBlur=length:percent`, `style.borderBottomWidth=length:percent`, `style.borderLeftWidth=length:percent`, `style.borderRightWidth=length:percent`, `style.borderTopWidth=length:percent`, `style.borderWidth=length:percent`, `style.shadowBlur=length:percent`, `style.shadowSpread=length:percent`, `style.shadowX=length:percent`, `style.shadowY=length:percent`, `style.textDecorationThickness=auto`, `style.textDecorationThickness=from-font`.
 
@@ -53,10 +53,10 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 
 | Source | Registered | Linked | Aliases | Bundles | No writes | Unconverted | Dedicated concepts | Reset only | No GPUI data | None supported | Partial GPUI | Direct | Equivalent | No visible effect | Unequal |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `Android` | 519 | 391 | 160 | 120 | 8 | 142 | 163 | 0 | 0 | 3 | 45 | 37 | 265 | 3 | 0 |
-| `Compose` | 1014 | 846 | 563 | 166 | 2 | 467 | 188 | 0 | 0 | 1 | 51 | 31 | 152 | 10 | 0 |
-| `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 200 | 0 | 0 | 6 | 60 | 30 | 312 | 10 | 0 |
-| `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 78 | 0 | 0 | 0 | 11 | — | — | — | — |
+| `Android` | 519 | 391 | 160 | 120 | 8 | 142 | 163 | 0 | 0 | 3 | 44 | 37 | 265 | 3 | 0 |
+| `Compose` | 1014 | 846 | 563 | 166 | 2 | 467 | 188 | 0 | 0 | 1 | 50 | 31 | 152 | 10 | 0 |
+| `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 200 | 0 | 0 | 6 | 59 | 30 | 312 | 10 | 0 |
+| `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 78 | 0 | 0 | 0 | 10 | 1 | 0 | 0 | 0 |
 | `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 119 | 0 | 0 | 4 | 21 | 19 | 46 | 11 | 1 |
 | `Qt` | 29 | 29 | 0 | 0 | 0 | 24 | 20 | 0 | 0 | 1 | 3 | — | — | — | — |
 | `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 16 | — | — | — | — |
@@ -361,7 +361,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `wrapShape` | `-webkit-shape-outside`, `all`, `shape-outside` | conservative | yes | no | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 15/16 | 0/0 | 0/0 | 0/0 | 0/0 | 15/16 | layout 15/16 |
 | `imageCrop` | `all`, `object-view-box` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | 1 | 1 | 0/0 | 7/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
 | `imageSlice` | — | — | no | no | — | — | 1 | — | — | — | — | — | — | 1 | 1 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
-| `foregroundLayers` | — | — | no | no | 4 | 1 | 2 | 1 | — | — | — | — | — | — | — | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/6 | 4/6 |
+| `foregroundLayers` | — | — | no | no | 4 | 1 | 2 | 1 | — | — | — | — | — | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/6 | 5/6 |
 | `boxShape` | `all`, `border-shape` | conservative | no | no | 81 | 43 | 1 | — | — | — | — | 2 | — | 1 | 4 | 0/0 | 10/11 | 0/0 | 0/0 | 0/0 | 0/0 | 10/11 | 10/11 |
 | `placementVisibility` | `all`, `position-visibility` | conservative | yes | no | — | — | 11 | — | — | — | — | 2 | — | — | — | 0/0 | 6/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | layout 6/7 |
 | `willChange` | `all`, `will-change` | conservative, hint | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 22/23 | 0/0 | 0/0 | 0/0 | 0/0 | 22/23 | layout 22/23 |

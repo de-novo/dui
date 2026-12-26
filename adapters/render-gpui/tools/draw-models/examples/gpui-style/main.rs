@@ -59,7 +59,7 @@ fn cases(base: Node, probes: &[(&str, &str)]) -> Vec<(String, Node)> {
     list
 }
 
-fn draw(dir: &Path, cases: &[(String, Node)], w: i32, h: i32) -> Result<()> {
+fn draw<'a>(dir: &Path, names: impl Iterator<Item = &'a str>, w: i32, h: i32) -> Result<()> {
     let binary = env::current_exe()?
         .parent()
         .and_then(Path::parent)
@@ -67,7 +67,7 @@ fn draw(dir: &Path, cases: &[(String, Node)], w: i32, h: i32) -> Result<()> {
         .join("draw-models");
     let list = dir.join("draw.tsv");
     let mut jobs = String::new();
-    for (name, _) in cases {
+    for name in names {
         let model = dir.join(format!("{name}.json"));
         let png = dir.join(format!("dui/{name}.png"));
         jobs.push_str(&format!(
@@ -89,30 +89,44 @@ fn draw(dir: &Path, cases: &[(String, Node)], w: i32, h: i32) -> Result<()> {
     Ok(())
 }
 
+/// Keep the two historical commands and give the proof recorder a fresh pair of runs.
 fn main() -> Result<()> {
-    let overlap = match env::args().nth(1).as_deref() {
-        None => false,
-        Some("--overlap") => true,
-        Some(arg) => return Err(format!("unknown option {arg}").into()),
-    };
+    let mut args = env::args().skip(1);
+    match args.next().as_deref() {
+        None => run(false, Path::new("target/gpui-style"), false),
+        Some("--overlap") => run(true, Path::new("target/gpui-style-overlap"), false),
+        Some("--proof") => {
+            let root = args.next().ok_or("missing proof destination")?;
+            let root = Path::new(&root);
+            fs::create_dir(root)?;
+            run(false, &root.join("ordinary"), false)?;
+            run(true, &root.join("overlap"), true)
+        }
+        Some(arg) => Err(format!("unknown option {arg}").into()),
+    }
+}
+
+fn run(overlap: bool, folder: &Path, control: bool) -> Result<()> {
     let mut converter = model::Converter::default();
     let mut failures = 0;
     for (w, h) in [(390, 844), (1440, 920)] {
-        let (folder, cases) = if overlap {
-            (
-                "target/gpui-style-overlap",
-                cases(overlap::scene(w, h), overlap::PROBES),
-            )
+        let cases = if overlap {
+            cases(overlap::scene(w, h), overlap::PROBES)
         } else {
-            ("target/gpui-style", cases(scene::scene(w, h), PROBES))
+            cases(scene::scene(w, h), PROBES)
         };
-        let dir = Path::new(folder).join(format!("{w}x{h}"));
+        let dir = folder.join(format!("{w}x{h}"));
         for folder in ["native", "dui"] {
             fs::create_dir_all(dir.join(folder))?;
         }
         native::capture(&cases, w, h, &dir.join("native"))?;
         converter.write(&cases, &dir)?;
-        draw(&dir, &cases, w, h)?;
+        let names = cases.iter().map(|(name, _)| name.as_str());
+        let extra = control.then_some("without-order");
+        if control {
+            model::without_order(&dir)?;
+        }
+        draw(&dir, names.chain(extra), w, h)?;
         failures += score::check(&dir, &cases, (w * h) as usize)?;
     }
     if failures != 0 {

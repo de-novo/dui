@@ -107,6 +107,7 @@ fn platform(host: &str) -> Result<&'static str> {
         Some("compose") => "Compose",
         Some("flutter") => "Flutter",
         Some("gtk") => "GTK",
+        Some("gpui") if host == crate::gpui_style::HOST => "GPUI",
         Some("uikit" | "iphone") => "iOS",
         Some("appkit") => "macOS",
         _ => return Err(format!("unclassified GPUI host {host}").into()),
@@ -126,6 +127,7 @@ pub(super) struct Evidence {
 
 impl Evidence {
     pub fn read(cells: &[Cell]) -> Result<Self> {
+        crate::column::style_ledger(false)?;
         let path = "adapters/render-gpui/fixtures/platform-verdicts.json";
         Self::collect(cells, serde_json::from_slice(&fs::read(path)?)?)
     }
