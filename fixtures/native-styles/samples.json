@@ -19650,17 +19650,17 @@
   "value": true,
   "style": [
    [
-    "textBackgroundJoin",
-    {
-     "kind": "keyword",
-     "value": "merged"
-    }
-   ],
-   [
     "textBackgroundHeight",
     {
      "kind": "keyword",
      "value": "line"
+    }
+   ],
+   [
+    "textBackgroundJoin",
+    {
+     "kind": "keyword",
+     "value": "merged"
     }
    ]
   ],
@@ -19687,6 +19687,13 @@
    }
   },
   "style": [
+   [
+    "textBackgroundHeight",
+    {
+     "kind": "keyword",
+     "value": "line"
+    }
+   ],
    [
     "textBackgroundSpreadTop",
     {
