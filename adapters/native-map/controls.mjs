@@ -1,13 +1,12 @@
 // Turns the facts of a platform widget into the `control` of a source-model element. The
 // table rules/controls/bindings.v1.json says which class is which control and what its
 // arguments mean; the look tables next to it say what the control looks like.
-import { readFileSync } from "node:fs";
+import { bindingFor, changeRules, contentRules, lookOf, nameIn, themeRules } from "./content.mts";
 import { tintAt } from "./app-tint.mjs";
 import { withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
 import { barSlots } from "./bar-items.mjs";
 import { calendarOf, calendarParts } from "./calendar-values.mjs";
 import { settled } from "./widget-changes.mjs";
-import { changeRules, contentRules, nameIn, themeRules } from "./content-rules.mjs";
 import { dialogSlots } from "./dialog-buttons.mjs";
 import { offeredRoom } from "./offered-room.mjs";
 import { withCurrentTab } from "./current-tab.mjs";
@@ -21,7 +20,6 @@ import { composedArguments } from "./composed-widgets.mjs";
 import { atPlace, statesAt } from "./environment-values.mjs";
 import { themed } from "./theme-arguments.mjs";
 import { colorReaders, withThemeColors } from "./theme-colors.mjs";
-import { constructed } from "./named-constructors.mjs";
 import { withLastLetter } from "./hidden-text.mjs";
 import { withInlineContent } from "./annotated-texts.mjs";
 import { standIn, withoutResult } from "./called-widgets.mjs";
@@ -46,11 +44,9 @@ import { withParts } from "./table-parts.mjs";
 import { selectIn } from "./text-selection.mjs";
 import { besideTarget } from "./tooltips.mjs";
 
-const { platforms } = JSON.parse(
-  readFileSync(new URL("../../rules/controls/bindings.v1.json", import.meta.url), "utf8"),
-);
+export { bindingFor };
+
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
-const lookOf = (platform) => own(platforms, platform)?.look;
 const isText = (value) => typeof value === "string";
 const isNode = (value) => !!value && typeof value === "object" && isText(value.type);
 const isContent = (value) =>
@@ -85,24 +81,6 @@ function atOther({ per, of, ...rule }, given) {
 
 /** The two ends of a range, from a list or from an object with a name for each. */
 const endsOf = (value) => (isNode(value) ? [value.arguments?.start, value.arguments?.end] : value);
-
-/** The binding of a class, by its full name or by its name after a known package. */
-export function bindingFor(platform, type) {
-  const table = own(platforms, platform);
-  if (!table || !isText(type)) return;
-  const made = constructed(platform, type);
-  if (made && !Object.hasOwn(table.classes, type)) return { ...bindingFor(platform, made.type), ...made.said };
-  const names = [type, ...(table.prefixes ?? []).map((prefix) => prefix + type)];
-  // A full name of a package whose classes the table lists by their short name.
-  for (const prefix of table.prefixes ?? []) if (type.startsWith(prefix)) names.push(type.slice(prefix.length));
-  const name = names.find((candidate) => Object.hasOwn(table.classes, candidate));
-  // A second look of a platform reads the arguments that every class has as the first does.
-  const shared = table.arguments ?? own(platforms, table.extends)?.arguments ?? {};
-  if (!name) return;
-  // `like`: a class that is made as another one is.
-  const { like, ...said } = table.classes[name];
-  return { look: table.look, ...own(table.classes, like), ...said, shared };
-}
 
 /** The arguments of a widget. Those that decide its kind come first, in the order of the table, since
  * others mean something else for each kind; the last of them wins. One with `over` decides for the

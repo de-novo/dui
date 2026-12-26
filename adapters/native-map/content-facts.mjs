@@ -3,7 +3,7 @@
 // takes its own arguments first (controls.mjs); this module reads the rest.
 import { returned } from "./callback-results.mjs";
 import { ACTIONS, partOf } from "./content-actions.mjs";
-import { contentRules } from "./content-rules.mjs";
+import { contentRules } from "./content.mts";
 import { Missing } from "./missing-fact.mjs";
 import { isNaming } from "./named-arguments.mjs";
 import { holds } from "./rule-conditions.mjs";

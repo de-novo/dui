@@ -10,6 +10,11 @@ use serde_json::{Value as V, to_vec};
 #[serde(tag = "op", rename_all = "camelCase")]
 pub enum Reader {
     Tables,
+    Content,
+    Candidates {
+        prefixes: F,
+    },
+    Argument,
     Lookup,
     Resolve {
         theme: F,
@@ -48,7 +53,14 @@ impl Reader {
             .as_ref()
             .map_err(<serde_json::Error as serde::de::Error>::custom)?;
         let name = value.text().unwrap_or_default();
+        use dui_native_map::content;
         match self {
+            Self::Content => to_vec(
+                &content::compile(value.items())
+                    .map_err(<serde_json::Error as serde::de::Error>::custom)?,
+            ),
+            Self::Candidates { prefixes } => to_vec(&content::candidates(&prefixes, name)),
+            Self::Argument => to_vec(&content::argument(&value)),
             Self::Tables => {
                 let kinds = AREA.kinds.iter().map(|k| k.name).collect::<Vec<_>>();
                 let sets = AREA

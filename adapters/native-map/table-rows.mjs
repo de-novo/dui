@@ -2,7 +2,7 @@
 // rules/input/content.v1.json. In one form each row holds its cells. In the other, which
 // SwiftUI has, a table names its data once and its columns apart from it.
 import { isDeepStrictEqual } from "node:util";
-import { contentRules } from "./content-rules.mjs";
+import { contentRules } from "./content.mts";
 import { ungrouped } from "./entry-groups.mjs";
 import { pathOf, valueAt } from "./key-paths.mjs";
 import { resizedWidths } from "./resized-columns.mjs";

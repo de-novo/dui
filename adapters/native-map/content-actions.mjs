@@ -8,7 +8,7 @@ import { flutterActions } from "./flutter.mts";
 import { browse } from "./browser-columns.mjs";
 import { accessories } from "./cell-accessories.mjs";
 import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
-import { namedEntries } from "./content-rules.mjs";
+import { namedEntries } from "./content.mts";
 import { iconSymbol } from "./icon-names.mjs";
 import { beside, isAnchored, overlay, standing } from "./overlays.mjs";
 import { grid } from "./cell-grids.mjs";
