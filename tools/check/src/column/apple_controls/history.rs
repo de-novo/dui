@@ -8,12 +8,12 @@ use std::{collections::BTreeMap, process::Command};
 const BASE: &str = "6b86e4edc378d6654d97176974695d4b051c2ca0";
 const PICTURES: &str = "adapters/render-gpui/fixtures/picture-verdicts.json";
 
-fn baseline<T: DeserializeOwned>(path: &str) -> Result<T> {
+fn baseline<T: DeserializeOwned>(base: &str, path: &str) -> Result<T> {
     let output = Command::new("git")
-        .args(["show", &format!("{BASE}:{path}")])
+        .args(["show", &format!("{base}:{path}")])
         .output()?;
     if !output.status.success() {
-        return Err(format!("unavailable integration parent {BASE} for {path}").into());
+        return Err(format!("unavailable integration parent {base} for {path}").into());
     }
     Ok(serde_json::from_slice(&output.stdout)?)
 }
@@ -28,14 +28,22 @@ fn keep<T: PartialEq>(base: &BTreeMap<String, T>, now: &BTreeMap<String, T>) -> 
 }
 
 pub(super) fn preserved(now: &Proofs) -> Result {
-    let prior: Proofs = baseline(LEDGER)?;
-    let web: Verdicts = baseline(PICTURES)?;
+    preserve(now, BASE, (40, 2452, 211, 6042))
+}
+
+pub(in crate::column) fn preserve(
+    now: &Proofs,
+    base: &str,
+    counts: (usize, usize, usize, usize),
+) -> Result {
+    let prior: Proofs = baseline(base, LEDGER)?;
+    let web: Verdicts = baseline(base, PICTURES)?;
     if (
         prior.hosts.len(),
         prior.cells.len(),
         prior.series.len(),
         web.pictures.len(),
-    ) != (40, 2452, 211, 6042)
+    ) != counts
     {
         return Err("unexpected integration snapshot".into());
     }

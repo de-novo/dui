@@ -2,7 +2,7 @@
 
 These are opt-in model comparisons with SwiftUI and AppKit. The SDK draws
 offscreen on macOS 26.5 with Xcode 26.6. Neither host presents a window.
-This evidence does not change support, extraction, layout or painting.
+The corrected comparison uses the same SDK inputs as the original run.
 The [baseline](baseline.mts) checks both verdict files at
 `437c5503b31851c401b915590fb0ea807eb870e5` and counts 43 hosts,
 2,487 observations and 246 series.
@@ -37,7 +37,29 @@ and inheritance trials use top and bottom. Removing child inheritance
 leaves the parent's declaration in place and must restore the omitted
 picture.
 
-## Results
+## Corrected direction and registered results
+
+The [before](before.tsv) and [after](after.tsv) runs exercise both logical
+edges on every view. Each compares explicit direction, implicit inheritance,
+explicit inheritance and an override of the opposite parent direction.
+On the frozen parent `8ec21b6f27d7df822c611ff5a2aa864a9608e79b`,
+32/64 matched. With the computed writing direction, 64/64 match. All
+224 direct images now match. Each clip starts with LTR, then RTL. In
+each direction it shows omission, then the old draw, SDK and new draw
+for start and again for end.
+
+[Phone 1×](after/390x844-1x.mp4) · [Phone 2×](after/390x844-2x.mp4) ·
+[Desktop 1×](after/1440x920-1x.mp4) · [Desktop 2×](after/1440x920-2x.mp4)
+
+The two macOS hosts register 15 direct and 42 equivalent observations.
+Safe-area inheritance and token resolution use the top and bottom controls.
+The other 40 equivalences use the metric trials. This adds 52 GPUI examples
+while the existing GTK and iPhone examples retain primary attribution for
+bottom placement and the four direct margins. The proof uses a light
+SwiftUI appearance and fixed colors throughout. No system theme colors
+or appearance-dependent drawing enter these scenes.
+
+## Original results at 8ec21b6f2
 
 Each scene runs at 390×844 and 1440×920 points, at 1× and 2×, in both
 writing directions. Three SDK passes for each of the 224 inputs yielded
@@ -59,8 +81,7 @@ two amounts and eight views account for every row. Of the 57 distinct
 forms with a visible trial, five already have GPUI support and two match
 in LTR only. The other **50 candidates** span all eight views. They are
 safe-area top, bottom, horizontal pair, all, container, token and inherit,
-anchor start, end and over, and the 40 metric margins. None is registered
-here.
+anchor start, end and over, and the 40 metric margins. These were unregistered on the parent.
 
 ### Failures and limits
 
@@ -68,9 +89,9 @@ here.
   versa. At 390×844 the SDK start panel begins at x=24 and is 366 pt wide.
   GPUI starts at x=0 with width 374. The reversed strip differs by 31,360
   pixels at 1× and 125,440 at 2×. Desktop gaps are 34,400 and 137,600.
-  The [edge resolver](../../../crates/dui-layout/src/engine/safe_area.rs)
-  reads Direction while the models supply WritingDirection. Both keywords
-  remain open.
+  The original [edge resolver](../../../crates/dui-layout/src/engine/safe_area.rs)
+  read Direction while the models supplied WritingDirection. The new
+  direction run above checks both corrections.
 * [Tick transitions](ticks.tsv) compare the prior [NSLevelIndicator
   captures](../appkit-ticks/README.md) with their pinned RGBA hashes.
   Changing three major divisions to two or omitting the count changes
@@ -95,16 +116,22 @@ safe-area failures. Every decoded frame must equal its source.
 
 ## Reproduction
 
-Run from the repository root with the pinned parent available, the
+Run from the repository root with the
 repository Node dependencies, the macOS SDK, Metal and ffmpeg.
 
 ```sh
 npm run build:native-map
 cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --bin draw-models
-bash .github/pr-evidence/apple-safe/replay.sh adapters/render-gpui/tools/draw-models/target/debug/draw-models
+cargo run --locked --quiet -p dui-check -- apple-safe
 ```
 
-Pass the built executable's actual path when using a custom Cargo target.
+Set `DUI_DRAW_MODELS` for a custom target and optionally
+`DUI_BEFORE_DRAW_MODELS` to repeat the frozen binary comparisons.
+Normal replay checks the archived before images without requiring Git
+history. Recording with `apple-safe --record` requires the frozen parent
+locally and checks that all its findings and Web verdicts survive.
+The separate original [baseline check](baseline.mts) describes pre-fix
+coverage only.
 The [replay](replay.sh) compares all regenerated tables and captures and
 verifies every decoded clip frame. Run the [archive tests](proof.test.mts)
 alone with `node --test .github/pr-evidence/apple-safe/proof.test.mts`.

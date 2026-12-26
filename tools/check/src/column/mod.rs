@@ -1,6 +1,7 @@
 //! Derive the GPUI column from web cells, picture comparisons and host evidence.
 mod apple;
 pub(crate) mod apple_controls;
+pub(crate) mod apple_safe;
 pub(crate) mod arrows;
 mod catalyst;
 mod compose;
@@ -71,7 +72,7 @@ impl Proofs {
         Ok(())
     }
 }
-#[derive(Deserialize, Serialize, PartialEq)]
+#[derive(Clone, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 struct Host {
     host: String,
@@ -152,6 +153,7 @@ fn validate_proofs(proofs: &Proofs) -> Result {
     apple::verify(proofs, &web)?;
     arrows::verify(proofs, &web)?;
     apple_controls::verify(proofs)?;
+    apple_safe::verify(proofs)?;
     catalyst::verify(proofs, &web)?;
     compose::verify(proofs, &web)
 }
@@ -215,6 +217,9 @@ fn from_host<'a>(cell: &'a str, proofs: &Proofs) -> Row<'a> {
         }
         if apple_controls::HOSTS.contains(&key.as_str()) {
             return apple_controls::comparison(key, cell, detail);
+        }
+        if apple_safe::HOSTS.contains(&key.as_str()) {
+            return apple_safe::comparison(key, cell, detail);
         }
         if key == arrows::HOST {
             return Row {

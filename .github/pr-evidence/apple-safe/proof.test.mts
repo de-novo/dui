@@ -170,3 +170,37 @@ test("retain full bar failures for every tick transition", () => {
   assert.ok(report.equals(readFileSync(join(here, "ticks.tsv"))));
   assert.equal(table("ticks").length, 12);
 });
+
+function directions(stage: string, rows: string[][]) {
+  const trials = index(rows, 3);
+  assert.equal(trials.size, 64);
+  for (const view of views)
+    for (const edge of ["start", "end"]) {
+      const old = source(view, "safe-" + edge);
+      const [, , draw, measured, previous] = old;
+      const actual = stage === "before" ? draw : old[1];
+      const frame = stage === "before" ? previous : measured;
+      const file = join(here, stage, view + "-" + edge + ".png");
+      assert.equal(sha(readPng(file).pixels), actual);
+      for (const mode of ["explicit", "implicit", "inherit", "override"]) {
+        const result = trials.get([view, edge, mode].join("/"));
+        assert.ok(result);
+        assert.deepEqual(result.slice(0, 4), [
+          frame,
+          old[1],
+          actual,
+          source(view, "safe-omitted")[1],
+        ]);
+        assert.equal(result.length, 6);
+        for (const marks of result.slice(4))
+          assert.ok(Number.isSafeInteger(Number(marks)) && Number(marks) > 8);
+      }
+    }
+}
+test("before and after agree with their own frames and images for every direction cascade", () => {
+  for (const stage of ["before", "after"]) directions(stage, table(stage));
+  assert.throws(() => directions("after", table("before")));
+  const changed = table("after");
+  changed[0][2] = "override";
+  assert.throws(() => directions("after", changed));
+});

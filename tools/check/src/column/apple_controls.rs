@@ -1,6 +1,6 @@
 //! Offscreen, measured model comparisons. Only the sibling, alignment,
 //! priority and frame controls share an AppKit host.
-mod history;
+pub(super) mod history;
 mod measure;
 #[cfg(test)]
 mod tests;
@@ -18,7 +18,7 @@ pub(crate) const CLIPS: &str = "swiftui-concentric-tiles";
 pub(crate) const LAYERS: &str = "mac-core-graphics-layers";
 pub(crate) const FIXTURE: &str = ".github/pr-evidence/apple-proof/forms.tsv";
 pub(crate) const BLENDS: &str = ".github/pr-evidence/apple-proof/blends.tsv";
-const VIEWS: [&str; 4] = ["390x844-1", "390x844-2", "1440x920-1", "1440x920-2"];
+pub(super) const VIEWS: [&str; 4] = ["390x844-1", "390x844-2", "1440x920-1", "1440x920-2"];
 pub(super) const HOSTS: [&str; 3] = [APPKIT, CLIPS, LAYERS];
 const DIR: &str = ".github/pr-evidence/apple-proof";
 const LEGACY: &str = ".github/pr-evidence/apple-inheritance/scores.tsv";
@@ -145,11 +145,12 @@ fn expected() -> Proofs {
     set
 }
 
-fn owned(key: &str) -> bool {
-    key.split_once(' ').is_some_and(|(h, _)| HOSTS.contains(&h))
+fn owned(required: &Proofs, key: &str) -> bool {
+    key.split_once(' ')
+        .is_some_and(|(h, _)| required.hosts.contains_key(h))
 }
 
-fn check(proofs: &Proofs, required: &Proofs) -> Result {
+pub(super) fn check(proofs: &Proofs, required: &Proofs) -> Result {
     for (key, host) in &required.hosts {
         if proofs.hosts.get(key) != Some(host)
             || proofs
@@ -160,15 +161,18 @@ fn check(proofs: &Proofs, required: &Proofs) -> Result {
             return Err(format!("missing or misattributed Apple host {key}").into());
         }
     }
-    if proofs.cells.keys().filter(|k| owned(k)).count() != required.cells.len()
-        || proofs.series.keys().filter(|k| owned(k)).count() != required.series.len()
+    if proofs.cells.keys().filter(|k| owned(required, k)).count() != required.cells.len()
+        || proofs.series.keys().filter(|k| owned(required, k)).count() != required.series.len()
     {
         return Err("unexpected Apple control count".into());
     }
     for (key, finding) in &required.cells {
         if proofs.cells.get(key) != Some(finding)
             || proofs.series.get(key) != required.series.get(key)
-            || proofs.cells.iter().any(|(k, v)| !owned(k) && v == finding)
+            || proofs
+                .cells
+                .iter()
+                .any(|(k, v)| !owned(required, k) && v == finding)
         {
             return Err(format!("invalid or transferred control {key}").into());
         }
@@ -204,27 +208,39 @@ pub(super) fn comparison<'a>(host: &str, cell: &'a str, detail: String) -> Row<'
 }
 
 fn add(proofs: &mut Proofs) -> Result {
-    if proofs.hosts.keys().any(|h| HOSTS.contains(&h.as_str()))
-        || proofs
+    register(proofs, &expected())
+}
+
+pub(super) fn register(proofs: &mut Proofs, required: &Proofs) -> Result {
+    if !proofs.hosts.keys().any(|h| required.hosts.contains_key(h))
+        && !proofs
             .cells
             .keys()
             .chain(proofs.series.keys())
-            .any(|k| owned(k))
+            .any(|k| owned(required, k))
     {
-        return check(proofs, &expected());
+        proofs.hosts.extend(required.hosts.clone());
+        proofs.cells.extend(required.cells.clone());
+        proofs.series.extend(required.series.clone());
     }
-    let new = expected();
-    proofs.hosts.extend(new.hosts);
-    proofs.cells.extend(new.cells);
-    proofs.series.extend(new.series);
-    check(proofs, &expected())
+    check(proofs, required)
 }
 
 pub(crate) fn run(record: bool) -> Result {
+    execute(record, DIR, |proofs| {
+        history::preserved(proofs)?;
+        add(proofs)
+    })
+}
+
+pub(super) fn execute(
+    record: bool,
+    dir: &str,
+    update: impl FnOnce(&mut Proofs) -> Result,
+) -> Result {
     let mut proofs: Proofs = serde_json::from_slice(&fs::read(super::LEDGER)?)?;
     if record {
-        history::preserved(&proofs)?;
-        add(&mut proofs)?;
+        update(&mut proofs)?;
     }
     super::validate_proofs(&proofs)?;
     if record {
@@ -237,7 +253,7 @@ pub(crate) fn run(record: bool) -> Result {
             "adapters/render-gpui/tools/draw-models/target/debug/draw-models".into()
         });
         if !Command::new("bash")
-            .arg(format!("{DIR}/replay.sh"))
+            .arg(format!("{dir}/replay.sh"))
             .arg(tool)
             .status()?
             .success()

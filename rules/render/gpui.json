@@ -43845,15 +43845,19 @@
     },
     {
       "cell": "style.anchorPlacement=start",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/effects.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): dui's picture of custom AppKit overlay constrained to start is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.anchorPlacement=end",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/effects.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): dui's picture of custom AppKit overlay constrained to end is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.anchorPlacement=top",
@@ -43873,9 +43877,11 @@
     },
     {
       "cell": "style.anchorPlacement=over",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/effects.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): dui's picture of custom AppKit overlay constrained to over is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.anchorPlacement=inherit",
@@ -43943,39 +43949,51 @@
     },
     {
       "cell": "style.safeAreaInsets=start",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "SwiftUI ignores selected container edges without a keyboard",
+      "fixture": ".github/pr-evidence/apple-safe/after.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "macOS SwiftUI ImageRenderer, explicit asymmetric container padding in both writing directions (light): dui's picture of SwiftUI ignoring start with asymmetric container insets and no keyboard is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.safeAreaInsets=end",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "SwiftUI ignores selected container edges without a keyboard",
+      "fixture": ".github/pr-evidence/apple-safe/after.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "macOS SwiftUI ImageRenderer, explicit asymmetric container padding in both writing directions (light): dui's picture of SwiftUI ignoring end with asymmetric container insets and no keyboard is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.safeAreaInsets=top",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "SwiftUI ignores selected container edges without a keyboard",
+      "fixture": ".github/pr-evidence/apple-safe/effects.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "macOS SwiftUI ImageRenderer, explicit asymmetric container padding in both writing directions (light): dui's picture of SwiftUI ignoring top with asymmetric container insets and no keyboard is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.safeAreaInsets=bottom",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "SwiftUI ignores selected container edges without a keyboard",
+      "fixture": ".github/pr-evidence/apple-safe/effects.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "macOS SwiftUI ImageRenderer, explicit asymmetric container padding in both writing directions (light): dui's picture of SwiftUI ignoring bottom with asymmetric container insets and no keyboard is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.safeAreaInsets=all",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "SwiftUI ignores selected container edges without a keyboard",
+      "fixture": ".github/pr-evidence/apple-safe/effects.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "macOS SwiftUI ImageRenderer, explicit asymmetric container padding in both writing directions (light): dui's picture of SwiftUI ignoring all with asymmetric container insets and no keyboard is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.safeAreaInsets=container",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "SwiftUI ignores selected container edges without a keyboard",
+      "fixture": ".github/pr-evidence/apple-safe/effects.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "macOS SwiftUI ImageRenderer, explicit asymmetric container padding in both writing directions (light): dui's picture of SwiftUI ignoring container with asymmetric container insets and no keyboard is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.safeAreaInsets=keyboard",
@@ -43985,21 +44003,27 @@
     },
     {
       "cell": "style.safeAreaInsets=start end",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "SwiftUI ignores selected container edges without a keyboard",
+      "fixture": ".github/pr-evidence/apple-safe/effects.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "macOS SwiftUI ImageRenderer, explicit asymmetric container padding in both writing directions (light): dui's picture of SwiftUI ignoring start end with asymmetric container insets and no keyboard is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.safeAreaInsets=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "SwiftUI ignores selected container edges without a keyboard",
+      "fixture": ".github/pr-evidence/apple-safe/effects.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "macOS SwiftUI ImageRenderer, explicit asymmetric container padding in both writing directions (light): same picture as the proven SwiftUI top and bottom edges with inherit, whose picture is equal to the host's"
     },
     {
       "cell": "style.safeAreaInsets=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "SwiftUI ignores selected container edges without a keyboard",
+      "fixture": ".github/pr-evidence/apple-safe/effects.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "macOS SwiftUI ImageRenderer, explicit asymmetric container padding in both writing directions (light): same picture as the proven SwiftUI top and bottom edges with token, whose picture is equal to the host's"
     },
     {
       "cell": "style.safeAreaInsets=unresolved",
@@ -54694,63 +54718,83 @@
     },
     {
       "cell": "style.placementMarginTop=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in ch, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in ex, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in cap, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in ic, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in lh, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in rlh, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in rex, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in rch, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in rcap, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in ric, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginTop=length:pt",
@@ -54960,63 +55004,83 @@
     },
     {
       "cell": "style.placementMarginBottom=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in ch, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in ex, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in cap, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in ic, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in lh, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in rlh, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in rex, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in rch, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in rcap, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in ric, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginBottom=length:pt",
@@ -55226,63 +55290,83 @@
     },
     {
       "cell": "style.placementMarginLeft=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in ch, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in ex, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in cap, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in ic, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in lh, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in rlh, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in rex, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in rch, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in rcap, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in ric, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginLeft=length:pt",
@@ -55492,63 +55576,83 @@
     },
     {
       "cell": "style.placementMarginRight=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in ch, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in ex, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in cap, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in ic, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in lh, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in rlh, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in rex, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in rch, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in rcap, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Explicit anchor or edge clearance on a detached AppKit overlay",
+      "fixture": ".github/pr-evidence/apple-safe/metrics.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- apple-safe",
+      "detail": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors): same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in ric, whose picture is equal to the host's"
     },
     {
       "cell": "style.placementMarginRight=length:pt",

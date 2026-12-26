@@ -26,6 +26,7 @@ import {
   withoutCell,
 } from "../../../adapters/render-gpui/scripts/platform-proofs.mjs";
 const [tool, out] = process.argv.slice(2);
+const current = process.argv[4] === "--current";
 const captures = join(out, "captures");
 fs.mkdirSync(captures);
 const hash = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
@@ -120,9 +121,15 @@ function inspect(view: View, key: string, swift: boolean) {
   const reversed = rtl && (key === "safe-start" || key === "safe-end");
   assert.deepEqual(report.boxes.map((o) => o.id).sort(), Object.keys(boxes).sort());
   for (const o of report.boxes)
-    if (!reversed || o.id !== "panel")
+    if (current || !reversed || o.id !== "panel")
       assert.deepEqual([o.x, o.y, o.width, o.height], boxes[o.id], tag + key);
   if (reversed) {
+    if (current) {
+      // The previous eight mismatches remain archived. The direction run
+      // checks their replacements against omission and the opposite edge.
+      samePicture(draw, sdk);
+      return;
+    }
     assert.ok(delta > 0);
     const opposite = key === "safe-start" ? "safe-end" : "safe-start";
     samePicture(draw, readPng(join(captures, tag + "-" + opposite + ".png")));
