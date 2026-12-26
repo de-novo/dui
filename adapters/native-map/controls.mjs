@@ -18,9 +18,9 @@ import { withWheelBands } from "./flutter.mts";
 import { speakerAt, withLanguage, withWords } from "./local-words.mjs";
 import { withRoute, withImpliedParts } from "./route-bars.mjs";
 import { shownParts, withChildParts, controlParts, factsOfInner, factsOfOuter, splitFacts } from "./parts.mts";
-import { atPlace, statesAt, declarations, dialogSlots, offeredRoom, withLastLetter, entryControl, prepare, readControl, styled, withBetween, withFacts } from "./widgets.mts";
+import { atPlace, statesAt, declarations, dialogSlots, offeredRoom, withLastLetter, entryControl, prepare, readControl, withBetween, withFacts } from "./widgets.mts";
 import { withStoppedValues } from "./stopped-animations.mjs";
-import { withParts } from "./table-parts.mjs";
+import { withParts } from "./tables.mts";
 
 export { bindingFor, readControl };
 
@@ -51,9 +51,6 @@ function withCalendar(control, { platform, type, speaker, environment: { today }
 
 /** The kind of control that a widget is. */
 const kindIn = (platform, { control, type }) => control?.kind ?? contentRules(platform, type).exact?.$control?.kind ?? bindingFor(platform, type)?.kind;
-
-/** The same with the style that the widget is given, which can make another control of it. */
-const styledKind = (platform, node) => styled(platform, node) ?? kindIn(platform, node);
 
 /** Whether what stands in a slot of a control is an icon: a symbol, or a widget around one. */
 function iconIn({ slots = {} }, children) {
@@ -133,7 +130,7 @@ export function controlScreen(root, convert) {
     const spoken = withLanguage({ platform: parent.platform, apple: parent.apple, theme, ...routed, location }, parent.environment, rules.words);
     const placed = { ...atPlace(spoken, parent.environment, parent.platform), speaker: undefined };
     placed.speaker = speakerAt(placed.environment, screen, rules.words);
-    const whole = withParts(placed.speaker.complete(withImpliedParts(rules.routeBars, withDeviceParts(rules, placed), nameOf)), (one) => styledKind(parent.platform, one));
+    const whole = withParts(placed.speaker.complete(withImpliedParts(rules.routeBars, withDeviceParts(rules, placed), nameOf)));
     const complete = arranged(parent.platform, whole, theme);
     const colored = withContentColors(rules.contentColors, withInlineContent(rules.inlineContent, complete, nameOf), { around: parent.texts, nameOf });
     const { node, look: iconLook } = withIcons(rules.icons, colored.node, parent.icons, nameOf);

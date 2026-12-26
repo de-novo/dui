@@ -4,16 +4,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { bindingFor } from "./controls.mjs";
 import { contentRules } from "./content.mts";
-import { styled } from "./widgets.mts";
-import { withParts } from "./table-parts.mjs";
-import * as actions from "./table-rows.mjs";
+import * as actions from "./tables.mts";
 import { Missing } from "./missing-fact.mjs";
 
 function read(op, node) {
   const { platform, type, name, arguments: given } = node;
-  if (op === "parts") return withParts(node, (one) => styled(platform, one) ?? one.control?.kind ?? contentRules(platform, one.type).exact?.$control?.kind ?? bindingFor(platform, one.type)?.kind);
+  if (op === "parts") return actions.withParts(node);
   const rule = contentRules(platform, type).exact[name];
   const found = { slots: {}, numbers: {}, states: [] };
   try {

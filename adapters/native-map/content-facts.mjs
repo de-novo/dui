@@ -38,7 +38,7 @@ export function readContent(node, pass = "all", plan = contentPlan(node, pass)) 
     const value = valueIn(rule, given, name);
     if (value === undefined) found.uncalled.push(name);
     const action = Object.keys(ACTIONS).find((key) => Object.hasOwn(rule, key));
-    if (value === undefined || !acted(found, ACTIONS[action], value, { platform, rule, given, apple, speaker, facts, read: readContent })) found.unresolved.push(name);
+    if (value === undefined || !acted(found, ACTIONS[action], value, { platform, name, rule, given, apple, speaker, facts, read: readContent })) found.unresolved.push(name);
   }
   if (found.pick !== undefined) found.children = found.pick === null ? [] : found.children.slice(found.pick, found.pick + 1);
   found.rest = Object.fromEntries(plan.rest.map((name) => [name, given[name]]));

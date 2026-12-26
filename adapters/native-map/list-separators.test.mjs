@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { convertWidget } from "../../scripts/platforms/input-proofs.mjs";
-import { cellLines } from "./list-separators.mjs";
 
 const cell = (text) => ({ type: "UIKit.UICollectionViewListCell", arguments: { text } });
 const list = (appearance, separators) => {
@@ -31,7 +30,5 @@ test("a layout hides the line under every cell or shows one over it", () => {
 });
 
 test("separators that say something unknown are reported", () => {
-  assert.equal(cellLines({ arguments: { visualEffect: "blur" } }), undefined);
-  assert.equal(cellLines({ arguments: { topSeparatorVisibility: "maybe" } }), undefined);
   assert.match(JSON.stringify(list("plain", { visualEffect: "blur" }).open), /separatorConfiguration/);
 });
