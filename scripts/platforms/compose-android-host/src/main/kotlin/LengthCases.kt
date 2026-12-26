@@ -47,9 +47,30 @@ private fun lengths(face: ControlFace): List<StyleCase> {
     }
 }
 
+// Additional independent controls. The first pair gives diameters of 6 and
+// 12 dp. A single marked word keeps the four sides clear of adjacent lines.
+private fun extraLengths(): List<StyleCase> {
+    val base = Spread(3, 2, 3, 2)
+    fun word(key: String, spread: Spread) = behind(
+        "word_$key", spread, corner = 4, border = 2,
+        face = ControlFace.Fixture, size = 20, height = 26, marked = "ink",
+    )
+    return buildList {
+        add(bullets("six", 0.3, 0.25))
+        add(bullets("twelve", 0.6, 0.25))
+        add(word("border", base))
+        for ((variant, value) in listOf("zero" to 0, "more" to 5)) {
+            add(word(variant + "_start", base.copy(left = value)))
+            add(word(variant + "_top", base.copy(top = value)))
+            add(word(variant + "_end", base.copy(right = value)))
+            add(word(variant + "_bottom", base.copy(bottom = value)))
+        }
+    }
+}
+
 object LengthCases {
     @JvmStatic
-    fun all(): List<Any> = ControlFace.entries.flatMap(::lengths).map { case ->
+    fun all(): List<Any> = (ControlFace.entries.flatMap(::lengths) + extraLengths()).map { case ->
         Spec("style", case.source) { context, _ -> composed(context, case.build) }
             .variant(case.name)
             .tree(case.tree)

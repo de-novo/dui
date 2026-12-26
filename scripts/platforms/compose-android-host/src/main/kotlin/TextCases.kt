@@ -58,16 +58,26 @@ private const val MARKED = "marked words go on to another line"
 internal data class Spread(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
 /** Words with a box behind them that spreads, joins its lines or has round corners and a border. */
-internal fun behind(name: String, spread: Spread, merged: Boolean = false, corner: Int = 0, border: Int = 0, face: ControlFace = ControlFace.Device) = StyleCase(
+internal fun behind(
+    name: String,
+    spread: Spread,
+    merged: Boolean = false,
+    corner: Int = 0,
+    border: Int = 0,
+    face: ControlFace = ControlFace.Device,
+    size: Int = 16,
+    height: Int = 28,
+    marked: String = MARKED,
+) = StyleCase(
     "text_background_$name",
     "BackgroundAnnotation(spread = SpreadValues(${spread.left}.dp, ${spread.top}.dp, ${spread.right}.dp, ${spread.bottom}.dp), mergeLines = $merged, cornerRadius = $corner.dp)",
     roomy(
         element(
             "Text",
-            face.facts(16, 28) + width(150),
+            face.facts(size, height) + width(150),
             listOf(
                 element("Span", emptyList(), text = BEFORE),
-                element("Span", annotation(spread, merged, corner, border), text = MARKED),
+                element("Span", annotation(spread, merged, corner, border), text = marked),
             ),
             more = face.extra,
         ),
@@ -83,11 +93,11 @@ internal fun behind(name: String, spread: Spread, merged: Boolean = false, corne
     )
     BasicText(
         buildAnnotatedString {
-            append(BEFORE + MARKED)
-            addDrawAnnotation(annotation, BEFORE.length, BEFORE.length + MARKED.length)
+            append(BEFORE + marked)
+            addDrawAnnotation(annotation, BEFORE.length, BEFORE.length + marked.length)
         },
         Modifier.padding(ROOM.dp).width(150.dp),
-        face.text(16, 28),
+        face.text(size, height),
     )
 }
 
