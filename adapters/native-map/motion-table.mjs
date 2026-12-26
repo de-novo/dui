@@ -85,3 +85,5 @@ export function solverValues(rule, values) {
   }
   return Object.fromEntries(entries);
 }
+
+export const prepare = (action, input) => motion({ prepare: action }, input);

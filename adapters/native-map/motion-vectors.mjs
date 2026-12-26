@@ -10,28 +10,9 @@
 // interpolators of the application are in `resources`. With `reversed` the drawable runs
 // backwards from its end (AnimatedVectorDrawable.reverse).
 import { setStarts } from "./motion-navigation.mjs";
-import { gap, isRecord, own, ruleOf } from "./motion-table.mjs";
+import { gap, isRecord, own, prepare, ruleOf } from "./motion-table.mjs";
 import { parsePathData } from "./rust.mts";
 
-/** What each property of a node is in the model: an input of the motion table or a style input. */
-const INPUTS = {
-  vector: { alpha: "alpha" },
-  group: {
-    rotation: "rotation",
-    scaleX: "scaleX",
-    scaleY: "scaleY",
-    translateX: "translationX",
-    translateY: "translationY",
-    pivotX: "R.attr.pivotX",
-    pivotY: "R.attr.pivotY",
-  },
-  path: Object.fromEntries(
-    ["pathData", "fillColor", "strokeColor", "strokeWidth", "strokeAlpha", "fillAlpha", "trimPathStart", "trimPathEnd", "trimPathOffset"].map((name) => [name, `R.attr.${name}`]),
-  ),
-  "clip-path": { pathData: "R.attr.pathData" },
-};
-/** What a group has without its attributes (VectorDrawable.VGroup). */
-const GROUP = { rotation: 0, scaleX: 1, scaleY: 1, translateX: 0, translateY: 0 };
 /** Two axes of a part of the transform, which one track of the model holds. */
 const AXES = { scale: ["scaleX", "scaleY"], translate: ["translateX", "translateY"] };
 /** ArgbEvaluator blends the channels at the power 2.2, the alpha apart. */
@@ -41,11 +22,7 @@ const ARGB = { space: { space: "srgb" }, separateAlpha: true, gamma: 2.2 };
  * alpha from 0 to 255; a resolved tuple stays as it is. */
 export function colorOf(value) {
   if (Array.isArray(value) && value.length === 4) return value;
-  const digits = typeof value === "string" && /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(value)?.[1];
-  if (!digits) gap("The color of the animator is not known", value);
-  const full = digits.length <= 4 ? [...digits].map((digit) => digit + digit).join("") : digits;
-  const argb = full.length === 8 ? full : "ff" + full;
-  return [2, 4, 6, 0].map((at) => parseInt(argb.slice(at, at + 2), 16));
+  return prepare("color", typeof value === "string" ? value : null) ?? gap("The color of the animator is not known", value);
 }
 
 /** Whether two path data can morph into each other: the same commands, one by one
@@ -70,27 +47,19 @@ function interpolatorOf(fact, name) {
 }
 
 /** The value of an attribute of a node before the animators run. */
-function ownValue(node, name, type) {
-  const value = node.values?.[name] ?? (node.type === "group" ? GROUP[name] : undefined);
+function ownValue(node, name, type, initial) {
+  const value = node.values?.[name] ?? initial;
   if (value === undefined) gap("An animator without valueFrom starts from the node's own value, which the fact does not give", name);
   return type === "colorType" ? colorOf(value) : value;
 }
 
-/** The kind of value of an animator: as written, or what AnimatorInflater infers from it. */
-function typeOf(given) {
-  if (given.valueType) return given.valueType;
-  if (given.propertyName === "pathData") return "pathType";
-  const sample = given.valueFrom ?? given.valueTo;
-  return typeof sample === "string" && sample.startsWith("#") ? "colorType" : "floatType";
-}
-
 /** The values from and to which one animator runs. */
-function valuesOf(node, given, earlier) {
-  const type = typeOf(given);
+function valuesOf(node, given, earlier, { inferred, initial }) {
+  const type = given.valueType || inferred;
   if (given.valueTo === undefined) gap("An animator without valueTo is not read");
   if (given.valueFrom === undefined && earlier) gap("An animator without valueFrom starts where another animator of the set left the value");
   const read = (value) => (type === "colorType" ? colorOf(value) : type === "pathType" ? value : Number(value));
-  const from = given.valueFrom === undefined ? ownValue(node, given.propertyName, type) : read(given.valueFrom);
+  const from = given.valueFrom === undefined ? ownValue(node, given.propertyName, type, initial) : read(given.valueFrom);
   const to = read(given.valueTo);
   if (type === "pathType") morphable(from, to);
   if (type !== "colorType" && type !== "pathType" && ![from, to].every(Number.isFinite)) gap("The value of the animator is not known", given.valueFrom ?? given.valueTo);
@@ -113,11 +82,13 @@ function animateFacts(fact) {
   const seen = new Set();
   return fact.targets.flatMap(({ name, animation }) => {
     const node = own(fact.nodes, name) ?? gap("The target names no node of the vector", name);
-    const inputs = own(INPUTS, node.type) ?? gap("The node of the vector is not known", node.type);
+    prepare("vectorInput", { node: node.type });
     return leavesOf(animation).map(({ given, start }) => {
-      const input = own(inputs, given.propertyName) ?? gap("The animator changes no property of the node", `${node.type}.${given.propertyName}`);
+      const sample = given.valueFrom ?? given.valueTo;
+      const mapping = prepare("vectorInput", { node: node.type, key: String(given.propertyName), sample: typeof sample === "string" ? sample : undefined });
+      const { input } = mapping;
       const key = `${name}.${given.propertyName}`;
-      const values = valuesOf(node, given, seen.has(key));
+      const values = valuesOf(node, given, seen.has(key), mapping);
       seen.add(key);
       const times = Object.fromEntries(["duration", "repeatCount", "repeatMode"].filter((field) => given[field] !== undefined).map((field) => [field, Number(given[field])]));
       if (given.repeatMode !== undefined) times.repeatMode = given.repeatMode;
@@ -129,15 +100,15 @@ function animateFacts(fact) {
   });
 }
 
-/** The value of a part of the transform that a group has of its own. */
-function partValue(node, part) {
-  const value = (name) => Number(node.values?.[name] ?? GROUP[name]);
-  if (part === "rotate") return { rotate: { degrees: value("rotation") } };
-  if (part === "scale") return { scale: { x: value("scaleX"), y: value("scaleY") } };
-  return { translate: { x: { value: value("translateX"), unit: "px" }, y: { value: value("translateY"), unit: "px" } } };
+function groupBase(node) {
+  const values = {};
+  for (const key of ["rotation", "scaleX", "scaleY", "translateX", "translateY"]) {
+    const value = node.values?.[key];
+    if (value != null) values[key] = Number(value);
+  }
+  return prepare("vectorBase", values);
 }
 
-const PARTS = ["translate", "rotate", "scale"];
 const sameClock = (a, b) => JSON.stringify(a.timing) === JSON.stringify(b.timing);
 
 /** A part of a group sets its amount, which the model's parts add to: each keyframe replaces the
@@ -154,7 +125,7 @@ function groupParts(converted) {
   }
   const dropped = new Set();
   for (const items of byNode.values()) {
-    const node = items[0].node;
+    const base = groupBase(items[0].node);
     for (const [part, [x, y]] of Object.entries(AXES)) {
       const [xs, ys] = [x, y].map((name) => items.filter((item) => item.name === name));
       if (xs.length && ys.length && (xs.length !== ys.length || xs.some((item, index) => !sameClock(item.animation, ys[index].animation))))
@@ -165,14 +136,14 @@ function groupParts(converted) {
       });
     }
     const all = items.filter((item) => !dropped.has(item));
-    for (const item of all) item.animation = { ...item.animation, tracks: partTracks(node, item) };
+    for (const item of all) item.animation = { ...item.animation, tracks: partTracks(base, item) };
   }
   return converted.filter((item) => !dropped.has(item));
 }
 
 /** The tracks of one animation of a group's transform. */
-function partTracks(node, { part, animation, axes, name }) {
-  const own = partValue(node, part);
+function partTracks(base, { part, animation, axes, name }) {
+  const own = { [part]: base[part] };
   const [track] = animation.tracks;
   // Android sets a group's value outright, so the sampler's accumulate composition is left out.
   const keyframes = track.keyframes.map((keyframe, index) => {
@@ -180,7 +151,7 @@ function partTracks(node, { part, animation, axes, name }) {
     delete replaced.composition;
     return replaced;
   });
-  const held = PARTS.filter((other) => other !== part).map((other) => ({ property: "transform", part: other, base: { kind: "transforms", operations: [partValue(node, other)] }, keyframes: [] }));
+  const held = Object.keys(base).filter((other) => other !== part).map((other) => ({ property: "transform", part: other, base: { kind: "transforms", operations: [{ [other]: base[other] }] }, keyframes: [] }));
   return [{ ...track, keyframes, base: { kind: "transforms", operations: [own] } }, ...held];
 }
 
@@ -194,15 +165,6 @@ function axisValue(part, own, written, other, name) {
   return { [part]: { x: pick("x", first), y: pick("y", second) } };
 }
 
-/** The drawable backwards from its end: each animator in reverse, ending where it began. */
-function reversedTiming(timing, total) {
-  const runs = timing.iterations ?? 1;
-  if (runs === "infinite") gap("An animated vector that repeats without end cannot run backwards: Android does not reverse it");
-  const end = (timing.delayMs ?? 0) + timing.durationMs * runs;
-  const direction = timing.direction === "alternate" ? (runs % 2 === 0 ? "alternate" : "alternate-reverse") : "reverse";
-  return { ...timing, delayMs: total - end, direction };
-}
-
 /** The animations of an animated vector, each on its node. `animate` converts one animate fact. */
 export function vectorMotion(fact, options, animate) {
   const converted = animateFacts(fact).map((item) => {
@@ -211,9 +173,11 @@ export function vectorMotion(fact, options, animate) {
     return { ...item, animation };
   });
   const items = groupParts(converted);
-  const ends = items.map(({ animation: { timing } }) => (timing.delayMs ?? 0) + timing.durationMs * (timing.iterations === "infinite" ? Infinity : (timing.iterations ?? 1)));
-  const total = Math.max(...ends);
-  const placed = items.map(({ node, animation }) => ({ ...animation, node: node.id, ...(fact.trigger ? { trigger: fact.trigger } : {}), ...(fact.reversed ? { timing: reversedTiming(animation.timing, total) } : {}) }));
-  // Of two animators of one property, the one that started last sets it.
-  return placed.map((animation, index) => ({ animation, index })).sort((a, b) => (a.animation.timing.delayMs ?? 0) - (b.animation.timing.delayMs ?? 0) || a.index - b.index).map(({ animation }) => animation);
+  const times = items.map(({ animation: { timing: { delayMs, durationMs, iterations, direction } } }) => ({ delayMs, durationMs, iterations, direction }));
+  const plan = prepare("vectorClock", { times, reverse: !!fact.reversed });
+  return plan.map(({ index, delayMs, direction }) => {
+    const { node, animation } = items[index];
+    const placed = { ...animation, node: node.id, ...(fact.trigger ? { trigger: fact.trigger } : {}) };
+    return fact.reversed ? { ...placed, timing: { ...animation.timing, delayMs, direction } } : placed;
+  });
 }

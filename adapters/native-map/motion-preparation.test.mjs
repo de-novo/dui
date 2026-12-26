@@ -55,3 +55,12 @@ test("one invalid transform between valid animations stays on its own source", (
   assert.deepEqual(unresolved, [{ ...bad.from, reason: "A motion value is not known: distance" }]);
   assert.throws(() => partValue("Android", { part: "rotate" }, {}), MotionGap);
 });
+
+test("bad repeat clocks and overflowing values fail before expanding the group", () => {
+  const frames = [{ offset: 0, value: 0 }, { offset: 1, value: 3 }];
+  const timing = { durationMs: 1, iterations: 1e12 };
+  assert.throws(() => piledUp({ timing, frames }), /too many samples/);
+  assert.throws(() => grouped({ timing, frames }, { durationMs: 1e12 }), /too many samples/);
+  assert.throws(() => partValue("Android", { part: "rotate", turns: true }, Number.MAX_VALUE), MotionGap);
+  assert.throws(() => partValue("Android", { part: "translate" }, { fraction: Infinity }), MotionGap);
+});

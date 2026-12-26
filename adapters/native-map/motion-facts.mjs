@@ -41,7 +41,7 @@
 //   (motion-scene-transitions.mjs), and `popupTransition`: an Android popup comes or goes by the
 //   transition of its style (motion-popup-transitions.mjs).
 // `given` has the values that the source reads from the running application (motion-given.mjs).
-import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
+import { argumentsOf, gap, isRecord, MotionGap, motionTable, numberOf, own, prepare, ruleOf } from "./motion-table.mjs";
 import { bodyMotion } from "./motion-bodies.mjs";
 import { withFadeCuts } from "./drawing.mts";
 import { removedAfter, withGiven } from "./motion-given.mjs";
@@ -71,7 +71,6 @@ import { sparkleMotion } from "./motion-sparkles.mjs";
 import { splashMotion } from "./motion-splashes.mjs";
 import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
-import { complexOf } from "./android-complex.mjs";
 import { navigationMotion } from "./motion-navigation.mjs";
 import { backdropMotion } from "./motion-backdrops.mjs";
 import { windowMoveMotion } from "./motion-window-moves.mjs";
@@ -117,9 +116,7 @@ function change({ platform, inputs = [], box, path, spec, backwards }, options =
 // Core Animation can name the distance instead of one of the ends.
 function ends({ from, by, to } = {}) {
   if (by === undefined) return { from, to };
-  if (from !== undefined) return { from, to: from + by };
-  if (to !== undefined) return { from: to - by, to };
-  return gap("The distance starts from a value that only the running application has");
+  return prepare("ends", { from, by, to });
 }
 
 /** The properties that take the first and the second coordinate of a path as it is followed. */
@@ -305,19 +302,9 @@ function stacked(fact, stack, values, found) {
 }
 
 /** A number or percentage of an Android animation resource. */
-/** The units of an Android dimension (resources: "Dimension") that the model has. */
-const DIMENSIONS = { dp: "dp", dip: "dp", sp: "sp", px: "px" };
-
 function resourceValue(value, what, moves = false) {
   if (typeof value !== "string") return value;
-  // A compiled resource holds dimensions and shares as complex values.
-  const dimension = value.match(/^(-?[\d.]+)(dp|dip|sp|px)$/);
-  if (dimension) return { value: complexOf(Number(dimension[1])), unit: DIMENSIONS[dimension[2]] };
-  const share = value.match(/^(-?[\d.]+)%(p?)$/);
-  if (!share) return Number.isFinite(Number(value)) ? Number(value) : gap("A motion value is not known", what);
-  const fraction = complexOf(Number(share[1]), 0.01);
-  if (!share[2]) return { fraction };
-  return moves ? { container: fraction } : gap("parentShare", what);
+  return prepare("resource", { value, what, moves, scalar: Number(value) });
 }
 
 function pivotOf(rule, given) {

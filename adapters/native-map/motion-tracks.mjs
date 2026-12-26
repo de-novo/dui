@@ -2,60 +2,16 @@
 import { added, placed } from "./motion-layers.mjs";
 import { inputWrites } from "./style-facts.mjs";
 import { stretchFilter } from "./motion-stretch.mjs";
-import { gap, isRecord, motionTable, numberOf, ruleOf } from "./motion-table.mjs";
-
-/** The operation a transform part of one or two axes has with this value. */
-const PARTS = {
-  translate: (x, y, z) => ({ translate: { x, y, ...z } }),
-  scale: (x, y, z) => ({ scale: { x, y, ...z } }),
-  rotate: (degrees) => ({ rotate: { degrees } }),
-};
+import { gap, prepare, numberOf, ruleOf } from "./motion-table.mjs";
 
 export const transform = (...operations) => ({ kind: "transforms", operations });
 
-function lengthOf(platform, value, unit) {
-  if (isRecord(value) && ("container" in value || Number.isFinite(value.fraction))) return { value: (value.fraction ?? 0) * 100, unit: "percent" };
-  if (isRecord(value) && Number.isFinite(value.value)) return { value: value.value, unit: value.unit };
-  const known = unit ?? motionTable(platform).unit;
-  const number = numberOf(platform, value, "distance");
-  if (!known && number !== 0) gap("noUnit");
-  return { value: number, unit: known ?? "px" };
-}
+// Only transform observations are transported. A property rule may also
+// hold SDK callbacks that have no part in the numeric conversion.
+const fields = ({ part, axis, radians, turns, about, fraction }) => ({ part, axis, radians, turns, about, fraction });
 
-const DEGREES = { radians: 180 / Math.PI, turns: 360 };
-
-/** The axes of a value: a list of two or three, a record with `x` and `y` or the names of a size, or one value for both. */
-function axesOf(value) {
-  if (Array.isArray(value)) return value;
-  if (isRecord(value) && ("x" in value || "dx" in value)) return [value.x ?? value.dx, value.y ?? value.dy];
-  if (isRecord(value) && "width" in value) return [value.width, value.height];
-  return [value, value];
-}
-
-const inContainer = (value) => axesOf(value).map((one) => (isRecord(one) ? (one.container ?? 0) : 0));
-
-/** A move by the size of the container, before the one that every keyframe has. */
-function withContainer(value, moved) {
-  const [x, y] = inContainer(value).map((share) => share * 100);
-  return transform({ translateInContainer: { x, y } }, ...moved.operations);
-}
-
-/** The value of one part of the transform. `axis` leaves the other axis at rest. */
-export function partValue(platform, { part, axis, ...rule }, value, unit) {
-  if (part === "rotate") {
-    const factor = rule.radians ? DEGREES.radians : rule.turns ? DEGREES.turns : 1;
-    const degrees = numberOf(platform, value, "angle") * factor;
-    if (!rule.about) return transform(PARTS.rotate(degrees));
-    const [x, y, z] = rule.about;
-    return transform({ rotate3d: { x, y, z, degrees } });
-  }
-  const translate = part === "translate";
-  const one = (number) => (translate ? lengthOf(platform, rule.fraction ? { fraction: number } : number, unit) : numberOf(platform, number, part));
-  const rest = translate ? { value: 0, unit: "px" } : 1;
-  // Depth shows where a node above gives a perspective, and otherwise only through a turn.
-  if (axis === "z") return transform(PARTS[part](rest, rest, { z: one(value) }));
-  const [x, y, z] = axesOf(value);
-  return transform(PARTS[part](axis === "y" ? rest : one(x), axis === "x" ? rest : one(y), z === undefined ? undefined : { z: one(z) }));
+export function partValue(platform, rule, value, unit) {
+  return prepare("part", { platform, rule: fields(rule), value, unit });
 }
 
 const frame = ({ offset, easing }, value) => ({ offset, ...(value === undefined ? {} : { value }), ...(easing ? { easing } : {}) });
@@ -73,19 +29,9 @@ function withPrevious(frames) {
 /** A transform part changes only its own amounts, so parts and axes with other timing add
  * up. A frame without a value has the amount the node has without the animation. */
 export function partTrack(platform, rule, frames, unit) {
-  // Keyframes blend only where they list the same operations.
-  const byContainer = rule.part === "translate" && frames.some(({ value }) => inContainer(value).some(Boolean));
-  const valueOf = (value) => {
-    const moved = partValue(platform, rule, value, unit);
-    return byContainer ? withContainer(value, moved) : moved;
-  };
-  return {
-    property: "transform",
-    part: rule.part,
-    keyframes: withPrevious(frames).map((entry) =>
-      entry.value === undefined ? frame(entry) : { ...frame(entry, valueOf(entry.value)), composition: "accumulate" },
-    ),
-  };
+  const values = prepare("track", { platform, rule: fields(rule), unit, frames: frames.map(({ value, previous }) => ({ value, previous })) });
+  const keyframes = frames.map((entry, i) => values[i] === null ? frame(entry) : { ...frame(entry, values[i]), composition: "accumulate" });
+  return { property: "transform", part: rule.part, keyframes };
 }
 
 // Any other input has its conversion in the registry of style inputs.
