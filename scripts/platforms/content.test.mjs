@@ -6,7 +6,7 @@ import { ACTIONS } from "../../adapters/native-map/content-actions.mjs";
 import { readContent } from "../../adapters/native-map/content-facts.mjs";
 import { conceptTables, contentRule, platforms } from "../../adapters/native-map/content.mts";
 import { controlTree } from "../../adapters/native-map/controls.mjs";
-import { isNaming, prepare } from "../../adapters/native-map/widgets.mts";
+import { atPlace, isNaming, prepare } from "../../adapters/native-map/widgets.mts";
 import { iconSymbol } from "../../adapters/native-map/icon-names.mjs";
 import { convertElement } from "./convert.mjs";
 
@@ -36,6 +36,45 @@ test("a callback without a result keeps its argument name through the tool bound
   const content = readContent({ ...widget, arguments: prepared.arguments }, "class", prepared.class);
   assert.deepEqual(content.uncalled, ["title"]);
   assert.deepEqual(content.unresolved, ["title"]);
+});
+
+test("missing Flutter results neither mask a tab index nor pass a new value to descendants", () => {
+  const outer = { initialIndex: 2 };
+  const tabs = { type: "material.TabBarView", arguments: { controller: undefined } };
+  assert.deepEqual(atPlace(tabs, outer, "flutter"), {
+    ...tabs, environment: outer, arguments: { initialIndex: 2, controller: undefined },
+  });
+  const controller = { type: "material.DefaultTabController", arguments: { initialIndex: undefined } };
+  assert.deepEqual(atPlace(controller, outer, "flutter"), { ...controller, environment: outer });
+  const data = { type: "widgets.MediaQueryData", arguments: { alwaysUse24HourFormat: undefined } };
+  const query = { type: "widgets.MediaQuery", arguments: { data } };
+  assert.deepEqual(atPlace(query, {}, "flutter"), query);
+});
+
+// Compare complete models with the pre-migration reader. The short proof form omits
+// source locations and unresolved declarations.
+test("the inherited appearance reaches a button through its named and positional labels", () => {
+  const modifiers = [{ name: "environment", arguments: { _: "\\.appearsActive", value: false } }];
+  const expected = {
+    kind: "element", id: "root", tag: "SwiftUI.Button", location,
+    control: { kind: "button", look: "appkit", variant: "bordered-prominent", state: ["inactive"], slots: { label: ["root.0"] } },
+    children: [{ kind: "text", id: "root.0", parts: [{ kind: "literal", value: "Go" }], location }],
+  };
+  for (const label of [{ _: "Go" }, { label: "Go" }]) {
+    assert.deepEqual(tree("macos", "SwiftUI.Button", { ...label, buttonStyle: "borderedProminent" }, { modifiers }), expected);
+  }
+});
+
+test("a missing carousel callback retains its diagnostic and source", () => {
+  const tag = "HorizontalCenteredHeroCarousel";
+  assert.deepEqual(tree("compose", tag, {}), {
+    kind: "element", id: "root", tag, location,
+    control: { kind: "carousel", look: "compose", variant: "centered-hero" },
+    unresolvedStyle: [{
+      syntax: "inline", text: tag, location,
+      reason: "What the code in content of HorizontalCenteredHeroCarousel returns for its items is not known",
+    }],
+  });
 });
 
 test("an icon name becomes a glyph of the font that has it", () => {

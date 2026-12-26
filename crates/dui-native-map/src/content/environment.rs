@@ -97,7 +97,9 @@ pub fn place(node: &F, outer: &F, rules: &F) -> F {
         } else {
             &args
         };
-        if let Some(value) = holder.field(key) {
+        // An explicit callback without a result is still an argument.
+        // It cannot override the enclosing value or be consumed as one.
+        if let Some(value) = holder.field(key).filter(|v| !v.has("\0undefined")) {
             if *shown == F::Bool(true) {
                 held.put(key, value.clone())
             }
@@ -113,7 +115,10 @@ pub fn place(node: &F, outer: &F, rules: &F) -> F {
             .items()
             .iter()
             .any(|v| v.text() == Some(class))
-            && rule.string("unless").is_none_or(|k| args.at(k) == &F::Null)
+            && rule.string("unless").is_none_or(|k| {
+                let other = args.at(k);
+                other == &F::Null || other.has("\0undefined")
+            })
         {
             defaults.put(name, value.clone())
         }

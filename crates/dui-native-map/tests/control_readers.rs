@@ -36,3 +36,33 @@ fn content_accumulates_states_in_model_order_and_preserves_first_variant() {
         json!({"kind":"button","variant":"a","state":["disabled","selected","pressed"],"numbers":{"width":4}})
     )
 }
+
+#[test]
+fn null_branches_fall_back_but_a_null_default_leaves_the_argument_open() -> Result<(), String> {
+    let catalog = dui_native_map::content::compile(&[])?;
+    let control = |platform, class, args: V| {
+        catalog
+            .control(&read(
+                json!({"platform":platform,"type":class,"arguments":args}),
+            ))
+            .expect("registered control")
+            .to_json()
+    };
+    assert_eq!(
+        control("macos", "AppKit.NSWindow", json!({"title":"Notes"})),
+        json!({"control":{"kind":"window","look":"appkit"},"slots":{"label":["Notes"]},"hidden":[],"unresolved":[]})
+    );
+    for class in ["BottomSheet", "ModalBottomSheet"] {
+        for value in [json!(true), json!(false), json!(1)] {
+            assert_eq!(
+                control("compose", class, json!({"dragHandle":value})),
+                json!({"control":{"kind":"bottom-sheet","look":"compose"},"slots":{},"hidden":[],"unresolved":["dragHandle"]})
+            );
+        }
+        assert_eq!(
+            control("compose", class, json!({"dragHandle":null})),
+            json!({"control":{"kind":"bottom-sheet","look":"compose","variant":"plain"},"slots":{},"hidden":[],"unresolved":[]})
+        );
+    }
+    Ok(())
+}

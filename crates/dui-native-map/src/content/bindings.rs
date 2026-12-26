@@ -236,10 +236,13 @@ impl Read<'_> {
             } else {
                 self.control.string("kind").unwrap_or_default()
             };
+            // A null branch defers to the default. A null default leaves
+            // the argument unresolved, unlike a top-level ignored input.
             return rule
                 .field(branch)
+                .filter(|r| r.is_object())
                 .or_else(|| rule.field("default"))
-                .is_some_and(|r| self.read(r, v));
+                .is_some_and(|r| r.is_object() && self.read(r, v));
         }
         if let Some(parts) = rule.field("parts")
             && v.string("type").is_some()

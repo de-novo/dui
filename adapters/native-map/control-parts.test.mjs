@@ -231,6 +231,21 @@ test("the colors of Compose count in the states that they name", () => {
     said(compose("Switch", { checked: true, enabled: false }, "SwitchColors", ...both)),
     ["track background #00ff00ff"],
   );
+  // Keep the whole result from before the Rust migration, including the source of the winning paint.
+  const disabled = {
+    kind: "element",
+    id: "root",
+    tag: "Switch",
+    location,
+    control: {
+      kind: "switch",
+      look: "compose",
+      state: ["disabled", "checked"],
+      parts: [{ part: "track", style: [{ property: "background", value: { kind: "color", value: "#00ff00ff" }, from }] }],
+    },
+  };
+  assert.deepEqual(compose("Switch", { checked: true, enabled: false }, "SwitchColors", ...both), disabled);
+  assert.deepEqual(compose("Switch", { enabled: false, checked: true }, "SwitchColors", ...both.toReversed()), disabled);
   const partly = compose(
     "TriStateCheckbox",
     { state: "Indeterminate", enabled: false },
