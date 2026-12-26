@@ -102,14 +102,18 @@ jobs:
           export DUI_CHROMIUM="$(command -v google-chrome)"
           "$DUI_CHROMIUM" --version
           export DUI_VIEWER=gpui
-          npm run check:viewer
-          npm run check:viewer-renders
+          # The standalone npm checks repeat these prerequisites for each script.
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          tsc --project scripts
+          cargo build --locked
+          node scripts/check-viewer.mts
+          node scripts/check-viewer-renders.mts
           node scripts/check-viewer-at-rest.mts
-          npm run check:diff
-          npm run check:i18n
-          npm run check:comments
-          npm run check:audit
-          npm run check:transitions
+          node scripts/check-diff.mts
+          node scripts/check-i18n.mts
+          node scripts/check-comments.mts
+          node scripts/check-audit.mts
+          node scripts/check-transitions.mts
           npm run check:hot-reload
           rm -rf "$RUNNER_TEMP/project-hot-reload" "$RUNNER_TEMP/project-hot-reload-home"
           cp -R fixtures/source-model "$RUNNER_TEMP/project-hot-reload"
@@ -121,5 +125,7 @@ jobs:
             --token ">Orders" \
             --saves 3 \
             --home "$RUNNER_TEMP/project-hot-reload-home"
-          npm run check:source-inputs
-          npm run check:html-cards
+          # The hot-reload check builds only the CLI package. Restore the workspace build.
+          cargo build --locked
+          node scripts/check-source-inputs.mts
+          node scripts/check-html-cards.mts
