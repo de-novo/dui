@@ -30250,10 +30250,19 @@
                       }
                     },
                     {
+                      "property": "width",
+                      "value": {"kind":"length","value":150,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "width: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
                       "property": "gridTemplateColumns",
                       "value": {
                         "kind": "tracks",
-                        "tracks": [{"value":40,"unit":"px"},{"value":40,"unit":"px"},{"value":40,"unit":"px"}]
+                        "tracks": [{"value":30,"unit":"px"},{"value":30,"unit":"px"},{"value":30,"unit":"px"}]
                       },
                       "from": {
                         "syntax": "inline",
@@ -30262,17 +30271,20 @@
                       }
                     },
                     {
-                      "property": "rowGap",
-                      "value": {"kind":"length","value":14,"unit":"px"},
+                      "property": "gridTemplateRows",
+                      "value": {
+                        "kind": "tracks",
+                        "tracks": [{"value":20,"unit":"px"},{"value":20,"unit":"px"},{"value":20,"unit":"px"}]
+                      },
                       "from": {
                         "syntax": "inline",
-                        "text": "rowGap: fixture",
+                        "text": "gridTemplateRows: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
                     {
                       "property": "columnGap",
-                      "value": {"kind":"length","value":14,"unit":"px"},
+                      "value": {"kind":"length","value":30,"unit":"px"},
                       "from": {
                         "syntax": "inline",
                         "text": "columnGap: fixture",
@@ -30280,29 +30292,47 @@
                       }
                     },
                     {
-                      "property": "width",
-                      "value": {"kind":"length","value":148,"unit":"px"},
+                      "property": "rowGap",
+                      "value": {"kind":"length","value":20,"unit":"px"},
                       "from": {
                         "syntax": "inline",
-                        "text": "width: fixture",
+                        "text": "rowGap: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
                     {
-                      "property": "marginTop",
-                      "value": {"kind":"length","value":6,"unit":"px"},
+                      "property": "columnDividerVisibility",
+                      "value": {"kind":"keyword","value":"between"},
                       "from": {
                         "syntax": "inline",
-                        "text": "marginTop: fixture",
+                        "text": "columnDividerVisibility: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
                     {
-                      "property": "marginStart",
-                      "value": {"kind":"length","value":6,"unit":"px"},
+                      "property": "rowDividerVisibility",
+                      "value": {"kind":"keyword","value":"between"},
                       "from": {
                         "syntax": "inline",
-                        "text": "marginStart: fixture",
+                        "text": "rowDividerVisibility: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "columnDividerBreak",
+                      "value": {"kind":"keyword","value":"intersection"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "columnDividerBreak: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "rowDividerBreak",
+                      "value": {"kind":"keyword","value":"intersection"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "rowDividerBreak: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
@@ -30316,29 +30346,20 @@
                       }
                     },
                     {
-                      "property": "columnDividerWidth",
-                      "value": {"kind":"length","value":4,"unit":"px"},
-                      "from": {
-                        "syntax": "inline",
-                        "text": "columnDividerWidth: fixture",
-                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                      }
-                    },
-                    {
-                      "property": "columnDividerColor",
-                      "value": {"kind":"color","value":"#0000aa"},
-                      "from": {
-                        "syntax": "inline",
-                        "text": "columnDividerColor: fixture",
-                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                      }
-                    },
-                    {
                       "property": "rowDividerStyle",
                       "value": {"kind":"keyword","value":"solid"},
                       "from": {
                         "syntax": "inline",
                         "text": "rowDividerStyle: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "columnDividerWidth",
+                      "value": {"kind":"length","value":4,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "columnDividerWidth: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
@@ -30352,20 +30373,20 @@
                       }
                     },
                     {
+                      "property": "columnDividerColor",
+                      "value": {"kind":"color","value":"#0000aa"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "columnDividerColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
                       "property": "rowDividerColor",
                       "value": {"kind":"color","value":"#cc0000"},
                       "from": {
                         "syntax": "inline",
                         "text": "rowDividerColor: fixture",
-                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                      }
-                    },
-                    {
-                      "property": "rowDividerBreak",
-                      "value": {"kind":"keyword","value":"intersection"},
-                      "from": {
-                        "syntax": "inline",
-                        "text": "rowDividerBreak: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
@@ -30396,11 +30417,20 @@
                       "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
                       "style": [
                         {
-                          "property": "height",
-                          "value": {"kind":"length","value":24,"unit":"px"},
+                          "property": "gridColumnStart",
+                          "value": {"kind":"number","value":2},
                           "from": {
                             "syntax": "inline",
-                            "text": "height: fixture",
+                            "text": "gridColumnStart: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
+                          "property": "gridRowStart",
+                          "value": {"kind":"number","value":1},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "gridRowStart: fixture",
                             "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                           }
                         },
@@ -30422,115 +30452,20 @@
                       "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
                       "style": [
                         {
-                          "property": "height",
-                          "value": {"kind":"length","value":24,"unit":"px"},
+                          "property": "gridColumnStart",
+                          "value": {"kind":"number","value":2},
                           "from": {
                             "syntax": "inline",
-                            "text": "height: fixture",
+                            "text": "gridColumnStart: fixture",
                             "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                           }
                         },
                         {
-                          "property": "background",
-                          "value": {"kind":"color","value":"#ffdddd"},
+                          "property": "gridRowStart",
+                          "value": {"kind":"number","value":2},
                           "from": {
                             "syntax": "inline",
-                            "text": "background: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "element",
-                      "id": "root.0.2",
-                      "tag": "div",
-                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                      "style": [
-                        {
-                          "property": "height",
-                          "value": {"kind":"length","value":24,"unit":"px"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "height: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        },
-                        {
-                          "property": "background",
-                          "value": {"kind":"color","value":"#ddddff"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "background: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "element",
-                      "id": "root.0.3",
-                      "tag": "div",
-                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                      "style": [
-                        {
-                          "property": "height",
-                          "value": {"kind":"length","value":24,"unit":"px"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "height: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        },
-                        {
-                          "property": "background",
-                          "value": {"kind":"color","value":"#ffdddd"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "background: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "element",
-                      "id": "root.0.4",
-                      "tag": "div",
-                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                      "style": [
-                        {
-                          "property": "height",
-                          "value": {"kind":"length","value":24,"unit":"px"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "height: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        },
-                        {
-                          "property": "background",
-                          "value": {"kind":"color","value":"#ddddff"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "background: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "element",
-                      "id": "root.0.5",
-                      "tag": "div",
-                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                      "style": [
-                        {
-                          "property": "height",
-                          "value": {"kind":"length","value":24,"unit":"px"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "height: fixture",
+                            "text": "gridRowStart: fixture",
                             "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                           }
                         },
@@ -30563,20 +30498,21 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"display: grid; grid-template-columns: 40px 40px 40px; row-gap: 14px; column-gap: 14px; width: 148px; margin-top: 6px; margin-inline-start: 6px; column-rule-style: solid; column-rule-width: 4px; column-rule-color: #0000aa; row-rule-style: solid; row-rule-width: 4px; row-rule-color: #cc0000; row-rule-break: intersection; row-rule-inset-cap-start: 60%; row-rule-inset-cap-start: 30%; color: #111111; font-size: 20px\"><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"display: grid; grid-template-columns: 40px 40px 40px; row-gap: 14px; column-gap: 14px; width: 148px; margin-top: 6px; margin-inline-start: 6px; column-rule-style: solid; column-rule-width: 4px; column-rule-color: #0000aa; row-rule-style: solid; row-rule-width: 4px; row-rule-color: #cc0000; row-rule-break: intersection; row-rule-inset-cap-start: 60%; color: #111111; font-size: 20px\"><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"display: grid; width: 150px; grid-template-columns: 30px 30px 30px; grid-template-rows: 20px 20px 20px; column-gap: 30px; row-gap: 20px; column-rule-visibility-items: between; row-rule-visibility-items: between; column-rule-break: intersection; row-rule-break: intersection; column-rule-style: solid; row-rule-style: solid; column-rule-width: 4px; row-rule-width: 4px; column-rule-color: #0000aa; row-rule-color: #cc0000; row-rule-inset-cap-start: 60%; row-rule-inset-cap-start: 30%; color: #111111; font-size: 20px\"><div style=\"grid-column-start: 2; grid-row-start: 1; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"grid-column-start: 2; grid-row-start: 2; background-color: #ffdddd; color: #111111; font-size: 20px\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"display: grid; width: 150px; grid-template-columns: 30px 30px 30px; grid-template-rows: 20px 20px 20px; column-gap: 30px; row-gap: 20px; column-rule-visibility-items: between; row-rule-visibility-items: between; column-rule-break: intersection; row-rule-break: intersection; column-rule-style: solid; row-rule-style: solid; column-rule-width: 4px; row-rule-width: 4px; column-rule-color: #0000aa; row-rule-color: #cc0000; row-rule-inset-cap-start: 60%; color: #111111; font-size: 20px\"><div style=\"grid-column-start: 2; grid-row-start: 1; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"grid-column-start: 2; grid-row-start: 2; background-color: #ffdddd; color: #111111; font-size: 20px\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
                 "type": "regionEqual",
                 "target": {"x":0,"y":0,"width":180,"height":120},
                 "reference": {"x":0,"y":128,"width":180,"height":120},
-                "tolerance": 2
+                "tolerance": 0
               },
               {
                 "type": "regionsDiffer",
                 "reference": {"x":0,"y":128,"width":180,"height":120},
-                "baseline": {"x":0,"y":256,"width":180,"height":120}
+                "baseline": {"x":0,"y":256,"width":180,"height":120},
+                "minDifferentPixels": 36
               }
             ]
           },
@@ -30587,20 +30523,21 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"display: grid; grid-template-columns: 40px 40px 40px; row-gap: 14px; column-gap: 14px; width: 148px; margin-top: 6px; margin-inline-start: 6px; column-rule-style: solid; column-rule-width: 4px; column-rule-color: #0000aa; row-rule-style: solid; row-rule-width: 4px; row-rule-color: #cc0000; row-rule-break: intersection; row-rule-inset-cap-start: 60%; row-rule-inset-cap-start: 30%; color: #111111; font-size: 20px\"><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"display: grid; grid-template-columns: 40px 40px 40px; row-gap: 14px; column-gap: 14px; width: 148px; margin-top: 6px; margin-inline-start: 6px; column-rule-style: solid; column-rule-width: 4px; column-rule-color: #0000aa; row-rule-style: solid; row-rule-width: 4px; row-rule-color: #cc0000; row-rule-break: intersection; row-rule-inset-cap-start: 60%; color: #111111; font-size: 20px\"><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"display: grid; width: 150px; grid-template-columns: 30px 30px 30px; grid-template-rows: 20px 20px 20px; column-gap: 30px; row-gap: 20px; column-rule-visibility-items: between; row-rule-visibility-items: between; column-rule-break: intersection; row-rule-break: intersection; column-rule-style: solid; row-rule-style: solid; column-rule-width: 4px; row-rule-width: 4px; column-rule-color: #0000aa; row-rule-color: #cc0000; row-rule-inset-cap-start: 60%; row-rule-inset-cap-start: 30%; color: #111111; font-size: 20px\"><div style=\"grid-column-start: 2; grid-row-start: 1; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"grid-column-start: 2; grid-row-start: 2; background-color: #ffdddd; color: #111111; font-size: 20px\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"display: grid; width: 150px; grid-template-columns: 30px 30px 30px; grid-template-rows: 20px 20px 20px; column-gap: 30px; row-gap: 20px; column-rule-visibility-items: between; row-rule-visibility-items: between; column-rule-break: intersection; row-rule-break: intersection; column-rule-style: solid; row-rule-style: solid; column-rule-width: 4px; row-rule-width: 4px; column-rule-color: #0000aa; row-rule-color: #cc0000; row-rule-inset-cap-start: 60%; color: #111111; font-size: 20px\"><div style=\"grid-column-start: 2; grid-row-start: 1; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"grid-column-start: 2; grid-row-start: 2; background-color: #ffdddd; color: #111111; font-size: 20px\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
                 "type": "regionEqual",
                 "target": {"x":0,"y":0,"width":180,"height":120},
                 "reference": {"x":0,"y":128,"width":180,"height":120},
-                "tolerance": 2
+                "tolerance": 0
               },
               {
                 "type": "regionsDiffer",
                 "reference": {"x":0,"y":128,"width":180,"height":120},
-                "baseline": {"x":0,"y":256,"width":180,"height":120}
+                "baseline": {"x":0,"y":256,"width":180,"height":120},
+                "minDifferentPixels": 36
               }
             ]
           }
@@ -47167,10 +47104,19 @@
                       }
                     },
                     {
+                      "property": "width",
+                      "value": {"kind":"length","value":150,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "width: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
                       "property": "gridTemplateColumns",
                       "value": {
                         "kind": "tracks",
-                        "tracks": [{"value":40,"unit":"px"},{"value":40,"unit":"px"},{"value":40,"unit":"px"}]
+                        "tracks": [{"value":30,"unit":"px"},{"value":30,"unit":"px"},{"value":30,"unit":"px"}]
                       },
                       "from": {
                         "syntax": "inline",
@@ -47179,17 +47125,20 @@
                       }
                     },
                     {
-                      "property": "rowGap",
-                      "value": {"kind":"length","value":14,"unit":"px"},
+                      "property": "gridTemplateRows",
+                      "value": {
+                        "kind": "tracks",
+                        "tracks": [{"value":20,"unit":"px"},{"value":20,"unit":"px"},{"value":20,"unit":"px"}]
+                      },
                       "from": {
                         "syntax": "inline",
-                        "text": "rowGap: fixture",
+                        "text": "gridTemplateRows: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
                     {
                       "property": "columnGap",
-                      "value": {"kind":"length","value":14,"unit":"px"},
+                      "value": {"kind":"length","value":30,"unit":"px"},
                       "from": {
                         "syntax": "inline",
                         "text": "columnGap: fixture",
@@ -47197,29 +47146,47 @@
                       }
                     },
                     {
-                      "property": "width",
-                      "value": {"kind":"length","value":148,"unit":"px"},
+                      "property": "rowGap",
+                      "value": {"kind":"length","value":20,"unit":"px"},
                       "from": {
                         "syntax": "inline",
-                        "text": "width: fixture",
+                        "text": "rowGap: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
                     {
-                      "property": "marginTop",
-                      "value": {"kind":"length","value":6,"unit":"px"},
+                      "property": "columnDividerVisibility",
+                      "value": {"kind":"keyword","value":"between"},
                       "from": {
                         "syntax": "inline",
-                        "text": "marginTop: fixture",
+                        "text": "columnDividerVisibility: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
                     {
-                      "property": "marginStart",
-                      "value": {"kind":"length","value":6,"unit":"px"},
+                      "property": "rowDividerVisibility",
+                      "value": {"kind":"keyword","value":"between"},
                       "from": {
                         "syntax": "inline",
-                        "text": "marginStart: fixture",
+                        "text": "rowDividerVisibility: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "columnDividerBreak",
+                      "value": {"kind":"keyword","value":"intersection"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "columnDividerBreak: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "rowDividerBreak",
+                      "value": {"kind":"keyword","value":"intersection"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "rowDividerBreak: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
@@ -47233,29 +47200,20 @@
                       }
                     },
                     {
-                      "property": "columnDividerWidth",
-                      "value": {"kind":"length","value":4,"unit":"px"},
-                      "from": {
-                        "syntax": "inline",
-                        "text": "columnDividerWidth: fixture",
-                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                      }
-                    },
-                    {
-                      "property": "columnDividerColor",
-                      "value": {"kind":"color","value":"#0000aa"},
-                      "from": {
-                        "syntax": "inline",
-                        "text": "columnDividerColor: fixture",
-                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                      }
-                    },
-                    {
                       "property": "rowDividerStyle",
                       "value": {"kind":"keyword","value":"solid"},
                       "from": {
                         "syntax": "inline",
                         "text": "rowDividerStyle: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
+                      "property": "columnDividerWidth",
+                      "value": {"kind":"length","value":4,"unit":"px"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "columnDividerWidth: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
@@ -47269,20 +47227,20 @@
                       }
                     },
                     {
+                      "property": "columnDividerColor",
+                      "value": {"kind":"color","value":"#0000aa"},
+                      "from": {
+                        "syntax": "inline",
+                        "text": "columnDividerColor: fixture",
+                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                      }
+                    },
+                    {
                       "property": "rowDividerColor",
                       "value": {"kind":"color","value":"#cc0000"},
                       "from": {
                         "syntax": "inline",
                         "text": "rowDividerColor: fixture",
-                        "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                      }
-                    },
-                    {
-                      "property": "rowDividerBreak",
-                      "value": {"kind":"keyword","value":"intersection"},
-                      "from": {
-                        "syntax": "inline",
-                        "text": "rowDividerBreak: fixture",
                         "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                       }
                     },
@@ -47313,11 +47271,20 @@
                       "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
                       "style": [
                         {
-                          "property": "height",
-                          "value": {"kind":"length","value":24,"unit":"px"},
+                          "property": "gridColumnStart",
+                          "value": {"kind":"number","value":2},
                           "from": {
                             "syntax": "inline",
-                            "text": "height: fixture",
+                            "text": "gridColumnStart: fixture",
+                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
+                          }
+                        },
+                        {
+                          "property": "gridRowStart",
+                          "value": {"kind":"number","value":1},
+                          "from": {
+                            "syntax": "inline",
+                            "text": "gridRowStart: fixture",
                             "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                           }
                         },
@@ -47339,115 +47306,20 @@
                       "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
                       "style": [
                         {
-                          "property": "height",
-                          "value": {"kind":"length","value":24,"unit":"px"},
+                          "property": "gridColumnStart",
+                          "value": {"kind":"number","value":2},
                           "from": {
                             "syntax": "inline",
-                            "text": "height: fixture",
+                            "text": "gridColumnStart: fixture",
                             "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                           }
                         },
                         {
-                          "property": "background",
-                          "value": {"kind":"color","value":"#ffdddd"},
+                          "property": "gridRowStart",
+                          "value": {"kind":"number","value":2},
                           "from": {
                             "syntax": "inline",
-                            "text": "background: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "element",
-                      "id": "root.0.2",
-                      "tag": "div",
-                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                      "style": [
-                        {
-                          "property": "height",
-                          "value": {"kind":"length","value":24,"unit":"px"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "height: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        },
-                        {
-                          "property": "background",
-                          "value": {"kind":"color","value":"#ddddff"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "background: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "element",
-                      "id": "root.0.3",
-                      "tag": "div",
-                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                      "style": [
-                        {
-                          "property": "height",
-                          "value": {"kind":"length","value":24,"unit":"px"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "height: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        },
-                        {
-                          "property": "background",
-                          "value": {"kind":"color","value":"#ffdddd"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "background: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "element",
-                      "id": "root.0.4",
-                      "tag": "div",
-                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                      "style": [
-                        {
-                          "property": "height",
-                          "value": {"kind":"length","value":24,"unit":"px"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "height: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        },
-                        {
-                          "property": "background",
-                          "value": {"kind":"color","value":"#ddddff"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "background: fixture",
-                            "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "element",
-                      "id": "root.0.5",
-                      "tag": "div",
-                      "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1},
-                      "style": [
-                        {
-                          "property": "height",
-                          "value": {"kind":"length","value":24,"unit":"px"},
-                          "from": {
-                            "syntax": "inline",
-                            "text": "height: fixture",
+                            "text": "gridRowStart: fixture",
                             "location": {"file":"src/Fixture.tsx","line":1,"column":1,"start":0,"end":1}
                           }
                         },
@@ -47480,20 +47352,21 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"display: grid; grid-template-columns: 40px 40px 40px; row-gap: 14px; column-gap: 14px; width: 148px; margin-top: 6px; margin-inline-start: 6px; column-rule-style: solid; column-rule-width: 4px; column-rule-color: #0000aa; row-rule-style: solid; row-rule-width: 4px; row-rule-color: #cc0000; row-rule-break: intersection; row-rule-inset-cap-end: 60%; row-rule-inset-cap-end: 30%; color: #111111; font-size: 20px\"><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"display: grid; grid-template-columns: 40px 40px 40px; row-gap: 14px; column-gap: 14px; width: 148px; margin-top: 6px; margin-inline-start: 6px; column-rule-style: solid; column-rule-width: 4px; column-rule-color: #0000aa; row-rule-style: solid; row-rule-width: 4px; row-rule-color: #cc0000; row-rule-break: intersection; row-rule-inset-cap-end: 60%; color: #111111; font-size: 20px\"><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"display: grid; width: 150px; grid-template-columns: 30px 30px 30px; grid-template-rows: 20px 20px 20px; column-gap: 30px; row-gap: 20px; column-rule-visibility-items: between; row-rule-visibility-items: between; column-rule-break: intersection; row-rule-break: intersection; column-rule-style: solid; row-rule-style: solid; column-rule-width: 4px; row-rule-width: 4px; column-rule-color: #0000aa; row-rule-color: #cc0000; row-rule-inset-cap-end: 60%; row-rule-inset-cap-end: 30%; color: #111111; font-size: 20px\"><div style=\"grid-column-start: 2; grid-row-start: 1; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"grid-column-start: 2; grid-row-start: 2; background-color: #ffdddd; color: #111111; font-size: 20px\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"display: grid; width: 150px; grid-template-columns: 30px 30px 30px; grid-template-rows: 20px 20px 20px; column-gap: 30px; row-gap: 20px; column-rule-visibility-items: between; row-rule-visibility-items: between; column-rule-break: intersection; row-rule-break: intersection; column-rule-style: solid; row-rule-style: solid; column-rule-width: 4px; row-rule-width: 4px; column-rule-color: #0000aa; row-rule-color: #cc0000; row-rule-inset-cap-end: 60%; color: #111111; font-size: 20px\"><div style=\"grid-column-start: 2; grid-row-start: 1; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"grid-column-start: 2; grid-row-start: 2; background-color: #ffdddd; color: #111111; font-size: 20px\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
                 "type": "regionEqual",
                 "target": {"x":0,"y":0,"width":180,"height":120},
                 "reference": {"x":0,"y":128,"width":180,"height":120},
-                "tolerance": 2
+                "tolerance": 0
               },
               {
                 "type": "regionsDiffer",
                 "reference": {"x":0,"y":128,"width":180,"height":120},
-                "baseline": {"x":0,"y":256,"width":180,"height":120}
+                "baseline": {"x":0,"y":256,"width":180,"height":120},
+                "minDifferentPixels": 36
               }
             ]
           },
@@ -47504,20 +47377,21 @@
             "referenceStage": {"x":0,"y":128,"width":180,"height":120},
             "baselineStage": {"x":0,"y":256,"width":180,"height":120},
             "input": {"fontScale":1.5},
-            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"display: grid; grid-template-columns: 40px 40px 40px; row-gap: 14px; column-gap: 14px; width: 148px; margin-top: 6px; margin-inline-start: 6px; column-rule-style: solid; column-rule-width: 4px; column-rule-color: #0000aa; row-rule-style: solid; row-rule-width: 4px; row-rule-color: #cc0000; row-rule-break: intersection; row-rule-inset-cap-end: 60%; row-rule-inset-cap-end: 30%; color: #111111; font-size: 20px\"><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div></div></div>",
-            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"display: grid; grid-template-columns: 40px 40px 40px; row-gap: 14px; column-gap: 14px; width: 148px; margin-top: 6px; margin-inline-start: 6px; column-rule-style: solid; column-rule-width: 4px; column-rule-color: #0000aa; row-rule-style: solid; row-rule-width: 4px; row-rule-color: #cc0000; row-rule-break: intersection; row-rule-inset-cap-end: 60%; color: #111111; font-size: 20px\"><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"height: 24px; background-color: #ffdddd; color: #111111; font-size: 20px\"></div></div></div>",
+            "referenceHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"display: grid; width: 150px; grid-template-columns: 30px 30px 30px; grid-template-rows: 20px 20px 20px; column-gap: 30px; row-gap: 20px; column-rule-visibility-items: between; row-rule-visibility-items: between; column-rule-break: intersection; row-rule-break: intersection; column-rule-style: solid; row-rule-style: solid; column-rule-width: 4px; row-rule-width: 4px; column-rule-color: #0000aa; row-rule-color: #cc0000; row-rule-inset-cap-end: 60%; row-rule-inset-cap-end: 30%; color: #111111; font-size: 20px\"><div style=\"grid-column-start: 2; grid-row-start: 1; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"grid-column-start: 2; grid-row-start: 2; background-color: #ffdddd; color: #111111; font-size: 20px\"></div></div></div>",
+            "baselineHtml": "<div style=\"width: 160px; height: 100px; background-color: #ffffff; font-size: 20px; color: #111111; position: relative\"><div style=\"display: grid; width: 150px; grid-template-columns: 30px 30px 30px; grid-template-rows: 20px 20px 20px; column-gap: 30px; row-gap: 20px; column-rule-visibility-items: between; row-rule-visibility-items: between; column-rule-break: intersection; row-rule-break: intersection; column-rule-style: solid; row-rule-style: solid; column-rule-width: 4px; row-rule-width: 4px; column-rule-color: #0000aa; row-rule-color: #cc0000; row-rule-inset-cap-end: 60%; color: #111111; font-size: 20px\"><div style=\"grid-column-start: 2; grid-row-start: 1; background-color: #ddddff; color: #111111; font-size: 20px\"></div><div style=\"grid-column-start: 2; grid-row-start: 2; background-color: #ffdddd; color: #111111; font-size: 20px\"></div></div></div>",
             "actions": [],
             "assertions": [
               {
                 "type": "regionEqual",
                 "target": {"x":0,"y":0,"width":180,"height":120},
                 "reference": {"x":0,"y":128,"width":180,"height":120},
-                "tolerance": 2
+                "tolerance": 0
               },
               {
                 "type": "regionsDiffer",
                 "reference": {"x":0,"y":128,"width":180,"height":120},
-                "baseline": {"x":0,"y":256,"width":180,"height":120}
+                "baseline": {"x":0,"y":256,"width":180,"height":120},
+                "minDifferentPixels": 36
               }
             ]
           }

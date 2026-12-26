@@ -332,6 +332,8 @@ function rowLayoutScene(property: string, test?: Json): SceneNode | undefined {
   )
     return inlineBoxScene();
   const row = cellRow(property);
+  if (test?.kind === "length" && test.unit === "percent" && row?.percentScene)
+    return row.percentScene.scene();
   if (row) return row.scene();
   if (FLEX_CONTAINER.has(property)) return flexContainerScene();
   if (FLEX_CHILD.has(property)) return flexChildScene();
