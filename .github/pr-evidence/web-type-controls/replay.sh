@@ -26,3 +26,4 @@ for w in 390 1440; do
   "${draw[@]}" --dir "$out/variants-$w" --out "$out/$w/controls" --json "$out/checks-$w.json"
 done
 node "$e/audit.mjs" "$out" "$out/source"
+node "$e/record.mjs" "$out" "$out/source"

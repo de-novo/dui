@@ -113,6 +113,24 @@ thread_local! {
     static CHOICES: RefCell<BTreeMap<(String, String, char), Choice>> = const { RefCell::new(BTreeMap::new()) };
 }
 
+/// A prepared page face already has the requested palette in its CPAL table.
+/// An installed fallback or a missing shaping decision is not proof. Only
+/// consult the first family, since a later family may have lost to another.
+pub(crate) fn prepared_for_text(alias: &str, font: &TextFont, text: &str) -> bool {
+    if !is_alias(alias) || text.is_empty() {
+        return false;
+    }
+    let request = Request::of(font);
+    let mut key = (alias.to_owned(), request.key, ' ');
+    CHOICES.with(|choices| {
+        let choices = choices.borrow();
+        text.chars().all(|ch| {
+            key.2 = ch;
+            matches!(choices.get(&key), Some(Choice::Face { .. }))
+        })
+    })
+}
+
 /// Forget every choice, for faces that changed.
 pub(crate) fn forget() {
     CHOICES.with(|choices| choices.borrow_mut().clear());

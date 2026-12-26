@@ -41,6 +41,16 @@ for (const name of fs.readdirSync(source).sort()) {
   manifest.cells[name] = { removed, wrong, absent };
 }
 assert.equal(Object.keys(manifest.cells).length, 23);
+// The same request on an installed font has no prepared face. Its existing
+// limitation must remain visible even when the glyphs happen to agree.
+const installed = read("style.fontPalette--dark.json");
+delete installed.documentStyle;
+const family = installed.components[0].root.children[0].style.find(
+  (d) => d.property === "fontFamily",
+);
+family.value = keyword("Arial");
+manifest.installed = save(installed);
+
 const seeds = {
   Caps: read("style.fontVariantCaps--small-caps.json"),
   Boxes: read("style.fontSynthesisSmallCaps--auto.json"),

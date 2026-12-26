@@ -24,7 +24,7 @@ function delta(a, b) {
 for (const w of [390, 1440]) {
   const dir = join(out, String(w)),
     controls = join(dir, "controls");
-  const { cells, cases } = read(join(out, "variants-" + w, "manifest.json"));
+  const { cells, cases, installed } = read(join(out, "variants-" + w, "manifest.json"));
   const measured = read(join(out, "checks-" + w + ".json"));
   const find = (file) => {
     const row = measured.find((m) => m.name === file);
@@ -53,6 +53,12 @@ for (const w of [390, 1440]) {
   for (const row of [...rows, ...broader]) {
     assert.ok(row.equal && !row.undrawn && !row.reported.length, row.name);
   }
+  const fallback = read(join(controls, "dui", installed + ".png.json"));
+  assert.ok(
+    fallback.unrenderable.some(
+      (issue) => issue.property === "fontPalette" && issue.reason.includes("palette"),
+    ),
+  );
   const evaluations = [];
   for (const { name, pixels } of rows) {
     const scores = { name, pixels };
@@ -83,6 +89,7 @@ for (const w of [390, 1440]) {
     const reference =
       context === "wrap" &&
       official.find((m) => m.w === w && m.group === 8 && m.family === face && m.value === word);
+    if (reference) assert.equal(lines, reference.lines, name);
     interactions.push({
       name,
       pixels: row.pixels,
