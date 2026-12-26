@@ -1,6 +1,9 @@
 //! Aligns the tokens of a line between its edges.
 
-use super::{items::InlineToken, line_box::InlineLine};
+use super::{
+    items::{InlineToken, Marker},
+    line_box::InlineLine,
+};
 use crate::{
     engine::{
         bidi, glyph_space, inline_align::layout_unit, solver::layout_units, style_values::keyword,
@@ -120,10 +123,11 @@ impl LineAlign {
             // Bidi places this space after the marker in logical order.
             if free > 0.0
                 && free.is_finite()
-                && let Some(marker) = line
-                    .entries
-                    .iter_mut()
-                    .find(|entry| entry.token.is_some_and(|i| tokens[i].flush_suffix))
+                && let Some(marker) = line.entries.iter_mut().find(|entry| {
+                    entry
+                        .token
+                        .is_some_and(|i| tokens[i].marker == Marker::FlushSuffix)
+                })
             {
                 marker.width += free;
                 line.width = available;
