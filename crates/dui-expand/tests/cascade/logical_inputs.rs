@@ -5,18 +5,24 @@ use dui_core::source_model::{LengthUnit, StyleProperty as P, StyleSyntax, StyleV
 use serde_json::json;
 
 fn literal(value: &V) -> String {
-    match value {
-        V::Length {
-            value,
-            unit: LengthUnit::Px,
-        } => format!("{value}px"),
-        V::Length {
-            value,
-            unit: LengthUnit::Percent,
-        } => format!("{value}%"),
-        V::Keyword { value } => value.clone(),
-        V::Number { value } => value.to_string(),
-        _ => panic!("Unexpected winner {value:?}"),
+    if let V::Length {
+        value,
+        unit: LengthUnit::Px,
+    } = value
+    {
+        format!("{value}px")
+    } else if let V::Length {
+        value,
+        unit: LengthUnit::Percent,
+    } = value
+    {
+        format!("{value}%")
+    } else if let V::Keyword { value } = value {
+        value.clone()
+    } else if let V::Number { value } = value {
+        value.to_string()
+    } else {
+        panic!("Unexpected winner {value:?}")
     }
 }
 
@@ -100,7 +106,7 @@ fn compiled_winners() {
 
 #[test]
 fn logical_sides_compete_and_reset_independently() {
-    let css="main{scroll-padding-block:11px 13px}
+    let css = "main{scroll-padding-block:11px 13px}
     .target{scroll-margin-inline:6px 7px!important;scroll-margin-right:5px;scroll-margin-left:9px!important;
     scroll-padding-block:inherit;scroll-padding-block:1px -4px;scroll-margin-block:2px;scroll-margin-block:initial}
     .reset{scroll-padding-inline:4px;scroll-padding-inline:unset;scroll-margin-block:5px;scroll-margin-block:1px 2px 3px}";
@@ -175,7 +181,7 @@ fn unsupported_composition_cannot_leave_a_stale_keyword() {
 
 #[test]
 fn legacy_clamp_requires_a_proven_vertical_box() {
-    let css=".target,.wrong{display:-webkit-box;overflow:hidden;-webkit-line-clamp:var(--fallback,2)!important;-webkit-line-clamp:3}
+    let css = ".target,.wrong{display:-webkit-box;overflow:hidden;-webkit-line-clamp:var(--fallback,2)!important;-webkit-line-clamp:3}
     .target{-webkit-box-orient:vertical;-webkit-line-clamp:0!important}
     .wrong{-webkit-box-orient:horizontal}";
     let e = expand_stylesheet(css, &["target", "wrong"]);
@@ -190,4 +196,17 @@ fn legacy_clamp_requires_a_proven_vertical_box() {
             .iter()
             .any(|d| d.css_property == "-webkit-line-clamp")
     );
+}
+
+#[test]
+fn invalid_substitution_resets_both_sides() {
+    let css = ".target{--bad:2px -3px;scroll-padding-inline:4px;scroll-padding-inline:var(--bad);
+        scroll-margin-block:7px;scroll-margin-block:var(--absent)}";
+    let e = expand_stylesheet(css, &["target"]);
+    for p in [P::ScrollPaddingLeft, P::ScrollPaddingRight] {
+        assert_keyword(&e[0], p, "auto");
+    }
+    for p in [P::ScrollMarginTop, P::ScrollMarginBottom] {
+        assert_length_px(&e[0], p, 0.);
+    }
 }

@@ -7,9 +7,8 @@ use super::evidence::Decision;
 use super::rule_lookup::{exact_rule_ids, rule_by_id};
 use crate::cascade::inherit::font_state::InheritedContext;
 use dui_core::source_model as sm;
-use std::collections::{BTreeMap, BTreeSet};
-
 use dui_css::value::white_space::{keyword, parts};
+use std::collections::{BTreeMap, BTreeSet};
 
 const PARTS: [&str; 2] = ["white-space-collapse", "text-wrap-mode"];
 
@@ -166,9 +165,10 @@ fn substituted_part(
         .into_iter()
         .chain(expanded.omitted_longhand_resets)
         .find(|longhand| longhand.css_property == name)?;
-    match part.value {
-        sm::StyleValue::Keyword { value } => Some(value),
-        _ => None,
+    if let sm::StyleValue::Keyword { value } = part.value {
+        Some(value)
+    } else {
+        None
     }
 }
 
