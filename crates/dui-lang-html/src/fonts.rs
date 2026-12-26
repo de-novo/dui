@@ -11,7 +11,7 @@ use super::{
     cascade::mask_except_range,
     dom::{Dom, DomNode},
     external_styles::listed_external_url,
-    media_assets::sha256,
+    media_assets::{read_asset, sha256},
     paths::{normalize_relative, project_relative, safe_project_path},
 };
 use dui_built_css::remote;
@@ -656,16 +656,15 @@ impl ScanContext<'_> {
         let Some(full) = safe_project_path(self.site_root, &font_site) else {
             return Err(format!("{path}: font file is unavailable"));
         };
-        let bytes = fs::read(&full).map_err(|error| format!("{path}: {error}"))?;
-        let len = bytes.len() as u64;
-        if bytes.is_empty()
-            || len > MAX_FONT_BYTES
-            || !dui_css::fonts::font_magic_matches(ext, &bytes)
-        {
+        let Some(bytes) = read_asset(&full, MAX_FONT_BYTES)
+            .map_err(|error| format!("{path}: {error}"))?
+            .filter(|bytes| dui_css::fonts::font_magic_matches(ext, bytes))
+        else {
             return Err(format!(
                 "{path}: font bytes are empty, oversized or do not match their extension"
             ));
-        }
+        };
+        let len = bytes.len() as u64;
         self.total_font_bytes += len;
         if self.total_font_bytes > MAX_TOTAL_FONT_BYTES {
             return Err(format!(

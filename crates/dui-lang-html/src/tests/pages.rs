@@ -741,3 +741,38 @@ fn the_text_of_a_frame_is_a_document_of_its_own() {
     assert!(find_tag(&deep.components[0].root, "b").is_some());
     m::validate(&model).expect("valid with both documents");
 }
+
+#[test]
+fn local_media_limits_include_the_last_byte_and_keep_rejection_diagnostics() {
+    let site = tempfile::tempdir().expect("site");
+    let root = site.path();
+    fs::write(
+        root.join("index.html"),
+        r#"<!doctype html><style>@font-face{font-family:Demo;src:url(face.woff2)}</style><img src="logo.png">"#,
+    )
+    .expect("page");
+    for extra in [0, 1] {
+        for (name, header, limit) in [
+            ("logo.png", b"\x89PNG\r\n\x1a\n".as_slice(), 8 * 1024 * 1024),
+            ("face.woff2", b"wOF2".as_slice(), 4 * 1024 * 1024),
+        ] {
+            let path = root.join(name);
+            fs::write(&path, header).expect("header");
+            fs::File::options()
+                .write(true)
+                .open(path)
+                .expect("file")
+                .set_len(limit + extra)
+                .expect("size");
+        }
+        let page = extract_with_assets(root, Path::new("index.html")).expect("extract");
+        assert_eq!(page.assets.len(), usize::from(extra == 0));
+        for code in ["unbounded-image", "unsupported-font-resource"] {
+            assert_eq!(
+                page.model.diagnostics.iter().any(|d| d.code == code),
+                extra == 1,
+                "{code}"
+            );
+        }
+    }
+}
