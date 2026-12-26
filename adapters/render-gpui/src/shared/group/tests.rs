@@ -566,7 +566,7 @@ fn an_edge_fade_leaves_the_own_background_of_the_box() {
         ("a", Some("scroller"), [0.0, 0.0, 10.0, 40.0, 0.0], red()),
     ];
     let (context, mut node) = scene(&specs);
-    node.edge_fade = Some(dui_layout::EdgeFade {
+    node.edge_fade = Some(Box::new(dui_layout::EdgeFade {
         area: dui_layout::BoxArea {
             x: 0.0,
             y: 0.0,
@@ -575,7 +575,7 @@ fn an_edge_fade_leaves_the_own_background_of_the_box() {
         },
         bottom: 20.0,
         ..dui_layout::EdgeFade::default()
-    });
+    }));
     let out = draw_tree((&context, &node), area(10.0, 40.0), 1.0, None, 1.0);
     assert_eq!(at(&out, 5, 10), [1.0, 0.0, 0.0, 1.0]);
     let halfway = at(&out, 5, 30);
