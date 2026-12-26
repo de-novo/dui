@@ -99,6 +99,10 @@ final probes = [
   example('wins', theme: 12, size: 24),
   example('tight', box: 16),
   example('roomy', box: 28),
+  example('no_icon_box', avatar: false, box: 28),
+  example('narrow', box: 14, theme: 12),
+  example('wide', box: 30, theme: 12),
+  example('explicit', box: 26, theme: 12, size: 16),
 ];
 
 Future<void> save(ui.Image image, String path) async {
@@ -206,7 +210,15 @@ void main() {
             'scenes': {'light': {}, 'dark': {}},
           };
           await tester.runAsync(() async {
-            if (spec.variant == 'chip_avatar') {
+            if ([
+              'chip_avatar',
+              'bare',
+              'theme',
+              'large',
+              'tight',
+              'disabled',
+              'absent',
+            ].contains(spec.variant)) {
               final window =
                   viewport.currentContext!.findRenderObject()!
                       as RenderRepaintBoundary;

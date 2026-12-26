@@ -5,7 +5,8 @@
 
 use super::value::Style;
 use crate::source_model::{
-    LengthUnit, Node, StyleDeclaration, StyleProperty as P, StyleSyntax, StyleValue as V,
+    FillAxisPosition, LengthUnit, Node, StyleDeclaration, StyleProperty as P, StyleSyntax,
+    StyleValue as V,
 };
 
 /// A tight constraint also fixes the contribution of this part to its parent's
@@ -66,6 +67,24 @@ pub(super) fn within() -> Style {
         unit: LengthUnit::Percent,
     };
     Style::from([(P::MaxWidth, all.clone()), (P::MaxHeight, all)])
+}
+
+/// A constrained icon has a bounded paragraph but its font keeps the
+/// requested em. Paint visible overflow from the origin of that paragraph.
+pub(super) fn bounded_symbol() -> Style {
+    let start = FillAxisPosition {
+        alignment: 0.0,
+        offset: None,
+    };
+    let mut style = within();
+    style.insert(
+        P::ReplacedContentPosition,
+        V::Position {
+            x: start.clone(),
+            y: start,
+        },
+    );
+    style
 }
 
 /// Gives a node of the app the limits of its part. The app's own limits follow and still win.

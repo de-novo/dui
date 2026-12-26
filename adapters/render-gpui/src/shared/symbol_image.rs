@@ -69,7 +69,11 @@ pub(super) fn picture(
         look.set_ink(tint);
     }
     let mut images = painter.context.images.borrow_mut();
-    let picture = symbol::picture(&symbol, &look, |name| {
+    let mut mask = look.clone();
+    if symbol.glyph.is_some() {
+        mask.set_ink(0xffffffff);
+    }
+    let picture = symbol::picture(&symbol, &mask, |name| {
         painter.context.symbol_file(name, painter.env, &images)
     });
     let Ok(picture) = picture else {
@@ -90,11 +94,16 @@ pub(super) fn picture(
     }
     let (left, right) = picture.overhang();
     let (left, right) = (left * em * factor, right * em * factor);
+    let ink = super::image_paint::positioned_rect(
+        area,
+        (width, height),
+        values,
+        painter.env,
+        painter.scale,
+    )
+    .ok_or(())?;
     let place = Bounds {
-        origin: point(
-            area.origin.x + (area.size.width - px(width)) / 2.0 - px(left),
-            area.origin.y + (area.size.height - px(height)) / 2.0,
-        ),
+        origin: point(ink.origin.x - px(left), ink.origin.y),
         size: size(px(left + width + right), px(height)),
     };
     let (place, stretch) = match target {
@@ -125,7 +134,12 @@ pub(super) fn picture(
     let image: Option<Image> = known.unwrap_or_else(|| {
         let image = picture
             .pixels(columns, rows)
-            .map(|pixels| crate::render_image(image_content::apply(pixels, adjust)))
+            .map(|mut pixels| {
+                if symbol.glyph.is_some() {
+                    look.tint_glyph(&mut pixels);
+                }
+                crate::render_image(image_content::apply(pixels, adjust))
+            })
             .and_then(|image| crate::image_with_opacity(image, opacity));
         let old = images.symbols.insert(key, ((columns, rows), image.clone()));
         if let Some((_, Some(old))) = old {

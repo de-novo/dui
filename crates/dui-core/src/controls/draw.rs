@@ -366,8 +366,7 @@ impl Scene<'_> {
                 children.iter_mut().for_each(app_size::widen);
             }
             if part.natural_symbols {
-                let natural =
-                    self.declarations([(P::Shrink, V::Number { value: 0.0 })].into(), part);
+                let natural = self.declarations(app_size::bounded_symbol(), part);
                 for child in &mut children {
                     if let Node::Element(element) = child
                         && element.symbol.is_some()
