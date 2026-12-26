@@ -31,18 +31,30 @@ export function textSizing(
     const logical = v.value / density;
     if (Number.isFinite(logical)) declaration.value = { ...v, value: logical };
   }
+  const mode = style.findLast((d) => d.property === "textFit");
   if (
     attributes.autoSizeTextType !== "uniform" ||
+    mode?.value.kind !== "keyword" ||
+    mode.value.value !== "grow-shrink"
+  )
+    return;
+  // The SDK TextPaint reports subpixel text disabled at both densities.
+  // Position each glyph on the device grid after shaping and kerning.
+  if (!style.some((d) => d.property === "glyphPlacement"))
+    style.push({
+      property: "glyphPlacement",
+      value: { kind: "keyword", value: "pixel" },
+      from: mode.from,
+    });
+  if (
     Object.hasOwn(attributes, "autoSizeStepGranularity") ||
     Object.hasOwn(attributes, "autoSizePresetSizes")
   )
     return;
   if (style.some((d) => d.property === "textFitStep" || d.property === "textFitSizes")) return;
-  const mode = style.findLast((d) => d.property === "textFit");
-  if (mode?.value.kind === "keyword" && mode.value.value === "grow-shrink")
-    style.push({
-      property: "textFitStep",
-      value: { kind: "length", unit: "px", value: 1 / density },
-      from: mode.from,
-    });
+  style.push({
+    property: "textFitStep",
+    value: { kind: "length", unit: "px", value: 1 / density },
+    from: mode.from,
+  });
 }

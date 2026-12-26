@@ -14,8 +14,14 @@ test("the density is a supplied fact and never a guessed scale", () => {
     textSizing(style, tag, { ...attrs, ...extra }, density);
     return style.slice(1);
   };
+  const placement = {
+    property: "glyphPlacement",
+    value: { kind: "keyword", value: "pixel" },
+    from: "uniform",
+  };
   for (const density of [1, 2, 2.625])
     assert.deepEqual(apply(density), [
+      placement,
       {
         property: "textFitStep",
         value: { kind: "length", value: 1 / density, unit: "px" },
@@ -24,8 +30,15 @@ test("the density is a supplied fact and never a guessed scale", () => {
     ]);
   for (const bad of [undefined, 0, -1, NaN, Infinity, Number.MIN_VALUE])
     assert.deepEqual(apply(bad), []);
-  for (const key of ["autoSizePresetSizes", "autoSizeStepGranularity", "autoSizeTextType"])
-    assert.deepEqual(apply(2, { [key]: "?attr/unresolved" }), []);
+  for (const key of ["autoSizePresetSizes", "autoSizeStepGranularity"])
+    assert.deepEqual(apply(2, { [key]: "?attr/unresolved" }), [placement]);
+  assert.deepEqual(apply(2, { autoSizeTextType: "?attr/unresolved" }), []);
+  const explicit = [mode, { ...placement, value: { kind: "keyword", value: "free" } }];
+  textSizing(explicit, "TextView", attrs, 2);
+  assert.deepEqual(
+    explicit.filter((d) => d.property === "glyphPlacement").map((d) => d.value.value),
+    ["free"],
+  );
   assert.deepEqual(apply(2, {}, "EditText"), []);
 });
 test("literal px sizes resolve only on a TextView and leave SP defaults intact", () => {

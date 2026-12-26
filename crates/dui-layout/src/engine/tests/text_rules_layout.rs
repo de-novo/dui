@@ -1076,16 +1076,16 @@ fn the_tallest_glyphs_of_the_font_make_room_over_and_under_a_block() {
     );
 }
 
-/// The metrics of Roboto on a screen with two pixels for one CSS pixel.
-struct TwoPixels(DeterministicTextMeasurer);
+/// The metrics of Roboto at a supplied screen scale.
+struct RobotoMetrics(DeterministicTextMeasurer, f64);
 
-impl TextMeasurer for TwoPixels {
+impl TextMeasurer for RobotoMetrics {
     fn measure(&mut self, text: &str, style: &TextStyle, width: Option<f64>) -> TextMeasure {
         self.0.measure(text, style, width)
     }
 
     fn device_scale(&mut self) -> f64 {
-        2.0
+        self.1
     }
 
     fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
@@ -1107,7 +1107,7 @@ fn the_room_for_the_tallest_glyphs_ends_on_a_pixel_of_the_screen() {
     root.style.push(declaration(P::LineHeight, px(71.0)));
     root.style
         .push(declaration(P::FontExtentPadding, keyword("font-extents")));
-    let mut measurer = TwoPixels(DeterministicTextMeasurer::default());
+    let mut measurer = RobotoMetrics(DeterministicTextMeasurer::default(), 2.0);
     let tree = layout_test_tree_with_measurer(root, &mut measurer);
     let node = box_by_id(&tree, "root");
     // Android at 2x: 63.4 and 16.3 take 127 and 33 pixels, a view of 80dp with its baseline
@@ -1131,7 +1131,7 @@ fn a_flex_container_centers_a_text_with_the_room_of_its_font() {
         declaration(P::LineHeight, px(71.0)),
         declaration(P::FontExtentPadding, keyword("font-extents")),
     ]);
-    let mut measurer = TwoPixels(DeterministicTextMeasurer::default());
+    let mut measurer = RobotoMetrics(DeterministicTextMeasurer::default(), 2.0);
     let tree = layout_test_tree_with_measurer(root, &mut measurer);
     let item = box_by_id(&tree, "item");
     // The room of its font under the text is as much a part of it as that above.
@@ -2980,7 +2980,7 @@ fn a_box_that_fits_several_texts_exactly_shows_no_ellipsis() {
 
 #[test]
 fn fitting_rounds_the_glyph_extents_at_the_selected_size_only() {
-    let baseline = |size, padding, inline| {
+    let line = |size, padding, inline, device| {
         let mut root = sized_text_root("root", "09", 100.0);
         root.style.extend([
             declaration(P::FontSize, px(14.0)),
@@ -3000,16 +3000,22 @@ fn fitting_rounds_the_glyph_extents_at_the_selected_size_only() {
                 vec![text("t", "09")],
             ))];
         }
-        let mut measurer = TwoPixels(DeterministicTextMeasurer::default());
+        let mut measurer = RobotoMetrics(DeterministicTextMeasurer::default(), device);
         let tree = layout_test_tree_with_measurer(root, &mut measurer);
         let node = box_by_id(&tree, "root");
         assert!(node.unresolved.is_empty());
-        node.text_lines[0].baseline
+        node.text_lines[0].clone()
     };
     for inline in [false, true] {
+        let fitted = line(24.0, true, inline, 1.0);
+        assert_eq!(
+            (fitted.y, fitted.baseline, fitted.height),
+            (4.0, 26.0, 28.0)
+        );
         for size in [20.5_f64, 24.0] {
             let over = (1.0562 * size * 2.0).ceil() / 2.0;
-            let actual = baseline(size, true, inline) - baseline(size, false, inline);
+            let actual =
+                line(size, true, inline, 2.0).baseline - line(size, false, inline, 2.0).baseline;
             assert!((actual - (over - 13.0 * (size / 14.0))).abs() < 1e-10);
         }
     }

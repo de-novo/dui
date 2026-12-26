@@ -1222,6 +1222,9 @@ impl BoxTrim {
             line.y += over;
         }
         lines[end - 1].trim_end -= under;
+        if let [line] = lines {
+            self.padding.fit_line(line);
+        }
         if let (Some((offset, padding)), Some(first)) = (self.first_baseline, lines.first()) {
             let shift = (offset - (first.y + first.baseline)).max(0.0) - padding;
             for line in lines.iter_mut() {
@@ -1243,12 +1246,32 @@ pub(super) struct FontPadding(pub f64, f64, Option<Extents>);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Extents {
+    ascent: f64,
+    descent: f64,
     top: f64,
     bottom: f64,
     device: f64,
 }
 
 impl FontPadding {
+    /// A single natural line of the fitted face has its own ascent and descent.
+    /// Keep both edges of the padded box and the baseline in place. Otherwise
+    /// snapping the fractional line top can move an already exact baseline.
+    fn fit_line(self, line: &mut InlineLine) {
+        let Some(metrics) = self.2 else { return };
+        let above = metrics.top.ceil() / metrics.device - self.0;
+        let below = metrics.bottom.ceil() / metrics.device - self.1;
+        if !line.groups.is_empty() || line.baseline != above || line.line_height != above + below {
+            return;
+        }
+        let ascent = metrics.ascent.round() / metrics.device;
+        let descent = metrics.descent.round() / metrics.device;
+        line.y += above - ascent;
+        line.baseline = ascent;
+        line.line_height = ascent + descent;
+        line.trim_end += descent - below;
+    }
+
     fn by(self, first: f64, last: f64) -> Self {
         let Some(extents) = self.2 else {
             return Self(self.0 * first, self.1 * last, None);
@@ -1263,6 +1286,8 @@ impl FontPadding {
             side(extents.top, self.0, first),
             side(extents.bottom, self.1, last),
             Some(Extents {
+                ascent: extents.ascent * first,
+                descent: extents.descent * last,
                 top: extents.top * first,
                 bottom: extents.bottom * last,
                 ..extents
@@ -1307,6 +1332,8 @@ pub(super) fn font_padding(
         outwards(top) - ascent.round(),
         outwards(bottom) - descent.round(),
         fitted.then_some(Extents {
+            ascent: ascent * device,
+            descent: descent * device,
             top: top * device,
             bottom: bottom * device,
             device,
