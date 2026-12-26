@@ -216,14 +216,25 @@ function element(kind: string, options: Options, { direction, siblings, platform
 
 // Resolve SDK identity and source handles before the declaration reader
 // selects the shape conversion and the model property together.
-export function shapeDeclaration(kind: string, value: unknown, unit: unknown, options: Options, binding: object) {
+export function shapeDeclaration(
+  kind: string,
+  value: unknown,
+  unit: unknown,
+  options: Options,
+  binding: object,
+) {
   const context = { ...element(kind, options, options), sdkType: typeOf(value as object) };
   const { size, container, parent, owner } = options;
   const encode = ["shapePath", "outlineClip", "outlineBox"].includes(kind) ? withTypes : undefined;
-  return call({
-    reader: { op: "declaration", action: "write" },
-    value: { ...binding, value, unit, element: context, size, container, parent, owner },
-  }, encode) ?? undefined;
+  return (
+    call(
+      {
+        reader: { op: "declaration", action: "write" },
+        value: { ...binding, value, unit, element: context, size, container, parent, owner },
+      },
+      encode,
+    ) ?? undefined
+  );
 }
 
 function group(kind: string, value: Entry[]) {
