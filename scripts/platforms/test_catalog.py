@@ -224,6 +224,7 @@ class Inventory(unittest.TestCase):
                           for platform, names in row["sourceInputs"].items() if platform != "Web"
                           for name in names})
         self.assertEqual(properties(linked["Android/R.attr.focusedSearchResultHighlightColor"]), ["background"])
+        self.assertEqual(properties(linked["Android/R.attr.textColorHighlight"]), ["background"])
         self.assertIn("fillLayers", properties(linked["Android/R.attr.background"]))
 
     def test_missing_sdk_names_still_fail_and_keep_diagnostics_separate(self):

@@ -135,7 +135,6 @@
         "Android/R.attr.switchPadding": "Android/R.attr.horizontalSpacing",
         "Android/R.attr.tabStripLeft": "Android/R.attr.background",
         "Android/R.attr.tabStripRight": "Android/R.attr.background",
-        "Android/R.attr.textColorHighlight": "Android/R.attr.background",
         "Android/R.attr.textColorHint": "Android/R.attr.textColor",
         "Android/R.attr.textColorLink": "Android/R.attr.textColor",
         "Android/R.attr.textSelectHandle": "Android/R.attr.background",
@@ -21086,7 +21085,6 @@
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
           "Android/R.attr.tabStripRight",
-          "Android/R.attr.textColorHighlight",
           "Android/R.attr.textSelectHandle",
           "Android/R.attr.textSelectHandleLeft",
           "Android/R.attr.textSelectHandleRight",
@@ -27357,7 +27355,6 @@
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
           "Android/R.attr.tabStripRight",
-          "Android/R.attr.textColorHighlight",
           "Android/R.attr.textSelectHandle",
           "Android/R.attr.textSelectHandleLeft",
           "Android/R.attr.textSelectHandleRight",
@@ -27740,7 +27737,6 @@
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
           "Android/R.attr.tabStripRight",
-          "Android/R.attr.textColorHighlight",
           "Android/R.attr.textSelectHandle",
           "Android/R.attr.textSelectHandleLeft",
           "Android/R.attr.textSelectHandleRight",
@@ -28312,7 +28308,6 @@
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
           "Android/R.attr.tabStripRight",
-          "Android/R.attr.textColorHighlight",
           "Android/R.attr.textSelectHandle",
           "Android/R.attr.textSelectHandleLeft",
           "Android/R.attr.textSelectHandleRight",
@@ -28884,7 +28879,6 @@
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
           "Android/R.attr.tabStripRight",
-          "Android/R.attr.textColorHighlight",
           "Android/R.attr.textSelectHandle",
           "Android/R.attr.textSelectHandleLeft",
           "Android/R.attr.textSelectHandleRight",
@@ -29456,7 +29450,6 @@
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
           "Android/R.attr.tabStripRight",
-          "Android/R.attr.textColorHighlight",
           "Android/R.attr.textSelectHandle",
           "Android/R.attr.textSelectHandleLeft",
           "Android/R.attr.textSelectHandleRight",
@@ -29938,7 +29931,6 @@
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
           "Android/R.attr.tabStripRight",
-          "Android/R.attr.textColorHighlight",
           "Android/R.attr.textSelectHandle",
           "Android/R.attr.textSelectHandleLeft",
           "Android/R.attr.textSelectHandleRight",
@@ -34546,7 +34538,6 @@
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
           "Android/R.attr.tabStripRight",
-          "Android/R.attr.textColorHighlight",
           "Android/R.attr.textSelectHandle",
           "Android/R.attr.textSelectHandleLeft",
           "Android/R.attr.textSelectHandleRight",
@@ -35460,10 +35451,10 @@
         "grid-template-columns"
       ],
       "gpuiExamples": {
-        "chrome": 8,
+        "chrome": 9,
         "concretePlaceholder": 0,
         "nativeHost": 0,
-        "noOfficialProof": 1,
+        "noOfficialProof": 0,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -35478,7 +35469,7 @@
           "total": 10
         },
         "gpui": {
-          "supported": 8,
+          "supported": 9,
           "total": 10
         },
         "gtk": {
@@ -35498,7 +35489,7 @@
           "total": 10
         },
         "web": {
-          "supported": 8,
+          "supported": 9,
           "total": 10
         }
       },
@@ -35588,10 +35579,10 @@
         "grid-template-rows"
       ],
       "gpuiExamples": {
-        "chrome": 8,
+        "chrome": 9,
         "concretePlaceholder": 0,
         "nativeHost": 0,
-        "noOfficialProof": 1,
+        "noOfficialProof": 0,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -35606,7 +35597,7 @@
           "total": 10
         },
         "gpui": {
-          "supported": 8,
+          "supported": 9,
           "total": 10
         },
         "gtk": {
@@ -35626,7 +35617,7 @@
           "total": 10
         },
         "web": {
-          "supported": 8,
+          "supported": 9,
           "total": 10
         }
       },
@@ -35918,10 +35909,10 @@
         "grid-auto-columns"
       ],
       "gpuiExamples": {
-        "chrome": 8,
+        "chrome": 9,
         "concretePlaceholder": 0,
         "nativeHost": 0,
-        "noOfficialProof": 1,
+        "noOfficialProof": 0,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -35936,7 +35927,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 8,
+          "supported": 9,
           "total": 10
         },
         "gtk": {
@@ -35956,7 +35947,7 @@
           "total": 0
         },
         "web": {
-          "supported": 8,
+          "supported": 9,
           "total": 10
         }
       },
@@ -36025,10 +36016,10 @@
         "grid-auto-rows"
       ],
       "gpuiExamples": {
-        "chrome": 8,
+        "chrome": 9,
         "concretePlaceholder": 0,
         "nativeHost": 0,
-        "noOfficialProof": 1,
+        "noOfficialProof": 0,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -36043,7 +36034,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 8,
+          "supported": 9,
           "total": 10
         },
         "gtk": {
@@ -36063,7 +36054,7 @@
           "total": 0
         },
         "web": {
-          "supported": 8,
+          "supported": 9,
           "total": 10
         }
       },
@@ -36796,10 +36787,10 @@
         "translate"
       ],
       "gpuiExamples": {
-        "chrome": 5,
+        "chrome": 6,
         "concretePlaceholder": 0,
         "nativeHost": 0,
-        "noOfficialProof": 1,
+        "noOfficialProof": 0,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -36814,7 +36805,7 @@
           "total": 7
         },
         "gpui": {
-          "supported": 5,
+          "supported": 6,
           "total": 7
         },
         "gtk": {
@@ -36834,7 +36825,7 @@
           "total": 7
         },
         "web": {
-          "supported": 5,
+          "supported": 6,
           "total": 7
         }
       },
@@ -38436,10 +38427,10 @@
         "background-size"
       ],
       "gpuiExamples": {
-        "chrome": 2,
+        "chrome": 3,
         "concretePlaceholder": 0,
         "nativeHost": 0,
-        "noOfficialProof": 1,
+        "noOfficialProof": 0,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -38454,7 +38445,7 @@
           "total": 4
         },
         "gpui": {
-          "supported": 2,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -38474,7 +38465,7 @@
           "total": 0
         },
         "web": {
-          "supported": 2,
+          "supported": 3,
           "total": 4
         }
       },
@@ -38533,7 +38524,6 @@
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
           "Android/R.attr.tabStripRight",
-          "Android/R.attr.textColorHighlight",
           "Android/R.attr.textSelectHandle",
           "Android/R.attr.textSelectHandleLeft",
           "Android/R.attr.textSelectHandleRight",
@@ -55954,7 +55944,6 @@
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
           "Android/R.attr.tabStripRight",
-          "Android/R.attr.textColorHighlight",
           "Android/R.attr.textSelectHandle",
           "Android/R.attr.textSelectHandleLeft",
           "Android/R.attr.textSelectHandleRight",
@@ -67247,10 +67236,10 @@
         "mask-size"
       ],
       "gpuiExamples": {
-        "chrome": 2,
+        "chrome": 3,
         "concretePlaceholder": 0,
         "nativeHost": 0,
-        "noOfficialProof": 1,
+        "noOfficialProof": 0,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -67265,7 +67254,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 2,
+          "supported": 3,
           "total": 4
         },
         "gtk": {
@@ -67285,7 +67274,7 @@
           "total": 0
         },
         "web": {
-          "supported": 2,
+          "supported": 3,
           "total": 4
         }
       },
@@ -67365,10 +67354,10 @@
         "filter"
       ],
       "gpuiExamples": {
-        "chrome": 12,
+        "chrome": 13,
         "concretePlaceholder": 0,
         "nativeHost": 0,
-        "noOfficialProof": 1,
+        "noOfficialProof": 0,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -67383,7 +67372,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 12,
+          "supported": 13,
           "total": 14
         },
         "gtk": {
@@ -67403,7 +67392,7 @@
           "total": 0
         },
         "web": {
-          "supported": 12,
+          "supported": 13,
           "total": 14
         }
       },
@@ -78870,7 +78859,6 @@
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
           "Android/R.attr.tabStripRight",
-          "Android/R.attr.textColorHighlight",
           "Android/R.attr.textSelectHandle",
           "Android/R.attr.textSelectHandleLeft",
           "Android/R.attr.textSelectHandleRight",
@@ -79004,7 +78992,6 @@
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
           "Android/R.attr.tabStripRight",
-          "Android/R.attr.textColorHighlight",
           "Android/R.attr.textSelectHandle",
           "Android/R.attr.textSelectHandleLeft",
           "Android/R.attr.textSelectHandleRight",
@@ -82530,17 +82517,17 @@
       "style.shadowY=length:percent"
     ],
     "gpuiChromeTestable": {
-      "noWebForm": 1262,
+      "noWebForm": 1254,
       "placeholder": 563,
       "referenceCannotDraw": 51,
-      "supported": 7035,
-      "total": 7035
+      "supported": 7043,
+      "total": 7043
     },
     "gpuiExamples": {
-      "chrome": 5792,
+      "chrome": 5800,
       "concretePlaceholder": 10,
       "nativeHost": 1243,
-      "noOfficialProof": 1313,
+      "noOfficialProof": 1305,
       "otherUnsupported": 0,
       "placeholder": 563,
       "unattributed": 0,
@@ -82614,7 +82601,7 @@
         "total": 1623
       },
       "gpui": {
-        "supported": 7035,
+        "supported": 7043,
         "total": 8911
       },
       "gtk": {
@@ -82634,20 +82621,20 @@
         "total": 1589
       },
       "web": {
-        "supported": 5794,
+        "supported": 5802,
         "total": 8911
       }
     },
     "sourcePlatforms": {
       "Android": {
-        "aliases": 148,
+        "aliases": 147,
         "bundles": 120,
         "dedicatedProperties": 163,
         "gpuiExamples": {
-          "chrome": 2110,
+          "chrome": 2115,
           "concretePlaceholder": 1,
           "nativeHost": 323,
-          "noOfficialProof": 248,
+          "noOfficialProof": 243,
           "otherUnsupported": 0,
           "placeholder": 164,
           "unattributed": 0,
@@ -82658,7 +82645,7 @@
         "noGpuiData": 0,
         "noWrites": 8,
         "noneSupportedGpui": 3,
-        "partialGpui": 44,
+        "partialGpui": 39,
         "registered": 519,
         "resetOnly": 0,
         "separateRuleInputs": 80,
@@ -82679,10 +82666,10 @@
         "bundles": 166,
         "dedicatedProperties": 188,
         "gpuiExamples": {
-          "chrome": 2334,
+          "chrome": 2339,
           "concretePlaceholder": 3,
           "nativeHost": 296,
-          "noOfficialProof": 277,
+          "noOfficialProof": 272,
           "otherUnsupported": 0,
           "placeholder": 191,
           "unattributed": 0,
@@ -82693,7 +82680,7 @@
         "noGpuiData": 0,
         "noWrites": 2,
         "noneSupportedGpui": 1,
-        "partialGpui": 50,
+        "partialGpui": 45,
         "registered": 1014,
         "resetOnly": 0,
         "separateRuleInputs": 69,
@@ -82716,10 +82703,10 @@
         "bundles": 218,
         "dedicatedProperties": 200,
         "gpuiExamples": {
-          "chrome": 2699,
+          "chrome": 2705,
           "concretePlaceholder": 10,
           "nativeHost": 392,
-          "noOfficialProof": 334,
+          "noOfficialProof": 328,
           "otherUnsupported": 0,
           "placeholder": 210,
           "unattributed": 0,
@@ -82730,7 +82717,7 @@
         "noGpuiData": 0,
         "noWrites": 49,
         "noneSupportedGpui": 6,
-        "partialGpui": 58,
+        "partialGpui": 52,
         "registered": 2824,
         "resetOnly": 0,
         "separateRuleInputs": 218,
@@ -82750,10 +82737,10 @@
         "bundles": 1,
         "dedicatedProperties": 78,
         "gpuiExamples": {
-          "chrome": 1471,
+          "chrome": 1474,
           "concretePlaceholder": 4,
           "nativeHost": 30,
-          "noOfficialProof": 20,
+          "noOfficialProof": 17,
           "otherUnsupported": 0,
           "placeholder": 82,
           "unattributed": 0,
@@ -82764,7 +82751,7 @@
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 0,
-        "partialGpui": 9,
+        "partialGpui": 6,
         "registered": 48,
         "resetOnly": 0,
         "unconverted": 5,
@@ -82778,10 +82765,10 @@
         "bundles": 13,
         "dedicatedProperties": 119,
         "gpuiExamples": {
-          "chrome": 1749,
+          "chrome": 1754,
           "concretePlaceholder": 4,
           "nativeHost": 43,
-          "noOfficialProof": 57,
+          "noOfficialProof": 52,
           "otherUnsupported": 0,
           "placeholder": 123,
           "unattributed": 0,
@@ -82792,7 +82779,7 @@
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 4,
-        "partialGpui": 21,
+        "partialGpui": 16,
         "registered": 307,
         "resetOnly": 0,
         "separateRuleInputs": 113,
@@ -82814,10 +82801,10 @@
         "bundles": 0,
         "dedicatedProperties": 20,
         "gpuiExamples": {
-          "chrome": 409,
+          "chrome": 410,
           "concretePlaceholder": 0,
           "nativeHost": 4,
-          "noOfficialProof": 15,
+          "noOfficialProof": 14,
           "otherUnsupported": 0,
           "placeholder": 20,
           "unattributed": 0,
@@ -82828,7 +82815,7 @@
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 1,
-        "partialGpui": 3,
+        "partialGpui": 2,
         "registered": 29,
         "resetOnly": 0,
         "separateRuleInputs": 13,
@@ -82845,10 +82832,10 @@
         "bundles": 0,
         "dedicatedProperties": 95,
         "gpuiExamples": {
-          "chrome": 1769,
+          "chrome": 1772,
           "concretePlaceholder": 5,
           "nativeHost": 7,
-          "noOfficialProof": 59,
+          "noOfficialProof": 56,
           "otherUnsupported": 0,
           "placeholder": 100,
           "unattributed": 0,
@@ -82859,7 +82846,7 @@
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 1,
-        "partialGpui": 16,
+        "partialGpui": 13,
         "registered": 162,
         "resetOnly": 0,
         "unconverted": 1,
@@ -82873,10 +82860,10 @@
         "bundles": 0,
         "dedicatedProperties": 311,
         "gpuiExamples": {
-          "chrome": 4687,
+          "chrome": 4695,
           "concretePlaceholder": 10,
           "nativeHost": 9,
-          "noOfficialProof": 206,
+          "noOfficialProof": 198,
           "otherUnsupported": 0,
           "placeholder": 325,
           "unattributed": 0,
@@ -82887,7 +82874,7 @@
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 13,
-        "partialGpui": 43,
+        "partialGpui": 35,
         "registered": 733,
         "resetOnly": 4,
         "unconverted": 134,
@@ -82898,10 +82885,10 @@
         "bundles": 0,
         "dedicatedProperties": 11,
         "gpuiExamples": {
-          "chrome": 176,
+          "chrome": 177,
           "concretePlaceholder": 0,
           "nativeHost": 4,
-          "noOfficialProof": 55,
+          "noOfficialProof": 54,
           "otherUnsupported": 0,
           "placeholder": 11,
           "unattributed": 0,
@@ -82912,7 +82899,7 @@
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 1,
-        "partialGpui": 4,
+        "partialGpui": 3,
         "registered": 25,
         "resetOnly": 0,
         "unconverted": 25,
@@ -82930,10 +82917,10 @@
         "bundles": 102,
         "dedicatedProperties": 240,
         "gpuiExamples": {
-          "chrome": 2631,
+          "chrome": 2637,
           "concretePlaceholder": 4,
           "nativeHost": 671,
-          "noOfficialProof": 466,
+          "noOfficialProof": 460,
           "otherUnsupported": 0,
           "placeholder": 244,
           "unattributed": 0,
@@ -82944,7 +82931,7 @@
         "noGpuiData": 0,
         "noWrites": 1,
         "noneSupportedGpui": 17,
-        "partialGpui": 80,
+        "partialGpui": 74,
         "registered": 1011,
         "resetOnly": 0,
         "separateRuleInputs": 35,
@@ -82970,10 +82957,10 @@
         "bundles": 6,
         "dedicatedProperties": 158,
         "gpuiExamples": {
-          "chrome": 1707,
+          "chrome": 1711,
           "concretePlaceholder": 2,
           "nativeHost": 387,
-          "noOfficialProof": 255,
+          "noOfficialProof": 251,
           "otherUnsupported": 0,
           "placeholder": 160,
           "unattributed": 0,
@@ -82984,7 +82971,7 @@
         "noGpuiData": 0,
         "noWrites": 2,
         "noneSupportedGpui": 9,
-        "partialGpui": 39,
+        "partialGpui": 35,
         "registered": 474,
         "resetOnly": 0,
         "separateRuleInputs": 33,
