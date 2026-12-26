@@ -129,6 +129,38 @@ test("feature and axis settings stay with the text style's own part and state", 
   }
 });
 
+test("text decoration keeps its write when earlier font settings are omitted or supplied", () => {
+  for (const path of ["widgets.Text.style", "widgets.DefaultTextStyle.style"]) {
+    const decoration = { value: ["lineThrough", "underline"] };
+    for (const withFonts of [false, true]) {
+      const input = fact(path, {
+        decoration,
+        ...(withFonts && { fontVariations: { value: axes }, fontFeatures: { value: features } }),
+      });
+      const result = read(input);
+      assert.deepEqual(result.unresolvedStyle, [], path);
+      const fonts = withFonts
+        ? [
+            { property: "fontFeatures", value: expectedFeatures, from: input.from },
+            { property: "fontVariationAxes", value: expectedAxes, from: input.from },
+          ]
+        : [];
+      assert.deepEqual(
+        result.style,
+        [
+          ...fonts,
+          {
+            property: "textDecorationLine",
+            value: { kind: "keyword", value: "underline line-through" },
+            from: input.from,
+          },
+        ],
+        path,
+      );
+    }
+  }
+});
+
 test("omission leaves other fields alone, while an explicit empty list resets the setting", () => {
   const size = fact("widgets.Text.style", { fontSize: { value: 14, unit: "dp" } });
   assert.deepEqual(

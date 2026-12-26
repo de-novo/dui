@@ -177,20 +177,50 @@ fn nested_feature_constants_preserve_integer_tokens() {
 
 #[test]
 fn combination_fields_and_keyword_sets_follow_declaration_order() {
-    let trim = r#"{
-        "input":"Flutter/widgets.Text.textHeightBehavior","index":0,
-        "element":{"siblings":{}},
-        "value":{"end":{"value":true},"start":{"value":false}}
-    }"#;
-    let decoration = r#"{
-        "input":"Flutter/widgets.Text.style","index":10,
-        "value":["lineThrough","underline"]
-    }"#;
-    for (input, expected) in [(trim, "start"), (decoration, "underline line-through")] {
-        let reply = read(Action::Write, input).expect("text declaration");
-        assert_eq!(
-            reply.at("style").at("value").string("value"),
-            Some(expected)
+    fn check(input: &str, property: &str, source: (&str, F), args: &str, expected: &str) {
+        let writes = catalog::lookup(input)
+            .and_then(|rule| rule.writes.as_deref())
+            .expect("compound declaration");
+        // The host sends the index in the full list, even for sparse SDK arguments.
+        let (key, binding) = source;
+        let mut matches = writes.iter().enumerate().filter(|(_, write)| {
+            write.string("property") == Some(property) && write.field(key) == Some(&binding)
+        });
+        let (index, _) = matches
+            .next()
+            .unwrap_or_else(|| panic!("missing {input} -> {property}"));
+        assert!(matches.next().is_none(), "ambiguous {input} -> {property}");
+        let mut request: F = serde_json::from_str(args).expect("arguments");
+        request.put("input", text(input));
+        request.put("index", position(index).expect("write index"));
+        let reply = Action::Write.read(&request).expect("text declaration");
+        let style = reply.at("style");
+        assert_eq!(style.string("property"), Some(property), "{input}");
+        assert_eq!(style.at("value").string("kind"), Some("keyword"), "{input}");
+        assert_eq!(style.at("value").string("value"), Some(expected), "{input}");
+    }
+
+    let fields = F::object([
+        ("start", text("applyHeightToFirstAscent")),
+        ("end", text("applyHeightToLastDescent")),
+    ]);
+    check(
+        "Flutter/widgets.Text.textHeightBehavior",
+        "textBoxTrim",
+        ("fields", fields),
+        r#"{"element":{"siblings":{}},"value":{"end":{"value":true},"start":{"value":false}}}"#,
+        "start",
+    );
+    for input in [
+        "Flutter/widgets.Text.style",
+        "Flutter/widgets.DefaultTextStyle.style",
+    ] {
+        check(
+            input,
+            "textDecorationLine",
+            ("field", text("decoration")),
+            r#"{"value":["lineThrough","underline"]}"#,
+            "underline line-through",
         );
     }
 }
