@@ -20,5 +20,5 @@ test("each independent variant changes a single XML attribute", () => {
     assert.equal(new Set(normalized).size, 1, one.id);
     assert.notEqual(one.values[0], one.values[1]);
   }
-  assert.equal(seen.size, 165);
+  assert.equal(seen.size, 183);
 });

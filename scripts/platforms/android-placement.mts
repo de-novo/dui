@@ -126,3 +126,42 @@ export function placeChildren(elements: Element[], views: View[], sides: string[
     }
   }
 }
+
+// The SDK clips a padded ViewGroup to its content unless the layout opts out.
+// Use the existing public attribute converter for that default too.
+export function clipAtPadding(element: Element, view: View, convert: (facts: Fact[]) => View) {
+  if (!["RelativeLayout", "FrameLayout", "LinearLayout"].includes(element.tag)) return;
+  if (element.facts.some((f) => f.path === "R.attr.clipToPadding")) return;
+  if (
+    view.style.some((d) =>
+      [
+        "overflowX",
+        "overflowY",
+        "overflowClipBox",
+        "initialScrollOffsetX",
+        "initialScrollOffsetY",
+      ].includes(d.property),
+    )
+  )
+    return;
+  if (
+    !view.style.some(
+      (d) =>
+        d.property.startsWith("padding") &&
+        d.value.kind === "length" &&
+        typeof d.value.value === "number" &&
+        d.value.value > 0,
+    )
+  )
+    return;
+  const defaultClip = {
+    platform: "Android",
+    owner: element.tag,
+    path: "R.attr.clipToPadding",
+    value: true,
+    from: element.opening,
+  };
+  const result = convert([defaultClip]);
+  view.style.push(...result.style);
+  view.unresolvedStyle.push(...result.unresolvedStyle);
+}
