@@ -5,6 +5,7 @@ use super::definitions::definitions;
 use super::nodes::Styled;
 use crate::options::Viewport;
 use dui_core::source_model as sm;
+use dui_css::progress_timeline::{SCOPE, SCROLL, VIEW};
 use std::collections::BTreeMap;
 
 /// Whether the rule applies only while an element appears (CSS Transitions 2 §3.3). Such a
@@ -81,6 +82,13 @@ pub(crate) fn is_list_property(css_property: &str) -> bool {
     css_property.starts_with(PREFIX)
 }
 
+pub(super) fn timeline_property(property: &str) -> bool {
+    let name = property.strip_prefix(PREFIX).unwrap_or(property);
+    matches!(name, "scroll-timeline" | "view-timeline" | SCOPE)
+        || SCROLL.contains(&name)
+        || VIEW.contains(&name)
+}
+
 /// Whether a reason in the report names one of the lists.
 pub(super) fn is_about_lists(reason: &str) -> bool {
     reason.split_whitespace().any(is_list_property)
@@ -91,7 +99,9 @@ pub(super) fn forget_lists(node: &mut sm::Node) {
     if let sm::Node::Element(element) = node {
         let is_list = |property: &str| {
             let name = unprefixed(property);
-            name.starts_with("animation") || name.starts_with("transition")
+            name.starts_with("animation")
+                || name.starts_with("transition")
+                || timeline_property(property)
         };
         (element.unmodeled_style).retain(|style| !is_list(&style.css_property));
         (element.unresolved_style)
@@ -127,6 +137,15 @@ fn split_shorthand(declaration: &mut sm::BuiltCssDeclaration) {
             .filter(|longhand| *longhand != "animation-composition")
             .collect(),
         "transition" => dui_css::transition::LONGHANDS.into(),
+        "scroll-timeline" => SCROLL.into(),
+        "view-timeline" => VIEW.into(),
+        name if timeline_property(name) => SCROLL
+            .iter()
+            .chain(&VIEW)
+            .copied()
+            .chain([SCOPE])
+            .filter(|key| *key == name)
+            .collect(),
         RANGE => vec!["animation-range-start", "animation-range-end"],
         longhand => all.copied().filter(|name| *name == longhand).collect(),
     };
@@ -170,7 +189,11 @@ impl Lists {
         Self::read(node, "transition", &dui_css::transition::LONGHANDS)
     }
 
-    fn read(node: &Styled, shorthand: &'static str, longhands: &'static [&'static str]) -> Self {
+    pub(super) fn read(
+        node: &Styled,
+        shorthand: &'static str,
+        longhands: &'static [&'static str],
+    ) -> Self {
         let mut lists = Self {
             shorthand,
             longhands,

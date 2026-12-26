@@ -21,6 +21,7 @@ struct Use {
     node: String,
     index: usize,
     listed: ListedAnimation,
+    timeline: Option<AnimationTimeline>,
     /// The effect of a script; without one the style sheet starts the animation.
     script: Option<Animation>,
 }
@@ -133,6 +134,7 @@ fn scripted_use(effect: &Animation) -> Option<Use> {
             timeline: ListedTimeline::Clock,
             range: None,
         },
+        timeline: None,
         script: Some(effect.clone()),
     })
 }
@@ -169,7 +171,7 @@ fn animation(
     Animation {
         id,
         start_ms: None,
-        timeline: timeline(entry, base),
+        timeline: entry.timeline.clone(),
         target: node,
         trigger: None,
         timing: entry.listed.timing.clone(),
@@ -186,31 +188,42 @@ fn animation(
     }
 }
 
-fn timeline(entry: &Use, base: &Nodes) -> Option<AnimationTimeline> {
-    match entry.listed.timeline {
+fn timeline<'a>(
+    listed: &ListedAnimation,
+    node: &str,
+    base: &'a Nodes,
+    sources: &std::cell::OnceCell<super::timelines::Sources<'a>>,
+) -> Result<Option<AnimationTimeline>, &'static str> {
+    let range = listed.range;
+    Ok(match &listed.timeline {
         ListedTimeline::Clock => None,
         ListedTimeline::Scroll(axis, scroller) => Some(AnimationTimeline::Scroll {
-            axis,
+            axis: *axis,
             source: match scroller {
                 Scroller::Nearest => None,
-                Scroller::Root => base.chain(&entry.node).last().map(str::to_owned),
-                Scroller::Own => Some(entry.node.clone()),
+                Scroller::Root => base.chain(node).last().map(str::to_owned),
+                Scroller::Own => Some(node.to_owned()),
             },
-            range: entry.listed.range,
+            range,
         }),
         ListedTimeline::View(axis) => Some(AnimationTimeline::View {
-            axis,
-            // The parts of a page that depend on the target follow its timeline.
-            subject: Some(entry.node.clone()),
-            range: entry.listed.range,
+            axis: *axis,
+            subject: Some(node.to_owned()),
+            range,
         }),
-    }
+        ListedTimeline::Named(name) => Some(
+            sources
+                .get_or_init(|| super::timelines::Sources::new(base))
+                .resolve(node, name, range)?,
+        ),
+    })
 }
 
 /// Every animation with a readable definition. A name without a definition animates nothing
 /// (CSS Animations 1 §4.1); every other gap is noted.
 fn uses(source: &Source, base: &Nodes, notes: &mut Vec<MotionNote>) -> Vec<Use> {
     let mut uses = Vec::new();
+    let sources = std::cell::OnceCell::new();
     for (node, styled) in &base.0 {
         let lists = Lists::animation(styled);
         if lists.is_empty() {
@@ -244,12 +257,16 @@ fn uses(source: &Source, base: &Nodes, notes: &mut Vec<MotionNote>) -> Vec<Use> 
                         note(listed.name, UNREAD_FRAMES);
                     }
                 }
-                Some(_) => uses.push(Use {
-                    node: node.clone(),
-                    index,
-                    listed,
-                    script: None,
-                }),
+                Some(_) => match timeline(&listed, node, base, &sources) {
+                    Ok(timeline) => uses.push(Use {
+                        node: node.clone(),
+                        index,
+                        listed,
+                        timeline,
+                        script: None,
+                    }),
+                    Err(reason) => note(listed.name, reason),
+                },
             }
         }
     }

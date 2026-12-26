@@ -31,11 +31,12 @@ pub struct ListedAnimation {
 }
 
 /// What moves an animation forward.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum ListedTimeline {
     Clock,
     Scroll(ScrollAxis, Scroller),
     View(ScrollAxis),
+    Named(String),
 }
 
 /// The scroll container of `scroll()`.
@@ -110,7 +111,7 @@ pub fn listed_animations(declared: &Declared<'_>) -> Result<Vec<ListedAnimation>
     let timelines = list.column(
         "animation-timeline",
         |raw| each(raw, timeline),
-        |item| item.timeline,
+        |item| item.timeline.clone(),
     )?;
     let compositions = list.column(
         "animation-composition",
@@ -134,7 +135,7 @@ pub fn listed_animations(declared: &Declared<'_>) -> Result<Vec<ListedAnimation>
         .iter()
         .enumerate()
         .filter_map(|(index, name)| {
-            let timeline = (*at(&timelines, index))?;
+            let timeline = at(&timelines, index).clone()?;
             Some(ListedAnimation {
                 name: name.clone()?,
                 timing: AnimationTiming {
@@ -250,6 +251,9 @@ fn durations(raw: &str) -> Option<Vec<f64>> {
 /// The outer `None` is a value that cannot be read, the inner one a timeline that never
 /// moves.
 fn timeline(raw: &str) -> Option<Option<ListedTimeline>> {
+    if let Some(name) = crate::progress_timeline::dashed(raw) {
+        return Some(Some(ListedTimeline::Named(name)));
+    }
     let text = raw.trim().to_ascii_lowercase();
     match text.as_str() {
         "auto" => return Some(Some(ListedTimeline::Clock)),
@@ -260,11 +264,11 @@ fn timeline(raw: &str) -> Option<Option<ListedTimeline>> {
     let mut axis = ScrollAxis::Block;
     let mut scroller = Scroller::Nearest;
     for word in inner.split_ascii_whitespace() {
+        if let Some(value) = crate::progress_timeline::axis(word) {
+            axis = value;
+            continue;
+        }
         match (name, word) {
-            (_, "block") => axis = ScrollAxis::Block,
-            (_, "inline") => axis = ScrollAxis::Inline,
-            (_, "x") => axis = ScrollAxis::X,
-            (_, "y") => axis = ScrollAxis::Y,
             ("scroll", "nearest") => scroller = Scroller::Nearest,
             ("scroll", "root") => scroller = Scroller::Root,
             ("scroll", "self") => scroller = Scroller::Own,

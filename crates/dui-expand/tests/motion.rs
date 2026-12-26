@@ -432,3 +432,159 @@ fn a_text_that_changes_on_the_way_is_named() {
     let kinds: Vec<_> = notes.iter().map(|note| note.kind.clone()).collect();
     assert_eq!(kinds, [MotionNoteKind::Unmodeled("content".into())]);
 }
+
+mod named_timelines {
+    use super::*;
+    use sm::animation::{AnimationTimeline, ScrollAxis, TimelineRange};
+
+    fn example(parent: &str, child: &str) -> MotionExpansion {
+        motion(&format!(
+            "@keyframes fade{{from{{opacity:0}}to{{opacity:1}}}}
+             .parent{{overflow:auto;height:100px;{parent}}}
+             .child{{height:300px;opacity:1;animation:fade 1s linear both;animation-timeline:--Read;{child}}}"
+        ))
+    }
+
+    fn only(expansion: &MotionExpansion) -> &sm::animation::Animation {
+        assert_eq!(expansion.notes, []);
+        let [animation] = expansion.expanded.model.animations.as_slice() else {
+            panic!("one animation expected")
+        };
+        animation
+    }
+
+    fn ids(expansion: &MotionExpansion) -> (String, String) {
+        let parent = expansion.expanded.model.components[0].root.children()[0];
+        let id = |node: &sm::Node| {
+            let sm::Node::Element(el) = node else {
+                panic!("element")
+            };
+            el.id.clone()
+        };
+        (id(parent), id(parent.children()[0]))
+    }
+
+    #[test]
+    fn named_scroll_timeline_repeats_axes_and_samples_its_range() {
+        let expansion = example(
+            "scroll-timeline-name:none,--Read,--other;scroll-timeline-axis:x,y",
+            "animation-range:20% 80%",
+        );
+        let anim = only(&expansion);
+        assert_eq!(
+            anim.timeline,
+            Some(AnimationTimeline::Scroll {
+                axis: ScrollAxis::Y,
+                source: Some(ids(&expansion).0),
+                range: Some(TimelineRange {
+                    start: 0.2,
+                    end: 0.8
+                }),
+            })
+        );
+        let moment = Moment {
+            progress: BTreeMap::from([(anim.id.clone(), 0.5)]),
+            ..Moment::default()
+        };
+        let sampled = sample(&expansion.expanded.model, &moment, |_| Places::new());
+        assert_eq!(sampled.notes, []);
+        let child = sampled.model.components[0].root.children()[0].children()[0];
+        let sm::Node::Element(child) = child else {
+            panic!("element")
+        };
+        assert!(
+            child
+                .style
+                .iter()
+                .rev()
+                .find(|d| d.property == P::Opacity)
+                .is_some_and(|d| matches!(&d.value,V::Number{value} if (*value-0.5).abs()<1e-6))
+        );
+    }
+
+    #[test]
+    fn closest_definition_wins_and_a_later_shorthand_resets_the_axis() {
+        let view = example(
+            "scroll-timeline:--Read y",
+            "view-timeline-axis:x;view-timeline:--Read;view-timeline-inset:auto",
+        );
+        assert_eq!(
+            only(&view).timeline,
+            Some(AnimationTimeline::View {
+                axis: ScrollAxis::Block,
+                subject: Some(ids(&view).1),
+                range: None,
+            })
+        );
+        let scroll = example(
+            "scroll-timeline:--Read x, --Read inline;view-timeline:--Read y",
+            "",
+        );
+        assert_eq!(
+            only(&scroll).timeline,
+            Some(AnimationTimeline::Scroll {
+                axis: ScrollAxis::Inline,
+                source: Some(ids(&scroll).0),
+                range: None,
+            })
+        );
+        let important = example(
+            "view-timeline-axis:y!important;view-timeline:--Read inline",
+            "",
+        );
+        assert_eq!(
+            only(&important).timeline,
+            Some(AnimationTimeline::View {
+                axis: ScrollAxis::Y,
+                subject: Some(ids(&important).0),
+                range: None,
+            })
+        );
+    }
+
+    #[test]
+    fn missing_or_unsupported_bindings_never_use_the_clock_or_an_outer_definition() {
+        for (parent, child) in [
+            ("", ""),
+            ("scroll-timeline:--read", ""),
+            ("scroll-timeline:--Read", "timeline-scope:--Read"),
+            (
+                "scroll-timeline:--Read",
+                "view-timeline-name:--Read;view-timeline-inset:10%",
+            ),
+            ("scroll-timeline:--Read;scroll-timeline-name:none", ""),
+        ] {
+            let expansion = example(parent, child);
+            assert!(
+                expansion.expanded.model.animations.is_empty(),
+                "{parent} {child}"
+            );
+            assert!(
+                expansion
+                    .notes
+                    .iter()
+                    .any(|note| matches!(note.kind, MotionNoteKind::Open(_))),
+                "{parent} {child}"
+            );
+        }
+        let reset = example("scroll-timeline:--Read", "animation:fade 1s linear both");
+        assert_eq!(only(&reset).timeline, None);
+    }
+
+    #[test]
+    fn explicit_scope_can_bind_a_descendant_subject() {
+        let expansion = motion(
+            ".parent{timeline-scope:--Read;opacity:1;animation:fade 1s both;animation-timeline:--Read}
+             .child{--id:--Read;view-timeline-name:var(--id);view-timeline-axis:inline}
+             @keyframes fade{from{opacity:0}to{opacity:1}}"
+        );
+        assert_eq!(
+            only(&expansion).timeline,
+            Some(AnimationTimeline::View {
+                axis: ScrollAxis::Inline,
+                subject: Some(ids(&expansion).1),
+                range: None,
+            })
+        );
+    }
+}

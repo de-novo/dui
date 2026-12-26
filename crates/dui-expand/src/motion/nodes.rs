@@ -20,6 +20,7 @@ pub(super) struct Styled {
     /// The space in which the colors inside other values blend, where it is not sRGB.
     pub spaces: BTreeMap<StyleProperty, ColorBlend>,
     pub unmodeled: Vec<sm::UnmodeledStyle>,
+    pub uncertain_timeline: bool,
     /// The text right inside the node, which `content` writes in a generated box.
     pub text: Vec<sm::Expr>,
     pub location: sm::Location,
@@ -83,6 +84,12 @@ impl Nodes {
                     .filter_map(|entry| Some((entry.property, colors.space(entry)?)))
                     .collect(),
                 unmodeled: element.unmodeled_style.clone(),
+                uncertain_timeline: element.unresolved_style.iter().any(|issue| {
+                    issue.css_property.as_deref().is_some_and(|name| {
+                        super::declared::timeline_property(name)
+                            && issue.reason != format!("unmodeled property {name}")
+                    })
+                }),
                 text: (element.children.iter())
                     .flat_map(|child| match child {
                         sm::Node::Text(text) => text.parts.clone(),

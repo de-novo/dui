@@ -36,6 +36,7 @@ pub mod motion;
 pub mod paint;
 mod path_data;
 mod position;
+pub mod progress_timeline;
 pub mod properties;
 pub mod property_effects;
 pub mod property_values;
