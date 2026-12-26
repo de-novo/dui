@@ -156,6 +156,12 @@ fn keyword<'a>(values: &'a Values, name: &str) -> Option<&'a str> {
     }
 }
 
+// CSS accepts a single automatic inset for the pair, never "auto 0px".
+fn automatic_insets(values: &Values) -> bool {
+    keyword(values, "textDecorationInsetStart") == Some("auto")
+        && keyword(values, "textDecorationInsetEnd") == Some("auto")
+}
+
 fn color(values: &Values, name: &str) -> Option<u32> {
     match values.get(name) {
         Some(RValue::Color(value)) => Some(*value),
@@ -244,7 +250,7 @@ pub fn paints(values: &Values, property: &str) -> bool {
                 Some(RValue::Length(
                     LengthValue::Px(_) | LengthValue::Fraction(_)
                 ))
-            ) || keyword(values, property) == Some("auto")
+            ) || automatic_insets(values)
         }
         _ => false,
     }
@@ -413,7 +419,7 @@ impl Lines {
                 Some(RValue::Length(LengthValue::Fraction(part))) => {
                     part * (reach.right - reach.left)
                 }
-                Some(RValue::Keyword(word)) if word == "auto" => {
+                Some(RValue::Keyword(_)) if automatic_insets(values) => {
                     (exact / 2.0).clamp(frame.scale, 2.0 * frame.scale)
                 }
                 _ => 0.0,
@@ -1274,7 +1280,7 @@ mod tests {
         ]);
         let drawn = Lines::new(&styles, frame).unwrap();
         assert_eq!((drawn.left, drawn.width), (10.0, 95.0));
-        // `auto` has no defined length yet, so it is not drawn as an inset.
+        // A solitary `auto` has no CSS counterpart. Only the pair is supported.
         let auto = values(&[("textDecorationInsetStart", word("auto"))]);
         assert!(!paints(&auto, "textDecorationInsetStart"));
         assert!(paints(&styles, "textDecorationInsetStart"));
