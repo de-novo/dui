@@ -589,7 +589,32 @@ test("a resolved multi-word strut family keeps its own style and weight", () => 
   assert.deepEqual(style.lineStrutFontFamily, word('"Dui Strut"'));
   assert.deepEqual(style.lineStrutFontWeight, number(700));
   assert.deepEqual(style.lineStrutFontStyle, word("italic"));
-  for (const name of ["", " A", "@font/name", 'A"B', "A,B", "A\\B", "漢".repeat(85)]) {
+  for (const name of ["O'Brien Sans", "Noto Sans (CJK)", "Mono-2.0", "思源 黑體"])
+    assert.deepEqual(resolved("Flutter", [strut(name)]).lineStrutFontFamily, word(`"${name}"`));
+  for (const name of ["", " A", "A ", "A\nB", "A\tB", "?font", "@font/name", 'A"B', "A,B", "A\\B", "漢".repeat(85)]) {
     open("Flutter", [strut(name)]);
+  }
+});
+
+test("an empty Flutter strut supplies no defaults and an unknown one stays open", () => {
+  const strut = (value) => ["widgets.Text.strutStyle", value];
+  assert.deepEqual(resolved("Flutter", []), {});
+  for (const value of [null, {}, { fontStyle: { value: null } }])
+    assert.deepEqual(resolved("Flutter", [strut(value)]), {});
+  for (const value of [undefined, "unknown", false, [], { other: { value: null } }, { fontWeight: {} }, { fontStyle: { value: "slanted" } }])
+    assert.deepEqual(open("Flutter", [strut(value)]), {});
+});
+
+test("an explicit text rounding declaration wins over a Flutter strut default in either order", () => {
+  const style = ["widgets.Text.style", { height: { value: 1.25 }, leadingDistribution: { value: "even" } }];
+  const strut = ["widgets.Text.strutStyle", { fontSize: dp(20) }];
+  for (const facts of [[style, strut], [strut, style]]) {
+    for (const options of [undefined, unordered]) {
+      const result = convertElement(facts.map(([path, value]) => ({ platform: "Flutter", path, value, from: { ...from, text: path } })), undefined, options);
+      assert.deepEqual(result.unresolvedStyle, []);
+      const rounding = result.style.findLast(({ property }) => property === "fontMetricsRounding");
+      assert.deepEqual(rounding.value, word("line-from-bottom"));
+      assert.equal(rounding.from.text, style[0]);
+    }
   }
 });

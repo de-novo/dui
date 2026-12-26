@@ -281,11 +281,16 @@ function convertCompound(rule, fact) {
   let args;
   if (whole) args = { "": { value: fact.value, unit: fact.unit } };
   else {
+    if (rule.emptyIsAbsent && fact.value === undefined) return;
     // A call that needs no argument, such as `wrapContentSize()`.
     args = fact.value ?? (rule.writes.some((write) => write.always || write.bare) ? {} : undefined);
     if (fact.unit !== undefined || !hasArguments(rule.input, args)) return;
     for (const arg of Object.values(args))
       if (!hasOnly(arg, ["value", "unit"]) || !Object.hasOwn(arg, "value")) return;
+    // Some optional SDK records have no effect until a field is set. Validate
+    // the record first so an unknown or malformed argument remains unresolved.
+    if (rule.emptyIsAbsent && Object.values(args).every((arg) => arg.value === null && arg.unit === undefined))
+      return Object.assign([], { missing: [] });
   }
   // A list in `required` names alternatives, such as the color or the brush of a border.
   for (const names of rule.required ?? [])

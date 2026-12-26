@@ -16135,6 +16135,7 @@
     },
     {
       "input": "Flutter/widgets.Text.strutStyle",
+      "emptyIsAbsent": true,
       "writes": [
         {
           "property": "fontMetricsRounding",
