@@ -41,7 +41,7 @@ export const groups: Group[] = [
     layout: "fading_edge",
     property: "scrollEdgeEffectLength",
     attribute: "fadingEdgeLength",
-    alternate: "12dp",
+    alternate: "18dp",
   },
   {
     layout: "auto_size_step",

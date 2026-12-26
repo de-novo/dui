@@ -4,13 +4,13 @@ import assert from "node:assert/strict";
 import { alternatives, measuredBasis, type Node, type Report } from "../metric-lengths/proof.mts";
 import { withoutCell } from "../platform-proofs.mjs";
 import type { Group } from "./controls.mts";
-import { declaration, face, type Doc } from "./model.mts";
+import { declaration, field, face, type Doc } from "./model.mts";
 
 function axis(root: Node, g: Group, report: Report) {
   const property = g.property;
   if (property !== "initialScrollOffsetX" && property !== "initialScrollOffsetY") return [];
   const dimension = property === "initialScrollOffsetX" ? "width" : "height";
-  const port = root.children[0];
+  const port = field(root);
   assert.ok(!port.style.some((d) => /^(padding|border|scrollbar)/.test(d.property)));
   const boxes = report.boxes.filter((b) => b.id === port.id);
   assert.equal(boxes.length, 1);
@@ -59,7 +59,7 @@ export const negatives = [
 export function failingFace(doc: Doc, id: string, family: string) {
   const copy = structuredClone(doc);
   const root = copy.components[0].root;
-  const node = id === root.id ? root : root.children[0];
+  const node = id === root.id ? root : field(root);
   assert.equal(node.id, id);
   const fonts = node.style.filter((d) => d.property === "fontFamily");
   assert.equal(fonts.length, 1);

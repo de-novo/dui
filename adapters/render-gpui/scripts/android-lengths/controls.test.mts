@@ -36,12 +36,16 @@ test("Android XML conversion reads both authored amounts independently", async (
   resources(res);
   const inputs = await convert(res);
   assert.equal(inputs.size, 27);
+  const effective = (doc: ReturnType<typeof model>) =>
+    JSON.stringify(doc.components[0].root, (key, value) => (key === "from" ? undefined : value));
   for (const g of groups) {
     const docs = phases.map((p) => model(inputs, stem(g, p), 390, 844));
     const [a, b] = docs.slice(0, 2).map((doc) => declaration(doc.components[0].root, g.property));
     assert.notEqual(a.value, b.value);
     assert.equal(String(b.value) + b.unit, g.alternate);
     assert.equal(a.unit, b.unit);
+    assert.deepEqual(effective(remove(docs[0], g)), effective(remove(docs[1], g)));
+    assert.equal(docs[0].components[0].root.tag, "div");
     for (const doc of docs.slice(0, 2)) {
       assert.throws(() => declaration(remove(doc, g).components[0].root, g.property));
       assert.ok(declaration(doc.components[0].root, g.property));

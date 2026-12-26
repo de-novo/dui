@@ -49,6 +49,24 @@ export function model(inputs: Inputs, name: string, w: number, h: number) {
   const data = inputs.get(name);
   assert.ok(data);
   const { xml, node } = data;
+  // LayoutCases inflates into a clipping FrameLayout. Its only child has
+  // explicit dimensions in XML. No measured rectangles enter this model.
+  const frame: Node & { tag: string } = {
+    kind: "element",
+    id: "room",
+    tag: "FrameLayout",
+    location,
+    style: ["width", "height"]
+      .map((k) => declare(k, specified(node, k)))
+      .concat([
+        word("boxSizing", "border-box"),
+        word("direction", "column"),
+        word("alignItems", "start"),
+        word("overflowX", "hidden"),
+        word("overflowY", "hidden"),
+      ]),
+    children: [structuredClone(node)],
+  };
   const root: Node & { tag?: string } = {
     tag: "div",
     kind: "element",
@@ -63,7 +81,7 @@ export function model(inputs: Inputs, name: string, w: number, h: number) {
       word("alignItems", "start"),
       ...["Top", "Bottom", "Start", "End"].map((k) => length("padding" + k, 8)),
     ],
-    children: [structuredClone(node)],
+    children: [frame],
   };
   const sha256 = createHash("sha256").update(JSON.stringify({ xml, node })).digest("hex");
   return {
@@ -78,14 +96,24 @@ export function model(inputs: Inputs, name: string, w: number, h: number) {
           },
         }
       : {}),
-    files: [{ path: "host", language: "json", sha256 }],
+    // Kotlin is the Android native host language in the source model.
+    // The underlying declarations retain their XML attribute locations.
+    files: [{ path: "host", language: "kotlin", sha256 }],
     components: [{ id: "host#layout", name: "layout", location, root }],
     documentStyle: { rootFontSize: { value: 13, unit: "px" }, colorScheme: "light" },
   };
 }
 export type Doc = ReturnType<typeof model>;
+export function field(root: Node) {
+  const child = root.children[0].children[0];
+  assert.equal(child.id, "layout.0");
+  return child;
+}
 export function declaration(root: Node, property: string) {
-  const entries = root.children[0].style.filter((d) => d.property === property);
+  return specified(field(root), property);
+}
+export function specified(node: Node, property: string) {
+  const entries = node.style.filter((d) => d.property === property);
   assert.equal(entries.length, 1, property);
   const value = entries[0].value;
   assert.ok(value.kind === "length" && typeof value.value === "number" && value.value > 0);
@@ -96,14 +124,14 @@ export function remove(doc: Doc, g: Group) {
   const c = copy.components[0];
   const cell = "style." + g.property + "=length:" + declaration(c.root, g.property).unit;
   c.root = withoutCell(c.root, cell);
-  assert.ok(!c.root.children[0].style.some((d) => d.property === g.property));
+  assert.ok(!field(c.root).style.some((d) => d.property === g.property));
   return copy;
 }
 export function context(doc: Doc, local = face, root = face) {
   const copy = structuredClone(doc);
   const tree = copy.components[0].root;
   font(tree, 18, root);
-  font(tree.children[0], 16, local);
+  font(field(tree), 16, local);
   copy.documentStyle.rootFontSize.value = 18;
   return copy;
 }

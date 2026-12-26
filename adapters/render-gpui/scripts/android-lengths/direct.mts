@@ -32,8 +32,16 @@ function compare(
   const sdk = phases.map((phase) => image(dir, stem(g, phase)));
   for (const png of sdk) assert.deepEqual([png.width, png.height], [w * z, h * z]);
   if (originals) retained(sdk[0], image(originals, "layout." + g.layout + "-light@" + z + "x"));
+  const issues = new Set<string>();
   const delta = (name: string, i: number) => {
-    ready(report(out, name));
+    const result = report(out, name);
+    try {
+      ready(result);
+    } catch (error) {
+      const reasons = [...result.open, ...result.unrenderable, ...result.unresolved];
+      if (!reasons.length) throw error;
+      for (const reason of reasons) issues.add(JSON.stringify(reason));
+    }
     return different(sdk[i], image(out, name)).count;
   };
   const name = stem(g, "original");
@@ -46,7 +54,9 @@ function compare(
   ].map((d) => d.count);
   const measured =
     g.property === "textFitStep" ? [] : phases.map((p, i) => delta(stem(g, p) + "-context", i));
-  return { direct, deleted, changed, measured };
+  const counts = { direct, deleted, changed, measured };
+  if (issues.size) return { ...counts, error: Array.from(issues).join(", ") };
+  return counts;
 }
 export async function direct(source: string, output: string, originals?: string) {
   const inputs = await convert(join(source, "res"));
