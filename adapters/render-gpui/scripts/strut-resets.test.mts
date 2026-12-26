@@ -94,3 +94,33 @@ test("the four failed web assertions and the prior Flutter selection observation
       );
   }
 });
+
+test("SDK omission uses registered face defaults and keeps missing distributions unresolved", () => {
+  for (const p of names) {
+    const absent = convert(capture(p, "absent")).children[0];
+    const [property] = probes[p];
+    if (p === "paragraph" || p === "distribution") {
+      assert.equal(absent.unresolvedStyle.length, 1);
+      assert.ok(!absent.style.some((d: { property: string }) => d.property === property));
+      continue;
+    }
+    const control = convert(capture(p, p === "weight" || p === "italic" ? "before" : "given"))
+      .children[0];
+    assert.deepEqual(absent, control);
+  }
+});
+
+test("a fresh proportional paragraph and an in-place update have the same inputs but different baselines", () => {
+  for (const [w, h] of sizes) {
+    const cold = capture("paragraph", "cold", w, h);
+    const retained = capture("paragraph", "given", w, h);
+    assert.deepEqual(retained.tree, cold.tree);
+    assert.equal(delta(retained, cold).baseline, 0);
+    for (const scale of [1, 2]) {
+      const dir = folder(w, h);
+      const shot = (phase: string) =>
+        readPng(join(dir, "paragraph-" + phase + "-" + scale + ".png"));
+      assert.ok(pixels(shot("given"), shot("cold")).visible > 8);
+    }
+  }
+});

@@ -187,6 +187,8 @@ Future<void> capture(
   File('$file.json').writeAsStringSync(
     jsonEncode({
       'tree': tree,
+      'fontSize': DefaultTextStyle.of(key.currentContext!).style.fontSize!,
+      'brightness': MediaQuery.platformBrightnessOf(key.currentContext!).name,
       'rect': [box.left, box.top, box.width, box.height],
       'lines': [
         for (final line in lines)

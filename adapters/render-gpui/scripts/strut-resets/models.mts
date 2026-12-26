@@ -68,6 +68,9 @@ export function models(out: string) {
       const before = sdk("before"),
         given = sdk("given");
       assert.deepEqual(before, sdk("restored"));
+      assert.ok(given.fontSize > 0 && ["light", "dark"].includes(given.brightness));
+      assert.equal(before.fontSize, given.fontSize);
+      assert.equal(before.brightness, given.brightness);
       const convert = (input: { tree: unknown }) => factTree("Flutter")({ tree: input.tree });
       const trees = controls(probe, convert(before), convert(given));
       const sha256 = createHash("sha256")
@@ -78,6 +81,10 @@ export function models(out: string) {
         const content = JSON.stringify({
           schemaVersion: 1,
           extractor: { name: "strut-resets", version: "1" },
+          documentStyle: {
+            rootFontSize: { value: given.fontSize, unit: "px" },
+            colorScheme: given.brightness,
+          },
           files: [{ path: "host", language: "json", sha256 }],
           components: [{ id: "host#scene", name: "scene", location: root.location, root }],
         });

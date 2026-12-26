@@ -93,12 +93,21 @@ export function pixels(a: Picture, b: Picture) {
   return { changed, gt2, peak, visible };
 }
 
-function measure(dir: string, probe: Probe, scale: number) {
+function measure(dir: string, probe: Probe, scale: number, w: number, h: number) {
   const path = (side: string, phase: string) => join(dir, side, probe + "-" + phase);
   const host = (phase: string) => read(path("native", phase) + ".json");
   const png = (side: string, phase: string) => path(side, phase) + "-" + scale + ".png";
-  const native = (phase: string) => readPng(png("native", phase));
-  const drawn = (phase: string) => readPng(png("dui", phase));
+  const loaded = new Map<string, Picture>();
+  function load(file: string) {
+    const cached = loaded.get(file);
+    if (cached) return cached;
+    const image = readPng(file);
+    assert.deepEqual([image.width, image.height, image.channels], [w * scale, h * scale, 4]);
+    loaded.set(file, image);
+    return image;
+  }
+  const native = (phase: string) => load(png("native", phase));
+  const drawn = (phase: string) => load(png("dui", phase));
   const metrics = (phase: string) => geometry(read(png("dui", phase) + ".json"));
   const pair = (phase: string, model = phase) => ({
     ...delta(host(phase), metrics(model)),
@@ -121,6 +130,9 @@ function measure(dir: string, probe: Probe, scale: number) {
     sdkChange: pixels(native("before"), native("given")),
     sdkColdChange: pixels(native("before"), native("cold")),
     sdkAbsent: pixels(native("absent"), native("given")),
+    // SDK field omission can trigger a registered default. Removing the
+    // resulting model property is an independent negative control.
+    absentVsOmitted: pair("absent", "omitted"),
     directChange: pixels(drawn("omitted"), drawn("given")),
     orderedChange: pixels(drawn("removed"), drawn("ordered")),
     precedence: pixels(drawn("ordered"), drawn("given")),
@@ -133,7 +145,7 @@ function measure(dir: string, probe: Probe, scale: number) {
 export function scores(out: string) {
   return sizes.flatMap(([w, h]) =>
     names.flatMap((probe) =>
-      [1, 2].map((scale) => ({ w, h, ...measure(join(out, w + "x" + h), probe, scale) })),
+      [1, 2].map((scale) => ({ w, h, ...measure(join(out, w + "x" + h), probe, scale, w, h) })),
     ),
   );
 }
