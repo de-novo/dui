@@ -3998,20 +3998,6 @@
     },
     {
      "as": "R.attr.background",
-     "on": "amPm",
-     "inputs": [
-      "R.attr.amPmBackgroundColor"
-     ]
-    },
-    {
-     "as": "R.attr.background",
-     "on": "scrim",
-     "inputs": [
-      "R.attr.backgroundDimColor"
-     ]
-    },
-    {
-     "as": "R.attr.background",
      "on": "splitBar",
      "inputs": [
       "R.attr.backgroundSplit"
@@ -4116,13 +4102,6 @@
     },
     {
      "as": "R.attr.background",
-     "on": "dayOfWeek",
-     "inputs": [
-      "R.attr.dayOfWeekBackground"
-     ]
-    },
-    {
-     "as": "R.attr.background",
      "on": "dial",
      "inputs": [
       "R.attr.dial"
@@ -4175,21 +4154,6 @@
      "on": "popup/selector",
      "inputs": [
       "R.attr.dropDownSelector"
-     ]
-    },
-    {
-     "as": "R.attr.background",
-     "on": "ripple",
-     "inputs": [
-      "R.attr.effectColor"
-     ]
-    },
-    {
-     "as": "R.attr.background",
-     "on": "searchResult",
-     "state": "focused",
-     "inputs": [
-      "R.attr.focusedSearchResultHighlightColor"
      ]
     },
     {
@@ -4301,27 +4265,6 @@
     },
     {
      "as": "R.attr.background",
-     "on": "navigationBar",
-     "inputs": [
-      "R.attr.navigationBarColor"
-     ]
-    },
-    {
-     "as": "R.attr.background",
-     "on": "numbers",
-     "inputs": [
-      "R.attr.numbersBackgroundColor"
-     ]
-    },
-    {
-     "as": "R.attr.background",
-     "on": "numbers/selector",
-     "inputs": [
-      "R.attr.numbersSelectorColor"
-     ]
-    },
-    {
-     "as": "R.attr.background",
      "on": "popup",
      "inputs": [
       "R.attr.popupBackground"
@@ -4385,13 +4328,6 @@
     },
     {
      "as": "R.attr.background",
-     "on": "searchResult",
-     "inputs": [
-      "R.attr.searchResultHighlightColor"
-     ]
-    },
-    {
-     "as": "R.attr.background",
      "on": "selectedDateBar",
      "inputs": [
       "R.attr.selectedDateVerticalBar"
@@ -4403,13 +4339,6 @@
      "state": "selected",
      "inputs": [
       "R.attr.selectedWeekBackgroundColor"
-     ]
-    },
-    {
-     "as": "R.attr.background",
-     "on": "statusBar",
-     "inputs": [
-      "R.attr.statusBarColor"
      ]
     },
     {
@@ -4542,30 +4471,9 @@
     },
     {
      "as": "R.attr.background",
-     "on": "splashScreen",
-     "inputs": [
-      "R.attr.windowSplashScreenBackground"
-     ]
-    },
-    {
-     "as": "R.attr.background",
-     "on": "splashScreen/icon",
-     "inputs": [
-      "R.attr.windowSplashScreenIconBackgroundColor"
-     ]
-    },
-    {
-     "as": "R.attr.background",
      "on": "splashScreen/content",
      "inputs": [
       "R.attr.windowSplashscreenContent"
-     ]
-    },
-    {
-     "as": "R.attr.background",
-     "on": "yearList/selector",
-     "inputs": [
-      "R.attr.yearListSelectorColor"
      ]
     },
     {
@@ -4909,6 +4817,13 @@
       "R.attr.secondaryProgressTintMode",
       "R.attr.thumbTintMode",
       "R.attr.trackTintMode"
+     ]
+    },
+    {
+     "as": "R.attr.searchResultHighlightColor",
+     "state": "focused",
+     "inputs": [
+      "R.attr.focusedSearchResultHighlightColor"
      ]
     },
     {

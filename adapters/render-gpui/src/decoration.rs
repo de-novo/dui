@@ -203,8 +203,7 @@ pub fn propagate(
     boxes
 }
 
-/// The keyword of a line thickness that the model leaves open because it needs font metrics.
-/// This painter has them.
+/// Older documents stored these rules in a typed refinement. Never read unresolved CSS text.
 pub fn font_thickness<'v>(
     property: &str,
     value: &'v serde_json::Value,
@@ -301,6 +300,22 @@ fn broken_top(middle: f32, thickness: f32, device: f32) -> f32 {
     ((middle * device + 0.01).floor() - half) / device
 }
 
+/// A measured font with no preferred width uses auto (CSS Text Decoration 4 §2.4).
+/// Without access to the metrics we cannot establish that absence.
+fn preferred_width(values: &Values, face: Face) -> Option<f32> {
+    if keyword(values, "textDecorationThickness") != Some("from-font") {
+        return None;
+    }
+    let Some((_, width)) = face.underline else {
+        crate::raster::report(
+            "textDecorationThickness",
+            "the first available font's metrics are unavailable, using auto",
+        );
+        return None;
+    };
+    (width > 0.0).then_some(width)
+}
+
 impl Lines {
     /// The lines of one text fragment, or `None` without a decoration. CSS leaves the
     /// automatic sizes open. These follow what Chrome draws.
@@ -316,16 +331,11 @@ impl Lines {
         let snap = |value: f32| (value * device).round() / device;
         let face = frame.face;
         let auto = (face.size / 10.0).max(frame.scale);
-        let from_font = || {
-            let (_, thickness) = face.underline?;
-            let asked = keyword(values, "textDecorationThickness") == Some("from-font");
-            (asked && thickness > 0.0).then_some(thickness)
-        };
         // A given thickness is rounded. An automatic one or the font's own keeps its
         // fraction for the place of the line and loses it where the line is drawn.
         let exact = match length(values, "textDecorationThickness", frame) {
             Some(given) => snap(given),
-            None => from_font().unwrap_or(auto),
+            None => preferred_width(values, face).unwrap_or(auto),
         }
         .max(1.0 / device);
         let thickness = (exact * device + 0.01).floor() / device;
@@ -882,6 +892,30 @@ mod tests {
             assert_eq!(tops, [under.0, over, strike], "{size}");
             assert_eq!(drawn.thickness, under.1, "{size}");
         }
+    }
+
+    #[test]
+    fn from_font_distinguishes_unavailable_metrics_from_no_preferred_width() {
+        let measure = |rule, underline| {
+            let mut frame = FRAME;
+            frame.face.size = 48.0;
+            frame.face.underline = underline;
+            let styles = values(&[
+                ("textDecorationLine", word("underline")),
+                ("textDecorationThickness", word(rule)),
+            ]);
+            crate::raster::collect(|| Lines::new(&styles, frame).expect("underline").thickness)
+        };
+        let (auto, reports) = measure("auto", None);
+        assert!(reports.is_empty());
+        for width in [0.0, -1.0] {
+            assert_eq!(measure("from-font", Some((1.0, width))), (auto, vec![]));
+        }
+        let (fallback, missing) = measure("from-font", None);
+        assert_eq!(fallback, auto);
+        assert_eq!(missing.len(), 1);
+        assert_eq!(missing[0].0, "textDecorationThickness");
+        assert_eq!(measure("from-font", Some((1.0, 2.5))), (2.5, vec![]));
     }
 
     #[test]

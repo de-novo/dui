@@ -40357,35 +40357,42 @@
     {
       "cell": "style.opacityCompositing=group",
       "status": "supported",
-      "mapping": "adapter fades each color the element paints instead of the element as one group",
+      "mapping": "per-draw fades each color separately. Group opacity fades the whole box. This scene has no overflow or shadow",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.opacity.json#style.opacityCompositing=group",
       "check": "npm --prefix adapters/render-web run check -- --cell style.opacityCompositing=group"
     },
     {
+      "cell": "style.opacityCompositing=bounded-group",
+      "status": "supported",
+      "mapping": "per-draw fades each color separately. Group opacity fades the whole box. This scene has no overflow or shadow",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.opacity.json#style.opacityCompositing=bounded-group",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.opacityCompositing=bounded-group"
+    },
+    {
       "cell": "style.opacityCompositing=per-draw",
       "status": "supported",
-      "mapping": "adapter fades each color the element paints instead of the element as one group",
+      "mapping": "per-draw fades each color separately. Group opacity fades the whole box. This scene has no overflow or shadow",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.opacity.json#style.opacityCompositing=per-draw",
       "check": "npm --prefix adapters/render-web run check -- --cell style.opacityCompositing=per-draw"
     },
     {
       "cell": "style.opacityCompositing=shadow-apart",
       "status": "supported",
-      "mapping": "adapter fades each color the element paints instead of the element as one group",
+      "mapping": "per-draw fades each color separately. Group opacity fades the whole box. This scene has no overflow or shadow",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.opacity.json#style.opacityCompositing=shadow-apart",
       "check": "npm --prefix adapters/render-web run check -- --cell style.opacityCompositing=shadow-apart"
     },
     {
       "cell": "style.opacityCompositing=inherit",
       "status": "supported",
-      "mapping": "adapter fades each color the element paints instead of the element as one group",
+      "mapping": "per-draw fades each color separately. Group opacity fades the whole box. This scene has no overflow or shadow",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.opacity.json#style.opacityCompositing=inherit",
       "check": "npm --prefix adapters/render-web run check -- --cell style.opacityCompositing=inherit"
     },
     {
       "cell": "style.opacityCompositing=token",
       "status": "supported",
-      "mapping": "adapter fades each color the element paints instead of the element as one group",
+      "mapping": "per-draw fades each color separately. Group opacity fades the whole box. This scene has no overflow or shadow",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.opacity.json#style.opacityCompositing=token",
       "check": "npm --prefix adapters/render-web run check -- --cell style.opacityCompositing=token"
     },
@@ -57883,17 +57890,15 @@
     },
     {
       "cell": "style.textDecorationThickness=auto",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for textDecorationThickness",
       "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--auto.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=auto"
     },
     {
       "cell": "style.textDecorationThickness=from-font",
-      "status": "unsupported",
-      "reason": "placeholder-only",
-      "mapping": "adapter draws an explicit labelled unresolved placeholder",
+      "status": "supported",
+      "mapping": "CSS property mapping implemented by adapters/render-web/src/browser/ for textDecorationThickness",
       "fixture": "adapters/render-web/fixtures/cells/style.textDecorationThickness--from-font.json",
       "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationThickness=from-font"
     },

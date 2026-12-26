@@ -62,7 +62,7 @@ fn faded(own: Value, local: &Value) -> (Option<&'static str>, Raster, gpui::Boun
             cull: None,
             resampled: false,
         };
-        let drawn = drawer.group(&mut out, of, inner, true, &mut Blocks);
+        let drawn = drawer.group(&mut out, of, inner, None, &mut Blocks);
         drawn.expect("drawn");
     }
     (refused, out, reached)
