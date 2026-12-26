@@ -1,4 +1,4 @@
-//! Opt-in diagnostics for comparing alternate writings of a measured native length.
+//! Opt-in diagnostics for comparing alternate writings of a native length.
 //! Never use a synthetic glyph advance as evidence, even if it paints identically.
 
 use super::{
@@ -17,24 +17,28 @@ impl SharedPaintContext {
         let mut evidence = serde_json::Map::new();
         if !self.web {
             for (id, units) in self.units.iter() {
-                let Some(style) = self.styles.get(id) else {
-                    continue;
-                };
-                if let Some(family) = keyword(style, "fontFamily")
-                    && let Some(row) = measured(system, family.trim_matches(['\'', '"']), units)
-                {
-                    evidence.insert(id.clone(), row);
-                }
+                let family = self.styles.get(id).and_then(|v| keyword(v, "fontFamily"));
+                let row = family
+                    .ok_or("no declared family")
+                    .and_then(|name| measured(system, name.trim_matches(['\'', '"']), units));
+                evidence.insert(
+                    id.clone(),
+                    row.unwrap_or_else(|reason| json!({"unavailable":reason})),
+                );
             }
         }
         Value::Object(evidence)
     }
 }
 
-fn measured(system: &WindowTextSystem, family: &str, units: &LengthUnits) -> Option<Value> {
+fn measured(
+    system: &WindowTextSystem,
+    family: &str,
+    units: &LengthUnits,
+) -> Result<Value, &'static str> {
     let size = units.font_size();
     if family.is_empty() || family.contains(',') || size <= 0.0 || units.zoom() != 1.0 {
-        return None;
+        return Err("needs one unzoomed face");
     }
     let style = TextStyle {
         font: TextFont {
@@ -45,33 +49,48 @@ fn measured(system: &WindowTextSystem, family: &str, units: &LengthUnits) -> Opt
         },
         ..Default::default()
     };
-    // resolve_font alone silently substitutes a missing family.
+    // The shaped run can have a different cascade descriptor. Check the named
+    // face without its cascade and compare each measurement to layout's value.
     let requested = exact_gpui_font(family, style.font.weight, false);
-    let id = crate::text_shadow::installed_fonts()?
-        .font_id(&requested)
-        .ok()?;
+    let fonts = crate::text_shadow::installed_fonts().ok_or("missing text system")?;
+    let id = fonts.font_id(&requested).map_err(|_| "missing face")?;
+    for glyph in ['x', '0', '水'] {
+        if fonts
+            .glyph_for_char(id, glyph)
+            .is_none_or(|glyph| glyph.0 == 0)
+        {
+            return Err("missing metric glyph");
+        }
+    }
     let runs = styled_runs(system, "x", &style, false);
-    if system.resolve_font(&runs.first()?.font) != id {
-        return None;
+    if runs
+        .first()
+        .is_none_or(|run| run.font.family != requested.family)
+    {
+        return Err("different resolved family");
     }
     let length = |unit| units.px(&Length { unit, value: 1.0 });
     let pixels = px(size as f32);
-    let advance = |ch| system.advance(id, pixels, ch).ok().map(|a| a.width);
+    let advance = |ch| {
+        system
+            .advance(id, pixels, ch)
+            .map(|a| a.width)
+            .map_err(|_| "missing advance")
+    };
     let (over, under) = first_line_extent(system, &style, false);
-    let measured = [
+    for (unit, value) in [
         (LengthUnit::Ch, advance('0')?),
         (LengthUnit::Ic, advance('水')?),
         (LengthUnit::Ex, system.x_height(id, pixels)),
         (LengthUnit::Cap, system.cap_height(id, pixels)),
-    ];
-    for (unit, value) in measured {
+    ] {
         let actual = f64::from(f32::from(value));
-        if actual <= 0.0 || length(unit)? != actual {
-            return None;
+        if actual <= 0.0 || length(unit) != Some(actual) {
+            return Err("face metrics differ from layout");
         }
     }
-    if length(LengthUnit::Lh)? != over + under || advance('x').is_none() {
-        return None;
+    if length(LengthUnit::Lh) != Some(over + under) {
+        return Err("line differs from the natural line");
     }
     let mut row = json!({"family": family, "size": size});
     for unit in [
@@ -86,7 +105,9 @@ fn measured(system: &WindowTextSystem, family: &str, units: &LengthUnits) -> Opt
         LengthUnit::Ric,
         LengthUnit::Rlh,
     ] {
-        row[serde_json::to_value(unit).ok()?.as_str()?] = json!(length(unit)?);
+        let name = serde_json::to_value(unit).map_err(|_| "invalid unit")?;
+        row[name.as_str().ok_or("missing unit name")?] =
+            json!(length(unit).ok_or("unit not ready")?);
     }
-    Some(row)
+    Ok(row)
 }
