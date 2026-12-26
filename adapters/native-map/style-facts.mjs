@@ -710,14 +710,19 @@ export function convertNativeStyles(facts, sourceForGroup, others = []) {
   const consumed = new Set();
   const siblings = (input, { own = false } = {}) => {
     const inputs = [input].flat();
-    const named = (f) => inputs.includes(definingInput(f.platform + "/" + f.path)) && f.value !== undefined;
+    const named = (f) => {
+      const name = definingInput(f.platform + "/" + f.path);
+      // A missing value must reach the reader when only explicit null resets it.
+      return inputs.includes(name) && (f.value !== undefined || rules.get(name)?.nullResets);
+    };
     return facts.findLast(named) ?? (own ? undefined : others.findLast(named));
   };
   const results = facts.map((fact, index) => {
     fact = { ...fact, siblings };
     const input = fact.platform + "/" + fact.path;
     const rule = ruleFor(input);
-    if (fact.problem) return failed(rule, input, fact.from, fact.problem);
+    // Some groups default absent members. Let the reader see failed assignments too.
+    if (fact.problem && !rule?.groupUnresolved) return failed(rule, input, fact.from, fact.problem);
     const context = rule && contextOf(rule, fact, facts);
     if (context?.reason) return failed(rule, input, fact.from, "Not converted here: " + context.reason);
     if (context) fact = { ...fact, value: context.as };
@@ -749,7 +754,7 @@ export function convertNativeStyles(facts, sourceForGroup, others = []) {
       results[entries.at(-1).index] = [result].flat().map((item) => ({ input: kind, ...item }));
     } else {
       for (const { fact, index } of entries) {
-        results[index] = [{ unresolvedStyle: { ...fact.from, reason } }];
+        results[index] = [{ unresolvedStyle: { ...fact.from, reason: fact.problem ?? reason } }];
       }
     }
   }

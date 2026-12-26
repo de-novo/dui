@@ -146,6 +146,117 @@ test("a path casts the shadow of its layer in place of what the layer draws", ()
   assert.deepEqual(cast(path), ["shadowBlur", "shadowColor", "shadowOutline", "shadowSpread", "shadowX", "shadowY"]);
 });
 
+const layerShadow = (part, value, more) => fact("iOS/" + LAYER + "shadow" + part, value, more);
+const uiShadow = (part, value, more) => fact(U + "UIShadowProperties." + part, value, more);
+const triangle = { data: "M0 0H12L6 8Z", fillType: "nonzero" };
+const offset = (x, y) => ({ width: dp(x), height: dp(y) });
+
+test("UIKit casts from view bounds, CALayer from composited alpha without a path", () => {
+  const visible = uiShadow("opacity", 0.5);
+  const zero = [uiShadow("offset", offset(0, 0)), uiShadow("radius", 0, { unit: "dp" })];
+  const clear = fact("iOS/" + LAYER + "backgroundColor", [12, 34, 56, 0]);
+  const bounds = drawn(visible);
+  assert.deepEqual(bounds, drawn(...zero, visible));
+  assert.equal(bounds.shadowY.value, 0);
+  assert.equal(bounds.shadowBlur.value, 0);
+  assert.equal(bounds.shadowColor.value, "#00000080");
+  assert.equal(bounds.filter, undefined);
+  const tinted = drawn(visible, clear, uiShadow("color", [15, 90, 200, 128]), uiShadow("offset", offset(-4, 9)), uiShadow("radius", 5, { unit: "dp" }));
+  assert.deepEqual([tinted.shadowX.value, tinted.shadowY.value, tinted.shadowBlur.value, tinted.shadowColor.value], [-4, 9, 10, "#0f5ac840"]);
+  assert.equal(tinted.background.value, "#0c223800");
+  assert.equal(tinted.shadowOutline, undefined);
+  assert.equal(tinted.filter, undefined);
+  const cast = drawn(clear, layerShadow("Opacity", 0.5));
+  assert.equal(cast.filter.operations[0].kind, "dropShadow");
+  assert.equal(cast.shadowY, undefined);
+  assert.equal(drawn(...zero).shadowColor, undefined);
+  assert.equal(drawn(visible, uiShadow("opacity", 0)).shadowColor, undefined);
+});
+
+test("nullable shadow paths clear and replace an earlier path in declaration order", () => {
+  for (const [opacity, path, clear] of [
+    [uiShadow("opacity", 0.5), uiShadow("path", triangle), uiShadow("path", null)],
+    [layerShadow("Opacity", 0.5), layerShadow("Path", triangle), layerShadow("Path", null)],
+  ]) {
+    const ui = opacity.path.startsWith("UIKit.");
+    const normal = drawn(opacity);
+    for (const list of [[clear], [path, clear]]) {
+      assert.deepEqual(convertElement([opacity, ...list]).unresolvedStyle, []);
+      assert.deepEqual(drawn(opacity, ...list), { ...normal, shadowOutline: "none" });
+    }
+    for (const list of [[path], [clear, path]]) {
+      assert.deepEqual(convertElement([...list, opacity]).unresolvedStyle, []);
+      const cast = drawn(...list, opacity);
+      assert.equal(cast.shadowOutline.kind, "clipShape");
+      assert.equal(cast.shadowY.value, ui ? 0 : -3);
+      assert.equal(cast.shadowBlur.value, ui ? 0 : 6);
+      assert.equal(cast.filter, undefined);
+    }
+  }
+});
+
+test("gradient contents do not change how either SDK selects its shadow", () => {
+  const colors = (alpha) => fact("iOS/QuartzCore.CAGradientLayer.colors", [[9, 8, 7, alpha], [1, 2, 3, 255]]);
+  for (const opacity of [uiShadow("opacity", 1), layerShadow("Opacity", 1)]) {
+    const shadow = drawn(opacity);
+    const { fillLayers, ...rest } = drawn(colors(255), opacity);
+    assert.ok(fillLayers);
+    assert.deepEqual(rest, shadow);
+    // A translucent gradient remains unconverted, independently of the shadow.
+    assert.equal(convertElement([colors(0), opacity]).unresolvedStyle.length, 1);
+    assert.deepEqual(drawn(colors(0), opacity), shadow);
+  }
+});
+
+test("an unreadable shadow path cannot claim a bounds or alpha shadow", () => {
+  const ink = fact("iOS/" + LAYER + "backgroundColor", [1, 2, 3, 255]);
+  for (const value of [false, 0, "", { data: "bad" }, undefined, { api: "unknown" }]) {
+    for (const [opacity, path] of [
+      [uiShadow("opacity", 1), uiShadow("path", value)],
+      [layerShadow("Opacity", 1), layerShadow("Path", value)],
+    ]) {
+      const { style, unresolvedStyle } = convertElement([ink, opacity, path]);
+      assert.equal(unresolvedStyle.length, 2);
+      assert.match(unresolvedStyle[0].reason, /shadow/i);
+      assert.match(unresolvedStyle[1].reason, /unresolved|unknown/i);
+      assert.deepEqual(style.map((s) => s.property), ["background"]);
+    }
+  }
+});
+
+test("a background configuration preserves an explicit reset and a failed path read", () => {
+  const bundle = (path) => fact(U + "UIBackgroundConfiguration.shadowProperties", {
+    opacity: { value: 0.5 },
+    path,
+  });
+  const previous = uiShadow("path", triangle);
+  const reset = bundle({ value: null });
+  assert.deepEqual(drawn(previous, reset), { ...drawn(uiShadow("opacity", 0.5)), shadowOutline: "none" });
+  assert.deepEqual(convertElement([previous, reset]).unresolvedStyle, []);
+  const unknown = bundle({ value: null, problem: "Path is dynamic" });
+  const result = convertElement([unknown]);
+  assert.deepEqual(result.style, []);
+  assert.ok(result.unresolvedStyle.some((s) => s.reason === "Path is dynamic"));
+});
+
+test("bad shadow members cannot use defaults or discard a valid sibling", () => {
+  const ink = fact(U + "UIView.backgroundColor", [20, 30, 40, 255]);
+  for (const bad of [
+    uiShadow("color", { api: "unknown" }),
+    uiShadow("color", [1, 2, 3, 4], { unit: "dp" }),
+    uiShadow("offset", { width: dp(1) }),
+    uiShadow("radius", -1, { unit: "dp" }),
+    uiShadow("opacity", 2),
+    layerShadow("Radius", 2, { unit: "dp" }),
+  ]) {
+    const result = convertElement([ink, uiShadow("opacity", 0.5), bad]);
+    assert.ok(result.unresolvedStyle.length, bad.path);
+    assert.deepEqual(result.style.map((s) => s.property), ["background"], bad.path);
+  }
+  assert.ok(convertElement([uiShadow("radius", -1, { unit: "dp" })]).unresolvedStyle.length);
+  assert.deepEqual(drawn(uiShadow("opacity", 0)), {});
+});
+
 test("ticks are shares of the range of the slider", () => {
   const slider =
     "iOS/SwiftUI.Slider.init(value:in:neutralValue:enabledBounds:label:currentValueLabel:minimumValueLabel:maximumValueLabel:ticks:onEditingChanged:)";

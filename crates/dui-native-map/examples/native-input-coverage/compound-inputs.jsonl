@@ -86,6 +86,7 @@
 [{"input":"iOS/QuartzCore.CALayer.frame","value":{"x":{"unit":"dp","value":4},"y":{"unit":"dp","value":10},"width":{"unit":"dp","value":65},"height":{"unit":"dp","value":32}},"yAxis":"down"}]
 [{"input":"iOS/QuartzCore.CALayer.bounds","value":{"width":{"unit":"dp","value":45},"height":{"unit":"dp","value":30}}},{"input":"iOS/QuartzCore.CALayer.position","value":{"x":{"unit":"dp","value":101},"y":{"unit":"dp","value":94}},"yAxis":"down"}]
 [{"input":"iOS/QuartzCore.CALayer.shadowColor","value":[15,90,200,255]},{"input":"iOS/QuartzCore.CALayer.shadowOffset","value":{"width":{"unit":"dp","value":7},"height":{"unit":"dp","value":11}}},{"input":"iOS/QuartzCore.CALayer.shadowOpacity","value":0.5},{"input":"iOS/QuartzCore.CALayer.shadowRadius","value":5,"unit":"dp"}]
+[{"input":"iOS/UIKit.UIShadowProperties.color","value":[15,90,200,255]},{"input":"iOS/UIKit.UIShadowProperties.offset","value":{"width":{"unit":"dp","value":7},"height":{"unit":"dp","value":11}}},{"input":"iOS/UIKit.UIShadowProperties.opacity","value":0.5},{"input":"iOS/UIKit.UIShadowProperties.radius","value":5,"unit":"dp"}]
 [{"input":"iOS/SwiftUI.Grid.init(alignment:horizontalSpacing:verticalSpacing:content:)","value":{"alignment":{"value":{"api":"SwiftUICore.Alignment.bottomLeading"}},"horizontalSpacing":{"value":4,"unit":"dp"},"verticalSpacing":{"value":13,"unit":"dp"}}}]
 [{"input":"iOS/SwiftUI.GridLayout.alignment","value":{"api":"SwiftUICore.Alignment.topLeading"}}]
 [{"input":"iOS/SwiftUI.GridLayout.horizontalSpacing","value":2,"unit":"dp"}]

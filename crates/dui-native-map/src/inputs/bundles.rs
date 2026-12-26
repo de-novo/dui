@@ -156,13 +156,27 @@ impl Inputs {
             fact.put("styled", F::Bool(true))
         }
         let members = fact.at("value").clone();
+        let problem = fact.field("problem").cloned();
         for (name, member) in members.pairs() {
+            let path = format!("{base}.{name}");
             if member.field("value") == Some(&F::Null) {
-                continue;
+                let defining = self.lookup(&format!("{platform}/{path}")).2;
+                let needs_null = self.registry.rule(&defining).is_some_and(|rule| {
+                    ["nullResets", "groupUnresolved"]
+                        .iter()
+                        .any(|key| rule.rest.get(*key) == Some(&F::Bool(true)))
+                });
+                if !needs_null {
+                    continue;
+                }
             }
-            fact.put("path", F::Text(format!("{base}.{name}")));
+            fact.put("path", F::Text(path));
             fact.assign("value", member.field("value"));
             fact.assign("unit", member.field("unit"));
+            fact.assign(
+                "problem",
+                problem.as_ref().or_else(|| member.field("problem")),
+            );
             self.expand_at(&fact, depth + 1, out)
         }
     }

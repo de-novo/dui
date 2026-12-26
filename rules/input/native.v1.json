@@ -24349,6 +24349,7 @@
         "shadowColor"
       ],
       "kind": "layerShadow",
+      "groupUnresolved": true,
       "part": "color"
     },
     {
@@ -24362,6 +24363,7 @@
         "shadowColor"
       ],
       "kind": "layerShadow",
+      "groupUnresolved": true,
       "part": "offset"
     },
     {
@@ -24375,17 +24377,16 @@
         "shadowColor"
       ],
       "kind": "layerShadow",
+      "groupUnresolved": true,
       "part": "opacity"
     },
     {
       "input": "iOS/QuartzCore.CALayer.shadowPath",
-      "writes": [
-        {
-          "property": "shadowOutline",
-          "kind": "pathOutline",
-          "space": "layer"
-        }
-      ]
+      "property": "shadowOutline",
+      "kind": "pathOutline",
+      "space": "layer",
+      "yAxis": "down",
+      "nullResets": true
     },
     {
       "input": "iOS/QuartzCore.CALayer.shadowRadius",
@@ -24398,6 +24399,7 @@
         "shadowColor"
       ],
       "kind": "layerShadow",
+      "groupUnresolved": true,
       "part": "radius"
     },
     {

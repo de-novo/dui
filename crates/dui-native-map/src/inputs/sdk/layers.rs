@@ -76,45 +76,102 @@ fn gradient(parts: &Parts) -> Option<Vec<V>> {
     Some(vec![write("fillLayers", drawing::unit_gradient(gradient)?)])
 }
 
-// CALayer defaults to opaque black ink, no opacity, (0, -3) and a 3pt radius.
-// A layer masking to its bounds hides the shadow even with nonzero opacity.
+// UIKit/UIShadowProperties.h and QuartzCore/CALayer.h share the color and
+// opacity defaults. The alias does not imply the same offset or silhouette.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ShadowSource {
+    Layer,
+    View,
+}
+
+impl ShadowSource {
+    fn of(fact: &V) -> Self {
+        if fact["path"]
+            .as_str()
+            .is_some_and(|p| p.starts_with("UIKit.UIShadowProperties."))
+        {
+            Self::View
+        } else {
+            Self::Layer
+        }
+    }
+
+    fn uses_alpha(self, element: &ElementInputs) -> Option<bool> {
+        if let Some(path) = element.siblings.get("path") {
+            if path.get("problem").is_some()
+                || path.get("unit").is_some()
+                || path.get("path").is_some() && Self::of(path) != self
+            {
+                return None;
+            }
+            let value = path.get("value")?;
+            if !value.is_null() {
+                // The outline is written separately. Never cast from the box
+                // when that write cannot produce a valid path.
+                drawing::outlines::path(value, true, true)?;
+                return Some(false);
+            }
+        }
+        Some(self == Self::Layer)
+    }
+}
+
 fn shadow(parts: &Parts, element: &ElementInputs) -> Option<Vec<V>> {
+    let source = ShadowSource::of(parts.values().next()?);
+    if !parts
+        .values()
+        .all(|f| f.get("problem").is_none() && ShadowSource::of(f) == source)
+    {
+        return None;
+    }
+    let (default_y, default_radius) = match source {
+        ShadowSource::Layer => (-3., 3.),
+        ShadowSource::View => (0., 0.),
+    };
     let opacity = parts.get("opacity").map_or(Some(0.), scalar)?;
-    let sigma = parts.get("radius").map_or(Some(3.), points)?;
-    let color = parts
-        .get("color")
-        .map_or(Some([0, 0, 0, 255]), |f| bytes(&f["value"]))?;
+    let sigma = parts.get("radius").map_or(Some(default_radius), points)?;
+    let color = parts.get("color").map_or(Some([0, 0, 0, 255]), |f| {
+        if f.get("unit").is_some() {
+            return None;
+        }
+        bytes(&f["value"])
+    })?;
     let clips = parts
         .get("clips")
         .map_or(Some(false), |f| f["value"].as_bool())?;
-    let offset = if let Some(f) = parts.get("offset") {
+    let (x, y) = if let Some(f) = parts.get("offset") {
         if f.get("unit").is_some() {
             return None;
         }
         only(&f["value"], &["width", "height"])?;
-        &f["value"]
+        (
+            points(&f["value"]["width"])?,
+            points(&f["value"]["height"])?,
+        )
     } else {
-        &json!({"width":dp(0.),"height":dp(-3.)})
+        (0., default_y)
     };
-    if clips || opacity == 0. {
-        return Some(vec![write("filter", filters(&[]))]);
-    }
-    if !parts.values().all(flipped) && points(&offset["height"]) != Some(0.) {
+    if !parts.values().all(flipped) && y != 0. {
         return None;
     }
-    let read = |k: &str| offset.get(k).map_or(Some(0.), points);
     let model = Shadow {
-        x: read("width")?,
-        y: read("height")?,
+        x,
+        y,
         sigma,
         color,
         opacity,
     }
     .model()?;
-    let path = element.siblings.get("path").and_then(|v| v.get("value"));
-    if !path.is_some_and(|v| !v.is_null() && v != false && v != "" && v != 0) {
+    if clips || opacity == 0. {
+        return Some(match source {
+            ShadowSource::Layer => vec![write("filter", filters(&[]))],
+            ShadowSource::View => vec![],
+        });
+    }
+    if source.uses_alpha(element)? {
         return Some(vec![write("filter", filters(&[model]))]);
     }
+    // The box supplies the bounds. Only a supplied path may set an outline.
     Some(vec![
         write("shadowX", length(model["x"].clone())),
         write("shadowY", length(model["y"].clone())),
