@@ -46,6 +46,22 @@
         "2"
       ]
     },
+    "appkit-values-truncation": {
+      "host": "appkit-values-truncation",
+      "source": "QuartzCore.CATextLayer.truncationMode, scripts/platforms/text-effects, macOS Version 26.5 (Build 25F71)",
+      "options": [
+        "--scale",
+        "1"
+      ]
+    },
+    "appkit-values-truncation@2x": {
+      "host": "appkit-values-truncation",
+      "source": "QuartzCore.CATextLayer.truncationMode, scripts/platforms/text-effects, macOS Version 26.5 (Build 25F71)",
+      "options": [
+        "--scale",
+        "2"
+      ]
+    },
     "appkit@2x": {
       "host": "appkit",
       "source": "Measured by scripts/platforms/appkit-host with Xcode 26.6 Build version 17F113, macOS SDK 26.5",
@@ -73,6 +89,22 @@
       "host": "flutter-styles",
       "source": "Measured by scripts/platforms/flutter-host with flutter test, Flutter 3.50.4, Dart 3.14.4",
       "options": []
+    },
+    "flutter-text-mask": {
+      "host": "flutter-text-mask",
+      "source": "Flutter EditableText, scripts/platforms/text-effects, Flutter 3.50.4 • channel stable • https://github.com/flutter/flutter.git",
+      "options": [
+        "--scale",
+        "1"
+      ]
+    },
+    "flutter-text-mask@2x": {
+      "host": "flutter-text-mask",
+      "source": "Flutter EditableText, scripts/platforms/text-effects, Flutter 3.50.4 • channel stable • https://github.com/flutter/flutter.git",
+      "options": [
+        "--scale",
+        "2"
+      ]
     },
     "gpui-style": {
       "host": "gpui-style",
@@ -505,6 +537,12 @@
     "appkit-values-stripes@2x style.rowStripeColor=inherit": "same picture as the proven 1440-dark-reset (dark) with none",
     "appkit-values-stripes@2x style.rowStripeColor=none": "shown in 1440-dark-reset (dark)",
     "appkit-values-stripes@2x style.rowStripeColor=token": "same picture as the proven 1440-dark-reset (dark) with none",
+    "appkit-values-truncation style.truncationPosition=end": "shown in 390-columns-reset (light)",
+    "appkit-values-truncation style.truncationPosition=inherit": "same picture as the proven 390-columns-reset (light) with end",
+    "appkit-values-truncation style.truncationPosition=middle": "shown in 390-columns-middle (light)",
+    "appkit-values-truncation style.truncationPosition=token": "same picture as the proven 390-columns-reset (light) with end",
+    "appkit-values-truncation@2x style.truncationPosition=end": "used only where the pictures are not equal: 1440-columns-end (light)",
+    "appkit-values-truncation@2x style.truncationPosition=middle": "used only where the pictures are not equal: 1440-columns-middle (light)",
     "appkit@2x style.cornerBottomLeftShape=continuous": "no visible effect in menu (dark-inactive)",
     "appkit@2x style.cornerBottomRightShape=continuous": "no visible effect in menu (dark-inactive)",
     "appkit@2x style.cornerTopLeftShape=continuous": "no visible effect in menu (dark-inactive)",
@@ -1061,6 +1099,14 @@
     "flutter-styles style.widthStep=length:vmin": "same picture as the proven style.size_steps-material3 (dark) with 50 dp",
     "flutter-styles style.widthStep=length:vw": "same picture as the proven style.size_steps-material3 (dark) with 50 dp",
     "flutter-styles style.widthStep=token": "same picture as the proven style.size_steps-material3 (dark) with 50 dp",
+    "flutter-text-mask style.caretHeight=length:lh": "no visible effect in 1440-hash (light)",
+    "flutter-text-mask style.fontMetricsRounding=line-from-bottom": "no visible effect in 1440-hash (light)",
+    "flutter-text-mask style.pixelSnapping=none": "no visible effect in 1440-hash (light)",
+    "flutter-text-mask style.textMask=text": "shown in 1440-hash (light)",
+    "flutter-text-mask@2x style.caretHeight=length:lh": "no visible effect in 1440-hash (light)",
+    "flutter-text-mask@2x style.fontMetricsRounding=line-from-bottom": "no visible effect in 1440-hash (light)",
+    "flutter-text-mask@2x style.pixelSnapping=none": "no visible effect in 1440-hash (light)",
+    "flutter-text-mask@2x style.textMask=text": "shown in 1440-hash (light)",
     "gpui-style style.foregroundLayers=border": "shown in overlap (frame above child, below later sibling)",
     "gtk style.pixelSnapping=auto": "no visible effect in table (dark-inactive)",
     "gtk style.pixelSnapping=half-down": "no visible effect in segmented-control-attention (dark-inactive)",
@@ -2200,5 +2246,27 @@
     "uikit@2x style.pixelSnapping=auto": "no visible effect in list-row (dark-inactive)",
     "uikit@2x style.pixelSnapping=none": "no visible effect in alert-dialog (dark-inactive)",
     "uikit@2x style.surfaceLighting=none": "no visible effect in button.glass-large (dark-inactive)"
+  },
+  "series": {
+    "appkit-values-truncation style.truncationPosition=end": {
+      "1440-columns-reset@1x": "near",
+      "1440-columns-reset@2x": "near",
+      "1440-reset@1x": "near",
+      "1440-reset@2x": "near",
+      "390-columns-reset@1x": "equal",
+      "390-columns-reset@2x": "near",
+      "390-reset@1x": "equal",
+      "390-reset@2x": "near"
+    },
+    "flutter-text-mask style.textMask=text": {
+      "1440-hash@1x": "equal",
+      "1440-hash@2x": "equal",
+      "1440-star@1x": "equal",
+      "1440-star@2x": "equal",
+      "390-hash@1x": "equal",
+      "390-hash@2x": "equal",
+      "390-star@1x": "equal",
+      "390-star@2x": "equal"
+    }
   }
 }

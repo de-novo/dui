@@ -24,6 +24,36 @@ struct Verdicts {
 struct Proofs {
     hosts: BTreeMap<String, Host>,
     cells: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    series: Series,
+}
+
+/// Optional required comparisons across all scales of a host. A passing
+/// example remains a raw observation even when another control fails.
+pub(crate) type Series = BTreeMap<String, BTreeMap<String, String>>;
+
+pub(crate) fn incomplete_series(series: &Series, host: &str, cell: &str) -> Option<String> {
+    let rows = series.get(&format!("{host} {cell}"))?;
+    let passed = rows.values().filter(|outcome| *outcome == "equal").count();
+    (passed < rows.len()).then(|| format!("{passed}/{} required comparisons equal", rows.len()))
+}
+
+impl Proofs {
+    fn validate_series(&self) -> Result {
+        for (key, rows) in &self.series {
+            let (host, cell) = key
+                .split_once(' ')
+                .ok_or_else(|| format!("invalid comparison series {key}"))?;
+            if rows.is_empty()
+                || !self.hosts.iter().any(|(variant, entry)| {
+                    entry.host == host && self.cells.contains_key(&format!("{variant} {cell}"))
+                })
+            {
+                return Err(format!("empty or unknown comparison series {key}").into());
+            }
+        }
+        Ok(())
+    }
 }
 #[derive(Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -95,6 +125,7 @@ fn verified_proofs(write: bool) -> Result<Proofs> {
     gpui_style::check()?;
     let mut proofs: Proofs = serde_json::from_slice(&fs::read(LEDGER)?)?;
     register(&mut proofs, write)?;
+    proofs.validate_series()?;
     Ok(proofs)
 }
 
@@ -115,6 +146,10 @@ fn from_host<'a>(cell: &'a str, proofs: &Proofs) -> Row<'a> {
         let Some(finding) = proofs.cells.get(&format!("{key} {cell}")) else {
             continue;
         };
+        if let Some(summary) = incomplete_series(&proofs.series, &host.host, cell) {
+            notes.push(format!("{key} host: {finding} ({summary})"));
+            continue;
+        }
         let (picture, detail) = if let Some(picture) = finding.strip_prefix("shown in ") {
             (
                 picture,
@@ -394,6 +429,38 @@ pub use docs::update;
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn a_required_series_needs_every_control_and_a_visible_effect() -> Result {
+        let cell = "style.scrollEdgeLine=start end";
+        let mut proofs: Proofs = serde_json::from_value(json!({
+            "hosts":{"android@2x":{"host":"android","source":"SDK","options":[]}},
+            "cells":{"android@2x style.scrollEdgeLine=start end":"shown in narrow"},
+            "series":{"android style.scrollEdgeLine=start end":{"narrow":"equal","wide":"near"}}
+        }))?;
+        proofs.validate_series()?;
+        let row = from_host(cell, &proofs);
+        assert_eq!(row.status, "unsupported");
+        assert!(
+            row.detail
+                .is_some_and(|s| s.contains("1/2 required comparisons equal"))
+        );
+        let key = "android style.scrollEdgeLine=start end";
+        proofs
+            .series
+            .get_mut(key)
+            .expect("series")
+            .insert("wide".into(), "equal".into());
+        assert_eq!(from_host(cell, &proofs).status, "supported");
+        proofs.cells.insert(
+            format!("android@2x {cell}"),
+            "no visible effect in narrow".into(),
+        );
+        assert_eq!(from_host(cell, &proofs).status, "unsupported");
+        proofs.series.get_mut(key).expect("series").clear();
+        assert!(proofs.validate_series().is_err());
+        Ok(())
+    }
+
     #[test]
     fn supported_requires_an_equal_picture() -> Result {
         let mut verdicts = Verdicts {
