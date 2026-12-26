@@ -42,6 +42,7 @@ impl Examples {
                 self.chrome += 1;
             } else if fixture.starts_with("rules/controls/measured/")
                 || fixture == crate::column::APPLE_METRICS
+                || fixture == crate::column::CATALYST_METRICS
                 || fixture == crate::column::COMPOSE_METRICS
             {
                 self.native_host += 1;
@@ -108,6 +109,7 @@ impl Comparisons {
 
 fn platform(host: &str) -> Result<&'static str> {
     Ok(match host.split('-').next() {
+        Some("mac") if host == crate::column::CATALYST_HOST => "Mac Catalyst attributed text",
         Some("android") => "Android",
         Some("compose") => "Compose",
         Some("flutter") => "Flutter",
@@ -225,6 +227,30 @@ impl Evidence {
 mod tests {
     use super::*;
     use serde_json::{from_value, json};
+
+    #[test]
+    fn catalyst_equivalence_is_separate_from_ios_and_macos() -> Result {
+        let cells: Vec<Cell> = from_value(json!([
+            {"cell":"style.fixedGlyphAdvance=length:ch","status":"supported","fixture":crate::column::CATALYST_METRICS}
+        ]))?;
+        let evidence = Evidence::collect(
+            &cells,
+            from_value(json!({
+                "hosts":{"control":{"host":crate::column::CATALYST_HOST}},
+                "cells":{"control style.fixedGlyphAdvance=length:ch":"same picture as the proven fixedGlyphAdvance (light) with 24 dp"}
+            }))?,
+        )?;
+        assert_eq!(evidence.examples["fixedGlyphAdvance"].native_host, 1);
+        assert_eq!(evidence.platforms.len(), 1);
+        let host = &evidence.platforms["Mac Catalyst attributed text"];
+        assert_eq!((host.direct, host.equivalent), (0, 1));
+        assert_eq!(
+            (evidence.raw.direct, evidence.distinct_cells.equivalent),
+            (0, 1)
+        );
+        assert!(platform("mac-catalyst").is_err());
+        Ok(())
+    }
 
     #[test]
     fn compose_attributes_only_the_measured_sdk_input() -> Result {
