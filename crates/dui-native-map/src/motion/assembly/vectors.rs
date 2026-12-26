@@ -19,19 +19,38 @@ fn scalar(v: &F) -> Option<f64> {
     }
     if !exists(v) { Some(0.) } else { None }
 }
+fn detail(v: &F) -> String {
+    if truth(v) && v.string("nonFinite") != Some("NaN") {
+        label(v)
+    } else {
+        String::new()
+    }
+}
 fn time(g: &F, k: &str, default: f64) -> f64 {
     g.field(k)
         .filter(|x| exists(x))
-        .map_or(default, |v| scalar(v).unwrap_or(f64::NAN))
+        .map_or(default, |v| match v.string("nonFinite") {
+            Some("Infinity") => f64::INFINITY,
+            Some("-Infinity") => f64::NEG_INFINITY,
+            _ => scalar(v).unwrap_or(f64::NAN),
+        })
 }
 fn length(node: &F) -> Read<f64> {
     let g = args(node);
     if name(node) == "set" {
         let seq = g.string("ordering") == Some("sequentially");
         let mut end = 0_f64;
+        let mut start = 0.;
         for child in children(node) {
             let d = length(child)?;
-            end = if seq { end.max(end + d) } else { end.max(d) }
+            let finish = start + d;
+            if finish.is_nan() {
+                return Ok(finish);
+            }
+            end = end.max(finish);
+            if seq {
+                start = finish
+            }
         }
         return Ok(end);
     }
@@ -121,7 +140,7 @@ fn color(v: &F) -> Read<F> {
     if exists(&c) {
         Ok(c)
     } else {
-        Err(gap("The color of the animator is not known", &label(v)))
+        Err(gap("The color of the animator is not known", &detail(v)))
     }
 }
 fn values(g: &F, source: &F, map: &F, key: &str, earlier: bool) -> Read<(F, bool)> {
@@ -138,7 +157,13 @@ fn values(g: &F, source: &F, map: &F, key: &str, earlier: bool) -> Read<(F, bool
         if earlier {
             return Err("An animator without valueFrom starts where another animator of the set left the value".into());
         }
-        source.at("values").field(key).filter(|v|exists(v)).or(map.field("initial")).ok_or_else(||gap("An animator without valueFrom starts from the node's own value, which the fact does not give",key))?
+        let reason = "An animator without valueFrom starts from the node's own value, which the fact does not give";
+        source
+            .at("values")
+            .field(key)
+            .filter(|v| exists(v))
+            .or(map.field("initial"))
+            .ok_or_else(|| gap(reason, key))?
     };
     let (a, b) = match ty {
         Some("colorType") => (color(from)?, color(to)?),
@@ -153,12 +178,7 @@ fn values(g: &F, source: &F, map: &F, key: &str, earlier: bool) -> Read<(F, bool
                 } else {
                     to
                 };
-                let detail = if truth(v) && v.string("nonFinite") != Some("NaN") {
-                    label(v)
-                } else {
-                    String::new()
-                };
-                gap("The value of the animator is not known", &detail)
+                gap("The value of the animator is not known", &detail(v))
             };
             let a = if g.has("valueFrom") {
                 scalar(from)
@@ -237,7 +257,16 @@ pub(super) fn leaves(f: &F) -> Read<F> {
             }
             times.assign("repeatMode", g.field("repeatMode"));
             times.assign("interpolator", interpolator(f, g)?.as_ref());
-            times.put("startOffset", n(start));
+            // An unbounded preceding child keeps an infinite offset. JSON
+            // null would instead mean an unknown value to the timing reader.
+            times.put(
+                "startOffset",
+                if start.is_finite() {
+                    n(start)
+                } else {
+                    obj([("nonFinite", text(&js_text(start)))])
+                },
+            );
             let mut call = obj([
                 ("input", map.at("input").clone()),
                 ("values", ends),

@@ -45,7 +45,7 @@ fn delay(scene: &Scene, run: &Run) -> f64 {
                 "right" => (x - l + (ey - y).abs()) / (r - l),
                 "top" => (b - y + (ex - x).abs()) / (b - t),
                 "bottom" => (y - t + (ex - x).abs()) / (b - t),
-                _ => 0.,
+                _ => f64::NAN,
             };
             f64::from(factor * ratio as f32)
         }
@@ -92,13 +92,21 @@ pub(super) fn place<'a>(
             pixels: pixels(views::rect(view.at("box"))?, density),
         };
         run.delay = delay(scene, &run);
-        least = least.min(run.delay);
+        if run.delay.is_nan() {
+            least = f64::NAN
+        } else if !least.is_nan() {
+            least = least.min(run.delay)
+        }
         runs.push(run)
     }
     let mut end = at;
     for run in &mut runs[first..] {
         run.delay = at + (run.delay - least + wait);
-        end = end.max(run.delay + run.duration())
+        if run.delay.is_nan() {
+            end = f64::NAN
+        } else if !end.is_nan() {
+            end = end.max(run.delay + run.duration())
+        }
     }
     Ok(end)
 }

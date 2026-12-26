@@ -4,6 +4,7 @@ use super::{F, Read, curves, gap, number as n, numbers, overlay, prepare, text};
 use crate::foundation::number::{js_text, six_decimals};
 use serde::Deserialize;
 use std::sync::LazyLock;
+mod backdrop;
 mod changes;
 mod delays;
 mod drawables;
@@ -119,7 +120,7 @@ impl Action {
             Self::Popup => transitions::popup(v),
             Self::Move => navigation::movement(v),
             Self::Navigation => navigation::navigation(v),
-            Self::Backdrop => navigation::backdrop(v),
+            Self::Backdrop => backdrop::backdrop(v),
             Self::Delay => delays::delay(v),
             Self::Vector => vectors::leaves(v),
             Self::Parts => drawables::parts(v),

@@ -122,11 +122,14 @@ pub(super) fn window(f: &F, length: bool) -> Read<F> {
     let waiting = !length && wait(f, &style, attribute)?;
     let mut out = vec![];
     if !length && f.string("part") == Some("background") {
-        match attribute{
- "windowReturnTransition"=>return Err("The background fades out once the system has made the window translucent, at a time that the application does not set".into()),
- "windowEnterTransition"=>out.push(animate(phase,"alpha",0.,1.,obj([("duration",n(num(&style,"windowTransitionBackgroundFadeDuration",300.))),("startOffset",n(0.))]),false)),
- _=>{}
- }
+        if attribute == "windowReturnTransition" {
+            return Err("The background fades out once the system has made the window translucent, at a time that the application does not set".into());
+        }
+        if attribute == "windowEnterTransition" {
+            let duration = num(&style, "windowTransitionBackgroundFadeDuration", 300.);
+            let timing = obj([("duration", n(duration)), ("startOffset", n(0.))]);
+            out.push(animate(phase, "alpha", 0., 1., timing, false));
+        }
     } else {
         let Some(node) = resource(f, &style, attribute)? else {
             return Ok(empty);
@@ -147,7 +150,11 @@ pub(super) fn window(f: &F, length: bool) -> Read<F> {
         let tree = inherited(node, &F::Null);
         let plan = schedule(&tree, &views, &scene)?;
         if length {
-            return Ok(n(plan.end));
+            return Ok(if plan.end.is_finite() {
+                n(plan.end)
+            } else {
+                text(&js_text(plan.end))
+            });
         }
         for run in plan.runs {
             if run.view.at("path") == f.at("node") {

@@ -14,7 +14,7 @@ function observations(fact) {
     ...("epicenter" in fact ? { epicenter: fact.epicenter ?? null } : {}) };
 }
 
-export const transitionLength = (fact) => motion({ assemble: "length" }, observations(fact));
+export const transitionLength = (fact) => Number(motion({ assemble: "length" }, observations(fact)));
 
 function play(fact, { animate, shared }, plan) {
   const { platform, from } = fact;

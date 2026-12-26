@@ -87,3 +87,31 @@ test("selector choice keeps the original drawable and vector node identity", () 
   assert.equal(run.node, id);
   assert.equal(run.timing.direction, "reverse");
 });
+
+test("an invalid pair of path strings leaves a motion gap instead of treating parser diagnostics as commands", () => {
+  const animation = { type: "objectAnimator", arguments: { propertyName: "pathData", valueFrom: "#123", valueTo: "#fff" } };
+  const drawable = { platform: "Android", targets: [{ name: "p", animation }], nodes: { p: { id: "p", type: "path" } } };
+  assert.throws(() => vectorMotion(drawable, {}, assert.fail), {
+    message: "The path data of the animator cannot morph: Android refuses the drawable: #123 → #fff",
+  });
+});
+
+test("a slide with an unknown edge has no numeric length and reports its cause on the selected view", () => {
+  const transitions = { side: { type: "slide", arguments: { slideEdge: "missing" } } };
+  assert.ok(Number.isNaN(transitionLength({ ...side, transitions })));
+  assert.throws(() => windowTransitionMotion({ ...side, transitions }, {}), /edge of the slide is not known: missing/);
+});
+
+test("an infinite first duration reaches the callback as an infinite next offset", () => {
+  const leaf = (duration) => ({ type: "objectAnimator", arguments: { propertyName: "alpha", valueFrom: 0, valueTo: 1, duration } });
+  const animation = { type: "set", arguments: { ordering: "sequentially" }, children: [leaf(Infinity), leaf(5)] };
+  const times = [];
+  const animate = ({ spec }) => {
+    const { startOffset, duration } = spec.arguments;
+    times.push([startOffset, duration]);
+    return [{ tracks: [], timing: { delayMs: startOffset, durationMs: duration } }];
+  };
+  const drawable = { platform: "Android", targets: [{ name: "v", animation }], nodes: { v: { id: "v", type: "vector" } } };
+  assert.throws(() => vectorMotion(drawable, {}, animate), /needs finite numbers/);
+  assert.deepEqual(times, [[0, Infinity], [Infinity, 5]]);
+});

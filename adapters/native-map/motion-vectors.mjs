@@ -33,7 +33,8 @@ export function vectorMotion(fact, options, animate) {
     const node = fact.nodes[targets[target].name];
     if (!ids.has(node.id)) ids.set(node.id, ids.size);
     const times = call.spec.arguments;
-    for (const k of ["duration", "repeatCount"]) if (times[k]?.nonFinite) times[k] = Number(times[k].nonFinite);
+    for (const k of ["duration", "repeatCount", "startOffset"]) if (times[k]?.nonFinite) times[k] = Number(times[k].nonFinite);
+    for (const k of ["from", "to"]) if (call.values[k]?.nonFinite) call.values[k] = Number(call.values[k].nonFinite);
     const [animation] = animate({ platform, from, motion: "animate", ...call }, options);
     return { node, key, color, animation };
   });

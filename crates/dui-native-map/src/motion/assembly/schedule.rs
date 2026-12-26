@@ -167,11 +167,15 @@ fn visit<'a>(
                     end = finish;
                     next = end;
                     if children.peek().is_some() && count != runs.len() {
-                        let rate=scene.rate.ok_or("A set runs its next transition on the frame after the last one ended, and the frames are those of the device's refresh rate")?;
+                        let rate = scene.rate.ok_or(
+                            "A set runs its next transition on the frame after the last one ended, and the frames are those of the device's refresh rate",
+                        )?;
                         next = six_decimals(
                             ((end * rate / 1000. - 1e-5).ceil() + 1.) * (1000. / rate),
                         );
                     }
+                } else if end.is_nan() || finish.is_nan() {
+                    end = f64::NAN
                 } else {
                     end = end.max(finish)
                 }
