@@ -25164,16 +25164,6 @@
       "kind": "safeAreaRegions"
     },
     {
-      "input": "iOS/SwiftUI.View.alternatingRowBackgrounds(_:)",
-      "property": "rowStripeColor",
-      "kind": "keyword",
-      "values": {
-        "enabled": "auto",
-        "disabled": "none"
-      },
-      "modifier": "inner-first"
-    },
-    {
       "input": "iOS/SwiftUI.View.backgroundExtensionEffect()",
       "writes": [
         {
@@ -29274,10 +29264,16 @@
       "spacing": true
     },
     {
-      "input": "iOS/UIKit.NSParagraphStyle.addTabStop(_:)",
+      "input": "iOS/UIKit.NSMutableParagraphStyle.addTabStop(_:)",
       "property": "tabStops",
       "kind": "tabStopSet",
       "part": "add"
+    },
+    {
+      "input": "iOS/UIKit.NSMutableParagraphStyle.removeTabStop(_:)",
+      "property": "tabStops",
+      "kind": "tabStopSet",
+      "part": "remove"
     },
     {
       "input": "iOS/UIKit.NSParagraphStyle.baseWritingDirection",
@@ -29459,12 +29455,6 @@
       "input": "iOS/UIKit.NSParagraphStyle.paragraphSpacingBefore",
       "property": "paragraphSpacingBefore",
       "kind": "dp"
-    },
-    {
-      "input": "iOS/UIKit.NSParagraphStyle.removeTabStop(_:)",
-      "property": "tabStops",
-      "kind": "tabStopSet",
-      "part": "remove"
     },
     {
       "input": "iOS/UIKit.NSParagraphStyle.tabStops",
@@ -34713,6 +34703,16 @@
       "ignore": [
         "pointSize"
       ]
+    },
+    {
+      "input": "macOS/SwiftUI.View.alternatingRowBackgrounds(_:)",
+      "property": "rowStripeColor",
+      "kind": "keyword",
+      "values": {
+        "enabled": "auto",
+        "disabled": "none"
+      },
+      "modifier": "inner-first"
     },
     {
       "input": "macOS/SwiftUI._ScrollViewConfig.contentInsets",

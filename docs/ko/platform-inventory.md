@@ -158,7 +158,7 @@
 
 > 2026-12-25: 영어판에 Cupertino 날짜·시간 휠의 열 너비 규칙과 글꼴 광학 크기에 대한 설명이 추가되었습니다. 이 번역은 아직 동기화되지 않았습니다.
 
-데모 사용 여부와 무관하게 [참조 자료](../../scripts/platforms/sources.json)로 수집 범위를 정한다. 선택 사항인 스냅샷 생성에는 Python 3.10 이상, Xcode SDK 26.5와 Cargo 캐시의 GPUI 0.3.0이 필요하다. 기존 입력은 건너뛴다. 최신 자료를 받으려면 새 디렉터리를 사용한다. SDK 자료는 로컬에 보관한다.
+데모 사용 여부와 무관하게 [참조 자료](../../scripts/platforms/sources.json)로 수집 범위를 정한다. 선택 사항인 스냅샷 생성에는 Python 3.10 이상, Xcode SDK 26.5, Cargo 캐시의 GPUI 0.3.0, JDK 17 (`javap`), Gradle 캐시의 `androidx.compose.material3:material3-android:1.5.0`이 필요하다. 기존 입력은 건너뛴다. 최신 자료를 받으려면 새 디렉터리를 사용한다. SDK 자료는 로컬에 보관한다.
 
 Node 플랫폼 도구는 `dui-native-map`의 WebAssembly 빌드를 사용한다. Rust 타깃은 한 번만 설치한다. 처음 사용하기 전과 변환기를 변경한 뒤에는 저장소 루트에서 `npm run build:native-map`을 실행한다.
 
@@ -179,6 +179,21 @@ cargo test -p dui-core --test native_style_fixtures
 `unchecked`는 미판정, `unmapped`는 측정된 CSS 중 대응이 없는 항목이다. 네이티브 규칙에는 허용하는 값 형식이 지정돼 있다. 렌더러별 분수는 해당 개념의 [기존 모델 테스트](support-matrix.md) 중 지원하는 항목의 비율이다. 빈칸은 기록된 테스트가 없다는 뜻이다. 이 수치로 앱 실행 여부나 픽셀 일치도를 판단할 수 없다.
 
 `concepts.csv`의 한 행은 dui 스타일 속성 하나다. 입력 열에는 CSS 간접 적용을 포함한 경로가, 렌더러 열에는 등록 테스트 중 지원하는 건수의 비율이 나온다. 빈칸은 기록이 없다는 뜻이다. `concept-inputs.csv`에서 각 연결을 원본 선언까지 추적한다. 후보 하나가 여러 속성에 영향을 줄 수 있다. 후보 ID는 플랫폼, 종류, 경로, 선언 식별자, 출처 파일을 해시하므로 이 값이 바뀌면 다시 확인한다. 구현 이슈는 공통 모델 개념별로 묶는다. 미판정 후보는 근거가 확인될 때까지 별도로 관리한다.
+
+## SDK 선언과 플랫폼별 사용 가능 여부
+
+- Android SDK 37.1의 [`TextView.setMinimumFontMetrics`](https://developer.android.com/reference/android/widget/TextView#setMinimumFontMetrics(android.graphics.Paint.FontMetrics))는 `Paint.FontMetrics`를 받는 메서드다. 카탈로그는 메서드 시그니처와 XML 속성을 따로 기록한다.
+- [Material 3 속성](https://developer.android.com/reference/kotlin/androidx/compose/material3/package-summary#LocalMinimumInteractiveComponentEnforcement) `LocalMinimumInteractiveComponentEnforcement`는 `current.txt`에 없지만 1.5.0의 `InteractiveComponentSizeKt`에는 사용 중단 경고가 붙은 공개 게터가 있다. 스냅샷에서 Kotlin 메타데이터를 확인하고 카탈로그에서 문서의 소스 파일과 심볼을 대조한다. 분류는 `unconverted:surroundings`로 유지한다.
+- Flutter 3.50.4의 `CircularProgressIndicator`와 `LinearProgressIndicator`는 `material.ProgressIndicator`에서 `color`와 `valueColor`를 상속한다. 상속 링크마다 색인에 일치하는 속성이 하나만 있어야 한다. 수신 타입별 입력 이름 4개를 유지한다.
+- macOS에서는 선언 스캔을 AppKit과 SwiftUI 심볼 그래프로 보완한다. 가져온 Objective-C 메서드(`NSView.addConstraint(_:)`와 `addConstraints(_:)`)와 다른 모듈 타입의 확장(`AppKit@Foundation`의 `NSAttributedString.Key.superscript`, `SwiftUI@SwiftUICore`의 `View.alternatingRowBackgrounds(_:)`)을 포함한다.
+
+SDK 26.5로 Swift 6.3.3 타입 검사를 실행하면 다음 기존 입력은 거부된다. 매핑 수와 연결된 입력 수에서 제외하고 실제 선언만 센다. 렌더링 검증 범위는 늘어나지 않는다.
+
+| 사용할 수 없는 입력 | 이유 | 실제 선언 |
+|---|---|---|
+| `iOS/SwiftUI.View.alternatingRowBackgrounds(_:)` | iOS에서 사용할 수 없으며 macOS 14부터 제공 | `macOS/SwiftUI.View.alternatingRowBackgrounds(_:)` |
+| `iOS/UIKit.NSParagraphStyle.addTabStop(_:)` | 불변 타입에 추가 메서드가 없음 | `iOS/UIKit.NSMutableParagraphStyle.addTabStop(_:)` |
+| `iOS/UIKit.NSParagraphStyle.removeTabStop(_:)` | 불변 타입에 삭제 메서드가 없음 | `iOS/UIKit.NSMutableParagraphStyle.removeTabStop(_:)` |
 
 ## 오프라인 변환
 

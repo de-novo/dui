@@ -70860,8 +70860,8 @@
           "GTK/TextView.tabs"
         ],
         "iOS": [
-          "iOS/UIKit.NSParagraphStyle.addTabStop(_:)",
-          "iOS/UIKit.NSParagraphStyle.removeTabStop(_:)",
+          "iOS/UIKit.NSMutableParagraphStyle.addTabStop(_:)",
+          "iOS/UIKit.NSMutableParagraphStyle.removeTabStop(_:)",
           "iOS/UIKit.NSParagraphStyle.tabStops"
         ]
       },
@@ -78528,11 +78528,9 @@
         }
       },
       "sourceInputs": {
-        "iOS": [
-          "iOS/SwiftUI.View.alternatingRowBackgrounds(_:)"
-        ],
         "macOS": [
-          "macOS/AppKit.NSTableView.usesAlternatingRowBackgroundColors"
+          "macOS/AppKit.NSTableView.usesAlternatingRowBackgroundColors",
+          "macOS/SwiftUI.View.alternatingRowBackgrounds(_:)"
         ]
       },
       "viewerCssProperty": null,
@@ -82930,24 +82928,24 @@
       "iOS": {
         "aliases": 440,
         "bundles": 102,
-        "dedicatedProperties": 241,
+        "dedicatedProperties": 240,
         "gpuiExamples": {
           "chrome": 2631,
           "concretePlaceholder": 4,
-          "nativeHost": 674,
-          "noOfficialProof": 468,
+          "nativeHost": 671,
+          "noOfficialProof": 466,
           "otherUnsupported": 0,
-          "placeholder": 245,
+          "placeholder": 244,
           "unattributed": 0,
-          "unresolved": 241
+          "unresolved": 240
         },
-        "linked": 909,
-        "mappedProperties": 241,
+        "linked": 908,
+        "mappedProperties": 240,
         "noGpuiData": 0,
         "noWrites": 1,
         "noneSupportedGpui": 17,
-        "partialGpui": 81,
-        "registered": 1012,
+        "partialGpui": 80,
+        "registered": 1011,
         "resetOnly": 0,
         "separateRuleInputs": 35,
         "unconverted": 1518,
@@ -82981,13 +82979,13 @@
           "unattributed": 0,
           "unresolved": 158
         },
-        "linked": 465,
+        "linked": 466,
         "mappedProperties": 158,
         "noGpuiData": 0,
         "noWrites": 2,
         "noneSupportedGpui": 9,
         "partialGpui": 39,
-        "registered": 473,
+        "registered": 474,
         "resetOnly": 0,
         "separateRuleInputs": 33,
         "unconverted": 1162,

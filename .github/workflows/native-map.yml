@@ -22,6 +22,7 @@ on:
       - "scripts/check-map-url.mts"
       - "scripts/chromium-page.mts"
       - ".github/workflows/native-map.yml"
+      - ".github/actions/setup-trunk/**"
   workflow_dispatch:
 permissions:
   contents: read
@@ -82,12 +83,7 @@ jobs:
           dart pub get --enforce-lockfile
           dart analyze
           dart run test/discover_test.dart ../../../.samples/compass_app/app
-      - name: Install GPUI WebAssembly toolchain
-        run: |
-          rustup target add wasm32-unknown-unknown
-          if [ "$(trunk --version 2>/dev/null || true)" != "trunk 0.22.2" ]; then
-            cargo install trunk --version '=0.22.2' --locked
-          fi
+      - uses: ./.github/actions/setup-trunk
       - name: Build GPUI WebAssembly bundle
         working-directory: adapters/render-gpui
         run: |

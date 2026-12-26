@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/platform-inventory.md) | [한국어](../ko/pla
 
 # Platform inventory
 
-[Reference inputs](../../scripts/platforms/sources.json) define the collection scope independently of demo usage. The optional snapshot step needs Python 3.10+, Xcode SDK 26.5 and GPUI 0.3.0 in the Cargo cache. It skips existing inputs. Use a fresh directory to refresh moving references. Keep SDK data local.
+[Reference inputs](../../scripts/platforms/sources.json) define the collection scope independently of demo usage. The optional snapshot step needs Python 3.10+, Xcode SDK 26.5, GPUI 0.3.0 in the Cargo cache, JDK 17 (`javap`) and `androidx.compose.material3:material3-android:1.5.0` in the Gradle cache. It skips existing inputs. Use a fresh directory to refresh moving references. Keep SDK data local.
 
 The Node platform tools use the WebAssembly build of `dui-native-map`. Install the Rust target once and run `npm run build:native-map` from the repository root before first use and after changing the converters.
 
@@ -31,6 +31,21 @@ The offline step combines Webref and Chromium data with SDK snapshots. It writes
 `unchecked` means no assessment. `unmapped` identifies a measured CSS gap. `unconverted:<reason>` marks an assessed native input that stays unconverted for the [reason](#assessed-gaps) the registry records. `converter-inert` marks an input whose accepted constants draw nothing. `converter-value` marks a constant or constructor that converts inside another input, such as a named color. A native binding accepts only the indicated value shape. Renderer fractions count [existing model test cells](support-matrix.md) for each concept. Empty cells have no recorded tests. These counts do not measure source execution or pixel fidelity.
 
 Use one dui style property per row in `concepts.csv`. Input columns list recorded paths, including indirect CSS effects. Renderer columns count supported test cases over registered cases. A blank means no record. Use `concept-inputs.csv` to trace each link to a declaration. A candidate may affect several properties. Its ID hashes platform, kind, path, declaration identity and source file, so changes to these fields require review. Group implementation issues by shared model concept. Keep unchecked candidates separate until evidence establishes a link.
+
+## SDK declarations and availability
+
+- Android SDK 37.1 exposes [`TextView.setMinimumFontMetrics`](https://developer.android.com/reference/android/widget/TextView#setMinimumFontMetrics(android.graphics.Paint.FontMetrics)) as a method taking `Paint.FontMetrics`. The catalog keeps the method signature separate from XML attributes.
+- The [Material 3 property](https://developer.android.com/reference/kotlin/androidx/compose/material3/package-summary#LocalMinimumInteractiveComponentEnforcement) `LocalMinimumInteractiveComponentEnforcement` is absent from `current.txt`. The 1.5.0 archive still emits a public getter in `InteractiveComponentSizeKt` with a deprecation warning. The snapshot checks Kotlin metadata and the catalog checks the documented source file and symbol. It stays `unconverted:surroundings`.
+- In Flutter 3.50.4, `CircularProgressIndicator` and `LinearProgressIndicator` inherit `color` and `valueColor` from `material.ProgressIndicator`. Each inherited link must resolve to a unique indexed property. The four receiver spellings remain distinct.
+- On macOS the AppKit and SwiftUI symbol graphs supplement declaration scans. They include imported Objective-C methods (`NSView.addConstraint(_:)` and `addConstraints(_:)`) and extensions on other modules’ types (`NSAttributedString.Key.superscript` in `AppKit@Foundation` and `View.alternatingRowBackgrounds(_:)` in `SwiftUI@SwiftUICore`).
+
+Swift 6.3.3 type checking with SDK 26.5 rejects the following former inputs. Each is excluded from binding and linked-input counts. Only the actual declarations count. This establishes no additional rendering coverage.
+
+| Unavailable input | Reason | Live declaration |
+|---|---|---|
+| `iOS/SwiftUI.View.alternatingRowBackgrounds(_:)` | Unavailable on iOS, introduced in macOS 14 | `macOS/SwiftUI.View.alternatingRowBackgrounds(_:)` |
+| `iOS/UIKit.NSParagraphStyle.addTabStop(_:)` | The immutable type has no insertion method | `iOS/UIKit.NSMutableParagraphStyle.addTabStop(_:)` |
+| `iOS/UIKit.NSParagraphStyle.removeTabStop(_:)` | The immutable type has no removal method | `iOS/UIKit.NSMutableParagraphStyle.removeTabStop(_:)` |
 
 ## What the comparisons establish
 

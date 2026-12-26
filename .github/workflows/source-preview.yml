@@ -17,6 +17,7 @@ on:
       - "crates/dui-core/src/model/capture.rs"
       - "scripts/chromium-page.mts"
       - ".github/workflows/source-preview.yml"
+      - ".github/actions/setup-trunk/**"
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,12 +46,7 @@ jobs:
           workspaces: |
             . -> target
             adapters/render-gpui -> target
-      - name: Install GPUI WebAssembly toolchain
-        run: |
-          rustup target add wasm32-unknown-unknown
-          if [ "$(trunk --version 2>/dev/null || true)" != "trunk 0.22.2" ]; then
-            cargo install trunk --version '=0.22.2' --locked
-          fi
+      - uses: ./.github/actions/setup-trunk
       - name: Build GPUI WebAssembly bundle
         working-directory: adapters/render-gpui
         run: |
