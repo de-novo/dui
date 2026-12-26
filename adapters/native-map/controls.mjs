@@ -173,7 +173,14 @@ export function controlScreen(root, convert) {
     const iconsIn = (control, slot) => iconsInside(rules.icons, node, parent.icons, { control, slot, nameOf, location });
     // The names that the source gives the views beside each other.
     const names = new Map();
-    const add = (child) => {
+    // Validate before layout or clock lookup. Neither can recover a
+    // widget class from a malformed fact. Only built children get ids.
+    const add = (child, slot = "content") => {
+      if (!isText(child) && !isText(child?.type ?? child?.control?.kind)) {
+        const reason = "The " + slot + " of " + element.tag + " contains an item without a widget type or text";
+        unresolvedStyle.push({ ...from, location: child?.location ?? location, reason });
+        return;
+      }
       const built = build(child, `${id}.${children.length}`, node);
       children.push(built);
       if (child.id !== undefined) names.set(child.id, built.id);
@@ -184,8 +191,8 @@ export function controlScreen(root, convert) {
       const slotted = {};
       for (const [slot, content] of slots) {
         node.icons = iconsIn(control, slot);
-        const ids = content.map(add);
-        if (slot !== "content") slotted[slot] = ids;
+        const ids = content.map((item) => add(item, slot)).filter((childId) => childId !== undefined);
+        if (slot !== "content" && (ids.length || !content.length)) slotted[slot] = ids;
       }
       element.control = Object.keys(slotted).length ? { ...control, slots: slotted } : control;
     }
@@ -193,6 +200,8 @@ export function controlScreen(root, convert) {
     const { content: held = [], ...places } = read ? {} : slotsOf(own, rest);
     for (const slot of Object.keys(places)) unresolvedStyle.push({ ...from, reason: `The ${slot} of ${node.type} has no control to show it` });
     const what = read ? "a known part of the control" : "converted";
+    for (const source of node.invalidRowLocations ?? [])
+      unresolvedStyle.push({ ...from, location: source, reason: "A list row has no widget type or text" });
     for (const name of node.unread ?? []) unresolvedStyle.push({ ...from, reason: `What ${name} does to ${node.type} is not converted` });
     for (const reason of [...own.missing, ...rest.missing]) unresolvedStyle.push({ ...from, reason });
     const uncalled = [...own.uncalled, ...rest.uncalled];

@@ -170,7 +170,8 @@ pub(super) fn filled(view: &F, items: Vec<F>) -> F {
 pub(super) fn titled(view: &F, rule: &F) -> F {
     let mut any = false;
     let mut cells = vec![];
-    for row in children(view) {
+    let mut untitled = None;
+    for (index, row) in children(view).iter().enumerate() {
         let keys = rule.at("of").at(name(row));
         let key = keys
             .items()
@@ -179,11 +180,19 @@ pub(super) fn titled(view: &F, rule: &F) -> F {
             .find(|k| present(args(row).at(k)));
         let (title, field) = if let Some(k) = key {
             let title = args(row).at(k);
+            let mut field = with_args(row, without(args(row), &[k]));
+            let mut content = list(title).to_vec();
+            content.retain(|v| v.text().is_some() || entry(v));
+            if content.len() != list(title).len() {
+                super::pushed(&mut field, "unread", text(k));
+                if content.is_empty() {
+                    untitled.get_or_insert_with(|| children(view).to_vec())[index] = field.clone();
+                    cells.push(field);
+                    continue;
+                }
+            }
             any |= title.text() != Some("");
-            (
-                list(title).to_vec(),
-                with_args(row, without(args(row), &[k])),
-            )
+            (content, field)
         } else {
             (vec![text("")], row.clone())
         };
@@ -194,7 +203,7 @@ pub(super) fn titled(view: &F, rule: &F) -> F {
         cells.push(field);
     }
     if !any {
-        return view.clone();
+        return untitled.map_or_else(|| view.clone(), |rows| filled(view, rows));
     }
     let mut gives = merge(view.at("gives"), &F::Null);
     super::numbers(&mut gives, &F::object([("titled", super::count(1))]));
