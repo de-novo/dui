@@ -26071,6 +26071,54 @@
       }
     },
     {
+      "input": "iOS/SwiftUICore.Path.cgPath",
+      "writes": [
+        {
+          "property": "pathData",
+          "kind": "cgPathElements"
+        }
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.Path.init(ellipseIn:)",
+      "writes": [
+        {
+          "property": "pathData",
+          "kind": "applePathRect",
+          "field": "rect",
+          "geometry": "ellipse"
+        }
+      ],
+      "required": [
+        "rect"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.Path.trimmedPath(from:to:)",
+      "writes": [
+        {
+          "property": "pathTrimStart",
+          "kind": "pathTrim",
+          "fields": {
+            "from": "from",
+            "to": "to"
+          }
+        },
+        {
+          "property": "pathTrimEnd",
+          "kind": "pathTrim",
+          "fields": {
+            "from": "from",
+            "to": "to"
+          }
+        }
+      ],
+      "required": [
+        "from",
+        "to"
+      ]
+    },
+    {
       "input": "iOS/SwiftUICore.PinnedScrollableViews.sectionFooters",
       "on": "sectionFooter",
       "writes": [
@@ -29930,6 +29978,56 @@
       "on": "title"
     },
     {
+      "input": "iOS/UIKit.UIBezierPath.cgPath",
+      "writes": [
+        {
+          "property": "pathData",
+          "kind": "cgPathElements"
+        }
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIBezierPath.init(cgPath:)",
+      "writes": [
+        {
+          "property": "pathData",
+          "kind": "cgPathElements",
+          "field": "cgPath"
+        }
+      ],
+      "required": [
+        "cgPath"
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIBezierPath.init(ovalIn:)",
+      "writes": [
+        {
+          "property": "pathData",
+          "kind": "applePathRect",
+          "field": "rect",
+          "geometry": "ellipse"
+        }
+      ],
+      "required": [
+        "rect"
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIBezierPath.init(rect:)",
+      "writes": [
+        {
+          "property": "pathData",
+          "kind": "applePathRect",
+          "field": "rect",
+          "geometry": "rectangle"
+        }
+      ],
+      "required": [
+        "rect"
+      ]
+    },
+    {
       "input": "iOS/UIKit.UIBezierPath.lineCapStyle",
       "property": "strokeLineCap",
       "kind": "keyword",
@@ -29958,6 +30056,34 @@
       "input": "iOS/UIKit.UIBezierPath.miterLimit",
       "property": "strokeMiterlimit",
       "kind": "nonnegative"
+    },
+    {
+      "input": "iOS/UIKit.UIBezierPath.setLineDash(_:count:phase:)",
+      "writes": [
+        {
+          "property": "strokeDashArray",
+          "kind": "bezierDash",
+          "fields": {
+            "pattern": "pattern",
+            "count": "count",
+            "phase": "phase"
+          }
+        },
+        {
+          "property": "strokeDashOffset",
+          "kind": "bezierDash",
+          "fields": {
+            "pattern": "pattern",
+            "count": "count",
+            "phase": "phase"
+          }
+        }
+      ],
+      "required": [
+        "pattern",
+        "count",
+        "phase"
+      ]
     },
     {
       "input": "iOS/UIKit.UIBezierPath.usesEvenOddFillRule",
