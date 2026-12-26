@@ -58,7 +58,8 @@ fn decimal(s: &str) -> Option<f64> {
 pub(super) fn description(v: &F) -> Option<F> {
     let mut words: Vec<_> = v
         .text()?
-        .split(|c: char| c.is_whitespace() || c == '\u{feff}')
+        // ECMAScript whitespace includes the BOM but leaves NEL in a family name.
+        .split(|c: char| (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}')
         .filter(|s| !s.is_empty())
         .collect();
     let size = words.last().and_then(|s| decimal(s));
