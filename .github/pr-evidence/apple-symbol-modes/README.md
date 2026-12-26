@@ -30,17 +30,18 @@ All 64 natural-size SDK/GPUI pairs have zero marks at the platform comparison's 
 
 ## Replay
 
-Use the pinned SDK with Node 26, Rust 1.100.1, the wasm32-unknown-unknown target, FFmpeg and ffprobe. In the repository root run the following under the machine's build guard.
+Check all required source rows, scores, omissions and negatives in both recorded runs with `bash .github/pr-evidence/apple-symbol-modes/replay.sh --check-records`. This check needs only Node. The existing platform test suite also runs it.
+
+For a fresh capture use the pinned SDK with Node 26, Rust 1.100.1, the wasm32-unknown-unknown target, FFmpeg and ffprobe. In the repository root run the following under the machine's build guard.
 
 ```sh
 npm run build:native-map
 cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --bin draw-models
 proof=.github/pr-evidence/apple-symbol-modes
-node --test "$proof/modes.test.mts"
-bash "$proof/replay.sh" "${CARGO_TARGET_DIR:-adapters/render-gpui/tools/draw-models/target}/debug/draw-models"
+bash "$proof/replay.sh"
 ```
 
-The optional second argument is a new TSV path for the fresh measurements. The replay regenerates the SDK records and all 184 GPUI drawings before checking the proposal and archived media. For a media-only verification run `node "$proof/visuals.mts"`.
+The optional first argument selects a prebuilt draw-models binary. The optional second argument is a new TSV path for the fresh measurements. The replay regenerates the SDK records and all 184 GPUI drawings before checking the proposal and archived media. For a media-only verification run `node "$proof/visuals.mts"`.
 
 Each 14-second lossless RGB clip alternates unscaled SDK and GPUI frames at four frames per second. Every frame has its original PNG and decoded RGBA digest in the index. The two samples occupy seven seconds each, in order of hierarchical parent, monochrome parent, resizing and template tint.
 

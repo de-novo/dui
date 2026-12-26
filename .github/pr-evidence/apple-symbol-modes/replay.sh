@@ -2,7 +2,10 @@
 # Run in the repository root with the native-map WebAssembly tool built.
 set -euo pipefail
 proof=.github/pr-evidence/apple-symbol-modes
-tool=${1:?path to draw-models}
+node --test adapters/render-gpui/scripts/apple-symbol-modes.test.mts
+if [[ ${1:-} == --check-records ]]; then exit 0; fi
+tool=${1:-${CARGO_TARGET_DIR:-adapters/render-gpui/tools/draw-models/target}/debug/draw-models}
+node --test "$proof/modes.test.mts"
 dir=$(mktemp -d "${TMPDIR:-/tmp}/dui-symbols.XXXXXXXX")
 trap 'rm -r "$dir"' EXIT
 xcrun --sdk macosx swiftc "$proof/host.swift" -o "$dir/host"
