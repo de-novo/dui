@@ -5,7 +5,7 @@ The inventory is the one of the web column: **{total} cells**, which [`adapters/
 | Result | Cells |
 |---|---:|
 | Proven: dui paints the model as Chrome does | {proven} |
-| Proven: Chrome cannot draw the value, and dui paints it as a platform host does | {host_proven} |
+| Proven: dui paints the value as a platform host does | {host_proven} |
 | Different from Chrome's picture (`assertion-failed`) | {differs} |
 | Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | {chrome} |
 | Not proven: the web renderer does not draw the value yet (`no-official-renderer-proof`) | {web_not_drawn} |
@@ -16,5 +16,7 @@ The inventory is the one of the web column: **{total} cells**, which [`adapters/
 A cell is proven when the web column proves the web renderer's picture of its model against Chrome's own drawing and dui paints the same model as Chrome paints it through the web renderer. "Not proven" means that no picture proves the cell; it does not mean that dui draws nothing. A value that Chrome cannot draw is proven instead by a picture of a platform host (`compare-platform-pictures.mjs --proofs`): dui's picture must equal the host's, the model must declare the value, and drawing it without the value must change the picture. The same value in another unit, as `clamp`, as a token or inherited is proven when the proven picture drawn with it is byte for byte the same. The detail of every other such cell says what the hosts found, or that no host picture uses it.
 
 Two pictures are equal when at most 8 pixels differ by more than 24 in a colour channel beyond the range of the neighbouring pixels of the other picture, so antialiasing does not count. The `detail` of each unsupported row says why in plain words, with what dui reports for the model. `npm run check:column` checks every row against the verdicts without drawing.
+
+When both comparisons pass, the column counts the cell once under the platform host. The Chrome comparison remains required.
 
 {differences}

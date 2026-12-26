@@ -267,6 +267,13 @@ fn derive<'a>(cell: &'a str, web: &Value, verdicts: &Verdicts, proofs: &Proofs) 
         .get(&name)
         .ok_or_else(|| format!("no picture verdict for {cell}; run the comparison"))?;
     if verdict == "equal" {
+        // A second proof does not move a native cell into the Chrome count.
+        // Require the Web verdict first so a missing or failed comparison
+        // cannot be hidden by a successful host picture.
+        let native = from_host(cell, proofs);
+        if native.status == "supported" {
+            return Ok(native);
+        }
         return Ok(Row {
             cell,
             status: "supported",
@@ -543,6 +550,35 @@ mod tests {
         assert_eq!(
             derive("style.a=unresolved", &Value::Null, &verdicts, &proofs)?.reason,
             Some("placeholder-only")
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_second_picture_keeps_the_native_proof_and_requires_both_checks() -> Result {
+        let proofs: Proofs = serde_json::from_value(json!({
+            "hosts":{"compose":{"host":"compose","source":"Compose","options":[]}},
+            "cells":{"compose style.fontSynthesisStyle=none":"shown in style.synthesis (dark)"}
+        }))?;
+        let mut verdicts = Verdicts {
+            chrome: "chrome".into(),
+            options: vec![],
+            pictures: BTreeMap::new(),
+        };
+        let web = json!({"status":"supported","fixture":"web"});
+        let cell = "style.fontSynthesisStyle=none";
+        let id = "style.fontSynthesisStyle--none";
+        assert!(derive(cell, &web, &verdicts, &proofs).is_err());
+        verdicts.pictures.insert(id.into(), "equal".into());
+        let row = derive(cell, &web, &verdicts, &proofs)?;
+        assert_eq!(
+            serde_json::to_value(row)?,
+            serde_json::to_value(from_host(cell, &proofs))?
+        );
+        verdicts.pictures.insert(id.into(), "differs".into());
+        assert_eq!(
+            derive(cell, &web, &verdicts, &proofs)?.reason,
+            Some("assertion-failed")
         );
         Ok(())
     }
