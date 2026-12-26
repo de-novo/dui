@@ -1,0 +1,72 @@
+//! Layout decisions from measured surroundings. No toolkit or source handles
+//! cross the boundary. Positions refer to the host's original facts.
+use crate::{
+    FactValue as F,
+    foundation::number::{js_text, six_decimals},
+};
+use serde::Deserialize;
+mod compose;
+mod constraints;
+mod frames;
+mod gtk;
+mod relative;
+#[cfg(test)]
+mod tests;
+type Result<T> = std::result::Result<T, String>;
+fn obj<const N: usize>(fields: [(&str, F); N]) -> F {
+    F::object(fields)
+}
+fn text(v: impl Into<String>) -> F {
+    F::Text(v.into())
+}
+fn n(x: f64) -> F {
+    F::numeric(x)
+}
+fn dp(x: f64) -> F {
+    obj([("value", n(x)), ("unit", text("dp"))])
+}
+fn point(x: f64, y: f64) -> F {
+    obj([("x", dp(x)), ("y", dp(y))])
+}
+fn yes(v: &F, k: &str) -> bool {
+    v.at(k) == &F::Bool(true)
+}
+fn val(v: &F, k: &str) -> f64 {
+    v.at(k).number().unwrap_or(0.)
+}
+fn number(v: &F, key: &str) -> Result<f64> {
+    v.field("value")
+        .unwrap_or(v)
+        .number()
+        .ok_or_else(|| format!("{key} is not one number"))
+}
+fn last(s: &str) -> &str {
+    s.rsplit('.').next().unwrap_or_default()
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Action {
+    RelativeNames,
+    Margins,
+    Relative,
+    Frames,
+    Constraints,
+    Dimensions,
+    Compose(compose::Kind),
+    Gtk(gtk::Kind),
+}
+impl Action {
+    pub fn read(self, v: &F) -> F {
+        let result = match self {
+            Self::RelativeNames => Ok(relative::names()),
+            Self::Margins => Ok(relative::margins(v)),
+            Self::Relative => Ok(relative::constraint(v).unwrap_or(F::Null)),
+            Self::Frames => frames::place(v),
+            Self::Constraints => Ok(constraints::distribute(v)),
+            Self::Dimensions => Ok(constraints::dimensions(v)),
+            Self::Compose(k) => compose::read(k, v),
+            Self::Gtk(k) => gtk::read(k, v),
+        };
+        result.unwrap_or_else(|s| obj([("error", text(s))]))
+    }
+}
