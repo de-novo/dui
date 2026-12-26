@@ -9,6 +9,34 @@ import { different } from "../flutter-focus/measure.mts";
 import type { Report } from "../metric-lengths/proof.mts";
 
 const layouts = new Map<string, string>();
+const shapes = new Map<string, string>();
+
+// A separate feasibility check for raised surfaces and rounded fills.
+// Leave room around all four edges of the view for its shadow.
+function surfaces() {
+  for (const key of ["flat", "z6dp", "z12dp", "r8dp", "r16dp"]) {
+    const elevation = key.startsWith("z") ? ' android:elevation="' + key.slice(1) + '"' : "";
+    const corner = key.startsWith("r") ? '<corners android:radius="' + key.slice(1) + '" />' : "";
+    shapes.set(
+      key,
+      `<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#204080" />
+    ${corner}
+</shape>
+`,
+    );
+    layouts.set(
+      key,
+      `<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="192dp" android:layout_height="160dp"
+    android:orientation="vertical" android:padding="48dp" android:background="#ffffff">
+    <View android:layout_width="96dp" android:layout_height="64dp"
+        android:background="@drawable/${key}"${elevation} />
+</LinearLayout>
+`,
+    );
+  }
+}
 const read = (name: string) =>
   fs.readFileSync(
     join(repoRoot, "scripts/platforms/android-host/app/res/layout", name + ".xml"),
@@ -66,6 +94,8 @@ async function compare(dir: string, tools: string) {
   const { appResources } = await load(join(repoRoot, "scripts/platforms"), "android-app.mjs");
   const { model } = await load(tools, "model.mts");
   const { draw, image, report } = await load(tools, "draw.mts");
+  for (const [key, xml] of shapes)
+    assert.equal(fs.readFileSync(join(dir, "res/drawable", key + ".xml"), "utf8"), xml);
   const resources = appResources(join(dir, "res"));
   const inputs = new Map();
   for (const [name, xml] of layouts) {
@@ -111,10 +141,15 @@ async function compare(dir: string, tools: string) {
   fs.writeFileSync(join(dir, "positions.json"), JSON.stringify(rows, null, 2) + "\n");
 }
 fixtures();
+surfaces();
 const [mode, folder, tools] = process.argv.slice(2);
 if (mode === "resources") {
   const out = join(folder, "res/layout");
   fs.mkdirSync(out, { recursive: true });
+  const drawable = join(folder, "res/drawable");
+  fs.mkdirSync(drawable, { recursive: true });
+  for (const [key, xml] of shapes)
+    fs.writeFileSync(join(drawable, key + ".xml"), xml, { flag: "wx" });
   fs.writeFileSync(
     join(folder, "positions.tsv"),
     [...layouts.keys()].map((name) => [name, ...offset(name)].join("\t") + "\n").join(""),
