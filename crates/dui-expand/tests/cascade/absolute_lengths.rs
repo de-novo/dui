@@ -28,13 +28,13 @@ fn winners(element: &Element) -> Option<Vec<Value>> {
     .then_some(result)
 }
 
-fn row(property: &str, template: &str) -> Value {
+fn row(property: &str, template: &str, context: &str) -> Value {
     let mut css = String::new();
     let mut classes = Vec::new();
     for (index, sample) in SAMPLES.iter().enumerate() {
         let class = format!("sample{index}");
         let value = template.replace('@', sample);
-        css.push_str(&format!(".{class}{{{property}:{value}}}\n"));
+        css.push_str(&format!(".{class}{{{context}{property}:{value}}}\n"));
         classes.push(class);
     }
     let names = classes.iter().map(String::as_str).collect::<Vec<_>>();
@@ -49,7 +49,7 @@ fn row(property: &str, template: &str) -> Value {
         .zip(&parsed)
         .filter_map(|(input, found)| (distinct && found == target).then_some(*input))
         .collect::<Vec<_>>();
-    json!({"css":property,"template":template,"matches":hits,"target":target,"control":control,"invalid":parsed.last()})
+    json!({"css":property,"template":template,"context":context,"matches":hits,"target":target,"control":control,"invalid":parsed.last()})
 }
 
 #[test]
@@ -60,8 +60,47 @@ fn compiled_length_inventory() {
     {
         let (template, names) = line.split_once('|').expect("value | properties");
         for name in names.split_ascii_whitespace() {
-            let evidence = row(name, template.trim());
+            let evidence = row(name, template.trim(), "");
             println!("length-evidence {evidence}");
+        }
+    }
+}
+
+// With no border style, a border width computes to zero. With no image
+// there may be no paint layer to carry position, sizing or nine-slice data.
+#[test]
+fn compiled_length_companions() {
+    for (context, template, properties) in [
+        (
+            "border-style:solid;",
+            "@",
+            "border-top-width border-right-width border-bottom-width border-left-width border-inline-start-width border-inline-end-width border-block-start-width border-block-end-width",
+        ),
+        ("border-style:solid;", "@ 5px 7px 9px", "border-width"),
+        (
+            "border-style:solid;",
+            "@ 5px",
+            "border-inline-width border-block-width",
+        ),
+        (
+            "border-image-source:linear-gradient(red,blue);",
+            "@ 5px 7px 9px",
+            "border-image-width border-image-outset",
+        ),
+        (
+            "background-image:linear-gradient(red,blue);",
+            "@ 5px",
+            "background-position",
+        ),
+        (
+            "mask-image:linear-gradient(red,blue);",
+            "@ 5px",
+            "mask-position mask-size",
+        ),
+    ] {
+        for name in properties.split_ascii_whitespace() {
+            let evidence = row(name, template, context);
+            println!("length-companion {evidence}");
         }
     }
 }
