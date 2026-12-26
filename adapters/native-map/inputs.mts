@@ -172,6 +172,12 @@ export const hex = (value: unknown) => call(hexRequest(value)) ?? undefined;
 export const isColor = (value: unknown) => hex(value) !== undefined;
 export const length = (value: unknown, options = {}) =>
   call({ reader: { op: "length", ...options }, value }) ?? undefined;
+export function shadowConflict(value: string[]) {
+  return call({ reader: { op: "shadowConflict" }, value });
+}
+export function filterChain(value: unknown) {
+  return call({ reader: { op: "filterChain" }, value });
+}
 export function textTab(value: unknown) {
   const result = call({ reader: { op: "textTab" }, value });
   return result ? typed("textTab", result) : undefined;

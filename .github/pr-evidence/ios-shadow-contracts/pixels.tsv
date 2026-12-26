@@ -1,0 +1,29 @@
+viewport	source	row	before_after	after_omit	macOS_GPUI
+390x844	UIKit	Omitted geometry	3904	0	-
+390x844	UIKit	Explicit zeros	0	0	-
+390x844	UIKit	Offset and blur	3659	2318	-
+390x844	UIKit	Triangle path	0	1412	-
+390x844	UIKit	Path then nil	3659	2318	-
+390x844	UIKit	Half opacity fill	7615	2318	-
+390x844	UIKit	Two islands	4799	2318	-
+390x844	CALayer	Omitted geometry	0	3904	3898
+390x844	CALayer	Explicit zeros	0	0	0
+390x844	CALayer	Offset and blur	0	3663	3653
+390x844	CALayer	Triangle path	0	1412	994
+390x844	CALayer	Path then nil	0	3663	3653
+390x844	CALayer	Half opacity fill	0	7615	7584
+390x844	CALayer	Two islands	0	4781	4754
+1440x920	UIKit	Omitted geometry	7754	0	-
+1440x920	UIKit	Explicit zeros	0	0	-
+1440x920	UIKit	Offset and blur	7482	4805	-
+1440x920	UIKit	Triangle path	0	2319	-
+1440x920	UIKit	Path then nil	7482	4805	-
+1440x920	UIKit	Half opacity fill	19547	4805	-
+1440x920	UIKit	Two islands	8528	4805	-
+1440x920	CALayer	Omitted geometry	0	7754	7748
+1440x920	CALayer	Explicit zeros	0	0	0
+1440x920	CALayer	Offset and blur	0	7486	7482
+1440x920	CALayer	Triangle path	0	2319	1659
+1440x920	CALayer	Path then nil	0	7486	7482
+1440x920	CALayer	Half opacity fill	0	19547	19526
+1440x920	CALayer	Two islands	0	7718	7710

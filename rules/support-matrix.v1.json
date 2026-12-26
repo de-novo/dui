@@ -3444,11 +3444,7 @@
         "iOS/UIKit.UISegmentedControl.selectedSegmentTintColor": "iOS/UIKit.UIView.backgroundColor",
         "iOS/UIKit.UISegmentedControl.setContentPositionAdjustment(_:forSegmentType:barMetrics:)": "iOS/UIKit.UIBarButtonItemStateAppearance.titlePositionAdjustment",
         "iOS/UIKit.UISegmentedControl.setWidth(_:forSegmentAt:)": "iOS/UIKit.UIBarButtonItem.width",
-        "iOS/UIKit.UIShadowProperties.color": "iOS/QuartzCore.CALayer.shadowColor",
-        "iOS/UIKit.UIShadowProperties.offset": "iOS/QuartzCore.CALayer.shadowOffset",
-        "iOS/UIKit.UIShadowProperties.opacity": "iOS/QuartzCore.CALayer.shadowOpacity",
         "iOS/UIKit.UIShadowProperties.path": "iOS/QuartzCore.CALayer.shadowPath",
-        "iOS/UIKit.UIShadowProperties.radius": "iOS/QuartzCore.CALayer.shadowRadius",
         "iOS/UIKit.UISheetPresentationController.Detent.backgroundEffect": "iOS/UIKit.UIVisualEffectView.effect",
         "iOS/UIKit.UISheetPresentationController.preferredCornerRadius": "iOS/QuartzCore.CALayer.cornerRadius",
         "iOS/UIKit.UISheetPresentationController.prefersGrabberVisible": "iOS/UIKit.UISearchBar.showsBookmarkButton",
@@ -67461,11 +67457,7 @@
           "iOS/SwiftUICore.View.hueRotation(_:)",
           "iOS/SwiftUICore.View.luminanceToAlpha()",
           "iOS/SwiftUICore.View.saturation(_:)",
-          "iOS/SwiftUICore.View.shadow(color:radius:x:y:)",
-          "iOS/UIKit.UIShadowProperties.color",
-          "iOS/UIKit.UIShadowProperties.offset",
-          "iOS/UIKit.UIShadowProperties.opacity",
-          "iOS/UIKit.UIShadowProperties.radius"
+          "iOS/SwiftUICore.View.shadow(color:radius:x:y:)"
         ],
         "macOS": [
           "macOS/SwiftUICore.View.shadow(color:white:opacity:)",
@@ -82924,7 +82916,7 @@
         "withoutGpuiExample": 1
       },
       "iOS": {
-        "aliases": 440,
+        "aliases": 436,
         "bundles": 102,
         "dedicatedProperties": 240,
         "gpuiExamples": {

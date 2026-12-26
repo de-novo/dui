@@ -990,30 +990,6 @@
      ]
     },
     {
-     "as": "QuartzCore.CALayer.shadowColor",
-     "inputs": [
-      "UIKit.UIShadowProperties.color"
-     ]
-    },
-    {
-     "as": "QuartzCore.CALayer.shadowOffset",
-     "inputs": [
-      "UIKit.UIShadowProperties.offset"
-     ]
-    },
-    {
-     "as": "QuartzCore.CALayer.shadowOpacity",
-     "inputs": [
-      "UIKit.UIShadowProperties.opacity"
-     ]
-    },
-    {
-     "as": "QuartzCore.CALayer.shadowRadius",
-     "inputs": [
-      "UIKit.UIShadowProperties.radius"
-     ]
-    },
-    {
      "as": "UIKit.UIView.contentMode",
      "inputs": [
       "UIKit.UIBackgroundConfiguration.imageContentMode",

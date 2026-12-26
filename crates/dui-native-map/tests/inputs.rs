@@ -257,7 +257,7 @@ fn shadow_uses_its_outline_only_when_a_path_is_present() {
         |ctx: &ElementInputs| groups::combine("layerShadow", entries.items(), ctx).expect("shadow");
     assert_eq!(run(&ctx)[0]["property"], "filter");
     ctx.siblings
-        .insert("path".into(), json!({"value":{"path":"M0 0"}}));
+        .insert("path".into(), json!({"value":{"data":"M0 0H12L6 8Z"}}));
     let outlined = run(&ctx);
     assert_eq!(outlined[2]["property"], "shadowBlur");
     assert_eq!(outlined[2]["value"]["value"].as_f64(), Some(6.));
