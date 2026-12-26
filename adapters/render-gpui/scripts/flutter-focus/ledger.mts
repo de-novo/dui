@@ -85,6 +85,7 @@ export function findings(
 
 export function publish(file: string, direct: Measurement[], scores: Score[]) {
   assert.deepEqual(direct, read(join(archive, "direct.json")));
+  assert.deepEqual(scores, read(join(archive, "scores.json")), "changed conversion evidence");
   const cells = findings(direct, scores);
   const allowed = new Set(
     read(join(repoRoot, "rules/render/web.json"))

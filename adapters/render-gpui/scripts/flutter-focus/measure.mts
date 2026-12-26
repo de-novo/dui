@@ -56,6 +56,9 @@ export function measure(out: string, group: Case, width: number, height: number,
     ready(row);
     compareBoxes(row, native, scene, id);
     assert.deepEqual(row.fontUnits, direct.fontUnits);
+    // Thickness changes the scroll child’s available space. The lens and
+    // cursor only change paint, so every descendant must stay in place.
+    if (property !== "scrollbarThickness") restored(direct, row);
   }
   const supplied = png(native, given),
     absent = png(native, off),
