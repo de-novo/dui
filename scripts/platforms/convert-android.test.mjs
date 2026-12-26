@@ -720,3 +720,20 @@ test("TextView highlight accepts XML colors and color references, including alph
     assert(!styles(result).some((item) => item.when?.highlight || item.from?.text.startsWith("a:textColorHighlight")));
   }
 });
+
+test("a bad foreground leaves the background and both source locations intact", () => {
+  const background = { syntax: "inline", text: "background", location: { file: "screen.xml", line: 12, column: 3, start: 310, end: 320 } };
+  const foreground = { syntax: "inline", text: "foreground", location: { file: "screen.xml", line: 13, column: 3, start: 330, end: 340 } };
+  const result = convert([
+    fact("Android", "R.attr.background", { drawable: "shape", solid: [0, 80, 120, 180] }, undefined, { from: background }),
+    fact("Android", "R.attr.foreground", { drawable: "image", path: "../bad.png" }, undefined, { from: foreground }),
+  ]);
+  assert.deepEqual(result.style.map((entry) => entry.property), [
+    "background", "borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius",
+  ]);
+  for (const entry of result.style) assert.deepEqual(entry.from, background);
+  assert.deepEqual(result.unresolvedStyle, [{
+    ...foreground,
+    reason: "The foreground is missing or not resolved, or its tint or gravity has no form in the model",
+  }]);
+});

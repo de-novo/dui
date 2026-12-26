@@ -24,6 +24,7 @@ struct List<'a, 'b> {
     chosen: &'a [F],
     section: F,
     unread: bool,
+    invalid_locations: Vec<F>,
 }
 
 fn remove(view: &F, names: &[&str]) -> F {
@@ -168,9 +169,26 @@ impl List<'_, '_> {
             })
     }
 
-    fn visit(&mut self, item: &F, around: &Around, depth: usize, out: &mut Vec<F>) {
-        if !present(item) {
+    // Check before wrapping the content. An invalid label must not
+    // become a real row or take a position in its section.
+    fn readable(&mut self, item: &F, owner: &F) -> bool {
+        if item.text().is_some() || entry(item) {
+            return true;
+        }
+        if let Some(loc) = item
+            .field("location")
+            .or_else(|| owner.field("location"))
+            .filter(|loc| loc.is_object())
+        {
+            self.invalid_locations.push(loc.clone())
+        } else {
             self.unread = true;
+        }
+        false
+    }
+
+    fn visit(&mut self, item: &F, around: &Around, depth: usize, out: &mut Vec<F>) {
+        if !self.readable(item, item) {
             return;
         }
         let group = has(self.rule.at("groups"), name(item));
@@ -196,10 +214,10 @@ impl List<'_, '_> {
         let outline = self.rule.at("outline");
         if has(outline.at("classes"), name(view)) {
             let given = args(view);
-            let Some(label) = first(given, outline.at("label")).filter(|v| present(v)) else {
-                self.unread = true;
+            let label = first(given, outline.at("label")).unwrap_or(&F::Null);
+            if !self.readable(label, view) {
                 return;
-            };
+            }
             let open = get(given, outline, "open") == &F::Bool(true);
             out.push(place(self.row(label, around), depth, Some(open)));
             if open {
@@ -284,6 +302,7 @@ impl Reader<'_> {
             chosen: items(get(given, rule, "chosen")),
             section,
             unread: false,
+            invalid_locations: vec![],
         };
         let initial = Around {
             edits: Edits::new(given, rule),
@@ -298,6 +317,12 @@ impl Reader<'_> {
             around.tint = F::Null;
         }
         let rows = reader.contents(&rest, &around);
+        if !reader.invalid_locations.is_empty() {
+            rest.put(
+                "invalidRowLocations",
+                F::List(std::mem::take(&mut reader.invalid_locations)),
+            )
+        }
         if reader.unread {
             let source = rule
                 .string("made")

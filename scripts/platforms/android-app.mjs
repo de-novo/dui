@@ -23,7 +23,7 @@ const OPTICAL = /^opticalInset(?:Left|Top|Right|Bottom)$/;
 const read = (attributes) =>
   Object.fromEntries(Object.entries(attributes).map(([name, raw]) => [name, literal(raw)]));
 
-/// A drawable file in the form that adapters/native-map/android-drawables.mjs converts.
+/// A drawable file in the form that dui-native-map/src/android/drawable converts.
 function drawable({ tag, path, attributes, children }) {
   if (tag === "vector") return { drawable: "image", path };
   if (tag !== "shape") return undefined;
