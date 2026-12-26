@@ -89,6 +89,22 @@ function target(root: Node, property: string) {
   return found[0];
 }
 
+function basis(root: Node, node: Node, report: Report, family: string) {
+  const own = context(node, report, family);
+  const document = context(root, report, family);
+  for (const u of local) assert.equal(own[`r${u}`], document[u], "wrong root " + u);
+  return own;
+}
+
+// A separate replay can validate a measured default plus a single override.
+// The original single-declaration check below stays strict.
+export function measuredBasis(root: Node, property: string, report: Report, family: string) {
+  ready(report);
+  assert.ok(!/^(font|lineHeight|lineSpacing|textScale)/.test(property));
+  const node = target(root, property);
+  return { node, own: basis(root, node, report, family) };
+}
+
 export function alternatives(root: Node, property: string, report: Report, family: string) {
   ready(report);
   // The parent's metrics govern font-size and line-height. Only independent
@@ -99,9 +115,7 @@ export function alternatives(root: Node, property: string, report: Report, famil
   assert.ok(original.kind === "length" && ["dp", "px"].includes(original.unit ?? ""));
   const amount = original.value;
   assert.ok(typeof amount === "number" && Number.isFinite(amount) && amount !== 0);
-  const own = context(node, report, family);
-  const document = context(root, report, family);
-  for (const u of local) assert.equal(own[`r${u}`], document[u], "wrong root " + u);
+  const own = basis(root, node, report, family);
   const cell = "style." + property + "=length:" + original.unit;
   const omitted = withoutCell(root, cell);
   assert.ok(cellUses(root).has(cell) && !cellUses(omitted).has(cell));
