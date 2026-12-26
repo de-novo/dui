@@ -295,3 +295,112 @@ test("an AppKit path needs a known axis and keeps the SDK winding and join names
   assert.equal(styleOf(result, "strokeMiterlimit").value, 6);
   assert.equal(styleOf(result, "pathData").clips[0].shape.path.segments.length, 5);
 });
+
+const contextCall = (platform, filter, extra = {}) => ({
+  platform, path: S + "GraphicsContext.addFilter(_:options:)",
+  value: { filter, ...extra }, from: { ...from, text: "context.addFilter" },
+});
+
+test("a context filter belongs to its drawing call, with the same meaning under both SDK spellings", () => {
+  for (const [platform, prefix] of [["iOS", "GraphicsContext.Filter."], ["macOS", "GraphicsContext."]]) {
+    const opacity = { platform, path: S + "GraphicsContext.opacity", value: 0.75, from };
+    for (const [name, args, expected] of [
+      ["alphaThreshold(min:max:color:)", { min: v(0.25) }, [{ kind: "alphaThreshold", min: 0.25, max: 1, color: "#000000ff" }]],
+      ["contrast(_:)", { amount: v(1.25) }, [{ kind: "contrast", amount: 1.25 }]],
+      ["saturation(_:)", { amount: v(1.25) }, [{ kind: "saturate", amount: 1.25 }]],
+      ["brightness(_:)", { amount: v(-0.25) }, [{ kind: "brightness", amount: 0.666667 }, { kind: "contrast", amount: 1.5 }]],
+      ["grayscale(_:)", { amount: v(0.25) }, [{ kind: "grayscale", amount: 0.25 }]],
+      ["colorInvert(_:)", {}, [{ kind: "invert", amount: 1 }]],
+      ["hueRotation(_:)", { angle: degrees(-15) }, [{ kind: "hueRotate", degrees: -15 }]],
+      ["blur(radius:options:)", { radius: dp(3), options: v([]) }, [{ kind: "blur", radius: dp(3) }]],
+    ]) {
+      const filter = api(prefix + name, args);
+      for (const supplied of [{}, { options: v([]) }]) {
+        const owner = contextCall(platform, filter, supplied);
+        const result = convertElement([opacity, owner]);
+        assert.deepEqual(result.unresolvedStyle, []);
+        assert.deepEqual(styleOf(result, "filter"), { kind: "filters", operations: expected });
+        assert.equal(result.style.find((s) => s.property === "filter").from.text, owner.from.text);
+        assert.deepEqual(styleOf(result, "opacity"), styleOf(convertElement([opacity]), "opacity"));
+      }
+      const detached = { platform, path: S + prefix + name, value: args, from };
+      assert.equal(styleOf(convertElement([opacity, detached]), "filter")?.operations, undefined);
+    }
+    assert.equal(styleOf(convertElement([opacity]), "filter"), undefined);
+  }
+});
+
+// Context filters run last-added first. Until a single declaration can
+// represent the stack, keep both sources unresolved in either order.
+test("repeated addFilter calls cannot overwrite one another", () => {
+  const call = (name) => ({
+    ...contextCall("iOS", api("GraphicsContext.Filter." + name + "(_:)", { amount: v(0.3) })),
+    from: { ...from, text: name },
+  });
+  const a = call("contrast");
+  const b = call("brightness");
+  for (const facts of [[a, b], [b, a]]) {
+    const result = convertElement(facts);
+    assert.equal(result.style.length, 0);
+    assert.deepEqual(result.unresolvedStyle.map((s) => s.text), facts.map((f) => f.from.text));
+    assert.equal(styleOf(convertElement(facts.slice(1)), "filter").kind, "filters");
+  }
+});
+
+test("context options, filter options and constructor identity cannot be discarded", () => {
+  const make = (name, args) => api("GraphicsContext.Filter." + name, args);
+  const cast = (extra) => make("shadow(color:radius:x:y:blendMode:options:)", {
+    color: v([20, 30, 40, 128]), radius: dp(3), y: dp(-2), ...extra,
+  });
+  const good = cast({ blendMode: api("GraphicsContext.BlendMode.normal"), options: v([]) });
+  const owner = (filter, extra) => contextCall("iOS", filter, extra);
+  const result = convertElement([owner(good)]);
+  assert.deepEqual(result.unresolvedStyle, []);
+  assert.deepEqual(styleOf(result, "filter").operations, [
+    { kind: "dropShadow", x: dp(0), y: dp(-2), blur: dp(6), color: "#141e2880" },
+  ]);
+  for (const invalid of [
+    { ...owner(good), value: {} },
+    owner(good, { options: v(["linearColor"]) }),
+    owner(good, { options: dp([]) }),
+    owner(good, { options: v(null) }),
+    owner(good, { extra: v(true) }),
+    owner(v({ amount: v(0.25), sdkType: "contextContrast" })),
+    owner(v({ amount: v(0.25) })),
+    owner(api("Angle.degrees(_:)", { degrees: v(45) })),
+    owner(make("contrast(_:)", {})),
+    owner(make("contrast(_:)", { amount: dp(1) })),
+    owner(make("grayscale(_:)", { amount: v(1.01) })),
+    owner(make("blur(radius:options:)", { radius: dp(2), options: v(["opaque"]) })),
+    owner(cast({ options: v(["shadowAbove"]) })),
+    owner(cast({ blendMode: api("GraphicsContext.BlendMode.multiply") })),
+  ]) {
+    const rejected = convertElement([invalid]);
+    assert.ok(rejected.unresolvedStyle.length, JSON.stringify(invalid));
+    assert.equal(styleOf(rejected, "filter")?.operations, undefined);
+  }
+});
+
+test("AppKit context assignments retain independent sources and disappear independently", () => {
+  const set = (name, value) => ({
+    platform: "macOS", path: "AppKit.NSGraphicsContext." + name,
+    value: { api: "AppKit." + value }, from: { ...from, text: name },
+  });
+  const composite = set("compositingOperation", "NSCompositingOperation.sourceAtop");
+  const sampling = set("imageInterpolation", "NSImageInterpolation.high");
+  for (const [owner, property, value, other] of [
+    [composite, "blendMode", "source-atop", sampling],
+    [sampling, "imageSampling", "high-quality", composite],
+  ]) {
+    const result = convertElement([other, owner]);
+    assert.deepEqual(result.unresolvedStyle, []);
+    assert.deepEqual(styleOf(result, property), { kind: "keyword", value });
+    assert.equal(result.style.find((s) => s.property === property).from.text, owner.from.text);
+    assert.equal(styleOf(convertElement([other]), property), undefined);
+    for (const bad of [other.value, { api: owner.value.api + "Unknown" }, 123, null]) {
+      const rejected = convertElement([{ ...owner, value: bad }]);
+      assert.ok(rejected.unresolvedStyle.length);
+      assert.notEqual(styleOf(rejected, property)?.kind, "keyword");
+    }
+  }
+});

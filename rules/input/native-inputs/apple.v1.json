@@ -3467,14 +3467,6 @@
      "reason": "context",
      "needs": "the element each drawing call makes; its fill, stroke, transform and filter convert by themselves",
      "inputs": [
-      "SwiftUICore.GraphicsContext.Filter.blur(radius:options:)",
-      "SwiftUICore.GraphicsContext.Filter.brightness(_:)",
-      "SwiftUICore.GraphicsContext.Filter.colorInvert(_:)",
-      "SwiftUICore.GraphicsContext.Filter.contrast(_:)",
-      "SwiftUICore.GraphicsContext.Filter.grayscale(_:)",
-      "SwiftUICore.GraphicsContext.Filter.hueRotation(_:)",
-      "SwiftUICore.GraphicsContext.Filter.saturation(_:)",
-      "SwiftUICore.GraphicsContext.Filter.shadow(color:radius:x:y:blendMode:options:)",
       "SwiftUICore.GraphicsContext.GradientOptions.repeat",
       "SwiftUICore.GraphicsContext.rotate(by:)",
       "UIKit.CGRect.inset(by:)",
@@ -6611,6 +6603,13 @@
      ]
     },
     {
+     "as": "SwiftUICore.GraphicsContext.addFilter(_:options:)",
+     "from": "iOS",
+     "inputs": [
+      "SwiftUICore.GraphicsContext.addFilter(_:options:)"
+     ]
+    },
+    {
      "as": "SwiftUICore.GraphicsContext.Filter.colorMatrix(_:)",
      "from": "iOS",
      "inputs": [
@@ -7296,14 +7295,7 @@
       "AppKit.CoreFoundation.CGRect.fill(using:)",
       "AppKit.CoreFoundation.CGRect.frame(withWidth:using:)",
       "AppKit.Swift.Sequence.fill(using:)",
-      "SwiftUICore.GraphicsContext.blur(radius:options:)",
-      "SwiftUICore.GraphicsContext.brightness(_:)",
-      "SwiftUICore.GraphicsContext.colorInvert(_:)",
-      "SwiftUICore.GraphicsContext.contrast(_:)",
-      "SwiftUICore.GraphicsContext.grayscale(_:)",
-      "SwiftUICore.GraphicsContext.hueRotation(_:)",
       "SwiftUICore.GraphicsContext.rotate(by:)",
-      "SwiftUICore.GraphicsContext.saturation(_:)",
       "SwiftUICore.GraphicsContext.shadow(color:white:opacity:)"
      ]
     },

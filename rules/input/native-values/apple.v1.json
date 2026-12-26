@@ -1836,6 +1836,69 @@
     },
     {
      "make": "record",
+     "type": "contextAlphaThreshold",
+     "inputs": [
+      "SwiftUICore.GraphicsContext.Filter.alphaThreshold(min:max:color:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "contextBrightness",
+     "inputs": [
+      "SwiftUICore.GraphicsContext.Filter.brightness(_:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "contextContrast",
+     "inputs": [
+      "SwiftUICore.GraphicsContext.Filter.contrast(_:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "contextSaturation",
+     "inputs": [
+      "SwiftUICore.GraphicsContext.Filter.saturation(_:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "contextGrayscale",
+     "inputs": [
+      "SwiftUICore.GraphicsContext.Filter.grayscale(_:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "contextColorInvert",
+     "inputs": [
+      "SwiftUICore.GraphicsContext.Filter.colorInvert(_:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "contextHueRotation",
+     "inputs": [
+      "SwiftUICore.GraphicsContext.Filter.hueRotation(_:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "contextBlur",
+     "inputs": [
+      "SwiftUICore.GraphicsContext.Filter.blur(radius:options:)"
+     ]
+    },
+    {
+     "make": "record",
+     "type": "contextShadow",
+     "inputs": [
+      "SwiftUICore.GraphicsContext.Filter.shadow(color:radius:x:y:blendMode:options:)"
+     ]
+    },
+    {
+     "make": "record",
      "type": "shadowStyle",
      "given": {
       "kind": "drop",
@@ -3784,6 +3847,49 @@
    ],
    "source": "https://developer.apple.com/documentation/appkit",
    "cases": [
+    {
+     "type": "AppKit.NSCompositingOperation",
+     "names": [
+      "clear",
+      "color",
+      "colorBurn",
+      "colorDodge",
+      "copy",
+      "darken",
+      "destinationAtop",
+      "destinationIn",
+      "destinationOut",
+      "destinationOver",
+      "difference",
+      "exclusion",
+      "hardLight",
+      "hue",
+      "lighten",
+      "luminosity",
+      "multiply",
+      "overlay",
+      "plusDarker",
+      "plusLighter",
+      "saturation",
+      "screen",
+      "softLight",
+      "sourceAtop",
+      "sourceIn",
+      "sourceOut",
+      "sourceOver",
+      "xor"
+     ]
+    },
+    {
+     "type": "AppKit.NSImageInterpolation",
+     "names": [
+      "default",
+      "high",
+      "low",
+      "medium",
+      "none"
+     ]
+    },
     {
      "type": "AppKit.NSBezierPath.LineCapStyle",
      "names": [

@@ -223,7 +223,10 @@ export function shapeDeclaration(
   options: Options,
   binding: object,
 ) {
-  const context = { ...element(kind, options, options), sdkType: typeOf(value as object) };
+  // A graphics context call carries the typed filter alongside its options.
+  const subject =
+    kind === "contextFilter" ? (value as { filter?: { value?: object } })?.filter?.value : value;
+  const context = { ...element(kind, options, options), sdkType: typeOf(subject as object) };
   const { size, container, parent, owner } = options;
   const encode = ["shapePath", "outlineClip", "outlineBox"].includes(kind) ? withTypes : undefined;
   return (
