@@ -65808,8 +65808,8 @@
       "gpuiExamples": {
         "chrome": 0,
         "concretePlaceholder": 0,
-        "nativeHost": 25,
-        "noOfficialProof": 11,
+        "nativeHost": 35,
+        "noOfficialProof": 1,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -65818,7 +65818,7 @@
       "hostComparisons": {
         "Android": {
           "direct": 1,
-          "equivalent": 24,
+          "equivalent": 34,
           "noVisibleEffect": 0,
           "unequal": 0
         }
@@ -65831,7 +65831,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 25,
+          "supported": 35,
           "total": 37
         },
         "gtk": {
@@ -82586,17 +82586,17 @@
       "style.shadowY=length:percent"
     ],
     "gpuiChromeTestable": {
-      "noWebForm": 930,
+      "noWebForm": 920,
       "placeholder": 563,
       "referenceCannotDraw": 47,
-      "supported": 7372,
-      "total": 7372
+      "supported": 7382,
+      "total": 7382
     },
     "gpuiExamples": {
       "chrome": 5804,
       "concretePlaceholder": 10,
-      "nativeHost": 1568,
-      "noOfficialProof": 977,
+      "nativeHost": 1578,
+      "noOfficialProof": 967,
       "otherUnsupported": 0,
       "placeholder": 563,
       "unattributed": 0,
@@ -82606,7 +82606,7 @@
       "byPlatform": {
         "Android": {
           "direct": 37,
-          "equivalent": 287,
+          "equivalent": 297,
           "noVisibleEffect": 3,
           "unequal": 0
         },
@@ -82649,13 +82649,13 @@
       },
       "distinctCells": {
         "direct": 216,
-        "equivalent": 1365,
+        "equivalent": 1375,
         "noVisibleEffect": 43,
         "unequal": 5
       },
       "raw": {
         "direct": 336,
-        "equivalent": 1923,
+        "equivalent": 1933,
         "noVisibleEffect": 114,
         "unequal": 14
       },
@@ -82670,7 +82670,7 @@
         "total": 1623
       },
       "gpui": {
-        "supported": 7372,
+        "supported": 7382,
         "total": 8912
       },
       "gtk": {
@@ -82702,8 +82702,8 @@
         "gpuiExamples": {
           "chrome": 2119,
           "concretePlaceholder": 1,
-          "nativeHost": 386,
-          "noOfficialProof": 177,
+          "nativeHost": 396,
+          "noOfficialProof": 167,
           "otherUnsupported": 0,
           "placeholder": 164,
           "unattributed": 0,

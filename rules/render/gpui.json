@@ -40326,63 +40326,83 @@
     },
     {
       "cell": "style.scrollEdgeEffectLength=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-lengths host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-lengths.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-lengths --metric-lengths",
+      "detail": "Android 17 layoutlib 17.1.1, scripts/platforms/android-host/src/dui/host/LengthWindows.java: same picture as the proven layout.fading_edge (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollEdgeEffectLength=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-lengths host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-lengths.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-lengths --metric-lengths",
+      "detail": "Android 17 layoutlib 17.1.1, scripts/platforms/android-host/src/dui/host/LengthWindows.java: same picture as the proven layout.fading_edge (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollEdgeEffectLength=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-lengths host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-lengths.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-lengths --metric-lengths",
+      "detail": "Android 17 layoutlib 17.1.1, scripts/platforms/android-host/src/dui/host/LengthWindows.java: same picture as the proven layout.fading_edge (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollEdgeEffectLength=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-lengths host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-lengths.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-lengths --metric-lengths",
+      "detail": "Android 17 layoutlib 17.1.1, scripts/platforms/android-host/src/dui/host/LengthWindows.java: same picture as the proven layout.fading_edge (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollEdgeEffectLength=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-lengths host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-lengths.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-lengths --metric-lengths",
+      "detail": "Android 17 layoutlib 17.1.1, scripts/platforms/android-host/src/dui/host/LengthWindows.java: same picture as the proven layout.fading_edge (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollEdgeEffectLength=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-lengths host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-lengths.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-lengths --metric-lengths",
+      "detail": "Android 17 layoutlib 17.1.1, scripts/platforms/android-host/src/dui/host/LengthWindows.java: same picture as the proven layout.fading_edge (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollEdgeEffectLength=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-lengths host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-lengths.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-lengths --metric-lengths",
+      "detail": "Android 17 layoutlib 17.1.1, scripts/platforms/android-host/src/dui/host/LengthWindows.java: same picture as the proven layout.fading_edge (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollEdgeEffectLength=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-lengths host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-lengths.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-lengths --metric-lengths",
+      "detail": "Android 17 layoutlib 17.1.1, scripts/platforms/android-host/src/dui/host/LengthWindows.java: same picture as the proven layout.fading_edge (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollEdgeEffectLength=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-lengths host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-lengths.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-lengths --metric-lengths",
+      "detail": "Android 17 layoutlib 17.1.1, scripts/platforms/android-host/src/dui/host/LengthWindows.java: same picture as the proven layout.fading_edge (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollEdgeEffectLength=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the android-lengths host's toolkit draws it",
+      "fixture": "rules/controls/measured/android-lengths.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host android-lengths --metric-lengths",
+      "detail": "Android 17 layoutlib 17.1.1, scripts/platforms/android-host/src/dui/host/LengthWindows.java: same picture as the proven layout.fading_edge (light) with 24 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.scrollEdgeEffectLength=length:pt",

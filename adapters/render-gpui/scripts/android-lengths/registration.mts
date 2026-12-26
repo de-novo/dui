@@ -97,11 +97,16 @@ function support() {
   const row = expected.modelProperties.find(
     (r: { property: string }) => r.property === "scrollEdgeEffectLength",
   );
-  for (const part of [row, expected.summary]) {
+  for (const part of [row, expected.summary, expected.summary.sourcePlatforms.Android]) {
     part.gpuiExamples.nativeHost += 10;
     part.gpuiExamples.noOfficialProof -= 10;
-    part.renderers.gpui.supported += 10;
   }
+  row.renderers.gpui.supported += 10;
+  expected.summary.renderers.gpui.supported += 10;
+  const testable = expected.summary.gpuiChromeTestable;
+  testable.noWebForm -= 10;
+  testable.supported += 10;
+  testable.total += 10;
   row.hostComparisons.Android.equivalent += 10;
   const hosts = expected.summary.hostComparisons;
   hosts.byPlatform.Android.equivalent += 10;
