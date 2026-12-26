@@ -51,7 +51,13 @@ fn row(property: &str, template: &str, context: &str) -> Value {
         .filter_map(|(input, found)| (distinct && found == target).then_some(*input))
         .collect::<Vec<_>>();
     if distinct || !context.is_empty() {
-        assert_eq!(hits, SAMPLES[..SAMPLES.len() - 2], "{property}: {parsed:?}");
+        assert_eq!(
+            hits,
+            [
+                "24px", ".25in", ".635cm", "6.35mm", "25.4Q", "1.5pc", "2.4e1PX"
+            ],
+            "{property}: {parsed:?}"
+        );
         assert_ne!(
             &parsed[SAMPLES.len() - 1],
             target,
