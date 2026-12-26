@@ -21291,19 +21291,11 @@
     "lensMagnification",
     {
      "kind": "number",
-     "value": 1
-    }
-   ],
-   [
-    "lensMagnification",
-    {
-     "kind": "unresolved",
-     "text": "sample",
-     "reason": "Not converted here: The wheel magnifies its center row only with useMagnifier"
+     "value": 1.5
     }
    ]
   ],
-  "unresolved": 1
+  "unresolved": 0
  },
  {
   "input": "Flutter/cupertino.CupertinoPicker.offAxisFraction",
@@ -26818,17 +26810,23 @@
  },
  {
   "input": "Flutter/rendering.RenderListWheelViewport.perspective",
-  "value": 1.5,
+  "value": 0.003,
   "style": [
    [
     "wheelPerspective",
     {
      "kind": "number",
-     "value": 1.5
+     "value": 0.003
     }
    ]
   ],
   "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderListWheelViewport.perspective",
+  "value": 1.5,
+  "style": [],
+  "unresolved": 1
  },
  {
   "input": "Flutter/rendering.RenderListWheelViewport.renderChildrenOutsideViewport",
@@ -28594,6 +28592,62 @@
  {
   "input": "Flutter/widgets.DefaultTextStyle.style",
   "value": {
+   "fontFeatures": {
+    "value": {
+     "smcp": true,
+     "ss01": 2
+    }
+   }
+  },
+  "style": [
+   [
+    "fontFeatures",
+    {
+     "kind": "fontFeatures",
+     "settings": [
+      {
+       "tag": "smcp",
+       "value": 1
+      },
+      {
+       "tag": "ss01",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.DefaultTextStyle.style",
+  "value": {
+   "fontVariations": {
+    "value": {
+     "wght": 450
+    }
+   }
+  },
+  "style": [
+   [
+    "fontVariationAxes",
+    {
+     "axes": [
+      {
+       "origin": "explicit",
+       "tag": "wght",
+       "value": 450
+      }
+     ],
+     "kind": "fontVariationAxes"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.DefaultTextStyle.style",
+  "value": {
    "letterSpacing": {
     "value": 2,
     "unit": "dp"
@@ -29607,17 +29661,23 @@
  },
  {
   "input": "Flutter/widgets.ListWheelScrollView.perspective",
-  "value": 1.5,
+  "value": 0.003,
   "style": [
    [
     "wheelPerspective",
     {
      "kind": "number",
-     "value": 1.5
+     "value": 0.003
     }
    ]
   ],
   "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ListWheelScrollView.perspective",
+  "value": 1.5,
+  "style": [],
+  "unresolved": 1
  },
  {
   "input": "Flutter/widgets.ListWheelScrollView.renderChildrenOutsideViewport",
@@ -29737,17 +29797,23 @@
  },
  {
   "input": "Flutter/widgets.ListWheelViewport.perspective",
-  "value": 1.5,
+  "value": 0.003,
   "style": [
    [
     "wheelPerspective",
     {
      "kind": "number",
-     "value": 1.5
+     "value": 0.003
     }
    ]
   ],
   "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ListWheelViewport.perspective",
+  "value": 1.5,
+  "style": [],
+  "unresolved": 1
  },
  {
   "input": "Flutter/widgets.ListWheelViewport.renderChildrenOutsideViewport",
@@ -32687,6 +32753,62 @@
     {
      "kind": "keyword",
      "value": "Inter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.style",
+  "value": {
+   "fontFeatures": {
+    "value": {
+     "smcp": true,
+     "ss01": 2
+    }
+   }
+  },
+  "style": [
+   [
+    "fontFeatures",
+    {
+     "kind": "fontFeatures",
+     "settings": [
+      {
+       "tag": "smcp",
+       "value": 1
+      },
+      {
+       "tag": "ss01",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.style",
+  "value": {
+   "fontVariations": {
+    "value": {
+     "wght": 450
+    }
+   }
+  },
+  "style": [
+   [
+    "fontVariationAxes",
+    {
+     "axes": [
+      {
+       "origin": "explicit",
+       "tag": "wght",
+       "value": 450
+      }
+     ],
+     "kind": "fontVariationAxes"
     }
    ]
   ],

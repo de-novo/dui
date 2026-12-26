@@ -57,7 +57,9 @@ pub fn ranges(mut v: &F) -> Option<Vec<[usize; 2]>> {
 }
 
 fn cursor(value: &F) -> Option<&F> {
-    value.string("type")?;
+    if value.string("type")? == "services.TextSelection.fromPosition" {
+        return crate::flutter::position_offset(value);
+    }
     let args = value.at("arguments");
     let (a, b) = if args.has("baseOffset") {
         ("baseOffset", "extentOffset")

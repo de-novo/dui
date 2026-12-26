@@ -14497,6 +14497,18 @@
           "field": "fontFamily"
         },
         {
+          "property": "fontFeatures",
+          "kind": "fontFeatures",
+          "unset": true,
+          "field": "fontFeatures"
+        },
+        {
+          "property": "fontVariationAxes",
+          "kind": "fontAxes",
+          "unset": true,
+          "field": "fontVariations"
+        },
+        {
           "property": "letterSpacing",
           "kind": "signedDp",
           "unset": true,
@@ -16506,6 +16518,18 @@
           "kind": "family",
           "unset": true,
           "field": "fontFamily"
+        },
+        {
+          "property": "fontFeatures",
+          "kind": "fontFeatures",
+          "unset": true,
+          "field": "fontFeatures"
+        },
+        {
+          "property": "fontVariationAxes",
+          "kind": "fontAxes",
+          "unset": true,
+          "field": "fontVariations"
         },
         {
           "property": "letterSpacing",

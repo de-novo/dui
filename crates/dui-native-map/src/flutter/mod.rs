@@ -11,10 +11,14 @@ use std::collections::BTreeMap;
 mod buttons;
 mod controls;
 mod defaults;
+mod editing;
+pub(crate) use editing::position_offset;
+mod font_settings;
 mod icon_theme;
 pub use icon_theme::IconScope;
 mod placement;
 mod typography;
+mod wheel;
 
 pub use controls::{action, adapt, wheel_bands};
 
@@ -33,6 +37,8 @@ pub struct Change {
     gives: Vec<V>,
     take: Vec<usize>,
     changes: BTreeMap<usize, V>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    instead: Option<BTreeMap<usize, V>>,
 }
 
 fn text(v: &V) -> &str {
@@ -223,6 +229,11 @@ const RULES: &[(&str, Operation)] = &[
     ("filterLayer", defaults::filter),
     ("borderLayer", defaults::border),
     ("leftCursor", defaults::cursor),
+    ("selectionControls", editing::controls),
+    ("cursorNotifier", editing::notifier),
+    ("wheelLens", wheel::lens),
+    ("wheelBounds", wheel::bounds),
+    ("scrollbarOrientation", wheel::orientation),
     ("iconColors", defaults::icon),
     ("cellOrder", defaults::cell),
     ("displayCorners", defaults::corners),
@@ -239,6 +250,7 @@ const RULES: &[(&str, Operation)] = &[
     ("behindBar", placement::behind),
     ("tabMark", placement::mark),
     ("actionLine", placement::action_line),
+    ("flutterOpenType", font_settings::settings),
     ("typography", typography::styles),
 ];
 
