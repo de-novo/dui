@@ -115,10 +115,19 @@ fn mark_plain_outlines(line: &mut ShapedLine, source: &[TextRun], system: &Windo
         if !run.glyphs.iter().any(|g| g.is_emoji) {
             continue;
         }
-        let Some(layers) = source.iter().find_map(|r| {
-            let layers = crate::page_fonts::colour_layers(&r.font.family)?;
-            (system.resolve_font(&r.font) == run.font_id).then_some(layers)
-        }) else {
+        // Core Text can return the last ID for the same prepared face
+        // under a different fallback stack. Check the actual run's family
+        // instead of assuming that the requested ID won.
+        let Some(layers) = system
+            .get_font_for_id(run.font_id)
+            .and_then(|font| crate::page_fonts::colour_layers(&font.family))
+            .or_else(|| {
+                source.iter().find_map(|r| {
+                    let layers = crate::page_fonts::colour_layers(&r.font.family)?;
+                    (system.resolve_font(&r.font) == run.font_id).then_some(layers)
+                })
+            })
+        else {
             continue;
         };
         let plain =
