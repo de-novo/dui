@@ -3,7 +3,7 @@
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
 <!-- gpui-column:status:start -->
-> Status: dui 0.4 G3 experimental implementation for the cell-proof column (7505 of 8941 cells are proven: dui paints 5907 of their models as Chrome does and 1598 as a platform host's toolkit does; 0 differ from Chrome's pictures; 873 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 563 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
+> Status: dui 0.4 G3 experimental implementation for the cell-proof column (7522 of 8941 cells are proven: dui paints 5924 of their models as Chrome does and 1598 as a platform host's toolkit does; 0 differ from Chrome's pictures; 856 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 563 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
 <!-- gpui-column:status:end -->
 >
 > Shipped viewer role (decided 2026-12-18; shipped 2026-12-20): this adapter builds the single-threaded GPUI WebAssembly viewer used by `dui.sh/demo/` and `dui open` (and `dui desktop` in `apps/desktop` draws saved runs through the same [card](#one-card-for-every-viewer)). Release binaries (`DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer, and the legacy `apps/canvas` viewer has been removed from the repository. Headless GPUI PNG output (spike step 6) remains tracked as a separate follow-up ([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).
@@ -145,10 +145,10 @@ The inventory is the one of the web column: **8941 cells**, which [`adapters/ren
 
 | Result | Cells |
 |---|---:|
-| Proven: dui paints the model as Chrome does | 5907 |
-| Proven: Chrome cannot draw the value, and dui paints it as a platform host does | 1598 |
+| Proven: dui paints the model as Chrome does | 5924 |
+| Proven: dui paints the value as a platform host does | 1598 |
 | Different from Chrome's picture (`assertion-failed`) | 0 |
-| Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | 826 |
+| Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | 809 |
 | Not proven: the web renderer does not draw the value yet (`no-official-renderer-proof`) | 0 |
 | Not proven: the web renderer's own picture of the value is not proven (`no-official-renderer-proof`) | 47 |
 | Unresolved value, drawn as a placeholder (`placeholder-only`) | 563 |
@@ -157,6 +157,8 @@ The inventory is the one of the web column: **8941 cells**, which [`adapters/ren
 A cell is proven when the web column proves the web renderer's picture of its model against Chrome's own drawing and dui paints the same model as Chrome paints it through the web renderer. "Not proven" means that no picture proves the cell; it does not mean that dui draws nothing. A value that Chrome cannot draw is proven instead by a picture of a platform host (`compare-platform-pictures.mjs --proofs`): dui's picture must equal the host's, the model must declare the value, and drawing it without the value must change the picture. The same value in another unit, as `clamp`, as a token or inherited is proven when the proven picture drawn with it is byte for byte the same. The detail of every other such cell says what the hosts found, or that no host picture uses it.
 
 Two pictures are equal when at most 8 pixels differ by more than 24 in a colour channel beyond the range of the neighbouring pixels of the other picture, so antialiasing does not count. The `detail` of each unsupported row says why in plain words, with what dui reports for the model. `npm run check:column` checks every row against the verdicts without drawing.
+
+When both comparisons pass, the column counts the cell once under the platform host. The Chrome comparison remains required.
 
 No cell's picture differs from Chrome's.
 <!-- gpui-column:results:end -->

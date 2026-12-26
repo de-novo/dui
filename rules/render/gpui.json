@@ -35514,9 +35514,10 @@
     },
     {
       "cell": "style.fontSynthesisWeight=auto",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; compose-styles host: no visible effect in style.font_synthesis_all (dark)"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontSynthesisWeight=auto",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.fontSynthesisWeight--auto.json"
     },
     {
       "cell": "style.fontSynthesisWeight=inherit",
@@ -35550,9 +35551,10 @@
     },
     {
       "cell": "style.fontSynthesisStyle=auto",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; compose-styles host: no visible effect in style.font_synthesis_all (dark)"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontSynthesisStyle=auto",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.fontSynthesisStyle--auto.json"
     },
     {
       "cell": "style.fontSynthesisStyle=oblique-only",
@@ -35584,27 +35586,31 @@
     },
     {
       "cell": "style.fontSynthesisSmallCaps=none",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontSynthesisSmallCaps=none",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.fontSynthesisSmallCaps--none.json"
     },
     {
       "cell": "style.fontSynthesisSmallCaps=auto",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontSynthesisSmallCaps=auto",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.fontSynthesisSmallCaps--auto.json"
     },
     {
       "cell": "style.fontSynthesisSmallCaps=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontSynthesisSmallCaps=inherit",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.fontSynthesisSmallCaps--inherit.json"
     },
     {
       "cell": "style.fontSynthesisSmallCaps=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontSynthesisSmallCaps=token",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.fontSynthesisSmallCaps--token.json"
     },
     {
       "cell": "style.fontSynthesisSmallCaps=unresolved",
@@ -35614,21 +35620,24 @@
     },
     {
       "cell": "style.fontVariantCaps=normal",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontVariantCaps=normal",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.fontVariantCaps--normal.json"
     },
     {
       "cell": "style.fontVariantCaps=small-caps",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontVariantCaps=small-caps",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.fontVariantCaps--small-caps.json"
     },
     {
       "cell": "style.fontVariantCaps=all-small-caps",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontVariantCaps=all-small-caps",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.fontVariantCaps--all-small-caps.json"
     },
     {
       "cell": "style.fontVariantCaps=petite-caps",
@@ -35644,9 +35653,10 @@
     },
     {
       "cell": "style.fontVariantCaps=unicase",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontVariantCaps=unicase",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.fontVariantCaps--unicase.json"
     },
     {
       "cell": "style.fontVariantCaps=titling-caps",
@@ -35656,15 +35666,17 @@
     },
     {
       "cell": "style.fontVariantCaps=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontVariantCaps=inherit",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.fontVariantCaps--inherit.json"
     },
     {
       "cell": "style.fontVariantCaps=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontVariantCaps=token",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.fontVariantCaps--token.json"
     },
     {
       "cell": "style.fontVariantCaps=unresolved",
@@ -35704,33 +35716,38 @@
     },
     {
       "cell": "style.fontPalette=normal",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontPalette=normal",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.fontPalette--normal.json"
     },
     {
       "cell": "style.fontPalette=light",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontPalette=light",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.fontPalette--light.json"
     },
     {
       "cell": "style.fontPalette=dark",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontPalette=dark",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.fontPalette--dark.json"
     },
     {
       "cell": "style.fontPalette=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontPalette=inherit",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.fontPalette--inherit.json"
     },
     {
       "cell": "style.fontPalette=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.font.json#style.fontPalette=token",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.fontPalette--token.json"
     },
     {
       "cell": "style.fontPalette=unresolved",

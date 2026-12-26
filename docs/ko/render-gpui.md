@@ -86,7 +86,7 @@
 > 2026-12-24: 영어판에 서로 교차하는 3D 평면의 규칙(아무것도 그리지 않는 상자는 자르지 않음, 잘린 평면의 가장자리는 다듬지 않음)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 <!-- gpui-column:status:start -->
-> 상태: 셀 증명 열 기준 dui 0.4 G3 실험 구현(8941개 셀 중 7505개가 증명됨: dui가 그중 5907개의 모델을 Chrome과 같게, 1598개를 플랫폼 호스트의 툴킷과 같게 그림. 0개는 Chrome 그림과 다름. 873개는 Chrome이나 호스트의 그림으로 증명할 수 없으며, 이는 dui가 그것을 그리는지와 무관함. 563개는 placeholder로 그리는 미해결 값)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
+> 상태: 셀 증명 열 기준 dui 0.4 G3 실험 구현(8941개 셀 중 7522개가 증명됨: dui가 그중 5924개의 모델을 Chrome과 같게, 1598개를 플랫폼 호스트의 툴킷과 같게 그림. 0개는 Chrome 그림과 다름. 856개는 Chrome이나 호스트의 그림으로 증명할 수 없으며, 이는 dui가 그것을 그리는지와 무관함. 563개는 placeholder로 그리는 미해결 값)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
 <!-- gpui-column:status:end -->
 >
 > 출시된 뷰어 역할(2026-12-18 결정; 2026-12-20 출시): 이 어댑터는 `dui.sh/demo/`와 `dui open`이 사용하는 단일 스레드 GPUI WebAssembly 뷰어를 빌드한다(또한 `apps/desktop`의 `dui desktop`과 `dui-layout` 다중 루트 모델 그리기를 공유한다). 릴리스 바이너리(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장하며, 기존 `apps/canvas` 뷰어는 저장소에서 삭제되었다. 헤드리스 GPUI PNG 출력(스파이크 6단계)은 별도 후속 과제로 계속 추적한다([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).
@@ -223,10 +223,10 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`.
 
 | 결과 | 셀 |
 |---|---:|
-| 증명됨: dui가 모델을 Chrome과 같게 그립니다 | 5907 |
-| 증명됨: Chrome은 이 값을 그릴 수 없고, dui가 플랫폼 호스트와 같게 그립니다 | 1598 |
+| 증명됨: dui가 모델을 Chrome과 같게 그립니다 | 5924 |
+| 증명됨: dui가 값을 플랫폼 호스트와 같게 그립니다 | 1598 |
 | Chrome 그림과 다름 (`assertion-failed`) | 0 |
-| 증명 없음: Chrome이 이 값을 그릴 수 없음 (`no-official-renderer-proof`) | 826 |
+| 증명 없음: Chrome이 이 값을 그릴 수 없음 (`no-official-renderer-proof`) | 809 |
 | 증명 없음: 웹 렌더러가 아직 이 값을 그리지 않음 (`no-official-renderer-proof`) | 0 |
 | 증명 없음: 이 값에 대한 웹 렌더러 자체의 그림이 증명되지 않음 (`no-official-renderer-proof`) | 47 |
 | 미해결 값, placeholder로 그림 (`placeholder-only`) | 563 |
@@ -235,6 +235,8 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`.
 웹 column이 그 모델에 대한 웹 렌더러의 그림을 Chrome 자체 그림과 대조해 증명하고, dui가 같은 모델을 Chrome이 웹 렌더러를 거쳐 그리는 것과 같게 그릴 때 셀이 증명됩니다. "증명 없음"은 어떤 그림도 그 셀을 증명하지 못한다는 뜻이지, dui가 아무것도 그리지 않는다는 뜻이 아닙니다. Chrome이 그릴 수 없는 값은 대신 플랫폼 호스트의 그림으로 증명합니다(`compare-platform-pictures.mjs --proofs`). dui의 그림이 호스트의 그림과 같고, 모델이 그 값을 선언하며, 그 값 없이 그리면 그림이 달라져야 합니다. 같은 값을 다른 단위, `clamp`, 토큰, 상속으로 쓴 셀은 증명된 그림을 그렇게 그려 바이트까지 같을 때 증명됩니다. 그 밖의 셀은 detail에 호스트에서 찾은 것이나 그 값을 쓰는 호스트 그림이 없다는 것을 적습니다.
 
 두 그림은 다른 그림의 이웃 픽셀 범위를 색 채널에서 24보다 더 벗어나는 픽셀이 8개 이하일 때 같습니다. 따라서 안티에일리어싱은 세지 않습니다. unsupported 행마다 `detail`이 그 이유와 dui가 모델에 대해 보고한 내용을 쉬운 말로 적습니다. `npm run check:column`은 그리지 않고 모든 행을 판정과 대조합니다.
+
+두 비교를 모두 통과하면 플랫폼 호스트 항목에 한 번만 집계합니다. Chrome 비교도 계속 필수입니다.
 
 Chrome 그림과 다른 셀은 없습니다.
 <!-- gpui-column:results:end -->
