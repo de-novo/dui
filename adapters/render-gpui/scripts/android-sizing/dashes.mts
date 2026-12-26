@@ -36,11 +36,6 @@ export async function dashes(inputs: Inputs, dir: string, w: number, h: number, 
     dest = join(dir, "variants", key);
   const docs = new Map<string, Doc>();
   const checks = [];
-  // Treat the original fallback mismatch as a failure, independently of
-  // the off-corner group. Never use it as the basis for a rewrite.
-  for (const name of ["gap_regular", "gap_thin", "dash_regular", "dash_thin"]) {
-    samePicture(image(out, name), image(out, name + "_context"));
-  }
   for (const kind of strokes) {
     const { property, attribute, values } = patterns[kind];
     const group = { property, attribute, layout: "dashed_stroke", alternate: values[1] + "dp" };
@@ -48,11 +43,16 @@ export async function dashes(inputs: Inputs, dir: string, w: number, h: number, 
     const fallbackPhase = z === 1 ? "regular" : "thin";
     // These source and control pairs are mandatory for equivalence. Direct
     // comparisons also retain the independent one-dp boundary and wide stroke.
-    for (const phase of ["one", "two", "omitted", "zero", fallbackPhase]) {
+    for (const phase of ["one", "two", "omitted", "zero"]) {
       const name = source(phase);
       samePicture(image(sdk, name), image(out, name));
       samePicture(image(sdk, name), image(out, name + "_context"));
     }
+    // Test the independent regular-parameter control even when it fails.
+    // Save that failure on every affected row, alongside the deletion error.
+    const regular = source(fallbackPhase);
+    samePicture(image(out, regular), image(out, regular + "_context"));
+    const regularError = different(image(sdk, regular), image(out, regular)).count;
     samePicture(image(sdk, source("omitted")), image(sdk, source("zero")));
     for (const p of ["one", "two", "omitted", fallbackPhase]) {
       for (const q of ["one", "two", "omitted", fallbackPhase])
@@ -84,7 +84,8 @@ export async function dashes(inputs: Inputs, dir: string, w: number, h: number, 
           unit,
           basis,
           value,
-          regular: source(fallbackPhase),
+          regular,
+          regularError,
           omitted: source("omitted"),
         });
       }
@@ -104,6 +105,9 @@ export async function dashes(inputs: Inputs, dir: string, w: number, h: number, 
     restored(report(out, regular + "_context"), report(dest, deleted));
     const direct = different(actual, image(sdk, name)).count;
     const fallback = different(off, image(sdk, regular)).count;
+    samePicture(actual, image(sdk, name));
+    samePicture(off, image(out, regular));
+    assert.equal(fallback, data.regularError);
     const omission = different(off, image(sdk, omitted)).count;
     const changed = effect(actual, off);
     let restoredDefault = null;
@@ -122,6 +126,12 @@ export async function dashes(inputs: Inputs, dir: string, w: number, h: number, 
       omission,
       changed,
       restoredDefault,
+      failure: [
+        fallback ? "regular control differs from SDK" : "",
+        omission ? "single deletion differs from SDK omission" : "",
+      ]
+        .filter(Boolean)
+        .join(" and "),
     };
   });
 }
