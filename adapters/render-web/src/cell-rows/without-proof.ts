@@ -234,8 +234,8 @@ export const WITHOUT_PROOF: Group[] = [
   },
   {
     reason:
-      "the drawing depends on the fonts or dictionaries of the capture machine (one-face families, color-font palettes, CJK punctuation metrics, automatic hyphenation), which differ between the macOS and Linux captures",
-    properties: ["fontPalette", "textSpacingTrim", "hyphenationLimits"],
+      "the drawing depends on the fonts or dictionaries of the capture machine (CJK punctuation metrics, automatic hyphenation), which differ between the macOS and Linux captures",
+    properties: ["textSpacingTrim", "hyphenationLimits"],
   },
   {
     reason:

@@ -100,7 +100,7 @@ function dropCap(style: Style): () => SceneNode {
 
 // The two one-face families have the same normal glyphs. Only the caps
 // family has smcp and c2sc. Use the other face to make synthesis observable.
-function capitalsAndSynthesis(): Record<string, CellRow> {
+function fontAlternates(): Record<string, CellRow> {
   const scene = (file: string, family: string, style: Style) => () => ({
     ...stage([
       target(div({ fontFamily: family, fontSize: "30px", lineHeight: "40px", ...style }, "Ab 1e")),
@@ -114,6 +114,12 @@ function capitalsAndSynthesis(): Record<string, CellRow> {
       scene: scene("cell-boxes.ttf", "DuiCellBoxes", style),
     });
   return {
+    // This face has separate default, light and dark palettes in its CPAL table.
+    fontPalette: simple("font-palette", {
+      value: "dark",
+      contrast: "normal",
+      scene: scene("cell-palette.ttf", "DuiCellPalette", {}),
+    }),
     fontVariantCaps: simple("font-variant-caps", {
       value: "small-caps",
       contrast: "normal",
@@ -185,7 +191,7 @@ export function typesettingRows(): Record<string, CellRow> {
   const fitCss = (_input: Json, view: View, values: Record<string, Json>) =>
     textFitCss(values, view);
   return {
-    ...capitalsAndSynthesis(),
+    ...fontAlternates(),
     rubyPosition: simple("ruby-position", { value: "under", contrast: "over", scene: annotated }),
     rubyAlign: simple("ruby-align", { value: "start", contrast: "center", scene: annotated }),
     rubyOverhang: simple("ruby-overhang", {

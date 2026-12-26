@@ -18,7 +18,9 @@ function save(model) {
 const manifest = { cells: {}, cases: {} };
 for (const name of fs.readdirSync(source).sort()) {
   const parts =
-    /^style\.(fontVariantCaps|fontSynthesis(?:SmallCaps|Style|Weight))--(.+)\.json$/.exec(name);
+    /^style\.(fontVariantCaps|fontPalette|fontSynthesis(?:SmallCaps|Style|Weight))--(.+)\.json$/.exec(
+      name,
+    );
   if (!parts || parts[2] === "unresolved") continue;
   const property = parts[1],
     model = read(name),
@@ -38,7 +40,7 @@ for (const name of fs.readdirSync(source).sort()) {
   const absent = save(model);
   manifest.cells[name] = { removed, wrong, absent };
 }
-assert.equal(Object.keys(manifest.cells).length, 18);
+assert.equal(Object.keys(manifest.cells).length, 23);
 const seeds = {
   Caps: read("style.fontVariantCaps--small-caps.json"),
   Boxes: read("style.fontSynthesisSmallCaps--auto.json"),

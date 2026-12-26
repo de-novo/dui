@@ -11,7 +11,7 @@ assert.ok(process.env.DUI_CHROME && !fs.existsSync(out));
 fs.mkdirSync(out, { recursive: true });
 const version = execFileSync(process.env.DUI_CHROME, ["--version"], { encoding: "utf8" }).trim();
 const fonts = ["Caps", "Boxes"];
-for (const face of fonts) {
+for (const face of [...fonts, "Palette"]) {
   const file = "cell-" + face.toLowerCase() + ".ttf";
   fs.copyFileSync("adapters/render-web/fixtures/cell-fonts/" + file, join(out, file));
 }
@@ -38,7 +38,7 @@ for (const face of fonts)
         value,
         `${synth}:${mode};`,
         i === 7 ? "small-caps" : "normal",
-        i === 7 ? "normal" : i % 2 ? "small-caps" : "all-small-caps",
+        i === 7 ? "all-small-caps" : i % 2 ? "small-caps" : "all-small-caps",
       ]),
     );
   }
@@ -116,9 +116,36 @@ groups.push(
     ]),
   ),
 );
+groups.push(
+  fonts.flatMap((face) => [
+    [face, pos, "auto", "font-variant-position:super", "none", "none"],
+    [face, pos, "auto", "font-variant-position:sub", "none", "none"],
+    [
+      face,
+      "font-feature-settings",
+      '"smcp" 0',
+      "font-variant-caps:small-caps",
+      "normal",
+      '"smcp" 1',
+    ],
+    [face, caps, "small-caps", "font-feature-settings:'smcp' 0", "normal", "all-small-caps"],
+  ]),
+);
+groups.push(
+  ["light", "dark", "normal", "var(--pick)"].flatMap((value) =>
+    ["Palette", "Boxes"].map((face) => [
+      face,
+      "font-palette",
+      value,
+      "--pick:dark",
+      value === "normal" ? "light" : "normal",
+      value === "light" ? "dark" : "light",
+    ]),
+  ),
+);
 const samples = ["Ab 1e", "aBc 5Z", "e\u0301d Zo", "ABC 42", "Plain", "Fix Qa", "AB ab", "Mix 17"];
 const css =
-  fonts
+  [...fonts, "Palette"]
     .map(
       (face) =>
         "@font-face{font-family:DuiCell" + face + ";src:url(cell-" + face.toLowerCase() + ".ttf)}",
@@ -148,6 +175,8 @@ async function apply(values) {
     cells: elements.map((el, i) => ({
       supported: CSS.supports(values[i][1], values[i][2]),
       computed: getComputedStyle(el).getPropertyValue(values[i][1]),
+      height: el.getBoundingClientRect().height,
+      lines: el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight),
     })),
   };
 }
@@ -163,9 +192,11 @@ try {
       const texts =
         group === 8
           ? rows.map(() => "Ab cD Ef")
-          : group >= 6
-            ? ["Ab Z", "Ab Z", "Ab Z", "Ab Z", "Ab Z", "Ab Z", "ABC", "plain"]
-            : samples;
+          : group >= 9
+            ? rows.map(() => "Ab Z")
+            : group >= 6
+              ? ["Ab Z", "Ab Z", "Ab Z", "Ab Z", "Ab Z", "Ab Z", "ABC", "plain"]
+              : samples;
       const html = join(out, group + ".html");
       fs.writeFileSync(
         html,
@@ -246,3 +277,37 @@ fs.writeFileSync(
   join(out, "measurements.json"),
   JSON.stringify({ version, measurements }, null, 2) + "\n",
 );
+// A change from normal does not suffice when the nearest alternative is identical.
+for (const w of [390, 1440]) {
+  const group = (n) => measurements.filter((m) => m.w === w && m.group === n);
+  for (const n of [0, 1, 2])
+    for (const row of group(n)) {
+      assert.equal(row.supported, true);
+      if (row.value === "titling-caps") assert.equal(row.difference, 0);
+      else assert.ok(row.difference > 8 && row.wrongDifference > 8);
+    }
+  for (const row of group(3)) assert.equal(row.difference, 0);
+  for (const row of [...group(4), ...group(5), ...group(9)]) {
+    if (row.property === pos || row.value === "oblique-only") {
+      assert.equal(row.supported, false);
+      assert.equal(row.difference, 0);
+    }
+  }
+  for (const n of [6, 7]) {
+    const rows = group(n);
+    for (const row of rows.slice(0, 4)) {
+      assert.ok(row.difference > 8);
+      assert.equal(row.wrongDifference, 0);
+    }
+    assert.equal(rows[4].wrongDifference === 0, n === 7);
+    assert.equal(rows[5].difference, 0);
+    assert.equal(rows[6].difference, 0);
+  }
+  for (const row of group(10)) {
+    assert.equal(row.supported, true);
+    if (row.family === "Palette") assert.ok(row.difference > 8 && row.wrongDifference > 8);
+    else assert.equal(row.difference, 0);
+  }
+  for (const row of group(8)) assert.ok(row.difference > 8);
+  assert.ok(group(8).some((row) => row.lines > 1));
+}

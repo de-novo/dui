@@ -44,8 +44,11 @@ fn caps_and_synthesis_have_independent_compiled_winners() {
         ("unicase", &["unic"]),
         ("titling-caps", &["titl"]),
     ] {
-        let stylesheet=format!(".a {{ font-variant-caps: normal; font-synthesis-small-caps:auto; }}
-            .a {{font-variant-caps: {caps}; font-synthesis-small-caps:none; font-synthesis-weight:none; font-synthesis-style:none;}}");
+        let stylesheet = format!(
+            ".a {{ font-variant-caps: normal; font-synthesis-small-caps: auto; }}
+             .a {{ font-variant-caps: {caps}; font-synthesis-small-caps: none;
+                   font-synthesis-weight: none; font-synthesis-style: none; }}"
+        );
         let elements = expand_stylesheet(&stylesheet, &["a"]);
         let el = &elements[0];
         keyword(el, P::FontVariantCaps, caps);
@@ -86,4 +89,18 @@ fn position_features_and_explicit_overrides_survive_composition() {
                     && d.from.syntax == StyleSyntax::Stylesheet)
         );
     }
+}
+
+#[test]
+fn palette_selection_is_independent_of_the_caps_request() {
+    let elements = expand_stylesheet(
+        ".a {font-palette: normal; font-variant-caps: small-caps;}
+         .a {font-palette: dark;} .b {font-palette: light;} .c {font-palette: normal;}",
+        &["a", "b", "c"],
+    );
+    for (element, palette) in elements.iter().zip(["dark", "light", "normal"]) {
+        keyword(element, P::FontPalette, palette);
+    }
+    keyword(&elements[0], P::FontVariantCaps, "small-caps");
+    feature(&elements[0], "smcp", 1);
 }
