@@ -1,4 +1,5 @@
 // What each kind of rule in rules/input/content.v1.json does with the value of an argument.
+import { plan } from "./control-resolution.mjs";
 import { column, panes, selects, selectsTexts, groundActions } from "./tree.mts";
 import { meshView, partImageActions, particles } from "./drawing.mts";
 import { isDeepStrictEqual } from "node:util";
@@ -280,14 +281,12 @@ export const ACTIONS = {
   // The item of the control that is selected: by its place, by its value or by a list that
   // says it for each one.
   select(found, value, { rule }) {
-    if (Array.isArray(value) && value.every((one) => typeof one === "boolean")) {
-      found.select = { rule, is: (_, index) => value[index] };
-      return;
-    }
     const values = [value].flat();
-    if (value !== null && !Number.isInteger(value) && !values.every(isNode)) return false;
-    if (values.some(isNode)) Object.assign(found.numbers, rule.numbers);
-    found.select = { rule, is: (item, index) => index === value || values.some((one) => isNode(one) && isDeepStrictEqual(item, one)) };
+    const mode = plan("selection", { array: Array.isArray(value), items: values.map((one) => isNode(one) ? "node" : typeof one), index: Number.isInteger(value), none: value === null });
+    if (!mode) return false;
+    if (mode === "nodes") Object.assign(found.numbers, rule.numbers);
+    const is = mode === "flags" ? (_, index) => value[index] : mode === "index" ? (_, index) => index === value : (item) => values.some((one) => isDeepStrictEqual(item, one));
+    found.select = { rule, is };
   },
   selectBy(found, value, { rule, given }) {
     const values = [value].flat();
