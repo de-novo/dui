@@ -19,6 +19,11 @@ pub(in crate::cascade) fn shorthand_targets(name: &str) -> Option<Vec<&'static s
         "border" => Some(BORDER_SIDES.into_iter().chain(border_image).collect()),
         "border-image" => Some(border_image.to_vec()),
         "mask" => Some(crate::mask::LONGHANDS.to_vec()),
+        // Blink exposes overlapping legacy setters for the two components.
+        "perspective-origin" => Some(vec![
+            "-webkit-perspective-origin-x",
+            "-webkit-perspective-origin-y",
+        ]),
         "-webkit-mask-box-image" => {
             Some(crate::mask_border::LONGHANDS.map(|(name, _)| name).to_vec())
         }

@@ -207,10 +207,19 @@ pub(crate) fn runtime_mask_input(object: &RuntimeObject) -> Option<dui_css::mask
         if !own.push(&css_key, raw.trim()) {
             continue;
         }
-        for longhand in dui_css::mask::LONGHANDS {
+        for longhand in dui_css::mask::inputs() {
             let Some(value) = own.declared(longhand) else {
                 continue;
             };
+            if longhand == "mask-position"
+                && dui_css::mask::POSITION_AXES
+                    .iter()
+                    .any(|axis| longhands.contains_key(*axis))
+                || dui_css::mask::POSITION_AXES.contains(&longhand)
+                    && longhands.contains_key("mask-position")
+            {
+                conflicts.insert(key.as_str());
+            }
             match longhands.get(longhand) {
                 Some(earlier) if earlier != value => {
                     conflicts.insert(key.as_str());

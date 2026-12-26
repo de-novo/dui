@@ -272,6 +272,8 @@ fn unmodeled_style(
     sm::UnmodeledStyle {
         substituted_value: if css_property == "-webkit-line-clamp" {
             super::line_clamp::substituted_count(&from.text, ctx)
+        } else if css_property == "view-transition-name" {
+            super::composed::substituted_transition_name(&from.text, ctx)
         } else {
             timing
                 .then(|| substituted_animation_value(&from.text, ctx))

@@ -1,14 +1,11 @@
 //! Backgrounds composed from separately decided longhands.
 
-use super::candidates::Candidates;
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::Decision;
 use super::fill_geometry::FillGeometry;
-use super::longhand::{Longhand, cached_part_decision, decide_longhand};
-use super::rule_lookup::inferred_candidate_rule_ids;
+use super::longhand::{cached_part_decision, decide_longhand, decide_position_axis};
 use super::value_text::style_value_css_text;
 use dui_core::source_model as sm;
-use std::collections::BTreeSet;
 
 fn fill_scalar_value(
     property: sm::StyleProperty,
@@ -54,25 +51,7 @@ pub(super) fn raw_fill_geometry_decision(
         if !matches!(geometry, FillGeometry::PositionX | FillGeometry::PositionY) {
             return decide_longhand(ctx, rule_ids, property, css_property);
         }
-        // `background-position` is the shorthand of its two axes and competes with each.
-        let shorthand = "background-position";
-        let shorthand_rule_ids =
-            inferred_candidate_rule_ids(ctx.table, ctx.tree.table_identity, shorthand)
-                .iter()
-                .cloned()
-                .collect();
-        let properties = BTreeSet::from([css_property.to_owned(), shorthand.to_owned()]);
-        let candidates = Candidates {
-            extra_rule_ids: Some(&shorthand_rule_ids),
-            ..Candidates::listed(rule_ids, &properties)
-        };
-        Longhand {
-            ctx,
-            candidates,
-            property,
-            css_property,
-        }
-        .decide()
+        decide_position_axis(ctx, rule_ids, property, css_property, "background-position")
     })
 }
 

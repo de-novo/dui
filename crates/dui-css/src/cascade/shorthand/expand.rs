@@ -159,6 +159,15 @@ fn expand<'v>(name: &str, value: &'v str) -> Expansion<'v> {
             None => into.fail_shorthand(name),
         },
         "container" => expand_container(name, into),
+        // Keep the pair's rank and provenance on both components. An overlapping
+        // prefixed axis can then beat one component without erasing the other.
+        "perspective-origin" => match crate::value::transform_origin(value) {
+            Some((x, y)) => {
+                into.set_value("-webkit-perspective-origin-x", x);
+                into.set_value("-webkit-perspective-origin-y", y);
+            }
+            None => into.fail_shorthand(name),
+        },
         "marker" => {
             into.set_all(
                 ["marker-start", "marker-mid", "marker-end"]

@@ -44,6 +44,33 @@ pub(super) fn decide_longhand(
     .decide()
 }
 
+/// A position pair competes with each axis independently at its original cascade rank.
+pub(super) fn decide_position_axis(
+    ctx: ElementCascadeCtx<'_>,
+    rule_ids: &CandidateRuleIds,
+    property: sm::StyleProperty,
+    css_property: &str,
+    shorthand: &str,
+) -> Decision {
+    let shorthand_rule_ids =
+        inferred_candidate_rule_ids(ctx.table, ctx.tree.table_identity, shorthand)
+            .iter()
+            .cloned()
+            .collect();
+    let properties = BTreeSet::from([css_property.to_owned(), shorthand.to_owned()]);
+    let candidates = Candidates {
+        extra_rule_ids: Some(&shorthand_rule_ids),
+        ..Candidates::listed(rule_ids, &properties)
+    };
+    Longhand {
+        ctx,
+        candidates,
+        property,
+        css_property,
+    }
+    .decide()
+}
+
 /// The decision of one longhand that composes with others into layers or a border image.
 /// The CSS property is part of the key, so mask and background longhands never meet.
 pub(super) fn cached_part_decision(

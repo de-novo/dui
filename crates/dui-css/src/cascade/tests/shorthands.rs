@@ -6,6 +6,36 @@ use crate::cascade::stylesheet::parse_file;
 use dui_core::source_model as m;
 
 #[test]
+fn perspective_origin_axes_keep_the_pair_source_and_validate_independently() {
+    let pair = expand_declaration(
+        "perspective-origin",
+        "bottom left",
+        true,
+        source("perspective-origin: bottom left"),
+    );
+    assert_eq!(pair.longhands.len(), 2);
+    assert!(pair.important);
+    assert_eq!(pair.css_property, "perspective-origin");
+    for (axis, keyword, wrong, expected) in [
+        ("-webkit-perspective-origin-x", "left", "bottom", 0.0),
+        ("-webkit-perspective-origin-y", "bottom", "left", 100.0),
+    ] {
+        let direct = expand_declaration(axis, keyword, false, source(keyword));
+        assert_eq!(
+            value(&pair, axis),
+            m::StyleValue::Length {
+                value: expected,
+                unit: m::LengthUnit::Percent
+            }
+        );
+        assert_eq!(value(&direct, axis), value(&pair, axis));
+        assert!(crate::grammar::invalid_at_parse_time(axis, wrong));
+        assert!(crate::grammar::invalid_at_parse_time(axis, "4px 7px"));
+        assert!(!crate::grammar::invalid_at_parse_time(axis, "-12%"));
+    }
+}
+
+#[test]
 fn list_style_expands_to_cascade_longhands() {
     let declaration = expand_declaration(
         "list-style",

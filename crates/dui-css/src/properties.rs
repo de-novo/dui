@@ -43,6 +43,8 @@ const DIRECT: &[(&str, P)] = &[
     ("list-style-image", P::ListStyleImage),
     ("list-style-position", P::ListStylePosition),
     ("transform", P::Transform),
+    ("-webkit-perspective-origin-x", P::PerspectiveOriginX),
+    ("-webkit-perspective-origin-y", P::PerspectiveOriginY),
     ("transform-origin", P::TransformOriginX),
     ("transform-origin", P::TransformOriginY),
     ("transform-origin", P::TransformOriginZ),
@@ -412,8 +414,16 @@ fn family(name: &str) -> Option<&'static [P]> {
         | "background-origin"
         | "background-blend-mode" => &[P::FillLayers],
         "background-clip" => &[P::FillLayers, P::BackgroundClip],
-        "mask" | "mask-mode" | "mask-position" | "mask-size" | "mask-repeat" | "mask-origin"
-        | "mask-clip" | "mask-composite" => &[P::MaskLayers],
+        "mask"
+        | "mask-mode"
+        | "mask-position"
+        | "-webkit-mask-position-x"
+        | "-webkit-mask-position-y"
+        | "mask-size"
+        | "mask-repeat"
+        | "mask-origin"
+        | "mask-clip"
+        | "mask-composite" => &[P::MaskLayers],
         "box-shadow" => &[P::BoxShadow],
         "inset" => &[P::Top, P::Right, P::Bottom, P::Left],
         _ => return None,

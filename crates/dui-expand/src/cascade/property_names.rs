@@ -166,6 +166,8 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::ListStyleImage => "list-style-image",
         P::ListStylePosition => "list-style-position",
         P::Transform => "transform",
+        P::PerspectiveOriginX => "-webkit-perspective-origin-x",
+        P::PerspectiveOriginY => "-webkit-perspective-origin-y",
         P::TransformOriginX | P::TransformOriginY | P::TransformOriginZ => "transform-origin",
         P::OutlineColor => "outline-color",
         P::OutlineStyle => "outline-style",
@@ -181,6 +183,8 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
 pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::StyleProperty> {
     use sm::StyleProperty as P;
     Some(match css_property {
+        "-webkit-perspective-origin-x" => P::PerspectiveOriginX,
+        "-webkit-perspective-origin-y" => P::PerspectiveOriginY,
         "order" => P::Order,
         "text-align" => P::TextAlign,
         "border-collapse" => P::BorderCollapse,
@@ -364,8 +368,16 @@ pub(crate) fn model_properties_for_css_property(css_property: &str) -> Vec<sm::S
         "background-image" => vec![P::FillLayers, P::DotColor, P::DotRadius],
         "background-size" => vec![P::FillLayers, P::TileWidth, P::TileHeight],
         "background-clip" => vec![P::FillLayers, P::BackgroundClip],
-        "mask" | "mask-mode" | "mask-position" | "mask-size" | "mask-repeat" | "mask-origin"
-        | "mask-clip" | "mask-composite" => vec![P::MaskLayers],
+        "mask"
+        | "mask-mode"
+        | "mask-position"
+        | "-webkit-mask-position-x"
+        | "-webkit-mask-position-y"
+        | "mask-size"
+        | "mask-repeat"
+        | "mask-origin"
+        | "mask-clip"
+        | "mask-composite" => vec![P::MaskLayers],
         "box-shadow" => vec![
             P::BoxShadow,
             P::ShadowX,

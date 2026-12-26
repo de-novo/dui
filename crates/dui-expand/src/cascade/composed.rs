@@ -129,6 +129,29 @@ fn split_winners(element: &mut sm::Element, initials: &PageInitials) {
     }
 }
 
+/// Resolve a standalone name, retaining the authored spelling as the source.
+/// A fragment of an identifier or an undecided variable cannot prove isolation.
+pub(super) fn substituted_transition_name(
+    text: &str,
+    ctx: super::element_ctx::ElementCascadeCtx<'_>,
+) -> Option<String> {
+    use super::custom_properties::{Substitution, substitute_vars};
+    let raw = super::line_clamp::declaration_text(text);
+    if !raw.to_ascii_lowercase().contains("var(") {
+        return None;
+    }
+    let Substitution::Value {
+        text,
+        standalone: true,
+        ..
+    } = substitute_vars(raw, ctx, &mut std::collections::BTreeSet::new(), 0)
+    else {
+        return None;
+    };
+    let name = text.trim();
+    dui_css::syntax::is_css_ident_with_escapes(name).then(|| name.to_owned())
+}
+
 fn map_element(element: &mut sm::Element, initials: &PageInitials) {
     split_winners(element, initials);
     let mut settled = Vec::new();
@@ -145,23 +168,31 @@ fn map_element(element: &mut sm::Element, initials: &PageInitials) {
         {
             continue;
         }
-        let value = super::line_clamp::declaration_value(&entry.text);
+        let value = if entry.css_property == "view-transition-name" {
+            let raw = entry
+                .substituted_value
+                .as_deref()
+                .unwrap_or_else(|| super::line_clamp::declaration_text(&entry.text));
+            if !dui_css::syntax::is_css_ident_with_escapes(raw) {
+                continue;
+            }
+            dui_css::syntax::unescape_css(raw).to_ascii_lowercase()
+        } else {
+            super::line_clamp::declaration_value(&entry.text)
+        };
         match (entry.css_property.as_str(), value.as_str()) {
             // SVG 2 §13.11 leaves this a hint. Chromium 161 lays out and paints these values
             // the same; only optimizeSpeed drops ligatures.
             ("text-rendering", "auto" | "optimizelegibility" | "geometricprecision") => {
                 settled.push((entry.css_property.clone(), None));
             }
-            ("view-transition-name", "none") => {
+            ("view-transition-name", "none" | "initial" | "unset") => {
                 settled.push((entry.css_property.clone(), None));
             }
             // CSS View Transitions 1 §2.1.1: any other name forms a stacking context, also
-            // while no transition runs. CSS-wide keywords depend on another element.
-            (
-                "view-transition-name",
-                "inherit" | "initial" | "unset" | "revert" | "revert-layer",
-            ) => {}
-            ("view-transition-name", name) if !name.contains("var(") => {
+            // while no transition runs. Inheritance and rollback need other winners.
+            ("view-transition-name", "inherit" | "default" | "revert" | "revert-layer") => {}
+            ("view-transition-name", _) => {
                 settled.push((
                     entry.css_property.clone(),
                     Some(sm::StyleSource {

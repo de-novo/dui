@@ -75,8 +75,8 @@ fn legacy_keyword_overlay(css_property: &str) -> Option<&'static str> {
     }
 }
 
-/// The property grammar with any spec-mandated legacy keywords merged in, using only
-/// the property's own entry in the extracted data. Parse-time validation never follows
+/// The property's own grammar, with legacy additions and the explicit component
+/// grammars of the overlapping position setters. Parse-time validation never follows
 /// legacy aliases: engines keep accepting the legacy value spaces of prefixed forms
 /// (for example `-webkit-mask-composite: source-in`, which the standardized
 /// `mask-composite` grammar rejects), so an alias-derived grammar cannot prove a
@@ -84,7 +84,19 @@ fn legacy_keyword_overlay(css_property: &str) -> Option<&'static str> {
 pub(super) fn overlaid_property_grammar(
     css_property: &str,
 ) -> Option<std::borrow::Cow<'static, str>> {
-    let extracted = property_values::direct_property_grammar(css_property)?;
+    // Blink's overlapping origin setters each consume one component, while
+    // mask axes accept a layer list just like the corresponding background axis.
+    let extracted = match css_property {
+        "-webkit-perspective-origin-x" => "left | center | right | <length-percentage>",
+        "-webkit-perspective-origin-y" => "top | center | bottom | <length-percentage>",
+        "-webkit-mask-position-x" => {
+            property_values::direct_property_grammar("background-position-x")?
+        }
+        "-webkit-mask-position-y" => {
+            property_values::direct_property_grammar("background-position-y")?
+        }
+        _ => property_values::direct_property_grammar(css_property)?,
+    };
     // SVG 2 §13.2 defines the paint grammar used by its fill and stroke properties:
     // <https://www.w3.org/TR/SVG/latest/painting.html#SpecifyingPaint>. The extracted
     // `<paint>` type instead comes from the incomplete CSS Fill and Stroke draft

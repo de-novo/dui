@@ -4,6 +4,13 @@ use dui_core::source_model as m;
 
 pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
     use m::StyleProperty as P;
+    // These simple properties also have independent legacy setters.
+    if property == P::PerspectiveOriginX {
+        return Some("-webkit-perspective-origin-x");
+    }
+    if property == P::PerspectiveOriginY {
+        return Some("-webkit-perspective-origin-y");
+    }
     Some(match property {
         P::Order => "order",
         P::TextAlign => "text-align",

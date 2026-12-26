@@ -81,6 +81,13 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
 
 /// The value of a property whose grammar decides the whole text on its own.
 fn specific_value(css_property: &str, raw: &str) -> Option<m::StyleValue> {
+    if matches!(
+        css_property,
+        "-webkit-perspective-origin-x" | "-webkit-perspective-origin-y"
+    ) && css_wide_keyword(raw).is_none()
+    {
+        return crate::value::perspective_axis(raw, css_property.ends_with("-x"));
+    }
     if css_property == "white-space" && css_wide_keyword(raw).is_none() {
         return Some(match crate::value::white_space::shorthand(raw) {
             Some(keyword) => m::StyleValue::Keyword {

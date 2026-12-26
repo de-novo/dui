@@ -1,6 +1,7 @@
 //! The built CSS cascade, decided through the public expansion.
 
 mod animation;
+mod axis_inputs;
 mod background;
 mod border_image;
 mod borders;

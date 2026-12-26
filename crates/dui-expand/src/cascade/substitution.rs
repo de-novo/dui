@@ -53,6 +53,7 @@ impl ElementCascadeCtx<'_> {
         };
         let value = match substitute_vars(text, self, &mut BTreeSet::new(), 0) {
             Substitution::Unknown => return decision,
+            Substitution::Invalid if declaration.perspective_origin() => Some(origin_reset()),
             Substitution::Invalid if declaration.scroll_inset() => Some(scroll_reset()),
             Substitution::Invalid => (property == sm::StyleProperty::MaskLayers)
                 .then(|| invalid_mask_geometry(css_properties))
@@ -104,6 +105,13 @@ impl SubstitutedDeclaration<'_> {
             || self.css_property.starts_with("scroll-padding")
     }
 
+    fn perspective_origin(&self) -> bool {
+        matches!(
+            self.property,
+            sm::StyleProperty::PerspectiveOriginX | sm::StyleProperty::PerspectiveOriginY
+        )
+    }
+
     /// The value `text` gives the property; `None` when it cannot hold such a value.
     fn value(&self, text: &str, exact_typed: Option<sm::StyleValue>) -> Option<sm::StyleValue> {
         let property = self.property;
@@ -117,6 +125,12 @@ impl SubstitutedDeclaration<'_> {
                 text,
                 "Cannot determine style value locally from built CSS",
             ));
+        }
+        if self.perspective_origin()
+            && (css_token_stream_empty(text)
+                || dui_css::grammar::invalid_at_parse_time(self.css_property, text))
+        {
+            return Some(origin_reset());
         }
         if self.scroll_inset()
             && (css_token_stream_empty(text)
@@ -195,6 +209,8 @@ impl SubstitutedDeclaration<'_> {
         if matches!(
             self.css_property,
             "display"
+                | "-webkit-perspective-origin-x"
+                | "-webkit-perspective-origin-y"
                 | "white-space"
                 | "zoom"
                 | "grid-auto-flow"
@@ -335,10 +351,23 @@ pub(super) fn property_text(
     }
 }
 
+fn origin_reset() -> sm::StyleValue {
+    sm::StyleValue::Length {
+        value: 50.0,
+        unit: sm::LengthUnit::Percent,
+    }
+}
+
 /// The one mask longhand a decision is about.
 fn decided_longhand(css_properties: &BTreeSet<String>) -> Option<&str> {
     if css_properties.contains("mask-image") {
         return Some("mask-image");
+    }
+    if let Some(axis) = dui_css::mask::POSITION_AXES
+        .into_iter()
+        .find(|axis| css_properties.contains(*axis))
+    {
+        return Some(axis);
     }
     let mut names = css_properties.iter();
     let only = names.next()?;
@@ -354,8 +383,14 @@ fn substituted_mask(
     css_properties: &BTreeSet<String>,
 ) -> Option<sm::StyleValue> {
     let target = decided_longhand(css_properties)?;
-    if !dui_css::mask::LONGHANDS.contains(&target) {
+    if !dui_css::mask::inputs().any(|name| name == target) {
         return None;
+    }
+    if dui_css::mask::POSITION_AXES.contains(&target)
+        && declaration_css_property == target
+        && (css_token_stream_empty(text) || dui_css::grammar::invalid_at_parse_time(target, text))
+    {
+        return invalid_mask_geometry(css_properties);
     }
     let longhand = if declaration_css_property == "mask" {
         let Some(longhands) = dui_css::mask::shorthand_longhands(text) else {
@@ -389,7 +424,7 @@ fn substituted_mask(
 /// (CSS Variables 1 §3.1). The image list keeps the general handling.
 fn invalid_mask_geometry(css_properties: &BTreeSet<String>) -> Option<sm::StyleValue> {
     let target = decided_longhand(css_properties)?;
-    (target != "mask-image" && dui_css::mask::LONGHANDS.contains(&target)).then(|| {
+    (target != "mask-image" && dui_css::mask::inputs().any(|name| name == target)).then(|| {
         sm::StyleValue::Keyword {
             value: "initial".to_owned(),
         }

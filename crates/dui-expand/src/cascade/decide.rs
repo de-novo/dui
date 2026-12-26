@@ -578,10 +578,7 @@ fn settle(
     let animated = has_base
         && (may_override(css_property)
             || property == sm::StyleProperty::MaskLayers
-                && dui_css::mask::LONGHANDS
-                    .iter()
-                    .chain(&["mask"])
-                    .any(|css_property| may_override(css_property)));
+                && dui_css::mask::inputs().chain(["mask"]).any(may_override));
     settled_animation::settle_decision(
         ctx,
         property,

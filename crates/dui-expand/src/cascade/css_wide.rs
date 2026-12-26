@@ -36,7 +36,13 @@ pub(crate) fn css_initial_value(
     css_property: &str,
     keyword: &str,
 ) -> Result<sm::StyleValue, String> {
-    let Some(initial) = dui_css::property_values::initial_value_text(css_property) else {
+    // The standards table records the pair, not Blink's component setters.
+    let initial = match css_property {
+        "-webkit-perspective-origin-x" | "-webkit-perspective-origin-y" => Some("50%"),
+        "-webkit-mask-position-x" | "-webkit-mask-position-y" => Some("0%"),
+        _ => dui_css::property_values::initial_value_text(css_property),
+    };
+    let Some(initial) = initial else {
         return Err(format!(
             "CSS-wide keyword {keyword} requires the spec initial value for `{css_property}`, but the property-values table does not record one"
         ));
@@ -157,7 +163,12 @@ pub(super) fn css_initial_decision(
 }
 
 pub(super) fn css_property_inherited(css_property: &str) -> Result<bool, String> {
-    dui_css::property_values::inherited(css_property).ok_or_else(|| {
+    let source = match css_property {
+        "-webkit-perspective-origin-x" | "-webkit-perspective-origin-y" => "perspective-origin",
+        "-webkit-mask-position-x" | "-webkit-mask-position-y" => "mask-position",
+        _ => css_property,
+    };
+    dui_css::property_values::inherited(source).ok_or_else(|| {
         format!(
             "CSS-wide keyword resolution requires the spec inheritance fact for `{css_property}`, but the property-values table does not prove one"
         )

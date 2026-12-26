@@ -88,7 +88,12 @@ pub(super) fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
             css_property,
             "inset-block-start" | "inset-block-end" | "top" | "bottom"
         ),
-        "mask" => dui_css::mask::LONGHANDS.contains(&css_property),
+        "mask" => dui_css::mask::inputs().any(|input| input == css_property),
+        "mask-position" => dui_css::mask::POSITION_AXES.contains(&css_property),
+        "perspective-origin" => matches!(
+            css_property,
+            "-webkit-perspective-origin-x" | "-webkit-perspective-origin-y"
+        ),
         "background" => matches!(
             css_property,
             "background-color"

@@ -128,7 +128,7 @@ impl InlineCompetition<'_> {
             let Some(text) = pending_mask_text(declaration, self.ctx) else {
                 continue;
             };
-            if self.any_animated(dui_css::mask::LONGHANDS.into_iter().chain(["mask"])) {
+            if self.any_animated(dui_css::mask::inputs().chain(["mask"])) {
                 continue;
             }
             let important = declaration.important == Some(true);

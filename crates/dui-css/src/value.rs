@@ -42,6 +42,7 @@ pub use shorthand::shorthand;
 pub use size::{aspect_ratio, grow_factor, invalid_svg_size_attribute, size_property, size_value};
 pub use spacing::{PADDING, gap_shorthand, spacing, spacing_value, uniform_gap};
 pub use text::{letter_spacing, line_height, word_spacing};
+pub(crate) use transform::perspective_axis;
 pub use transform::{
     rotate_value, scale_value, svg_transform_attribute_value, transform_origin,
     transform_origin_depth, transform_value, translate_value,

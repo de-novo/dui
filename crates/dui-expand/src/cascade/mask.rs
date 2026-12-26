@@ -8,7 +8,7 @@
 use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::ElementTree;
 use super::evidence::Decision;
-use super::longhand::{cached_part_decision, decide_longhand};
+use super::longhand::{cached_part_decision, decide_longhand, decide_position_axis};
 use super::user_agent::{winner_is_important, winner_is_user_agent_important};
 use super::value_text::style_value_css_text;
 use dui_core::source_model as sm;
@@ -16,7 +16,38 @@ use dui_css::mask::Geometry;
 
 fn longhand_decision(css_property: &str, ctx: ElementCascadeCtx<'_>) -> Decision {
     cached_part_decision(ctx, css_property, |rule_ids| {
+        if dui_css::mask::POSITION_AXES.contains(&css_property) {
+            return decide_position_axis(
+                ctx,
+                rule_ids,
+                sm::StyleProperty::MaskLayers,
+                css_property,
+                "mask-position",
+            );
+        }
         decide_longhand(ctx, rule_ids, sm::StyleProperty::MaskLayers, css_property)
+    })
+}
+
+/// Both coordinates can be overwritten even when the losing pair would need
+/// an inherited value or unsupported math. In that case never read the pair.
+fn replaced_pair(
+    ctx: ElementCascadeCtx<'_>,
+    inline: Option<(&dui_css::mask::MaskInput<'_>, bool)>,
+) -> bool {
+    dui_css::mask::POSITION_AXES.into_iter().all(|axis| {
+        let decision = longhand_decision(axis, ctx);
+        if let Some((input, important)) = inline
+            && !sheet_wins(&decision, important, ctx.table, ctx.tree)
+        {
+            if input.declared(axis).is_some() {
+                return !sheet_wins(&longhand_decision("mask-position", ctx), important, ctx.table, ctx.tree);
+            }
+            if input.declared("mask-position").is_some() {
+                return false;
+            }
+        }
+        matches!(decision, Decision::Winner { declaration_css_property, .. } if declaration_css_property == axis)
     })
 }
 
@@ -84,7 +115,19 @@ pub(super) fn compose_decision(decision: Decision, ctx: ElementCascadeCtx<'_>) -
             break;
         }
         let css_property = geometry.css_property();
+        if geometry == Geometry::Position && replaced_pair(ctx, None) {
+            continue;
+        }
         let applied = match longhand_decision(css_property, ctx) {
+            // The whole position was already applied. Only a winning axis replaces it.
+            Decision::Winner {
+                declaration_css_property,
+                ..
+            } if dui_css::mask::POSITION_AXES.contains(&css_property)
+                && declaration_css_property != css_property =>
+            {
+                continue;
+            }
             Decision::Absent => Some(()),
             Decision::Unresolved { reason, .. } => {
                 failure = Some((format!("{css_property}: {reason}"), reason));
@@ -131,7 +174,7 @@ fn sheet_wins(
 
 /// Whether the stylesheet wins any mask longhand over an inline block of `important`.
 pub(super) fn sheet_wins_a_longhand(important: bool, ctx: ElementCascadeCtx<'_>) -> bool {
-    dui_css::mask::LONGHANDS.iter().any(|css_property| {
+    dui_css::mask::inputs().any(|css_property| {
         let decision = longhand_decision(css_property, ctx);
         sheet_wins(&decision, important, ctx.table, ctx.tree)
     })
@@ -150,7 +193,16 @@ pub(super) fn compose_inline(
         reason,
         refinement: None,
     };
-    let decided = |css_property: &str| longhand_decision(css_property, ctx);
+    let decided = |css_property: &str| {
+        let decision = longhand_decision(css_property, ctx);
+        // Even without an axis rule, a sheet's important pair beats an inline axis.
+        if matches!(decision, Decision::Absent)
+            && dui_css::mask::POSITION_AXES.contains(&css_property)
+        {
+            return longhand_decision("mask-position", ctx);
+        }
+        decision
+    };
     // An inline longhand counts only where the stylesheet does not win it.
     let declared = |css_property: &str| {
         input
@@ -189,9 +241,20 @@ pub(super) fn compose_inline(
             break;
         }
         let css_property = geometry.css_property();
-        let applied = match declared(css_property) {
+        if geometry == Geometry::Position && replaced_pair(ctx, Some((&input, important))) {
+            continue;
+        }
+        let sheet = decided(css_property);
+        let axis = dui_css::mask::POSITION_AXES.contains(&css_property);
+        let inline_wins = !sheet_wins(&sheet, important, ctx.table, ctx.tree);
+        let applied = match input.declared(css_property).filter(|_| inline_wins) {
             Some(raw) => geometry.apply(&mut layers, raw),
-            None => match decided(css_property) {
+            None if axis && inline_wins && input.declared("mask-position").is_some() => continue,
+            None => match sheet {
+                Decision::Winner {
+                    declaration_css_property,
+                    ..
+                } if axis && declaration_css_property != css_property => continue,
                 Decision::Absent => Some(()),
                 Decision::Unresolved { reason, .. } => {
                     return unresolved(format!("{css_property}: {reason}"), reason);

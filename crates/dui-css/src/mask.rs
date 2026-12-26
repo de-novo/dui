@@ -22,6 +22,14 @@ pub const LONGHANDS: [&str; 8] = [
     "mask-composite",
 ];
 
+/// Blink exposes both axes of mask-position. These are alternate inputs, not
+/// additional resets when expanding the eight standard longhands.
+pub const POSITION_AXES: [&str; 2] = ["-webkit-mask-position-x", "-webkit-mask-position-y"];
+
+pub fn inputs() -> impl Iterator<Item = &'static str> {
+    LONGHANDS.into_iter().chain(POSITION_AXES)
+}
+
 /// A `none` layer among real images counts as a transparent black image (CSS Masking 1
 /// §7.1). It still takes part in compositing, so it is kept as a fully transparent tile.
 const TRANSPARENT: &str = "#00000000";
@@ -132,10 +140,12 @@ pub enum Geometry {
     Origin,
     Clip,
     Composite,
+    PositionX,
+    PositionY,
 }
 
 impl Geometry {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 9] = [
         Self::Mode,
         Self::Position,
         Self::Size,
@@ -143,12 +153,16 @@ impl Geometry {
         Self::Origin,
         Self::Clip,
         Self::Composite,
+        Self::PositionX,
+        Self::PositionY,
     ];
 
     pub fn css_property(self) -> &'static str {
         match self {
             Self::Mode => "mask-mode",
             Self::Position => "mask-position",
+            Self::PositionX => POSITION_AXES[0],
+            Self::PositionY => POSITION_AXES[1],
             Self::Size => "mask-size",
             Self::Repeat => "mask-repeat",
             Self::Origin => "mask-origin",
@@ -161,6 +175,7 @@ impl Geometry {
         match self {
             Self::Mode => "match-source",
             Self::Position => "0% 0%",
+            Self::PositionX | Self::PositionY => "0%",
             Self::Size => "auto",
             Self::Repeat => "repeat",
             Self::Origin | Self::Clip => "border-box",
@@ -171,6 +186,14 @@ impl Geometry {
     pub fn apply(self, layers: &mut [m::FillLayer], raw: &str) -> Option<()> {
         match self {
             Self::Position => fill::apply_position(layers, raw),
+            Self::PositionX | Self::PositionY => {
+                let raw = if matches!(css_text::css_wide_keyword(raw), Some("initial" | "unset")) {
+                    self.initial()
+                } else {
+                    raw
+                };
+                fill::apply_position_axis(layers, raw, self == Self::PositionX)
+            }
             Self::Size => fill::apply_size(layers, raw),
             Self::Repeat => fill::apply_repeat(layers, raw),
             Self::Mode => fill::apply_layer_list(layers, raw, mode, |layer, value| {
@@ -200,6 +223,18 @@ impl Geometry {
             match self {
                 Self::Mode => layer.mode = source.mode,
                 Self::Position => layer.position = source.position.clone(),
+                Self::PositionX | Self::PositionY => {
+                    let position = layer.position.get_or_insert_with(fill::default_position);
+                    let original = source
+                        .position
+                        .clone()
+                        .unwrap_or_else(fill::default_position);
+                    if self == Self::PositionX {
+                        position.x = original.x;
+                    } else {
+                        position.y = original.y;
+                    }
+                }
                 Self::Size => layer.size = source.size.clone(),
                 Self::Repeat => layer.repeat = source.repeat.clone(),
                 Self::Origin => layer.origin = source.origin,
@@ -381,14 +416,14 @@ pub fn parse_shorthand(raw: &str) -> Option<Vec<m::FillLayer>> {
 /// Whether a declaration feeds the composed `maskLayers` value. Legacy prefixed names count.
 pub fn input_property(css_property: &str) -> bool {
     let name = crate::legacy::canonical_property_name(css_property);
-    name == "mask" || LONGHANDS.contains(&name)
+    name == "mask" || inputs().any(|input| input == name)
 }
 
 /// The mask declarations of one declaration block, in source order. Slot 0 is the image
 /// list; the others follow [`Geometry::ALL`]. Each slot keeps whether it was `!important`.
 #[derive(Default)]
 pub struct MaskInput<'a> {
-    slots: [Option<(Cow<'a, str>, bool)>; 8],
+    slots: [Option<(Cow<'a, str>, bool)>; LONGHANDS.len() + POSITION_AXES.len()],
     failure: Option<String>,
 }
 
@@ -428,7 +463,7 @@ impl<'a> MaskInput<'a> {
             }
             return true;
         }
-        if !LONGHANDS.contains(&name) {
+        if !inputs().any(|input| input == name) {
             return false;
         }
         self.set(name, raw, important);
@@ -441,9 +476,17 @@ impl<'a> MaskInput<'a> {
     }
 
     fn set(&mut self, name: &str, raw: Cow<'a, str>, important: bool) {
-        let Some(index) = LONGHANDS.iter().position(|longhand| *longhand == name) else {
+        let Some(index) = inputs().position(|longhand| longhand == name) else {
             return;
         };
+        if POSITION_AXES.contains(&name)
+            && !important
+            && self
+                .slot("mask-position")
+                .is_some_and(|(_, earlier)| *earlier)
+        {
+            return;
+        }
         let slot = &mut self.slots[index];
         if slot
             .as_ref()
@@ -452,22 +495,37 @@ impl<'a> MaskInput<'a> {
             return;
         }
         *slot = Some((raw, important));
+        // A later pair replaces any earlier component of no greater importance.
+        // Keeping only surviving overrides makes css_text round-trip in slot order.
+        if name == "mask-position" {
+            for axis in &mut self.slots[LONGHANDS.len()..] {
+                if axis
+                    .as_ref()
+                    .is_some_and(|(_, earlier)| important || !earlier)
+                {
+                    *axis = None;
+                }
+            }
+        }
     }
 
     pub fn present(&self) -> bool {
         self.slots.iter().any(Option::is_some) || self.failure.is_some()
     }
 
-    /// The declared value of one standard longhand.
+    fn slot(&self, longhand: &str) -> Option<&(Cow<'a, str>, bool)> {
+        let index = inputs().position(|name| name == longhand)?;
+        self.slots[index].as_ref()
+    }
+
+    /// The declared value of one longhand or surviving axis override.
     pub fn declared(&self, longhand: &str) -> Option<&str> {
-        let index = LONGHANDS.iter().position(|name| *name == longhand)?;
-        self.slots[index].as_ref().map(|(raw, _)| raw.as_ref())
+        self.slot(longhand).map(|(raw, _)| raw.as_ref())
     }
 
     /// The declared longhands as `name: value` declarations in standard spelling.
     pub fn css_text(&self) -> String {
-        LONGHANDS
-            .iter()
+        inputs()
             .zip(&self.slots)
             .filter_map(|(name, slot)| slot.as_ref().map(|(raw, _)| format!("{name}: {raw}")))
             .collect::<Vec<_>>()
@@ -501,7 +559,7 @@ impl<'a> MaskInput<'a> {
             );
         }
         let importance = first.filter(|important| *important);
-        if self.failure.is_some() || self.slots.iter().all(Option::is_some) {
+        if self.failure.is_some() || self.slots[..LONGHANDS.len()].iter().all(Option::is_some) {
             return (compose(self), importance);
         }
         (unresolved(self.css_text(), INLINE_PENDING), importance)
@@ -536,6 +594,13 @@ pub fn compose(input: &MaskInput<'_>) -> V {
         return V::FillLayers { layers };
     }
     for geometry in Geometry::ALL {
+        if geometry == Geometry::Position
+            && POSITION_AXES
+                .iter()
+                .all(|name| input.declared(name).is_some())
+        {
+            continue;
+        }
         if let Some(raw) = input.declared(geometry.css_property())
             && geometry.apply(&mut layers, raw).is_none()
         {
@@ -566,6 +631,28 @@ mod tests {
             V::FillLayers { layers } => layers,
             other => panic!("not mask layers: {other:?}"),
         }
+    }
+
+    #[test]
+    fn mask_axes_survive_inline_serialization_only_when_they_win() {
+        let mut input = MaskInput::default();
+        input.push("mask-image", "url(a.svg)");
+        input.push("-webkit-mask-position-x", "80%");
+        input.push("mask-position", "10% 30%");
+        assert_eq!(input.declared("-webkit-mask-position-x"), None);
+        input.push_with_importance("-webkit-mask-position-y", "bottom", true);
+        input.push("mask-position", "20% 60%");
+        let round_trip = MaskInput::parse(&input.css_text());
+        assert_eq!(
+            layers(compose(&round_trip))[0].position,
+            fill::parse_position("20% 100%")
+        );
+        input.push_with_importance("mask-position", "40% 70%", true);
+        input.push("-webkit-mask-position-x", "0%");
+        assert_eq!(
+            layers(compose(&input))[0].position,
+            fill::parse_position("40% 70%")
+        );
     }
 
     #[test]

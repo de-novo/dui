@@ -134,6 +134,11 @@ fn composed_properties(css_property: &str, out: &mut BTreeSet<sm::StyleProperty>
         }
     }
 
+    // A proven non-none name isolates the element even outside a transition.
+    if name == "view-transition-name" {
+        out.insert(sm::StyleProperty::Isolation);
+    }
+
     // WrapCascade combines inherited and local winners after both parts
     // compete. A text-wrap declaration also writes the mode when omitted.
     if matches!(
@@ -312,6 +317,20 @@ mod tests {
         }
         assert!(!effective_model_properties("font-optical-sizing").contains(&P::FontOpticalSize));
         assert!(!effective_model_properties("font").contains(&P::FontSizeAdjust));
+    }
+
+    #[test]
+    fn overlapping_axes_and_transition_names_own_only_their_effects() {
+        for (name, expected) in [
+            ("-webkit-perspective-origin-x", P::PerspectiveOriginX),
+            ("-webkit-perspective-origin-y", P::PerspectiveOriginY),
+            ("-webkit-mask-position-x", P::MaskLayers),
+            ("-webkit-mask-position-y", P::MaskLayers),
+            ("view-transition-name", P::Isolation),
+        ] {
+            assert_eq!(effective_model_properties(name), [expected], "{name}");
+        }
+        assert!(effective_model_properties("view-transition-class").is_empty());
     }
 
     #[test]

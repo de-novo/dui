@@ -41,6 +41,12 @@ impl OriginPart {
     }
 }
 
+/// One component of a perspective origin. A vertical keyword cannot set x or vice versa.
+pub(crate) fn perspective_axis(raw: &str, horizontal: bool) -> Option<V> {
+    let part = OriginPart::parse(raw)?;
+    if horizontal { part.on_x() } else { part.on_y() }
+}
+
 fn percent(value: f64) -> V {
     V::Length {
         value,

@@ -94,6 +94,30 @@ fn inline_mask_longhands_combine_with_the_stylesheet_mask() {
         };
         layers.clone()
     };
+    // A sheet pair competes with each inline axis, and a sheet axis with an inline pair.
+    let mut pair = built_css_rule("p", 1, "mask-position", "12px 23px");
+    let mut axis = built_css_rule("x", 1, "-webkit-mask-position-x", "45px");
+    for rule in [&mut pair, &mut axis] {
+        rule["important"] = json!(true);
+        rule["declarations"][0]["important"] = json!(true);
+    }
+    let layers = layer(
+        vec![pair],
+        "mask-image: url(x.svg); -webkit-mask-position-x: 60px",
+    );
+    assert_eq!(
+        layers[0].position,
+        dui_css::fill::parse_position("12px 23px")
+    );
+    let layers = layer(
+        vec![axis],
+        "mask-image: url(x.svg); mask-position: 60px 70px",
+    );
+    assert_eq!(
+        layers[0].position,
+        dui_css::fill::parse_position("45px 70px")
+    );
+
     // The inline size applies to the stylesheet image instead of removing the mask.
     let layers = layer(
         vec![built_css_rule("r1", 1, "mask-image", "url(a.svg)")],
