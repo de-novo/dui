@@ -3,10 +3,17 @@
 use super::F;
 
 mod attributes;
+mod controls;
 mod font;
 mod winui;
 
 pub(super) fn prepare(fact: &mut F, id: &str, bundle: Option<&str>) {
+    if matches!(id.split_once('.'), Some(("Qt/QtQuick" | "WinUI/Controls", name)) if !name.contains('.'))
+        && crate::inputs::declarations::defining_rule(id).is_some()
+    {
+        controls::prepare(fact, id);
+        return;
+    }
     let raw = fact.at("value");
     // Pango suppression leaves the break possible, with no mark. The model's
     // text grammar requires a nonempty string. Keep the gap on this member
