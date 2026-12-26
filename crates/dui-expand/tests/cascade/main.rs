@@ -37,6 +37,7 @@ mod text;
 mod text_align;
 mod text_decoration;
 mod transform;
+mod typography;
 mod unmodeled;
 mod unreadable_sheets;
 mod user_agent;

@@ -147,6 +147,7 @@ fn declaration_is_final(css_property: &str) -> bool {
         css_property,
         "grid-template-areas"
             | "text-indent"
+            | "white-space"
             | "text-wrap-style"
             | "field-sizing"
             | "zoom"

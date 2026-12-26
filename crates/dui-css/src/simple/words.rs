@@ -11,6 +11,40 @@ pub(super) fn number(raw: &str) -> Option<f64> {
     })
 }
 
+/// Count components use CSS integer syntax. The model stores positive
+/// decimal counts without a sign or leading zeroes. A number calculation
+/// rounds only after it evaluates, as for the other CSS integer properties.
+pub(super) fn counts(raw: &str, max: usize) -> Option<V> {
+    let parts = crate::css_text::css_words(raw);
+    if parts.is_empty() || parts.len() > max {
+        return None;
+    }
+    let mut out = Vec::with_capacity(parts.len());
+    for part in parts {
+        if part == "auto" {
+            out.push(part.to_owned());
+            continue;
+        }
+        let value = if crate::math::complete_math_function_value(part) {
+            let result = number(part)?;
+            (result + 0.5).floor()
+        } else {
+            let digits = part.strip_prefix('+').unwrap_or(part);
+            if !digits.bytes().all(|ch| ch.is_ascii_digit()) {
+                return None;
+            }
+            f64::from(digits.parse::<u32>().ok()?)
+        };
+        if !value.is_finite() || value < 1.0 {
+            return None;
+        }
+        out.push(value.to_string());
+    }
+    Some(V::Keyword {
+        value: out.join(" "),
+    })
+}
+
 /// MathML Core §4.5 `math-depth`: a whole number, `auto-add`, or `add()` of a whole number.
 pub(super) fn math_depth(raw: &str) -> Option<V> {
     let lower = raw.to_ascii_lowercase();

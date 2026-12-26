@@ -650,9 +650,7 @@ fn typed(row: &SimpleCss, raw: &str) -> Option<V> {
         | SimpleValue::Shape { .. } => None,
         SimpleValue::Names { list, .. } => names(raw, list),
         SimpleValue::Text(_) => quoted_text(raw),
-        SimpleValue::Counts(_) => Some(V::Keyword {
-            value: lower.split_ascii_whitespace().collect::<Vec<_>>().join(" "),
-        }),
+        SimpleValue::Counts(max) => words::counts(&lower, max),
         SimpleValue::Color(_) => crate::value::color(raw),
         // `<number> | <percentage>` clamped to the unit interval is one CSS grammar,
         // shared by every opacity-like property (CSS Color 4 §3.3).

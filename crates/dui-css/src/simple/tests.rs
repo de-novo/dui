@@ -523,3 +523,34 @@ fn decoration_insets_keep_function_arguments_and_reject_partial_pairs() {
         assert_eq!(parse(invalid), None);
     }
 }
+
+#[test]
+fn hyphenation_counts_have_integer_syntax_and_keep_their_positions() {
+    let limit = |s| value("hyphenate-limit-chars", s);
+    for (raw, canonical) in [
+        ("+015", "15"),
+        ("000015", "15"),
+        ("AUTO 06", "auto 6"),
+        ("auto +6 auto", "auto 6 auto"),
+        ("auto 6 02", "auto 6 2"),
+        ("calc(12 + 3) auto calc(2.5)", "15 auto 3"),
+    ] {
+        assert_eq!(limit(raw), keyword(canonical), "{raw}");
+    }
+    for bad in [
+        "0",
+        "+0",
+        "-1",
+        "-0",
+        "1 0 0",
+        "auto 0 6",
+        "6.0",
+        "1e1",
+        "++6",
+        "auto 5 2 2",
+        "calc(6px)",
+        "1 !",
+    ] {
+        assert!(matches!(limit(bad), V::Unresolved { .. }), "{bad}");
+    }
+}

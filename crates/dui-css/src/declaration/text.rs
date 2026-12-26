@@ -8,6 +8,14 @@ use dui_core::source_model::{LengthUnit, StyleProperty as P, StyleValue as V};
 
 pub(super) fn declaration(name: &str, raw: &str) -> Option<(P, Option<V>)> {
     Some(match name {
+        "white-space" => (
+            P::WhiteSpace,
+            css_wide_keyword(raw)
+                .or_else(|| crate::value::white_space::parse(raw))
+                .map(|value| V::Keyword {
+                    value: value.to_owned(),
+                }),
+        ),
         "text-shadow" => (
             P::TextShadow,
             css_wide_keyword(raw)

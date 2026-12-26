@@ -9,35 +9,12 @@ use crate::cascade::inherit::font_state::InheritedContext;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// The two longhands of a `white-space` keyword: what happens to white space, and whether
-/// lines wrap (CSS Text 4 §3).
-const WHITE_SPACE_PARTS: [(&str, &str, &str); 6] = [
-    ("normal", "collapse", "wrap"),
-    ("nowrap", "collapse", "nowrap"),
-    ("pre", "preserve", "nowrap"),
-    ("pre-wrap", "preserve", "wrap"),
-    ("pre-line", "preserve-breaks", "wrap"),
-    ("break-spaces", "break-spaces", "wrap"),
-];
+use dui_css::value::white_space::{keyword_of, parts};
 
 const PARTS: [&str; 2] = ["white-space-collapse", "text-wrap-mode"];
 
 fn is_part(entry: &sm::UnmodeledStyle) -> bool {
     PARTS.contains(&entry.css_property.as_str())
-}
-
-fn parts(keyword: &str) -> Option<[&'static str; 2]> {
-    WHITE_SPACE_PARTS
-        .into_iter()
-        .find(|(name, _, _)| *name == keyword)
-        .map(|(_, collapse, mode)| [collapse, mode])
-}
-
-fn keyword_of([collapse, mode]: [&str; 2]) -> Option<&'static str> {
-    WHITE_SPACE_PARTS
-        .into_iter()
-        .find(|part| part.1 == collapse && part.2 == mode)
-        .map(|(keyword, _, _)| keyword)
 }
 
 /// CSS Text 4: white-space sets both collapse and wrapping. text-wrap and
