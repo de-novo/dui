@@ -1,5 +1,5 @@
-// Exercise the two axes independently. The SDK receives just Android resources.
-// The converter gets those same resources, never SDK pixels or layout answers.
+// Exercise the two axes independently. Both runs receive Android resources
+// and requested offsets. No SDK pixels or layout answers enter the model.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { join, resolve } from "node:path";
@@ -134,11 +134,31 @@ async function compare(dir: string, tools: string) {
         const { open, unresolved, unrenderable, error }: Report = report(out, name);
         assert.ok(!error);
         const delta = different(sdk, actual);
-        rows.push({ w, h, z, name, ...delta, open, unresolved, unrenderable });
+        const fromFlat = shapes.has(name)
+          ? different(sdk, image(join(dir, "sdk", folder), "flat")).count
+          : undefined;
+        rows.push({ w, h, z, name, ...delta, fromFlat, open, unresolved, unrenderable });
         console.log(folder, name, delta.count, delta.peak);
       }
     }
   fs.writeFileSync(join(dir, "positions.json"), JSON.stringify(rows, null, 2) + "\n");
+  assert.equal(rows.length, 4 * layouts.size);
+  for (const row of rows) {
+    const { name, w, z, count, open, unrenderable, unresolved } = row;
+    const key = [name, w, z].join("/");
+    if (shapes.has(name) && name !== "flat") continue;
+    assert.equal(count, 0, key);
+    assert.deepEqual(unrenderable, [], key);
+    assert.deepEqual(unresolved, [], key);
+    const xml = layouts.get(name);
+    assert.ok(xml);
+    if (name === "flat" || xml.includes('android:scrollbars="none"'))
+      assert.deepEqual(open, [], key);
+    else {
+      assert.equal(open.length, 1, key);
+      assert.match(JSON.stringify(open), /scroll position.*fades/, key);
+    }
+  }
 }
 fixtures();
 surfaces();

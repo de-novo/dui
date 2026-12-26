@@ -3099,6 +3099,7 @@
       "source": "measured",
       "open": [
         {
+          "if": ["!given:scrollbarWidth=none"],
           "what": "Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls"
         }
       ],

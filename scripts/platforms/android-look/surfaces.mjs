@@ -94,7 +94,7 @@ export function scrollbar(facts) {
         thumb("lying", "variant:horizontal", { left: 0, bottom: 0, height: thickness(height), width: extent }),
       ],
     },
-    ["Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls"],
+    [{ if: ["!given:scrollbarWidth=none"], what: "Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls" }],
   );
 }
 

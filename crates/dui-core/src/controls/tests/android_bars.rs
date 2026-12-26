@@ -13,16 +13,15 @@ fn bar(horizontal: bool, extent: bool, style: Value) -> SourceModel {
     let mut result = model(control, &["content"], style);
     expand(&mut result, ColorScheme::Light).expect("scrollbar");
     validate(&result).expect("valid parts");
-    let open = root(&result)
+    result
+}
+
+fn diagnostics(result: &SourceModel) -> &[String] {
+    root(result)
         .control
         .as_ref()
         .and_then(|c| c.open.as_ref())
-        .expect("diagnostics");
-    assert!(
-        open.iter()
-            .any(|reason| reason.contains("scroll position") && reason.contains("fades"))
-    );
-    result
+        .expect("diagnostics")
 }
 
 fn style(property: &str, value: Value) -> Value {
@@ -40,6 +39,11 @@ fn measured_thickness_is_only_a_default_on_either_axis() {
             );
             for (style, amount) in [(own, 9.), (json!([]), 4.)] {
                 let drawn = bar(horizontal, extent, style);
+                assert!(
+                    diagnostics(&drawn).iter().any(
+                        |reason| reason.contains("scroll position") && reason.contains("fades")
+                    )
+                );
                 let element = root(&drawn);
                 let thickness = match (extent, horizontal) {
                     (true, true) => value(part(element, "lying"), P::Height),
@@ -64,6 +68,7 @@ fn no_bar_has_neither_a_default_gutter_nor_an_extent_part() {
         for extent in [false, true] {
             let none = style("scrollbarWidth", json!({"kind":"keyword","value":"none"}));
             let drawn = bar(horizontal, extent, none);
+            assert!(diagnostics(&drawn).is_empty());
             let element = root(&drawn);
             assert!(
                 !element
