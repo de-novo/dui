@@ -1,7 +1,7 @@
 //! Flutter 3.50.4, dart:ui FontFeature and FontVariation in
 //! engine/src/flutter/lib/ui/text.dart. The engine decodes each list in
 //! paragraph_builder.cc and assigns by tag in txt/src/txt/font_features.cc.
-use super::{Change, Result, Scope, V, bare, json, text};
+use super::{V, bare, json};
 use std::collections::BTreeMap;
 
 fn tag(value: &V) -> Option<&str> {
@@ -166,7 +166,7 @@ fn normalize(value: &mut V, features: bool) -> Option<()> {
     Some(())
 }
 
-fn prepare(value: &mut V, field: &str) -> Option<()> {
+pub(super) fn prepare(value: &mut V, field: &str) -> Option<()> {
     if !field.is_empty() {
         return normalize(value, field == "fontFeatures");
     }
@@ -178,26 +178,6 @@ fn prepare(value: &mut V, field: &str) -> Option<()> {
         }
     }
     Some(())
-}
-
-pub(super) fn settings(s: &Scope, c: &mut Change) -> Result<()> {
-    let mut replacements = BTreeMap::new();
-    for &i in &s.ids {
-        let original = &s.facts[i];
-        if original.get("problem").is_some() || original.get("value").is_none() {
-            continue;
-        }
-        let mut fact = original.clone();
-        if prepare(&mut fact["value"], text(&s.rule["field"])).is_none() {
-            fact["problem"] = json!("Invalid Flutter font feature or variation");
-            fact["value"] = V::Null;
-        }
-        if fact != *original {
-            replacements.insert(i, fact);
-        }
-    }
-    c.instead = Some(replacements);
-    Ok(())
 }
 
 #[cfg(test)]

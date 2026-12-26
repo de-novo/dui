@@ -14635,6 +14635,12 @@
           "field": "color"
         },
         {
+          "property": "background",
+          "kind": "rgba",
+          "unset": true,
+          "field": "backgroundColor"
+        },
+        {
           "property": "fontSize",
           "kind": "dp",
           "unset": true,
@@ -14661,6 +14667,13 @@
           "kind": "family",
           "unset": true,
           "field": "fontFamily"
+        },
+        {
+          "property": "fontFamily",
+          "kind": "families",
+          "unset": true,
+          "field": "fontFamilyFallback",
+          "precedence": 1
         },
         {
           "property": "fontFeatures",
@@ -14710,6 +14723,12 @@
           "field": "leadingDistribution"
         },
         {
+          "property": "textShadow",
+          "kind": "flutterShadows",
+          "unset": true,
+          "field": "shadows"
+        },
+        {
           "property": "textDecorationLine",
           "kind": "keywordSet",
           "unset": true,
@@ -14739,6 +14758,12 @@
             "wavy": "wavy"
           },
           "field": "decorationStyle"
+        },
+        {
+          "property": "textDecorationThickness",
+          "kind": "dp",
+          "unset": true,
+          "field": "decorationThickness"
         },
         {
           "property": "contentLanguage",
@@ -16658,6 +16683,12 @@
           "field": "color"
         },
         {
+          "property": "background",
+          "kind": "rgba",
+          "unset": true,
+          "field": "backgroundColor"
+        },
+        {
           "property": "fontSize",
           "kind": "dp",
           "unset": true,
@@ -16684,6 +16715,13 @@
           "kind": "family",
           "unset": true,
           "field": "fontFamily"
+        },
+        {
+          "property": "fontFamily",
+          "kind": "families",
+          "unset": true,
+          "field": "fontFamilyFallback",
+          "precedence": 1
         },
         {
           "property": "fontFeatures",
@@ -16739,6 +16777,12 @@
           "field": "leadingDistribution"
         },
         {
+          "property": "textShadow",
+          "kind": "flutterShadows",
+          "unset": true,
+          "field": "shadows"
+        },
+        {
           "property": "textDecorationLine",
           "kind": "keywordSet",
           "unset": true,
@@ -16768,6 +16812,12 @@
             "wavy": "wavy"
           },
           "field": "decorationStyle"
+        },
+        {
+          "property": "textDecorationThickness",
+          "kind": "dp",
+          "unset": true,
+          "field": "decorationThickness"
         },
         {
           "property": "contentLanguage",
