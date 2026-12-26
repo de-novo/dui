@@ -37436,13 +37436,15 @@
       "canonicalCssProperty": "isolation",
       "cssInputNames": [
         "all",
-        "isolation"
+        "isolation",
+        "view-transition-name"
       ],
       "directChromeCssInputNames": [
         "isolation"
       ],
       "effectClasses": [
         "conservative",
+        "hint",
         "paint"
       ],
       "effectDetails": [
@@ -37459,11 +37461,19 @@
           "category": "paint",
           "classified": true,
           "cssProperty": "isolation"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "hint",
+          "classified": true,
+          "cssProperty": "view-transition-name"
         }
       ],
       "effectiveChromeCssInputNames": [
         "all",
-        "isolation"
+        "isolation",
+        "view-transition-name"
       ],
       "gpuiExamples": {
         "chrome": 4,
@@ -37522,7 +37532,8 @@
         ],
         "Web": [
           "all",
-          "isolation"
+          "isolation",
+          "view-transition-name"
         ],
         "iOS": [
           "iOS/SwiftUICore.View.compositingGroup()",
@@ -53368,12 +53379,16 @@
     },
     {
       "affectsGeometry": true,
-      "canonicalCssProperty": null,
+      "canonicalCssProperty": "-webkit-perspective-origin-x",
       "cssInputNames": [
         "-webkit-perspective-origin",
+        "-webkit-perspective-origin-x",
+        "all",
         "perspective-origin"
       ],
-      "directChromeCssInputNames": [],
+      "directChromeCssInputNames": [
+        "-webkit-perspective-origin-x"
+      ],
       "effectClasses": [
         "conservative"
       ],
@@ -53390,11 +53405,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "-webkit-perspective-origin-x"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "perspective-origin"
         }
       ],
       "effectiveChromeCssInputNames": [
         "-webkit-perspective-origin",
+        "-webkit-perspective-origin-x",
+        "all",
         "perspective-origin"
       ],
       "gpuiExamples": {
@@ -53443,6 +53474,8 @@
       "sourceInputs": {
         "Web": [
           "-webkit-perspective-origin",
+          "-webkit-perspective-origin-x",
+          "all",
           "perspective-origin"
         ]
       },
@@ -53451,12 +53484,16 @@
     },
     {
       "affectsGeometry": true,
-      "canonicalCssProperty": null,
+      "canonicalCssProperty": "-webkit-perspective-origin-y",
       "cssInputNames": [
         "-webkit-perspective-origin",
+        "-webkit-perspective-origin-y",
+        "all",
         "perspective-origin"
       ],
-      "directChromeCssInputNames": [],
+      "directChromeCssInputNames": [
+        "-webkit-perspective-origin-y"
+      ],
       "effectClasses": [
         "conservative"
       ],
@@ -53473,11 +53510,27 @@
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "-webkit-perspective-origin-y"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
           "cssProperty": "perspective-origin"
         }
       ],
       "effectiveChromeCssInputNames": [
         "-webkit-perspective-origin",
+        "-webkit-perspective-origin-y",
+        "all",
         "perspective-origin"
       ],
       "gpuiExamples": {
@@ -53526,6 +53579,8 @@
       "sourceInputs": {
         "Web": [
           "-webkit-perspective-origin",
+          "-webkit-perspective-origin-y",
+          "all",
           "perspective-origin"
         ]
       },
@@ -67622,6 +67677,8 @@
         "-webkit-mask-image",
         "-webkit-mask-origin",
         "-webkit-mask-position",
+        "-webkit-mask-position-x",
+        "-webkit-mask-position-y",
         "-webkit-mask-repeat",
         "-webkit-mask-size",
         "all",
@@ -67636,6 +67693,8 @@
         "mask-size"
       ],
       "directChromeCssInputNames": [
+        "-webkit-mask-position-x",
+        "-webkit-mask-position-y",
         "mask",
         "mask-clip",
         "mask-composite",
@@ -67692,6 +67751,20 @@
           "category": "paint",
           "classified": true,
           "cssProperty": "-webkit-mask-position"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "-webkit-mask-position-x"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "-webkit-mask-position-y"
         },
         {
           "affectsLayout": false,
@@ -67785,6 +67858,8 @@
         "-webkit-mask-image",
         "-webkit-mask-origin",
         "-webkit-mask-position",
+        "-webkit-mask-position-x",
+        "-webkit-mask-position-y",
         "-webkit-mask-repeat",
         "-webkit-mask-size",
         "all",
@@ -67849,6 +67924,8 @@
           "-webkit-mask-image",
           "-webkit-mask-origin",
           "-webkit-mask-position",
+          "-webkit-mask-position-x",
+          "-webkit-mask-position-y",
           "-webkit-mask-repeat",
           "-webkit-mask-size",
           "all",
@@ -82524,34 +82601,6 @@
     },
     {
       "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "-webkit-mask-position-x"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "-webkit-mask-position-y"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "-webkit-perspective-origin-x"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "-webkit-perspective-origin-y"
-    },
-    {
-      "affectsLayout": false,
       "affectsPaint": false,
       "category": "print",
       "classified": true,
@@ -83203,13 +83252,6 @@
     },
     {
       "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "hint",
-      "classified": true,
-      "cssProperty": "view-transition-name"
-    },
-    {
-      "affectsLayout": false,
       "affectsPaint": false,
       "category": "hint",
       "classified": true,
@@ -83602,7 +83644,7 @@
           "unattributed": 0,
           "unresolved": 338
         },
-        "linked": 617,
+        "linked": 622,
         "mappedProperties": 338,
         "noGpuiData": 0,
         "noWrites": 0,
@@ -83610,7 +83652,7 @@
         "partialGpui": 29,
         "registered": 733,
         "resetOnly": 4,
-        "unconverted": 116,
+        "unconverted": 111,
         "withoutGpuiExample": 15
       },
       "WinUI": {
@@ -83722,6 +83764,6 @@
         "withoutGpuiExample": 9
       }
     },
-    "unmappedChromeProperties": 116
+    "unmappedChromeProperties": 111
   }
 }

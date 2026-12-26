@@ -22,7 +22,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 - Model properties: 553
 - Measured Chrome CSS properties: 733
-- Measured Chrome CSS properties with no model mapping: 116
+- Measured Chrome CSS properties with no model mapping: 111
 - Model properties with zero supported renderer cells anywhere: 52
 - Top-level input registry files: 19
 
@@ -60,7 +60,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 120 | 0 | 0 | 4 | 15 | 19 | 46 | 11 | 1 |
 | `Qt` | 29 | 29 | 0 | 0 | 0 | 24 | 20 | 0 | 0 | 1 | 2 | — | — | — | — |
 | `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 9 | — | — | — | — |
-| `Web` | 733 | 617 | 0 | 0 | 0 | 116 | 334 | 4 | 0 | 11 | 29 | — | — | — | — |
+| `Web` | 733 | 622 | 0 | 0 | 0 | 111 | 334 | 4 | 0 | 11 | 29 | — | — | — | — |
 | `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 0 | 0 | 1 | 3 | — | — | — | — |
 | `iOS` | 1011 | 908 | 436 | 102 | 1 | 1518 | 240 | 0 | 0 | 16 | 55 | 97 | 465 | 19 | 2 |
 | `macOS` | 475 | 467 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 9 | 20 | 23 | 92 | 3 | 2 |
@@ -217,7 +217,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `transform` | `-webkit-transform`, `all`, `rotate`, `scale`, `transform`, `translate` | conservative, transform | yes | no | 9 | 31 | 23 | — | 3 | 3 | 1 | 6 | 8 | 36 | 16 | 0/7 | 6/7 | 0/7 | 0/7 | 0/7 | 0/7 | 6/7 | layout 6/7 |
 | `transformOriginX` | `-webkit-transform-origin`, `-webkit-transform-origin-x`, `-webkit-transform-origin-y`, `-webkit-transform-origin-z`, `all`, `transform-origin` | conservative, transform | yes | no | 2 | 6 | 15 | — | 2 | 2 | 1 | 6 | 4 | 9 | 12 | 0/21 | 36/37 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | layout 36/37 |
 | `transformOriginY` | `-webkit-transform-origin`, `-webkit-transform-origin-x`, `-webkit-transform-origin-y`, `-webkit-transform-origin-z`, `all`, `transform-origin` | conservative, transform | yes | no | 2 | 6 | 15 | — | 2 | 2 | 1 | 6 | 4 | 9 | 12 | 0/21 | 36/37 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | layout 36/37 |
-| `isolation` | `all`, `isolation` | conservative, paint | no | no | — | 3 | — | — | 1 | — | 1 | 2 | — | 2 | 1 | 0/5 | 4/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | 4/5 |
+| `isolation` | `all`, `isolation`, `view-transition-name` | conservative, hint, paint | no | no | — | 3 | — | — | 1 | — | 1 | 3 | — | 2 | 1 | 0/5 | 4/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | 4/5 |
 | `fontOpticalSize` | — | — | yes | yes | — | — | — | — | — | — | — | — | — | — | — | 0/22 | 37/38 | 0/22 | 0/22 | 0/22 | 0/22 | 37/38 | layout 37/38 |
 | `lineSpacing` | — | — | yes | no | 1 | — | — | — | 2 | — | — | — | — | 3 | 1 | 0/21 | 36/37 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | layout 36/37 |
 | `colorScheme` | `all`, `color-scheme` | conservative | no | no | 1 | — | 7 | — | 2 | — | — | 2 | — | 19 | 2 | 0/6 | 5/6 | 0/6 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
@@ -336,8 +336,8 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `overflowClipRadius` | — | — | yes | no | — | 1 | — | — | — | — | — | — | — | — | — | 0/0 | 0/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 0/37 |
 | `resizeHandle` | `all`, `resize` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 6/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | layout 6/7 |
 | `perspectiveDistance` | `-webkit-perspective`, `all`, `perspective` | conservative | yes | no | — | — | — | — | — | — | — | 3 | 2 | 1 | — | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
-| `perspectiveOriginX` | `-webkit-perspective-origin`, `perspective-origin` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
-| `perspectiveOriginY` | `-webkit-perspective-origin`, `perspective-origin` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
+| `perspectiveOriginX` | `-webkit-perspective-origin`, `-webkit-perspective-origin-x`, `all`, `perspective-origin` | conservative | yes | no | — | — | — | — | — | — | — | 4 | — | — | — | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
+| `perspectiveOriginY` | `-webkit-perspective-origin`, `-webkit-perspective-origin-y`, `all`, `perspective-origin` | conservative | yes | no | — | — | — | — | — | — | — | 4 | — | — | — | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
 | `transformDepthMode` | `-webkit-transform-style`, `all`, `transform-style` | conservative | yes | no | — | — | — | — | — | — | — | 3 | — | 1 | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `backFaceVisibility` | `-webkit-backface-visibility`, `all`, `backface-visibility` | conservative | yes | no | — | — | — | — | — | — | 1 | 3 | — | 1 | 1 | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `transformOriginZ` | `-webkit-transform-origin`, `-webkit-transform-origin-x`, `-webkit-transform-origin-y`, `-webkit-transform-origin-z`, `all`, `transform-origin` | conservative, transform | yes | no | — | — | — | — | — | — | — | 6 | — | 1 | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |
@@ -483,7 +483,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `lineThroughColor` | — | — | no | no | — | — | — | 2 | 3 | — | — | — | — | 4 | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
 | `lineThroughStyle` | — | — | no | no | — | — | — | 2 | 4 | — | — | — | — | 4 | — | 0/0 | 8/9 | 0/0 | 0/0 | 0/0 | 0/0 | 8/9 | 8/9 |
 | `minLines` | — | — | yes | no | 2 | 2 | 5 | — | — | — | — | — | — | 1 | 1 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |
-| `maskLayers` | `-webkit-mask`, `-webkit-mask-clip`, `-webkit-mask-composite`, `-webkit-mask-image`, `-webkit-mask-origin`, `-webkit-mask-position`, `-webkit-mask-repeat`, `-webkit-mask-size`, `all`, `mask`, `mask-clip`, `mask-composite`, `mask-image`, `mask-mode`, `mask-origin`, `mask-position`, `mask-repeat`, `mask-size` | conservative, paint | no | no | — | — | — | — | — | — | — | 18 | — | 2 | 1 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
+| `maskLayers` | `-webkit-mask`, `-webkit-mask-clip`, `-webkit-mask-composite`, `-webkit-mask-image`, `-webkit-mask-origin`, `-webkit-mask-position`, `-webkit-mask-position-x`, `-webkit-mask-position-y`, `-webkit-mask-repeat`, `-webkit-mask-size`, `all`, `mask`, `mask-clip`, `mask-composite`, `mask-image`, `mask-mode`, `mask-origin`, `mask-position`, `mask-repeat`, `mask-size` | conservative, paint | no | no | — | — | — | — | — | — | — | 20 | — | 2 | 1 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `filter` | `-webkit-filter`, `all`, `filter` | conservative, paint | yes | no | — | 10 | 11 | — | 3 | — | 1 | 3 | — | 19 | 15 | 0/0 | 13/14 | 0/0 | 0/0 | 0/0 | 0/0 | 13/14 | layout 13/14 |
 | `offsetPath` | `offset`, `offset-path` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 11/12 | 0/0 | 0/0 | 0/0 | 0/0 | 11/12 | layout 11/12 |
 | `offsetDistance` | `all`, `offset`, `offset-distance` | conservative | yes | no | — | — | — | — | — | — | — | 3 | — | — | — | 0/0 | 36/37 | 0/0 | 0/0 | 0/0 | 0/0 | 36/37 | layout 36/37 |
@@ -682,10 +682,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `-webkit-box-ordinal-group` | conservative |
 | `-webkit-box-orient` | conservative |
 | `-webkit-box-pack` | conservative |
-| `-webkit-mask-position-x` | paint |
-| `-webkit-mask-position-y` | paint |
-| `-webkit-perspective-origin-x` | conservative |
-| `-webkit-perspective-origin-y` | conservative |
 | `-webkit-print-color-adjust` | print |
 | `-webkit-rtl-ordering` | conservative |
 | `-webkit-tap-highlight-color` | interaction |
@@ -779,7 +775,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `view-timeline-name` | conservative |
 | `view-transition-class` | hint |
 | `view-transition-group` | hint |
-| `view-transition-name` | hint |
 | `view-transition-scope` | hint |
 | `window-drag` | interaction |
 
