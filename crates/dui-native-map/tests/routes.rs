@@ -16,6 +16,32 @@ static TABLE: LazyLock<Value> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../../rules/input/native.v1.json")).expect("registry")
 });
 
+#[test]
+fn constants_on_named_calls_have_a_trigger() {
+    // Only a whole-value rule has an implicit argument. A named call must
+    // bind each constant to an argument or explicitly allow a bare call.
+    let bound = |write: &Value| {
+        write["field"].as_str().is_some_and(|s| !s.is_empty())
+            || write["fields"].as_object().is_some_and(|m| !m.is_empty())
+    };
+    for entry in TABLE["entries"].as_array().expect("entries") {
+        let Some(writes) = entry["writes"].as_array() else {
+            continue;
+        };
+        if !writes.iter().any(bound) && entry["required"].is_null() && entry["accepts"].is_null() {
+            continue;
+        }
+        for write in writes.iter().filter(|w| w["kind"] == "constant") {
+            assert!(
+                bound(write) || write["always"] == true,
+                "{}: {} needs field, fields or always",
+                entry["input"],
+                write["property"]
+            );
+        }
+    }
+}
+
 fn rule(input: &str) -> &'static Value {
     let name = INPUTS.as_ref().expect("inputs").lookup(input).2;
     TABLE["entries"]

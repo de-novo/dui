@@ -176,7 +176,7 @@ test("Compose lights, materials and reliefs follow their constructors", () => {
   assert.equal(surface.borderTopLeftRadius, "9999dp");
 });
 
-test("Compose bullets, text backgrounds and text motion", () => {
+test("Compose bullets and text motion", () => {
   const B = C + "ui.text.AnnotatedString.Builder.";
   // `Bullet.Default`: a circle of 0.25em, 0.25em before the text, in an indentation of 1em.
   assert.deepEqual(drawn([B + "withBulletList", {}]), {
@@ -196,11 +196,7 @@ test("Compose bullets, text backgrounds and text motion", () => {
   assert.equal(drawn([B + "pushBullet", bullet()]).listStyleType, "square");
   open([B + "pushBullet", bullet({ "bullet.height": em(0.25) })]);
   open([B + "pushBullet", bullet({ "bullet.brush": v([255, 0, 0, 255]) })]);
-  const spread = { left: dp(2), top: dp(1), right: dp(4), bottom: dp(1) };
   const T = C + "ui.text.";
-  const behind = drawn([T + "BackgroundAnnotation.spread", spread, undefined, { direction: "rtl" }]);
-  assert.deepEqual([behind.textBackgroundSpreadStart, behind.textBackgroundSpreadEnd], ["4dp", "2dp"]);
-  open([T + "BackgroundAnnotation.spread", spread]);
   // `TextMotion.android.kt`: Static puts glyphs on whole pixels, Animated between them. The
   // hinting that Static turns on rounds the advances and changes no picture (measured).
   assert.deepEqual(drawn([T + "TextStyle.textMotion", "Static"]), {
@@ -211,6 +207,74 @@ test("Compose bullets, text backgrounds and text motion", () => {
     glyphPlacement: "subpixel",
     glyphAdvanceRounding: "none",
   });
+});
+
+const annotation = C + "ui.text.BackgroundAnnotation.";
+const spread = (value, direction) => [annotation + "spread", value, undefined, { direction }];
+const sides = { left: dp(2), top: dp(-1), right: dp(4), bottom: dp(0) };
+
+test("Compose spread alone sets line height for the background, independently of ink", () => {
+  // Compose's fillRangeBoundingBoxes uses the line top and bottom. SpreadValues
+  // adds physical edges to that box. An equal pair needs no direction.
+  const ink = [annotation + "color", [20, 40, 80, 128]];
+  assert.deepEqual(drawn(ink), { background: "#14285080" });
+  for (const [direction, right, start, end] of [
+    [undefined, 2, 2, 2],
+    ["ltr", 4, 2, 4],
+    ["rtl", 4, 4, 2],
+  ]) {
+    const input = spread({ ...sides, right: dp(right) }, direction);
+    const expected = {
+      textBackgroundHeight: "line",
+      textBackgroundSpreadTop: "-1dp",
+      textBackgroundSpreadBottom: "0dp",
+      textBackgroundSpreadStart: start + "dp",
+      textBackgroundSpreadEnd: end + "dp",
+    };
+    assert.deepEqual(drawn(input), expected);
+    for (const pair of [[input, ink], [ink, input]])
+      assert.deepEqual(drawn(...pair), { ...expected, background: "#14285080" });
+  }
+});
+
+test("Compose spread and mergeLines share a single background height in either order", () => {
+  const input = spread(sides, "ltr");
+  for (const merged of [false, true]) {
+    const join = [annotation + "mergeLines", merged];
+    const expected = { textBackgroundJoin: merged ? "merged" : "separate", textBackgroundHeight: "line" };
+    assert.deepEqual(drawn(join), expected);
+    for (const pair of [[join, input], [input, join]]) {
+      const { style, unresolvedStyle } = convert(...pair);
+      assert.deepEqual(unresolvedStyle, []);
+      assert.equal(style.filter((item) => item.property === "textBackgroundHeight").length, 1);
+      assert.deepEqual(drawn(...pair), { ...drawn(input), ...expected });
+    }
+  }
+});
+
+test("only supplied spread edges contribute and failed calls write no constants", () => {
+  assert.deepEqual(drawn(spread({})), {});
+  for (const [edge, suffix] of [["top", "Top"], ["bottom", "Bottom"], ["left", "End"], ["right", "Start"]])
+    assert.deepEqual(drawn(spread({ [edge]: dp(3) }, "rtl")), {
+      textBackgroundHeight: "line",
+      ["textBackgroundSpread" + suffix]: "3dp",
+    });
+  for (const bad of [
+    spread(null), spread(undefined), spread(sides), spread(sides, "unknown"),
+    spread({ left: dp(3) }), spread({ ...sides, top: em(2) }, "ltr"),
+    spread({ ...sides, right: dp(null) }, "rtl"), spread({ ...sides, extra: dp(1) }, "ltr"),
+  ]) {
+    const { style, unresolvedStyle } = convert(bad);
+    assert.deepEqual(style, []);
+    assert.equal(unresolvedStyle.length, 1);
+  }
+  const join = [annotation + "mergeLines", false];
+  const invalid = spread({ top: em(3) });
+  for (const pair of [[join, invalid], [invalid, join]]) {
+    const { style, unresolvedStyle } = convert(...pair);
+    assert.deepEqual(style, convert(join).style);
+    assert.equal(unresolvedStyle.length, 1);
+  }
 });
 
 test("Compose color matrices, offsets and image fits", () => {
