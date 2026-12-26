@@ -8,6 +8,7 @@ mod compose;
 mod docs;
 mod ledger;
 mod replicators;
+pub(crate) mod shape_controls;
 use crate::{Result, gpui_style, output};
 pub(crate) use apple::FIXTURE as APPLE_METRICS;
 pub(crate) use catalyst::{FIXTURE as CATALYST_METRICS, HOST as CATALYST_HOST};
@@ -153,6 +154,7 @@ fn validate_proofs(proofs: &Proofs) -> Result {
     apple::verify(proofs, &web)?;
     arrows::verify(proofs, &web)?;
     apple_controls::verify(proofs)?;
+    shape_controls::verify(proofs, &web)?;
     apple_safe::verify(proofs)?;
     catalyst::verify(proofs, &web)?;
     compose::verify(proofs, &web)
@@ -214,6 +216,9 @@ fn from_host<'a>(cell: &'a str, proofs: &Proofs) -> Row<'a> {
                 reason: None,
                 detail: Some(detail),
             };
+        }
+        if shape_controls::HOSTS.contains(&key.as_str()) {
+            return shape_controls::comparison(key, cell, detail);
         }
         if apple_controls::HOSTS.contains(&key.as_str()) {
             return apple_controls::comparison(key, cell, detail);
