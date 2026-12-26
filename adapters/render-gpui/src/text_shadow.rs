@@ -84,16 +84,19 @@ pub fn installed_fonts() -> Option<Arc<dyn PlatformTextSystem>> {
     INSTALLED.with(|installed| installed.borrow().clone())
 }
 
-/// Give this thread the text system of the platform with the bundled font, as an app does.
-#[cfg(all(test, target_os = "macos"))]
+/// Register the bundled font without opening a window or connecting to a display.
+#[cfg(all(test, not(target_family = "wasm")))]
 pub(crate) fn install_for_test() {
+    #[cfg(target_os = "macos")]
     let fonts = gpui_platform_apple::AppleTextSystem::new();
+    #[cfg(not(target_os = "macos"))]
+    let fonts = gpui_renderer_wgpu::CosmicTextSystem::new_without_system_fonts("Roboto");
     fonts
         .add_fonts(vec![std::borrow::Cow::Borrowed(
             damascene_fonts_roboto::ROBOTO_REGULAR,
         )])
         .expect("the bundled font");
-    INSTALLED.with(|installed| *installed.borrow_mut() = Some(Arc::new(fonts)));
+    install_for_layout(Arc::new(fonts));
 }
 
 /// The platform text system that shaped this window's lines, for other modules that read

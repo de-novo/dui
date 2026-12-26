@@ -89,7 +89,7 @@ impl GpuiTextMeasurer {
         self.coverage.count_line(&line);
         // CSS letter-spacing applies after every typographic character, including the last.
         let width = tracked_width(
-            line.width,
+            &line,
             text,
             style.font.letter_spacing,
             style.font.word_spacing,
