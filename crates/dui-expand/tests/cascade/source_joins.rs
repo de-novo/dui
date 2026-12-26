@@ -23,34 +23,42 @@ fn split_owners_follow_the_winning_compiled_longhand() {
         ("text-decoration-inset", "3px 12%"),
         ("initial-letter", "3.5 2"),
         ("font-size-adjust", "cap-height 0.8"),
-        ("text-fit", "per-line shrink 80%"),
-        ("text-fit", "grow 150%"),
         ("offset-path", "path('M0 0 L20 20')"),
         ("offset-rotate", "reverse 20deg"),
         ("offset-anchor", "10% 35%"),
         ("offset-position", "5px 6px"),
     ] {
-        let elements = expand_stylesheet(
-            &format!(".a {{ {name}: {value}; }} .bad {{ {name}: invalid-input; }}"),
-            &["a", "bad", "absent"],
-        );
-        let canonical = dui_css::legacy::canonical_property_name(name);
-        let values = dui_css::simple::split(canonical, value)
-            .or_else(|| dui_css::motion::split(canonical, value))
-            .expect("fixture splits");
-        for (property, expected) in values {
-            assert_eq!(winner(&elements[0], property), &expected, "{name}: {value}");
-            for element in &elements[1..] {
-                let supplied = element
-                    .style
-                    .iter()
-                    .any(|d| d.property == property && !matches!(d.value, V::Unresolved { .. }));
-                assert!(
-                    !supplied,
-                    "{name} unexpectedly supplies {property:?} on {}",
-                    element.id
-                );
-            }
+        check_split_winner(name, value);
+    }
+}
+
+#[test]
+fn text_fit_limits_have_explicit_winners_in_both_directions() {
+    check_split_winner("text-fit", "shrink per-line 80%");
+    check_split_winner("text-fit", "grow 150%");
+}
+
+fn check_split_winner(name: &str, value: &str) {
+    let elements = expand_stylesheet(
+        &format!(".a {{ {name}: {value}; }} .bad {{ {name}: invalid-input; }}"),
+        &["a", "bad", "absent"],
+    );
+    let canonical = dui_css::legacy::canonical_property_name(name);
+    let values = dui_css::simple::split(canonical, value)
+        .or_else(|| dui_css::motion::split(canonical, value))
+        .expect("fixture splits");
+    for (property, expected) in values {
+        assert_eq!(winner(&elements[0], property), &expected, "{name}: {value}");
+        for element in &elements[1..] {
+            let supplied = element
+                .style
+                .iter()
+                .any(|d| d.property == property && !matches!(d.value, V::Unresolved { .. }));
+            assert!(
+                !supplied,
+                "{name} unexpectedly supplies {property:?} on {}",
+                element.id
+            );
         }
     }
 }
@@ -103,10 +111,28 @@ fn caps_require_a_keyword_origin_even_when_features_request_the_same_glyph() {
         V::FontFeatures { .. }
     ));
     for el in &elements[3..] {
-        assert!(
-            !el.style
-                .iter()
-                .any(|d| matches!(d.property, P::FontVariantCaps | P::FontOpticalSize))
-        );
+        assert!(!el.style.iter().any(|d| d.property == P::FontOpticalSize));
+        // The initial shaping state may supply a UA default. It cannot
+        // turn an explicit feature tag or an invalid value into a caps request.
+        for caps in el.style.iter().filter(|d| d.property == P::FontVariantCaps) {
+            assert_eq!(caps.from.syntax, StyleSyntax::UserAgent, "{caps:?}");
+            assert_eq!(caps.from.text, "font-variant-caps: initial");
+            assert_eq!(
+                caps.value,
+                V::Keyword {
+                    value: "normal".to_owned()
+                }
+            );
+        }
     }
+}
+
+#[test]
+fn a_misordered_text_fit_value_has_no_stylesheet_winner() {
+    let invalid = "per-line shrink 80%";
+    let elements = expand_stylesheet(&format!(".a {{ text-fit: {invalid}; }}"), &["a"]);
+    assert!(!elements[0].style.iter().any(|d| matches!(
+        d.property,
+        P::TextFit | P::TextFitMinimumSize | P::TextFitMaximumSize
+    )));
 }
