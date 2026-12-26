@@ -6,8 +6,8 @@ import MediaListImpl from "jsdom/lib/jsdom/living/css/MediaList-impl.js";
 // @ts-expect-error jsdom ships no types for its own modules.
 import values from "jsdom/lib/jsdom/living/css/values/value.js";
 
-/** The selected keyword of each feature. */
-export type SelectedMedia = Readonly<Record<string, string>>;
+/** Only the host's discrete features. A bare query has its own answer. */
+export type SelectedMedia = Readonly<Record<string, { keyword: string; bare: boolean }>>;
 type Query = {
   kind?: string;
   name?: string;
@@ -17,7 +17,6 @@ type Query = {
 };
 type QueryList = Query[] & { separator: string; types: string[] };
 
-const FALSE_KEYWORDS = new Set(["none", "no-preference"]);
 const always: Query = { kind: "media-condition", operator: "and", values: [] } as Query;
 const never: Query = { kind: "media-condition", operator: "or", values: [] } as Query;
 
@@ -25,9 +24,9 @@ function withAnswers(query: Query, selected: SelectedMedia): Query {
   switch (query.kind) {
     case "media-feature": {
       const answer = Object.hasOwn(selected, query.name!) ? selected[query.name!] : undefined;
-      if (answer === undefined) return query;
+      if (typeof answer?.bare !== "boolean" || typeof answer.keyword !== "string") return query;
       const asked = (query.value as { value: string } | undefined)?.value;
-      const matches = asked === undefined ? !FALSE_KEYWORDS.has(answer) : asked === answer;
+      const matches = asked === undefined ? answer.bare : asked === answer.keyword;
       return matches ? always : never;
     }
     case "media-group":
