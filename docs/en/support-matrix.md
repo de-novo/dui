@@ -29,16 +29,16 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 7258/8912 |
+| `gpui` | 7372/8912 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
 | `web` | 5806/8912 |
 
-Of the supported GPUI style cells, 5804 use Chrome as the primary reference, 1454 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 1091 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5804 use Chrome as the primary reference, 1568 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 977 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
-Across 36 host variants, the raw verdicts record 336 direct matches, 1809 equivalent pictures, 114 cases with no visible effect and 14 with only unequal pictures. Counting each cell once across all hosts gives 216 direct matches, 1251 equivalent pictures, 43 with no visible effect and 5 unequal.
+Across 38 host variants, the raw verdicts record 336 direct matches, 1923 equivalent pictures, 114 cases with no visible effect and 14 with only unequal pictures. Counting each cell once across all hosts gives 216 direct matches, 1365 equivalent pictures, 43 with no visible effect and 5 unequal.
 
 Concrete values drawn as placeholders appear in `summary.concretePlaceholderCells` and count toward unsupported values. The recorded cells are `style.backdropBlur=length:percent`, `style.borderBottomWidth=length:percent`, `style.borderLeftWidth=length:percent`, `style.borderRightWidth=length:percent`, `style.borderTopWidth=length:percent`, `style.borderWidth=length:percent`, `style.shadowBlur=length:percent`, `style.shadowSpread=length:percent`, `style.shadowX=length:percent`, `style.shadowY=length:percent`.
 
@@ -53,8 +53,8 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 
 | Source | Registered | Linked | Aliases | Bundles | No writes | Unconverted | Dedicated concepts | Reset only | No GPUI data | None supported | Partial GPUI | Direct | Equivalent | No visible effect | Unequal |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `Android` | 519 | 391 | 147 | 120 | 8 | 142 | 163 | 0 | 0 | 3 | 32 | 37 | 265 | 3 | 0 |
-| `Compose` | 1014 | 846 | 563 | 166 | 2 | 467 | 190 | 0 | 0 | 2 | 41 | 31 | 152 | 10 | 0 |
+| `Android` | 519 | 391 | 147 | 120 | 8 | 142 | 163 | 0 | 0 | 3 | 32 | 37 | 287 | 3 | 0 |
+| `Compose` | 1014 | 846 | 563 | 166 | 2 | 467 | 190 | 0 | 0 | 2 | 37 | 31 | 244 | 10 | 0 |
 | `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 200 | 0 | 0 | 5 | 38 | 45 | 455 | 9 | 0 |
 | `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 78 | 0 | 0 | 0 | 6 | 1 | 0 | 0 | 0 |
 | `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 120 | 0 | 0 | 4 | 15 | 19 | 46 | 11 | 1 |
@@ -367,8 +367,8 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `willChange` | `all`, `will-change` | conservative, hint | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 22/23 | 0/0 | 0/0 | 0/0 | 0/0 | 22/23 | layout 22/23 |
 | `initialScrollTarget` | `all`, `scroll-initial-target` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/6 | layout 4/6 |
 | `initialScrollPosition` | — | — | yes | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 0/12 | 0/0 | 0/0 | 0/0 | 0/0 | 0/12 | layout 0/12 |
-| `initialScrollOffsetX` | — | — | yes | no | 1 | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 25/38 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout 25/38 |
-| `initialScrollOffsetY` | — | — | yes | no | 1 | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 25/38 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout 25/38 |
+| `initialScrollOffsetX` | — | — | yes | no | 1 | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 36/38 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout 36/38 |
+| `initialScrollOffsetY` | — | — | yes | no | 1 | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 36/38 | 0/0 | 0/0 | 0/0 | 0/0 | 0/38 | layout 36/38 |
 | `scrollSnapType` | `all`, `scroll-snap-type` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 8/11 | 0/0 | 0/0 | 0/0 | 0/0 | 8/11 | layout 8/11 |
 | `scrollSnapAlign` | `all`, `scroll-snap-align` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 18/19 | 0/0 | 0/0 | 0/0 | 0/0 | 18/19 | layout 18/19 |
 | `scrollPaddingTop` | `all`, `scroll-padding`, `scroll-padding-block-start`, `scroll-padding-inline-end`, `scroll-padding-inline-start`, `scroll-padding-top` | conservative, scroll | yes | no | — | — | — | — | — | — | — | 6 | — | — | — | 0/0 | 37/38 | 0/0 | 0/0 | 0/0 | 0/0 | 37/38 | layout 37/38 |
@@ -526,8 +526,8 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `hangingPunctuation` | `all`, `hanging-punctuation` | conservative | yes | yes | — | — | — | — | — | — | — | reset only | — | — | — | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | layout 0/8 |
 | `lineGridSnap` | `all`, `line-snap` | conservative | yes | yes | — | — | — | — | — | — | — | reset only | — | — | — | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 0/6 |
 | `avoidLineBreakInside` | `all`, `wrap-inside` | conservative | yes | no | — | — | — | — | — | — | — | reset only | — | — | — | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
-| `listMarkerGap` | — | — | yes | yes | — | 4 | — | — | — | — | — | — | — | — | — | 0/0 | 3/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 3/37 |
-| `listMarkerSize` | — | — | yes | yes | — | 4 | — | — | — | — | — | — | — | — | — | 0/0 | 3/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 3/37 |
+| `listMarkerGap` | — | — | yes | yes | — | 4 | — | — | — | — | — | — | — | — | — | 0/0 | 35/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 35/37 |
+| `listMarkerSize` | — | — | yes | yes | — | 4 | — | — | — | — | — | — | — | — | — | 0/0 | 23/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 23/37 |
 | `tabStops` | — | — | yes | yes | — | — | — | — | 5 | — | — | — | — | 3 | — | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 0/4 |
 | `invisibleCharacterMarks` | — | — | yes | yes | — | — | — | — | 1 | — | — | — | — | 2 | — | 0/0 | 4/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/10 | layout 4/10 |
 | `symbolVariant` | — | — | no | yes | — | — | — | — | — | — | — | — | — | 2 | — | 0/0 | 6/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | 6/9 |
@@ -613,10 +613,10 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `widthStep` | — | — | yes | no | — | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 35/36 |
 | `heightStep` | — | — | yes | no | — | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 35/36 |
 | `textWidthMeasure` | — | — | yes | no | 2 | — | — | — | — | — | — | — | — | — | — | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 4/6 |
-| `textBackgroundSpreadTop` | — | — | no | no | — | 1 | — | — | — | — | — | — | — | — | — | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
-| `textBackgroundSpreadBottom` | — | — | no | no | — | 1 | — | — | — | — | — | — | — | — | — | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
-| `textBackgroundSpreadStart` | — | — | no | no | — | 1 | — | — | — | — | — | — | — | — | — | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
-| `textBackgroundSpreadEnd` | — | — | no | no | — | 1 | — | — | — | — | — | — | — | — | — | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
+| `textBackgroundSpreadTop` | — | — | no | no | — | 1 | — | — | — | — | — | — | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
+| `textBackgroundSpreadBottom` | — | — | no | no | — | 1 | — | — | — | — | — | — | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
+| `textBackgroundSpreadStart` | — | — | no | no | — | 1 | — | — | — | — | — | — | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
+| `textBackgroundSpreadEnd` | — | — | no | no | — | 1 | — | — | — | — | — | — | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
 | `textBackgroundJoin` | — | — | no | no | — | 1 | — | — | — | — | — | — | — | — | — | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 3/5 |
 | `textBackgroundHeight` | — | — | no | no | — | 2 | — | — | 1 | — | — | — | — | — | — | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 3/5 |
 | `textFitStep` | — | — | yes | no | 1 | — | — | — | — | — | — | — | — | — | — | 0/0 | 3/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 3/37 |
