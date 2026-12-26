@@ -121,7 +121,10 @@ def standard():
     anchor = "missing.remove(&case.id);"
     assert source.count(anchor) == 1
     path.write_text(source.replace(anchor, 'for p in &changes { println!("{}\\t{p}", case.id); }\n            '+anchor))
+    # Cargo builds the logger outside the checkout target. The Node child
+    # still locates the ordinary Wasm converter through CARGO_TARGET_DIR.
     text = subprocess.check_output(["cargo", "run", "--locked", "--manifest-path", temp/"Cargo.toml",
+        "--target-dir", out/"audit-target",
         "-p", "dui-native-map", "--example", "native-input-coverage", "--", "node"], cwd=root,
         env=dict(os.environ, CARGO_TARGET_DIR=str(root/"target")), text=True)
     print(text.splitlines()[-1])
