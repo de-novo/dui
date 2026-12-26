@@ -201,7 +201,7 @@ impl<'a> Collector<'a> {
         };
         rules.unhyphenated = hyphenation.no_patterns;
         let mut places = hyphenation.places.into_iter().peekable();
-        let caps = small_caps::Caps::of(&style, inherited, self.measurer);
+        let caps = small_caps::Caps::of(&content, &style, inherited, self.measurer);
         let style = caps.style.unwrap_or(style);
         let small_caps = caps.faked;
         let mut smaller = false;
@@ -231,7 +231,7 @@ impl<'a> Collector<'a> {
             }
             let small = small_caps
                 .as_ref()
-                .and_then(|faked| faked.small(ch, smaller));
+                .and_then(|faked| faked.small(at, ch, smaller));
             smaller = small.is_some();
             match small {
                 Some((capitals, style)) => {

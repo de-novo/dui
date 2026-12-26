@@ -310,6 +310,20 @@ pub trait TextMeasurer {
         }
     }
 
+    /// The selected fallback lacks the alternate that the primary face
+    /// has for the sample. Check the whole grapheme, since a joining mark
+    /// may move the base letter into a different font.
+    fn fallback_lacks_alternate(
+        &mut self,
+        feature: &str,
+        sample: char,
+        cluster: &str,
+        style: &TextStyle,
+    ) -> bool {
+        self.inner()
+            .is_some_and(|inner| inner.fallback_lacks_alternate(feature, sample, cluster, style))
+    }
+
     /// The places in a word, counted in characters, where the platform's own rules for this
     /// language tag allow a hyphen. `None` when the measurer has no such rules; the shared
     /// patterns decide then.

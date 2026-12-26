@@ -6,6 +6,8 @@ use crate::{
     style::ComputedStyle,
 };
 use dui_core::source_model as sm;
+use std::collections::{BTreeMap, BTreeSet};
+use unicode_segmentation::UnicodeSegmentation;
 
 /// The size of a made-up small capital. Measured in Chrome: Arial `A` for `a` in 100px small
 /// capitals is as wide as the `A` of 70px text.
@@ -36,6 +38,8 @@ enum Which {
 pub(super) struct Faked {
     which: Which,
     style: SharedStyle,
+    /// Only the graphemes that needed fallback, or the whole run.
+    selected: Option<BTreeSet<usize>>,
 }
 
 /// How a text draws the capitals `font-variant-caps` asks for.
@@ -76,6 +80,7 @@ impl Caps {
     }
 
     pub fn of(
+        text: &str,
         style: &TextStyle,
         inherited: &ComputedStyle,
         measurer: &mut dyn TextMeasurer,
@@ -112,35 +117,95 @@ impl Caps {
                 .iter()
                 .all(|&(tag, sample)| measurer.has_glyph_for(tag, sample, &plain))
         };
-        if has(asked) {
-            return Self::with_features(style, asked);
-        }
-        if !instead.is_empty() && has(instead) {
-            return Self::with_features(style, instead);
-        }
-        // Suppression rules out synthesized outlines only. It must not
-        // suppress a genuine alternate that the selected face can supply.
+        let genuine = if has(asked) {
+            Some(asked)
+        } else if !instead.is_empty() && has(instead) {
+            Some(instead)
+        } else {
+            None
+        };
+        let mut caps = genuine.map_or_else(Self::default, |tags| Self::with_features(style, tags));
         if !synthetic {
-            return Self::default();
+            return caps;
         }
+        let selected = if let Some(tags) = genuine {
+            if text.is_ascii() || tags.iter().any(|(tag, _)| !matches!(*tag, "smcp" | "c2sc")) {
+                return caps;
+            }
+            let offsets = fallback_offsets(text, tags, style, &plain, measurer);
+            if offsets.is_empty() {
+                return caps;
+            }
+            Some(offsets)
+        } else {
+            None
+        };
         plain.font.glyphs = Some(crate::measure::GlyphShape {
             size: scale(style.font.size),
             ..plain.font.glyphs.unwrap_or_default()
         });
-        Self {
-            style: None,
-            faked: Some(Faked {
-                which,
-                style: plain.into(),
-            }),
+        caps.faked = Some(Faked {
+            which,
+            style: plain.into(),
+            selected,
+        });
+        caps
+    }
+}
+
+/// A feature on an ASCII sample does not establish coverage of another
+/// script or a base plus its marks. Probe each distinct grapheme only once.
+fn fallback_offsets(
+    text: &str,
+    tags: Needed,
+    style: &TextStyle,
+    plain: &TextStyle,
+    measurer: &mut dyn TextMeasurer,
+) -> BTreeSet<usize> {
+    let mut offsets = BTreeSet::new();
+    let mut known = BTreeMap::new();
+    for (at, cluster) in text.grapheme_indices(true) {
+        if cluster.is_ascii() {
+            continue;
+        }
+        let use_fallback = known.entry(cluster).or_insert_with(|| {
+            let Some(first) = cluster.chars().next() else {
+                return false;
+            };
+            let Some(&(tag, sample)) = tags.iter().find(|(_, sample)| {
+                sample.is_lowercase() && first.is_lowercase()
+                    || sample.is_uppercase() && first.is_uppercase()
+            }) else {
+                return false;
+            };
+            !style
+                .font
+                .features
+                .iter()
+                .any(|f| f.tag == tag && f.value == 0)
+                && measurer.fallback_lacks_alternate(tag, sample, cluster, plain)
+        });
+        if *use_fallback {
+            offsets.extend(cluster.char_indices().map(|(byte, _)| at + byte));
         }
     }
+    offsets
 }
 
 impl Faked {
     /// What a character is drawn as, when that is something smaller. `before` is whether the
     /// character before it became smaller, which an accent follows.
-    pub fn small(&self, ch: char, before: bool) -> Option<(std::char::ToUppercase, &SharedStyle)> {
+    pub fn small(
+        &self,
+        at: usize,
+        ch: char,
+        before: bool,
+    ) -> Option<(std::char::ToUppercase, &SharedStyle)> {
+        if let Some(selected) = &self.selected {
+            return selected
+                .contains(&at)
+                .then(|| (ch.to_uppercase(), &self.style));
+        }
         let accent = matches!(ch, '\u{300}'..='\u{36f}');
         let capital = ch.to_uppercase();
         let lowercase = !(capital.len() == 1 && capital.clone().next() == Some(ch));
@@ -169,6 +234,20 @@ mod tests {
         fn has_glyph_for(&mut self, feature: &str, _: char, _: &TextStyle) -> bool {
             self.0.contains(&feature)
         }
+
+        fn fallback_lacks_alternate(
+            &mut self,
+            tag: &str,
+            sample: char,
+            cluster: &str,
+            style: &TextStyle,
+        ) -> bool {
+            assert!(style.font.features.is_empty());
+            matches!(
+                (tag, sample, cluster),
+                ("smcp", 'a', "e\u{301}" | "é") | ("c2sc", 'A', "Ω")
+            )
+        }
     }
 
     fn request(caps: &str, synthesis: &str) -> ComputedStyle {
@@ -188,6 +267,67 @@ mod tests {
     }
 
     #[test]
+    fn fallback_selects_whole_graphemes_without_replacing_primary_alternates() {
+        let text = "ae\u{301}Ωéße\u{301}A";
+        for word in ["small-caps", "all-small-caps"] {
+            let caps = Caps::of(
+                text,
+                &TextStyle::default(),
+                &request(word, "auto"),
+                &mut Face(&["smcp", "c2sc"]),
+            );
+            assert!(caps.style.is_some());
+            let synthetic = caps.faked.expect("fallback");
+            let chosen = text
+                .char_indices()
+                .filter_map(|(at, ch)| synthetic.small(at, ch, false).map(|(upper, _)| upper))
+                .flatten()
+                .collect::<String>();
+            let expected = if word == "small-caps" {
+                "E\u{301}ÉE\u{301}"
+            } else {
+                "E\u{301}ΩÉE\u{301}"
+            };
+            assert_eq!(chosen, expected);
+        }
+    }
+
+    #[test]
+    fn fallback_honours_synthesis_and_explicit_feature_settings() {
+        let mut style = TextStyle::default();
+        let mut face = Face(&["smcp"]);
+        assert!(
+            Caps::of(
+                "e\u{301}",
+                &style,
+                &request("small-caps", "none"),
+                &mut face
+            )
+            .faked
+            .is_none()
+        );
+        style.font.features.push(sm::FontFeatureSetting {
+            tag: "smcp".into(),
+            value: 0,
+        });
+        assert!(
+            Caps::of(
+                "e\u{301}",
+                &style,
+                &request("small-caps", "auto"),
+                &mut face
+            )
+            .faked
+            .is_none()
+        );
+        assert!(
+            Caps::of("é", &style, &ComputedStyle::default(), &mut face)
+                .faked
+                .is_none()
+        );
+    }
+
+    #[test]
     fn small_caps_keywords_use_real_alternates_even_when_synthesis_is_off() {
         for (word, expected) in [
             ("small-caps", &["smcp"][..]),
@@ -198,7 +338,7 @@ mod tests {
         ] {
             let input = request(word, "none");
             let style = TextStyle::default();
-            let result = Caps::of(&style, &input, &mut Face(&["smcp", "c2sc"]));
+            let result = Caps::of("", &style, &input, &mut Face(&["smcp", "c2sc"]));
             assert!(result.faked.is_none());
             let own = result.style.expect("real alternates");
             assert_eq!(
@@ -209,7 +349,7 @@ mod tests {
                     .collect::<Vec<_>>(),
                 expected
             );
-            let missing = Caps::of(&style, &input, &mut Face(&[]));
+            let missing = Caps::of("", &style, &input, &mut Face(&[]));
             assert!(missing.faked.is_none() && missing.style.is_none());
         }
     }
@@ -222,15 +362,20 @@ mod tests {
             value: 0,
         });
         let input = request("small-caps", "auto");
-        let off = Caps::of(&style, &input, &mut Face(&["smcp"]));
+        let off = Caps::of("", &style, &input, &mut Face(&["smcp"]));
         assert!(off.faked.is_none() && off.style.is_none());
         let petite = request("petite-caps", "auto");
-        let chosen = Caps::of(&TextStyle::default(), &petite, &mut Face(&["pcap", "smcp"]));
+        let chosen = Caps::of(
+            "",
+            &TextStyle::default(),
+            &petite,
+            &mut Face(&["pcap", "smcp"]),
+        );
         assert_eq!(
             chosen.style.expect("petite face").font.features[0].tag,
             "pcap"
         );
-        let missing = Caps::of(&TextStyle::default(), &input, &mut Face(&[]));
+        let missing = Caps::of("", &TextStyle::default(), &input, &mut Face(&[]));
         assert!(missing.faked.is_some());
     }
 

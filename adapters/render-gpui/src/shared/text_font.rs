@@ -401,6 +401,49 @@ pub(super) fn field_character_widths(
 
 pub(super) use dui_layout::shaped_text::glyph_size;
 
+/// Only a change of face can justify a different caps strategy. A missing
+/// glyph or a mark shaped separately is not proof of a replacement letter.
+pub(super) fn fallback_lacks_alternate(
+    system: &WindowTextSystem,
+    style: &TextStyle,
+    web: bool,
+    feature: &str,
+    sample: char,
+    cluster: &str,
+) -> bool {
+    let shape = |text: &str, style: &TextStyle| {
+        let runs = styled_runs(system, text, style, web);
+        system.shape_line(text.to_owned().into(), px(100.0), &runs, None)
+    };
+    let primary = shape(&sample.to_string(), style);
+    let actual = shape(cluster, style);
+    let ([base], [fallback]) = (primary.runs.as_slice(), actual.runs.as_slice()) else {
+        return false;
+    };
+    if base.font_id == fallback.font_id
+        || fallback.glyphs.is_empty()
+        || fallback.glyphs.iter().any(|glyph| glyph.id.0 == 0)
+    {
+        return false;
+    }
+    let mut requested = style.clone();
+    requested
+        .font
+        .features
+        .push(dui_core::source_model::FontFeatureSetting {
+            tag: feature.into(),
+            value: 1,
+        });
+    let alternate = shape(cluster, &requested);
+    let [run] = alternate.runs.as_slice() else {
+        return false;
+    };
+    run.glyphs
+        .iter()
+        .map(|glyph| glyph.id)
+        .eq(fallback.glyphs.iter().map(|glyph| glyph.id))
+}
+
 /// Whether an OpenType feature gives a character another glyph.
 pub(super) fn has_glyph_for(
     system: &WindowTextSystem,

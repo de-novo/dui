@@ -160,6 +160,23 @@ impl TextMeasurer for GpuiTextMeasurer {
         crate::hyphenation::places(word, language)
     }
 
+    fn fallback_lacks_alternate(
+        &mut self,
+        feature: &str,
+        sample: char,
+        cluster: &str,
+        style: &TextStyle,
+    ) -> bool {
+        text_font::fallback_lacks_alternate(
+            &self.text_system,
+            style,
+            self.web,
+            feature,
+            sample,
+            cluster,
+        )
+    }
+
     fn has_glyph_for(&mut self, feature: &str, ch: char, style: &TextStyle) -> bool {
         text_font::has_glyph_for(&self.text_system, style, self.web, feature, ch)
     }
