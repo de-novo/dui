@@ -5,7 +5,7 @@
 // are any views makes the rows itself (`$rows`).
 import { asTable } from "./collection-lists.mjs";
 import { partOf } from "./content-actions.mjs";
-import { contentRules } from "./content-rules.mjs";
+import { contentRules } from "./content.mts";
 import { editedRow, editingNames, editsIn, editsOf } from "./edited-rows.mjs";
 import { branched, outlineOf, placedRow } from "./outline-rows.mjs";
 import { framed } from "./framed-pictures.mjs";
@@ -13,7 +13,7 @@ import { DRESS, dressIn, dressOf, withLineColors } from "./row-dress.mjs";
 import { rowLabel, tintColor } from "./row-labels.mjs";
 import { inColumns } from "./form-rows.mjs";
 import { withCellLines } from "./list-separators.mjs";
-import { holds } from "./rule-conditions.mjs";
+import { holds } from "./widgets.mts";
 import { spaced } from "./section-spacing.mjs";
 import { scrolled } from "./scroll-position.mjs";
 

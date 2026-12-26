@@ -1,6 +1,6 @@
 // Widgets that build a control into themselves, such as a list row with a switch at its end:
 // `composes` of rules/input/content.v1.json. The arguments of that control move onto it.
-import { composedRule } from "./content-rules.mjs";
+import { composedRule } from "./content.mts";
 
 const pick = (given, wanted) => Object.fromEntries(Object.entries(given).filter(([name]) => wanted(name)));
 

@@ -1,7 +1,7 @@
 // The bar of tabs that an iPad shows over the top of its page, where the window is wide: which tabs
 // it lists and in which order, and whether it has the button that opens the sidebar. An iPhone and a
 // narrow window have the bar at the bottom, which lists every tab.
-import { holds } from "./rule-conditions.mjs";
+import { holds } from "./widgets.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);
