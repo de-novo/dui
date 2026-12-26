@@ -9,7 +9,7 @@ test("each independent deletion returns exactly to the omitted control tree", ()
       const omitted = group.find((c) => c.phase === "omitted");
       assert.ok(omitted);
       const tree = documentOf(omitted, 390, 844, z).components[0].root;
-      assert.equal(group.length, 4);
+      assert.equal(group.length, kind === "size" ? 5 : 4);
       for (const c of group.filter((c) => c.phase !== "omitted")) {
         const doc = documentOf(c, 390, 844, z);
         assert.notDeepEqual(doc.components[0].root, tree);

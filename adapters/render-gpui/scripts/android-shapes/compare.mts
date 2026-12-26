@@ -24,7 +24,9 @@ for (const [w, h] of sizes)
         docs.set(c.name + "_removed", off);
         const auto = structuredClone(off);
         const owner = field(auto.components[0].root);
-        const original = field(doc.components[0].root).style.at(-1);
+        const original = field(doc.components[0].root).style.findLast(
+          (d) => d.property === c.property,
+        );
         assert.equal(original?.property, c.property);
         assert.ok(original);
         owner.style.push({ ...original, value: { kind: "keyword", value: "auto" } });

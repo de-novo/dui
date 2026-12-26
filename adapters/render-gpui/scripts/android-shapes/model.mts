@@ -65,8 +65,12 @@ function marker(node: Node, c: Case, z: number) {
     length("lineHeight", 32),
     color("color"),
   );
-  if (c.kind === "size") node.style.push(length("listMarkerGap", 6));
-  else node.style.push(length("listMarkerSize", 6 / z, "px"));
+  // The stock BulletSpan has a four-device-pixel radius and a two-pixel
+  // gap at both densities. Keep those defaults when an override is deleted.
+  node.style.push(length("listMarkerSize", 8 / z, "px"));
+  node.style.push(
+    c.kind === "size" ? length("listMarkerGap", 6) : length("listMarkerGap", 2 / z, "px"),
+  );
 }
 export function documentOf(c: Case, w: number, h: number, z: number) {
   const node = box("layout.0", c.width, c.height);

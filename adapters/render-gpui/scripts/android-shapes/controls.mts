@@ -7,23 +7,25 @@ export const groups = {
   round: ["overflowClipRadius", 0, 32, 100, 80],
   gap: ["borderDashGap", 3, 8, 90, 50],
   dash: ["borderDashLength", 7, 12, 90, 50],
-  size: ["listMarkerSize", 8, 16, 100, 32],
+  size: ["listMarkerSize", 12, 16, 100, 32],
   space: ["listMarkerGap", 6, 12, 100, 32],
 } as const;
 export type Kind = keyof typeof groups;
 export const kinds = Object.keys(groups) as Kind[];
-export const phases = ["one", "two", "omitted", "zero"] as const;
+export const phases = ["one", "two", "omitted", "zero", "eight"] as const;
 export const cases = kinds.flatMap((kind) => {
   const [property, one, two, width, height] = groups[kind];
-  return phases.map((phase, i) => ({
-    kind,
-    property,
-    name: kind + "_" + phase,
-    phase,
-    amount: [one, two, -1, 0][i],
-    width,
-    height,
-  }));
+  return phases
+    .filter((p) => p !== "eight" || kind === "size")
+    .map((phase, i) => ({
+      kind,
+      property,
+      name: kind + "_" + phase,
+      phase,
+      amount: [one, two, -1, 0, 8][i],
+      width,
+      height,
+    }));
 });
 export type Case = (typeof cases)[number];
 export function resources(res: string) {
