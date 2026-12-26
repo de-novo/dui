@@ -137,3 +137,35 @@ fn synthetic_bold_grows_with_the_size_as_in_chrome() {
     assert!((synthetic_bold_outset(40.0) * 40.0 - 0.625).abs() < 1e-9);
     assert!((synthetic_bold_outset(9.0) - 1.0 / 48.0).abs() < 1e-12);
 }
+
+#[test]
+fn prepared_for_text_requires_the_same_palette_and_every_character() {
+    let alias = aliases::alias("example", 0);
+    let mut font = TextFont {
+        palette: Some("dark".into()),
+        ..Default::default()
+    };
+    let key = Request::of(&font).key;
+    CHOICES.with(|choices| {
+        let mut choices = choices.borrow_mut();
+        choices.insert(
+            (alias.clone(), key.clone(), 'A'),
+            Choice::Face {
+                family: "prepared".into(),
+                features: vec![],
+            },
+        );
+        choices.insert(
+            (alias.clone(), key, 'B'),
+            Choice::Installed("fallback".into()),
+        );
+    });
+    assert!(prepared_for_text(&alias, &font, "A"));
+    assert!(!prepared_for_text(&alias, &font, "AB"));
+    assert!(!prepared_for_text(&alias, &font, "AC"));
+    assert!(!prepared_for_text(&alias, &font, ""));
+    assert!(!prepared_for_text("installed", &font, "A"));
+    font.palette = Some("light".into());
+    assert!(!prepared_for_text(&alias, &font, "A"));
+    forget();
+}

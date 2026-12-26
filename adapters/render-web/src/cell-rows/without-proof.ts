@@ -10,6 +10,11 @@ type Group = { reason: string; properties: string[] };
 export const WITHOUT_PROOF: Group[] = [
   {
     reason:
+      "Chrome 161 rejects font-synthesis-position. Neither subscript nor superscript changed the reference pixels with synthesis disabled.",
+    properties: ["fontSynthesisPosition"],
+  },
+  {
+    reason:
       "a strut draws nothing: it only sizes lines by its font's metrics, and a weight or slant of one family keeps the same line metrics, so no line box changes",
     properties: ["lineStrutFontWeight", "lineStrutFontStyle"],
   },
@@ -223,23 +228,14 @@ export const WITHOUT_PROOF: Group[] = [
       "lineGridSnap",
       "avoidLineBreakInside",
       "textDecorationSkipSpaces",
-      "fontSynthesisPosition",
       "masonryTolerance",
       "imageResolution",
     ],
   },
   {
     reason:
-      "the drawing depends on the fonts or dictionaries of the capture machine (one-face families, color-font palettes, CJK punctuation metrics, automatic hyphenation), which differ between the macOS and Linux captures",
-    properties: [
-      "fontSynthesisWeight",
-      "fontSynthesisStyle",
-      "fontSynthesisSmallCaps",
-      "fontVariantCaps",
-      "fontPalette",
-      "textSpacingTrim",
-      "hyphenationLimits",
-    ],
+      "the drawing depends on the fonts or dictionaries of the capture machine (CJK punctuation metrics, automatic hyphenation), which differ between the macOS and Linux captures",
+    properties: ["textSpacingTrim", "hyphenationLimits"],
   },
   {
     reason:
@@ -289,6 +285,20 @@ export function withoutProofReason(property: string): string | undefined {
 
 /** Single values of a property whose other values are proved. */
 const WITHOUT_PROOF_CELLS: { reason: string; cells: string[] }[] = [
+  {
+    reason:
+      "The test fonts have no petite capitals. Chrome draws the small-caps fallback, so these pictures cannot distinguish a petite request from the corresponding small capitals.",
+    cells: ["style.fontVariantCaps=petite-caps", "style.fontVariantCaps=all-petite-caps"],
+  },
+  {
+    reason:
+      "Neither test font has titling alternates. Chrome accepts titling-caps but paints the same glyphs as normal.",
+    cells: ["style.fontVariantCaps=titling-caps"],
+  },
+  {
+    reason: "Chrome 161 rejects oblique-only and paints the same italic and oblique text as auto.",
+    cells: ["style.fontSynthesisStyle=oblique-only"],
+  },
   {
     reason:
       "CSS paints the border below the content. The web adapter's foreground overlay draws fill layers only.",
