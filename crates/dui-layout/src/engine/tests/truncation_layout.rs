@@ -580,3 +580,57 @@ fn flush_ellipsis_leaves_the_suffix_at_the_line_end_without_stretching_ink() {
         assert!(rtl.iter().any(|run| run.text == "…"));
     }
 }
+
+#[test]
+fn balanced_middle_truncation_gives_each_end_its_own_advance_budget() {
+    use sm::StyleProperty as P;
+    use unicode_segmentation::UnicodeSegmentation;
+
+    struct Advances;
+    impl TextMeasurer for Advances {
+        fn measure(&mut self, text: &str, _: &TextStyle, _: Option<f64>) -> TextMeasure {
+            let width = text
+                .graphemes(true)
+                .map(|cluster| match cluster {
+                    "i" => 4.0,
+                    "W" => 16.0,
+                    _ => 10.0,
+                })
+                .sum();
+            TextMeasure {
+                width,
+                height: 20.0,
+                ascent: 15.0,
+            }
+        }
+    }
+    let shown = |mode: &str, width: f64, value: &str| {
+        let mut label = inline_truncation_case("label", vec![text("source", value)], "ellipsis");
+        label.style[1] = declaration(P::Width, px(width));
+        label
+            .style
+            .push(declaration(P::TruncationPosition, keyword(mode)));
+        let root = element("root", "div", vec![sm::Node::Element(label)]);
+        let tree = layout_test_tree_with_measurer(root, &mut Advances);
+        let node = box_by_id(&tree, "label");
+        assert!(node.unresolved.is_empty(), "{node:#?}");
+        node.text_lines
+            .iter()
+            .map(|run| run.text.as_str())
+            .collect::<String>()
+    };
+    let balanced = "middle-balanced";
+    for width in [50., 59., 60., 69.] {
+        assert_eq!(shown(balanced, width, "abcdefgh"), "ab…gh");
+    }
+    assert_eq!(shown(balanced, 70., "abcdefgh"), "abc…fgh");
+    assert_eq!(shown(balanced, 80., "abcdefgh"), "abcdefgh");
+    assert_eq!(shown(balanced, 60., "ábcdexýz"), "áb…ýz");
+    // After the marker each side has 24px. The six narrow letters
+    // and one wide letter fit. Android spends the spare 8px on the head.
+    let input = "iiiiiiiiiiWWWW";
+    assert_eq!(shown(balanced, 58., input), "iiiiii…W");
+    assert_eq!(shown("middle", 58., input), "iiiiiiii…W");
+    assert_eq!(shown("middle", 60., "abcdefgh"), "abc…gh");
+    assert_eq!(shown("middle-flush", 60., "abcdefgh"), "abc…gh");
+}

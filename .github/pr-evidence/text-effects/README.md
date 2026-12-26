@@ -4,6 +4,10 @@ The two offscreen SDK hosts record the settings they actually used. The
 native mapper and control expander turn those settings into a source model
 for GPUI. Both hosts ran at 390 × 844 and 1440 × 920, at 1× and 2×.
 
+The QuartzCore comparisons below are the baseline from before the
+[balanced middle fit](../balanced-middle/README.md). That report retains
+the same host inputs and repeats the comparison with the new model value.
+
 ## Reading the comparisons
 
 Each row includes the platform comparator verdict and a separate count of
@@ -72,7 +76,8 @@ reset, plain, stars and number signs. All measurements use PNGs.
 ## Replay
 
 Use a fresh checkout on macOS with the SDK, Flutter and its offline packages
-available. Set `FLUTTER` to the Flutter SDK's absolute `bin/flutter` path.
+available. Install the Rust `wasm32-unknown-unknown` target and use Node 26.
+Set `FLUTTER` to the Flutter SDK's absolute `bin/flutter` path.
 Run from the repository root.
 
 ```sh
@@ -84,6 +89,7 @@ O=$(mktemp -d "$PWD/target/text-proof.XXXXXX")
 xcrun --sdk macosx swiftc -target arm64-apple-macos26.0 \
   "$F/text-effects/truncation.swift" -o "$O/layers"
 "$O/layers" target/appkit-values-truncation
+export DUI_FLUTTER="$FLUTTER"
 export DUI_FLUTTER_OUT="$PWD/target/flutter-text-mask"
 export DUI_FLUTTER_FONTS="$(dirname "$FLUTTER")/cache/artifacts/material_fonts"
 export DUI_FLUTTER_VERSION=$("$FLUTTER" --version | head -1)

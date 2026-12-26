@@ -29,16 +29,16 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 7143/8911 |
+| `gpui` | 7143/8912 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
-| `web` | 5806/8911 |
+| `web` | 5806/8912 |
 
-Of the supported GPUI style cells, 5804 use Chrome as the primary reference, 1339 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 1205 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5804 use Chrome as the primary reference, 1339 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 1206 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
-Across 32 host variants, the raw verdicts record 334 direct matches, 1696 equivalent pictures, 114 cases with no visible effect and 14 with only unequal pictures. Counting each cell once across all hosts gives 214 direct matches, 1138 equivalent pictures, 44 with no visible effect and 4 unequal.
+Across 32 host variants, the raw verdicts record 334 direct matches, 1696 equivalent pictures, 114 cases with no visible effect and 14 with only unequal pictures. Counting each cell once across all hosts gives 214 direct matches, 1138 equivalent pictures, 44 with no visible effect and 5 unequal.
 
 Concrete values drawn as placeholders appear in `summary.concretePlaceholderCells` and count toward unsupported values. The recorded cells are `style.backdropBlur=length:percent`, `style.borderBottomWidth=length:percent`, `style.borderLeftWidth=length:percent`, `style.borderRightWidth=length:percent`, `style.borderTopWidth=length:percent`, `style.borderWidth=length:percent`, `style.shadowBlur=length:percent`, `style.shadowSpread=length:percent`, `style.shadowX=length:percent`, `style.shadowY=length:percent`.
 
@@ -63,7 +63,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `Web` | 733 | 599 | 0 | 0 | 0 | 134 | 311 | 4 | 0 | 13 | 26 | — | — | — | — |
 | `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 0 | 0 | 1 | 3 | — | — | — | — |
 | `iOS` | 1011 | 908 | 436 | 102 | 1 | 1518 | 240 | 0 | 0 | 17 | 63 | 97 | 465 | 19 | 2 |
-| `macOS` | 474 | 466 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 9 | 27 | 10 | 9 | 3 | 2 |
+| `macOS` | 475 | 467 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 9 | 27 | 10 | 9 | 3 | 2 |
 
 - **Inputs.** Native registrations come from [native.v1.json](../../rules/input/native.v1.json) and [native-inputs](../../rules/input/native-inputs). Registered IDs comprise linked IDs, bundles whose members convert separately, and entries without a property write. Aliases share their defining entry’s routes, even across platforms. Each entry or alias group keeps its own `directAlso` destinations. Routes include conditional writes and companion defaults, so a single conversion can use a subset. Unconverted native IDs have a recorded reason and are outside registrations. Web registrations are measured CSS names, including the unconverted names in Table 2. The inventory excludes dynamic family expansions, value constants and unassessed APIs.
 - **Concepts.** Each source counts a property once. Dedicated concepts have an input other than the CSS reset `all`. The three GPUI counts cover only dedicated concepts and ignore the `=unresolved` sentinel. No GPUI data means no concrete example is recorded. None supported means every recorded example is unsupported. Partial GPUI means both supported and unsupported examples exist, including concrete placeholders. The same GPUI examples can occur under several sources. A route can be conditional, require other inputs or accept only some values.
@@ -254,7 +254,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `borderSpacing` | `-webkit-border-horizontal-spacing`, `-webkit-border-vertical-spacing`, `all`, `border-spacing` | conservative, table | yes | yes | — | — | — | — | — | — | — | 4 | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |
 | `replacedContentFit` | `all`, `object-fit` | conservative, paint | no | no | 1 | 1 | 5 | — | 2 | — | 2 | 2 | — | 7 | 6 | 0/0 | 9/10 | 0/0 | 0/0 | 0/0 | 0/0 | 9/10 | 9/10 |
 | `replacedContentPosition` | `all`, `object-position` | conservative, paint | no | no | 1 | 1 | 6 | — | — | — | — | 2 | — | 4 | 4 | 0/0 | 6/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | 6/7 |
-| `inlineTruncation` | `all`, `text-overflow` | conservative, paint | no | no | 2 | 2 | 8 | 1 | 3 | — | — | 2 | — | 10 | 3 | 0/5 | 4/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | 4/5 |
+| `inlineTruncation` | `all`, `text-overflow` | conservative, paint | no | no | 2 | 2 | 8 | 1 | 3 | — | — | 2 | — | 10 | 4 | 0/5 | 4/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | 4/5 |
 | `fillPaint` | `all`, `fill` | conservative, paint | no | yes | 1 | 5 | — | — | — | — | — | 2 | — | 15 | 5 | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
 | `fillOpacity` | `all`, `fill-opacity` | conservative, paint | no | yes | 1 | 3 | — | — | — | — | — | 2 | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `strokePaint` | `all`, `stroke` | conservative, paint | no | yes | 3 | 3 | 4 | — | — | — | — | 2 | — | 10 | 2 | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
@@ -454,7 +454,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `lineStrutLeadingDistribution` | — | — | yes | no | — | — | 9 | — | — | — | — | — | — | — | — | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/6 | layout 4/6 |
 | `lineStrutMode` | — | — | yes | no | — | — | 9 | — | — | — | — | — | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `fontExtentPadding` | — | — | yes | yes | 1 | 5 | — | — | — | — | 1 | — | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 4/5 |
-| `truncationPosition` | — | — | yes | no | 1 | 2 | — | — | 3 | — | — | — | — | 10 | 3 | 0/0 | 7/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | layout 7/9 |
+| `truncationPosition` | — | — | yes | no | 1 | 2 | — | — | 3 | — | — | — | — | 10 | 4 | 0/0 | 7/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/10 | layout 7/10 |
 | `overlongLineAlign` | — | — | yes | yes | — | — | — | — | — | — | — | — | — | 7 | 2 | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 4/6 |
 | `textWidthBasis` | — | — | yes | yes | — | — | 9 | — | — | — | 1 | — | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `paragraphSpacing` | — | — | yes | yes | — | — | 2 | — | — | — | — | — | — | 1 | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | layout 35/36 |

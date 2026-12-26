@@ -16,8 +16,7 @@ import { throughFamilies, hasOnly, isColor, problem, problemOf, typed, typeOf, t
 import { FONT_RECIPES } from "./apple-fonts.mjs";
 import { SYMBOL_RECIPES } from "./symbol-configurations.mjs";
 import { CORNER_RECIPES } from "./corner-insets.mjs";
-import { concat, identity, invert, rotation, scaling, translation } from "./rust.mts";
-import { gradientOfColor } from "./own-gradient.mjs";
+import { call } from "./rust.mts";
 import { meshLayers, meshPoints } from "./drawing.mts";
 
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -25,111 +24,41 @@ const finite = (arg) => (arg && arg.unit === undefined && Number.isFinite(arg.va
 const dp = (value) => ({ value, unit: "dp" });
 const optional = (arg) => (arg === undefined || arg.value === null ? undefined : arg);
 
-// --- Colors ---
+// The host supplies the type tags attached to resolved objects and retains
+// their identity when the constructor selects an existing argument.
+function appearance({ colorScheme, contrast, level, accentColor }) {
+  return { colorScheme, contrast, level, accentColor };
+}
 
-const byte = (n) => Math.round(n * 255);
-const inUnit = (n) => n !== undefined && n >= 0 && n <= 1;
-function color(parts) {
-  // A tiny excess is rounding in a color space conversion, not a wide color.
-  const near = parts.map((n) => (n < 0 && n > -1e-3 ? 0 : n > 1 && n < 1.001 ? 1 : n));
-  if (near.some((n) => n === undefined || !Number.isFinite(n))) return;
-  if (!near.every(inUnit)) return problem("The color lies outside sRGB, which the model's color cannot hold");
-  return typed("color", near.map(byte));
-}
-const encode = (n) => {
-  const m = Math.abs(n);
-  return Math.sign(n) * (m <= 0.0031308 ? 12.92 * m : 1.055 * m ** (1 / 2.4) - 0.055);
-};
-const decode = (n) => {
-  const m = Math.abs(n);
-  return Math.sign(n) * (m <= 0.04045 ? m / 12.92 : ((m + 0.055) / 1.055) ** 2.4);
-};
-// CSS Color 4 §17: linear Display P3 to linear sRGB, both with the D65 white.
-const P3_TO_SRGB = [
-  [1.2249401763, -0.2249401763, 0],
-  [-0.0420569547, 1.0420569547, 0],
-  [-0.0196375546, -0.0786360456, 1.0982736001],
-];
-const times = (matrix, v) => matrix.map((row) => row[0] * v[0] + row[1] * v[1] + row[2] * v[2]);
-// CSS Color 4 §9.2: Oklab, which SwiftUI calls the perceptual gradient space.
-const TO_LMS = [
-  [0.4122214708, 0.5363325363, 0.0514459929],
-  [0.2119034982, 0.6806995451, 0.1073969566],
-  [0.0883024619, 0.2817188376, 0.6299787005],
-];
-const TO_LAB = [
-  [0.2104542553, 0.793617785, -0.0040720468],
-  [1.9779984951, -2.428592205, 0.4505937099],
-  [0.0259040371, 0.7827717662, -0.808675766],
-];
-const FROM_LAB = [
-  [1, 0.3963377774, 0.2158037573],
-  [1, -0.1055613458, -0.0638541728],
-  [1, -0.0894841775, -1.291485548],
-];
-const FROM_LMS = [
-  [4.0767416621, -3.3077115913, 0.2309699292],
-  [-1.2684380046, 2.6097574011, -0.3413193965],
-  [-0.0041960863, -0.7034186147, 1.707614701],
-];
-const SPACES = {
-  sRGB: (rgb) => rgb,
-  sRGBLinear: (rgb) => rgb.map(encode),
-  displayP3: (rgb) => times(P3_TO_SRGB, rgb.map(decode)).map(encode),
-};
-function inSpace(space, rgb, alpha) {
-  if (!Object.hasOwn(SPACES, space) || rgb.includes(undefined)) return;
-  return color([...SPACES[space](rgb), alpha]);
-}
-function hsb(h, s, v) {
-  if (![h, s, v].every(inUnit)) return [undefined];
-  const channel = (n) => {
-    const k = (n + h * 6) % 6;
-    return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
-  };
-  return [channel(5), channel(3), channel(1)];
-}
-const alphaOf = (arg) => (arg === undefined ? 1 : finite(arg));
-
-// The variant of a named color for an appearance, most specific first.
-const LEVELS = { base: undefined, elevated: "elevated" };
-const CONTRASTS = { normal: undefined, high: "high" };
 function variantOf(variants, environment, follows) {
-  const keys = Object.keys(variants);
-  const needs = [];
-  const [first, ...others] = Object.values(variants);
-  if (!follows && others.every((color) => String(color) === String(first))) return typed("color", [...first]);
-  if (keys.length > 1 && !["light", "dark"].includes(environment.colorScheme)) needs.push("colorScheme");
-  if (follows && environment.accentColor !== "multicolor") needs.push('accentColor "multicolor"');
-  const { contrast = "normal", level = "base" } = environment;
-  if (!Object.hasOwn(CONTRASTS, contrast) || !Object.hasOwn(LEVELS, level)) needs.push("a known contrast and level");
-  if (needs.length) return problem("The color depends on the environment: " + needs.join(" and "));
-  const scheme = environment.colorScheme ?? "light";
-  const tail = [CONTRASTS[contrast], LEVELS[level]].filter(Boolean);
-  const candidates = [[scheme, ...tail], ...tail.map((part) => [scheme, part]), [scheme], ["light"]];
-  // `dark/high/elevated` falls back to the contrast before the level.
-  const found = candidates.map((parts) => variants[parts.join("/")]).find(Boolean);
-  return found && typed("color", [...found]);
+  const result = call({ recipe: "variant", value: { variants, follows, environment: appearance(environment) } });
+  if (!result) return problem("Unresolved color variant");
+  return result.reason ? problem(result.reason) : typed(result.kind, result.value);
 }
 
-// --- Gradients ---
+function construct(recipe, args, { platform, environment, written, labels, shares }) {
+  const types = Object.fromEntries(Object.entries(args).map(([name, arg]) => [name, typeOf(arg.value)]));
+  const stopTypes = Array.isArray(args.stops?.value) ? args.stops.value.map(typeOf) : undefined;
+  const receiver = written.self?.value?.api;
+  const value = { args, types, stopTypes, receiver, labels, shares, environment: appearance(environment) };
+  const result = call({ recipe, value });
+  if (!result) return;
+  if (result.reason) return problem(result.reason);
+  if (result.parameter) return args[result.parameter];
+  if (result.api) return resolveArg({ value: { api: result.api } }, platform, environment, 0);
+  // Reuse the input colors, including their tags in the host's WeakMap.
+  if (result.source === "gradient") result.value.colors = args.gradient.value.colors;
+  if (result.source === "colors") result.value.colors = args.colors.value;
+  if (result.source === "stops") result.value.colors = args.stops.value.map((stop) => stop.color.value);
+  return typed(result.kind, result.value);
+}
 
-/** A list of stops; the gradient of a color can stand for one, whose direction another call chooses. */
-const gradientOf = (arg) => (arg && ["gradient", "linearGradient"].includes(typeOf(arg.value)) ? arg.value : undefined);
-function gradient(colors, locations) {
-  if (!Array.isArray(colors) || !colors.length || !colors.every(isColor)) return;
-  return typed("gradient", { colors, stops: locations });
-}
-const unitPoint = (arg) =>
-  isRecord(arg?.value) && [arg.value.x, arg.value.y].every((n) => finite(n) !== undefined)
-    ? { x: arg.value.x.value, y: arg.value.y.value }
-    : undefined;
-// Every initializer takes a gradient, a list of colors or a list of stops.
-function gradientFrom({ gradient: given, colors, stops }) {
-  if (given) return gradientOf(given);
-  if (colors) return gradient(colors.value, null)?.value;
-  if (stops) return RECIPES.gradientStops({ stops })?.value;
-}
+const constructors = [
+  "rgb", "gray", "hsb", "timesAlpha", "withAlpha", "prominence", "mix", "byAppearance",
+  "gradientColors", "gradientStops", "ownGradient", "linearGradient", "radialGradient", "ellipticalGradient", "angularGradient",
+  "angle", "rect", "affine", "affineTranslate", "affineRotate", "affineScale", "affineConcat", "affineInvert",
+  "matrix", "matrixTranslate", "matrixScale", "matrixRotate", "matrixConcat", "matrixInvert", "matrixProjection", "matrixFrom",
+];
 
 // --- Recipes ---
 
@@ -137,49 +66,7 @@ const own = (args) => args.self;
 const RECIPES = {
   // An argument that already is the value, such as `UIColor(cgColor:)`.
   same: ({ value }) => value && { ...value },
-  rgb: ({ red, green, blue, alpha, space }) =>
-    inSpace(space?.value ?? "sRGB", [red, green, blue].map(finite), alphaOf(alpha)),
-  gray: ({ white, alpha, space }) => inSpace(space?.value ?? "sRGB", Array(3).fill(finite(white)), alphaOf(alpha)),
-  hsb: ({ hue, saturation, brightness, alpha }) =>
-    inSpace("sRGB", hsb(...[hue, saturation, brightness].map(finite)), alphaOf(alpha)),
-  withAlpha: (args) => {
-    const base = own(args)?.value;
-    const alpha = finite(args.alpha);
-    return isColor(base) && inUnit(alpha) ? typed("color", [...base.slice(0, 3), byte(alpha)]) : undefined;
-  },
-  timesAlpha: (args) => {
-    const base = own(args)?.value;
-    const alpha = finite(args.opacity);
-    if (!isColor(base) || !inUnit(alpha)) return;
-    return typed("color", [...base.slice(0, 3), Math.round(base[3] * alpha)]);
-  },
-  // A color of the label hierarchy becomes another one of it, any other lets more through.
-  prominence: (args, { written, labels, shares, platform, environment }) => {
-    const [base, step] = [own(args)?.value, args.prominence?.value];
-    if (!isColor(base) || !Object.hasOwn(shares, step)) return;
-    if (labels.includes(written.self?.value?.api)) return resolveArg({ value: { api: labels[Object.keys(shares).indexOf(step)] } }, platform, environment, 0);
-    return typed("color", [...base.slice(0, 3), Math.round(base[3] * shares[step])]);
-  },
-  // SwiftUI mixes in Oklab ("perceptual") unless told to use the device space.
-  mix: (args) => {
-    const [a, b] = [own(args)?.value, args.with?.value];
-    const share = finite(args.by);
-    const space = args.in?.value ?? "perceptual";
-    if (!isColor(a) || !isColor(b) || !inUnit(share) || a[3] !== 255 || b[3] !== 255) return;
-    const between = (x, y) => x.map((n, i) => n + (y[i] - n) * share);
-    const [x, y] = [a, b].map((c) => c.slice(0, 3).map((n) => n / 255));
-    if (space === "device") return color([...between(x, y), 1]);
-    if (space !== "perceptual") return;
-    const lab = (rgb) => times(TO_LAB, times(TO_LMS, rgb.map(decode)).map(Math.cbrt));
-    const linear = times(FROM_LMS, times(FROM_LAB, between(lab(x), lab(y))).map((n) => n ** 3));
-    return color([...linear.map(encode), 1]);
-  },
-  byAppearance: ({ light, dark }, { environment }) => {
-    if (!light || !dark) return;
-    if (!["light", "dark"].includes(environment.colorScheme))
-      return problem("The color depends on the environment: colorScheme");
-    return environment.colorScheme === "dark" ? dark : light;
-  },
+  ...Object.fromEntries(constructors.map((name) => [name, (args, context) => construct(name, args, context)])),
   // The arguments themselves, under the names of the type's members.
   record: (args, { type }) => typed(type, args),
   textTab,
@@ -231,97 +118,6 @@ const RECIPES = {
     const radius = optional(maximumRadius) ?? dp(9999);
     if (radius.unit !== "dp" || radius.value < 0) return;
     return typed("box", { kind: { value: "roundedRectangle" }, cornerRadius: radius });
-  },
-  affine: (args) => {
-    const values = ["a", "b", "c", "d", "tx", "ty"].map((n) => finite(args[n]) ?? (args[n]?.unit === "dp" ? args[n].value : undefined));
-    return values.includes(undefined) ? undefined : typed("matrix", values);
-  },
-  // CGAffineTransform.h: the new step comes before the receiver, `t' = step * t`.
-  affineTranslate: (args) => affineStep(args, translation, ["translationX", "x"], ["y"], 0),
-  affineScale: (args) => affineStep(args, scaling, ["scaleX", "x"], ["y"], 1),
-  affineRotate: ({ self, rotationAngle, angle }) => {
-    const turn = finite(rotationAngle ?? angle);
-    return turn === undefined ? undefined : appendMatrix(self, rotation(turn, 0, 0, 1));
-  },
-  affineConcat: ({ self, t2 }) => RECIPES.matrixConcat({ a: self, b: t2 }),
-  affineInvert: ({ self }) => RECIPES.matrixInvert({ t: self }),
-  // `CGRect` from its numbers or from a point and a size.
-  rect: ({ origin, size, ...rest }) => {
-    const members = { ...origin?.value, ...size?.value, ...rest };
-    const names = ["x", "y", "width", "height"];
-    if (!names.every((name) => Number.isFinite(members[name]?.value))) return;
-    return typed("rect", Object.fromEntries(names.map((name) => [name, pointValue(members[name])])));
-  },
-  matrixTranslate: (args) => matrixStep(args, translation, ["x", "y", "z"], 0),
-  matrixScale: (args) => matrixStep(args, scaling, ["x", "y", "z"], 1),
-  matrixRotate: (args) => {
-    const angle = args.angle?.unit === "deg" ? (args.angle.value * Math.PI) / 180 : finite({ ...args.angle, unit: args.angle?.unit === "rad" ? undefined : args.angle?.unit });
-    const axis = ["x", "y", "z"].map((n) => finite(args[n]));
-    if (angle === undefined || axis.includes(undefined)) return;
-    return appendMatrix(args.self, rotation(angle, ...axis));
-  },
-  matrixConcat: ({ a, b }) => {
-    const [x, y] = [a, b].map((arg) => matrix16(arg?.value));
-    return x && y ? typed("matrix", concat(x, y)) : undefined;
-  },
-  matrixInvert: ({ t }) => {
-    const base = matrix16(t?.value);
-    return base && typed("matrix", invert(base) ?? base);
-  },
-  matrixFrom: ({ m }) => {
-    const base = matrix16(m?.value);
-    return base && typed("matrix", base);
-  },
-  // `ProjectionTransform` keeps the rows and columns of x, y and w of a matrix.
-  matrixProjection: ({ m }) => {
-    const base = m === undefined ? identity() : matrix16(m.value);
-    return base && typed("matrix", [0, 1, 3].flatMap((row) => [0, 1, 3].map((column) => base[row * 4 + column])));
-  },
-  matrix: (args) => {
-    const values = [];
-    for (let row = 1; row <= 4; row++) for (let column = 1; column <= 4; column++) values.push(finite(args["m" + row + column]));
-    return values.includes(undefined) ? undefined : typed("matrix", values);
-  },
-  angle: ({ degrees, radians }) => {
-    if (finite(degrees) !== undefined) return typed("angle", { degrees: { value: degrees.value } });
-    if (finite(radians) !== undefined) return typed("angle", { degrees: { value: (radians.value * 180) / Math.PI } });
-  },
-  gradientColors: ({ colors }) => gradient(colors?.value, null),
-  gradientStops: ({ stops }) => {
-    if (!Array.isArray(stops?.value)) return;
-    const items = stops.value.map((s) => (typeOf(s) === "stop" ? s : undefined));
-    if (items.includes(undefined)) return;
-    const locations = items.map((s) => finite(s.location));
-    return locations.includes(undefined) ? undefined : gradient(items.map((s) => s.color?.value), locations);
-  },
-  ownGradient: (args) => {
-    const base = own(args)?.value;
-    if (!isColor(base)) return;
-    const { colors, stops } = gradientOfColor(base);
-    return typed("linearGradient", { ...gradient(colors, stops).value, begin: { x: 0.5, y: 0 }, end: { x: 0.5, y: 1 } });
-  },
-  linearGradient: (args) => {
-    const [line, begin, end] = [gradientFrom(args), unitPoint(args.startPoint), unitPoint(args.endPoint)];
-    return line && begin && end ? typed("linearGradient", { ...line, begin, end }) : undefined;
-  },
-  radialGradient: (args) => {
-    const [line, center] = [gradientFrom(args), unitPoint(args.center)];
-    if (!line || !center || args.startRadius?.unit !== "dp" || args.endRadius?.unit !== "dp") return;
-    return typed("radialGradient", { ...line, center, startRadius: args.startRadius.value, endRadius: args.endRadius.value });
-  },
-  ellipticalGradient: (args) => {
-    const [line, center] = [gradientFrom(args), args.center ? unitPoint(args.center) : { x: 0.5, y: 0.5 }];
-    const [start, end] = [args.startRadiusFraction ?? { value: 0 }, args.endRadiusFraction ?? { value: 0.5 }].map(finite);
-    if (!line || !center || start === undefined || end === undefined) return;
-    return typed("ellipticalGradient", { ...line, center, startFraction: start, endFraction: end });
-  },
-  angularGradient: (args) => {
-    const [line, center] = [gradientFrom(args), unitPoint(args.center)];
-    const degrees = (arg) => (typeOf(arg?.value) === "angle" ? arg.value.degrees.value : undefined);
-    const start = args.angle ? degrees(args.angle) : args.startAngle ? degrees(args.startAngle) : 0;
-    const end = args.startAngle || args.endAngle ? degrees(args.endAngle) : start + 360;
-    if (!line || !center || start === undefined || end === undefined) return;
-    return typed("angularGradient", { ...line, center, startAngle: start, endAngle: end });
   },
   // The points are shares of the box, row by row.
   meshGradient: ({ width, height, points, bezierPoints, locations, colors, resolvedColors, background, smoothsColors, colorSpace }) => {
@@ -380,30 +176,6 @@ function containerRelative(container) {
 const LOGICAL_CORNERS = ["topLeading", "topTrailing", "bottomTrailing", "bottomLeading"];
 const PHYSICAL_CORNERS = ["topLeft", "topRight", "bottomRight", "bottomLeft"];
 
-const pointValue = (arg) => (arg.unit === undefined ? dp(arg.value) : arg);
-function affineStep(args, make, xNames, yNames, third) {
-  const read = (names) => names.map((name) => args[name]).find(Boolean)?.value;
-  const [x, y] = [read(xNames), read(yNames)];
-  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-  return appendMatrix(args.self, make(x, y, third));
-}
-const matrix16 = (value) =>
-  Array.isArray(value) && typeOf(value) === "matrix"
-    ? value.length === 16
-      ? value
-      : [value[0], value[1], 0, 0, value[2], value[3], 0, 0, 0, 0, 1, 0, value[4], value[5], 0, 1]
-    : undefined;
-// The receiver's matrix is applied after the new step: `CATransform3DTranslate(t, …)` is
-// `t' = translate(…) * t` (CATransform3D.h).
-function appendMatrix(self, step) {
-  const base = self === undefined ? identity() : matrix16(self.value);
-  return base && typed("matrix", concat(step, base));
-}
-function matrixStep(args, make, names, fallback) {
-  const values = names.map((n) => (args[n] === undefined ? fallback : args[n].unit === "dp" ? args[n].value : finite(args[n])));
-  return values.includes(undefined) ? undefined : appendMatrix(args.self, make(...values));
-}
-
 // --- The tables ---
 
 const entries = new Map();
@@ -458,7 +230,7 @@ function resolveNode({ api, args = {} }, platform, environment, depth) {
     return entry.type ? typed(entry.type, resolveIn(value, platform, environment, depth + 1), entry.unit) : { value, unit: entry.unit };
   }
   if (!isRecord(args)) return problem("Unreadable arguments of " + api);
-  const given = {};
+  const given = Object.create(null);
   for (const [name, arg] of Object.entries(args)) {
     if (!hasOnly(arg, ["value", "unit"]) || !Object.hasOwn(arg, "value")) return problem("Unreadable arguments of " + api);
     const resolved = resolveArg(arg, platform, environment, depth + 1);
@@ -521,11 +293,35 @@ const mentionsApi = (value, depth = 0) =>
     ? typeof value.api === "string" || Object.values(value).some((item) => mentionsApi(item, depth + 1))
     : false;
 
+// Unpaired UTF-16 surrogates and bigint values cannot cross the
+// JSON-to-Rust boundary. Report the affected fact so one malformed
+// argument cannot abort the entire batch.
+function readable(value, depth = 0) {
+  if (typeof value === "string") return value.isWellFormed();
+  if (typeof value === "bigint") return false;
+  if (!value || typeof value !== "object") return true;
+  // Leave room for the request envelope and the enclosing fact below
+  // serde_json's nesting limit, even for a cyclic argument.
+  if (depth > 96) return false;
+  return Object.entries(value).every(([key, item]) => key.isWellFormed() && readable(item, depth + 1));
+}
+
+function checked(fact) {
+  if (readable(fact.value) && readable(fact.environment)) return fact;
+  const { environment: _, ...rest } = fact;
+  const reason = "Unreadable SDK value";
+  return { ...rest, ...problem(reason), problem: reason };
+}
+
+export const checkedSdkFact = (fact) => mentionsApi(fact.value) ? checked(fact) : fact;
+
 // Replaces every named value inside the facts of one element. A fact without one is
 // returned as it is.
 export function resolveValues(facts) {
   return facts.map((fact) => {
     if (!mentionsApi(fact.value)) return fact;
+    const input = checked(fact);
+    if (input !== fact) return input;
     const { value, unit } = resolveArg({ value: fact.value, unit: fact.unit }, fact.platform, fact.environment ?? {}, 0);
     const next = { ...fact, value };
     if (unit === undefined) delete next.unit;
