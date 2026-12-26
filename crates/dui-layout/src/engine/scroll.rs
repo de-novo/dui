@@ -818,7 +818,7 @@ pub(super) fn apply(
                 })
         })
         .collect();
-    let fades = fades(&flat, &starts, &mut reasons);
+    let mut fades = fades(&flat, &starts, &mut reasons);
     // Tree order visits a containing block before the boxes it contains.
     let mut shifts = vec![ScrollPosition::default(); flat.len()];
     for index in 0..flat.len() {
@@ -841,7 +841,7 @@ pub(super) fn apply(
             shifts: &shifts,
             recorded: &recorded,
             indicators: &shown,
-            fades: &fades,
+            fades: &mut fades,
             edge_lines: &mut edge_lines,
         },
         &mut reasons,
@@ -896,7 +896,7 @@ struct Moves<'a> {
     shifts: &'a [ScrollPosition],
     recorded: &'a [bool],
     indicators: &'a [Option<ScrollIndicators>],
-    fades: &'a [Option<EdgeFade>],
+    fades: &'a mut [Option<Box<EdgeFade>>],
     edge_lines: &'a mut [Vec<IndicatorRect>],
 }
 
@@ -905,7 +905,7 @@ fn fades(
     flat: &[Flat<'_>],
     starts: &[Start],
     reasons: &mut BTreeMap<usize, Vec<String>>,
-) -> Vec<Option<EdgeFade>> {
+) -> Vec<Option<Box<EdgeFade>>> {
     (0..flat.len())
         .map(|index| {
             let item = &flat[index];
@@ -913,7 +913,7 @@ fn fades(
                 Some(_) if !is_container(item) => None,
                 Some(edge_fade::Fade::Soft(length)) => {
                     let start = &starts[index];
-                    edge_fade::of(item, length, start.offset, start.extent)
+                    edge_fade::of(item, length, start.offset, start.extent).map(Box::new)
                 }
                 Some(edge_fade::Fade::Reported(reason)) => {
                     reasons.entry(index).or_default().push(reason.to_owned());
@@ -940,7 +940,7 @@ fn write(
         node.scroll_offset = moves.offsets[index].nonzero();
         node.scroll_shift = shift.nonzero();
         node.scroll_indicators = moves.indicators[index].map(Box::new);
-        node.edge_fade = moves.fades[index];
+        node.edge_fade = moves.fades[index].take();
         node.scroll_edge_lines = std::mem::take(&mut moves.edge_lines[index]);
     } else {
         let own = node.scroll_shift.unwrap_or_default();
