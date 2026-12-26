@@ -13,6 +13,7 @@ mod colour_glyphs;
 mod fields;
 mod glass;
 mod nested_masks;
+mod operators;
 mod pictures;
 mod raised_shadow;
 mod turned;

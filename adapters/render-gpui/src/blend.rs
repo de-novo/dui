@@ -1,7 +1,15 @@
 //! Compositing and Blending 1 blend modes for `background-blend-mode`. Background layers
 //! blend only with the layers and colour below them, as an isolated group, so the whole
 //! background can be composed on the CPU and painted as one image.
+mod operator;
+
 use crate::raster::Pixel;
+pub(crate) use operator::Operator;
+
+/// A style can select a layer operator independently of the fill layer modes.
+pub(crate) fn known_layer(mode: &str) -> bool {
+    Operator::layer(mode).is_some() || known(mode)
+}
 
 /// The name of a blend mode as `blendMode` (`color-dodge`) and as a fill layer
 /// (`colorDodge`) spell it, in the fill layer spelling.
@@ -142,9 +150,7 @@ fn straight([red, green, blue, alpha]: Pixel) -> [f32; 3] {
 pub(crate) fn composite(destination: &mut Pixel, source: Pixel, mode: &str) {
     if canonical(mode) == "plusLighter" {
         // Compositing 1 §9.1.12: `co = min(1, cs + cb)`, `ao = min(1, as + ab)`.
-        for channel in 0..4 {
-            destination[channel] = (destination[channel] + source[channel]).min(1.0);
-        }
+        *destination = Operator::Plus.apply(*destination, source);
         return;
     }
     if canonical(mode) == "plusDarker" {

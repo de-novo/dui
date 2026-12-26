@@ -630,3 +630,17 @@ test("an explicit text rounding declaration wins over a Flutter strut default in
     }
   }
 });
+
+test("a Flutter layer paint supplies the style operator, independently of image tint and drawing calls", () => {
+  const path = "dart:ui.Paint.blendMode";
+  const modes = {
+    srcOver: "normal", clear: "clear", src: "source", dst: "destination", dstOver: "destination-over",
+    srcIn: "source-in", dstIn: "destination-in", srcOut: "source-out", dstOut: "destination-out",
+    srcATop: "source-atop", dstATop: "destination-atop", xor: "xor", plus: "plus", modulate: "modulate",
+  };
+  for (const [mode, keyword] of Object.entries(modes)) {
+    assert.deepEqual(resolved("Flutter", [[path, mode]]), { blendMode: word(keyword) });
+  }
+  assert.deepEqual(resolved("Flutter", []), {});
+  open("Flutter", [[path, "notAMode"]]);
+});
