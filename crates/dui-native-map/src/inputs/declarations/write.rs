@@ -91,23 +91,10 @@ pub(super) fn convert(v: &F) -> Option<F> {
     let kind = rule.kind.as_deref()?;
     let mut value = if v.has("element") {
         shape(&rule, v)?
-    } else if matches!(
-        kind,
-        "dashes"
-            | "composeShadow"
-            | "flutterShadows"
-            | "cssShadows"
-            | "attributedShadow"
-            | "translate"
-            | "scale"
-            | "cornerClip"
-            | "alignmentPosition"
-            | "flutterBlurRadius"
-            | "roundedClip"
-    ) {
-        let mut request = v.clone();
-        request.put("kind", text(kind));
-        values::convert(&request)?
+    } else if matches!(kind, "dashes" | "composeShadow" | "scale")
+        || AREA.kinds.iter().any(|entry| entry.name == kind)
+    {
+        values::bound(kind, v)?
     } else if let Some(args) = v.field("android") {
         let result = crate::android::declaration(kind, args)?;
         if result == F::Null {
@@ -162,7 +149,15 @@ pub(super) fn convert(v: &F) -> Option<F> {
 }
 
 pub(super) fn group(v: &F) -> Option<F> {
-    let mut result = groups::compose(v)?;
+    let kind = v.string("kind")?;
+    let projected;
+    let entries = if let Some(facts) = v.field("facts") {
+        projected = projection::observations(kind, v.string("input")?, facts)?;
+        &projected[..]
+    } else {
+        v.at("entries").items()
+    };
+    let mut result = groups::compose(kind, entries)?;
     if let Some(input) = v.string("input") {
         let rule = catalog::lookup(input)?;
         if rule.kind.as_deref() != v.string("kind") {

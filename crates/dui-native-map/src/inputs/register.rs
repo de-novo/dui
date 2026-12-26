@@ -9,7 +9,7 @@ use crate::{
 };
 use serde_json::Value as V;
 
-fn unit(unit: &FactUnit) -> Option<F> {
+pub(super) fn unit(unit: &FactUnit) -> Option<F> {
     match unit {
         FactUnit::None => None,
         FactUnit::Known(u) => serde_json::to_value(u)

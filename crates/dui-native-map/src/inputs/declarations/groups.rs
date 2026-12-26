@@ -100,9 +100,7 @@ fn axes(entries: &[F]) -> Option<F> {
     serde_json::from_value(shapes::settings("fontAxes", &axes)?).ok()
 }
 
-pub(super) fn compose(v: &F) -> Option<F> {
-    let entries = v.at("entries").items();
-    let kind = v.string("kind")?;
+pub(super) fn compose(kind: &str, entries: &[F]) -> Option<F> {
     let last = entries.len().checked_sub(1)?;
     let (source, result) = match kind {
         "androidShadow" | "labelShadow" | "reactNativeShadow" => {

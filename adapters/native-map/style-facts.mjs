@@ -185,16 +185,19 @@ export function convertNativeStyle({ platform, path, value, unit, from, owner, c
 
 function groupedStyle(entries, sourceForGroup) {
   const { kind, input } = entries[0].rule;
-  const parts = entries.map(({ fact: { value, unit }, rule: { part, values } }) => {
-    // A superseded scalar can be an opaque SDK object. Do not serialize it.
-    const structured = part === "*" || part === "color" || part === "offset";
-    const observed = structured || typeof value === "number" ? value : undefined;
-    const item = { part, value: observed, ...(unit === undefined ? {} : { unit }) };
-    if (part === "color" && value === null) item.clear = true;
-    if (values) Object.assign(item, { values, key: String(value) });
+  const parts = entries.map(({ fact: { value, unit }, rule, observe }) => {
+    // Never serialize a superseded opaque scalar. Only the host can
+    // distinguish explicit nil from a non-finite number before JSON.
+    const structured = observe === "record" || (!observe && ["color", "offset"].includes(rule.part));
+    const item = observe ? { input: rule.input } : { part: rule.part };
+    if (structured || typeof value === "number") item.value = value;
+    if (unit !== undefined) item.unit = unit;
+    if (observe === "named") item.key = String(value);
+    if (observe && value === null) item.isNull = true;
     return item;
   });
-  const plan = declaration("group", { input, kind, entries: parts }, kind.endsWith("Shadow") ? shadowField : undefined);
+  const members = entries[0].observe ? { facts: parts } : { entries: parts };
+  const plan = declaration("group", { input, kind, ...members }, kind.endsWith("Shadow") ? shadowField : undefined);
   if (!plan) return;
   const from = sourceForGroup ? sourceForGroup(entries.map(({ fact }) => fact.from)) : entries[plan.source].fact.from;
   if (!from || !plan.style) return;
@@ -278,7 +281,7 @@ export function convertNativeStyles(facts, sourceForGroup, others = []) {
     if (context) fact = { ...fact, value: context.as };
     if (row.group === undefined) return convertNativeStyle(fact, consumed);
     if (!groups.has(row.group)) groups.set(row.group, []);
-    groups.get(row.group).push({ fact, index, rule });
+    groups.get(row.group).push({ fact, index, rule, ...(row.observe && { observe: row.observe }) });
     return [];
   });
   for (const entries of groups.values()) {

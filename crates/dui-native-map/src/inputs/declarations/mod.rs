@@ -5,12 +5,16 @@ use serde::Deserialize;
 
 mod catalog;
 mod groups;
+mod projection;
 mod rejected;
 mod shadows;
 mod sources;
+mod typed;
 mod values;
 mod winners;
 mod write;
+
+pub use typed::AREA;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]

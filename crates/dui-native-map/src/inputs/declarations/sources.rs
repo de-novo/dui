@@ -113,6 +113,9 @@ pub(super) fn plan(v: &F) -> Option<F> {
             }
             if rule.part.is_some() {
                 let kind = rule.kind.as_deref()?;
+                if let Some(read) = projection::observation(rule) {
+                    row.put("observe", text(read));
+                }
                 let separate =
                     matches!(kind, "androidShadow" | "reactNativeShadow" | "labelShadow")
                         && !yes(v, "join");
