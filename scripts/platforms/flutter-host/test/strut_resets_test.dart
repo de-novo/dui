@@ -58,16 +58,24 @@ StrutStyle? strut(Probe p, bool on, bool absent) {
     forceStrutHeight: true,
     leading: p == Probe.leading ? (on ? null : 0.3) : 0,
     height: p == Probe.distribution || (p == Probe.height && !on) ? 1.5 : null,
-    leadingDistribution: p == Probe.distribution ? (absent ? null : on ? proportional : even) : even,
-    fontStyle: absent ? null : switch (p) {
-      Probe.italic => on ? FontStyle.italic : FontStyle.normal,
-      Probe.normal => on ? FontStyle.normal : FontStyle.italic,
-      Probe.weight ||
-      Probe.paragraph ||
-      Probe.distribution ||
-      Probe.leading ||
-      Probe.height => null,
-    },
+    leadingDistribution: p == Probe.distribution
+        ? (absent
+              ? null
+              : on
+              ? proportional
+              : even)
+        : even,
+    fontStyle: absent
+        ? null
+        : switch (p) {
+            Probe.italic => on ? FontStyle.italic : FontStyle.normal,
+            Probe.normal => on ? FontStyle.normal : FontStyle.italic,
+            Probe.weight ||
+            Probe.paragraph ||
+            Probe.distribution ||
+            Probe.leading ||
+            Probe.height => null,
+          },
     fontWeight: p == Probe.weight && !absent
         ? (on ? FontWeight.w700 : FontWeight.w400)
         : null,
@@ -82,7 +90,13 @@ StrutStyle? strut(Probe p, bool on, bool absent) {
     fontSize: 100,
     color: ink,
     height: 1.5,
-    leadingDistribution: p == Probe.paragraph ? (absent ? null : on ? proportional : even) : even,
+    leadingDistribution: p == Probe.paragraph
+        ? (absent
+              ? null
+              : on
+              ? proportional
+              : even)
+        : even,
     fontStyle: p == Probe.normal ? FontStyle.italic : null,
   );
   // A regular span inside an italic paragraph isolates the strut's slant
