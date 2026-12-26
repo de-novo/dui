@@ -25,6 +25,7 @@ pub fn install(value: &F) -> Result<Vec<u8>> {
 pub enum Widget {
     Prepare,
     Tables(content::widgets::tables::Action),
+    Values(content::widgets::values::Action),
     Tree(tree::Tree),
     Plan(arguments::Pass),
     Control,
@@ -52,6 +53,7 @@ impl Widget {
         let environment = || catalog.environment(v.string("platform").unwrap_or_default());
         match self {
             Self::Tree(op) => op.reply(catalog, v),
+            Self::Values(action) => to_vec(&action.read(v)),
             Self::Tables(action) => to_vec(&action.read(catalog, v)),
             Self::Prepare => to_vec(&catalog.prepare(v)),
             Self::Plan(pass) => to_vec(&catalog.plan(v, pass)),
