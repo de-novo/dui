@@ -27,7 +27,7 @@ struct Input {
     #[serde(default)]
     unit: FactUnit,
     reader: Option<inputs::Reader>,
-    matrix: Option<Operation>,
+    recipe: Option<dui_native_map::recipes::Recipe>,
     drawing: Option<String>,
     android: Option<dui_native_map::android::Action>,
     flutter: Option<String>,
@@ -83,8 +83,8 @@ fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
     if let Some(name) = input.drawing {
         return serde_json::to_vec(&input.value.as_ref().and_then(|v| bridge::convert(&name, v)));
     }
-    if let Some(operation) = input.matrix {
-        return serde_json::to_vec(&operation.apply());
+    if let Some(recipe) = input.recipe {
+        return serde_json::to_vec(&input.value.as_ref().and_then(|v| recipe.read(v)));
     }
     if let Some(shape) = input.shape {
         return shape.convert(input.value.as_ref().unwrap_or(&FactValue::Null));
@@ -162,32 +162,6 @@ pub extern "C" fn result() -> *const u8 {
 #[unsafe(no_mangle)]
 pub extern "C" fn six_decimals(n: f64) -> f64 {
     dui_native_map::foundation::number::six_decimals(n)
-}
-
-use dui_native_map::foundation::matrix::{self, Matrix};
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-enum Operation {
-    Identity,
-    Translation(f64, f64, f64),
-    Scaling(f64, f64, f64),
-    Rotation(f64, f64, f64, f64),
-    Concat(Matrix, Matrix),
-    Invert(Matrix),
-}
-
-impl Operation {
-    fn apply(self) -> Option<Matrix> {
-        Some(match self {
-            Self::Identity => matrix::identity(),
-            Self::Translation(x, y, z) => matrix::translation(x, y, z),
-            Self::Scaling(x, y, z) => matrix::scaling(x, y, z),
-            Self::Rotation(angle, x, y, z) => matrix::rotation(angle, x, y, z),
-            Self::Concat(a, b) => matrix::concat(a, b),
-            Self::Invert(a) => return matrix::invert(a),
-        })
-    }
 }
 
 #[unsafe(no_mangle)]

@@ -14,6 +14,7 @@ pub mod flutter;
 pub mod foundation;
 pub mod inputs;
 pub mod not_ported;
+pub mod recipes;
 
 pub use areas::{AREAS, converter};
 pub use foundation::convert::{BuildError, Converter};

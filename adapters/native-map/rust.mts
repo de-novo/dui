@@ -105,12 +105,6 @@ export function rustValue(
 export const sixDecimals = wasm.six_decimals;
 export const plainFields = (value: unknown) =>
   value === undefined ? undefined : call({ kind: "$fields", value });
-export const identity = () => call({ matrix: "identity" });
-export const translation = (...translation: number[]) => call({ matrix: { translation } });
-export const scaling = (...scaling: number[]) => call({ matrix: { scaling } });
-export const rotation = (...rotation: number[]) => call({ matrix: { rotation } });
-export const concat = (...concat: number[][]) => call({ matrix: { concat } });
-export const invert = (invert: number[]) => call({ matrix: { invert } }) ?? undefined;
 
 export const imageSource = (picture: unknown, options: unknown) =>
   call({ kind: "$particle", value: [picture, options] }) ?? undefined;

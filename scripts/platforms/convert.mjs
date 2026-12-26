@@ -14,7 +14,7 @@ import { argumentNames, definingInput, filterChain, readElements } from "../../a
 import { arrangeModifiers } from "../../adapters/native-map/compose-modifiers.mjs";
 import { withSurroundings } from "../../adapters/native-map/surroundings.mjs";
 import { composeModifiers } from "../../adapters/native-map/native-modifiers.mjs";
-import { factProblem, fitArguments, resolveValues, withDeclared } from "../../adapters/native-map/native-values.mjs";
+import { checkedSdkFact, factProblem, fitArguments, resolveValues, withDeclared } from "../../adapters/native-map/native-values.mjs";
 import { foldSelection } from "./selection-highlight.mjs";
 
 const schema = JSON.parse(
@@ -294,7 +294,7 @@ function place(facts, around) {
       if (fact[key] !== undefined && (typeof fact[key] !== "string" || !fact[key]))
         throw new Error("Invalid native source fact");
   }
-  return withSurroundings(facts.map(prepareOptionalRecord), around);
+  return withSurroundings(facts.map((fact) => prepareOptionalRecord(checkedSdkFact(fact))), around);
 }
 
 function convertPlaced(all, sourceForGroup, options) {
