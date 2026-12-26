@@ -486,6 +486,7 @@ test("a strut style is the line strut, with the defaults StrutStyle documents", 
   // "Strut is defined independently from any text content or TextStyles": a field left out
   // takes the platform's default family, 14 logical pixels, w400 and normal.
   assert.deepEqual(resolved("Flutter", [strut({ forceStrutHeight: { value: true } })]), {
+    fontMetricsRounding: word("line-from-bottom"),
     lineStrutFontFamily: word("system-ui"),
     lineStrutFontSize: length(14, "dp"),
     lineStrutFontWeight: number(400),

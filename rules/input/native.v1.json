@@ -16133,6 +16133,13 @@
       "input": "Flutter/widgets.Text.strutStyle",
       "writes": [
         {
+          "property": "fontMetricsRounding",
+          "kind": "constant",
+          "constant": "line-from-bottom",
+          "always": true,
+          "default": true
+        },
+        {
           "property": "lineStrutFontFamily",
           "kind": "constant",
           "constant": "system-ui",
