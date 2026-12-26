@@ -20,7 +20,7 @@ fn unit(unit: &FactUnit) -> Option<F> {
     }
 }
 
-fn options(rule: &Rule) -> F {
+pub(super) fn options(rule: &Rule) -> F {
     let mut opts = F::Record(rule.rest.clone().into_iter().collect());
     opts.assign("values", rule.values.as_ref());
     if let Some(key) = &rule.part {

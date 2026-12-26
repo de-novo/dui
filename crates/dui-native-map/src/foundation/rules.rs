@@ -96,7 +96,11 @@ pub struct Rules {
 
 impl Rules {
     pub fn read() -> Result<Rules, TableError> {
-        let table: NativeTable = serde_json::from_str(NATIVE)
+        Self::from_table(NATIVE)
+    }
+
+    fn from_table(data: &str) -> Result<Rules, TableError> {
+        let table: NativeTable = serde_json::from_str(data)
             .map_err(|error| TableError::Unreadable(error.to_string()))?;
         let mut rules = BTreeMap::new();
         for rule in table.entries {
@@ -168,5 +172,28 @@ impl Rules {
                 .filter_map(|write| write.field("kind").and_then(FactValue::text));
             own.chain(writes)
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Rules;
+
+    #[test]
+    fn assessed_inputs_keep_their_reason_and_affected_properties() {
+        let table = Rules::from_table(
+            r#"{
+          "entries":[], "reasons":{"incomplete":"Missing geometry"},
+          "unconverted":[{"input":"sample/position","reason":"incomplete","affects":["left","top"]}]
+        }"#,
+        )
+        .expect("valid table");
+        assert_eq!(table.affected("sample/position"), ["left", "top"]);
+        assert!(table.affected("sample/unknown").is_empty());
+        assert_eq!(table.reason("incomplete"), Some("Missing geometry"));
+        assert_eq!(
+            table.unconverted("sample/position"),
+            table.reason("incomplete")
+        );
     }
 }

@@ -5,7 +5,11 @@ import { call } from "./rust.mts";
 export const NOTHING = Symbol("sets nothing");
 export const ANDROID_KINDS = new Set(call({ android: "names" }));
 
-export function androidValue(android, value) {
+export function androidValue(android, value, binding) {
+  if (binding) {
+    const answer = call({ reader: { op: "declaration", action: "write" }, value: { ...binding, android: value } });
+    return answer?.skip ? NOTHING : answer ?? undefined;
+  }
   const result = call({ android, value });
   return result.tag === "skip" ? NOTHING : result.output;
 }
@@ -20,7 +24,7 @@ function sibling(kind, { siblings, aspect, color }) {
   if (kind === "shiftedInk") return siblings("Android/R.attr.useBoundsForWidth");
 }
 
-export function convertAndroid(kind, value, unit, options = {}) {
+export function convertAndroid(kind, value, unit, options = {}, binding) {
   const member =
     unit === undefined && (kind !== "shiftedInk" || value === true)
       ? sibling(kind, options)
@@ -65,6 +69,7 @@ export function convertAndroid(kind, value, unit, options = {}) {
         tint,
       },
     },
+    binding,
   );
 }
 

@@ -97,11 +97,6 @@ export function groups(resolve: Resolve) {
   );
 }
 
-export function composeForeground(resolve: Resolve, value: unknown, unit: unknown) {
-  if (unit !== undefined) return;
-  return operation("composeForeground", value) ?? resolve("composeBrush", value, undefined, {});
-}
-
 type Control = { slots: Record<string, unknown>; numbers: Record<string, number> };
 
 function update(action: string) {
