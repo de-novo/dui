@@ -589,30 +589,27 @@ fn trimming_through_block_children_uses_the_lines_font() {
     );
 }
 
-#[test]
-fn trim_only_the_outer_lines_and_use_each_blocks_own_edge() {
-    let mut root = element(
-        "root",
-        "div",
-        html(
-            &mut concat!(
-                "<div id='first' style='font-size:10px'>one</div>",
-                "<div id='middle'>two</div>",
-                "<div id='wrap'><div id='last' style='text-box-edge:ex text'>three</div></div>"
-            ),
-            &mut 0,
-        ),
-    );
+fn trimmed_blocks(mut source: &str) -> BoxTree {
+    let mut root = element("root", "div", html(&mut source, &mut 0));
     root.style.extend([
         declaration(P::FontSize, px(20.0)),
         declaration(P::LineHeight, px(40.0)),
         declaration(P::TextBoxTrim, keyword("both")),
         declaration(P::TextBoxEdge, keyword("cap alphabetic")),
     ]);
-    let tree = layout_test_tree_with_measurer(
+    layout_test_tree_with_measurer(
         root,
         &mut MetricMeasurer(DeterministicTextMeasurer::default()),
-    );
+    )
+}
+
+#[test]
+fn trim_only_the_outer_lines_and_use_each_blocks_own_edge() {
+    let tree = trimmed_blocks(concat!(
+        "<div id='first' style='font-size:10px'>one</div>",
+        "<div id='middle'>two</div>",
+        "<div id='wrap'><div id='last' style='text-box-edge:ex text'>three</div></div>"
+    ));
     let first = box_by_id(&tree, "first");
     assert_eq!(first.text_lines[0].baseline, 7.0);
     assert_eq!(first.height, 24.0);
@@ -620,6 +617,19 @@ fn trim_only_the_outer_lines_and_use_each_blocks_own_edge() {
     assert_eq!(box_by_id(&tree, "last").height, 30.0);
     assert_eq!(box_by_id(&tree, "wrap").height, 30.0);
     assert_eq!(box_by_id(&tree, "root").height, 94.0);
+}
+
+#[test]
+fn only_in_flow_boxes_can_hold_the_trim_boundary() {
+    for (before, height) in [
+        ("<div style='display:none'>hidden</div>", 14.0),
+        ("<div style='position:absolute'>outside</div>", 14.0),
+        ("<div></div>", 26.0),
+    ] {
+        let source = format!("{before}<div id='child'>body</div>");
+        let tree = trimmed_blocks(&source);
+        assert_eq!(box_by_id(&tree, "child").height, height, "{before}");
+    }
 }
 
 #[test]
@@ -639,17 +649,7 @@ fn an_intervening_edge_blocks_only_its_own_side() {
         ),
     ] {
         let source = format!("<div id='child' style='{style}'>body</div>");
-        let mut root = element("root", "div", html(&mut source.as_str(), &mut 0));
-        root.style.extend([
-            declaration(P::FontSize, px(20.0)),
-            declaration(P::LineHeight, px(40.0)),
-            declaration(P::TextBoxTrim, keyword("both")),
-            declaration(P::TextBoxEdge, keyword("cap alphabetic")),
-        ]);
-        let tree = layout_test_tree_with_measurer(
-            root,
-            &mut MetricMeasurer(DeterministicTextMeasurer::default()),
-        );
+        let tree = trimmed_blocks(&source);
         assert_eq!(box_by_id(&tree, "child").height, height, "{style}");
     }
 }

@@ -70,11 +70,9 @@ impl Builder<'_> {
         if matches!(side, Side::Start) {
             open.reverse();
         }
+        let mut records = self.records.as_slice();
         while let Some(node) = open.pop() {
-            let index = self
-                .records
-                .iter()
-                .rposition(|record| record.taffy == node)?;
+            let index = records.iter().rposition(|record| record.taffy == node)?;
             let record = &self.records[index];
             if record.display.as_deref() == Some("none")
                 || record.float.is_some()
@@ -92,6 +90,9 @@ impl Builder<'_> {
             if record.inline_tokens.iter().any(|token| !token.is_place()) {
                 return Some(index);
             }
+            // Descendant records precede their container. Do not rescan
+            // already visited ancestors at every level of a deep subtree.
+            records = &records[..index];
             let mut nested = self.tree.children(node).ok()?;
             if matches!(side, Side::Start) {
                 nested.reverse();
