@@ -42,6 +42,11 @@ impl Examples {
                 self.chrome += 1;
             } else if fixture.starts_with("rules/controls/measured/")
                 || fixture == crate::column::arrows::FIXTURE
+                || fixture == crate::column::apple_controls::FIXTURE
+                || fixture == crate::column::apple_controls::BLENDS
+                || fixture == crate::column::apple_safe::DIRECT
+                || fixture == crate::column::apple_safe::EDGES
+                || fixture == crate::column::apple_safe::METRICS
                 || fixture == crate::column::APPLE_METRICS
                 || fixture == crate::column::CATALYST_METRICS
                 || fixture == crate::column::COMPOSE_METRICS
@@ -110,6 +115,18 @@ impl Comparisons {
 
 fn platform(host: &str) -> Result<&'static str> {
     Ok(match host.split('-').next() {
+        Some("mac" | "swiftui")
+            if matches!(
+                host,
+                crate::column::apple_controls::APPKIT
+                    | crate::column::apple_controls::CLIPS
+                    | crate::column::apple_controls::LAYERS
+                    | crate::column::apple_safe::SAFE
+                    | crate::column::apple_safe::OVERLAY
+            ) =>
+        {
+            "macOS"
+        }
         Some("mac") if host == crate::column::arrows::HOST => {
             "Mac Catalyst detached custom Background triangle"
         }

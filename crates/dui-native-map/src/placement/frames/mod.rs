@@ -3,6 +3,10 @@
 use super::*;
 mod anchors;
 mod groups;
+mod order;
+pub(super) fn views(v: &F) -> Result<F> {
+    order::views(v)
+}
 type Pair = [f64; 2];
 const BEFORE: [&str; 2] = ["leading", "top"];
 const AFTER: [&str; 2] = ["trailing", "bottom"];
