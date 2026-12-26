@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0; pictures drawn without a window by tools/draw-models and compared with Google Chrome for Testing 161.0.8219.4 drawing the same models through the web renderer, --line-height 24; values Chrome cannot draw are compared with the pictures of the platform hosts in fixtures/platform-verdicts.json"
   },
-  "sourceModelCommit": "d7d30d3b4feb9ced4bd68cc409c644cbfd17798e",
+  "sourceModelCommit": "1a9689a3ee02bdbbb370881cb31c62635fcbad97",
   "cells": [
     {
       "cell": "style.display=none",
@@ -15106,9 +15106,10 @@
     },
     {
       "cell": "style.gridTemplateColumns=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.grid.json#style.gridTemplateColumns=inherit",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.gridTemplateColumns--inherit.json"
     },
     {
       "cell": "style.gridTemplateColumns=token",
@@ -15174,9 +15175,10 @@
     },
     {
       "cell": "style.gridTemplateRows=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.grid.json#style.gridTemplateRows=inherit",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.gridTemplateRows--inherit.json"
     },
     {
       "cell": "style.gridTemplateRows=token",
@@ -15324,9 +15326,10 @@
     },
     {
       "cell": "style.gridAutoColumns=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.grid.json#style.gridAutoColumns=inherit",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.gridAutoColumns--inherit.json"
     },
     {
       "cell": "style.gridAutoColumns=token",
@@ -15392,9 +15395,10 @@
     },
     {
       "cell": "style.gridAutoRows=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.grid.json#style.gridAutoRows=inherit",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.gridAutoRows--inherit.json"
     },
     {
       "cell": "style.gridAutoRows=token",
@@ -15657,9 +15661,10 @@
     },
     {
       "cell": "style.transform=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.transform.json#style.transform=inherit",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.transform--inherit.json"
     },
     {
       "cell": "style.transform=token",
@@ -17066,9 +17071,10 @@
     },
     {
       "cell": "style.fillLayers=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.fill.json#style.fillLayers=inherit",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.fillLayers--inherit.json"
     },
     {
       "cell": "style.fillLayers=token",
@@ -41823,9 +41829,10 @@
     },
     {
       "cell": "style.maskLayers=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.mask.json#style.maskLayers=inherit",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.maskLayers--inherit.json"
     },
     {
       "cell": "style.maskLayers=token",
@@ -41919,9 +41926,10 @@
     },
     {
       "cell": "style.filter=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.filter.json#style.filter=inherit",
+      "check": "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.filter--inherit.json"
     },
     {
       "cell": "style.filter=token",
