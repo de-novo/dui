@@ -69,3 +69,11 @@ test("a font modifier retains untouched members and selects the current call's o
     assert.equal(inactive, self.value);
   }
 });
+
+test("a missing trait is distinct from a measured zero and missing face names keep their reason", () => {
+  const traits = (value) => descriptor({ traits: arg({ weight: arg(value) }) });
+  for (const value of [0, null, false, []]) assert.deepEqual(resolve(traits(value)).weight, arg("regular"));
+  assert.match(problemOf(resolve(traits(undefined))), /weight of the font has no name/);
+  const missing = descriptor({ family: arg("Example"), face: arg(undefined) });
+  assert.match(problemOf(resolve(missing)), /does not name Example undefined$/);
+});

@@ -114,7 +114,11 @@ pub(super) fn apply(ctx: &Context<'_>, mut base: F, fields: &F) -> Face {
             }
             "name" => faces::named(ctx, v.text().ok_or_else(String::new)?, size)?,
             "face" if let Some(name) = family => {
-                faces::named(ctx, &format!("{name} {}", string(v)), size)?
+                let face = setting
+                    .field("value")
+                    .map(string)
+                    .unwrap_or_else(|| "undefined".into());
+                faces::named(ctx, &format!("{name} {face}"), size)?
             }
             "textStyle" => sized(
                 ctx.style(v.text().ok_or_else(String::new)?, &F::Null)?,

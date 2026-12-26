@@ -142,6 +142,27 @@ pub(super) fn traits(ctx: &Context<'_>, mut base: F, names: &F) -> Face {
     }
     Ok(base)
 }
+// The SDK weight and width tables compare numeric differences. Preserve
+// the former numeric conversion for an explicitly supplied non-string.
+// An absent value does not participate in that comparison.
+fn amount(setting: &F) -> Option<f64> {
+    let v = setting.field("value")?;
+    match v {
+        F::Number(_) => v.number(),
+        F::Null => Some(0.),
+        F::Bool(b) => Some(f64::from(u8::from(*b))),
+        F::List(_) => {
+            let s = string(v);
+            if s.trim().is_empty() {
+                Some(0.)
+            } else {
+                s.trim().parse().ok()
+            }
+        }
+        F::Text(_) | F::Record(_) => None,
+    }
+}
+
 pub(super) fn changes(ctx: &Context<'_>, mut base: F, fields: &F) -> Face {
     if !fields.is_object() {
         return Err(String::new());
@@ -150,7 +171,7 @@ pub(super) fn changes(ctx: &Context<'_>, mut base: F, fields: &F) -> Face {
         let v = setting.at("value");
         let label = |table: &str| {
             v.text()
-                .or_else(|| optional_name(ctx.data.at(table), v.number()?))
+                .or_else(|| optional_name(ctx.data.at(table), amount(setting)?))
         };
         match key.as_str() {
             "symbolic" => base = traits(ctx, base, v)?,
