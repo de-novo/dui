@@ -23,30 +23,30 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 553
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 134
-- Model properties with zero supported renderer cells anywhere: 59
+- Model properties with zero supported renderer cells anywhere: 58
 - Top-level input registry files: 19
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 7143/8912 |
+| `gpui` | 7187/8912 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
 | `web` | 5806/8912 |
 
-Of the supported GPUI style cells, 5804 use Chrome as the primary reference, 1339 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 1206 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5804 use Chrome as the primary reference, 1383 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 1162 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
-Across 32 host variants, the raw verdicts record 334 direct matches, 1696 equivalent pictures, 114 cases with no visible effect and 14 with only unequal pictures. Counting each cell once across all hosts gives 214 direct matches, 1138 equivalent pictures, 44 with no visible effect and 5 unequal.
+Across 33 host variants, the raw verdicts record 335 direct matches, 1739 equivalent pictures, 114 cases with no visible effect and 14 with only unequal pictures. Counting each cell once across all hosts gives 215 direct matches, 1181 equivalent pictures, 43 with no visible effect and 5 unequal.
 
 Concrete values drawn as placeholders appear in `summary.concretePlaceholderCells` and count toward unsupported values. The recorded cells are `style.backdropBlur=length:percent`, `style.borderBottomWidth=length:percent`, `style.borderLeftWidth=length:percent`, `style.borderRightWidth=length:percent`, `style.borderTopWidth=length:percent`, `style.borderWidth=length:percent`, `style.shadowBlur=length:percent`, `style.shadowSpread=length:percent`, `style.shadowX=length:percent`, `style.shadowY=length:percent`.
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
 - Consumed by dui-layout: 308
-- Paint only: 212
-- Unsupported gpui style cells and no geometry consumption: 33
+- Paint only: 213
+- Unsupported gpui style cells and no geometry consumption: 32
 - Recorded by neither source: 0
 
 ### Source platforms
@@ -55,7 +55,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `Android` | 519 | 391 | 147 | 120 | 8 | 142 | 163 | 0 | 0 | 3 | 34 | 37 | 265 | 3 | 0 |
 | `Compose` | 1014 | 846 | 563 | 166 | 2 | 467 | 190 | 0 | 0 | 2 | 41 | 31 | 152 | 10 | 0 |
-| `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 200 | 0 | 0 | 6 | 38 | 44 | 402 | 10 | 0 |
+| `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 200 | 0 | 0 | 5 | 38 | 45 | 445 | 9 | 0 |
 | `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 78 | 0 | 0 | 0 | 6 | 1 | 0 | 0 | 0 |
 | `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 120 | 0 | 0 | 4 | 15 | 19 | 46 | 11 | 1 |
 | `Qt` | 29 | 29 | 0 | 0 | 0 | 24 | 20 | 0 | 0 | 1 | 2 | — | — | — | — |
@@ -541,7 +541,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `caretColor` | `all`, `caret-color` | conservative, interaction | no | yes | 1 | 3 | 14 | — | 1 | — | — | 2 | — | — | — | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 3/6 |
 | `caretShape` | `all`, `caret-shape` | conservative, interaction | no | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | 0/7 |
 | `caretWidth` | — | — | no | yes | — | 1 | 6 | — | — | — | — | — | — | — | — | 0/0 | 25/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 25/37 |
-| `caretHeight` | — | — | no | yes | — | 1 | 7 | — | — | — | — | — | — | — | — | 0/0 | 26/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 26/37 |
+| `caretHeight` | — | — | no | yes | — | 1 | 7 | — | — | — | — | — | — | — | — | 0/0 | 35/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 35/37 |
 | `caretCornerRadius` | — | — | no | yes | — | — | 6 | — | — | — | — | — | — | — | — | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
 | `selectionHighlightHeight` | — | — | no | yes | — | — | 6 | — | — | — | — | — | — | — | — | 0/0 | 7/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/10 | 7/10 |
 | `selectionHighlightWidth` | — | — | no | yes | — | — | 6 | — | — | — | — | — | — | — | — | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 4/6 |
@@ -601,7 +601,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `edgeAntialiasing` | — | — | no | no | — | — | — | — | — | — | — | — | — | 2 | — | 0/0 | 7/9 | 0/0 | 0/0 | 0/0 | 0/0 | 0/9 | 7/9 |
 | `glyphHinting` | — | — | no | yes | — | — | — | — | 3 | — | — | — | — | — | — | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | 0/8 |
 | `glyphPlacement` | — | — | no | yes | — | 2 | — | — | 2 | — | — | — | — | 1 | — | 0/0 | 3/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | 3/8 |
-| `lensFocusOffsetX` | — | — | no | no | — | — | 3 | — | — | — | — | — | — | — | — | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
+| `lensFocusOffsetX` | — | — | no | no | — | — | 3 | — | — | — | — | — | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
 | `lensFocusOffsetY` | — | — | no | no | — | — | 3 | — | — | — | — | — | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
 | `layoutQuarterTurns` | — | — | yes | no | — | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 2/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 2/4 |
 | `truncationTighteningLimit` | — | — | yes | yes | — | — | — | — | — | — | — | — | — | — | 2 | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |

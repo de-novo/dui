@@ -71833,8 +71833,8 @@
       "gpuiExamples": {
         "chrome": 0,
         "concretePlaceholder": 0,
-        "nativeHost": 26,
-        "noOfficialProof": 10,
+        "nativeHost": 35,
+        "noOfficialProof": 1,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -71849,7 +71849,7 @@
         },
         "Flutter": {
           "direct": 1,
-          "equivalent": 24,
+          "equivalent": 33,
           "noVisibleEffect": 1,
           "unequal": 0
         },
@@ -71868,7 +71868,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 26,
+          "supported": 35,
           "total": 37
         },
         "gtk": {
@@ -76702,8 +76702,8 @@
       "gpuiExamples": {
         "chrome": 0,
         "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 35,
+        "nativeHost": 35,
+        "noOfficialProof": 0,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -76711,9 +76711,9 @@
       },
       "hostComparisons": {
         "Flutter": {
-          "direct": 0,
-          "equivalent": 0,
-          "noVisibleEffect": 1,
+          "direct": 1,
+          "equivalent": 34,
+          "noVisibleEffect": 0,
           "unequal": 0
         }
       },
@@ -76725,7 +76725,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 0,
+          "supported": 35,
           "total": 36
         },
         "gtk": {
@@ -82544,17 +82544,17 @@
       "style.shadowY=length:percent"
     ],
     "gpuiChromeTestable": {
-      "noWebForm": 1159,
+      "noWebForm": 1115,
       "placeholder": 563,
       "referenceCannotDraw": 47,
-      "supported": 7143,
-      "total": 7143
+      "supported": 7187,
+      "total": 7187
     },
     "gpuiExamples": {
       "chrome": 5804,
       "concretePlaceholder": 10,
-      "nativeHost": 1339,
-      "noOfficialProof": 1206,
+      "nativeHost": 1383,
+      "noOfficialProof": 1162,
       "otherUnsupported": 0,
       "placeholder": 563,
       "unattributed": 0,
@@ -82575,9 +82575,9 @@
           "unequal": 0
         },
         "Flutter": {
-          "direct": 44,
-          "equivalent": 402,
-          "noVisibleEffect": 10,
+          "direct": 45,
+          "equivalent": 445,
+          "noVisibleEffect": 9,
           "unequal": 0
         },
         "GPUI": {
@@ -82606,29 +82606,29 @@
         }
       },
       "distinctCells": {
-        "direct": 214,
-        "equivalent": 1138,
-        "noVisibleEffect": 44,
+        "direct": 215,
+        "equivalent": 1181,
+        "noVisibleEffect": 43,
         "unequal": 5
       },
       "raw": {
-        "direct": 334,
-        "equivalent": 1696,
+        "direct": 335,
+        "equivalent": 1739,
         "noVisibleEffect": 114,
         "unequal": 14
       },
-      "variants": 32
+      "variants": 33
     },
     "inputConverterRegistryEntries": 19,
     "modelProperties": 553,
-    "modelPropertiesWithoutRendererSupport": 59,
+    "modelPropertiesWithoutRendererSupport": 58,
     "renderers": {
       "android": {
         "supported": 211,
         "total": 1623
       },
       "gpui": {
-        "supported": 7143,
+        "supported": 7187,
         "total": 8912
       },
       "gtk": {
@@ -82695,8 +82695,8 @@
         "gpuiExamples": {
           "chrome": 2339,
           "concretePlaceholder": 3,
-          "nativeHost": 304,
-          "noOfficialProof": 306,
+          "nativeHost": 313,
+          "noOfficialProof": 297,
           "otherUnsupported": 0,
           "placeholder": 193,
           "unattributed": 0,
@@ -82732,8 +82732,8 @@
         "gpuiExamples": {
           "chrome": 2705,
           "concretePlaceholder": 10,
-          "nativeHost": 487,
-          "noOfficialProof": 233,
+          "nativeHost": 531,
+          "noOfficialProof": 189,
           "otherUnsupported": 0,
           "placeholder": 210,
           "unattributed": 0,
@@ -82743,7 +82743,7 @@
         "mappedProperties": 200,
         "noGpuiData": 0,
         "noWrites": 49,
-        "noneSupportedGpui": 6,
+        "noneSupportedGpui": 5,
         "partialGpui": 38,
         "registered": 2824,
         "resetOnly": 0,
@@ -82757,7 +82757,7 @@
           "resource": 1,
           "surroundings": 291
         },
-        "withoutGpuiExample": 6
+        "withoutGpuiExample": 5
       },
       "GPUI": {
         "aliases": 0,
