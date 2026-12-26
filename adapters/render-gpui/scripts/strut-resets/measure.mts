@@ -67,7 +67,15 @@ export function delta(sdk: Geometry, dui: Geometry) {
   return {
     rect: sdk.rect.every((v, i) => close(v, dui.rect[i])),
     baseline: count("baseline"),
+    // Flutter LineMetrics.height can keep the text run's own height.
+    // A forced strut advances by the difference of successive baselines.
     height: count("height"),
+    advances: [1, 2].filter((i) =>
+      close(
+        sdk.lines[i].baseline - sdk.lines[i - 1].baseline,
+        dui.lines[i].baseline - dui.lines[i - 1].baseline,
+      ),
+    ).length,
     width: count("width"),
   };
 }
@@ -79,7 +87,8 @@ export function pixels(a: Picture, b: Picture) {
     changed = 0,
     peak = 0;
   for (let i = 0; i < a.pixels.length; i += 4) {
-    if (a.pixels[i + 3] !== b.pixels[i + 3]) throw new Error("different alpha");
+    if (a.pixels[i + 3] !== 255 || b.pixels[i + 3] !== 255)
+      throw new Error("unexpected transparency");
     const gap = Math.max(
       Math.abs(a.pixels[i] - b.pixels[i]),
       Math.abs(a.pixels[i + 1] - b.pixels[i + 1]),

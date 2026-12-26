@@ -61,7 +61,13 @@ test("host coordinates are evidence only and all three baselines matter", () => 
   changed.rect[1]++;
   changed.lines[1].baseline++;
   assert.deepEqual(convert(given), convert(changed));
-  assert.deepEqual(delta(given, changed), { rect: false, baseline: 2, height: 3, width: 3 });
+  assert.deepEqual(delta(given, changed), {
+    rect: false,
+    baseline: 2,
+    height: 3,
+    advances: 0,
+    width: 3,
+  });
   assert.throws(() => delta(given, { ...given, lines: given.lines.slice(1) }));
 });
 
