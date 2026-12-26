@@ -6,7 +6,11 @@ const target = process.env.CARGO_TARGET_DIR ?? resolve(import.meta.dirname, "../
 const file = resolve(target, "wasm32-unknown-unknown/release/examples/native_map_tools.wasm");
 function load() {
   try {
-    return new WebAssembly.Instance(new WebAssembly.Module(new Uint8Array(readFileSync(file))));
+    const module = new WebAssembly.Module(new Uint8Array(readFileSync(file)));
+    // Use the same trigonometry as the host that records the platform animations.
+    return new WebAssembly.Instance(module, {
+      math: { platform_sin: Math.sin, platform_cos: Math.cos },
+    });
   } catch (cause) {
     throw new Error("Build the converter first with npm run build:native-map", { cause });
   }

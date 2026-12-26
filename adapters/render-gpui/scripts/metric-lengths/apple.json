@@ -1,0 +1,20 @@
+{
+  "host": "appkit-values",
+  "source": "AppKit and QuartzCore, .github/pr-evidence/apple-metrics/reference.swift, offscreen macOS",
+  "options": ["--metric-lengths"],
+  "groups": [
+    {
+      "picture": "alignment",
+      "controls": {
+        "opticalInsetTop": 4,
+        "opticalInsetStart": 6,
+        "opticalInsetBottom": 2,
+        "opticalInsetEnd": 8
+      }
+    },
+    {
+      "picture": "copies",
+      "controls": { "repeatedCopyOffsetX": 32, "repeatedCopyOffsetY": 6 }
+    }
+  ]
+}

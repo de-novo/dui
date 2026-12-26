@@ -3,16 +3,10 @@
 // several animations by the clock of a group (measured with scripts/platforms/uikit-motion-host).
 import { curveOf, flipped } from "./motion-curves.mjs";
 import { pacedFrames } from "./motion-splines.mjs";
-import { gap, isRecord } from "./motion-table.mjs";
+import { gap, prepare } from "./motion-table.mjs";
 
-const combined = (value, other, join) => {
-  if (value === undefined || other === undefined) gap("The value is added to one that only the running application has");
-  if (typeof value === "number" && typeof other === "number") return join(value, other);
-  if (!isRecord(value) || !isRecord(other)) return gap("Only numbers and points add up");
-  return Object.fromEntries(Object.entries(value).map(([name, part]) => [name, combined(part, other[name], join)]));
-};
-const sum = (value, other) => combined(value, other, (one, two) => one + two);
-const times = (value, count) => combined(value, value, (one) => one * count);
+const amounts = (frames) => frames.map(({ value }) => ({ value }));
+const moved = (frames, values) => frames.map((frame, i) => values[i] === null ? frame : { ...frame, value: values[i] });
 
 /** The input whose values are the numbers of an animation. A value function (`makes`) turns numbers
  * into a transform: those of `CAValueFunctionName.scaleX` are the values of `transform.scaleX`. */
@@ -26,17 +20,15 @@ export function madeInput({ input }, { makes }) {
  * additive value is a distance already. */
 export function placed(frames, { place, axis, additive }) {
   if (additive) return frames;
-  const less = (value, one) => (Number.isFinite(place?.[one]) ? value - place[one] : gap("absolutePlace"));
-  const distance = (value) => (isRecord(value) ? { x: less(value.x, "x"), y: less(value.y, "y") } : less(value, axis));
-  return frames.map((frame) => (frame.value === undefined ? frame : { ...frame, value: distance(frame.value) }));
+  const values = prepare("placed", { frames: amounts(frames), place, axis });
+  return moved(frames, values);
 }
 
-/** Keyframes that write their values over those of the layer add to them instead. A scale of 1
- * and a scale of 0 more are the same. */
 export function added(frames, rule) {
-  if (frames.some(({ value }) => value === undefined)) gap("The value is added to one that only the running application has");
-  if (rule?.part !== "scale") return frames;
-  return frames.map((frame) => ({ ...frame, value: sum(frame.value, typeof frame.value === "number" ? 1 : { x: 1, y: 1 }) }));
+  const scale = rule?.part === "scale";
+  const inputs = scale ? amounts(frames) : frames.map(({ value }) => ({ value: value === undefined ? undefined : true }));
+  const values = prepare("added", { frames: inputs, scale });
+  return values ? moved(frames, values) : frames;
 }
 
 /** The curve of a whole iteration on its keyframes. */
@@ -47,49 +39,32 @@ function eased(frames, easing) {
   return [{ ...frames[0], easing }, frames[1]];
 }
 
-const backwards = (frames) =>
-  frames.toReversed().map(({ offset, value }, index, all) => {
-    const easing = frames[frames.length - 2 - index]?.easing;
-    return { offset: 1 - offset, value, ...(easing && index < all.length - 1 ? { easing: flipped(easing) } : {}) };
+// The plan refers to the original values and curves by index. Only a
+// cumulative repetition needs the amounts themselves.
+function repeated(timing, frames, group) {
+  const { delayMs, durationMs, iterations, fill, direction, easing } = timing;
+  const source = eased(frames, easing);
+  const plan = prepare(group ? "group" : "pile", {
+    timing: { delayMs, durationMs, iterations, fill }, alternate: !!direction, total: group?.durationMs,
+    frames: source.map(({ offset, value }) => group ? { offset } : { offset, value }),
   });
-
-const squeezed = (frames, start, length) => frames.map((frame) => ({ ...frame, offset: start + frame.offset * length }));
-
-/** The keyframes of one repetition, of the way there and back where the animation has both. */
-function cycleOf({ easing, direction }, frames) {
-  const way = eased(frames, easing);
-  return direction ? { legs: 2, frames: [...squeezed(way, 0, 0.5), ...squeezed(backwards(way), 0.5, 0.5)] } : { legs: 1, frames: way };
+  if (!plan) return { timing, frames };
+  const flippedCurves = new Map();
+  const expanded = plan.frames.map(({ index, offset, back, held, value }) => {
+    const frame = source[index];
+    if (held !== undefined) return { offset, ...(held ? { value: frame.value } : {}) };
+    if (!back) return group ? { ...frame, offset } : { ...frame, offset, value };
+    const curve = source[index - 1]?.easing;
+    if (curve && !flippedCurves.has(index)) flippedCurves.set(index, flipped(curve));
+    return { offset, value: group ? frame.value : value, ...(curve ? { easing: flippedCurves.get(index) } : {}) };
+  });
+  if (group) return { timing: group, frames: expanded };
+  const { iterations: _runs, durationMs: _duration, easing: _curve, direction: _direction, reverseEasing: _reverse, ...rest } = timing;
+  return { timing: { ...rest, ...plan.timing }, frames: expanded };
 }
 
-/** Repetitions that each start from the last value of the one before, one after another. */
 export function piledUp({ timing, frames }) {
-  const { iterations = 1, durationMs, easing: _easing, direction: _direction, reverseEasing: _reverse, ...rest } = timing;
-  const { legs, frames: cycle } = cycleOf(timing, frames);
-  const last = cycle.at(-1).value;
-  const [length, count] = [durationMs * legs, iterations === "infinite" ? Infinity : iterations / legs];
-  if (count <= 1) return { timing, frames };
-  if (count === Infinity) gap("The value grows with every repetition and never ends");
-  const whole = Math.ceil(count);
-  const all = Array.from({ length: whole }, (_, index) => squeezed(cycle, index / whole, 1 / whole).map((frame) => ({ ...frame, value: sum(frame.value, times(last, index)) })));
-  return { timing: { ...rest, durationMs: length * whole, ...(count < whole ? { iterations: count / whole } : {}) }, frames: all.flat() };
-}
-
-/** An animation of a group in one run of the group, which lasts `durationMs`. */
-function childFrames(timing, frames, durationMs) {
-  const { delayMs: begin = 0, iterations = 1, fill = "none" } = timing;
-  const { legs, frames: cycle } = cycleOf(timing, frames);
-  const length = (timing.durationMs * legs) / durationMs;
-  const start = begin / durationMs;
-  const room = (1 - start) / length;
-  const count = Math.min(iterations === "infinite" ? Infinity : iterations / legs, room);
-  if (start < 0 || !Number.isInteger(Math.round(count * 1e6) / 1e6)) gap("The group cuts one of its animations in the middle");
-  const whole = Math.round(count);
-  const runs = Array.from({ length: whole }, (_, index) => squeezed(cycle, start + index * length, length)).flat();
-  const [first, last] = [runs[0], runs.at(-1)];
-  const rest = (offset, held, value) => ({ offset, ...(held ? { value } : {}) });
-  const before = start > 0 ? [0, start].map((offset) => rest(offset, ["backwards", "both"].includes(fill), first.value)) : [];
-  const after = last.offset < 1 - 1e-9 ? [last.offset, 1].map((offset) => rest(offset, ["forwards", "both"].includes(fill), last.value)) : [];
-  return [...before, ...runs, ...after];
+  return repeated(timing, frames);
 }
 
 /** The timing and keyframes of a child of a group, both on the clock of the group. */
@@ -97,7 +72,7 @@ export function grouped({ timing, frames }, group) {
   const { delayMs: begin = 0, iterations = 1, durationMs, easing, direction, fill: _fill } = timing;
   if (!begin && iterations === 1 && !direction && durationMs === group.durationMs) return { timing: { ...group, ...(easing ? { easing: group.easing ? gap("A curve over keyframes that have curves of their own has no form in the model") : easing } : {}) }, frames };
   if (group.easing) gap("A curve over keyframes that have curves of their own has no form in the model");
-  return { timing: group, frames: childFrames(timing, frames, group.durationMs) };
+  return repeated(timing, frames, group);
 }
 
 const curved = (easing) => (easing.kind === "linear" ? {} : { easing });

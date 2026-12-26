@@ -73,3 +73,17 @@ export function numberOf(platform, value, what) {
   const n = motion("number", { platform, value: value === Infinity ? "infinite" : value, what });
   return n === "infinite" ? Infinity : n;
 }
+
+// Only the scalar observations named by a solver rule cross the bridge.
+// Ignored SDK objects can contain functions and circular references.
+export function solverValues(rule, values) {
+  const entries = [];
+  for (const name of Object.values(rule)) {
+    if (typeof name !== "string") continue;
+    const value = own(values, name);
+    if (value !== undefined) entries.push([name, ["string", "number", "boolean"].includes(typeof value) ? value : null]);
+  }
+  return Object.fromEntries(entries);
+}
+
+export const prepare = (action, input) => motion({ prepare: action }, input);

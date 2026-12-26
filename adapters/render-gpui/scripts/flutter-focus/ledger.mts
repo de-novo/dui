@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { repoRoot } from "../chrome-models.mjs";
 import { readProofs, writeHostProofs } from "../platform-proofs.mjs";
 import { read, sizes } from "../metric-lengths/flutter.mts";
+import { requireHostGaps } from "../metric-lengths/ledger.mts";
 import { cases } from "./controls.mts";
 import { exact, type Measurement } from "./measure.mts";
 import { forms } from "./variants.mts";
@@ -87,12 +88,7 @@ export function publish(file: string, direct: Measurement[], scores: Score[]) {
   assert.deepEqual(direct, read(join(archive, "direct.json")));
   assert.deepEqual(scores, read(join(archive, "scores.json")), "changed conversion evidence");
   const cells = findings(direct, scores);
-  const allowed = new Set(
-    read(join(repoRoot, "rules/render/web.json"))
-      .cells.filter((r: { reason: string }) => r.reason === "no-official-renderer-proof")
-      .map((r: { cell: string }) => r.cell),
-  );
-  for (const cell of Object.keys(cells)) assert.ok(allowed.has(cell), cell);
+  requireHostGaps(Object.keys(cells));
   const { source } = read(fixture);
   writeHostProofs(host, { host, source, options: ["--metric-lengths"] }, cells, file);
   fs.writeFileSync(file, JSON.stringify(readProofs(file), null, 2) + "\n");

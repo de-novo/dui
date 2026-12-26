@@ -80,7 +80,7 @@ function ownLength(value) {
   return isRecord(side) && side.item === "self" && !side.guide ? { ...value, self: { value: side.attribute } } : value;
 }
 
-function settledFact(fact, settings, met, inset) {
+function settledFact(fact, settings, met, facts) {
   if (!makes(fact)) return fact;
   const { id, ...rest } = fact;
   const own = settings[id] ?? {};
@@ -89,18 +89,30 @@ function settledFact(fact, settings, met, inset) {
   for (const name of inside) met.add(name);
   if ([...inside].some((name) => Object.values(settings[name] ?? {}).includes(null))) return { ...rest, value, problem: "Several views set the same member of this constraint, in an order that is not known" };
   const next = { ...rest, value: isRecord(value) ? withSettings(value, own) : value };
-  // A plain length holds always, with full strength, and for the whole frame.
+  return dimension(next, facts);
+}
+
+// A plain length holds always, with full strength, and for the whole frame.
+function dimension(next, facts) {
   if (!LENGTH.test(next.path) || !isRecord(next.value)) return next;
-  return inset || ["priority", "isActive"].some((name) => next.value[name] !== undefined) ? asList(next) : { ...next, value: ownLength(next.value) };
+  return hasInsets(next, facts) || ["priority", "isActive"].some((name) => next.value[name] !== undefined) ? asList(next) : { ...next, value: ownLength(next.value) };
 }
 
 /** Whether a view has insets between its frame and the rectangle that constraints hold for. */
-const hasInsets = ({ facts }) => facts.some(({ path }) => /\.(?:withA|a)lignmentRectInsets(?:\(_:\))?$/.test(path));
+const hasInsets = (target, facts) => facts.some(({ platform, path, on, state }) =>
+  platform === target.platform && on === target.on && (state === undefined || state === target.state) &&
+  /\.(?:withA|a)lignmentRectInsets(?:\(_:\))?$/.test(path));
+
+// Single-element callers bypass the tree reader. Preserve alignment sizes as
+// constraints before the SDK constructors resolve the list's anchor values.
+export function alignmentDimensions(facts) {
+  return facts.map((fact) => dimension(fact, facts));
+}
 
 function withLaterSettings(root) {
   const settings = laterSettings(root);
   const met = new Set();
-  const settled = eachView(root, (node) => (node.facts ? { ...node, facts: node.facts.map((fact) => settledFact(fact, settings, met, hasInsets(node))) } : { ...node }));
+  const settled = eachView(root, (node) => (node.facts ? { ...node, facts: node.facts.map((fact) => settledFact(fact, settings, met, node.facts)) } : { ...node }));
   // A setting of a constraint that nobody makes stays, and is reported.
   return eachView(settled, (node) => (node.facts ? { ...node, facts: node.facts.filter(({ path, of }) => !(SETTER.test(path) && met.has(of))) } : { ...node }));
 }

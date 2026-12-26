@@ -91,6 +91,25 @@ test("no credit survives a missing scale, duplicate, altered amount or failure",
   assert.equal(Object.keys(cells).length, 44);
   assert.equal(Object.keys(cells).filter((c) => cells[c].startsWith("shown in ")).length, 1);
   assert.throws(() => findings(direct, rows.slice(1)));
+  assert.throws(
+    () =>
+      findings(
+        direct,
+        rows.filter((r) => r.scale === 1),
+      ),
+    /incomplete/,
+  );
+  assert.throws(
+    () => findings(direct, [{ ...rows[0], width: 391 }, ...rows.slice(1)]),
+    /unexpected/,
+  );
+  for (const bad of [
+    direct.slice(1),
+    [...direct, direct[0]],
+    direct.filter((r) => r.scale === 2),
+    [{ ...direct[0], width: 391 }, ...direct.slice(1)],
+  ])
+    assert.throws(() => findings(bad, rows), /missing or duplicate direct control/);
   assert.throws(() => findings(direct, [...rows, rows[0]]));
   const stale = structuredClone(rows);
   stale[0].other = stale[0].amount;

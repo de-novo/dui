@@ -8,7 +8,7 @@ import { layerFrames } from "./motion-layers.mjs";
 import { animatorState, besideTiming, drivenTiming, stillTiming, zoomTiming } from "./motion-running.mjs";
 import { sampledTiming } from "./motion-samples.mjs";
 import { settlingSpring, springOf } from "./motion-springs.mjs";
-import { argumentsOf, gap, isNode, isRecord, listOf, motion, motionTable, numberOf, own, ruleOf } from "./motion-table.mjs";
+import { argumentsOf, gap, isNode, isRecord, listOf, motion, motionTable, numberOf, own, prepare, ruleOf } from "./motion-table.mjs";
 
 const UNITS = { ms: 1, s: 1000 };
 
@@ -158,15 +158,12 @@ const KINDS = {
  * duration, and an `atFraction` is a share of it. */
 function framesOf(platform, list, unit, durationMs) {
   if (!Array.isArray(list)) gap("The keyframes are not known");
-  const offsetOf = ({ at, atFraction }) => atFraction ?? at / durationMs;
-  const frames = list.flatMap((frame) => {
-    const easing = frame.using === undefined ? undefined : curved(curveOf(platform, frame.using));
-    if (unit !== "spans") return clean({ offset: offsetOf(frame), value: frame.value, easing });
-    const { relativeStartTime: start, relativeDuration: length } = frame;
-    return [clean({ offset: start, previous: true }), clean({ offset: start + length, value: frame.value })];
-  });
-  if (frames.some(({ offset }) => !(offset >= 0 && offset <= 1))) gap("A keyframe lies outside the duration");
-  return frames.sort((a, b) => a.offset - b.offset);
+  const spans = unit === "spans";
+  const easings = list.map(({ using }) => using === undefined ? undefined : curved(curveOf(platform, using)));
+  const frames = list.map(({ at, atFraction, relativeStartTime, relativeDuration }) => ({ at, atFraction, relativeStartTime, relativeDuration }));
+  return prepare("offsets", { frames, spans, durationMs }).map(({ index, offset, previous }) =>
+    previous ? { offset, previous } : clean({ offset, value: list[index].value, easing: spans ? undefined : easings[index] }),
+  );
 }
 
 /** Keyframes that each say how long they take. */
@@ -180,15 +177,12 @@ function segmentsOf({ platform, rule, values }) {
     const length = jump ? 0 : milliseconds(platform, given[rule.duration], rule.unit, rule.duration);
     return { jump, length, value: given[rule.value], easing: jump ? undefined : curved(curveOf(platform, given[rule.easing] ?? curve)) };
   });
-  const durationMs = steps.reduce((sum, { length }) => sum + length, 0);
-  if (!durationMs) gap("noDuration");
+  const { total: durationMs, offsets } = prepare("durations", steps.map(({ length }) => length));
   const frames = [{ offset: 0 }];
-  let time = 0;
-  for (const { length, value, easing } of steps) {
+  steps.forEach(({ value, easing }, index) => {
     if (easing) frames.at(-1).easing = easing;
-    time += length;
-    frames.push({ offset: time / durationMs, value });
-  }
+    frames.push({ offset: offsets[index + 1], value });
+  });
   return { timing: { durationMs }, frames };
 }
 
@@ -196,13 +190,11 @@ function segmentsOf({ platform, rule, values }) {
 function weightsOf({ platform, rule, values }) {
   const timing = clean({ ...base(platform, rule, values), easing: curved(curveOf(platform, values[rule.easing])) });
   const items = listOf(values, rule.items);
-  const total = items.reduce((sum, { weight }) => sum + weight, 0);
-  let done = 0;
-  const frames = items.flatMap(({ tween: { begin, end = begin, curve = "linear" }, weight }) => {
-    const start = done;
-    done += weight;
-    return [clean({ offset: start / total, value: begin, easing: curved(curveOf(platform, curve)) }), { offset: done / total, value: end }];
-  });
+  const { offsets } = prepare("durations", items.map(({ weight }) => weight));
+  const frames = items.flatMap(({ tween: { begin, end = begin, curve = "linear" } }, i) => [
+    clean({ offset: offsets[i], value: begin, easing: curved(curveOf(platform, curve)) }),
+    { offset: offsets[i + 1], value: end },
+  ]);
   return { timing, frames };
 }
 

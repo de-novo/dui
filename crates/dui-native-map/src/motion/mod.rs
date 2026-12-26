@@ -6,6 +6,8 @@ use std::sync::LazyLock;
 mod arguments;
 mod curves;
 mod points;
+pub mod prepare;
+pub mod solvers;
 mod timing;
 
 type Read<T> = Result<T, String>;
@@ -166,6 +168,8 @@ fn numeric(platform: &str, value: &F, what: &str) -> Read<f64> {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Action {
+    Prepare(prepare::Action),
+    Solve(solvers::Solver),
     Table,
     Gaps,
     Rule,
@@ -182,6 +186,8 @@ impl Action {
         let platform = input.string("platform").unwrap_or_default();
         let value = input.at("value");
         match self {
+            Self::Prepare(action) => action.read(input),
+            Self::Solve(action) => action.read(input),
             Self::Gaps => Ok(data()?.at("gaps").clone()),
             Self::Table => table(platform).cloned(),
             Self::Rule => Ok(rule(

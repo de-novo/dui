@@ -29,16 +29,16 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 7187/8912 |
+| `gpui` | 7247/8912 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
 | `web` | 5806/8912 |
 
-Of the supported GPUI style cells, 5804 use Chrome as the primary reference, 1383 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 1162 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5804 use Chrome as the primary reference, 1443 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 1102 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
-Across 33 host variants, the raw verdicts record 335 direct matches, 1739 equivalent pictures, 114 cases with no visible effect and 14 with only unequal pictures. Counting each cell once across all hosts gives 215 direct matches, 1181 equivalent pictures, 43 with no visible effect and 5 unequal.
+Across 34 host variants, the raw verdicts record 335 direct matches, 1799 equivalent pictures, 114 cases with no visible effect and 14 with only unequal pictures. Counting each cell once across all hosts gives 215 direct matches, 1241 equivalent pictures, 43 with no visible effect and 5 unequal.
 
 Concrete values drawn as placeholders appear in `summary.concretePlaceholderCells` and count toward unsupported values. The recorded cells are `style.backdropBlur=length:percent`, `style.borderBottomWidth=length:percent`, `style.borderLeftWidth=length:percent`, `style.borderRightWidth=length:percent`, `style.borderTopWidth=length:percent`, `style.borderWidth=length:percent`, `style.shadowBlur=length:percent`, `style.shadowSpread=length:percent`, `style.shadowX=length:percent`, `style.shadowY=length:percent`.
 
@@ -53,7 +53,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 
 | Source | Registered | Linked | Aliases | Bundles | No writes | Unconverted | Dedicated concepts | Reset only | No GPUI data | None supported | Partial GPUI | Direct | Equivalent | No visible effect | Unequal |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `Android` | 519 | 391 | 147 | 120 | 8 | 142 | 163 | 0 | 0 | 3 | 34 | 37 | 265 | 3 | 0 |
+| `Android` | 519 | 391 | 147 | 120 | 8 | 142 | 163 | 0 | 0 | 3 | 32 | 37 | 265 | 3 | 0 |
 | `Compose` | 1014 | 846 | 563 | 166 | 2 | 467 | 190 | 0 | 0 | 2 | 41 | 31 | 152 | 10 | 0 |
 | `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 200 | 0 | 0 | 5 | 38 | 45 | 445 | 9 | 0 |
 | `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 78 | 0 | 0 | 0 | 6 | 1 | 0 | 0 | 0 |
@@ -62,8 +62,8 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 9 | — | — | — | — |
 | `Web` | 733 | 599 | 0 | 0 | 0 | 134 | 311 | 4 | 0 | 13 | 26 | — | — | — | — |
 | `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 0 | 0 | 1 | 3 | — | — | — | — |
-| `iOS` | 1011 | 908 | 436 | 102 | 1 | 1518 | 240 | 0 | 0 | 17 | 63 | 97 | 465 | 19 | 2 |
-| `macOS` | 475 | 467 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 9 | 27 | 10 | 9 | 3 | 2 |
+| `iOS` | 1011 | 908 | 436 | 102 | 1 | 1518 | 240 | 0 | 0 | 17 | 59 | 97 | 465 | 19 | 2 |
+| `macOS` | 475 | 467 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 9 | 23 | 10 | 69 | 3 | 2 |
 
 - **Inputs.** Native registrations come from [native.v1.json](../../rules/input/native.v1.json) and [native-inputs](../../rules/input/native-inputs). Registered IDs comprise linked IDs, bundles whose members convert separately, and entries without a property write. Aliases share their defining entry’s routes, even across platforms. Each entry or alias group keeps its own `directAlso` destinations. Routes include conditional writes and companion defaults, so a single conversion can use a subset. Unconverted native IDs have a recorded reason and are outside registrations. Web registrations are measured CSS names, including the unconverted names in Table 2. The inventory excludes dynamic family expansions, value constants and unassessed APIs.
 - **Concepts.** Each source counts a property once. Dedicated concepts have an input other than the CSS reset `all`. The three GPUI counts cover only dedicated concepts and ignore the `=unresolved` sentinel. No GPUI data means no concrete example is recorded. None supported means every recorded example is unsupported. Partial GPUI means both supported and unsupported examples exist, including concrete placeholders. The same GPUI examples can occur under several sources. A route can be conditional, require other inputs or accept only some values.
@@ -509,10 +509,10 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `scrollbarInsetBottom` | — | — | no | no | — | — | 8 | — | — | — | — | — | — | 3 | 2 | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
 | `scrollbarInsetStart` | — | — | no | no | — | — | 8 | — | — | — | — | — | — | 3 | 2 | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
 | `scrollbarInsetEnd` | — | — | no | no | — | — | 8 | — | — | — | — | — | — | 3 | 2 | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
-| `opticalInsetTop` | — | — | yes | no | 1 | — | — | — | — | — | — | — | — | 3 | 1 | 0/0 | 24/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 24/36 |
-| `opticalInsetBottom` | — | — | yes | no | 1 | — | — | — | — | — | — | — | — | 3 | 1 | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
-| `opticalInsetStart` | — | — | yes | no | 2 | — | — | — | — | — | — | — | — | 3 | 1 | 0/0 | 24/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 24/36 |
-| `opticalInsetEnd` | — | — | yes | no | 2 | — | — | — | — | — | — | — | — | 3 | 1 | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
+| `opticalInsetTop` | — | — | yes | no | 1 | — | — | — | — | — | — | — | — | 3 | 1 | 0/0 | 34/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 34/36 |
+| `opticalInsetBottom` | — | — | yes | no | 1 | — | — | — | — | — | — | — | — | 3 | 1 | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 35/36 |
+| `opticalInsetStart` | — | — | yes | no | 2 | — | — | — | — | — | — | — | — | 3 | 1 | 0/0 | 34/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 34/36 |
+| `opticalInsetEnd` | — | — | yes | no | 2 | — | — | — | — | — | — | — | — | 3 | 1 | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 35/36 |
 | `pixelSnapping` | — | — | yes | yes | — | — | — | 1 | — | 1 | — | — | 1 | — | — | 0/0 | 4/11 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | layout 4/11 |
 | `popoverArrowEdge` | — | — | no | no | — | 1 | — | — | — | — | — | — | — | 1 | — | 0/0 | 6/11 | 0/0 | 0/0 | 0/0 | 0/0 | 0/11 | 6/11 |
 | `wheelCurvature` | — | — | no | no | — | — | 4 | — | — | — | — | — | — | — | — | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 3/5 |
@@ -559,8 +559,8 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `edgeCutoutMargin` | — | — | no | no | — | — | 1 | — | — | — | — | — | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | 35/36 |
 | `edgeCutoutFilletRadius` | — | — | no | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | 35/36 |
 | `edgeCutoutOffset` | — | — | no | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 35/36 | 35/36 |
-| `repeatedCopyOffsetX` | — | — | no | no | — | — | — | — | — | — | — | — | — | 1 | 1 | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
-| `repeatedCopyOffsetY` | — | — | no | no | — | — | — | — | — | — | — | — | — | 1 | 1 | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
+| `repeatedCopyOffsetX` | — | — | no | no | — | — | — | — | — | — | — | — | — | 1 | 1 | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
+| `repeatedCopyOffsetY` | — | — | no | no | — | — | — | — | — | — | — | — | — | 1 | 1 | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
 | `repeatedCopyScale` | — | — | no | no | — | — | — | — | — | — | — | — | — | 1 | 1 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 3/4 |
 | `repeatedCopyTurn` | — | — | no | no | — | — | — | — | — | — | — | — | — | 1 | 1 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 3/4 |
 | `repeatedCopyRedStep` | — | — | no | no | — | — | — | — | — | — | — | — | — | 1 | 1 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 3/4 |
