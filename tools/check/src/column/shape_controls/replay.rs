@@ -133,30 +133,50 @@ fn apple(out: &Path, tool: &Path, lines: bool) -> Result {
     Ok(())
 }
 
-fn picture(path: &Path, size: (u32, u32)) -> Result<Vec<u8>> {
+pub(super) fn picture(path: &Path, size: (u32, u32)) -> Result<Vec<u8>> {
     let mut reader = png::Decoder::new(Cursor::new(fs::read(path)?)).read_info()?;
-    if reader.info().size() != size || reader.info().bit_depth != png::BitDepth::Eight {
+    let header = reader.info();
+    if header.size() != size
+        || header.bit_depth != png::BitDepth::Eight
+        || header.animation_control.is_some()
+    {
         return Err(format!("wrong window {}", path.display()).into());
     }
     let mut bytes = vec![0; reader.output_buffer_size().ok_or("invalid buffer")?];
     let info = reader.next_frame(&mut bytes)?;
-    match info.color_type {
-        png::ColorType::Rgb => Ok(bytes),
-        png::ColorType::Rgba if bytes.chunks_exact(4).all(|p| p[3] == 255) => Ok(bytes
-            .chunks_exact(4)
-            .flat_map(|p| [p[0], p[1], p[2]])
-            .collect()),
-        png::ColorType::Rgba
+    if info.buffer_size() != bytes.len() {
+        return Err(format!("partial window {}", path.display()).into());
+    }
+    opaque_rgb(info.color_type, bytes)
+}
+
+pub(super) fn opaque_rgb(color: png::ColorType, bytes: Vec<u8>) -> Result<Vec<u8>> {
+    match color {
+        png::ColorType::Rgb if bytes.len().is_multiple_of(3) => Ok(bytes),
+        png::ColorType::Rgba => {
+            let (pixels, []) = bytes.as_chunks::<4>() else {
+                return Err("incomplete RGBA pixel".into());
+            };
+            if pixels.iter().any(|p| p[3] != 255) {
+                return Err("expected opaque color picture".into());
+            }
+            Ok(pixels.iter().flat_map(|&[r, g, b, _]| [r, g, b]).collect())
+        }
+        png::ColorType::Rgb
         | png::ColorType::Indexed
         | png::ColorType::Grayscale
-        | png::ColorType::GrayscaleAlpha => Err("expected opaque color picture".into()),
+        | png::ColorType::GrayscaleAlpha => Err("expected complete RGB or RGBA pixels".into()),
     }
 }
 
 pub(super) fn visible(a: &[u8], b: &[u8]) -> bool {
-    a.len() == b.len()
-        && a.chunks_exact(3)
-            .zip(b.chunks_exact(3))
+    let ((left, []), (right, [])) = (a.as_chunks::<3>(), b.as_chunks::<3>()) else {
+        return false;
+    };
+    left.len() == right.len()
+        && left
+            .iter()
+            .zip(right)
             .filter(|(p, q)| p.iter().zip(*q).any(|(x, y)| x.abs_diff(*y) > 24))
             .take(9)
             .count()

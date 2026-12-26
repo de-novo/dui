@@ -161,18 +161,65 @@ fn invalid_rewrites_and_defaults_do_not_qualify() -> Result {
 }
 
 #[test]
-fn models_and_meaningful_changes_are_checked_independently() -> Result {
+fn root_metric_rejects_the_local_basis() -> Result {
     let mut doc = json!({"components":[{"root":{"children":[{"style":[
         {"property":"fontLeading","value":{"kind":"length","unit":"ric","value":8.0 / 18.0}}
     ]}]}}]});
     replay::model(&doc, "fontLeading", "ric", 8., false)?;
     doc["components"][0]["root"]["children"][0]["style"][0]["value"]["value"] = json!(8. / 23.);
     assert!(replay::model(&doc, "fontLeading", "ric", 8., false).is_err());
+    Ok(())
+}
+
+#[test]
+fn only_complete_opaque_pixels_enter_the_comparison() -> Result {
+    use png::ColorType::{Rgb, Rgba};
+    let rgb = vec![0, 1, 2, 253, 254, 255];
+    assert_eq!(replay::opaque_rgb(Rgb, rgb.clone())?, rgb);
+    assert_eq!(
+        replay::opaque_rgb(Rgba, vec![0, 1, 2, 255, 253, 254, 255, 255])?,
+        rgb
+    );
+    assert!(replay::opaque_rgb(Rgba, vec![0, 1, 2, 255, 253, 254, 255, 254]).is_err());
+    for tail in 1..4 {
+        assert!(replay::opaque_rgb(Rgba, vec![255; 4 + tail]).is_err());
+    }
+    for tail in 1..3 {
+        assert!(replay::opaque_rgb(Rgb, vec![255; 3 + tail]).is_err());
+        assert!(!replay::visible(
+            &[0; 29][..27 + tail],
+            &[255; 29][..27 + tail]
+        ));
+    }
+    Ok(())
+}
+
+#[test]
+fn decoding_keeps_the_tile_match_and_filled_edge_difference() -> Result {
+    let dir =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.github/pr-evidence/android-shapes");
+    let capture = |name: &str| dir.join(format!("390x844-{name}.png"));
+    let size = (390, 844);
+    let tiles = replay::picture(&capture("sdk-clip_two"), size)?;
+    assert_eq!(tiles.len(), 390 * 844 * 3);
+    assert!(tiles == replay::picture(&capture("dui-clip_two"), size)?);
+    assert!(replay::picture(&capture("sdk-clip_two"), (780, 1688)).is_err());
+    let field = replay::picture(&capture("sdk-field_one"), size)?;
+    let model = replay::picture(&capture("dui-field_one"), size)?;
+    assert!(field != model);
+    Ok(())
+}
+
+#[test]
+fn visibility_requires_nine_changed_pixels_and_more_than_24_in_one_channel() {
+    let mut single_channel = [0, 0, 25].repeat(9);
+    assert!(replay::visible(&[0; 27], &single_channel));
+    single_channel[26] = 24;
+    assert!(!replay::visible(&[0; 27], &single_channel));
     assert!(!replay::visible(&[0; 24], &[255; 24]));
     assert!(!replay::visible(&[0; 27], &[24; 27]));
     assert!(!replay::visible(&[0; 27], &[255; 30]));
     assert!(replay::visible(&[0; 27], &[25; 27]));
-    Ok(())
 }
 
 #[test]
