@@ -10,6 +10,9 @@ use std::{
     time::Duration,
 };
 
+mod media;
+pub(crate) use media::bind_media;
+
 pub(crate) fn node_program() -> String {
     if let Some(paths) = std::env::var_os("PATH") {
         for directory in std::env::split_paths(&paths) {
@@ -96,8 +99,17 @@ pub(crate) fn execute_browserless_probe_with_state(
     project_root: Option<PathBuf>,
     probe_global: Option<String>,
     budget: budget::ProcessBudget,
-    state: serde_json::Value,
+    mut state: serde_json::Value,
 ) -> Result<BrowserlessExecutionOutput, String> {
+    // Route probes have no viewport selection. Give them the same discrete
+    // answers as a default expansion, preserving explicit legacy probe input.
+    if state.is_object() && state.get("media").is_none() {
+        bind_media(
+            &mut state,
+            Default::default(),
+            dui_core::source_model::ColorScheme::Light,
+        );
+    }
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
     let job = BrowserlessExecutionJob {
         artifact_root,
