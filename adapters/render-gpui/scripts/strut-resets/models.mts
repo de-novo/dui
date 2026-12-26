@@ -6,7 +6,7 @@ import fs from "node:fs";
 import { join } from "node:path";
 import { factTree } from "../style-cases.mjs";
 import { cellUses, withoutCell } from "../platform-proofs.mjs";
-import type { Node } from "../metric-lengths/proof.mts";
+import type { FactElement as Node } from "../style-cases.mjs";
 
 export const probes = {
   paragraph: ["leadingDistribution", "proportional", 0.5, "proportional"],
@@ -25,11 +25,18 @@ export const sizes = [
 ] as const;
 export const read = (file: string) => JSON.parse(fs.readFileSync(file, "utf8"));
 
+export function firstElement(tree: Node) {
+  const child = tree.children[0];
+  assert.ok(child, "missing strut control");
+  assert.equal(child.kind, "element");
+  return child;
+}
+
 export function controls(probe: Probe, before: Node, given: Node) {
   const [property, form, off, on] = probes[probe];
   const cell = "style." + property + "=" + form;
   const declaration = (tree: Node) => {
-    const list = tree.children[0].style.filter((d) => d.property === property);
+    const list = firstElement(tree).style.filter((d) => d.property === property);
     assert.equal(list.length, 1);
     assert.ok(!list[0].when);
     return list[0];
@@ -43,13 +50,13 @@ export function controls(probe: Probe, before: Node, given: Node) {
   assert.ok(!cellUses(omitted).has(cell));
   const strip = (root: Node) => {
     const copy = structuredClone(root);
-    const item = copy.children[0];
+    const item = firstElement(copy);
     item.style = item.style.filter((d) => d.property !== property);
     return copy;
   };
   assert.deepEqual(strip(before), omitted, "a second declaration changed");
   const ordered = structuredClone(before);
-  ordered.children[0].style.push(reset);
+  firstElement(ordered).style.push(reset);
   const removed = withoutCell(ordered, cell);
   // A numeric cell covers both weights. The omission removes both,
   // so the block's actual regular weight must supply the control.

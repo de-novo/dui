@@ -4,7 +4,15 @@ import { test } from "node:test";
 import { repoRoot } from "./chrome-models.mjs";
 import { factTree } from "./style-cases.mjs";
 import { readProofs, withoutCell } from "./platform-proofs.mjs";
-import { controls, names, probes, read, sizes, type Probe } from "./strut-resets/models.mts";
+import {
+  controls,
+  firstElement,
+  names,
+  probes,
+  read,
+  sizes,
+  type Probe,
+} from "./strut-resets/models.mts";
 import { delta, pixels } from "./strut-resets/measure.mts";
 import { readPng } from "./png.mjs";
 
@@ -22,7 +30,7 @@ test("a complete Flutter reset has a single winner, and deleting it exposes the 
         given = capture(p, "given", w, h);
       assert.deepEqual(before, capture(p, "restored", w, h));
       const trees = controls(p, convert(before), convert(given));
-      const writes = trees.ordered.children[0].style.filter((d) => d.property === property);
+      const writes = firstElement(trees.ordered).style.filter((d) => d.property === property);
       assert.equal(writes.length, 2);
       assert.deepEqual(writes[1].value, { kind: form === "number" ? "number" : "keyword", value });
       assert.deepEqual(trees.removed, p === "weight" ? trees.omitted : trees.before);
@@ -34,7 +42,7 @@ test("a complete Flutter reset has a single winner, and deleting it exposes the 
       ordered.tree.children[0].facts = [...before.tree.children[0].facts, ...facts];
       assert.deepEqual(convert(ordered), p === "paragraph" ? trees.ordered : trees.given);
       ordered.tree.children[0].facts = [...facts, ...before.tree.children[0].facts];
-      const reversed = convert(ordered).children[0].style.filter(
+      const reversed = firstElement(convert(ordered)).style.filter(
         (d: { property: string }) => d.property === property,
       );
       assert.deepEqual(reversed.at(-1), writes[0]);
@@ -103,9 +111,10 @@ test("the four failed web assertions and the prior Flutter selection observation
 
 test("SDK omission uses registered face defaults and keeps missing distributions unresolved", () => {
   for (const p of names) {
-    const absent = convert(capture(p, "absent")).children[0];
+    const absent = firstElement(convert(capture(p, "absent")));
     const [property] = probes[p];
     if (p === "paragraph" || p === "distribution") {
+      assert.ok(absent.unresolvedStyle);
       assert.equal(absent.unresolvedStyle.length, 1);
       assert.ok(!absent.style.some((d: { property: string }) => d.property === property));
       continue;
