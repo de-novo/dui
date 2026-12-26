@@ -228,7 +228,7 @@ pub(super) struct Sheets<'a> {
 
 /// Whether an element-attached declaration beats the decision of the rule table
 /// (CSS Cascade 5 §6.1).
-fn inline_wins(
+pub(super) fn inline_wins(
     ctx: ElementCascadeCtx<'_>,
     decision: &Decision,
     candidates: &super::evidence::CandidateRuleIds,

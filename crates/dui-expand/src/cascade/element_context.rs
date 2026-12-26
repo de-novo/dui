@@ -74,6 +74,7 @@ pub(super) fn element_context_id(ctx: ElementCascadeCtx<'_>) -> usize {
             ),
             inline_style_possible: ctx.tree.element(index).inline_possible.style
                 || ctx.tree.element(index).attrs_open,
+            transform_font: ctx.tree.element(index).size_input(),
             inline_transform: ctx
                 .tree
                 .element(index)

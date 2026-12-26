@@ -802,3 +802,95 @@ fn transform_inherit_competes_with_parent_inline_input_per_property() {
         );
     }
 }
+
+#[test]
+fn transform_em_uses_the_declaring_font_and_preserves_reference_box_percentages() {
+    let mut source = keyframe_var_source(
+        "main { font: 20px/1 sans-serif; --step: 1.5em; translate: var(--step) 25%; transform: translate(-1em, 50%) }
+         section { font-size: 40px; --step: 8em; translate: inherit; transform: inherit }
+         article { font-size: 10px; translate: inherit; transform: inherit }
+         .panel { font-size: 8px; translate: inherit; transform: inherit; rotate: 30deg }",
+    );
+    let sm::Node::Element(root) = &mut source.components[0].root else {
+        panic!("main")
+    };
+    for tag in ["article", "section"] {
+        let node = element(tag, tag, "ancestor", vec![], vec![]);
+        let sm::Node::Element(mut ancestor) = serde_json::from_value(node).expect("ancestor")
+        else {
+            panic!("element")
+        };
+        ancestor.children = std::mem::take(&mut root.children);
+        root.children.push(sm::Node::Element(ancestor));
+    }
+    let expanded = expand(&source, Some(800.0));
+    let child = nested_target(&expanded.model, &[0, 0, 0]);
+    let literal = compiled_transform(
+        ".panel { translate: 30px 25%; transform: translate(-20px, 50%); rotate: 30deg }",
+    );
+    assert!(matches!(literal, Some(sm::StyleValue::Transforms { .. })));
+    assert_eq!(transform(&child).cloned(), literal);
+}
+
+#[test]
+fn transform_em_follows_font_winners_and_leaves_local_components_alone() {
+    for (owner, px) in [
+        ("font-size: 15pt", 20),
+        ("font-size: 11px; font: 21px sans-serif", 21),
+        ("font-size: 23px !important; font-size: 11px", 23),
+        ("--size: 24px; font-size: var(--size)", 24),
+        ("font-size: 0px", 0),
+    ] {
+        let css = format!(
+            "main {{ {owner}; translate: 1em }} .panel {{ font-size: 50px; translate: inherit; transform: translateX(2em) }}"
+        );
+        let literal = compiled_transform(&format!(
+            ".panel {{ translate: {px}px; transform: translateX(2em) }}"
+        ));
+        assert!(matches!(literal, Some(sm::StyleValue::Transforms { .. })));
+        assert_eq!(compiled_transform(&css), literal, "{owner}");
+    }
+    assert_eq!(
+        compiled_transform("main { font-size: 20px; translate: 1em } .panel { font-size: 40px }"),
+        None
+    );
+    for owner in [
+        "font-size: 4ch; translate: 1em",
+        "font-size: 12px; translate: 2ex",
+        "font-size: 12px; translate: 3cqw",
+    ] {
+        let value = compiled_transform(&format!(
+            "main {{ {owner} }} .panel {{ font-size: 30px; translate: inherit }}"
+        ));
+        assert!(
+            matches!(value, Some(sm::StyleValue::Unresolved { .. })),
+            "{owner}: {value:?}"
+        );
+    }
+}
+
+#[test]
+fn transform_em_uses_inline_font_competition_even_when_selectors_match_identically() {
+    let mut source = keyframe_var_source(
+        "section { font-size: 8px; translate: 2em } .panel { font-size: 50px; translate: inherit }",
+    );
+    let sm::Node::Element(root) = &mut source.components[0].root else {
+        panic!("main")
+    };
+    let panels = [12,23].map(|px| {
+        let mut section = element(&format!("section{px}"), "section", "ancestor", vec![
+            element(&format!("panel{px}"), "div", "panel", vec![], vec![])
+        ], vec![]);
+        section["props"]["style"] = json!({"kind":"object","properties":{"fontSize":{"kind":"literal","value":format!("{px}px")}}});
+        serde_json::from_value(section).expect("inline font")
+    });
+    root.children = panels.into();
+    let expanded = expand(&source, Some(800.0));
+    for (i, expected) in [24, 46].into_iter().enumerate() {
+        let panel = nested_target(&expanded.model, &[i, 0]);
+        assert_eq!(
+            transform(&panel).cloned(),
+            compiled_transform(&format!(".panel {{ translate: {expected}px }}"))
+        );
+    }
+}
