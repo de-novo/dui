@@ -10,7 +10,7 @@ type Action = "rows" | "columns" | "table";
 type Found = {
   slots: Record<string, unknown[]>;
   numbers: object;
-  states: string[];
+  states?: string[];
   variant?: string;
 };
 type Context = { platform: string; name?: string; rule: object; given: Record<string, unknown> };
@@ -34,7 +34,7 @@ function action(op: Action) {
     // Direct arguments already travel in the ordered record. A page of
     // computed rows, on the other hand, is supplied by the caller.
     const source = name !== undefined && given[name] === value ? { name } : { value };
-    const result: Found & { ok: boolean; missing?: string } = read(op, {
+    const result: Found & { ok: boolean; states: string[]; missing?: string } = read(op, {
       platform,
       rule,
       arguments: given,
@@ -44,7 +44,7 @@ function action(op: Action) {
     for (const [key, items] of Object.entries(result.slots))
       (found.slots[key] ??= []).push(...items);
     Object.assign(found.numbers, result.numbers);
-    found.states.push(...result.states);
+    if (result.states.length) (found.states ??= []).push(...result.states);
     if (result.variant !== undefined) found.variant = result.variant;
     if (!result.ok) return false;
   };

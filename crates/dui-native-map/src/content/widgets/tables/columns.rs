@@ -133,7 +133,7 @@ fn selected(given: &F, rule: &F) -> Option<Vec<F>> {
             let active = !hidden
                 && field(args(row), "isSelected")
                     .filter(|v| present(v))
-                    .is_none_or(|v| truthy(v));
+                    .is_none_or(truthy);
             Some(set(row, "isSelected", F::Bool(active)))
         })
         .collect()
@@ -175,19 +175,6 @@ impl Reader<'_> {
             let marked = get(given, rule, "marked");
             found.put("header", shown.iter().map(|c| header(c, marked)).collect())
         }
-        let mut content = vec![];
-        for row in rows {
-            let Some(item) = placed(&row, given, rule, &shown) else {
-                if !content.is_empty() {
-                    found.put("content", content)
-                }
-                return Err(Failure::Invalid);
-            };
-            content.push(item)
-        }
-        if !content.is_empty() {
-            found.put("content", content)
-        }
-        Ok(())
+        found.rows(rows.iter().map(|row| placed(row, given, rule, &shown)))
     }
 }

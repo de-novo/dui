@@ -29,3 +29,28 @@ for (const [i, line] of readFileSync(cases, "utf8").trim().split("\n").entries()
     assert.equal(JSON.stringify(read(op, node)), JSON.stringify(expected));
   });
 }
+
+test("section lookup uses style, explicit kind, class content and then binding", () => {
+  const subviews = [
+    { type: "SwiftUI.Picker", arguments: { pickerStyle: "navigationLink" }, control: { kind: "title" } },
+    { type: "UIKit.UITableViewCell", control: { kind: "title" } },
+    { type: "UIKit.UISearchSuggestion" },
+    { type: "UIKit.UITableViewCell" },
+    { type: "App.Custom" },
+  ];
+  const table = actions.withParts({ platform: "ios", type: "UIKit.UITableView", arguments: { subviews } });
+  const line = { variant: "plain", numbers: { line: 1 } };
+  assert.deepEqual(table.arguments.subviews.map((one) => one.gives), [line, undefined, line, line, undefined]);
+});
+
+test("a supplied null stops cell lookup while an absent result allows the next argument", () => {
+  const rule = { rows: ["first", "second"] };
+  for (const [given, valid] of [[{}, true], [{ first: undefined }, true], [{ first: null }, false]]) {
+    const found = { slots: {}, numbers: {}, states: [] };
+    const values = [{ type: "Cell", arguments: { ...given, second: "B" } }];
+    const result = actions.rows(found, values, { platform: "flutter", rule, given: {} });
+    assert.equal(result !== false, valid);
+    assert.equal(Object.hasOwn(found.slots, "content"), valid);
+    if (valid) assert.deepEqual(found.slots.content[0].content, ["B"]);
+  }
+});

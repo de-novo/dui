@@ -1,7 +1,7 @@
 //! Flutter and GTK supply the cells of a row directly.
 use super::{
     F, Failure, Found, Read, args, content, count, field, first, get, has, name, numbers, one,
-    pair, pushed, text, truthy,
+    pair, text, truthy,
 };
 
 fn cell(value: &F, rule: &F) -> Option<F> {
@@ -56,39 +56,32 @@ pub(super) fn read(found: &mut Found, value: &F, rule: &F, given: &F, platform: 
         return Err(Failure::Invalid);
     };
     let sorted = sort(values, given, rule).ok_or(Failure::Invalid)?;
-    let mut add = |cells: &[F], selected: bool| {
+    let line = |cells: &[F], selected: bool| {
         let shown = cells
             .iter()
             .map(|c| cell(c, rule))
-            .collect::<Option<Vec<_>>>()
-            .ok_or(Failure::Invalid)?;
+            .collect::<Option<Vec<_>>>()?;
         let mut control = F::object([("kind", text("table-row"))]);
         control.assign("variant", rule.field("variant"));
         if selected {
             control.put("state", one(text("selected")))
         }
         numbers(&mut control, &sorted);
-        pushed(
-            &mut found.slots,
-            "content",
-            F::object([
-                ("control", control),
-                ("content", F::List(shown)),
-                ("platform", text(platform)),
-            ]),
-        );
-        Ok(())
+        Some(F::object([
+            ("control", control),
+            ("content", F::List(shown)),
+            ("platform", text(platform)),
+        ]))
     };
     if let Some(key) = rule.string("cells") {
-        for row in values {
+        found.rows(values.iter().map(|row| {
             let cells = args(row).at(key);
             if super::present(cells) && !matches!(cells, F::List(_)) {
-                return Err(Failure::Invalid);
+                return None;
             }
-            add(cells.items(), truthy(args(row).at("selected")))?;
-        }
-        Ok(())
+            line(cells.items(), truthy(args(row).at("selected")))
+        }))
     } else {
-        add(values, false)
+        found.rows(std::iter::once(line(values, false)))
     }
 }

@@ -98,6 +98,24 @@ impl Found {
     fn put(&mut self, slot: &str, items: Vec<F>) {
         self.slots.put(slot, F::List(items))
     }
+    // Keep the valid prefix when the next row is unreadable. Accumulate
+    // in place so adding a row never copies the preceding ones.
+    fn rows(&mut self, rows: impl Iterator<Item = Option<F>>) -> Read {
+        let mut content = vec![];
+        let mut result = Ok(());
+        for row in rows {
+            let Some(item) = row else {
+                result = Err(Failure::Invalid);
+                break;
+            };
+            content.push(item);
+        }
+        if !content.is_empty() {
+            self.put("content", content)
+        }
+        result
+    }
+
     fn finish(self, result: Read) -> F {
         let mut out = F::object([
             ("slots", self.slots),
