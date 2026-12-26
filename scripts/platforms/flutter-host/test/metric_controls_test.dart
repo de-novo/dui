@@ -141,6 +141,13 @@ Sample caret(
   TextEditingController text,
   FocusNode focus,
 ) {
+  final defaults = EditableText(
+    controller: text,
+    focusNode: focus,
+    style: itemStyle,
+    cursorColor: red,
+    backgroundCursorColor: red,
+  );
   final field = EditableText(
     controller: text,
     focusNode: focus,
@@ -150,7 +157,7 @@ Sample caret(
     backgroundCursorColor: red,
     paintCursorAboveText: true,
     cursorWidth: scene == 'caretNoWidth'
-        ? 2
+        ? defaults.cursorWidth
         : scene == 'caretOtherWidth'
         ? 6
         : 10,

@@ -4,6 +4,8 @@ import fs from "node:fs";
 import { join } from "node:path";
 import { repoRoot } from "../chrome-models.mjs";
 import { readProofs, writeHostProofs } from "../platform-proofs.mjs";
+import { groups } from "./groups.mts";
+import { units } from "./proof.mts";
 import { read } from "./flutter.mts";
 
 export const host = "flutter-styles";
@@ -20,6 +22,16 @@ export function publish(file: string, findings: Record<string, string>) {
     assert.ok(allowed.has(cell), "not a host evidence gap: " + cell);
     assert.match(finding, /^same picture as the proven /);
   }
+  const required = groups.flatMap(({ controls }) =>
+    Object.keys(controls).flatMap((property) =>
+      units.map((unit) => "style." + property + "=length:" + unit),
+    ),
+  );
+  assert.deepEqual(
+    Object.keys(findings).sort(),
+    required.sort(),
+    "incomplete or foreign metric set",
+  );
   const { source } = readProofs().hosts[host];
   writeHostProofs(key, { host, source, options: ["--metric-lengths"] }, findings, file);
   // Match the canonical pretty-printed column generator output.

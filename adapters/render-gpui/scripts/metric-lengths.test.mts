@@ -1,11 +1,11 @@
 import fs from "node:fs";
 import { tmpdir } from "node:os";
-import { key, publish } from "./metric-lengths/ledger.mts";
-import { controlInputs, groups, steps } from "./metric-lengths/groups.mts";
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
 import { repoRoot } from "./chrome-models.mjs";
+import { key, publish } from "./metric-lengths/ledger.mts";
+import { controlInputs, groups, steps } from "./metric-lengths/groups.mts";
 import { summarize } from "./metric-lengths.mts";
 import { family, inputs, read, wrongFace } from "./metric-lengths/flutter.mts";
 import {
@@ -154,6 +154,10 @@ test("the metric host imports only equivalent gaps and preserves unrelated findi
       publish(file, { "style.widthStep=length:ch": "shown in style.size_steps-material3 (dark)" }),
     );
     assert.throws(() => publish(file, { "style.width=length:px": Object.values(cells)[0] }));
+    assert.throws(
+      () => publish(file, { "style.widthStep=length:ch": cells["style.widthStep=length:ch"] }),
+      /incomplete/,
+    );
     assert.deepEqual(readProofs(file), result);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
