@@ -7,7 +7,7 @@ import named from "../../rules/input/native-values/android.v1.json" with { type:
 import { sdkTheme } from "../../adapters/native-map/inputs.mts";
 import { androidLayout } from "./android.mjs";
 import { convertElement } from "./convert.mjs";
-import { companions, factsFor, formsOf } from "./native-samples.mjs";
+import { companions, factsFor, formsOf, sampleTarget } from "./native-samples.mjs";
 
 const from = {
   syntax: "inline",
@@ -114,13 +114,6 @@ function sampleOf(input, more = {}) {
 const pairs = (list) => list.map(({ property, value }) => ({ property, value }));
 // Without an order the converter takes each fact alone, and not what a whole layer adds.
 const alone = (facts) => convert(facts, { unordered: true });
-// The `selection` part is the element's highlight style ([`foldSelection`]).
-const partOf = (result, on, state) =>
-  on === "selectedText"
-    ? { style: result.style.filter((item) => item.when?.highlight === "selection") }
-    : on || state
-      ? result.parts?.find((part) => part.on === on && part.state === state)
-      : result;
 
 test("every alias converts like the input that defines it", () => {
   const failures = [];
@@ -132,7 +125,7 @@ test("every alias converts like the input that defines it", () => {
       if (rule.part) continue;
       const target = part ?? [rule.on, on].filter(Boolean).join("/");
       const reference = alone(sampleOf(rule.input));
-      const wanted = pairs(partOf(reference, rule.on)?.style ?? []);
+      const wanted = pairs(sampleTarget(reference, rule.on)?.style ?? []);
       assert(wanted.length || (rule.noEffect && !problems(reference).length), rule.input);
       for (const path of paths) {
         count += 1;
@@ -141,7 +134,7 @@ test("every alias converts like the input that defines it", () => {
           { ...own, path },
           ...others.map((item) => ({ ...item, on, state })),
         ]);
-        const got = pairs(partOf(result, target || undefined, state)?.style ?? []);
+        const got = pairs(sampleTarget(result, target || undefined, state)?.style ?? []);
         if (JSON.stringify(got) !== JSON.stringify(wanted) || problems(result).length)
           failures.push(
             platform +
@@ -660,11 +653,70 @@ test("the minimum interactive size a Compose composition provides", () => {
   assert.deepEqual(size(40), len(40));
 });
 
-test("the highlight colour of selected text styles the element's own selected text", () => {
-  // TextView `textColorHighlight`: the colour of the selection highlight.
-  const result = attributes([["textColorHighlight", [0, 128, 255, 102]]]);
-  assert.equal(result.parts, undefined);
-  const [highlight] = result.style.filter((item) => item.when?.highlight === "selection");
-  assert.equal(highlight.property, "background");
-  assert.equal(highlight.value.kind, "color");
+test("textColorHighlight folds only the selection background onto the text", () => {
+  const base = [["background", [255, 255, 255, 255]]];
+  const omitted = attributes(base);
+  assert.deepEqual(pairs(omitted.style), [{ property: "background", value: color("#ffffffff") }]);
+  const tint = [0, 128, 255, 102];
+  for (const entry of [
+    ["textColorHighlight", tint],
+    ["textAppearance", { textColorHighlight: v(tint) }],
+  ]) {
+    const result = attributes([...base, entry]);
+    assert.deepEqual(problems(result), []);
+    assert.equal(result.parts, undefined);
+    assert.deepEqual(result.style.filter((item) => !item.when), omitted.style);
+    assert.deepEqual(result.style.filter((item) => item.when).map(({ property, value, when }) =>
+      [property, value, when]), [["background", color("#0080ff66"), { highlight: "selection" }]]);
+  }
+});
+
+test("a drawable cannot leak paint or geometry into the text selection", () => {
+  const shape = {
+    drawable: "shape",
+    solid: [17, 34, 51, 128],
+    corners: { radius: dp(8) },
+    stroke: { width: dp(2), color: [255, 0, 0, 255] },
+  };
+  const image = { drawable: "image", path: "res/drawable/hero.png" };
+  const gradient = {
+    drawable: "shape",
+    gradient: { type: "linear", startColor: shape.solid, endColor: [0, 0, 0, 255] },
+  };
+  const handle = attributes([["textSelectHandle", shape]]);
+  assert.deepEqual(problems(handle), []);
+  assert.equal(handle.parts[0].on, "selectionHandle");
+  assert.deepEqual(winner(handle.parts[0], "background"), color("#11223380"));
+  assert.deepEqual(winner(handle.parts[0], "borderTopLeftRadius"), len(9));
+  for (const value of [shape, image, gradient, [0, 0, 256, 255], [10, 20, 30], "@color/missing"]) {
+    const result = attributes([["textColorHighlight", value]]);
+    assert.deepEqual(result.style, []);
+    assert.equal(result.parts, undefined);
+    assert.equal(result.unresolvedStyle.length, 1);
+  }
+});
+
+test("TextView highlight accepts XML colors and color references, including alpha", () => {
+  const options = {
+    values: { "R.attr.colorAccent": v([17, 34, 51, 128]) },
+    resources: (ref) => ({
+      "@color/accent": v([17, 34, 51, 128]),
+      "@drawable/icon": v({ drawable: "image", path: "res/drawable/icon.xml" }),
+    })[ref],
+  };
+  const read = (ref) => androidLayout("label.xml",
+    `<TextView xmlns:a="http://schemas.android.com/apk/res/android" a:textColorHighlight="${ref}"/>`,
+    options)[0];
+  for (const ref of ["#80112233", "@color/accent", "?android:attr/colorAccent"]) {
+    const result = read(ref);
+    assert.deepEqual(problems(result), []);
+    const selection = result.style.filter((item) => item.when?.highlight === "selection");
+    assert.deepEqual(pairs(selection), [{ property: "background", value: color("#11223380") }]);
+    assert(selection[0].from.text.includes(ref));
+  }
+  for (const ref of ["@color/missing", "@drawable/icon"]) {
+    const result = read(ref);
+    assert.equal(problems(result).length, 1);
+    assert(!styles(result).some((item) => item.when?.highlight || item.from?.text.startsWith("a:textColorHighlight")));
+  }
 });

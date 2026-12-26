@@ -1,7 +1,7 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
 > 2026-12-26：英文版新增了 Flutter Material 3 芯片的头像约束、图标主题尺寸优先级以及无回调输入芯片的颜色说明。本译文尚未同步。
 > 2026-12-26：英文版补充了目录如何处理别名的目标属性及字体测量数据，说明了 SDK 中缺失名称的诊断文件，并更新了支持矩阵的检查命令。本译文尚未同步。
-> 2026-12-26：英文版新增了 Android 的 13 个仅接受颜色的属性的转换规则，并说明了 Qt Quick、网页下划线粗细和 React Native 布局的对比范围与局限。本译文尚未同步。
+> 2026-12-26：英文版说明了 Qt Quick、网页下划线粗细和 React Native 布局的对比范围与局限。本译文尚未同步。
 > 2026-12-26：英文版新增了 GPUI Style 前景边框绘制顺序的单值对照、原生记录和离线验证步骤。本译文尚未同步。
 > 2026-12-26：英文版新增了逐一移除原生输入及其别名以检查模型属性值变化的测试说明。本译文尚未同步。
 > 2026-12-26：英文版补充了原生样式输入按条件写入的目标属性和默认值说明，以及 GPUI 前景边框与兄弟元素的绘制顺序、分轴裁剪和重叠比较方法。英文版还说明了 GTK 如何将省略号后的文本对齐到行尾，并记录了两种主题的比较结果。本译文尚未同步。
@@ -207,6 +207,8 @@ node scripts/platforms/convert.mjs < facts.json
 ```
 
 Android 命令读取 UTF-8 布局 XML，保留层级、未匹配属性及原文范围。已注册字段的资源引用保持未解析状态。第二个命令按顺序接收单个元素的事实数组。每项包含平台、限定路径、值、可选单位和名为 `from` 的[样式来源](source-model.md)。长度使用已确认的模型单位，颜色使用 RGBA 4 字节。未知输入保留来源和原因。两个命令都依据架构验证声明片段。它们不在默认映射路径中运行，也不验证原生布局、级联、修饰符顺序或渲染。
+
+Android 的 14 个部件颜色属性只写入对应部件的 `background`。[颜色测试](../../crates/dui-native-map/tests/android_colors.rs)列出了各属性及其作用部件。其中 13 个直接转换 RGBA，`focusedSearchResultHighlightColor` 在聚焦状态下使用 `searchResultHighlightColor`。[`textColorHighlight`](https://developer.android.com/reference/android/R.attr#textColorHighlight) 接受颜色或能解析为颜色的引用。转换器将 `selectedText` 的背景合入文本的 `when.highlight = "selection"` 样式并保留透明度。形状的纯色填充、图像、渐变、无效颜色或未解析的引用均不会写入选区颜色。视图背景和选择手柄仍接受可绘制资源。
 
 模型将 CSS `word-spacing` 和 Flutter `painting.TextStyle.wordSpacing` 映射到 `wordSpacing`。Web 输入支持 `normal` 和带符号的长度，百分比保留为未解析值。Flutter 离线转换要求明确指定 `dp` 单位。GPUI 在处理空白后，测量行宽和定位字形时都对分词符应用间距。
 

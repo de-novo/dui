@@ -2514,6 +2514,12 @@
       "kind": "rgba"
     },
     {
+      "input": "Android/R.attr.textColorHighlight",
+      "property": "background",
+      "kind": "rgba",
+      "on": "selectedText"
+    },
+    {
       "input": "Android/R.attr.textDirection",
       "writes": [
         {
@@ -9643,7 +9649,8 @@
         {
           "property": "textBackgroundHeight",
           "kind": "constant",
-          "constant": "line"
+          "constant": "line",
+          "default": true
         }
       ]
     },
@@ -9677,7 +9684,32 @@
         {
           "property": "textBackgroundHeight",
           "kind": "constant",
-          "constant": "line"
+          "constant": "line",
+          "default": true,
+          "fields": {
+            "left": "left",
+            "top": "top",
+            "right": "right",
+            "bottom": "bottom"
+          },
+          "defaults": {
+            "left": {
+              "value": 0,
+              "unit": "dp"
+            },
+            "top": {
+              "value": 0,
+              "unit": "dp"
+            },
+            "right": {
+              "value": 0,
+              "unit": "dp"
+            },
+            "bottom": {
+              "value": 0,
+              "unit": "dp"
+            }
+          }
         }
       ]
     },

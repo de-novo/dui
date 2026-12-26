@@ -329,14 +329,23 @@ export function sampleRows() {
   );
 }
 
+// foldSelection moves the selectedText part onto the element before samples are recorded.
+export function sampleTarget(result, on, state) {
+  if (on === "selectedText")
+    return {
+      style: result.style.filter((item) => item.when?.highlight === "selection"),
+      unresolvedStyle: result.unresolvedStyle,
+    };
+  return on || state
+    ? result.parts?.find((part) => part.on === on && part.state === state)
+    : result;
+}
+
 export function samples() {
   const rows = sampleRows();
   const results = convertElements(rows.map(({ facts }) => facts));
   return rows.map(({ entry, others, place, value, unit }, index) => {
-    const result = results[index];
-    const { style, unresolvedStyle } = entry.on
-      ? result.parts.find((part) => part.on === entry.on && !part.state)
-      : result;
+    const { style, unresolvedStyle } = sampleTarget(results[index], entry.on);
     return {
       input: entry.input,
       ...(entry.on ? { on: entry.on } : {}),
