@@ -1,0 +1,2397 @@
+{
+ "head": "3607991b386940472e99774430141945ca2ed921",
+ "raw": {
+  "transform": {
+   "total": 20,
+   "allMatch": 16,
+   "invalid": 0,
+   "literalEqualsKeyword": 20,
+   "visibleEffect": 20,
+   "sameControls": 20,
+   "issues": 0
+  },
+  "filter": {
+   "total": 6,
+   "allMatch": 6,
+   "invalid": 0,
+   "literalEqualsKeyword": 6,
+   "visibleEffect": 6,
+   "sameControls": 6,
+   "issues": 0
+  },
+  "fillLayers": {
+   "total": 6,
+   "allMatch": 6,
+   "invalid": 0,
+   "literalEqualsKeyword": 6,
+   "visibleEffect": 6,
+   "sameControls": 6,
+   "issues": 0
+  },
+  "maskLayers": {
+   "total": 6,
+   "allMatch": 0,
+   "invalid": 0,
+   "literalEqualsKeyword": 6,
+   "visibleEffect": 6,
+   "sameControls": 6,
+   "issues": 6
+  },
+  "gridTemplateColumns": {
+   "total": 4,
+   "allMatch": 4,
+   "invalid": 0,
+   "literalEqualsKeyword": 4,
+   "visibleEffect": 4,
+   "sameControls": 4,
+   "issues": 0
+  },
+  "gridAutoColumns": {
+   "total": 4,
+   "allMatch": 4,
+   "invalid": 0,
+   "literalEqualsKeyword": 4,
+   "visibleEffect": 4,
+   "sameControls": 4,
+   "issues": 0
+  },
+  "gridTemplateRows": {
+   "total": 4,
+   "allMatch": 4,
+   "invalid": 0,
+   "literalEqualsKeyword": 4,
+   "visibleEffect": 4,
+   "sameControls": 4,
+   "issues": 0
+  },
+  "gridAutoRows": {
+   "total": 4,
+   "allMatch": 4,
+   "invalid": 0,
+   "literalEqualsKeyword": 4,
+   "visibleEffect": 4,
+   "sameControls": 4,
+   "issues": 0
+  }
+ },
+ "excluded": [
+  [
+   390,
+   "contrast-translate-parent-composed"
+  ],
+  [
+   390,
+   "contrast-translate-child-composed"
+  ],
+  [
+   390,
+   "contrast-scale-parent-composed"
+  ],
+  [
+   390,
+   "contrast-scale-child-composed"
+  ],
+  [
+   390,
+   "contrast-rotate-parent-composed"
+  ],
+  [
+   390,
+   "contrast-rotate-child-composed"
+  ],
+  [
+   390,
+   "contrast-parent-distinct"
+  ],
+  [
+   390,
+   "contrast-child-distinct"
+  ],
+  [
+   390,
+   "contrast-earlier"
+  ],
+  [
+   1440,
+   "contrast-translate-parent-composed"
+  ],
+  [
+   1440,
+   "contrast-translate-child-composed"
+  ],
+  [
+   1440,
+   "contrast-scale-parent-composed"
+  ],
+  [
+   1440,
+   "contrast-scale-child-composed"
+  ],
+  [
+   1440,
+   "contrast-rotate-parent-composed"
+  ],
+  [
+   1440,
+   "contrast-rotate-child-composed"
+  ],
+  [
+   1440,
+   "contrast-parent-distinct"
+  ],
+  [
+   1440,
+   "contrast-child-distinct"
+  ],
+  [
+   1440,
+   "contrast-earlier"
+  ]
+ ],
+ "results": [
+  {
+   "stem": "transform-1",
+   "w": 390,
+   "h": 844,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    6644,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 6644,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 6644,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "transform-2",
+   "w": 390,
+   "h": 844,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    12960,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 12960,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 12960,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "filter-1",
+   "w": 390,
+   "h": 844,
+   "prop": "filter",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 17892,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "filter-2",
+   "w": 390,
+   "h": 844,
+   "prop": "filter",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 17892,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "fillLayers-1",
+   "w": 390,
+   "h": 844,
+   "prop": "fillLayers",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 24608,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "fillLayers-2",
+   "w": 390,
+   "h": 844,
+   "prop": "fillLayers",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 24608,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "maskLayers-1",
+   "w": 390,
+   "h": 844,
+   "prop": "maskLayers",
+   "sourceMatched": false,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ],
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ]
+     ],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ],
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ]
+     ],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ]
+     ],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 8832,
+   "match": false,
+   "sameControls": true
+  },
+  {
+   "stem": "maskLayers-2",
+   "w": 390,
+   "h": 844,
+   "prop": "maskLayers",
+   "sourceMatched": false,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ],
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ]
+     ],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ],
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ]
+     ],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ]
+     ],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 6256,
+   "match": false,
+   "sameControls": true
+  },
+  {
+   "stem": "gridTemplateColumns-1",
+   "w": 390,
+   "h": 844,
+   "prop": "gridTemplateColumns",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 15244,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "gridTemplateColumns-2",
+   "w": 390,
+   "h": 844,
+   "prop": "gridTemplateColumns",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 11536,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "gridAutoColumns-1",
+   "w": 390,
+   "h": 844,
+   "prop": "gridAutoColumns",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 15244,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "gridAutoColumns-2",
+   "w": 390,
+   "h": 844,
+   "prop": "gridAutoColumns",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 11536,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "gridTemplateRows-1",
+   "w": 390,
+   "h": 844,
+   "prop": "gridTemplateRows",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 19968,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "gridTemplateRows-2",
+   "w": 390,
+   "h": 844,
+   "prop": "gridTemplateRows",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 13104,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "gridAutoRows-1",
+   "w": 390,
+   "h": 844,
+   "prop": "gridAutoRows",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 19968,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "gridAutoRows-2",
+   "w": 390,
+   "h": 844,
+   "prop": "gridAutoRows",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 13104,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-translate",
+   "w": 390,
+   "h": 844,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    6184,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 6184,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 6184,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-scale",
+   "w": 390,
+   "h": 844,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    1806,
+    6,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 6,
+     "sourceDelta": 1806,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 6,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 1806,
+   "match": false,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-rotate",
+   "w": 390,
+   "h": 844,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    8244,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 8244,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 8244,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-list-xy",
+   "w": 390,
+   "h": 844,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    6184,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 6184,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 6184,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-list-scale",
+   "w": 390,
+   "h": 844,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    1806,
+    6,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 6,
+     "sourceDelta": 1806,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 6,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 1806,
+   "match": false,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-list-rotate",
+   "w": 390,
+   "h": 844,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    8244,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 8244,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 8244,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-list-pct",
+   "w": 390,
+   "h": 844,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    6048,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 6048,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 6048,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-list-multi",
+   "w": 390,
+   "h": 844,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    8484,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 8484,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 8484,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-only-mask",
+   "w": 390,
+   "h": 844,
+   "prop": "maskLayers",
+   "sourceMatched": false,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ],
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ]
+     ],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ],
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ]
+     ],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ]
+     ],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 4212,
+   "match": false,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-only-bg",
+   "w": 390,
+   "h": 844,
+   "prop": "fillLayers",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 5264,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-only-filter",
+   "w": 390,
+   "h": 844,
+   "prop": "filter",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 8424,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "transform-1",
+   "w": 1440,
+   "h": 920,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    6644,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 6644,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 6644,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "transform-2",
+   "w": 1440,
+   "h": 920,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    12960,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 12960,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 12960,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "filter-1",
+   "w": 1440,
+   "h": 920,
+   "prop": "filter",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 17892,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "filter-2",
+   "w": 1440,
+   "h": 920,
+   "prop": "filter",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 17892,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "fillLayers-1",
+   "w": 1440,
+   "h": 920,
+   "prop": "fillLayers",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 24608,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "fillLayers-2",
+   "w": 1440,
+   "h": 920,
+   "prop": "fillLayers",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 24608,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "maskLayers-1",
+   "w": 1440,
+   "h": 920,
+   "prop": "maskLayers",
+   "sourceMatched": false,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ],
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ]
+     ],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ],
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ]
+     ],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ]
+     ],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 8832,
+   "match": false,
+   "sameControls": true
+  },
+  {
+   "stem": "maskLayers-2",
+   "w": 1440,
+   "h": 920,
+   "prop": "maskLayers",
+   "sourceMatched": false,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ],
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ]
+     ],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ],
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ]
+     ],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ]
+     ],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 6256,
+   "match": false,
+   "sameControls": true
+  },
+  {
+   "stem": "gridTemplateColumns-1",
+   "w": 1440,
+   "h": 920,
+   "prop": "gridTemplateColumns",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 15244,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "gridTemplateColumns-2",
+   "w": 1440,
+   "h": 920,
+   "prop": "gridTemplateColumns",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 11536,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "gridAutoColumns-1",
+   "w": 1440,
+   "h": 920,
+   "prop": "gridAutoColumns",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 15244,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "gridAutoColumns-2",
+   "w": 1440,
+   "h": 920,
+   "prop": "gridAutoColumns",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 11536,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "gridTemplateRows-1",
+   "w": 1440,
+   "h": 920,
+   "prop": "gridTemplateRows",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 19968,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "gridTemplateRows-2",
+   "w": 1440,
+   "h": 920,
+   "prop": "gridTemplateRows",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 13104,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "gridAutoRows-1",
+   "w": 1440,
+   "h": 920,
+   "prop": "gridAutoRows",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 19968,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "gridAutoRows-2",
+   "w": 1440,
+   "h": 920,
+   "prop": "gridAutoRows",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 2
+    }
+   ],
+   "eq": 0,
+   "toggle": 13104,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-translate",
+   "w": 1440,
+   "h": 920,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    6184,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 6184,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 6184,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-scale",
+   "w": 1440,
+   "h": 920,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    1806,
+    6,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 6,
+     "sourceDelta": 1806,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 6,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 1806,
+   "match": false,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-rotate",
+   "w": 1440,
+   "h": 920,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    8244,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 8244,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 8244,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-list-xy",
+   "w": 1440,
+   "h": 920,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    6184,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 6184,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 6184,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-list-scale",
+   "w": 1440,
+   "h": 920,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    1806,
+    6,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 6,
+     "sourceDelta": 1806,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 6,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 1806,
+   "match": false,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-list-rotate",
+   "w": 1440,
+   "h": 920,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    8244,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 8244,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 8244,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-list-pct",
+   "w": 1440,
+   "h": 920,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    6048,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 6048,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 6048,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-list-multi",
+   "w": 1440,
+   "h": 920,
+   "prop": "transform",
+   "sourceMatched": false,
+   "cssDiff": [
+    8484,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 8484,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 8484,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-only-mask",
+   "w": 1440,
+   "h": 920,
+   "prop": "maskLayers",
+   "sourceMatched": false,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ],
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ]
+     ],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ],
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ]
+     ],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [
+      [
+       "maskLayers",
+       "this effect needs an offscreen group, and the CPU group raster cannot draw every part of the subtree (text effects, controls, embedded content, transforms, blend modes or patterned lines)"
+      ]
+     ],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 4212,
+   "match": false,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-only-bg",
+   "w": 1440,
+   "h": 920,
+   "prop": "fillLayers",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 5264,
+   "match": true,
+   "sameControls": true
+  },
+  {
+   "stem": "contrast-only-filter",
+   "w": 1440,
+   "h": 920,
+   "prop": "filter",
+   "sourceMatched": true,
+   "cssDiff": [
+    0,
+    0,
+    0
+   ],
+   "frames": [
+    {
+     "role": "inherit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "literal",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    },
+    {
+     "role": "omit",
+     "rgb": 0,
+     "sourceDelta": 0,
+     "issues": [],
+     "ambient": 1
+    }
+   ],
+   "eq": 0,
+   "toggle": 8424,
+   "match": true,
+   "sameControls": true
+  }
+ ]
+}
