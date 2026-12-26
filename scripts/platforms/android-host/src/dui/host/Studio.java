@@ -60,9 +60,13 @@ final class Studio {
 
   /** An empty page of a theme that fills the screen; it holds the bridge until it is disposed. */
   RenderSession open(String theme, Screen screen) throws Exception {
+    return open(theme, screen, Folder.WIDTH, Folder.HEIGHT);
+  }
+
+  RenderSession open(String theme, Screen screen, int width, int height) throws Exception {
     int scale = screen.scale();
     float dpi = BASELINE_DPI * scale;
-    HardwareConfig hardware = new HardwareConfig(Folder.WIDTH * scale, Folder.HEIGHT * scale, screen.density(), dpi, dpi, ScreenSize.NORMAL, ScreenOrientation.PORTRAIT, ScreenRound.NOTROUND, false);
+    HardwareConfig hardware = new HardwareConfig(width * scale, height * scale, screen.density(), dpi, dpi, ScreenSize.NORMAL, width > height ? ScreenOrientation.LANDSCAPE : ScreenOrientation.PORTRAIT, ScreenRound.NOTROUND, false);
     SessionParams params = new SessionParams(new Layout(), SessionParams.RenderingMode.NORMAL, this, hardware, library == null ? Resources.under(theme, resources(screen)) : Resources.under(theme, resources(screen), library.resources(screen)), new Callback(library == null ? Map.of() : library.numbers()), API, API, log);
     params.setAssetRepository(new Assets());
     params.setForceNoDecor();

@@ -166,6 +166,10 @@ export async function runMetrics() {
     const { runFocus } = await import("./flutter-focus.mts");
     return runFocus();
   }
+  if (target === "android-lengths") {
+    const { check } = await import("./android-lengths/check.mts");
+    return check();
+  }
   const base = optionPath("--out", "target/metric-checks");
   fs.mkdirSync(base, { recursive: true });
   const out = fs.mkdtempSync(join(base, "proof-"));
