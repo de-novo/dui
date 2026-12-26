@@ -6,7 +6,14 @@ import { read } from "../../../adapters/render-gpui/scripts/metric-lengths/flutt
 import type { Node, Report } from "../../../adapters/render-gpui/scripts/metric-lengths/proof.mts";
 import { readPng } from "../../../adapters/render-gpui/scripts/png.mjs";
 import { model } from "./inputs.mts";
-export function batch(tool: string, dir: string, width: number, height: number, scale: number) {
+export function batch(
+  tool: string,
+  dir: string,
+  width: number,
+  height: number,
+  scale: number,
+  source?: string,
+) {
   const picture = (key: string) => join(dir, key + ".png");
   const seen = new Set<string>();
   return {
@@ -21,7 +28,10 @@ export function batch(tool: string, dir: string, width: number, height: number, 
         fs.writeFileSync(
           path,
           JSON.stringify(
-            model(root, key.startsWith("corners-") ? "corners.swift" : "reference.swift"),
+            model(
+              root,
+              source ?? (key.startsWith("corners-") ? "corners.swift" : "reference.swift"),
+            ),
           ),
         );
         return [path, picture(key), width, height, scale, 1].join("\t");

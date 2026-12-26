@@ -378,6 +378,11 @@ const SLOTS = {
 const ITEMS = { segments: "segment" };
 
 const look = option("--host", "appkit");
+if (look === "appkit-replicators") {
+  const { runReplicators } = await import("./replicators.mts");
+  runReplicators();
+  process.exit(0);
+}
 if (look === "flutter-layers") {
   const { checkFlutterLayers } = await import("./flutter-layers.mts");
   await checkFlutterLayers();
@@ -386,6 +391,11 @@ if (look === "flutter-layers") {
 // `--seed #2e7d32` compares the cases that the host drew in an app of that color (`--seed` of the
 // host's own script): the colors that Material makes from it, or the tint of an Apple app.
 const seed = option("--seed");
+if (look === "compose-styles" && process.argv.includes("--metric-lengths")) {
+  const { runCompose } = await import("./metric-lengths/compose.mjs");
+  runCompose();
+  process.exit(0);
+}
 if (process.argv.includes("--metric-lengths")) {
   const { runMetrics } = await import("./metric-lengths.mts");
   await runMetrics();

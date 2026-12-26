@@ -37255,188 +37255,262 @@
     },
     {
       "cell": "style.textDecorationInsetStart=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:px"
     },
     {
       "cell": "style.textDecorationInsetStart=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:rem"
     },
     {
       "cell": "style.textDecorationInsetStart=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:em"
     },
     {
       "cell": "style.textDecorationInsetStart=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:ch"
     },
     {
       "cell": "style.textDecorationInsetStart=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:ex"
     },
     {
       "cell": "style.textDecorationInsetStart=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:cap"
     },
     {
       "cell": "style.textDecorationInsetStart=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:ic"
     },
     {
       "cell": "style.textDecorationInsetStart=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:lh"
     },
     {
       "cell": "style.textDecorationInsetStart=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:rlh"
     },
     {
       "cell": "style.textDecorationInsetStart=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:rex"
     },
     {
       "cell": "style.textDecorationInsetStart=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:rch"
     },
     {
       "cell": "style.textDecorationInsetStart=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:rcap"
     },
     {
       "cell": "style.textDecorationInsetStart=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:ric"
     },
     {
       "cell": "style.textDecorationInsetStart=length:percent",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:percent",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:percent"
     },
     {
       "cell": "style.textDecorationInsetStart=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:pt"
     },
     {
       "cell": "style.textDecorationInsetStart=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:dp"
     },
     {
       "cell": "style.textDecorationInsetStart=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:vw"
     },
     {
       "cell": "style.textDecorationInsetStart=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:vh"
     },
     {
       "cell": "style.textDecorationInsetStart=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:svw"
     },
     {
       "cell": "style.textDecorationInsetStart=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:svh"
     },
     {
       "cell": "style.textDecorationInsetStart=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:lvw"
     },
     {
       "cell": "style.textDecorationInsetStart=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:lvh"
     },
     {
       "cell": "style.textDecorationInsetStart=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:dvw"
     },
     {
       "cell": "style.textDecorationInsetStart=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:dvh"
     },
     {
       "cell": "style.textDecorationInsetStart=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:vmin"
     },
     {
       "cell": "style.textDecorationInsetStart=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:vmax"
     },
     {
       "cell": "style.textDecorationInsetStart=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:cqw"
     },
     {
       "cell": "style.textDecorationInsetStart=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:cqh"
     },
     {
       "cell": "style.textDecorationInsetStart=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:cqi"
     },
     {
       "cell": "style.textDecorationInsetStart=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:cqb"
     },
     {
       "cell": "style.textDecorationInsetStart=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:cqmin"
     },
     {
       "cell": "style.textDecorationInsetStart=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:cqmax"
     },
     {
       "cell": "style.textDecorationInsetStart=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=length:sp"
     },
     {
       "cell": "style.textDecorationInsetStart=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=clamp"
     },
     {
       "cell": "style.textDecorationInsetStart=auto",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=auto"
     },
     {
       "cell": "style.textDecorationInsetStart=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=inherit"
     },
     {
       "cell": "style.textDecorationInsetStart=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetStart=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetStart=token"
     },
     {
       "cell": "style.textDecorationInsetStart=unresolved",
@@ -37448,188 +37522,262 @@
     },
     {
       "cell": "style.textDecorationInsetEnd=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:px",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:px"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:rem",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:rem"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:em",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:em"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:ch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:ch"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:ex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:ex"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:cap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:cap"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:ic",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:ic"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:lh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:lh"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:rlh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:rlh"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:rex",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:rex"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:rch",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:rch"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:rcap",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:rcap"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:ric",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:ric"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:percent",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:percent",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:percent"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:pt",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:pt"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:dp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:dp"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:vw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:vw"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:vh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:vh"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:svw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:svw"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:svh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:svh"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:lvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:lvw"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:lvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:lvh"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:dvw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:dvw"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:dvh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:dvh"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:vmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:vmin"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:vmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:vmax"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:cqw",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:cqw"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:cqh",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:cqh"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:cqi",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:cqi"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:cqb",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:cqb"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:cqmin",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:cqmin"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:cqmax",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:cqmax"
     },
     {
       "cell": "style.textDecorationInsetEnd=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=length:sp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=length:sp"
     },
     {
       "cell": "style.textDecorationInsetEnd=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=clamp",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=clamp"
     },
     {
       "cell": "style.textDecorationInsetEnd=auto",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=auto",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=auto"
     },
     {
       "cell": "style.textDecorationInsetEnd=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=inherit",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=inherit"
     },
     {
       "cell": "style.textDecorationInsetEnd=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof"
+      "status": "supported",
+      "mapping": "adapter combines the logical start and end lengths as text-decoration-inset, with auto applying to both edges",
+      "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textDecorationInsetEnd=token",
+      "check": "npm --prefix adapters/render-web run check -- --cell style.textDecorationInsetEnd=token"
     },
     {
       "cell": "style.textDecorationInsetEnd=unresolved",
