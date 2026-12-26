@@ -1635,7 +1635,7 @@
                                     "parts": [
                                       {
                                         "name": "caret",
-                                        "style": {"position": "absolute", "left": 0, "top": 0, "width": 2, "height": 24, "background": {"author": "caretColor", "else": "$primary"}},
+                                        "style": {"position": "absolute", "left": 0, "top": 0, "width": {"author": "caretWidth", "else": 2}, "height": 24, "background": {"author": "caretColor", "else": "$primary"}},
                                         "when": [{"if": ["error"], "style": {"background": "$error"}}]
                                       }
                                     ]
@@ -1678,7 +1678,7 @@
                                 "parts": [
                                   {
                                     "name": "caret",
-                                    "style": {"position": "absolute", "left": 0, "top": 0, "width": 2, "height": 24, "background": {"author": "caretColor", "else": "$primary"}},
+                                    "style": {"position": "absolute", "left": 0, "top": 0, "width": {"author": "caretWidth", "else": 2}, "height": 24, "background": {"author": "caretColor", "else": "$primary"}},
                                     "when": [{"if": ["error"], "style": {"background": "$error"}}]
                                   }
                                 ]
