@@ -91,6 +91,22 @@
       "source": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5",
       "options": []
     },
+    "swiftui-corners": {
+      "host": "swiftui-corners",
+      "source": "SwiftUI ImageRenderer, scripts/platforms/swiftui-corners.swift, macOS Version 26.5 (Build 25F71)",
+      "options": [
+        "--scale",
+        "1"
+      ]
+    },
+    "swiftui-corners@2x": {
+      "host": "swiftui-corners",
+      "source": "SwiftUI ImageRenderer, scripts/platforms/swiftui-corners.swift, macOS Version 26.5 (Build 25F71)",
+      "options": [
+        "--scale",
+        "2"
+      ]
+    },
     "uikit": {
       "host": "uikit",
       "source": "Measured by scripts/platforms/uikit-host under Mac Catalyst with the iPad idiom, Xcode 26.6 Build version 17F113, macOS SDK 26.5",
@@ -1738,6 +1754,14 @@
     "iphone-values style.truncationTightening=inherit": "same picture as the proven text-tightened (light) with allow",
     "iphone-values style.truncationTightening=none": "no visible effect in text-clipped-center (light)",
     "iphone-values style.truncationTightening=token": "same picture as the proven text-tightened (light) with allow",
+    "swiftui-corners style.cornerBottomLeftShape=continuous": "shown in constrained-continuous (light)",
+    "swiftui-corners style.cornerBottomRightShape=continuous": "shown in constrained-continuous (light)",
+    "swiftui-corners style.cornerTopLeftShape=continuous": "shown in constrained-continuous (light)",
+    "swiftui-corners style.cornerTopRightShape=continuous": "shown in constrained-continuous (light)",
+    "swiftui-corners@2x style.cornerBottomLeftShape=continuous": "shown in constrained-continuous (light)",
+    "swiftui-corners@2x style.cornerBottomRightShape=continuous": "shown in constrained-continuous (light)",
+    "swiftui-corners@2x style.cornerTopLeftShape=continuous": "shown in constrained-continuous (light)",
+    "swiftui-corners@2x style.cornerTopRightShape=continuous": "shown in constrained-continuous (light)",
     "uikit style.pixelSnapping=auto": "no visible effect in list-row (dark-inactive)",
     "uikit style.pixelSnapping=none": "no visible effect in alert-dialog (dark-inactive)",
     "uikit style.surfaceLighting=none": "no visible effect in button.glass-large (dark-inactive)",
