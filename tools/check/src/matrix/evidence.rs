@@ -64,6 +64,8 @@ impl Examples {
 pub(super) struct Verdicts {
     hosts: Map<String, Host>,
     cells: Map<String, String>,
+    #[serde(default)]
+    series: crate::column::Series,
 }
 
 #[derive(Deserialize)]
@@ -178,6 +180,14 @@ impl Evidence {
                 return Err(format!("unknown verdict for {key}: {note}").into());
             };
             evidence.raw.record(finding);
+            // Keep the original observation above. Only completed series
+            // contribute positive comparisons to the platform and global totals.
+            let finding =
+                if crate::column::incomplete_series(&verdicts.series, &host.host, cell).is_some() {
+                    Finding::Unequal
+                } else {
+                    finding
+                };
             let entry = best.entry((platform(&host.host)?, cell)).or_insert(finding);
             *entry = (*entry).max(finding);
         }
@@ -212,6 +222,26 @@ impl Evidence {
 mod tests {
     use super::*;
     use serde_json::{from_value, json};
+
+    #[test]
+    fn incomplete_controls_keep_the_raw_match_without_platform_credit() -> Result {
+        let cells: Vec<Cell> = from_value(json!([
+            {"cell":"style.a=x","status":"unsupported","reason":"no-official-renderer-proof"}
+        ]))?;
+        let evidence = Evidence::collect(
+            &cells,
+            from_value(json!({
+                "hosts":{"appkit":{"host":"appkit"},"appkit@2x":{"host":"appkit"}},
+                "cells":{"appkit style.a=x":"shown in narrow",
+                         "appkit@2x style.a=x":"used only where the pictures are not equal: wide"},
+                "series":{"appkit style.a=x":{"narrow":"equal","wide":"different"}}
+            }))?,
+        )?;
+        assert_eq!(evidence.raw.direct, 1);
+        assert_eq!(evidence.platforms["macOS"].direct, 0);
+        assert_eq!(evidence.distinct_cells.unequal, 1);
+        Ok(())
+    }
 
     #[test]
     fn table_variants_keep_both_swiftui_gaps_and_one_appkit_reset() -> Result {

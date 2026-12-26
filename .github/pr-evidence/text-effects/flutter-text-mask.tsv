@@ -1,0 +1,13 @@
+sample	scale	verdict	RGB>2	SDK change	GPUI change	comparator	text	values	painted	omission change	omission vs SDK
+390-plain	1	equal	59	0	0	0	0	[]	-	-	-
+390-star	1	equal	43	1575	1586	0	0	["\"•\"","\"*\""]	-	1586	1582
+390-hash	1	equal	70	2139	2159	0	0	["\"•\"","\"#\""]	-	2159	2156
+1440-plain	1	equal	59	0	0	0	0	[]	-	-	-
+1440-star	1	equal	43	1575	1586	0	0	["\"•\"","\"*\""]	-	1586	1582
+1440-hash	1	equal	70	2139	2159	0	0	["\"•\"","\"#\""]	-	2159	2156
+390-plain	2	equal	173	0	0	0	0	[]	-	-	-
+390-star	2	equal	77	5257	5300	0	0	["\"•\"","\"*\""]	-	5300	5281
+390-hash	2	equal	116	7177	7247	0	0	["\"•\"","\"#\""]	-	7247	7234
+1440-plain	2	equal	173	0	0	0	0	[]	-	-	-
+1440-star	2	equal	77	5257	5300	0	0	["\"•\"","\"*\""]	-	5300	5281
+1440-hash	2	equal	116	7177	7247	0	0	["\"•\"","\"#\""]	-	7247	7234
