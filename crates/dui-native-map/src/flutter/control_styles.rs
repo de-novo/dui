@@ -26,7 +26,7 @@ enum Layer {
     Adjusted,
     Widget,
 }
-use Layer::{App, Local, Widget};
+use Layer::{Adjusted, App, Local, Widget};
 
 struct Receiver<'a> {
     family: Family,
