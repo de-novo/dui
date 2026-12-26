@@ -53256,9 +53256,11 @@
     },
     {
       "cell": "style.repeatedCopyColor=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "dui paints the cell's model as the appkit-replicators host's toolkit draws it",
+      "fixture": "rules/controls/measured/appkit-replicators.v1.json",
+      "check": "node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-replicators --filter nested",
+      "detail": "QuartzCore CAReplicatorLayer, .github/pr-evidence/appkit-ticks/reference.swift, offscreen macOS: dui's picture of nested (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.repeatedCopyColor=token",

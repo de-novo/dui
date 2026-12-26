@@ -378,6 +378,11 @@ const SLOTS = {
 const ITEMS = { segments: "segment" };
 
 const look = option("--host", "appkit");
+if (look === "appkit-replicators") {
+  const { runReplicators } = await import("./replicators.mts");
+  runReplicators();
+  process.exit(0);
+}
 if (look === "flutter-layers") {
   const { checkFlutterLayers } = await import("./flutter-layers.mts");
   await checkFlutterLayers();

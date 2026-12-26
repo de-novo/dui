@@ -25,6 +25,11 @@
       "source": "Measured by scripts/platforms/appkit-host with Xcode 26.6 Build version 17F113, macOS SDK 26.5",
       "options": []
     },
+    "appkit-replicators": {
+      "host": "appkit-replicators",
+      "source": "QuartzCore CAReplicatorLayer, .github/pr-evidence/appkit-ticks/reference.swift, offscreen macOS",
+      "options": []
+    },
     "appkit-values": {
       "host": "appkit-values",
       "source": "Drawn by scripts/platforms/appkit-value-host, Xcode 26.6 Build version 17F113, macOS SDK 26.5",
@@ -542,6 +547,7 @@
     "appkit style.pixelSnapping=none": "shown in button-picture-mini-pressed (dark-inactive)",
     "appkit style.pixelSnapping=token": "same picture as the proven button-picture-mini-pressed (dark-inactive) with none",
     "appkit style.surfaceLighting=none": "no visible effect in alert-dialog-swiftui (dark-inactive)",
+    "appkit-replicators style.repeatedCopyColor=inherit": "shown in nested (light)",
     "appkit-values style.pixelSnapping=half-down": "no visible effect in slider-marks (light)",
     "appkit-values style.rowStripeColor=auto": "shown in table-stripes (light)",
     "appkit-values style.rowStripeColor=inherit": "same picture as the proven table-stripes (light) with auto",
@@ -2481,6 +2487,12 @@
     "uikit@2x style.surfaceLighting=none": "no visible effect in button.glass-large (dark-inactive)"
   },
   "series": {
+    "appkit-replicators style.repeatedCopyColor=inherit": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
     "appkit-values style.opticalInsetBottom=length:cap": {
       "1440x920@1x": "equal",
       "1440x920@2x": "equal",
