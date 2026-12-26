@@ -1,6 +1,5 @@
 // Apply the selected writes using the caller's own widgets, callbacks and
 // source objects. Only formatting attributes and scalar observations cross.
-import { WEIGHTS } from "./apple-fonts.mjs";
 import { returned } from "./callback-results.mjs";
 import { ungrouped } from "./entry-groups.mjs";
 import { prepareValue } from "./prepare-value.mjs";
@@ -49,7 +48,7 @@ function format(action) {
   return (found, value) => {
     // JSON would turn a nonfinite number into the explicit empty selection.
     if (typeof value === "number" && !Number.isFinite(value)) return false;
-    const result = prepareValue(action, { value, weights: WEIGHTS });
+    const result = prepareValue(action, { value });
     if (!result) return false;
     if (result.numbers) Object.assign(found.numbers, result.numbers);
     if (result.color !== undefined) found.style.push(["accentColor", { kind: "color", value: result.color }]);

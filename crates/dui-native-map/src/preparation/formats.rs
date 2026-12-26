@@ -196,11 +196,11 @@ pub(super) fn facts(v: &F, word: bool) -> Option<F> {
     let fonts = list(format.at("fonts"));
     let colors = list(format.at("textColors"));
     let mut numbers = F::object([]);
-    let weights = v.at("weights");
+    use crate::constructors::weight as css_weight;
     let underline = flag(&format, "underlinePresent");
     let strike = flag(&format, "strikethroughPresent");
     if let Some(font) = fonts.first() {
-        let weight = weights.at(font.at("weight").string("value")?).number()?;
+        let weight = css_weight(font.at("weight").string("value")?)?;
         if font.at("size").string("unit") != Some("dp") {
             return None;
         }
@@ -214,7 +214,7 @@ pub(super) fn facts(v: &F, word: bool) -> Option<F> {
             return Some(F::object([("numbers", numbers)]));
         }
         numbers = holding(&[
-            ("bold", weight >= weights.at("semibold").number()?),
+            ("bold", weight >= css_weight("semibold")?),
             ("italic", italic),
         ]);
     }
