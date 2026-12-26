@@ -76,7 +76,8 @@ reset, plain, stars and number signs. All measurements use PNGs.
 ## Replay
 
 Use a fresh checkout on macOS with the SDK, Flutter and its offline packages
-available. Set `FLUTTER` to the Flutter SDK's absolute `bin/flutter` path.
+available. Install the Rust `wasm32-unknown-unknown` target and use Node 26.
+Set `FLUTTER` to the Flutter SDK's absolute `bin/flutter` path.
 Run from the repository root.
 
 ```sh
@@ -88,6 +89,7 @@ O=$(mktemp -d "$PWD/target/text-proof.XXXXXX")
 xcrun --sdk macosx swiftc -target arm64-apple-macos26.0 \
   "$F/text-effects/truncation.swift" -o "$O/layers"
 "$O/layers" target/appkit-values-truncation
+export DUI_FLUTTER="$FLUTTER"
 export DUI_FLUTTER_OUT="$PWD/target/flutter-text-mask"
 export DUI_FLUTTER_FONTS="$(dirname "$FLUTTER")/cache/artifacts/material_fonts"
 export DUI_FLUTTER_VERSION=$("$FLUTTER" --version | head -1)

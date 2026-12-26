@@ -23,6 +23,7 @@ mod overflow;
 pub mod panes;
 pub mod placement;
 pub mod selection;
+pub mod tables;
 mod tips;
 mod windows;
 
