@@ -99,6 +99,17 @@ for (const w of [390, 1440]) {
     });
   }
   assert.equal(interactions.length, 88);
+  // Keep the two known differences as failures in the table. Any new
+  // failure, including a different report on the accent, needs review.
+  for (const { name, diagnostic } of interactions) {
+    if (!diagnostic) continue;
+    assert.ok(["Caps/accent/small-caps", "Caps/accent/all-small-caps"].includes(name), name);
+    assert.equal(diagnostic.equal, false);
+    assert.equal(diagnostic.pixels, 55);
+    assert.equal(diagnostic.text, "55 pixels in 13x21 at 0,11");
+    assert.deepEqual(diagnostic.reported, []);
+    assert.equal(diagnostic.undrawn, undefined);
+  }
   results.push({ w, evaluations, interactions, broader, installedFallback: fallback.unrenderable });
   console.log(
     w,

@@ -1,0 +1,7 @@
+property	effective_chrome_inputs	picture_forms
+fontSynthesisWeight	all font-synthesis font-synthesis-weight	auto inherit none token
+fontSynthesisStyle	all font-synthesis font-synthesis-style	auto inherit none token
+fontSynthesisSmallCaps	all font-synthesis font-synthesis-small-caps	auto inherit none token
+fontVariantCaps	font font-variant font-variant-caps	all-small-caps inherit normal small-caps token unicase
+fontSynthesisPosition	all font-synthesis	-
+fontPalette	all font-palette	dark inherit light normal token

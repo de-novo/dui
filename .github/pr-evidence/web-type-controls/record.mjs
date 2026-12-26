@@ -28,6 +28,27 @@ const fields = [
   "wrongDifference",
 ];
 assert.equal(measurements.length, 192);
+for (const width of [390, 1440]) {
+  const rows = measurements.filter((m) => m.w === width);
+  assert.equal(rows.length, 96);
+  for (const m of rows) {
+    if (m.group === 4) {
+      // Position has no observable effect. Suppression only changes a
+      // request when the font needs synthetic capitals.
+      const synthetic = m.property === "font-synthesis-small-caps" && m.family === "Boxes";
+      if (synthetic) assert.ok(m.score > 8);
+      else assert.equal(m.difference, 0);
+    }
+    if (m.group === 5 && m.property === "font-feature-settings") {
+      if (m.family === "Boxes") assert.equal(m.difference, 0);
+      else assert.ok(m.score > 8);
+    }
+    if (m.group === 5 && m.property === "font-synthesis-style" && m.value === "none")
+      assert.ok(m.score > 8);
+    if (m.group === 10 && m.family === "Palette") assert.ok(m.score > 8);
+    if (m.group === 11 && m.style.endsWith("90px")) assert.ok(m.score > 8);
+  }
+}
 table(
   "source",
   fields,
@@ -35,6 +56,30 @@ table(
 );
 if (process.argv.includes("--source-only")) process.exit(0);
 const audit = read(join(out, "audit.json"));
+// One compiled input can contribute to several properties. Preserve the
+// matrix's input identities independently of the pictures a property has.
+const matrix = read("rules/support-matrix.v1.json");
+const properties = matrix.modelProperties.filter((p) =>
+  /^font(VariantCaps|Palette|Synthesis(Weight|Style|SmallCaps|Position))$/.test(p.property),
+);
+assert.equal(properties.length, 6);
+const models = audit[0].evaluations.map((row) => row.name);
+for (const view of audit)
+  assert.deepEqual(
+    view.evaluations.map((row) => row.name),
+    models,
+  );
+table(
+  "inputs",
+  ["property", "effective_chrome_inputs", "picture_forms"],
+  properties.map((p) => {
+    const prefix = "style." + p.property + "--";
+    const pictures = models
+      .filter((model) => model.startsWith(prefix))
+      .map((model) => model.slice(prefix.length, -5));
+    return [p.property, p.effectiveChromeCssInputNames.join(" "), pictures.join(" ") || "-"];
+  }),
+);
 const contrasts = ["removed", "wrong", "absent"];
 const sides = ["chrome", "dui"];
 table(
@@ -67,9 +112,9 @@ table(
       m.pixels,
       m.lines,
       m.sourceLines ?? "",
-      m.diagnostic ? JSON.stringify(m.diagnostic) : "",
+      m.diagnostic ? JSON.stringify(m.diagnostic) : "-",
     ]),
-    ...broader.map((m) => [w, m.name, m.pixels, "", "", ""]),
+    ...broader.map((m) => [w, m.name, m.pixels, "", "", "-"]),
   ]),
 );
 for (const { w } of audit) {
