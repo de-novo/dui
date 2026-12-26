@@ -2,6 +2,7 @@
 // numbers of its days. rules/input/calendar-formats.v1.json has the format of each platform.
 // Everything counts in UTC, so a value without a zone reads as it is written.
 import { readFileSync } from "node:fs";
+import { instant, prepare, yearOf } from "./calendar-rust.mjs";
 import {
   daysAround,
   daysOf,
@@ -12,85 +13,25 @@ import {
   weekStartOf,
 } from "./calendar-weeks.mjs";
 import { periodSpaces } from "./cldr-facts.mjs";
-import { allowedDays, closedDays } from "./closed-days.mjs";
-import { dateWheels } from "./date-wheels.mjs";
-import { enteredFacts, enteredTexts } from "./entered-dates.mjs";
-import { dayNumbers, dialNumbers, inDigits } from "./number-digits.mjs";
-import { numbersAround, placesOf, wheelsOf, writerFor } from "./wheel-rows.mjs";
-import { yearsOf } from "./year-list.mjs";
+import { allowedDays, closedDays, dateOf, enteredFacts, enteredTexts, ofFields, secondsOf, yearsOf } from "./calendar-host.mjs";
+import { dateWheels, numbersAround, placesOf, wheelsOf, writerFor } from "./wheel-rows.mjs";
+import { prepareValue } from "./prepare-value.mjs";
+
+export { dateOf, secondsOf };
 
 const { controls } = JSON.parse(
   readFileSync(new URL("../../rules/input/calendar-formats.v1.json", import.meta.url), "utf8"),
 );
 const LOCALE = "en-US";
-const isRecord = (value) => !!value && typeof value === "object" && !Array.isArray(value);
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
-const pad = (number, digits) => String(number).padStart(digits, "0");
 
-/** The fields of a date an application writes: `{year, month, day, hour, minute, second}`,
- * also as the arguments of an object such as `DateTime`. */
-function ofFields(value) {
-  const { year, month = 1, day = 1, hour = 0, minute = 0, second = 0 } = value.arguments ?? value;
-  const fields = [year, month, day, hour, minute, second];
-  return fields.every(Number.isInteger)
-    ? new Date(Date.UTC(year, month - 1, day, hour, minute, second))
-    : undefined;
-}
-
-// The time an instant has in a zone, as if it were written there.
-function inZone(date, timeZone) {
-  const format = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-    second: "numeric",
-  });
-  return ofFields(
-    Object.fromEntries(format.formatToParts(date).map(({ type, value }) => [type, Number(value)])),
-  );
-}
-
-/** A date as UTC fields: from its fields, an ISO text, the `mm/dd/yyyy` of an Android layout
- * or milliseconds since 1970. An instant,
- * which a number and a text with a zone are, takes the zone of the control. */
-export function dateOf(value, timeZone = "UTC") {
-  if (isRecord(value)) return ofFields(value);
-  const american = typeof value === "string" && value.match(/^(\d\d?)\/(\d\d?)\/(\d{4})$/);
-  if (american) return ofFields({ month: +american[1], day: +american[2], year: +american[3] });
-  const text = typeof value === "string";
-  if (!text && !Number.isFinite(value)) return;
-  const instant = !text || /(Z|[+-]\d\d:?\d\d)$/.test(value);
-  const date = new Date(text && !instant && value.includes("T") ? value + "Z" : value);
-  if (Number.isNaN(date.getTime())) return;
-  return instant && timeZone !== "UTC" ? inZone(date, timeZone) : date;
-}
-
-/** A length of time in seconds: a number of them, or an object such as `Duration`. */
-export function secondsOf(value) {
-  if (Number.isFinite(value)) return value;
-  if (!isRecord(value)) return;
-  const { hours = 0, minutes = 0, seconds = 0 } = value.arguments ?? value;
-  const all = hours * 3600 + minutes * 60 + seconds;
-  return Number.isFinite(all) ? all : undefined;
-}
-
-// The fields of a Unicode date skeleton such as `yMMMd`, with which an application asks for
-// another format.
-const FIELDS = {
-  y: () => ({ year: "numeric" }),
-  M: (length) => ({ month: ["numeric", "2-digit", "short", "long", "narrow"][length - 1] }),
-  d: (length) => ({ day: ["numeric", "2-digit"][length - 1] }),
-  E: (length) => ({ weekday: ["short", "short", "short", "long", "narrow"][length - 1] }),
-};
-function skeletonFields(skeleton) {
-  if (typeof skeleton !== "string") return;
-  const runs = skeleton.match(/(.)\1*/g) ?? [];
-  if (!runs.length || !runs.every(([letter]) => own(FIELDS, letter))) return;
-  return Object.assign({}, ...runs.map((run) => FIELDS[run[0]](run.length)));
+// The caller distinguishes an absent skeleton from a present field with
+// no width, for which Intl uses its default.
+function skeletonFields(value) {
+  if (typeof value !== "string") return;
+  const fields = prepare("skeleton", value);
+  if (fields) for (const key of Object.keys(fields)) fields[key] ??= undefined;
+  return fields;
 }
 
 // The two ends of a range, each written by itself.
@@ -100,11 +41,12 @@ const ENDS = ["start", "end"];
  * and with the second unless both are in the year of the date `current` names. */
 function joined({ format, dated, join, current, unset }, { selected, end, words, ...values }, locale) {
   if (!selected || !end) return words?.unset?.[unset]?.join(join);
-  const years = [selected, end, own(values, current)].map((date) => date?.getUTCFullYear());
+  const [firstShort, lastShort] = prepare("range", {
+    selected: yearOf(selected), end: yearOf(end), current: yearOf(own(values, current)),
+  });
   const written = (date, short) =>
     new Intl.DateTimeFormat(locale, { ...(short ? format : dated), timeZone: "UTC" }).format(date);
-  const same = years[0] === years[1];
-  return [written(selected, same), written(end, same && years[1] === years[2])].join(join);
+  return [written(selected, firstShort), written(end, lastShort)].join(join);
 }
 
 // A clock of 24 hours writes the hour as the short time of the language does.
@@ -134,14 +76,7 @@ function fieldsOf({ of, format, fields }, values, locale) {
   if (!date) return;
   const writer = new Intl.DateTimeFormat(locale, { ...withHour(format, locale), timeZone: "UTC" });
   const long = !writer.resolvedOptions().hour12;
-  const part = (type, next) => {
-    if (type === "literal") return ["minute", "second"].includes(next) ? "time-mark" : "mark";
-    return { dayPeriod: "period", hour: long ? "hour-24" : "hour" }[type] ?? type;
-  };
-  return periodSpaces(writer.formatToParts(date), locale).map(({ type, value }, index, all) => ({
-    control: { kind: fields, variant: part(type, all[index + 1]?.type) },
-    slots: { content: [value] },
-  }));
+  return prepare("fields", { fields, long, parts: periodSpaces(writer.formatToParts(date), locale) });
 }
 
 /** The format of a text, which can be another one where the app has the words of a language. */
@@ -169,52 +104,13 @@ function textOf(rule, values, locale) {
   return capital ? spaced.charAt(0).toLocaleUpperCase(locale) + spaced.slice(1) : spaced;
 }
 
-// The values above and below the chosen ones, in columns without an end.
-function besides({ hour, minute, is24Hour }, written) {
-  const hourAt = (step) =>
-    written(is24Hour ? (hour + step + 24) % 24 : (hour + step + 12) % 12 || 12);
-  const minuteAt = (step) => pad((minute + step + 60) % 60, 2);
-  return {
-    "hour-before": [hourAt(-1)],
-    "hour-after": [hourAt(1)],
-    "minute-before": [minuteAt(-1)],
-    "minute-after": [minuteAt(1)],
-  };
-}
+const clockOf = (rule, { hour, minute, is24Hour }) =>
+  prepare("clock", { ...rule, hour, minute, is24Hour });
 
-function clockOf({ digits, period, columns, dial = ["hour"] }, time) {
-  const { hour, minute, is24Hour } = time;
-  const shown = is24Hour ? hour : hour % 12 || 12;
-  const written = (number) => pad(number, is24Hour ? 2 : digits);
-  const slots = {
-    hour: [written(shown)],
-    minute: [pad(minute, 2)],
-    ...(columns && besides(time, written)),
-  };
-  const half = hour < 12 ? "AM" : "PM";
-  if (!is24Hour && period === "slot") slots.period = [half];
-  const variant = is24Hour ? "twenty-four" : hour >= 12 ? "pm" : undefined;
-  return {
-    slots,
-    numbers: Object.fromEntries(dial.map((name) => [name, { hour: shown, minute }[name]])),
-    ...(period === "variant" && variant ? { variant } : {}),
-  };
-}
-
-/** The hours, minutes and seconds of a length of time. */
-const timeParts = (seconds) => ({
-  hour: Math.floor(seconds / 3600),
-  minute: Math.floor(seconds / 60) % 60,
-  second: seconds % 60,
-});
+const timeParts = (seconds) => prepare("parts", seconds);
 
 function timerOf(names, seconds, columns = "hms") {
-  const { hour, minute, second } = timeParts(seconds);
-  const slots = {};
-  if (columns.includes("h")) slots.hour = [`${hour} ${hour === 1 ? names.hour : names.hours}`];
-  if (columns.includes("m")) slots.minute = [`${minute} ${names.minute}`];
-  if (columns.includes("s")) slots.second = [`${second} ${names.second}`];
-  return { slots, numbers: {} };
+  return prepareValue("timer", { names, columns, parts: timeParts(seconds) });
 }
 
 /** The wheels of a timer, whose columns start at nothing, and the name beside each. */
@@ -247,29 +143,12 @@ function timerWheels(
   return found;
 }
 
-/** The rule of a control in its mode. A control that shows several parts at once has a list of
- * modes, whose formats join in one text, or a mode of its own for them (`together`). */
-function ruleOf(control, mode) {
-  if (!control?.modes) return control;
-  const named = [mode ?? control.mode].flat();
-  const rules = (named.length > 1 && control.together ? [control.together] : named).map((name) =>
-    own(control.modes, name),
-  );
-  if (rules.length < 2 || rules.includes(undefined))
-    return rules[0] && !rules.includes(undefined) ? { ...control, ...rules[0] } : undefined;
-  const texts = {};
-  for (const [slot, text] of rules.flatMap((rule) => Object.entries(rule.texts ?? {}))) {
-    texts[slot] = { ...texts[slot], ...text, format: { ...texts[slot]?.format, ...text.format } };
-  }
-  return Object.assign({}, control, ...rules, { texts });
-}
-
 /** The day a range ends on, from the length of time an application gives it. */
-const endOf = ({ end, choice, selected, interval }) =>
-  end ??
-  (choice === "range" && selected && interval !== undefined
-    ? new Date(selected.getTime() + interval * 1000)
-    : undefined);
+function endOf({ end, choice, selected, interval }) {
+  if (end != null) return end;
+  const time = prepare("end", { choice, selected: instant(selected), interval });
+  return time === undefined ? undefined : new Date(time);
+}
 
 /** The weekday the weeks begin on: that of the region the application names for them, or that
  * of the language where the control follows it. */
@@ -281,8 +160,10 @@ const weekStartFor = (rule, { weekLocale }, locale) =>
 function ownDigits(rule, { words, is24Hour }, { slots, numbers }) {
   const zero = words?.zero;
   if (!zero) return {};
-  const clock = rule.clock && Object.fromEntries(["hour", "minute"].filter((name) => slots[name]).map((name) => [name, slots[name].map((text) => inDigits(text, zero))]));
-  return { ...(rule.grid && dayNumbers(numbers.days, zero)), ...clock, ...(numbers.hour !== undefined && dialNumbers(is24Hour, zero)) };
+  return prepareValue("digits", {
+    zero, days: rule.grid ? numbers.days : undefined, dial: numbers.hour !== undefined, long: is24Hour,
+    hour: rule.clock ? slots.hour : undefined, minute: rule.clock ? slots.minute : undefined,
+  });
 }
 
 /** The numbers of the days that the app does not allow, in the month on show and, under names of
@@ -309,41 +190,7 @@ const withEntries = (found, { slots, numbers }, { fails }) => ({
   ...(fails ? { states: [fails] } : { numbers: { ...found.numbers, ...numbers } }),
 });
 
-/** What `kind` of `look` shows for `values`: the dates `selected`, `end`, `shown`, `today`,
- * `first` and `last`, the time `hour` and `minute`, the timer's `seconds`, the `mode`.
- * A mode can be another kind of control. `open` names the values that do not say enough. `undefined` when the control has no such format or a needed value is missing. */
-export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }, given) {
-  const usual = own(own(controls, `${platform}/${look}`), kind);
-  const rule = ruleOf(own(usual?.variants, variant) ?? usual, given.mode);
-  const values = {
-    ...given,
-    end: endOf(given),
-    weekStart: given.weekStart ?? weekStartFor(rule, given, locale),
-  };
-  if (given.week)
-    Object.assign(values, weekOf(given.week, given.weekLocale ?? locale, values.weekStart));
-  if (!rule) return;
-  // Texts that a hand entered. Those that pass the check close the dialog, and nothing is left.
-  const isChecked = rule.entered && values.entered;
-  const entered = isChecked && checkedEntries(rule, values, locale);
-  if (isChecked && !entered) return;
-  Object.assign(values, entered?.values);
-  const selected = values.selected;
-  // A calendar without a chosen date opens at today, or at the end of its range nearest to it.
-  const { today, first, last } = values;
-  const nearest = today && first && today < first ? first : today && last && today > last ? last : today;
-  const shown = values.shown ?? selected ?? nearest ?? first;
-  const found = { slots: {}, numbers: {}, ...(rule.kind && { kind: rule.kind }) };
-  if (rule.variant) found.variant = [variant, rule.variant].filter(Boolean).join("-");
-  for (const [slot, text] of Object.entries(rule.texts ?? {})) {
-    const written = text.fields
-      ? fieldsOf(text, values, locale)
-      : textOf(text, { ...values, shown }, locale);
-    if (written === undefined) continue;
-    found.slots[slot] = [written].flat();
-    if (text.unset && !(selected && values.end)) found.numbers[`${slot}-unset`] = 1;
-    if (text.isSelected && !entered) Object.assign(found, { selected: { ranges: [[0, written.length]], while: "always" }, numbers: { ...found.numbers, selecting: 1 } });
-  }
+function fillGrid(found, rule, values, { shown, variant, locale }) {
   if (rule.grid && shown)
     Object.assign(
       found.numbers,
@@ -377,6 +224,45 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
     found.numbers.decorated = 1;
     Object.assign(found.slots, decorationsOf(shown, values.decorations));
   }
+}
+
+/** What `kind` of `look` shows for `values`: the dates `selected`, `end`, `shown`, `today`,
+ * `first` and `last`, the time `hour` and `minute`, the timer's `seconds`, the `mode`.
+ * A mode can be another kind of control. `open` names the values that do not say enough. `undefined` when the control has no such format or a needed value is missing. */
+export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }, given) {
+  const usual = own(own(controls, `${platform}/${look}`), kind);
+  const rule = prepare("rule", { control: usual, variant, mode: given.mode });
+  const values = {
+    ...given,
+    end: endOf(given),
+    weekStart: given.weekStart ?? weekStartFor(rule, given, locale),
+  };
+  if (given.week)
+    Object.assign(values, weekOf(given.week, given.weekLocale ?? locale, values.weekStart));
+  if (!rule) return;
+  // Texts that a hand entered. Those that pass the check close the dialog, and nothing is left.
+  const isChecked = rule.entered && values.entered;
+  const entered = isChecked && checkedEntries(rule, values, locale);
+  if (isChecked && !entered) return;
+  Object.assign(values, entered?.values);
+  const selected = values.selected;
+  // A calendar without a chosen date opens at today, or at the end of its range nearest to it.
+  const shown = own(values, prepare("shown", {
+    shown: instant(values.shown), selected: instant(selected), today: instant(values.today),
+    first: instant(values.first), last: instant(values.last),
+  }));
+  const found = { slots: {}, numbers: {}, ...(rule.kind && { kind: rule.kind }) };
+  if (rule.variant) found.variant = [variant, rule.variant].filter(Boolean).join("-");
+  for (const [slot, text] of Object.entries(rule.texts ?? {})) {
+    const written = text.fields
+      ? fieldsOf(text, values, locale)
+      : textOf(text, { ...values, shown }, locale);
+    if (written === undefined) continue;
+    found.slots[slot] = [written].flat();
+    if (text.unset && !(selected && values.end)) found.numbers[`${slot}-unset`] = 1;
+    if (text.isSelected && !entered) Object.assign(found, { selected: { ranges: [[0, written.length]], while: "always" }, numbers: { ...found.numbers, selecting: 1 } });
+  }
+  fillGrid(found, rule, values, { shown, variant, locale });
   const time =
     values.hour === undefined && selected
       ? { hour: selected.getUTCHours(), minute: selected.getUTCMinutes() }
@@ -417,24 +303,23 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
   return entered ? withEntries(found, entered, rule) : found;
 }
 
-const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : undefined);
-const whole = (value) => (Number.isInteger(value) ? value : undefined);
+const scalar = (kind) => (given) => prepare("scalar", { kind, given });
+const lastName = scalar("last");
+const whole = scalar("whole");
 const wholeOrNone = (value) => (value === null ? null : whole(value));
-const step = (value) => (whole(value) > 0 ? value : undefined);
+const step = scalar("step");
 const dates = (value, zone) => (value === null ? null : dateOf(value, zone));
 const allDates = (values, zone) => {
   const read = values.map((value) => dateOf(value, zone));
   return read.includes(undefined) ? undefined : read;
 };
-const localeOf = (value) => (typeof value === "string" ? value.replaceAll("_", "-") : undefined);
+const localeOf = scalar("locale");
 const textOrNone = (value) => (value === null || typeof value === "string" ? value : undefined);
 /** A week of the year, by its number and the year it counts in. */
 function weekFields(value) {
   if (value === null) return null;
   const { weekOfYear, yearForWeekOfYear } = value?.arguments ?? value ?? {};
-  return [weekOfYear, yearForWeekOfYear].every(Number.isInteger)
-    ? { weekOfYear, yearForWeekOfYear }
-    : undefined;
+  return prepare("scalar", { kind: "week", given: { weekOfYear, yearForWeekOfYear } });
 }
 // How the arguments of a date control read. A value that reads as `undefined` is not known.
 const READ = {
@@ -458,9 +343,7 @@ const READ = {
   chosen: whole,
   minuteStep: step,
   secondStep: step,
-  // 1 is Sunday, as the calendars of Java and Foundation count.
-  weekStart: (value) =>
-    Number.isInteger(value) && value >= 1 && value <= 7 ? value - 1 : undefined,
+  weekStart: scalar("weekStart"),
   is24Hour: (value) => (typeof value === "boolean" ? value : undefined),
   seconds: secondsOf,
   week: weekFields,
@@ -472,12 +355,7 @@ const READ = {
   },
   selectedFormat: skeletonFields,
   shownFormat: skeletonFields,
-  mode: (value) =>
-    Array.isArray(value)
-      ? value.length && value.every(lastName)
-        ? value.map(lastName)
-        : undefined
-      : lastName(value),
+  mode: scalar("mode"),
   choice: lastName,
   interval: secondsOf,
   // What a hand entered in the fields, the application's own messages for it, and whether the
@@ -488,7 +366,7 @@ const READ = {
   orderError: textOrNone,
   timeError: textOrNone,
   isEmpty: (value) => (typeof value === "boolean" ? value : undefined),
-  columns: (value) => lastName(value),
+  columns: lastName,
   locale: localeOf,
   // What the app's language writes itself: `periods`, `today`, `weekdays`, `wheels`, `timer`, `clock`, `unset`,
   // the forms of its `dates`, its `errors` for entered texts and the first digit of its numbers (`zero`).

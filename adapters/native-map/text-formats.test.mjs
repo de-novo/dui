@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { sharedItems } from "./shared-items.mjs";
-import { formatFacts, formatRows, formatWord } from "./text-formats.mjs";
+import { preparedActions } from "./prepared-widgets.mjs";
+
+const { formatFacts, formatRows, formatWord } = preparedActions;
 
 const empty = () => ({ slots: {}, numbers: {}, style: [] });
 const font = (weight, more = {}) => ({ size: { value: 17, unit: "dp" }, weight: { value: weight }, ...more });

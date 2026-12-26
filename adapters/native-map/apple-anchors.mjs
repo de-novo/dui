@@ -2,7 +2,7 @@
 // points at, the least scale of a text drawn by hand, the way out of the corners of a window, and
 // the size of an attachment in its line. Measured on macOS 26.5: a drawn text shrinks only to stay in the
 // height of its rectangle, and the drawing context then holds the scale that it took.
-import { clearOf } from "./corner-insets.mjs";
+import { clearOf } from "./prepared-values.mjs";
 import { Missing } from "./missing-fact.mjs";
 import { numberOf } from "./scroll-facts.mjs";
 
