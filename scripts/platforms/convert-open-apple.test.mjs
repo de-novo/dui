@@ -195,6 +195,29 @@ test("nullable shadow paths clear and replace an earlier path in declaration ord
   }
 });
 
+test("resetting a shadow path preserves other filters in declaration order", () => {
+  const contrast = fact(S + "View.contrast(_:)", 1.5);
+  const [effect] = operations(contrast);
+  const [shadow] = operations(layerShadow("Opacity", 0.5));
+  for (const ui of [false, true]) {
+    const path = (value) => ui ? uiShadow("path", value) : layerShadow("Path", value);
+    for (const opacity of [0, 0.5]) {
+      const alpha = ui ? uiShadow("opacity", opacity) : layerShadow("Opacity", opacity);
+      const extra = ui || !opacity ? [] : [shadow];
+      for (const paths of [[], [path(null)], [path(triangle), path(null)]]) {
+        for (const first of [false, true]) {
+          const facts = first ? [contrast, alpha, ...paths] : [alpha, ...paths, contrast];
+          const { style, unresolvedStyle } = convertElement(facts);
+          assert.deepEqual(unresolvedStyle, []);
+          const filters = style.filter((s) => s.property === "filter");
+          assert.deepEqual(filters.map((s) => s.value.operations), [first ? [effect, ...extra] : [...extra, effect]]);
+        }
+      }
+      assert.deepEqual(operations(contrast, alpha, path(triangle)), [effect]);
+    }
+  }
+});
+
 test("gradient contents do not change how either SDK selects its shadow", () => {
   const colors = (alpha) => fact("iOS/QuartzCore.CAGradientLayer.colors", [[9, 8, 7, alpha], [1, 2, 3, 255]]);
   for (const opacity of [uiShadow("opacity", 1), layerShadow("Opacity", 1)]) {

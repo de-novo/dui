@@ -10,6 +10,32 @@ mod text;
 
 pub use text::tab;
 
+/// A layer's alpha shadow shares a model property with independent effects.
+/// Keep the winning filter assignment and insert the shadow at its position
+/// in declaration order. A disabled shadow contributes no operations.
+pub fn filter_chain(entries: &[F]) -> Option<(usize, usize, dui_core::source_model::StyleValue)> {
+    use dui_core::source_model::StyleValue;
+    let is_shadow = |item: &F| item.string("input") == Some("layerShadow");
+    let shadow = entries.iter().position(is_shadow)?;
+    let effect = entries.iter().rposition(|entry| !is_shadow(entry))?;
+    let read = |index: usize| {
+        let value = entries[index].at("value").to_json();
+        let StyleValue::Filters { operations } = serde_json::from_value(value).ok()? else {
+            return None;
+        };
+        Some(operations)
+    };
+    let mut operations = read(effect)?;
+    let mut layer = read(shadow)?;
+    if shadow < effect {
+        layer.append(&mut operations);
+        operations = layer;
+    } else {
+        operations.append(&mut layer);
+    }
+    Some((shadow, effect, StyleValue::Filters { operations }))
+}
+
 pub fn combine(kind: &str, entries: &[F], context: &ElementInputs) -> Option<Vec<V>> {
     if kind == "viewConstraints" {
         return super::constraints::group(entries);

@@ -9,7 +9,7 @@ import {
   unresolvedValue,
 } from "../../adapters/native-map/style-facts.mjs";
 import { controlScreen } from "../../adapters/native-map/controls.mjs";
-import { argumentNames, definingInput, readElements } from "../../adapters/native-map/inputs.mts";
+import { argumentNames, definingInput, filterChain, readElements } from "../../adapters/native-map/inputs.mts";
 import { arrangeModifiers } from "../../adapters/native-map/compose-modifiers.mjs";
 import { withSurroundings } from "../../adapters/native-map/surroundings.mjs";
 import { composeModifiers } from "../../adapters/native-map/native-modifiers.mjs";
@@ -197,7 +197,17 @@ function orderFacts(results, facts) {
         .slice(0, k)
         .some((o) => o.default && o.style.property === r.style.property && same(o.style.value, r.style.value)),
   );
-  return [...defaults, ...output.filter((r) => !r.default)];
+  const ordered = [...defaults, ...output.filter((r) => !r.default)];
+  const filters = ordered.filter((r) => r.style?.property === "filter");
+  if (filters.length < 2) return ordered;
+  const chain = filterChain(filters.map(({ input, style }) => ({ input, value: style.value })));
+  if (!chain) return ordered;
+  const [shadow, index, value] = chain;
+  const winner = filters[index];
+  return ordered.flatMap((r) => {
+    if (r === winner) return [{ ...r, style: { ...r.style, value } }];
+    return r === filters[shadow] ? [] : [r];
+  });
 }
 
 const sourceOf = ({ syntax, text, location }) => ({ syntax, text, location });
