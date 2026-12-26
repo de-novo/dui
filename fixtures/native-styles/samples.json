@@ -28472,6 +28472,62 @@
  {
   "input": "Flutter/widgets.DefaultTextStyle.style",
   "value": {
+   "fontFeatures": {
+    "value": {
+     "smcp": true,
+     "ss01": 2
+    }
+   }
+  },
+  "style": [
+   [
+    "fontFeatures",
+    {
+     "kind": "fontFeatures",
+     "settings": [
+      {
+       "tag": "smcp",
+       "value": 1
+      },
+      {
+       "tag": "ss01",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.DefaultTextStyle.style",
+  "value": {
+   "fontVariations": {
+    "value": {
+     "wght": 450
+    }
+   }
+  },
+  "style": [
+   [
+    "fontVariationAxes",
+    {
+     "axes": [
+      {
+       "origin": "explicit",
+       "tag": "wght",
+       "value": 450
+      }
+     ],
+     "kind": "fontVariationAxes"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.DefaultTextStyle.style",
+  "value": {
    "letterSpacing": {
     "value": 2,
     "unit": "dp"
@@ -32577,6 +32633,62 @@
     {
      "kind": "keyword",
      "value": "Inter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.style",
+  "value": {
+   "fontFeatures": {
+    "value": {
+     "smcp": true,
+     "ss01": 2
+    }
+   }
+  },
+  "style": [
+   [
+    "fontFeatures",
+    {
+     "kind": "fontFeatures",
+     "settings": [
+      {
+       "tag": "smcp",
+       "value": 1
+      },
+      {
+       "tag": "ss01",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.style",
+  "value": {
+   "fontVariations": {
+    "value": {
+     "wght": 450
+    }
+   }
+  },
+  "style": [
+   [
+    "fontVariationAxes",
+    {
+     "axes": [
+      {
+       "origin": "explicit",
+       "tag": "wght",
+       "value": 450
+      }
+     ],
+     "kind": "fontVariationAxes"
     }
    ]
   ],
