@@ -44,8 +44,25 @@ function textMembers(facts) {
   return [...defaults, ...explicit];
 }
 
+// Rust resolves method receivers and keeps the last write to each property.
+// Sources and opaque values of unrelated facts stay with the host.
+function applySetters(facts) {
+  const method = (fact) => fact.platform === "GTK" && fact.path.includes(".set_") && !fact.dropped;
+  if (!facts.some(method)) return facts;
+  const changes = place({ gtk: "setters" }, facts.map((fact) => {
+    if (fact.platform !== "GTK" || fact.dropped) return null;
+    const { path, owner, on, state, styled, value, unit, problem } = fact;
+    return { path, owner, on, state, styled, ...(method(fact) ? { value, unit, problem } : {}) };
+  }));
+  return facts.flatMap((fact, i) => changes[i].map((change) => {
+    if (!change) return fact;
+    const member = { ...fact, ...change };
+    return member.problem ? { ...member, value: undefined } : member;
+  }));
+}
+
 export function gtkValues(input) {
-  const facts = textMembers(input);
+  const facts = textMembers(applySetters(input));
   const entries = [];
   for (const [index, fact] of facts.entries()) {
     if (fact.platform !== "GTK" || fact.problem || fact.value === undefined) continue;
