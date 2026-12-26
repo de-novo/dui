@@ -5,15 +5,18 @@ fn num(n: f64) -> F {
     F::numeric(n)
 }
 mod content;
+mod filters;
 mod geometry;
 mod grids;
 mod images;
 mod masks;
+mod roles;
 mod tint;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Action {
+    Role,
     Tint,
     Shade,
     Collection,
@@ -26,6 +29,7 @@ pub enum Action {
 impl Action {
     pub(super) fn read(self, v: &F) -> Option<F> {
         match self {
+            Self::Role => Some(roles::resolve(v).unwrap_or_else(|failure| failure)),
             Self::Tint => tint::resolve(v),
             Self::Shade => tint::shade(v.at("shade"), v.string("tint")?),
             Self::Collection => grids::collection(v),

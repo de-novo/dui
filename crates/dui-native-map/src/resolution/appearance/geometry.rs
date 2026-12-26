@@ -188,6 +188,7 @@ pub(super) fn resolve(v: &F) -> Plan {
         "keptMargins" => margins(v),
         "turnedContent" => turned(v),
         "strokeInside" | "strokedShape" => masks::stroke(v),
+        "layerBlend" | "layerFilters" | "imageMask" => filters::resolve(v),
         "capInsets" => images::caps(v),
         "flippedImage" => images::flip(v),
         "alignmentRect" => images::alignment(v),
