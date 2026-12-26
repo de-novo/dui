@@ -21,8 +21,7 @@ function horizontal(xml: string) {
     .replaceAll("layout_height", "layout_width")
     .replaceAll("layout_temp", "layout_height")
     .replace(/\s+android:verticalScrollbarPosition="left"/, "")
-    .replaceAll('"vertical"', '"horizontal"')
-    .replaceAll("android:scrollY", "android:scrollX");
+    .replaceAll('"vertical"', '"horizontal"');
 }
 function fixtures() {
   const left = read("scrollbar_left"),
@@ -34,12 +33,8 @@ function fixtures() {
     ["fade", fade],
   ]) {
     for (const position of [0, 60, 120]) {
-      const moved = xml.replace(
-        "<ScrollView ",
-        '<ScrollView android:scrollY="' + position + 'dp" ',
-      );
-      layouts.set(key + "_" + position, moved);
-      if (key !== "right") layouts.set("horizontal_" + key + "_" + position, horizontal(moved));
+      layouts.set(key + "_" + position, xml);
+      if (key !== "right") layouts.set("horizontal_" + key + "_" + position, horizontal(xml));
     }
   }
   for (const [key, xml] of [
@@ -55,6 +50,13 @@ function fixtures() {
     layouts.set(key, xml);
     layouts.set("horizontal_" + key, horizontal(xml));
   }
+}
+
+// ScrollView has no child when XML attributes are applied. Drive the
+// attached SDK view and the versioned model from the same position.
+function offset(name: string) {
+  const amount = Number(name.match(/_(\d+)$/)?.[1] ?? 0);
+  return name.startsWith("horizontal_") ? [amount, 0] : [0, amount];
 }
 
 async function compare(dir: string, tools: string) {
@@ -73,6 +75,16 @@ async function compare(dir: string, tools: string) {
       states: [],
     });
     assert.equal(node.id, "layout.0");
+    for (const [i, value] of offset(name).entries())
+      if (value > 0) {
+        const property = "initialScrollOffset" + (i === 0 ? "X" : "Y");
+        assert.ok(!node.style.some((d: { property: string }) => d.property === property));
+        node.style.push({
+          property,
+          value: { kind: "length", value, unit: "dp" },
+          from: { syntax: "inline", text: "scrollTo", location: node.location },
+        });
+      }
     inputs.set(name, { xml, node });
   }
   const rows = [];
@@ -103,6 +115,11 @@ const [mode, folder, tools] = process.argv.slice(2);
 if (mode === "resources") {
   const out = join(folder, "res/layout");
   fs.mkdirSync(out, { recursive: true });
+  fs.writeFileSync(
+    join(folder, "positions.tsv"),
+    [...layouts.keys()].map((name) => [name, ...offset(name)].join("\t") + "\n").join(""),
+    { flag: "wx" },
+  );
   for (const [name, xml] of layouts)
     fs.writeFileSync(join(out, name + ".xml"), xml, { flag: "wx" });
 } else {

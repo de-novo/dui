@@ -17,7 +17,9 @@ pub(super) fn apply(raster: &mut Raster, fade: &EdgeFade, border_box: Rect, scal
     let left = f64::from(f32::from(border_box.origin.x)) + fade.area.x * k;
     let top = f64::from(f32::from(border_box.origin.y)) + fade.area.y * k;
     let (right, bottom) = (left + fade.area.width * k, top + fade.area.height * k);
-    let lengths = [fade.top * k, fade.right * k, fade.bottom * k, fade.left * k];
+    let clips = [fade.top, fade.right, fade.bottom, fade.left];
+    let lengths = fade.gradients.unwrap_or(clips).map(|v| v * k);
+    let clips = clips.map(|v| v * k);
     let width = raster.width.max(1);
     for index in 0..raster.pixels.len() {
         let (x, y) = raster.centre(index as i32 % width, index as i32 / width);
@@ -28,9 +30,11 @@ pub(super) fn apply(raster: &mut Raster, fade: &EdgeFade, border_box: Rect, scal
         let distances = [y - top, right - x, bottom - y, x - left];
         let coverage: f64 = distances
             .iter()
+            .copied()
+            .zip(clips)
             .zip(lengths)
-            .filter(|(_, length)| *length > 0.0)
-            .map(|(distance, length)| (distance / length).clamp(0.0, 1.0))
+            .filter(|((distance, clip), length)| distance < clip && *length > 0.)
+            .map(|((distance, _), length)| (distance / length).clamp(0.0, 1.0))
             .product();
         if coverage < 1.0 {
             raster.pixels[index] = masked(raster.pixels[index], coverage);

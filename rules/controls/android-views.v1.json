@@ -3117,6 +3117,15 @@
           {
             "if": [
               "!has:extent",
+              "given:scrollbarGutter=stable",
+              "variant:horizontal",
+              "!given:scrollbarWidth=none"
+            ],
+            "style": {"overflowX": "scroll", "overflowY": "hidden"}
+          },
+          {
+            "if": [
+              "!has:extent",
               "!given:scrollbarThickness",
               "!given:scrollbarWidth=none",
               "!variant:horizontal"

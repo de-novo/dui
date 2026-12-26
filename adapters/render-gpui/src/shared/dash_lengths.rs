@@ -122,31 +122,14 @@ fn stroke(points: &[Point<Pixels>], width: f32, closed: bool) -> Vec<Point<Pixel
     side(1.0).chain(back.into_iter().rev()).collect()
 }
 
-/// With touching dashes only a cap exactly on a turn interrupts the
-/// stroke. Cutting every straight segment would leave antialiasing seams.
-fn touching(points: &[Point<Pixels>], width: f32, dash: f32) -> Vec<Vec<Point<Pixels>>> {
+/// Touching dashes form a continuous stroke unless a cap lands exactly
+/// on a turn. Drawing separate pieces elsewhere leaves antialiasing seams.
+fn cap_at_turn(points: &[Point<Pixels>], dash: f32) -> bool {
     let mut along = 0.;
-    let mut start = 0;
-    let mut runs = Vec::new();
-    for (index, pair) in points.windows(2).enumerate() {
-        along += distance(pair[0], pair[1]);
-        if index + 2 < points.len() && along % dash == 0. {
-            runs.push(points[start..=index + 1].to_vec());
-            start = index + 1;
-        }
-    }
-    let closed = points.first() == points.last();
-    if runs.is_empty() {
-        return vec![stroke(points, width, closed)];
-    }
-    let mut tail = points[start..].to_vec();
-    if closed {
-        tail.extend_from_slice(&runs[0][1..]);
-        runs[0] = tail;
-    } else {
-        runs.push(tail);
-    }
-    runs.iter().map(|run| stroke(run, width, false)).collect()
+    points.windows(3).any(|triple| {
+        along += distance(triple[0], triple[1]);
+        along % dash == 0.
+    })
 }
 
 /// The dashes along a line, as outlines to fill.
@@ -165,8 +148,8 @@ fn dashes(
     // A closed contour has no cap where the path starts. If the last
     // dash continues into the first, stroke them as one run to make a
     // mitre at the seam. Elsewhere even a zero gap separates two caps.
-    if gap == 0. || dash >= whole {
-        return touching(points, width, dash);
+    if dash >= whole || (gap == 0. && !cap_at_turn(points, dash)) {
+        return vec![stroke(points, width, points.first() == points.last())];
     }
     let period = dash + gap;
     let last = (whole / period).ceil() - 1.0;
@@ -336,7 +319,9 @@ mod tests {
         // 272 px around. The last two pixels fall in this pattern's gap.
         assert!(!covered(&dashes(&line, 2., (6., 2.)), 0.5, 0.5));
         // With a zero gap, a dash ends exactly at the lower left turn.
-        assert!(!covered(&dashes(&line, 2., (7., 0.)), 0.5, 49.5));
+        let touching = dashes(&line, 2., (7., 0.));
+        assert!(!covered(&touching, 0.5, 49.5));
+        assert!(covered(&touching, 1.5, 48.5));
     }
 
     #[test]

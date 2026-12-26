@@ -84,6 +84,7 @@ export function scrollbar(facts) {
       style: { width: "fill", height: "fill", overflow: "auto", scrollbarColor: "$scrollThumb #00000000", direction: "column" },
       when: [
         rule(["has:extent"], { overflow: "hidden" }),
+        rule(["!has:extent", "given:scrollbarGutter=stable", "variant:horizontal", "!given:scrollbarWidth=none"], { overflowX: "scroll", overflowY: "hidden" }),
         rule([...automatic, "!variant:horizontal"], { scrollbarThickness: width }),
         rule([...automatic, "variant:horizontal"], { scrollbarThickness: height }),
       ],
