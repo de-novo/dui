@@ -23,4 +23,5 @@ adjacent	ja	264	「本」「本」「本」		text-spacing-trim	space-all	normal	
 soft	ja	96	「本」「本」「本」	white-space:pre-wrap	text-spacing-trim	normal	space-first	space-all
 start	ja	96	本本本本「本」本	white-space:pre-wrap	text-spacing-trim	space-all	trim-start	normal
 forced	ja	96	「本」\n「本」	white-space:pre-line	text-spacing-trim	normal	trim-start	space-all
+forced-first	ja	96	「本」\n「本」	white-space:pre-line	text-spacing-trim	normal	space-first	space-all
 loose	ja	96	本本本本々本々本（（本））	white-space:pre-wrap	line-break	normal	loose	strict

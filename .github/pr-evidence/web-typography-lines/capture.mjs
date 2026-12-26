@@ -1,6 +1,7 @@
 // Use the same compiled sheet in Chrome and the cascade integration test.
 // Only the expanded model is submitted to the renderers.
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -29,6 +30,11 @@ for (const [id, lang, , text] of table) {
     const key = id + "-" + phase;
     const model = structuredClone(fixture),
       el = model.components[0].root.children[0];
+    model.files.push({
+      path: "styles/app.css",
+      language: "css",
+      sha256: createHash("sha256").update(parsed[key].css).digest("hex"),
+    });
     el.props.lang.value = lang;
     el.children[0].parts[0].value = text.replaceAll("\\n", "\n");
     el.style = [
@@ -38,12 +44,8 @@ for (const [id, lang, , text] of table) {
     fs.writeFileSync(join(models, key + ".json"), JSON.stringify(model));
   }
 }
-// All phases use a fresh sheet. Removal returns to the original cascade.
-const html = join(out, "source.html");
-fs.writeFileSync(
-  html,
-  '<!doctype html><meta charset="utf-8"><style>body{margin:0;background:white;color:#111;font-size:20px} .target{background:#eee}</style><style id="compiled"></style><div class="target"></div>',
-);
+// Use a fresh page for each phase. With Chrome 161 a reused page can
+// retain a previous punctuation advance even across navigations.
 const browser = await ChromeCdp.launch();
 try {
   for (const [w, h] of [
@@ -52,21 +54,34 @@ try {
   ]) {
     const folder = join(out, "source-" + w);
     fs.mkdirSync(folder);
-    const page = await browser.page(w, h);
-    await browser.navigate(page, pathToFileURL(html).href);
     const states = {};
     for (const [id, lang, , text, , property] of table) {
       for (const phase of ["before", "after", "omitted", "wrong"]) {
         const key = id + "-" + phase,
           { css } = parsed[phase === "omitted" ? id + "-before" : key];
+        const html = join(folder, key + ".html");
+        const content = text
+          .replaceAll("\\n", "\n")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;");
+        fs.writeFileSync(
+          html,
+          '<!doctype html><meta charset="utf-8"><style>body{margin:0;background:white;color:#111;font-size:20px} .target{background:#eee}</style>' +
+            "<style>" +
+            css +
+            '</style><div class="target" lang="' +
+            lang +
+            '">' +
+            content +
+            "</div>",
+        );
+        const page = await browser.page(w, h);
+        await browser.navigate(page, pathToFileURL(html).href);
         states[key] = await browser.evaluate(
           page,
           "(" +
-            (async (css, text, lang, property) => {
+            (async (property) => {
               const el = document.querySelector(".target");
-              el.lang = lang;
-              el.textContent = text;
-              document.querySelector("#compiled").textContent = css;
               await document.fonts.ready;
               await new Promise((done) =>
                 requestAnimationFrame(() => requestAnimationFrame(done)),
@@ -80,13 +95,8 @@ try {
                 lines: range.getClientRects().length,
               };
             }).toString() +
-            ")(..." +
-            JSON.stringify([
-              css,
-              text.replaceAll("\\n", "\n"),
-              lang,
-              property,
-            ]) +
+            ")(" +
+            JSON.stringify(property) +
             ")",
           true,
         );
@@ -96,6 +106,7 @@ try {
           join(folder, key + ".png"),
           await browser.screenshot(page),
         );
+        await browser.closePage(page);
       }
       assert.deepEqual(
         fs.readFileSync(join(folder, id + "-before.png")),
@@ -104,7 +115,6 @@ try {
       );
     }
     fs.writeFileSync(join(folder, "metrics.json"), JSON.stringify(states));
-    await browser.closePage(page);
   }
 } finally {
   await browser.close();

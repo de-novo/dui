@@ -50,6 +50,7 @@ for (const w of [390, 1440]) {
           : "clean";
   const files = json("caps/variants-" + w + "/manifest.json");
   const names = new Map(Object.entries(files.cases).map(([k, v]) => [v, k]));
+  names.set(files.installed, "installed");
   for (const [id, f] of Object.entries(files.fallbacks))
     for (const mode of ["dark", "light"]) names.set(f[mode], id + "/" + mode);
   for (const [group, folder, list] of [
@@ -61,6 +62,7 @@ for (const w of [390, 1440]) {
     const rows = json(list + ".json");
     const counts = {};
     if (group === "controls") assert.equal(rows.length, 161);
+    if (group === "pictures") assert.equal(rows.length, 39);
     if (group === "mixed") assert.equal(rows.length, 48);
     if (group === "lines") assert.equal(rows.length, 3 * ids.length);
     for (const row of rows) {
@@ -68,6 +70,17 @@ for (const w of [390, 1440]) {
         group === "controls" ? (names.get(row.name) ?? row.name) : row.name;
       const category = classify(row);
       counts[category] = (counts[category] ?? 0) + 1;
+      if (group === "controls") {
+        const missing = /^(combined|unassigned)\/(light|dark)$/.test(key);
+        if (
+          missing
+            ? category !== "different" || !row.reported.length
+            : category === "different" || category === "undrawn"
+        )
+          faults.push([w, group, key, category]);
+      } else if (category !== "clean") {
+        faults.push([w, group, key, category, row.pixels]);
+      }
       const chrome = png(folder + "/chrome", row.name),
         dui = png(folder + "/dui", row.name);
       const metrics = pair(chrome, dui);
@@ -87,6 +100,7 @@ for (const w of [390, 1440]) {
           ["css-to-dui", dui],
         ]) {
           const d = pair(source, p);
+          if (d[0] > 8) faults.push([w, target, key, d[0]]);
           result.push([
             w,
             target,
@@ -99,6 +113,13 @@ for (const w of [390, 1440]) {
       }
     }
     console.log(w, group, counts);
+    if (
+      group === "controls" &&
+      (counts.clean !== 146 ||
+        counts.diagnostic !== 11 ||
+        counts.different !== 4)
+    )
+      faults.push([w, group, counts]);
   }
   for (const id of ids) {
     for (const side of ["source", "chrome", "dui"]) {
@@ -110,7 +131,7 @@ for (const w of [390, 1440]) {
       const removal = pair(base, after)[0],
         counter = pair(wrong, after)[0];
       effects.push([w, id, side, removal, counter]);
-      const inactive = ["manual-limit", "forced"].includes(id);
+      const inactive = ["manual-limit", "forced-first"].includes(id);
       if (
         inactive ? removal !== 0 || counter !== 0 : removal <= 8 || counter <= 8
       )
