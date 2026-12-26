@@ -39,3 +39,9 @@ The [four media probes](media.tsv) check a separate regression exposed by accept
 | 1440 × 920 | 1100pt | 1466⅔px | No | Yes |
 
 The Rust regressions cover both axes, inclusive and strict bounds, equality, negation and a missing viewport or height. At exactly 292.5pt wide and 633pt high, the mobile viewport satisfies both inclusive bounds and neither strict bound. The desktop equivalents are 1080pt and 690pt. A 15pt document root sets the model's root size to 20px, so its 30rem branch begins at 600px. Logical platform pixels keep their original scale. The captures above document transform inheritance only.
+
+### Fractional and reversed media ranges
+
+[The boundary probe](boundaries.html) ran on Chrome for Testing 161.0.8219.4 with fixed-size 390 × 844 and 1440 × 920 frames. For each axis it expressed the same 27 offsets in pt, px and em. The last two columns give the answers from `matchMedia` and stylesheet rules. Both agreed for all 324 rows. The bit order is minimum, maximum, then ≥, >, =, <, ≤ with the dimension first, followed by those five comparisons with the dimension last.
+
+Inclusive and equality comparisons matched through ±0.015625 CSS pixels (1/64px), but not ±0.015626px. Strict comparisons distinguished even ±0.001px. Thus 292.51pt still satisfies the minimum at 390px, while 292.52pt does not. The equivalent desktop probes use 1080.01pt and 1080.02pt. At 390px, `292.5pt >= width` matches and `292.5pt > width` does not.

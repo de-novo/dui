@@ -244,8 +244,8 @@ fn css_point_media_bounds_use_css_pixels_on_both_axes() {
                 check(&format!("({axis} {op} {pt}pt)"), Tri::No);
                 check(&format!("not ({axis} {op} {pt}pt)"), Tri::Yes);
             }
-            check(&format!("(min-{axis}: {}pt)", pt + 0.01), Tri::No);
-            check(&format!("(max-{axis}: {}pt)", pt - 0.01), Tri::No);
+            check(&format!("(min-{axis}: {}pt)", pt + 0.02), Tri::No);
+            check(&format!("(max-{axis}: {}pt)", pt - 0.02), Tri::No);
         }
         let missing = crate::options::Viewport {
             height: None,
@@ -281,4 +281,88 @@ fn css_point_range_without_stored_bounds_still_checks_the_viewport() {
         media: Default::default(),
     };
     assert_eq!(media_state(&condition, Some(viewport), None).0, Tri::No);
+}
+
+// Chrome for Testing 161.0.8219.4, both @media and matchMedia, with each
+// operand order. The probe in transform-em/boundaries.html records the bits.
+#[test]
+fn css_media_precision_keeps_strict_ranges_distinct_from_inclusive_limits() {
+    for (width, height) in [(390.0, 844.0), (1440.0, 920.0)] {
+        let viewport = crate::options::Viewport {
+            width,
+            height: Some(height),
+            initial_font_size: 16.0,
+            color_scheme: None,
+            media: Default::default(),
+        };
+        for (axis, actual) in [("width", width), ("height", height)] {
+            for (delta, bits) in [
+                (-0.015626, "101100000011"),
+                (-0.015625, "111110110111"),
+                (-0.001, "111110110111"),
+                (0.0, "111010110101"),
+                (0.001, "111011111101"),
+                (0.015625, "111011111101"),
+                (0.015626, "010001111000"),
+            ] {
+                let px = actual + delta;
+                for length in [
+                    format!("{}pt", px * 0.75),
+                    format!("{px}px"),
+                    format!("{}em", px / 16.0),
+                ] {
+                    let ops = [">=", ">", "=", "<", "<="];
+                    let queries = [
+                        format!("(min-{axis}:{length})"),
+                        format!("(max-{axis}:{length})"),
+                    ]
+                    .into_iter()
+                    .chain(ops.map(|op| format!("({axis}{op}{length})")))
+                    .chain(ops.map(|op| format!("({length} {op} {axis})")));
+                    for (query, bit) in queries.zip(bits.bytes()) {
+                        let condition = dui_css::cascade::media_condition(&query);
+                        let expected = bit == b'1';
+                        assert!(condition.unsupported.is_empty(), "{query}");
+                        assert_eq!(
+                            media_state(&condition, Some(viewport), None).0,
+                            if expected { Tri::Yes } else { Tri::No },
+                            "{query}"
+                        );
+                        assert_eq!(
+                            crate::media_query::media_query_matches(&query, viewport),
+                            Some(expected),
+                            "{query}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn reversed_media_ranges_handle_both_directions_and_unknowns() {
+    let viewport = crate::options::Viewport {
+        width: 390.0,
+        height: Some(844.0),
+        initial_font_size: 16.0,
+        media: Default::default(),
+        color_scheme: None,
+    };
+    for (query, expected) in [
+        ("(292pt < width <= 292.51pt)", Some(true)),
+        ("(292.51pt >= width > 292pt)", Some(true)),
+        ("(292.5pt > width > 292pt)", Some(false)),
+        ("not all and (292.5pt >= width)", Some(false)),
+        ("not (292.5pt > width)", Some(true)),
+        ("(292pt < width > 310pt)", None),
+        ("(292pt == width)", None),
+        ("(292pt <= unknown)", None),
+    ] {
+        assert_eq!(
+            crate::media_query::media_query_matches(query, viewport),
+            expected,
+            "{query}"
+        );
+    }
 }

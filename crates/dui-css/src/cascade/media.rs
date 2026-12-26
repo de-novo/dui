@@ -1,6 +1,6 @@
 //! Media conditions of `@media` rules.
 
-use super::length::IntoLength;
+use super::size::SizeRange;
 use dui_core::source_model as m;
 
 /// Media facts for one `@media` prelude or `media` attribute value. Unsupported query
@@ -64,32 +64,31 @@ fn is_boolean_feature(feature: &str) -> bool {
 
 /// Record one feature with a value. False when the condition cannot hold it.
 fn apply_feature(out: &mut m::BuiltCssMediaCondition, feature: &str) -> bool {
-    if let Some((name, value)) = feature.split_once(':') {
-        return apply_named_feature(out, name.trim(), value.trim());
-    }
-    if let Some(range) = feature.strip_prefix("width") {
-        return apply_range(range, &mut out.min_width, &mut out.max_width);
-    }
-    if let Some(range) = feature.strip_prefix("height") {
-        return apply_range(range, &mut out.min_height, &mut out.max_height);
-    }
-    false
-}
-
-fn apply_named_feature(out: &mut m::BuiltCssMediaCondition, name: &str, value: &str) -> bool {
-    match name {
-        "min-width" => set_known(&mut out.min_width, length(value)),
-        "max-width" => set_known(&mut out.max_width, length(value)),
-        "width" => {
-            set_known(&mut out.min_width, length(value))
-                && set_known(&mut out.max_width, length(value))
+    if let Some((axis, range)) = dimension(feature) {
+        let (min, max) = if axis == "width" {
+            (&mut out.min_width, &mut out.max_width)
+        } else {
+            (&mut out.min_height, &mut out.max_height)
+        };
+        if let Some((mut value, strict)) = range.min {
+            if strict {
+                value.value = value.value.next_up();
+            }
+            *min = Some(value);
         }
-        "min-height" => set_known(&mut out.min_height, length(value)),
-        "max-height" => set_known(&mut out.max_height, length(value)),
-        "height" => {
-            set_known(&mut out.min_height, length(value))
-                && set_known(&mut out.max_height, length(value))
+        if let Some((mut value, strict)) = range.max {
+            if strict {
+                value.value = value.value.next_down();
+            }
+            *max = Some(value);
         }
+        return true;
+    }
+    let Some((name, value)) = feature.split_once(':') else {
+        return false;
+    };
+    let value = value.trim();
+    match name.trim() {
         "prefers-color-scheme" => {
             let scheme = match value {
                 "light" => Some(m::ColorScheme::Light),
@@ -135,41 +134,48 @@ fn apply_named_feature(out: &mut m::BuiltCssMediaCondition, name: &str, value: &
     }
 }
 
-/// `<op> <length>` after `width` or `height`.
-fn apply_range(range: &str, min: &mut Option<m::Length>, max: &mut Option<m::Length>) -> bool {
-    let range = range.trim_start();
-    let parsed = [">=", "<=", ">", "<", "="].into_iter().find_map(|op| {
-        let length = length(range.strip_prefix(op)?.trim())?;
-        Some((op, length))
-    });
-    let Some((op, length)) = parsed else {
-        return false;
+fn dimension(feature: &str) -> Option<(&'static str, SizeRange)> {
+    let axis = if feature.contains("width") {
+        "width"
+    } else if feature.contains("height") {
+        "height"
+    } else {
+        return None;
     };
-    match op {
-        ">=" => *min = Some(length),
-        "<=" => *max = Some(length),
-        ">" => {
-            *min = Some(m::Length {
-                value: length.value.next_up(),
-                unit: length.unit,
-            })
-        }
-        "<" => {
-            *max = Some(m::Length {
-                value: length.value.next_down(),
-                unit: length.unit,
-            })
-        }
-        _ => {
-            *min = Some(length.clone());
-            *max = Some(length);
-        }
-    }
-    true
+    Some((axis, SizeRange::media(feature, axis)?))
 }
 
-fn length(raw: &str) -> Option<m::Length> {
-    crate::value::length(raw).into_length()
+/// The v1 fields are inclusive. A strict comparison is recorded there by
+/// moving the bound one floating-point step. Recover the original operator
+/// before comparing in CSS pixels, where only inclusive bounds have leeway.
+pub fn media_limits(condition: &m::BuiltCssMediaCondition) -> [Option<(m::Length, bool)>; 4] {
+    let mut limits = [
+        &condition.min_width,
+        &condition.max_width,
+        &condition.min_height,
+        &condition.max_height,
+    ]
+    .map(|bound| bound.clone().map(|length| (length, false)));
+    if condition.query.contains(['<', '>', '=']) && !condition.query.contains(',') {
+        let lower = condition.query.to_ascii_lowercase();
+        for term in lower.split(" and ") {
+            let term = term.trim();
+            let inner = term
+                .strip_prefix('(')
+                .and_then(|s| s.strip_suffix(')'))
+                .unwrap_or(term);
+            if let Some((axis, range)) = dimension(inner.trim()) {
+                let i = if axis == "width" { 0 } else { 2 };
+                if range.min.is_some() {
+                    limits[i] = range.min;
+                }
+                if range.max.is_some() {
+                    limits[i + 1] = range.max;
+                }
+            }
+        }
+    }
+    limits
 }
 
 /// The last conjunct wins.

@@ -1,17 +1,17 @@
-//! Width features of a container query and the bounds they set.
+//! Size features shared by container and media queries.
 
 use crate::cascade::length::IntoLength;
 use dui_core::source_model as m;
 
-fn container_length(raw: &str) -> Option<m::Length> {
+fn feature_length(raw: &str) -> Option<m::Length> {
     crate::value::length(raw).into_length()
 }
 
-/// The width interval of a container query: each bound with whether it is exclusive.
+/// The interval of one axis: each bound with whether it is exclusive.
 #[derive(Default)]
-pub(super) struct WidthRange {
-    pub(super) min: Option<(m::Length, bool)>,
-    pub(super) max: Option<(m::Length, bool)>,
+pub(crate) struct SizeRange {
+    pub(crate) min: Option<(m::Length, bool)>,
+    pub(crate) max: Option<(m::Length, bool)>,
     /// A leaf named the logical `inline-size`, which needs a horizontal writing mode.
     pub(super) inline_size: bool,
 }
@@ -81,7 +81,7 @@ fn merge_bound(
     true
 }
 
-impl WidthRange {
+impl SizeRange {
     pub(super) fn at_least(&mut self, length: m::Length, exclusive: bool) -> bool {
         merge_bound(&mut self.min, length, exclusive, |next, now| next > now)
     }
@@ -121,7 +121,7 @@ impl WidthRange {
         } else if let Some((name, value)) = lower.split_once(':') {
             out.named_feature(name.trim(), value.trim())?
         } else {
-            out.range_feature(&lower)?
+            out.range_feature(&lower, &["width", "inline-size"])?
         };
         known.then_some(out)
     }
@@ -131,7 +131,7 @@ impl WidthRange {
         if !self.inline_size && !matches!(name, "width" | "min-width" | "max-width") {
             return None;
         }
-        let length = container_length(value)?;
+        let length = feature_length(value)?;
         Some(match name {
             "min-width" | "min-inline-size" => self.at_least(length, false),
             "max-width" | "max-inline-size" => self.at_most(length, false),
@@ -139,19 +139,40 @@ impl WidthRange {
         })
     }
 
+    /// Media sizes use the same range grammar but have no logical inline-size.
+    pub(crate) fn media(feature: &str, axis: &str) -> Option<Self> {
+        let mut out = Self::default();
+        let known = if let Some((name, value)) = feature.split_once(':') {
+            let name = name.trim();
+            let length = feature_length(value.trim())?;
+            if name == axis {
+                out.exactly(length)
+            } else if name.strip_prefix("min-") == Some(axis) {
+                out.at_least(length, false)
+            } else if name.strip_prefix("max-") == Some(axis) {
+                out.at_most(length, false)
+            } else {
+                return None;
+            }
+        } else {
+            out.range_feature(feature, &[axis])?
+        };
+        known.then_some(out)
+    }
+
     /// Range syntax: `width <op> length`, `length <op> width` or a two-sided range.
-    fn range_feature(&mut self, feature: &str) -> Option<bool> {
+    fn range_feature(&mut self, feature: &str, axes: &[&str]) -> Option<bool> {
         let spaced = space_comparisons(feature);
         let tokens: Vec<&str> = spaced.split_ascii_whitespace().collect();
-        let is_feature = |token: &&str| matches!(*token, "width" | "inline-size");
+        let is_feature = |token: &&str| axes.contains(token);
         self.inline_size = tokens.iter().find(|token| is_feature(token))? == &"inline-size";
         Some(match tokens.as_slice() {
             [name, comparison, length] if is_feature(name) => {
-                self.compare(Comparison::parse(comparison)?, container_length(length)?)
+                self.compare(Comparison::parse(comparison)?, feature_length(length)?)
             }
             [length, comparison, name] if is_feature(name) => self.compare(
                 Comparison::parse(comparison)?.flipped(),
-                container_length(length)?,
+                feature_length(length)?,
             ),
             [left, first, name, second, right] if is_feature(name) => {
                 // Both comparisons must belong to the same less-than or greater-than
@@ -163,7 +184,7 @@ impl WidthRange {
                 {
                     return None;
                 }
-                let (left, right) = (container_length(left)?, container_length(right)?);
+                let (left, right) = (feature_length(left)?, feature_length(right)?);
                 self.compare(first.flipped(), left) && self.compare(second, right)
             }
             _ => return None,

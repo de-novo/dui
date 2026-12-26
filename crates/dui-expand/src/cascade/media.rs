@@ -106,27 +106,22 @@ pub(crate) fn media_state(
     all.and(screen_media_type_state(&condition.query));
     let width = viewport.map(|viewport| viewport.width);
     let height = viewport.and_then(|viewport| viewport.height);
-    // Older records may carry a single width range only in the query text.
-    let parsed;
-    let bounds = if condition.min_width.is_none()
-        && condition.max_width.is_none()
-        && condition.unsupported.is_empty()
-        && let Some(range) = condition.query.trim().strip_prefix("(width")
-        && range.trim_start().starts_with(['<', '>', '='])
-    {
-        parsed = dui_css::cascade::media_condition(&condition.query);
-        &parsed
-    } else {
-        condition
-    };
-    for (name, limit, actual) in [
-        ("min-width", &bounds.min_width, width),
-        ("max-width", &bounds.max_width, width),
-        ("min-height", &condition.min_height, height),
-        ("max-height", &condition.max_height, height),
-    ] {
-        if let Some(limit) = limit {
-            all.require(within_limit(name, limit, actual, initial_font_size));
+    let limits = dui_css::cascade::media_limits(condition);
+    let dimensions = [
+        ("min-width", width),
+        ("max-width", width),
+        ("min-height", height),
+        ("max-height", height),
+    ];
+    for ((name, actual), limit) in dimensions.into_iter().zip(limits) {
+        if let Some((limit, strict)) = limit {
+            all.require(within_limit(
+                name,
+                &limit,
+                strict,
+                actual,
+                initial_font_size,
+            ));
         }
     }
     require_media_environment(&mut all, condition, viewport.map(|viewport| viewport.media));
@@ -277,6 +272,7 @@ fn query_list_state(
 fn within_limit(
     name: &str,
     limit: &sm::Length,
+    strict: bool,
     actual: Option<f64>,
     initial_font_size: f64,
 ) -> Result<bool, String> {
@@ -284,11 +280,12 @@ fn within_limit(
     let actual = actual.ok_or_else(|| format!("viewport {axis} is not available"))?;
     let limit = media_length_px(limit, initial_font_size)
         .ok_or_else(|| format!("media {name} unit is not compile-time evidence"))?;
-    Ok(if side == "min-" {
-        actual >= limit
-    } else {
-        actual <= limit
-    })
+    Ok(dui_css::evaluation::media_limit_matches(
+        actual,
+        limit,
+        side == "min-",
+        strict,
+    ))
 }
 
 /// The features of the output device and of the user's preferences.

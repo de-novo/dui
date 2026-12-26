@@ -17,7 +17,8 @@ pub use font::{
 };
 pub use list::split_top_level;
 pub use media::{
-    color_scheme_condition, media_length_px, merge_width_condition, width_condition, width_query,
+    color_scheme_condition, media_length_px, media_limit_matches, merge_width_condition,
+    width_condition, width_query,
 };
 pub use shadow::{
     canonical_length, parse_box_shadow, resolve_shadow_vars, shadow_color, shadow_length,
