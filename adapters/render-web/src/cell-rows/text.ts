@@ -285,6 +285,8 @@ function insetRow(): CellRow {
       {
         fontSize: "24px",
         lineHeight: "48px",
+        paddingLeft: "16px",
+        paddingRight: "16px",
         whiteSpace: "nowrap",
         textDecorationLine: "underline",
         textDecorationColor: "#bd1427",
