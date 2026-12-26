@@ -3,14 +3,21 @@
 use super::{F, shapes};
 use serde::Deserialize;
 
+mod catalog;
 mod groups;
 mod shadows;
+mod sources;
 mod values;
 mod winners;
+mod write;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Action {
+    Properties,
+    Sources,
+    Write,
+    Gap,
     Group,
     Value,
     Context,
@@ -22,7 +29,11 @@ pub enum Action {
 impl Action {
     pub fn read(self, input: &F) -> Option<F> {
         match self {
-            Self::Group => groups::compose(input),
+            Self::Properties => catalog::properties(input.text()?),
+            Self::Sources => sources::plan(input),
+            Self::Write => write::convert(input),
+            Self::Gap => catalog::gap(input.text()?),
+            Self::Group => write::group(input),
             Self::Value => values::convert(input),
             Self::Context => winners::context(input),
             Self::Winners => winners::select(input, false),

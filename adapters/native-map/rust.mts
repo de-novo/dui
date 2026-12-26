@@ -70,6 +70,7 @@ export function prefetch(inputs: object[]) {
 }
 
 const kinds = new Set<string>(call({ kind: "$names" }));
+export const registeredValue = (kind: string) => kinds.has(kind);
 const colorRequest = (value: unknown) => ({ kind: "$color", value });
 export const color = (value: unknown): string | undefined =>
   geometry(colorRequest(value)) ?? undefined;

@@ -63,7 +63,6 @@ struct Assessed {
     input: String,
     reason: String,
     #[serde(default)]
-    #[allow(dead_code)]
     affects: Option<Vec<String>>,
 }
 
@@ -91,6 +90,8 @@ pub enum TableError {
 pub struct Rules {
     rules: BTreeMap<String, Rule>,
     unconverted: BTreeMap<String, String>,
+    affected: BTreeMap<String, Vec<String>>,
+    reasons: BTreeMap<String, String>,
 }
 
 impl Rules {
@@ -105,7 +106,16 @@ impl Rules {
             rules.insert(rule.input.clone(), rule);
         }
         let mut unconverted = BTreeMap::new();
-        for Assessed { input, reason, .. } in table.unconverted {
+        let mut affected = BTreeMap::new();
+        for Assessed {
+            input,
+            reason,
+            affects,
+        } in table.unconverted
+        {
+            if let Some(keys) = affects {
+                affected.insert(input.clone(), keys);
+            }
             if rules.contains_key(&input) || unconverted.contains_key(&input) {
                 return Err(TableError::Duplicate(input));
             }
@@ -115,11 +125,26 @@ impl Rules {
                 .ok_or(TableError::UnknownReason(reason))?;
             unconverted.insert(input, text.clone());
         }
-        Ok(Rules { rules, unconverted })
+        Ok(Rules {
+            rules,
+            unconverted,
+            affected,
+            reasons: table.reasons,
+        })
     }
 
     pub fn rule(&self, input: &str) -> Option<&Rule> {
         self.rules.get(input)
+    }
+
+    pub(crate) fn affected(&self, input: &str) -> &[String] {
+        self.affected
+            .get(input)
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+    }
+    pub(crate) fn reason(&self, key: &str) -> Option<&str> {
+        self.reasons.get(key).map(String::as_str)
     }
 
     pub fn of_kind<'a>(&'a self, kind: &'a str) -> impl Iterator<Item = &'a Rule> {
