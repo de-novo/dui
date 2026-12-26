@@ -1,0 +1,545 @@
+key,base,property,form,size,expected,pixels,model,deleted,changed,reason
+390x844/1,step_104_one,textFitStep,length:px,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:rem,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:em,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:pt,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:dp,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:vw,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:vh,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:svw,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:svh,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:lvw,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:lvh,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:dvw,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:dvh,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:vmin,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:vmax,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:cqw,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:cqh,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:cqi,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:cqb,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:cqmin,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,length:cqmax,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,clamp,10,10,318,0,515,804,
+390x844/1,step_104_one,textFitStep,auto,15,15,515,0,515,0,
+390x844/1,preset_104_one,textFitSizes,auto,19.25,19,830,803,830,0,
+390x844/1,step_104_two,textFitStep,length:px,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:rem,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:em,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:pt,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:dp,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:vw,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:vh,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:svw,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:svh,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:lvw,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:lvh,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:dvw,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:dvh,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:vmin,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:vmax,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:cqw,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:cqh,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:cqi,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:cqb,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:cqmin,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,length:cqmax,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,clamp,14,14,507,0,515,801,
+390x844/1,step_104_two,textFitStep,auto,15,15,515,0,515,0,
+390x844/1,preset_104_two,textFitSizes,auto,19.25,19,830,803,830,0,
+390x844/1,step_132_one,textFitStep,length:px,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:rem,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:em,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:pt,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:dp,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:vw,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:vh,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:svw,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:svh,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:lvw,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:lvh,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:dvw,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:dvh,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:vmin,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:vmax,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:cqw,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:cqh,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:cqi,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:cqb,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:cqmin,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,length:cqmax,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,clamp,17,17,595,0,1052,1257,
+390x844/1,step_132_one,textFitStep,auto,19.25,19,1052,1020,1052,0,
+390x844/1,preset_132_one,textFitSizes,auto,24.25,24,1058,1030,1058,0,
+390x844/1,step_132_two,textFitStep,length:px,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:rem,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:em,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:pt,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:dp,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:vw,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:vh,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:svw,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:svh,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:lvw,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:lvh,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:dvw,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:dvh,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:vmin,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:vmax,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:cqw,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:cqh,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:cqi,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:cqb,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:cqmin,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,length:cqmax,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,clamp,18,18,655,0,1052,1237,
+390x844/1,step_132_two,textFitStep,auto,19.25,19,1052,1020,1052,0,
+390x844/1,preset_132_two,textFitSizes,auto,24.25,24,1058,1030,1058,0,
+390x844/1,step_104_one,textFitStep,length:ch,,,,,,,missing metric glyph
+390x844/1,step_104_one,textFitStep,length:ex,,,,,,,missing metric glyph
+390x844/1,step_104_one,textFitStep,length:cap,,,,,,,missing metric glyph
+390x844/1,step_104_one,textFitStep,length:ic,,,,,,,missing metric glyph
+390x844/1,step_104_one,textFitStep,length:lh,,,,,,,missing metric glyph
+390x844/1,step_104_one,textFitStep,length:rch,,,,,,,no declared family
+390x844/1,step_104_one,textFitStep,length:rex,,,,,,,no declared family
+390x844/1,step_104_one,textFitStep,length:rcap,,,,,,,no declared family
+390x844/1,step_104_one,textFitStep,length:ric,,,,,,,no declared family
+390x844/1,step_104_one,textFitStep,length:rlh,,,,,,,no declared family
+390x844/1,step_104_two,textFitStep,length:ch,,,,,,,missing metric glyph
+390x844/1,step_104_two,textFitStep,length:ex,,,,,,,missing metric glyph
+390x844/1,step_104_two,textFitStep,length:cap,,,,,,,missing metric glyph
+390x844/1,step_104_two,textFitStep,length:ic,,,,,,,missing metric glyph
+390x844/1,step_104_two,textFitStep,length:lh,,,,,,,missing metric glyph
+390x844/1,step_104_two,textFitStep,length:rch,,,,,,,no declared family
+390x844/1,step_104_two,textFitStep,length:rex,,,,,,,no declared family
+390x844/1,step_104_two,textFitStep,length:rcap,,,,,,,no declared family
+390x844/1,step_104_two,textFitStep,length:ric,,,,,,,no declared family
+390x844/1,step_104_two,textFitStep,length:rlh,,,,,,,no declared family
+390x844/1,step_132_one,textFitStep,length:ch,,,,,,,missing metric glyph
+390x844/1,step_132_one,textFitStep,length:ex,,,,,,,missing metric glyph
+390x844/1,step_132_one,textFitStep,length:cap,,,,,,,missing metric glyph
+390x844/1,step_132_one,textFitStep,length:ic,,,,,,,missing metric glyph
+390x844/1,step_132_one,textFitStep,length:lh,,,,,,,missing metric glyph
+390x844/1,step_132_one,textFitStep,length:rch,,,,,,,no declared family
+390x844/1,step_132_one,textFitStep,length:rex,,,,,,,no declared family
+390x844/1,step_132_one,textFitStep,length:rcap,,,,,,,no declared family
+390x844/1,step_132_one,textFitStep,length:ric,,,,,,,no declared family
+390x844/1,step_132_one,textFitStep,length:rlh,,,,,,,no declared family
+390x844/1,step_132_two,textFitStep,length:ch,,,,,,,missing metric glyph
+390x844/1,step_132_two,textFitStep,length:ex,,,,,,,missing metric glyph
+390x844/1,step_132_two,textFitStep,length:cap,,,,,,,missing metric glyph
+390x844/1,step_132_two,textFitStep,length:ic,,,,,,,missing metric glyph
+390x844/1,step_132_two,textFitStep,length:lh,,,,,,,missing metric glyph
+390x844/1,step_132_two,textFitStep,length:rch,,,,,,,no declared family
+390x844/1,step_132_two,textFitStep,length:rex,,,,,,,no declared family
+390x844/1,step_132_two,textFitStep,length:rcap,,,,,,,no declared family
+390x844/1,step_132_two,textFitStep,length:ric,,,,,,,no declared family
+390x844/1,step_132_two,textFitStep,length:rlh,,,,,,,no declared family
+1440x920/1,step_104_one,textFitStep,length:px,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:rem,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:em,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:pt,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:dp,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:vw,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:vh,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:svw,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:svh,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:lvw,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:lvh,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:dvw,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:dvh,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:vmin,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:vmax,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:cqw,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:cqh,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:cqi,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:cqb,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:cqmin,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,length:cqmax,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,clamp,10,10,318,0,515,804,
+1440x920/1,step_104_one,textFitStep,auto,15,15,515,0,515,0,
+1440x920/1,preset_104_one,textFitSizes,auto,19.25,19,830,803,830,0,
+1440x920/1,step_104_two,textFitStep,length:px,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:rem,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:em,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:pt,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:dp,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:vw,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:vh,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:svw,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:svh,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:lvw,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:lvh,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:dvw,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:dvh,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:vmin,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:vmax,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:cqw,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:cqh,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:cqi,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:cqb,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:cqmin,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,length:cqmax,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,clamp,14,14,507,0,515,801,
+1440x920/1,step_104_two,textFitStep,auto,15,15,515,0,515,0,
+1440x920/1,preset_104_two,textFitSizes,auto,19.25,19,830,803,830,0,
+1440x920/1,step_132_one,textFitStep,length:px,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:rem,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:em,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:pt,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:dp,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:vw,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:vh,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:svw,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:svh,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:lvw,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:lvh,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:dvw,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:dvh,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:vmin,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:vmax,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:cqw,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:cqh,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:cqi,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:cqb,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:cqmin,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,length:cqmax,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,clamp,17,17,595,0,1052,1257,
+1440x920/1,step_132_one,textFitStep,auto,19.25,19,1052,1020,1052,0,
+1440x920/1,preset_132_one,textFitSizes,auto,24.25,24,1058,1030,1058,0,
+1440x920/1,step_132_two,textFitStep,length:px,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:rem,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:em,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:pt,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:dp,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:vw,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:vh,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:svw,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:svh,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:lvw,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:lvh,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:dvw,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:dvh,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:vmin,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:vmax,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:cqw,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:cqh,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:cqi,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:cqb,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:cqmin,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,length:cqmax,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,clamp,18,18,655,0,1052,1237,
+1440x920/1,step_132_two,textFitStep,auto,19.25,19,1052,1020,1052,0,
+1440x920/1,preset_132_two,textFitSizes,auto,24.25,24,1058,1030,1058,0,
+1440x920/1,step_104_one,textFitStep,length:ch,,,,,,,missing metric glyph
+1440x920/1,step_104_one,textFitStep,length:ex,,,,,,,missing metric glyph
+1440x920/1,step_104_one,textFitStep,length:cap,,,,,,,missing metric glyph
+1440x920/1,step_104_one,textFitStep,length:ic,,,,,,,missing metric glyph
+1440x920/1,step_104_one,textFitStep,length:lh,,,,,,,missing metric glyph
+1440x920/1,step_104_one,textFitStep,length:rch,,,,,,,no declared family
+1440x920/1,step_104_one,textFitStep,length:rex,,,,,,,no declared family
+1440x920/1,step_104_one,textFitStep,length:rcap,,,,,,,no declared family
+1440x920/1,step_104_one,textFitStep,length:ric,,,,,,,no declared family
+1440x920/1,step_104_one,textFitStep,length:rlh,,,,,,,no declared family
+1440x920/1,step_104_two,textFitStep,length:ch,,,,,,,missing metric glyph
+1440x920/1,step_104_two,textFitStep,length:ex,,,,,,,missing metric glyph
+1440x920/1,step_104_two,textFitStep,length:cap,,,,,,,missing metric glyph
+1440x920/1,step_104_two,textFitStep,length:ic,,,,,,,missing metric glyph
+1440x920/1,step_104_two,textFitStep,length:lh,,,,,,,missing metric glyph
+1440x920/1,step_104_two,textFitStep,length:rch,,,,,,,no declared family
+1440x920/1,step_104_two,textFitStep,length:rex,,,,,,,no declared family
+1440x920/1,step_104_two,textFitStep,length:rcap,,,,,,,no declared family
+1440x920/1,step_104_two,textFitStep,length:ric,,,,,,,no declared family
+1440x920/1,step_104_two,textFitStep,length:rlh,,,,,,,no declared family
+1440x920/1,step_132_one,textFitStep,length:ch,,,,,,,missing metric glyph
+1440x920/1,step_132_one,textFitStep,length:ex,,,,,,,missing metric glyph
+1440x920/1,step_132_one,textFitStep,length:cap,,,,,,,missing metric glyph
+1440x920/1,step_132_one,textFitStep,length:ic,,,,,,,missing metric glyph
+1440x920/1,step_132_one,textFitStep,length:lh,,,,,,,missing metric glyph
+1440x920/1,step_132_one,textFitStep,length:rch,,,,,,,no declared family
+1440x920/1,step_132_one,textFitStep,length:rex,,,,,,,no declared family
+1440x920/1,step_132_one,textFitStep,length:rcap,,,,,,,no declared family
+1440x920/1,step_132_one,textFitStep,length:ric,,,,,,,no declared family
+1440x920/1,step_132_one,textFitStep,length:rlh,,,,,,,no declared family
+1440x920/1,step_132_two,textFitStep,length:ch,,,,,,,missing metric glyph
+1440x920/1,step_132_two,textFitStep,length:ex,,,,,,,missing metric glyph
+1440x920/1,step_132_two,textFitStep,length:cap,,,,,,,missing metric glyph
+1440x920/1,step_132_two,textFitStep,length:ic,,,,,,,missing metric glyph
+1440x920/1,step_132_two,textFitStep,length:lh,,,,,,,missing metric glyph
+1440x920/1,step_132_two,textFitStep,length:rch,,,,,,,no declared family
+1440x920/1,step_132_two,textFitStep,length:rex,,,,,,,no declared family
+1440x920/1,step_132_two,textFitStep,length:rcap,,,,,,,no declared family
+1440x920/1,step_132_two,textFitStep,length:ric,,,,,,,no declared family
+1440x920/1,step_132_two,textFitStep,length:rlh,,,,,,,no declared family
+390x844/2,step_104_one,textFitStep,length:px,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:rem,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:em,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:pt,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:dp,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:vw,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:vh,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:svw,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:svh,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:lvw,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:lvh,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:dvw,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:dvh,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:vmin,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:vmax,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:cqw,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:cqh,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:cqi,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:cqb,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:cqmin,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,length:cqmax,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,clamp,20,20,728,0,1128,2440,
+390x844/2,step_104_one,textFitStep,auto,30,30,1128,0,1128,0,
+390x844/2,preset_104_one,textFitSizes,auto,38,38,1132,0,1132,0,
+390x844/2,step_104_two,textFitStep,length:px,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:rem,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:em,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:pt,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:dp,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:vw,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:vh,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:svw,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:svh,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:lvw,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:lvh,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:dvw,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:dvh,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:vmin,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:vmax,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:cqw,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:cqh,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:cqi,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:cqb,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:cqmin,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,length:cqmax,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,clamp,28,28,1051,0,1128,2542,
+390x844/2,step_104_two,textFitStep,auto,30,30,1128,0,1128,0,
+390x844/2,preset_104_two,textFitSizes,auto,38,38,1132,0,1132,0,
+390x844/2,step_132_one,textFitStep,length:px,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:rem,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:em,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:pt,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:dp,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:vw,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:vh,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:svw,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:svh,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:lvw,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:lvh,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:dvw,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:dvh,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:vmin,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:vmax,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:cqw,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:cqh,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:cqi,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:cqb,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:cqmin,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,length:cqmax,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,clamp,34,34,1294,0,1457,4067,
+390x844/2,step_132_one,textFitStep,auto,38,38,1457,0,1457,0,
+390x844/2,preset_132_one,textFitSizes,auto,48.5,48,3312,3247,3312,0,
+390x844/2,step_132_two,textFitStep,length:px,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:rem,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:em,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:pt,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:dp,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:vw,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:vh,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:svw,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:svh,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:lvw,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:lvh,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:dvw,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:dvh,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:vmin,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:vmax,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:cqw,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:cqh,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:cqi,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:cqb,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:cqmin,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,length:cqmax,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,clamp,36,36,1372,0,1457,3764,
+390x844/2,step_132_two,textFitStep,auto,38,38,1457,0,1457,0,
+390x844/2,preset_132_two,textFitSizes,auto,48.5,48,3312,3247,3312,0,
+390x844/2,step_104_one,textFitStep,length:ch,,,,,,,missing metric glyph
+390x844/2,step_104_one,textFitStep,length:ex,,,,,,,missing metric glyph
+390x844/2,step_104_one,textFitStep,length:cap,,,,,,,missing metric glyph
+390x844/2,step_104_one,textFitStep,length:ic,,,,,,,missing metric glyph
+390x844/2,step_104_one,textFitStep,length:lh,,,,,,,missing metric glyph
+390x844/2,step_104_one,textFitStep,length:rch,,,,,,,no declared family
+390x844/2,step_104_one,textFitStep,length:rex,,,,,,,no declared family
+390x844/2,step_104_one,textFitStep,length:rcap,,,,,,,no declared family
+390x844/2,step_104_one,textFitStep,length:ric,,,,,,,no declared family
+390x844/2,step_104_one,textFitStep,length:rlh,,,,,,,no declared family
+390x844/2,step_104_two,textFitStep,length:ch,,,,,,,missing metric glyph
+390x844/2,step_104_two,textFitStep,length:ex,,,,,,,missing metric glyph
+390x844/2,step_104_two,textFitStep,length:cap,,,,,,,missing metric glyph
+390x844/2,step_104_two,textFitStep,length:ic,,,,,,,missing metric glyph
+390x844/2,step_104_two,textFitStep,length:lh,,,,,,,missing metric glyph
+390x844/2,step_104_two,textFitStep,length:rch,,,,,,,no declared family
+390x844/2,step_104_two,textFitStep,length:rex,,,,,,,no declared family
+390x844/2,step_104_two,textFitStep,length:rcap,,,,,,,no declared family
+390x844/2,step_104_two,textFitStep,length:ric,,,,,,,no declared family
+390x844/2,step_104_two,textFitStep,length:rlh,,,,,,,no declared family
+390x844/2,step_132_one,textFitStep,length:ch,,,,,,,missing metric glyph
+390x844/2,step_132_one,textFitStep,length:ex,,,,,,,missing metric glyph
+390x844/2,step_132_one,textFitStep,length:cap,,,,,,,missing metric glyph
+390x844/2,step_132_one,textFitStep,length:ic,,,,,,,missing metric glyph
+390x844/2,step_132_one,textFitStep,length:lh,,,,,,,missing metric glyph
+390x844/2,step_132_one,textFitStep,length:rch,,,,,,,no declared family
+390x844/2,step_132_one,textFitStep,length:rex,,,,,,,no declared family
+390x844/2,step_132_one,textFitStep,length:rcap,,,,,,,no declared family
+390x844/2,step_132_one,textFitStep,length:ric,,,,,,,no declared family
+390x844/2,step_132_one,textFitStep,length:rlh,,,,,,,no declared family
+390x844/2,step_132_two,textFitStep,length:ch,,,,,,,missing metric glyph
+390x844/2,step_132_two,textFitStep,length:ex,,,,,,,missing metric glyph
+390x844/2,step_132_two,textFitStep,length:cap,,,,,,,missing metric glyph
+390x844/2,step_132_two,textFitStep,length:ic,,,,,,,missing metric glyph
+390x844/2,step_132_two,textFitStep,length:lh,,,,,,,missing metric glyph
+390x844/2,step_132_two,textFitStep,length:rch,,,,,,,no declared family
+390x844/2,step_132_two,textFitStep,length:rex,,,,,,,no declared family
+390x844/2,step_132_two,textFitStep,length:rcap,,,,,,,no declared family
+390x844/2,step_132_two,textFitStep,length:ric,,,,,,,no declared family
+390x844/2,step_132_two,textFitStep,length:rlh,,,,,,,no declared family
+1440x920/2,step_104_one,textFitStep,length:px,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:rem,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:em,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:pt,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:dp,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:vw,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:vh,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:svw,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:svh,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:lvw,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:lvh,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:dvw,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:dvh,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:vmin,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:vmax,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:cqw,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:cqh,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:cqi,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:cqb,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:cqmin,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,length:cqmax,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,clamp,20,20,728,0,1128,2440,
+1440x920/2,step_104_one,textFitStep,auto,30,30,1128,0,1128,0,
+1440x920/2,preset_104_one,textFitSizes,auto,38,38,1132,0,1132,0,
+1440x920/2,step_104_two,textFitStep,length:px,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:rem,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:em,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:pt,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:dp,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:vw,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:vh,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:svw,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:svh,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:lvw,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:lvh,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:dvw,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:dvh,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:vmin,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:vmax,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:cqw,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:cqh,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:cqi,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:cqb,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:cqmin,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,length:cqmax,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,clamp,28,28,1051,0,1128,2542,
+1440x920/2,step_104_two,textFitStep,auto,30,30,1128,0,1128,0,
+1440x920/2,preset_104_two,textFitSizes,auto,38,38,1132,0,1132,0,
+1440x920/2,step_132_one,textFitStep,length:px,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:rem,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:em,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:pt,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:dp,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:vw,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:vh,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:svw,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:svh,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:lvw,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:lvh,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:dvw,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:dvh,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:vmin,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:vmax,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:cqw,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:cqh,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:cqi,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:cqb,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:cqmin,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,length:cqmax,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,clamp,34,34,1294,0,1457,4067,
+1440x920/2,step_132_one,textFitStep,auto,38,38,1457,0,1457,0,
+1440x920/2,preset_132_one,textFitSizes,auto,48.5,48,3312,3247,3312,0,
+1440x920/2,step_132_two,textFitStep,length:px,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:rem,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:em,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:pt,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:dp,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:vw,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:vh,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:svw,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:svh,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:lvw,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:lvh,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:dvw,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:dvh,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:vmin,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:vmax,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:cqw,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:cqh,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:cqi,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:cqb,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:cqmin,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,length:cqmax,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,clamp,36,36,1372,0,1457,3764,
+1440x920/2,step_132_two,textFitStep,auto,38,38,1457,0,1457,0,
+1440x920/2,preset_132_two,textFitSizes,auto,48.5,48,3312,3247,3312,0,
+1440x920/2,step_104_one,textFitStep,length:ch,,,,,,,missing metric glyph
+1440x920/2,step_104_one,textFitStep,length:ex,,,,,,,missing metric glyph
+1440x920/2,step_104_one,textFitStep,length:cap,,,,,,,missing metric glyph
+1440x920/2,step_104_one,textFitStep,length:ic,,,,,,,missing metric glyph
+1440x920/2,step_104_one,textFitStep,length:lh,,,,,,,missing metric glyph
+1440x920/2,step_104_one,textFitStep,length:rch,,,,,,,no declared family
+1440x920/2,step_104_one,textFitStep,length:rex,,,,,,,no declared family
+1440x920/2,step_104_one,textFitStep,length:rcap,,,,,,,no declared family
+1440x920/2,step_104_one,textFitStep,length:ric,,,,,,,no declared family
+1440x920/2,step_104_one,textFitStep,length:rlh,,,,,,,no declared family
+1440x920/2,step_104_two,textFitStep,length:ch,,,,,,,missing metric glyph
+1440x920/2,step_104_two,textFitStep,length:ex,,,,,,,missing metric glyph
+1440x920/2,step_104_two,textFitStep,length:cap,,,,,,,missing metric glyph
+1440x920/2,step_104_two,textFitStep,length:ic,,,,,,,missing metric glyph
+1440x920/2,step_104_two,textFitStep,length:lh,,,,,,,missing metric glyph
+1440x920/2,step_104_two,textFitStep,length:rch,,,,,,,no declared family
+1440x920/2,step_104_two,textFitStep,length:rex,,,,,,,no declared family
+1440x920/2,step_104_two,textFitStep,length:rcap,,,,,,,no declared family
+1440x920/2,step_104_two,textFitStep,length:ric,,,,,,,no declared family
+1440x920/2,step_104_two,textFitStep,length:rlh,,,,,,,no declared family
+1440x920/2,step_132_one,textFitStep,length:ch,,,,,,,missing metric glyph
+1440x920/2,step_132_one,textFitStep,length:ex,,,,,,,missing metric glyph
+1440x920/2,step_132_one,textFitStep,length:cap,,,,,,,missing metric glyph
+1440x920/2,step_132_one,textFitStep,length:ic,,,,,,,missing metric glyph
+1440x920/2,step_132_one,textFitStep,length:lh,,,,,,,missing metric glyph
+1440x920/2,step_132_one,textFitStep,length:rch,,,,,,,no declared family
+1440x920/2,step_132_one,textFitStep,length:rex,,,,,,,no declared family
+1440x920/2,step_132_one,textFitStep,length:rcap,,,,,,,no declared family
+1440x920/2,step_132_one,textFitStep,length:ric,,,,,,,no declared family
+1440x920/2,step_132_one,textFitStep,length:rlh,,,,,,,no declared family
+1440x920/2,step_132_two,textFitStep,length:ch,,,,,,,missing metric glyph
+1440x920/2,step_132_two,textFitStep,length:ex,,,,,,,missing metric glyph
+1440x920/2,step_132_two,textFitStep,length:cap,,,,,,,missing metric glyph
+1440x920/2,step_132_two,textFitStep,length:ic,,,,,,,missing metric glyph
+1440x920/2,step_132_two,textFitStep,length:lh,,,,,,,missing metric glyph
+1440x920/2,step_132_two,textFitStep,length:rch,,,,,,,no declared family
+1440x920/2,step_132_two,textFitStep,length:rex,,,,,,,no declared family
+1440x920/2,step_132_two,textFitStep,length:rcap,,,,,,,no declared family
+1440x920/2,step_132_two,textFitStep,length:ric,,,,,,,no declared family
+1440x920/2,step_132_two,textFitStep,length:rlh,,,,,,,no declared family
