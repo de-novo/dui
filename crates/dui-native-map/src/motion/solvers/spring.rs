@@ -27,6 +27,20 @@ impl Spring {
         let fades = (-slowed * t).exp();
         let pull = speed + slowed * place;
         let turn = square.abs().sqrt();
+        // For a large positive argument cosh and sinh overflow even though
+        // both physical modes decay. Combine their exponentials first.
+        if square > 0. && slowed > 0. && turn * t > 700. {
+            let fast = -slowed - turn;
+            let slow = self.frequency_squared / fast;
+            let a = (speed - fast * place) / (2. * turn);
+            let b = place - a;
+            let first = a * (slow * t).exp();
+            let second = b * (fast * t).exp();
+            return Ok([
+                finite(first + second)?,
+                finite(slow * first + fast * second)?,
+            ]);
+        }
         let (even, odd, slope) = if turn < 1e-6 * slowed {
             (1., t, 0.)
         } else {
@@ -81,7 +95,12 @@ pub(super) fn resting(v: &F, sin_cos: SinCos) -> Read<f64> {
     let s = moving(v, sin_cos)?;
     let (way, speed) = (get(v, "way")?, get(v, "speed")?);
     if s.slowed < s.frequency_squared.sqrt() * (1. - 1e-9) {
-        return finite(((way.abs() + (speed - s.slowed * way).abs()) / LEFT).ln() / s.slowed);
+        let envelope = finite(way.abs() + (speed - s.slowed * way).abs())?;
+        // The crossing has already happened for a stationary or sub-threshold step.
+        if envelope <= LEFT {
+            return Ok(0.);
+        }
+        return finite((envelope / LEFT).ln() / s.slowed);
     }
     let mut seconds = 0.;
     for _ in 0..MAX_ROWS {

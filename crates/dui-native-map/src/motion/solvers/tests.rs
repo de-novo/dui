@@ -66,3 +66,25 @@ fn error_ties_keep_the_first_row_and_interpolation_keeps_both_ends() {
     assert_eq!(frames.items()[1].at("offset").number(), Some(0.25));
     assert_eq!(frames.items()[2].at("offset").number(), Some(1.));
 }
+
+#[test]
+fn rest_starts_at_zero_and_large_overdamped_times_remain_bounded() {
+    for way in [0., 1e-10, -1e-10] {
+        let mut v = input(r#"{"spring":{"mass":1,"stiffness":100,"damping":6},"speed":0}"#);
+        v.put("way", number(way));
+        assert_eq!(Solver::Resting.read(&v).expect("rest"), number(0.));
+    }
+    let v = input(
+        r#"{"spring":{"mass":0.01,"stiffness":300,"damping":5.715767664977294},"place":-1,"speed":0,"seconds":5}"#,
+    );
+    let state = Solver::At.read(&v).expect("late state");
+    // Independent decimal evaluation of the two roots of m r² + c r + k = 0.
+    assert_eq!(
+        format!("{:.10e}", get(&state, "place").expect("x")),
+        "-1.2388215982e-127"
+    );
+    assert_eq!(
+        format!("{:.10e}", get(&state, "speed").expect("v")),
+        "7.2430213122e-126"
+    );
+}
