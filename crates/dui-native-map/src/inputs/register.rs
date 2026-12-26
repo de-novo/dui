@@ -72,6 +72,23 @@ fn convert(kind: &str, v: Option<&F>, ctx: &KindContext<'_>) -> Converted {
 }
 
 fn combine(kind: &str, group: &[GroupEntry<'_>]) -> Option<Vec<Write>> {
+    // The typed projection below omits source locations. Member groups need a
+    // single declaration unless the host has already joined the XML spans.
+    if crate::android::members::handles(kind) {
+        let first = group.first()?;
+        for entry in group {
+            let rule = super::declarations::defining_rule(&entry.fact.input())?;
+            if entry.fact.from != first.fact.from
+                || rule.kind.as_deref() != Some(kind)
+                || rule.input != entry.rule.input
+                || rule.kind != entry.rule.kind
+                || rule.part != entry.rule.part
+                || rule.property != entry.rule.property
+            {
+                return None;
+            }
+        }
+    }
     let entries = group
         .iter()
         .map(|entry| {
@@ -202,6 +219,11 @@ pub static AREA: Area = Area {
         "surfaceTint",
     },
     groups: sets! {
+        "androidGradientStops" => "The gradient needs two resolved endpoint colors and a supported geometry",
+        "composeTextIndents" => "The two paragraph indents need compatible text units",
+        "composeTrimEdges" => "Both line height trim flags must be known",
+        "composeShadowFields" => "The text shadow needs a resolved color, pixel offset and pixel blur radius",
+
         "layerEdges" => "The edges that a layer smooths are a list of its four, for a layer that may smooth them",
         "monochrome" => "A monochrome effect needs an opaque color, its amount and its bias",
         "threshold" => "An alpha threshold needs its color and its amount",

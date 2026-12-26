@@ -91,6 +91,9 @@ pub fn filter_chain(request: &F) -> Result<StyleValue, &'static str> {
 }
 
 pub fn combine(kind: &str, entries: &[F], context: &ElementInputs) -> Option<Vec<V>> {
+    if crate::android::members::handles(kind) {
+        return crate::android::members::combine(kind, entries);
+    }
     if kind == "viewConstraints" {
         return super::constraints::group(entries);
     }

@@ -133,7 +133,7 @@ fn sibling_reads_distinguish_missing_observations_from_known_absence() {
 }
 
 fn group(kind: &str, facts: Value) -> Option<Value> {
-    let register = registry();
+    let register = Register::new(crate::AREAS).expect("integrated register");
     let Some(Registered::Group(group)) = register.kind(kind) else {
         panic!("group {kind}")
     };
@@ -169,6 +169,30 @@ fn group(kind: &str, facts: Value) -> Option<Value> {
         panic!("one property")
     };
     Some(json!({"property":write.property,"value":write.value}))
+}
+
+#[test]
+fn typed_members_keep_the_source_and_the_registered_part() {
+    let mut stops = json!([
+        {"platform":"Android","path":"R.attr.startColor","value":[0,128,255,255]},
+        {"platform":"Android","path":"R.attr.endColor","value":[255,128,0,255]}
+    ]);
+    let kind = "androidGradientStops";
+    let paint = group(kind, stops.clone()).expect("gradient");
+    assert_eq!(paint["property"], "fillLayers");
+    stops[1]["line"] = json!(2);
+    assert!(group(kind, stops).is_none());
+
+    let mut shadow = json!([
+        {"platform":"Compose","path":"androidx.compose.ui.graphics.Shadow.color","value":[0,128,255,255]},
+        {"platform":"Compose","path":"androidx.compose.ui.graphics.Shadow.offset","value":{"x":-4,"y":3},"unit":"px"},
+        {"platform":"Compose","path":"androidx.compose.ui.graphics.Shadow.blurRadius","value":5,"unit":"px"}
+    ]);
+    let kind = "composeShadowFields";
+    let write = group(kind, shadow.clone()).expect("Compose shadow");
+    assert_eq!(write["property"], "textShadow");
+    shadow[0] = json!({"platform":"Android","path":"R.attr.shadowColor","value":[0,128,255,255]});
+    assert!(group(kind, shadow).is_none());
 }
 
 #[test]

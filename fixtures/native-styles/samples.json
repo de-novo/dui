@@ -19623,6 +19623,98 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.bottom",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "textBackgroundHeight",
+    {
+     "kind": "keyword",
+     "value": "line"
+    }
+   ],
+   [
+    "textBackgroundSpreadBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.left",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "textBackgroundHeight",
+    {
+     "kind": "keyword",
+     "value": "line"
+    }
+   ],
+   [
+    "textBackgroundSpreadStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.right",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "textBackgroundHeight",
+    {
+     "kind": "keyword",
+     "value": "line"
+    }
+   ],
+   [
+    "textBackgroundSpreadEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.top",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "textBackgroundHeight",
+    {
+     "kind": "keyword",
+     "value": "line"
+    }
+   ],
+   [
+    "textBackgroundSpreadTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.cornerRadius",
   "value": 2,
   "unit": "dp",
@@ -20847,6 +20939,20 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.ui.text.style.LineHeightStyle.mode",
+  "value": "Fixed",
+  "style": [
+   [
+    "lineHeightMode",
+    {
+     "kind": "keyword",
+     "value": "fixed"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.ui.text.style.LineHeightStyle.trim",
   "value": "None",
   "style": [
@@ -20862,6 +20968,20 @@
     {
      "kind": "keyword",
      "value": "text text"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.style.TextDecoration.mask",
+  "value": 0,
+  "style": [
+   [
+    "textDecorationLine",
+    {
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],

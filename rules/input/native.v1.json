@@ -20,6 +20,13 @@
       "color": "Android/R.attr.outlineAmbientShadowColor"
     },
     {
+      "input": "Android/R.attr.angle",
+      "property": "fillLayers",
+      "kind": "androidGradientStops",
+      "part": "angle",
+      "groupUnresolved": true
+    },
+    {
       "input": "Android/R.attr.antialias",
       "property": "edgeRendering",
       "kind": "keyword",
@@ -289,6 +296,27 @@
         true
       ],
       "on": "calendarView"
+    },
+    {
+      "input": "Android/R.attr.centerColor",
+      "property": "fillLayers",
+      "kind": "androidGradientStops",
+      "part": "centerColor",
+      "groupUnresolved": true
+    },
+    {
+      "input": "Android/R.attr.centerX",
+      "property": "fillLayers",
+      "kind": "androidGradientStops",
+      "part": "centerX",
+      "groupUnresolved": true
+    },
+    {
+      "input": "Android/R.attr.centerY",
+      "property": "fillLayers",
+      "kind": "androidGradientStops",
+      "part": "centerY",
+      "groupUnresolved": true
     },
     {
       "input": "Android/R.attr.childIndicatorEnd",
@@ -740,6 +768,13 @@
       ]
     },
     {
+      "input": "Android/R.attr.endColor",
+      "property": "fillLayers",
+      "kind": "androidGradientStops",
+      "part": "endColor",
+      "groupUnresolved": true
+    },
+    {
       "input": "Android/R.attr.fadingEdgeLength",
       "property": "scrollEdgeEffectLength",
       "kind": "dimension"
@@ -873,6 +908,13 @@
       "property": "foregroundLayers",
       "kind": "androidForeground",
       "part": "mode"
+    },
+    {
+      "input": "Android/R.attr.gradientRadius",
+      "property": "fillLayers",
+      "kind": "androidGradientStops",
+      "part": "gradientRadius",
+      "groupUnresolved": true
     },
     {
       "input": "Android/R.attr.gravity",
@@ -2409,6 +2451,20 @@
       ]
     },
     {
+      "input": "Android/R.attr.startColor",
+      "property": "fillLayers",
+      "kind": "androidGradientStops",
+      "part": "startColor",
+      "groupUnresolved": true,
+      "context": [
+        {
+          "input": "Android/R.attr.useLevel",
+          "when": "present",
+          "reason": "A gradient with a level needs the resolved drawable"
+        }
+      ]
+    },
+    {
       "input": "Android/R.attr.statusBarColor",
       "property": "background",
       "kind": "rgba",
@@ -2729,6 +2785,18 @@
       "input": "Android/R.attr.trimPathStart",
       "property": "pathTrimStart",
       "kind": "opacity"
+    },
+    {
+      "input": "Android/R.attr.type",
+      "property": "fillLayers",
+      "kind": "androidGradientStops",
+      "part": "type",
+      "values": {
+        "linear": "linear",
+        "radial": "radial",
+        "sweep": "sweep"
+      },
+      "groupUnresolved": true
     },
     {
       "input": "Android/R.attr.typeface",
@@ -8856,6 +8924,27 @@
       }
     },
     {
+      "input": "Compose/androidx.compose.ui.graphics.Shadow.blurRadius",
+      "property": "textShadow",
+      "kind": "composeShadowFields",
+      "part": "blurRadius",
+      "groupUnresolved": true
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.Shadow.color",
+      "property": "textShadow",
+      "kind": "composeShadowFields",
+      "part": "color",
+      "groupUnresolved": true
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.Shadow.offset",
+      "property": "textShadow",
+      "kind": "composeShadowFields",
+      "part": "offset",
+      "groupUnresolved": true
+    },
+    {
       "input": "Compose/androidx.compose.ui.graphics.TransformOrigin.pivotFractionX",
       "property": "transformOriginX",
       "kind": "fraction"
@@ -9626,6 +9715,70 @@
       ]
     },
     {
+      "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.bottom",
+      "writes": [
+        {
+          "property": "textBackgroundSpreadBottom",
+          "kind": "signedDp"
+        },
+        {
+          "property": "textBackgroundHeight",
+          "kind": "constant",
+          "constant": "line",
+          "default": true
+        }
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.left",
+      "writes": [
+        {
+          "property": "textBackgroundSpreadStart",
+          "kind": "signedDp",
+          "mirrored": true,
+          "equalInput": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.right"
+        },
+        {
+          "property": "textBackgroundHeight",
+          "kind": "constant",
+          "constant": "line",
+          "default": true
+        }
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.right",
+      "writes": [
+        {
+          "property": "textBackgroundSpreadEnd",
+          "kind": "signedDp",
+          "mirrored": true,
+          "equalInput": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.left"
+        },
+        {
+          "property": "textBackgroundHeight",
+          "kind": "constant",
+          "constant": "line",
+          "default": true
+        }
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.top",
+      "writes": [
+        {
+          "property": "textBackgroundSpreadTop",
+          "kind": "signedDp"
+        },
+        {
+          "property": "textBackgroundHeight",
+          "kind": "constant",
+          "constant": "line",
+          "default": true
+        }
+      ]
+    },
+    {
       "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.cornerRadius",
       "writes": [
         {
@@ -10331,9 +10484,40 @@
       }
     },
     {
+      "input": "Compose/androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsFirstLineTop",
+      "property": "textBoxTrim",
+      "kind": "composeTrimEdges",
+      "part": "first",
+      "groupUnresolved": true,
+      "also": [
+        "textBoxEdge"
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsLastLineBottom",
+      "property": "textBoxTrim",
+      "kind": "composeTrimEdges",
+      "part": "last",
+      "groupUnresolved": true,
+      "also": [
+        "textBoxEdge"
+      ]
+    },
+    {
       "input": "Compose/androidx.compose.ui.text.style.LineHeightStyle.alignment",
       "property": "leadingDistribution",
       "kind": "composeRatio"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.style.LineHeightStyle.mode",
+      "property": "lineHeightMode",
+      "kind": "keyword",
+      "values": {
+        "Fixed": "fixed",
+        "Minimum": "minimum",
+        "Tight": "tight",
+        "PerLine": "per-line"
+      }
     },
     {
       "input": "Compose/androidx.compose.ui.text.style.LineHeightStyle.trim",
@@ -10356,6 +10540,17 @@
       ]
     },
     {
+      "input": "Compose/androidx.compose.ui.text.style.TextDecoration.mask",
+      "property": "textDecorationLine",
+      "kind": "keyword",
+      "values": {
+        "0": "none",
+        "1": "underline",
+        "2": "line-through",
+        "3": "underline line-through"
+      }
+    },
+    {
       "input": "Compose/androidx.compose.ui.text.style.TextGeometricTransform.scaleX",
       "property": "glyphScaleX",
       "kind": "positive"
@@ -10364,6 +10559,23 @@
       "input": "Compose/androidx.compose.ui.text.style.TextGeometricTransform.skewX",
       "property": "glyphSkewX",
       "kind": "composeSkew"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.style.TextIndent.firstLine",
+      "property": "textIndent",
+      "kind": "composeTextIndents",
+      "part": "first",
+      "groupUnresolved": true
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.style.TextIndent.restLine",
+      "property": "textIndent",
+      "kind": "composeTextIndents",
+      "part": "rest",
+      "groupUnresolved": true,
+      "also": [
+        "paddingStart"
+      ]
     },
     {
       "input": "Flutter/cupertino.CupertinoButton.focusColor",
