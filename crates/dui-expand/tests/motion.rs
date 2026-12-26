@@ -741,4 +741,76 @@ mod named_timelines {
             }
         }
     }
+
+    // Keep the original omitted-driver cases intact. A later shorthand resets the
+    // named timeline to the clock. Pausing makes its first and middle frames
+    // independent of how long the reference renderer takes to settle.
+    #[test]
+    fn unbound_names_are_distinct_from_removed_and_reset_animations() {
+        for family in ["scroll", "view", "scope"] {
+            let original = timeline_css(family, "omitted");
+            let (target, index) = if family == "scope" {
+                ("parent", 0)
+            } else {
+                ("child", 1)
+            };
+            for (phase, rule) in [
+                ("no-animation", "animation-name:none"),
+                ("reset", "animation:fade 1s linear both paused"),
+                ("midpoint", "animation:fade 1s linear -500ms both paused"),
+                ("delay-none", "animation-delay:1s;animation-fill-mode:none"),
+                (
+                    "delay-backwards",
+                    "animation-delay:1s;animation-fill-mode:backwards",
+                ),
+                ("delay-both", "animation-delay:1s;animation-fill-mode:both"),
+                ("reverse", "animation-direction:reverse"),
+            ] {
+                let css = format!("{original}.{target}{{{rule}}}");
+                let expansion = motion(&css);
+                let animations = &expansion.expanded.model.animations;
+                let expected = match phase {
+                    "no-animation" => {
+                        assert!(animations.is_empty());
+                        assert!(expansion.notes.is_empty());
+                        Some(0.2)
+                    }
+                    "reset" | "midpoint" => {
+                        let animation = only(&expansion);
+                        assert_eq!(animation.timeline, None);
+                        assert!(animation.timing.paused);
+                        let delay = (phase == "midpoint").then_some(-500.);
+                        assert_eq!(animation.timing.delay_ms, delay);
+                        Some(if phase == "midpoint" { 0.5 } else { 0. })
+                    }
+                    _ => {
+                        assert!(animations.is_empty());
+                        assert!(expansion.notes.iter().any(|note| matches!(
+                            note.kind, MotionNoteKind::Open(reason) if reason.contains("no matching named timeline")
+                        )), "{css} {:?}", expansion.notes);
+                        None
+                    }
+                };
+                // A missing binding has no Rust playback result. Do not equate
+                // the static underlying declaration with a sampled animation.
+                let opacity = expected.map(|wanted: f64| {
+                    [0., 1500.].map(|ms| {
+                        let values = at(&expansion, ms, P::Opacity);
+                        let Some(V::Number { value }) = &values[index] else {
+                            panic!("missing opacity for {css}")
+                        };
+                        assert!((*value - wanted).abs() < 1e-6, "{css} {value}");
+                        *value
+                    })
+                });
+                println!(
+                    "timeline-control {}",
+                    json!({
+                        "family":family,"phase":phase,"css":css,"animations":animations,
+                        "notes":format!("{:?}",expansion.notes),"opacity":opacity
+                    })
+                );
+            }
+        }
+    }
 }

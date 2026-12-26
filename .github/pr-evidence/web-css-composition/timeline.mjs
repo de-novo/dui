@@ -5,6 +5,13 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { ChromeCdp } from "../../../adapters/render-web/src/chrome.ts";
 import { records, sizes } from "./proof.mjs";
+import {
+  checkControl,
+  checkEffect,
+  checkOriginal,
+  controls,
+  endpoints,
+} from "./timeline-checks.mjs";
 
 async function observe(css, family) {
   document.querySelector("style").textContent = css;
@@ -23,11 +30,21 @@ async function observe(css, family) {
     parent.scrollTop = offset;
     await settle();
     const style = getComputedStyle(target);
-    const animation = target.getAnimations()[0];
+    const animations = target.getAnimations();
+    const animation = animations[0];
     const timeline = animation?.timeline;
     samples.push({
       offset: parent.scrollTop,
       opacity: Number(style.opacity),
+      count: animations.length,
+      nullTimeline: timeline === null,
+      animationTime: animation?.currentTime?.toString() ?? null,
+      animation: style.animationName,
+      direction: style.animationDirection,
+      state: style.animationPlayState,
+      fill: style.animationFillMode,
+      delay: style.animationDelay,
+      progress: animation?.effect?.getComputedTiming().progress ?? null,
       current: timeline?.currentTime?.toString() ?? null,
       driver: timeline?.constructor.name ?? null,
       source: timeline?.source?.className ?? null,
@@ -48,6 +65,8 @@ async function observe(css, family) {
 
 const out = resolve(process.argv[2]);
 const rows = records(out, "motion.log", "timeline-input");
+const pairs = records(out, "motion.log", "timeline-control");
+const controlObservations = [];
 const failures = [];
 const observations = [];
 const cases = [
@@ -64,6 +83,16 @@ assert.deepEqual(
     ]),
   ),
 );
+assert.deepEqual(
+  pairs.map((r) => [r.family, r.phase]),
+  cases.flatMap(([family]) => controls.map((phase) => [family, phase])),
+);
+for (const pair of pairs) {
+  const omitted = rows.find(
+    (r) => r.family === pair.family && r.phase === "omitted",
+  );
+  assert.ok(pair.css.startsWith(omitted.css));
+}
 const html = join(out, "timeline.html");
 fs.writeFileSync(
   html,
@@ -72,7 +101,8 @@ fs.writeFileSync(
 const browser = await ChromeCdp.launch();
 try {
   for (const [w, h] of sizes) {
-    for (const { family, phase, css, samples, animations, notes } of rows) {
+    for (const row of [...rows, ...pairs]) {
+      const { family, phase, css } = row;
       const page = await browser.page(w, h);
       const id = { w, family, phase };
       try {
@@ -83,38 +113,17 @@ try {
           "(" + observe.toString() + ")(" + args + ")",
           true,
         );
-        observations.push({ ...id, actual });
-        assert.deepEqual([actual.height, actual.content], [100, 300]);
-        assert.deepEqual(
-          actual.samples.map((s) => s.offset),
-          [0, 50, 100, 150, 200],
+        const paired = controls.includes(phase);
+        const observed = paired ? controlObservations : observations;
+        observed.push({ ...id, actual });
+        const frames = endpoints(
+          rows.find((r) => r.family === family && r.phase === "present"),
         );
-        if (["present", "wrong", "no-range"].includes(phase)) {
-          assert.equal(animations.length, 1);
-          assert.equal(samples.length, 5);
-          for (const [i, s] of actual.samples.entries()) {
-            const model = samples[i];
-            assert.equal(s.offset, model.offset);
-            assert.equal(s.name, "--Read");
-            assert.equal(s.source, "parent");
-            assert.equal(s.subject, family === "scroll" ? null : "child");
-            assert.equal(s.axis, "y");
-            assert.ok(
-              s.current?.endsWith("%") &&
-                Math.abs(parseFloat(s.current) / 100 - model.progress) < 1e-6,
-            );
-            assert.ok(Math.abs(s.opacity - model.opacity) < 1e-6);
-          }
-        } else {
-          assert.deepEqual(animations, []);
-          assert.deepEqual(samples, []);
-          assert.match(notes, /Open/);
-          // Chrome can account for non-auto insets. The converter leaves them open.
-          if (phase !== "inset")
-            assert.ok(actual.samples.every((s) => s.opacity === 0.2));
-        }
+        if (paired) checkControl(row, actual, frames);
+        else checkOriginal(row, actual, frames);
+        checkEffect(row, actual);
       } catch (error) {
-        failures.push({ ...id, error: String(error) });
+        failures.push({ ...id, error: String(error), stack: error.stack });
       } finally {
         await browser.closePage(page);
       }
@@ -123,7 +132,11 @@ try {
 } finally {
   fs.writeFileSync(
     join(out, "timeline.json"),
-    JSON.stringify({ rows, observations, failures }, null, 2) + "\n",
+    JSON.stringify(
+      { rows, observations, pairs, controlObservations, failures },
+      null,
+      2,
+    ) + "\n",
   );
   await browser.close();
 }

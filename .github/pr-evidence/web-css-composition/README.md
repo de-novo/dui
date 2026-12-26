@@ -31,7 +31,17 @@ The `axis_inputs::` tests emit 25 expanded models from compiled CSS. Each has a 
 
 `named_timelines::` tests a parent scroll source, a child view subject and a parent target with a descendant view subject exposed by `timeline-scope`. The Rust test checks the exact expanded node IDs, Y axis, range and sampled opacity. The source replay measures scroll positions 0, 50, 100, 150 and 200 px in a 100 px scrollport with 300 px of content. The corresponding progress inputs to Rust are offset / 200 for scroll and (offset + 100) / 400 for view. A missing progress input must leave an open note.
 
-`timeline.json` preserves 15 CSS cases, their typed animations or open reasons, and Chrome observations at both widths. Each family compares a 25%–75% range, wrong 0%–50% longhands and an omitted range. Omitting the definition or scope, changing name case or naming a different scope must leave the model open without a clock animation. Chrome can measure a non-auto view inset. The model leaves that case open and the replay records Chrome's result separately. These are conversion and supplied-progress sampling checks only. They do not demonstrate live GPUI scrolling or painting.
+`timeline.json` preserves 15 CSS cases, their typed animations or open reasons, and Chrome observations at both widths. Each family compares a 25%–75% range, wrong 0%–50% longhands and an omitted range. Omitting the definition or scope, changing name case or naming a different scope must leave the model open without a clock animation. For the unsupported 10 px view inset, Chrome's visibility interval spans 80 px. Check (offset + 90) / 380 against Chrome while requiring the converter to keep the geometry gap open.
+
+A [name with no matching timeline](https://drafts.csswg.org/css-animations-2/#animation-timeline) can still have a CSS animation. Check the null timeline, current timeline time, axis, source and subject at every offset. The animation itself [starts with a hold time](https://drafts.csswg.org/web-animations-1/#playing-an-animation) of zero. For the original zero-delay fade, compare its opacity with the first typed keyframe. The underlying opacity of 0.2 alone cannot tell whether the animation exists.
+
+The separate `pairs` and `controlObservations` arrays retain seven controls per family at both widths. Each appends one rule to that family's omitted case.
+
+- Removing the animation name exposes 0.2 and leaves no animation object. Reversing the animation starts on the last keyframe.
+- With a positive delay, [backwards and both fill](https://drafts.csswg.org/css-animations-1/#animation-fill-mode) show the first keyframe. No fill exposes the underlying opacity during the delay.
+- A later shorthand resets the timeline to the document clock. Pause at zero with either zero delay or a negative half-second delay to check the first frame and midpoint against Rust at 0 and 1500 ms.
+
+These checks establish conversion and supplied-progress sampling only. A Rust open note has no playback sample. The Chrome observations do not establish live GPUI scrolling or painting.
 
 ## Isolated mapping audit
 
