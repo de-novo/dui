@@ -472,6 +472,7 @@ impl Builder<'_> {
             inline_truncation_overflow_y: keyword(&style.values, sm::StyleProperty::OverflowY)
                 .map(str::to_owned),
             inline_rtl: keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl"),
+            text_box_edge: crate::engine::text_box_edge::TextBoxEdge::of(style),
             inline_container_style: text_style,
             truncation_position: truncation::Position::of(style),
             ..record

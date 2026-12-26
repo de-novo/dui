@@ -1,0 +1,13 @@
+# Material cursor width and EditableText controls
+
+Flutter 3.50.4 stable (fd84ba6db8) on the Android target. The [Material host](../../../scripts/platforms/flutter-host/test/material_caret_test.dart) constructs TextField without cursorWidth, then separately with 6 and 10 dp. The public EditableText getter and RenderEditable cursor rectangle report 2 dp on omission. The [widget look](../../../rules/controls/flutter.v1.json) supplies that default after author removal. Deleting the width from a bare input has a different meaning.
+
+The three empty fields inherit an 18 dp DefaultTextStyle and set a 16 dp TextStyle in Droid Sans Fallback. The [SDK inputs](sdk) contain declarations, independent geometry records and full windows. [Direct outputs](dui) match at 390×844 and 1440×920, both 1× and 2×. Each [score](scores.json) records pairwise visible changes and the measured local and root units at 6 and 10 dp. All 80 equivalent declarations and their 80 deletions preserve the exact pixels, boxes, text and measured font context of their respective controls. Missing face and missing glyph tests cover both contexts at all four settings.
+
+Run the SDK test with DUI_CARET_METRICS_OUT set to an empty directory and compare that directory to sdk. With the native map, expand_controls and draw-models built, replay from the repository root with `node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host flutter-caret --metric-lengths --out target/caret`. Add `--proofs FILE` to update only this host in a copy of the ledger.
+
+## Unverified controls
+
+The [layer host](../../../scripts/platforms/flutter-host/test/caret_layers_test.dart) reads the constructor default of false. It draws H, █, ■ and 水 at 20 and 32 dp. The [layer table](layers.json) counts differing pixels for implicit, below, above, author deletion exposing the default, and raw deletion. The last control deliberately removes the widget context. No glyph and size combination is exact for all three SDK states across both densities. Representative [facts](layer) retain the effective default and authored alternatives.
+
+The [corner table](corners.json) uses the [earlier square and rounded controls](../flutter-caret). The eight square windows match. The 16 rounded windows differ only inside the physical corner quadrants. The table counts differing pixels, positions with asymmetric reflected red samples and absolute red error for GPUI and a circular-area estimate using 128 midpoint slices per pixel. Reflected samples differ at some radii and the estimate increases error in some windows. Neither this estimate nor SDK pixels feed drawing.
