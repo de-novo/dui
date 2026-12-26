@@ -3785,6 +3785,29 @@
    "source": "https://developer.apple.com/documentation/appkit",
    "cases": [
     {
+     "type": "AppKit.NSBezierPath.LineCapStyle",
+     "names": [
+      "butt",
+      "round",
+      "square"
+     ]
+    },
+    {
+     "type": "AppKit.NSBezierPath.LineJoinStyle",
+     "names": [
+      "miter",
+      "round",
+      "bevel"
+     ]
+    },
+    {
+     "type": "AppKit.NSBezierPath.WindingRule",
+     "names": [
+      "nonZero",
+      "evenOdd"
+     ]
+    },
+    {
      "type": "AppKit.NSScrollEdgeEffectStyle",
      "names": [
       "automaticStyle",
