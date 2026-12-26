@@ -1,0 +1,104 @@
+import assert from "node:assert/strict";
+import { join } from "node:path";
+import { test } from "node:test";
+import { repoRoot } from "./chrome-models.mjs";
+import { summarize } from "./metric-lengths.mts";
+import { family, inputs, read, wrongFace } from "./metric-lengths/flutter.mts";
+import {
+  alternatives,
+  effect,
+  restored,
+  samePicture,
+  units,
+  type Report,
+} from "./metric-lengths/proof.mts";
+import { cellUses, sameLength } from "./platform-proofs.mjs";
+import { readPng } from "./png.mjs";
+
+const archive = join(repoRoot, ".github/pr-evidence/flutter-metric-lengths");
+const native = join(archive, "390x844/native");
+const { given } = inputs(native);
+// This test fixture contains the font measurements of the GPUI control.
+// The checker obtains fresh measurements from each draw-models invocation.
+const report: Report = {
+  fontUnits: read(join(archive, "font-units.json")),
+  boxes: read(join(native, "given.boxes.json")).map(
+    ([x, y, width, height]: number[], index: number) => ({
+      id: ["case", "case.0", "case.0.0"][index],
+      x,
+      y,
+      width,
+      height,
+    }),
+  ),
+  texts: [],
+  open: [],
+  unresolved: [],
+  unrenderable: [],
+};
+
+test("each element or root unit changes only the chosen SDK length", () => {
+  for (const p of ["widthStep", "heightStep"]) {
+    const variants = alternatives(given, p, report, family);
+    assert.equal(variants.length, 10);
+    for (const { tree, unit, cell, value, basis, original } of variants) {
+      const expected = structuredClone(given);
+      const selected = expected.children[0].style.find((d) => d.property === p);
+      assert.ok(selected);
+      assert.equal(Math.fround(value * basis), original.value);
+      selected.value = { ...selected.value, value, unit };
+      assert.deepEqual(tree, expected);
+      assert.ok(cellUses(tree).has(cell));
+      assert.equal(sameLength(original, "length:" + unit, {}), undefined);
+    }
+  }
+});
+
+test("no guessed units for a missing, mismatched or incomplete measurement", () => {
+  for (const id of ["case", "case.0"]) {
+    const copy = structuredClone(report);
+    delete copy.fontUnits[id];
+    assert.throws(() => alternatives(given, "widthStep", copy, family));
+    for (const key of ["family", "size", ...units]) {
+      const broken = structuredClone(report);
+      Object.assign(broken.fontUnits[id], { [key]: key === "family" ? "Roboto Mono" : 0 });
+      assert.throws(() => alternatives(given, "widthStep", broken, family));
+    }
+  }
+  const swapped = structuredClone(report);
+  const own = swapped.fontUnits["case.0"];
+  assert.ok(!("unavailable" in own));
+  own.rch = own.ch;
+  assert.throws(() => alternatives(given, "widthStep", swapped, family), /wrong root/);
+  assert.throws(() => alternatives(wrongFace(given, "Roboto Mono"), "widthStep", report, family));
+});
+
+test("skip ambiguous, zero, context-changing and unresolved values", () => {
+  const altered = structuredClone(given);
+  const step = altered.children[0].style.find((d) => d.property === "widthStep");
+  assert.ok(step);
+  step.value.value = 0;
+  assert.throws(() => alternatives(altered, "widthStep", report, family));
+  assert.throws(() => alternatives(given, "fontSize", report, family));
+  assert.throws(() =>
+    alternatives({ ...given, unresolvedStyle: [{}] }, "widthStep", report, family),
+  );
+  const repeated = structuredClone(given);
+  repeated.style.push(step);
+  assert.throws(() => alternatives(repeated, "widthStep", report, family), /ambiguous/);
+});
+
+test("a pixel match cannot mask layout drift, a placeholder or an invisible control", () => {
+  const shifted = structuredClone(report);
+  shifted.boxes[1].x += 1;
+  assert.throws(() => restored(report, shifted));
+  for (const key of ["open", "unresolved", "unrenderable"]) {
+    assert.throws(() => restored(report, { ...report, [key]: ["gap"] }));
+  }
+  const image = readPng(join(native, "given-1.png"));
+  const other = readPng(join(native, "otherWidth-1.png"));
+  assert.throws(() => samePicture(image, other));
+  assert.throws(() => effect(image, image));
+  assert.ok(effect(image, other) > 8);
+  assert.throws(() => summarize([]), /incomplete proof/);
+});
