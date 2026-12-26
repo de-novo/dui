@@ -26,6 +26,9 @@ export const view = (action, index = -1) => (context) => {
   const out = plan("view", { action, value, path, yAxis, size }, context);
   if (out.take) take(rule[out.take]);
   if (out.empty) return { gives: [] };
+  if (out.model?.property === "maskBorder") {
+    for (const [edge, n] of Object.entries(out.model.value.slice)) if (n === null) out.model.value.slice[edge] = NaN;
+  }
   if (out.model) return { gives: [like("model", undefined, { model: out.model })] };
   if (out.content) return { gives: Object.entries(out.content).map(([property, item]) =>
     like("model", undefined, { on: "content", model: { property, value: item } })) };
