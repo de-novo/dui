@@ -25,21 +25,27 @@ public final class LengthWindows {
     Studio studio = new Studio(new File(args[0]), Library.app(res));
     List<Spec> files = LayoutCases.of(res);
     if (files.isEmpty()) throw new IllegalStateException("missing layouts");
+    boolean metrics = args.length == 4 && args[3].equals("--metrics");
     for (int scale : List.of(1, 2)) {
-      draw(studio, files, Path.of(args[2]), 390, 844, scale);
-      draw(studio, files, Path.of(args[2]), 1440, 920, scale);
+      draw(studio, files, Path.of(args[2]), 390, 844, scale, metrics ? res.toPath() : null);
+      draw(studio, files, Path.of(args[2]), 1440, 920, scale, metrics ? res.toPath() : null);
     }
     studio.log.errors.forEach(System.err::println);
     System.exit(studio.log.errors.isEmpty() ? 0 : 1);
   }
 
-  private static void draw(Studio studio, List<Spec> files, Path out, int w, int h, int scale) throws Exception {
+  private static void draw(Studio studio, List<Spec> files, Path out, int w, int h, int scale, Path resources) throws Exception {
     Path folder = Files.createDirectories(out.resolve(w + "x" + h).resolve(Integer.toString(scale)));
     RenderSession session = studio.open(Design.DEVICE.light, new Screen(false, scale), w, h);
     try {
       Clock clock = new Clock(session);
       FrameLayout page = (FrameLayout) session.getRootViews().get(0).getViewObject();
       for (Spec file : files) {
+        String stem = file.source.replace(".xml", "");
+        if (resources != null && stem.startsWith("invalid_")) {
+          session.execute(() -> TextSizes.invalid(page, resources.resolve("layout").resolve(file.source), folder.resolve(stem + ".txt")));
+          continue;
+        }
         session.execute(() -> {
           page.removeAllViews();
           FrameLayout view = (FrameLayout) file.build.in(page.getContext(), Set.of());
@@ -55,13 +61,13 @@ public final class LengthWindows {
         clock.frame();
         clock.frame();
         clock.settle();
-        String stem = file.source.replace(".xml", "");
         try (RecyclableImage image = session.getRecyclableImage()) {
           ImageIO.write(image.getCopy(0, 0, w * scale, h * scale), "png", folder.resolve(stem + ".png").toFile());
         }
         session.execute(() -> {
           FrameLayout room = (FrameLayout) page.getChildAt(0);
           View child = room.getChildAt(0);
+          if (resources != null) TextSizes.record(child, folder.resolve(stem + ".txt"));
           System.out.printf("%s/%s %d %d %d %d %d %d%n", w + "x" + h + "/" + scale, stem,
               room.getLeft() + child.getLeft(), room.getTop() + child.getTop(), child.getWidth(), child.getHeight(), child.getScrollX(), child.getScrollY());
         });
