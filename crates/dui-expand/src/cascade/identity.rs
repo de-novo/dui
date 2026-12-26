@@ -58,6 +58,10 @@ fn signature_fingerprint(signature: &ElementCascadeSignature) -> u64 {
         &[direction, signature.inline_style_possible as u8],
     );
     hash_bytes(&mut hash, format!("{:?}", signature.inline_axes).as_bytes());
+    if let Some(text) = &signature.inline_transform {
+        hash_bytes(&mut hash, &(text.len() as u64).to_le_bytes());
+        hash_bytes(&mut hash, text.as_bytes());
+    }
     hash_bytes(
         &mut hash,
         &(signature.inline_custom_properties.len() as u64).to_le_bytes(),

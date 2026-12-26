@@ -74,6 +74,12 @@ pub(super) fn element_context_id(ctx: ElementCascadeCtx<'_>) -> usize {
             ),
             inline_style_possible: ctx.tree.element(index).inline_possible.style
                 || ctx.tree.element(index).attrs_open,
+            inline_transform: ctx
+                .tree
+                .element(index)
+                .inline_transform
+                .signature()
+                .map(str::to_owned),
             inline_custom_properties: ctx.tree.element(index).inline_custom_properties.clone(),
             inline_animation_declarations: ctx
                 .tree

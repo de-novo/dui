@@ -1,0 +1,456 @@
+{
+  "transform-1-chain": {
+    "declarations": [
+      {
+        "cssProperty": "transform",
+        "from": {
+          "location": {"column": 207, "end": 248, "file": "pages/transform-1-chain.html", "line": 2, "start": 222},
+          "syntax": "stylesheet",
+          "text": "transform:translateX(18px)"
+        },
+        "important": false,
+        "longhands": [
+          {
+            "cssProperty": "transform",
+            "value": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 18}, "y": {"unit": "px", "value": 0}}}]}
+          }
+        ]
+      },
+      {
+        "cssProperty": "transform",
+        "from": {
+          "location": {"column": 292, "end": 324, "file": "pages/transform-1-chain.html", "line": 2, "start": 307},
+          "syntax": "stylesheet",
+          "text": "transform:inherit"
+        },
+        "important": false,
+        "longhands": [{"cssProperty": "transform", "value": {"kind": "keyword", "value": "inherit"}}]
+      },
+      {
+        "cssProperty": "transform",
+        "from": {
+          "location": {"column": 418, "end": 459, "file": "pages/transform-1-chain.html", "line": 2, "start": 433},
+          "syntax": "stylesheet",
+          "text": "transform:translateX(18px)"
+        },
+        "important": false,
+        "longhands": [
+          {
+            "cssProperty": "transform",
+            "value": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 18}, "y": {"unit": "px", "value": 0}}}]}
+          }
+        ]
+      },
+      {
+        "cssProperty": "transform",
+        "from": {
+          "location": {"column": 450, "end": 482, "file": "pages/transform-1-chain.html", "line": 2, "start": 465},
+          "syntax": "stylesheet",
+          "text": "transform:inherit"
+        },
+        "important": false,
+        "longhands": [{"cssProperty": "transform", "value": {"kind": "keyword", "value": "inherit"}}]
+      },
+      {
+        "cssProperty": "transform",
+        "from": {
+          "location": {"column": 476, "end": 508, "file": "pages/transform-1-chain.html", "line": 2, "start": 491},
+          "syntax": "stylesheet",
+          "text": "transform:inherit"
+        },
+        "important": false,
+        "longhands": [{"cssProperty": "transform", "value": {"kind": "keyword", "value": "inherit"}}]
+      }
+    ],
+    "before": [
+      ["body", [{"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 18}, "y": {"unit": "px", "value": 0}}}]}]],
+      [
+        "main",
+        [{"kind": "unresolved", "reason": "CSS transform winner cannot be represented in 2D transform composition", "text": "transform:inherit"}]
+      ],
+      [
+        "section",
+        [{"kind": "unresolved", "reason": "CSS transform winner cannot be represented in 2D transform composition", "text": "transform:inherit"}]
+      ]
+    ],
+    "after": [
+      ["body", [{"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 18}, "y": {"unit": "px", "value": 0}}}]}]],
+      ["main", [{"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 18}, "y": {"unit": "px", "value": 0}}}]}]],
+      ["section", [{"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 18}, "y": {"unit": "px", "value": 0}}}]}]]
+    ]
+  },
+  "contrast-translate-parent-composed-inherit": {
+    "declarations": [
+      {
+        "cssProperty": "translate",
+        "from": {
+          "location": {"column": 271, "end": 306, "file": "pages/contrast-translate-parent-composed-inherit.html", "line": 2, "start": 286},
+          "syntax": "stylesheet",
+          "text": "translate:16px 10px;"
+        },
+        "important": false,
+        "longhands": [
+          {
+            "cssProperty": "translate",
+            "value": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 16}, "y": {"unit": "px", "value": 10}}}]}
+          }
+        ]
+      },
+      {
+        "cssProperty": "transform",
+        "from": {
+          "location": {"column": 291, "end": 332, "file": "pages/contrast-translate-parent-composed-inherit.html", "line": 2, "start": 306},
+          "syntax": "stylesheet",
+          "text": "transform:translateY(12px)"
+        },
+        "important": false,
+        "longhands": [
+          {
+            "cssProperty": "transform",
+            "value": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 0}, "y": {"unit": "px", "value": 12}}}]}
+          }
+        ]
+      },
+      {
+        "cssProperty": "translate",
+        "from": {
+          "location": {"column": 390, "end": 423, "file": "pages/contrast-translate-parent-composed-inherit.html", "line": 2, "start": 405},
+          "syntax": "stylesheet",
+          "text": "translate:inherit;"
+        },
+        "important": false,
+        "longhands": [{"cssProperty": "translate", "value": {"kind": "keyword", "value": "inherit"}}]
+      }
+    ],
+    "before": [
+      ["body", []],
+      [
+        "main",
+        [
+          {
+            "kind": "transforms",
+            "operations": [
+              {"translate": {"x": {"unit": "px", "value": 0}, "y": {"unit": "px", "value": 12}}},
+              {"translate": {"x": {"unit": "px", "value": 16}, "y": {"unit": "px", "value": 10}}}
+            ]
+          }
+        ]
+      ],
+      [
+        "section",
+        [{"kind": "unresolved", "reason": "CSS translate winner cannot be represented in 2D transform composition", "text": "translate:inherit;"}]
+      ]
+    ],
+    "after": [
+      ["body", []],
+      [
+        "main",
+        [
+          {
+            "kind": "transforms",
+            "operations": [
+              {"translate": {"x": {"unit": "px", "value": 0}, "y": {"unit": "px", "value": 12}}},
+              {"translate": {"x": {"unit": "px", "value": 16}, "y": {"unit": "px", "value": 10}}}
+            ]
+          }
+        ]
+      ],
+      ["section", [{"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 16}, "y": {"unit": "px", "value": 10}}}]}]]
+    ]
+  },
+  "contrast-translate-child-composed-inherit": {
+    "declarations": [
+      {
+        "cssProperty": "translate",
+        "from": {
+          "location": {"column": 270, "end": 305, "file": "pages/contrast-translate-child-composed-inherit.html", "line": 2, "start": 285},
+          "syntax": "stylesheet",
+          "text": "translate:16px 10px;"
+        },
+        "important": false,
+        "longhands": [
+          {
+            "cssProperty": "translate",
+            "value": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 16}, "y": {"unit": "px", "value": 10}}}]}
+          }
+        ]
+      },
+      {
+        "cssProperty": "translate",
+        "from": {
+          "location": {"column": 363, "end": 396, "file": "pages/contrast-translate-child-composed-inherit.html", "line": 2, "start": 378},
+          "syntax": "stylesheet",
+          "text": "translate:inherit;"
+        },
+        "important": false,
+        "longhands": [{"cssProperty": "translate", "value": {"kind": "keyword", "value": "inherit"}}]
+      },
+      {
+        "cssProperty": "transform",
+        "from": {
+          "location": {"column": 381, "end": 422, "file": "pages/contrast-translate-child-composed-inherit.html", "line": 2, "start": 396},
+          "syntax": "stylesheet",
+          "text": "transform:translateX(12px)"
+        },
+        "important": false,
+        "longhands": [
+          {
+            "cssProperty": "transform",
+            "value": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 12}, "y": {"unit": "px", "value": 0}}}]}
+          }
+        ]
+      }
+    ],
+    "before": [
+      ["body", []],
+      ["main", [{"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 16}, "y": {"unit": "px", "value": 10}}}]}]],
+      [
+        "section",
+        [{"kind": "unresolved", "reason": "CSS translate winner cannot be represented in 2D transform composition", "text": "translate:inherit;"}]
+      ]
+    ],
+    "after": [
+      ["body", []],
+      ["main", [{"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 16}, "y": {"unit": "px", "value": 10}}}]}]],
+      [
+        "section",
+        [
+          {
+            "kind": "transforms",
+            "operations": [
+              {"translate": {"x": {"unit": "px", "value": 12}, "y": {"unit": "px", "value": 0}}},
+              {"translate": {"x": {"unit": "px", "value": 16}, "y": {"unit": "px", "value": 10}}}
+            ]
+          }
+        ]
+      ]
+    ]
+  },
+  "contrast-parent-distinct-inherit": {
+    "declarations": [
+      {
+        "cssProperty": "transform",
+        "from": {
+          "location": {"column": 261, "end": 303, "file": "pages/contrast-parent-distinct-inherit.html", "line": 2, "start": 276},
+          "syntax": "stylesheet",
+          "text": "transform:translateX(18px);"
+        },
+        "important": false,
+        "longhands": [
+          {
+            "cssProperty": "transform",
+            "value": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 18}, "y": {"unit": "px", "value": 0}}}]}
+          }
+        ]
+      },
+      {
+        "cssProperty": "translate",
+        "from": {
+          "location": {"column": 288, "end": 319, "file": "pages/contrast-parent-distinct-inherit.html", "line": 2, "start": 303},
+          "syntax": "stylesheet",
+          "text": "translate:0 12px"
+        },
+        "important": false,
+        "longhands": [
+          {
+            "cssProperty": "translate",
+            "value": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 0}, "y": {"unit": "px", "value": 12}}}]}
+          }
+        ]
+      },
+      {
+        "cssProperty": "transform",
+        "from": {
+          "location": {"column": 377, "end": 410, "file": "pages/contrast-parent-distinct-inherit.html", "line": 2, "start": 392},
+          "syntax": "stylesheet",
+          "text": "transform:inherit;"
+        },
+        "important": false,
+        "longhands": [{"cssProperty": "transform", "value": {"kind": "keyword", "value": "inherit"}}]
+      }
+    ],
+    "before": [
+      ["body", []],
+      [
+        "main",
+        [
+          {
+            "kind": "transforms",
+            "operations": [
+              {"translate": {"x": {"unit": "px", "value": 18}, "y": {"unit": "px", "value": 0}}},
+              {"translate": {"x": {"unit": "px", "value": 0}, "y": {"unit": "px", "value": 12}}}
+            ]
+          }
+        ]
+      ],
+      [
+        "section",
+        [{"kind": "unresolved", "reason": "CSS transform winner cannot be represented in 2D transform composition", "text": "transform:inherit;"}]
+      ]
+    ],
+    "after": [
+      ["body", []],
+      [
+        "main",
+        [
+          {
+            "kind": "transforms",
+            "operations": [
+              {"translate": {"x": {"unit": "px", "value": 18}, "y": {"unit": "px", "value": 0}}},
+              {"translate": {"x": {"unit": "px", "value": 0}, "y": {"unit": "px", "value": 12}}}
+            ]
+          }
+        ]
+      ],
+      ["section", [{"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 18}, "y": {"unit": "px", "value": 0}}}]}]]
+    ]
+  },
+  "contrast-rotate-child-composed-inherit": {
+    "declarations": [
+      {
+        "cssProperty": "rotate",
+        "from": {
+          "location": {"column": 267, "end": 295, "file": "pages/contrast-rotate-child-composed-inherit.html", "line": 2, "start": 282},
+          "syntax": "stylesheet",
+          "text": "rotate:90deg;"
+        },
+        "important": false,
+        "longhands": [{"cssProperty": "rotate", "value": {"kind": "transforms", "operations": [{"rotate": {"degrees": 90}}]}}]
+      },
+      {
+        "cssProperty": "rotate",
+        "from": {
+          "location": {"column": 353, "end": 383, "file": "pages/contrast-rotate-child-composed-inherit.html", "line": 2, "start": 368},
+          "syntax": "stylesheet",
+          "text": "rotate:inherit;"
+        },
+        "important": false,
+        "longhands": [{"cssProperty": "rotate", "value": {"kind": "keyword", "value": "inherit"}}]
+      },
+      {
+        "cssProperty": "transform",
+        "from": {
+          "location": {"column": 368, "end": 409, "file": "pages/contrast-rotate-child-composed-inherit.html", "line": 2, "start": 383},
+          "syntax": "stylesheet",
+          "text": "transform:translateX(12px)"
+        },
+        "important": false,
+        "longhands": [
+          {
+            "cssProperty": "transform",
+            "value": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 12}, "y": {"unit": "px", "value": 0}}}]}
+          }
+        ]
+      }
+    ],
+    "before": [
+      ["body", []],
+      ["main", [{"kind": "transforms", "operations": [{"rotate": {"degrees": 90}}]}]],
+      [
+        "section",
+        [{"kind": "unresolved", "reason": "CSS rotate winner cannot be represented in 2D transform composition", "text": "rotate:inherit;"}]
+      ]
+    ],
+    "after": [
+      ["body", []],
+      ["main", [{"kind": "transforms", "operations": [{"rotate": {"degrees": 90}}]}]],
+      [
+        "section",
+        [
+          {
+            "kind": "transforms",
+            "operations": [{"translate": {"x": {"unit": "px", "value": 12}, "y": {"unit": "px", "value": 0}}}, {"rotate": {"degrees": 90}}]
+          }
+        ]
+      ]
+    ]
+  },
+  "contrast-scale-parent-composed-inherit": {
+    "declarations": [
+      {
+        "cssProperty": "scale",
+        "from": {
+          "location": {"column": 267, "end": 292, "file": "pages/contrast-scale-parent-composed-inherit.html", "line": 2, "start": 282},
+          "syntax": "stylesheet",
+          "text": "scale:0.5;"
+        },
+        "important": false,
+        "longhands": [{"cssProperty": "scale", "value": {"kind": "transforms", "operations": [{"scale": {"x": 0.5, "y": 0.5}}]}}]
+      },
+      {
+        "cssProperty": "transform",
+        "from": {
+          "location": {"column": 277, "end": 318, "file": "pages/contrast-scale-parent-composed-inherit.html", "line": 2, "start": 292},
+          "syntax": "stylesheet",
+          "text": "transform:translateY(12px)"
+        },
+        "important": false,
+        "longhands": [
+          {
+            "cssProperty": "transform",
+            "value": {"kind": "transforms", "operations": [{"translate": {"x": {"unit": "px", "value": 0}, "y": {"unit": "px", "value": 12}}}]}
+          }
+        ]
+      },
+      {
+        "cssProperty": "scale",
+        "from": {
+          "location": {"column": 376, "end": 405, "file": "pages/contrast-scale-parent-composed-inherit.html", "line": 2, "start": 391},
+          "syntax": "stylesheet",
+          "text": "scale:inherit;"
+        },
+        "important": false,
+        "longhands": [{"cssProperty": "scale", "value": {"kind": "keyword", "value": "inherit"}}]
+      }
+    ],
+    "before": [
+      ["body", []],
+      [
+        "main",
+        [
+          {
+            "kind": "transforms",
+            "operations": [{"translate": {"x": {"unit": "px", "value": 0}, "y": {"unit": "px", "value": 12}}}, {"scale": {"x": 0.5, "y": 0.5}}]
+          }
+        ]
+      ],
+      ["section", [{"kind": "unresolved", "reason": "CSS scale winner cannot be represented in 2D transform composition", "text": "scale:inherit;"}]]
+    ],
+    "after": [
+      ["body", []],
+      [
+        "main",
+        [
+          {
+            "kind": "transforms",
+            "operations": [{"translate": {"x": {"unit": "px", "value": 0}, "y": {"unit": "px", "value": 12}}}, {"scale": {"x": 0.5, "y": 0.5}}]
+          }
+        ]
+      ],
+      ["section", [{"kind": "transforms", "operations": [{"scale": {"x": 0.5, "y": 0.5}}]}]]
+    ]
+  },
+  "transform-2-noParent": {
+    "declarations": [
+      {
+        "cssProperty": "transform",
+        "from": {
+          "location": {"column": 268, "end": 300, "file": "pages/transform-2-noParent.html", "line": 2, "start": 283},
+          "syntax": "stylesheet",
+          "text": "transform:inherit"
+        },
+        "important": false,
+        "longhands": [{"cssProperty": "transform", "value": {"kind": "keyword", "value": "inherit"}}]
+      }
+    ],
+    "before": [
+      ["body", []],
+      ["main", []],
+      [
+        "section",
+        [{"kind": "unresolved", "reason": "CSS transform winner cannot be represented in 2D transform composition", "text": "transform:inherit"}]
+      ]
+    ],
+    "after": [["body", []], ["main", []], ["section", []]]
+  }
+}
