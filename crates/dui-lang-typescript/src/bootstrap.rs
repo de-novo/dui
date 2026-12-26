@@ -67,7 +67,7 @@ pub(crate) fn discover_mounted_root<'a>(
             files,
             file: entry_file,
             model,
-            dynamic: dynamic.clone(),
+            dynamic,
             local_consts: &found.scope.consts,
             shadowed: &found.scope.shadowed,
         };

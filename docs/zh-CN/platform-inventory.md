@@ -161,7 +161,7 @@
 
 > 2026-12-25：英文版新增了 Cupertino 日期与时间滚轮的列宽规则以及字体光学尺寸的说明。本译文尚未同步。
 
-[参考输入](../../scripts/platforms/sources.json)定义采集范围，不依赖演示项目的使用情况。可选的快照步骤需要 Python 3.10 以上版本、Xcode SDK 26.5 和 Cargo 缓存中的 GPUI 0.3.0。已有文件会跳过。更新时请使用新目录。SDK 数据保留在本地。
+[参考输入](../../scripts/platforms/sources.json)定义采集范围，不依赖演示项目的使用情况。可选的快照步骤需要 Python 3.10 以上版本、Xcode SDK 26.5、Cargo 缓存中的 GPUI 0.3.0、JDK 17（`javap`）和 Gradle 缓存中的 `androidx.compose.material3:material3-android:1.5.0`。已有文件会跳过。更新时请使用新目录。SDK 数据保留在本地。
 
 Node 平台工具使用 `dui-native-map` 的 WebAssembly 构建。只需安装一次 Rust 目标。首次使用前及每次修改转换器后，请在仓库根目录运行 `npm run build:native-map`。
 
@@ -182,6 +182,21 @@ cargo test -p dui-core --test native_style_fixtures
 `unchecked` 表示尚未评估，`unmapped` 表示已测 CSS 缺少映射。原生映射仅接受指定形式的值。渲染器分数统计每个概念的[既有模型测试项](support-matrix.md)，空白表示没有测试记录。这些数据不能衡量应用执行情况或像素保真度。
 
 `concepts.csv` 每行对应一个 dui 样式属性。输入列列出已记录的路径，包括 CSS 的间接影响。渲染器列显示支持的测试数与已登记测试数之比。空白表示没有记录。使用 `concept-inputs.csv` 追溯每条关联的声明。一个候选项可影响多个属性。候选 ID 由平台、种类、路径、声明标识及源文件的哈希生成，这些字段变化时需要复核。按共享模型概念组织实现议题。未判定候选项在有证据建立关联之前单独管理。
+
+## SDK 声明与平台可用性
+
+- Android SDK 37.1 的 [`TextView.setMinimumFontMetrics`](https://developer.android.com/reference/android/widget/TextView#setMinimumFontMetrics(android.graphics.Paint.FontMetrics)) 是接受 `Paint.FontMetrics` 的方法。目录将方法签名与 XML 属性分开记录。
+- [Material 3 属性](https://developer.android.com/reference/kotlin/androidx/compose/material3/package-summary#LocalMinimumInteractiveComponentEnforcement) `LocalMinimumInteractiveComponentEnforcement` 未列入 `current.txt`。1.5.0 的 `InteractiveComponentSizeKt` 仍提供带弃用警告的公开 getter。快照检查 Kotlin 元数据，目录核对文档中的源文件和符号。该属性仍归入 `unconverted:surroundings`。
+- 在 Flutter 3.50.4 中，`CircularProgressIndicator` 和 `LinearProgressIndicator` 从 `material.ProgressIndicator` 继承 `color` 和 `valueColor`。每个继承链接必须在索引中唯一匹配一个属性。保留按接收类型区分的 4 个输入名。
+- macOS 使用 AppKit 和 SwiftUI 符号图补充声明扫描。符号图包含导入的 Objective-C 方法（`NSView.addConstraint(_:)` 和 `addConstraints(_:)`）及其他模块类型的扩展（`AppKit@Foundation` 中的 `NSAttributedString.Key.superscript` 和 `SwiftUI@SwiftUICore` 中的 `View.alternatingRowBackgrounds(_:)`）。
+
+使用 SDK 26.5 时，Swift 6.3.3 类型检查会拒绝下列旧输入。绑定和已关联输入的统计均排除这些名称，只计入实际声明。渲染验证范围没有扩大。
+
+| 不可用输入 | 原因 | 实际声明 |
+|---|---|---|
+| `iOS/SwiftUI.View.alternatingRowBackgrounds(_:)` | iOS 不可用，从 macOS 14 开始提供 | `macOS/SwiftUI.View.alternatingRowBackgrounds(_:)` |
+| `iOS/UIKit.NSParagraphStyle.addTabStop(_:)` | 不可变类型没有添加方法 | `iOS/UIKit.NSMutableParagraphStyle.addTabStop(_:)` |
+| `iOS/UIKit.NSParagraphStyle.removeTabStop(_:)` | 不可变类型没有移除方法 | `iOS/UIKit.NSMutableParagraphStyle.removeTabStop(_:)` |
 
 ## 离线转换
 
