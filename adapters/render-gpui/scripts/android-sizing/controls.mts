@@ -119,6 +119,22 @@ export function cases() {
         replace(replace(original, "layout_width", "91dp"), "layout_height", "68dp"),
       );
     }
+  for (const [label, width, text, sizes] of [
+    ["ordinary", 144, "Grows by steps", [19, 20.5, 21]],
+    ["preset", 132, "Preset sizes", [24]],
+  ] as const)
+    for (const size of sizes) {
+      const head = `<TextView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="${width}dp" android:layout_height="40dp" android:maxLines="1" android:text="${text}" android:textSize="${size}sp"`;
+      for (const [phase, flag] of [
+        ["one", "true"],
+        ["two", "false"],
+        ["omitted", null],
+      ]) {
+        const name = "fixed_" + label + "_" + String(size).replace(".", "p") + "_" + phase;
+        const attr = flag === null ? "" : ' android:includeFontPadding="' + flag + '"';
+        layouts.set(name, head + attr + "/>\n");
+      }
+    }
   return { layouts, drawables };
 }
 export function resources(res: string) {

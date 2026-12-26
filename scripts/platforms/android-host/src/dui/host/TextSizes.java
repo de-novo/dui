@@ -56,7 +56,17 @@ final class TextSizes {
     if (!(child instanceof TextView view)) return;
     var layout = view.getLayout();
     if (layout == null || view.getLineCount() < 1) throw new IllegalStateException("No attached line");
-    var paint = view.getPaint().getFontMetricsInt();
+    var brush = view.getPaint();
+    var paint = brush.getFontMetricsInt();
+    var x = new StringBuilder();
+    for (int offset = 0; offset <= layout.getLineEnd(0); offset++) {
+      if (offset > 0) x.append(",");
+      x.append(layout.getPrimaryHorizontal(offset));
+    }
+    write(output.resolveSibling(output.getFileName() + ".positions"), String.format(Locale.US,
+        "%b %b %d %b %d %d %d %s", view.getIncludeFontPadding(), brush.isSubpixelText(),
+        brush.getHinting(), brush.isAntiAlias(), layout.getLineTop(0), layout.getLineBaseline(0),
+        layout.getLineBottom(0), x));
     String sizes = Arrays.toString(view.getAutoSizeTextAvailableSizes()).replace(" ", "");
     write(output, String.format(Locale.US, "%d %d %d %d %f %f %d %d %d %d %d %d %d %d %d %s",
         view.getAutoSizeTextType(), view.getAutoSizeStepGranularity(), view.getAutoSizeMinTextSize(),
