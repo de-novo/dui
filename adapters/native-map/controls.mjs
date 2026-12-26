@@ -15,7 +15,7 @@ import { composedArguments } from "./composed-widgets.mjs";
 import { themed } from "./theme-arguments.mjs";
 import { colorReaders, withThemeColors } from "./theme-colors.mjs";
 import { withInlineContent } from "./annotated-texts.mjs";
-import { withWheelBands } from "./flutter.mts";
+import { withFlutterStyles, withWheelBands } from "./flutter.mts";
 import { speakerAt, withLanguage, withWords } from "./local-words.mjs";
 import { withRoute, withImpliedParts } from "./route-bars.mjs";
 import { shownParts, withChildParts, controlParts, factsOfInner, factsOfOuter, splitFacts } from "./parts.mts";
@@ -128,10 +128,11 @@ export function controlScreen(root, convert) {
     const whole = withParts(placed.speaker.complete(withImpliedParts(rules.routeBars, withDeviceParts(rules, placed), nameOf)));
     const complete = arranged(parent.platform, whole, theme);
     const colored = withContentColors(rules.contentColors, withInlineContent(rules.inlineContent, complete, nameOf), { around: parent.texts, nameOf });
-    const { node, look: iconLook } = withIcons(rules.icons, colored.node, parent.icons, nameOf);
+    const { node: decorated, look: iconLook } = withIcons(rules.icons, colored.node, parent.icons, nameOf);
     // What the class itself says about an argument comes first, then the control, then what
     // the argument means on any widget of the platform.
-    const kind = kindIn(node.platform, node);
+    const kind = kindIn(decorated.platform, decorated);
+    const node = withFlutterStyles(decorated, kind);
     const prepared = prepare({ ...node, kind });
     const named = { ...node, kind, arguments: prepared.arguments };
     const own = readContent(named, "class", prepared.class);

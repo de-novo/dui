@@ -28518,6 +28518,29 @@
  {
   "input": "Flutter/widgets.DefaultTextStyle.style",
   "value": {
+   "backgroundColor": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.DefaultTextStyle.style",
+  "value": {
    "fontSize": {
     "value": 2,
     "unit": "dp"
@@ -28584,6 +28607,27 @@
     {
      "kind": "keyword",
      "value": "Inter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.DefaultTextStyle.style",
+  "value": {
+   "fontFamilyFallback": {
+    "value": [
+     "Noto Sans",
+     "serif"
+    ]
+   }
+  },
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "\"Noto Sans\", serif"
     }
    ]
   ],
@@ -28738,6 +28782,55 @@
  {
   "input": "Flutter/widgets.DefaultTextStyle.style",
   "value": {
+   "shadows": {
+    "value": [
+     {
+      "offset": {
+       "dx": -2,
+       "dy": 1
+      },
+      "color": [
+       0,
+       1,
+       254,
+       255
+      ],
+      "blurSigma": 2.5
+     }
+    ],
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "textShadow",
+    {
+     "kind": "textShadows",
+     "layers": [
+      {
+       "x": {
+        "value": -2,
+        "unit": "dp"
+       },
+       "y": {
+        "value": 1,
+        "unit": "dp"
+       },
+       "blur": {
+        "value": 5,
+        "unit": "dp"
+       },
+       "color": "#0001feff"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.DefaultTextStyle.style",
+  "value": {
    "decoration": {
     "value": [
      "underline"
@@ -28791,6 +28884,26 @@
     {
      "kind": "keyword",
      "value": "solid"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.DefaultTextStyle.style",
+  "value": {
+   "decorationThickness": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "textDecorationThickness",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],
@@ -32687,6 +32800,29 @@
  {
   "input": "Flutter/widgets.Text.style",
   "value": {
+   "backgroundColor": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.style",
+  "value": {
    "fontSize": {
     "value": 2,
     "unit": "dp"
@@ -32753,6 +32889,27 @@
     {
      "kind": "keyword",
      "value": "Inter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.style",
+  "value": {
+   "fontFamilyFallback": {
+    "value": [
+     "Noto Sans",
+     "serif"
+    ]
+   }
+  },
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "\"Noto Sans\", serif"
     }
    ]
   ],
@@ -32910,6 +33067,55 @@
  {
   "input": "Flutter/widgets.Text.style",
   "value": {
+   "shadows": {
+    "value": [
+     {
+      "offset": {
+       "dx": -2,
+       "dy": 1
+      },
+      "color": [
+       0,
+       1,
+       254,
+       255
+      ],
+      "blurSigma": 2.5
+     }
+    ],
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "textShadow",
+    {
+     "kind": "textShadows",
+     "layers": [
+      {
+       "x": {
+        "value": -2,
+        "unit": "dp"
+       },
+       "y": {
+        "value": 1,
+        "unit": "dp"
+       },
+       "blur": {
+        "value": 5,
+        "unit": "dp"
+       },
+       "color": "#0001feff"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.style",
+  "value": {
    "decoration": {
     "value": [
      "underline"
@@ -32963,6 +33169,26 @@
     {
      "kind": "keyword",
      "value": "solid"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.style",
+  "value": {
+   "decorationThickness": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "textDecorationThickness",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],
@@ -45891,6 +46117,36 @@
         0,
         0
        ]
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.GraphicsContext.addFilter(_:options:)",
+  "value": {
+   "filter": {
+    "value": {
+     "api": "SwiftUICore.GraphicsContext.Filter.contrast(_:)",
+     "args": {
+      "amount": {
+       "value": 1.5
+      }
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "filter",
+    {
+     "kind": "filters",
+     "operations": [
+      {
+       "amount": 1.5,
+       "kind": "contrast"
       }
      ]
     }
@@ -62215,6 +62471,34 @@
     {
      "kind": "keyword",
      "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSGraphicsContext.compositingOperation",
+  "value": "clear",
+  "style": [
+   [
+    "blendMode",
+    {
+     "kind": "keyword",
+     "value": "clear"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSGraphicsContext.imageInterpolation",
+  "value": "default",
+  "style": [
+   [
+    "imageSampling",
+    {
+     "kind": "keyword",
+     "value": "auto"
     }
    ]
   ],

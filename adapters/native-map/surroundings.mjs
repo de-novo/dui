@@ -32,6 +32,7 @@ import { gtkDesktopRules, gtkValues } from "./gtk-desktop.mjs";
 import { gtkPlaceRules } from "./gtk-places.mjs";
 import { gtkSizeRules } from "./gtk-sizes.mjs";
 import { insetRules } from "./screen-insets.mjs";
+import { display, measurement } from "./placement.mjs";
 import { pairRules } from "./paired-facts.mjs";
 import { scrollRules } from "./scroll-facts.mjs";
 import { withStateBlocks } from "./state-blocks.mjs";
@@ -74,8 +75,12 @@ function fromScreen(platform, around, wanted) {
   const own = around.findLast(({ path }) => wanted.some((name) => facts[name] === path));
   const scale = around.findLast(({ path }) => path === ratio)?.value;
   if (!own || !scale) return;
-  const inPoints = (value) => (typeof value === "number" ? value / scale : Object.fromEntries(Object.entries(value).map(([name, item]) => [name, inPoints(item)])));
-  return { value: inPoints(own.value) };
+  function pixels(value) {
+    if (typeof value === "number") return measurement(value);
+    if (!value || typeof value !== "object") return null;
+    return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, pixels(item)]));
+  }
+  return { value: display("screenPoints", { pixels: pixels(own.value), scale: measurement(scale) }) };
 }
 
 /** What reads the surroundings: the value of the first of some names that the caller gives.
