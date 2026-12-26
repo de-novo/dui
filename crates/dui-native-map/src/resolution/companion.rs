@@ -24,6 +24,10 @@ fn tone(s: &str) -> &'static str {
     if s == "dark" { "dark" } else { "light" }
 }
 fn look<'a>(around: &'a F, s: &F) -> Option<&'a F> {
+    // A host NaN never selects a surrounding scheme, even itself.
+    if flag(s, "incomparable") {
+        return None;
+    }
     around
         .items()
         .iter()

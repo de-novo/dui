@@ -17,7 +17,7 @@ function schemes() {
   function hold(value) {
     if (value == null || typeof value === "string") return value;
     const index = refs.indexOf(value);
-    return { ref: index < 0 ? refs.push(value) - 1 : index };
+    return { ref: index < 0 ? refs.push(value) - 1 : index, incomparable: Number.isNaN(value) };
   }
   const restore = (value) => value?.ref === undefined ? value ?? undefined : refs[value.ref];
   const observe = (item) => item && { ...item, scheme: hold(item.scheme) };

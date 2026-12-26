@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { convertElement } from "../../scripts/platforms/convert.mjs";
 import { themed } from "./theme-arguments.mjs";
-import { seedColors, themeColors } from "./theme-colors.mjs";
+import { colorReaders, seedColors, themeColors } from "./theme-colors.mjs";
 import { composeModifiers } from "./native-modifiers.mjs";
 
 const node = (type, args) => ({ type, arguments: args });
@@ -68,4 +68,9 @@ test("a failed direct theme seed retains its brightness and does not claim the s
     const result = themeColors("flutter", { ...theme, brightness }, "material.ThemeData");
     assert.equal(result.scheme, brightness);
   }
+});
+
+test("an incomparable brightness never selects the surrounding scheme's tint", () => {
+  const around = [{ scheme: NaN, colors: { primary: "#334455" }, read: ["colorScheme"] }];
+  assert.deepEqual(colorReaders("flutter").inside({}, around).looks, [{ scheme: NaN, colors: {} }]);
 });
