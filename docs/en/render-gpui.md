@@ -3,7 +3,7 @@
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
 <!-- gpui-column:status:start -->
-> Status: dui 0.4 G3 experimental implementation for the cell-proof column (7080 of 8940 cells are proven: dui paints 5833 of their models as Chrome does and 1247 as a platform host's toolkit does; 0 differ from Chrome's pictures; 1297 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 563 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
+> Status: dui 0.4 G3 experimental implementation for the cell-proof column (7170 of 8940 cells are proven: dui paints 5833 of their models as Chrome does and 1337 as a platform host's toolkit does; 0 differ from Chrome's pictures; 1207 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 563 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
 <!-- gpui-column:status:end -->
 >
 > Shipped viewer role (decided 2026-12-18; shipped 2026-12-20): this adapter builds the single-threaded GPUI WebAssembly viewer used by `dui.sh/demo/` and `dui open` (and `dui desktop` in `apps/desktop` draws saved runs through the same [card](#one-card-for-every-viewer)). Release binaries (`DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer, and the legacy `apps/canvas` viewer has been removed from the repository. Headless GPUI PNG output (spike step 6) remains tracked as a separate follow-up ([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).
@@ -146,9 +146,9 @@ The inventory is the one of the web column: **8940 cells**, which [`adapters/ren
 | Result | Cells |
 |---|---:|
 | Proven: dui paints the model as Chrome does | 5833 |
-| Proven: Chrome cannot draw the value, and dui paints it as a platform host does | 1247 |
+| Proven: Chrome cannot draw the value, and dui paints it as a platform host does | 1337 |
 | Different from Chrome's picture (`assertion-failed`) | 0 |
-| Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | 1250 |
+| Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | 1160 |
 | Not proven: the web renderer does not draw the value yet (`no-official-renderer-proof`) | 0 |
 | Not proven: the web renderer's own picture of the value is not proven (`no-official-renderer-proof`) | 47 |
 | Unresolved value, drawn as a placeholder (`placeholder-only`) | 563 |

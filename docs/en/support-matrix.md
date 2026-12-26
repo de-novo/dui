@@ -29,16 +29,16 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 7051/8911 |
+| `gpui` | 7141/8911 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
 | `web` | 5806/8911 |
 
-Of the supported GPUI style cells, 5804 use Chrome as the primary reference, 1247 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 1297 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5804 use Chrome as the primary reference, 1337 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 1207 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
-Across 22 host variants, the raw verdicts record 313 direct matches, 1600 equivalent pictures, 108 cases with no visible effect and 8 with only unequal pictures. Counting each cell once across all hosts gives 199 direct matches, 1048 equivalent pictures, 46 with no visible effect and 3 unequal.
+Across 23 host variants, the raw verdicts record 313 direct matches, 1690 equivalent pictures, 108 cases with no visible effect and 8 with only unequal pictures. Counting each cell once across all hosts gives 199 direct matches, 1138 equivalent pictures, 46 with no visible effect and 3 unequal.
 
 Concrete values drawn as placeholders appear in `summary.concretePlaceholderCells` and count toward unsupported values. The recorded cells are `style.backdropBlur=length:percent`, `style.borderBottomWidth=length:percent`, `style.borderLeftWidth=length:percent`, `style.borderRightWidth=length:percent`, `style.borderTopWidth=length:percent`, `style.borderWidth=length:percent`, `style.shadowBlur=length:percent`, `style.shadowSpread=length:percent`, `style.shadowX=length:percent`, `style.shadowY=length:percent`.
 
@@ -55,15 +55,15 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | `Android` | 519 | 391 | 147 | 120 | 8 | 142 | 163 | 0 | 0 | 3 | 35 | 37 | 265 | 3 | 0 |
 | `Compose` | 1014 | 846 | 563 | 166 | 2 | 467 | 190 | 0 | 0 | 2 | 42 | 31 | 152 | 10 | 0 |
-| `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 200 | 0 | 0 | 6 | 48 | 30 | 312 | 10 | 0 |
+| `Flutter` | 2824 | 2557 | 2240 | 218 | 49 | 905 | 200 | 0 | 0 | 6 | 39 | 30 | 402 | 10 | 0 |
 | `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 78 | 0 | 0 | 0 | 6 | 1 | 0 | 0 | 0 |
 | `GTK` | 307 | 294 | 92 | 13 | 0 | 377 | 120 | 0 | 0 | 4 | 16 | 19 | 46 | 11 | 1 |
 | `Qt` | 29 | 29 | 0 | 0 | 0 | 24 | 20 | 0 | 0 | 1 | 2 | — | — | — | — |
 | `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 9 | — | — | — | — |
 | `Web` | 733 | 599 | 0 | 0 | 0 | 134 | 311 | 4 | 0 | 13 | 27 | — | — | — | — |
 | `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 0 | 0 | 1 | 3 | — | — | — | — |
-| `iOS` | 1011 | 908 | 440 | 102 | 1 | 1518 | 240 | 0 | 0 | 17 | 68 | 97 | 465 | 19 | 2 |
-| `macOS` | 474 | 466 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 9 | 31 | 9 | 9 | 3 | 0 |
+| `iOS` | 1011 | 908 | 440 | 102 | 1 | 1518 | 240 | 0 | 0 | 17 | 64 | 97 | 465 | 19 | 2 |
+| `macOS` | 474 | 466 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 9 | 27 | 9 | 9 | 3 | 0 |
 
 - **Inputs.** Native registrations come from [native.v1.json](../../rules/input/native.v1.json) and [native-inputs](../../rules/input/native-inputs). Registered IDs comprise linked IDs, bundles whose members convert separately, and entries without a property write. Aliases share their defining entry’s routes, even across platforms. Each entry or alias group keeps its own `directAlso` destinations. Routes include conditional writes and companion defaults, so a single conversion can use a subset. Unconverted native IDs have a recorded reason and are outside registrations. Web registrations are measured CSS names, including the unconverted names in Table 2. The inventory excludes dynamic family expansions, value constants and unassessed APIs.
 - **Concepts.** Each source counts a property once. Dedicated concepts have an input other than the CSS reset `all`. The three GPUI counts cover only dedicated concepts and ignore the `=unresolved` sentinel. No GPUI data means no concrete example is recorded. None supported means every recorded example is unsupported. Partial GPUI means both supported and unsupported examples exist, including concrete placeholders. The same GPUI examples can occur under several sources. A route can be conditional, require other inputs or accept only some values.
@@ -505,10 +505,10 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `maxItemsPerLine` | — | — | yes | no | 1 | 5 | — | — | — | — | — | — | — | — | — | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |
 | `scrollMarkers` | `all`, `scroll-target-group` | conservative, interaction | no | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 0/5 |
 | `scrollbarPlacement` | — | — | yes | no | 1 | — | 3 | — | 1 | — | — | — | — | — | — | 0/0 | 3/10 | 0/0 | 0/0 | 0/0 | 0/0 | 0/10 | layout 3/10 |
-| `scrollbarInsetTop` | — | — | no | no | — | — | 8 | — | — | — | — | — | — | 2 | 2 | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
-| `scrollbarInsetBottom` | — | — | no | no | — | — | 8 | — | — | — | — | — | — | 3 | 2 | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
-| `scrollbarInsetStart` | — | — | no | no | — | — | 8 | — | — | — | — | — | — | 3 | 2 | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
-| `scrollbarInsetEnd` | — | — | no | no | — | — | 8 | — | — | — | — | — | — | 3 | 2 | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
+| `scrollbarInsetTop` | — | — | no | no | — | — | 8 | — | — | — | — | — | — | 2 | 2 | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
+| `scrollbarInsetBottom` | — | — | no | no | — | — | 8 | — | — | — | — | — | — | 3 | 2 | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
+| `scrollbarInsetStart` | — | — | no | no | — | — | 8 | — | — | — | — | — | — | 3 | 2 | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
+| `scrollbarInsetEnd` | — | — | no | no | — | — | 8 | — | — | — | — | — | — | 3 | 2 | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
 | `opticalInsetTop` | — | — | yes | no | 1 | — | — | — | — | — | — | — | — | 3 | 1 | 0/0 | 24/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 24/36 |
 | `opticalInsetBottom` | — | — | yes | no | 1 | — | — | — | — | — | — | — | — | 3 | 1 | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
 | `opticalInsetStart` | — | — | yes | no | 2 | — | — | — | — | — | — | — | — | 3 | 1 | 0/0 | 24/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 24/36 |
@@ -602,7 +602,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `glyphHinting` | — | — | no | yes | — | — | — | — | 3 | — | — | — | — | — | — | 0/0 | 0/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | 0/8 |
 | `glyphPlacement` | — | — | no | yes | — | 2 | — | — | 2 | — | — | — | — | 1 | — | 0/0 | 3/8 | 0/0 | 0/0 | 0/0 | 0/0 | 0/8 | 3/8 |
 | `lensFocusOffsetX` | — | — | no | no | — | — | 3 | — | — | — | — | — | — | — | — | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
-| `lensFocusOffsetY` | — | — | no | no | — | — | 3 | — | — | — | — | — | — | — | — | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
+| `lensFocusOffsetY` | — | — | no | no | — | — | 3 | — | — | — | — | — | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
 | `layoutQuarterTurns` | — | — | yes | no | — | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 2/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout 2/4 |
 | `truncationTighteningLimit` | — | — | yes | yes | — | — | — | — | — | — | — | — | — | — | 2 | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |
 | `baselineGroupPosition` | — | — | yes | no | — | — | — | — | 3 | — | — | — | — | — | — | 0/0 | 4/7 | 0/0 | 0/0 | 0/0 | 0/0 | 0/7 | layout 4/7 |
@@ -610,8 +610,8 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `shadowOutline` | — | — | no | no | — | — | — | — | — | — | — | — | — | 2 | — | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | 0/4 |
 | `cornerRadiusBasis` | — | — | no | no | — | 47 | — | — | — | — | — | — | — | — | — | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 3/5 |
 | `flexShareRounding` | — | — | yes | no | — | — | — | — | — | — | — | — | — | — | — | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |
-| `widthStep` | — | — | yes | no | — | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
-| `heightStep` | — | — | yes | no | — | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
+| `widthStep` | — | — | yes | no | — | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 35/36 |
+| `heightStep` | — | — | yes | no | — | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 35/36 |
 | `textWidthMeasure` | — | — | yes | no | 2 | — | — | — | — | — | — | — | — | — | — | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | layout 4/6 |
 | `textBackgroundSpreadTop` | — | — | no | no | — | 1 | — | — | — | — | — | — | — | — | — | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
 | `textBackgroundSpreadBottom` | — | — | no | no | — | 1 | — | — | — | — | — | — | — | — | — | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
@@ -622,8 +622,8 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `textFitStep` | — | — | yes | no | 1 | — | — | — | — | — | — | — | — | — | — | 0/0 | 3/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | layout 3/37 |
 | `textFitSizes` | — | — | yes | no | 1 | — | — | — | — | — | — | — | — | — | — | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 3/5 |
 | `caretLayer` | — | — | no | yes | — | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 0/6 | 3/6 |
-| `caretOffsetX` | — | — | no | yes | — | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
-| `caretOffsetY` | — | — | no | yes | — | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 25/36 |
+| `caretOffsetX` | — | — | no | yes | — | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
+| `caretOffsetY` | — | — | no | yes | — | — | 2 | — | — | — | — | — | — | — | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
 | `caretAspectRatio` | — | — | no | yes | — | — | — | — | 1 | — | — | — | — | — | — | 0/0 | 3/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | 3/5 |
 | `fontFallback` | — | — | yes | yes | — | — | — | — | 1 | — | — | — | — | — | — | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
 | `fallbackFontSpacing` | — | — | yes | yes | 1 | — | — | — | — | — | — | — | — | — | — | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 0/5 | layout 0/5 |
