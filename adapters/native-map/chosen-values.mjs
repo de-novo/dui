@@ -1,6 +1,7 @@
 // Named values that are one of several, by what stands around the element: a color for light
 // and dark, a shade of a swatch, a color of the system. The caller gives them as
 // `{ api, args }`, as every named value of an SDK.
+import { resolve } from "./style-resolution.mjs";
 import { androidChoices } from "./android-choices.mjs";
 import { appleChoices } from "./apple-styles.mjs";
 import { composeChoices } from "./compose-choices.mjs";
@@ -12,9 +13,6 @@ import { stoppedValue } from "./stopped-animations.mjs";
 const isNode = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const valueOf = (item) => (isNode(item) && "value" in item ? item.value : item);
 
-/** Whether two members of a color differ, so that what chooses between them matters. */
-const differs = (one, other) => JSON.stringify(one) !== JSON.stringify(other);
-
 const CHOICES = {
   ...androidChoices,
   ...appleChoices,
@@ -24,20 +22,14 @@ const CHOICES = {
   /** A color with members for dark, for more contrast and for a raised surface. A member that
    * the value leaves out is the one without its last condition. */
   byAppearance({ rule, args, around }) {
-    const member = (isDark, isStrong, isRaised) => {
-      const own = valueOf(args[rule.members[`${+isDark}${+isStrong}${+isRaised}`]]);
-      if (own !== undefined) return own;
-      if (isRaised) return member(isDark, isStrong, false);
-      if (isStrong) return member(isDark, false, false);
-      if (isDark) return member(false, false, false);
-      throw new Missing("The color has no member for the light appearance");
-    };
-    const bits = [false, true];
-    const depends = (change) => bits.some((one) => bits.some((other) => differs(member(...change(false, one, other)), member(...change(true, one, other)))));
-    const isDark = depends((own, one, other) => [own, one, other]) && around(rule.brightness, "whether the app is light or dark") === "dark";
-    const isStrong = depends((own, one, other) => [one, own, other]) && around(rule.contrast, "whether the user asks for more contrast") === true;
-    const isRaised = depends((own, one, other) => [one, other, own]) && around(rule.level, "whether the element lies on a raised surface") === "elevated";
-    return member(isDark, isStrong, isRaised);
+    const values = Array.from({ length: 8 }, (_, i) => valueOf(args[rule.members[i.toString(2).padStart(3, "0")]]));
+    const table = resolve("appearance", values.map((x) => JSON.stringify(x)));
+    if (!table) throw new Missing("The color has no member for the light appearance");
+    const [dark, strong, raised] = table.depends;
+    const isDark = dark && around(rule.brightness, "whether the app is light or dark") === "dark";
+    const isStrong = strong && around(rule.contrast, "whether the user asks for more contrast") === true;
+    const isRaised = raised && around(rule.level, "whether the element lies on a raised surface") === "elevated";
+    return values[table.members[4 * isDark + 2 * isStrong + Number(isRaised)]];
   },
 
   /** One shade of the swatch that the app gives. */

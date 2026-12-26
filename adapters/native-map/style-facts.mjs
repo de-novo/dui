@@ -1,8 +1,10 @@
 // Convert one element's resolved SDK facts. The caller owns element identity,
 // modifier order, resource resolution and source locations. Never evaluate text.
+import { chosen, optional, argumentsOf, argumentOf, decision } from "./style-bindings.mjs";
+import { resolve } from "./style-resolution.mjs";
 import { call, rustValue } from "./rust.mts";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
-import { shadowConflict, convertShape, outlineGap, hasArguments, hasOnly, SHAPE_KINDS, inputGroups, namedCalls, namedValues, definingInput, familyInput, nativeAliases, nativeBundles, nativeGaps } from "./inputs.mts";
+import { shadowConflict, convertShape, outlineGap, SHAPE_KINDS, inputGroups, namedCalls, namedValues, definingInput, familyInput, nativeAliases, nativeBundles, nativeGaps } from "./inputs.mts";
 import { groups as drawingGroups, composeForeground } from "./drawing.mts";
 import { RELATIVE_GROUPS } from "./relative-layout.mjs";
 import { ANDROID_GROUPS, ANDROID_KINDS, convertAndroid, modelGap, NOTHING } from "./android-kinds.mjs";
@@ -85,30 +87,6 @@ function sideOf({ property, mirrored }, { direction, swapSides = true }) {
 
 const MIRRORED_KEYWORDS = { start: "end", end: "start" };
 
-// A write whose property or values another input of the same element chooses: a list extent
-// is a width or a height by the scroll direction. `cases` holds the members to add for each
-// value of that input, and `null` when the input then draws nothing. A missing or unlisted
-// value leaves the write unresolved, unless `missing` names the case of the SDK default and
-// `cases.other` holds that of every other value.
-function chosen(write, siblings, parent, target) {
-  if (!write.by) return write;
-  const { input, cases, missing } = write.by;
-  // `@parent` is the layout axis of the parent, which the producer states on the fact.
-  const sibling = input === "@parent" ? parent && { value: parent } : siblings?.(input);
-  const value = sibling === undefined ? missing : String(sibling.value);
-  const key = value === undefined || Object.hasOwn(cases, value) ? value : "other";
-  if (key === undefined || !Object.hasOwn(cases, key)) return;
-  if (!cases[key]) return cases[key];
-  const selected = { ...write, ...cases[key], by: undefined };
-  // A selector that is itself a component is accounted for only when
-  // this exact case contributes a declaration on the same target.
-  const gap = nativeGaps.get(input);
-  if (gap?.reason === "component" && gap.needs === target &&
-      key === sibling?.value && !sibling.problem && sibling.unit === undefined)
-    selected.component = sibling;
-  return selected;
-}
-
 // Every form a write can take, for callers that ask what an input may set.
 const forms = (write) =>
   write.by ? Object.values(write.by.cases).filter(Boolean).map((c) => ({ ...write, ...c })) : [write];
@@ -120,81 +98,9 @@ export function prepareOptionalRecord(fact) {
   if (problem || unit !== undefined || typeof value !== "object" || Array.isArray(value)) return fact;
   const rule = ruleFor(platform + "/" + path);
   if (!rule?.emptyIsAbsent) return fact;
-  if (value === null) return { ...fact, dropped: true };
-  const args = Object.values(value);
-  // An undefined argument would disappear during serialization to the SDK reader.
-  if (args.includes(undefined)) return { ...fact, value: undefined };
-  if (hasArguments(rule.input, value) && args.every((arg) =>
-    arg === null || (hasOnly(arg, ["value"]) && arg.value === null))) return { ...fact, dropped: true };
-  return fact;
-}
-
-function argumentsOf(rule, fact) {
-  // An entry without writes reads named arguments when its inert constants are named.
-  const whole =
-    !rule.accepts &&
-    !rule.required &&
-    rule.writes.every((write) => write.field === undefined && !write.fields) &&
-    (rule.writes.length > 0 || Array.isArray(rule.noEffect ?? []));
-  let args;
-  if (whole) args = { "": { value: fact.value, unit: fact.unit } };
-  else {
-    if (rule.emptyIsAbsent && fact.value === undefined) return;
-    // A call that needs no argument, such as `wrapContentSize()`.
-    args = fact.value ?? (rule.writes.some((write) => write.always || write.bare) ? {} : undefined);
-    if (fact.unit !== undefined || !hasArguments(rule.input, args)) return;
-    for (const arg of Object.values(args))
-      if (!hasOnly(arg, ["value", "unit"]) || !Object.hasOwn(arg, "value")) return;
-  }
-  // A list in `required` names alternatives, such as the color or the brush of a border.
-  for (const names of rule.required ?? [])
-    if (![names].flat().some((name) => Object.hasOwn(args, name))) return;
-  for (const [name, allowed] of Object.entries(rule.accepts ?? {}))
-    if (Object.hasOwn(args, name) && !allowed.includes(args[name].value)) return;
-  for (const { field, values, when, as } of rule.substitute ?? []) {
-    const limit = args[when.field]?.value;
-    if (values.includes(args[field]?.value) && Number.isFinite(limit) && limit >= when.atLeast)
-      args = { ...args, [field]: { value: as } };
-  }
-  return args;
-}
-
-// Null skips an omitted argument. Undefined rejects a declaration
-// whose required parts or direction cannot be determined.
-function argumentOf(write, args, fact, side) {
-  let value, unit;
-  if (write.fields) {
-    const set = (name) => Object.hasOwn(args, name) && args[name].value !== null;
-    const roles = Object.entries(write.fields).filter(([, name]) => set(name));
-    // A `bare` call, such as `ignoresSafeArea()`, takes every default.
-    if (roles.length === 0 && !write.bare) return null;
-    // An argument left out takes the default its declaration states.
-    const defaults = write.defaults ?? {};
-    if (Object.keys(write.fields).some((role) => !set(write.fields[role]) && !Object.hasOwn(defaults, role)))
-      return;
-    value = { ...defaults, ...Object.fromEntries(roles.map(([role, name]) => [role, args[name]])) };
-  } else {
-    // An `always` constant holds whatever the arguments are.
-    const arg = write.always ? { value: true } : args[write.field ?? ""];
-    if (!arg) return null;
-    ({ value, unit } = arg);
-    // A side that the text direction mirrors: a physical side for a logical property, or a
-    // logical side for a physical one. With the element's resolved text direction it names
-    // one side. Without it, two equal sides still name both.
-    const mirrored = side.changes;
-    if (mirrored && fact.direction !== undefined) {
-      if (!["ltr", "rtl"].includes(fact.direction)) return;
-    } else if (mirrored && write.equalInput) {
-      // The other side is an input of its own, such as `paddingRight` for `paddingLeft`.
-      const other = fact.siblings?.(write.equalInput, { own: true });
-      if (!other || other.value !== value || other.unit !== unit) return;
-    } else if (mirrored && !write.equal) return;
-    else if (write.equal) {
-      const other = args[write.equal];
-      if (!other || other.value !== value || other.unit !== unit) return;
-    }
-  }
-  return { value, unit };
+  const action = optional(rule, value);
+  if (action === "drop") return { ...fact, dropped: true };
+  return action === "invalid" ? { ...fact, value: undefined } : fact;
 }
 
 // One input that writes several properties: a call with named arguments, a value
@@ -212,8 +118,8 @@ function convertCompound(rule, fact) {
     const value = convertValue(rule.list.kind, fact.value, fact.unit, undefined, rule.list);
     return value && Object.assign([{ property: rule.list.property, value, precedence: 0 }], { missing: [] });
   }
-  const args = argumentsOf(rule, fact);
-  if (!args) return;
+  const bound = argumentsOf(rule, fact);
+  if (!bound) return;
   const results = [];
   const missing = [];
   // Whether some argument asked for a visible effect, so writing nothing would lose it.
@@ -227,47 +133,25 @@ function convertCompound(rule, fact) {
       continue;
     }
     if (!write) return;
-    // `owner` names the only ones that do this with the value, such as a text system.
-    if (write.when?.owner && !write.when.owner.includes(fact.owner)) continue;
-    if (write.when) {
-      const set = args[write.when.field]?.value;
-      const members = Array.isArray(set) ? set : [set];
-      if (!members.some((m) => write.when.any.includes(m))) continue;
-    }
     const side = sideOf(write, fact);
-    const arg = argumentOf(write, args, fact, side);
+    const arg = argumentOf(write, bound, fact, side);
     if (arg === null) continue;
     if (!arg) return;
     const { value, unit } = arg;
-    if (write.skip?.includes(value)) {
+    const reads = ANDROID_KINDS.has(write.kind) || VIEW_KINDS.has(write.kind);
+    const step = decision(write, bound.observed, fact.owner, value, reads);
+    if (!step) return;
+    if (step.status === "omit") continue;
+    if (step.status === "inert") {
       inert = true;
       continue;
     }
-    const reads = ANDROID_KINDS.has(write.kind) || VIEW_KINDS.has(write.kind);
-    if (value === null && !reads && !(write.values && Object.hasOwn(write.values, "null"))) {
-      if (write.unset) continue;
-      // `null` asks for the platform's own value, which the SDK does not state.
-      if (write.automatic) {
-        missing.push({ property: write.property, reason: write.automatic });
-        continue;
-      }
-      return;
+    if (step.missing) {
+      effective ||= !!step.effective;
+      missing.push({ property: write.property, reason: step.missing });
+      continue;
     }
     effective = true;
-    for (const [name, allowed] of Object.entries(write.needs ?? {})) {
-      const given = args[name]?.value;
-      if (given === undefined || given === null) return;
-      if (allowed !== true && !allowed.includes(given)) return;
-    }
-    if (write.kind === "owner") {
-      if (!Object.hasOwn(write.owners, fact.owner ?? "")) {
-        missing.push({
-          property: write.property,
-          reason: "Its SDK default depends on the owning view class, which the registry does not list for this owner",
-        });
-        continue;
-      }
-    }
     const converted =
       write.kind === "owner"
         ? constant(write.owners[fact.owner])
@@ -311,10 +195,7 @@ function convertCompound(rule, fact) {
   }
   if (results.length === 0 && effective) {
     // Constants the SDK documents as drawing nothing, such as a rectangular box shape.
-    const noEffect = Array.isArray(rule.noEffect) ? { "": rule.noEffect } : (rule.noEffect ?? {});
-    inert ||= Object.entries(noEffect).some(
-      ([name, values]) => Object.hasOwn(args, name) && values.includes(args[name].value),
-    );
+    inert ||= resolve("inert", { noEffect: rule.noEffect, args: bound.observed });
     if (!inert && missing.length === 0) return;
   }
   const winners = winningWrites(results);

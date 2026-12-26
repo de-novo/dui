@@ -27,6 +27,7 @@ struct Input {
     #[serde(default)]
     unit: FactUnit,
     reader: Option<inputs::Reader>,
+    resolution: Option<dui_native_map::resolution::Action>,
     constructor: Option<dui_native_map::constructors::Action>,
     preparation: Option<dui_native_map::preparation::Action>,
     calendar: Option<dui_native_map::calendar::Action>,
@@ -100,6 +101,9 @@ fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
     }
     if let Some(name) = input.drawing {
         return serde_json::to_vec(&input.value.as_ref().and_then(|v| bridge::convert(&name, v)));
+    }
+    if let Some(action) = input.resolution {
+        return serde_json::to_vec(&action.read(input.value.as_ref().unwrap_or(&FactValue::Null)));
     }
     if let Some(action) = input.constructor {
         return serde_json::to_vec(&action.read(input.value.as_ref().unwrap_or(&FactValue::Null)));
