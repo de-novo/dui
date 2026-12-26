@@ -119,8 +119,9 @@ export const ACTIONS = {
   image(found, value, { platform, rule, read }) {
     if (isNode(value)) {
       const inner = read({ platform, ...value });
-      const styles = appearance("content", { action: "image", picture: !!(inner.image || inner.symbol),
-        icon: !!rule.asIcon, properties: inner.style?.map(([property]) => property) });
+      const picture = !!(inner.image || inner.symbol);
+      const styles = appearance("content", { action: "image", picture,
+        icon: picture && !!rule.asIcon, properties: picture ? inner.style.map(([property]) => property) : [] });
       if (!styles) return false;
       Object.assign(found, { image: inner.image, symbol: inner.symbol });
       found.style.push(...styles.map((i) => inner.style[i]));
@@ -252,8 +253,9 @@ export const ACTIONS = {
     const names = appearance("content", { action: "ticks", sides: rule.ticks, items: value.map((item) => ({
       key: String(item?.arguments?.[rule.at]), valid: Number.isFinite(item?.arguments?.value),
     })) });
-    for (const [index, { arguments: tick }] of value.entries()) {
-      const name = names[index];
+    let index = 0;
+    for (const { arguments: tick } of value) {
+      const name = names[index++];
       if (!name) return false;
       found.numbers[name] = tick.value;
       const text = tick[rule.text];

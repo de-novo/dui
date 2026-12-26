@@ -49,7 +49,7 @@ fn insets(v: &F) -> Result<[f64; 4], F> {
     let a = part(v, &["withCapInsets", "capInsets"])?
         .filter(|a| **a != F::Null)
         .unwrap_or_else(|| {
-            if v.at("value").has("top") {
+            if flag(v, "hasTop") {
                 v.at("value")
             } else {
                 &F::Null
@@ -125,19 +125,18 @@ pub(super) fn caps(v: &F) -> Plan {
         };
         slice.put(k, share)
     }
-    let repeat = if tile {
-        rule.at("tiles").clone()
-    } else {
-        F::object([("x", text("stretch")), ("y", text("stretch"))])
-    };
-    Ok(model(
-        "imageSlice",
-        F::object([
-            ("kind", text("imageSlice")),
-            ("slice", slice),
-            ("repeat", repeat),
-        ]),
-    ))
+    let mut value = F::object([("kind", text("imageSlice")), ("slice", slice)]);
+    if !tile {
+        value.put(
+            "repeat",
+            F::object([("x", text("stretch")), ("y", text("stretch"))]),
+        )
+    }
+    let mut result = model("imageSlice", value);
+    if tile {
+        result.put("tiles", F::Bool(true))
+    }
+    Ok(result)
 }
 pub(super) fn flip(v: &F) -> Plan {
     let name = js(Some(around(

@@ -24,7 +24,10 @@ export function plan(family, input, context) {
 export const view = (action, index = -1) => (context) => {
   const { rule, read, take, like } = context;
   const { value, path, yAxis, size } = read.at(index);
-  const out = plan("view", { action, value, path, yAxis, size }, context);
+  // An explicit undefined top inset still selects the direct inset record.
+  const hasTop = action === "capInsets" && value !== null && typeof value === "object" && "top" in value;
+  const out = plan("view", { action, value, path, yAxis, size, hasTop }, context);
+  if (out.tiles) out.model.value.repeat = rule.tiles;
   if (out.take) take(rule[out.take]);
   if (out.empty) return { gives: [] };
   if (out.model?.property === "maskBorder") {
