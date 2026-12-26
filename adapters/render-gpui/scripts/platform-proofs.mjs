@@ -134,7 +134,8 @@ export function writeHostProofs(host, entry, findings, file = proofsPath) {
     "},",
     '"cells": {',
     ...keys.map((key, at) => line(key, proofs.cells[key], at === keys.length - 1)),
-    "}",
+    proofs.series ? "}," : "}",
+    ...(proofs.series ? [`"series": ${JSON.stringify(proofs.series, null, 2)}`] : []),
     "}",
   ];
   fs.writeFileSync(file, `${text.join("\n")}\n`);
