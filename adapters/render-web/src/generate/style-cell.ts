@@ -110,8 +110,17 @@ export function mappingFor(property: string): string {
 }
 
 function assertions(property: string, cell: Cell, structured: boolean): Json[] {
+  const percent =
+    cell.value?.kind === "length" && cell.value.unit === "percent"
+      ? cellRow(property)?.percentScene
+      : undefined;
   const checks: Json[] = [
-    { type: "regionEqual", target: TARGET_STAGE, reference: REFERENCE_STAGE, tolerance: 2 },
+    {
+      type: "regionEqual",
+      target: TARGET_STAGE,
+      reference: REFERENCE_STAGE,
+      tolerance: percent ? 0 : 2,
+    },
   ];
   if (
     structured ||
@@ -136,6 +145,7 @@ function assertions(property: string, cell: Cell, structured: boolean): Json[] {
       reference: REFERENCE_STAGE,
       baseline: BASELINE_STAGE,
       ...(structured ? { minDifferentPixels: 256 } : {}),
+      ...(percent ? { minDifferentPixels: percent.minDifferentPixels } : {}),
     });
   }
   checks.push(...replacedPixelAssertions(property, cell));

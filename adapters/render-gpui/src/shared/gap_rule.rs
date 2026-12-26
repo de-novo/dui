@@ -186,19 +186,31 @@ pub(super) fn paint(
         if width <= 0.0 {
             continue;
         }
-        let prefix = prefix(axis);
-        let color = color_value(values, &format!("{prefix}DividerColor"))
+        let name = prefix(axis);
+        let color = color_value(values, &format!("{name}DividerColor"))
             .or_else(|| color_value(values, "color"))
             .unwrap_or(0x000000ff);
         // A multi-column gap has no cells, so its plan changes nothing.
-        let plan = Plan::of(values, prefix).unwrap_or(Plan::WHOLE);
-        let crossing_width = divider_width(values, gap_segments::crossing(axis), scale);
-        for gap in node.gaps.iter().filter(|gap| gap.axis == axis) {
+        let plan = Plan::of(values, name).unwrap_or(Plan::WHOLE);
+        let other = gap_segments::crossing(axis);
+        let crossing_width = divider_width(values, other, scale);
+        let crossing_plan = Plan::of(values, prefix(other)).unwrap_or(Plan::WHOLE);
+        // Both sets of gaps and their cells follow the same physical track order.
+        // Index once per axis so endpoint classification stays linear in grid size.
+        let crossings: Vec<_> = node.gaps.iter().filter(|g| g.axis == other).collect();
+        for (index, gap) in node.gaps.iter().filter(|gap| gap.axis == axis).enumerate() {
             let length = match axis {
                 GapAxis::Column => gap.height,
                 GapAxis::Row => gap.width,
             } as f32;
-            for stretch in gap_segments::segments(&gap.cells, length, &plan, crossing_width) {
+            let crosses = |boundary: usize| {
+                crossings
+                    .get(boundary)
+                    .is_some_and(|crossing| crossing_plan.touches(&crossing.cells, index))
+            };
+            for stretch in
+                gap_segments::segments(&gap.cells, length, &plan, crossing_width, crosses)
+            {
                 let line = rule(gap, width, stretch);
                 paint_line(
                     &line,
