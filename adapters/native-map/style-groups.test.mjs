@@ -73,6 +73,9 @@ test("later view parts replace in place and retain the last source, including ac
   last.from.self = last.from;
   const facts = [fact("Qt/Item.scale", NaN), fact("Qt/Item.rotation", 12), last];
   const [result] = convertNativeStyles(facts);
+  const opaque = { apply: () => 2 };
+  opaque.self = opaque;
+  assert.deepEqual(convertNativeStyles([{ ...facts[0], value: opaque }, last])[0].style.value.operations, [{ scale: { x: 0, y: 0 } }]);
   assert.equal(result.style.from, last.from);
   assert.deepEqual(result.style.value.operations, [{ scale: { x: 0, y: 0 } }, { rotate: { degrees: 12 } }]);
   const css = fact("GTK/Gtk.opacity", 0.5);
