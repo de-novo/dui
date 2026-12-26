@@ -39,6 +39,7 @@ pub(crate) fn parse_file(path: &str, src: String, parser: &mut Parser) -> Result
         compiler_jsx_symbols: BTreeMap::new(),
         reexports: BTreeMap::new(),
         dynamic_imports: BTreeMap::new(),
+        dynamic_aliases: Default::default(),
         json_modules: BTreeMap::new(),
         unresolved_json: false,
         parse_diagnostics: Vec::new(),
