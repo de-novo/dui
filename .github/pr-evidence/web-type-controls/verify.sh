@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run at the repository root with locked dependencies and Chrome for Testing.
-# Optional second argument: the parent captures, or its draw-models binary.
+# Optional second argument: pinned parent archive, captures, or draw-models binary.
 set -euo pipefail
 export DUI_CHROME="${DUI_CHROME:-$HOME/Library/Caches/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-mac-arm64/chrome-headless-shell}"
 export CARGO_BUILD_JOBS=3 CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
@@ -18,6 +18,12 @@ bash "$e/replay.sh" "$out" "$PWD/target/debug/draw-models"
 for width in 390 1440; do
   cmp "$out/ledger-$width.json" "$g/fixtures/picture-verdicts.json"
 done
+if [[ "$parent" == *.tgz ]]; then
+  expected=2f132cddbf4b83d133ab32151b8fa95581146317b9cf0df8987c0af65edf5d68
+  [[ "$(shasum -a 256 "$parent" | cut -d' ' -f1)" == "$expected" ]]
+  tar -xzf "$parent" -C "$out"
+  parent="$out/target/caps-f9-typed-originals"
+fi
 if [[ -n "$parent" && -f "$parent" && -x "$parent" ]]; then
   tool=$parent
   parent="$out/parent"
@@ -43,6 +49,8 @@ if [[ -n "$parent" ]]; then
   cmp "$out/before-after.tsv" "$e/before-after.tsv"
   cmp "$out/geometry.tsv" "$e/geometry.tsv"
 fi
+npm run build:native-map
+DUI_DRAW_MODELS="$PWD/target/debug/draw-models" cargo run --locked -p dui-check -- custom-arrows
 npm run generate:column
 npm run docs:column
 npm run support:matrix

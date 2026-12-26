@@ -54355,213 +54355,283 @@
     },
     {
       "cell": "style.popoverArrowOffset=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: dui's picture of top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.popoverArrowOffset=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Directly set signed offset of the application's triangle in a detached custom UIKit Background on Mac Catalyst",
+      "fixture": ".github/pr-evidence/apple-arrows/captures/observations.json",
+      "check": "cargo run --locked --quiet -p dui-check -- custom-arrows",
+      "detail": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift: same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.popoverArrowOffset=unresolved",

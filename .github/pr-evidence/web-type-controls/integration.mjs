@@ -1,22 +1,55 @@
-// Compare the complete generated data against the frozen Catalyst + Android base.
+// Compare the complete generated data against the frozen detached-offset base.
 // A second browser picture can verify a native cell without changing its owner.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-const base = "f9f46b186c940e4b149c0108606944199479b38e";
+const base = "ba5f2c7c9376532d429802571959d034e366b20f";
+const typographyParent = "f9f46b186c940e4b149c0108606944199479b38e";
 const old = (file, revision = base) =>
   execFileSync("git", ["show", revision + ":" + file], { maxBuffer: 64 * 1024 * 1024 });
 const data = (file) => JSON.parse(readFileSync(file));
 const ledger = "adapters/render-gpui/fixtures/platform-verdicts.json";
 assert.ok(readFileSync(ledger).equals(old(ledger)), "host evidence changed");
-const prior = JSON.parse(old(ledger, base + "^1")).cells;
-const { cells } = data(ledger);
+const prior = JSON.parse(old(ledger, typographyParent + "^1")).cells;
+const attributed = JSON.parse(old(ledger, typographyParent));
+const { cells, series } = data(ledger);
 assert.equal(Object.keys(prior).length, 2397);
-for (const [key, value] of Object.entries(prior)) assert.deepEqual(cells[key], value, key);
-const catalyst = Object.keys(cells).filter((key) => !(key in prior));
+for (const [key, value] of Object.entries(prior))
+  assert.deepEqual(attributed.cells[key], value, key);
+const catalyst = Object.keys(attributed.cells).filter((key) => !(key in prior));
 assert.equal(catalyst.length, 20);
 assert.ok(catalyst.every((key) => key.startsWith("mac-catalyst-attributed-text@metrics ")));
+for (const [key, value] of Object.entries(attributed.cells))
+  assert.deepEqual(cells[key], value, key);
+for (const [key, value] of Object.entries(attributed.series))
+  assert.deepEqual(series[key], value, key);
+
+const offsets = Object.keys(cells).filter((key) => !(key in attributed.cells));
+assert.equal(Object.keys(cells).length, 2452);
+assert.equal(Object.keys(series).length, 211);
+assert.equal(offsets.length, 35);
+const prefix = "mac-catalyst-detached-custom-background style.popoverArrowOffset=";
+for (const key of offsets) {
+  assert.ok(key.startsWith(prefix), key);
+  assert.match(
+    cells[key],
+    key === prefix + "length:dp"
+      ? /^shown in top-given /
+      : /^same picture as the proven top-given /,
+  );
+  assert.deepEqual(
+    series[key],
+    {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal",
+    },
+    key,
+  );
+}
+assert.ok(offsets.includes(prefix + "length:dp"));
 
 const forms = readFileSync(new URL("./inputs.tsv", import.meta.url), "utf8")
   .trim()
@@ -108,5 +141,7 @@ Web.noneSupportedGpui -= 3;
 Web.withoutGpuiExample -= 3;
 Compose.partialGpui--;
 assert.deepEqual(data(matrix), target);
-console.log("2397 prior host observations + 20 Catalyst unchanged, including all warnings");
+console.log(
+  "2452 findings (2397 prior + 20 attributed + 35 custom offsets), all 211 series and warnings unchanged",
+);
 console.log("6 Compose proofs retained, 17 new GPUI cells, all compiled inputs unchanged");

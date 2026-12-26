@@ -2,7 +2,7 @@
 //! objects by input index so callbacks and shared objects stay on the host.
 use super::{F, Read, gap, number, numbers, numeric, table, text};
 use serde::Deserialize;
-mod android;
+pub(super) mod android;
 mod bodies;
 mod clocks;
 mod geometry;

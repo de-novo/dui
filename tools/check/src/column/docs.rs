@@ -26,7 +26,10 @@ fn counts(cells: &[Value]) -> Result<Counts> {
                 if fixture.starts_with("rules/controls/")
                     || matches!(
                         fixture,
-                        super::APPLE_METRICS | super::CATALYST_METRICS | super::COMPOSE_METRICS
+                        super::APPLE_METRICS
+                            | super::arrows::FIXTURE
+                            | super::CATALYST_METRICS
+                            | super::COMPOSE_METRICS
                     ) =>
             {
                 c.host_proven += 1

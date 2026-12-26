@@ -23,30 +23,30 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Model properties: 553
 - Measured Chrome CSS properties: 733
 - Measured Chrome CSS properties with no model mapping: 123
-- Model properties with zero supported renderer cells anywhere: 53
+- Model properties with zero supported renderer cells anywhere: 52
 - Top-level input registry files: 19
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 7493/8912 |
+| `gpui` | 7528/8912 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 570/1589 |
 | `macos-swiftui` | 570/1589 |
 | `web` | 5903/8912 |
 
-Of the supported GPUI style cells, 5895 use Chrome as the primary reference, 1598 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 856 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
+Of the supported GPUI style cells, 5895 use Chrome as the primary reference, 1633 use a native host and 0 have no classified reference. Of 563 placeholders, 553 mark `=unresolved` and 10 stand in for concrete values. Another 821 cells have no official renderer proof and 0 are otherwise unsupported. The legacy `gpuiChromeTestable` total includes native host matches.
 
-Across 39 host variants, the raw verdicts record 336 direct matches, 1953 equivalent pictures, 114 cases with no visible effect and 14 with only unequal pictures. Counting each cell once across all hosts gives 216 direct matches, 1395 equivalent pictures, 43 with no visible effect and 5 unequal.
+Across 40 host variants, the raw verdicts record 337 direct matches, 1987 equivalent pictures, 114 cases with no visible effect and 14 with only unequal pictures. Counting each cell once across all hosts gives 217 direct matches, 1429 equivalent pictures, 43 with no visible effect and 5 unequal.
 
 Concrete values drawn as placeholders appear in `summary.concretePlaceholderCells` and count toward unsupported values. The recorded cells are `style.backdropBlur=length:percent`, `style.borderBottomWidth=length:percent`, `style.borderLeftWidth=length:percent`, `style.borderRightWidth=length:percent`, `style.borderTopWidth=length:percent`, `style.borderWidth=length:percent`, `style.shadowBlur=length:percent`, `style.shadowSpread=length:percent`, `style.shadowX=length:percent`, `style.shadowY=length:percent`.
 
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
 - Consumed by dui-layout: 308
-- Paint only: 216
-- Unsupported gpui style cells and no geometry consumption: 29
+- Paint only: 217
+- Unsupported gpui style cells and no geometry consumption: 28
 - Recorded by neither source: 0
 
 ### Source platforms
@@ -62,9 +62,10 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `ReactNative` | 162 | 162 | 5 | 0 | 0 | 1 | 95 | 0 | 0 | 1 | 9 | — | — | — | — |
 | `Web` | 733 | 610 | 0 | 0 | 0 | 123 | 332 | 4 | 0 | 11 | 29 | — | — | — | — |
 | `WinUI` | 25 | 25 | 9 | 0 | 0 | 25 | 11 | 0 | 0 | 1 | 3 | — | — | — | — |
-| `iOS` | 1011 | 908 | 436 | 102 | 1 | 1518 | 240 | 0 | 0 | 17 | 57 | 97 | 465 | 19 | 2 |
+| `iOS` | 1011 | 908 | 436 | 102 | 1 | 1518 | 240 | 0 | 0 | 16 | 57 | 97 | 465 | 19 | 2 |
 | `macOS` | 475 | 467 | 290 | 6 | 2 | 1162 | 158 | 0 | 0 | 9 | 22 | 11 | 69 | 3 | 2 |
 | `Mac Catalyst attributed text` | — | — | — | — | — | — | — | — | — | — | — | 0 | 20 | 0 | 0 |
+| `Mac Catalyst detached custom Background triangle` | — | — | — | — | — | — | — | — | — | — | — | 1 | 34 | 0 | 0 |
 
 - **Inputs.** Native registrations come from [native.v1.json](../../rules/input/native.v1.json) and [native-inputs](../../rules/input/native-inputs). Registered IDs comprise linked IDs, bundles whose members convert separately, and entries without a property write. Aliases share their defining entry’s routes, even across platforms. Each entry or alias group keeps its own `directAlso` destinations. Routes include conditional writes and companion defaults, so a single conversion can use a subset. Unconverted native IDs have a recorded reason and are outside registrations. Web registrations are measured CSS names, including the unconverted names in Table 2. The inventory excludes dynamic family expansions, value constants and unassessed APIs.
 - **Concepts.** Each source counts a property once. Dedicated concepts have an input other than the CSS reset `all`. The three GPUI counts cover only dedicated concepts and ignore the `=unresolved` sentinel. No GPUI data means no concrete example is recorded. None supported means every recorded example is unsupported. Partial GPUI means both supported and unsupported examples exist, including concrete placeholders. The same GPUI examples can occur under several sources. A route can be conditional, require other inputs or accept only some values.
@@ -579,7 +580,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `surfaceLightingBlend` | — | — | no | no | — | 1 | — | — | — | — | — | — | — | — | — | 0/0 | 9/20 | 0/0 | 0/0 | 0/0 | 0/0 | 0/20 | 9/20 |
 | `popoverArrowWidth` | — | — | no | no | — | 1 | — | — | — | — | — | — | — | 1 | — | 0/0 | 25/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 25/37 |
 | `popoverArrowHeight` | — | — | no | no | — | 1 | — | — | — | — | — | — | — | 1 | — | 0/0 | 25/37 | 0/0 | 0/0 | 0/0 | 0/0 | 0/37 | 25/37 |
-| `popoverArrowOffset` | — | — | no | no | — | — | — | — | — | — | — | — | — | 1 | — | 0/0 | 0/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 0/36 |
+| `popoverArrowOffset` | — | — | no | no | — | — | — | — | — | — | — | — | — | 1 | — | 0/0 | 35/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | 35/36 |
 | `placementMarginTop` | — | — | yes | no | — | — | — | — | — | — | — | — | — | 2 | — | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
 | `placementMarginBottom` | — | — | yes | no | — | — | — | — | — | — | — | — | — | 2 | — | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |
 | `placementMarginLeft` | — | — | yes | no | — | — | — | — | — | — | — | — | — | 2 | — | 0/0 | 25/36 | 0/0 | 0/0 | 0/0 | 0/0 | 0/36 | layout 25/36 |

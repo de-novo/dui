@@ -12,148 +12,35 @@
 // The value of a fact is `{ id, margins }`: the name of the other child and the margins it
 // has. Only the reader of a whole layout knows them (`siblingFacts`).
 
+import { place } from "./placement.mjs";
+
 const ANDROID = "Android/R.attr.";
-const tidy = (n) => Number(n.toFixed(6)) + 0;
-const OPPOSITE = { left: "right", right: "left", start: "end", end: "start", top: "bottom", bottom: "top" };
-const FAR = new Set(["right", "end", "bottom"]);
-const axisOf = (side) => (side === "top" || side === "bottom" ? "Vertical" : "Horizontal");
+const names = new Set(place("relativeNames", {}));
+export const isSiblingRule = (name) => names.has(name);
 
-// Attribute to the edge of the box it places and the edge of the other child it reads.
-const RULES = {
-  layout_toLeftOf: ["right", "left"],
-  layout_toRightOf: ["left", "right"],
-  layout_toStartOf: ["end", "start"],
-  layout_toEndOf: ["start", "end"],
-  layout_above: ["bottom", "top"],
-  layout_below: ["top", "bottom"],
-  layout_alignLeft: ["left", "left"],
-  layout_alignRight: ["right", "right"],
-  layout_alignStart: ["start", "start"],
-  layout_alignEnd: ["end", "end"],
-  layout_alignTop: ["top", "top"],
-  layout_alignBottom: ["bottom", "bottom"],
-};
-const BASELINE = "layout_alignBaseline";
-export const isSiblingRule = (name) => name === BASELINE || Object.hasOwn(RULES, name);
+const sides = ["left", "right", "start", "end", "top", "bottom"];
+const margins = ["margin", "marginHorizontal", "marginVertical", "marginLeft", "marginRight", "marginStart", "marginEnd", "marginTop", "marginBottom"];
+const attributes = [...margins, "width", "height", "centerHorizontal", "centerVertical", "centerInParent",
+  "alignParentLeft", "alignParentRight", "alignParentTop", "alignParentBottom", "alignParentStart", "alignParentEnd"];
 
-const capital = (word) => word[0].toUpperCase() + word.slice(1);
-const physical = (side, direction) =>
-  side === "start" || side === "end"
-    ? (side === "start") === (direction === "ltr")
-      ? "left"
-      : "right"
-    : side;
+// The framework lookup supplies the last declaration of each named attribute.
+// A present but unresolved margin must not be treated as an absent margin.
+function observed(read, keys) {
+  const facts = {};
+  for (const key of keys) {
+    const item = read("layout_" + key);
+    if (item) facts[key] = { value: item.value, unit: item.unit };
+  }
+  return facts;
+}
 
-// The margins of a view by side, in CSS pixels. `undefined` marks a side that is not known.
-// `read(name)` returns the fact of an attribute.
 export function marginsOf(read, direction) {
-  const known = direction === "ltr" || direction === "rtl";
-  const relative = read("layout_marginStart") || read("layout_marginEnd");
-  const absolute = read("layout_marginLeft") || read("layout_marginRight");
-  const margin = (side) => {
-    let names = ["layout_margin", "layout_margin" + axisOf(side)];
-    if (axisOf(side) === "Vertical") names.push("layout_margin" + capital(side));
-    else if (known) {
-      const place = physical(side, direction);
-      const word = ["start", "end"].find((name) => physical(name, direction) === place);
-      names.push("layout_margin" + capital(word), "layout_margin" + capital(place));
-    } else names.push("layout_margin" + capital(side));
-    const fact = names.map(read).find(Boolean);
-    if (fact) return Number.isFinite(fact.value) && ["dp", undefined].includes(fact.unit) ? fact.value : undefined;
-    // Without a direction, left and start may be the same side.
-    if (!known && axisOf(side) === "Horizontal" && (side === "left" || side === "right" ? relative : absolute)) return;
-    return 0;
-  };
-  return Object.fromEntries(Object.keys(OPPOSITE).map((side) => [side, margin(side)]));
+  const values = place("margins", { direction, facts: observed(read, margins) });
+  return Object.fromEntries(sides.map((side, i) => [side, values[i] ?? undefined]));
 }
 
-const plus = (base, amount) =>
-  amount === 0 ? base : `${base} ${amount < 0 ? "-" : "+"} ${tidy(Math.abs(amount))}`;
-// Margins push a far edge back and a near edge on.
-const moved = (side, base, amount) => plus(base, FAR.has(side) ? -amount : amount);
-
-// The rules in effect, as edge to the text and margin that place it.
-function edges(rules, own, direction) {
-  const known = direction === "ltr" || direction === "rtl";
-  const placed = {};
-  for (const { name, id, margins } of rules) {
-    const [side, other] = RULES[name];
-    const beside = side !== other;
-    const amount = own[side] + (beside ? margins[other] : 0);
-    if (!Number.isFinite(amount)) return;
-    const [to, of] = known ? [physical(side, direction), physical(other, direction)] : [side, other];
-    placed[to] = moved(to, `#${id}.${of}`, amount);
-  }
-  return placed;
-}
-
-// Rules that name start or end replace those that name left and right, pair by pair.
-const PAIRS = [
-  [["layout_toStartOf", "layout_toEndOf"], ["layout_toLeftOf", "layout_toRightOf"]],
-  [["layout_alignStart", "layout_alignEnd"], ["layout_alignLeft", "layout_alignRight"]],
-];
-function inEffect(rules) {
-  const names = new Set(rules.map(({ name }) => name));
-  const dropped = PAIRS.filter(([relative]) => relative.some((name) => names.has(name))).flatMap(([, absolute]) => absolute);
-  const order = Object.keys(RULES);
-  return rules
-    .filter(({ name }) => !dropped.includes(name) && name !== BASELINE)
-    .sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
-}
-
-// Edges tied to the parent. They replace the edges tied to other children.
-function parentEdges(placed, read, own, direction) {
-  const known = direction === "ltr" || direction === "rtl";
-  const on = (side) => read("layout_alignParent" + capital(side))?.value === true;
-  const sides = ["top", "bottom", ...(on("start") || on("end") ? ["start", "end"] : ["left", "right"])];
-  for (const side of sides) {
-    if (!on(side)) continue;
-    if (!Number.isFinite(own[side])) return false;
-    const to = known ? physical(side, direction) : side;
-    placed[to] = moved(to, "parent." + to, own[side]);
-  }
-  return true;
-}
-
-// What an axis still needs: a place when no rule gives one, and its room in the parent.
-function complete(placed, axis, read, own, direction) {
-  const known = direction === "ltr" || direction === "rtl";
-  const words = axis === "Vertical" ? ["top", "bottom"] : known ? ["left", "right"] : ["start", "end"];
-  const sides = axis === "Vertical" ? words : ["left", "right", "start", "end"];
-  const set = sides.filter((side) => placed[side]);
-  const size = read(axis === "Vertical" ? "layout_height" : "layout_width")?.value;
-  const fills = size === "match_parent" || size === "fill_parent";
-  const at = (side) => moved(side, "parent." + side, own[side]);
-  if (set.length === 0) {
-    const center = read("layout_center" + axis)?.value === true || read("layout_centerInParent")?.value === true;
-    if (fills) return words.map((side) => `${side} = ${at(side)}`);
-    if (center) return [axis === "Vertical" ? "center-y = parent.center-y" : "center-x = parent.center-x"];
-    const first = axis === "Horizontal" && direction === "rtl" ? "right" : words[0];
-    return [`${first} = ${at(first)}`];
-  }
-  if (set.length > 1) return [];
-  const free = OPPOSITE[set[0]];
-  if (fills) return [`${free} = ${at(free)}`];
-  return size === "wrap_content" ? [`${free} ${FAR.has(free) ? "<=" : ">="} ${at(free)}`] : [];
-}
-
-/** The `edgeConstraint` text of a child with `rules` `[{ name, id, margins }]`, if it is known. */
 export function siblingConstraint(rules, read, direction) {
-  const own = marginsOf(read, direction);
-  const placed = edges(inEffect(rules), own, direction);
-  if (!placed || !parentEdges(placed, read, own, direction)) return;
-  const text = [];
-  const baseline = rules.find(({ name }) => name === BASELINE);
-  if (baseline) {
-    delete placed.top;
-    delete placed.bottom;
-  }
-  for (const [side, value] of Object.entries(placed)) text.push(`${side} = ${value}`);
-  text.push(...complete(placed, "Horizontal", read, own, direction));
-  if (baseline) text.push(`baseline = #${baseline.id}.baseline`);
-  else text.push(...complete(placed, "Vertical", read, own, direction));
-  const list = text.join(", ");
-  return /NaN|undefined/.test(list) ? undefined : list;
+  return place("relative", { direction, rules, facts: observed(read, attributes) }) ?? undefined;
 }
 
 function siblingEdges(entries) {
