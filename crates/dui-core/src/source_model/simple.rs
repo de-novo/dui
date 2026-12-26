@@ -591,7 +591,7 @@ simple_styles! {
     FontExtentPadding, "fontExtentPadding", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "font-extents"]);
     TruncationPosition, "truncationPosition", false, true, SimpleInitial::Keyword("end"),
-        SimpleValue::Keywords(&["end", "end-filled", "start", "middle"]);
+        SimpleValue::Keywords(&["end", "end-filled", "start", "middle", "start-flush", "middle-flush"]);
     OverlongLineAlign, "overlongLineAlign", true, true, SimpleInitial::Keyword("start"),
         SimpleValue::Keywords(&["start", "left", "aligned"]);
     TextWidthBasis, "textWidthBasis", true, true, SimpleInitial::Keyword("available"),
@@ -609,7 +609,7 @@ simple_styles! {
         SimpleValue::Keywords(&["normal", "fill", "contain", "cover", "fit-width", "fit-height",
         "none", "scale-down"]);
     OpacityCompositing, "opacityCompositing", false, false, SimpleInitial::Keyword("group"),
-        SimpleValue::Keywords(&["group", "per-draw", "shadow-apart"]);
+        SimpleValue::Keywords(&["group", "bounded-group", "per-draw", "shadow-apart"]);
     ScrollEdgeEffect, "scrollEdgeEffect", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "soft", "hard"]);
     ScrollEdgeEffectLength, "scrollEdgeEffectLength", false, false,

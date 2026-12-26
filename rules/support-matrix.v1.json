@@ -23,10 +23,8 @@
     ],
     "native": {
       "aliases": {
-        "Android/R.attr.amPmBackgroundColor": "Android/R.attr.background",
         "Android/R.attr.amPmTextColor": "Android/R.attr.textColor",
         "Android/R.attr.backgroundDimAmount": "Android/R.attr.alpha",
-        "Android/R.attr.backgroundDimColor": "Android/R.attr.background",
         "Android/R.attr.backgroundSplit": "Android/R.attr.background",
         "Android/R.attr.backgroundStacked": "Android/R.attr.background",
         "Android/R.attr.backgroundTintMode": "Android/R.attr.progressTintMode",
@@ -54,7 +52,6 @@
         "Android/R.attr.contentInsetRight": "Android/R.attr.paddingRight",
         "Android/R.attr.contentInsetStart": "Android/R.attr.paddingStart",
         "Android/R.attr.contentInsetStartWithNavigation": "Android/R.attr.paddingStart",
-        "Android/R.attr.dayOfWeekBackground": "Android/R.attr.background",
         "Android/R.attr.dial": "Android/R.attr.background",
         "Android/R.attr.dialTint": "Android/R.attr.drawableTint",
         "Android/R.attr.dialTintMode": "Android/R.attr.drawableTintMode",
@@ -68,9 +65,8 @@
         "Android/R.attr.dropDownHeight": "Android/R.attr.layout_height",
         "Android/R.attr.dropDownSelector": "Android/R.attr.background",
         "Android/R.attr.dropDownWidth": "Android/R.attr.layout_width",
-        "Android/R.attr.effectColor": "Android/R.attr.background",
         "Android/R.attr.focusedMonthDateColor": "Android/R.attr.textColor",
-        "Android/R.attr.focusedSearchResultHighlightColor": "Android/R.attr.background",
+        "Android/R.attr.focusedSearchResultHighlightColor": "Android/R.attr.searchResultHighlightColor",
         "Android/R.attr.fullBright": "Android/R.attr.background",
         "Android/R.attr.fullDark": "Android/R.attr.background",
         "Android/R.attr.gestureColor": "Android/R.attr.strokeColor",
@@ -109,10 +105,7 @@
         "Android/R.attr.listSelector": "Android/R.attr.background",
         "Android/R.attr.maxButtonHeight": "Android/R.attr.maxHeight",
         "Android/R.attr.moreIcon": "Android/R.attr.background",
-        "Android/R.attr.navigationBarColor": "Android/R.attr.background",
-        "Android/R.attr.numbersBackgroundColor": "Android/R.attr.background",
         "Android/R.attr.numbersInnerTextColor": "Android/R.attr.textColor",
-        "Android/R.attr.numbersSelectorColor": "Android/R.attr.background",
         "Android/R.attr.numbersTextColor": "Android/R.attr.textColor",
         "Android/R.attr.popupBackground": "Android/R.attr.background",
         "Android/R.attr.popupElevation": "Android/R.attr.elevation",
@@ -129,14 +122,12 @@
         "Android/R.attr.scrollbarTrackVertical": "Android/R.attr.background",
         "Android/R.attr.searchHintIcon": "Android/R.attr.background",
         "Android/R.attr.searchIcon": "Android/R.attr.background",
-        "Android/R.attr.searchResultHighlightColor": "Android/R.attr.background",
         "Android/R.attr.secondaryProgressTint": "Android/R.attr.drawableTint",
         "Android/R.attr.secondaryProgressTintMode": "Android/R.attr.progressTintMode",
         "Android/R.attr.selectedDateVerticalBar": "Android/R.attr.background",
         "Android/R.attr.selectedWeekBackgroundColor": "Android/R.attr.background",
         "Android/R.attr.selectionDividerHeight": "Android/R.attr.layout_height",
         "Android/R.attr.spacing": "Android/R.attr.horizontalSpacing",
-        "Android/R.attr.statusBarColor": "Android/R.attr.background",
         "Android/R.attr.subMenuArrow": "Android/R.attr.background",
         "Android/R.attr.submitBackground": "Android/R.attr.background",
         "Android/R.attr.subtitleTextColor": "Android/R.attr.textColor",
@@ -179,10 +170,7 @@
         "Android/R.attr.windowContentOverlay": "Android/R.attr.background",
         "Android/R.attr.windowElevation": "Android/R.attr.elevation",
         "Android/R.attr.windowFrame": "Android/R.attr.background",
-        "Android/R.attr.windowSplashScreenBackground": "Android/R.attr.background",
-        "Android/R.attr.windowSplashScreenIconBackgroundColor": "Android/R.attr.background",
         "Android/R.attr.windowSplashscreenContent": "Android/R.attr.background",
-        "Android/R.attr.yearListSelectorColor": "Android/R.attr.background",
         "Compose/androidx.compose.animation.TransformScope.alpha": "Compose/androidx.compose.ui.graphics.GraphicsLayerScope.alpha",
         "Compose/androidx.compose.animation.TransformScope.transformOrigin": "Compose/androidx.compose.ui.graphics.GraphicsLayerScope.transformOrigin",
         "Compose/androidx.compose.foundation.layout.Arrangement.Horizontal.spacing": "Compose/androidx.compose.foundation.layout.FlexBoxConfigScope.columnGap",
@@ -21045,9 +21033,7 @@
       },
       "sourceInputs": {
         "Android": [
-          "Android/R.attr.amPmBackgroundColor",
           "Android/R.attr.background",
-          "Android/R.attr.backgroundDimColor",
           "Android/R.attr.backgroundSplit",
           "Android/R.attr.backgroundStacked",
           "Android/R.attr.bottomBright",
@@ -21062,7 +21048,6 @@
           "Android/R.attr.closeIcon",
           "Android/R.attr.collapseIcon",
           "Android/R.attr.commitIcon",
-          "Android/R.attr.dayOfWeekBackground",
           "Android/R.attr.dial",
           "Android/R.attr.drawableBottom",
           "Android/R.attr.drawableEnd",
@@ -21071,8 +21056,6 @@
           "Android/R.attr.drawableStart",
           "Android/R.attr.drawableTop",
           "Android/R.attr.dropDownSelector",
-          "Android/R.attr.effectColor",
-          "Android/R.attr.focusedSearchResultHighlightColor",
           "Android/R.attr.fullBright",
           "Android/R.attr.fullDark",
           "Android/R.attr.goIcon",
@@ -21088,9 +21071,6 @@
           "Android/R.attr.keyBackground",
           "Android/R.attr.listSelector",
           "Android/R.attr.moreIcon",
-          "Android/R.attr.navigationBarColor",
-          "Android/R.attr.numbersBackgroundColor",
-          "Android/R.attr.numbersSelectorColor",
           "Android/R.attr.popupBackground",
           "Android/R.attr.progressDrawable",
           "Android/R.attr.queryBackground",
@@ -21100,10 +21080,8 @@
           "Android/R.attr.scrollbarTrackVertical",
           "Android/R.attr.searchHintIcon",
           "Android/R.attr.searchIcon",
-          "Android/R.attr.searchResultHighlightColor",
           "Android/R.attr.selectedDateVerticalBar",
           "Android/R.attr.selectedWeekBackgroundColor",
-          "Android/R.attr.statusBarColor",
           "Android/R.attr.subMenuArrow",
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
@@ -21122,10 +21100,7 @@
           "Android/R.attr.windowBackgroundFallback",
           "Android/R.attr.windowContentOverlay",
           "Android/R.attr.windowFrame",
-          "Android/R.attr.windowSplashScreenBackground",
-          "Android/R.attr.windowSplashScreenIconBackgroundColor",
-          "Android/R.attr.windowSplashscreenContent",
-          "Android/R.attr.yearListSelectorColor"
+          "Android/R.attr.windowSplashscreenContent"
         ],
         "Compose": [
           "Compose/androidx.compose.material3.FocusRing.color",
@@ -27329,9 +27304,7 @@
       },
       "sourceInputs": {
         "Android": [
-          "Android/R.attr.amPmBackgroundColor",
           "Android/R.attr.background",
-          "Android/R.attr.backgroundDimColor",
           "Android/R.attr.backgroundSplit",
           "Android/R.attr.backgroundStacked",
           "Android/R.attr.bottomBright",
@@ -27346,7 +27319,6 @@
           "Android/R.attr.closeIcon",
           "Android/R.attr.collapseIcon",
           "Android/R.attr.commitIcon",
-          "Android/R.attr.dayOfWeekBackground",
           "Android/R.attr.dial",
           "Android/R.attr.drawableBottom",
           "Android/R.attr.drawableEnd",
@@ -27355,8 +27327,6 @@
           "Android/R.attr.drawableStart",
           "Android/R.attr.drawableTop",
           "Android/R.attr.dropDownSelector",
-          "Android/R.attr.effectColor",
-          "Android/R.attr.focusedSearchResultHighlightColor",
           "Android/R.attr.fullBright",
           "Android/R.attr.fullDark",
           "Android/R.attr.goIcon",
@@ -27372,9 +27342,6 @@
           "Android/R.attr.keyBackground",
           "Android/R.attr.listSelector",
           "Android/R.attr.moreIcon",
-          "Android/R.attr.navigationBarColor",
-          "Android/R.attr.numbersBackgroundColor",
-          "Android/R.attr.numbersSelectorColor",
           "Android/R.attr.popupBackground",
           "Android/R.attr.progressDrawable",
           "Android/R.attr.queryBackground",
@@ -27384,10 +27351,8 @@
           "Android/R.attr.scrollbarTrackVertical",
           "Android/R.attr.searchHintIcon",
           "Android/R.attr.searchIcon",
-          "Android/R.attr.searchResultHighlightColor",
           "Android/R.attr.selectedDateVerticalBar",
           "Android/R.attr.selectedWeekBackgroundColor",
-          "Android/R.attr.statusBarColor",
           "Android/R.attr.subMenuArrow",
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
@@ -27406,10 +27371,7 @@
           "Android/R.attr.windowBackgroundFallback",
           "Android/R.attr.windowContentOverlay",
           "Android/R.attr.windowFrame",
-          "Android/R.attr.windowSplashScreenBackground",
-          "Android/R.attr.windowSplashScreenIconBackgroundColor",
-          "Android/R.attr.windowSplashscreenContent",
-          "Android/R.attr.yearListSelectorColor"
+          "Android/R.attr.windowSplashscreenContent"
         ],
         "Compose": [
           "Compose/androidx.compose.foundation.style.AppearanceScope.dropShadow",
@@ -27725,9 +27687,7 @@
       },
       "sourceInputs": {
         "Android": [
-          "Android/R.attr.amPmBackgroundColor",
           "Android/R.attr.background",
-          "Android/R.attr.backgroundDimColor",
           "Android/R.attr.backgroundSplit",
           "Android/R.attr.backgroundStacked",
           "Android/R.attr.bottomBright",
@@ -27742,7 +27702,6 @@
           "Android/R.attr.closeIcon",
           "Android/R.attr.collapseIcon",
           "Android/R.attr.commitIcon",
-          "Android/R.attr.dayOfWeekBackground",
           "Android/R.attr.dial",
           "Android/R.attr.drawableBottom",
           "Android/R.attr.drawableEnd",
@@ -27751,8 +27710,6 @@
           "Android/R.attr.drawableStart",
           "Android/R.attr.drawableTop",
           "Android/R.attr.dropDownSelector",
-          "Android/R.attr.effectColor",
-          "Android/R.attr.focusedSearchResultHighlightColor",
           "Android/R.attr.fullBright",
           "Android/R.attr.fullDark",
           "Android/R.attr.goIcon",
@@ -27768,9 +27725,6 @@
           "Android/R.attr.keyBackground",
           "Android/R.attr.listSelector",
           "Android/R.attr.moreIcon",
-          "Android/R.attr.navigationBarColor",
-          "Android/R.attr.numbersBackgroundColor",
-          "Android/R.attr.numbersSelectorColor",
           "Android/R.attr.popupBackground",
           "Android/R.attr.progressDrawable",
           "Android/R.attr.queryBackground",
@@ -27780,10 +27734,8 @@
           "Android/R.attr.scrollbarTrackVertical",
           "Android/R.attr.searchHintIcon",
           "Android/R.attr.searchIcon",
-          "Android/R.attr.searchResultHighlightColor",
           "Android/R.attr.selectedDateVerticalBar",
           "Android/R.attr.selectedWeekBackgroundColor",
-          "Android/R.attr.statusBarColor",
           "Android/R.attr.subMenuArrow",
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
@@ -27802,10 +27754,7 @@
           "Android/R.attr.windowBackgroundFallback",
           "Android/R.attr.windowContentOverlay",
           "Android/R.attr.windowFrame",
-          "Android/R.attr.windowSplashScreenBackground",
-          "Android/R.attr.windowSplashScreenIconBackgroundColor",
-          "Android/R.attr.windowSplashscreenContent",
-          "Android/R.attr.yearListSelectorColor"
+          "Android/R.attr.windowSplashscreenContent"
         ],
         "Compose": [
           "Compose/androidx.compose.foundation.BackgroundKt.background",
@@ -28310,9 +28259,7 @@
       },
       "sourceInputs": {
         "Android": [
-          "Android/R.attr.amPmBackgroundColor",
           "Android/R.attr.background",
-          "Android/R.attr.backgroundDimColor",
           "Android/R.attr.backgroundSplit",
           "Android/R.attr.backgroundStacked",
           "Android/R.attr.bottomBright",
@@ -28327,7 +28274,6 @@
           "Android/R.attr.closeIcon",
           "Android/R.attr.collapseIcon",
           "Android/R.attr.commitIcon",
-          "Android/R.attr.dayOfWeekBackground",
           "Android/R.attr.dial",
           "Android/R.attr.drawableBottom",
           "Android/R.attr.drawableEnd",
@@ -28336,8 +28282,6 @@
           "Android/R.attr.drawableStart",
           "Android/R.attr.drawableTop",
           "Android/R.attr.dropDownSelector",
-          "Android/R.attr.effectColor",
-          "Android/R.attr.focusedSearchResultHighlightColor",
           "Android/R.attr.fullBright",
           "Android/R.attr.fullDark",
           "Android/R.attr.goIcon",
@@ -28353,9 +28297,6 @@
           "Android/R.attr.keyBackground",
           "Android/R.attr.listSelector",
           "Android/R.attr.moreIcon",
-          "Android/R.attr.navigationBarColor",
-          "Android/R.attr.numbersBackgroundColor",
-          "Android/R.attr.numbersSelectorColor",
           "Android/R.attr.popupBackground",
           "Android/R.attr.progressDrawable",
           "Android/R.attr.queryBackground",
@@ -28365,10 +28306,8 @@
           "Android/R.attr.scrollbarTrackVertical",
           "Android/R.attr.searchHintIcon",
           "Android/R.attr.searchIcon",
-          "Android/R.attr.searchResultHighlightColor",
           "Android/R.attr.selectedDateVerticalBar",
           "Android/R.attr.selectedWeekBackgroundColor",
-          "Android/R.attr.statusBarColor",
           "Android/R.attr.subMenuArrow",
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
@@ -28387,10 +28326,7 @@
           "Android/R.attr.windowBackgroundFallback",
           "Android/R.attr.windowContentOverlay",
           "Android/R.attr.windowFrame",
-          "Android/R.attr.windowSplashScreenBackground",
-          "Android/R.attr.windowSplashScreenIconBackgroundColor",
-          "Android/R.attr.windowSplashscreenContent",
-          "Android/R.attr.yearListSelectorColor"
+          "Android/R.attr.windowSplashscreenContent"
         ],
         "Compose": [
           "Compose/androidx.compose.foundation.BackgroundKt.background",
@@ -28895,9 +28831,7 @@
       },
       "sourceInputs": {
         "Android": [
-          "Android/R.attr.amPmBackgroundColor",
           "Android/R.attr.background",
-          "Android/R.attr.backgroundDimColor",
           "Android/R.attr.backgroundSplit",
           "Android/R.attr.backgroundStacked",
           "Android/R.attr.bottomBright",
@@ -28912,7 +28846,6 @@
           "Android/R.attr.closeIcon",
           "Android/R.attr.collapseIcon",
           "Android/R.attr.commitIcon",
-          "Android/R.attr.dayOfWeekBackground",
           "Android/R.attr.dial",
           "Android/R.attr.drawableBottom",
           "Android/R.attr.drawableEnd",
@@ -28921,8 +28854,6 @@
           "Android/R.attr.drawableStart",
           "Android/R.attr.drawableTop",
           "Android/R.attr.dropDownSelector",
-          "Android/R.attr.effectColor",
-          "Android/R.attr.focusedSearchResultHighlightColor",
           "Android/R.attr.fullBright",
           "Android/R.attr.fullDark",
           "Android/R.attr.goIcon",
@@ -28938,9 +28869,6 @@
           "Android/R.attr.keyBackground",
           "Android/R.attr.listSelector",
           "Android/R.attr.moreIcon",
-          "Android/R.attr.navigationBarColor",
-          "Android/R.attr.numbersBackgroundColor",
-          "Android/R.attr.numbersSelectorColor",
           "Android/R.attr.popupBackground",
           "Android/R.attr.progressDrawable",
           "Android/R.attr.queryBackground",
@@ -28950,10 +28878,8 @@
           "Android/R.attr.scrollbarTrackVertical",
           "Android/R.attr.searchHintIcon",
           "Android/R.attr.searchIcon",
-          "Android/R.attr.searchResultHighlightColor",
           "Android/R.attr.selectedDateVerticalBar",
           "Android/R.attr.selectedWeekBackgroundColor",
-          "Android/R.attr.statusBarColor",
           "Android/R.attr.subMenuArrow",
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
@@ -28972,10 +28898,7 @@
           "Android/R.attr.windowBackgroundFallback",
           "Android/R.attr.windowContentOverlay",
           "Android/R.attr.windowFrame",
-          "Android/R.attr.windowSplashScreenBackground",
-          "Android/R.attr.windowSplashScreenIconBackgroundColor",
-          "Android/R.attr.windowSplashscreenContent",
-          "Android/R.attr.yearListSelectorColor"
+          "Android/R.attr.windowSplashscreenContent"
         ],
         "Compose": [
           "Compose/androidx.compose.foundation.BackgroundKt.background",
@@ -29480,9 +29403,7 @@
       },
       "sourceInputs": {
         "Android": [
-          "Android/R.attr.amPmBackgroundColor",
           "Android/R.attr.background",
-          "Android/R.attr.backgroundDimColor",
           "Android/R.attr.backgroundSplit",
           "Android/R.attr.backgroundStacked",
           "Android/R.attr.bottomBright",
@@ -29497,7 +29418,6 @@
           "Android/R.attr.closeIcon",
           "Android/R.attr.collapseIcon",
           "Android/R.attr.commitIcon",
-          "Android/R.attr.dayOfWeekBackground",
           "Android/R.attr.dial",
           "Android/R.attr.drawableBottom",
           "Android/R.attr.drawableEnd",
@@ -29506,8 +29426,6 @@
           "Android/R.attr.drawableStart",
           "Android/R.attr.drawableTop",
           "Android/R.attr.dropDownSelector",
-          "Android/R.attr.effectColor",
-          "Android/R.attr.focusedSearchResultHighlightColor",
           "Android/R.attr.fullBright",
           "Android/R.attr.fullDark",
           "Android/R.attr.goIcon",
@@ -29523,9 +29441,6 @@
           "Android/R.attr.keyBackground",
           "Android/R.attr.listSelector",
           "Android/R.attr.moreIcon",
-          "Android/R.attr.navigationBarColor",
-          "Android/R.attr.numbersBackgroundColor",
-          "Android/R.attr.numbersSelectorColor",
           "Android/R.attr.popupBackground",
           "Android/R.attr.progressDrawable",
           "Android/R.attr.queryBackground",
@@ -29535,10 +29450,8 @@
           "Android/R.attr.scrollbarTrackVertical",
           "Android/R.attr.searchHintIcon",
           "Android/R.attr.searchIcon",
-          "Android/R.attr.searchResultHighlightColor",
           "Android/R.attr.selectedDateVerticalBar",
           "Android/R.attr.selectedWeekBackgroundColor",
-          "Android/R.attr.statusBarColor",
           "Android/R.attr.subMenuArrow",
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
@@ -29557,10 +29470,7 @@
           "Android/R.attr.windowBackgroundFallback",
           "Android/R.attr.windowContentOverlay",
           "Android/R.attr.windowFrame",
-          "Android/R.attr.windowSplashScreenBackground",
-          "Android/R.attr.windowSplashScreenIconBackgroundColor",
-          "Android/R.attr.windowSplashscreenContent",
-          "Android/R.attr.yearListSelectorColor"
+          "Android/R.attr.windowSplashscreenContent"
         ],
         "Compose": [
           "Compose/androidx.compose.foundation.BackgroundKt.background",
@@ -29975,9 +29885,7 @@
       },
       "sourceInputs": {
         "Android": [
-          "Android/R.attr.amPmBackgroundColor",
           "Android/R.attr.background",
-          "Android/R.attr.backgroundDimColor",
           "Android/R.attr.backgroundSplit",
           "Android/R.attr.backgroundStacked",
           "Android/R.attr.bottomBright",
@@ -29992,7 +29900,6 @@
           "Android/R.attr.closeIcon",
           "Android/R.attr.collapseIcon",
           "Android/R.attr.commitIcon",
-          "Android/R.attr.dayOfWeekBackground",
           "Android/R.attr.dial",
           "Android/R.attr.drawableBottom",
           "Android/R.attr.drawableEnd",
@@ -30001,8 +29908,6 @@
           "Android/R.attr.drawableStart",
           "Android/R.attr.drawableTop",
           "Android/R.attr.dropDownSelector",
-          "Android/R.attr.effectColor",
-          "Android/R.attr.focusedSearchResultHighlightColor",
           "Android/R.attr.fullBright",
           "Android/R.attr.fullDark",
           "Android/R.attr.goIcon",
@@ -30018,9 +29923,6 @@
           "Android/R.attr.keyBackground",
           "Android/R.attr.listSelector",
           "Android/R.attr.moreIcon",
-          "Android/R.attr.navigationBarColor",
-          "Android/R.attr.numbersBackgroundColor",
-          "Android/R.attr.numbersSelectorColor",
           "Android/R.attr.popupBackground",
           "Android/R.attr.progressDrawable",
           "Android/R.attr.queryBackground",
@@ -30030,10 +29932,8 @@
           "Android/R.attr.scrollbarTrackVertical",
           "Android/R.attr.searchHintIcon",
           "Android/R.attr.searchIcon",
-          "Android/R.attr.searchResultHighlightColor",
           "Android/R.attr.selectedDateVerticalBar",
           "Android/R.attr.selectedWeekBackgroundColor",
-          "Android/R.attr.statusBarColor",
           "Android/R.attr.subMenuArrow",
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
@@ -30052,10 +29952,7 @@
           "Android/R.attr.windowBackgroundFallback",
           "Android/R.attr.windowContentOverlay",
           "Android/R.attr.windowFrame",
-          "Android/R.attr.windowSplashScreenBackground",
-          "Android/R.attr.windowSplashScreenIconBackgroundColor",
-          "Android/R.attr.windowSplashscreenContent",
-          "Android/R.attr.yearListSelectorColor"
+          "Android/R.attr.windowSplashscreenContent"
         ],
         "Compose": [
           "Compose/androidx.compose.material3.FocusRing.width",
@@ -34596,9 +34493,7 @@
       },
       "sourceInputs": {
         "Android": [
-          "Android/R.attr.amPmBackgroundColor",
           "Android/R.attr.background",
-          "Android/R.attr.backgroundDimColor",
           "Android/R.attr.backgroundSplit",
           "Android/R.attr.backgroundStacked",
           "Android/R.attr.bottomBright",
@@ -34613,7 +34508,6 @@
           "Android/R.attr.closeIcon",
           "Android/R.attr.collapseIcon",
           "Android/R.attr.commitIcon",
-          "Android/R.attr.dayOfWeekBackground",
           "Android/R.attr.dial",
           "Android/R.attr.drawableBottom",
           "Android/R.attr.drawableEnd",
@@ -34622,8 +34516,6 @@
           "Android/R.attr.drawableStart",
           "Android/R.attr.drawableTop",
           "Android/R.attr.dropDownSelector",
-          "Android/R.attr.effectColor",
-          "Android/R.attr.focusedSearchResultHighlightColor",
           "Android/R.attr.fullBright",
           "Android/R.attr.fullDark",
           "Android/R.attr.goIcon",
@@ -34639,9 +34531,6 @@
           "Android/R.attr.keyBackground",
           "Android/R.attr.listSelector",
           "Android/R.attr.moreIcon",
-          "Android/R.attr.navigationBarColor",
-          "Android/R.attr.numbersBackgroundColor",
-          "Android/R.attr.numbersSelectorColor",
           "Android/R.attr.popupBackground",
           "Android/R.attr.progressDrawable",
           "Android/R.attr.queryBackground",
@@ -34651,10 +34540,8 @@
           "Android/R.attr.scrollbarTrackVertical",
           "Android/R.attr.searchHintIcon",
           "Android/R.attr.searchIcon",
-          "Android/R.attr.searchResultHighlightColor",
           "Android/R.attr.selectedDateVerticalBar",
           "Android/R.attr.selectedWeekBackgroundColor",
-          "Android/R.attr.statusBarColor",
           "Android/R.attr.subMenuArrow",
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
@@ -34673,10 +34560,7 @@
           "Android/R.attr.windowBackgroundFallback",
           "Android/R.attr.windowContentOverlay",
           "Android/R.attr.windowFrame",
-          "Android/R.attr.windowSplashScreenBackground",
-          "Android/R.attr.windowSplashScreenIconBackgroundColor",
-          "Android/R.attr.windowSplashscreenContent",
-          "Android/R.attr.yearListSelectorColor"
+          "Android/R.attr.windowSplashscreenContent"
         ],
         "Compose": [
           "Compose/androidx.compose.material3.FocusRing.width",
@@ -38596,9 +38480,7 @@
       },
       "sourceInputs": {
         "Android": [
-          "Android/R.attr.amPmBackgroundColor",
           "Android/R.attr.background",
-          "Android/R.attr.backgroundDimColor",
           "Android/R.attr.backgroundSplit",
           "Android/R.attr.backgroundStacked",
           "Android/R.attr.bottomBright",
@@ -38613,7 +38495,6 @@
           "Android/R.attr.closeIcon",
           "Android/R.attr.collapseIcon",
           "Android/R.attr.commitIcon",
-          "Android/R.attr.dayOfWeekBackground",
           "Android/R.attr.dial",
           "Android/R.attr.drawableBottom",
           "Android/R.attr.drawableEnd",
@@ -38622,8 +38503,6 @@
           "Android/R.attr.drawableStart",
           "Android/R.attr.drawableTop",
           "Android/R.attr.dropDownSelector",
-          "Android/R.attr.effectColor",
-          "Android/R.attr.focusedSearchResultHighlightColor",
           "Android/R.attr.fullBright",
           "Android/R.attr.fullDark",
           "Android/R.attr.goIcon",
@@ -38639,9 +38518,6 @@
           "Android/R.attr.keyBackground",
           "Android/R.attr.listSelector",
           "Android/R.attr.moreIcon",
-          "Android/R.attr.navigationBarColor",
-          "Android/R.attr.numbersBackgroundColor",
-          "Android/R.attr.numbersSelectorColor",
           "Android/R.attr.popupBackground",
           "Android/R.attr.progressDrawable",
           "Android/R.attr.queryBackground",
@@ -38651,10 +38527,8 @@
           "Android/R.attr.scrollbarTrackVertical",
           "Android/R.attr.searchHintIcon",
           "Android/R.attr.searchIcon",
-          "Android/R.attr.searchResultHighlightColor",
           "Android/R.attr.selectedDateVerticalBar",
           "Android/R.attr.selectedWeekBackgroundColor",
-          "Android/R.attr.statusBarColor",
           "Android/R.attr.subMenuArrow",
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
@@ -38673,10 +38547,7 @@
           "Android/R.attr.windowBackgroundFallback",
           "Android/R.attr.windowContentOverlay",
           "Android/R.attr.windowFrame",
-          "Android/R.attr.windowSplashScreenBackground",
-          "Android/R.attr.windowSplashScreenIconBackgroundColor",
-          "Android/R.attr.windowSplashscreenContent",
-          "Android/R.attr.yearListSelectorColor"
+          "Android/R.attr.windowSplashscreenContent"
         ],
         "Compose": [
           "Compose/androidx.compose.foundation.BackgroundKt.background",
@@ -41794,12 +41665,12 @@
         "text-decoration-thickness"
       ],
       "gpuiExamples": {
-        "chrome": 36,
-        "concretePlaceholder": 2,
+        "chrome": 38,
+        "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
         "otherUnsupported": 0,
-        "placeholder": 3,
+        "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
       },
@@ -41812,7 +41683,7 @@
           "total": 33
         },
         "gpui": {
-          "supported": 36,
+          "supported": 38,
           "total": 39
         },
         "gtk": {
@@ -41832,7 +41703,7 @@
           "total": 33
         },
         "web": {
-          "supported": 36,
+          "supported": 38,
           "total": 39
         }
       },
@@ -55884,14 +55755,21 @@
       "gpuiExamples": {
         "chrome": 4,
         "concretePlaceholder": 0,
-        "nativeHost": 0,
-        "noOfficialProof": 1,
+        "nativeHost": 1,
+        "noOfficialProof": 0,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
         "unresolved": 1
       },
-      "hostComparisons": {},
+      "hostComparisons": {
+        "GPUI": {
+          "direct": 1,
+          "equivalent": 0,
+          "noVisibleEffect": 0,
+          "unequal": 0
+        }
+      },
       "inherited": false,
       "property": "foregroundLayers",
       "renderers": {
@@ -55900,7 +55778,7 @@
           "total": 0
         },
         "gpui": {
-          "supported": 4,
+          "supported": 5,
           "total": 6
         },
         "gtk": {
@@ -56023,9 +55901,7 @@
       },
       "sourceInputs": {
         "Android": [
-          "Android/R.attr.amPmBackgroundColor",
           "Android/R.attr.background",
-          "Android/R.attr.backgroundDimColor",
           "Android/R.attr.backgroundSplit",
           "Android/R.attr.backgroundStacked",
           "Android/R.attr.bottomBright",
@@ -56040,7 +55916,6 @@
           "Android/R.attr.closeIcon",
           "Android/R.attr.collapseIcon",
           "Android/R.attr.commitIcon",
-          "Android/R.attr.dayOfWeekBackground",
           "Android/R.attr.dial",
           "Android/R.attr.drawableBottom",
           "Android/R.attr.drawableEnd",
@@ -56049,8 +55924,6 @@
           "Android/R.attr.drawableStart",
           "Android/R.attr.drawableTop",
           "Android/R.attr.dropDownSelector",
-          "Android/R.attr.effectColor",
-          "Android/R.attr.focusedSearchResultHighlightColor",
           "Android/R.attr.fullBright",
           "Android/R.attr.fullDark",
           "Android/R.attr.goIcon",
@@ -56066,9 +55939,6 @@
           "Android/R.attr.keyBackground",
           "Android/R.attr.listSelector",
           "Android/R.attr.moreIcon",
-          "Android/R.attr.navigationBarColor",
-          "Android/R.attr.numbersBackgroundColor",
-          "Android/R.attr.numbersSelectorColor",
           "Android/R.attr.popupBackground",
           "Android/R.attr.progressDrawable",
           "Android/R.attr.queryBackground",
@@ -56078,10 +55948,8 @@
           "Android/R.attr.scrollbarTrackVertical",
           "Android/R.attr.searchHintIcon",
           "Android/R.attr.searchIcon",
-          "Android/R.attr.searchResultHighlightColor",
           "Android/R.attr.selectedDateVerticalBar",
           "Android/R.attr.selectedWeekBackgroundColor",
-          "Android/R.attr.statusBarColor",
           "Android/R.attr.subMenuArrow",
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
@@ -56100,10 +55968,7 @@
           "Android/R.attr.windowBackgroundFallback",
           "Android/R.attr.windowContentOverlay",
           "Android/R.attr.windowFrame",
-          "Android/R.attr.windowSplashScreenBackground",
-          "Android/R.attr.windowSplashScreenIconBackgroundColor",
-          "Android/R.attr.windowSplashscreenContent",
-          "Android/R.attr.yearListSelectorColor"
+          "Android/R.attr.windowSplashscreenContent"
         ],
         "Compose": [
           "Compose/androidx.compose.foundation.BackgroundKt.background",
@@ -65200,8 +65065,8 @@
       "gpuiExamples": {
         "chrome": 0,
         "concretePlaceholder": 0,
-        "nativeHost": 3,
-        "noOfficialProof": 3,
+        "nativeHost": 7,
+        "noOfficialProof": 1,
         "otherUnsupported": 0,
         "placeholder": 1,
         "unattributed": 0,
@@ -65209,10 +65074,10 @@
       },
       "hostComparisons": {
         "GTK": {
-          "direct": 0,
-          "equivalent": 0,
+          "direct": 4,
+          "equivalent": 2,
           "noVisibleEffect": 1,
-          "unequal": 2
+          "unequal": 0
         },
         "iOS": {
           "direct": 1,
@@ -65235,8 +65100,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 3,
-          "total": 7
+          "supported": 7,
+          "total": 9
         },
         "gtk": {
           "supported": 0,
@@ -65256,7 +65121,7 @@
         },
         "web": {
           "supported": 0,
-          "total": 7
+          "total": 9
         }
       },
       "sourceInputs": {
@@ -65779,7 +65644,7 @@
       "effectDetails": [],
       "effectiveChromeCssInputNames": [],
       "gpuiExamples": {
-        "chrome": 5,
+        "chrome": 6,
         "concretePlaceholder": 0,
         "nativeHost": 0,
         "noOfficialProof": 0,
@@ -65797,8 +65662,8 @@
           "total": 0
         },
         "gpui": {
-          "supported": 5,
-          "total": 6
+          "supported": 6,
+          "total": 7
         },
         "gtk": {
           "supported": 0,
@@ -65817,8 +65682,8 @@
           "total": 0
         },
         "web": {
-          "supported": 5,
-          "total": 6
+          "supported": 6,
+          "total": 7
         }
       },
       "sourceInputs": {
@@ -78953,9 +78818,7 @@
       },
       "sourceInputs": {
         "Android": [
-          "Android/R.attr.amPmBackgroundColor",
           "Android/R.attr.background",
-          "Android/R.attr.backgroundDimColor",
           "Android/R.attr.backgroundSplit",
           "Android/R.attr.backgroundStacked",
           "Android/R.attr.bottomBright",
@@ -78971,7 +78834,6 @@
           "Android/R.attr.collapseIcon",
           "Android/R.attr.commitIcon",
           "Android/R.attr.dashWidth",
-          "Android/R.attr.dayOfWeekBackground",
           "Android/R.attr.dial",
           "Android/R.attr.drawableBottom",
           "Android/R.attr.drawableEnd",
@@ -78980,8 +78842,6 @@
           "Android/R.attr.drawableStart",
           "Android/R.attr.drawableTop",
           "Android/R.attr.dropDownSelector",
-          "Android/R.attr.effectColor",
-          "Android/R.attr.focusedSearchResultHighlightColor",
           "Android/R.attr.fullBright",
           "Android/R.attr.fullDark",
           "Android/R.attr.goIcon",
@@ -78997,9 +78857,6 @@
           "Android/R.attr.keyBackground",
           "Android/R.attr.listSelector",
           "Android/R.attr.moreIcon",
-          "Android/R.attr.navigationBarColor",
-          "Android/R.attr.numbersBackgroundColor",
-          "Android/R.attr.numbersSelectorColor",
           "Android/R.attr.popupBackground",
           "Android/R.attr.progressDrawable",
           "Android/R.attr.queryBackground",
@@ -79009,10 +78866,8 @@
           "Android/R.attr.scrollbarTrackVertical",
           "Android/R.attr.searchHintIcon",
           "Android/R.attr.searchIcon",
-          "Android/R.attr.searchResultHighlightColor",
           "Android/R.attr.selectedDateVerticalBar",
           "Android/R.attr.selectedWeekBackgroundColor",
-          "Android/R.attr.statusBarColor",
           "Android/R.attr.subMenuArrow",
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
@@ -79031,10 +78886,7 @@
           "Android/R.attr.windowBackgroundFallback",
           "Android/R.attr.windowContentOverlay",
           "Android/R.attr.windowFrame",
-          "Android/R.attr.windowSplashScreenBackground",
-          "Android/R.attr.windowSplashScreenIconBackgroundColor",
-          "Android/R.attr.windowSplashscreenContent",
-          "Android/R.attr.yearListSelectorColor"
+          "Android/R.attr.windowSplashscreenContent"
         ]
       },
       "viewerCssProperty": null,
@@ -79100,9 +78952,7 @@
       },
       "sourceInputs": {
         "Android": [
-          "Android/R.attr.amPmBackgroundColor",
           "Android/R.attr.background",
-          "Android/R.attr.backgroundDimColor",
           "Android/R.attr.backgroundSplit",
           "Android/R.attr.backgroundStacked",
           "Android/R.attr.bottomBright",
@@ -79118,7 +78968,6 @@
           "Android/R.attr.collapseIcon",
           "Android/R.attr.commitIcon",
           "Android/R.attr.dashGap",
-          "Android/R.attr.dayOfWeekBackground",
           "Android/R.attr.dial",
           "Android/R.attr.drawableBottom",
           "Android/R.attr.drawableEnd",
@@ -79127,8 +78976,6 @@
           "Android/R.attr.drawableStart",
           "Android/R.attr.drawableTop",
           "Android/R.attr.dropDownSelector",
-          "Android/R.attr.effectColor",
-          "Android/R.attr.focusedSearchResultHighlightColor",
           "Android/R.attr.fullBright",
           "Android/R.attr.fullDark",
           "Android/R.attr.goIcon",
@@ -79144,9 +78991,6 @@
           "Android/R.attr.keyBackground",
           "Android/R.attr.listSelector",
           "Android/R.attr.moreIcon",
-          "Android/R.attr.navigationBarColor",
-          "Android/R.attr.numbersBackgroundColor",
-          "Android/R.attr.numbersSelectorColor",
           "Android/R.attr.popupBackground",
           "Android/R.attr.progressDrawable",
           "Android/R.attr.queryBackground",
@@ -79156,10 +79000,8 @@
           "Android/R.attr.scrollbarTrackVertical",
           "Android/R.attr.searchHintIcon",
           "Android/R.attr.searchIcon",
-          "Android/R.attr.searchResultHighlightColor",
           "Android/R.attr.selectedDateVerticalBar",
           "Android/R.attr.selectedWeekBackgroundColor",
-          "Android/R.attr.statusBarColor",
           "Android/R.attr.subMenuArrow",
           "Android/R.attr.submitBackground",
           "Android/R.attr.tabStripLeft",
@@ -79178,10 +79020,7 @@
           "Android/R.attr.windowBackgroundFallback",
           "Android/R.attr.windowContentOverlay",
           "Android/R.attr.windowFrame",
-          "Android/R.attr.windowSplashScreenBackground",
-          "Android/R.attr.windowSplashScreenIconBackgroundColor",
-          "Android/R.attr.windowSplashscreenContent",
-          "Android/R.attr.yearListSelectorColor"
+          "Android/R.attr.windowSplashscreenContent"
         ]
       },
       "viewerCssProperty": null,
@@ -80938,8 +80777,7 @@
       "cell": "input.text-decoration=line-only",
       "renderers": {
         "gpui": {
-          "reason": "no-official-renderer-proof",
-          "status": "unsupported"
+          "status": "supported"
         },
         "web": {
           "status": "supported"
@@ -80950,8 +80788,7 @@
       "cell": "input.text-decoration=none",
       "renderers": {
         "gpui": {
-          "reason": "no-official-renderer-proof",
-          "status": "unsupported"
+          "status": "supported"
         },
         "web": {
           "status": "supported"
@@ -82692,24 +82529,22 @@
       "style.shadowBlur=length:percent",
       "style.shadowSpread=length:percent",
       "style.shadowX=length:percent",
-      "style.shadowY=length:percent",
-      "style.textDecorationThickness=auto",
-      "style.textDecorationThickness=from-font"
+      "style.shadowY=length:percent"
     ],
     "gpuiChromeTestable": {
-      "noWebForm": 1265,
-      "placeholder": 565,
+      "noWebForm": 1262,
+      "placeholder": 563,
       "referenceCannotDraw": 51,
-      "supported": 7027,
-      "total": 7027
+      "supported": 7035,
+      "total": 7035
     },
     "gpuiExamples": {
-      "chrome": 5789,
-      "concretePlaceholder": 12,
-      "nativeHost": 1238,
-      "noOfficialProof": 1316,
+      "chrome": 5792,
+      "concretePlaceholder": 10,
+      "nativeHost": 1243,
+      "noOfficialProof": 1313,
       "otherUnsupported": 0,
-      "placeholder": 565,
+      "placeholder": 563,
       "unattributed": 0,
       "unresolved": 553
     },
@@ -82733,11 +82568,17 @@
           "noVisibleEffect": 10,
           "unequal": 0
         },
+        "GPUI": {
+          "direct": 1,
+          "equivalent": 0,
+          "noVisibleEffect": 0,
+          "unequal": 0
+        },
         "GTK": {
-          "direct": 15,
-          "equivalent": 44,
+          "direct": 19,
+          "equivalent": 46,
           "noVisibleEffect": 11,
-          "unequal": 3
+          "unequal": 1
         },
         "iOS": {
           "direct": 97,
@@ -82753,18 +82594,18 @@
         }
       },
       "distinctCells": {
-        "direct": 190,
+        "direct": 195,
         "equivalent": 1048,
         "noVisibleEffect": 50,
-        "unequal": 5
+        "unequal": 3
       },
       "raw": {
-        "direct": 296,
-        "equivalent": 1596,
+        "direct": 305,
+        "equivalent": 1600,
         "noVisibleEffect": 108,
-        "unequal": 12
+        "unequal": 8
       },
-      "variants": 19
+      "variants": 20
     },
     "inputConverterRegistryEntries": 19,
     "modelProperties": 553,
@@ -82775,8 +82616,8 @@
         "total": 1623
       },
       "gpui": {
-        "supported": 7027,
-        "total": 8908
+        "supported": 7035,
+        "total": 8911
       },
       "gtk": {
         "supported": 448,
@@ -82795,20 +82636,20 @@
         "total": 1589
       },
       "web": {
-        "supported": 5791,
-        "total": 8908
+        "supported": 5794,
+        "total": 8911
       }
     },
     "sourcePlatforms": {
       "Android": {
-        "aliases": 160,
+        "aliases": 148,
         "bundles": 120,
         "dedicatedProperties": 163,
         "gpuiExamples": {
-          "chrome": 2109,
+          "chrome": 2110,
           "concretePlaceholder": 1,
-          "nativeHost": 318,
-          "noOfficialProof": 251,
+          "nativeHost": 323,
+          "noOfficialProof": 248,
           "otherUnsupported": 0,
           "placeholder": 164,
           "unattributed": 0,
@@ -82819,7 +82660,7 @@
         "noGpuiData": 0,
         "noWrites": 8,
         "noneSupportedGpui": 3,
-        "partialGpui": 45,
+        "partialGpui": 44,
         "registered": 519,
         "resetOnly": 0,
         "separateRuleInputs": 80,
@@ -82840,10 +82681,10 @@
         "bundles": 166,
         "dedicatedProperties": 188,
         "gpuiExamples": {
-          "chrome": 2333,
+          "chrome": 2334,
           "concretePlaceholder": 3,
-          "nativeHost": 291,
-          "noOfficialProof": 280,
+          "nativeHost": 296,
+          "noOfficialProof": 277,
           "otherUnsupported": 0,
           "placeholder": 191,
           "unattributed": 0,
@@ -82854,7 +82695,7 @@
         "noGpuiData": 0,
         "noWrites": 2,
         "noneSupportedGpui": 1,
-        "partialGpui": 51,
+        "partialGpui": 50,
         "registered": 1014,
         "resetOnly": 0,
         "separateRuleInputs": 69,
@@ -82877,12 +82718,12 @@
         "bundles": 218,
         "dedicatedProperties": 200,
         "gpuiExamples": {
-          "chrome": 2697,
-          "concretePlaceholder": 12,
-          "nativeHost": 391,
-          "noOfficialProof": 335,
+          "chrome": 2699,
+          "concretePlaceholder": 10,
+          "nativeHost": 392,
+          "noOfficialProof": 334,
           "otherUnsupported": 0,
-          "placeholder": 212,
+          "placeholder": 210,
           "unattributed": 0,
           "unresolved": 200
         },
@@ -82891,7 +82732,7 @@
         "noGpuiData": 0,
         "noWrites": 49,
         "noneSupportedGpui": 6,
-        "partialGpui": 60,
+        "partialGpui": 58,
         "registered": 2824,
         "resetOnly": 0,
         "separateRuleInputs": 218,
@@ -82911,12 +82752,12 @@
         "bundles": 1,
         "dedicatedProperties": 78,
         "gpuiExamples": {
-          "chrome": 1468,
-          "concretePlaceholder": 6,
-          "nativeHost": 29,
-          "noOfficialProof": 21,
+          "chrome": 1471,
+          "concretePlaceholder": 4,
+          "nativeHost": 30,
+          "noOfficialProof": 20,
           "otherUnsupported": 0,
-          "placeholder": 84,
+          "placeholder": 82,
           "unattributed": 0,
           "unresolved": 78
         },
@@ -82925,7 +82766,7 @@
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 0,
-        "partialGpui": 11,
+        "partialGpui": 9,
         "registered": 48,
         "resetOnly": 0,
         "unconverted": 5,
@@ -82941,8 +82782,8 @@
         "gpuiExamples": {
           "chrome": 1749,
           "concretePlaceholder": 4,
-          "nativeHost": 39,
-          "noOfficialProof": 59,
+          "nativeHost": 43,
+          "noOfficialProof": 57,
           "otherUnsupported": 0,
           "placeholder": 123,
           "unattributed": 0,
@@ -82975,7 +82816,7 @@
         "bundles": 0,
         "dedicatedProperties": 20,
         "gpuiExamples": {
-          "chrome": 408,
+          "chrome": 409,
           "concretePlaceholder": 0,
           "nativeHost": 4,
           "noOfficialProof": 15,
@@ -83034,12 +82875,12 @@
         "bundles": 0,
         "dedicatedProperties": 311,
         "gpuiExamples": {
-          "chrome": 4685,
-          "concretePlaceholder": 12,
+          "chrome": 4687,
+          "concretePlaceholder": 10,
           "nativeHost": 9,
           "noOfficialProof": 206,
           "otherUnsupported": 0,
-          "placeholder": 327,
+          "placeholder": 325,
           "unattributed": 0,
           "unresolved": 315
         },
@@ -83048,7 +82889,7 @@
         "noGpuiData": 0,
         "noWrites": 0,
         "noneSupportedGpui": 13,
-        "partialGpui": 44,
+        "partialGpui": 43,
         "registered": 733,
         "resetOnly": 4,
         "unconverted": 134,
@@ -83091,10 +82932,10 @@
         "bundles": 102,
         "dedicatedProperties": 241,
         "gpuiExamples": {
-          "chrome": 2630,
+          "chrome": 2631,
           "concretePlaceholder": 4,
-          "nativeHost": 670,
-          "noOfficialProof": 470,
+          "nativeHost": 674,
+          "noOfficialProof": 468,
           "otherUnsupported": 0,
           "placeholder": 245,
           "unattributed": 0,
@@ -83131,10 +82972,10 @@
         "bundles": 6,
         "dedicatedProperties": 158,
         "gpuiExamples": {
-          "chrome": 1706,
+          "chrome": 1707,
           "concretePlaceholder": 2,
-          "nativeHost": 383,
-          "noOfficialProof": 257,
+          "nativeHost": 387,
+          "noOfficialProof": 255,
           "otherUnsupported": 0,
           "placeholder": 160,
           "unattributed": 0,

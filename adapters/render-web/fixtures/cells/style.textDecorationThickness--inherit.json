@@ -219,9 +219,8 @@
               {
                 "property": "textDecorationThickness",
                 "value": {
-                  "kind": "length",
-                  "value": 2,
-                  "unit": "px"
+                  "kind": "keyword",
+                  "value": "auto"
                 },
                 "from": {
                   "syntax": "inline",

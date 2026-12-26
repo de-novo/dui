@@ -326,9 +326,11 @@ name = "dui-check"
 version = "0.2.1"
 dependencies = [
  "glob",
+ "png",
  "regex",
  "serde",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]

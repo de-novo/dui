@@ -7,6 +7,12 @@
       "kind": "opacity"
     },
     {
+      "input": "Android/R.attr.amPmBackgroundColor",
+      "property": "background",
+      "kind": "rgba",
+      "on": "amPm"
+    },
+    {
       "input": "Android/R.attr.ambientShadowAlpha",
       "property": "elevationAmbientColor",
       "kind": "shadowAlpha",
@@ -162,6 +168,12 @@
           "part": "gap"
         }
       ]
+    },
+    {
+      "input": "Android/R.attr.backgroundDimColor",
+      "property": "background",
+      "kind": "rgba",
+      "on": "scrim"
     },
     {
       "input": "Android/R.attr.backgroundDimEnabled",
@@ -470,6 +482,12 @@
       "kind": "dimension"
     },
     {
+      "input": "Android/R.attr.dayOfWeekBackground",
+      "property": "background",
+      "kind": "rgba",
+      "on": "dayOfWeek"
+    },
+    {
       "input": "Android/R.attr.divider",
       "writes": [
         {
@@ -621,6 +639,12 @@
         "marginStart",
         "marginEnd"
       ]
+    },
+    {
+      "input": "Android/R.attr.effectColor",
+      "property": "background",
+      "kind": "rgba",
+      "on": "ripple"
     },
     {
       "input": "Android/R.attr.elegantTextHeight",
@@ -1710,6 +1734,12 @@
       }
     },
     {
+      "input": "Android/R.attr.navigationBarColor",
+      "property": "background",
+      "kind": "rgba",
+      "on": "navigationBar"
+    },
+    {
       "input": "Android/R.attr.numColumns",
       "writes": [
         {
@@ -1722,6 +1752,18 @@
           "kind": "gridViewTracks"
         }
       ]
+    },
+    {
+      "input": "Android/R.attr.numbersBackgroundColor",
+      "property": "background",
+      "kind": "rgba",
+      "on": "numbers"
+    },
+    {
+      "input": "Android/R.attr.numbersSelectorColor",
+      "property": "background",
+      "kind": "rgba",
+      "on": "numbers/selector"
     },
     {
       "input": "Android/R.attr.opticalInsetBottom",
@@ -2169,6 +2211,12 @@
       ]
     },
     {
+      "input": "Android/R.attr.searchResultHighlightColor",
+      "property": "background",
+      "kind": "rgba",
+      "on": "searchResult"
+    },
+    {
       "input": "Android/R.attr.shadowColor",
       "property": "textShadow",
       "kind": "androidShadow",
@@ -2359,6 +2407,12 @@
       "noEffect": [
         false
       ]
+    },
+    {
+      "input": "Android/R.attr.statusBarColor",
+      "property": "background",
+      "kind": "rgba",
+      "on": "statusBar"
     },
     {
       "input": "Android/R.attr.stretchMode",
@@ -2874,6 +2928,24 @@
         false
       ],
       "on": "titleBar"
+    },
+    {
+      "input": "Android/R.attr.windowSplashScreenBackground",
+      "property": "background",
+      "kind": "rgba",
+      "on": "splashScreen"
+    },
+    {
+      "input": "Android/R.attr.windowSplashScreenIconBackgroundColor",
+      "property": "background",
+      "kind": "rgba",
+      "on": "splashScreen/icon"
+    },
+    {
+      "input": "Android/R.attr.yearListSelectorColor",
+      "property": "background",
+      "kind": "rgba",
+      "on": "yearList/selector"
     },
     {
       "input": "Android/android.widget.TextView.setMinimumFontMetrics",
@@ -18830,8 +18902,8 @@
           "property": "truncationPosition",
           "kind": "keyword",
           "values": {
-            "start": "start",
-            "middle": "middle",
+            "start": "start-flush",
+            "middle": "middle-flush",
             "end": "end"
           },
           "partial": true
@@ -20495,7 +20567,7 @@
           "property": "opacityCompositing",
           "kind": "keyword",
           "values": {
-            "true": "group"
+            "true": "bounded-group"
           },
           "partial": true
         }

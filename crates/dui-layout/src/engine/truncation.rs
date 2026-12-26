@@ -28,16 +28,22 @@ pub(super) enum Position {
     /// At the end of a last line that holds as much of the text after it as fits, also a part
     /// of a word. Without an ellipsis the line runs on past the edge.
     EndFilled,
-    Start,
-    Middle,
+    Start {
+        flush: bool,
+    },
+    Middle {
+        flush: bool,
+    },
 }
 
 impl Position {
     pub(super) fn of(style: &ComputedStyle) -> Self {
         match keyword(&style.values, sm::StyleProperty::TruncationPosition) {
             Some("end-filled") => Self::EndFilled,
-            Some("start") => Self::Start,
-            Some("middle") => Self::Middle,
+            Some("start") => Self::Start { flush: false },
+            Some("start-flush") => Self::Start { flush: true },
+            Some("middle") => Self::Middle { flush: false },
+            Some("middle-flush") => Self::Middle { flush: true },
             Some(_) | None => Self::End,
         }
     }
@@ -82,6 +88,7 @@ impl Ellipsis<'_> {
             width: self.measure.width,
             line_height: self.strut.line_height(),
             space: false,
+            flush_suffix: false,
             preserved_space: false,
             pretty: false,
             balance: None,
@@ -127,15 +134,15 @@ pub(super) fn truncate(
         // android.googlesource.com): the tail that fits comes first, in half the room for the
         // middle, and the head takes what the tail leaves.
         let tail_room = match position {
-            Position::Middle => room / 2.0,
-            Position::Start => room,
+            Position::Middle { .. } => room / 2.0,
+            Position::Start { .. } => room,
             Position::EndFilled | Position::End => 0.0,
         };
         let (mut tail, used) = kept(cut.iter().rev(), tail_room, true, measurer);
         let head_room = match position {
-            Position::Middle => room - used,
+            Position::Middle { .. } => room - used,
             Position::EndFilled | Position::End => room,
-            Position::Start => 0.0,
+            Position::Start { .. } => 0.0,
         };
         let (mut head, _) = kept(cut.iter(), head_room, false, measurer);
         // The labels of Apple show no space before the ellipsis.
@@ -152,7 +159,13 @@ pub(super) fn truncate(
             .map_or(0, |segment| segment.bidi.paragraph);
         out.extend_from_slice(&tokens[done..part.tokens.start]);
         out.extend(head);
-        out.push(ellipsis.token(paragraph));
+        let mut marker = ellipsis.token(paragraph);
+        marker.flush_suffix = !tail.is_empty()
+            && matches!(
+                position,
+                Position::Start { flush: true } | Position::Middle { flush: true }
+            );
+        out.push(marker);
         out.extend(tail);
         done = part.tokens.end;
     }

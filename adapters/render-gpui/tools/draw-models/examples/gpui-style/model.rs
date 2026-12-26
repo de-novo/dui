@@ -25,6 +25,23 @@ impl Field {
         use Field::*;
         match self {
             Size(w, h) => ("size", pair(w, h)),
+            Min(w, h) => ("min_size", pair(w, h)),
+            Max(w, h) => ("max_size", pair(w, h)),
+            Position(p) => ("position", json!(format!("{p:?}"))),
+            Inset(v) => {
+                let [top, right, bottom, left] =
+                    v.map(|edge| edge.map_or_else(|| json!({"value":"auto"}), length));
+                (
+                    "inset",
+                    json!({ "top":top,"right":right,"bottom":bottom,"left":left }),
+                )
+            }
+            Overflow(x, y) => (
+                "overflow",
+                json!({"x":{"value":format!("{x:?}")},"y":{"value":format!("{y:?}")}}),
+            ),
+            Shrink(f) => ("flex_shrink", json!(f)),
+            Basis(w) => ("flex_basis", length(w)),
             Flex => ("display", json!("Flex")),
             Direction(d) => ("flex_direction", json!(format!("{d:?}"))),
             ItemsCenter => ("align_items", json!("Center")),
@@ -52,11 +69,22 @@ fn location(start: usize, end: usize) -> Value {
 
 fn source(node: &Node, text: &mut String, facts: &mut Value) {
     let mut declarations = vec![];
-    for field in &node.fields {
+    // A removed absolute position falls back to the toolkit's relative position.
+    // Record that resolved fact separately so its provenance never points at Absolute.
+    let default_position = gpui::Style::default().position;
+    let fallback = node
+        .fields
+        .iter()
+        .any(|field| matches!(field, Field::Position(p) if *p != default_position))
+        .then_some(Field::Position(default_position));
+    for field in node.fields.iter().chain(&fallback) {
         let (name, value) = field.source();
         let path = format!("Style.{name}");
-        let clause =
-            json!({"node":node.id,"platform":"GPUI","path":path,"value":value}).to_string();
+        let mut clause = json!({"node":node.id,"platform":"GPUI","path":path,"value":value});
+        if declarations.len() == node.fields.len() {
+            clause["default"] = json!(true);
+        }
+        let clause = clause.to_string();
         if text.len() > 1 {
             text.push(',');
         }
@@ -100,12 +128,13 @@ impl Converter {
     fn element(&mut self, node: &Node, facts: &Value) -> Result<Value> {
         let mut fields = vec![];
         for field in &node.fields {
-            let name = format!("Style.{}", field.source().0);
+            let (key, value) = field.source();
+            let name = format!("Style.{key}");
             let source = facts[node.id]
                 .as_array()
                 .ok_or("no facts")?
                 .iter()
-                .find(|item| item["path"] == name)
+                .find(|item| item["path"] == name && item["value"] == value)
                 .ok_or("missing field")?;
             fields.push(source);
         }
@@ -152,5 +181,53 @@ impl Converter {
             )?;
         }
         Ok(())
+    }
+}
+
+/// With the border dimensions, style and colors intact, remove only the frame's
+/// foreground order. This is a model control, not another native Style field.
+pub fn without_order(dir: &std::path::Path) -> Result<()> {
+    let mut model: Value = serde_json::from_slice(&std::fs::read(dir.join("base.json"))?)?;
+    let frame = &mut model["components"][0]["root"]["children"][0]["children"][0];
+    if frame["id"] != "frame" {
+        return Err("missing overlap frame".into());
+    }
+    let style = frame["style"].as_array_mut().ok_or("missing frame style")?;
+    let length = style.len();
+    style.retain(|s| s["property"] != "foregroundLayers");
+    if style.len() + 1 != length {
+        return Err("expected one foreground declaration".into());
+    }
+    std::fs::write(dir.join("without-order.json"), serde_json::to_vec(&model)?)?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::scene::leaf;
+
+    #[test]
+    fn removing_absolute_position_retains_insets_with_the_sdk_default() {
+        let mut node = leaf(
+            "pin",
+            vec![
+                Field::Position(gpui::Position::Absolute),
+                Field::Inset([None, Some(-18), Some(14), None]),
+            ],
+        );
+        let mut facts = json!({});
+        let mut text = String::from("[");
+        source(&node, &mut text, &mut facts);
+        text.push(']');
+        assert_eq!(crate::omit(&mut node, "pin", "position"), 1);
+        assert!(matches!(
+            node.fields.as_slice(),
+            [Field::Inset(_), Field::Position(gpui::Position::Relative)]
+        ));
+        let clauses: Value = serde_json::from_str(&text).expect("source clauses");
+        assert_eq!(clauses[0]["value"], "Absolute");
+        assert_eq!(clauses[2]["default"], true);
+        assert_eq!(clauses[2]["value"], node.fields[1].source().1);
     }
 }

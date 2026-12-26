@@ -211,7 +211,7 @@ pub enum StyleProperty {
     /// decoration ink. The same on-screen concept covers native underline stroke patterns.
     TextDecorationStyle,
     /// CSS Text Decoration text-decoration-thickness: the stroke thickness of decoration
-    /// ink. Font-dependent automatic values stay unresolved until font metrics prove them.
+    /// ink. The keyword selects a sizing rule. The renderer computes its used width.
     TextDecorationThickness,
     /// CSS Text Decoration text-underline-offset: the outward or inward offset of underline
     /// ink from its zero position. Decoration ink is paint-only.
@@ -786,6 +786,8 @@ pub enum StyleProperty {
     /// `includeFontPadding`).
     FontExtentPadding,
     /// Where truncated text shows its ellipsis (Android `ellipsize`, SwiftUI `truncationMode`).
+    /// The flush positions keep the suffix at the line end by letting the ellipsis
+    /// advance through the remaining space without stretching its ink.
     TruncationPosition,
     /// Where a line begins that is wider than its box: at the start edge, at the left edge, or
     /// where its alignment puts it (`UILabel`, `NSTextField` and the text systems of Apple).

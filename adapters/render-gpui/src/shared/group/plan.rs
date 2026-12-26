@@ -86,6 +86,9 @@ pub(in crate::shared) fn own_effect(
     node: &BoxNode,
 ) -> Option<&'static str> {
     let values = own(painter, node)?;
+    if effects::bounded_group(values) {
+        return Some("opacityCompositing");
+    }
     if mask_border(values).is_some() {
         return Some("maskBorder");
     }
@@ -401,6 +404,11 @@ pub(super) fn group_area(painter: &SharedPainter<'_>, node: &BoxNode, steps: &[S
 /// The area the steps of the group of `node` paint into, before its own effects: what
 /// each visible step paints, cut to its clips.
 pub(super) fn extent(painter: &SharedPainter<'_>, node: &BoxNode, steps: &[Step<'_>]) -> Rect {
+    // This is the source extent before filters and transforms. A content
+    // clip alone would still let the decoration and shadows escape.
+    if own(painter, node).is_some_and(effects::bounded_group) {
+        return frame(node);
+    }
     if let Some(area) = painter.groups.extents.borrow().get(&node.id) {
         return *area;
     }

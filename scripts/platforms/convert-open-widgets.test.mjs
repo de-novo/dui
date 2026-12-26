@@ -74,6 +74,6 @@ test("the corner of the content puts the scrollbars on the opposite sides", () =
 
 test("rounding and text placement of the desktop toolkits and React Native", () => {
   assert.deepEqual(styles(convert("WinUI", [["UIElement.UseLayoutRounding", false]])), { pixelSnapping: "none" });
-  assert.deepEqual(styles(convert("Qt", [["Item.layer.enabled", true], ["Item.layer.samples", 4]])), { opacityCompositing: "group", edgeRendering: "auto" });
+  assert.deepEqual(styles(convert("Qt", [["Item.layer.enabled", true], ["Item.layer.samples", 4]])), { opacityCompositing: "bounded-group", edgeRendering: "auto" });
   assert.deepEqual(styles(convert("ReactNative", [["TextStyle.textAlignVertical", "bottom"]])), { alignContent: "end" });
 });

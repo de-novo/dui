@@ -1,6 +1,10 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
 > 2026-12-26: 영어판에 Flutter Material 3 칩의 아바타 제약 조건과 아이콘 테마의 크기 우선순위 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-26: 영어판에 네이티브 스타일 입력의 조건별 대상 속성과 기본값 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-26: 영어판에 카탈로그의 별칭별 대상 속성, 글꼴 측정 자료의 처리 방식, SDK에서 찾지 못한 이름의 진단 파일과 지원 표 확인 명령이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-26: 영어판에 Android의 색상 전용 속성 13개에 대한 변환 규칙과 Qt Quick, 웹 밑줄 두께, React Native 레이아웃 비교의 검증 범위 및 한계가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-26: 영어판에 GPUI Style의 전경 테두리 그리기 순서를 한 값만 제거해 확인하는 방법과 네이티브 기록 및 오프라인 검증 절차가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-26: 영어판에 네이티브 입력과 별칭을 하나씩 제거해 모델 속성값의 변화를 확인하는 테스트가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-26: 영어판에 네이티브 스타일 입력의 조건별 대상 속성과 기본값, GPUI 전경 테두리와 형제 요소의 그리기 순서, 축별 잘림과 겹침 비교 방법에 관한 설명이 추가되었다. GTK에서 말줄임표 뒤의 텍스트를 줄 끝에 맞추는 방식과 두 테마의 비교 결과도 설명한다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-26: 영어판에 `environment.system`, iPhone 시스템 글꼴의 어센트와 디센트 측정 방법, 줄 간격과 레이아웃 우선순위의 그림 비교 결과가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-26: 영어판에 Flutter의 줄 높이와 기준선을 계산하는 `fontMetricsRounding: line-from-bottom` 규칙과 측정 사례가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-26: 영어판에 `invisibleCharacterMarks`의 `separators`와 `ignorables`, GTK와 TextKit의 측정 결과가 추가되었다. 이 번역은 아직 동기화되지 않았다.
@@ -161,10 +165,13 @@ Node 플랫폼 도구는 `dui-native-map`의 WebAssembly 빌드를 사용한다.
 ```sh
 rustup target add wasm32-unknown-unknown
 npm run build:native-map
+node scripts/platforms/native-samples.mjs --write
+npm run support:matrix -- --check
 python3 scripts/platforms/snapshot.py target/sdk-inputs
 python3 scripts/platforms/catalog.py target/sdk-inputs target/platforms
 python3 -B scripts/platforms/test_catalog.py
-node --test scripts/platforms/*.test.mjs scripts/support-matrix.test.mts
+node --test scripts/platforms/*.test.mjs
+cargo test -p dui-core --test native_style_fixtures
 ```
 
 오프라인 단계에서 Webref·Chromium 자료와 SDK 스냅샷을 합쳐 출처별 해시, 후보 목록, [변환 규칙](../../rules/input/native.v1.json) 보고서를 생성한다. 후보에는 메서드, 오버로드, 화면 표시와 무관한 API도 포함된다. 수집 범위는 제한적이다. Apple은 플랫폼별 모듈 4개를 대상으로 iOS 공개 심볼 그래프와 macOS 선언을 읽는다. Compose는 모듈 9개, Qt와 WinUI는 타입 색인과 일부 기본 타입 멤버를 수집한다. 이름이 누락돼도 미지원이라고 단정할 수 없다. 마크업, 어노테이션과 SDK 변경이 추출에 영향을 줄 수 있다.

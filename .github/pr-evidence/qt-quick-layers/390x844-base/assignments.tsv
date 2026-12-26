@@ -1,0 +1,21 @@
+panel	input	assignment	properties
+1	Qt/Item.anchors.fill	anchors.fill: parent	position,top,right,bottom,left,width,height
+2	Qt/Item.anchors.margins	anchors.margins: 12	top,right,bottom,left
+3	Qt/Item.anchors.leftMargin	anchors.leftMargin: 32	left
+4	Qt/Item.anchors.rightMargin	anchors.rightMargin: 34	right
+5	Qt/Item.anchors.topMargin	anchors.topMargin: 18	top
+6	Qt/Item.anchors.bottomMargin	anchors.bottomMargin: 20	bottom
+7	Qt/Item.x	x: 91	left,position
+8	Qt/Item.y	y: 36	top,position
+9	Qt/Item.width	width: 91	width
+10	Qt/Item.height	height: 36	height
+11	Qt/Item.implicitWidth	implicitWidth: 91	width
+12	Qt/Item.implicitHeight	implicitHeight: 36	height
+13	Qt/Item.clip	clip: true	clipShape
+14	Qt/Item.opacity	opacity: 0.5	opacityCompositing,opacity
+15	Qt/Item.rotation	rotation: 90	transform
+16	Qt/Item.scale	scale: 0.5	transform
+17	Qt/Item.transformOrigin	transformOrigin: Item.TopLeft	transformOriginX,transformOriginY
+18	Qt/Item.visible	visible: false	display
+19	Qt/Item.z	z: 3	zIndex
+20	Qt/Item.layer.enabled	layer.enabled: true	opacityCompositing
