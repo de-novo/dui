@@ -26,4 +26,5 @@ for w in 390 1440; do
   "${draw[@]}" --dir "$out/variants-$w" --out "$out/$w/controls" --json "$out/controls-$w.json"
   node "$e/audit.mjs" "$out/$w" "$out/variants-$w" "$out/audit-$w.json" || failed=1
 done
+if [[ $failed == 0 ]]; then node "$e/record.mjs" "$out"; fi
 exit "$failed"
