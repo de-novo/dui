@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { join } from "node:path";
+import { difference } from "../../../adapters/render-gpui/scripts/picture-diff.mjs";
 import { readPng } from "../../../adapters/render-gpui/scripts/png.mjs";
 const [out, controls, save] = process.argv.slice(2);
 const read = (file) => JSON.parse(fs.readFileSync(file));
@@ -77,6 +78,12 @@ function effect(side, row, shots) {
     other = delta(original.png, contrast.png);
   for (const d of [diff, other])
     assert.ok(d.ink > 0 && d.full === d.ink, "no isolated line effect");
+  const omissionScore = difference(original.png, omitted.png, 24).pixels;
+  const contrastScore = difference(original.png, contrast.png, 24).pixels;
+  assert.ok(
+    omissionScore > 8 && contrastScore > 8,
+    "a wrong picture passes the ordinary comparison",
+  );
   const target = line(original.png),
     base = line(omitted.png);
   const positions = shifts(target, base);
@@ -95,7 +102,7 @@ function effect(side, row, shots) {
       assert.deepEqual(delta(shots[k].png, original.png), { full: 0, ink: 0 }, k);
     assert.ok(delta(shots.wrong.png, original.png).ink > 8);
   }
-  return { target, base, contrast: other.ink, omission: diff.ink };
+  return { target, base, omissionScore, contrastScore, contrast: other.ink, omission: diff.ink };
 }
 for (const [file, row] of Object.entries(inputs)) {
   const rec = { file };

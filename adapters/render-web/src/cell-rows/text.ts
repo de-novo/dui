@@ -279,6 +279,9 @@ function emphasisRows(): Record<string, CellRow> {
 function insetRow(): CellRow {
   return row({
     ...SMALL_LENGTHS,
+    // At 390px the shared 0.5vw example moves fewer than two pixels.
+    // Keep even the smallest effect distinct under the picture comparison.
+    lengthAmount: (unit) => (/^([sld]?v|cq)/.test(unit) ? 1.5 : SMALL_LENGTHS.lengthAmount(unit)),
     value: "16px",
     contrast: "0px",
     scene: words(
@@ -290,7 +293,7 @@ function insetRow(): CellRow {
         whiteSpace: "nowrap",
         textDecorationLine: "underline",
         textDecorationColor: "#bd1427",
-        textDecorationThickness: "4px",
+        textDecorationThickness: "6px",
         textDecorationSkipInk: "none",
         textUnderlineOffset: "6px",
       },
