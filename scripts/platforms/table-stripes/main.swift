@@ -107,7 +107,7 @@ private func capture(_ sample: Sample, name: String, scene: Scene, folder: URL) 
 }
 
 private func run(_ output: URL, swiftUI: Bool) throws {
-  let name = swiftUI ? "swiftui-stripes" : "appkit-stripes"
+  let name = swiftUI ? "swiftui-stripes" : "appkit-values-stripes"
   let folder = output.appendingPathComponent(name)
   let pictures = folder.appendingPathComponent("pictures")
   try FileManager.default.createDirectory(at: pictures, withIntermediateDirectories: true)
