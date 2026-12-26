@@ -41,7 +41,7 @@ npm --prefix adapters/render-web run check:cell -- style.width=length:px
 
 `filter`, `transform`, `fillLayers`, `maskLayers`, `gridAutoRows`, `gridAutoColumns`, `gridTemplateRows`, `gridTemplateColumns`의 `inherit` 셀에서 부모는 비어 있지 않은 목록을 갖는다. 자식에는 검사할 속성의 선언이 하나만 있다. Chrome 참조는 부모의 실제 값을 자식에 직접 지정한다. 대조군에서는 자식의 해당 선언만 제거한다.
 
-[오프라인 비교 도구](../../tools/check/examples/structured_inherit.rs)는 세 모델을 Chrome과 GPUI에서 390×844 및 1440×920으로 그린다. 각 렌더러에서 상속한 그림과 값을 직접 지정한 그림이 정확히 일치해야 한다. 선언을 제거하면 256개 이상의 픽셀에서 RGBA 채널 중 하나가 2를 초과해 달라져야 한다. 모델별 렌더러 진단과 기존 GPUI 그림 판정도 확인한다. 결과표에는 렌더러 간 최대 채널 차이를 별도로 기록한다.
+[오프라인 비교 도구](../../tools/check/examples/structured_inherit.rs)는 세 모델을 Chrome과 GPUI에서 390×844 및 1440×920으로 그린다. 각 렌더러에서 상속한 그림과 값을 직접 지정한 그림이 정확히 일치해야 한다. 선언을 제거하면 256개 이상의 픽셀에서 RGB 채널 중 하나가 2를 초과해 달라져야 한다. 세 모델 모두에서 같은 좌표의 각 RGBA 채널 차이는 두 렌더러 간에 2 이하여야 한다. 모델별 렌더러 진단과 기존 GPUI 그림 판정도 확인한다. 결과표에는 렌더러 간 최대 채널 차이를 별도로 기록한다.
 
 픽스처를 생성한 뒤 macOS에서 `DUI_CHROME`을 기록된 Chrome 빌드로 설정하고 저장소 루트에서 아래 명령을 실행한다. 새 출력 디렉터리를 사용한다. 디렉터리 뒤에 `--record`를 붙이면 두 크기가 모두 통과한 경우에만 여덟 개 판정을 갱신한다.
 

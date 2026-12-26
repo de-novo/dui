@@ -177,68 +177,94 @@ fn pixels(dir: &Path, side: &str, name: &str, w: u32, h: u32) -> Result<Vec<[u8;
     }
 }
 
-fn changes(a: &[[u8; 4]], b: &[[u8; 4]]) -> usize {
-    a.iter()
-        .zip(b)
-        .filter(|(x, y)| (0..4).any(|c| x[c].abs_diff(y[c]) > 2))
-        .count()
+/// This count always compares the same coordinates, separately from the
+/// normal picture verdict, which accounts for neighboring antialiased edges.
+#[derive(Default)]
+struct Delta {
+    rgb_over_two: usize,
+    alpha_over_two: usize,
+    max: u8,
+}
+
+fn delta(a: &[[u8; 4]], b: &[[u8; 4]]) -> Delta {
+    assert_eq!(a.len(), b.len());
+    let mut d = Delta::default();
+    for (x, y) in a.iter().zip(b) {
+        let rgb = x[0]
+            .abs_diff(y[0])
+            .max(x[1].abs_diff(y[1]))
+            .max(x[2].abs_diff(y[2]));
+        let alpha = x[3].abs_diff(y[3]);
+        d.rgb_over_two += usize::from(rgb > 2);
+        d.alpha_over_two += usize::from(alpha > 2);
+        d.max = d.max.max(rgb).max(alpha);
+    }
+    d
+}
+
+type Picture = Vec<[u8; 4]>;
+struct Proof {
+    inherited: Picture,
+    omitted: Picture,
+    effect: usize,
+}
+
+fn proof(out: &Path, side: &str, property: &str, w: u32, h: u32) -> Result<Proof> {
+    let inherited = pixels(
+        &out.join("cells"),
+        side,
+        &format!("style.{property}--inherit"),
+        w,
+        h,
+    )?;
+    let control = |kind: &str| {
+        pixels(
+            &out.join("controls"),
+            side,
+            &format!("{property}-{kind}"),
+            w,
+            h,
+        )
+    };
+    let literal = control("literal")?;
+    if inherited != literal {
+        return Err(format!("{property} {side}: inherit differs from literal").into());
+    }
+    let omitted = control("omitted")?;
+    let effect = delta(&inherited, &omitted).rgb_over_two;
+    if effect < 256 {
+        return Err(
+            format!("{property} {side}: only {effect} RGB pixels changed on omission").into(),
+        );
+    }
+    Ok(Proof {
+        inherited,
+        omitted,
+        effect,
+    })
 }
 
 fn measure(out: &Path, property: &str, w: u32, h: u32) -> Result<String> {
-    let mut effects = Vec::new();
-    let mut chrome = Vec::new();
-    let mut peaks = Vec::new();
-    for side in ["chrome", "dui"] {
-        let inherited = pixels(
-            &out.join("cells"),
-            side,
-            &format!("style.{property}--inherit"),
-            w,
-            h,
-        )?;
-        let literal = pixels(
-            &out.join("controls"),
-            side,
-            &format!("{property}-literal"),
-            w,
-            h,
-        )?;
-        let omitted = pixels(
-            &out.join("controls"),
-            side,
-            &format!("{property}-omitted"),
-            w,
-            h,
-        )?;
-        if inherited != literal {
-            return Err(format!("{property} {side}: inherit differs from literal").into());
-        }
-        let changed = changes(&inherited, &omitted);
-        if changed < 256 {
-            return Err(
-                format!("{property} {side}: only {changed} pixels changed on omission").into(),
-            );
-        }
-        effects.push(changed);
-        if side == "chrome" {
-            chrome = vec![inherited, omitted];
-        } else {
-            for (a, b) in chrome.iter().zip([inherited, omitted]) {
-                let max = a
-                    .as_flattened()
-                    .iter()
-                    .zip(b.as_flattened())
-                    .map(|(x, y)| x.abs_diff(*y))
-                    .max()
-                    .ok_or("empty picture")?;
-                peaks.push(max);
-            }
-        }
+    let web = proof(out, "chrome", property, w, h)?;
+    let gpui = proof(out, "dui", property, w, h)?;
+    // Literal and inherited bytes were required to match within each engine.
+    let full = delta(&web.inherited, &gpui.inherited);
+    let omitted = delta(&web.omitted, &gpui.omitted);
+    let scores = format!(
+        "{w}x{h}\t{property}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+        web.effect,
+        gpui.effect,
+        full.rgb_over_two,
+        full.alpha_over_two,
+        full.max,
+        omitted.rgb_over_two,
+        omitted.alpha_over_two,
+        omitted.max
+    );
+    if full.max > 2 || omitted.max > 2 {
+        return Err(format!("same-coordinate RGBA difference: {scores}").into());
     }
-    Ok(format!(
-        "{w}x{h}\t{property}\t{}\t{}\t{}\t{}\n",
-        effects[0], effects[1], peaks[0], peaks[1]
-    ))
+    Ok(scores)
 }
 
 fn main() -> Result {
@@ -266,17 +292,24 @@ fn main() -> Result {
     }
     prepare(root)?;
     let mut previous = None;
-    let mut scores = String::from(
-        "size\tproperty\tchromeOmissionOver2\tgpuiOmissionOver2\tmaxInheritRGBA\tmaxOmittedRGBA\n",
-    );
+    let mut failures = Vec::new();
+    let mut scores = String::from(concat!(
+        "size\tproperty\tchromeOmissionOver2\tgpuiOmissionOver2\tinheritAndLiteralRGBOver2\t",
+        "inheritAndLiteralAlphaOver2\tmaxInheritRGBA\tomittedRGBOver2\tomittedAlphaOver2\tmaxOmittedRGBA\n"
+    ));
     for (w, h) in [(390, 844), (1440, 920)] {
         let out = root.join(format!("{w}x{h}"));
         fs::create_dir(&out)?;
         for group in ["cells", "controls"] {
-            compare(root, &out, group, w, h)?;
+            if let Err(error) = compare(root, &out, group, w, h) {
+                failures.push(format!("{w}x{h} {group}: {error}"));
+            }
         }
         for property in PROPERTIES {
-            scores.push_str(&measure(&out, property, w, h)?);
+            match measure(&out, property, w, h) {
+                Ok(row) => scores.push_str(&row),
+                Err(error) => failures.push(format!("{w}x{h} {property}: {error}")),
+            }
         }
         let votes = fs::read(out.join("verdicts.json"))?;
         if previous
@@ -288,6 +321,9 @@ fn main() -> Result {
     }
     print!("{scores}");
     fs::write(root.join("scores.tsv"), scores)?;
+    if !failures.is_empty() {
+        return Err(failures.join("\n").into());
+    }
     let verified = previous.ok_or("no comparisons")?;
     if record {
         fs::write(VERDICTS, verified)?;
@@ -300,6 +336,15 @@ fn main() -> Result {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn same_coordinate_counts_rgb_pixels_once_and_alpha_separately() {
+        let d = delta(
+            &[[0, 0, 0, 255]; 3],
+            &[[2, 2, 2, 253], [4, 5, 1, 255], [0, 0, 0, 252]],
+        );
+        assert_eq!((d.rgb_over_two, d.alpha_over_two, d.max), (1, 1, 5));
+    }
 
     #[test]
     fn controls_require_one_real_parent_list_and_no_child_fallback() -> Result {

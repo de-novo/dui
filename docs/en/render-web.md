@@ -36,7 +36,7 @@ The validator crate is intentionally outside the root Cargo workspace and has it
 
 The `inherit` cells for `filter`, `transform`, `fillLayers`, `maskLayers`, `gridAutoRows`, `gridAutoColumns`, `gridTemplateRows` and `gridTemplateColumns` give the parent a nonempty list. The child has exactly one declaration of the tested property. The Chrome reference uses the parent's literal value on the child. The baseline omits only that declaration.
 
-The [offline comparison](../../tools/check/examples/structured_inherit.rs) draws all three models in Chrome and GPUI at 390×844 and 1440×920. In each renderer the inherited and literal pictures must match exactly. Omitting the declaration must change at least 256 pixels by more than 2 in an RGBA channel. The comparison also checks renderer diagnostics and the normal GPUI picture verdict for each model. The scores report the largest channel differences between renderers separately.
+The [offline comparison](../../tools/check/examples/structured_inherit.rs) draws all three models in Chrome and GPUI at 390×844 and 1440×920. In each renderer the inherited and literal pictures must match exactly. Omitting the declaration must change at least 256 pixels by more than 2 in an RGB channel. Between renderers, each RGBA channel at the same pixel must agree within 2 for all three models. The comparison also checks renderer diagnostics and the normal GPUI picture verdict for each model. The scores report the largest channel differences between renderers separately.
 
 After generating the fixtures, run these commands from the repository root on macOS with `DUI_CHROME` set to the recorded Chrome build. Use a fresh output directory. Add `--record` after the directory to update the eight verdicts only after both sizes pass.
 
