@@ -16212,7 +16212,7 @@
         },
         {
           "property": "lineStrutLineHeight",
-          "kind": "nonnegative",
+          "kind": "positive",
           "field": "height",
           "needs": {
             "leadingDistribution": true

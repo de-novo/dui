@@ -5,6 +5,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import {
   convertNativeStyles,
   inputWrites,
+  prepareOptionalRecord,
   ruleFor,
   unresolvedValue,
 } from "../../adapters/native-map/style-facts.mjs";
@@ -264,7 +265,7 @@ function place(facts, around) {
       if (fact[key] !== undefined && (typeof fact[key] !== "string" || !fact[key]))
         throw new Error("Invalid native source fact");
   }
-  return withSurroundings(facts, around);
+  return withSurroundings(facts.map(prepareOptionalRecord), around);
 }
 
 function convertPlaced(all, sourceForGroup, options) {

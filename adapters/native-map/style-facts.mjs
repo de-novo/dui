@@ -257,6 +257,22 @@ function chosen(write, siblings, parent, target) {
 const forms = (write) =>
   write.by ? Object.values(write.by.cases).filter(Boolean).map((c) => ({ ...write, ...c })) : [write];
 
+// Check before resolving the surroundings. A supplied list of fonts can become
+// an empty record after selection and still requests the system strut.
+export function prepareOptionalRecord(fact) {
+  const { platform, path, value, unit, problem } = fact;
+  if (problem || unit !== undefined || typeof value !== "object" || Array.isArray(value)) return fact;
+  const rule = ruleFor(platform + "/" + path);
+  if (!rule?.emptyIsAbsent) return fact;
+  if (value === null) return { ...fact, dropped: true };
+  const args = Object.values(value);
+  // An undefined argument would disappear during serialization to the SDK reader.
+  if (args.includes(undefined)) return { ...fact, value: undefined };
+  if (hasArguments(rule.input, value) && args.every((arg) =>
+    arg === null || (hasOnly(arg, ["value"]) && arg.value === null))) return { ...fact, dropped: true };
+  return fact;
+}
+
 // One input that writes several properties: a call with named arguments, a value
 // object such as an inset or a text style, or one constant with several meanings.
 // The fact supplies every bound argument as `{value, unit}` under its documented name.
@@ -287,10 +303,6 @@ function convertCompound(rule, fact) {
     if (fact.unit !== undefined || !hasArguments(rule.input, args)) return;
     for (const arg of Object.values(args))
       if (!hasOnly(arg, ["value", "unit"]) || !Object.hasOwn(arg, "value")) return;
-    // Some optional SDK records have no effect until a field is set. Validate
-    // the record first so an unknown or malformed argument remains unresolved.
-    if (rule.emptyIsAbsent && Object.values(args).every((arg) => arg.value === null && arg.unit === undefined))
-      return Object.assign([], { missing: [] });
   }
   // A list in `required` names alternatives, such as the color or the brush of a border.
   for (const names of rule.required ?? [])
