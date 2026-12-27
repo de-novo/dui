@@ -58,6 +58,8 @@
 
 호스트는 변환한 문자열과 순서쌍을 기존 `whatwg-url` 바인딩에 한 번만 전달한다. 접근자가 `window.String`을 바꿔도 이미 변환한 값은 유지된다. Rust 규칙은 이터레이터 결과의 `done`을 확인한 뒤 필요한 경우에만 `value`를 읽는다. 마지막 항목의 접근자를 검사했을 때 WebKit과 Firefox는 이 순서를 따랐고 Chromium은 `value`를 먼저 읽었다.
 
+특수한 `newTarget`의 프로토타입이 원시값이면 현재 호스트와 Chromium은 해당 Window의 `Object.prototype`을 사용한다. [Web IDL](https://webidl.spec.whatwg.org/#internally-create-a-new-object-implementing-the-interface), WebKit과 Firefox는 해당 Window의 인터페이스 프로토타입을 사용한다. 이 차이는 아직 해결되지 않았다.
+
 [회귀 테스트](../../crates/dui-render-browserless/tests/url_parameters.rs)를 실행하고 [`params.pair-realm`](platform-inventory.md#web-api)을 독립적으로 비교한다. 바인딩은 Chromium과 Firefox에서 관측한 대로 인수 변환 전에 사용자 정의 생성자의 프로토타입을 한 번 읽는다. WebKit은 더 늦게 읽기도 한다. 이터레이터 메서드가 null인 경우와 변환 실패 후 정리 동작도 브라우저마다 다르다. Window 결과만으로 전용 워커나 다른 API의 동작을 확인할 수 없다.
 
 ```sh

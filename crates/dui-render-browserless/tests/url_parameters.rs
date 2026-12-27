@@ -294,3 +294,23 @@ return [new URLSearchParams(init).get('a'), log];"#,
     );
     assert_eq!(observations, json!(["1", ["done", "value", "done"]]));
 }
+
+#[test]
+fn omitted_arguments_do_not_read_inherited_array_indices() {
+    let observations = observe(
+        r#"
+return [window, frames[0]].map(page => {
+  let reads = 0;
+  const P = page.URLSearchParams;
+  try {
+    Object.defineProperty(Array.prototype, 0, {
+      get() { reads++; throw new Error('inherited argument'); }, configurable: true
+    });
+    return [new P().size, new P(undefined).size, new P('k=v').get('k'), reads];
+  } finally {
+    delete Array.prototype[0];
+  }
+});"#,
+    );
+    assert_eq!(observations, json!([[0, 0, "v", 0], [0, 0, "v", 0]]));
+}

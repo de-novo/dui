@@ -113,7 +113,9 @@ export function bindParameters(page: Page) {
           : Object.getPrototypeOf(construct(ObjectType, [], newTarget));
       // This IDL factory accepts already converted arguments. Reentering the
       // public constructor would invoke the page's mutable String again.
-      const result = idl.URLSearchParams.create(page, [convert(args[0])]);
+      // A missing argument must not consult a page's Array.prototype[0].
+      const input = args.length ? args[0] : undefined;
+      const result = idl.URLSearchParams.create(page, [convert(input)]);
       return prototype === target.prototype ? result : Object.setPrototypeOf(result, prototype);
     },
   });

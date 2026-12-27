@@ -14,6 +14,8 @@ The [URL parameter rule](../../adapters/browserless-execute/rules/params.rs) sel
 
 The host supplies converted strings and ordered pairs to the existing `whatwg-url` binding once. A getter can replace `window.String` without changing earlier values. For iterator results, the Rust rule checks `done` before requesting `value`. WebKit and Firefox followed that order in the terminal getter test. Chromium read `value` first.
 
+An exotic `newTarget` whose prototype is a primitive still falls back to its Window's `Object.prototype` in this host and Chromium. [Web IDL](https://webidl.spec.whatwg.org/#internally-create-a-new-object-implementing-the-interface), WebKit and Firefox use that Window's interface prototype. This remains an open difference.
+
 Run the [regression](../../crates/dui-render-browserless/tests/url_parameters.rs) and compare [`params.pair-realm`](platform-inventory.md#web-api) independently. The binding reads a custom constructor's prototype once before consuming the argument, as observed in Chromium and Firefox. WebKit can read it later. The engines also disagree on a null iterator method and cleanup after failed conversions. Window results give no evidence for dedicated workers or other APIs.
 
 ```sh

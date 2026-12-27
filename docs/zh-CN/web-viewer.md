@@ -58,6 +58,8 @@
 
 宿主只将转换后的字符串和有序键值对传给现有的 `whatwg-url` 绑定一次。即使访问器更换了 `window.String`，也不会改变已转换的值。Rust 规则先检查迭代结果的 `done`，再根据需要读取 `value`。在最后一次迭代的访问器测试中，WebKit 和 Firefox 遵循此顺序，Chromium 先读取了 `value`。
 
+当特殊的 `newTarget` 的原型是原始值时，当前宿主和 Chromium 会使用其 Window 的 `Object.prototype`。[Web IDL](https://webidl.spec.whatwg.org/#internally-create-a-new-object-implementing-the-interface)、WebKit 和 Firefox 使用该 Window 的接口原型。此差异仍待解决。
+
 运行[回归测试](../../crates/dui-render-browserless/tests/url_parameters.rs)，并独立比较 [`params.pair-realm`](platform-inventory.md#web-api)。绑定在转换参数前读取一次自定义构造函数的原型，与 Chromium 和 Firefox 的观测结果一致。WebKit 有时会更晚读取。各浏览器在迭代器方法为 null 以及转换失败后的清理行为上也有差异。Window 的结果不能证明专用工作线程或其他 API 的行为。
 
 ```sh
