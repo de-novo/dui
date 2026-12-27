@@ -1,5 +1,6 @@
 //! Join Webref's per-specification directories to an independent WPT manifest.
-//! This is a path index. It never downloads, opens or executes a test URL.
+//! Indexing never downloads or executes a test. A separate, explicit replay
+//! consumes only reviewed files and their exact manifest routes.
 use super::{
     Map, Set, digest,
     records::{Inventory, text},
@@ -8,6 +9,9 @@ use crate::Result;
 use serde::Serialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+
+mod replay;
+pub(super) use replay::run;
 
 #[cfg(test)]
 mod tests;

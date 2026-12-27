@@ -62,6 +62,12 @@
 
 运行[回归测试](../../crates/dui-render-browserless/tests/url_parameters.rs)，并独立比较 [`params.pair-realm`](platform-inventory.md#web-api)。绑定在转换参数前读取一次自定义构造函数的原型，与 Chromium 和 Firefox 的观测结果一致。WebKit 有时会更晚读取。各浏览器在迭代器方法为 null 以及转换失败后的清理行为上也有差异。Window 的结果不能证明专用工作线程或其他 API 的行为。
 
+在每个 Window 中，HTML 元素的 [`hidden`](https://html.spec.whatwg.org/multipage/interaction.html#dom-hidden) 在属性缺失时返回 `false`。属性值按 ASCII 不区分大小写完整匹配关键字时返回 `"until-found"`，其余已设置的值（包括空属性）都返回 `true`。给该属性的 IDL 接口赋空字符串会移除属性。[`inert`](https://html.spec.whatwg.org/multipage/interaction.html#the-inert-attribute) 只反映元素自身的属性。例如，给 `inert` 赋值 `"false"` 会设置一个空属性，因为这个字符串非空。[Rust 规则](../../adapters/browserless-execute/rules/reflection.rs) 决定转换方式和属性变更。宿主检查接收者，并处理实际的异常、字符串转换和自定义元素反应。
+
+比较 [`html.hidden-until-found` 和 `html.inert-reflection`](../../fixtures/web-api/cases.json) 并运行 [Window 测试](../../crates/dui-render-browserless/tests/html_reflection.rs)。这些观测无法证明继承的惰性、焦点、命中测试、无障碍、页内搜索、显示祖先元素或绘制行为。相关效果在 [#2047](https://github.com/de-novo/dui/issues/2047) 中单独跟踪。
+
+使用 `--execute-site-prefix` 运行文档时，分别比较每个原始元素在执行前后的 `hidden`、`inert` 和 `aria-hidden` 状态。将 `hidden` 替换为 `inert` 会使[文档绑定](../../crates/dui/tests/browserless_expand_cli/served_documents.rs)失效，即使另一个标志一直处于设置状态。
+
 ```sh
 rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
 cargo run --locked -p dui-check --example worker-rules -- --write

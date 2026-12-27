@@ -18,6 +18,12 @@ An exotic `newTarget` whose prototype is a primitive still falls back to its Win
 
 Run the [regression](../../crates/dui-render-browserless/tests/url_parameters.rs) and compare [`params.pair-realm`](platform-inventory.md#web-api) independently. The binding reads a custom constructor's prototype once before consuming the argument, as observed in Chromium and Firefox. WebKit can read it later. The engines also disagree on a null iterator method and cleanup after failed conversions. Window results give no evidence for dedicated workers or other APIs.
 
+In each Window, an HTML element's [`hidden`](https://html.spec.whatwg.org/multipage/interaction.html#dom-hidden) getter returns `false` when the attribute is absent, `"until-found"` for that exact ASCII case-insensitive keyword and `true` for any other present value, including an empty attribute. Assigning the empty string removes the attribute. [`inert`](https://html.spec.whatwg.org/multipage/interaction.html#the-inert-attribute) reflects only the element's own attribute. For example, assigning `"false"` to `inert` sets an empty attribute because the string is nonempty. The [Rust rule](../../adapters/browserless-execute/rules/reflection.rs) decides the conversion and mutation. The host checks the receiver and transfers live exceptions, string conversion and custom element reactions.
+
+Compare [`html.hidden-until-found` and `html.inert-reflection`](../../fixtures/web-api/cases.json) and run the [Window tests](../../crates/dui-render-browserless/tests/html_reflection.rs). These observations do not establish inherited inertness, focus, hit testing, accessibility, find-in-page, ancestor reveal or painting. Track those effects separately under [#2047](https://github.com/de-novo/dui/issues/2047).
+
+When a document runs under `--execute-site-prefix`, compare each original element’s `hidden`, `inert` and `aria-hidden` states separately before and after execution. Exchanging `hidden` for `inert` invalidates the [document binding](../../crates/dui/tests/browserless_expand_cli/served_documents.rs), even if another flag stays set.
+
 ```sh
 rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
 cargo run --locked -p dui-check --example worker-rules -- --write
