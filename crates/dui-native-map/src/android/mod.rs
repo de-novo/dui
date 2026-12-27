@@ -19,6 +19,7 @@ mod layout;
 pub(crate) mod members;
 mod open;
 pub mod selection;
+mod sizing;
 #[cfg(test)]
 mod tests;
 mod tonal;
@@ -54,6 +55,8 @@ pub enum Action {
     View(selection::View),
     Select(selection::Action),
     Value(Kind),
+    TextSizing,
+    ResourceDimension,
     Gap,
     Group,
     DrawableFields,
@@ -79,6 +82,8 @@ impl Action {
             Self::View(kind) => selection::view(kind, input),
             Self::Select(action) => action.read(input),
             Self::Names => return serde_json::to_vec(&KINDS),
+            Self::TextSizing => return serde_json::to_vec(&sizing::plan(input)),
+            Self::ResourceDimension => input.text().and_then(sizing::resource_dimension),
             Self::Gap => corners::gap(v, input.at("size")).map(text),
             Self::DrawableFields => drawable::fields::writes(input),
             Self::DrawableXml => drawable::fields::xml(input),

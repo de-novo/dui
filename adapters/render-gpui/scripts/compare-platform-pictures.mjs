@@ -307,7 +307,7 @@ HOSTS["android-layouts"] = {
   ...HOSTS.android,
   measured: "rules/controls/measured/android-layouts.v1.json",
   pictures: "target/android-host/layouts/pictures",
-  tree: androidTree,
+  tree: (one, scheme) => androidTree(one, scheme, measured.system, scale),
   environment: androidEnvironment,
 };
 // The cases of the Flutter host that set style values (flutter-controls.mjs --styles).
