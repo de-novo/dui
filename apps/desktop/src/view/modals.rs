@@ -4,11 +4,7 @@ use super::{
     title_room::TitlePart,
     widgets::{Framed, Seen, act, choice, column, hairline, row, short, small},
 };
-use crate::{
-    i18n,
-    store::{ProjectGroup, RunItem},
-    tokens::Palette,
-};
+use crate::{i18n, store::ProjectGroup, tokens::Palette};
 use gpui_kit::{
     Context, Div, MouseButton, Stateful, TestSupportExt,
     base::StyledExt,
@@ -153,7 +149,7 @@ impl DuiDesktopView {
         let tr = i18n::strings(self.lang);
         let widths = self
             .active_run()
-            .map_or_else(|| vec![1280], RunItem::widths);
+            .map_or_else(|| vec![1280], |run| run.width_choices(self.selected_width));
         let has_widths = !widths.is_empty();
         let width_buttons = widths.into_iter().map(|w| {
             choice(

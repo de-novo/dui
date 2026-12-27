@@ -123,6 +123,21 @@ pub struct RunItem {
 }
 
 impl RunItem {
+    /// Include a requested model width without inventing an archived capture.
+    pub fn width_choices(&self, selected: u32) -> Vec<u32> {
+        let mut widths = self.widths();
+        if !widths.is_empty()
+            && !widths.contains(&selected)
+            && self
+                .screens
+                .iter()
+                .all(|s| s.cells.iter().all(|c| c.width_px == 0))
+        {
+            widths.insert(0, selected);
+        }
+        widths
+    }
+
     pub fn widths(&self) -> Vec<u32> {
         let mut set = BTreeSet::new();
         for sc in &self.screens {

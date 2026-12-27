@@ -116,7 +116,9 @@ impl DuiDesktopView {
             text(&self.compare_title(peer)).min(PEER_NAME) + PILL + 26.0 + GAP + next
         });
         let modes: f32 = diff_modes(tr).iter().map(|mode| pill(mode.label)).sum();
-        let widths = self.active_run().map_or_else(Vec::new, |run| run.widths());
+        let widths = self
+            .active_run()
+            .map_or_else(Vec::new, |run| run.width_choices(self.selected_width));
         let widths: f32 = widths.iter().take(4).map(|w| pill(&format!("{w}px"))).sum();
         let comparing = |width: f32| {
             if self.canvas_diff_enabled { width } else { 0.0 }
