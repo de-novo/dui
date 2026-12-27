@@ -573,6 +573,11 @@ fn replay_rejects_stale_builds_errors_and_unmatched_contexts() {
     let replay = |v: &Value| reference::recorded(v.to_string().as_bytes(), &assets, 1, &cases);
     let valid = replay(&file).expect("reference");
     assert_eq!(valid.observations, [observation]);
+    let positional = json!([1, file["browser"], file["origin"], assets, file["cells"]]);
+    assert!(replay(&positional).is_err());
+    let mut positional_cell = file.clone();
+    positional_cell["cells"][0] = json!([390, 844, [], [part]]);
+    assert!(replay(&positional_cell).is_err());
     let duplicates = file
         .to_string()
         .replace(r#""assets":{"#, r#""assets":{"api_bg.wasm":"old","#);

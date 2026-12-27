@@ -63,7 +63,7 @@ impl<'de> Visitor<'de> for Observation {
     }
 }
 
-pub(super) fn read<'de, D: Deserializer<'de>>(de: D) -> Result<Value, D::Error> {
+fn read<'de, D: Deserializer<'de>>(de: D) -> Result<Value, D::Error> {
     Observation.deserialize(de)
 }
 

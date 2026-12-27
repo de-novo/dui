@@ -17,7 +17,6 @@ struct Recorded {
     version: u32,
     browser: String,
     origin: String,
-    #[serde(deserialize_with = "super::evidence::read")]
     assets: Value,
     cells: Vec<Cell>,
 }
@@ -48,7 +47,17 @@ pub(super) fn recorded(
     count: usize,
     cases: &Cases,
 ) -> Result<Reference> {
-    let file: Recorded = serde_json::from_slice(bytes)?;
+    // Serde structs also accept positional arrays. Require named objects
+    // and reject duplicate keys before converting to the typed envelope.
+    let input = super::evidence::from_str(std::str::from_utf8(bytes)?)?;
+    if !input.is_object()
+        || !input["cells"]
+            .as_array()
+            .is_some_and(|cells| cells.iter().all(Value::is_object))
+    {
+        return Err("expected a Web API reference object with named cells".into());
+    }
+    let file: Recorded = serde_json::from_value(input)?;
     let base = "https://dui.invalid/";
     if file.version != 1
         || file.origin != base

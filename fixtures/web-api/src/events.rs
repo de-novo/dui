@@ -1,5 +1,5 @@
 //! Observe detached targets and isolate the microtask queue between probes.
-use crate::{binding, call, construct, get, json_value, record, set};
+use crate::{binding, call, construct, element, get, json_value, object, record, set};
 use js_sys::{Object, global};
 use serde_json::{Map, Value, json};
 use std::{
@@ -14,14 +14,33 @@ type Log = Rc<RefCell<Vec<Observation>>>;
 type Status = Result<(), JsValue>;
 type Cases = Map<String, Value>;
 
-pub fn run(mut cases: Cases, emit: impl FnOnce(Cases) -> Status + 'static) -> Status {
+pub fn run(mut cases: Cases, emit: impl Fn(&Cases) -> Status + 'static) -> Status {
     record(&mut cases, "event.cancel-bubble", cancel_bubble());
     record(&mut cases, "event.once-removal", once_removal());
     record(&mut cases, "event.abort-listener", abort_listener());
+    // No scheduler can guarantee that a callback will run. Commit the
+    // independent results before handing control to the APIs under test.
+    // Missing checkpoints stay explicit even if every fallback is silent.
+    let snapshot = move |cases: &Cases| {
+        let mut report = cases.clone();
+        for id in [
+            "observer.attributes-order",
+            "observer.after-unrelated-mutation",
+            "promise.microtask-order",
+        ] {
+            report
+                .entry(id)
+                .or_insert_with(|| json!({"unavailable":"async checkpoint not delivered"}));
+        }
+        emit(&report)
+    };
+    snapshot(&cases)?;
     attributes_order(false, move |clean| {
         record(&mut cases, "observer.attributes-order", clean);
+        snapshot(&cases)?;
         attributes_order(true, move |primed| {
             record(&mut cases, "observer.after-unrelated-mutation", primed);
+            snapshot(&cases)?;
             let log = Log::default();
             checkpoint(microtask_order(&log), move |settled| {
                 record(
@@ -29,7 +48,7 @@ pub fn run(mut cases: Cases, emit: impl FnOnce(Cases) -> Status + 'static) -> St
                     "promise.microtask-order",
                     settled.and_then(|()| entries(&log)),
                 );
-                emit(cases)
+                snapshot(&cases)
             })
         })
     })
@@ -72,8 +91,8 @@ fn dispatch(target: &JsValue) -> Result<JsValue, JsValue> {
 
 fn cancel_bubble() -> Observation {
     let document = get(&global(), "document")?;
-    let parent = call(&document, "createElement", &["div".into()])?;
-    let child = call(&document, "createElement", &["span".into()])?;
+    let parent = element(&document, "div")?;
+    let child = element(&document, "span")?;
     call(&parent, "appendChild", std::slice::from_ref(&child))?;
     let phases = Log::default();
     let outer = callback(&phases, |event| json_value(&get(&event, "eventPhase")?));
@@ -158,7 +177,15 @@ fn abort_listener() -> Observation {
 
 fn resolved() -> Result<JsValue, JsValue> {
     let promise = binding(&global(), "Promise")?;
-    call(&promise, "resolve", &[])
+    object("Promise.resolve", call(&promise, "resolve", &[])?)
+}
+
+// This branch observes the same promise as the final checkpoint. Handle a
+// rejection on both branches so it cannot escape as a page-level error.
+fn before(ready: &JsValue, handler: JsValue) -> Status {
+    let ignore = Closure::<dyn Fn(JsValue)>::new(|_| {}).into_js_value();
+    object("Promise.then", call(ready, "then", &[handler, ignore])?)?;
+    Ok(())
 }
 
 fn blocked(reason: &str) -> Status {
@@ -174,7 +201,7 @@ fn checkpoint(
     promise: Result<JsValue, JsValue>,
     next: impl FnOnce(Status) -> Status + 'static,
 ) -> Status {
-    let promise = match promise {
+    let promise = match promise.and_then(|p| object("Promise.then", p)) {
         Ok(p) => p,
         Err(error) => return next(Err(error)),
     };
@@ -209,7 +236,7 @@ fn checkpoint(
     registered.set(true);
     match result {
         Err(error) => return finish(Err(error)),
-        Ok(p) if !p.is_object() => return finish(blocked("Promise.then result")),
+        Ok(p) if !p.is_object() => return finish(crate::missing("Promise.then", &p)),
         Ok(_) => {}
     }
     if pending.borrow().is_some() {
@@ -295,10 +322,10 @@ fn attributes_order(
 fn prepare_observer(log: &Log, unrelated_mutation: bool) -> Result<(JsValue, JsValue), JsValue> {
     let document = get(&global(), "document")?;
     if unrelated_mutation {
-        let other = call(&document, "createElement", &["span".into()])?;
+        let other = element(&document, "span")?;
         call(&other, "setAttribute", &["data-y".into(), "1".into()])?;
     }
-    let element = call(&document, "createElement", &["div".into()])?;
+    let element = element(&document, "div")?;
     let observer = construct("MutationObserver", &[callback(log, mutation_batch)])?;
     binding(&observer, "disconnect")?;
     binding(&observer, "takeRecords")?;
@@ -311,7 +338,7 @@ fn start_observation(observer: &JsValue, element: JsValue, log: &Log) -> Result<
     set(&options, "attributeOldValue", &JsValue::TRUE)?;
     call(observer, "observe", &[element.clone(), options.into()])?;
     let ready = resolved()?;
-    call(&ready, "then", &[step(log, "before")])?;
+    before(&ready, step(log, "before"))?;
     call(&element, "setAttribute", &["data-x".into(), "1".into()])?;
     call(&element, "setAttribute", &["data-x".into(), "2".into()])?;
     call(&ready, "then", &[step(log, "after")])
@@ -325,7 +352,7 @@ fn microtask_order(log: &Log) -> Result<JsValue, JsValue> {
         Ok(json!("promise"))
     });
     let ready = resolved()?;
-    call(&ready, "then", &[first])?;
+    before(&ready, first)?;
     call(&global(), "queueMicrotask", &[step(log, "queued")])?;
     call(&ready, "then", &[step(log, "await")])
 }

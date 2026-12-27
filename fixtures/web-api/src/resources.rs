@@ -1,5 +1,5 @@
 //! Resource APIs on detached elements and in-memory values only.
-use crate::{call, construct, get, json_value, record, set, unavailable_with_value};
+use crate::{call, construct, element, get, json_value, record, set, unavailable_with_value};
 use js_sys::{Array, Object, Reflect, global};
 use serde_json::{Map, Value, json};
 use wasm_bindgen::JsValue;
@@ -43,11 +43,7 @@ fn detached(tag: &str, test: impl FnOnce(&JsValue) -> Observation) -> Observatio
     if !document.is_object() {
         return unavailable_with_value("document", &document);
     }
-    let element = call(&document, "createElement", &[tag.into()])?;
-    if !element.is_object() {
-        return unavailable_with_value("Document.createElement", &element);
-    }
-    test(&element)
+    test(&element(&document, tag)?)
 }
 
 fn buffered_start(video: &JsValue) -> Observation {

@@ -1,5 +1,7 @@
 //! Detached DOM operations that distinguish real behavior from API exposure.
-use crate::{call, construct, get, json_value, record, set, unavailable_with_value};
+use crate::{
+    call, construct, element, get, json_value, object, record, set, unavailable_with_value,
+};
 use js_sys::{Array, Object, Reflect};
 use serde_json::{Map, Value, json};
 use wasm_bindgen::{JsValue, closure::Closure};
@@ -37,7 +39,7 @@ fn token_array(tokens: &JsValue) -> Result<JsValue, JsValue> {
 }
 
 fn toggle_force(document: &JsValue) -> Observation {
-    let el = call(document, "createElement", &["div".into()])?;
+    let el = element(document, "div")?;
     set(&el, "className", &"a a b".into())?;
     let tokens = get(&el, "classList")?;
     let forced = call(&tokens, "toggle", &["a".into(), JsValue::TRUE])?;
@@ -53,7 +55,7 @@ fn toggle_force(document: &JsValue) -> Observation {
 }
 
 fn invalid_atomic(document: &JsValue) -> Observation {
-    let el = call(document, "createElement", &["div".into()])?;
+    let el = element(document, "div")?;
     let tokens = get(&el, "classList")?;
     call(&tokens, "add", &["original".into()])?;
     let added = call(&tokens, "add", &["first".into(), "two words".into()]);
@@ -71,7 +73,7 @@ fn invalid_atomic(document: &JsValue) -> Observation {
 }
 
 fn inert_reflection(document: &JsValue) -> Observation {
-    let el = call(document, "createElement", &["div".into()])?;
+    let el = element(document, "div")?;
     if !Reflect::has(&el, &"inert".into())? {
         return Ok(json!({"unavailable": "HTMLElement.inert"}));
     }
@@ -99,7 +101,7 @@ fn invalid_margin(_: &JsValue) -> Observation {
 }
 
 fn path_contains(document: &JsValue) -> Observation {
-    let canvas = call(document, "createElement", &["canvas".into()])?;
+    let canvas = element(document, "canvas")?;
     let context = call(&canvas, "getContext", &["2d".into()])?;
     if !context.is_object() {
         return unavailable_with_value("CanvasRenderingContext2D", &context);
@@ -116,8 +118,11 @@ fn path_contains(document: &JsValue) -> Observation {
 }
 
 fn live_offsets(document: &JsValue) -> Observation {
-    let text = call(document, "createTextNode", &["abcdef".into()])?;
-    let range = call(document, "createRange", &[])?;
+    let text = object(
+        "Document.createTextNode",
+        call(document, "createTextNode", &["abcdef".into()])?,
+    )?;
+    let range = object("Document.createRange", call(document, "createRange", &[])?)?;
     call(&range, "setStart", &[text.clone(), 2.into()])?;
     call(&range, "setEnd", &[text.clone(), 5.into()])?;
     call(&text, "replaceData", &[1.into(), 3.into(), "Z".into()])?;
@@ -130,8 +135,11 @@ fn live_offsets(document: &JsValue) -> Observation {
 }
 
 fn invalid_offset(document: &JsValue) -> Observation {
-    let range = call(document, "createRange", &[])?;
-    let text = call(document, "createTextNode", &["abc".into()])?;
+    let range = object("Document.createRange", call(document, "createRange", &[])?)?;
+    let text = object(
+        "Document.createTextNode",
+        call(document, "createTextNode", &["abc".into()])?,
+    )?;
     call(&range, "setStart", &[text, 4.into()])?;
     json_value(&get(&range, "startOffset")?)
 }

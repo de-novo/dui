@@ -1,5 +1,5 @@
 //! Independent observations on detached form controls and declaration blocks.
-use crate::{call, construct, get, json_value, record, set, unavailable_with_value};
+use crate::{call, construct, element, get, json_value, record, set, unavailable_with_value};
 use js_sys::{Array, Reflect};
 use serde_json::{Map, Value, json};
 use std::{cell::Cell, rc::Rc};
@@ -33,10 +33,6 @@ pub fn run(cases: &mut Map<String, Value>) {
     );
     observe("cssom.item-order", "CSSStyleDeclaration", item_order);
     observe("aria.labelledby-order", "Element", labelledby_order);
-}
-
-fn element(document: &JsValue, tag: &str) -> Result<JsValue, JsValue> {
-    call(document, "createElement", &[tag.into()])
 }
 
 fn attribute(el: &JsValue, name: &str, value: &str) -> Result<(), JsValue> {

@@ -21,13 +21,31 @@ fn set(target: &JsValue, key: &str, value: &JsValue) -> Result<(), JsValue> {
     Ok(())
 }
 
+fn missing<T>(key: &str, value: &JsValue) -> Result<T, JsValue> {
+    let missing = Object::new();
+    set(&missing, "unavailable", &key.into())?;
+    set(&missing, "value", value)?;
+    Err(missing.into())
+}
+
+fn object(key: &str, value: JsValue) -> Result<JsValue, JsValue> {
+    if !value.is_object() {
+        return missing(key, &value);
+    }
+    Ok(value)
+}
+
+fn element(document: &JsValue, name: &str) -> Result<JsValue, JsValue> {
+    object(
+        "Document.createElement",
+        call(document, "createElement", &[name.into()])?,
+    )
+}
+
 fn binding(target: &JsValue, key: &str) -> Result<Function, JsValue> {
     let value = get(target, key)?;
     if !value.is_function() {
-        let missing = Object::new();
-        set(&missing, "unavailable", &key.into())?;
-        set(&missing, "value", &value)?;
-        return Err(missing.into());
+        return missing(key, &value);
     }
     Ok(value.unchecked_into())
 }
@@ -194,7 +212,7 @@ fn descriptor(global: &JsValue, receiver: &str, place: &str, name: &str) -> Resu
 }
 
 // Synchronous entry keeps the report independent of the async facilities
-// being measured. The event probes call the final writer exactly once.
+// being measured. Each completed stage supersedes the previous snapshot.
 #[wasm_bindgen(start)]
 pub fn start() -> Result<(), JsValue> {
     let global = js_sys::global();
@@ -214,10 +232,10 @@ pub fn start() -> Result<(), JsValue> {
     dom::run(&mut cases);
     controls::run(&mut cases);
     resources::run(&mut cases);
-    events::run(cases, move |cases| emit(document, exposure, cases))
+    events::run(cases, move |cases| emit(&document, &exposure, cases))
 }
 
-fn emit(document: JsValue, exposure: String, cases: Map<String, Value>) -> Result<(), JsValue> {
+fn emit(document: &JsValue, exposure: &str, cases: &Map<String, Value>) -> Result<(), JsValue> {
     let global = js_sys::global();
     let data = json!({
         "width":get(&global,"innerWidth")?.as_f64().map(|v|v as u32),
@@ -238,10 +256,10 @@ fn emit(document: JsValue, exposure: String, cases: Map<String, Value>) -> Resul
             ascii.push_str(&format!("\\u{unit:04x}"))
         }
     }
-    let body = get(&document, "body")?;
+    let body = get(document, "body")?;
     set(&body, "textContent", &JsValue::NULL)?;
     for (i, bytes) in ascii.as_bytes().chunks(96).enumerate() {
-        let part = call(&document, "createElement", &["div".into()])?;
+        let part = element(document, "div")?;
         let chunk = std::str::from_utf8(bytes).map_err(|_| "invalid chunk")?;
         set(&part, "textContent", &format!("DUI_{i:05}_{chunk}").into())?;
         call(&body, "appendChild", &[part])?;
