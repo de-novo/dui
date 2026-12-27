@@ -1,4 +1,4 @@
-//! Pure 2D screen map layout mirroring `apps/canvas/src/features/map/layout.ts`.
+//! Desktop screen map geometry and logical model viewports.
 
 use crate::{screen_graph::ScreenGraph, store::ScreenItem};
 use std::collections::BTreeMap;
@@ -142,10 +142,22 @@ impl NodeMetrics {
     }
 }
 
+/// A model without a measured image uses the same logical viewport in the
+/// overview, detail and live requests. Retain proportional custom widths.
+pub fn viewport_height(width: u32) -> u32 {
+    use dui_render_gpui::viewer::{DESKTOP_VIEWPORT, PHONE_VIEWPORT};
+    for (w, h) in [PHONE_VIEWPORT, DESKTOP_VIEWPORT] {
+        if width == w {
+            return h;
+        }
+    }
+    let aspect = if width <= 480 { 1.55 } else { 0.64 };
+    (width as f32 * aspect).round().max(1.0) as u32
+}
+
 pub fn node_metrics(capture_width: u32) -> NodeMetrics {
     let w = (capture_width.max(320) as f32).min(1440.0);
-    let aspect = if capture_width <= 480 { 1.55 } else { 0.64 };
-    let frame_height = (w * aspect).round();
+    let frame_height = viewport_height(w as u32) as f32;
     let caption_height = (w * 0.085).clamp(44.0, 96.0).round();
     let card_height = frame_height + caption_height;
     let col_gap = (w * 0.28).max(220.0).round();
@@ -269,7 +281,7 @@ pub fn compute_layout(screens: &[ScreenItem], capture_width: u32) -> MapLayout {
 
     // Arrange isolated screens in a balanced landscape grid respecting each card's real height.
     if !isolated.is_empty() {
-        let target_cols = ((isolated.len() as f32).sqrt().ceil() as usize).clamp(4, 6);
+        let target_cols = ((isolated.len() as f32).sqrt().ceil() as usize).min(6);
         let mut col_y = vec![cursor_y; target_cols];
         for (i, idx) in isolated.into_iter().enumerate() {
             let col = i % target_cols;
@@ -313,6 +325,26 @@ mod tests {
                 })
                 .into_iter()
                 .collect(),
+        }
+    }
+
+    #[test]
+    fn model_only_cards_use_the_web_viewports_and_balance_small_maps() {
+        let screens: Vec<_> = (0..4)
+            .map(|i| dummy_screen(&format!("/{i}"), None))
+            .collect();
+        for (width, height) in [(390, 844), (1440, 920)] {
+            let layout = compute_layout(&screens, width);
+            assert_eq!(viewport_height(width), height);
+            assert!(
+                layout
+                    .nodes
+                    .iter()
+                    .all(|node| node.frame_height == height as f32)
+            );
+            assert_eq!(layout.nodes[0].x, layout.nodes[2].x);
+            assert_eq!(layout.nodes[0].y, layout.nodes[1].y);
+            assert!(layout.nodes[2].y > layout.nodes[0].card_height);
         }
     }
 

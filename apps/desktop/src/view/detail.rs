@@ -14,8 +14,6 @@ use gpui_kit::{
     AnyElement, Bounds, Context, Div, Pixels, Stateful, Window, canvas, div, prelude::*, px,
 };
 
-/// The height of a screen that has none of its own yet, per width.
-pub(super) const SCREEN_ASPECT: f32 = 0.625;
 /// Room below the screen for its status badge, so the badge never covers content.
 const BADGE_ROOM: f32 = 36.0;
 
@@ -75,13 +73,13 @@ impl DuiDesktopView {
     fn full_picture(&mut self, run: &RunItem, screen: &ScreenItem) -> Stateful<Div> {
         let p = self.pal();
         let width = self.card_viewport_width(screen);
-        let height = ((width as f32) * SCREEN_ASPECT).round().max(1.0) as u32;
+        let height = crate::layout::viewport_height(width);
+        let aspect = height as f32 / width as f32;
         let painted = match self.model_card(run, screen, width, height) {
             CardModel::Painted(painted) if !self.show_capture_evidence => painted,
             CardModel::Painted(_) | CardModel::Unrenderable(_) => {
                 let width = self.stage_width().min(640.0);
-                let shown = (width, width * SCREEN_ASPECT);
-                let visual = self.card_visual(run, screen, shown.0, shown.1, SCREEN_ASPECT, false);
+                let visual = self.card_visual(run, screen, width, width * aspect, aspect, false);
                 return div()
                     .id("full-1x-empty")
                     .size_full()
@@ -98,7 +96,6 @@ impl DuiDesktopView {
             BADGE_ROOM
         };
         let shown_height = (card.content_height() * scale).min(2400.0) + badge;
-        let aspect = height as f32 / width as f32;
         let visual = self.card_visual(run, screen, shown_width, shown_height, aspect, false);
         div()
             .id("full-1x-scroll")
