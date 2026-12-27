@@ -7,7 +7,7 @@ use serde_json::Value;
 
 pub(super) struct Reference {
     pub browser: String,
-    pub base: &'static str,
+    pub base: String,
     pub observations: Vec<Value>,
 }
 
@@ -57,6 +57,7 @@ pub(super) fn recorded(
         if observation["width"] != cell.width
             || observation["height"] != cell.height
             || observation["secure"] != true
+            || observation["origin"] != base.trim_end_matches('/')
         {
             return Err("reference context does not match the recorded viewport or origin".into());
         }
@@ -64,7 +65,7 @@ pub(super) fn recorded(
     }
     Ok(Reference {
         browser: file.browser,
-        base,
+        base: base.into(),
         observations,
     })
 }
@@ -82,6 +83,7 @@ pub(super) fn chromium(capture: &Value, count: usize, cases: &Cases) -> Result<R
         return Err("incomplete Chromium reference run".into());
     }
     let mut observations = Vec::new();
+    let mut base = None;
     for cell in cells {
         if cell["status"] != "verified" || cell["path"] != "/" {
             return Err("no verified root capture for the Web API fixture".into());
@@ -93,11 +95,27 @@ pub(super) fn chromium(capture: &Value, count: usize, cases: &Cases) -> Result<R
         if cell["width"] != reference["width"] {
             return Err("inconsistent reference viewport".into());
         }
+        // Capture serves the build on an ephemeral loopback port. Replay
+        // that exact origin, without accepting an arbitrary server address.
+        let origin = text(&reference, "origin")?;
+        let port: u16 = origin
+            .strip_prefix("http://127.0.0.1:")
+            .ok_or("expected a local capture origin")?
+            .parse()?;
+        let url = format!("http://127.0.0.1:{port}/");
+        if port == 0
+            || origin != url.trim_end_matches('/')
+            || reference["secure"] != true
+            || base.as_ref().is_some_and(|previous| previous != &url)
+        {
+            return Err("inconsistent local reference origin".into());
+        }
+        base = Some(url);
         observations.push(reference);
     }
     Ok(Reference {
         browser,
-        base: "http://127.0.0.1/",
+        base: base.ok_or("missing capture origin")?,
         observations,
     })
 }

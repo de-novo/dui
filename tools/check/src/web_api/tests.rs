@@ -169,6 +169,48 @@ fn static_and_prototype_targets_preserve_their_shared_origin() {
         ]
     );
     assert_eq!(probes[1].sources, probes[3].sources);
+    assert!(
+        probes[0]
+            .sources
+            .iter()
+            .any(|id| id.ends_with("/Buffer/members/2"))
+    );
+}
+
+#[test]
+fn callback_constants_and_constructor_overloads_link_to_their_objects() {
+    let data = idl(
+        json!({
+            "Filter":{"type":"callback interface","name":"Filter","extAttrs":[exposed("Window")],
+                "members":[{"type":"const","name":"ACCEPT"},{"type":"operation","name":"accept"}]},
+            "Listener":{"type":"callback interface","name":"Listener",
+                "members":[{"type":"operation","name":"notify"}]},
+            "Image":{"type":"interface","name":"Image","extAttrs":[exposed("Window")],
+                "members":[{"type":"constructor"},{"type":"constructor"}]}
+        }),
+        json!({"Image":[{"name":"Image","type":"interface","partial":true,
+            "members":[{"type":"constructor"},{"type":"constructor","extAttrs":[exposed("Worker")]}]}]}),
+    );
+    let (mut index, mut bindings) = (Inventory::default(), Bindings::default());
+    bindings
+        .read(&mut index, "idlparsed/test.json", &data)
+        .expect("bindings");
+    let probes = bindings.probes().expect("Window probes");
+    assert_eq!(probes.len(), 3);
+    assert_eq!(probes[0].target.name, "Filter");
+    assert_eq!(probes[1].target.name, "Image");
+    assert_eq!(probes[1].sources.len(), 4);
+    assert!(
+        probes[1]
+            .sources
+            .iter()
+            .any(|id| id.ends_with("idlExtendedNames/Image/0/members/0"))
+    );
+    let property = to_value(&probes[2]).expect("constant");
+    assert_eq!(property["receiver"], "Filter");
+    assert_eq!(property["name"], "ACCEPT");
+    assert_eq!(property["place"], "static");
+    assert_eq!(index.counts["idl-constructor"], 4);
 }
 
 #[test]
@@ -415,7 +457,7 @@ fn missing_fragments_unknown_codes_and_symmetric_case_omissions_fail() {
 #[test]
 fn equal_absence_is_a_gap_and_mismatched_environments_block_comparison() {
     let probes = example_probes(json!([{"type":"operation","name":"get"}]));
-    let reference = json!({"width":390,"height":844,"secure":true,"language":"en-US",
+    let reference = json!({"width":390,"height":844,"secure":true,"origin":"https://dui.invalid","language":"en-US",
         "exposure":"FM","behavior":{"blocked":{"unavailable":"x"},"same":false,"call":1,"null":null}});
     let mut actual = reference.clone();
     actual["behavior"]["call"] = json!(2);
@@ -437,7 +479,7 @@ fn equal_absence_is_a_gap_and_mismatched_environments_block_comparison() {
     assert_eq!(changed["descriptorPairs"]["MR"], 1);
     assert!(result.get("verified").is_none());
     for field in [
-        "width", "height", "language", "secure", "behavior", "exposure",
+        "width", "height", "language", "secure", "origin", "behavior", "exposure",
     ] {
         let mut invalid = actual.clone();
         invalid[field] = Value::Null;
@@ -449,10 +491,34 @@ fn equal_absence_is_a_gap_and_mismatched_environments_block_comparison() {
 }
 
 #[test]
+fn raw_boolean_null_undefined_and_missing_calls_are_distinct() {
+    let probes = example_probes(json!([]));
+    let reference = json!({"width":390,"height":844,"secure":true,"language":"en-US",
+    "origin":"https://dui.invalid","exposure":"F","behavior":{
+        "toggle":[true,false],"oldValue":[[null,"first"]],
+        "getAll":["first","second"],"unaffected":true
+    }});
+    let mut actual = reference.clone();
+    actual["behavior"]["toggle"][1] = json!({"jsType":"undefined"});
+    actual["behavior"]["oldValue"][0][0] = json!({"jsType":"undefined"});
+    actual["behavior"]["getAll"] = json!({"unavailable":"getAll"});
+    let comparison = capture::compare(&reference, &actual, &probes).expect("comparable");
+    assert_eq!(comparison["behaviorCases"], 4);
+    assert_eq!(comparison["behaviorUnavailable"], json!(["getAll"]));
+    let gaps = comparison["behaviorGaps"].as_object().expect("differences");
+    assert_eq!(gaps.len(), 3);
+    assert!(!gaps.contains_key("unaffected"));
+    assert_eq!(gaps["toggle"]["reference"][1], false);
+    assert_eq!(gaps["oldValue"]["dui"][0][0]["jsType"], "undefined");
+    actual["origin"] = json!("https://dui.invalid:8443");
+    assert!(capture::compare(&reference, &actual, &probes).is_err());
+}
+
+#[test]
 fn replay_rejects_stale_builds_errors_and_unmatched_contexts() {
     let cases = Map::from([("case".to_owned(), Map::new())]);
     let assets = json!({"api_bg.wasm":digest(b"same module")});
-    let observation = json!({"exposure":"F","behavior":{"case":false},"width":390,"height":844,"secure":true,"language":"en-US"});
+    let observation = json!({"exposure":"F","behavior":{"case":false},"width":390,"height":844,"secure":true,"origin":"https://dui.invalid","language":"en-US"});
     let part = format!("DUI_00000_{observation}");
     let file = json!({"version":1,"browser":"independent 1","origin":"https://dui.invalid/","assets":assets,
         "cells":[{"width":390,"height":844,"errors":[],"fragments":[part]}]});
@@ -464,6 +530,10 @@ fn replay_rejects_stale_builds_errors_and_unmatched_contexts() {
         ("/cells/0/errors", json!(["page error"])),
         ("/cells/0/width", json!(1440)),
         ("/cells/0/height", json!(920)),
+        (
+            "/cells/0/fragments",
+            json!([part.replace("dui.invalid", "other.invalid")]),
+        ),
         ("/cells/0/fragments", json!(["unrelated", part])),
         ("/cells", json!([])),
         ("/browser", json!("")),
@@ -479,11 +549,25 @@ fn replay_rejects_stale_builds_errors_and_unmatched_contexts() {
 #[test]
 fn chromium_requires_an_observed_root_at_the_reported_width() {
     let cases = Map::from([("case".to_owned(), Map::new())]);
-    let fragment = r#"DUI_00000_{"width":375,"exposure":"M","behavior":{"case":true}}"#;
+    let fragment = r#"DUI_00000_{"width":375,"origin":"http://127.0.0.1:32179","secure":true,"exposure":"M","behavior":{"case":true}}"#;
     let mut source = json!({"browser":{"product":"test 1"},"coverage":{"planned":1,"captured":1,"verified":1},"cells":[{
         "status":"verified","path":"/","width":375,"observation":{"renderTree":[{"text":fragment}]}
     }]});
-    assert!(reference::chromium(&source, 1, &cases).is_ok());
+    assert_eq!(
+        reference::chromium(&source, 1, &cases).expect("root").base,
+        "http://127.0.0.1:32179/"
+    );
+    for origin in [
+        "https://dui.invalid",
+        "http://127.0.0.1:0",
+        "http://127.0.0.1:99999",
+        "http://127.0.0.1:4200/other",
+    ] {
+        let mut bad = source.clone();
+        bad["cells"][0]["observation"]["renderTree"][0]["text"] =
+            json!(fragment.replace("http://127.0.0.1:32179", origin));
+        assert!(reference::chromium(&bad, 1, &cases).is_err(), "{origin}");
+    }
     let mut partial = source.clone();
     partial["coverage"]["planned"] = json!(2);
     assert!(reference::chromium(&partial, 1, &cases).is_err());

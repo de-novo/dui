@@ -21,28 +21,82 @@ fn set(target: &JsValue, key: &str, value: &JsValue) -> Result<(), JsValue> {
     Ok(())
 }
 
+fn binding(target: &JsValue, key: &str) -> Result<Function, JsValue> {
+    let value = get(target, key)?;
+    if !value.is_function() {
+        let missing = Object::new();
+        set(&missing, "unavailable", &key.into())?;
+        return Err(missing.into());
+    }
+    Ok(value.unchecked_into())
+}
+
 fn call(target: &JsValue, method: &str, args: &[JsValue]) -> Result<JsValue, JsValue> {
-    let f: Function = get(target, method)?.dyn_into()?;
+    let f = binding(target, method)?;
     Reflect::apply(&f, target, &args.iter().collect::<Array>())
 }
 
 fn construct(name: &str, args: &[JsValue]) -> Result<JsValue, JsValue> {
-    let f: Function = get(&js_sys::global(), name)?.dyn_into()?;
+    let f = binding(&js_sys::global(), name)?;
     Reflect::construct(&f, &args.iter().collect::<Array>())
 }
 
 fn json_value(x: &JsValue) -> Result<Value, JsValue> {
+    observed(x, 0)
+}
+
+// JSON.stringify erases undefined array entries, holes and nonfinite numbers.
+// Read the actual JS primitive before any Web IDL conversion can coerce it.
+fn observed(x: &JsValue, depth: u8) -> Result<Value, JsValue> {
     if x.is_undefined() {
+        return Ok(json!({"jsType":"undefined"}));
+    }
+    if x.is_null() {
         return Ok(Value::Null);
     }
-    let text = js_sys::JSON::stringify(x)?
-        .as_string()
-        .ok_or("no JSON value")?;
-    serde_json::from_str(&text).map_err(|e| JsValue::from_str(&e.to_string()))
+    if let Some(b) = x.as_bool() {
+        return Ok(Value::Bool(b));
+    }
+    if let Some(s) = x.as_string() {
+        return Ok(Value::String(s));
+    }
+    if let Some(n) = x.as_f64() {
+        if !n.is_finite() || (n == 0.0 && n.is_sign_negative()) {
+            return Ok(json!({"jsType":"number","value":n.to_string()}));
+        }
+        if n.fract() == 0.0 && n.abs() <= 9_007_199_254_740_991.0 {
+            return Ok(json!(n as i64));
+        }
+        return Ok(json!(n));
+    }
+    // The fixture only returns bounded, shallow arrays. A cyclic value or a
+    // different kind of object must not collapse into a successful comparison.
+    if depth < 8 && Array::is_array(x) {
+        let length = get(x, "length")?.as_f64().ok_or("missing array length")? as u32;
+        if length > 256 {
+            return Err("unexpected observation length".into());
+        }
+        let mut values = Vec::new();
+        for i in 0..length {
+            let key = JsValue::from(i);
+            values.push(if Reflect::has(x, &key)? {
+                observed(&Reflect::get(x, &key)?, depth + 1)?
+            } else {
+                json!({"jsType":"hole"})
+            });
+        }
+        return Ok(Value::Array(values));
+    }
+    Err("unrepresentable observation".into())
 }
 
 fn record(cases: &mut Map<String, Value>, id: &str, result: Result<Value, JsValue>) {
     let observed = result.unwrap_or_else(|e| {
+        if let Ok(missing) = get(&e, "unavailable")
+            && let Some(method) = missing.as_string()
+        {
+            return json!({"unavailable":method});
+        }
         let name = get(&e, "name").ok().and_then(|v| v.as_string());
         json!({"exception":name})
     });
@@ -113,16 +167,14 @@ fn descriptor(global: &JsValue, receiver: &str, place: &str, name: &str) -> Resu
 
 #[wasm_bindgen(start)]
 pub async fn start() -> Result<(), JsValue> {
-    let document = web_sys::window()
-        .and_then(|w| w.document())
-        .ok_or("missing document")?;
-    let source = document
-        .get_element_by_id("bindings")
-        .and_then(|n| n.text_content())
+    let global = js_sys::global();
+    let document = get(&global, "document")?;
+    let bindings = call(&document, "getElementById", &["bindings".into()])?;
+    let source = get(&bindings, "textContent")?
+        .as_string()
         .ok_or("missing observations")?;
     let probes: Vec<[String; 3]> =
         serde_json::from_str(&source).map_err(|e| JsValue::from_str(&e.to_string()))?;
-    let global = js_sys::global();
     let exposure: String = probes
         .iter()
         .map(|[receiver, place, name]| descriptor(&global, receiver, place, name).unwrap_or('E'))
@@ -138,6 +190,7 @@ pub async fn start() -> Result<(), JsValue> {
         "height":get(&global,"innerHeight")?.as_f64().map(|v|v as u32),
         "language":get(&get(&global,"navigator")?,"language")?.as_string(),
         "secure":get(&global,"isSecureContext")?.as_bool(),
+        "origin":get(&get(&global,"location")?,"origin")?.as_string(),
         "exposure":exposure,"behavior":cases
     })
     .to_string();
@@ -151,13 +204,13 @@ pub async fn start() -> Result<(), JsValue> {
             ascii.push_str(&format!("\\u{unit:04x}"))
         }
     }
-    let body = document.body().ok_or("missing body")?;
-    body.set_text_content(None);
+    let body = get(&document, "body")?;
+    set(&body, "textContent", &JsValue::NULL)?;
     for (i, bytes) in ascii.as_bytes().chunks(96).enumerate() {
-        let part = document.create_element("div")?;
+        let part = call(&document, "createElement", &["div".into()])?;
         let chunk = std::str::from_utf8(bytes).map_err(|_| "invalid chunk")?;
-        part.set_text_content(Some(&format!("DUI_{i:05}_{chunk}")));
-        body.append_child(&part)?;
+        set(&part, "textContent", &format!("DUI_{i:05}_{chunk}").into())?;
+        call(&body, "appendChild", &[part])?;
     }
     Ok(())
 }

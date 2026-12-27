@@ -38,6 +38,21 @@ fn tool_version(name: &str) -> Option<String> {
     Some(String::from_utf8(out.stdout).ok()?.trim().to_owned())
 }
 
+fn runtime_versions() -> Result<(String, String)> {
+    // The product resolves its Node executable on PATH. Ask that host
+    // directly for the V8 revision instead of inferring it from the major.
+    let node = tool_version("node").ok_or("could not identify Node on PATH")?;
+    let out = Command::new("node")
+        .args(["--print", "process.versions.v8"])
+        .env_remove("NODE_OPTIONS")
+        .output()?;
+    let v8 = String::from_utf8(out.stdout)?.trim().to_owned();
+    if !out.status.success() || node.is_empty() || v8.is_empty() {
+        return Err("could not identify runtime versions".into());
+    }
+    Ok((node, v8))
+}
+
 fn cli(dir: &Path, name: &str, args: &[&str]) -> Result<Value> {
     let result = Command::new(binary())
         .args(args)
@@ -161,7 +176,7 @@ fn unavailable(value: &Value) -> bool {
 // Keep absent and inaccessible receivers visible even when both sides agree.
 // No equal descriptor or individual observation is a support verdict.
 pub(super) fn compare(reference: &Value, actual: &Value, probes: &[Probe]) -> Result<Value> {
-    for key in ["width", "height", "language", "secure"] {
+    for key in ["width", "height", "language", "secure", "origin"] {
         if reference[key].is_null() || reference[key] != actual[key] {
             return Err(
                 format!("incomparable {key}: {} vs {}", reference[key], actual[key]).into(),
@@ -240,6 +255,8 @@ pub(super) fn run(
     let app = dir.join("app");
     let assets = fixture(&dir, probes)?;
     let external = imported.map(fs::read).transpose()?;
+    let hash = binary_hash()?;
+    let runtime = runtime_versions()?;
     let references = if let Some(bytes) = &external {
         let recorded = reference::recorded(bytes, &assets, probes.len(), cases)?;
         fs::write(dir.join("reference.json"), bytes)?;
@@ -252,9 +269,8 @@ pub(super) fn run(
         )?;
         reference::chromium(&capture, probes.len(), cases)?
     };
-    let hash = binary_hash()?;
     let host = json!({"os":consts::OS,"arch":consts::ARCH,
-        "nodeOnPath":tool_version("node"),"rustc":tool_version("rustc"),
+        "nodeOnPath":runtime.0,"v8":runtime.1,"rustc":tool_version("rustc"),
         "wasmBindgen":tool_version("wasm-bindgen")});
     let version = cli(&dir, "version", &["--version"])?;
     let map = cli(&dir, "map", &["map", arg(&app)?])?;
@@ -286,7 +302,7 @@ pub(super) fn run(
                 "--execute-route",
                 "/",
                 "--execute-base-url",
-                references.base,
+                &references.base,
                 "--width",
                 &width.to_string(),
                 "--height",
@@ -311,7 +327,7 @@ pub(super) fn run(
         let gaps = diff["behaviorGaps"]
             .as_object()
             .ok_or("missing comparison")?;
-        summaries.insert(width,json!({"height":height,"language":reference["language"],"secure":reference["secure"],
+        summaries.insert(width,json!({"height":height,"language":reference["language"],"secure":reference["secure"],"origin":reference["origin"],
             "behaviorCases":diff["behaviorCases"],"behaviorGaps":gaps,"behaviorUnavailable":diff["behaviorUnavailable"],
             "descriptorPairs":diff["descriptorPairs"],
             "descriptorDifferences":diff["descriptorDifferences"],"descriptorInconclusiveEqual":diff["descriptorInconclusiveEqual"],
@@ -326,8 +342,8 @@ pub(super) fn run(
     if summaries.is_empty() {
         return Err("empty reference run".into());
     }
-    if binary_hash()? != hash {
-        return Err("dui changed during Web API comparison".into());
+    if binary_hash()? != hash || runtime_versions()? != runtime {
+        return Err("dui or its runtime changed during Web API comparison".into());
     }
     let summary = json!({"dui":version,"duiSha256":hash,"host":host,"browser":references.browser,"assets":assets,"viewports":summaries,
         "referenceSource":if imported.is_some() { "recorded" } else { "capture" },

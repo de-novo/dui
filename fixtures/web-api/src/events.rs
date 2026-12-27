@@ -1,32 +1,22 @@
 //! Observe detached targets and bounded microtask checkpoints without timers.
-use crate::{get, json_value, record};
-use js_sys::{Array, Function, Promise};
+use crate::{binding, call, construct, get, json_value, record, set};
+use js_sys::{Object, global};
 use serde_json::{Map, Value, json};
-use std::{cell::RefCell, rc::Rc};
-use wasm_bindgen::{JsCast, JsValue, closure::Closure};
-use wasm_bindgen_futures::JsFuture;
-use web_sys::{
-    AbortController, AddEventListenerOptions, Document, Event, EventInit, EventTarget,
-    MutationObserver, MutationObserverInit, MutationRecord,
+use std::{
+    cell::RefCell,
+    future::poll_fn,
+    rc::Rc,
+    task::{Poll, Waker},
 };
+use wasm_bindgen::{JsValue, closure::Closure};
 
 type Observation = Result<Value, JsValue>;
-type Log = Rc<RefCell<Vec<Value>>>;
+type Log = Rc<RefCell<Vec<Observation>>>;
 
 pub async fn run(cases: &mut Map<String, Value>) {
-    let mut observe = |id: &str, api: &str, test: fn() -> Observation| {
-        let result = get(&js_sys::global(), api).and_then(|binding| {
-            if binding.is_undefined() {
-                Ok(json!({"unavailable": api}))
-            } else {
-                test()
-            }
-        });
-        record(cases, id, result);
-    };
-    observe("event.cancel-bubble", "Event", cancel_bubble);
-    observe("event.once-removal", "EventTarget", once_removal);
-    observe("event.abort-listener", "AbortController", abort_listener);
+    record(cases, "event.cancel-bubble", cancel_bubble());
+    record(cases, "event.once-removal", once_removal());
+    record(cases, "event.abort-listener", abort_listener());
     record(
         cases,
         "observer.attributes-order",
@@ -40,184 +30,241 @@ pub async fn run(cases: &mut Map<String, Value>) {
     record(cases, "promise.microtask-order", microtask_order().await);
 }
 
-fn document() -> Result<Document, JsValue> {
-    get(&js_sys::global(), "document")?.dyn_into()
+// The host may retain listeners after an operation throws. Give JS ownership
+// of each callback, and keep errors in the case that registered it.
+fn callback(log: &Log, observe: impl Fn(JsValue) -> Observation + 'static) -> JsValue {
+    let log = log.clone();
+    Closure::<dyn Fn(JsValue)>::new(move |arg| {
+        let entry = observe(arg);
+        log.borrow_mut().push(entry);
+    })
+    .into_js_value()
 }
 
-fn step(log: &Log, name: &'static str) -> Closure<dyn FnMut(JsValue)> {
-    let log = log.clone();
-    Closure::new(move |_| log.borrow_mut().push(json!(name)))
+fn step(log: &Log, name: &'static str) -> JsValue {
+    callback(log, move |_| Ok(json!(name)))
+}
+
+fn entries(log: &Log) -> Observation {
+    log.take()
+        .into_iter()
+        .collect::<Result<Vec<_>, _>>()
+        .map(Value::Array)
+}
+
+fn listen(target: &JsValue, name: &str, handler: JsValue, options: JsValue) -> Result<(), JsValue> {
+    call(target, "addEventListener", &[name.into(), handler, options])?;
+    Ok(())
+}
+
+fn dispatch(target: &JsValue) -> Result<JsValue, JsValue> {
+    call(
+        target,
+        "dispatchEvent",
+        &[construct("Event", &["probe".into()])?],
+    )
 }
 
 fn cancel_bubble() -> Observation {
-    let document = document()?;
-    let parent = document.create_element("div")?;
-    let child = document.create_element("span")?;
-    parent.append_child(&child)?;
+    let document = get(&global(), "document")?;
+    let parent = call(&document, "createElement", &["div".into()])?;
+    let child = call(&document, "createElement", &["span".into()])?;
+    call(&parent, "appendChild", std::slice::from_ref(&child))?;
     let phases = Log::default();
-    let listener = |cancel: bool| {
-        let phases = phases.clone();
-        Closure::<dyn FnMut(Event)>::new(move |event: Event| {
-            phases.borrow_mut().push(json!(event.event_phase()));
-            if cancel {
-                event.prevent_default();
-            }
-        })
+    let outer = callback(&phases, |event| json_value(&get(&event, "eventPhase")?));
+    let inner = callback(&phases, |event| {
+        let phase = get(&event, "eventPhase")?;
+        call(&event, "preventDefault", &[])?;
+        json_value(&phase)
+    });
+    listen(&parent, "probe", outer.clone(), JsValue::TRUE)?;
+    listen(&child, "probe", inner, JsValue::UNDEFINED)?;
+    listen(&parent, "probe", outer, JsValue::UNDEFINED)?;
+    let options = Object::new();
+    set(&options, "bubbles", &JsValue::TRUE)?;
+    set(&options, "cancelable", &JsValue::TRUE)?;
+    let event = construct("Event", &["probe".into(), options.into()])?;
+    let dispatched = call(&child, "dispatchEvent", std::slice::from_ref(&event))?;
+    let current = get(&event, "currentTarget")?;
+    // The probe checks strict equality with null. Preserve a missing getter.
+    let cleared = if current.is_undefined() {
+        json_value(&current)?
+    } else {
+        json!(current.is_null())
     };
-    let outer = listener(false);
-    let inner = listener(true);
-    parent.add_event_listener_with_callback_and_bool(
-        "probe",
-        outer.as_ref().unchecked_ref(),
-        true,
-    )?;
-    child.add_event_listener_with_callback("probe", inner.as_ref().unchecked_ref())?;
-    parent.add_event_listener_with_callback("probe", outer.as_ref().unchecked_ref())?;
-    let options = EventInit::new();
-    options.set_bubbles(true);
-    options.set_cancelable(true);
-    let event = Event::new_with_event_init_dict("probe", &options)?;
-    let dispatched = child.dispatch_event(&event)?;
     Ok(json!([
-        *phases.borrow(),
-        dispatched,
-        event.default_prevented(),
-        event.current_target().is_none()
+        entries(&phases)?,
+        json_value(&dispatched)?,
+        json_value(&get(&event, "defaultPrevented")?)?,
+        cleared
     ]))
 }
 
 fn once_removal() -> Observation {
-    let target = EventTarget::new()?;
+    let target = construct("EventTarget", &[])?;
     let log = Log::default();
     let later = step(&log, "later");
-    let persistent = step(&log, "persistent");
-    let removal_error = Rc::new(RefCell::new(None));
     let once = {
-        let target = target.clone();
-        let later = later.as_ref().unchecked_ref::<Function>().clone();
-        let log = log.clone();
-        let error = removal_error.clone();
-        Closure::<dyn FnMut()>::new(move || {
-            log.borrow_mut().push(json!("once"));
-            if let Err(e) = target.remove_event_listener_with_callback("probe", &later) {
-                *error.borrow_mut() = Some(e);
-            }
+        let later = later.clone();
+        callback(&log, move |event| {
+            let current = get(&event, "currentTarget")?;
+            call(
+                &current,
+                "removeEventListener",
+                &["probe".into(), later.clone()],
+            )?;
+            Ok(json!("once"))
         })
     };
-    let options = AddEventListenerOptions::new();
-    options.set_once(true);
-    target.add_event_listener_with_callback_and_add_event_listener_options(
+    let options = Object::new();
+    set(&options, "once", &JsValue::TRUE)?;
+    listen(&target, "probe", once, options.into())?;
+    listen(&target, "probe", later, JsValue::UNDEFINED)?;
+    listen(
+        &target,
         "probe",
-        once.as_ref().unchecked_ref(),
-        &options,
+        step(&log, "persistent"),
+        JsValue::UNDEFINED,
     )?;
-    target.add_event_listener_with_callback("probe", later.as_ref().unchecked_ref())?;
-    target.add_event_listener_with_callback("probe", persistent.as_ref().unchecked_ref())?;
-    target.dispatch_event(&Event::new("probe")?)?;
-    target.dispatch_event(&Event::new("probe")?)?;
-    if let Some(e) = removal_error.take() {
-        return Err(e);
-    }
-    Ok(json!(*log.borrow()))
+    dispatch(&target)?;
+    dispatch(&target)?;
+    entries(&log)
 }
 
 fn abort_listener() -> Observation {
-    let controller = AbortController::new()?;
-    let signal = controller.signal();
-    let target = EventTarget::new()?;
+    let controller = construct("AbortController", &[])?;
+    let signal = get(&controller, "signal")?;
+    let target = construct("EventTarget", &[])?;
     let log = Log::default();
-    let probe = step(&log, "probe");
-    let abort = step(&log, "abort");
-    let options = AddEventListenerOptions::new();
-    options.set_signal(&signal);
-    target.add_event_listener_with_callback_and_add_event_listener_options(
-        "probe",
-        probe.as_ref().unchecked_ref(),
-        &options,
-    )?;
-    signal.add_event_listener_with_callback("abort", abort.as_ref().unchecked_ref())?;
-    target.dispatch_event(&Event::new("probe")?)?;
-    controller.abort_with_reason(&"first".into());
-    controller.abort_with_reason(&"second".into());
-    target.dispatch_event(&Event::new("probe")?)?;
+    let options = Object::new();
+    set(&options, "signal", &signal)?;
+    listen(&target, "probe", step(&log, "probe"), options.into())?;
+    listen(&signal, "abort", step(&log, "abort"), JsValue::UNDEFINED)?;
+    dispatch(&target)?;
+    call(&controller, "abort", &["first".into()])?;
+    call(&controller, "abort", &["second".into()])?;
+    dispatch(&target)?;
     Ok(json!([
-        *log.borrow(),
-        signal.aborted(),
-        json_value(&signal.reason())?
+        entries(&log)?,
+        json_value(&get(&signal, "aborted")?)?,
+        json_value(&get(&signal, "reason")?)?
     ]))
 }
 
-async fn attributes_order(unrelated_mutation: bool) -> Observation {
-    if get(&js_sys::global(), "MutationObserver")?.is_undefined() {
-        return Ok(json!({"unavailable": "MutationObserver"}));
-    }
-    // Let pending observer notifications from earlier cases run. Only the
-    // second variant mutates an unobserved node before queuing "before".
-    JsFuture::from(Promise::resolve(&JsValue::UNDEFINED)).await?;
-    let document = document()?;
-    if unrelated_mutation {
-        document
-            .create_element("span")?
-            .set_attribute("data-y", "1")?;
-    }
-    let element = document.create_element("div")?;
-    let log = Log::default();
-    let callback = {
-        let log = log.clone();
-        Closure::<dyn FnMut(Array)>::new(move |records: Array| {
-            let batch = records
-                .iter()
-                .map(|value| {
-                    let record: MutationRecord = value.unchecked_into();
-                    json!([record.attribute_name(), record.old_value()])
-                })
-                .collect();
-            log.borrow_mut().push(Value::Array(batch));
+fn resolved() -> Result<JsValue, JsValue> {
+    call(&get(&global(), "Promise")?, "resolve", &[])
+}
+
+// JsFuture assumes an intact Promise.then. Here the method is itself under
+// test, so catch failures during registration as well as promise rejection.
+async fn checkpoint(promise: &JsValue) -> Result<(), JsValue> {
+    let state = Rc::new(RefCell::new((None, None::<Waker>)));
+    let notify = |rejected: bool| {
+        let state = state.clone();
+        Closure::<dyn Fn(JsValue)>::new(move |value| {
+            let wake = {
+                let mut state = state.borrow_mut();
+                state.0 = Some(if rejected { Err(value) } else { Ok(()) });
+                state.1.take()
+            };
+            if let Some(waker) = wake {
+                waker.wake()
+            }
         })
+        .into_js_value()
     };
-    let observer = MutationObserver::new(callback.as_ref().unchecked_ref())?;
-    let options = MutationObserverInit::new();
-    options.set_attributes(true);
-    options.set_attribute_old_value(true);
-    observer.observe_with_options(&element, &options)?;
-    let before = step(&log, "before");
-    let after = step(&log, "after");
-    let ready = Promise::resolve(&JsValue::UNDEFINED);
-    let _before = ready.then(&before);
-    let changed = element
-        .set_attribute("data-x", "1")
-        .and_then(|()| element.set_attribute("data-x", "2"));
-    let settled = JsFuture::from(ready.then(&after)).await;
-    let pending = observer.take_records().length();
-    observer.disconnect();
-    changed?;
-    settled?;
-    Ok(json!([*log.borrow(), pending]))
+    call(promise, "then", &[notify(false), notify(true)])?;
+    poll_fn(|cx| {
+        let mut state = state.borrow_mut();
+        if let Some(result) = state.0.take() {
+            Poll::Ready(result)
+        } else {
+            state.1 = Some(cx.waker().clone());
+            Poll::Pending
+        }
+    })
+    .await
+}
+
+fn record_count(records: &JsValue) -> Observation {
+    let array = get(&global(), "Array")?;
+    if call(&array, "isArray", std::slice::from_ref(records))? != JsValue::TRUE {
+        // A numeric zero or an object with length 0 is not an empty sequence.
+        let actual = if records.is_object() {
+            json!("non-array object")
+        } else {
+            json_value(records)?
+        };
+        return Ok(json!({"invalidRecords":actual}));
+    }
+    json_value(&get(records, "length")?)
+}
+
+fn mutation_batch(records: JsValue) -> Observation {
+    let length = record_count(&records)?;
+    // Only two writes occur. A malformed callback must never cause an
+    // unbounded traversal or look like an empty batch.
+    let Some(n @ 0..=2) = length.as_u64() else {
+        return Ok(json!({"unexpectedLength": length}));
+    };
+    let mut batch = Vec::new();
+    for i in 0..n {
+        let item = get(&records, &i.to_string())?;
+        batch.push(json!([
+            json_value(&get(&item, "attributeName")?)?,
+            json_value(&get(&item, "oldValue")?)?
+        ]));
+    }
+    Ok(Value::Array(batch))
+}
+
+async fn attributes_order(unrelated_mutation: bool) -> Observation {
+    // Isolate pending notifications from previous cases before either variant.
+    checkpoint(&resolved()?).await?;
+    let document = get(&global(), "document")?;
+    if unrelated_mutation {
+        let other = call(&document, "createElement", &["span".into()])?;
+        call(&other, "setAttribute", &["data-y".into(), "1".into()])?;
+    }
+    let element = call(&document, "createElement", &["div".into()])?;
+    let log = Log::default();
+    let observer = construct("MutationObserver", &[callback(&log, mutation_batch)])?;
+    binding(&observer, "disconnect")?;
+    binding(&observer, "takeRecords")?;
+    let options = Object::new();
+    set(&options, "attributes", &JsValue::TRUE)?;
+    set(&options, "attributeOldValue", &JsValue::TRUE)?;
+    let result: Observation = async {
+        call(&observer, "observe", &[element.clone(), options.into()])?;
+        let ready = resolved()?;
+        call(&ready, "then", &[step(&log, "before")])?;
+        call(&element, "setAttribute", &["data-x".into(), "1".into()])?;
+        call(&element, "setAttribute", &["data-x".into(), "2".into()])?;
+        let after = call(&ready, "then", &[step(&log, "after")])?;
+        checkpoint(&after).await?;
+        let pending = call(&observer, "takeRecords", &[])?;
+        Ok(json!([entries(&log)?, record_count(&pending)?]))
+    }
+    .await;
+    let disconnected = call(&observer, "disconnect", &[]);
+    let observation = result?;
+    disconnected?;
+    Ok(observation)
 }
 
 async fn microtask_order() -> Observation {
-    let global = js_sys::global();
-    if !get(&global, "queueMicrotask")?.is_function() {
-        return Ok(json!({"unavailable": "queueMicrotask"}));
-    }
-    let window: web_sys::Window = global.unchecked_into();
+    binding(&global(), "queueMicrotask")?;
     let log = Log::default();
-    let first = {
-        let window = window.clone();
-        let nested = step(&log, "nested");
-        let log = log.clone();
-        Closure::<dyn FnMut(JsValue)>::new(move |_| {
-            log.borrow_mut().push(json!("promise"));
-            window.queue_microtask(nested.as_ref().unchecked_ref());
-        })
-    };
-    let queued = step(&log, "queued");
-    let continuation = step(&log, "await");
-    let ready = Promise::resolve(&JsValue::UNDEFINED);
-    let _first = ready.then(&first);
-    window.queue_microtask(queued.as_ref().unchecked_ref());
-    // Schedule the JS continuation directly. Polling a Rust future here would
-    // introduce an extra microtask before the measured continuation.
-    JsFuture::from(ready.then(&continuation)).await?;
-    Ok(json!(*log.borrow()))
+    let nested = step(&log, "nested");
+    let first = callback(&log, move |_| {
+        call(&global(), "queueMicrotask", std::slice::from_ref(&nested))?;
+        Ok(json!("promise"))
+    });
+    let ready = resolved()?;
+    call(&ready, "then", &[first])?;
+    call(&global(), "queueMicrotask", &[step(&log, "queued")])?;
+    // Count the JS continuation before the Rust executor polls this task.
+    let continuation = call(&ready, "then", &[step(&log, "await")])?;
+    checkpoint(&continuation).await?;
+    entries(&log)
 }

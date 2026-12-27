@@ -1,6 +1,6 @@
 //! Resource APIs on detached elements and in-memory values only.
 use crate::{call, construct, get, json_value, record, set};
-use js_sys::{Array, Object, global};
+use js_sys::{Array, Object, Reflect, global};
 use serde_json::{Map, Value, json};
 use wasm_bindgen::JsValue;
 
@@ -40,8 +40,8 @@ fn unavailable(api: &str) -> Observation {
 
 fn detached(tag: &str, test: impl FnOnce(&JsValue) -> Observation) -> Observation {
     let document = get(&global(), "document")?;
-    if !document.is_object() || !get(&document, "createElement")?.is_function() {
-        return unavailable("Document.createElement");
+    if !document.is_object() {
+        return unavailable("document");
     }
     let element = call(&document, "createElement", &[tag.into()])?;
     test(&element)
@@ -52,14 +52,11 @@ fn buffered_start(video: &JsValue) -> Observation {
     if !ranges.is_object() {
         return unavailable("HTMLMediaElement.buffered");
     }
-    if !get(&ranges, "start")?.is_function() {
-        return unavailable("TimeRanges.start");
-    }
     json_value(&call(&ranges, "start", &[0.into()])?)
 }
 
 fn invalid_volume(video: &JsValue) -> Observation {
-    if get(video, "volume")?.is_undefined() {
+    if !Reflect::has(video, &"volume".into())? {
         return unavailable("HTMLMediaElement.volume");
     }
     set(video, "volume", &0.5.into())?;
@@ -72,61 +69,50 @@ fn invalid_volume(video: &JsValue) -> Observation {
 }
 
 fn relative_path() -> Observation {
-    if !get(&global(), "File")?.is_function() {
-        return unavailable("File");
-    }
     let file = construct("File", &[Array::new().into(), "example.txt".into()])?;
-    let path = get(&file, "webkitRelativePath")?;
-    if path.is_undefined() {
+    if !Reflect::has(&file, &"webkitRelativePath".into())? {
         return unavailable("File.webkitRelativePath");
     }
-    json_value(&path)
+    json_value(&get(&file, "webkitRelativePath")?)
 }
 
 fn object_lifecycle() -> Observation {
-    if !get(&global(), "Blob")?.is_function() {
-        return unavailable("Blob");
-    }
     let url = get(&global(), "URL")?;
-    if !url.is_function() || !get(&url, "createObjectURL")?.is_function() {
-        return unavailable("URL.createObjectURL");
+    if !url.is_function() {
+        return unavailable("URL");
     }
+    // Verify that cleanup is possible before allocating an object URL.
     if !get(&url, "revokeObjectURL")?.is_function() {
         return unavailable("URL.revokeObjectURL");
     }
     let address = call(&url, "createObjectURL", &[construct("Blob", &[])?])?;
     // Never record the nondeterministic URL or load it.
-    let blob_scheme = address.as_string().is_some_and(|s| s.starts_with("blob:"));
+    let Some(url_text) = address.as_string() else {
+        return Ok(json!({"invalidAddress":json_value(&address)?}));
+    };
     let first = call(&url, "revokeObjectURL", std::slice::from_ref(&address))?;
     let second = call(&url, "revokeObjectURL", &[address])?;
     Ok(json!([
-        blob_scheme,
-        first.is_undefined(),
-        second.is_undefined()
+        url_text.starts_with("blob:"),
+        json_value(&first)?,
+        json_value(&second)?
     ]))
 }
 
 fn inherited_method() -> Observation {
-    if !get(&global(), "Request")?.is_function() {
-        return unavailable("Request");
-    }
     let prototype = Object::new();
     set(&prototype, "method", &"POST".into())?;
     set(&prototype, "body", &"x".into())?;
-    let init = Object::create(&prototype);
-    let request = construct("Request", &["https://example.invalid/".into(), init.into()])?;
-    let method = get(&request, "method")?;
-    if method.is_undefined() {
+    let init = call(&get(&global(), "Object")?, "create", &[prototype.into()])?;
+    let request = construct("Request", &["https://example.invalid/".into(), init])?;
+    if !Reflect::has(&request, &"method".into())? {
         return unavailable("Request.method");
     }
-    json_value(&method)
+    json_value(&get(&request, "method")?)
 }
 
 fn canvas(test: fn(&JsValue, &JsValue) -> Observation) -> Observation {
     detached("canvas", |canvas| {
-        if !get(canvas, "getContext")?.is_function() {
-            return unavailable("HTMLCanvasElement.getContext");
-        }
         let context = call(canvas, "getContext", &["2d".into()])?;
         if !context.is_object() {
             return unavailable("CanvasRenderingContext2D");
@@ -140,7 +126,7 @@ fn same_width_reset(canvas: &JsValue, context: &JsValue, attribute: bool) -> Obs
     if width.is_undefined() {
         return unavailable("HTMLCanvasElement.width");
     }
-    if get(context, "lineWidth")?.is_undefined() {
+    if !Reflect::has(context, &"lineWidth".into())? {
         return unavailable("CanvasRenderingContext2D.lineWidth");
     }
     set(context, "lineWidth", &7.into())?;
@@ -154,25 +140,16 @@ fn same_width_reset(canvas: &JsValue, context: &JsValue, attribute: bool) -> Obs
 }
 
 fn negative_arc(_: &JsValue, context: &JsValue) -> Observation {
-    if !get(context, "arc")?.is_function() {
-        return unavailable("CanvasRenderingContext2D.arc");
-    }
     let result = call(
         context,
         "arc",
         &[0.into(), 0.into(), (-1).into(), 0.into(), 1.into()],
     )?;
-    Ok(json!({"returnedUndefined":result.is_undefined()}))
+    json_value(&result)
 }
 
 fn pixel_readback(_: &JsValue, context: &JsValue) -> Observation {
-    if !get(context, "fillRect")?.is_function() {
-        return unavailable("CanvasRenderingContext2D.fillRect");
-    }
-    if !get(context, "getImageData")?.is_function() {
-        return unavailable("CanvasRenderingContext2D.getImageData");
-    }
-    if get(context, "fillStyle")?.is_undefined() {
+    if !Reflect::has(context, &"fillStyle".into())? {
         return unavailable("CanvasRenderingContext2D.fillStyle");
     }
     set(context, "fillStyle", &"#ff0000".into())?;

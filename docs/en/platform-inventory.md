@@ -69,7 +69,9 @@ To replay an independent engine such as WebKit or Gecko, use a clean browser con
 
 `comparison.json` identifies the builds and reports gaps. `comparison-<width>.json` retains both observations. Descriptor pairs list the reference first, then dui. `F` means function, `D` data, `G` getter, `B` getter and setter, `S` setter only, `M` missing property, `R` missing receiver and `E` inspection error. Compare behavior independently, including results, exceptions and event order. Equal missing values still need investigation.
 
-The report records the dui binary digest, engine version, operating system, architecture and the versions of Node on PATH, Rust and wasm-bindgen. Keep environments separate. Changing the host may change API exposure even with identical inputs. `descriptorDifferences` counts unequal codes. `descriptorInconclusiveEqual` counts identical missing, setter-only or unreadable observations.
+Constructor overloads link to the same interface object. An exposed callback interface contributes its object and static constants. The operation invoked on a supplied callback has no corresponding prototype method. The Rust fixture records `undefined`, `null` and `false` separately. A missing method marks affected cases `unavailable` and leaves independent observations intact.
+
+The report records the dui binary digest, engine version, operating system, architecture and the versions of Node on PATH, V8, Rust and wasm-bindgen. Both runs must observe the same origin, including the port used for a local capture. Keep environments separate. Changing the host may change API exposure even with identical inputs. `descriptorDifferences` counts unequal codes. `descriptorInconclusiveEqual` counts identical missing, setter-only or unreadable observations.
 
 ```sh
 cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/replay" --reference "$base/reference.json"

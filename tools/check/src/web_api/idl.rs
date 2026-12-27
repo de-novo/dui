@@ -18,6 +18,7 @@ pub(super) struct Bindings {
 struct Owner {
     id: String,
     namespace: bool,
+    callback: bool,
     window: bool,
     nested: Option<String>,
     aliases: Set<String>,
@@ -216,7 +217,7 @@ impl Bindings {
         let partial = decl["partial"] == true;
         let mixin = kind == "interface mixin";
         let window = permits_window(decl, partial || mixin)?;
-        if !partial && matches!(kind, "interface" | "namespace") {
+        if !partial && matches!(kind, "interface" | "namespace" | "callback interface") {
             let nested = attribute(decl, "LegacyNamespace")
                 .map(|a| text(&a["rhs"], "value"))
                 .transpose()?
@@ -224,6 +225,7 @@ impl Bindings {
             let binding = Owner {
                 id: id.to_owned(),
                 namespace: kind == "namespace",
+                callback: kind == "callback interface",
                 window: window && attribute(decl, "LegacyNoInterfaceObject").is_none(),
                 nested,
                 aliases: aliases(decl)?,
@@ -247,6 +249,9 @@ impl Bindings {
                 continue;
             }
             let mut names = implicit_names(m)?;
+            if member_kind == "constructor" {
+                names.push(owner);
+            }
             if !name.is_empty() && matches!(member_kind, "attribute" | "operation" | "const") {
                 names.push(name);
             }
@@ -299,6 +304,24 @@ impl Bindings {
                 .map(|(key, _)| key);
             for source in std::iter::once(name).chain(mixins) {
                 for m in self.members.get(source).into_iter().flatten() {
+                    // Overloads share the interface object, including constructors
+                    // in partial declarations and nested namespaces.
+                    if m.kind == "constructor" {
+                        if let Some(namespace) = &owner.nested {
+                            add(namespace, Place::Static, name, &m.id);
+                        } else {
+                            add("", Place::Global, name, &m.id);
+                        }
+                        continue;
+                    }
+                    // A callback interface exposes its constants, without a
+                    // prototype or a binding for the callback's operation.
+                    if owner.callback {
+                        if m.kind == "const" {
+                            add(&receiver, Place::Static, &m.name, &m.id);
+                        }
+                        continue;
+                    }
                     let place = if owner.namespace || m.is_static {
                         Place::Static
                     } else if name == "Window" {

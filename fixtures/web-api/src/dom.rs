@@ -2,19 +2,18 @@
 use crate::{call, construct, get, json_value, record, set};
 use js_sys::{Array, Object, Reflect};
 use serde_json::{Map, Value, json};
-use wasm_bindgen::{JsCast, JsValue, closure::Closure};
-use web_sys::{Document, HtmlCanvasElement};
+use wasm_bindgen::{JsValue, closure::Closure};
 
 type Observation = Result<Value, JsValue>;
 
 pub fn run(cases: &mut Map<String, Value>) {
-    let mut observe = |id: &str, api: &str, test: fn(&Document) -> Observation| {
-        let result = get(&js_sys::global(), api).and_then(|binding| {
-            if binding.is_undefined() {
-                return Ok(json!({"unavailable": api}));
+    let global = js_sys::global();
+    let mut observe = |id: &str, api: &str, test: fn(&JsValue) -> Observation| {
+        let result = get(&global, api).and_then(|binding| {
+            if binding.is_undefined() || binding.is_null() {
+                return Ok(json!({"unavailable": api, "value": json_value(&binding)?}));
             }
-            let document = get(&js_sys::global(), "document")?;
-            test(document.unchecked_ref())
+            test(&get(&global, "document")?)
         });
         record(cases, id, result);
     };
@@ -31,54 +30,62 @@ pub fn run(cases: &mut Map<String, Value>) {
     observe("range.invalid-offset", "Range", invalid_offset);
 }
 
-fn toggle_force(document: &Document) -> Observation {
-    let el = document.create_element("div")?;
-    el.set_class_name("a a b");
-    let tokens = el.class_list();
-    let forced = tokens.toggle_with_force("a", true)?;
-    let before = el.class_name();
-    let removed = tokens.toggle_with_force("a", false)?;
-    let remaining = json_value(&Array::from(&tokens))?;
-    Ok(json!([forced, before, removed, el.class_name(), remaining]))
+// Reading an implementation's iterator can itself throw.
+fn token_array(tokens: &JsValue) -> Result<JsValue, JsValue> {
+    let array = get(&js_sys::global(), "Array")?;
+    call(&array, "from", std::slice::from_ref(tokens))
 }
 
-fn invalid_atomic(document: &Document) -> Observation {
-    let tokens = document.create_element("div")?.class_list();
-    tokens.add_1("original")?;
-    let added = tokens.add_2("first", "two words");
-    let remaining = json_value(&Array::from(&tokens))?;
+fn toggle_force(document: &JsValue) -> Observation {
+    let el = call(document, "createElement", &["div".into()])?;
+    set(&el, "className", &"a a b".into())?;
+    let tokens = get(&el, "classList")?;
+    let forced = call(&tokens, "toggle", &["a".into(), JsValue::TRUE])?;
+    let before = get(&el, "className")?;
+    let removed = call(&tokens, "toggle", &["a".into(), JsValue::FALSE])?;
+    json_value(&Array::of5(
+        &forced,
+        &before,
+        &removed,
+        &get(&el, "className")?,
+        &token_array(&tokens)?,
+    ))
+}
+
+fn invalid_atomic(document: &JsValue) -> Observation {
+    let el = call(document, "createElement", &["div".into()])?;
+    let tokens = get(&el, "classList")?;
+    call(&tokens, "add", &["original".into()])?;
+    let added = call(&tokens, "add", &["first".into(), "two words".into()]);
+    let remaining = json_value(&token_array(&tokens)?)?;
     match added {
-        Ok(()) => Ok(remaining),
+        Ok(_) => Ok(remaining),
+        Err(error) if !error.is_object() || !get(&error, "unavailable")?.is_undefined() => {
+            Err(error)
+        }
         Err(error) => Ok(json!({
-            "exception": get(&error, "name")?.as_string(),
+            "exception": json_value(&get(&error, "name")?)?,
             "remaining": remaining
         })),
     }
 }
 
-fn inert_reflection(document: &Document) -> Observation {
-    let el = document.create_element("div")?;
+fn inert_reflection(document: &JsValue) -> Observation {
+    let el = call(document, "createElement", &["div".into()])?;
     if !Reflect::has(&el, &"inert".into())? {
         return Ok(json!({"unavailable": "HTMLElement.inert"}));
     }
-    // A setter-only fallback returns undefined. Preserve it as a null array
-    // entry instead of coercing it to false through a typed boolean getter.
     let initial = get(&el, "inert")?;
-    el.set_attribute("inert", "false")?;
+    call(&el, "setAttribute", &["inert".into(), "false".into()])?;
     let reflected = get(&el, "inert")?;
     set(&el, "inert", &JsValue::FALSE)?;
-    let removed = !el.has_attribute("inert");
+    let present = call(&el, "hasAttribute", &["inert".into()])?;
     set(&el, "inert", &JsValue::TRUE)?;
     let attribute = call(&el, "getAttribute", &["inert".into()])?;
-    json_value(&Array::of4(
-        &initial,
-        &reflected,
-        &removed.into(),
-        &attribute,
-    ))
+    json_value(&Array::of4(&initial, &reflected, &present, &attribute))
 }
 
-fn invalid_margin(_: &Document) -> Observation {
+fn invalid_margin(_: &JsValue) -> Observation {
     let callback = Closure::<dyn FnMut()>::new(|| {});
     let options = Object::new();
     set(&options, "rootMargin", &"1em".into())?;
@@ -88,16 +95,16 @@ fn invalid_margin(_: &Document) -> Observation {
     )?;
     let margin = get(&observer, "rootMargin");
     call(&observer, "disconnect", &[])?;
-    Ok(json!({"rootMargin": margin?.as_string()}))
+    Ok(json!({"rootMargin": json_value(&margin?)?}))
 }
 
-fn path_contains(document: &Document) -> Observation {
-    let canvas: HtmlCanvasElement = document.create_element("canvas")?.unchecked_into();
-    let Some(context) = canvas.get_context("2d")? else {
-        return Ok(json!({"unavailable": "CanvasRenderingContext2D"}));
-    };
-    if !get(&context, "isPointInPath")?.is_function() {
-        return Ok(json!({"unavailable": "CanvasRenderingContext2D.isPointInPath"}));
+fn path_contains(document: &JsValue) -> Observation {
+    let canvas = call(document, "createElement", &["canvas".into()])?;
+    let context = call(&canvas, "getContext", &["2d".into()])?;
+    if context.is_null() || context.is_undefined() {
+        return Ok(
+            json!({"unavailable": "CanvasRenderingContext2D", "value": json_value(&context)?}),
+        );
     }
     call(&context, "beginPath", &[])?;
     call(
@@ -110,23 +117,23 @@ fn path_contains(document: &Document) -> Observation {
     json_value(&Array::of2(&inside, &outside))
 }
 
-fn live_offsets(document: &Document) -> Observation {
-    let text = document.create_text_node("abcdef");
-    let range = document.create_range()?;
-    range.set_start(&text, 2)?;
-    range.set_end(&text, 5)?;
-    text.replace_data(1, 3, "Z")?;
-    let selected = call(&range, "toString", &[])?.as_string();
-    Ok(json!([
-        text.data(),
-        range.start_offset()?,
-        range.end_offset()?,
-        selected
-    ]))
+fn live_offsets(document: &JsValue) -> Observation {
+    let text = call(document, "createTextNode", &["abcdef".into()])?;
+    let range = call(document, "createRange", &[])?;
+    call(&range, "setStart", &[text.clone(), 2.into()])?;
+    call(&range, "setEnd", &[text.clone(), 5.into()])?;
+    call(&text, "replaceData", &[1.into(), 3.into(), "Z".into()])?;
+    json_value(&Array::of4(
+        &get(&text, "data")?,
+        &get(&range, "startOffset")?,
+        &get(&range, "endOffset")?,
+        &call(&range, "toString", &[])?,
+    ))
 }
 
-fn invalid_offset(document: &Document) -> Observation {
-    let range = document.create_range()?;
-    range.set_start(&document.create_text_node("abc"), 4)?;
-    Ok(json!(range.start_offset()?))
+fn invalid_offset(document: &JsValue) -> Observation {
+    let range = call(document, "createRange", &[])?;
+    let text = call(document, "createTextNode", &["abc".into()])?;
+    call(&range, "setStart", &[text, 4.into()])?;
+    json_value(&get(&range, "startOffset")?)
 }
