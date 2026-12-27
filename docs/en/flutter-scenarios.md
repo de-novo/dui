@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-scenarios.md) | [한국어](../ko/flut
 
 # Flutter mobile scenarios
 
+For 371 more widget types use [W01–W55](flutter-widget-scenarios.md) and the [catalog comparison](flutter-widget-catalog.md).
+
 Use the [binding audit](flutter-bindings.md), [state and theme checks](flutter-state.md) and [transition cases](flutter-transitions.md) for the initial inputs and expected observations of C01–C82.
 
 Add the [boundary cases](flutter-boundaries.md) when varying one input or testing failure behavior.
