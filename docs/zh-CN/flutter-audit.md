@@ -2,6 +2,8 @@
 
 # Flutter 移动端分析
 
+[构建](flutter-builds.md) · [宿主限制](flutter-host.md) · [帧事实](flutter-observations.md) · [存档证据](flutter-host-evidence.md) · [宿主场景](flutter-host-scenarios.md)
+
 [公共模型](flutter-model.md) · [转换](flutter-conversion.md) · [Rust 判定](flutter-migration.md) · [证据跟踪](flutter-traces.md)
 
 [声明角色](flutter-roles.md) · [源码范围](flutter-areas.md) · [样式候选与缺失路径](flutter-style-gaps.md)
