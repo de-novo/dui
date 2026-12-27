@@ -51,6 +51,21 @@ pub fn classify(d: &Declaration) -> Decision {
         ("GTK", "gtk-css") => surface("gtk-css", "gtk-css-property-table"),
         ("GTK", "gtk-media") => decide(Role::Condition, "media-feature"),
         ("GTK", "gir-member") => decide(Role::Value, "enum-or-flag"),
+        ("GTK", "gir-constant") => decide(Role::Value, "declared-constant"),
+        (
+            "GTK",
+            "gir-class" | "gir-interface" | "gir-boxed" | "gir-record" | "gir-enumeration"
+            | "gir-domain" | "gir-bitfield",
+        ) => decide(Role::Container, "introspection-type"),
+        ("GTK", "gir-alias") => decide(Role::Alias, "introspection-type-alias"),
+        ("GTK", "gir-method") if attr["setPair"] == true || attr["getPair"] == true => {
+            decide(Role::Alias, "reciprocal-property-accessor")
+        }
+        ("GTK", "gir-signal") => decide(Role::Condition, "gobject-signal"),
+        ("GTK", "gir-callback") => decide(Role::Container, "callback-signature"),
+        ("GTK", "gir-field") if attr["private"] == "1" => {
+            decide(Role::Excluded, "private-record-field")
+        }
         ("Qt", "qml-type") => decide(Role::Container, "qml-component"),
         ("Qt", "qml-enum") => decide(Role::Value, "qml-enumeration"),
         ("Qt", "qml-property") | ("GTK", "gir-property") | ("WinUI", "winui-property") => {
@@ -86,6 +101,11 @@ pub fn classify(d: &Declaration) -> Decision {
         ("GPUI", "gpui-variant") => decide(Role::Value, "style-enum-variant"),
         ("GPUI", "gpui-highlight") => surface("highlight-field", "text-run-override"),
         ("Flutter", "dart-enum-value") => decide(Role::Value, "enum-constant"),
+        ("Flutter", "dart-constructor") => decide(Role::Container, "constructor-parameters"),
+        ("Flutter", "dart-alias") => decide(Role::Alias, "dart-type-alias"),
+        ("Flutter", "dart-variable") if attr["const"] == true => {
+            decide(Role::Value, "library-constant")
+        }
         ("Flutter", "dart-field") if attr["const"] == true && attr["static"] == true => {
             // A static SDK constant (for example an icon glyph) is not another
             // assignable setting. The declaration stays available for value lookup.
@@ -109,10 +129,19 @@ pub fn classify(d: &Declaration) -> Decision {
         {
             decide(Role::Value, "static-final-symbol")
         }
-        ("Compose", _) if attr["kotlin"]["public"] == false => {
+        ("Compose", _)
+            if attr["declaringClass"]["public"] == false || attr["kotlin"]["public"] == false =>
+        {
             decide(Role::Excluded, "non-public-kotlin-declaration-or-owner")
         }
+        ("Compose", "compose-type") => decide(Role::Container, "jvm-declaring-type"),
         ("Compose", _) if attr["kotlin"]["public"] == true => modifier(d),
+        ("Compose", "compose-field")
+            if attr["declaringClass"]["public"] == true
+                && attr["abiFlags"] == serde_json::json!(["enum"]) =>
+        {
+            decide(Role::Value, "jvm-enum-constant")
+        }
         ("Compose", "compose-field" | "compose-ctor" | "compose-method") => {
             decide(Role::Unclassified, "jvm-abi-is-not-kotlin-source-identity")
         }

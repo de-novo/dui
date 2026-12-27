@@ -10,7 +10,7 @@ import tarfile
 from tempfile import TemporaryDirectory
 
 import catalog
-from . import Observation, android, compose, desktop, member, sheets
+from . import Observation, android, compose, desktop, gir, member, sheets
 
 HERE = Path(__file__).parent
 PINS = HERE / "pins.json"
@@ -38,7 +38,7 @@ def local_records(data):
 def gtk_metadata(data):
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as pkg:
         content = member(pkg, "gtk4/4.24.2/share/gir-1.0/Gtk-4.0.gir")
-    yield from desktop.gtk(content)
+    yield from gir.gtk(content)
 
 
 READERS = {
@@ -87,6 +87,7 @@ def baseline(snapshots, output):
     # Use the exact registry and hashes that produced the existing candidate IDs.
     catalog.generate(snapshots, output)
     signatures = compose.catalog_attributes(snapshots)
+    gtk = gir.catalog_attributes(snapshots)
     registry = json.loads((catalog.ROOT / "rules/input/native.v1.json").read_text())
     files = [json.loads(f.read_text()) for f in catalog.INPUT_FILES]
     bindings, _ = catalog.native_inputs(registry, files)
@@ -104,6 +105,8 @@ def baseline(snapshots, output):
             shape = signatures.get((source, identity))
             if platform == "Compose" and shape is not None:
                 candidate["attributes"] = shape
+            if platform == "GTK" and source == "gtk.json":
+                candidate["attributes"] = gtk[(kind, path)]
             if platform != "Web":
                 index = platform + "/" + catalog.canonical(platform, path)
                 name = catalog.through_families(index, families, bindings.__contains__)

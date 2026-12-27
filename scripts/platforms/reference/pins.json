@@ -126,47 +126,47 @@
     "platform": "iOS",
     "version": "iOS SDK 26.5",
     "reader": "swift",
-    "scope": "Eight public symbol graphs for arm64-apple-ios26.5-simulator, without synthesized members",
+    "scope": "Eight public symbol graphs for arm64-apple-ios26.5-simulator, without synthesized members; includes type references, signatures and constraints",
     "files": [
       {
         "file": "iphonesimulator-CoreGraphics.jsonl",
         "source": "sdk:iphonesimulator26.5/CoreGraphics",
-        "sha256": "7a4affbc5a0bcddd91781adf04bd5fd972e9f3fcb4382bdfe25ea541eb01fda2"
+        "sha256": "507185af6c3f659251bf52cccb120430bccf7c71580b44ee8d5ed08f419edd8c"
       },
       {
         "file": "iphonesimulator-CoreImage.jsonl",
         "source": "sdk:iphonesimulator26.5/CoreImage",
-        "sha256": "aa338fa70d48ee6b1873c9d832ed58d6bde6a36b5ccd14f781c66245b83fa5fc"
+        "sha256": "4e8df6fb0cf212b52e32876ac9cda14c2c64ac2205c5f6983267df6d0affc17b"
       },
       {
         "file": "iphonesimulator-CoreText.jsonl",
         "source": "sdk:iphonesimulator26.5/CoreText",
-        "sha256": "631f0322b3b39276438ff1c4182f8a3d6a853960b618fd9a62476a655d4405e5"
+        "sha256": "f8d0acd22800c54a52021fb86cfa4338b605c779f6f9dd4b9e289161815bccdf"
       },
       {
         "file": "iphonesimulator-Foundation.jsonl",
         "source": "sdk:iphonesimulator26.5/Foundation",
-        "sha256": "535e6eeb8ac27cc425a7269feafcde762bf44d683b888ef23d7759e25fe4b682"
+        "sha256": "7a50879dc965bb4d5bdaa008e8bbf4229f62b1f11e0c3f26d7f20db8734879c7"
       },
       {
         "file": "iphonesimulator-QuartzCore.jsonl",
         "source": "sdk:iphonesimulator26.5/QuartzCore",
-        "sha256": "b8b3661dd7ce07604627b9cbb9793d88d9494a8e57cf4dcb363dff0a539734ea"
+        "sha256": "19f3f5d0b0bc0d21a7ac451fbeeecb1dc6ff2666fbb10c51fbe49eb76afeb84b"
       },
       {
         "file": "iphonesimulator-SwiftUI.jsonl",
         "source": "sdk:iphonesimulator26.5/SwiftUI",
-        "sha256": "b04cceb804f191f4648296f38e7130f0e3104e0595c2bb677728f53f4c3abdd1"
+        "sha256": "7036f483e5e348532e0ec3f200223b0dc28c5ff018d57faa013f066ef888bea0"
       },
       {
         "file": "iphonesimulator-SwiftUICore.jsonl",
         "source": "sdk:iphonesimulator26.5/SwiftUICore",
-        "sha256": "6becf135a89f4bed0d629d6a5097ae20643fa966ff8cf3a36bc366af4ef7a755"
+        "sha256": "d8980b56e295bcec0b37941b545ad1cb506807c69d1e38b63f34e73f617c8059"
       },
       {
         "file": "iphonesimulator-UIKit.jsonl",
         "source": "sdk:iphonesimulator26.5/UIKit",
-        "sha256": "b5cdb82efed43c395f87c44c92afd50ef78e80023a994eb4db23a20b4a8b988f"
+        "sha256": "98dd590a50a165f9c7c4112023c052abf4c85e05ef7f1a8e29fdc45787f0dab3"
       }
     ]
   },
@@ -174,47 +174,47 @@
     "platform": "macOS",
     "version": "macOS SDK 26.5",
     "reader": "swift",
-    "scope": "Eight public symbol graphs for arm64-apple-macosx26.5, without synthesized members",
+    "scope": "Eight public symbol graphs for arm64-apple-macosx26.5, without synthesized members; includes type references, signatures and constraints",
     "files": [
       {
         "file": "macosx-AppKit.jsonl",
         "source": "sdk:macosx26.5/AppKit",
-        "sha256": "c872646421bf4514b2eeee60968cb11c6fadf12a9f09ab6b111b8fc7eb177d0a"
+        "sha256": "3525cb4b0d5fce7cd834401f1e6be729d0cf9d8f71f84d98e6e9be6caa58cf44"
       },
       {
         "file": "macosx-CoreGraphics.jsonl",
         "source": "sdk:macosx26.5/CoreGraphics",
-        "sha256": "a43f12db42370bfac4bd30ed08789e33ec92295d7fbcdcf1dfdb020061ce49f3"
+        "sha256": "17ce772d26e8d3c9c2e2d65f644389245f84e09f5c614af30f5e572cbe41a176"
       },
       {
         "file": "macosx-CoreImage.jsonl",
         "source": "sdk:macosx26.5/CoreImage",
-        "sha256": "4a6a5eb263d1f7ae5ffa489c4ab2240aa7c43180b9ceea530a9a72b57e8a9bc2"
+        "sha256": "c18f4618583be15613e5e33e38706cba39c100380c497b92df81347c105a886d"
       },
       {
         "file": "macosx-CoreText.jsonl",
         "source": "sdk:macosx26.5/CoreText",
-        "sha256": "a7c21baa5c355fffc8fd392e85baab5002392fc2a5ff334d19f733a71d54c301"
+        "sha256": "6f142d45c71a75a87406b40a33daf46d257964a6aba9cd09547c2637416a4138"
       },
       {
         "file": "macosx-Foundation.jsonl",
         "source": "sdk:macosx26.5/Foundation",
-        "sha256": "69944fc8b2035f5e893440585008d8d272d946fb94df8bf41cfe22da5880029e"
+        "sha256": "ce12df57c60d7b00561d467bf9103661f9934b94d6e39e78201acf23c4a5fcfe"
       },
       {
         "file": "macosx-QuartzCore.jsonl",
         "source": "sdk:macosx26.5/QuartzCore",
-        "sha256": "a890b2d289e1962d0276483e9be228f53097531a90856103d706799361835645"
+        "sha256": "aaf67ac9be8ed107016fc00f309aeda660a60a637850f71a4172249af993c34e"
       },
       {
         "file": "macosx-SwiftUI.jsonl",
         "source": "sdk:macosx26.5/SwiftUI",
-        "sha256": "1d3ec154c00c77dcda192e0406b5ccbd450f3ffdd2937e4ab7420625746237fe"
+        "sha256": "c219934f29dc1c7902a7c5e7d7fc62131a22407c90324fff9bdc581c49310926"
       },
       {
         "file": "macosx-SwiftUICore.jsonl",
         "source": "sdk:macosx26.5/SwiftUICore",
-        "sha256": "590881a92f8e40d5f778fd56ae9b0b7ce51af68b7ed9a3a11793d32b2eeda23f"
+        "sha256": "41fad511cd80b1709e86c31505de83d948257964f235cca3fffb9fba75f7c286"
       }
     ]
   },
@@ -222,12 +222,12 @@
     "platform": "Flutter",
     "version": "Flutter 3.50.4",
     "reader": "dart",
-    "scope": "Syntax declarations in packages/flutter/lib and dart:ui, excluding private names. Dartdoc confirms publicly documented names.",
+    "scope": "Syntax declarations, callable parameters and declared types in packages/flutter/lib and dart:ui, excluding private names. Dartdoc confirms publicly documented names.",
     "files": [
       {
         "file": "flutter-sdk.jsonl",
         "source": "sdk:flutter@fd84ba6db81a704a5cc59ea539c3ecc244c930b3/dart-declarations",
-        "sha256": "03432cae08170a6a77f420e1aa2a56d43756cd546f5ba8f145ec585b76e6c35f"
+        "sha256": "7409e3fd3364680afad1df3777be4add59d7bb9a31996489d27ced0a05e4f926"
       }
     ]
   },
@@ -248,7 +248,7 @@
     "platform": "GTK",
     "version": "GTK 4.24.2",
     "reader": "gtk-gir",
-    "scope": "Gtk properties, enum members and flags from SDK introspection data in the Homebrew package (macOS arm64)",
+    "scope": "Gtk GIR types, properties, metadata-linked accessors, members, signals and callable signatures in the Homebrew package (macOS arm64)",
     "files": [
       {
         "file": "gtk4-metadata.tgz",

@@ -16,18 +16,69 @@ SDKS = {
 }
 
 
+def type_references(fragments):
+    """Keep generic parameters separate from concrete SDK type identities."""
+    result = []
+    for fragment in fragments:
+        kind = fragment["kind"]
+        if kind in ("typeIdentifier", "genericParameter"):
+            item = {"name": fragment["spelling"]}
+            if kind == "genericParameter":
+                item["generic"] = True
+            if fragment.get("preciseIdentifier"):
+                item["id"] = fragment["preciseIdentifier"]
+            result.append(item)
+    return result
+
+
+def parameters(items):
+    result = []
+    for item in items:
+        arg = {"name": item.get("name"), "types": type_references(item.get("declarationFragments", []))}
+        if item.get("internalName"):
+            arg["internal"] = item["internalName"]
+        if item.get("children"):
+            arg["children"] = parameters(item["children"])
+        result.append(arg)
+    return result
+
+
+def signature(symbol):
+    fields = {}
+    fragments = symbol.get("declarationFragments", [])
+    if declared := type_references(fragments):
+        fields["declaredTypes"] = declared
+    if "functionSignature" in symbol:
+        sig = symbol["functionSignature"]
+        fields["parameters"] = parameters(sig.get("parameters", []))
+        fields["returns"] = type_references(sig.get("returns", []))
+    if keywords := [v["spelling"] for v in fragments if v["kind"] == "keyword"]:
+        fields["keywords"] = keywords
+    for key in ("swiftGenerics", "swiftExtension"):
+        constraints = symbol.get(key, {}).get("constraints", [])
+        if constraints:
+            fields[key] = [{k: v for k, v in item.items() if k in
+                            ("kind", "lhs", "rhs", "rhsPrecise")} for item in constraints]
+    return fields
+
+
 def facts(graph, module, platform):
     relations = {}
+    edges = {}
     for rel in graph["relationships"]:
         if rel["kind"] in ("memberOf", "inheritsFrom", "requirementOf", "optionalRequirementOf"):
             relations.setdefault(rel["source"], set()).add((rel["kind"], rel["target"]))
+        if rel["kind"] in ("conformsTo", "inheritsFrom", "defaultImplementationOf", "overrides"):
+            edges.setdefault(rel["source"], set()).add((rel["kind"], rel["target"]))
     for symbol in graph["symbols"]:
         row = apple_symbol(symbol, platform)
-        fields = {"available": bool(row)}
+        fields = {"available": bool(row), **signature(symbol)}
         kind = symbol["kind"]["identifier"]
         path = ".".join([module, *symbol["pathComponents"]])
         uid = symbol["identifier"]["precise"]
         # Extension members and overloads can share a spelling. Never join them by suffix.
+        if uid in edges:
+            fields["relations"] = sorted(edges[uid])
         if uid in relations:
             fields["owners"] = sorted(relations[uid])
         for attr, output in (("typeIdentifier", "types"), ("externalParam", "labels")):

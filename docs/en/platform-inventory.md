@@ -48,10 +48,16 @@ python3 -B -m reference.collect target/sdk-inputs target/sdk-releases target/sdk
   --javap "$JAVA_HOME/bin/javap" --kotlin-compiler "$KOTLIN_COMPILER" --kotlin-stdlib "$KOTLIN_STDLIB"
 cargo run --locked -p dui-check -- inventory target/sdk-facts target/sdk-audit
 python3 -B -m unittest reference.test_readers
+"$FLUTTER_ROOT/bin/cache/dart-sdk/bin/dart" --packages="$DART_PACKAGES" \
+  scripts/platforms/reference/flutter_test.dart
 cargo test --locked -p dui-check inventory
 ```
 
 `declarations.jsonl` retains the original owner, identity, release, classification and reason. Follow `catalogIds` to `candidates.jsonl`, input keys to `binding-details.json` and model destinations to `model.json`. The inverse index is `by-property.json`. `web-grammar.json` records value references, unit families and unresolved or ambiguous terms. `android-xml-links.json` preserves documentation links, including ambiguous and missing endpoints. A reference to an attribute alone establishes no conversion.
+
+The Swift records separate parameter and return types, generic constraints and availability. Dart records explicit types and argument forms. GTK records C symbols and the two sides of an accessor relationship. Use `relatedDeclarations` to inspect unambiguous references within one platform, including constructor fields, property identifiers and owners. A link does not transfer conversion or rendering evidence. The audit leaves duplicate Dart signatures and ambiguous QML exports unmatched.
+
+For Android and Compose, follow a JVM member to its declaring type by archive and binary name. The catalog keeps a JVM `descriptor` separate from a Kotlin source `signature`. A nested class keeps its `$` separator. A type variable or an ambiguous nested name can leave the descriptor absent. Compose records class and file-facade metadata in `declaringClass` and synthetic, bridge and enum markers in `abiFlags`. A public JVM method alone cannot establish Kotlin source access. The source comparison requires public Kotlin metadata and a matching source shape.
 
 `summary.json` separates unmatched catalog records, unclassified SDK declarations and potential style inputs. The six observations are official declaration, model value, source conversion, GPUI rendering, direct match with the same platform and regression test. A compiled CSS pair tests the source path. A native sample starts with an already resolved fact. A matching renderer example cannot establish that an API produced that value. Partial and unknown observations never count as confirmed. `completeStyleCount` stays null until all relevant inputs, values, units, conditions, inheritance and combinations are reviewed. `registered.json` reports only registered inputs and model examples. The two inventories overlap and their counts must stay separate.
 

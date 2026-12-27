@@ -3,6 +3,9 @@
 use super::{Map, Set, facts::Declaration};
 use serde_json::Value;
 
+#[cfg(test)]
+mod tests;
+
 #[derive(Debug, Ord, PartialOrd, Eq, PartialEq)]
 struct Key(String, String, String, String);
 
@@ -32,11 +35,14 @@ fn starting_point(d: &Declaration) -> Option<Key> {
         ("Compose", "kotlin-property") => identity = &d.identity,
         ("Web", "css")
         | ("Android", "attribute" | "type")
-        | ("GTK", "css" | "property")
-        | ("Qt", "property")
+        | ("GTK", "css")
+        | ("Qt", "type" | "property")
         | ("GPUI", "field")
-        | ("WinUI", "member" | "type")
-        | ("Flutter", "dartdoc-16" | "dartdoc-3" | "dartdoc-5") => (),
+        | ("WinUI", "member" | "type") => (),
+        ("Flutter", k) if k.starts_with("dartdoc-") => (),
+        ("GTK", _) if d.attributes["ambiguous"] != true => {
+            identity = d.attributes["cSymbol"].as_str().unwrap_or("");
+        }
         // Android documentation exposes source signatures. Compare the complete
         // erased argument names to SDK descriptors, without guessing generic types.
         ("Android", "method") => return java_signature(d),
@@ -92,7 +98,9 @@ fn java_signature(d: &Declaration) -> Option<Key> {
 #[derive(Default)]
 pub struct Index {
     keys: Map<Key, Vec<String>>,
-    pub anchor_types: Set<String>,
+    item_groups: Map<String, Set<String>>,
+    qml_types: Map<String, Set<String>>,
+    dart_sites: Map<Key, DartSites>,
     android: Map<Key, Set<String>>,
 }
 
@@ -112,13 +120,29 @@ impl Index {
                 .or_default()
                 .insert(d.identity.clone());
         }
+        if d.platform == "Flutter"
+            && let Some(k) = flutter(d)
+        {
+            self.dart_sites.entry(k).or_default().record(d);
+        }
+        if d.platform == "Qt" && d.kind == "qml-type" {
+            for export in qml_exports(d) {
+                self.qml_types
+                    .entry(export)
+                    .or_default()
+                    .insert(d.id.clone());
+            }
+        }
         if d.platform == "Qt"
             && d.kind == "qml-property"
             && item(&d.attributes)
-            && d.path.ends_with(".anchors")
-            && let Some(ty) = d.attributes["type"].as_str()
+            && let Some((_, group @ ("anchors" | "layer"))) = d.path.rsplit_once('.')
+            && let Some(ty) = d.attributes["type"].as_str().filter(|s| !s.is_empty())
         {
-            self.anchor_types.insert(ty.into());
+            self.item_groups
+                .entry(ty.into())
+                .or_default()
+                .insert(group.into());
         }
     }
 
@@ -153,22 +177,46 @@ impl Index {
                 }
                 k
             }
-            ("GTK", "gir-property") => key(sdk, "property", path, ""),
+            ("GTK", kind) if kind.starts_with("gir-") => {
+                let Some(key) = gtk(d) else {
+                    return &[];
+                };
+                key
+            }
             ("GTK", "gtk-css") | ("Web", "css-property") => key(sdk, "css", path, ""),
+            ("Qt", "qml-type") => {
+                let mut documented = qml_exports(d).into_iter().filter_map(|export| {
+                    let ids = self.qml_types.get(&export)?;
+                    let k = key(sdk, "type", &export, "");
+                    (ids.len() == 1 && ids.contains(&d.id) && self.keys.contains_key(&k))
+                        .then_some(k)
+                });
+                let Some(k) = documented.next() else {
+                    return &[];
+                };
+                if documented.next().is_some() {
+                    return &[];
+                }
+                k
+            }
             ("Qt", "qml-property") => {
                 let Some((owner, member)) = path.rsplit_once('.') else {
                     return &[];
                 };
-                let base = if item(attr) {
-                    "Item"
-                } else if self.anchor_types.contains(owner) {
-                    "Item.anchors"
+                let full = if item(attr) {
+                    format!("Item.{member}")
+                } else if let Some(groups) = self.item_groups.get(owner)
+                    && groups.len() == 1
+                    && let Some(group) = groups.first()
+                    && !attr["receivers"].as_array().is_some_and(|r| !r.is_empty())
+                {
+                    format!("Item.{group}.{member}")
                 } else {
                     return &[];
                 };
-                key(sdk, "property", &format!("{base}.{member}"), "")
+                key(sdk, "property", &full, "")
             }
-            ("WinUI", "winui-property" | "winui-type") => {
+            ("WinUI", "winui-property" | "winui-identifier" | "winui-type") => {
                 let Some(short) = path.strip_prefix("Microsoft.UI.Xaml.") else {
                     return &[];
                 };
@@ -183,19 +231,15 @@ impl Index {
                     "",
                 )
             }
-            ("Flutter", "dart-field" | "dart-getter" | "dart-setter") => {
-                key(sdk, "dartdoc-16", path, "")
+            ("Flutter", _) => {
+                let Some(key) = flutter(d) else {
+                    return &[];
+                };
+                if self.dart_sites.get(&key).is_some_and(|s| !s.unique()) {
+                    return &[];
+                }
+                key
             }
-            ("Flutter", "dart-class") => key(
-                sdk,
-                if attr["kind"] == "enum" {
-                    "dartdoc-5"
-                } else {
-                    "dartdoc-3"
-                },
-                path,
-                "",
-            ),
             _ => return &[],
         };
         self.keys.get(&name).map_or(&[], Vec::as_slice)
@@ -227,7 +271,7 @@ fn android_member(d: &Declaration) -> Option<Key> {
 
 fn kotlin(d: &Declaration, index: &Map<Key, Vec<String>>) -> Option<Key> {
     let k = &d.attributes["kotlin"];
-    if !k["public"].as_bool()? {
+    if !k["public"].as_bool()? || d.attributes["declaringClass"]["public"] == false {
         return None;
     }
     let owner = k["owner"].as_str()?;
@@ -270,4 +314,123 @@ fn item(attr: &Value) -> bool {
     attr["receivers"]
         .as_array()
         .is_some_and(|a| a.iter().any(|x| x == "QtQuick/Item"))
+}
+
+// The offline gi-docgen index records C names on methods, GTypes and
+// constants. Signals, virtual methods and properties use their owner path.
+fn gtk(d: &Declaration) -> Option<Key> {
+    let attr = &d.attributes;
+    let kind = match d.kind.strip_prefix("gir-")? {
+        "type-function" => "type_func",
+        "class-method" => "class_method",
+        "virtual-method" => "vfunc",
+        "constructor" => "ctor",
+        "enumeration" => "enum",
+        "function-macro" => "function_macro",
+        kind => kind,
+    };
+    let identity = match kind {
+        "property" | "signal" | "vfunc" => "",
+        "class" | "interface" | "alias" | "record" | "bitfield" | "enum" | "domain"
+        | "callback" | "constant" => attr["cType"].as_str()?,
+        "method" | "ctor" | "class_method" | "type_func" | "function" | "function_macro" => {
+            attr["identifier"].as_str()?
+        }
+        _ => return None,
+    };
+    Some(key("GTK", kind, &d.path, identity))
+}
+
+// A Dartdoc entry includes the library. A matching short name in an
+// unrelated library (or a parameter with that spelling) is insufficient.
+fn flutter(d: &Declaration) -> Option<Key> {
+    let a = &d.attributes;
+    let mut path = d.path.clone();
+    let kind = match d.kind.as_str() {
+        "dart-field" if a["static"] == true && a["const"] == true => 1,
+        "dart-constructor" => {
+            let (base, name) = path.rsplit_once('.')?;
+            let (_, owner) = base.rsplit_once('.')?;
+            path = format!("{base}.{owner}.{name}");
+            2
+        }
+        "dart-class" => match a["kind"].as_str()? {
+            "class" => 3,
+            "enum" => 5,
+            "extension-type" => 7,
+            "mixin" => 11,
+            _ => return None,
+        },
+        "dart-function" => 8,
+        "dart-method" => {
+            if a["operator"] == true {
+                let (base, name) = path.rsplit_once('.')?;
+                path = format!("{base}.operator {name}");
+            }
+            10
+        }
+        "dart-field" | "dart-getter" | "dart-setter" => 16,
+        "dart-variable" if a["const"] == true => 19,
+        "dart-variable" | "dart-library-getter" | "dart-library-setter" => 20,
+        "dart-alias" => 21,
+        _ => return None,
+    };
+    Some(key("Flutter", &format!("dartdoc-{kind}"), &path, ""))
+}
+
+fn qml_exports(d: &Declaration) -> Set<String> {
+    d.attributes["exports"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|s| {
+            let (path, _) = s.as_str()?.split_once(' ')?;
+            let (module, ty) = path.split_once('/')?;
+            Some(format!("{module}.{ty}"))
+        })
+        .collect()
+}
+
+// A getter and a setter can be the two declarations of one property.
+// Conditional libraries and operator overloads can also share the exact
+// Dartdoc lookup path. Leave those unresolved without an identity witness.
+#[derive(Default)]
+struct DartSites {
+    file: Option<String>,
+    first: Option<String>,
+    second: Option<String>,
+    ambiguous: bool,
+}
+
+impl DartSites {
+    fn record(&mut self, d: &Declaration) {
+        let file = d
+            .identity
+            .rsplit_once("#L")
+            .map_or(d.identity.as_str(), |(f, _)| f);
+        if self.file.get_or_insert_with(|| file.to_owned()) != file {
+            self.ambiguous = true;
+        }
+        if self.first.is_none() {
+            self.first = Some(d.kind.clone());
+        } else if self.second.replace(d.kind.clone()).is_some() {
+            self.ambiguous = true;
+        }
+    }
+    fn unique(&self) -> bool {
+        if self.ambiguous {
+            return false;
+        }
+        match (self.first.as_deref(), self.second.as_deref()) {
+            (Some(_), None) => true,
+            (Some(a), Some(b)) => matches!(
+                (a, b),
+                ("dart-getter", "dart-setter")
+                    | ("dart-setter", "dart-getter")
+                    | ("dart-library-getter", "dart-library-setter")
+                    | ("dart-library-setter", "dart-library-getter")
+            ),
+            _ => false,
+        }
+    }
 }
