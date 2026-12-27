@@ -23,7 +23,7 @@ test("the clamped simulation follows the independently recorded Flutter position
   const file = new URL("../../fixtures/native-motion/samples.json", import.meta.url);
   const { clamped } = JSON.parse(readFileSync(file, "utf8")).flutter;
   assert.ok(clamped.length);
-  const from = { syntax: "call", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };
+  const from = { syntax: "modifier", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };
   for (const { friction, xMin, xMax, samples } of clamped) {
     const convert = (bounds) => {
       const spec = call("ClampedSimulation", { simulation: call("FrictionSimulation", friction), ...bounds });
