@@ -8,6 +8,8 @@ Read the [runtime contract](roadmap.md) first. This file defines crate boundarie
 
 **Use Rust for every internal implementation that Rust can handle.** This includes product code, runtime behavior, adapters, developer tools, generators, verification, tests and fixtures. Use Rust compiled to WebAssembly where feasible. Prefer generated bindings. When the host or official toolchain requires another language, keep only the entry point and value transfer there. Explain the requirement in the PR. Existing non-Rust code remains a migration target. Verify equivalent results before retiring it and test known discrepancies against the platform. The developer's application still runs its own build output.
 
+Run `cargo run --locked -p dui-check -- rust-policy origin/main` to compare the current commit with the base. The PR check rejects new `.mjs` paths, including renames. Reviewers still check whether a host binding is necessary and whether the logic belongs in Rust.
+
 ## 1. Style: Functional Core + Imperative Shell
 
 dui is one Rust binary. Finding, combining, and judging states is done by **pure functions over immutable data** (the functional core). Asking official compilers, starting dev builds, driving browsers, reading files, and talking to the AI over CLI / MCP is done by **thin code at the edges** (the imperative shell).

@@ -53,6 +53,14 @@ jobs:
       - run: npm ci
       - run: npm run check:style
       - run: rustup target add wasm32-unknown-unknown
+      - name: Reject new .mjs files
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          cargo test --locked -p dui-check rust_policy
+          cargo run --locked -p dui-check -- rust-policy "$BASE_SHA"
       - name: Check the Rust Web API audit and its browser fixture
         run: |
           cargo test --locked -p dui-check web_api
