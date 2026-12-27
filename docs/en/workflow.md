@@ -144,12 +144,12 @@ One milestone = one version. Names are `vX.Y.Z` only. The description gives the 
 | Due dates | Only when the maintainer sets one. If a due date passes, move the remaining issues to the next milestone and close it |
 | Versioning | The initial M0–M5 milestones use `v0.0.1` through `v0.0.6`. After this series, significant changes in scope, usage or compatibility increment the minor version during `0.x`. Other changes increment the patch version. |
 | Channels | nightly `vX.Y.Z-nightly.YYYYMMDD.N` → release candidate `vX.Y.Z-rc.N` → release `vX.Y.Z` |
-| Tags | Nightly tags need no approval. Release candidate and release tags need maintainer approval |
+| Tags | All product channels are paused under the [platform gate](roadmap.md#release-gate). Existing approval requirements still apply. |
 | Release notes | Built from the PRs merged in that milestone. Past CHANGELOG entries and Releases are never edited |
 
 The website and source installer use the highest published stable tag, or `main` when there are no stable tags. An exact release tag must match the Cargo workspace version. An untagged checkout reports `X.Y.Z-dev+<commit>` and a null `tag`; a source archive reports `X.Y.Z-dev`. Update checks compare against stable tags and offer the matching stable version for a development build. Keep pending notes under `## [Unreleased] — vX.Y.Z` in all three changelogs. When the approved tag is published, move those notes to its dated release heading and update the Unreleased comparison link.
 
-Prebuilt binary packaging is automated by `.github/workflows/release.yml`. It builds the GPUI WebAssembly viewer once (`DUI_EMBED_GPUI_WASM=1`), runs `scripts/package-release.mts` for `aarch64-apple-darwin`, `x86_64-apple-darwin` (both with `--with-desktop` for `dui-desktop`), and `x86_64-unknown-linux-gnu`, verifies `.sha256` checksums, and renders a deterministic `Formula/dui.rb` artifact via `scripts/generate-homebrew-formula.mts`. Maintainers can test packaging before tagging via `workflow_dispatch` with `dry_run: true`. Pushing an approved `v*` tag uploads the `.tar.gz`, `.sha256`, and `install.sh` assets to the GitHub Release and, when `HOMEBREW_TAP_TOKEN` is configured on a stable tag, updates `Formula/dui.rb` in the Homebrew tap repository.
+`.github/workflows/release.yml` only verifies packages on manual dispatch. It cannot publish assets or update Homebrew.
 
 ## 6. Projects board
 
@@ -249,7 +249,7 @@ Reversible work is done directly and reported in a batch. Irreversible work wait
 | Rewriting issues, closing finished or duplicate issues | Release candidate and release tag pushes, publishing packages |
 | Merging PRs that meet §7 | Force-push, rewriting `main` history, skipping checks (`--no-verify`) |
 | Doc cleanup, branch cleanup | Deleting labels, milestones, Discussions, or other GitHub objects |
-| Nightly tags | Spending money, adding paid services |
+| Local packaging checks | Spending money, adding paid services |
 
 An agent's agreement is not approval. Ask for several irreversible items in one batch. If the maintainer does not answer within 24 hours, do only the reversible part of the recommendation and keep waiting for the rest.
 

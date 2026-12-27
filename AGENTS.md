@@ -29,6 +29,10 @@ Do not guess specs, terms, versions, or API names. Check the docs. If the docs d
 - For a support change, update the fixture, runnable example, model or rule, tests, [generated matrix](docs/en/support-matrix.md) and three-language docs together. Run `npm run support:matrix -- --check`. Never hand-edit generated verdicts. Until a case can be generated, record the missing link and keep the verdict unverified.
 - Measure support through the shipped path. Keep SDK declarations, runtime observations, conversions, rendering, independent comparisons and regression tests separate. A successful helper or a matching screenshot alone cannot establish full support.
 
+## Release gate
+
+Product publication is paused. No nightly, release candidate, stable tag, package upload or tap update until one entire platform qualifies under the [release gate](docs/en/roadmap.md#release-gate). Web is first. No platform is certified at this baseline. Milestone closure, a passing demo and green CI alone cannot authorize release. Local packaging and CI dry runs may continue. Keep the approval rules below.
+
 ## Repo settings
 
 | Item | Value |

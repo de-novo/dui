@@ -27,6 +27,17 @@ Start here. The goal is to reproduce a screen after a build or save, explain the
 
 The web workers still use Node and the client uses jsdom. Embedded V8 is a migration target. The Rust native converter runs in proof tools and is absent from the CLI dependency graph. The existing matrix counts registered cases. It cannot establish application coverage. Recheck these facts when changing the baseline.
 
+<a id="release-gate"></a>
+
+## Release only after complete platform support
+
+**Publication is paused. No platform has qualified yet.** Web is the first target. A milestone is a planning boundary. It cannot trigger distribution. Apply [#2046](https://github.com/de-novo/dui/issues/2046) to the exact candidate commit before any nightly, candidate or stable release.
+
+1. Freeze the official platform version, full public UI inventory, supported environments and interaction paths before assessment. Record exclusions with evidence. Never exclude an unsupported feature to reach a target.
+2. Every applicable input, state, unit, default, combination and value class needs a defined rule, runnable example and regression evidence. Exhaust finite sets. For open domains verify the governing rules, boundaries and invalid inputs. An unknown denominator, unsupported case, placeholder or missing observation blocks qualification.
+3. Compare the shipped CLI, fresh build, hot reload, layout, painting, state replay and accessibility with independent platform observations on real projects. Record tolerances before testing. Require zero unresolved failures and revalidate previously qualified platforms.
+4. Publish the reviewed matrix, examples and three-language guides with the evidence revision. Restore publishing only in a reviewed change with a fail-closed verification gate and explicit maintainer approval. Dry runs may continue.
+
 <a id="v030"></a>
 
 ## v0.3.0 · Web execution and evidence
@@ -39,9 +50,9 @@ Use [#1745](https://github.com/de-novo/dui/issues/1745) for the server protocol.
 
 <a id="v040"></a>
 
-## v0.4.0 · Native execution and distribution
+## v0.4.0 · Flutter qualification and Web regression
 
-Prove what an official host exposes ([#1495](https://github.com/de-novo/dui/issues/1495)). Connect Flutter through the shipped CLI first ([#2038](https://github.com/de-novo/dui/issues/2038)). Verify initial state, interaction and a theme or text-scale change against independent output. Reuse the same cases on Android Views, Compose, iOS, macOS, React Native and GPUI. Qualify GTK, Qt and WinUI individually afterward. Test installation separately ([#176](https://github.com/de-novo/dui/issues/176)). A release requires explicit approval.
+Prove what an official host exposes ([#1495](https://github.com/de-novo/dui/issues/1495)). Connect Flutter through the shipped CLI first ([#2038](https://github.com/de-novo/dui/issues/2038)). Verify initial state, interaction and a theme or text-scale change against independent output. Require the complete Flutter gate and recheck Web. For later milestones reuse the same cases on Flutter 전체 기준과 Web 회귀 검사를 통과해야 한다. 이후 마일스톤에서 Android Views, Compose, iOS, macOS, React Native and GPUI. Qualify GTK, Qt and WinUI individually afterward. Test installation separately ([#176](https://github.com/de-novo/dui/issues/176)). A release requires explicit approval.
 
 ## Evidence for every change
 

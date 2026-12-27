@@ -146,12 +146,12 @@ flowchart LR
 | 截止日期 | 仅在维护者设定时使用。超过截止日期时，把剩余 issue 移到下一个 milestone 并关闭 |
 | 版本号 | 初期 M0 至 M5 依次规划为 `v0.0.1` 至 `v0.0.6`。此后在 `0.x` 期间，范围、用法或兼容性有重大变化时升 minor，其他变化升 patch。 |
 | 渠道 | nightly `vX.Y.Z-nightly.YYYYMMDD.N` → 候选版 `vX.Y.Z-rc.N` → 正式版 `vX.Y.Z` |
-| 标签（tag） | nightly tag 无需批准。候选版和正式版 tag 需要维护者批准 |
+| 标签（tag） | 依据[平台验收条件](roadmap.md#release-gate)暂停所有产品发布。原有批准要求仍适用。 |
 | 发布说明 | 由该 milestone 中合并的 PR 生成。过去的 CHANGELOG 条目和 Releases 从不修改 |
 
 网站和源码安装程序选择公开的最高稳定标签，无稳定标签时使用 `main`。发行标签必须与该提交的 Cargo 工作区版本一致。无标签检出的版本为 `X.Y.Z-dev+<commit>`，其 `tag` 为 null；源码归档的版本为 `X.Y.Z-dev`。开发构建可以更新到同版本的稳定标签。三个语言版本的变更日志都将待发布内容记录在 `## [Unreleased] — vX.Y.Z` 下。发布经批准的标签后，将这些条目移到带日期的版本标题下并更新 Unreleased 比较链接。
 
-预构建二进制打包由 `.github/workflows/release.yml` 自动完成。工作流只构建一次 GPUI WebAssembly 查看器（`DUI_EMBED_GPUI_WASM=1`），使用 `scripts/package-release.mts` 为 `aarch64-apple-darwin`、`x86_64-apple-darwin`（两者均带 `--with-desktop` 以包含 `dui-desktop`）和 `x86_64-unknown-linux-gnu` 生成归档，校验 `.sha256` 校验和，并通过 `scripts/generate-homebrew-formula.mts` 生成确定性的 `Formula/dui.rb` 构建产物。维护者在打标签前可通过 `workflow_dispatch` 的 `dry_run: true` 验证打包。推送经批准的 `v*` 标签后，工作流会将 `.tar.gz`、`.sha256` 和 `install.sh` 上传到 GitHub Release；若为稳定标签且配置了 `HOMEBREW_TAP_TOKEN`，还会更新 Homebrew tap 仓库中的 `Formula/dui.rb`。
+`.github/workflows/release.yml` 仅手动验证包，不能发布文件或更新 Homebrew。
 
 ## 6. Projects 看板
 
@@ -251,7 +251,7 @@ flowchart LR
 | 重写 issue、关闭已完成或重复的 issue | 推送候选版和正式版 tag、发布包 |
 | 合并满足 §7 的 PR | force-push、改写 `main` 历史、跳过检查（`--no-verify`） |
 | 文档清理、分支清理 | 删除标签、milestone、Discussion 或其他 GitHub 对象 |
-| nightly tag | 花钱、添加付费服务 |
+| 本地打包验证 | 花钱、添加付费服务 |
 
 代理的同意不是批准。多个不可撤销事项一次性打包询问。维护者 24 小时内未答复时，只执行推荐方案中可撤销的部分，其余继续等待。
 

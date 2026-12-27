@@ -146,12 +146,12 @@ flowchart LR
 | 마감일 | 메인테이너가 정한 경우만. 마감을 넘기면 남은 이슈를 다음 마일스톤으로 옮기고 닫는다 |
 | 버전 | 초기 M0~M5는 `v0.0.1`부터 `v0.0.6`까지 순서대로 계획한다. 이후 `0.x`에서는 범위·사용 방식·호환성이 크게 바뀌면 minor를, 그 밖에는 patch를 올린다. |
 | 채널 | nightly `vX.Y.Z-nightly.YYYYMMDD.N` → 릴리스 후보 `vX.Y.Z-rc.N` → 정식 `vX.Y.Z` |
-| 태그 | nightly 태그는 승인 없이 만든다. 릴리스 후보와 정식 태그는 메인테이너 승인이 필요하다 |
+| 태그 | [플랫폼 검증 기준](roadmap.md#release-gate)에 따라 모든 제품 배포를 중단한다. 기존 승인 요건도 적용한다. |
 | 릴리스 노트 | 그 마일스톤에서 머지된 PR로 만든다. 지난 CHANGELOG 항목과 Releases는 고치지 않는다 |
 
 홈페이지와 소스 설치기는 공개된 안정 태그 중 가장 높은 버전을 사용하며, 안정 태그가 없으면 `main`을 사용한다. 릴리스 태그는 해당 커밋의 Cargo 워크스페이스 버전과 일치해야 한다. 태그 없는 체크아웃은 `X.Y.Z-dev+<commit>`과 null인 `tag`를, 소스 아카이브는 `X.Y.Z-dev`를 표시한다. 개발 빌드는 같은 버전의 안정 태그가 나오면 업데이트할 수 있다. 세 언어의 변경 이력에 출시 전 내용을 `## [Unreleased] — vX.Y.Z` 아래 기록한다. 승인된 태그를 게시한 뒤 해당 내용을 날짜가 있는 릴리스 항목으로 옮기고 Unreleased 비교 링크를 갱신한다.
 
-사전 빌드 바이너리 패키징은 `.github/workflows/release.yml`에서 자동화된다. 워크플로는 GPUI WebAssembly 뷰어를 한 번만 빌드하고(`DUI_EMBED_GPUI_WASM=1`), `scripts/package-release.mts`로 `aarch64-apple-darwin`, `x86_64-apple-darwin`(둘 다 `dui-desktop`을 포함하는 `--with-desktop` 사용), `x86_64-unknown-linux-gnu` 아카이브를 생성한 뒤 `.sha256` 체크섬을 검증하고 `scripts/generate-homebrew-formula.mts`로 결정적인 `Formula/dui.rb` 아티팩트를 생성한다. 메인테이너는 태그를 푸시하기 전에 `workflow_dispatch`의 `dry_run: true`로 패키징을 검증할 수 있다. 승인된 `v*` 태그를 푸시하면 `.tar.gz`, `.sha256`, `install.sh` 자산이 GitHub Release에 업로드되며, 안정 태그에 `HOMEBREW_TAP_TOKEN`이 설정된 경우 Homebrew tap 저장소의 `Formula/dui.rb`도 갱신한다.
+`.github/workflows/release.yml`은 수동 패키지 검사만 수행한다. 배포 파일을 게시하거나 Homebrew를 갱신하지 않는다.
 
 ## 6. Projects 보드
 
@@ -251,7 +251,7 @@ flowchart LR
 | 이슈 다시 쓰기, 끝났거나 중복인 이슈 닫기 | 릴리스 후보·정식 태그 푸시, 패키지 배포 |
 | §7을 만족한 PR 머지 | force-push, `main` 기록 고쳐 쓰기, 검사 건너뛰기(`--no-verify`) |
 | 문서 정리, 브랜치 정리 | 라벨, 마일스톤, Discussion 등 GitHub 객체 삭제 |
-| nightly 태그 | 지출, 유료 서비스 추가 |
+| 로컬 패키징 검사 | 지출, 유료 서비스 추가 |
 
 에이전트의 동의는 승인이 아니다. 되돌릴 수 없는 일 여러 건은 한 번에 묶어 묻는다. 메인테이너가 24시간 안에 답하지 않으면 추천안 중 되돌릴 수 있는 부분만 하고 나머지는 계속 기다린다.
 

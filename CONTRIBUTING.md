@@ -139,7 +139,9 @@ Use dependencies under permissive licenses such as MIT, Apache-2.0, BSD, or ISC.
 
 For changes to capture instrumentation, install the public fixture dependencies with `npm ci --prefix fixtures/toggle` and run `npm run check:capture` with Node 26. This checks the transformed TSX with the fixture’s TypeScript compiler, builds it with Vite, and scans the clean production artifacts for probe markers.
 
-## Package a release
+## Verify a package locally
+
+Publication is paused under the [platform release gate](docs/en/roadmap.md#release-gate). These commands verify packaging only.
 
 From a clean checkout with Node.js 26, npm, Rust, and tar installed, run the following commands.
 
@@ -148,4 +150,4 @@ npm ci
 npm run package:release
 ```
 
-The script builds for the Rust host target. It writes `dui-<version>-<target>.tar.gz` with its `.sha256` file and the versioned release’s `install.sh` to the Cargo target directory under `dist/`. Build on each supported target and test the extracted executable there before distributing it. For an approved GitHub release, use tag `v<version>` in `de-novo/dui` and attach `install.sh` once alongside the archives and checksums for all released targets. The stable installer URL resolves through GitHub’s latest release. Packaging produces local files only. Both Cargo packages are private to the workspace. [Installation from an archive](docs/binary-install.md)
+The script builds for the Rust host target. It writes `dui-<version>-<target>.tar.gz` with its `.sha256` file and the versioned release’s `install.sh` to the Cargo target directory under `dist/`. Build on each supported target and test the extracted executable there before distributing it. Packaging produces local files only. Both Cargo packages are private to the workspace. [Installation from an archive](docs/binary-install.md)
