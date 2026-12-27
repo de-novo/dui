@@ -2,6 +2,8 @@
 
 # Flutter 声明及其实际所有者
 
+[值复核](flutter-values.md)区分重定向工厂和无方法体声明。其余 8,304 个可选参数中，142 个需追踪目标构造函数，127 个需查找实现。
+
 在 [e5bb9ca82](https://github.com/de-novo/dui/tree/e5bb9ca8248160234433312a6c603f4bb4cad820)，[矩阵](../../rules/support-matrix.v1.json)中的 3,740 条 Flutter 路径都找到了源码位置。797 个接收类型对应 3,678 个不同目标。路径可以指向只写成员、继承的读取成员或静态成员。同时保留应用写出的接收类型和实际读取的成员。
 
 ## 复核方法
@@ -78,7 +80,7 @@ Dart [3.12 及以上](https://dart.dev/language/constructors)会为初始化私�
 | 本地表达式 | 3,130 | 2,647 | 1,609 |
 | 继承表达式 | 499 | 499 | 490 |
 | 转发，隐式 null | 1,560 | 1,560 | 1,530 |
-| 其他隐式 null | 8,304 | 5,783 | 2,806 |
+| 其他可选参数，无本地表达式 | 8,304 | 5,783 | 2,806 |
 
 3,130 个本地和 499 个继承表达式都返回了分析器常量对象。仅 1 个本地表达式显式给出 null，即 `LongPressGestureRecognizer.postAcceptSlopTolerance`。其中 95 个本地表达式位于父级转发参数。[`ListView.reverse`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/scroll_view.dart) 继承 false。`TextField.decoration` 默认为对象。常量类型和源码拼写都不能确定应用主题后的结果。
 
