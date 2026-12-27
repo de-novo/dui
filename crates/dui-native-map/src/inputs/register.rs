@@ -221,6 +221,9 @@ pub static AREA: Area = Area {
     },
     groups: sets! {
         "androidGradientStops" => "The gradient needs two resolved endpoint colors and a supported geometry",
+        "composeBias" => "Alignment needs the owning call, its complete bias and any required layout direction",
+        "composeDpSize" => "A size modifier needs both dimensions of its DpSize in dp",
+        "composeShapeResult" => "The shape needs its resolved outline and an unconditional shape consumer",
         "composeTextIndents" => "The two paragraph indents need compatible text units",
         "composeTrimEdges" => "Both line height trim flags must be known",
         "composeShadowFields" => "The text shadow needs a resolved color, pixel offset and pixel blur radius",
