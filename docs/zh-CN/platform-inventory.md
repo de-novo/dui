@@ -211,6 +211,20 @@ cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" 
 
 `sources.json` 列出 Webref 文件的哈希值。`inventory.jsonl` 保留规范、测试路径、IDL 签名、CSS、元素、事件、定义、算法和兼容性记录的源文件路径与 JSON 指针。`window.json` 将各个 Window 属性关联到声明，包括重载、部分接口、混入、别名和[隐式集合方法](https://webidl.spec.whatwg.org/#es-iterable)。`cases.json` 将[行为用例 ID](../../fixtures/web-api/cases.json) 映射到 `window.json` 中从 0 开始的索引。`summary.json` 标出缺少抓取结果或测试路径的规范。这些计数相互重叠，不能相加作为覆盖率的分母。
 
+`realms.jsonl` 记录每条声明经由部分定义和混入到宿主与[全局接口](https://webidl.spec.whatwg.org/#Global)的路径。逐条检查[暴露范围](https://webidl.spec.whatwg.org/#Exposed)、`SecureContext` 和 `CrossOriginIsolated`。全局接口为 null、接收对象缺失或条件冲突时，保留为待解决项。`summary.json` 的 `realms` 列出冲突和 `window.json` 中来源关联的核对结果。该夹具只在 Window 中采集运行时观测值。
+
+要将规范中的目录与 Web Platform Tests 对照，先下载[固定版本的清单](../../scripts/platforms/reference/web-platform-tests.v1.json)。离线命令校验解压后 JSON 的摘要，仅读取元数据。
+
+```sh
+wpt=ca6f678db45f6b493e1e3df506a1998c00ec84ea
+curl -fsSL "https://github.com/web-platform-tests/wpt/releases/download/merge_pr_66729/MANIFEST-$wpt.json.gz" -o "$base/manifest.json.gz"
+echo "2354b43b0295bcebd3a222b8d3133a76a66a9c3eff1584c208a469e5fb1c13ee  $base/manifest.json.gz" | shasum -a 256 -c -
+gzip -dc "$base/manifest.json.gz" > "$base/manifest.json"
+cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/wpt" --wpt "$base/manifest.json"
+```
+
+`wpt-sources.jsonl` 保留源文件路径、Git 对象 ID、条目类型、有序 URL 和包含或排除该文件的规范 ID。按完整的目录名匹配，逐项应用各规范的排除规则，同时保留没有匹配项的文件。生成的变体和查询字符串分别计数。辅助文件和对比文件的引用不增加测试条目数。`wpt-summary.json` 记录各项计数、未关联条目、缺失路径和其他仓库。关联摘要的每条 UTF-8 记录由 `规范 ID`、类型、源路径和根相对 URL 组成，字段以 NUL 分隔，行末为 LF，去重排序后计算摘要。适用性与测试结果仍需独立验证。
+
 验证构建结果前，安装工具链和项目依赖。`--fixture` 将 [Rust 测试代码](../../fixtures/web-api/src/lib.rs) 编译为 WebAssembly 并生成宿主绑定。只有 `--capture` 会启动 Chromium。可用 `DUI_CHROMIUM` 指定可执行文件。工具对照同一份构建产物的独立采集结果与 `dui map`、`dui expand --execute` 的执行结果。静态回退不能提供观测证据。
 
 ```sh
@@ -222,7 +236,7 @@ cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" 
 cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/chromium" --capture
 ```
 
-要复核 WebKit 或 Gecko 等独立引擎的结果，在全新的浏览器上下文中拦截本地请求。只在 `https://dui.invalid/` 提供 `fixture/app` 文件，将 `/` 映射到 `index.html`。阻止其他所有请求。出现 `DUI_00000_` 片段后，按文档顺序采集 `body > div` 的文本。将一个对象保存为 `$base/reference.json`。将 `version` 设为 `1`，`browser` 填入引擎名称与版本，`origin` 设为 `https://dui.invalid/`。核对文件哈希值后，把 `fixture/assets.json` 的内容复制到 `assets`。在 `cells` 数组中为每种宽度记录一个对象，包含 `width`、`height`、错误数组 `errors` 和原始文本片段数组 `fragments`。每次使用新输出目录。构建结果不一致、页面报错、缺失用例或视口不符都会使复核失败。
+要复核 WebKit 或 Gecko 等独立引擎的结果，在全新的浏览器上下文中拦截本地请求。只在 `https://dui.invalid/` 提供 `fixture/app` 文件，将 `/` 映射到 `index.html`。阻止其他所有请求。加载事件和后续微任务完成后，从 `DUI_00000_` 开始，按文档顺序收集所有 `body > div` 文本。更早的快照可能包含尚未完成的用例。将一个对象保存为 `$base/reference.json`。将 `version` 设为 `1`，`browser` 填入引擎名称与版本，`origin` 设为 `https://dui.invalid/`。核对文件哈希值后，把 `fixture/assets.json` 的内容复制到 `assets`。在 `cells` 数组中为每种宽度记录一个对象，包含 `width`、`height`、错误数组 `errors` 和原始文本片段数组 `fragments`。每次使用新输出目录。构建结果不一致、页面报错、缺失用例或视口不符都会使复核失败。
 
 引擎名称须包含版本，例如 `WebKit 27.2`。任何层级的 JSON 对象只要有重复键，证据就无效，拼接片段后还原的内容也一样。检查前置条件时，如果返回无效的原始值，则同时记录该值。调度器缺失或抛出异常时，记录受影响的用例并保留其他独立观测值。输出不完整时，本次结果无效。
 

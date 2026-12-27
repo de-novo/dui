@@ -34,7 +34,7 @@ struct Member {
 
 // Web IDL §3.7 defines these properties without separate operation records.
 // Point every derived name back to the declaration that introduces it.
-fn implicit_names(m: &Value) -> Result<Vec<&'static str>> {
+pub(super) fn implicit_names(m: &Value) -> Result<Vec<&'static str>> {
     let mut names = Vec::new();
     if m["special"] == "stringifier" {
         names.push("toString");
@@ -99,11 +99,11 @@ pub(super) struct Probe {
     pub sources: Set<String>,
 }
 
-fn attribute<'a>(v: &'a Value, key: &str) -> Option<&'a Value> {
+pub(super) fn attribute<'a>(v: &'a Value, key: &str) -> Option<&'a Value> {
     v["extAttrs"].as_array()?.iter().find(|a| a["name"] == key)
 }
 
-fn aliases(decl: &Value) -> Result<Set<String>> {
+pub(super) fn aliases(decl: &Value) -> Result<Set<String>> {
     let mut names = Set::new();
     for key in ["LegacyFactoryFunction", "LegacyWindowAlias"] {
         let Some(attr) = attribute(decl, key) else {

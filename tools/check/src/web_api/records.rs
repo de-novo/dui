@@ -6,10 +6,10 @@ use serde_json::{Value, json};
 #[derive(Serialize)]
 pub(super) struct Row {
     id: String,
-    kind: String,
-    name: String,
+    pub(super) kind: String,
+    pub(super) name: String,
     #[serde(skip_serializing_if = "Value::is_null")]
-    details: Value,
+    pub(super) details: Value,
 }
 
 #[derive(Default)]
