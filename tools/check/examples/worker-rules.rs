@@ -4,6 +4,9 @@
 use base64::{Engine, engine::general_purpose::STANDARD};
 use std::{fs, path::Path, process::Command};
 
+#[path = "../../../adapters/browserless-execute/rules/params.rs"]
+pub mod params;
+
 const COMPILER: &str = "1.100.1";
 const SOURCE: &str = "adapters/browserless-execute/rules";
 
@@ -45,7 +48,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let bytes = fs::read(&output)?;
     fs::remove_file(&output)?;
-    let encoded = serde_json::json!({"rustc":COMPILER,"wasm":STANDARD.encode(&bytes)});
+    let codes: std::collections::BTreeMap<_, _> = params::CODES.iter().copied().collect();
+    let encoded =
+        serde_json::json!({"rustc":COMPILER,"wasm":STANDARD.encode(&bytes),"params":codes});
     let generated = format!("{}\n", serde_json::to_string_pretty(&encoded)?);
     let file = source.join("compiled.json");
     if write {

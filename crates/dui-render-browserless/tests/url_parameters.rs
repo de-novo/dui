@@ -160,3 +160,52 @@ return invalid.map(value => {
     );
     assert_eq!(observations, json!([true, true, true, true, true, true]));
 }
+
+#[test]
+fn subclass_prototype_and_record_getters_are_observed_once() {
+    let observations = observe(
+        r#"
+const P = frames[0].URLSearchParams;
+const trace = [];
+const prototype = Object.create(P.prototype);
+const target = new Proxy(function(){}, {
+  get(owner, key, receiver) {
+    if (key === 'prototype') { trace.push('prototype'); return prototype; }
+    return Reflect.get(owner, key, receiver);
+  }
+});
+const rec = { get key() {
+  trace.push(this === rec);
+  return { toString() {trace.push('string');return 'value';} };
+}};
+Object.defineProperty(rec, Symbol.iterator, {get() { trace.push('method'); return undefined; }});
+Object.defineProperty(rec, 'skip', {get() { throw 'non-enumerable'; }});
+const params = Reflect.construct(P, [rec], target);
+return [trace, Object.getPrototypeOf(params) === prototype, params.get('key')];"#,
+    );
+    assert_eq!(
+        observations,
+        json!([["prototype", "method", true, "string"], true, "value"])
+    );
+}
+
+#[test]
+fn symbol_coercion_uses_the_intrinsic_and_never_reads_a_rejected_key() {
+    let observations = observe(
+        r#"
+const page = frames[0];
+const E = page.TypeError;
+const P = page.URLSearchParams;
+const marker = new E('application');
+const symbol = Symbol('key');
+const invalid = [symbol, [[symbol, 1]], {key: symbol}, {get [symbol]() {throw marker;}}];
+page.TypeError = function Replacement() {};
+try {
+  return invalid.map(input => {
+    try { new P(input); } catch(e) { return e.constructor === E && e !== marker; }
+    return false;
+  });
+} finally { page.TypeError = E; }"#,
+    );
+    assert_eq!(observations, json!([true, true, true, true]));
+}

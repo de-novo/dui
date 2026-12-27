@@ -10,10 +10,15 @@ The desktop viewer restores recorded screen links when a saved run has only an a
 
 The bounded worker uses [Rust rules](../../adapters/browserless-execute/rules/lib.rs) for opacity samples, deadline selection and Canvas argument checks. The Node host passes live CSSOM, clock and object identity observations through TypeScript. The embedded module requires no additional process or runtime download. To change it, install the pinned compiler and regenerate the module. CI verifies the bytes against the Rust source.
 
+The [URL parameter rule](../../adapters/browserless-execute/rules/params.rs) selects the [Web IDL conversion](https://webidl.spec.whatwg.org/#create-sequence-from-iterable) steps for `new URLSearchParams(input)`. It checks [pair lengths](https://url.spec.whatwg.org/#urlsearchparams-initialize) after converting all entries. The [Window binding](../../adapters/browserless-execute/host/parameters.mts) keeps iterators, getters and exception objects in JavaScript. Each Window supplies its own intrinsic `TypeError`. Exceptions from the application pass through unchanged.
+
+Run the [regression](../../crates/dui-render-browserless/tests/url_parameters.rs) and compare [`params.pair-realm`](platform-inventory.md#web-api) independently. The binding reads a custom constructor's prototype once before consuming the argument, as observed in Chromium and Firefox. WebKit can read it later. The engines also disagree on a null iterator method and cleanup after failed conversions. Window results give no evidence for dedicated workers or other APIs.
+
 ```sh
 rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
 cargo run --locked -p dui-check --example worker-rules -- --write
 cargo run --locked -p dui-check --example worker-rules
+cargo test --locked -p dui-render-browserless --test url_parameters
 cargo test --locked -p dui-render-browserless
 ```
 

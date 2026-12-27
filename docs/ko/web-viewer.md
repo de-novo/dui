@@ -54,10 +54,15 @@
 
 제한된 실행 워커는 불투명도 계산, 시점 선택, Canvas 인수 검사에 [Rust 규칙](../../adapters/browserless-execute/rules/lib.rs)을 사용한다. Node 호스트는 실행 중인 CSSOM과 시계, 객체 식별 정보를 TypeScript를 통해 전달한다. 내장 모듈은 별도 프로세스나 실행 중 다운로드가 필요 없다. 규칙을 수정할 때는 아래 버전의 컴파일러를 설치하고 모듈을 다시 생성한다. CI에서 Rust 소스로 만든 바이트와 일치하는지 검사한다.
 
+[URL 매개변수 규칙](../../adapters/browserless-execute/rules/params.rs)은 `new URLSearchParams(input)`의 [Web IDL 변환](https://webidl.spec.whatwg.org/#create-sequence-from-iterable) 순서를 정한다. 모든 항목을 변환한 뒤 [각 쌍의 길이](https://url.spec.whatwg.org/#urlsearchparams-initialize)를 검사한다. [Window 바인딩](../../adapters/browserless-execute/host/parameters.mts)은 이터레이터와 접근자, 예외 객체를 JavaScript에 유지한다. 각 Window에서 생성한 오류는 해당 Window 고유의 `TypeError`를 사용한다. 앱이 던진 값은 그대로 전달한다.
+
+[회귀 테스트](../../crates/dui-render-browserless/tests/url_parameters.rs)를 실행하고 [`params.pair-realm`](platform-inventory.md#web-api)을 독립적으로 비교한다. 바인딩은 Chromium과 Firefox에서 관측한 대로 인수 변환 전에 사용자 정의 생성자의 프로토타입을 한 번 읽는다. WebKit은 더 늦게 읽기도 한다. 이터레이터 메서드가 null인 경우와 변환 실패 후 정리 동작도 브라우저마다 다르다. Window 결과만으로 전용 워커나 다른 API의 동작을 확인할 수 없다.
+
 ```sh
 rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
 cargo run --locked -p dui-check --example worker-rules -- --write
 cargo run --locked -p dui-check --example worker-rules
+cargo test --locked -p dui-render-browserless --test url_parameters
 cargo test --locked -p dui-render-browserless
 ```
 

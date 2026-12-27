@@ -13,6 +13,7 @@ import { installPostMessage } from '../time/messages.mjs';
 import { installScriptAnimations } from '../time/script-animations.mjs';
 import { dropTimers, installTimers } from '../time/virtual-tasks.mjs';
 import { fixFrameEventTimes } from './event-times.mjs';
+import { bindParameters } from './parameters.mts';
 import { installPlatformNames } from './platform-names.mjs';
 import { languageGlobals } from './realms.mjs';
 import { define, window } from './sandbox.mjs';
@@ -57,6 +58,7 @@ function installElementAdditions(frame) {
 }
 
 function prepareFrame(frame) {
+  bindParameters(frame);
   installTimers(frame, timerCode(frame));
   installFocusFixup(frame);
   installPostMessage(frame);
@@ -82,6 +84,7 @@ function prepareFramesOf(parent) {
 
 /** Gives every frame of the document, now and later, the timers, the names and the additions of its window. */
 export function installFrames() {
+  bindParameters(window);
   collectAdditions();
   prepareFramesOf(window);
   const { createWindow } = windowFactory;
