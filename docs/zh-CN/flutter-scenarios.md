@@ -2,6 +2,8 @@
 
 # Flutter 移动端场景
 
+改变单一输入或测试失败行为时补充[边界用例](flutter-boundaries.md)。
+
 使用[包与区域变体](flutter-packages.md)重复相关用例，包括 L01–L05。
 
 结合[分析](flutter-audit.md)和[控件绑定](../../rules/controls/bindings.v1.json)阅读。82 个场景按类型归纳 186 个绑定，其中 179 个类、5 个具名构造函数和 2 种搜索外观。均未执行。只执行真实应用提供的操作。缺少证据时保留场景并记录原因。

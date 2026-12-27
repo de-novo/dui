@@ -2,6 +2,8 @@
 
 # Flutter 선언과 실제 소유자
 
+[값 검토](flutter-values.md)에서 다른 생성자로 연결되는 팩터리와 본문 없는 선언을 구분한다. 기타 선택 인자 8,304개 중 142개는 대상 생성자를 따라가며 127개는 구현을 확인해야 한다.
+
 [e5bb9ca82](https://github.com/de-novo/dui/tree/e5bb9ca8248160234433312a6c603f4bb4cad820)에서 [매트릭스](../../rules/support-matrix.v1.json)의 Flutter 경로 3,740개 모두 소스 위치를 찾았다. 수신 타입 797개의 서로 다른 대상 3,678개로 이어진다. 경로는 쓰기 전용 멤버, 상속된 읽기 멤버 또는 정적 멤버를 가리킬 수 있다. 앱이 쓴 수신 타입과 실제로 읽는 멤버를 함께 보존한다.
 
 ## 대조 재현
@@ -78,7 +80,7 @@ Dart [3.12 이상](https://dart.dev/language/constructors)에서는 비공개 �
 | 자체 기본식 | 3,130 | 2,647 | 1,609 |
 | 상속된 기본식 | 499 | 499 | 490 |
 | 상위 전달, 암시적 null | 1,560 | 1,560 | 1,530 |
-| 기타 암시적 null | 8,304 | 5,783 | 2,806 |
+| 기타 선택 인자, 자체 기본식 없음 | 8,304 | 5,783 | 2,806 |
 
 자체 기본식 3,130개와 상속 기본식 499개 모두 분석기가 상수 객체를 반환했다. 명시적 null은 `LongPressGestureRecognizer.postAcceptSlopTolerance` 1개다. 자체 기본식 중 95개는 상위 전달 인자에 있다. [`ListView.reverse`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/scroll_view.dart)는 false를 상속한다. `TextField.decoration`의 기본값은 객체다. 상수 타입이나 원문 표기만으로 테마 적용 결과는 알 수 없다.
 

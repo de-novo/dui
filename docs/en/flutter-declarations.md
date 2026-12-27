@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-declarations.md) | [한국어](../ko/f
 
 # Flutter declarations and their owners
 
+The [value review](flutter-values.md) follows redirecting factories and separates declarations without bodies. Of 8,304 other optional arguments, 142 redirect and 127 require an implementation lookup.
+
 At [e5bb9ca82](https://github.com/de-novo/dui/tree/e5bb9ca8248160234433312a6c603f4bb4cad820), all 3,740 Flutter paths in the [matrix](../../rules/support-matrix.v1.json) have a source target. They lead to 3,678 distinct targets on 797 receiver types. A path can name a setter, an inherited read or a static member. Use the receiver to identify what the app wrote and the resolved member to identify what it reads. Keep both.
 
 ## Repeat the comparison
@@ -78,7 +80,7 @@ Start with `isRequired`. For optional arguments prefer the local default clause,
 | Local expression | 3,130 | 2,647 | 1,609 |
 | Inherited expression | 499 | 499 | 490 |
 | Forwarded, implicit null | 1,560 | 1,560 | 1,530 |
-| Other implicit null | 8,304 | 5,783 | 2,806 |
+| Other optional, no local expression | 8,304 | 5,783 | 2,806 |
 
 All 3,130 local and 499 inherited expressions returned analyzer constant objects. Only 1 local expression explicitly supplied null, `LongPressGestureRecognizer.postAcceptSlopTolerance`. Of the local expressions, 95 occur on super formals. [`ListView.reverse`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/scroll_view.dart) inherits false. `TextField.decoration` defaults to an object. Neither a constant's type nor its source spelling determines the themed result.
 
