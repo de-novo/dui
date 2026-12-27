@@ -2,6 +2,8 @@
 
 # Flutter 移动端分析
 
+[包与区域差异](flutter-packages.md)涵盖独立 UI 包和语言委托。
+
 [声明复核](flutter-declarations.md)解析了全部矩阵路径并校正下文按源码拼写计数的结果。按调用名称，8,416 个构造参数没有直接接收路径。
 
 [移动端场景](flutter-scenarios.md)是比对计划。本次分析未运行应用。[资格评估](roadmap.md#release-gate)尚未完成。

@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-audit.md) | [한국어](../ko/flutter-
 
 # Flutter mobile audit
 
+[Package and locale differences](flutter-packages.md) cover the independent UI packages and language delegates.
+
 The [declaration review](flutter-declarations.md) resolves every matrix path and corrects the source-spelling counts below. Using caller names leaves 8,416 constructor arguments without a direct receiver path.
 
 The [mobile scenarios](flutter-scenarios.md) are proposed comparisons. No app ran in this audit. [Qualification](roadmap.md#release-gate) remains open.

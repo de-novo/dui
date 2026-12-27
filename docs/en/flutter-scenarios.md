@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-scenarios.md) | [한국어](../ko/flut
 
 # Flutter mobile scenarios
 
+Repeat relevant cases with the [package and locale variations](flutter-packages.md), including L01–L05.
+
 Use the [audit](flutter-audit.md) and [control bindings](../../rules/controls/bindings.v1.json). These 82 cases group 186 bindings by kind. Of these, 179 match classes, 5 named constructors and 2 search appearances. All cases await execution. Apply each action only where the real app exposes it. Record missing evidence instead of dropping a case.
 
 ## Evidence for every case

@@ -2,6 +2,8 @@
 
 # Flutter 모바일 분석
 
+[패키지와 로케일 차이](flutter-packages.md)에서 독립 UI 패키지와 언어 델리게이트를 다룬다.
+
 [선언 검토](flutter-declarations.md)에서 매트릭스 경로 전체를 확인하고 아래 원문 표기 기준 수치를 보정했다. 호출 이름 기준으로 수신 경로가 없는 생성자 인자는 8,416개다.
 
 [모바일 시나리오](flutter-scenarios.md)는 비교 계획이다. 이번 분석에서는 앱을 실행하지 않았다. [자격 판정](roadmap.md#release-gate)은 남아 있다.
