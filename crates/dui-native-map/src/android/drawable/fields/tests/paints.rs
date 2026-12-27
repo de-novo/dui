@@ -102,7 +102,7 @@ fn layer_padding_changes_only_the_following_layer_and_keeps_paint_order() {
 #[test]
 fn a_resolved_bitmap_needs_two_representable_axes() {
     let image = json!({"drawable":"image","path":"res/drawable/hero.png"});
-    let src = field("bitmap", "src", image);
+    let src = field("bitmap", "src", image.clone());
     let repeat = field("bitmap", "tileMode", json!("repeat"));
     let x = field("bitmap", "tileModeX", json!("disabled"));
     let y = field("bitmap", "tileModeY", json!("disabled"));

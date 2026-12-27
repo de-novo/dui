@@ -3,7 +3,7 @@
 //! https://developer.android.com/reference/kotlin/androidx/compose/foundation/layout/package-summary
 //! https://developer.android.com/reference/kotlin/androidx/compose/ui/BiasAbsoluteAlignment
 //! https://developer.android.com/reference/kotlin/androidx/compose/foundation/shape/CornerBasedShape
-use super::{F, Value, obj, text, write};
+use super::{F, Value, obj, write};
 use crate::{
     android::{declaration, length, nonnegative, only},
     drawing::shapes::Rect,
