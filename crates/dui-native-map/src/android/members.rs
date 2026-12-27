@@ -1,17 +1,23 @@
-//! Resolved fields of one Compose text value or Android shape gradient.
+//! Resolved fields of one Compose value or Android shape gradient.
 //! Keep unit validation and paint construction with the whole-value readers.
 use super::{F, drawable, keyword, obj, size, text, typography};
 use crate::inputs::declarations::Action;
 use serde_json::{Value, json};
 
+mod layout;
+
 #[cfg(test)]
 mod tests;
 
 pub(crate) fn handles(kind: &str) -> bool {
-    matches!(
-        kind,
-        "androidGradientStops" | "composeTextIndents" | "composeTrimEdges" | "composeShadowFields"
-    )
+    layout::handles(kind)
+        || matches!(
+            kind,
+            "androidGradientStops"
+                | "composeTextIndents"
+                | "composeTrimEdges"
+                | "composeShadowFields"
+        )
 }
 
 fn write(property: &str, value: F) -> Value {
@@ -19,6 +25,9 @@ fn write(property: &str, value: F) -> Value {
 }
 
 pub(crate) fn combine(kind: &str, entries: &[F]) -> Option<Vec<Value>> {
+    if layout::handles(kind) {
+        return layout::combine(kind, entries);
+    }
     let first = entries.first()?.at("fact");
     let source = first.field("from");
     let xml = kind == "androidGradientStops" && first.has("owner");

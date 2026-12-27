@@ -102,6 +102,32 @@ pub(super) fn unwrap(mut v: &F) -> Option<(&F, Option<Insets>)> {
 }
 
 impl Insets {
+    pub(super) fn edges(fields: &F) -> Option<Self> {
+        let mut sides = Vec::new();
+        for key in ["left", "top", "right", "bottom"] {
+            let side = if let Some(value) = fields.field(key) {
+                allowed(value.string("unit")?, SCREEN)?;
+                Distance::read(value)?
+            } else {
+                Distance::new(0., "px")
+            };
+            sides.push(side);
+        }
+        Some(Self(sides.try_into().ok()?))
+    }
+
+    pub(super) fn plus(&self, other: &Self) -> Self {
+        Self(std::array::from_fn(|i| {
+            Distance::sum(&[self.0[i].clone(), other.0[i].clone()])
+        }))
+    }
+
+    pub(super) fn relative(&self) -> bool {
+        self.0
+            .iter()
+            .any(|side| side.0.iter().any(|(_, unit)| *unit == "percent"))
+    }
+
     pub(super) fn stroke(width: &F) -> Option<Self> {
         let mut side = Distance::read(width)?;
         side.0[0].0 /= -2.;

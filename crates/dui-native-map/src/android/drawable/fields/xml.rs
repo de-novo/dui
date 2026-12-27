@@ -25,8 +25,62 @@ fn stroke(facts: &[F]) -> Option<F> {
     Some(fact)
 }
 
+fn layered(nodes: &[F], rows: &mut [Vec<F>]) -> Option<()> {
+    let first = nodes.first()?;
+    let tag = first.string("tag")?;
+    let source = first.field("opening")?;
+    for (index, node) in nodes.iter().enumerate() {
+        let owner = node.string("tag")?;
+        let fields = rows.get_mut(index)?;
+        let allowed_fields: &[&str] = match (tag, index, owner) {
+            ("bitmap", 0, "bitmap") if nodes.len() == 1 => {
+                &["src", "tileMode", "tileModeX", "tileModeY"]
+            }
+            ("layer-list", 0, "layer-list") if nodes.len() > 1 => &["paddingMode"],
+            ("layer-list", _, "item")
+                if node.at("parent").number() == Some(0.)
+                    && fields
+                        .iter()
+                        .any(|field| field.string("path") == Some("R.attr.drawable")) =>
+            {
+                &["drawable", "left", "right", "top", "bottom", "start", "end"]
+            }
+            _ => return None,
+        };
+        // Reject competing size, gravity, tint and other unhandled attributes,
+        // including ones for which no standalone rule was selected.
+        for name in node.at("attributes").items() {
+            allowed(name.text()?, allowed_fields)?;
+        }
+        for fact in fields {
+            if fact.string("owner")? != owner {
+                return None;
+            }
+            allowed(
+                fact.string("path")?.strip_prefix("R.attr.")?,
+                allowed_fields,
+            )?;
+            fact.put("drawableSource", node.field("opening")?.clone());
+            if index > 0 {
+                fact.put(
+                    "container",
+                    obj([("tag", text(tag)), ("opening", source.clone())]),
+                );
+            }
+        }
+    }
+    for index in 1..rows.len() {
+        let fields = std::mem::take(&mut rows[index]);
+        rows[0].extend(fields);
+    }
+    Some(())
+}
+
 fn children(nodes: &[F], rows: &mut [Vec<F>]) -> Option<()> {
     let root = nodes.first()?;
+    if matches!(root.string("tag")?, "layer-list" | "bitmap") {
+        return layered(nodes, rows);
+    }
     let source = root.field("opening")?;
     for field in rows.first_mut()? {
         field.put("drawableSource", source.clone());
@@ -80,7 +134,10 @@ fn children(nodes: &[F], rows: &mut [Vec<F>]) -> Option<()> {
 
 pub(in crate::android) fn xml(input: &F) -> Option<F> {
     let nodes = input.at("nodes").items();
-    allowed(nodes.first()?.string("tag")?, &["shape", "inset"])?;
+    allowed(
+        nodes.first()?.string("tag")?,
+        &["shape", "inset", "bitmap", "layer-list"],
+    )?;
     let mut rows: Vec<_> = nodes
         .iter()
         .map(|node| node.at("facts").items().to_vec())
@@ -92,7 +149,7 @@ pub(in crate::android) fn xml(input: &F) -> Option<F> {
             for fact in row {
                 fact.put(
                     "problem",
-                    text("The drawable's children do not form one supported shape"),
+                    text("The drawable's children do not form one supported drawable"),
                 );
             }
         }

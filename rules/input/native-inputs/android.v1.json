@@ -3092,35 +3092,6 @@
     },
     {
      "reason": "component",
-     "needs": "AbsoluteCutCornerShapeKt.AbsoluteCutCornerShape",
-     "inputs": [
-      "androidx.compose.foundation.shape.AbsoluteCutCornerShape.createOutline"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "AbsoluteRoundedCornerShapeKt.AbsoluteRoundedCornerShape",
-     "inputs": [
-      "androidx.compose.foundation.shape.AbsoluteRoundedCornerShape.createOutline"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "RoundedCornerShapeKt.RoundedCornerShape",
-     "inputs": [
-      "androidx.compose.foundation.shape.CornerBasedShape.createOutline",
-      "androidx.compose.foundation.shape.RoundedCornerShape.createOutline"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "CutCornerShapeKt.CutCornerShape",
-     "inputs": [
-      "androidx.compose.foundation.shape.CutCornerShape.createOutline"
-     ]
-    },
-    {
-     "reason": "component",
      "needs": "AppearanceScope.background",
      "inputs": [
       "androidx.compose.foundation.style.AppearanceKt.appearance"
@@ -3171,31 +3142,6 @@
      "needs": "ToggleFloatingActionButtonDefaults.iconColor",
      "inputs": [
       "androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "ColumnKt.Column",
-     "inputs": [
-      "androidx.compose.ui.BiasAbsoluteAlignment.Horizontal.bias",
-      "androidx.compose.ui.BiasAlignment.Horizontal.bias"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "RowKt.Row",
-     "inputs": [
-      "androidx.compose.ui.BiasAlignment.Vertical.bias"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "BoxKt.Box",
-     "inputs": [
-      "androidx.compose.ui.BiasAbsoluteAlignment.horizontalBias",
-      "androidx.compose.ui.BiasAbsoluteAlignment.verticalBias",
-      "androidx.compose.ui.BiasAlignment.horizontalBias",
-      "androidx.compose.ui.BiasAlignment.verticalBias"
      ]
     },
     {
@@ -3329,8 +3275,6 @@
      "reason": "component",
      "needs": "SizeKt.size",
      "inputs": [
-      "androidx.compose.ui.unit.DpSize.height",
-      "androidx.compose.ui.unit.DpSize.width",
       "androidx.compose.ui.unit.IntSize.height",
       "androidx.compose.ui.unit.IntSize.width"
      ]
@@ -5721,19 +5665,9 @@
    ],
    "unconverted": [
     {
-     "reason": "component",
-     "needs": "a member of the resolved drawable",
+     "reason": "context",
+     "needs": "the drawing owner that acts on the drawable's initial visibility (a static Drawable.draw call does not hide it)",
      "inputs": [
-      "R.attr.bottom",
-      "R.attr.end",
-      "R.attr.left",
-      "R.attr.paddingMode",
-      "R.attr.right",
-      "R.attr.start",
-      "R.attr.tileMode",
-      "R.attr.tileModeX",
-      "R.attr.tileModeY",
-      "R.attr.top",
       "R.attr.visible"
      ]
     },
@@ -5889,13 +5823,6 @@
       "R.attr.windowShowWallpaper",
       "R.attr.windowTranslucentNavigation",
       "R.attr.windowTranslucentStatus"
-     ]
-    },
-    {
-     "reason": "component",
-     "needs": "the picture that the content rule of the image view reads",
-     "inputs": [
-      "R.attr.src"
      ]
     }
    ]
