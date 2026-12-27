@@ -532,3 +532,23 @@ test('generated lossy lossless and extended WebP images expose their intrinsic d
     assert.equal(output.images[index].reason, 'loaded');
   }
 });
+
+test('replacing an image releases only its own pending request', () => {
+  for (const keepSecond of [true, false]) {
+    const { output } = runWorker({
+      files: { 'ok.png': pngImage(2, 3) },
+      body: '<img id="a"><img id="b">',
+      script: `
+        const a = document.querySelector('#a'), b = document.querySelector('#b');
+        a.src = b.src = 'https://media.example/stale.png';
+        setTimeout(() => {
+          a.src = '/ok.png';
+          if (!${keepSecond}) b.removeAttribute('src');
+        }, 10);
+      `,
+    });
+    const pending = output.network.pending.filter(x => x.url.endsWith('/stale.png'));
+    assert.equal(pending.length, keepSecond ? 1 : 0);
+    assert.ok(output.network.answered.some(x => x.url.endsWith('/ok.png')));
+  }
+});

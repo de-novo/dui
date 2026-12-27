@@ -69,6 +69,33 @@ function noteImageNetwork(status, url, extra = {}) {
   network[status].push({ url, type: 'img', ...extra });
 }
 
+// A pending URL can be shared by multiple images. Retire it only when
+// the last consumer selects a different source. Earlier snapshots keep
+// their own copy of the ledger array.
+const pendingImages = new Map();
+function waitForImage(element, token, url, extra) {
+  const state = imageStates.get(element);
+  if (state?.token !== token) return;
+  const key = JSON.stringify([url, extra.source, extra.mode, extra.credentials, extra.reason]);
+  let request = pendingImages.get(key);
+  if (!request) {
+    request = { entry: { url, type: 'img', ...extra }, consumers: 0 };
+    pendingImages.set(key, request);
+    network.pending.push(request.entry);
+  }
+  request.consumers++;
+  state.pendingKey = key;
+  state.reason = extra.reason;
+}
+function releaseImage(state) {
+  const key = state?.pendingKey;
+  const request = pendingImages.get(key);
+  if (!request || --request.consumers > 0) return;
+  pendingImages.delete(key);
+  const index = network.pending.indexOf(request.entry);
+  if (index >= 0) network.pending.splice(index, 1);
+}
+
 function imageBytesFromDataUrl(src) {
   if (!src.startsWith('data:image/')) return null;
   const comma = src.indexOf(',');
@@ -195,9 +222,8 @@ function requestImage(element, src, token) {
         noteImageNetwork('failed', absolute, { source: 'remote-resource', reason: decision.reason, sha256: remote.sha256, finalUrl: remote.finalUrl });
         outcome = { failed: true, reason: decision.reason };
       } else {
-        noteImageNetwork('pending', absolute, { source: 'remote-resource', ...fact, reason: decision.reason });
-        const state = imageStates.get(element);
-        if (state?.token === token) state.reason = decision.reason;
+        waitForImage(element, token, absolute, { source: 'remote-resource', ...fact, reason: decision.reason });
+
         return;
       }
     } else if (missing?.fails) {
@@ -205,13 +231,11 @@ function requestImage(element, src, token) {
       outcome = { failed: true, reason: missing.reason };
     } else {
       const reason = missing?.reason ?? ineligible ?? (declaredExact === 'unknown' ? 'declared resource availability is unknown' : 'no recorded remote response');
-      noteImageNetwork('pending', absolute ?? src, {
+      waitForImage(element, token, absolute ?? src, {
         source: declaredExact === 'unknown' ? 'declared-unknown' : 'unavailable',
         ...fact,
         reason,
       });
-      const state = imageStates.get(element);
-      if (state?.token === token) state.reason = reason;
       return;
     }
   }
@@ -286,6 +310,7 @@ function processImage(element) {
   const prior = imageStates.get(element);
   if (prior && sameImageUpdateInput(prior, input)) return;
   const token = (prior?.token ?? 0) + 1;
+  releaseImage(prior);
   rejectImageDecodeWaiters(prior);
   const state = {
     token,
