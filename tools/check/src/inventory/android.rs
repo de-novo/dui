@@ -99,7 +99,7 @@ impl Resources {
                             .insert(d.id.clone());
                     }
                 }
-                if classification::classify(d, false).role == Role::Style {
+                if classification::classify(d).role == Role::Style {
                     self.visual.insert(d.id.clone());
                 }
             }

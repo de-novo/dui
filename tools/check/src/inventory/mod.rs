@@ -203,7 +203,7 @@ fn emit(root: &Path, out: &Path) -> Result {
         let links = evidence.links(ids.iter().map(|id| &base[id]))?;
         let decision = resources
             .roles(&row)
-            .unwrap_or_else(|| classification::classify(&row, !links.properties.is_empty()));
+            .unwrap_or_else(|| classification::classify(&row));
         let counts = stats.entry(row.platform.clone()).or_default();
         counts.record(&row, decision, &links);
         matched.extend(ids.iter().cloned());

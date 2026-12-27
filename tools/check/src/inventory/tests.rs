@@ -7,7 +7,7 @@ use super::{
 };
 use serde_json::{Value, json};
 
-fn row(platform: &str, kind: &str, path: &str, identity: &str) -> Declaration {
+pub(super) fn row(platform: &str, kind: &str, path: &str, identity: &str) -> Declaration {
     let mut d = Declaration {
         id: String::new(),
         platform: platform.into(),
@@ -56,10 +56,7 @@ fn source_member_requires_full_apple_identity_and_availability() {
     }
     let mut foreign = key;
     foreign.attributes = json!({"available":false});
-    assert_eq!(
-        classification::classify(&foreign, true).role,
-        Role::Excluded
-    );
+    assert_eq!(classification::classify(&foreign).role, Role::Excluded);
 }
 
 #[test]
@@ -130,12 +127,8 @@ fn evidence_cannot_propagate_across_stages_or_close_the_denominator() {
     };
     let name = row("GTK", "gtk-css", "Gtk.font-variant", "sheet:1");
     let other = row("GTK", "gtk-css", "Gtk.font-variant", "sheet:2");
-    count.record(&name, classification::classify(&name, true), &link);
-    count.record(
-        &other,
-        classification::classify(&other, false),
-        &Link::default(),
-    );
+    count.record(&name, classification::classify(&name), &link);
+    count.record(&other, classification::classify(&other), &Link::default());
     count.finish().expect("two definitions, one spelling");
     assert!(count.complete_style_count.is_none());
     assert_eq!(count.candidate_stages.len(), 6);
@@ -153,7 +146,7 @@ fn evidence_cannot_propagate_across_stages_or_close_the_denominator() {
 fn conditions_aliases_and_debug_switches_do_not_expand_style_counts() {
     let mut alias = row("Web", "css-property", "prefix", "ref");
     alias.attributes = json!({"legacyAliasOf":"property"});
-    assert_eq!(classification::classify(&alias, true).role, Role::Alias);
+    assert_eq!(classification::classify(&alias).role, Role::Alias);
     for (name, role) in [
         ("Style.text", Role::Container),
         ("Style.debug", Role::Excluded),
@@ -161,7 +154,7 @@ fn conditions_aliases_and_debug_switches_do_not_expand_style_counts() {
         ("Style.allow_concurrent_scroll", Role::Condition),
     ] {
         assert_eq!(
-            classification::classify(&row("GPUI", "gpui-field", name, "a"), false).role,
+            classification::classify(&row("GPUI", "gpui-field", name, "a")).role,
             role
         );
     }
@@ -205,16 +198,13 @@ fn compose_identity_requires_a_public_owner_and_the_whole_kotlin_signature() {
         api.attributes["kotlin"][key] = other;
         assert!(index.candidates(&api).is_empty(), "{key}");
         if key == "public" {
-            assert_eq!(classification::classify(&api, true).role, Role::Excluded);
+            assert_eq!(classification::classify(&api).role, Role::Excluded);
         }
         api.attributes["kotlin"][key] = old;
     }
     api.attributes = Value::Null;
     assert!(index.candidates(&api).is_empty());
-    assert_eq!(
-        classification::classify(&api, false).role,
-        Role::Unclassified
-    );
+    assert_eq!(classification::classify(&api).role, Role::Unclassified);
 }
 
 #[test]
@@ -251,7 +241,7 @@ fn webref_terms_do_not_inflate_screen_properties() {
         ("css-descriptor", "@font-face/font-style", Role::Style),
         ("css-descriptor", "@future/width", Role::Unclassified),
     ] {
-        let decision = classification::classify(&row("Web", kind, name, "site"), false);
+        let decision = classification::classify(&row("Web", kind, name, "site"));
         assert_eq!(decision.role, role);
     }
     let speech = row(
@@ -260,7 +250,7 @@ fn webref_terms_do_not_inflate_screen_properties() {
         "speak",
         "https://drafts.csswg.org/css-speech-1/#propdef-speak",
     );
-    assert_eq!(classification::classify(&speech, true).role, Role::Excluded);
+    assert_eq!(classification::classify(&speech).role, Role::Excluded);
     let mut link = Link::default();
     link.compiled_lines.insert(14);
     let stage = link.stages(true);
@@ -331,10 +321,8 @@ fn android_resource_groups_are_not_the_entire_style_surface() {
     ] {
         let mut record = row("Android", kind, &format!("R.attr.{name}"), name);
         record.attributes = json!({"declarations":[{"owner":null},{"owner":owner}]});
-        for mapped in [false, true] {
-            let decision = classification::classify(&record, mapped);
-            assert_eq!(decision.role, role, "{name}");
-        }
+        let decision = classification::classify(&record);
+        assert_eq!(decision.role, role, "{name}");
     }
 }
 
@@ -425,5 +413,66 @@ fn android_referenced_colors_do_not_turn_selections_into_paint() {
             .by_member
             .insert(member.id.clone(), super::Set::from([color.id.clone()]));
         assert_eq!(resources.roles(&member).expect("related role").role, role);
+    }
+}
+
+#[test]
+fn a_converter_cannot_promote_an_unclassified_declaration() {
+    for (platform, kind, path) in [
+        ("iOS", "swift.property", "UIKit.Example.isActive"),
+        ("Qt", "qml-property", "QUnknown.color"),
+        ("Flutter", "dart-field", "example.MyType.color"),
+        ("GTK", "gir-property", "Model.color"),
+        ("Compose", "compose-method", "example.padding"),
+        ("WinUI", "winui-property", "Example.Brush"),
+    ] {
+        let mut r = row(platform, kind, path, "member");
+        r.attributes = json!({"type":"Color","kotlin":{"public":true}});
+        for mapping in ["unchecked", "converter:backgroundColor"] {
+            r.mapping = Some(mapping.into());
+            assert_eq!(
+                classification::classify(&r).role,
+                Role::Unclassified,
+                "{path}"
+            );
+        }
+    }
+}
+
+#[test]
+fn dart_constants_are_values_and_state_types_keep_their_condition() {
+    let mut r = row("Flutter", "dart-field", "material.Colors.orange", "member");
+    r.attributes = json!({"static":true,"const":true,"type":"Color"});
+    assert_eq!(classification::classify(&r).role, Role::Value);
+    r.path = "material.ButtonStyle.foregroundColor".into();
+    r.attributes = json!({"type":"WidgetStateProperty<Color?>?"});
+    assert_eq!(
+        classification::classify(&r).surface,
+        Some("dart-state-style")
+    );
+    r.attributes = json!({"type":"Color?"});
+    assert_eq!(
+        classification::classify(&r).surface,
+        Some("dart-style-member")
+    );
+    r.attributes = json!({"type":"ValueChanged<Color>"});
+    assert_eq!(classification::classify(&r).role, Role::Unclassified);
+}
+
+#[test]
+fn modifier_style_requires_the_public_receiver_and_result() {
+    let mut r = row("Compose", "compose-method", "example.method", "member");
+    r.attributes = json!({"kotlin":{"public":true,"role":"function","member":"padding",
+      "owner":"androidx.compose.foundation.layout.PaddingKt","receiver":"androidx.compose.ui.Modifier",
+      "result":"androidx.compose.ui.Modifier"}});
+    assert_eq!(classification::classify(&r).surface, Some("modifier"));
+    for field in ["member", "owner", "receiver", "result", "role"] {
+        let old = r.attributes["kotlin"][field].take();
+        assert_eq!(
+            classification::classify(&r).role,
+            Role::Unclassified,
+            "{field}"
+        );
+        r.attributes["kotlin"][field] = old;
     }
 }

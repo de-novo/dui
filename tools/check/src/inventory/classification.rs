@@ -1,6 +1,10 @@
 //! Classify declarations, independently of the presence of a converter.
 //! A declaration can participate in a style without being an assignable property.
 mod android;
+mod apple;
+mod desktop;
+#[cfg(test)]
+mod tests;
 use super::facts::Declaration;
 use serde::Serialize;
 
@@ -39,7 +43,7 @@ pub(super) const fn surface(name: &'static str, reason: &'static str) -> Decisio
     }
 }
 
-pub fn classify(d: &Declaration, mapped: bool) -> Decision {
+pub fn classify(d: &Declaration) -> Decision {
     let path = d.path.as_str();
     let attr = &d.attributes;
     match (d.platform.as_str(), d.kind.as_str()) {
@@ -49,13 +53,8 @@ pub fn classify(d: &Declaration, mapped: bool) -> Decision {
         ("GTK", "gir-member") => decide(Role::Value, "enum-or-flag"),
         ("Qt", "qml-type") => decide(Role::Container, "qml-component"),
         ("Qt", "qml-enum") => decide(Role::Value, "qml-enumeration"),
-        ("Qt", "qml-property")
-            if attr["receivers"].as_array().is_none_or(Vec::is_empty) && !mapped =>
-        {
-            decide(
-                Role::Unclassified,
-                "check-grouped-attached-or-private-property",
-            )
+        ("Qt", "qml-property") | ("GTK", "gir-property") | ("WinUI", "winui-property") => {
+            desktop::property(d)
         }
         ("WinUI", "winui-identifier") => decide(Role::Alias, "dependency-property-identifier"),
         ("WinUI", "winui-type") | ("Flutter", "dart-class") => {
@@ -87,6 +86,12 @@ pub fn classify(d: &Declaration, mapped: bool) -> Decision {
         ("GPUI", "gpui-variant") => decide(Role::Value, "style-enum-variant"),
         ("GPUI", "gpui-highlight") => surface("highlight-field", "text-run-override"),
         ("Flutter", "dart-enum-value") => decide(Role::Value, "enum-constant"),
+        ("Flutter", "dart-field") if attr["const"] == true && attr["static"] == true => {
+            // A static SDK constant (for example an icon glyph) is not another
+            // assignable setting. The declaration stays available for value lookup.
+            decide(Role::Value, "static-dart-constant")
+        }
+        ("Flutter", "dart-field" | "dart-setter") if attr["static"] != true => dart_input(d),
         ("Flutter", "dart-parameter") if attr["fieldFormal"] == true => {
             decide(Role::Alias, "constructor-field-initializer")
         }
@@ -107,19 +112,7 @@ pub fn classify(d: &Declaration, mapped: bool) -> Decision {
         ("Compose", _) if attr["kotlin"]["public"] == false => {
             decide(Role::Excluded, "non-public-kotlin-declaration-or-owner")
         }
-        ("Compose", _) if attr["kotlin"]["public"] == true => {
-            if mapped {
-                decide(
-                    Role::Style,
-                    "public-kotlin-declaration-with-model-destination",
-                )
-            } else {
-                decide(
-                    Role::Unclassified,
-                    "public-kotlin-screen-effect-not-reviewed",
-                )
-            }
-        }
+        ("Compose", _) if attr["kotlin"]["public"] == true => modifier(d),
         ("Compose", "compose-field" | "compose-ctor" | "compose-method") => {
             decide(Role::Unclassified, "jvm-abi-is-not-kotlin-source-identity")
         }
@@ -130,9 +123,10 @@ pub fn classify(d: &Declaration, mapped: bool) -> Decision {
         ("iOS" | "macOS", "swift.class" | "swift.enum" | "swift.struct" | "swift.protocol") => {
             decide(Role::Container, "declaring-type")
         }
-        // Count these as evidence of a visible input only at the proven
-        // declaration. No completeness claim for the owner's SDK family.
-        _ if mapped => decide(Role::Style, "published-declaration-with-model-destination"),
+        ("iOS" | "macOS", "swift.typealias") => decide(Role::Alias, "swift-type-alias"),
+        ("iOS" | "macOS", "swift.property" | "swift.method") if attr["available"] == true => {
+            apple::member(d)
+        }
         _ => decide(Role::Unclassified, "screen-effect-not-reviewed"),
     }
 }
@@ -239,4 +233,178 @@ fn web(d: &Declaration) -> Decision {
         },
         _ => decide(Role::Unclassified, "unknown-webref-category"),
     }
+}
+
+// These decisions use only declaration facts. A common word such as "color"
+// outside a reviewed SDK type group is insufficient.
+fn dart_input(d: &Declaration) -> Decision {
+    let attrs = &d.attributes;
+    let Some((owner, member)) = d.path.rsplit_once('.') else {
+        return decide(Role::Unclassified, "no-declaring-type");
+    };
+    let library = owner.split('.').next();
+    let ty = attrs["type"].as_str().unwrap_or("").trim_end_matches('?');
+    match (library, ty) {
+        (
+            Some("material" | "cupertino" | "widgets" | "painting" | "rendering" | "dart:ui"),
+            "Color"
+            | "MaterialColor"
+            | "MaterialAccentColor"
+            | "CupertinoDynamicColor"
+            | "ColorScheme"
+            | "TextStyle"
+            | "TextTheme"
+            | "BoxFit"
+            | "BorderSide"
+            | "Border"
+            | "BoxBorder"
+            | "BorderRadius"
+            | "BorderRadiusGeometry"
+            | "ShapeBorder"
+            | "OutlinedBorder"
+            | "BoxShape"
+            | "Decoration"
+            | "DecorationImage"
+            | "Gradient"
+            | "Alignment"
+            | "AlignmentGeometry"
+            | "EdgeInsetsGeometry"
+            | "EdgeInsets"
+            | "EdgeInsetsDirectional"
+            | "BoxConstraints"
+            | "BlendMode"
+            | "TextDecoration"
+            | "TextAlign"
+            | "TextOverflow"
+            | "FontWeight"
+            | "FontStyle"
+            | "TextHeightBehavior"
+            | "StrutStyle"
+            | "ImageRepeat"
+            | "TileMode"
+            | "FilterQuality"
+            | "Clip"
+            | "StrokeCap"
+            | "StrokeJoin"
+            | "PaintingStyle"
+            | "TextBaseline"
+            | "ImageFilter"
+            | "ColorFilter"
+            | "MaskFilter"
+            | "IconThemeData"
+            | "AxisDirection"
+            | "MainAxisAlignment"
+            | "MainAxisSize"
+            | "CrossAxisAlignment"
+            | "WrapAlignment"
+            | "WrapCrossAlignment"
+            | "StackFit"
+            | "FlexFit"
+            | "VerticalDirection",
+        ) => surface("dart-style-member", "declared-presentation-type"),
+        (
+            Some("material" | "cupertino" | "widgets" | "rendering" | "painting"),
+            "WidgetStateProperty<Color?>"
+            | "WidgetStateProperty<TextStyle?>"
+            | "WidgetStateProperty<BorderSide?>"
+            | "WidgetStateProperty<OutlinedBorder?>"
+            | "WidgetStateProperty<EdgeInsetsGeometry?>",
+        ) => surface("dart-state-style", "declared-state-presentation-type"),
+        (
+            Some("material" | "cupertino" | "widgets" | "painting" | "rendering"),
+            "double" | "int",
+        ) if matches!(
+            member,
+            "fontSize"
+                | "letterSpacing"
+                | "wordSpacing"
+                | "borderWidth"
+                | "strokeWidth"
+                | "strokeAlign"
+                | "elevation"
+                | "disabledElevation"
+                | "hoverElevation"
+                | "focusElevation"
+                | "highlightElevation"
+                | "iconSize"
+                | "indicatorWeight"
+                | "runSpacing"
+                | "mainAxisSpacing"
+                | "crossAxisSpacing"
+        ) =>
+        {
+            surface("dart-style-member", "numeric-style-measure")
+        }
+        _ => decide(Role::Unclassified, "dart-member-effect-not-reviewed"),
+    }
+}
+
+fn modifier(d: &Declaration) -> Decision {
+    let k = &d.attributes["kotlin"];
+    let owner = k["owner"].as_str().unwrap_or("");
+    let member = k["member"].as_str().unwrap_or("");
+    let modifier = "androidx.compose.ui.Modifier";
+    if k["role"] == "function"
+        && k["receiver"] == modifier
+        && k["result"] == modifier
+        && (owner.starts_with("androidx.compose.foundation.")
+            || owner.starts_with("androidx.compose.ui."))
+        && matches!(
+            member,
+            "alpha"
+                | "background"
+                | "border"
+                | "clip"
+                | "clipToBounds"
+                | "shadow"
+                | "dropShadow"
+                | "innerShadow"
+                | "blur"
+                | "graphicsLayer"
+                | "scale"
+                | "rotate"
+                | "absoluteOffset"
+                | "offset"
+                | "padding"
+                | "absolutePadding"
+                | "paddingFromBaseline"
+                | "defaultMinSize"
+                | "aspectRatio"
+                | "size"
+                | "sizeIn"
+                | "width"
+                | "height"
+                | "widthIn"
+                | "heightIn"
+                | "requiredSize"
+                | "requiredSizeIn"
+                | "requiredWidth"
+                | "requiredHeight"
+                | "requiredWidthIn"
+                | "requiredHeightIn"
+                | "fillMaxSize"
+                | "fillMaxWidth"
+                | "fillMaxHeight"
+                | "wrapContentSize"
+                | "wrapContentWidth"
+                | "wrapContentHeight"
+                | "zIndex"
+                | "windowInsetsPadding"
+                | "imePadding"
+                | "safeDrawingPadding"
+                | "statusBarsPadding"
+                | "systemBarsPadding"
+                | "navigationBarsPadding"
+                | "displayCutoutPadding"
+                | "waterfallPadding"
+                | "safeGesturesPadding"
+                | "safeContentPadding"
+        )
+    {
+        return surface("modifier", "public-presentation-modifier");
+    }
+    decide(
+        Role::Unclassified,
+        "public-kotlin-screen-effect-not-reviewed",
+    )
 }
