@@ -1,6 +1,7 @@
 // Errors of the executed application, as evidence.
 import { types } from 'node:util';
 import { applicationStack } from '../application-stack.mjs';
+import { routeWorkerRejection, workerRejectionHandled } from '../dedicated/rejections.mts';
 import { moduleLoadErrors } from './artifacts.mjs';
 import { isDealtWith, observeExceptions, tellException, tellRejection } from './error-events.mts';
 import { window } from './sandbox.mjs';
@@ -70,6 +71,24 @@ function noteUncaught(record) {
   errors.push(record);
   uncaughtErrors.push(record);
 }
+// The owner can receive error metadata. Only bounded text from that
+// report belongs here, and the worker's exception stays in its realm.
+const WORKER_ERROR_CHARS = 4096;
+let workerErrorsKept = 0;
+function workerText(value) {
+  return typeof value === 'string' ? value.slice(0, WORKER_ERROR_CHARS).toWellFormed() : '';
+}
+function recordWorkerFailure(type, message, src) {
+  if (workerErrorsKept >= LOGGED_ERRORS_KEPT) return;
+  workerErrorsKept++;
+  noteUncaught({ type, message: workerText(message), src: workerText(src) });
+}
+export function recordWorkerError(message, src) {
+  recordWorkerFailure('worker-error', message, src);
+}
+function recordWorkerRejection(message, src) {
+  recordWorkerFailure('worker-unhandled-rejection', message, src);
+}
 /** Lists an error that the page is not told of. */
 export function recordUncaughtError(type, error) {
   const record = serializeError(error, { type });
@@ -84,12 +103,14 @@ export function installHostErrorHandlers() {
     else recordUncaughtError(type, error);
   });
   process.on('unhandledRejection', (reason, promise) => {
+    if (routeWorkerRejection(promise, reason, recordWorkerRejection)) return;
     const type = 'unhandledRejection';
     const record = serializeError(reason, { type });
     // Without a script that cannot be loaded the page is not what a browser shows.
     if (tellRejection(promise, reason) && !isRuntimeFault(record)) noteCaught(reason, record);
     else recordUncaughtError(type, reason);
   });
+  process.on('rejectionHandled', workerRejectionHandled);
 }
 
 function observeReportedErrors() {
