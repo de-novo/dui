@@ -27,6 +27,11 @@
       "source": "Measured by scripts/platforms/android-host with layoutlib, Material Components for Android 1.14.0, Android 17 (SDK 37.2, build CLR4.261002.059)",
       "options": []
     },
+    "android-shapes": {
+      "host": "android-shapes",
+      "source": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST",
+      "options": []
+    },
     "appkit": {
       "host": "appkit",
       "source": "Measured by scripts/platforms/appkit-host with Xcode 26.6 Build version 17F113, macOS SDK 26.5",
@@ -201,6 +206,11 @@
       "source": "Detached macOS AppKit controls, NSView Auto Layout and frame inputs painted by CARenderer",
       "options": []
     },
+    "mac-appkit-explicit-gaps": {
+      "host": "mac-appkit-explicit-gaps",
+      "source": "macOS 26.5 AppKit TextKit 1, explicit interline gaps in Droid Sans Fallback with zero intrinsic leading, archived 2026-12-27 KST",
+      "options": []
+    },
     "mac-catalyst-attributed-text@metrics": {
       "host": "mac-catalyst-attributed-text",
       "source": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift",
@@ -238,6 +248,11 @@
         "--scale",
         "2"
       ]
+    },
+    "swiftui-overflow-tiles": {
+      "host": "swiftui-overflow-tiles",
+      "source": "macOS 26.5 SwiftUI ImageRenderer, descendant tile visibility only, paired programs archived 2026-12-27 KST",
+      "options": []
     },
     "swiftui-safe-area": {
       "host": "swiftui-safe-area",
@@ -628,6 +643,62 @@
     "android-material2 style.fontExtentPadding=inherit": "same picture as the proven alert-dialog (dark) with font-extents",
     "android-material2 style.fontExtentPadding=none": "no visible effect in badge-8 (dark)",
     "android-material2 style.fontExtentPadding=token": "same picture as the proven alert-dialog (dark) with font-extents",
+    "android-shapes style.borderDashGap=length:cap": "same picture as the proven shape.gap_one (light) with 3 dp",
+    "android-shapes style.borderDashGap=length:ch": "same picture as the proven shape.gap_one (light) with 3 dp",
+    "android-shapes style.borderDashGap=length:ex": "same picture as the proven shape.gap_one (light) with 3 dp",
+    "android-shapes style.borderDashGap=length:ic": "same picture as the proven shape.gap_one (light) with 3 dp",
+    "android-shapes style.borderDashGap=length:lh": "same picture as the proven shape.gap_one (light) with 3 dp",
+    "android-shapes style.borderDashGap=length:rcap": "same picture as the proven shape.gap_one (light) with 3 dp",
+    "android-shapes style.borderDashGap=length:rch": "same picture as the proven shape.gap_one (light) with 3 dp",
+    "android-shapes style.borderDashGap=length:rex": "same picture as the proven shape.gap_one (light) with 3 dp",
+    "android-shapes style.borderDashGap=length:ric": "same picture as the proven shape.gap_one (light) with 3 dp",
+    "android-shapes style.borderDashGap=length:rlh": "same picture as the proven shape.gap_one (light) with 3 dp",
+    "android-shapes style.borderDashLength=length:cap": "same picture as the proven shape.dash_one (light) with 7 dp",
+    "android-shapes style.borderDashLength=length:ch": "same picture as the proven shape.dash_one (light) with 7 dp",
+    "android-shapes style.borderDashLength=length:ex": "same picture as the proven shape.dash_one (light) with 7 dp",
+    "android-shapes style.borderDashLength=length:ic": "same picture as the proven shape.dash_one (light) with 7 dp",
+    "android-shapes style.borderDashLength=length:lh": "same picture as the proven shape.dash_one (light) with 7 dp",
+    "android-shapes style.borderDashLength=length:rcap": "same picture as the proven shape.dash_one (light) with 7 dp",
+    "android-shapes style.borderDashLength=length:rch": "same picture as the proven shape.dash_one (light) with 7 dp",
+    "android-shapes style.borderDashLength=length:rex": "same picture as the proven shape.dash_one (light) with 7 dp",
+    "android-shapes style.borderDashLength=length:ric": "same picture as the proven shape.dash_one (light) with 7 dp",
+    "android-shapes style.borderDashLength=length:rlh": "same picture as the proven shape.dash_one (light) with 7 dp",
+    "android-shapes style.overflowClipRadius=auto": "shown in shape.round_2_one_auto (light)",
+    "android-shapes style.overflowClipRadius=clamp": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=inherit": "same picture as the proven shape.clip_2_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:cap": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:ch": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:cqb": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:cqh": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:cqi": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:cqmax": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:cqmin": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:cqw": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:dp": "shown in shape.clip_one (light)",
+    "android-shapes style.overflowClipRadius=length:dvh": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:dvw": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:em": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:ex": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:ic": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:lh": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:lvh": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:lvw": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:pt": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:px": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:rcap": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:rch": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:rem": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:rex": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:ric": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:rlh": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:sp": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:svh": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:svw": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:vh": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:vmax": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:vmin": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=length:vw": "same picture as the proven shape.clip_one (light) with 16 dp",
+    "android-shapes style.overflowClipRadius=token": "same picture as the proven shape.clip_2_one (light) with 16 dp",
     "appkit style.cornerBottomLeftShape=continuous": "no visible effect in menu (dark-inactive)",
     "appkit style.cornerBottomRightShape=continuous": "no visible effect in menu (dark-inactive)",
     "appkit style.cornerTopLeftShape=continuous": "no visible effect in menu (dark-inactive)",
@@ -2331,6 +2402,16 @@
     "mac-appkit-detached-controls style.opticalInsetTop=inherit": "same picture as the proven detached AppKit opticalInsetTop (alignment rectangles in both directions) with the child inheriting each setting",
     "mac-appkit-detached-controls style.top=inherit": "same picture as the proven detached AppKit top (frame origin) with the child inheriting each setting",
     "mac-appkit-detached-controls style.zIndex=inherit": "same picture as the proven detached AppKit zIndex (overlapping layers) with the child inheriting each setting",
+    "mac-appkit-explicit-gaps style.fontLeading=length:cap": "same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in cap",
+    "mac-appkit-explicit-gaps style.fontLeading=length:ch": "same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in ch",
+    "mac-appkit-explicit-gaps style.fontLeading=length:ex": "same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in ex",
+    "mac-appkit-explicit-gaps style.fontLeading=length:ic": "same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in ic",
+    "mac-appkit-explicit-gaps style.fontLeading=length:lh": "same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in lh",
+    "mac-appkit-explicit-gaps style.fontLeading=length:rcap": "same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in rcap",
+    "mac-appkit-explicit-gaps style.fontLeading=length:rch": "same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in rch",
+    "mac-appkit-explicit-gaps style.fontLeading=length:rex": "same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in rex",
+    "mac-appkit-explicit-gaps style.fontLeading=length:ric": "same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in ric",
+    "mac-appkit-explicit-gaps style.fontLeading=length:rlh": "same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in rlh",
     "mac-catalyst-attributed-text@metrics style.fixedGlyphAdvance=length:cap": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
     "mac-catalyst-attributed-text@metrics style.fixedGlyphAdvance=length:ch": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
     "mac-catalyst-attributed-text@metrics style.fixedGlyphAdvance=length:ex": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
@@ -2417,6 +2498,41 @@
     "swiftui-corners@2x style.cornerBottomRightShape=continuous": "shown in constrained-continuous (light)",
     "swiftui-corners@2x style.cornerTopLeftShape=continuous": "shown in constrained-continuous (light)",
     "swiftui-corners@2x style.cornerTopRightShape=continuous": "shown in constrained-continuous (light)",
+    "swiftui-overflow-tiles style.overflowClipRadius=clamp": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as clamp",
+    "swiftui-overflow-tiles style.overflowClipRadius=inherit": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as inherit",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:cap": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:cap",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:ch": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:ch",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:cqb": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:cqb",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:cqh": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:cqh",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:cqi": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:cqi",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:cqmax": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:cqmax",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:cqmin": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:cqmin",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:cqw": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:cqw",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:dp": "shown in SwiftUI descendant tiles clipped at 40 and 88 pt",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:dvh": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:dvh",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:dvw": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:dvw",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:em": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:em",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:ex": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:ex",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:ic": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:ic",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:lh": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:lh",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:lvh": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:lvh",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:lvw": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:lvw",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:pt": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:pt",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:px": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:px",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:rcap": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:rcap",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:rch": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:rch",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:rem": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:rem",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:rex": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:rex",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:ric": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:ric",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:rlh": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:rlh",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:sp": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:sp",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:svh": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:svh",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:svw": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:svw",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:vh": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:vh",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:vmax": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:vmax",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:vmin": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:vmin",
+    "swiftui-overflow-tiles style.overflowClipRadius=length:vw": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as length:vw",
+    "swiftui-overflow-tiles style.overflowClipRadius=token": "same picture as the proven SwiftUI overflow tiles with 40 and 88 pt expressed as token",
     "swiftui-safe-area style.safeAreaInsets=all": "shown in SwiftUI ignoring all with asymmetric container insets and no keyboard",
     "swiftui-safe-area style.safeAreaInsets=bottom": "shown in SwiftUI ignoring bottom with asymmetric container insets and no keyboard",
     "swiftui-safe-area style.safeAreaInsets=container": "shown in SwiftUI ignoring container with asymmetric container insets and no keyboard",
@@ -2826,6 +2942,342 @@
     "uikit@2x style.surfaceLighting=none": "no visible effect in button.glass-large (dark-inactive)"
   },
   "series": {
+    "android-shapes style.borderDashGap=length:cap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.borderDashGap=length:ch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.borderDashGap=length:ex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.borderDashGap=length:ic": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.borderDashGap=length:lh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.borderDashGap=length:rcap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.borderDashGap=length:rch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.borderDashGap=length:rex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.borderDashGap=length:ric": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.borderDashGap=length:rlh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.borderDashLength=length:cap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.borderDashLength=length:ch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.borderDashLength=length:ex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.borderDashLength=length:ic": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.borderDashLength=length:lh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.borderDashLength=length:rcap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.borderDashLength=length:rch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.borderDashLength=length:rex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.borderDashLength=length:ric": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.borderDashLength=length:rlh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=auto": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=clamp": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=inherit": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:cap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:ch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:cqb": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:cqh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:cqi": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:cqmax": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:cqmin": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:cqw": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:dp": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:dvh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:dvw": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:em": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:ex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:ic": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:lh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:lvh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:lvw": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:pt": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:px": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:rcap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:rch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:rem": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:rex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:ric": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:rlh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:sp": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:svh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:svw": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:vh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:vmax": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:vmin": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=length:vw": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "android-shapes style.overflowClipRadius=token": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
     "appkit-replicators style.repeatedCopyColor=inherit": {
       "1440x920@1x": "equal",
       "1440x920@2x": "equal",
@@ -4134,6 +4586,66 @@
       "390x844@1x": "equal",
       "390x844@2x": "equal"
     },
+    "mac-appkit-explicit-gaps style.fontLeading=length:cap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-explicit-gaps style.fontLeading=length:ch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-explicit-gaps style.fontLeading=length:ex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-explicit-gaps style.fontLeading=length:ic": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-explicit-gaps style.fontLeading=length:lh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-explicit-gaps style.fontLeading=length:rcap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-explicit-gaps style.fontLeading=length:rch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-explicit-gaps style.fontLeading=length:rex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-explicit-gaps style.fontLeading=length:ric": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-explicit-gaps style.fontLeading=length:rlh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
     "mac-catalyst-attributed-text style.fixedGlyphAdvance=length:cap": {
       "1440x920@1x": "equal",
       "1440x920@2x": "equal",
@@ -4597,6 +5109,216 @@
       "390x844@2x": "equal"
     },
     "swiftui-concentric-tiles style.concentricCornerMinimum=length:rlh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=clamp": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=inherit": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:cap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:ch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:cqb": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:cqh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:cqi": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:cqmax": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:cqmin": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:cqw": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:dp": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:dvh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:dvw": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:em": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:ex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:ic": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:lh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:lvh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:lvw": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:pt": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:px": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:rcap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:rch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:rem": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:rex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:ric": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:rlh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:sp": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:svh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:svw": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:vh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:vmax": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:vmin": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=length:vw": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-overflow-tiles style.overflowClipRadius=token": {
       "1440x920@1x": "equal",
       "1440x920@2x": "equal",
       "390x844@1x": "equal",

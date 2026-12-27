@@ -27198,219 +27198,291 @@
     },
     {
       "cell": "style.overflowClipRadius=length:px",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:rem",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:em",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:pt",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:dp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: dui's picture of shape.clip_one (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.overflowClipRadius=length:vw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:vh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:svw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:svh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:lvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:lvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:dvw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:dvh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:vmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:vmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:cqw",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:cqh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:cqi",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:cqb",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:cqmin",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:cqmax",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=length:sp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=clamp",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=auto",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: dui's picture of shape.round_2_one_auto (light) is equal to the host's, and drawing it without the value changes it"
     },
     {
       "cell": "style.overflowClipRadius=inherit",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_2_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=token",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android rounded clip of twelve descendant tiles, excluding filled edge coverage",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.clip_2_one (light) with 16 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.overflowClipRadius=unresolved",
@@ -56234,63 +56306,83 @@
     },
     {
       "cell": "style.fontLeading=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "AppKit three-line text with explicit 8 and 16 point gaps, excluding system leading",
+      "fixture": ".github/pr-evidence/apple-lines/scores.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "macOS 26.5 AppKit TextKit 1, explicit interline gaps in Droid Sans Fallback with zero intrinsic leading, archived 2026-12-27 KST: same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in ch, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "AppKit three-line text with explicit 8 and 16 point gaps, excluding system leading",
+      "fixture": ".github/pr-evidence/apple-lines/scores.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "macOS 26.5 AppKit TextKit 1, explicit interline gaps in Droid Sans Fallback with zero intrinsic leading, archived 2026-12-27 KST: same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in ex, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "AppKit three-line text with explicit 8 and 16 point gaps, excluding system leading",
+      "fixture": ".github/pr-evidence/apple-lines/scores.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "macOS 26.5 AppKit TextKit 1, explicit interline gaps in Droid Sans Fallback with zero intrinsic leading, archived 2026-12-27 KST: same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in cap, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "AppKit three-line text with explicit 8 and 16 point gaps, excluding system leading",
+      "fixture": ".github/pr-evidence/apple-lines/scores.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "macOS 26.5 AppKit TextKit 1, explicit interline gaps in Droid Sans Fallback with zero intrinsic leading, archived 2026-12-27 KST: same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in ic, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "AppKit three-line text with explicit 8 and 16 point gaps, excluding system leading",
+      "fixture": ".github/pr-evidence/apple-lines/scores.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "macOS 26.5 AppKit TextKit 1, explicit interline gaps in Droid Sans Fallback with zero intrinsic leading, archived 2026-12-27 KST: same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in lh, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "AppKit three-line text with explicit 8 and 16 point gaps, excluding system leading",
+      "fixture": ".github/pr-evidence/apple-lines/scores.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "macOS 26.5 AppKit TextKit 1, explicit interline gaps in Droid Sans Fallback with zero intrinsic leading, archived 2026-12-27 KST: same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in rlh, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "AppKit three-line text with explicit 8 and 16 point gaps, excluding system leading",
+      "fixture": ".github/pr-evidence/apple-lines/scores.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "macOS 26.5 AppKit TextKit 1, explicit interline gaps in Droid Sans Fallback with zero intrinsic leading, archived 2026-12-27 KST: same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in rex, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "AppKit three-line text with explicit 8 and 16 point gaps, excluding system leading",
+      "fixture": ".github/pr-evidence/apple-lines/scores.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "macOS 26.5 AppKit TextKit 1, explicit interline gaps in Droid Sans Fallback with zero intrinsic leading, archived 2026-12-27 KST: same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in rch, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "AppKit three-line text with explicit 8 and 16 point gaps, excluding system leading",
+      "fixture": ".github/pr-evidence/apple-lines/scores.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "macOS 26.5 AppKit TextKit 1, explicit interline gaps in Droid Sans Fallback with zero intrinsic leading, archived 2026-12-27 KST: same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in rcap, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "AppKit three-line text with explicit 8 and 16 point gaps, excluding system leading",
+      "fixture": ".github/pr-evidence/apple-lines/scores.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "macOS 26.5 AppKit TextKit 1, explicit interline gaps in Droid Sans Fallback with zero intrinsic leading, archived 2026-12-27 KST: same picture as the proven TextKit explicit gaps with 8 and 16 pt expressed in ric, whose picture is equal to the host's"
     },
     {
       "cell": "style.fontLeading=length:pt",
@@ -60812,63 +60904,83 @@
     },
     {
       "cell": "style.borderDashLength=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.dash_one (light) with 7 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashLength=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.dash_one (light) with 7 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashLength=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.dash_one (light) with 7 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashLength=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.dash_one (light) with 7 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashLength=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.dash_one (light) with 7 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashLength=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.dash_one (light) with 7 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashLength=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.dash_one (light) with 7 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashLength=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.dash_one (light) with 7 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashLength=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.dash_one (light) with 7 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashLength=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.dash_one (light) with 7 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashLength=length:pt",
@@ -61084,63 +61196,83 @@
     },
     {
       "cell": "style.borderDashGap=length:ch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.gap_one (light) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashGap=length:ex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.gap_one (light) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashGap=length:cap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.gap_one (light) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashGap=length:ic",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.gap_one (light) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashGap=length:lh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.gap_one (light) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashGap=length:rlh",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.gap_one (light) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashGap=length:rex",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.gap_one (light) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashGap=length:rch",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.gap_one (light) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashGap=length:rcap",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.gap_one (light) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashGap=length:ric",
-      "status": "unsupported",
-      "reason": "no-official-renderer-proof",
-      "detail": "Chrome cannot draw this value, so no picture of Chrome proves it; this says nothing about whether dui draws it; no host picture uses it"
+      "status": "supported",
+      "mapping": "Android explicit dash length or gap at fixed stroke width and fixed companion parameter",
+      "fixture": ".github/pr-evidence/android-shapes/host.tsv",
+      "check": "cargo run --locked --quiet -p dui-check -- shape-controls",
+      "detail": "Android layoutlib 17.1.1, Canvas clip tiles and GradientDrawable dashed strokes, paired programs archived 2026-12-27 KST: same picture as the proven shape.gap_one (light) with 3 dp, whose picture is equal to the host's"
     },
     {
       "cell": "style.borderDashGap=length:pt",
