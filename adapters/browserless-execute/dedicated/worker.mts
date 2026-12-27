@@ -8,7 +8,9 @@ import {
   classifyWorker,
 } from "../worker-rules.mts";
 import { define, recordMissingBrowserApi } from "../host/sandbox.mjs";
-import { recordThrown } from "../host/errors.mjs";
+import { recordThrown, recordWorkerError } from "../host/errors.mjs";
+import { runWithWorker } from "./rejections.mts";
+import { tellWorkerException } from "../host/error-events.mts";
 import { network, type NetworkFact, type WorkerRecord } from "../network/ledger.mjs";
 import {
   dropTimers,
@@ -18,6 +20,7 @@ import {
   TASK_PRIORITY_USER_VISIBLE,
 } from "../time/virtual-tasks.mjs";
 import { createScope } from "./scope.mts";
+import { dispatch, reportLocal } from "./events.mts";
 import {
   clone,
   receiver,
@@ -43,6 +46,7 @@ export function discardFrameWorkers(frame: Page) {
 function queue(owner: object, target: EventTarget, run: () => void) {
   enqueueVirtualTask(run, {
     owner,
+    hostCompletion: true,
     messageTarget: target,
     recurring: runningMessageTarget === target,
     kind: TASK_KIND_MESSAGE,
@@ -99,76 +103,96 @@ function open(
     if (!network.pending.includes(entry)) network.pending.push(entry);
     recordMissingBrowserApi("Worker");
   }
-  function errorEvent(error: unknown, load: boolean) {
+  function messageOf(error: unknown) {
+    try {
+      return String(error);
+    } catch {
+      return "Uncaught exception";
+    }
+  }
+  function listenerFailed(cause: unknown) {
+    recordThrown(cause, { type: "worker-listener-error", src: address.href }, page);
+  }
+  function errorEvent(message?: string) {
     evidence.errors++;
-    queue(page, outside, () => {
+    const details =
+      message === undefined ? undefined : { message, filename: address.href, cancelable: true };
+    queue(page, outside, async () => {
       if (command(op.DELIVER_OUT) !== op.DISPATCH) return;
-      const event = load
-        ? new page.Event("error", { cancelable: true })
-        : new page.ErrorEvent("error", {
-            message: String(error),
-            filename: address.href,
-            cancelable: true,
-          });
-      if (outside.dispatchEvent(event) && !load)
-        recordThrown(error, { type: "worker-error", src: address.href }, page);
+      if (
+        (await dispatch(outside, { type: "error", details }, listenerFailed)) &&
+        details &&
+        !tellWorkerException(page, details)
+      )
+        recordWorkerError(details.message, address.href);
     });
   }
   function error(error: unknown) {
     if (command(op.ERROR) !== op.REPORT_ERROR) return;
+    const message = messageOf(error);
     // A worker's own uncaught error handler may cancel propagation.
     // An exception from that handler cannot dispatch to it recursively.
     if (scope && !reporting) {
       reporting = true;
       try {
-        const event = new scope.ErrorEvent("error", {
-          error,
-          message: String(error),
-          filename: address.href,
-          cancelable: true,
-        });
-        if (!scope.dispatchEvent(event)) return;
+        if (
+          !reportLocal(scope, {
+            error,
+            message,
+            filename: address.href,
+            cancelable: true,
+          })
+        )
+          return;
       } finally {
         reporting = false;
       }
     }
-    errorEvent(error, false);
+    errorEvent(message);
   }
   function send(sender: Globals, value: unknown, transfer?: Transfer) {
     const data = clone(sender, value, transfer);
     if (command(op.FROM_WORKER) !== op.ENQUEUE) return;
-    queue(page, outside, () => {
+    queue(page, outside, async () => {
       if (command(op.DELIVER_OUT) === op.DISPATCH) {
+        await dispatch(outside, { type: "message", data: receivePage(data) }, listenerFailed);
         evidence.sent++;
-        outside.dispatchEvent(new page.MessageEvent("message", { data: receivePage(data) }));
       }
     });
   }
   function incoming(value: Packet) {
     const g = scope!;
-    queue(g, g, () => {
+    queue(g, g, async () => {
       if (command(op.DELIVER_IN) === op.DISPATCH) {
+        await dispatch(g, { type: "message", data: receiveWorker(value) }, error);
         evidence.received++;
-        g.dispatchEvent(new g.MessageEvent("message", { data: receiveWorker(value) }));
       }
     });
   }
-  function ready() {
-    if (state !== op.UNSUPPLIED) settle();
-    if (command(op.STARTED) !== op.ENABLE) return;
+  function enable(event: number) {
+    if (command(event) !== op.ENABLE) return;
     for (const item of queued) incoming(item);
     queued.length = 0;
+  }
+  function ready() {
+    if (state !== op.UNSUPPLIED) settle();
+    enable(op.STARTED);
   }
   function failed(reason: unknown) {
     if (reason instanceof Unavailable) return unavailable(reason);
     if (state !== op.UNSUPPLIED) settle();
-    if (reason instanceof NoScript) {
-      if (command(op.LOAD_FAILED) === op.FAIL) {
-        discard();
-        errorEvent(reason, true);
-      }
+    const result =
+      reason instanceof NoScript
+        ? command(op.LOAD_FAILED)
+        : module
+          ? command(op.MODULE_ERROR)
+          : op.REPORT_ERROR;
+    if (result === op.FAIL) {
+      discard();
+      errorEvent();
       return;
     }
+    if (result !== op.REPORT_ERROR) return;
     error(reason);
     ready();
   }
@@ -187,9 +211,15 @@ function open(
       });
       scope = execution.global;
       receiveWorker = receiver(scope);
-      const promise = execution.start();
-      if (promise) promise.then(ready, failed);
-      else ready();
+      runWithWorker(scope, () => {
+        try {
+          const promise = execution.start(() => enable(op.EVALUATE_MODULE));
+          if (promise) promise.then(ready, failed);
+          else ready();
+        } catch (reason) {
+          failed(reason);
+        }
+      });
     } catch (reason) {
       failed(reason);
     }
@@ -221,6 +251,7 @@ function open(
 export function installDedicatedWorkers(page: Page) {
   const receive = receiver(page);
   const Type = page.TypeError;
+  const Exception = page.DOMException;
   const jobs = new Set<Job>();
   owned.set(page, jobs);
   const instances = new WeakMap<object, Job>();
@@ -255,7 +286,7 @@ export function installDedicatedWorkers(page: Page) {
       try {
         address = new URL(url, page.document.baseURI);
       } catch {
-        throw new page.DOMException("Invalid worker URL", "SyntaxError");
+        throw new Exception("Invalid worker URL", "SyntaxError");
       }
       const job = open(page, this, address, name, kind === op.MODULE, receive);
       jobs.add(job);

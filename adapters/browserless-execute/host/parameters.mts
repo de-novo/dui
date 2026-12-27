@@ -2,6 +2,8 @@
 // Live values never leave this JS realm. Do not use a JS for-of loop here:
 // it would look up the iterator again and close it on abrupt conversion.
 import idl from "whatwg-url/webidl2js-wrapper.js";
+// @ts-expect-error The DOM host does not provide types for its Web IDL registry.
+import utils from "jsdom/lib/generated/idl/utils.js";
 import { params, rules } from "../worker-rules.mts";
 
 type Page = Pick<
@@ -35,7 +37,16 @@ export function bindParameters(page: Page) {
   const toWellFormed = get(page.String.prototype, "toWellFormed") as () => string;
   const coerce = (value: unknown) => apply(toWellFormed, apply(concat, "", [value as string]), []);
   const ObjectType = page.Object;
-  const Original = page.URLSearchParams;
+  // Web IDL conversions use the realm's intrinsics, even if the application
+  // subsequently replaces those global properties. Keep the page's binding
+  // registry so URL.searchParams and the constructor share one prototype.
+  const realm = Object.create(page, {
+    [utils.ctorRegistrySymbol]: { value: Reflect.get(page, utils.ctorRegistrySymbol) },
+    TypeError: { value: Type },
+    String: { value: page.String },
+  }) as Page;
+  idl.URLSearchParams.install(realm, ["Window", "Worker"]);
+  const Original = realm.URLSearchParams;
   function convert(input: unknown) {
     let state = rules.dui_params(params.INPUT, tag(input), 0);
     const rows = { source: input } as Frame;

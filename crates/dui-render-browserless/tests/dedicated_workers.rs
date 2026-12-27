@@ -4,8 +4,16 @@ use dui_render_browserless::BrowserlessRenderer;
 use serde_json::{Value, json};
 use std::fs;
 
+#[path = "dedicated_workers/event_tasks.rs"]
+mod event_tasks;
+
 #[track_caller]
 fn assert_page(app: &str, scripts: &[(&str, &str)], expected: Value) -> Value {
+    assert_page_at("https://dui.invalid/", app, scripts, expected)
+}
+
+#[track_caller]
+fn assert_page_at(base: &str, app: &str, scripts: &[(&str, &str)], expected: Value) -> Value {
     let root = tempfile::tempdir().expect("built application");
     let html = root.path().join("index.html");
     fs::write(
@@ -31,7 +39,7 @@ function record(value) {
         .execute_browserless(&BrowserlessExecutionJob {
             artifact_root: root.path().to_owned(),
             html,
-            base_url: "https://dui.invalid/".into(),
+            base_url: base.into(),
             document_scripts: true,
             state: json!({"environment": {}}),
             ..BrowserlessExecutionJob::default()

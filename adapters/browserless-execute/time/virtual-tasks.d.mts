@@ -9,6 +9,7 @@ export declare function enqueueVirtualTask(
     kind: string;
     priority: number;
     recurring?: boolean;
+    hostCompletion?: boolean;
     messageTarget: object;
     owner: object;
   },

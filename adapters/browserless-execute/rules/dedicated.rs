@@ -7,18 +7,62 @@ use super::protocol::protocol;
 
 protocol! {
     NEW = 0, FETCHING = 1, EVALUATING = 2, READY = 3, CLOSED = 4,
-    TERMINATED = 5, FAILED = 6, UNSUPPLIED = 7, PHASE = 7,
+    TERMINATED = 5, FAILED = 6, UNSUPPLIED = 7, LINKED = 8, PHASE = 15,
 
     START = 0, ENTER = 1, STARTED = 2, FROM_PAGE = 3, FROM_WORKER = 4,
     DELIVER_IN = 5, DELIVER_OUT = 6, CLOSE = 7, TERMINATE = 8,
     LOAD_FAILED = 9, ERROR = 10, UNAVAILABLE = 11, TIMER = 12,
+    EVALUATE_MODULE = 13, MODULE_ERROR = 14,
 
-    NOOP = 0, FETCH = 8, RUN = 16, BUFFER = 24, ENABLE = 32, ENQUEUE = 40,
-    DISPATCH = 48, DISCARD = 56, REPORT_ERROR = 64, FAIL = 72, BLOCK = 80,
-    INVALID = 88,
+    NOOP = 0, FETCH = 16, RUN = 32, BUFFER = 48, ENABLE = 64, ENQUEUE = 80,
+    DISPATCH = 96, DISCARD = 112, REPORT_ERROR = 128, FAIL = 144, BLOCK = 160,
+    INVALID = 176,
 
     CREDENTIALS = 0, TYPE = 1, SCHEME = 2, SPECIFIER = 3, SCRIPT_MIME = 4,
     REJECT = 0, ACCEPT = 1, CLASSIC = 2, MODULE = 3, SECURE = 4,
+    TRUST = 5, IMPORT_TYPE = 6,
+
+    SKIP = 0, INVOKE = 1, REMOVE = 2, PASSIVE = 4,
+}
+
+// Dedicated workers in this runtime can only load supplied, same-origin
+// resources. Window and worker must agree on the origin's trustworthiness.
+// The URL host supplies the normalized scheme and hostname, without a port.
+fn trustworthy(input: &[u8]) -> bool {
+    let Ok(text) = std::str::from_utf8(input) else {
+        return false;
+    };
+    let Some((scheme, host)) = text.split_once("//") else {
+        return false;
+    };
+    match scheme {
+        "https:" | "wss:" | "file:" => true,
+        "http:" | "ws:" => {
+            let domain = host.strip_suffix('.').unwrap_or(host);
+            domain == "localhost"
+                || domain.ends_with(".localhost")
+                || host == "[::1]"
+                || host
+                    .parse::<std::net::Ipv4Addr>()
+                    .is_ok_and(|ip| ip.is_loopback())
+        }
+        _ => false,
+    }
+}
+
+// DOM §2.9. Each at-target phase takes its own listener snapshot. Removal
+// and abortion during an earlier callback still affect that snapshot.
+pub fn listener(
+    capturing: bool,
+    capture: bool,
+    registered: bool,
+    once: bool,
+    passive: bool,
+) -> u32 {
+    if !registered || capture != capturing {
+        return SKIP;
+    }
+    INVOKE | if once { REMOVE } else { 0 } | if passive { PASSIVE } else { 0 }
 }
 
 // Web IDL enum values are case sensitive. Unlike an attribute keyword,
@@ -34,6 +78,11 @@ pub fn classify(field: u32, text: Option<&[u8]>) -> u32 {
         (TYPE, b"classic") => CLASSIC,
         (SCHEME, b"https:") => SECURE,
         (SCHEME, b"http:") => ACCEPT,
+        (TRUST, input) if trustworthy(input) => SECURE,
+        // The default JS type cannot be requested with a type attribute.
+        // CSSStyleSheet is not exposed in this realm. Other valid module
+        // formats need an explicit unavailable outcome until we load them.
+        (IMPORT_TYPE, b"json" | b"text") => BLOCK,
         (SPECIFIER, spec) if url_like(spec) => ACCEPT,
         (SCRIPT_MIME, value) if javascript(value) => ACCEPT,
         _ => REJECT,
@@ -86,7 +135,7 @@ fn javascript(input: &[u8]) -> bool {
 // bounded job. Limit additional globals even before any script has started.
 const MAX_WORKERS_PER_JOB: u32 = 32;
 
-pub const STATUS: [&str; 8] = [
+pub const STATUS: [&str; 9] = [
     "new",
     "fetching",
     "evaluating",
@@ -95,29 +144,39 @@ pub const STATUS: [&str; 8] = [
     "terminated",
     "failed",
     "unsupplied",
+    "evaluating",
 ];
 
 pub fn step(phase: u32, event: u32, created: u32) -> u32 {
     match (phase, event) {
         (NEW, START) if created < MAX_WORKERS_PER_JOB => FETCHING | FETCH,
-        (NEW, START) | (FETCHING | EVALUATING | READY, UNAVAILABLE) => UNSUPPLIED | BLOCK,
+        (NEW, START) | (FETCHING | EVALUATING | LINKED | READY, UNAVAILABLE) => UNSUPPLIED | BLOCK,
         (FETCHING, ENTER) => EVALUATING | RUN,
         (EVALUATING, STARTED) => READY | ENABLE,
+        // HTML enables the ports once module evaluation begins. A module
+        // can wait for its first message, but a graph that never linked
+        // cannot accept one. An unfinished evaluation remains pending.
+        (EVALUATING, EVALUATE_MODULE) => LINKED | ENABLE,
+        (EVALUATING, MODULE_ERROR) => FAILED | FAIL,
+        (LINKED, MODULE_ERROR) => LINKED | REPORT_ERROR,
+        (LINKED, STARTED) => READY | NOOP,
         (FETCHING | EVALUATING, FROM_PAGE) => phase | BUFFER,
-        (READY, FROM_PAGE) | (EVALUATING | READY | CLOSED, FROM_WORKER) => phase | ENQUEUE,
-        (READY, DELIVER_IN)
-        | (EVALUATING | READY | CLOSED | FAILED, DELIVER_OUT)
-        | (EVALUATING | READY, TIMER) => phase | DISPATCH,
-        (EVALUATING | READY, CLOSE) => CLOSED | DISCARD,
-        (FETCHING | EVALUATING | READY | CLOSED | FAILED | UNSUPPLIED, TERMINATE) => {
+        (LINKED | READY, FROM_PAGE) | (EVALUATING | LINKED | READY | CLOSED, FROM_WORKER) => {
+            phase | ENQUEUE
+        }
+        (LINKED | READY, DELIVER_IN)
+        | (EVALUATING | LINKED | READY | CLOSED | FAILED, DELIVER_OUT)
+        | (EVALUATING | LINKED | READY, TIMER) => phase | DISPATCH,
+        (EVALUATING | LINKED | READY, CLOSE) => CLOSED | DISCARD,
+        (FETCHING | EVALUATING | LINKED | READY | CLOSED | FAILED | UNSUPPLIED, TERMINATE) => {
             TERMINATED | DISCARD
         }
         (FETCHING | EVALUATING, LOAD_FAILED) => FAILED | FAIL,
-        (READY | EVALUATING | CLOSED, ERROR) => phase | REPORT_ERROR,
+        (READY | EVALUATING | LINKED | CLOSED, ERROR) => phase | REPORT_ERROR,
         // close() discards incoming tasks. An outgoing task sent to the
         // page before the current script returns can still be delivered.
         // terminate() also cancels the connection to that page.
-        (TERMINATED | CLOSED | FAILED | UNSUPPLIED, ENTER..=TIMER) => phase | NOOP,
+        (TERMINATED | CLOSED | FAILED | UNSUPPLIED, ENTER..=MODULE_ERROR) => phase | NOOP,
         _ => INVALID,
     }
 }
@@ -125,6 +184,47 @@ pub fn step(phase: u32, event: u32, created: u32) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_loopback_origin_is_trustworthy_even_without_tls() {
+        for input in [
+            "https://example.com",
+            "wss://example.com",
+            "file://",
+            "http://localhost.",
+            "http://dev.localhost",
+            "http://127.0.0.1",
+            "http://127.254.13.3",
+            "ws://[::1]",
+        ] {
+            assert_eq!(classify(TRUST, Some(input.as_bytes())), SECURE, "{input}");
+        }
+        for input in [
+            "http://localhost.test",
+            "http://notlocalhost",
+            "http://127.1.1.1.test",
+            "http://128.0.0.1",
+            "http://[::2]",
+            "data://",
+            "http://127.2.3.256",
+        ] {
+            assert_eq!(classify(TRUST, Some(input.as_bytes())), REJECT, "{input}");
+        }
+        assert_eq!(classify(TRUST, None), REJECT);
+    }
+
+    #[test]
+    fn only_registered_listeners_run_in_their_own_phase() {
+        for capture in [true, false] {
+            assert_eq!(listener(capture, !capture, true, true, true), SKIP);
+            assert_eq!(listener(capture, capture, false, true, true), SKIP);
+            assert_eq!(listener(capture, capture, true, false, false), INVOKE);
+            assert_eq!(
+                listener(capture, capture, true, true, true),
+                INVOKE | REMOVE | PASSIVE
+            );
+        }
+    }
 
     #[test]
     fn only_declared_options_and_url_like_imports_are_accepted() {
@@ -157,6 +257,12 @@ mod tests {
         }
         assert_eq!(classify(SCHEME, Some(b"https:")), SECURE);
         assert_eq!(classify(SCHEME, Some(b"http:")), ACCEPT);
+        for kind in ["", "javascript", "javascript-or-wasm", "css", "bad"] {
+            assert_eq!(classify(IMPORT_TYPE, Some(kind.as_bytes())), REJECT);
+        }
+        for kind in ["json", "text"] {
+            assert_eq!(classify(IMPORT_TYPE, Some(kind.as_bytes())), BLOCK);
+        }
         assert_eq!(classify(SCHEME, Some(b"file:")), REJECT);
     }
 
@@ -197,6 +303,25 @@ mod tests {
     }
 
     #[test]
+    fn a_linking_failure_and_an_async_evaluation_have_different_ports() {
+        assert_eq!(step(EVALUATING, MODULE_ERROR, 0), FAILED | FAIL);
+        assert_eq!(step(FAILED, FROM_PAGE, 0), FAILED);
+        assert_eq!(step(EVALUATING, EVALUATE_MODULE, 0), LINKED | ENABLE);
+        for event in [FROM_PAGE, FROM_WORKER] {
+            assert_eq!(step(LINKED, event, 0), LINKED | ENQUEUE);
+        }
+        for event in [DELIVER_IN, DELIVER_OUT, TIMER] {
+            assert_eq!(step(LINKED, event, 0), LINKED | DISPATCH);
+        }
+        assert_eq!(step(LINKED, MODULE_ERROR, 0), LINKED | REPORT_ERROR);
+        assert_eq!(step(LINKED, STARTED, 0), READY);
+        assert_eq!(step(LINKED, TERMINATE, 0), TERMINATED | DISCARD);
+        assert_eq!(step(TERMINATED, EVALUATE_MODULE, 0), TERMINATED);
+        assert_eq!(step(LINKED, UNAVAILABLE, 0), UNSUPPLIED | BLOCK);
+        assert_eq!(step(LINKED, CLOSE, 0), CLOSED | DISCARD);
+    }
+
+    #[test]
     fn close_and_terminate_leave_different_queues_live() {
         assert_eq!(step(EVALUATING, CLOSE, 0), CLOSED | DISCARD);
         assert_eq!(step(CLOSED, STARTED, 0), CLOSED);
@@ -217,7 +342,8 @@ mod tests {
     #[test]
     fn no_implicit_success_when_the_scope_cannot_start() {
         assert_eq!(STATUS[READY as usize], "ready");
-        assert_eq!(STATUS.len(), PHASE as usize + 1);
+        assert_eq!(STATUS.len(), LINKED as usize + 1);
+        assert_eq!(STATUS[LINKED as usize], "evaluating");
         assert_eq!(step(NEW, START, MAX_WORKERS_PER_JOB - 1), FETCHING | FETCH);
         assert_eq!(step(NEW, START, MAX_WORKERS_PER_JOB), UNSUPPLIED | BLOCK);
         assert_eq!(step(NEW, START, u32::MAX), UNSUPPLIED | BLOCK);

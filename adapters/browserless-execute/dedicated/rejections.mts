@@ -15,7 +15,7 @@ import {
   TASK_KIND_MESSAGE,
   TASK_PRIORITY_USER_VISIBLE,
 } from "../time/virtual-tasks.mjs";
-import { attribute, type Globals } from "./messages.mts";
+import type { Globals } from "./messages.mts";
 
 type WorkerRealm = {
   global: Globals;
@@ -37,8 +37,6 @@ export function installWorkerRejections(global: Globals, src: string, active: ()
   rejectionEvent.install(global, ["Window"]);
   // Bundling can append a numeric suffix to the class name.
   Object.defineProperty(global.PromiseRejectionEvent, "name", { value: "PromiseRejectionEvent" });
-  attribute(global, "unhandledrejection");
-  attribute(global, "rejectionhandled");
   realms.set(global, { global, target: idl.implForWrapper(global), src, active });
 }
 

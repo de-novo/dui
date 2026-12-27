@@ -2,6 +2,8 @@
 // returned handles are in the host realm. Give the whole graph, including
 // cycles and views onto a shared backing buffer, to the receiving realm.
 import { attachments, type Packet } from "./serialization.mts";
+// @ts-expect-error The DOM host ships no declaration for its IDL brand.
+import errorEvent from "jsdom/lib/generated/idl/ErrorEvent.js";
 export { clone, type Packet } from "./serialization.mts";
 export type Globals = typeof globalThis & EventTarget;
 export type Transfer = Transferable[] | StructuredSerializeOptions;
@@ -79,10 +81,11 @@ export function attribute(
   validate?: (value: object) => unknown,
 ) {
   const handlers = new WeakMap<EventTarget, EventListener>();
+  const { addEventListener, removeEventListener } = target;
   function dispatch(this: EventTarget, value: Event) {
     const handler = handlers.get(this);
     if (!handler) return;
-    if (globalError) {
+    if (globalError && errorEvent.is(value)) {
       const error = value as ErrorEvent;
       if (
         Reflect.apply(handler, this, [
@@ -107,10 +110,10 @@ export function attribute(
       validate?.(this);
       const next = typeof value === "function" ? value : null;
       if (next) {
-        if (!handlers.has(this)) this.addEventListener(event, dispatch);
+        if (!handlers.has(this)) Reflect.apply(addEventListener, this, [event, dispatch]);
         handlers.set(this, next);
       } else if (handlers.delete(this)) {
-        this.removeEventListener(event, dispatch);
+        Reflect.apply(removeEventListener, this, [event, dispatch]);
       }
     },
   });

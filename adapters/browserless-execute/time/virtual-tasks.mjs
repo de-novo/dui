@@ -123,6 +123,7 @@ export function enqueueVirtualTask(callback, options = {}) {
   const stateTime = ms === 0 && runningCallbackStateTime !== null ? runningCallbackStateTime : time;
   virtualTimers.set(id, {
     callback,
+    hostCompletion: options.hostCompletion === true,
     args: options.args ?? [],
     time,
     stateTime,

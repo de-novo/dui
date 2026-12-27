@@ -20,6 +20,20 @@ type Told = { error: unknown; isUnhandled: boolean };
 /** The exception that `isDealtWith` tells the page of right now. */
 let telling: Told | null = null;
 
+// The owning Window receives the report, never the worker's live value.
+// Its diagnostic was composed in the worker. Describing null here would
+// erase the message and incorrectly attribute it to the page.
+const forwarded = new WeakSet<object>();
+export function tellWorkerException(view: object, details: ErrorEventInit): boolean {
+  const receiver = idlUtils.implForWrapper(view);
+  const event = engineEvents.createAnEvent("error", receiver._globalObject, ErrorEvent, {
+    ...details,
+    error: null,
+  });
+  forwarded.add(event);
+  return !receiver._dispatch(event);
+}
+
 /** Whether the page dealt with `error`, which `raise` tells it of. */
 export function isDealtWith(error: unknown, raise: () => void): boolean {
   const outer = telling;
@@ -81,6 +95,7 @@ export function observeExceptions(raised: (error: unknown) => () => void) {
   window.addEventListener("error", (event) => {
     // One that the page made itself is no exception.
     if (!event.isTrusted || !ErrorEvent.is(event)) return;
+    if (forwarded.has(idlUtils.implForWrapper(event))) return;
     describe(event);
     if (!telling) last = { error: event.error, unhandled: raised(event.error) };
   });

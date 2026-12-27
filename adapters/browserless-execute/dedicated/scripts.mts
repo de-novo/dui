@@ -39,6 +39,13 @@ export function scripts(
   const Type = scope.TypeError as TypeErrorConstructor;
   const modules = new Map<string, vm.SourceTextModule>();
   const evaluations = new WeakMap<vm.SourceTextModule, Promise<void>>();
+  let linking = Promise.resolve();
+  function checkType(type: string | undefined) {
+    if (type === undefined) return;
+    if (classifyWorker(op.IMPORT_TYPE, type) === op.BLOCK)
+      throw new Unavailable("non-JavaScript worker import");
+    throw new NoScript("Invalid worker module type.");
+  }
   function resolve(request: string, parent: string) {
     if (classifyWorker(op.SPECIFIER, request) !== op.ACCEPT)
       throw new NoScript("Worker import requires a URL or relative path.");
@@ -49,12 +56,12 @@ export function scripts(
     }
   }
   const link: vm.ModuleLinker = (request, parent, options) => {
-    if (options.attributes?.type) throw new Unavailable("non-JavaScript worker import");
+    checkType(options.attributes?.type);
     return load(resolve(request, parent.identifier), false);
   };
   async function dynamic(request: string, parent: string, type: string | undefined) {
     try {
-      if (type) throw new Unavailable("non-JavaScript worker import");
+      checkType(type);
       const child = load(resolve(request, parent), false);
       await evaluate(child);
       return child;
@@ -81,30 +88,39 @@ export function scripts(
     modules.set(url.href, module);
     return module;
   }
-  function evaluate(module: vm.SourceTextModule) {
+  function evaluate(module: vm.SourceTextModule, started?: () => void) {
     // SourceTextModule.link traverses the full static graph including
     // cycles. Concurrent dynamic imports share a single evaluation.
     const existing = evaluations.get(module);
     if (existing) return existing;
-    const promise = (async () => {
+    // Keep overlapping link traversals apart. Evaluation can await a
+    // dynamic import and must never hold the graph's linking queue.
+    const linked = linking.then(async () => {
       if (module.status === "unlinked") await module.link(link);
-      await module.evaluate();
-    })();
+      if (module.status === "errored") throw module.error;
+    });
+    linking = linked.catch(() => {});
+    const promise = linked.then(() => {
+      const evaluation = module.evaluate();
+      started?.();
+      return evaluation;
+    });
     evaluations.set(module, promise);
     return promise;
   }
   function classic(url: URL, initial: boolean) {
-    const script = new vm.Script(source(url, initial, workerId), {
+    // Compiling inside the context also gives a syntax error that realm's
+    // SyntaxError prototype, including when importScripts is caught.
+    vm.runInContext(source(url, initial, workerId), scope, {
       filename: url.href,
       importModuleDynamically(request, _parent, attributes) {
         return dynamic(request, url.href, attributes?.type);
       },
     });
-    script.runInContext(scope);
   }
   return {
-    start(module: boolean) {
-      if (module) return evaluate(load(entry, true));
+    start(module: boolean, started: () => void) {
+      if (module) return evaluate(load(entry, true), started);
       return classic(entry, true);
     },
     importClassic(url: URL) {

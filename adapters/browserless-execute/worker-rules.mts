@@ -13,6 +13,13 @@ interface Rules {
   dui_reflect(operation: number, kind: number, number: number, length: number): number;
   dui_mounted_flags(hidden: number, inert: boolean, ariaLength: number): number;
   dui_worker(phase: number, event: number, created: number): number;
+  dui_worker_listener(
+    capturing: boolean,
+    capture: boolean,
+    registered: boolean,
+    once: boolean,
+    passive: boolean,
+  ): number;
   dui_message(state: number, kind: number): number;
   dui_worker_classify(field: number, length: number): number;
   dui_canvas(length: number, count: number, tags: number): number;
@@ -31,6 +38,9 @@ export const messages = source.messages;
 export const workerStatus = source.workerStatus;
 export function classifyWorker(field: number, value: string) {
   return rules.dui_worker_classify(field, putText(value));
+}
+export function trustworthyOrigin(url: URL) {
+  return classifyWorker(workers.TRUST, url.protocol + "//" + url.hostname) === workers.SECURE;
 }
 export const hiddenKeyword = source.hiddenKeyword;
 const encoder = new TextEncoder();

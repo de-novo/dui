@@ -84,7 +84,7 @@ addEventListener("message", ({data}) => postMessage(name + "-" + double(data)));
     }
 }
 
-fn expand(root: &Path, app: &Path, model: &Path, size: (&str, &str), label: &str) -> String {
+fn execute(root: &Path, app: &Path, model: &Path, size: (&str, &str)) -> (String, Value) {
     let report = root.join("execution.json");
     let out = root.join("expanded.json");
     let component = "index.html#document";
@@ -116,6 +116,14 @@ fn expand(root: &Path, app: &Path, model: &Path, size: (&str, &str), label: &str
     );
     assert_eq!(response["execution"]["status"], "executed", "{response}");
     let document = fs::read_to_string(out).expect("materialized model");
+    let result = report_json(&report);
+    assert_eq!(result["secondRun"]["same"], true, "{}", result["secondRun"]);
+    (document, result)
+}
+
+fn expand(root: &Path, app: &Path, model: &Path, size: (&str, &str), label: &str) -> String {
+    let component = "index.html#document";
+    let (document, result) = execute(root, app, model, size);
     for (id, text) in [
         ("classic", label),
         ("module", "module-6"),
@@ -129,8 +137,6 @@ fn expand(root: &Path, app: &Path, model: &Path, size: (&str, &str), label: &str
             "{id}"
         );
     }
-    let result = report_json(&report);
-    assert_eq!(result["secondRun"]["same"], true, "{}", result["secondRun"]);
     assert_eq!(result["errors"], json!([]));
     let network = &result["network"];
     assert_eq!(network["pending"], json!([]));
@@ -181,4 +187,71 @@ fn local_worker_replies_errors_and_cancellation_reach_the_materialized_model() {
         .expect("only the imported worker asset changed");
     let after = expand(&root, &app, &model, ("390", "844"), "classic-blue-one-two");
     assert_ne!(small, after);
+}
+
+#[test]
+fn worker_exceptions_and_rejections_do_not_discard_the_page_or_leak_values() {
+    let dir = tempfile::tempdir().expect("private session");
+    let root = dir.path().canonicalize().expect("working directory");
+    let app = root.join("build");
+    fs::create_dir(&app).expect("built application");
+    fs::write(
+        app.join("index.html"),
+        r#"<!doctype html><main>
+      <p id="live">waiting</p><p id="outside">untouched</p>
+      </main><script src="app.js"></script>"#,
+    )
+    .expect("page");
+    fs::write(app.join("app.js"), r#"
+const live = document.getElementById("live");
+const owner = document.getElementById("outside");
+window.onunhandledrejection = () => {owner.textContent="leaked rejection"};
+window.onerror = (message, filename, line, column, error) => {
+  owner.textContent = error === null && filename.endsWith("/worker.js") ? "metadata" : "leaked error";
+};
+const w=new Worker("worker.js",{type:"module"});
+w.onmessage=e=>{
+  const reply=document.createElement("span");
+  reply.textContent=e.data;
+  live.replaceChildren(reply);
+};
+w.postMessage("started");"#).expect("controller");
+    fs::write(
+        app.join("worker.js"),
+        r#"
+const first=await new Promise(done=>{onmessage=e=>done(e.data)});
+Promise.reject("worker promise");
+setTimeout(()=>{throw new Error("worker timer")}, 1);
+setTimeout(()=>postMessage(first+"-alive"), 2);"#,
+    )
+    .expect("worker");
+    let map = run(&root, &["map", app.to_str().expect("app")]);
+    assert!(map.get("browser").is_some_and(Value::is_null));
+    let model = Path::new(map["output"].as_str().expect("map")).join("source-model.json");
+    for size in [("390", "844"), ("1440", "920")] {
+        let (document, result) = execute(&root, &app, &model, size);
+        for (id, expected) in [("live", "started-alive"), ("outside", "metadata")] {
+            assert_eq!(
+                expanded_text_by_id(&document, "index.html#document", id).as_deref(),
+                Some(expected)
+            );
+        }
+        let errors = result["errors"].as_array().expect("worker diagnostics");
+        assert_eq!(errors.len(), 2, "{errors:?}");
+        for kind in ["worker-error", "worker-unhandled-rejection"] {
+            assert!(
+                errors
+                    .iter()
+                    .any(|e| e["type"] == kind && e["src"] == "https://dui.invalid/worker.js"),
+                "{errors:?}"
+            );
+        }
+        assert_eq!(result["completedWithoutFatalError"], true);
+        assert_eq!(result["network"]["workers"][0]["sent"], 1);
+        assert_eq!(result["network"]["pending"], json!([]));
+        assert!(
+            document.contains("page-errors"),
+            "preserve the diagnostic in the model"
+        );
+    }
 }

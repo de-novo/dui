@@ -6,6 +6,10 @@ import event from "jsdom/lib/generated/idl/Event.js";
 import target from "jsdom/lib/generated/idl/EventTarget.js";
 import message from "jsdom/lib/generated/idl/MessageEvent.js";
 import exception from "jsdom/lib/generated/idl/DOMException.js";
+// @ts-expect-error jsdom has no declarations for these IDL factories.
+import abortController from "jsdom/lib/generated/idl/AbortController.js";
+// @ts-expect-error As above.
+import abortSignal from "jsdom/lib/generated/idl/AbortSignal.js";
 // @ts-expect-error jsdom does not ship declarations for its Web IDL wrappers.
 import blob from "jsdom/lib/generated/idl/Blob.js";
 // @ts-expect-error As above.
@@ -23,7 +27,10 @@ import { fixedNow } from "../host/options.mjs";
 import { virtualNow } from "../time/clock.mjs";
 import { attribute, clone, receiver, type Globals, type Transfer } from "./messages.mts";
 import { scripts, NoScript, Unavailable } from "./scripts.mts";
-import { classifyWorker, workers as op } from "../worker-rules.mts";
+import { installWorkerRejections } from "./rejections.mts";
+import { globalBindings } from "./global.mts";
+import { trustworthyOrigin } from "../worker-rules.mts";
+import { installPlatformNames } from "../host/platform-names.mjs";
 
 type Callbacks = {
   id: number;
@@ -73,6 +80,8 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
     message,
     errorEvent,
     exception,
+    abortSignal,
+    abortController,
     urls.URL,
     urls.URLSearchParams,
     blob,
@@ -81,6 +90,11 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
   ])
     binding.install(g, ["Worker", "DedicatedWorker"]);
   bindParameters(g);
+  const Type = g.TypeError;
+  const Exception = g.DOMException;
+  // The standalone Web IDL installer does not connect DOMException to
+  // this realm's Error. Its native stringifier and brand depend on it.
+  Object.setPrototypeOf(Exception.prototype, g.Error.prototype);
   routeErrors(g, job.error);
   const View = g.Uint8Array;
   define(
@@ -97,7 +111,7 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
   class WorkerGlobalScope extends g.EventTarget {
     constructor() {
       super();
-      throw new g.TypeError("Illegal constructor");
+      throw new Type("Illegal constructor");
     }
   }
   class DedicatedWorkerGlobalScope extends WorkerGlobalScope {}
@@ -105,17 +119,21 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
   define("DedicatedWorkerGlobalScope", DedicatedWorkerGlobalScope, g);
   Object.setPrototypeOf(g, DedicatedWorkerGlobalScope.prototype);
   target.setup(g, g);
+  const prototype = WorkerGlobalScope.prototype;
+  const { expose, brand, installOperations } = globalBindings(g, prototype);
+  installWorkerRejections(g, entry.href, job.timer);
   const program = scripts(realm, entry, job.id, job.unavailable);
   const address = new g.URL(entry.href);
   class WorkerLocation extends g.Object {
     constructor() {
       super();
-      throw new g.TypeError("Illegal constructor");
+      throw new Type("Illegal constructor");
     }
     get [Symbol.toStringTag]() {
       return "WorkerLocation";
     }
     toString() {
+      if (this !== location) throw new Type("Illegal invocation");
       return entry.href;
     }
   }
@@ -136,22 +154,26 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
       enumerable: true,
       configurable: true,
       get() {
-        if (this !== location) throw new g.TypeError("Illegal invocation");
+        if (this !== location) throw new Type("Illegal invocation");
         return address[key];
       },
     });
-  Object.defineProperties(g, {
-    self: { value: g, configurable: true },
-    name: { value: name, configurable: true },
-    location: { value: location, configurable: true },
-    origin: { value: entry.origin, configurable: true },
-    isSecureContext: {
-      value: classifyWorker(op.SCHEME, entry.protocol) === op.SECURE,
-      configurable: true,
-    },
-    performance: { value: { timeOrigin: fixedNow, now: () => virtualNow }, configurable: true },
-  });
-  for (const type of ["message", "messageerror", "error"]) attribute(g, type, type === "error");
+  expose(prototype, "self", g);
+  expose(g, "name", name, true);
+  expose(prototype, "location", location);
+  expose(prototype, "origin", entry.origin, true);
+  expose(prototype, "isSecureContext", trustworthyOrigin(entry));
+  expose(prototype, "performance", { timeOrigin: fixedNow, now: () => virtualNow }, true);
+  for (const type of ["message", "messageerror"]) attribute(g, type, false, brand);
+  for (const type of [
+    "error",
+    "languagechange",
+    "online",
+    "offline",
+    "unhandledrejection",
+    "rejectionhandled",
+  ])
+    attribute(prototype, type, type === "error", brand);
   const receive = receiver(g);
   define(
     "structuredClone",
@@ -159,7 +181,7 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
       value: unknown,
       options: StructuredSerializeOptions | undefined = undefined,
     ) {
-      if (arguments.length === 0) throw new g.TypeError("A value is required.");
+      if (arguments.length === 0) throw new Type("A value is required.");
       return receive(clone(g, value, options, true));
     },
     g,
@@ -167,16 +189,24 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
   define(
     "postMessage",
     function postMessage(value: unknown, options: Transfer | undefined = undefined) {
-      if (arguments.length === 0) throw new g.TypeError("A message is required.");
+      if (arguments.length === 0) throw new Type("A message is required.");
       job.send(g, value, options);
     },
     g,
   );
   define("close", job.close, g);
   define(
+    "reportError",
+    function reportError(error: unknown) {
+      if (!arguments.length) throw new Type("An error is required.");
+      job.error(error);
+    },
+    g,
+  );
+  define(
     "queueMicrotask",
     (callback: () => void) => {
-      if (typeof callback !== "function") throw new g.TypeError("Expected a callback.");
+      if (typeof callback !== "function") throw new Type("Expected a callback.");
       queueMicrotask(() => {
         try {
           callback();
@@ -192,12 +222,12 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
     "importScripts",
     (...urls: string[]) => {
       const values = urls.map((url) => Reflect.apply(concat, "", [url]));
-      if (module) throw new g.TypeError("importScripts is unavailable in a module worker.");
+      if (module) throw new Type("importScripts is unavailable in a module worker.");
       let resolved: URL[];
       try {
         resolved = values.map((source) => new URL(source, entry));
       } catch {
-        throw new g.DOMException("Invalid worker import URL", "SyntaxError");
+        throw new Exception("Invalid worker import URL", "SyntaxError");
       }
       for (const url of resolved) {
         try {
@@ -205,7 +235,7 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
         } catch (reason) {
           if (reason instanceof Unavailable) job.unavailable(reason);
           if (reason instanceof NoScript || reason instanceof Unavailable)
-            throw new g.DOMException(reason.message, "NetworkError");
+            throw new Exception(reason.message, "NetworkError");
           throw reason;
         }
       }
@@ -224,6 +254,7 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
       }
     };
   });
+  const calls = new WeakMap<Function, (...args: unknown[]) => void>();
   for (const key of ["setTimeout", "setInterval"] as const) {
     const schedule = g[key];
     define(
@@ -231,15 +262,21 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
       (fn: Function | string, delay?: number, ...args: unknown[]) => {
         if (!job.timer()) return 0;
         if (typeof fn !== "function") return schedule(fn, delay, ...args);
-        return schedule(() => {
-          if (job.timer()) {
-            try {
-              Reflect.apply(fn, g, args);
-            } catch (error) {
-              job.error(error);
+        // Preserve the scheduler's callback identity across rescheduling.
+        let invoke = calls.get(fn);
+        if (!invoke) {
+          invoke = (...values: unknown[]) => {
+            if (job.timer()) {
+              try {
+                Reflect.apply(fn, g, values);
+              } catch (error) {
+                job.error(error);
+              }
             }
-          }
-        }, delay);
+          };
+          calls.set(fn, invoke);
+        }
+        return schedule(invoke, delay, ...args);
       },
       g,
     );
@@ -248,7 +285,7 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
   define(
     "requestAnimationFrame",
     (fn: FrameRequestCallback) => {
-      if (typeof fn !== "function") throw new g.TypeError("A frame callback is required.");
+      if (typeof fn !== "function") throw new Type("A frame callback is required.");
       if (!job.timer()) return 0;
       return frame((time) => {
         if (job.timer()) {
@@ -262,5 +299,7 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
     },
     g,
   );
-  return { global: g, start: () => program.start(module) };
+  installOperations();
+  installPlatformNames(g);
+  return { global: g, start: (started: () => void) => program.start(module, started) };
 }

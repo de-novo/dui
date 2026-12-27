@@ -25,6 +25,17 @@ pub extern "C" fn dui_worker(phase: u32, event: u32, created: u32) -> u32 {
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn dui_worker_listener(
+    capturing: bool,
+    capture: bool,
+    registered: bool,
+    once: bool,
+    passive: bool,
+) -> u32 {
+    dedicated::listener(capturing, capture, registered, once, passive)
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn dui_worker_classify(field: u32, length: usize) -> u32 {
     TEXT.with_borrow(|text| dedicated::classify(field, text.get(..length)))
 }
