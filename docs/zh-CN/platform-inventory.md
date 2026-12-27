@@ -224,6 +224,8 @@ cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" 
 
 要复核 WebKit 或 Gecko 等独立引擎的结果，在全新的浏览器上下文中拦截本地请求。只在 `https://dui.invalid/` 提供 `fixture/app` 文件，将 `/` 映射到 `index.html`。阻止其他所有请求。出现 `DUI_00000_` 片段后，按文档顺序采集 `body > div` 的文本。将一个对象保存为 `$base/reference.json`。将 `version` 设为 `1`，`browser` 填入引擎名称与版本，`origin` 设为 `https://dui.invalid/`。核对文件哈希值后，把 `fixture/assets.json` 的内容复制到 `assets`。在 `cells` 数组中为每种宽度记录一个对象，包含 `width`、`height`、错误数组 `errors` 和原始文本片段数组 `fragments`。每次使用新输出目录。构建结果不一致、页面报错、缺失用例或视口不符都会使复核失败。
 
+引擎名称须包含版本，例如 `WebKit 27.2`。任何层级的 JSON 对象只要有重复键，证据就无效，拼接片段后还原的内容也一样。检查前置条件时，如果返回无效的原始值，则同时记录该值。调度器缺失或抛出异常时，记录受影响的用例并保留其他独立观测值。输出不完整时，本次结果无效。
+
 `comparison.json` 记录构建标识和差异，`comparison-<width>.json` 保留双方观测值。属性描述符对先列参考引擎，再列 dui。`F` 表示函数，`D` 表示数据，`G` 表示读取器，`B` 表示同时有读取器和设置器，`S` 表示只有设置器，`M` 表示缺少属性，`R` 表示缺少接收对象，`E` 表示检查错误。单独对照返回值、异常、事件顺序等行为。双方都缺少观测值时仍需调查。
 
 重载的构造函数关联到同一个接口对象。已暴露的回调接口提供对象及静态常量。传入的回调所执行的操作没有对应的原型方法。Rust 夹具分别记录 `undefined`、`null` 和 `false`。缺失方法时将受影响的用例标记为 `unavailable`，同时保留其他独立观测值。

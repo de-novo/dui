@@ -1,5 +1,5 @@
 //! Independent observations on detached form controls and declaration blocks.
-use crate::{call, construct, get, json_value, record, set};
+use crate::{call, construct, get, json_value, record, set, unavailable_with_value};
 use js_sys::{Array, Reflect};
 use serde_json::{Map, Value, json};
 use std::{cell::Cell, rc::Rc};
@@ -11,8 +11,8 @@ pub fn run(cases: &mut Map<String, Value>) {
     let global = js_sys::global();
     let mut observe = |id: &str, api: &str, test: fn(&JsValue) -> Observation| {
         let result = get(&global, api).and_then(|binding| {
-            if binding.is_undefined() || binding.is_null() {
-                return Ok(json!({"unavailable": api, "value": json_value(&binding)?}));
+            if !binding.is_function() {
+                return unavailable_with_value(api, &binding);
             }
             test(&get(&global, "document")?)
         });
@@ -53,9 +53,7 @@ fn input_state(input: &JsValue, property: &str, mismatch: &str) -> Observation {
     let current = get(input, property)?;
     let validity = get(input, "validity")?;
     if !validity.is_object() {
-        return Ok(
-            json!({"unavailable":"HTMLInputElement.validity", "value":json_value(&validity)?}),
-        );
+        return unavailable_with_value("HTMLInputElement.validity", &validity);
     }
     if !Reflect::has(&validity, &mismatch.into())? {
         return Ok(json!({"unavailable":format!("ValidityState.{mismatch}")}));
@@ -91,8 +89,9 @@ fn formdata_event(document: &JsValue) -> Observation {
     attribute(&input, "name", "field")?;
     attribute(&input, "value", "value")?;
     call(&form, "appendChild", &[input])?;
-    if !get(&form, "removeEventListener")?.is_function() {
-        return Ok(json!({"unavailable":"EventTarget.removeEventListener"}));
+    let remove = get(&form, "removeEventListener")?;
+    if !remove.is_function() {
+        return unavailable_with_value("EventTarget.removeEventListener", &remove);
     }
     let count = Rc::new(Cell::new(0_u32));
     let events = count.clone();
@@ -117,7 +116,7 @@ fn hidden_until_found(document: &JsValue) -> Observation {
 fn with_style(document: &JsValue, test: fn(&JsValue) -> Observation) -> Observation {
     let style = get(&element(document, "div")?, "style")?;
     if !style.is_object() {
-        return Ok(json!({"unavailable":"HTMLElement.style", "value":json_value(&style)?}));
+        return unavailable_with_value("HTMLElement.style", &style);
     }
     test(&style)
 }

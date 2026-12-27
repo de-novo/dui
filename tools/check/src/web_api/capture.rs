@@ -151,7 +151,7 @@ pub(super) fn decode<'a>(
             .ok_or("missing or duplicate result fragment")?;
         data.push_str(value);
     }
-    let observation: Value = serde_json::from_str(&data)?;
+    let observation = super::evidence::from_str(&data)?;
     let states = text(&observation, "exposure")?;
     if states.len() != count || !states.bytes().all(|v| b"RMFDBGSE".contains(&v)) {
         return Err("incomplete or unknown Window descriptor results".into());

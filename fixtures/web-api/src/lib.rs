@@ -26,6 +26,7 @@ fn binding(target: &JsValue, key: &str) -> Result<Function, JsValue> {
     if !value.is_function() {
         let missing = Object::new();
         set(&missing, "unavailable", &key.into())?;
+        set(&missing, "value", &value)?;
         return Err(missing.into());
     }
     Ok(value.unchecked_into())
@@ -90,12 +91,39 @@ fn observed(x: &JsValue, depth: u8) -> Result<Value, JsValue> {
     Err("unrepresentable observation".into())
 }
 
+// A failed prerequisite is still an observation. Never traverse a malformed
+// object, inspect its properties or request its string representation.
+fn unavailable_value(value: &JsValue) -> Value {
+    if (value.is_null_or_undefined()
+        || value.is_string()
+        || value.as_bool().is_some()
+        || value.as_f64().is_some())
+        && let Ok(primitive) = json_value(value)
+    {
+        return primitive;
+    }
+    json!({"jsType": value.js_typeof().as_string()})
+}
+
+fn unavailable_with_value(api: &str, raw: &JsValue) -> Result<Value, JsValue> {
+    Ok(json!({"unavailable": api, "value": unavailable_value(raw)}))
+}
+
 fn record(cases: &mut Map<String, Value>, id: &str, result: Result<Value, JsValue>) {
     let observed = result.unwrap_or_else(|e| {
         if let Ok(missing) = get(&e, "unavailable")
             && let Some(method) = missing.as_string()
         {
-            return json!({"unavailable":method});
+            let mut gap = json!({"unavailable":method});
+            if Reflect::has(&e, &"value".into()) == Ok(true)
+                && let Ok(value) = get(&e, "value")
+            {
+                gap["value"] = unavailable_value(&value);
+            }
+            return gap;
+        }
+        if !e.is_object() {
+            return json!({"exception":null, "value":unavailable_value(&e)});
         }
         let name = get(&e, "name").ok().and_then(|v| v.as_string());
         json!({"exception":name})
@@ -165,8 +193,10 @@ fn descriptor(global: &JsValue, receiver: &str, place: &str, name: &str) -> Resu
     )
 }
 
+// Synchronous entry keeps the report independent of the async facilities
+// being measured. The event probes call the final writer exactly once.
 #[wasm_bindgen(start)]
-pub async fn start() -> Result<(), JsValue> {
+pub fn start() -> Result<(), JsValue> {
     let global = js_sys::global();
     let document = get(&global, "document")?;
     let bindings = call(&document, "getElementById", &["bindings".into()])?;
@@ -182,9 +212,13 @@ pub async fn start() -> Result<(), JsValue> {
     let mut cases = Map::new();
     values::run(&mut cases);
     dom::run(&mut cases);
-    events::run(&mut cases).await;
     controls::run(&mut cases);
     resources::run(&mut cases);
+    events::run(cases, move |cases| emit(document, exposure, cases))
+}
+
+fn emit(document: JsValue, exposure: String, cases: Map<String, Value>) -> Result<(), JsValue> {
+    let global = js_sys::global();
     let data = json!({
         "width":get(&global,"innerWidth")?.as_f64().map(|v|v as u32),
         "height":get(&global,"innerHeight")?.as_f64().map(|v|v as u32),

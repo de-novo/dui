@@ -1,5 +1,5 @@
 //! Resource APIs on detached elements and in-memory values only.
-use crate::{call, construct, get, json_value, record, set};
+use crate::{call, construct, get, json_value, record, set, unavailable_with_value};
 use js_sys::{Array, Object, Reflect, global};
 use serde_json::{Map, Value, json};
 use wasm_bindgen::JsValue;
@@ -41,16 +41,19 @@ fn unavailable(api: &str) -> Observation {
 fn detached(tag: &str, test: impl FnOnce(&JsValue) -> Observation) -> Observation {
     let document = get(&global(), "document")?;
     if !document.is_object() {
-        return unavailable("document");
+        return unavailable_with_value("document", &document);
     }
     let element = call(&document, "createElement", &[tag.into()])?;
+    if !element.is_object() {
+        return unavailable_with_value("Document.createElement", &element);
+    }
     test(&element)
 }
 
 fn buffered_start(video: &JsValue) -> Observation {
     let ranges = get(video, "buffered")?;
     if !ranges.is_object() {
-        return unavailable("HTMLMediaElement.buffered");
+        return unavailable_with_value("HTMLMediaElement.buffered", &ranges);
     }
     json_value(&call(&ranges, "start", &[0.into()])?)
 }
@@ -63,6 +66,7 @@ fn invalid_volume(video: &JsValue) -> Observation {
     let before = get(video, "volume")?;
     let exception = match set(video, "volume", &2.into()) {
         Ok(()) => JsValue::NULL,
+        Err(e) if !e.is_object() => return unavailable_with_value("HTMLMediaElement.volume", &e),
         Err(e) => get(&e, "name")?,
     };
     json_value(&Array::of3(&before, &exception, &get(video, "volume")?))
@@ -79,16 +83,17 @@ fn relative_path() -> Observation {
 fn object_lifecycle() -> Observation {
     let url = get(&global(), "URL")?;
     if !url.is_function() {
-        return unavailable("URL");
+        return unavailable_with_value("URL", &url);
     }
     // Verify that cleanup is possible before allocating an object URL.
-    if !get(&url, "revokeObjectURL")?.is_function() {
-        return unavailable("URL.revokeObjectURL");
+    let revoke = get(&url, "revokeObjectURL")?;
+    if !revoke.is_function() {
+        return unavailable_with_value("URL.revokeObjectURL", &revoke);
     }
     let address = call(&url, "createObjectURL", &[construct("Blob", &[])?])?;
     // Never record the nondeterministic URL or load it.
     let Some(url_text) = address.as_string() else {
-        return Ok(json!({"invalidAddress":json_value(&address)?}));
+        return unavailable_with_value("URL.createObjectURL", &address);
     };
     let first = call(&url, "revokeObjectURL", std::slice::from_ref(&address))?;
     let second = call(&url, "revokeObjectURL", &[address])?;
@@ -103,7 +108,14 @@ fn inherited_method() -> Observation {
     let prototype = Object::new();
     set(&prototype, "method", &"POST".into())?;
     set(&prototype, "body", &"x".into())?;
-    let init = call(&get(&global(), "Object")?, "create", &[prototype.into()])?;
+    let object = get(&global(), "Object")?;
+    if !object.is_function() {
+        return unavailable_with_value("Object", &object);
+    }
+    let init = call(&object, "create", &[prototype.into()])?;
+    if !init.is_object() {
+        return unavailable_with_value("Object.create", &init);
+    }
     let request = construct("Request", &["https://example.invalid/".into(), init])?;
     if !Reflect::has(&request, &"method".into())? {
         return unavailable("Request.method");
@@ -115,7 +127,7 @@ fn canvas(test: fn(&JsValue, &JsValue) -> Observation) -> Observation {
     detached("canvas", |canvas| {
         let context = call(canvas, "getContext", &["2d".into()])?;
         if !context.is_object() {
-            return unavailable("CanvasRenderingContext2D");
+            return unavailable_with_value("CanvasRenderingContext2D", &context);
         }
         test(canvas, &context)
     })
@@ -123,8 +135,11 @@ fn canvas(test: fn(&JsValue, &JsValue) -> Observation) -> Observation {
 
 fn same_width_reset(canvas: &JsValue, context: &JsValue, attribute: bool) -> Observation {
     let width = get(canvas, "width")?;
-    if width.is_undefined() {
-        return unavailable("HTMLCanvasElement.width");
+    if !width
+        .as_f64()
+        .is_some_and(|n| !n.is_sign_negative() && n.fract() == 0.0 && n <= f64::from(u32::MAX))
+    {
+        return unavailable_with_value("HTMLCanvasElement.width", &width);
     }
     if !Reflect::has(context, &"lineWidth".into())? {
         return unavailable("CanvasRenderingContext2D.lineWidth");
@@ -157,11 +172,11 @@ fn pixel_readback(_: &JsValue, context: &JsValue) -> Observation {
     call(context, "fillRect", &rect)?;
     let image = call(context, "getImageData", &rect)?;
     if !image.is_object() {
-        return unavailable("ImageData");
+        return unavailable_with_value("ImageData", &image);
     }
     let rgba = get(&image, "data")?;
     if !rgba.is_object() {
-        return unavailable("ImageData.data");
+        return unavailable_with_value("ImageData.data", &rgba);
     }
     json_value(&Array::of4(
         &get(&rgba, "0")?,

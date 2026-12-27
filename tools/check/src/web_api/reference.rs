@@ -17,6 +17,7 @@ struct Recorded {
     version: u32,
     browser: String,
     origin: String,
+    #[serde(deserialize_with = "super::evidence::read")]
     assets: Value,
     cells: Vec<Cell>,
 }
@@ -30,6 +31,17 @@ struct Cell {
     fragments: Vec<String>,
 }
 
+// Avoid attributing evidence to an engine family without a build number.
+fn versioned(product: &str) -> bool {
+    let Some((engine, version)) = product.rsplit_once(' ') else {
+        return false;
+    };
+    engine.chars().any(char::is_alphabetic)
+        && version
+            .split('.')
+            .all(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+}
+
 pub(super) fn recorded(
     bytes: &[u8],
     assets: &Value,
@@ -40,7 +52,7 @@ pub(super) fn recorded(
     let base = "https://dui.invalid/";
     if file.version != 1
         || file.origin != base
-        || file.browser.trim().is_empty()
+        || !versioned(&file.browser)
         || file.cells.is_empty()
     {
         return Err("invalid Web API reference metadata".into());
@@ -72,6 +84,9 @@ pub(super) fn recorded(
 
 pub(super) fn chromium(capture: &Value, count: usize, cases: &Cases) -> Result<Reference> {
     let browser = text(&capture["browser"], "product")?.to_owned();
+    if !versioned(&browser) {
+        return Err("reference browser name and version required".into());
+    }
     let cells = capture["cells"]
         .as_array()
         .ok_or("no independent reference captures")?;

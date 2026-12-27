@@ -1,33 +1,38 @@
-//! Observe detached targets and bounded microtask checkpoints without timers.
+//! Observe detached targets and isolate the microtask queue between probes.
 use crate::{binding, call, construct, get, json_value, record, set};
 use js_sys::{Object, global};
 use serde_json::{Map, Value, json};
 use std::{
-    cell::RefCell,
-    future::poll_fn,
+    cell::{Cell, RefCell},
     rc::Rc,
-    task::{Poll, Waker},
 };
 use wasm_bindgen::{JsValue, closure::Closure};
 
 type Observation = Result<Value, JsValue>;
 type Log = Rc<RefCell<Vec<Observation>>>;
 
-pub async fn run(cases: &mut Map<String, Value>) {
-    record(cases, "event.cancel-bubble", cancel_bubble());
-    record(cases, "event.once-removal", once_removal());
-    record(cases, "event.abort-listener", abort_listener());
-    record(
-        cases,
-        "observer.attributes-order",
-        attributes_order(false).await,
-    );
-    record(
-        cases,
-        "observer.after-unrelated-mutation",
-        attributes_order(true).await,
-    );
-    record(cases, "promise.microtask-order", microtask_order().await);
+type Status = Result<(), JsValue>;
+type Cases = Map<String, Value>;
+
+pub fn run(mut cases: Cases, emit: impl FnOnce(Cases) -> Status + 'static) -> Status {
+    record(&mut cases, "event.cancel-bubble", cancel_bubble());
+    record(&mut cases, "event.once-removal", once_removal());
+    record(&mut cases, "event.abort-listener", abort_listener());
+    attributes_order(false, move |clean| {
+        record(&mut cases, "observer.attributes-order", clean);
+        attributes_order(true, move |primed| {
+            record(&mut cases, "observer.after-unrelated-mutation", primed);
+            let log = Log::default();
+            checkpoint(microtask_order(&log), move |settled| {
+                record(
+                    &mut cases,
+                    "promise.microtask-order",
+                    settled.and_then(|()| entries(&log)),
+                );
+                emit(cases)
+            })
+        })
+    })
 }
 
 // The host may retain listeners after an operation throws. Give JS ownership
@@ -152,38 +157,83 @@ fn abort_listener() -> Observation {
 }
 
 fn resolved() -> Result<JsValue, JsValue> {
-    call(&get(&global(), "Promise")?, "resolve", &[])
+    let promise = binding(&global(), "Promise")?;
+    call(&promise, "resolve", &[])
 }
 
-// JsFuture assumes an intact Promise.then. Here the method is itself under
-// test, so catch failures during registration as well as promise rejection.
-async fn checkpoint(promise: &JsValue) -> Result<(), JsValue> {
-    let state = Rc::new(RefCell::new((None, None::<Waker>)));
-    let notify = |rejected: bool| {
-        let state = state.clone();
-        Closure::<dyn Fn(JsValue)>::new(move |value| {
-            let wake = {
-                let mut state = state.borrow_mut();
-                state.0 = Some(if rejected { Err(value) } else { Ok(()) });
-                state.1.take()
+fn blocked(reason: &str) -> Status {
+    let missing = Object::new();
+    set(&missing, "unavailable", &reason.into())?;
+    Err(missing.into())
+}
+
+// Keep the handoff outside wasm-bindgen-futures. Its task driver itself uses
+// queueMicrotask or Promise.resolve. A broken scheduler cannot drive its own
+// error handler. JS owns the callbacks, but only the first one may resume.
+fn checkpoint(
+    promise: Result<JsValue, JsValue>,
+    next: impl FnOnce(Status) -> Status + 'static,
+) -> Status {
+    let promise = match promise {
+        Ok(p) => p,
+        Err(error) => return next(Err(error)),
+    };
+    let pending = Rc::new(RefCell::new(Some(next)));
+    let timer = Rc::new(Cell::new(None));
+    let finish = {
+        let pending = pending.clone();
+        let timer = timer.clone();
+        move |result| {
+            let Some(next) = pending.take() else {
+                return Ok(());
             };
-            if let Some(waker) = wake {
-                waker.wake()
+            if let Some(id) = timer.take() {
+                let _ = call(&global(), "clearTimeout", &[id]);
             }
+            next(result)
+        }
+    };
+    let registered = Rc::new(Cell::new(false));
+    let notify = |rejected: bool| {
+        let finish = finish.clone();
+        let registered = registered.clone();
+        Closure::<dyn Fn(JsValue) -> Status>::new(move |value| {
+            if !registered.get() {
+                return finish(blocked("Promise.then called synchronously"));
+            }
+            finish(if rejected { Err(value) } else { Ok(()) })
         })
         .into_js_value()
     };
-    call(promise, "then", &[notify(false), notify(true)])?;
-    poll_fn(|cx| {
-        let mut state = state.borrow_mut();
-        if let Some(result) = state.0.take() {
-            Poll::Ready(result)
-        } else {
-            state.1 = Some(cx.waker().clone());
-            Poll::Pending
+    let result = call(&promise, "then", &[notify(false), notify(true)]);
+    registered.set(true);
+    match result {
+        Err(error) => return finish(Err(error)),
+        Ok(p) if !p.is_object() => return finish(blocked("Promise.then result")),
+        Ok(_) => {}
+    }
+    if pending.borrow().is_some() {
+        // In a conforming host all queued microtasks run before the next task.
+        // A silent no-op then() must not erase the independent observations.
+        let guard = Closure::<dyn Fn() -> Status>::new(move || {
+            finish(blocked("Promise.then callback not delivered"))
+        })
+        .into_js_value();
+        match call(&global(), "setTimeout", &[guard.clone(), 0.into()]) {
+            Ok(id) => timer.set(Some(id)),
+            Err(_) => {
+                // A timerless host can still have a working microtask queue.
+                // Allow one turn for the prior reaction to resolve its result
+                // and another for that promise to resume the observation.
+                let arm = Closure::<dyn Fn()>::new(move || {
+                    let _ = call(&global(), "queueMicrotask", std::slice::from_ref(&guard));
+                })
+                .into_js_value();
+                let _ = call(&global(), "queueMicrotask", &[arm]);
+            }
         }
-    })
-    .await
+    }
+    Ok(())
 }
 
 fn record_count(records: &JsValue) -> Observation {
@@ -218,53 +268,64 @@ fn mutation_batch(records: JsValue) -> Observation {
     Ok(Value::Array(batch))
 }
 
-async fn attributes_order(unrelated_mutation: bool) -> Observation {
+fn attributes_order(
+    unrelated_mutation: bool,
+    done: impl FnOnce(Observation) -> Status + 'static,
+) -> Status {
     // Isolate pending notifications from previous cases before either variant.
-    checkpoint(&resolved()?).await?;
+    checkpoint(resolved(), move |initial| {
+        let log = Log::default();
+        let (element, observer) =
+            match initial.and_then(|()| prepare_observer(&log, unrelated_mutation)) {
+                Ok(pair) => pair,
+                Err(error) => return done(Err(error)),
+            };
+        let pending = start_observation(&observer, element, &log);
+        checkpoint(pending, move |settled| {
+            let observation = settled.and_then(|()| {
+                let records = call(&observer, "takeRecords", &[])?;
+                Ok(json!([entries(&log)?, record_count(&records)?]))
+            });
+            let disconnected = call(&observer, "disconnect", &[]);
+            done(observation.and_then(|v| disconnected.map(|_| v)))
+        })
+    })
+}
+
+fn prepare_observer(log: &Log, unrelated_mutation: bool) -> Result<(JsValue, JsValue), JsValue> {
     let document = get(&global(), "document")?;
     if unrelated_mutation {
         let other = call(&document, "createElement", &["span".into()])?;
         call(&other, "setAttribute", &["data-y".into(), "1".into()])?;
     }
     let element = call(&document, "createElement", &["div".into()])?;
-    let log = Log::default();
-    let observer = construct("MutationObserver", &[callback(&log, mutation_batch)])?;
+    let observer = construct("MutationObserver", &[callback(log, mutation_batch)])?;
     binding(&observer, "disconnect")?;
     binding(&observer, "takeRecords")?;
+    Ok((element, observer))
+}
+
+fn start_observation(observer: &JsValue, element: JsValue, log: &Log) -> Result<JsValue, JsValue> {
     let options = Object::new();
     set(&options, "attributes", &JsValue::TRUE)?;
     set(&options, "attributeOldValue", &JsValue::TRUE)?;
-    let result: Observation = async {
-        call(&observer, "observe", &[element.clone(), options.into()])?;
-        let ready = resolved()?;
-        call(&ready, "then", &[step(&log, "before")])?;
-        call(&element, "setAttribute", &["data-x".into(), "1".into()])?;
-        call(&element, "setAttribute", &["data-x".into(), "2".into()])?;
-        let after = call(&ready, "then", &[step(&log, "after")])?;
-        checkpoint(&after).await?;
-        let pending = call(&observer, "takeRecords", &[])?;
-        Ok(json!([entries(&log)?, record_count(&pending)?]))
-    }
-    .await;
-    let disconnected = call(&observer, "disconnect", &[]);
-    let observation = result?;
-    disconnected?;
-    Ok(observation)
+    call(observer, "observe", &[element.clone(), options.into()])?;
+    let ready = resolved()?;
+    call(&ready, "then", &[step(log, "before")])?;
+    call(&element, "setAttribute", &["data-x".into(), "1".into()])?;
+    call(&element, "setAttribute", &["data-x".into(), "2".into()])?;
+    call(&ready, "then", &[step(log, "after")])
 }
 
-async fn microtask_order() -> Observation {
+fn microtask_order(log: &Log) -> Result<JsValue, JsValue> {
     binding(&global(), "queueMicrotask")?;
-    let log = Log::default();
-    let nested = step(&log, "nested");
-    let first = callback(&log, move |_| {
+    let nested = step(log, "nested");
+    let first = callback(log, move |_| {
         call(&global(), "queueMicrotask", std::slice::from_ref(&nested))?;
         Ok(json!("promise"))
     });
     let ready = resolved()?;
     call(&ready, "then", &[first])?;
-    call(&global(), "queueMicrotask", &[step(&log, "queued")])?;
-    // Count the JS continuation before the Rust executor polls this task.
-    let continuation = call(&ready, "then", &[step(&log, "await")])?;
-    checkpoint(&continuation).await?;
-    entries(&log)
+    call(&global(), "queueMicrotask", &[step(log, "queued")])?;
+    call(&ready, "then", &[step(log, "await")])
 }

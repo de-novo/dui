@@ -1,7 +1,7 @@
 //! Observable URL, parameter, exception and structured-clone behavior.
-use crate::{call, construct, get, json_value, record, set};
+use crate::{call, construct, get, json_value, record, set, unavailable_with_value};
 use js_sys::{Array, Function, Object, Reflect, Symbol, global};
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
 
 type Observation = Result<Value, JsValue>;
@@ -63,14 +63,18 @@ fn live_params() -> Observation {
     let url = construct("URL", &["https://example.invalid/?x=a%20b&x=c".into()])?;
     let params = get(&url, "searchParams")?;
     if !params.is_object() {
-        return Ok(json!({"unavailable":"URL.searchParams"}));
+        return unavailable_with_value("URL.searchParams", &params);
     }
     call(&params, "set", &["x".into(), "x y".into()])?;
     let after_set = get(&url, "search")?;
     set(&url, "search", &"?next=1&next=2".into())?;
+    let current = get(&url, "searchParams")?;
+    if !current.is_object() {
+        return unavailable_with_value("URL.searchParams", &current);
+    }
     json_value(&Array::of3(
         &after_set,
-        &(params == get(&url, "searchParams")?).into(),
+        &(params == current).into(),
         &call(&params, "getAll", &["next".into()])?,
     ))
 }
@@ -82,8 +86,12 @@ fn legacy_code() -> Observation {
     )?;
     // The instanceof check must also stay inside this case if its hook throws.
     let class = get(&global(), "Error")?;
-    let Ok(hook) = Reflect::get(&class, &Symbol::has_instance())?.dyn_into::<Function>() else {
-        return Ok(json!({"unavailable":"Error[Symbol.hasInstance]"}));
+    if !class.is_function() {
+        return unavailable_with_value("Error", &class);
+    }
+    let hook = match Reflect::get(&class, &Symbol::has_instance())?.dyn_into::<Function>() {
+        Ok(hook) => hook,
+        Err(value) => return unavailable_with_value("Error[Symbol.hasInstance]", &value),
     };
     let instance = Reflect::apply(&hook, &class, &Array::of1(&error))?;
     json_value(&Array::of4(
@@ -102,11 +110,24 @@ fn alias_cycle() -> Observation {
     set(&graph, "b", &shared)?;
     set(&graph, "self", &graph)?;
     let copy = call(&global(), "structuredClone", &[graph.into()])?;
+    if !copy.is_object() {
+        return unavailable_with_value("structuredClone", &copy);
+    }
     let a = get(&copy, "a")?;
+    if !a.is_object() {
+        return unavailable_with_value("structuredClone.a", &a);
+    }
     set(&a, "value", &2.into())?;
     let b = get(&copy, "b")?;
+    if !b.is_object() {
+        return unavailable_with_value("structuredClone.b", &b);
+    }
+    let cycle = get(&copy, "self")?;
+    if !cycle.is_object() {
+        return unavailable_with_value("structuredClone.self", &cycle);
+    }
     json_value(&Array::of4(
-        &(get(&copy, "self")? == copy).into(),
+        &(cycle == copy).into(),
         &(a == b).into(),
         &get(&b, "value")?,
         &get(&shared, "value")?,
@@ -116,12 +137,19 @@ fn alias_cycle() -> Observation {
 fn transfer() -> Observation {
     let view = construct("Uint8Array", &[Array::of2(&7.into(), &8.into()).into()])?;
     let options = Object::new();
-    set(&options, "transfer", &Array::of1(&get(&view, "buffer")?))?;
+    let buffer = get(&view, "buffer")?;
+    if !buffer.is_object() {
+        return unavailable_with_value("Uint8Array.buffer", &buffer);
+    }
+    set(&options, "transfer", &Array::of1(&buffer))?;
     let copy = call(
         &global(),
         "structuredClone",
         &[view.clone(), options.into()],
     )?;
+    if !copy.is_object() {
+        return unavailable_with_value("structuredClone", &copy);
+    }
     json_value(&Array::of4(
         &get(&view, "byteLength")?,
         &get(&copy, "byteLength")?,
@@ -135,5 +163,12 @@ fn function_error() -> Observation {
     let function = Closure::<dyn Fn() -> i32>::new(|| 1);
     set(&input, "fn", function.as_ref())?;
     let copy = call(&global(), "structuredClone", &[input.into()])?;
-    json_value(&get(&copy, "fn")?.js_typeof())
+    if !copy.is_object() {
+        return unavailable_with_value("structuredClone", &copy);
+    }
+    let cloned_function = get(&copy, "fn")?;
+    if !cloned_function.is_function() {
+        return unavailable_with_value("structuredClone.fn", &cloned_function);
+    }
+    json_value(&cloned_function.js_typeof())
 }

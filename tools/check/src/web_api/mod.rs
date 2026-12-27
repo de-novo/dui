@@ -1,6 +1,7 @@
 //! Offline index of independent Web sources. No demo input or support verdict.
 mod capture;
 mod cases;
+mod evidence;
 mod idl;
 mod records;
 mod reference;

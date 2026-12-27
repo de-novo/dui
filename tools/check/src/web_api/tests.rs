@@ -515,6 +515,54 @@ fn raw_boolean_null_undefined_and_missing_calls_are_distinct() {
 }
 
 #[test]
+fn missing_prerequisites_keep_the_observed_primitive_and_other_cases() {
+    let probes = example_probes(json!([]));
+    let reference = json!({"width":390,"height":844,"secure":true,"language":"en-US",
+    "origin":"https://dui.invalid","exposure":"F","behavior":{
+        "canvas":{"unavailable":"CanvasRenderingContext2D","value":null},
+        "observer":[["before","after"],0],
+        "unaffected":false
+    }});
+    for raw in [json!(false), json!(0), json!({"jsType":"undefined"})] {
+        let mut actual = reference.clone();
+        actual["behavior"]["canvas"]["value"] = raw.clone();
+        actual["behavior"]["observer"] = json!({"exception":null,"value":raw});
+        let result = capture::compare(&reference, &actual, &probes).expect("comparable");
+        assert_eq!(result["behaviorCases"], 3);
+        assert_eq!(result["behaviorUnavailable"], json!(["canvas", "observer"]));
+        let gaps = &result["behaviorGaps"];
+        assert_eq!(gaps["canvas"]["reference"]["value"], Value::Null);
+        assert_eq!(gaps["canvas"]["dui"]["value"], raw);
+        assert_eq!(gaps["observer"]["dui"]["value"], raw);
+        assert!(gaps.get("unaffected").is_none());
+    }
+}
+
+#[test]
+fn repeated_behavior_keys_nested_results_and_contexts_are_rejected() {
+    let cases = Map::from([("a".into(), Map::new())]);
+    let decode = |data: &str| {
+        let part = format!("DUI_00000_{data}");
+        capture::decode([part.as_str()].into_iter(), 1, &cases)
+    };
+    for invalid in [
+        r#"{"exposure":"F","behavior":{"a":false,"a":true}}"#,
+        r#"{"exposure":"F","behavior":{"a":false,"\u0061":true}}"#,
+        r#"{"exposure":"F","behavior":{"a":[{"n":0,"n":1}]}}"#,
+        r#"{"exposure":"F","behavior":{"a":0},"behavior":{"a":1}}"#,
+        r#"{"exposure":"F","behavior":{"a":0},"width":1,"width":2}"#,
+        r#"{"exposure":"F","behavior":{"a":true}}null"#,
+    ] {
+        assert!(decode(invalid).is_err(), "{invalid}");
+    }
+    let good = r#"{"exposure":"F","behavior":{"a":[null,false,-1,2,3.25,"ok"]}}"#;
+    assert_eq!(
+        decode(good).expect("unique"),
+        serde_json::from_str::<Value>(good).expect("JSON")
+    );
+}
+
+#[test]
 fn replay_rejects_stale_builds_errors_and_unmatched_contexts() {
     let cases = Map::from([("case".to_owned(), Map::new())]);
     let assets = json!({"api_bg.wasm":digest(b"same module")});
@@ -525,6 +573,10 @@ fn replay_rejects_stale_builds_errors_and_unmatched_contexts() {
     let replay = |v: &Value| reference::recorded(v.to_string().as_bytes(), &assets, 1, &cases);
     let valid = replay(&file).expect("reference");
     assert_eq!(valid.observations, [observation]);
+    let duplicates = file
+        .to_string()
+        .replace(r#""assets":{"#, r#""assets":{"api_bg.wasm":"old","#);
+    assert!(reference::recorded(duplicates.as_bytes(), &assets, 1, &cases).is_err());
     for (path, value) in [
         ("/assets/api_bg.wasm", json!(digest(b"other module"))),
         ("/cells/0/errors", json!(["page error"])),
@@ -537,6 +589,10 @@ fn replay_rejects_stale_builds_errors_and_unmatched_contexts() {
         ("/cells/0/fragments", json!(["unrelated", part])),
         ("/cells", json!([])),
         ("/browser", json!("")),
+        ("/browser", json!("WebKit")),
+        ("/browser", json!("Firefox nightly")),
+        ("/browser", json!("Chrome 159..2")),
+        ("/browser", json!(" 26.2")),
         ("/origin", json!("https://unrelated.invalid/")),
         ("/version", json!(2)),
     ] {

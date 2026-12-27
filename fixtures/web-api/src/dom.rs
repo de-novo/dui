@@ -1,5 +1,5 @@
 //! Detached DOM operations that distinguish real behavior from API exposure.
-use crate::{call, construct, get, json_value, record, set};
+use crate::{call, construct, get, json_value, record, set, unavailable_with_value};
 use js_sys::{Array, Object, Reflect};
 use serde_json::{Map, Value, json};
 use wasm_bindgen::{JsValue, closure::Closure};
@@ -10,8 +10,8 @@ pub fn run(cases: &mut Map<String, Value>) {
     let global = js_sys::global();
     let mut observe = |id: &str, api: &str, test: fn(&JsValue) -> Observation| {
         let result = get(&global, api).and_then(|binding| {
-            if binding.is_undefined() || binding.is_null() {
-                return Ok(json!({"unavailable": api, "value": json_value(&binding)?}));
+            if !binding.is_function() {
+                return unavailable_with_value(api, &binding);
             }
             test(&get(&global, "document")?)
         });
@@ -101,10 +101,8 @@ fn invalid_margin(_: &JsValue) -> Observation {
 fn path_contains(document: &JsValue) -> Observation {
     let canvas = call(document, "createElement", &["canvas".into()])?;
     let context = call(&canvas, "getContext", &["2d".into()])?;
-    if context.is_null() || context.is_undefined() {
-        return Ok(
-            json!({"unavailable": "CanvasRenderingContext2D", "value": json_value(&context)?}),
-        );
+    if !context.is_object() {
+        return unavailable_with_value("CanvasRenderingContext2D", &context);
     }
     call(&context, "beginPath", &[])?;
     call(
