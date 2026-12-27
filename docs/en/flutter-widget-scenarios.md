@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-widget-scenarios.md) | [한국어](../
 
 # Flutter widget cases beyond controls
 
+For W16–W31 and inline text, [G01–G10](flutter-layout.md), [G11–G20](flutter-scroll.md) and [G21–G30](flutter-text.md) supply numeric and negative checks.
+
 Expand W32–W41 with [input cases A01–A20](flutter-input.md) and [accessibility contracts](flutter-semantics.md).
 
 The [catalog comparison](flutter-widget-catalog.md) identifies 371 exported concrete widgets outside the [control scenarios](flutter-scenarios.md). Each occurs in one primary case below. Use each linked type with an appropriate host, varying one input at a time. Grouping does not imply that all types compose or that every action applies to every type. Keep the same case ID and record the type and constructor for each trial.

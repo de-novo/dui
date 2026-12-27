@@ -2,6 +2,8 @@
 
 # Flutter 컨트롤 외 위젯 사례
 
+W16–W31과 인라인 텍스트의 수치·반례 검사는 [G01–G10](flutter-layout.md), [G11–G20](flutter-scroll.md), [G21–G30](flutter-text.md)을 본다.
+
 W32–W41을 [입력 사례 A01–A20](flutter-input.md)과 [접근성 계약](flutter-semantics.md)으로 확장한다.
 
 [카탈로그 대조](flutter-widget-catalog.md)에서 [컨트롤 시나리오](flutter-scenarios.md) 밖의 공개 구체 위젯 371개를 찾았다. 각 위젯은 아래 대표 사례 하나에 속한다. 링크한 타입을 적절한 호스트에서 입력 하나씩 바꿔 확인한다. 같은 그룹이라도 모두 함께 구성하거나 모든 동작을 모든 타입에 적용할 수 있는 것은 아니다. 각 시행에는 같은 사례 ID와 함께 타입 및 생성자를 남긴다.

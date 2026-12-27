@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-audit.md) | [한국어](../ko/flutter-
 
 # Flutter mobile audit
 
+[Layout](flutter-layout.md) · [Scrolling](flutter-scroll.md) · [Text metrics](flutter-text.md)
+
 [Accessibility contracts](flutter-semantics.md) · [Input checks](flutter-input.md)
 
 [Widget catalog](flutter-widget-catalog.md) · [371 widgets beyond controls](flutter-widget-scenarios.md)
