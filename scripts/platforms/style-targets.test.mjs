@@ -4,7 +4,10 @@ import { convertElement } from "./convert.mjs";
 import { foldSelection } from "./selection-highlight.mjs";
 
 function android(path, value, options = {}) {
-  const from = { syntax: "inline", text: path, location: { file: "a.xml", start: 0, end: path.length, line: 1, column: 1 } };
+  const text = `android:${path}="${value}"`;
+  const file = options.styled ? "res/values/styles.xml" : "res/layout/a.xml";
+  const start = options.state ? 80 : options.on ? 40 : 0;
+  const from = { syntax: "inline", text, location: { file, start, end: start + text.length, line: 1, column: 1 + start } };
   return { platform: "Android", path: "R.attr." + path, value, from, ...options };
 }
 
@@ -16,12 +19,13 @@ test("direct values replace resource values on the same target only", () => {
   for (const rows of [[old, child, disabled, direct], [direct, child, old, disabled]]) {
     const result = convertElement(rows);
     assert.deepEqual(result.style.map((d) => d.value.value), [0.4]);
-    assert.equal(result.style[0].from, direct.from);
+    // The WASM boundary serializes the facts. Match the complete winning source range.
+    assert.deepEqual(result.style[0].from, direct.from);
     assert.deepEqual(result.parts.map((p) => [p.on, p.state, p.style[0].value.value]), [
       ["header/label", undefined, 0.7],
       ["header/label", "disabled", 0.3],
     ]);
-    assert.equal(result.parts[0].style[0].from, child.from);
+    assert.deepEqual(result.parts.map((p) => p.style[0].from), [child.from, disabled.from]);
   }
 });
 
