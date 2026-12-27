@@ -59,7 +59,9 @@ fn gradient(v: &F, a: &F) -> Plan {
             .cloned()
             .unwrap_or_else(|| point(0.5, 1.)),
     );
-    Ok(F::object([("gradient", args)]))
+    let mask = crate::drawing::unit_mask(&args)
+        .ok_or_else(|| fail("The gradient of the mask has no form in the model"))?;
+    Ok(model("maskLayers", mask))
 }
 fn box_mask(a: &F) -> Plan {
     if !only(a, &["frame", "backgroundColor", "cornerRadius"]) || !opaque(a.at("backgroundColor")) {

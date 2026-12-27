@@ -1,6 +1,9 @@
 //! Each input constraint can stay on its view or produce a list for each
 //! named child. Plans carry positions so the host retains the source fact.
 use super::*;
+mod bindings;
+pub(super) use bindings::{model_names, settings};
+
 fn list_path(fact: &F) -> F {
     text(if fact.string("platform") == Some("macOS") {
         "AppKit.NSView.constraints"

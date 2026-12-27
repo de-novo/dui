@@ -123,6 +123,21 @@ fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
         let value = input.value.as_ref().unwrap_or(&FactValue::Null);
         #[cfg(target_arch = "wasm32")]
         if let dui_native_map::motion::Action::Solve(solver) = action {
+            if let dui_native_map::motion::solvers::Solver::Sample(action) = solver {
+                // Match the scalar ABI of the original sampling clock. These
+                // total imports only accept numbers and have no pointer arguments.
+                #[link(wasm_import_module = "math")]
+                unsafe extern "C" {
+                    safe fn platform_exp(x: f64) -> f64;
+                    safe fn platform_log(x: f64) -> f64;
+                }
+                return serde_json::to_vec(&action.run(
+                    value,
+                    host_sin_cos,
+                    |x| platform_exp(x),
+                    |x| platform_log(x),
+                ));
+            }
             return serde_json::to_vec(&solver.solve(value, host_sin_cos));
         }
         return serde_json::to_vec(&action.read(value));

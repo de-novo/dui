@@ -53,8 +53,8 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 
 | Source | Registered | Linked | Aliases | Bundles | No writes | Unconverted | Dedicated concepts | Reset only | No GPUI data | None supported | Partial GPUI | Direct | Equivalent | No visible effect | Unequal |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `Android` | 545 | 417 | 147 | 120 | 8 | 116 | 163 | 0 | 0 | 3 | 30 | 39 | 351 | 3 | 0 |
-| `Compose` | 1027 | 859 | 563 | 166 | 2 | 454 | 190 | 0 | 0 | 1 | 36 | 31 | 244 | 10 | 0 |
+| `Android` | 556 | 428 | 147 | 120 | 8 | 105 | 163 | 0 | 0 | 3 | 30 | 39 | 351 | 3 | 0 |
+| `Compose` | 1041 | 873 | 563 | 166 | 2 | 440 | 190 | 0 | 0 | 1 | 36 | 31 | 244 | 10 | 0 |
 | `Flutter` | 2835 | 2568 | 2251 | 218 | 49 | 905 | 200 | 0 | 0 | 5 | 38 | 45 | 455 | 9 | 0 |
 | `GPUI` | 48 | 47 | 0 | 1 | 0 | 5 | 78 | 0 | 0 | 0 | 6 | 1 | 0 | 0 | 0 |
 | `GTK` | 443 | 443 | 217 | 24 | 0 | 377 | 120 | 0 | 0 | 4 | 15 | 19 | 46 | 11 | 1 |
@@ -78,8 +78,8 @@ Each assessed ID has one [registry reason](platform-inventory.md#assessed-gaps).
 
 | Reason | `Android` | `Compose` | `Flutter` | `GPUI` | `GTK` | `Qt` | `ReactNative` | `WinUI` | `iOS` | `macOS` | Total |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `component` | 12 | 130 | 120 | 0 | 59 | 0 | — | 6 | 154 | 184 | 665 |
-| `context` | 1 | 17 | 87 | 0 | 21 | 2 | — | 0 | 356 | 183 | 667 |
+| `component` | 0 | 116 | 120 | 0 | 59 | 0 | — | 6 | 154 | 184 | 639 |
+| `context` | 2 | 17 | 87 | 0 | 21 | 2 | — | 0 | 356 | 183 | 668 |
 | `device` | 2 | 0 | 0 | 0 | 0 | 0 | — | 0 | 1 | 0 | 3 |
 | `element` | 0 | 0 | 131 | 0 | 6 | 0 | — | 0 | 77 | 49 | 263 |
 | `layout-result` | 0 | 60 | 0 | 0 | 0 | 0 | — | 0 | 3 | 1 | 64 |
@@ -91,7 +91,7 @@ Each assessed ID has one [registry reason](platform-inventory.md#assessed-gaps).
 | `runtime-state` | 0 | 2 | 0 | 0 | 2 | 0 | — | 3 | 2 | 0 | 9 |
 | `shorthand` | 0 | 0 | 0 | 0 | 17 | 0 | — | 0 | 1 | 0 | 18 |
 | `surroundings` | 80 | 96 | 291 | 0 | 113 | 13 | — | 0 | 22 | 26 | 641 |
-| **Assessed** | 116 | 454 | 905 | 5 | 377 | 24 | — | 24 | 1462 | 1152 | 4519 |
+| **Assessed** | 105 | 440 | 905 | 5 | 377 | 24 | — | 24 | 1462 | 1152 | 4494 |
 | With separate rules (subset) | 80 | 69 | 218 | — | 113 | 13 | — | — | 35 | 33 | 561 |
 
 The last row counts distinct assessed IDs also named by [surroundings rules and value handlers](../../rules/input/native-surroundings.v1.json) or [drawing operations](../../rules/input/drawing.v1.json). A dash in that row means neither table has operations for the platform or there are no assessments. The generator matches full platform and path exactly. `inputConverters.native.separateRules` lists the operations by ID. A rule may require other facts and does not establish a direct style route or pixel match. An absent match leaves handling elsewhere unknown. The generator does not infer handlers from verdict labels, name fragments or output fields.
@@ -113,7 +113,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `order` | `-webkit-order`, `all`, `order` | conservative | yes | no | — | 1 | 6 | — | — | — | — | 3 | — | — | — | 0/4 | 3/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 3/4 |
 | `overflowX` | `all`, `overflow`, `overflow-block`, `overflow-inline`, `overflow-x` | conservative | yes | no | 5 | 18 | 100 | 1 | 5 | — | 2 | 5 | — | 10 | 7 | 0/8 | 7/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | layout 7/8 |
 | `direction` | `-webkit-flex-direction`, `-webkit-flex-flow`, `all`, `flex-direction`, `flex-flow` | conservative | yes | no | 1 | 15 | 83 | 1 | 7 | — | 1 | 5 | 1 | 19 | 15 | 4/6 | 7/8 | 3/6 | 0/6 | 0/6 | 0/6 | 7/8 | layout 7/8 |
-| `alignItems` | `-webkit-align-items`, `align-items`, `all`, `place-items` | conservative | yes | no | 2 | 13 | 47 | 1 | 8 | — | 1 | 4 | — | 22 | 15 | 4/8 | 7/8 | 4/8 | 0/8 | 0/8 | 0/8 | 7/8 | layout 7/8 |
+| `alignItems` | `-webkit-align-items`, `align-items`, `all`, `place-items` | conservative | yes | no | 2 | 18 | 47 | 1 | 8 | — | 1 | 4 | — | 22 | 15 | 4/8 | 7/8 | 4/8 | 0/8 | 0/8 | 0/8 | 7/8 | layout 7/8 |
 | `justifyContent` | `-webkit-justify-content`, `all`, `justify-content`, `place-content` | conservative | yes | no | 3 | 12 | 48 | 1 | 8 | — | 1 | 4 | — | 7 | 4 | 7/9 | 9/10 | 6/9 | 0/9 | 0/9 | 0/9 | 9/10 | layout 9/10 |
 | `wrap` | `-webkit-flex-flow`, `-webkit-flex-wrap`, `all`, `flex-flow`, `flex-wrap` | conservative | yes | no | — | 5 | 2 | 1 | — | — | 1 | 5 | — | 1 | 1 | 3/5 | 7/8 | 1/5 | 0/5 | 0/5 | 0/5 | 7/8 | layout 7/8 |
 | `grow` | `-webkit-flex`, `-webkit-flex-grow`, `all`, `flex`, `flex-grow` | conservative | yes | no | 1 | 6 | 8 | 1 | 11 | — | 2 | 5 | — | 4 | 2 | 0/4 | 3/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 3/4 |
@@ -135,8 +135,8 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `marginBottom` | `-webkit-margin-after`, `-webkit-margin-before`, `-webkit-margin-end`, `-webkit-margin-start`, `all`, `margin`, `margin-block`, `margin-block-end`, `margin-block-start`, `margin-bottom`, `margin-inline`, `margin-inline-end`, `margin-inline-start`, `margin-left`, `margin-right` | conservative | yes | no | 8 | 8 | 30 | 1 | 3 | — | 5 | 15 | 10 | 2 | — | 0/22 | 37/38 | 18/22 | 0/22 | 18/22 | 18/22 | 37/38 | layout 37/38 |
 | `marginStart` | `-webkit-margin-after`, `-webkit-margin-before`, `-webkit-margin-end`, `-webkit-margin-start`, `all`, `margin`, `margin-block`, `margin-block-end`, `margin-block-start`, `margin-bottom`, `margin-inline`, `margin-inline-end`, `margin-inline-start`, `margin-left`, `margin-right`, `margin-top` | conservative | yes | no | 10 | 7 | 32 | 1 | 4 | — | 7 | 16 | 10 | 2 | — | 9/22 | 37/38 | 18/22 | 0/22 | 18/22 | 18/22 | 37/38 | layout 37/38 |
 | `marginEnd` | `-webkit-margin-after`, `-webkit-margin-before`, `-webkit-margin-end`, `-webkit-margin-start`, `all`, `margin`, `margin-block`, `margin-block-end`, `margin-block-start`, `margin-bottom`, `margin-inline`, `margin-inline-end`, `margin-inline-start`, `margin-left`, `margin-right`, `margin-top` | conservative | yes | no | 10 | 7 | 30 | 1 | 4 | — | 7 | 16 | 10 | 2 | — | 0/22 | 37/38 | 18/22 | 0/22 | 18/22 | 18/22 | 37/38 | layout 37/38 |
-| `width` | `-webkit-logical-height`, `-webkit-logical-width`, `all`, `block-size`, `inline-size`, `width` | conservative | yes | no | 9 | 28 | 165 | 1 | 13 | 12 | 1 | 6 | 10 | 79 | 31 | 23/24 | 41/42 | 18/24 | 1/24 | 18/24 | 18/24 | 41/42 | layout 41/42 |
-| `height` | `-webkit-logical-height`, `-webkit-logical-width`, `all`, `block-size`, `height`, `inline-size` | conservative | yes | no | 6 | 28 | 195 | 1 | 7 | 12 | 1 | 6 | 10 | 51 | 28 | 23/24 | 41/42 | 18/24 | 1/24 | 18/24 | 18/24 | 41/42 | layout 41/42 |
+| `width` | `-webkit-logical-height`, `-webkit-logical-width`, `all`, `block-size`, `inline-size`, `width` | conservative | yes | no | 9 | 29 | 165 | 1 | 13 | 12 | 1 | 6 | 10 | 79 | 31 | 23/24 | 41/42 | 18/24 | 1/24 | 18/24 | 18/24 | 41/42 | layout 41/42 |
+| `height` | `-webkit-logical-height`, `-webkit-logical-width`, `all`, `block-size`, `height`, `inline-size` | conservative | yes | no | 6 | 29 | 195 | 1 | 7 | 12 | 1 | 6 | 10 | 51 | 28 | 23/24 | 41/42 | 18/24 | 1/24 | 18/24 | 18/24 | 41/42 | layout 41/42 |
 | `minWidth` | `-webkit-min-logical-height`, `-webkit-min-logical-width`, `all`, `min-block-size`, `min-inline-size`, `min-width` | conservative | yes | no | 4 | 8 | 89 | 1 | 15 | — | 2 | 6 | 10 | 13 | 16 | 0/24 | 41/42 | 18/24 | 0/24 | 18/24 | 18/24 | 41/42 | layout 41/42 |
 | `maxWidth` | `-webkit-max-logical-height`, `-webkit-max-logical-width`, `all`, `max-block-size`, `max-inline-size`, `max-width` | conservative | yes | no | 2 | 7 | 63 | 1 | 2 | — | 1 | 6 | 10 | 12 | 12 | 0/24 | 42/43 | 18/24 | 0/24 | 18/24 | 18/24 | 42/43 | layout 42/43 |
 | `minHeight` | `-webkit-min-logical-height`, `-webkit-min-logical-width`, `all`, `min-block-size`, `min-height`, `min-inline-size` | conservative | yes | no | 2 | 8 | 94 | 1 | 13 | — | 2 | 6 | 10 | 8 | 12 | 0/24 | 41/42 | 18/24 | 0/24 | 18/24 | 18/24 | 41/42 | layout 41/42 |
@@ -221,11 +221,11 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `fontOpticalSize` | — | — | yes | yes | — | — | — | — | — | — | — | — | — | — | — | 0/22 | 37/38 | 0/22 | 0/22 | 0/22 | 0/22 | 37/38 | layout 37/38 |
 | `lineSpacing` | — | — | yes | no | 1 | — | — | — | 3 | — | — | — | — | 3 | 1 | 0/21 | 36/37 | 0/21 | 0/21 | 0/21 | 0/21 | 36/37 | layout 36/37 |
 | `colorScheme` | `all`, `color-scheme` | conservative | no | no | 1 | — | 7 | — | 2 | — | — | 2 | — | 19 | 2 | 0/6 | 5/6 | 0/6 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
-| `justifyItems` | `all`, `justify-items`, `place-items` | conservative | yes | no | — | 2 | 3 | — | — | — | — | 3 | — | 5 | 2 | 0/8 | 7/8 | 4/8 | 4/8 | 4/8 | 4/8 | 7/8 | layout 7/8 |
-| `justifySelf` | `all`, `justify-self`, `place-self` | conservative | yes | no | 7 | 4 | 3 | — | 3 | — | — | 3 | — | 2 | 1 | 0/9 | 9/10 | 5/9 | 5/9 | 5/9 | 5/9 | 9/10 | layout 9/10 |
-| `alignSelf` | `-webkit-align-self`, `align-self`, `all`, `place-self` | conservative | yes | no | 6 | 26 | 4 | 1 | 5 | — | 1 | 4 | — | 1 | 2 | 0/9 | 9/10 | 5/9 | 5/9 | 5/9 | 5/9 | 9/10 | layout 9/10 |
+| `justifyItems` | `all`, `justify-items`, `place-items` | conservative | yes | no | — | 4 | 3 | — | — | — | — | 3 | — | 5 | 2 | 0/8 | 7/8 | 4/8 | 4/8 | 4/8 | 4/8 | 7/8 | layout 7/8 |
+| `justifySelf` | `all`, `justify-self`, `place-self` | conservative | yes | no | 7 | 6 | 3 | — | 3 | — | — | 3 | — | 2 | 1 | 0/9 | 9/10 | 5/9 | 5/9 | 5/9 | 5/9 | 9/10 | layout 9/10 |
+| `alignSelf` | `-webkit-align-self`, `align-self`, `all`, `place-self` | conservative | yes | no | 6 | 31 | 4 | 1 | 5 | — | 1 | 4 | — | 1 | 2 | 0/9 | 9/10 | 5/9 | 5/9 | 5/9 | 5/9 | 9/10 | layout 9/10 |
 | `alignContent` | `-webkit-align-content`, `align-content`, `all`, `place-content` | conservative | yes | no | 1 | 8 | 5 | 1 | — | — | 3 | 4 | — | 1 | — | 0/11 | 10/11 | 7/11 | 7/11 | 7/11 | 7/11 | 10/11 | layout 10/11 |
-| `fillLayers` | `-webkit-background-clip`, `-webkit-background-origin`, `-webkit-background-size`, `all`, `background`, `background-blend-mode`, `background-clip`, `background-image`, `background-origin`, `background-position`, `background-position-x`, `background-position-y`, `background-repeat`, `background-size` | conservative, paint | no | no | 81 | 107 | 11 | 1 | 7 | 1 | 8 | 14 | 6 | 39 | 26 | 0/4 | 3/4 | 0/3 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
+| `fillLayers` | `-webkit-background-clip`, `-webkit-background-origin`, `-webkit-background-size`, `all`, `background`, `background-blend-mode`, `background-clip`, `background-image`, `background-origin`, `background-position`, `background-position-x`, `background-position-y`, `background-repeat`, `background-size` | conservative, paint | no | no | 92 | 107 | 11 | 1 | 7 | 1 | 8 | 14 | 6 | 39 | 26 | 0/4 | 3/4 | 0/3 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `backgroundClip` | `-webkit-background-clip`, `all`, `background`, `background-clip` | conservative, paint | no | no | — | 3 | — | — | 1 | — | — | 4 | — | — | — | 0/0 | 6/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | 6/7 |
 | `appearance` | `-webkit-appearance`, `all`, `appearance` | conservative | yes | no | — | — | — | — | — | — | — | 3 | — | — | — | 0/8 | 7/8 | 0/8 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
 | `visibility` | `all`, `visibility` | conservative | no | yes | 4 | 1 | 2 | 1 | — | — | — | 2 | — | 2 | 1 | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 5/6 |
@@ -240,7 +240,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `lineBreakStrategy` | `all`, `text-wrap`, `text-wrap-style` | conservative | yes | yes | 1 | 6 | — | — | — | — | — | 3 | — | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 5/6 |
 | `fieldSizing` | `all`, `field-sizing` | conservative | yes | no | — | — | — | — | 2 | — | — | 2 | — | — | — | 0/0 | 4/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 4/5 |
 | `zoom` | `all`, `zoom` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 3/4 |
-| `clipShape` | `-webkit-clip-path`, `all`, `clip`, `clip-path` | conservative, paint | no | no | — | 12 | 11 | — | — | 1 | — | 4 | 2 | 6 | 6 | 0/0 | 10/11 | 0/0 | 0/0 | 0/0 | 0/0 | 10/11 | 10/11 |
+| `clipShape` | `-webkit-clip-path`, `all`, `clip`, `clip-path` | conservative, paint | no | no | — | 17 | 11 | — | — | 1 | — | 4 | 2 | 6 | 6 | 0/0 | 10/11 | 0/0 | 0/0 | 0/0 | 0/0 | 10/11 | 10/11 |
 | `scrollbarWidth` | `all`, `scrollbar-width` | conservative, scrollbar | yes | no | 1 | 11 | 21 | 1 | — | — | — | 2 | — | 7 | — | 0/6 | 5/6 | 0/6 | 0/6 | 0/6 | 0/6 | 5/6 | layout 5/6 |
 | `scrollbarColor` | `all`, `scrollbar-color` | conservative, paint | no | yes | — | — | — | — | — | — | — | 2 | — | — | — | 0/5 | 4/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | 4/5 |
 | `scrollbarGutter` | `all`, `scrollbar-gutter` | conservative, scrollbar | yes | no | 1 | — | — | — | — | — | — | 2 | — | — | — | 0/6 | 5/6 | 0/6 | 0/6 | 0/6 | 0/6 | 5/6 | layout 5/6 |
@@ -364,7 +364,7 @@ In the [generated JSON](../../rules/support-matrix.v1.json), filter `modelProper
 | `imageCrop` | `all`, `object-view-box` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | 1 | 1 | 0/0 | 7/8 | 0/0 | 0/0 | 0/0 | 0/0 | 7/8 | layout 7/8 |
 | `imageSlice` | — | — | no | no | — | — | 1 | — | — | — | — | — | — | 1 | 1 | 0/0 | 3/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 3/4 |
 | `foregroundLayers` | — | — | no | no | 4 | 1 | 2 | 1 | — | — | — | — | — | — | — | 0/0 | 5/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/6 | 5/6 |
-| `boxShape` | `all`, `border-shape` | conservative | no | no | 79 | 43 | 1 | — | — | — | — | 2 | — | 1 | 4 | 0/0 | 10/11 | 0/0 | 0/0 | 0/0 | 0/0 | 10/11 | 10/11 |
+| `boxShape` | `all`, `border-shape` | conservative | no | no | 79 | 48 | 1 | — | — | — | — | 2 | — | 1 | 4 | 0/0 | 10/11 | 0/0 | 0/0 | 0/0 | 0/0 | 10/11 | 10/11 |
 | `placementVisibility` | `all`, `position-visibility` | conservative | yes | no | — | — | 11 | — | — | — | — | 2 | — | — | — | 0/0 | 6/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | layout 6/7 |
 | `willChange` | `all`, `will-change` | conservative, hint | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 22/23 | 0/0 | 0/0 | 0/0 | 0/0 | 22/23 | layout 22/23 |
 | `initialScrollTarget` | `all`, `scroll-initial-target` | conservative | yes | no | — | — | — | — | — | — | — | 2 | — | — | — | 0/0 | 4/6 | 0/0 | 0/0 | 0/0 | 0/0 | 4/6 | layout 4/6 |

@@ -5,6 +5,7 @@ use serde::Deserialize;
 mod clocks;
 mod path;
 mod rows;
+mod sample;
 mod splines;
 mod spring;
 mod zoom;
@@ -44,6 +45,7 @@ fn frame(offset: f64, value: f64) -> F {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Solver {
+    Sample(sample::Action),
     Zoom,
     Frequency,
     Settle,
@@ -74,6 +76,7 @@ impl Solver {
     /// numeric ABI can preserve that pair's rounding for sampled trajectories.
     pub fn solve(self, v: &F, sin_cos: SinCos) -> Read<F> {
         match self {
+            Self::Sample(action) => action.run(v, sin_cos, f64::exp, f64::ln),
             Self::Zoom => zoom::run(v, sin_cos),
             Self::Frequency => clocks::frequency(v).map(number),
             Self::Settle => clocks::settle(v),

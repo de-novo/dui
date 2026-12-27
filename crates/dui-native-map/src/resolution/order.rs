@@ -31,16 +31,32 @@ pub(super) fn inherit(v: &F) -> Option<F> {
 }
 pub(super) fn assignments(v: &F) -> Option<F> {
     let items = v.at("items").items();
+    // Only an accepted assignment can displace a previous one. Its source
+    // index may differ from the result position after grouping or omission.
+    let mut latest = std::collections::BTreeMap::new();
+    for (i, fact) in v.at("facts").items().iter().enumerate() {
+        let Some(input) = fact.text() else { continue };
+        let Some(rule) = crate::inputs::declarations::defining_rule(input) else {
+            continue;
+        };
+        if rule.rest.get("assigns") != Some(&F::Bool(true)) {
+            continue;
+        }
+        let place = f64::from(u32::try_from(i).ok()?);
+        if !items
+            .iter()
+            .any(|x| index(x) == place && flag(x, "unresolved"))
+        {
+            latest.insert(input, place);
+        }
+    }
     let mut kept = vec![];
     for item in items {
         let lost = item.has("property")
-            && v.at("assigns").items().iter().any(|a| {
-                a.at("input") == item.at("input")
-                    && index(a) > index(item)
-                    && !items
-                        .iter()
-                        .any(|x| index(x) == index(a) && flag(x, "unresolved"))
-            });
+            && item
+                .string("input")
+                .and_then(|k| latest.get(k))
+                .is_some_and(|place| *place > index(item));
         if !lost {
             kept.push(at(item));
         }
@@ -51,7 +67,7 @@ pub(super) fn overrides(v: &F) -> Option<F> {
     let mut output: Vec<_> = v.at("items").items().iter().collect();
     let mut moved = vec![];
     for item in v.at("items").items() {
-        let Some(overrides) = item.field("overrides") else {
+        let Some(overrides) = declared(item, "overrides") else {
             continue;
         };
         output.retain(|other| {
@@ -147,7 +163,7 @@ pub(super) fn precedence(v: &F) -> Option<F> {
 }
 fn repeated(items: &[F], item: &F, k: &str) -> bool {
     items.iter().any(|other| {
-        if !flag(other, "modifier") || index(other) == index(item) {
+        if declared(other, "modifier").is_none() || index(other) == index(item) {
             return false;
         }
         if let Some(p) = other.string("property") {
@@ -167,7 +183,7 @@ pub(super) fn ordered(v: &F) -> Option<F> {
     let mut out = vec![];
     for x in v.items() {
         if let Some(k) = x.string("property") {
-            if flag(x, "modifier") && repeated(v.items(), x, k) {
+            if declared(x, "modifier").is_some() && repeated(v.items(), x, k) {
                 out.push(gap(x, REPEATED));
                 continue;
             }
@@ -186,7 +202,7 @@ pub(super) fn ordered(v: &F) -> Option<F> {
         }
         out.push(at(x));
         if !x.has("input")
-            || flag(x, "modifier")
+            || declared(x, "modifier").is_some()
             || v.items()
                 .iter()
                 .any(|r| index(r) == index(x) && flag(r, "placeholder"))

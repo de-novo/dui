@@ -254,3 +254,79 @@ test("annotation spread is physical, signed, and requires direction for asymmetr
   rejected(fact(prefix + "SpreadValues.left", 3, "dp"));
   rejected(fact(prefix + "SpreadValues.top", 2, "sp"));
 });
+
+const foundation = "androidx.compose.foundation.";
+const layout = foundation + "layout.";
+const receiver = (owner: string, path: string, value: unknown, unit?: string) => ({
+  ...fact(c + path, value, unit, "rtl"),
+  owner,
+});
+
+test("Compose uses the consumer to choose both axes of an observed bias", () => {
+  for (const [name, x, y] of [
+    ["BoxKt.Box", "justifyItems", "alignItems"],
+    ["BoxScope.align", "justifySelf", "alignSelf"],
+  ]) {
+    const owner = layout + name;
+    const horizontal = receiver(owner, "BiasAlignment.horizontalBias", -1);
+    const vertical = receiver(owner, "BiasAlignment.verticalBias", 1);
+    assert.deepEqual(values(horizontal, vertical), {
+      [x]: { kind: "keyword", value: "start" },
+      [y]: { kind: "keyword", value: "end" },
+    });
+    assert.deepEqual(values(vertical, horizontal), values(horizontal, vertical));
+    const moved = values({ ...horizontal, value: 0 }, vertical);
+    assert.equal(moved[x].value, "center");
+    assert.deepEqual(moved[y], values(horizontal, vertical)[y]);
+    for (const d of result(horizontal, vertical).style) assert.deepEqual(d.from, from);
+    rejected(horizontal);
+    rejected(horizontal, { ...vertical, owner: "app.Box" });
+    rejected({ ...horizontal, value: 0.25 }, vertical);
+    rejected(horizontal, { ...vertical, from: { ...from, text: "another call" } });
+  }
+  const abs = receiver(layout + "ColumnScope.align", "BiasAbsoluteAlignment.Horizontal.bias", -1);
+  assert.equal(values(abs).alignSelf.value, "end");
+  assert.equal(values({ ...abs, direction: "ltr" }).alignSelf.value, "start");
+  rejected({ ...abs, direction: undefined });
+  rejected({ ...abs, owner: layout + "RowScope.align" });
+});
+
+test("Compose DpSize and resolved outlines require complete, matching inputs", () => {
+  for (const key of ["size", "requiredSize"]) {
+    const owner = layout + "SizeKt." + key;
+    const width = receiver(owner, "unit.DpSize.width", 17, "dp");
+    const height = receiver(owner, "unit.DpSize.height", 11, "dp");
+    const pair = values(width, height);
+    assert.deepEqual(pair, {
+      width: { kind: "length", ...dim(17) },
+      height: { kind: "length", ...dim(11) },
+    });
+    assert.deepEqual(values(height, width), pair);
+    assert.deepEqual(values({ ...width, value: 25 }, height).width, { kind: "length", ...dim(25) });
+    rejected(height);
+    rejected({ ...width, unit: "px" }, height);
+    rejected({ ...width, owner: "app.Shape" }, height);
+  }
+  const outline = (r: number) => ({
+    shape: "Outline",
+    outline: {
+      roundRect: {
+        rect: { left: 1, top: 2, right: 24, bottom: 13 },
+        radii: [{ x: r, y: r }],
+      },
+    },
+  });
+  const part = {
+    ...fact(foundation + "shape.RoundedCornerShape.createOutline", outline(3)),
+    owner: c + "draw.ClipKt.clip",
+  };
+  const clip = values(part);
+  assert.ok(clip.clipShape);
+  assert.equal(clip.boxShape, undefined);
+  assert.notDeepEqual(clip, values({ ...part, value: outline(4) }));
+  const fill = values({ ...part, owner: foundation + "BackgroundKt.background" });
+  assert.ok(fill.boxShape);
+  assert.equal(fill.clipShape, undefined);
+  rejected({ ...part, owner: "app.Round" });
+  rejected({ ...part, value: outline(-1) });
+});

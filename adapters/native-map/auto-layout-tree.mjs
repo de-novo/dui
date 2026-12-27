@@ -15,11 +15,7 @@ const PARTS = new Map(registry.entries.filter(({ kind }) => kind === "viewConstr
 const partOf = ({ platform, path }) => PARTS.get(definingInput(`${platform}/${path}`));
 const LENGTH = /\.NSLayoutDimension\.constraint\(\w+ToConstant:\)$/;
 const makes = (fact) => partOf(fact) !== undefined || LENGTH.test(fact.path);
-const SETTER = /^(?:UIKit|AppKit)\.NSLayoutConstraint\.(constant|priority|isActive)$/;
-const ARGUMENTS = { constant: "c", priority: "priority", isActive: "isActive" };
-
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const isView = (item) => isRecord(item);
 
 /** The tree with `change` made to every view, from the outermost. */
@@ -33,32 +29,46 @@ function eachView(node, change) {
 
 // --- What a source sets on a constraint later ---
 
-/** What the tree sets on each constraint: `{ member: { value, unit } }` by its name. A member
- * that two views set to different values has no order, and is `null`. */
+// Keep fact identity, source names and opaque values here. Only the per-view
+// order, target handles and setter arguments are needed for resolution.
 function laterSettings(root) {
-  const settings = new Map();
+  const keys = new Map();
+  const changes = [];
+  const views = [];
   eachView(root, (node) => {
-    const own = new Map();
-    for (const { path, of, value, unit } of node.facts ?? []) {
-      const member = SETTER.exec(path)?.[1];
-      if (member && of !== undefined) own.set(JSON.stringify([of, ARGUMENTS[member]]), isRecord(value) ? value : { value, ...(unit === undefined ? {} : { unit }) });
+    const own = [];
+    for (const fact of node.facts ?? []) {
+      const { path, of, value, unit } = fact;
+      if (of === undefined || !path?.includes(".NSLayoutConstraint.")) continue;
+      if (!keys.has(of)) keys.set(of, String(keys.size));
+      const argument = isRecord(value) ? value : { value, ...(unit === undefined ? {} : { unit }) };
+      own.push({ path, target: keys.get(of), source: changes.length, argument });
+      changes.push({ fact, argument });
     }
-    for (const [key, value] of own) settings.set(key, settings.has(key) && !same(settings.get(key), value) ? null : value);
+    if (own.length) views.push(own);
     return { ...node };
   });
-  const byName = {};
-  for (const [key, value] of settings) {
-    const [name, member] = JSON.parse(key);
-    (byName[name] ??= {})[member] = value;
+  const byName = new Map();
+  const setters = new Set();
+  if (views.length) {
+    const { accepted, targets } = place("constraintSettings", views);
+    for (const i of accepted) setters.add(changes[i].fact);
+    for (const [name, key] of keys) {
+      if (targets[key]) byName.set(name, targets[key]);
+    }
   }
-  return byName;
+  return { byName, setters, changes };
 }
 
-/** The arguments of a constraint with what is set on it. A number without a unit has the one
- * of the number it replaces. */
-function withSettings(args, own = {}) {
-  const set = Object.entries(own).filter(([, one]) => one).map(([name, one]) => [name, one.unit === undefined && args?.[name]?.unit ? { ...one, unit: args[name].unit } : one]);
-  return { ...args, ...Object.fromEntries(set) };
+function withSettings(args, id, { byName, changes }) {
+  const result = { ...args };
+  for (const [name, edit] of Object.entries(byName.get(id) ?? {})) {
+    if (name === "problem") continue;
+    const { argument } = changes[edit.source];
+    const unit = edit.inheritUnit && args?.[name]?.unit;
+    result[name] = unit ? { ...argument, unit } : argument;
+  }
+  return result;
 }
 
 /** A constraint inside a list, `{ api, args, id }`, or the values around it, with its settings. */
@@ -68,18 +78,21 @@ function settledValue(value, settings, met) {
   const { id, ...rest } = value;
   if (typeof value.api !== "string" || id === undefined) return Object.fromEntries(Object.entries(value).map(([name, one]) => [name, settledValue(one, settings, met)]));
   met.add(id);
-  return { ...rest, args: withSettings(rest.args, settings[id]) };
+  return { ...rest, args: withSettings(rest.args, id, settings) };
 }
 
 function settledFact(fact, settings, met) {
   if (!makes(fact)) return fact;
   const { id, ...rest } = fact;
-  const own = settings[id] ?? {};
   const inside = new Set(id === undefined ? [] : [id]);
   const value = settledValue(rest.value, settings, inside);
-  for (const name of inside) met.add(name);
-  if ([...inside].some((name) => Object.values(settings[name] ?? {}).includes(null))) return { ...rest, value, problem: "Several views set the same member of this constraint, in an order that is not known" };
-  return { ...rest, value: isRecord(value) ? withSettings(value, own) : value };
+  let problem;
+  for (const name of inside) {
+    met.add(name);
+    problem ??= settings.byName.get(name)?.problem;
+  }
+  if (problem) return { ...rest, value, problem };
+  return { ...rest, value: isRecord(value) ? withSettings(value, id, settings) : value };
 }
 
 // Only the constraint arguments and their scope participate in geometry.
@@ -115,7 +128,7 @@ function withLaterSettings(root) {
     return { ...node, facts: alignmentDimensions(facts, conflicts) };
   });
   // A setting of a constraint that nobody makes stays, and is reported.
-  return eachView(settled, (node) => (node.facts ? { ...node, facts: node.facts.filter(({ path, of }) => !(SETTER.test(path) && met.has(of))) } : { ...node }));
+  return eachView(settled, (node) => (node.facts ? { ...node, facts: node.facts.filter((fact) => !(settings.setters.has(fact) && met.has(fact.of))) } : { ...node }));
 }
 
 // --- Constraints on the view around the one they move ---
@@ -168,16 +181,19 @@ export const withOwnConstraints = (root) => eachView(withLaterSettings(root), wi
 /** The elements beside each other, whose `edgeConstraint` names them by `ids`: the name in the
  * source to the one in the model. A name that is not beside the element stays unresolved. */
 export function withModelNames(elements, ids) {
+  const bindings = [];
   for (const element of elements)
-    for (const one of element.style ?? []) {
-      if (one.property !== "edgeConstraint" || one.value.kind !== "keyword") continue;
-      const missing = [];
-      const value = one.value.value.replace(/#([^\s,.)]+)/g, (all, name) => (ids.has(name) ? `#${ids.get(name)}` : (missing.push(name), all)));
-      if (!missing.length) one.value = { ...one.value, value };
-      else {
-        const reason = `A constraint names ${missing.join(" and ")}, which is no view beside this one`;
-        one.value = unresolvedValue(one.from, reason);
-        (element.unresolvedStyle ??= []).push({ ...one.from, reason });
-      }
+    for (const one of element.style ?? [])
+      if (one.property === "edgeConstraint" && one.value.kind === "keyword") bindings.push({ element, one });
+  if (!bindings.length) return;
+  const rules = bindings.map(({ one }) => one.value.value);
+  const edits = place("constraintNames", { ids: [...ids], rules });
+  for (const [i, { element, one }] of bindings.entries()) {
+    const edit = edits[i];
+    if (typeof edit === "string") one.value = { ...one.value, value: edit };
+    else {
+      one.value = unresolvedValue(one.from, edit.reason);
+      (element.unresolvedStyle ??= []).push({ ...one.from, reason: edit.reason });
     }
+  }
 }

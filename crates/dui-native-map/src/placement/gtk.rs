@@ -1,6 +1,12 @@
 //! GTK sizes come from font and widget measurements. Where the toolkit
 //! does not define how children share a shortage, keep the missing fact.
 use super::*;
+mod appearance;
+#[cfg(test)]
+mod desktop_tests;
+mod edges;
+mod geometry;
+mod measure;
 mod selectors;
 mod setters;
 #[cfg(test)]
@@ -9,6 +15,10 @@ mod values;
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Kind {
+    Appearance,
+    Edges,
+    Geometry,
+    Measure,
     Selectors,
     Setters,
     EnumPaths,
@@ -239,6 +249,10 @@ fn characters(v: &F) -> F {
 pub(super) fn read(kind: Kind, v: &F) -> Result<F> {
     let at = |k: &str| val(v, k);
     match kind {
+        Kind::Appearance => appearance::read(v),
+        Kind::Edges => edges::read(v),
+        Kind::Geometry => geometry::read(v),
+        Kind::Measure => measure::read(v),
         Kind::Selectors => selectors::matching(v),
         Kind::Setters => setters::plan(v),
         Kind::EnumPaths => Ok(values::paths()),
@@ -306,4 +320,43 @@ pub(super) fn read(kind: Kind, v: &F) -> Result<F> {
             .number()
             .map_or(F::Null, |x| n(x.max(at("cell"))))),
     }
+}
+
+// The host looks up only the requested measurement. A missing fact is
+// reported at its own source instead of being replaced by zero.
+fn request(key: &str, what: &str) -> F {
+    obj([("need", text(key)), ("what", text(what))])
+}
+
+fn style(property: &str, value: F) -> F {
+    obj([("property", text(property)), ("value", value)])
+}
+
+fn length(property: &str, x: f64) -> F {
+    let mut value = dp(x);
+    value.put("kind", text("length"));
+    style(property, value)
+}
+
+fn keyword(property: &str, word: &str) -> F {
+    declaration(property, "keyword", text(word))
+}
+
+fn word(v: &str, prefix: &str) -> String {
+    v.to_lowercase().replace('_', "-").replacen(prefix, "", 1)
+}
+
+fn item_owner(owner: Option<&F>) -> Result<()> {
+    let Some(value) = owner else { return Ok(()) };
+    if let Some(name) = value.text() {
+        let ty = name.strip_prefix("QtQuick.").unwrap_or(name);
+        if ty == "Item"
+            || (!ty.contains('.')
+                && crate::inputs::declarations::defining_rule(&format!("Qt/QtQuick.{ty}"))
+                    .is_some())
+        {
+            return Ok(());
+        }
+    }
+    Err("Unverified Qt Quick Item receiver".into())
 }

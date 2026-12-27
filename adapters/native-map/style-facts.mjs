@@ -1,8 +1,7 @@
 // Convert one element's resolved SDK facts. The caller owns element identity,
 // modifier order, resource resolution and source locations. Never evaluate text.
-import { chosen, optional, argumentsOf, argumentOf, decision } from "./style-bindings.mjs";
-import { resolve } from "./style-resolution.mjs";
-import { call, rustValue } from "./rust.mts";
+import { optional, argumentsOf, observeWrite, argumentOf } from "./style-bindings.mjs";
+import { call } from "./rust.mts";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import { shapeDeclaration, outlineGap, SHAPE_KINDS, inputGroups, definingInput } from "./inputs.mts";
 import { groups as drawingGroups } from "./drawing.mts";
@@ -22,18 +21,12 @@ export function unresolvedValue(from, reason) {
   return { kind: "unresolved", text: from.text, reason };
 }
 
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-
 // Pass observations, never a source object, callback or sibling resolver.
 const declaration = (action, value, encode) => call({ reader: { op: "declaration", action }, value }, encode);
 
 // A shadow field explicitly present with no value is still a field. In
 // particular CSS currentColor applies only when the color key is absent.
 const shadowField = (_, value) => value === undefined || ["function", "symbol", "bigint"].includes(typeof value) ? null : value;
-
-export function axisGradient(value, coordinates, { isMask = false } = {}) {
-  return rustValue(isMask ? "alphaGradient" : "axisGradient", value, undefined, undefined, { coordinates });
-}
 
 // Keep callback-driven platform readers lazy. Never serialize an opaque
 // SDK argument before a reader has requested its concrete value.
@@ -57,10 +50,6 @@ function convertValue(kind, value, unit, options, selection, observation) {
   if (android) return convertAndroid(kind, value, unit, options, binding);
   if (view) return convertView(kind, value, unit, options, binding);
   if (Number.isFinite(value)) throw new Error("Unknown conversion " + kind);
-}
-
-function sideOf({ property, mirrored }, { direction, swapSides = true }) {
-  return mirrored ? declaration("mirror", { property, mirrored, direction, swapSides: !!swapSides }) : { property };
 }
 
 // Check before resolving the surroundings. A supplied list of fonts can become
@@ -93,48 +82,45 @@ function convertCompound(rule, fact) {
   const bound = argumentsOf(rule, fact);
   if (!bound) return;
   const results = [];
+  const sources = [];
   const steps = [];
   for (const [index, declared] of rule.writes.entries()) {
-    const write = chosen(declared, fact.siblings, fact.parent, rule.input);
-    if (write === null) {
-      steps.push({ status: "inert" });
+    const { source, observed } = observeWrite(declared, bound, fact);
+    sources.push(source);
+    const plan = declaration("bind", { input: rule.input, index, ...observed });
+    if (!plan) return;
+    if (plan.step) {
+      steps.push(plan.step);
       continue;
     }
-    if (!write) return;
-    const side = sideOf(write, fact);
-    const arg = argumentOf(write, bound, fact, side);
-    if (arg === null) continue;
-    if (!arg) return;
-    const { value, unit } = arg;
-    const reads = ANDROID_KINDS.has(write.kind) || VIEW_KINDS.has(write.kind);
-    const step = decision(write, bound.observed, fact.owner, value, reads);
-    if (!step) return;
-    if (step.status !== "convert") {
-      steps.push({ ...step, property: write.property });
-      continue;
-    }
+    const { write, selection, observation } = plan;
+    const { value, unit } = argumentOf(plan, bound.args);
     const result = convertValue(write.kind, value, unit, {
       ...write, siblings: fact.siblings, direction: fact.direction, swapSides: fact.swapSides,
       size: fact.size, yAxis: fact.yAxis, owner: fact.owner, container: fact.container, parent: fact.parent,
-    }, { input: rule.input, index, choice: write.choice }, step.observation);
+    }, selection, observation);
     if (result?.style) {
-      steps.push({ effective: true, property: result.style.property, precedence: result.precedence, default: result.default });
-      if (result.default) result.precedence = -Infinity;
-      if (write.component) result.component = write.component;
+      steps.push({
+        property: result.style.property, precedence: result.precedence, default: result.default,
+        value: result.style.value, component: plan.component,
+      });
       results.push(result);
-      continue;
+    } else {
+      const key = !result && plan.checkKey ? String(value) : undefined;
+      const missed = declaration("missed", { selection, inert: result === NOTHING, key });
+      if (!missed) return;
+      steps.push(missed);
     }
-    const end = resolve("converted", {
-      inert: result === NOTHING, converted: false, unresolved: write.unresolved, partial: !!write.partial,
-      listed: !result && !write.unresolved && !!write.partial && Object.hasOwn(write.values ?? {}, String(value)),
-    });
-    if (!end) return;
-    steps.push({ ...end, effective: true, property: end.missing ? write.property : side.property });
   }
-  const plan = resolve("compound", { steps, empty: rule.writes.length === 0, noEffect: rule.noEffect, args: bound.observed });
+  const plan = declaration("finish", { input: rule.input, steps, args: bound.observed });
   if (!plan) return;
-  for (const [a, b] of plan.ties) if (!same(results[a].style.value, results[b].style.value)) return;
-  return Object.assign(plan.kept.map(({ index }) => results[index]), { missing: plan.missing });
+  const kept = plan.kept.map(({ index, component }) => {
+    const result = results[index];
+    if (result.default) result.precedence = -Infinity;
+    if (component !== undefined) result.component = sources[component];
+    return result;
+  });
+  return Object.assign(kept, { missing: plan.missing });
 }
 
 // Source locations retain their identity even when several placeholders
@@ -289,7 +275,7 @@ export function convertNativeStyles(facts, sourceForGroup, others = []) {
     const native = Object.hasOwn(PROPERTY_GROUPS, kind);
     const from = native && (sourceForGroup?.(entries.map(({ fact }) => fact.from)) ?? entries.at(-1).fact.from);
     const result = native
-      ? combine(entries, axisGradient)?.map((style) => {
+      ? combine(entries)?.map((style) => {
           const usual = style.usual;
           delete style.usual;
           style.from = from;

@@ -6,7 +6,6 @@
 import { Missing } from "./missing-fact.mjs";
 import { plan } from "./appearance.mjs";
 import { resolveValues } from "./native-values.mjs";
-import { axisGradient } from "./style-facts.mjs";
 import { pathOutline } from "./drawing.mts";
 
 export const appleMaskRules = {
@@ -25,10 +24,6 @@ export const appleMaskRules = {
       if (outline?.kind !== "clipShape") throw new Missing("The path of the mask is not known");
       if (out.evenOdd) outline.clips[0].shape.path.fillRule = "evenodd";
       model = { property: "clipShape", value: outline };
-    } else if (out.gradient) {
-      const gradient = axisGradient(out.gradient, "unit", { isMask: true });
-      if (!gradient) throw new Missing("The gradient of the mask has no form in the model");
-      model = { property: "maskLayers", value: gradient };
     }
     return { gives: [like("model", undefined, { model })] };
   },

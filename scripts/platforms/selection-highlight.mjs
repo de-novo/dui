@@ -4,42 +4,31 @@
 // declarations of the element that hold for the highlight alone, as CSS `::selection` does
 // (`when.highlight: "selection"`, CSS Pseudo-Elements 4 §3).
 
-const PART = "selectedText";
+import { resolve } from "../../adapters/native-map/style-resolution.mjs";
 
-// The properties that apply to a highlight (CSS Pseudo-Elements 4 §3.2).
-const APPLIES = new Set([
-  "color",
-  "background",
-  "textDecorationLine",
-  "textDecorationColor",
-  "textDecorationStyle",
-  "textDecorationThickness",
-  "textShadow",
-  "textEmphasisColor",
-  "textFillColor",
-  "textStrokeColor",
-  "textStrokeWidth",
-]);
-
-/** Moves the declarations of the `selectedText` part of `output` onto the element. */
 export function foldSelection(output) {
   const parts = output.parts ?? [];
-  const highlight = parts.filter((part) => part.on === PART);
-  if (!highlight.length) return output;
-  const rest = parts.filter((part) => part.on !== PART);
+  if (!parts.length) return output;
+  const plan = resolve("highlights", parts.map(({ on, style }) => ({
+    on, properties: style.map((d) => d.property),
+  })));
+  if (!plan.some(Boolean)) return output;
   const style = [...output.style];
   const unresolvedStyle = [...output.unresolvedStyle];
-  for (const part of highlight) {
-    for (const declaration of part.style) {
-      if (APPLIES.has(declaration.property))
-        style.push({ ...declaration, when: { ...declaration.when, highlight: "selection" } });
-      else
-        unresolvedStyle.push({
-          syntax: declaration.from.syntax,
-          text: declaration.from.text,
-          reason: `${declaration.property} does not apply to the highlight of selected text`,
-          location: declaration.from.location,
-        });
+  const rest = [];
+  for (const [i, part] of parts.entries()) {
+    const change = plan[i];
+    if (!change) {
+      rest.push(part);
+      continue;
+    }
+    for (const [j, declaration] of part.style.entries()) {
+      const reason = change.reasons[j];
+      if (!reason) style.push({ ...declaration, when: { ...declaration.when, ...change.when } });
+      else {
+        const { syntax, text, location } = declaration.from;
+        unresolvedStyle.push({ syntax, text, reason, location });
+      }
     }
     unresolvedStyle.push(...part.unresolvedStyle);
   }

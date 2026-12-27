@@ -2,6 +2,7 @@
 //! https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.uielement
 //! https://learn.microsoft.com/dotnet/api/system.numerics.matrix4x4
 use super::F;
+pub(super) mod geometry;
 
 fn enumeration(v: &F, ty: &str, words: &[(u32, &str)]) -> Option<F> {
     let name = v.text().and_then(|s| {
@@ -73,7 +74,12 @@ pub(super) fn normalize(key: &str, v: &F) -> Option<F> {
         "Translation" | "CenterPoint" | "Scale" | "RotationAxis" => {
             coordinates(v, &["X", "Y", "Z"], false)
         }
-        "Clip" if v.string("type") == Some("RectangleGeometry") && v.pairs().len() == 2 => {
+        "Clip"
+            if matches!(
+                v.string("type"),
+                Some("RectangleGeometry" | "Microsoft.UI.Xaml.Media.RectangleGeometry")
+            ) && v.pairs().len() == 2 =>
+        {
             coordinates(v.at("Rect"), &["X", "Y", "Width", "Height"], false)
         }
         "TransformMatrix" => matrix(v),

@@ -14,6 +14,11 @@ pub(super) fn prepare(fact: &mut F, id: &str, bundle: Option<&str>) {
         controls::prepare(fact, id);
         return;
     }
+    if let Some(key) = id.strip_prefix("WinUI/UIElement.")
+        && winui::geometry::prepare(fact, key)
+    {
+        return;
+    }
     let raw = fact.at("value");
     // Pango suppression leaves the break possible, with no mark. The model's
     // text grammar requires a nonempty string. Keep the gap on this member

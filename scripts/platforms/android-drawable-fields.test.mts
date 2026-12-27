@@ -15,10 +15,17 @@ const from = {
   text: "shape",
   location: { file, line: 1, column: 1, start: 0, end: 5 },
 };
-function xml(body: string) {
+function xml(body: string, direction?: "ltr" | "rtl") {
   const source = body.replace("NS", ns);
   const rows: ReturnType<typeof convertElements> = androidLayout(file, source, {
-    resources: (raw: string) => (raw === "@color/ink" ? { value: blue } : undefined),
+    direction,
+    resources: (raw: string) => {
+      if (raw === "@drawable/photo")
+        return { value: { drawable: "image", path: "res/drawable/photo.png" } };
+      if (raw === "@drawable/panel")
+        return { value: { drawable: "shape", solid: ochre, padding: { left: dp(5) } } };
+      return raw === "@color/ink" ? { value: blue } : undefined;
+    },
   });
   for (const row of rows)
     for (const { from } of row.style) {
@@ -35,6 +42,11 @@ function values(rows: Rows) {
     [],
   );
   return Object.fromEntries(rows[0].style.map((s) => [s.property, s.value]));
+}
+function fills(rows: Rows) {
+  const value = values(rows).fillLayers;
+  assert.ok("layers" in value && Array.isArray(value.layers));
+  return value.layers;
 }
 function background(value: object) {
   return values(
@@ -127,7 +139,11 @@ test("ring dimensions are distinct from the level of a gradient", () => {
 
 test("resolved and inline inset children retain their geometry and explicit overrides", () => {
   const source = '<inset NS a:inset="4dp" a:drawable="@color/ink" a:insetLeft="9dp"/>';
-  const shape = (s: string) => values(xml(s)).boxShape.clips[0].shape.inset;
+  const shape = (s: string) => {
+    const value = values(xml(s)).boxShape;
+    assert.ok("clips" in value && Array.isArray(value.clips));
+    return value.clips[0].shape.inset;
+  };
   assert.deepEqual(shape(source).left, dp(9));
   assert.deepEqual(shape(source.replace("9dp", "0dp")).left, dp(4));
   assert.deepEqual(shape(source.replace("9dp", "0%")).left, { value: 0, unit: "px" });
@@ -158,11 +174,55 @@ test("a drawable group cannot borrow declarations from another owner or source",
     from,
   };
   const other = { ...radius, path: "R.attr.topRightRadius", value: 10 };
-  rejected(convertElements([[{ ...radius, owner: "View" }]]));
-  rejected(convertElements([[{ ...radius, container: { tag: "selector" } }]]));
+  for (const bad of [
+    { ...radius, owner: "View" },
+    { ...radius, container: { tag: "selector" } },
+  ])
+    rejected(convertElements([[bad]]));
   rejected(convertElements([[radius, { ...other, from: { ...from, text: "other" } }]]));
   rejected(convertElements([[radius, { ...other, value: undefined }]]));
   const value = values(convertElements([[radius, other]]));
   assert.equal(value.borderTopRightRadius.value, 10);
   assert.equal(value.borderTopLeftRadius.value, 6);
+});
+
+test("layer lists nest child padding, retain paint order and resolve start at the item", () => {
+  const first = '<item a:drawable="@drawable/panel" a:left="4dp"/>';
+  const second = '<item a:start="7dp" a:drawable="@color/ink" a:left="2dp" a:top="3px"/>';
+  const source = `<layer-list NS><!-- π -->${first}${second}</layer-list>`;
+  const stack = source.replace("NS", 'NS a:paddingMode="stack"');
+  const paint = (body: string, direction: "ltr" | "rtl") => {
+    const rows = xml(body, direction);
+    const layers = fills(rows);
+    assert.equal(layers.length, 2);
+    assert.equal(layers[0].paint.color, "#ffe8d0ff");
+    assert.equal(layers[1].paint.color, "#204080ff");
+    assert.deepEqual(layers[0].position.x.offset, dp(4));
+    assert.deepEqual(layers[1].position.y.offset, { value: 3, unit: "px" });
+    assert.match(rows[0].style[0].from.text, /@drawable\/panel.*a:top="3px"/);
+    return layers[1].position.x.offset;
+  };
+  assert.deepEqual(paint(source, "ltr"), dp(12));
+  assert.deepEqual(paint(source, "rtl"), dp(7));
+  assert.deepEqual(paint(stack, "ltr"), dp(7));
+  assert.deepEqual(paint(stack, "rtl"), dp(2));
+  rejected(xml(source));
+  rejected(xml(source.replace("@color/ink", "@color/pending"), "rtl"));
+  rejected(xml(source.replace("7dp", "7sp"), "ltr"));
+  rejected(xml(source.replace('a:start="7dp"', 'a:width="7dp"'), "ltr"));
+  rejected(xml(source.replaceAll("layer-list", "selector"), "ltr"));
+});
+
+test("bitmap attributes require a resolved raster and a representable repeat pair", () => {
+  const src = '<bitmap NS a:src="@drawable/photo" a:tileMode="repeat"/>';
+  const axes = src.replace("NS", 'NS a:tileModeX="disabled" a:tileModeY="disabled"');
+  const repeat = (body: string) => fills(xml(body))[0].repeat;
+  assert.deepEqual(repeat(src), { x: "repeat", y: "repeat" });
+  assert.deepEqual(repeat(axes), { x: "noRepeat", y: "noRepeat" });
+  assert.deepEqual(repeat(axes.replace("repeat", "mirror")), repeat(axes));
+  rejected(xml(src.replace("repeat", "clamp")));
+  rejected(xml(src.replace("repeat", "mirror")));
+  rejected(xml(src.replace("tileMode", "tileModeY")));
+  rejected(xml(src.replace("@drawable/photo", "@drawable/pending")));
+  rejected(xml(src.replace("bitmap", "ImageView")));
 });

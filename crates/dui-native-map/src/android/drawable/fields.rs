@@ -4,6 +4,7 @@
 //! GradientDrawableSolid, GradientDrawableStroke and InsetDrawable.
 //! https://developer.android.com/guide/topics/resources/drawable-resource#Shape
 use super::*;
+mod paints;
 mod xml;
 pub(in crate::android) use xml::xml;
 #[cfg(test)]
@@ -171,7 +172,14 @@ fn assemble(entries: &[F]) -> Option<(F, F)> {
 // Use the whole background's declared projections. Do not turn an absent
 // solid into a transparent declaration or reset unrelated corners.
 pub(in crate::android) fn writes(input: &F) -> Option<F> {
-    let (record, width) = assemble(input.at("entries").items())?;
+    let entries = input.at("entries").items();
+    if matches!(
+        entries.first()?.at("fact").string("owner")?,
+        "bitmap" | "item" | "layer-list"
+    ) {
+        return paints::writes(entries);
+    }
+    let (record, width) = assemble(entries)?;
     let mut out = Vec::new();
     for write in input.field("writes")?.items() {
         let value = super::read(&record, write, &width)?;
