@@ -122,3 +122,22 @@ for (const platform of ["macOS", "iOS"]) {
     }
   });
 }
+
+for (const platform of ["iOS", "macOS"]) {
+  test(`${platform} constraint identifiers are names even if they match object properties`, () => {
+    const found = read((view) => view("page", [later("constant", 19, "__proto__"), later("priority", 740, "constructor")], [
+      view("bar", [pin("self", "top", "superview", "top", 4, "__proto__"), length("self", "height", 30, "constructor")]),
+    ]), platform);
+    assert.deepEqual(found["page.0"].rules.split(", ").sort(), ["height = 30 @740", "top = parent.top + 19"]);
+    assert.deepEqual(found.page.open, []);
+  });
+
+  test(`${platform} separate views may repeat one setting and supply different members`, () => {
+    const found = read((view) => view("page", [later("constant", 5, "gap"), later("constant", 12, "gap")], [
+      view("bar", [pin("self", "top", "superview", "top", 4, "gap"), later("constant", 12, "gap")]),
+      view("sibling", [later("priority", 750, "gap")]),
+    ]), platform);
+    assert.equal(found["page.0"].rules, "top = parent.top + 12 @750");
+    for (const item of Object.values(found)) assert.deepEqual(item.open, []);
+  });
+}

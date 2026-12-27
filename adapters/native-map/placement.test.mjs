@@ -6,7 +6,7 @@ import { androidWindowRules } from "./android-windows.mjs";
 import { composeChoices } from "./compose-choices.mjs";
 import { toolbarRules } from "./toolbar-places.mjs";
 import { gtkSizeRules } from "./gtk-sizes.mjs";
-import { alignmentDimensions, withOwnConstraints } from "./auto-layout-tree.mjs";
+import { alignmentDimensions, withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
 import { framesOf } from "./compositional-frames.mjs";
 import { withSurroundings } from "./surroundings.mjs";
 
@@ -343,4 +343,41 @@ test("window, layout, popup and inset failures name the selected measurement", (
     if (bad === undefined) assert.equal(insets(2, bad).right.value, 0);
     else assert.throws(() => insets(2, bad), /an inset is not one number/);
   }
+});
+
+test("constraint settings retain the winning argument, provenance and unknown facts", () => {
+  const from = { text: "source constraint", location: { file: "view.swift" } };
+  const pin = (id) => ({ platform: "iOS", path: "UIKit.NSLayoutAnchor.constraint(equalTo:constant:)", id, value: { c: { value: 2, unit: "dp" } }, from });
+  const set = (of, value) => ({ platform: "iOS", path: "UIKit.NSLayoutConstraint.constant", of, value });
+  const opaque = { value: 7, unit: "pt", record: undefined };
+  const unmade = set("absent", 4);
+  const unknown = { ...set("gap", 8), path: "UIKit.NSLayoutConstraint.notASetter" };
+  const missing = set("undefined", 42);
+  const input = {
+    facts: [pin("gap"), pin("other"), pin(undefined), set("gap", 5), unmade, unknown, missing],
+    slots: { controls: [{ facts: [set("other", opaque)] }] },
+  };
+  const { facts, slots } = withOwnConstraints(input);
+  assert.deepEqual(facts[0].value.c, { value: 5, unit: "dp" });
+  assert.equal(facts[0].from, from);
+  assert.equal(facts[1].value.c, opaque);
+  assert.deepEqual(facts[2].value.c, { value: 2, unit: "dp" });
+  assert.deepEqual(facts.slice(3), [unmade, unknown, missing]);
+  assert.deepEqual(slots.controls[0].facts, []);
+  assert.equal(input.facts[0].value.c.value, 2);
+  assert.equal(input.slots.controls[0].facts.length, 1);
+});
+
+test("model names leave unrelated declarations alone and record one reason per incomplete rule", () => {
+  const from = { text: "anchor", line: 2 };
+  const rule = (value, property = "edgeConstraint") => ({ property, value: { kind: "keyword", value }, from });
+  const [ok, missing, other] = [rule("#title.top = #bar.bottom"), rule("#missing.start = #nope.end"), rule("#title", "color")];
+  const element = { style: [ok, missing, other], unresolvedStyle: [{ reason: "earlier" }] };
+  withModelNames([element], new Map([["title", "page.0"], ["bar", "page.1"]]));
+  assert.equal(ok.value.value, "#page.0.top = #page.1.bottom");
+  assert.equal(ok.from, from);
+  assert.equal(other.value.value, "#title");
+  assert.equal(missing.value.kind, "unresolved");
+  assert.match(missing.value.reason, /missing and nope/);
+  assert.deepEqual(element.unresolvedStyle, [{ reason: "earlier" }, { ...from, reason: missing.value.reason }]);
 });
