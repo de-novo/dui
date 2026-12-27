@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-declarations.md) | [한국어](../ko/f
 
 # Flutter declarations and their owners
 
+[Index reconciliation](flutter-index.md) traces API pages, inherited reads, writes and generated names.
+
 The [value review](flutter-values.md) follows redirecting factories and separates declarations without bodies. Of 8,304 other optional arguments, 142 redirect and 127 require an implementation lookup.
 
 At [e5bb9ca82](https://github.com/de-novo/dui/tree/e5bb9ca8248160234433312a6c603f4bb4cad820), all 3,740 Flutter paths in the [matrix](../../rules/support-matrix.v1.json) have a source target. They lead to 3,678 distinct targets on 797 receiver types. A path can name a setter, an inherited read or a static member. Use the receiver to identify what the app wrote and the resolved member to identify what it reads. Keep both.

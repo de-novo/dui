@@ -2,6 +2,8 @@
 
 # Flutter 声明及其实际所有者
 
+[索引核对](flutter-index.md)追踪 API 页面、继承读取、写入和生成名称。
+
 [值复核](flutter-values.md)区分重定向工厂和无方法体声明。其余 8,304 个可选参数中，142 个需追踪目标构造函数，127 个需查找实现。
 
 在 [e5bb9ca82](https://github.com/de-novo/dui/tree/e5bb9ca8248160234433312a6c603f4bb4cad820)，[矩阵](../../rules/support-matrix.v1.json)中的 3,740 条 Flutter 路径都找到了源码位置。797 个接收类型对应 3,678 个不同目标。路径可以指向只写成员、继承的读取成员或静态成员。同时保留应用写出的接收类型和实际读取的成员。
