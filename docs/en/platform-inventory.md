@@ -34,6 +34,69 @@ The offline step combines Webref and Chromium data with SDK snapshots. It writes
 
 Use one dui style property per row in `concepts.csv`. Input columns list recorded paths, including indirect CSS effects. Renderer columns count supported test cases over registered cases. A blank means no record. Use `concept-inputs.csv` to trace each link to a declaration. A candidate may affect several properties. Its ID hashes platform, kind, path, declaration identity and source file, so changes to these fields require review. Group implementation issues by shared model concept. Keep unchecked candidates separate until evidence establishes a link.
 
+<a id="web-api"></a>
+
+## Web API inventory and behavior
+
+Start at the repository root. Fetch the two [pinned public inputs](../../scripts/platforms/reference/web-inputs.v1.json) once. Keep them local. The [Rust audit](../../tools/check/src/web_api/mod.rs) runs offline with cached dependencies and rejects altered files or a reused output directory. It never reads demo results.
+
+```sh
+mkdir -p target
+base=$(mktemp -d target/web-api.XXXXXX)
+rev=d6710620eff8d1e783500c0592c596caefe93d44
+curl -fsSL "https://codeload.github.com/w3c/webref/tar.gz/$rev" -o "$base/webref.tgz"
+tar -xzf "$base/webref.tgz" -C "$base" --strip-components 1 "webref-$rev/ed"
+curl -fsSL https://registry.npmjs.org/@mdn/browser-compat-data/-/browser-compat-data-8.1.14.tgz -o "$base/bcd.tgz"
+tar -xzf "$base/bcd.tgz" -C "$base" package/data.json
+cargo test --locked -p dui-check web_api
+cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/index"
+```
+
+`sources.json` lists Webref file hashes. `inventory.jsonl` preserves source paths and JSON pointers for specifications, test paths, IDL signatures, CSS, elements, events, definitions, algorithms and compatibility records. `window.json` links each Window property to its declarations, including overloads, partial interfaces, mixins, aliases and [implicit collection methods](https://webidl.spec.whatwg.org/#es-iterable). `cases.json` links [behavior IDs](../../fixtures/web-api/cases.json) to zero-based positions in `window.json`. `summary.json` flags missing crawls and test paths. These overlapping counts cannot be added into a coverage denominator.
+
+Use `realms.jsonl` to trace a declaration through partial definitions and mixins to its host and [global interface](https://webidl.spec.whatwg.org/#Global). Inspect the [exposure set](https://webidl.spec.whatwg.org/#Exposed), `SecureContext` and `CrossOriginIsolated` separately for each path. A null global, missing receiver or conflicting condition remains unresolved. The `realms` section of `summary.json` lists conflicts and reconciles the source links in `window.json`. Only Window has runtime observations in this fixture.
+
+To compare specification directories with Web Platform Tests, obtain the [pinned manifest](../../scripts/platforms/reference/web-platform-tests.v1.json). The offline command verifies the decoded JSON digest and reads metadata only.
+
+```sh
+wpt=ca6f678db45f6b493e1e3df506a1998c00ec84ea
+curl -fsSL "https://github.com/web-platform-tests/wpt/releases/download/merge_pr_66729/MANIFEST-$wpt.json.gz" -o "$base/manifest.json.gz"
+echo "2354b43b0295bcebd3a222b8d3133a76a66a9c3eff1584c208a469e5fb1c13ee  $base/manifest.json.gz" | shasum -a 256 -c -
+gzip -dc "$base/manifest.json.gz" > "$base/manifest.json"
+cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/wpt" --wpt "$base/manifest.json"
+```
+
+`wpt-sources.jsonl` preserves the source path, Git object ID, item type, ordered URLs and the specification IDs that include or exclude that file. Match entire directory components, apply exclusions per specification and retain files without a match. Generated variants and query strings identify distinct items. Support files and reference edges add no test items. `wpt-summary.json` records the counts, unlinked items, missing paths and other repositories. Its association digest hashes sorted, distinct UTF-8 records of `spec ID`, type, source and root-relative URL separated by NUL and terminated by LF. These links establish neither applicability nor a test result.
+
+`params.pair-realm` exercises inner sequences of lengths 0, 1, 2 and 3. For invalid lengths, compare the exception name, constructor, prototype and `instanceof` result against the page's `TypeError`. Check the valid sequence independently. `url.opaque-query` records the path before and after deleting the last query entry and the resulting URL, with and without a fragment. Use the [URL Standard](https://url.spec.whatwg.org/#urlsearchparams) to investigate engine differences. A majority vote cannot decide conformance.
+
+To exercise a build, install the toolchain and project dependencies. `--fixture` builds the [Rust fixture](../../fixtures/web-api/src/lib.rs) to WebAssembly with generated host bindings. Only `--capture` launches Chromium. Set `DUI_CHROMIUM` to the executable if needed. The command compares a reference capture with the same build through `dui map` and `dui expand --execute`. A static fallback cannot supply observations.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
+npm ci
+cargo build --locked -p dui
+cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/fixture" --fixture
+cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/chromium" --capture
+```
+
+To replay an independent engine such as WebKit or Gecko, use a clean browser context with local request interception. Serve only the files from `fixture/app` at `https://dui.invalid/` with `/` mapped to `index.html`. Block all other requests. After the load event and its microtasks, collect all `body > div` text in document order starting at `DUI_00000_`. An earlier snapshot can still contain unfinished cases. Save `$base/reference.json` as one object with `version` set to `1`, `browser` containing the engine and version, `origin` set to `https://dui.invalid/`, `assets` copied from `fixture/assets.json` after checking the file hashes, and `cells` containing one object per width. Each cell needs `width`, `height`, an `errors` array and the unmodified `fragments` array. Use a new output directory for each run. A changed build, page error, missing case or inconsistent viewport invalidates the replay.
+
+Use a versioned name such as `WebKit 27.2`. Duplicate JSON keys at any depth invalidate the evidence, including keys in reconstructed fragments. If a prerequisite returns an invalid primitive, record its value. A missing or throwing scheduler marks the affected cases and preserves independent observations. Incomplete output invalidates the run.
+
+`comparison.json` identifies the builds and reports gaps. `comparison-<width>.json` retains both observations. Descriptor pairs list the reference first, then dui. `F` means function, `D` data, `G` getter, `B` getter and setter, `S` setter only, `M` missing property, `R` missing receiver and `E` inspection error. Compare behavior independently, including results, exceptions and event order. Equal missing values still need investigation.
+
+Constructor overloads link to the same interface object. An exposed callback interface contributes its object and static constants. The operation invoked on a supplied callback has no corresponding prototype method. The Rust fixture records `undefined`, `null` and `false` separately. A missing method marks affected cases `unavailable` and leaves independent observations intact.
+
+The report records the dui binary digest, engine version, operating system, architecture and the versions of Node on PATH, V8, Rust and wasm-bindgen. Both runs must observe the same origin, including the port used for a local capture. Keep environments separate. Changing the host may change API exposure even with identical inputs. `descriptorDifferences` counts unequal codes. `descriptorInconclusiveEqual` counts identical missing, setter-only or unreadable observations.
+
+```sh
+cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/replay" --reference "$base/reference.json"
+```
+
+Exit success means the requested measurement completed. The [release gate](roadmap.md#release-gate) stays blocked. `supportDenominator` remains `null` until [#2047](https://github.com/de-novo/dui/issues/2047) reconciles all contexts, extensions, conditions and applicable [Web Platform Tests](https://web-platform-tests.org/). Window observations leave workers, permissions, device effects, rendering and many other cases unverified. This audit cannot promote a support row.
+
 ## Compare the catalog with released SDKs
 
 The [pinned sources](../../scripts/platforms/reference/pins.json) list the version, scope, file name, origin and SHA-256 digest for each input. This optional audit leaves the product path unchanged. Keep SDK material and generated files local. Collect the catalog snapshots first. Place the additional release archives listed in the manifest in `target/sdk-releases` under the indicated names. GPUI uses the catalog copy of `style.rs`. Android also uses the matching source archive for XML references.

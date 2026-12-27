@@ -31,7 +31,9 @@ Do not guess specs, terms, versions, or API names. Check the docs. If the docs d
 
 ## Release gate
 
-Product publication is paused. No nightly, release candidate, stable tag, package upload or tap update until one entire platform qualifies under the [release gate](docs/en/roadmap.md#release-gate). Web is first. No platform is certified at this baseline. Milestone closure, a passing demo and green CI alone cannot authorize release. Local packaging and CI dry runs may continue. Keep the approval rules below.
+Product publication is paused. No nightly, release candidate, stable tag, package upload or tap update until one entire platform qualifies under the [release gate](docs/en/roadmap.md#release-gate). Web is first. No platform is certified at this baseline. Milestone closure and green CI alone cannot authorize release. Local packaging and CI dry runs may continue. Keep the approval rules below.
+
+Web requires [production behavior for every public API and feature](docs/en/roadmap.md#v030), including nonvisual and indirect effects. Demos are for illustration only. Never derive scope, coverage, verification or release decisions from them. Track incomplete cases as work in progress. No partial Web support claim is allowed. An unavailable environment, missing test or sandbox limitation leaves a gap in the inventory.
 
 ## Repo settings
 
@@ -82,7 +84,7 @@ For viewer UI changes, choose the skill for the stage of work:
 
 The [viewer contract](docs/en/web-viewer.md) defines archive evidence, capture status and map behavior.
 
-1. Rust, edition 2024. One binary, `dui`. Product code and development tools are Rust. Our own JavaScript stays only where nothing else can be loaded, and is TypeScript. Add no `.mjs` file. See the [decision](docs/en/architecture.md#4-finalized-decisions-2026-11-20).
+1. **Use Rust for every internal implementation that Rust can handle.** Use Rust 2024 for product code, runtime behavior, adapters, development tools, generators, verification, tests and fixtures. Use Rust compiled to WebAssembly where feasible. One product binary, `dui`. Only a host or official toolchain that cannot load Rust may require a minimal foreign-language entry point. Document that requirement in the PR and keep logic in Rust. Prefer generated bindings. Handwritten JavaScript at such a boundary must be TypeScript. Add no `.mjs` file. Existing non-Rust code is migration work, never precedent. Verify parity before retiring it. Preserve the developer's own build languages and artifacts. See the [decision](docs/en/architecture.md#rust-policy).
 2. **Functional core, imperative shell.** `dui-core` has no I/O, no async, no clock, no randomness; same input, same output.
 3. **Three primary integration ports**: `TypeOracle`, `Host`, `Renderer` in `dui-ports`. No `if framework == …` in the core.
 4. **Dependency direction** ([Architecture §6](docs/en/architecture.md#6-dependency-direction-and-enforcement)):

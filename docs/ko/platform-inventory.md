@@ -187,6 +187,69 @@ cargo test -p dui-core --test native_style_fixtures
 
 `concepts.csv`의 한 행은 dui 스타일 속성 하나다. 입력 열에는 CSS 간접 적용을 포함한 경로가, 렌더러 열에는 등록 테스트 중 지원하는 건수의 비율이 나온다. 빈칸은 기록이 없다는 뜻이다. `concept-inputs.csv`에서 각 연결을 원본 선언까지 추적한다. 후보 하나가 여러 속성에 영향을 줄 수 있다. 후보 ID는 플랫폼, 종류, 경로, 선언 식별자, 출처 파일을 해시하므로 이 값이 바뀌면 다시 확인한다. 구현 이슈는 공통 모델 개념별로 묶는다. 미판정 후보는 근거가 확인될 때까지 별도로 관리한다.
 
+<a id="web-api"></a>
+
+## 웹 API 목록과 동작 검증
+
+저장소 루트에서 [버전을 고정한 공개 입력](../../scripts/platforms/reference/web-inputs.v1.json) 두 개를 한 번 내려받아 로컬에 보관한다. [Rust 검사 도구](../../tools/check/src/web_api/mod.rs)는 의존성이 캐시되어 있으면 오프라인으로 실행된다. 파일이 바뀌었거나 출력 디렉터리가 이미 있으면 중단한다. 데모 결과를 읽지 않는다.
+
+```sh
+mkdir -p target
+base=$(mktemp -d target/web-api.XXXXXX)
+rev=d6710620eff8d1e783500c0592c596caefe93d44
+curl -fsSL "https://codeload.github.com/w3c/webref/tar.gz/$rev" -o "$base/webref.tgz"
+tar -xzf "$base/webref.tgz" -C "$base" --strip-components 1 "webref-$rev/ed"
+curl -fsSL https://registry.npmjs.org/@mdn/browser-compat-data/-/browser-compat-data-8.1.14.tgz -o "$base/bcd.tgz"
+tar -xzf "$base/bcd.tgz" -C "$base" package/data.json
+cargo test --locked -p dui-check web_api
+cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/index"
+```
+
+`sources.json`에는 Webref 파일 해시를 기록한다. `inventory.jsonl`은 명세, 테스트 경로, IDL 시그니처, CSS, 요소, 이벤트, 정의, 알고리즘과 호환성 레코드의 원본 경로와 JSON 포인터를 보존한다. `window.json`은 각 Window 속성을 오버로드, 부분 인터페이스, 믹스인, 별칭, [암시적으로 생성되는 컬렉션 메서드](https://webidl.spec.whatwg.org/#es-iterable)를 포함한 선언에 연결한다. `cases.json`은 [동작 사례 ID](../../fixtures/web-api/cases.json)를 `window.json`의 0부터 시작하는 인덱스에 연결한다. `summary.json`은 수집 결과나 테스트 경로가 없는 명세를 표시한다. 이 수치들은 서로 겹치므로 합산해 지원율의 분모로 쓸 수 없다.
+
+`realms.jsonl`은 부분 선언과 믹스인을 거쳐 각 선언이 적용되는 호스트와 [전역 인터페이스](https://webidl.spec.whatwg.org/#Global)를 추적한다. 경로마다 [노출 범위](https://webidl.spec.whatwg.org/#Exposed), `SecureContext`, `CrossOriginIsolated` 조건을 따로 확인한다. 전역 인터페이스가 null이거나 대상 객체가 없거나 조건이 충돌하면 미해결 상태로 남긴다. `summary.json`의 `realms`에는 충돌과 `window.json` 원본 연결의 대조 결과를 기록한다. 이 픽스처의 런타임 관측은 Window에서만 수행한다.
+
+명세의 디렉터리를 Web Platform Tests와 대조하려면 [버전을 고정한 매니페스트](../../scripts/platforms/reference/web-platform-tests.v1.json)를 받는다. 오프라인 명령은 압축을 푼 JSON의 해시를 확인하고 메타데이터만 읽는다.
+
+```sh
+wpt=ca6f678db45f6b493e1e3df506a1998c00ec84ea
+curl -fsSL "https://github.com/web-platform-tests/wpt/releases/download/merge_pr_66729/MANIFEST-$wpt.json.gz" -o "$base/manifest.json.gz"
+echo "2354b43b0295bcebd3a222b8d3133a76a66a9c3eff1584c208a469e5fb1c13ee  $base/manifest.json.gz" | shasum -a 256 -c -
+gzip -dc "$base/manifest.json.gz" > "$base/manifest.json"
+cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/wpt" --wpt "$base/manifest.json"
+```
+
+`wpt-sources.jsonl`은 원본 경로, Git 객체 ID, 항목 종류, 순서대로 나열한 URL, 파일을 포함하거나 제외하는 명세 ID를 보존한다. 디렉터리 이름을 경로 단위로 정확히 비교하고 명세별 제외 규칙을 적용하며 일치하는 명세가 없는 파일도 남긴다. 생성된 변형과 쿼리 문자열은 별도 항목으로 구분한다. 보조 파일과 비교 대상 참조는 테스트 수에 더하지 않는다. `wpt-summary.json`에는 집계, 연결되지 않은 항목, 누락 경로와 다른 저장소를 기록한다. 연결 해시는 `명세 ID`, 종류, 원본 경로, 루트 기준 URL을 NUL로 구분하고 LF로 끝낸 UTF-8 레코드를 중복 제거하고 정렬해 계산한다. 적용 여부와 테스트 결과는 별도 검증이 필요하다.
+
+`params.pair-realm`은 내부 시퀀스의 길이가 0, 1, 2, 3인 입력을 검사한다. 길이가 잘못된 경우 예외 이름, 생성자, 프로토타입과 `instanceof` 결과를 페이지의 `TypeError`와 대조한다. 길이가 올바른 입력도 독립적으로 확인한다. `url.opaque-query`는 프래그먼트 유무에 따라 마지막 쿼리 항목을 지우기 전후의 경로와 최종 URL을 기록한다. 엔진 간 차이는 [URL 표준](https://url.spec.whatwg.org/#urlsearchparams)에 근거해 조사한다. 다수결로 적합성을 판단할 수 없다.
+
+빌드 결과를 검증하려면 도구와 프로젝트 의존성을 설치한다. `--fixture`는 [Rust 검사 코드](../../fixtures/web-api/src/lib.rs)를 WebAssembly로 컴파일하고 호스트 바인딩을 생성한다. Chromium은 `--capture`에서만 실행한다. 필요하면 `DUI_CHROMIUM`에 실행 파일을 지정한다. 같은 빌드를 독립적으로 캡처한 결과와 `dui map`, `dui expand --execute`로 실행한 결과를 대조한다. 정적 대체 화면은 관측 근거로 사용할 수 없다.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.130 --locked
+npm ci
+cargo build --locked -p dui
+cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/fixture" --fixture
+cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/chromium" --capture
+```
+
+WebKit이나 Gecko 등 독립 엔진의 결과를 재검증하려면 새 브라우저 컨텍스트에서 요청을 로컬로 가로챈다. `https://dui.invalid/`에 `fixture/app` 파일만 제공하고 `/`를 `index.html`에 연결한다. 다른 요청은 모두 차단한다. 페이지 로드 이벤트와 이어지는 마이크로태스크가 끝나면 `DUI_00000_`부터 `body > div`의 텍스트 전체를 문서 순서대로 수집한다. 더 이른 시점의 기록에는 완료되지 않은 사례가 있을 수 있다. `$base/reference.json`에 객체 하나를 저장한다. `version`은 `1`, `browser`는 엔진 이름과 버전, `origin`은 `https://dui.invalid/`로 지정한다. 파일 해시를 확인한 뒤 `fixture/assets.json`의 내용을 `assets`에 복사한다. `cells` 배열에는 너비마다 `width`, `height`, 오류 배열 `errors`, 원본 텍스트 조각 배열 `fragments`를 담은 객체를 넣는다. 매번 새 출력 디렉터리를 사용한다. 빌드 불일치, 페이지 오류, 사례 누락이나 화면 크기 불일치가 있으면 재검증을 중단한다.
+
+엔진 이름에는 `WebKit 27.2`처럼 버전을 명시한다. 조각을 합쳐 복원한 내용까지 포함해 JSON 객체의 어느 단계에서든 키가 중복되면 근거를 무효로 처리한다. 사전 조건을 확인할 때 잘못된 원시값이 반환되면 그 값도 기록한다. 스케줄러가 없거나 예외를 던지면 영향을 받는 사례를 표시하고 독립적인 관측값은 보존한다. 출력이 불완전하면 해당 실행을 무효로 처리한다.
+
+`comparison.json`에 빌드 식별 정보와 차이를 기록하고 `comparison-<width>.json`에 양쪽 관측값을 보존한다. 속성 설명자 쌍은 참조 엔진, dui 순서다. `F`는 함수, `D`는 데이터, `G`는 읽기 접근자, `B`는 읽기와 쓰기 접근자, `S`는 쓰기 접근자만 존재, `M`은 속성 부재, `R`은 대상 객체 부재, `E`는 검사 오류를 뜻한다. 반환값, 예외, 이벤트 순서를 포함한 동작은 별도로 비교한다. 양쪽 모두 관측값이 없어도 조사 대상이다.
+
+오버로드된 생성자들은 같은 인터페이스 객체에 연결한다. 노출된 콜백 인터페이스는 객체와 정적 상수를 목록에 넣는다. 전달받은 콜백의 연산에 해당하는 프로토타입 메서드는 없다. Rust 픽스처는 `undefined`, `null`, `false`를 구분해 기록한다. 메서드가 없으면 영향을 받는 사례를 `unavailable`로 표시하고 독립적인 관측값은 보존한다.
+
+보고서에 dui 실행 파일 해시, 엔진 버전, 운영체제, 아키텍처, PATH에서 찾은 Node와 V8, Rust, wasm-bindgen 버전을 기록한다. 두 실행에서 관측한 출처는 로컬 캡처에 사용한 포트까지 같아야 한다. 환경별로 결과를 분리한다. 입력이 같아도 호스트가 바뀌면 노출되는 API가 달라질 수 있다. `descriptorDifferences`는 양쪽 코드가 다른 건수다. `descriptorInconclusiveEqual`은 양쪽 모두 같은 이유로 대상이나 속성이 없거나, 쓰기 접근자만 있거나, 검사할 수 없는 건수다.
+
+```sh
+cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/replay" --reference "$base/reference.json"
+```
+
+종료 코드가 성공이면 요청한 측정이 끝났다는 의미다. [배포 조건](roadmap.md#release-gate)은 충족되지 않았다. [#2047](https://github.com/de-novo/dui/issues/2047)에서 모든 실행 환경, 확장 기능, 조건과 적용할 [Web Platform Tests](https://web-platform-tests.org/)를 대조할 때까지 `supportDenominator`는 `null`로 유지한다. Window 관측만으로는 워커, 권한, 장치 동작, 렌더링 등 많은 사례가 미검증으로 남는다. 이 검사는 지원 표의 판정을 올리지 않는다.
+
 ## 카탈로그와 출시된 SDK 비교
 
 [고정한 출처](../../scripts/platforms/reference/pins.json)에 각 입력의 버전, 범위, 파일 이름, 출처와 SHA-256 해시를 기록한다. 이 선택 검사는 제품 동작에 영향을 주지 않는다. SDK 자료와 생성 파일은 로컬에서만 보관한다. 먼저 카탈로그 스냅샷을 수집한다. 목록에 있는 추가 배포 압축 파일은 지정된 이름으로 `target/sdk-releases`에 둔다. GPUI는 카탈로그의 `style.rs`를 사용한다. Android의 XML 참조를 확인할 때는 해당 버전의 소스 압축 파일도 사용한다.

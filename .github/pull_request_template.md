@@ -4,6 +4,8 @@ Closes #<!-- issue number -->
 
 Link the governing decision and describe the affected runtime path. Identify dependencies and shared files.
 
+Follow the [Rust implementation rule](https://github.com/de-novo/dui/blob/main/docs/en/architecture.md#rust-policy). For any new non-Rust code, identify the host or toolchain requirement, why Rust or WebAssembly cannot meet it and which logic remains in Rust. For migrations, link the parity checks.
+
 ## Verification
 
 List commands and results, case IDs, evidence revision and remaining gaps. For a UI change attach desktop and mobile screenshots and a video of changed interactions.
