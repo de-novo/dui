@@ -1,3 +1,5 @@
+> Optional reference only. The default viewer uses GPUI. See the [runtime contract](roadmap.md).
+
 English | [简体中文](../zh-CN/render-web.md) | [한국어](../ko/render-web.md)
 
 # Web render adapter (dui 0.4)

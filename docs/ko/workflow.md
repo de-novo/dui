@@ -4,7 +4,7 @@
 
 > 이 문서는 [영어 원문](../en/workflow.md)의 한국어 번역이다. 내용이 다르면 영어가 기준이다.
 
-> 상태: 2026-11-20 결정 · `de-novo/dui`에서 일이 GitHub를 거쳐 가는 방식의 기준 문서. 코드 구조: [아키텍처](architecture.md). 제품 설계: [설계 v0](design-v0.md).
+> 상태: 2026-11-20 결정 · `de-novo/dui`에서 일이 GitHub를 거쳐 가는 방식의 기준 문서. 코드 구조: [아키텍처](architecture.md). 제품 설계: [실행 계약](roadmap.md).
 
 이 문서는 dui가 GitHub Discussions, Issues, Labels, Milestones, Projects 보드, PR을 어떻게 쓰는지 정한다. 도구마다 한 종류의 정보를 맡는다. 다른 곳은 복사하지 않고 링크한다.
 
@@ -12,7 +12,7 @@
 
 | 정보 | 기준 | 다른 곳 |
 |---|---|---|
-| 제품 정의, 스펙, 원칙 | 문서: [설계 v0](design-v0.md), [아키텍처](architecture.md), [지원 프레임워크](supported-frameworks.md) | 링크만 |
+| 제품 정의, 스펙, 원칙 | 문서: [실행 계약](roadmap.md), [아키텍처](architecture.md), [지원 프레임워크](supported-frameworks.md) | 링크만 |
 | 용어와 번역 | [용어집](../i18n.md) | 용어만 쓰고 다시 정의하지 않는다 |
 | 결정 | 결정을 적은 영어 문서의 절, "decided YYYY-MM-DD" 표시 | 링크만 |
 | 열린 질문과 제안 | Discussions | 문서나 이슈에서 링크, 끝나면 닫는다 |
@@ -88,6 +88,8 @@ flowchart LR
 | 닫기 | `duplicate`·`wontfix` 라벨 대신 GitHub 닫힘 사유(completed, not planned, duplicate)를 쓴다. "Not planned"는 이유나 링크를 남긴다 |
 | 막힘 | 추측하지 않는다. `needs-decision`을 붙이고 질문과 추천안을 이슈에 남긴다 |
 
+[작업 양식](../../.github/ISSUE_TEMPLATE/task.md)에 기준점, 선행 작업, 담당 파일, 사례 ID와 검증 명령을 기록한다. 시작 전 보드를 확인한다. 공통 스키마나 생성기는 한 담당자가 변경을 조율한다. [PR 양식](../../.github/pull_request_template.md)으로 근거와 남은 과제를 인계한다.
+
 ### 4.2 라벨
 
 라벨은 분류만 한다. 상태와 릴리스는 라벨로 표시하지 않는다.
@@ -119,18 +121,18 @@ flowchart LR
 
 크기와 난이도는 우선순위가 아니다.
 
-**area** — 이슈당 하나, [아키텍처 §5](architecture.md#5-모노레포-구조)의 단위에 대응한다. 최대 8개. area 추가나 변경은 결정(RFC)이다.
+**area** — 이슈당 하나, [아키텍처 §5](../en/architecture.md#5-workspace)의 단위에 대응한다. 최대 8개. area 추가나 변경은 결정(RFC)이다.
 
 | 라벨 | 범위 |
 |---|---|
 | `area:core` | `dui-core`: model, pipeline, 규칙 엔진, session(Decider), 해시 |
 | `area:ports` | `dui-ports`: `TypeOracle`, `Host`, `Renderer` 계약 |
 | `area:adapters` | `crates/adapters/*`와 `packages/ts-sidecar`: 언어·호스트·렌더러 어댑터 |
-| `area:app` | `dui-app`과 `dui-cli`: 효과 실행기, 캐시, CLI, MCP 서버, 캔버스 서버 |
+| `area:app` | `dui-app`과 `dui`: 효과 실행기, 캐시, CLI, MCP 서버, 캔버스 서버 |
 | `area:rules` | `rules/` 팩과 스키마, `stacks.toml`, `fixtures/` |
 | `area:canvas` | GPUI 뷰어(`adapters/render-gpui`, `apps/desktop`)와 `packages/schemas` |
 | `area:docs` | `docs/`, README, `CONTRIBUTING.md`, `AGENTS.md` |
-| `area:tooling` | `xtask`, CI 워크플로, 라이선스·의존성 검사, Renovate 설정 |
+| `area:tooling` | `tools/check`, CI 워크플로, 라이선스·의존성 검사, Renovate 설정 |
 
 다른 라벨은 쓰지 않는다. `documentation`, `enhancement`, `question`, `duplicate`, `wontfix`, `invalid` 같은 GitHub 기본 라벨도 포함이다. 옛 라벨 삭제는 되돌릴 수 없으므로 메인테이너 승인이 필요하다(§8).
 
@@ -138,27 +140,18 @@ flowchart LR
 
 마일스톤 하나 = 버전 하나. 이름은 `vX.Y.Z`만 쓴다. 설명에는 목표 1~3줄과 문서의 목표 절 링크를 둔다.
 
-| 마일스톤 | 버전 | 목표 ([설계 v0 §13](design-v0.md#13-mvp-범위와-단계) 기준) |
-|---|---|---|
-| M0 스파이크 | `v0.0.1` | 손으로 고른 상태로 실제 렌더 경로 증명 ([아키텍처 §7](architecture.md#7-m0와-m1-완료-조건)) |
-| M1 자동 상태 | `v0.0.2` | 상태와 커버리지를 자동 계산 ([아키텍처 §7](architecture.md#7-m0와-m1-완료-조건)) |
-| M2 GPUI 스파이크 | `v0.0.3` | pippip 화면 하나 렌더 |
-| M3 시퀀스 상태 | `v0.0.4` | 리플레이로 검증한 시퀀스 상태 |
-| M4 캔버스 | `v0.0.5` | AI 에이전트가 여는 캔버스 |
-| M5 obora 99% 도전 | `v0.0.6` | 화면별 커버리지 보고 |
-
 | 규칙 | 내용 |
 |---|---|
 | 열린 마일스톤 | 최대 2개: 지금과 다음 |
 | 마감일 | 메인테이너가 정한 경우만. 마감을 넘기면 남은 이슈를 다음 마일스톤으로 옮기고 닫는다 |
 | 버전 | 초기 M0~M5는 `v0.0.1`부터 `v0.0.6`까지 순서대로 계획한다. 이후 `0.x`에서는 범위·사용 방식·호환성이 크게 바뀌면 minor를, 그 밖에는 patch를 올린다. |
 | 채널 | nightly `vX.Y.Z-nightly.YYYYMMDD.N` → 릴리스 후보 `vX.Y.Z-rc.N` → 정식 `vX.Y.Z` |
-| 태그 | nightly 태그는 승인 없이 만든다. 릴리스 후보와 정식 태그는 메인테이너 승인이 필요하다 |
+| 태그 | [플랫폼 검증 기준](roadmap.md#release-gate)에 따라 모든 제품 배포를 중단한다. 기존 승인 요건도 적용한다. |
 | 릴리스 노트 | 그 마일스톤에서 머지된 PR로 만든다. 지난 CHANGELOG 항목과 Releases는 고치지 않는다 |
 
 홈페이지와 소스 설치기는 공개된 안정 태그 중 가장 높은 버전을 사용하며, 안정 태그가 없으면 `main`을 사용한다. 릴리스 태그는 해당 커밋의 Cargo 워크스페이스 버전과 일치해야 한다. 태그 없는 체크아웃은 `X.Y.Z-dev+<commit>`과 null인 `tag`를, 소스 아카이브는 `X.Y.Z-dev`를 표시한다. 개발 빌드는 같은 버전의 안정 태그가 나오면 업데이트할 수 있다. 세 언어의 변경 이력에 출시 전 내용을 `## [Unreleased] — vX.Y.Z` 아래 기록한다. 승인된 태그를 게시한 뒤 해당 내용을 날짜가 있는 릴리스 항목으로 옮기고 Unreleased 비교 링크를 갱신한다.
 
-사전 빌드 바이너리 패키징은 `.github/workflows/release.yml`에서 자동화된다. 워크플로는 GPUI WebAssembly 뷰어를 한 번만 빌드하고(`DUI_EMBED_GPUI_WASM=1`), `scripts/package-release.mts`로 `aarch64-apple-darwin`, `x86_64-apple-darwin`(둘 다 `dui-desktop`을 포함하는 `--with-desktop` 사용), `x86_64-unknown-linux-gnu` 아카이브를 생성한 뒤 `.sha256` 체크섬을 검증하고 `scripts/generate-homebrew-formula.mts`로 결정적인 `Formula/dui.rb` 아티팩트를 생성한다. 메인테이너는 태그를 푸시하기 전에 `workflow_dispatch`의 `dry_run: true`로 패키징을 검증할 수 있다. 승인된 `v*` 태그를 푸시하면 `.tar.gz`, `.sha256`, `install.sh` 자산이 GitHub Release에 업로드되며, 안정 태그에 `HOMEBREW_TAP_TOKEN`이 설정된 경우 Homebrew tap 저장소의 `Formula/dui.rb`도 갱신한다.
+`.github/workflows/release.yml`은 수동 패키지 검사만 수행한다. 배포 파일을 게시하거나 Homebrew를 갱신하지 않는다.
 
 ## 6. Projects 보드
 
@@ -211,7 +204,7 @@ flowchart LR
 | 문서 | 바꾼 문서, 또는 "문서 변경 없음"과 이유 |
 | 승인 | 되돌릴 수 없는 단계가 있으면 메인테이너 승인 원문과 날짜 |
 
-**해당하는 검사** — [아키텍처 §6.2](architecture.md#62-자동-검사-위반하면-ci-실패)의 CI 검사: 워크스페이스 lint, 코어 순수성, `npm run check:deps`, `npm run check:licenses`, `cargo xtask gen` 최신 여부, 픽스처. crate 소스, Cargo 매니페스트 또는 Rust 빌드와 테스트가 읽는 다른 입력이 바뀌면 `Rust workspace tests` 워크플로가 `cargo test --locked --workspace`를 실행한다. 이 실행은 건드린 crate의 테스트와 `insta` 스냅샷, 그리고 모든 `dui` 통합 테스트 target을 포함한다. 문서만 바꾼 PR은 CI가 필요 없고, 작성자가 링크가 이어지는지와 세 언어 구조가 같은지 확인한다(아래). 검사가 실패하면 검사를 느슨하게 하지 않고 코드를 고친다.
+**해당하는 검사** — [아키텍처 §6.2](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation)의 CI 검사: 워크스페이스 lint, 코어 순수성, `npm run check:deps`, `npm run check:licenses`, `npm run support:matrix -- --check` 최신 여부, 픽스처. crate 소스, Cargo 매니페스트 또는 Rust 빌드와 테스트가 읽는 다른 입력이 바뀌면 `Rust workspace tests` 워크플로가 `cargo test --locked --workspace`를 실행한다. 이 실행은 건드린 crate의 테스트와 `insta` 스냅샷, 그리고 모든 `dui` 통합 테스트 target을 포함한다. 문서만 바꾼 PR은 CI가 필요 없고, 작성자가 링크가 이어지는지와 세 언어 구조가 같은지 확인한다(아래). 검사가 실패하면 검사를 느슨하게 하지 않고 코드를 고친다.
 
 **PR 검증 편집(2026-12-12 결정, [#1041](https://github.com/de-novo/dui/issues/1041))** — `.github/workflows/pr-verification.yml`은 트리거 유형에 `pull_request` `edited`를 유지하고, `permissions: contents: read`와 건너뛰지 않는 단일 `Compare base and head captures` 작업을 그대로 둔다. GitHub에는 기준 브랜치 변경 전용 트리거가 없고 작성자가 `title`, `body`, `base`를 한 번에 바꿀 수 있다. `edited`를 빼면 기준 브랜치 변경 커버리지를 잃고, 워크플로 수준 동시성 제어는 작업 조건보다 먼저 적용되며, 조건부 `skipped` 작업은 통과로 집계돼 이전 실패를 가릴 수 있고, `contents: read` 권한만으로는 동시 실행·재시도·기준 브랜치 전진·포크 PR 전반에서 `(PR, base ref, base SHA, head SHA, verifier)`의 권위 있는 판정을 원자적으로 증명하고 재사용할 수 없다.
 
@@ -258,7 +251,7 @@ flowchart LR
 | 이슈 다시 쓰기, 끝났거나 중복인 이슈 닫기 | 릴리스 후보·정식 태그 푸시, 패키지 배포 |
 | §7을 만족한 PR 머지 | force-push, `main` 기록 고쳐 쓰기, 검사 건너뛰기(`--no-verify`) |
 | 문서 정리, 브랜치 정리 | 라벨, 마일스톤, Discussion 등 GitHub 객체 삭제 |
-| nightly 태그 | 지출, 유료 서비스 추가 |
+| 로컬 패키징 검사 | 지출, 유료 서비스 추가 |
 
 에이전트의 동의는 승인이 아니다. 되돌릴 수 없는 일 여러 건은 한 번에 묶어 묻는다. 메인테이너가 24시간 안에 답하지 않으면 추천안 중 되돌릴 수 있는 부분만 하고 나머지는 계속 기다린다.
 

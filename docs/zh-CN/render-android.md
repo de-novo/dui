@@ -1,3 +1,5 @@
+> 仅用于可选参考验证。默认查看器使用 GPUI。参见[运行约定](roadmap.md)。
+
 [English](../en/render-android.md) | 简体中文 | [한국어](../ko/render-android.md)
 
 > **过期翻译提示**：英文版已加入 Android shared-layout  rollout 细节；本节翻译尚未同步。请以[英文原文](../en/render-android.md)为准。

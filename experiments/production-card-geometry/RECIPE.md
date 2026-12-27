@@ -1,3 +1,5 @@
+> Historical experiment with a retired viewer. Reproduce only at the recorded revision. Use the [current runtime contract](../../docs/en/roadmap.md) for new work.
+
 # Production card geometry recipe (#502)
 
 Scored crops, native references, and the border measurements are in [EVIDENCE.md](EVIDENCE.md).

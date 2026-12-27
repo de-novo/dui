@@ -4,7 +4,7 @@
 
 > 이 문서는 [영어 원문](../en/domain-model.md)의 한국어 번역이다. 내용이 다르면 영어가 기준이다.
 
-> 상태: 2026-11-21 결정 · `dui-core`, 스토리지 어댑터, 화면 지도, 캐시, diff, 리뷰 코멘트의 기준 DDD 모델. 관련 문서: [아키텍처](architecture.md) · [웹 뷰어](web-viewer.md) · [로드맵](roadmap.md#v002).
+> 상태: 2026-11-21 결정 · `dui-core`, 스토리지 어댑터, 화면 지도, 캐시, diff, 리뷰 코멘트의 기준 DDD 모델. 관련 문서: [아키텍처](architecture.md) · [웹 뷰어](web-viewer.md) · [로드맵](roadmap.md).
 
 이 문서는 `dui-core::model`과 `dui-core::storage`의 4개 바운디드 컨텍스트, 애그리게잇 루트, 엔티티, 불변 값 객체, 도메인 불변식, 그리고 컨텍스트별 리포지토리 포트를 정의한다. 모든 타입은 private 필드와 스마트 생성자를 갖춘 순수 Rust 값이며 데이터베이스·파일 시스템·async 의존성이 없다.
 

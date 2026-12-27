@@ -1,3 +1,5 @@
+> Historical experiment with a retired viewer. Reproduce only at the recorded revision. Use the [current runtime contract](../../docs/en/roadmap.md) for new work.
+
 # Outer card geometry evidence (#502)
 
 Probe: [RECIPE.md](RECIPE.md). Production main `3b2f54fd7007e5069e5b13945271a052dddc6c0a`. The scored document is the viewer source model, screen `route:/`, component `src/preview.tsx#Viewer`.

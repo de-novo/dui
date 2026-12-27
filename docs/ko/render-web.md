@@ -1,3 +1,5 @@
+> 선택적 비교 검증용 문서다. 기본 뷰어는 GPUI를 사용한다. [실행 계약](roadmap.md)을 따른다.
+
 [English](../en/render-web.md) | [简体中文](../zh-CN/render-web.md) | 한국어
 > 2026-12-23: 영어판에 `boxShape`를 `border-shape`로 쓰는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 `foregroundLayers`를 덮개 자식으로 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.

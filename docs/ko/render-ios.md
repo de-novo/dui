@@ -1,3 +1,5 @@
+> 선택적 비교 검증용 문서다. 기본 뷰어는 GPUI를 사용한다. [실행 계약](roadmap.md)을 따른다.
+
 # iOS 렌더 어댑터
 
 iOS 렌더 어댑터는 source model schema v1의 명시적 픽셀 검증 어댑터다. 기본 `dui map` 또는 `dui open` 경로에 포함되지 않는다. 작은 SwiftUI 호스트를 빌드하고, iPhone Simulator에서 UIKit/Core Graphics로 fixture를 렌더링하며, `xcrun simctl io screenshot`으로 공식 플랫폼 출력을 캡처하고 픽셀 assertion을 평가한다.

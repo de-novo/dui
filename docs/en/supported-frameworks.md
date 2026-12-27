@@ -33,7 +33,7 @@ The design targets official TypeScript 7. The current CLI also accepts official 
 
 ## Language adapters (default pipeline)
 
-The table above describes `main` today. The [default pipeline](roadmap.md#default-pipeline) changes how a new language is added: one adapter maps that language's source onto the versioned model. The model, the approximate renderer, hot reload, and Figma export are reused.
+Follow the [runtime contract](roadmap.md). Each platform must prove which inputs its build or running host exposes and which facts remain static.
 
 An adapter maps:
 
@@ -50,4 +50,4 @@ Style difficulty:
 - On the web, CSS evidence comes only from compiled or built CSS artifacts. Source CSS is not the built sheet.
 - Runtime class lists and other runtime-computed values come from executing the app's built client JS under #762. No styling library receives a parser, palette, or special case; unproven values stay unresolved.
 
-The default adapter path must not launch a browser or emulator, and must not use a heavy renderer as a fallback that fills cards. See [Never](architecture.md#never-default-path).
+The default adapter path must not launch a browser or emulator, and must not use a heavy renderer as a fallback that fills cards. See [Never](../en/architecture.md#never-default-path).

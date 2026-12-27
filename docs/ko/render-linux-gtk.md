@@ -1,3 +1,5 @@
+> 선택적 비교 검증용 문서다. 기본 뷰어는 GPUI를 사용한다. [실행 계약](roadmap.md)을 따른다.
+
 # Linux GTK 렌더러 (dui 0.4)
 
 [English](../en/render-linux-gtk.md) | [简体中文](../zh-CN/render-linux-gtk.md) | 한국어

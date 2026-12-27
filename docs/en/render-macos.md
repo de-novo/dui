@@ -1,3 +1,5 @@
+> Optional reference only. The default viewer uses GPUI. See the [runtime contract](roadmap.md).
+
 # macOS renderer proof
 
 The macOS renderer proof checks how the versioned source model is drawn by the two official native UI frameworks: SwiftUI and AppKit. It is verification tooling, not the default dui drawing path.

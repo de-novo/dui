@@ -4,7 +4,7 @@
 
 > 本文是[英文原文](../en/domain-model.md)的简体中文翻译。如有出入，以英文为准。
 
-> 状态：2026-11-21 决定 · 供 `dui-core`、存储适配器、界面地图、缓存、差异对比与评审批注共用的权威 DDD 模型。相关文档：[架构](architecture.md) · [Web 查看器](web-viewer.md) · [路线图](roadmap.md#v002)。
+> 状态：2026-11-21 决定 · 供 `dui-core`、存储适配器、界面地图、缓存、差异对比与评审批注共用的权威 DDD 模型。相关文档：[架构](architecture.md) · [Web 查看器](web-viewer.md) · [路线图](roadmap.md)。
 
 本文定义 `dui-core::model` 与 `dui-core::storage` 中的 4 个限界上下文、聚合根、实体、不可变值对象、领域不变量，以及按上下文划分的仓储端口。所有类型均为带有私有字段与智能构造器的纯 Rust 值，不依赖数据库、文件系统或异步运行时。
 

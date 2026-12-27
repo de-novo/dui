@@ -2,7 +2,7 @@
 
 English | [简体中文](../zh-CN/workflow.md) | [한국어](../ko/workflow.md)
 
-> Status: decided 2026-11-20 · source of truth for how work moves through GitHub in `de-novo/dui`. Code structure: [Architecture](architecture.md). Product design: [Design v0](design-v0.md).
+> Status: decided 2026-11-20 · source of truth for how work moves through GitHub in `de-novo/dui`. Code structure: [Architecture](architecture.md). Product design: [Runtime contract](roadmap.md).
 
 This document defines how dui uses GitHub Discussions, Issues, Labels, Milestones, the Projects board, and pull requests. Each tool owns one kind of information. Other places link to it instead of copying it.
 
@@ -10,7 +10,7 @@ This document defines how dui uses GitHub Discussions, Issues, Labels, Milestone
 
 | Information | Source of truth | Everywhere else |
 |---|---|---|
-| Product definition, specs, principles | Docs: [Design v0](design-v0.md), [Architecture](architecture.md), [Supported frameworks](supported-frameworks.md) | Link only |
+| Product definition, specs, principles | Docs: [Runtime contract](roadmap.md), [Architecture](architecture.md), [Supported frameworks](supported-frameworks.md) | Link only |
 | Terms and translations | [Glossary](../i18n.md) | Use the term; do not redefine it |
 | Decisions | The English doc section that records the decision, marked "decided YYYY-MM-DD" | Link only |
 | Open questions and proposals | Discussions | Link from the doc or issue; close when done |
@@ -86,6 +86,8 @@ One issue = one task + done criteria.
 | Closing | Use GitHub close reasons (completed, not planned, duplicate) instead of `duplicate` / `wontfix` labels. "Not planned" leaves a reason or a link |
 | Blocked | Do not guess. Add `needs-decision` with the question and a recommendation in the issue |
 
+Use the [task template](../../.github/ISSUE_TEMPLATE/task.md) to record the baseline, prerequisites, owned files, case IDs and acceptance commands. Check the board before taking a task. One owner coordinates changes to a shared schema or generator. Use the [PR template](../../.github/pull_request_template.md) to hand off evidence and remaining gaps.
+
 ### 4.2 Labels
 
 Labels classify only. State and releases are never labels.
@@ -117,18 +119,18 @@ Labels classify only. State and releases are never labels.
 
 Size and difficulty are not priority.
 
-**area** — one per issue, mapped to a unit in [Architecture §5](architecture.md#5-monorepo-layout). At most 8. Adding or changing an area is a decision (RFC).
+**area** — one per issue, mapped to a unit in [Architecture §5](../en/architecture.md#5-workspace). At most 8. Adding or changing an area is a decision (RFC).
 
 | Label | Covers |
 |---|---|
 | `area:core` | `dui-core`: model, pipeline, rules engine, session (Decider), hashing |
 | `area:ports` | `dui-ports`: the `TypeOracle`, `Host`, `Renderer` contracts |
 | `area:adapters` | `crates/adapters/*` and `packages/ts-sidecar`: language, host, and renderer adapters |
-| `area:app` | `dui-app` and `dui-cli`: effect interpreter, cache, CLI, MCP server, canvas server |
+| `area:app` | `dui-app` and `dui`: effect interpreter, cache, CLI, MCP server, canvas server |
 | `area:rules` | `rules/` packs and schema, `stacks.toml`, `fixtures/` |
 | `area:canvas` | the GPUI viewer (`adapters/render-gpui`, `apps/desktop`) and `packages/schemas` |
 | `area:docs` | `docs/`, READMEs, `CONTRIBUTING.md`, `AGENTS.md` |
-| `area:tooling` | `xtask`, CI workflows, license and dependency checks, Renovate config |
+| `area:tooling` | `tools/check`, CI workflows, license and dependency checks, Renovate config |
 
 Other labels are not used, including GitHub's defaults such as `documentation`, `enhancement`, `question`, `duplicate`, `wontfix`, and `invalid`. Deleting old labels is irreversible and needs maintainer approval (§8).
 
@@ -136,27 +138,18 @@ Other labels are not used, including GitHub's defaults such as `documentation`, 
 
 One milestone = one version. Names are `vX.Y.Z` only. The description gives the goal in 1–3 lines and links the goal section in the docs.
 
-| Milestone | Version | Goal (from [Design v0 §13](design-v0.md#13-mvp-scope-and-milestones)) |
-|---|---|---|
-| M0 spike | `v0.0.1` | Real render path with hand-picked states ([Architecture §7](architecture.md#7-m0-and-m1-gates)) |
-| M1 automatic states | `v0.0.2` | States and coverage computed automatically ([Architecture §7](architecture.md#7-m0-and-m1-gates)) |
-| M2 GPUI spike | `v0.0.3` | One pippip screen rendered |
-| M3 sequence states | `v0.0.4` | Sequence states verified by replay |
-| M4 canvas | `v0.0.5` | Canvas opened by the AI agent |
-| M5 obora 99% attempt | `v0.0.6` | Coverage report per screen |
-
 | Rule | Detail |
 |---|---|
 | Open milestones | At most 2: current and next |
 | Due dates | Only when the maintainer sets one. If a due date passes, move the remaining issues to the next milestone and close it |
 | Versioning | The initial M0–M5 milestones use `v0.0.1` through `v0.0.6`. After this series, significant changes in scope, usage or compatibility increment the minor version during `0.x`. Other changes increment the patch version. |
 | Channels | nightly `vX.Y.Z-nightly.YYYYMMDD.N` → release candidate `vX.Y.Z-rc.N` → release `vX.Y.Z` |
-| Tags | Nightly tags need no approval. Release candidate and release tags need maintainer approval |
+| Tags | All product channels are paused under the [platform gate](roadmap.md#release-gate). Existing approval requirements still apply. |
 | Release notes | Built from the PRs merged in that milestone. Past CHANGELOG entries and Releases are never edited |
 
 The website and source installer use the highest published stable tag, or `main` when there are no stable tags. An exact release tag must match the Cargo workspace version. An untagged checkout reports `X.Y.Z-dev+<commit>` and a null `tag`; a source archive reports `X.Y.Z-dev`. Update checks compare against stable tags and offer the matching stable version for a development build. Keep pending notes under `## [Unreleased] — vX.Y.Z` in all three changelogs. When the approved tag is published, move those notes to its dated release heading and update the Unreleased comparison link.
 
-Prebuilt binary packaging is automated by `.github/workflows/release.yml`. It builds the GPUI WebAssembly viewer once (`DUI_EMBED_GPUI_WASM=1`), runs `scripts/package-release.mts` for `aarch64-apple-darwin`, `x86_64-apple-darwin` (both with `--with-desktop` for `dui-desktop`), and `x86_64-unknown-linux-gnu`, verifies `.sha256` checksums, and renders a deterministic `Formula/dui.rb` artifact via `scripts/generate-homebrew-formula.mts`. Maintainers can test packaging before tagging via `workflow_dispatch` with `dry_run: true`. Pushing an approved `v*` tag uploads the `.tar.gz`, `.sha256`, and `install.sh` assets to the GitHub Release and, when `HOMEBREW_TAP_TOKEN` is configured on a stable tag, updates `Formula/dui.rb` in the Homebrew tap repository.
+`.github/workflows/release.yml` only verifies packages on manual dispatch. It cannot publish assets or update Homebrew.
 
 ## 6. Projects board
 
@@ -209,7 +202,7 @@ flowchart LR
 | Docs | Docs changed, or "no doc change" and why |
 | Approval | For an irreversible step, the maintainer's approval quoted with its date |
 
-**Checks that apply** — the CI checks in [Architecture §6.2](architecture.md#62-automated-checks-ci-fails-on-any-violation): workspace lints, core purity, `npm run check:deps`, `npm run check:licenses`, `cargo xtask gen` freshness, and fixtures. When crate sources, Cargo manifests or other inputs that Rust builds and tests read change, the `Rust workspace tests` workflow runs `cargo test --locked --workspace`; this covers the touched crates' tests and `insta` snapshots, including every `dui` integration test target. Docs-only PRs need no CI; the author checks that links resolve and that the three languages keep the same structure (below). A failing check is fixed in the code, never by loosening the check.
+**Checks that apply** — the CI checks in [Architecture §6.2](architecture.md#62-automated-checks-ci-fails-on-any-violation): workspace lints, core purity, `npm run check:deps`, `npm run check:licenses`, `npm run support:matrix -- --check` freshness, and fixtures. When crate sources, Cargo manifests or other inputs that Rust builds and tests read change, the `Rust workspace tests` workflow runs `cargo test --locked --workspace`; this covers the touched crates' tests and `insta` snapshots, including every `dui` integration test target. Docs-only PRs need no CI; the author checks that links resolve and that the three languages keep the same structure (below). A failing check is fixed in the code, never by loosening the check.
 
 **PR verification edits (decided 2026-12-12, [#1041](https://github.com/de-novo/dui/issues/1041))** — `.github/workflows/pr-verification.yml` keeps `pull_request` `edited` in its trigger types, `permissions: contents: read`, and its single non-skipping `Compare base and head captures` job. GitHub has no separate base-retarget trigger and lets authors change `title`, `body`, and `base` together; omitting `edited` drops retarget coverage, workflow-level concurrency applies before job guards, conditional `skipped` jobs count as passing and can mask prior failures, and there is no atomic, unprivileged way under `contents: read` to prove and reuse an authoritative verdict for a `(PR, base ref, base SHA, head SHA, verifier)` tuple across concurrent runs, re-runs, base advances, and fork PRs.
 
@@ -256,7 +249,7 @@ Reversible work is done directly and reported in a batch. Irreversible work wait
 | Rewriting issues, closing finished or duplicate issues | Release candidate and release tag pushes, publishing packages |
 | Merging PRs that meet §7 | Force-push, rewriting `main` history, skipping checks (`--no-verify`) |
 | Doc cleanup, branch cleanup | Deleting labels, milestones, Discussions, or other GitHub objects |
-| Nightly tags | Spending money, adding paid services |
+| Local packaging checks | Spending money, adding paid services |
 
 An agent's agreement is not approval. Ask for several irreversible items in one batch. If the maintainer does not answer within 24 hours, do only the reversible part of the recommendation and keep waiting for the rest.
 

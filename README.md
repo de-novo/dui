@@ -2,7 +2,7 @@
 
 English | [简体中文](README.zh-CN.md) | [한국어](README.ko.md)
 
-dui captures a running web or GPUI app across UI states and viewport widths. It reads the app’s official compiler types, generates mock responses, and checks what was actually rendered. Browse the screen map, live sessions, and diffs in the embedded web viewer (`dui open`) or consume the same results as JSON through the CLI or MCP.
+dui maps UI states from a build or a running local server. The web path executes built JavaScript without a browser and reads compiled CSS. A labelled static preview can appear first. GPUI draws the model. Optional captures provide separate pixel evidence.
 
 **Goal.** dui aims to let product planners, designers and QA reviewers see the screen a user will see and see it update as soon as the code changes. Reviewing the shipping code directly shortens the handoff from design through implementation to QA and gives teams faster feedback on AI-generated changes. The engine targets accurate primitive rendering. The fixed web inventory diagnoses changes to the shared engine.
 
@@ -171,7 +171,7 @@ Capture npmgraph, an MIT-licensed npm dependency viewer, from a single entry URL
 
 - [Capture reference](docs/reference.md) — configure routes and mocks, read coverage, and automate runs with CLI or MCP.
 - [Contributing](CONTRIBUTING.md) — find the relevant crate, change a rule, and run the checks.
-- [Design](docs/en/design-v0.md) · [Architecture](docs/en/architecture.md) · [Analysis and rendering support](docs/en/supported-frameworks.md)
+- [Design](docs/en/roadmap.md) · [Architecture](docs/en/architecture.md) · [Analysis and rendering support](docs/en/supported-frameworks.md)
 
 ## License
 

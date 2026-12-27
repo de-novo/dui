@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文 | [한국어](README.ko.md)
 
-dui 通过项目官方编译器读取类型，自动生成模拟数据并在真实渲染环境中按状态与视口宽度捕获 Web、桌面、移动端和 TUI 界面。使用内置 2D 画布（`dui open`）或原生 GPUI 桌面查看器（`dui desktop`）浏览界面地图、实时挂载组件与变更对比，并通过 CLI / MCP 向 AI 代理输出结构化 JSON。
+dui 从构建产物或运行中的本地服务器生成界面状态图。网页路径在无浏览器环境中执行构建后的 JavaScript 并读取编译后的 CSS。可以先显示标明来源的静态预览。GPUI 绘制模型，按需另行截图验证像素。
 
 **目标。** dui 的目标是让产品策划、设计师和 QA 看到用户实际会看到的界面，并在代码变化后立刻看到结果。直接评审即将交付的代码可以减少设计、开发与验收之间的往返，并加快对 AI 生成改动的反馈。 引擎以准确绘制基本单元为目标。固定网页用例用于诊断共享引擎改动的效果。
 
@@ -169,7 +169,7 @@ npmgraph 是一个使用 MIT 许可证的 npm 依赖查看器。示例从一个�
 
 - [捕获参考（英文）](docs/reference.md) — 配置路由与模拟数据、解读覆盖率以及通过 CLI / MCP 自动化运行。
 - [贡献指南](CONTRIBUTING.md) — 了解 crate 边界、规则包扩展与自动化检查。
-- [设计文档](docs/zh-CN/design-v0.md) · [架构](docs/zh-CN/architecture.md) · [分析与渲染范围](docs/zh-CN/supported-frameworks.md)
+- [设计文档](docs/zh-CN/roadmap.md) · [架构](docs/zh-CN/architecture.md) · [分析与渲染范围](docs/zh-CN/supported-frameworks.md)
 
 ## 许可证
 

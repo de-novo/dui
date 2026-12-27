@@ -1,3 +1,5 @@
+> 仅用于可选参考验证。默认查看器使用 GPUI。参见[运行约定](roadmap.md)。
+
 # Linux GTK 渲染器（dui 0.4）
 
 [English](../en/render-linux-gtk.md) | 简体中文 | [한국어](../ko/render-linux-gtk.md)
