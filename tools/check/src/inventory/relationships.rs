@@ -117,8 +117,9 @@ mod tests {
         let mut links = Relationships::default();
         let method = row("Compose", "compose-method", "a.A.B.f", "a.A$B#f:()I");
         let owner = row("Compose", "compose-type", "a.A.B", "a.A$B");
-        let mut other = owner.clone();
+        let mut other = row("Compose", "compose-type", "a.A.B", "a.A$B");
         other.source = "other.aar".into();
+        other.id = other.fingerprint().expect("different archive");
         links.observe(&other);
         links.observe(&row("Compose", "compose-type", "a.A.B", "a.A.B"));
         links.observe(&row("Android", "android-type", "a.A.B", "a.A$B"));
