@@ -2,6 +2,8 @@
 
 # Flutter 控件之外的组件用例
 
+使用[输入用例 A01–A20](flutter-input.md)和[无障碍契约](flutter-semantics.md)扩展 W32–W41。
+
 [目录核对](flutter-widget-catalog.md)找出[控件场景](flutter-scenarios.md)以外的 371 个导出具体组件。下方每个组件只分配一个主要用例。在适用宿主中对链接类型逐项改变输入。同组不代表所有类型可以组合，也不代表每个操作适用于每种类型。每次试验沿用用例 ID 并记录类型与构造函数。
 
 以下均为拟议检查。从[共用环境与证据](flutter-scenarios.md)开始，结合[边界用例](flutter-boundaries.md)和[状态变化](flutter-state.md)。分别保存初始、事件、中间和稳定观察。保留来源、逻辑顺序、绘制边界、语义标识及回调结果。使用合成输入。缺少运行证据时仍为未验证。
