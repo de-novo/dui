@@ -1,0 +1,279 @@
+//! An explicit reference comparison. The normal inventory command never
+//! starts a browser. Both executions consume exactly the same compiled files.
+use super::{Map, cases::Cases, digest, idl::Probe, records::text, reference};
+use crate::Result;
+use serde_json::{Value, json};
+use std::{fs, path::Path, process::Command};
+
+fn cli(dir: &Path, name: &str, args: &[&str]) -> Result<Value> {
+    let result = Command::new("target/debug/dui")
+        .args(args)
+        .env("HOME", dir.join("home"))
+        .env("DUI_OFFLINE", "1")
+        .output()?;
+    fs::write(dir.join(format!("{name}.json")), &result.stdout)?;
+    fs::write(dir.join(format!("{name}.log")), &result.stderr)?;
+    if !result.status.success() {
+        return Err(format!("dui {name} failed, see {}", dir.display()).into());
+    }
+    Ok(serde_json::from_slice(&result.stdout)?)
+}
+
+fn build(app: &Path, probes: &[Probe]) -> Result {
+    let status = Command::new("cargo")
+        .args([
+            "build",
+            "--release",
+            "--locked",
+            "--manifest-path",
+            "fixtures/web-api/Cargo.toml",
+            "--target",
+            "wasm32-unknown-unknown",
+            "--target-dir",
+            "target/web-api-fixture",
+        ])
+        .status()?;
+    if !status.success() {
+        return Err("could not build the Rust Web API fixture".into());
+    }
+    let status = Command::new("wasm-bindgen")
+        .args([
+            "--target",
+            "web",
+            "--no-typescript",
+            "--omit-default-module-path",
+            "--out-name",
+            "api",
+            "--out-dir",
+        ])
+        .arg(app)
+        .arg("target/web-api-fixture/wasm32-unknown-unknown/release/dui_web_api_fixture.wasm")
+        .status()?;
+    if !status.success() {
+        return Err("could not generate WebAssembly bindings".into());
+    }
+    let bindings: Vec<_> = probes
+        .iter()
+        .map(|p| (&p.target.receiver, p.target.place, &p.target.name))
+        .collect();
+    // The bounded executor cannot fetch an arbitrary Wasm URL. Supply exactly
+    // the compiled bytes to the generated loader in both environments.
+    let bytes = fs::read(app.join("api_bg.wasm"))?;
+    fs::write(
+        app.join("start.js"),
+        format!(
+            "import {{initSync}} from './api.js';initSync({{module:new Uint8Array({})}});",
+            serde_json::to_string(&bytes)?
+        ),
+    )?;
+    let data = serde_json::to_string(&bindings)?.replace('<', "\\u003c");
+    fs::write(
+        app.join("index.html"),
+        format!(
+            r#"<!doctype html><html lang="en"><head><title>Web API observations</title><script type="application/json" id="bindings">{data}</script></head><body><main>pending</main><script type="module" src="./start.js"></script></body></html>"#
+        ),
+    )?;
+    Ok(())
+}
+
+fn model_parts<'a>(node: &'a Value, parts: &mut Vec<&'a str>) {
+    if node["kind"] == "text" {
+        parts.extend(
+            node["parts"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|p| p["value"].as_str()),
+        );
+    }
+    for child in node["children"].as_array().into_iter().flatten() {
+        model_parts(child, parts);
+    }
+}
+
+pub(super) fn decode<'a>(
+    parts: impl Iterator<Item = &'a str>,
+    count: usize,
+    cases: &Cases,
+) -> Result<Value> {
+    let mut data = String::new();
+    for (i, fragment) in parts.filter(|s| s.starts_with("DUI_")).enumerate() {
+        let value = fragment
+            .strip_prefix(&format!("DUI_{i:05}_"))
+            .ok_or("missing or duplicate result fragment")?;
+        data.push_str(value);
+    }
+    let observation: Value = serde_json::from_str(&data)?;
+    let states = text(&observation, "exposure")?;
+    if states.len() != count || !states.bytes().all(|v| b"RMFDBGSE".contains(&v)) {
+        return Err("incomplete or unknown Window descriptor results".into());
+    }
+    let received = observation["behavior"]
+        .as_object()
+        .ok_or("missing Web API behavior observations")?;
+    if received.len() != cases.len() || cases.keys().any(|id| !received.contains_key(id)) {
+        return Err("observed case IDs do not match the Web API manifest".into());
+    }
+    Ok(observation)
+}
+
+// Keep absent and inaccessible receivers visible even when both sides agree.
+// No equal descriptor or individual observation is a support verdict.
+pub(super) fn compare(reference: &Value, actual: &Value, probes: &[Probe]) -> Result<Value> {
+    for key in ["width", "height", "language", "secure"] {
+        if reference[key].is_null() || reference[key] != actual[key] {
+            return Err(
+                format!("incomparable {key}: {} vs {}", reference[key], actual[key]).into(),
+            );
+        }
+    }
+    let mut pairs = Map::<String, usize>::new();
+    let mut mismatches = Vec::new();
+    let left = text(reference, "exposure")?;
+    let right = text(actual, "exposure")?;
+    if left.len() != probes.len() || right.len() != probes.len() {
+        return Err("descriptor results do not match the inventory".into());
+    }
+    for (i, (a, b)) in left.chars().zip(right.chars()).enumerate() {
+        *pairs.entry(format!("{a}{b}")).or_default() += 1;
+        if a != b || matches!(a, 'R' | 'M' | 'E' | 'S') {
+            mismatches.push(json!({"target":probes[i].target,"index":i,"reference":a,"dui":b}));
+        }
+    }
+    let expected = reference["behavior"]
+        .as_object()
+        .ok_or("missing reference cases")?;
+    let observed = actual["behavior"]
+        .as_object()
+        .ok_or("missing product cases")?;
+    if expected.len() != observed.len() || expected.keys().any(|id| !observed.contains_key(id)) {
+        return Err("reference and product behavior IDs do not match".into());
+    }
+    let mut differences = Map::new();
+    for (name, result) in expected {
+        let value = &observed[name];
+        if result != value || result.get("unavailable").is_some() || result.is_null() {
+            differences.insert(name, json!({"reference":result,"dui":value}));
+        }
+    }
+    Ok(json!({"descriptorPairs":pairs,"descriptorGaps":mismatches,
+              "behaviorCases":expected.len(),"behaviorGaps":differences}))
+}
+
+fn arg(path: &Path) -> Result<&str> {
+    path.to_str().ok_or_else(|| "non-UTF-8 capture path".into())
+}
+
+pub(super) fn fixture(output: &Path, probes: &[Probe]) -> Result<Value> {
+    let dir = output.canonicalize()?;
+    let app = dir.join("app");
+    build(&app, probes)?;
+    let mut assets = Map::new();
+    for name in ["index.html", "api_bg.wasm", "api.js", "start.js"] {
+        assets.insert(name, digest(&fs::read(app.join(name))?));
+    }
+    let assets = serde_json::to_value(assets)?;
+    fs::write(dir.join("assets.json"), serde_json::to_vec_pretty(&assets)?)?;
+    Ok(assets)
+}
+
+pub(super) fn run(
+    output: &Path,
+    probes: &[Probe],
+    cases: &Cases,
+    imported: Option<&Path>,
+) -> Result<Value> {
+    let dir = output.canonicalize()?;
+    let app = dir.join("app");
+    let assets = fixture(&dir, probes)?;
+    let external = imported.map(fs::read).transpose()?;
+    let references = if let Some(bytes) = &external {
+        let recorded = reference::recorded(bytes, &assets, probes.len(), cases)?;
+        fs::write(dir.join("reference.json"), bytes)?;
+        recorded
+    } else {
+        let capture = cli(
+            &dir,
+            "reference",
+            &["map", arg(&app)?, "--build-dir", ".", "--capture"],
+        )?;
+        reference::chromium(&capture, probes.len(), cases)?
+    };
+    let version = cli(&dir, "version", &["--version"])?;
+    let map = cli(&dir, "map", &["map", arg(&app)?])?;
+    let model = Path::new(text(&map, "output")?).join("source-model.json");
+    let mut summaries = Map::new();
+    for reference in references.observations {
+        let width = reference["width"]
+            .as_u64()
+            .ok_or("missing viewport width")?;
+        let height = reference["height"]
+            .as_u64()
+            .ok_or("missing viewport height")?;
+        if width == 0 || height == 0 || summaries.contains_key(&width) {
+            return Err("invalid or repeated reference viewport".into());
+        }
+        let expanded = dir.join(format!("model-{width}.json"));
+        let report = dir.join(format!("execution-{width}.json"));
+        let run = cli(
+            &dir,
+            &format!("expand-{width}"),
+            &[
+                "expand",
+                arg(&model)?,
+                "--component",
+                "index.html#document",
+                "--execute",
+                "--execute-root",
+                arg(&app)?,
+                "--execute-route",
+                "/",
+                "--execute-base-url",
+                references.base,
+                "--width",
+                &width.to_string(),
+                "--height",
+                &height.to_string(),
+                "--language",
+                text(&reference, "language")?,
+                "--execution-report",
+                arg(&report)?,
+                "--out",
+                arg(&expanded)?,
+            ],
+        )?;
+        if run["status"] != "ok" || run["execution"]["status"] != "executed" {
+            return Err(format!("missing executed model at {width}").into());
+        }
+        let doc: Value = serde_json::from_slice(&fs::read(expanded)?)?;
+        let mut parts = Vec::new();
+        model_parts(&doc["components"][0]["root"], &mut parts);
+        let actual = decode(parts.into_iter(), probes.len(), cases)?;
+        let diff = compare(&reference, &actual, probes)?;
+        let evidence: Value = serde_json::from_slice(&fs::read(report)?)?;
+        let gaps = diff["behaviorGaps"]
+            .as_object()
+            .ok_or("missing comparison")?;
+        summaries.insert(width,json!({"height":height,"language":reference["language"],"secure":reference["secure"],
+            "behaviorCases":diff["behaviorCases"],"behaviorGaps":gaps,"descriptorPairs":diff["descriptorPairs"],
+            "missingBrowserApis":evidence["missingBrowserApis"].as_array().map(Vec::len),
+            "errors":evidence["errors"],"pending":evidence["network"]["pending"],"settled":evidence["settled"]}));
+        let result = json!({"dui":actual,"reference":reference,"comparison":diff});
+        fs::write(
+            dir.join(format!("comparison-{width}.json")),
+            serde_json::to_vec_pretty(&result)?,
+        )?;
+    }
+    if summaries.is_empty() {
+        return Err("empty reference run".into());
+    }
+    let summary = json!({"dui":version,"browser":references.browser,"assets":assets,"viewports":summaries,
+        "referenceSource":if imported.is_some() { "recorded" } else { "capture" },
+        "referenceSha256":digest(&fs::read(dir.join("reference.json"))?),
+        "qualification":"blocked"});
+    fs::write(
+        dir.join("comparison.json"),
+        serde_json::to_vec_pretty(&summary)?,
+    )?;
+    Ok(summary)
+}

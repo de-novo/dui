@@ -12,6 +12,7 @@ mod matrix;
 mod review;
 mod schema;
 mod version;
+mod web_api;
 
 use serde::Deserialize;
 use std::{
@@ -68,6 +69,7 @@ fn run() -> Result {
             [input, output] => inventory::run(input, output),
             _ => Err("usage: dui-check inventory <input> <output>".into()),
         },
+        Some("web-api") => web_api::run(&args[1..]),
         Some("review-inventory") => match &args[1..] {
             [file] => review::run(file),
             _ => Err("usage: dui-check review-inventory <file|->".into()),
@@ -82,7 +84,7 @@ fn run() -> Result {
             independence::check()
         }
         Some("independence") => independence::check(),
-        _ => Err("usage: dui-check version [--published] | style | inventory <input> <output> | review-inventory <file|-> | matrix [--check] | model | additive | gpui-style [--record] | custom-arrows [--record] | shape-controls [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses".into()),
+        _ => Err("usage: dui-check version [--published] | style | inventory <input> <output> | web-api <webref-ed> <bcd-data.json> <output> [--fixture | --capture | --reference <file>] | review-inventory <file|-> | matrix [--check] | model | additive | gpui-style [--record] | custom-arrows [--record] | shape-controls [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses".into()),
     }
 }
 
