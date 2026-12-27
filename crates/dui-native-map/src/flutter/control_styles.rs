@@ -8,6 +8,13 @@
 //! (RawChip.build) and choice_chip.dart (ChoiceChip.build).
 use super::F;
 use serde::Serialize;
+use serde_json::Value;
+
+#[cfg(test)]
+mod appearance_tests;
+mod borders;
+mod cupertino;
+mod sliders;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -110,7 +117,7 @@ fn bundle(path: &str, receiver: &Receiver<'_>) -> Option<(Family, Layer, bool)> 
     Some((family, layer, false))
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Pick {
     index: usize,
     path: String,
@@ -118,6 +125,10 @@ pub struct Pick {
     keys: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     problem: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    replacement: Option<Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    without: Option<&'static str>,
 }
 
 impl Pick {
@@ -127,6 +138,8 @@ impl Pick {
             path: path.into(),
             keys: vec![],
             problem: None,
+            replacement: None,
+            without: None,
         }
     }
 
@@ -134,6 +147,59 @@ impl Pick {
         self.problem = Some(reason);
         self
     }
+}
+
+#[derive(Default, Serialize)]
+pub struct Styles {
+    facts: Vec<Pick>,
+    arguments: BTreeMap<String, Value>,
+}
+
+impl Pick {
+    fn argument<'a>(&self, facts: &'a [F]) -> &'a F {
+        self.keys
+            .iter()
+            .fold(&facts[self.index], |arg, k| arg.at("value").at(k))
+    }
+
+    fn child(&self, key: &str, path: String) -> Self {
+        let mut keys = self.keys.clone();
+        keys.push(key.to_owned());
+        Self {
+            index: self.index,
+            path,
+            keys,
+            problem: None,
+            replacement: None,
+            without: None,
+        }
+    }
+}
+
+fn flutter_path(fact: &F) -> Option<&str> {
+    if fact.string("platform") != Some("Flutter") || fact.has("on") {
+        return None;
+    }
+    fact.string("path")
+}
+
+pub fn control_styles(node: &F) -> Option<Styles> {
+    let mut styles = match (node.string("kind")?, node.string("type")?) {
+        ("slider", "material.Slider") => sliders::select(node, false)?,
+        ("range-slider", "material.RangeSlider") => sliders::select(node, true)?,
+        (
+            "button",
+            "cupertino.CupertinoButton"
+            | "cupertino.CupertinoButton.filled"
+            | "cupertino.CupertinoButton.tinted",
+        ) => cupertino::select(node)?,
+        _ => Styles {
+            facts: material_styles(node)?,
+            ..Styles::default()
+        },
+    };
+    styles.facts.sort_by_key(|p| p.index);
+    Some(styles)
 }
 
 struct Member<'a> {
@@ -149,6 +215,18 @@ fn argument(arg: &F) -> bool {
             .pairs()
             .iter()
             .all(|(k, _)| matches!(k.as_str(), "value" | "unit" | "problem"))
+}
+
+fn dimension(value: &F) -> Option<f64> {
+    let number = if argument(value)
+        && !value.has("problem")
+        && (!value.has("unit") || value.string("unit") == Some("dp"))
+    {
+        value.at("value")
+    } else {
+        value
+    };
+    number.number().filter(|n| n.is_finite() && *n >= 0.)
 }
 
 fn absent(arg: &F) -> bool {
@@ -209,6 +287,7 @@ fn members<'a>(receiver: &Receiver<'_>, facts: &'a [F]) -> Option<(Vec<Member<'a
         let state = fact.string("state");
         let Some((family, layer, wrapped)) = bundle(key, receiver) else {
             if let Some((layer, name)) = direct(key, receiver) {
+                found |= receiver.family == Field && borders::typed(name, fact);
                 if seen.insert((path, state)) && !absent(fact) {
                     if layer == Local {
                         local.insert(state);
@@ -308,7 +387,7 @@ fn members<'a>(receiver: &Receiver<'_>, facts: &'a [F]) -> Option<(Vec<Member<'a
 
 /// The widget writes individual values over its chosen theme. A chip's
 /// label is merged, so the theme still supplies its other text properties.
-pub fn control_styles(node: &F) -> Option<Vec<Pick>> {
+fn material_styles(node: &F) -> Option<Vec<Pick>> {
     let receiver = receiver(node)?;
     let facts = node.at("facts").items();
     let (members, mut out) = members(&receiver, facts)?;
@@ -388,9 +467,12 @@ pub fn control_styles(node: &F) -> Option<Vec<Pick>> {
             icon.keys.clone_from(&pick.keys);
             out.push(icon);
         }
-        out.push(pick)
+        if receiver.family == Field && borders::typed(name, pick.argument(facts)) {
+            out.push(borders::resolved(pick, facts, node));
+        } else {
+            out.push(pick)
+        }
     }
-    out.sort_by_key(|p| p.index);
     Some(out)
 }
 
@@ -408,7 +490,7 @@ mod tests {
             "kind":kind,"type":format!("material.{class}"),"facts":facts,"hasIcon":true
         }))
         .expect("control");
-        control_styles(&node).expect("control style")
+        control_styles(&node).expect("control style").facts
     }
 
     fn style(size: i32) -> Value {

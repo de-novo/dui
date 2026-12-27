@@ -22,7 +22,7 @@ mod text_style;
 mod typography;
 mod wheel;
 
-pub use control_styles::{Pick, control_styles};
+pub use control_styles::{Styles, control_styles};
 pub use controls::{action, adapt, wheel_bands};
 
 type Result<T> = std::result::Result<T, String>;

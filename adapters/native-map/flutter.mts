@@ -82,22 +82,35 @@ export function withWheelBands(control: object, slots: object, bands?: unknown[]
 // Rust chooses the source and the path on its control. Reuse the original
 // objects so SDK identity, source ranges and member problems survive the split.
 type Argument = { value?: unknown; unit?: string; problem?: string };
-type Pick = { index: number; path: string; keys: string[]; problem?: string };
+type Pick = {
+  index: number;
+  path: string;
+  keys: string[];
+  problem?: string;
+  replacement?: Argument;
+  without?: string;
+};
 type Control = {
   type?: string;
   platform: string;
-  arguments?: { icon?: unknown; decoration?: unknown };
+  arguments?: Record<string, unknown>;
   facts?: (Argument & { path: string })[];
 };
 export function withFlutterStyles(node: Control, kind?: string) {
   const { platform, type, facts } = node;
   if (platform !== "flutter" || !type || !kind || !facts?.length) return node;
-  const picks: Pick[] | null = call({
+  const decoration = node.arguments?.decoration as
+    | { arguments?: Record<string, unknown> }
+    | undefined;
+  const picks: { facts: Pick[]; arguments: Record<string, unknown> } | null = call({
     flutter: "controlStyles",
     value: {
       type,
       kind,
       hasIcon: node.arguments?.icon != null,
+      given: Object.keys(node.arguments ?? {}).filter((key) => node.arguments?.[key] != null),
+      sizeStyle: node.arguments?.sizeStyle,
+      hasLabel: decoration?.arguments?.label != null || decoration?.arguments?.labelText != null,
       decorationRemoved: node.arguments?.decoration === null,
       facts,
     },
@@ -105,7 +118,10 @@ export function withFlutterStyles(node: Control, kind?: string) {
   if (!picks) return node;
   return {
     ...node,
-    facts: picks.map(({ index, path, keys, problem }) => {
+    ...(Object.keys(picks.arguments).length
+      ? { arguments: { ...node.arguments, ...picks.arguments } }
+      : {}),
+    facts: picks.facts.map(({ index, path, keys, problem, replacement, without }) => {
       const source = facts[index];
       // Rust rejected the holder itself, before selecting any stateful value.
       // A control must report that diagnostic even when the state is inactive.
@@ -116,10 +132,21 @@ export function withFlutterStyles(node: Control, kind?: string) {
           state: undefined,
           problem: source.problem ?? problem,
         };
+      if (replacement)
+        return {
+          ...source,
+          path,
+          value: replacement.value,
+          unit: replacement.unit,
+          problem: replacement.problem,
+        };
       if (!keys.length && source.path === path) return source;
       let arg: Argument = source;
       for (const key of keys) arg = (arg.value as Record<string, Argument>)[key];
-      return { ...source, path, value: arg.value, unit: arg.unit, problem: arg.problem };
+      const value = without
+        ? Object.fromEntries(Object.entries(arg.value as object).filter(([key]) => key !== without))
+        : arg.value;
+      return { ...source, path, value, unit: arg.unit, problem: arg.problem };
     }),
   };
 }
