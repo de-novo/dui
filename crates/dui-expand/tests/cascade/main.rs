@@ -8,6 +8,7 @@ mod borders;
 mod classes;
 mod clip;
 mod color;
+mod compiled_inputs;
 mod container;
 mod corner_shape;
 mod css_wide;
