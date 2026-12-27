@@ -21,6 +21,11 @@ mod server;
 mod snapshot;
 mod stuck;
 
+// The same standalone sources are compiled to Wasm for the worker.
+#[cfg(test)]
+#[path = "../../../adapters/browserless-execute/rules/lib.rs"]
+mod worker_rules;
+
 pub use running::end_workers;
 
 #[derive(Default)]

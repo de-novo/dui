@@ -17,6 +17,7 @@ mod font_capitals;
 mod generated_content;
 mod grid;
 mod has;
+mod html_hints;
 mod inheritance;
 mod inline_declarations;
 mod list_marker;

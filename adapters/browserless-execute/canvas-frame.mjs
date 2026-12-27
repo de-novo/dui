@@ -111,7 +111,7 @@ export class CanvasFrame {
 
   /** Records one method call, after the context has processed it. */
   call(internal, op, args) {
-    if (this.failure || isIgnored(op)) return;
+    if (this.failure || isIgnored(op, args)) return;
     const record = operations.get(op);
     if (!record) return this.reject('unsupported-operation');
     const state = internal?.state;

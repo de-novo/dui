@@ -1,0 +1,50 @@
+// The worker owns the JS objects. Only primitive observations cross into
+// this private Rust instance, which has no imports or access to the page.
+import source from "./rules/compiled.json" with { type: "json" };
+
+interface Rules {
+  memory: WebAssembly.Memory;
+  dui_numbers(): number;
+  dui_capacity(): number;
+  dui_bytes(): number;
+  dui_text_capacity(): number;
+  dui_parse(length: number): number;
+  dui_canvas(length: number, count: number, tags: number): number;
+  dui_complete(beyond: boolean, unfinished: number): number;
+  dui_last(count: number, limit: number, beyond: boolean, unfinished: number): number;
+  dui_rest(count: number, settled: number, horizon: number): number;
+  dui_opacity(length: number, time: number, previous: number): number;
+}
+
+const binary = new WebAssembly.Module(Buffer.from(source.wasm, "base64"));
+export const rules = new WebAssembly.Instance(binary).exports as unknown as Rules;
+const encoder = new TextEncoder();
+
+export function putText(value: string) {
+  const capacity = rules.dui_text_capacity();
+  const bytes = new Uint8Array(rules.memory.buffer, rules.dui_bytes(), capacity);
+  const { read, written } = encoder.encodeInto(value, bytes);
+  // Never parse a truncated token as an independent CSS value.
+  return read === value.length ? written : capacity + 1;
+}
+
+export function putNumbers(values: readonly number[] | Float64Array) {
+  if (values.length <= rules.dui_capacity()) {
+    new Float64Array(rules.memory.buffer, rules.dui_numbers(), values.length).set(values);
+  }
+  return values.length;
+}
+
+function tag(value: unknown) {
+  if (value === undefined) return 0;
+  if (typeof value === "number") return Number.isFinite(value) ? 1 : 2;
+  return typeof value === "string" ? 3 : 4;
+}
+
+// Capture value kinds without converting application objects or reading
+// additional properties. The operation and argument semantics live in Rust.
+export function isIgnored(operation: string, args: readonly unknown[]) {
+  let tags = 0;
+  for (let i = 0; i < Math.min(args.length, 4); ++i) tags |= tag(args[i]) << (i * 8);
+  return rules.dui_canvas(putText(operation), args.length, tags) !== 0;
+}

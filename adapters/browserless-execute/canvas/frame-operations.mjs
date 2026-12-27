@@ -5,16 +5,13 @@ const pathArgumentCounts = {
   ellipse: 7, bezierCurveTo: 6, quadraticCurveTo: 4,
 };
 const transforms = ['scale', 'rotate', 'translate', 'transform', 'setTransform', 'resetTransform'];
-const nonPainting = new Set(['measureText', 'getLineDash', 'getTransform', 'getContextAttributes', 'isContextLost',
-  'createLinearGradient', 'createRadialGradient', 'createConicGradient', 'createPattern', 'createImageData',
-  'getImageData', 'isPointInPath', 'isPointInStroke', 'scrollPathIntoView']);
+export { isIgnored } from '../worker-rules.mts';
 const identity = [1, 0, 0, 1, 0, 0];
 
 /** The frame of each explicit path; null for a path made from arguments, which is not recorded. */
 export const pathLists = new WeakMap();
 
 export const isNumber = x => Number.isFinite(x) && Math.abs(x) <= 65536;
-export const isIgnored = op => nonPainting.has(op);
 const isFillRule = x => x === 'evenodd' || x === 'nonzero';
 
 // Neither operation takes arguments. Do not retain any (they can contain app

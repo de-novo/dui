@@ -120,10 +120,10 @@ impl Viewer {
 
     /// Switches between the phone and the desktop viewport.
     fn change_viewport(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let target = if self.env.width == 390. {
-            (1440, 920)
+        let target = if self.env.width == super::PHONE_VIEWPORT.0 as f32 {
+            super::DESKTOP_VIEWPORT
         } else {
-            (390, 844)
+            super::PHONE_VIEWPORT
         };
         if self.archive.deferred.contains(&target) {
             self.pending_size = Some(target);
