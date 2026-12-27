@@ -2,6 +2,8 @@
 
 # Flutter 모바일 분석
 
+[요소 식별](flutter-identity.md) · [상태 소유자](flutter-state-index.md) · [앱 생명주기](flutter-lifecycle.md) · [복원](flutter-restoration.md) · [복원 색인](flutter-restoration-index.md) · [U01–U36](flutter-lifecycle-scenarios.md)
+
 [테마](flutter-themes.md) · [테마 색인](flutter-theme-index.md) · [색과 서체](flutter-palette.md) · [색상 이름](flutter-swatches.md) · [화면 환경](flutter-environment.md) · [글자 확대](flutter-scaling.md) · [환경 시나리오](flutter-environment-scenarios.md)
 
 [생성자 검사](flutter-checks.md) · [경계와 예외 사례](flutter-guard-cases.md) · [콜백 분석](flutter-callables.md) · [시그니처 색인](flutter-signatures.md) · [콜백 시나리오](flutter-callback-scenarios.md)

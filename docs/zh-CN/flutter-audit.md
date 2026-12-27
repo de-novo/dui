@@ -2,6 +2,8 @@
 
 # Flutter 移动端分析
 
+[元素身份](flutter-identity.md) · [状态归属](flutter-state-index.md) · [应用生命周期](flutter-lifecycle.md) · [恢复](flutter-restoration.md) · [恢复索引](flutter-restoration-index.md) · [U01–U36](flutter-lifecycle-scenarios.md)
+
 [主题](flutter-themes.md) · [主题索引](flutter-theme-index.md) · [颜色与字体](flutter-palette.md) · [颜色名称](flutter-swatches.md) · [媒体](flutter-environment.md) · [文字缩放](flutter-scaling.md) · [环境场景](flutter-environment-scenarios.md)
 
 [构造检查](flutter-checks.md) · [边界和异常案例](flutter-guard-cases.md) · [回调分析](flutter-callables.md) · [签名索引](flutter-signatures.md) · [回调场景](flutter-callback-scenarios.md)
