@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-audit.md) | [한국어](../ko/flutter-
 
 # Flutter mobile audit
 
+[Binding audit](flutter-bindings.md) · [State and theme](flutter-state.md) · [Transition checks](flutter-transitions.md)
+
 [Value domains](flutter-values.md) and [boundary cases](flutter-boundaries.md) cover omission, argument flow, conditions and failures.
 
 [Package and locale differences](flutter-packages.md) cover the independent UI packages and language delegates.
