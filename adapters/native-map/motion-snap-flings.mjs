@@ -11,30 +11,10 @@
 // of the items in view in `itemSize`, the places of the content at which an item sits at the snap
 // position in `snapPoints`, and the `density` and `frameMs` of the screen.
 import { pagePoints, pagerBound, pagerOf, pagerShort } from "./motion-pager-snaps.mjs";
-import { restSeconds, springAt } from "./motion-springs.mjs";
-import { gap, numberOf } from "./motion-table.mjs";
+import { gap, motion, numberOf } from "./motion-table.mjs";
 import { timingOf } from "./motion-timing.mjs";
 
-/** The share of its way a curve of points has done at `share` of its time, and its slope there:
- * Compose reads its fling from such a table in straight lines. */
-function along(points, share) {
-  if (share >= 1) return { done: 1, slope: 0 };
-  const next = points.findIndex(({ input }) => input > share);
-  const [low, high] = [points[next - 1], points[next]];
-  const slope = (high.output - low.output) / (high.input - low.input);
-  return { done: low.output + (share - low.input) * slope, slope };
-}
-
-/** The place of the decay `ms` after its start, and its speed per second: a fling read from a
- * table, or a speed that falls in proportion to itself (FloatExponentialDecaySpec). */
-export function decayAt({ distance, timing }, ms) {
-  if (timing.easing?.kind === "decay") {
-    const left = Math.exp((-timing.easing.rate * ms) / 1000);
-    return { place: distance * (1 - left), speed: distance * timing.easing.rate * left };
-  }
-  const { done, slope } = along(timing.easing.points, ms / timing.durationMs);
-  return { place: distance * done, speed: (distance * slope * 1000) / timing.durationMs };
-}
+const sample = (sample, values) => motion({ solve: { sample } }, values);
 
 /** A spec that the call takes, or the one it has without it. */
 export function specOf(fact, name, fallback) {
@@ -69,95 +49,42 @@ function layoutOf(fact, rule) {
   };
 }
 
-/** The decay toward the place short of its end, frame by frame: the frames it shows, where it is
- * cut and the speed there. */
-function approach(fact, rule, layout, frames) {
-  const still = { ms: 0, place: layout.from, shown: layout.from, speed: layout.velocity, show: shower(rule, layout.from) };
-  if (layout.velocity === 0) return still;
-  const spec = specOf(fact, rule.decaySpec, rule.decay);
-  const decay = timingOf(fact.platform, { ...spec, arguments: { ...spec.arguments, initialVelocity: layout.velocity } });
-  if (!["points", "decay"].includes(decay.timing.easing?.kind)) gap("The decay of the approach is not one whose place is known at each frame", spec.type);
-  const short = layout.pager
-    ? pagerShort(fact, rule, layout, decay.distance)
-    : Math.max(Math.abs(decay.distance) - Math.trunc(layout.itemSize), 0) * Math.sign(decay.distance);
-  if (short === 0) return still;
-  const show = shower(rule, layout.from);
-  for (let ms = layout.frameMs; ; ms += layout.frameMs) {
-    const { place, speed } = decayAt(decay, ms);
-    const cut = Math.abs(place) >= Math.abs(short);
-    const at = layout.from + (cut ? short : place);
-    const shown = show(at);
-    frames.push([ms, shown]);
-    if (cut) return { ms, place: at, shown, speed, show };
+// Leave the choice of SDK spec lazy. A stationary fling does not
+// need a decay, and a snap already at its destination needs no spring.
+function approach(fact, rule, layout) {
+  const { from, velocity, points, itemSize, frameMs, density, pager } = layout;
+  const input = { from, velocity, points: pager ? undefined : points, itemSize, frameMs, density, pager: !!pager, whole: rule.whole, minFlingDp: rule.minFlingDp };
+  if (velocity !== 0) {
+    const spec = specOf(fact, rule.decaySpec, rule.decay);
+    const decay = timingOf(fact.platform, { ...spec, arguments: { ...spec.arguments, initialVelocity: velocity } });
+    if (!["points", "decay"].includes(decay.timing.easing?.kind)) gap("The decay of the approach is not one whose place is known at each frame", spec.type);
+    input.decay = { distance: decay.distance, timing: decay.timing };
+    if (pager) input.short = pagerShort(fact, rule, layout, decay.distance);
   }
+  return sample("approach", input);
 }
 
-/** The place that the content shows at each frame, from the place it has. A lazy layout shows whole pixels: it moves by
- * the change rounded once it is more than half a pixel and keeps the rest for later
- * (LazyListState.onScroll,
- * https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/lazy/LazyListState.kt),
- * and the place where it snaps is measured from the items as they are shown. */
-function shower(rule, from) {
-  if (!rule.whole) return (place) => place;
-  let shown = Math.round(from);
-  return (place) => {
-    const pending = place - shown;
-    if (Math.abs(pending) > 0.5) shown += Math.round(pending);
-    return shown;
-  };
-}
-
-/** How far the spring goes: to the snap point next in the way of `speed`, or the nearest one for a
- * speed under `minFlingDp`; none if there is no such point. */
-function snapOffset(rule, layout, place, speed) {
-  const offsets = layout.points.map((point) => point - place);
-  const lower = Math.max(-Infinity, ...offsets.filter((offset) => offset <= 0));
-  const upper = Math.min(Infinity, ...offsets.filter((offset) => offset >= 0));
-  const slow = Math.abs(speed) < rule.minFlingDp * layout.density;
-  const chosen = slow ? (Math.abs(upper) <= Math.abs(lower) ? upper : lower) : speed > 0 ? upper : lower;
-  return Number.isFinite(chosen) ? chosen : 0;
-}
-
-/** The spring from the end of the approach to the snap point, frame by frame, stopped at the
- * point if it would swing past it. */
-function settle(fact, rule, layout, start, frames) {
-  const distance = layout.pager ? pagerBound(fact, rule, layout, start.shown, start.speed) : snapOffset(rule, layout, start.shown, start.speed);
-  if (distance === 0) return;
-  springFrames(fact, specOf(fact, rule.snapSpec, rule.snap), rule.threshold, { ...start, distance, frameMs: layout.frameMs }, frames);
-}
-
-/** A spring of `spec` that goes `distance` from where `start` left the content, with its speed,
- * frame by frame, stopped at its end if it would swing past it. */
-export function springFrames(fact, spec, threshold, { ms: startMs, place, speed, show = (at) => at, distance, frameMs }, frames) {
+export function springFrames(fact, spec, threshold, start, frames) {
   const { easing } = timingOf(fact.platform, spec).timing;
   if (easing?.kind !== "spring") gap("The way to the snap point is not a spring", spec?.type);
-  const share = { distance, speed: speed / distance };
   const near = numberOf(fact.platform, spec.arguments?.visibilityThreshold ?? threshold, "visibilityThreshold");
-  const endMs = 1000 * restSeconds(easing, share, near);
-  for (let ms = frameMs; ; ms += frameMs) {
-    const done = ms >= endMs ? 1 : 1 + springAt(easing, -1, share.speed, ms / 1000).place;
-    const stops = done >= 1;
-    frames.push([startMs + ms, show(place + distance * (stops ? 1 : done))]);
-    if (stops) return;
-  }
+  const steps = sample("snap", { ...start, spring: easing, threshold: near });
+  for (const step of steps) frames.push(step);
 }
 
-/** Keyframes at the times of `frames`, `[ms, value]`. */
 export function framed(fact, frames) {
-  if (frames.length === 1) frames.push(frames[0]);
-  const durationMs = frames.at(-1)[0];
-  return {
-    timing: { durationMs, fill: "both" },
-    property: fact.input,
-    frames: frames.map(([ms, value], index) => ({ offset: durationMs ? ms / durationMs : Math.min(index, 1), value })),
-  };
+  const run = sample("framed", { frames });
+  return { timing: run.timing, property: fact.input, frames: run.frames };
 }
 
-/** The places of the fling at the frames of the screen, as keyframes. */
 export function snapFling(fact, rule) {
   checkProvider(fact, rule);
   const layout = layoutOf(fact, rule);
-  const frames = [[0, layout.from]];
-  settle(fact, rule, layout, approach(fact, rule, layout, frames), frames);
+  const { frames, ...start } = approach(fact, rule, layout);
+  const distance = layout.pager ? pagerBound(fact, rule, layout, start.shown, start.speed) : start.distance;
+  if (distance !== 0) {
+    const spec = specOf(fact, rule.snapSpec, rule.snap);
+    springFrames(fact, spec, rule.threshold, { ...start, whole: rule.whole, distance, frameMs: layout.frameMs }, frames);
+  }
   return framed(fact, frames);
 }
