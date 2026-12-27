@@ -32,6 +32,29 @@ The offline step combines Webref and Chromium data with SDK snapshots. It writes
 
 Use one dui style property per row in `concepts.csv`. Input columns list recorded paths, including indirect CSS effects. Renderer columns count supported test cases over registered cases. A blank means no record. Use `concept-inputs.csv` to trace each link to a declaration. A candidate may affect several properties. Its ID hashes platform, kind, path, declaration identity and source file, so changes to these fields require review. Group implementation issues by shared model concept. Keep unchecked candidates separate until evidence establishes a link.
 
+## Compare the catalog with released SDKs
+
+The [pinned sources](../../scripts/platforms/reference/pins.json) list the version, scope, file name, origin and SHA-256 digest for each input. This optional audit leaves the product path unchanged. Keep SDK material and generated files local. Collect the catalog snapshots first. Place the additional release archives listed in the manifest in `target/sdk-releases` under the indicated names. GPUI uses the catalog copy of `style.rs`. Android also uses the matching source archive for XML references.
+
+Use Xcode with both 26.5 SDKs for the symbol graphs. Use Flutter 3.50.4 with Dart 3.14.4 and point `DART_PACKAGES` to the package configuration of a separate Dart package with `analyzer` 14.8.0. The collector uses JDK 21 and the local `kotlin-compiler-embeddable` and `kotlin-stdlib` 2.5.0 JARs. It reads declarations without loading the SDK classes. Use a fresh output directory for each run.
+
+```sh
+export PYTHONPATH=scripts/platforms
+python3 -B -m reference.apple target/sdk-releases iOS
+python3 -B -m reference.apple target/sdk-releases macOS
+"$FLUTTER_ROOT/bin/cache/dart-sdk/bin/dart" --packages="$DART_PACKAGES" \
+  scripts/platforms/reference/flutter.dart "$FLUTTER_ROOT" > target/sdk-releases/flutter-sdk.jsonl
+python3 -B -m reference.collect target/sdk-inputs target/sdk-releases target/sdk-facts \
+  --javap "$JAVA_HOME/bin/javap" --kotlin-compiler "$KOTLIN_COMPILER" --kotlin-stdlib "$KOTLIN_STDLIB"
+cargo run --locked -p dui-check -- inventory target/sdk-facts target/sdk-audit
+python3 -B -m unittest reference.test_readers
+cargo test --locked -p dui-check inventory
+```
+
+`declarations.jsonl` retains the original owner, identity, release, classification and reason. Follow `catalogIds` to `candidates.jsonl`, input keys to `binding-details.json` and model destinations to `model.json`. The inverse index is `by-property.json`. `web-grammar.json` records value references, unit families and unresolved or ambiguous terms. `android-xml-links.json` preserves documentation links, including ambiguous and missing endpoints. A reference to an attribute alone establishes no conversion.
+
+`summary.json` separates unmatched catalog records, unclassified SDK declarations and potential style inputs. The six observations are official declaration, model value, source conversion, GPUI rendering, direct match with the same platform and regression test. A compiled CSS pair tests the source path. A native sample starts with an already resolved fact. A matching renderer example cannot establish that an API produced that value. Partial and unknown observations never count as confirmed. `completeStyleCount` stays null until all relevant inputs, values, units, conditions, inheritance and combinations are reviewed. `registered.json` reports only registered inputs and model examples. The two inventories overlap and their counts must stay separate.
+
 ## SDK declarations and availability
 
 - Android SDK 37.1 exposes [`TextView.setMinimumFontMetrics`](https://developer.android.com/reference/android/widget/TextView#setMinimumFontMetrics(android.graphics.Paint.FontMetrics)) as a method taking `Paint.FontMetrics`. The catalog keeps the method signature separate from XML attributes.

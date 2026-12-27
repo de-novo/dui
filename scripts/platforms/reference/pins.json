@@ -1,0 +1,312 @@
+[
+  {
+    "platform": "Web",
+    "version": "@webref/css 8.8.4",
+    "reader": "css",
+    "scope": "Webref properties, legacy aliases, descriptors, selectors, at-rules, types and functions",
+    "files": [
+      {
+        "file": "webref.tgz",
+        "source": "https://registry.npmjs.org/@webref/css/-/css-8.8.4.tgz",
+        "sha256": "2d330985efc64c2d5fd38086cbcfce38e9ced3b1d95a2567edb26d0dabe467de"
+      }
+    ]
+  },
+  {
+    "platform": "Android",
+    "version": "Android SDK 37.2 r2",
+    "reader": "jvm",
+    "scope": "Public R.attr XML, selected public JVM packages including view, widget, graphics, text and animation",
+    "sourceLinks": {
+      "version": "Sources for Android 37.2 r1",
+      "file": "android-source.zip",
+      "source": "https://dl.google.com/android/repository/source-37.2_r01.zip",
+      "sha256": "9d637c3af6654a2f1b696b3d19c54bb77e38df2b0106116934703f314b3d4e84"
+    },
+    "files": [
+      {
+        "file": "android.zip",
+        "source": "https://dl.google.com/android/repository/platform-37.2_r02.zip",
+        "sha256": "17af98ec1427a1fed9ea278184aba71e53b87eca103655602f9fc64ef11ea4d3"
+      }
+    ]
+  },
+  {
+    "platform": "Compose",
+    "version": "Compose 1.13.1",
+    "reader": "jvm",
+    "scope": "Public JVM descriptors and matching Kotlin 2.5.0 compiler metadata for 14 Android artifacts. Include public declarations that have no public getter, track unmatched ABI members separately.",
+    "files": [
+      {
+        "file": "animation-android.aar",
+        "source": "https://dl.google.com/dl/android/maven2/androidx/compose/animation/animation-android/1.13.1/animation-android-1.13.1.aar",
+        "sha256": "c2e72e00cc93b0896806988712bcbc5b76cafcb7ad1c8649b67453d92efc8300"
+      },
+      {
+        "file": "animation-core-android.aar",
+        "source": "https://dl.google.com/dl/android/maven2/androidx/compose/animation/animation-core-android/1.13.1/animation-core-android-1.13.1.aar",
+        "sha256": "dae3960050695b3f73a9eb685eeacfdcafecf460a85a9c2a8582685411c6eeea"
+      },
+      {
+        "file": "animation-graphics-android.aar",
+        "source": "https://dl.google.com/dl/android/maven2/androidx/compose/animation/animation-graphics-android/1.13.1/animation-graphics-android-1.13.1.aar",
+        "sha256": "bb59bf3741a752c26abb97da4e2258c6c376377973ae96ee1e3d2fb41be555a3"
+      },
+      {
+        "file": "foundation-android.aar",
+        "source": "https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-android/1.13.1/foundation-android-1.13.1.aar",
+        "sha256": "e591e63ca950ae6d8caa0134e12bf5be76915d3e50fe1adb58aeb001849e49ee"
+      },
+      {
+        "file": "foundation-layout-android.aar",
+        "source": "https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-layout-android/1.13.1/foundation-layout-android-1.13.1.aar",
+        "sha256": "db923ea4ed384175d801a23c796fc31fd9f72821fa3160fe0a308fea3d56dc6f"
+      },
+      {
+        "file": "material-android.aar",
+        "source": "https://dl.google.com/dl/android/maven2/androidx/compose/material/material-android/1.13.1/material-android-1.13.1.aar",
+        "sha256": "b2eb82fc8452806d7a44ab5ca4e16562145a2308424358b958da24fcb567bc53"
+      },
+      {
+        "file": "material-ripple-android.aar",
+        "source": "https://dl.google.com/dl/android/maven2/androidx/compose/material/material-ripple-android/1.13.1/material-ripple-android-1.13.1.aar",
+        "sha256": "06c56428fbcd7f8bfd1ca2e4667fba374e790143165f66829e0987781fb83c7f"
+      },
+      {
+        "file": "ui-android.aar",
+        "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-android/1.13.1/ui-android-1.13.1.aar",
+        "sha256": "f8794175155520e06cbdff2e16d6bbe7a36e91710dd58f67ffb4cb1db30e2929"
+      },
+      {
+        "file": "ui-geometry-android.aar",
+        "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-geometry-android/1.13.1/ui-geometry-android-1.13.1.aar",
+        "sha256": "1037ce0bf6112e29adb024fd45a448362d13d7a71f5bd17e7ae1f7cadc64ab39"
+      },
+      {
+        "file": "ui-graphics-android.aar",
+        "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-graphics-android/1.13.1/ui-graphics-android-1.13.1.aar",
+        "sha256": "9e08311527120c308670e422b291fe034be8ff282958cef4414bdbb36072ad4c"
+      },
+      {
+        "file": "ui-text-android.aar",
+        "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-text-android/1.13.1/ui-text-android-1.13.1.aar",
+        "sha256": "95c7bf8dfbf5863c8c5d8afa82ad3228fc08e17fa65e353c12ea28a50138b406"
+      },
+      {
+        "file": "ui-tooling-preview-android.aar",
+        "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-tooling-preview-android/1.13.1/ui-tooling-preview-android-1.13.1.aar",
+        "sha256": "0c8bb8179553ad827225c1ce0d71532e19600d28e810e272373ac61c2cdd9de8"
+      },
+      {
+        "file": "ui-unit-android.aar",
+        "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-unit-android/1.13.1/ui-unit-android-1.13.1.aar",
+        "sha256": "10fbc628a400dd2b2a29a416b34a73c9e40c20fd345ec1cff7715c164d7ed798"
+      },
+      {
+        "file": "ui-util-android.aar",
+        "source": "https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-util-android/1.13.1/ui-util-android-1.13.1.aar",
+        "sha256": "130b04cb44767a1565e7adaf622733530dc7ca56ffae13d8bf30212c22325d9f"
+      }
+    ]
+  },
+  {
+    "platform": "Compose",
+    "version": "Material 3 1.5.0",
+    "reader": "jvm",
+    "scope": "Public JVM descriptors and matching Kotlin 2.5.0 compiler metadata for the Material 3 Android artifact. Include public declarations that have no public getter, track unmatched ABI members separately.",
+    "files": [
+      {
+        "file": "material3-android.aar",
+        "source": "https://dl.google.com/dl/android/maven2/androidx/compose/material3/material3-android/1.5.0/material3-android-1.5.0.aar",
+        "sha256": "dd17540643810cd13007f64c85091fd98c6f7e7619437d2fd18e0c2e41155ee1"
+      }
+    ]
+  },
+  {
+    "platform": "iOS",
+    "version": "iOS SDK 26.5",
+    "reader": "swift",
+    "scope": "Eight public symbol graphs for arm64-apple-ios26.5-simulator, without synthesized members",
+    "files": [
+      {
+        "file": "iphonesimulator-CoreGraphics.jsonl",
+        "source": "sdk:iphonesimulator26.5/CoreGraphics",
+        "sha256": "7a4affbc5a0bcddd91781adf04bd5fd972e9f3fcb4382bdfe25ea541eb01fda2"
+      },
+      {
+        "file": "iphonesimulator-CoreImage.jsonl",
+        "source": "sdk:iphonesimulator26.5/CoreImage",
+        "sha256": "aa338fa70d48ee6b1873c9d832ed58d6bde6a36b5ccd14f781c66245b83fa5fc"
+      },
+      {
+        "file": "iphonesimulator-CoreText.jsonl",
+        "source": "sdk:iphonesimulator26.5/CoreText",
+        "sha256": "631f0322b3b39276438ff1c4182f8a3d6a853960b618fd9a62476a655d4405e5"
+      },
+      {
+        "file": "iphonesimulator-Foundation.jsonl",
+        "source": "sdk:iphonesimulator26.5/Foundation",
+        "sha256": "535e6eeb8ac27cc425a7269feafcde762bf44d683b888ef23d7759e25fe4b682"
+      },
+      {
+        "file": "iphonesimulator-QuartzCore.jsonl",
+        "source": "sdk:iphonesimulator26.5/QuartzCore",
+        "sha256": "b8b3661dd7ce07604627b9cbb9793d88d9494a8e57cf4dcb363dff0a539734ea"
+      },
+      {
+        "file": "iphonesimulator-SwiftUI.jsonl",
+        "source": "sdk:iphonesimulator26.5/SwiftUI",
+        "sha256": "b04cceb804f191f4648296f38e7130f0e3104e0595c2bb677728f53f4c3abdd1"
+      },
+      {
+        "file": "iphonesimulator-SwiftUICore.jsonl",
+        "source": "sdk:iphonesimulator26.5/SwiftUICore",
+        "sha256": "6becf135a89f4bed0d629d6a5097ae20643fa966ff8cf3a36bc366af4ef7a755"
+      },
+      {
+        "file": "iphonesimulator-UIKit.jsonl",
+        "source": "sdk:iphonesimulator26.5/UIKit",
+        "sha256": "b5cdb82efed43c395f87c44c92afd50ef78e80023a994eb4db23a20b4a8b988f"
+      }
+    ]
+  },
+  {
+    "platform": "macOS",
+    "version": "macOS SDK 26.5",
+    "reader": "swift",
+    "scope": "Eight public symbol graphs for arm64-apple-macosx26.5, without synthesized members",
+    "files": [
+      {
+        "file": "macosx-AppKit.jsonl",
+        "source": "sdk:macosx26.5/AppKit",
+        "sha256": "c872646421bf4514b2eeee60968cb11c6fadf12a9f09ab6b111b8fc7eb177d0a"
+      },
+      {
+        "file": "macosx-CoreGraphics.jsonl",
+        "source": "sdk:macosx26.5/CoreGraphics",
+        "sha256": "a43f12db42370bfac4bd30ed08789e33ec92295d7fbcdcf1dfdb020061ce49f3"
+      },
+      {
+        "file": "macosx-CoreImage.jsonl",
+        "source": "sdk:macosx26.5/CoreImage",
+        "sha256": "4a6a5eb263d1f7ae5ffa489c4ab2240aa7c43180b9ceea530a9a72b57e8a9bc2"
+      },
+      {
+        "file": "macosx-CoreText.jsonl",
+        "source": "sdk:macosx26.5/CoreText",
+        "sha256": "a7c21baa5c355fffc8fd392e85baab5002392fc2a5ff334d19f733a71d54c301"
+      },
+      {
+        "file": "macosx-Foundation.jsonl",
+        "source": "sdk:macosx26.5/Foundation",
+        "sha256": "69944fc8b2035f5e893440585008d8d272d946fb94df8bf41cfe22da5880029e"
+      },
+      {
+        "file": "macosx-QuartzCore.jsonl",
+        "source": "sdk:macosx26.5/QuartzCore",
+        "sha256": "a890b2d289e1962d0276483e9be228f53097531a90856103d706799361835645"
+      },
+      {
+        "file": "macosx-SwiftUI.jsonl",
+        "source": "sdk:macosx26.5/SwiftUI",
+        "sha256": "1d3ec154c00c77dcda192e0406b5ccbd450f3ffdd2937e4ab7420625746237fe"
+      },
+      {
+        "file": "macosx-SwiftUICore.jsonl",
+        "source": "sdk:macosx26.5/SwiftUICore",
+        "sha256": "590881a92f8e40d5f778fd56ae9b0b7ce51af68b7ed9a3a11793d32b2eeda23f"
+      }
+    ]
+  },
+  {
+    "platform": "Flutter",
+    "version": "Flutter 3.50.4",
+    "reader": "dart",
+    "scope": "Syntax declarations in packages/flutter/lib and dart:ui, excluding private names. Dartdoc confirms publicly documented names.",
+    "files": [
+      {
+        "file": "flutter-sdk.jsonl",
+        "source": "sdk:flutter@fd84ba6db81a704a5cc59ea539c3ecc244c930b3/dart-declarations",
+        "sha256": "03432cae08170a6a77f420e1aa2a56d43756cd546f5ba8f145ec585b76e6c35f"
+      }
+    ]
+  },
+  {
+    "platform": "GTK",
+    "version": "GTK 4.24.2",
+    "reader": "gtk-css",
+    "scope": "CSS property and media tables in the GNOME release",
+    "files": [
+      {
+        "file": "gtk4-source.tar.xz",
+        "source": "https://download.gnome.org/sources/gtk/4.24/gtk-4.24.2.tar.xz",
+        "sha256": "05561abc25d1b1400136bf79ab68830cb4b053d1922ae97e551b3f19755bf3cb"
+      }
+    ]
+  },
+  {
+    "platform": "GTK",
+    "version": "GTK 4.24.2",
+    "reader": "gtk-gir",
+    "scope": "Gtk properties, enum members and flags from SDK introspection data in the Homebrew package (macOS arm64)",
+    "files": [
+      {
+        "file": "gtk4-metadata.tgz",
+        "source": "https://ghcr.io/v2/homebrew/core/gtk4/blobs/sha256:23bd4f24e87cb8570d7eebace333c63d15657edb9daa19f62bdd3470dc9628bf",
+        "sha256": "23bd4f24e87cb8570d7eebace333c63d15657edb9daa19f62bdd3470dc9628bf"
+      }
+    ]
+  },
+  {
+    "platform": "Qt",
+    "version": "Qt 6.12.1",
+    "reader": "qml",
+    "scope": "QtQuick QML tooling metadata including Controls and implementation types, Qt for Python Essentials Linux x86_64",
+    "files": [
+      {
+        "file": "qt6.whl",
+        "source": "https://files.pythonhosted.org/packages/84/58/7ecca315073e1ef37bacc1d5afcf005cb91a9ca1c98224d17cfd7bb252f4/pyside6_essentials-6.12.1-cp310-abi3-manylinux_2_34_x86_64.whl",
+        "sha256": "a00502f8690532b30eb5a40fc2b9268cb43448c668030812f29b542c09f5cec2"
+      }
+    ]
+  },
+  {
+    "platform": "WinUI",
+    "version": "Windows App SDK WinUI 2.7.2",
+    "reader": "winui",
+    "scope": "Microsoft.UI.Xaml and Microsoft.UI.Text, XML documentation in the NuGet release",
+    "files": [
+      {
+        "file": "winui.zip",
+        "source": "https://api.nuget.org/v3-flatcontainer/microsoft.windowsappsdk.winui/2.7.2/microsoft.windowsappsdk.winui.2.7.2.nupkg",
+        "sha256": "59eda5a550a80c0613d4ad8529b51241fbbbcec20da8a029fd9931e71f2b6435"
+      }
+    ]
+  },
+  {
+    "platform": "ReactNative",
+    "version": "React Native 0.89.1",
+    "reader": "flow",
+    "scope": "Flow StyleSheet, transform and override records, named fields and compositions",
+    "files": [
+      {
+        "file": "react-native.tgz",
+        "source": "https://registry.npmjs.org/react-native/-/react-native-0.89.1.tgz",
+        "sha256": "283050926c8393ae21ce2479df2bde828c9dc51071c2c2a5d4295557c21573bc"
+      }
+    ]
+  },
+  {
+    "platform": "GPUI",
+    "version": "GPUI 0.3.0",
+    "reader": "gpui",
+    "scope": "Style, TextStyle, HighlightStyle, four component records and public enums in src/style.rs",
+    "files": [
+      {
+        "file": "style.rs",
+        "source": "cargo:gpui-0.3.0/src/style.rs",
+        "sha256": "3f90c0668df1b491003a97bc4043f990d8d0df66b03cc8ffba593e19532321a8"
+      }
+    ]
+  }
+]

@@ -185,6 +185,29 @@ cargo test -p dui-core --test native_style_fixtures
 
 `concepts.csv`의 한 행은 dui 스타일 속성 하나다. 입력 열에는 CSS 간접 적용을 포함한 경로가, 렌더러 열에는 등록 테스트 중 지원하는 건수의 비율이 나온다. 빈칸은 기록이 없다는 뜻이다. `concept-inputs.csv`에서 각 연결을 원본 선언까지 추적한다. 후보 하나가 여러 속성에 영향을 줄 수 있다. 후보 ID는 플랫폼, 종류, 경로, 선언 식별자, 출처 파일을 해시하므로 이 값이 바뀌면 다시 확인한다. 구현 이슈는 공통 모델 개념별로 묶는다. 미판정 후보는 근거가 확인될 때까지 별도로 관리한다.
 
+## 카탈로그와 출시된 SDK 비교
+
+[고정한 출처](../../scripts/platforms/reference/pins.json)에 각 입력의 버전, 범위, 파일 이름, 출처와 SHA-256 해시를 기록한다. 이 선택 검사는 제품 동작에 영향을 주지 않는다. SDK 자료와 생성 파일은 로컬에서만 보관한다. 먼저 카탈로그 스냅샷을 수집한다. 목록에 있는 추가 배포 압축 파일은 지정된 이름으로 `target/sdk-releases`에 둔다. GPUI는 카탈로그의 `style.rs`를 사용한다. Android의 XML 참조를 확인할 때는 해당 버전의 소스 압축 파일도 사용한다.
+
+심볼 그래프는 두 26.5 SDK가 설치된 Xcode로 만든다. Flutter 3.50.4와 Dart 3.14.4를 사용하고 `DART_PACKAGES`는 `analyzer` 14.8.0을 사용하는 별도 Dart 패키지의 패키지 설정 파일로 지정한다. 수집기는 JDK 21과 로컬의 `kotlin-compiler-embeddable` 및 `kotlin-stdlib` 2.5.0 JAR을 사용한다. SDK 클래스를 로드하지 않고 선언을 읽는다. 실행할 때마다 새 출력 디렉터리를 사용한다.
+
+```sh
+export PYTHONPATH=scripts/platforms
+python3 -B -m reference.apple target/sdk-releases iOS
+python3 -B -m reference.apple target/sdk-releases macOS
+"$FLUTTER_ROOT/bin/cache/dart-sdk/bin/dart" --packages="$DART_PACKAGES" \
+  scripts/platforms/reference/flutter.dart "$FLUTTER_ROOT" > target/sdk-releases/flutter-sdk.jsonl
+python3 -B -m reference.collect target/sdk-inputs target/sdk-releases target/sdk-facts \
+  --javap "$JAVA_HOME/bin/javap" --kotlin-compiler "$KOTLIN_COMPILER" --kotlin-stdlib "$KOTLIN_STDLIB"
+cargo run --locked -p dui-check -- inventory target/sdk-facts target/sdk-audit
+python3 -B -m unittest reference.test_readers
+cargo test --locked -p dui-check inventory
+```
+
+`declarations.jsonl`은 원래 선언 주체, 식별자, 버전, 분류와 사유를 보존한다. `catalogIds`로 `candidates.jsonl`을, 입력 키로 `binding-details.json`을, 모델 속성으로 `model.json`을 조회한다. 역색인은 `by-property.json`이다. `web-grammar.json`에는 값의 참조 관계, 단위 종류, 확인하지 못했거나 모호한 용어를 기록한다. `android-xml-links.json`은 연결 대상이 모호하거나 없는 경우를 포함해 문서의 참조 관계를 보존한다. 속성을 참조했다는 사실만으로 변환을 입증할 수 없다.
+
+`summary.json`에서 연결되지 않은 카탈로그 항목, 미분류 SDK 선언과 스타일 입력 후보를 구분한다. 공식 선언, 모델 값, 소스 변환, GPUI 렌더링, 해당 플랫폼 원본과의 직접 일치, 회귀 테스트를 각각 기록한다. 컴파일된 CSS 값 쌍으로 소스 경로를 검사한다. 네이티브 표본은 이미 해석한 사실에서 시작한다. 렌더러 예제가 일치해도 그 값이 특정 API에서 왔다고 단정할 수 없다. 부분 확인과 미확인은 확인 완료로 세지 않는다. 관련 입력, 값, 단위, 조건, 상속, 조합을 모두 검토할 때까지 `completeStyleCount`는 null이다. `registered.json`은 등록된 입력과 모델 예제만 다룬다. 두 목록에는 중복이 있어 개수를 따로 집계한다.
+
 ## SDK 선언과 플랫폼별 사용 가능 여부
 
 - Android SDK 37.1의 [`TextView.setMinimumFontMetrics`](https://developer.android.com/reference/android/widget/TextView#setMinimumFontMetrics(android.graphics.Paint.FontMetrics))는 `Paint.FontMetrics`를 받는 메서드다. 카탈로그는 메서드 시그니처와 XML 속성을 따로 기록한다.
