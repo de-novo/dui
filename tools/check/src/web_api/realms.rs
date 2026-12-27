@@ -17,6 +17,7 @@ use globals::Locations;
 use serde_json::{Value, json};
 
 const CONDITIONS: [&str; 2] = ["SecureContext", "CrossOriginIsolated"];
+const UNFORGEABLE_CONFLICT: &str = "inherited-unforgeable-conflict";
 
 #[derive(Clone, Copy)]
 struct Definition<'a> {
@@ -252,9 +253,20 @@ struct Path<'a> {
     host: Definition<'a>,
     edge: Option<&'a str>,
     member: Option<&'a Value>,
+    // A global factory can be reachable through a different route from
+    // the interface object (§3.8, define the global property references).
+    factories_only: bool,
 }
 
 impl<'a> Path<'a> {
+    fn namespace(self, catalog: &Catalog<'a>) -> Option<Definition<'a>> {
+        if self.factories_only {
+            None
+        } else {
+            catalog.namespace(self.host)
+        }
+    }
+
     fn layers(self) -> [Option<&'a Value>; 4] {
         [
             self.member,
@@ -265,7 +277,7 @@ impl<'a> Path<'a> {
     }
 
     fn conditions(self, catalog: &Catalog<'a>) -> Vec<&'static str> {
-        let namespace = catalog.namespace(self.host);
+        let namespace = self.namespace(catalog);
         conditions(
             self.layers()
                 .into_iter()
@@ -276,7 +288,7 @@ impl<'a> Path<'a> {
 
     fn provenance(self, catalog: &Catalog<'a>) -> Value {
         let mut row = json!({"source":self.id,"conditions":self.conditions(catalog)});
-        if let Some(namespace) = catalog.namespace(self.host) {
+        if let Some(namespace) = self.namespace(catalog) {
             row["namespace"] = json!(namespace.id);
         }
         if let Some(original) = self.original.filter(|d| d.id != self.decl.id) {
@@ -320,6 +332,7 @@ fn collect_paths<'a>(inventory: &'a Inventory, catalog: &Catalog<'a>) -> Result<
     let mut report = Report::default();
     report.check_names(catalog);
     report.check_inheritance(catalog);
+    let mut paths = Vec::new();
     for (id, row) in &inventory.rows {
         if !row.kind.starts_with("idl-") {
             continue;
@@ -376,27 +389,34 @@ fn collect_paths<'a>(inventory: &'a Inventory, catalog: &Catalog<'a>) -> Result<
             host: original.unwrap_or(decl),
             edge: None,
             member,
+            factories_only: false,
         };
         path.check_constraints(catalog, &mut report);
-        if !decl.mixin() {
-            report.add(catalog, path)?;
-        } else if let Some(edges) = catalog.includes.get(decl.row.name.as_str()) {
+        if decl.mixin()
+            && let Some(edges) = catalog.includes.get(decl.row.name.as_str())
+        {
             for edge in edges {
-                let linked = Path {
+                paths.push(Path {
+                    host: catalog.host(&edge.row.name).unwrap_or(path.host),
                     edge: Some(edge.id),
                     ..path
-                };
-                if let Some(host) = catalog.host(&edge.row.name) {
-                    report.add(catalog, Path { host, ..linked })?;
-                } else {
-                    report.unresolved(catalog, linked);
-                }
+                });
             }
         } else {
-            report.unresolved(catalog, path);
+            paths.push(path);
+            if path.separate_factories() {
+                paths.push(Path {
+                    factories_only: true,
+                    ..path
+                });
+            }
         }
     }
-    report.annotate_paths(catalog);
+    let shadowed = report.check_unforgeables(&paths);
+    for path in paths {
+        report.add(catalog, path)?;
+    }
+    report.annotate_paths(catalog, shadowed);
     Ok(report)
 }
 

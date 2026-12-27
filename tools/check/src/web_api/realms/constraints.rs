@@ -1,6 +1,8 @@
 //! Web IDL §§2.5.8 and 3.3. Validate the inputs before collapsing paths
 //! into locations. A pair of disjoint overloads would never meet there.
-use super::{Catalog, Definition, Map, Path, Report, Set, Value, attribute, json};
+use super::{
+    Catalog, Definition, Map, Path, Report, Set, UNFORGEABLE_CONFLICT, Value, attribute, json,
+};
 
 impl Catalog<'_> {
     fn wider(&self, child: &str, parent: Definition<'_>) -> bool {
@@ -84,8 +86,56 @@ impl<'a> Report<'a> {
         }
     }
 
-    pub(super) fn annotate_paths(&mut self, catalog: &Catalog<'a>) {
-        let overloads = self.overloads.check(catalog);
+    // §3.4.10 prohibits any regular redeclaration of an ancestor's
+    // unforgeable identifier, even across disjoint exposure sets. Index
+    // all hosts first so declaration order cannot select a winning path.
+    pub(super) fn check_unforgeables(&mut self, paths: &[Path<'a>]) -> Set<(&'a str, &'a str)> {
+        let mut originals = Map::<_, Set<_>>::new();
+        for &path in paths {
+            if let Some(name) = path.regular_name()
+                && path
+                    .member
+                    .is_some_and(|m| attribute(m, "LegacyUnforgeable").is_some())
+            {
+                originals
+                    .entry((path.host.id, name))
+                    .or_default()
+                    .insert(path.id);
+            }
+        }
+        let mut conflicts = Set::new();
+        for &path in paths {
+            let Some(chain) = self.locations.lineages.get(path.host.id) else {
+                continue;
+            };
+            let Some(name) = path.regular_name() else {
+                continue;
+            };
+            for ancestor in &chain[1..] {
+                if let Some(sources) = originals.get(&(ancestor.id, name)) {
+                    let competing = self
+                        .locations
+                        .shadowed
+                        .entry((path.host.id, name))
+                        .or_default();
+                    competing.extend(sources);
+                    competing.insert(path.id);
+                    conflicts.insert((path.id, path.host.id));
+                }
+            }
+        }
+        conflicts
+    }
+
+    pub(super) fn annotate_paths(
+        &mut self,
+        catalog: &Catalog<'a>,
+        shadowed: Set<(&'a str, &'a str)>,
+    ) {
+        let mut scoped = self.overloads.check(catalog);
+        for key in shadowed {
+            scoped.entry(key).or_default().insert(UNFORGEABLE_CONFLICT);
+        }
         let mut issues = Map::<_, Set<_>>::new();
         for &(id, reason) in &self.conflicts {
             issues.entry(id).or_default().insert(reason);
@@ -115,7 +165,7 @@ impl<'a> Report<'a> {
                     .iter()
                     .filter_map(|key| row[key].as_str())
                 {
-                    if let Some(reasons) = overloads.get(&(source, owner)) {
+                    if let Some(reasons) = scoped.get(&(source, owner)) {
                         constraints.entry(source).or_default().extend(reasons);
                     }
                 }
@@ -124,7 +174,7 @@ impl<'a> Report<'a> {
                 row["constraints"] = json!(constraints);
             }
         }
-        for ((source, _), reasons) in overloads {
+        for ((source, _), reasons) in scoped {
             self.conflicts
                 .extend(reasons.into_iter().map(|reason| (source, reason)));
         }
@@ -132,6 +182,18 @@ impl<'a> Report<'a> {
 }
 
 impl<'a> Path<'a> {
+    pub(super) fn regular_name(self) -> Option<&'a str> {
+        let member = self.member?;
+        if self.original.is_none()
+            || self.host.row.details["kind"] != "interface"
+            || member["special"] == "static"
+            || !(member["type"] == "attribute" || member["type"] == "operation")
+        {
+            return None;
+        }
+        member["name"].as_str().filter(|name| !name.is_empty())
+    }
+
     pub(super) fn check_constraints(self, catalog: &Catalog<'a>, report: &mut Report<'a>) {
         report.overloads.add(self);
         let partial = self.decl.partial();
@@ -185,9 +247,10 @@ impl<'a> Path<'a> {
     }
 }
 
-// None is the constructor group, distinct from a named operation. A
-// regular operation never overloads a static one of the same name.
-type Group<'a> = (&'a str, bool, Option<&'a str>);
+// A missing original still has a declared kind and name in every partial.
+// Group by that logical owner, and keep the individual source IDs for
+// diagnostics. Separate static and regular operations and constructors.
+type Group<'a> = (&'a str, Option<&'a str>, bool, Option<&'a str>);
 
 #[derive(Default)]
 pub(super) struct Overloads<'a>(Map<Group<'a>, Vec<Path<'a>>>);
@@ -204,8 +267,14 @@ impl<'a> Overloads<'a> {
         } else {
             return;
         };
+        let owner = path.host.row;
         self.0
-            .entry((path.host.id, m["special"] == "static", name))
+            .entry((
+                &owner.name,
+                owner.details["kind"].as_str(),
+                m["special"] == "static",
+                name,
+            ))
             .or_default()
             .push(path);
     }

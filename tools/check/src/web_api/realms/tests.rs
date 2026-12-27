@@ -1017,3 +1017,313 @@ fn nested_receivers_require_the_declared_namespace_gates() {
         4
     );
 }
+
+#[test]
+fn review_2085_factory_has_a_global_path_independent_of_namespace() {
+    let (rows, stats) = run(json!({"idlparsed":{"idlNames":{
+        "N":{"type":"namespace","name":"N","extAttrs":[exposed("DedicatedWorker"),{"name":"SecureContext"}]},
+        "Box":{"type":"interface","name":"Box","extAttrs":[exposed("Worker"),attr("LegacyNamespace","N"),
+            {"name":"LegacyFactoryFunction","rhs":{"type":"identifier","value":"MakeBox"},"arguments":[]}]}
+    },"idlExtendedNames":{}}}));
+    let factories: Vec<_> = rows
+        .globals
+        .iter()
+        .filter(|r| r["name"] == "MakeBox")
+        .map(|r| json!([r["global"], r["paths"][0]["conditions"]]))
+        .collect();
+    assert_eq!(
+        factories,
+        vec![json!(["Dedicated", []]), json!(["Shared", []])]
+    );
+    let nested = check(&rows, "Dedicated", "N", "static", "Box");
+    assert_eq!(nested["paths"][0]["conditions"], json!(["SecureContext"]));
+    let global = check(&rows, "Dedicated", "", "global", "MakeBox");
+    assert!(global["paths"][0].get("namespace").is_none());
+    assert_ne!(
+        global["paths"][0]["realmRow"],
+        nested["paths"][0]["realmRow"]
+    );
+    assert_eq!(
+        stats["byGlobal"]["Shared"]["unresolved"]["receiver-not-exposed"],
+        1
+    );
+}
+
+#[test]
+fn independent_factories_keep_interface_gates_and_their_own_window_links() {
+    let (rows, _) = run(json!({"idlparsed":{"idlNames":{
+        "N":{"type":"namespace","name":"N","extAttrs":[exposed("Window"),{"name":"SecureContext"}]},
+        "Box":{"type":"interface","name":"Box","extAttrs":[{"name":"Exposed","rhs":{"type":"*"}},
+            attr("LegacyNamespace","N"),attr("LegacyFactoryFunction","MakeBox"),{"name":"CrossOriginIsolated"}],
+            "members":[{"type":"constructor"},{"type":"operation","name":"run"}]},
+        "Other":{"type":"interface","name":"Other","extAttrs":[exposed("Worker"),
+            attr("LegacyNamespace","Missing"),attr("LegacyFactoryFunction","MakeOther"),attr("LegacyFactoryFunction","MakeAgain")]},
+        "Hidden":{"type":"interface","name":"Hidden","extAttrs":[exposed("Worker"),
+            {"name":"LegacyNoInterfaceObject"},attr("LegacyFactoryFunction","MakeHidden")]}
+    },"idlExtendedNames":{}}}));
+    let nested = check(&rows, "Window", "N", "static", "Box");
+    assert_eq!(
+        nested["paths"]
+            .as_array()
+            .expect("object and constructor")
+            .len(),
+        2
+    );
+    assert_eq!(
+        nested["paths"][0]["conditions"],
+        json!(["SecureContext", "CrossOriginIsolated"])
+    );
+    let factory = check(&rows, "Window", "", "global", "MakeBox");
+    assert!(factory["windowProbe"].is_number());
+    assert_ne!(factory["windowProbe"], nested["windowProbe"]);
+    for global in ["Window", "Dedicated", "Shared"] {
+        let make = check(&rows, global, "", "global", "MakeBox");
+        assert_eq!(
+            make["paths"]
+                .as_array()
+                .expect("only the declaration")
+                .len(),
+            1
+        );
+        assert_eq!(
+            make["paths"][0]["conditions"],
+            json!(["CrossOriginIsolated"])
+        );
+        assert_eq!(make["windowProbe"], factory["windowProbe"]);
+    }
+    for global in ["Dedicated", "Shared"] {
+        for name in ["MakeOther", "MakeAgain", "MakeHidden"] {
+            let make = check(&rows, global, "", "global", name);
+            assert_eq!(make["paths"][0]["conditions"], json!([]));
+            assert!(make["paths"][0].get("namespace").is_none());
+        }
+    }
+}
+
+#[test]
+fn review_2085_shared_name_does_not_install_another_global_member() {
+    let (rows, stats) = run(json!({"idlparsed":{"idlNames":{
+        "One":{"type":"interface","name":"One","extAttrs":[attr("Global","Workers"),exposed("Workers")],
+         "members":[{"type":"attribute","name":"x"},{"type":"operation","special":"static","name":"setup"},
+             {"type":"const","name":"READY"},{"type":"attribute","name":"fixed","extAttrs":[{"name":"LegacyUnforgeable"}]}]},
+        "Two":{"type":"interface","name":"Two","extAttrs":[attr("Global","Workers"),exposed("Workers")]},
+        "Ops":{"type":"interface mixin","name":"Ops","members":[{"type":"operation","name":"listen"}]}
+    },"idlExtendedNames":{"One":[{"type":"includes","target":"One","includes":"Ops"}]}}}));
+    // The interface object and its static operation are available in both globals.
+    check(&rows, "Two", "", "global", "One");
+    check(&rows, "Two", "One", "static", "setup");
+    let xs: Vec<_> = rows
+        .globals
+        .iter()
+        .filter(|r| r["name"] == "x")
+        .map(|r| json!([r["global"], r["receiver"], r["place"]]))
+        .collect();
+    assert_eq!(xs, vec![json!(["One", "One", "global"])]);
+    for name in ["listen", "fixed", "READY"] {
+        check(&rows, "One", "One", "global", name);
+        assert!(
+            !rows
+                .globals
+                .iter()
+                .any(|r| r["global"] == "Two" && r["place"] == "global" && r["name"] == name)
+        );
+    }
+    for global in ["One", "Two"] {
+        for place in ["static", "prototype"] {
+            check(&rows, global, "One", place, "READY");
+        }
+    }
+    assert_eq!(stats["byGlobal"]["Two"]["unresolved"], json!({}));
+}
+
+#[test]
+fn review_2085_inherited_unforgeable_collision_is_not_a_second_acquisition() {
+    let (rows, stats) = run(json!({"idlparsed":{"idlNames":{
+        "A":{"type":"interface","name":"A","extAttrs":[exposed("DedicatedWorker")],
+             "members":[{"type":"attribute","name":"id","extAttrs":[{"name":"LegacyUnforgeable"}]}]},
+        "B":{"type":"interface","name":"B","inheritance":"A","extAttrs":[exposed("DedicatedWorker")],
+             "members":[{"type":"attribute","name":"id","extAttrs":[{"name":"LegacyUnforgeable"}]}]},
+        "C":{"type":"interface","name":"C","inheritance":"B","extAttrs":[exposed("DedicatedWorker")]}
+    },"idlExtendedNames":{}}}));
+    let id = |name: &str| format!("feature#/idlparsed/idlNames/{name}");
+    let origins = json!([
+        format!("{}/members/0", id("A")),
+        format!("{}/members/0", id("B"))
+    ]);
+    let reason = "inherited-unforgeable-conflict";
+    assert_eq!(stats["constraints"], json!([[origins[1], reason]]));
+    assert_eq!(stats["derivedReceiverChecks"], 0);
+    assert_eq!(stats["byGlobal"]["Dedicated"]["unresolved"][reason], 1);
+    let base = check(&rows, "Dedicated", "A", "instance", "id");
+    assert_eq!(base["derivedReceivers"], json!([]));
+    let unresolved = base["unresolvedReceivers"]
+        .as_array()
+        .expect("ambiguous receivers");
+    assert_eq!(unresolved.len(), 2);
+    assert_eq!(unresolved[0]["inheritance"], json!([id("B"), id("A")]));
+    assert_eq!(
+        unresolved[1]["inheritance"],
+        json!([id("C"), id("B"), id("A")])
+    );
+    for r in unresolved {
+        assert_eq!(r["reason"], reason);
+        assert_eq!(r["conflictingSources"], origins);
+        assert_eq!(r["paths"][0]["source"], origins[0]);
+    }
+    let hidden = rows
+        .iter()
+        .find(|r| r["source"] == origins[1])
+        .expect("redeclaration");
+    assert_eq!(hidden["reason"], reason);
+    assert_eq!(hidden["conflictingSources"], origins);
+    assert_eq!(hidden["targets"], json!([]));
+    assert_eq!(rows.globals.iter().filter(|r| r["name"] == "id").count(), 1);
+}
+
+#[test]
+fn review_2085_disjoint_overloads_across_two_orphan_partials() {
+    let (rows, stats) = run(json!({"idlparsed":{"idlNames":{},"idlExtendedNames":{
+        "NoOriginal":[
+            {"type":"interface","name":"NoOriginal","partial":true,"extAttrs":[exposed("DedicatedWorker")],
+             "members":[{"type":"operation","name":"read","extAttrs":[{"name":"SecureContext"}]}]},
+            {"type":"interface","name":"NoOriginal","partial":true,"extAttrs":[exposed("SharedWorker")],
+             "members":[{"type":"operation","name":"read","arguments":[{"name":"s"}]}]}
+        ]
+    }}}));
+    let members: Vec<_> = rows
+        .iter()
+        .filter(|r| r["reason"] == "missing-original" && r.get("declaration").is_some())
+        .collect();
+    assert_eq!(members.len(), 2);
+    for member in members {
+        let source = member["source"].as_str().expect("member");
+        assert_eq!(
+            member["constraints"][source],
+            json!([
+                "inconsistent-overload-conditions",
+                "inconsistent-overload-exposure",
+                "split-overload"
+            ]),
+            "{source}: {}",
+            stats["constraints"]
+        );
+    }
+}
+
+#[test]
+fn unforgeable_conflicts_are_scoped_to_the_host_and_keep_window_source_links() {
+    let (rows, stats) = run(json!({"idlparsed":{"idlNames":{
+        "A":{"type":"interface","name":"A","extAttrs":[exposed("Window")]},
+        "B":{"type":"interface","name":"B","inheritance":"A","extAttrs":[exposed("Window")]},
+        "Other":{"type":"interface","name":"Other","extAttrs":[exposed("Window")]},
+        "Static":{"type":"interface","name":"Static","inheritance":"A","extAttrs":[exposed("Window")],
+            "members":[{"type":"operation","name":"id","special":"static"}]},
+        "Read":{"type":"interface mixin","name":"Read","members":[{"type":"operation","name":"id"}]}
+    },"idlExtendedNames":{
+        "A":[{"type":"interface","name":"A","partial":true,
+            "members":[{"type":"attribute","name":"id","extAttrs":[{"name":"LegacyUnforgeable"}]}]}],
+        "B":[{"type":"includes","target":"B","includes":"Read"}],
+        "Other":[{"type":"includes","target":"Other","includes":"Read"}]
+    }}}));
+    let collision = "feature#/idlparsed/idlNames/Read/members/0";
+    let reason = "inherited-unforgeable-conflict";
+    assert_eq!(stats["constraints"], json!([[collision, reason]]));
+    let rejected = rows
+        .iter()
+        .find(|r| r["reason"] == reason)
+        .expect("invalid mixin host");
+    assert_eq!(rejected["source"], collision);
+    assert_eq!(
+        rejected["includes"],
+        "feature#/idlparsed/idlExtendedNames/B/0"
+    );
+    assert_eq!(rejected["constraints"][collision], json!([reason]));
+    assert!(rejected["windowProbes"][0].is_number());
+    let other = check(&rows, "Window", "Other", "prototype", "id");
+    assert!(other["paths"][0].get("constraints").is_none());
+    assert!(other["windowProbe"].is_number());
+    check(&rows, "Window", "Static", "static", "id");
+    let origin = check(&rows, "Window", "A", "instance", "id");
+    assert_eq!(origin["derivedReceivers"][0]["receiver"], "Static");
+    assert_eq!(origin["unresolvedReceivers"][0]["receiver"], "B");
+    assert_eq!(stats["derivedReceiverChecks"], 1);
+}
+
+#[test]
+fn orphan_overload_groups_separate_owner_kinds_and_static_members() {
+    let (rows, stats) = run(json!({"idlparsed":{"idlNames":{},"idlExtendedNames":{
+        "Missing":[
+            {"type":"interface","name":"Missing","partial":true,
+                "members":[{"type":"operation","name":"read"}]},
+            {"type":"interface","name":"Missing","partial":true,
+                "members":[{"type":"operation","name":"read","special":"static"}]},
+            {"type":"namespace","name":"Missing","partial":true,
+                "members":[{"type":"operation","name":"read","extAttrs":[{"name":"SecureContext"}]}]},
+            {"type":"interface mixin","name":"Missing","partial":true,
+                "members":[{"type":"operation","name":"read","extAttrs":[exposed("Window")]}]}
+        ]
+    }}}));
+    assert_eq!(stats["constraints"], json!([]));
+    assert_eq!(stats["unlinkedMembers"]["missing-original"], 4);
+    assert!(
+        rows.iter()
+            .filter(|r| r.get("declaration").is_some())
+            .all(|r| r["reason"] == "missing-original" && r.get("constraints").is_none())
+    );
+}
+
+#[test]
+fn an_explicitly_disjoint_global_member_retains_the_missing_receiver_context() {
+    let (rows, stats) = run(json!({"idlparsed":{"idlNames":{},"idlExtendedNames":{
+        "Dedicated":[{"type":"interface","name":"Dedicated","partial":true,"members":[
+            {"type":"operation","name":"run","extAttrs":[exposed("SharedWorker")]}]}]
+    }}}));
+    let id = "feature#/idlparsed/idlExtendedNames/Dedicated/0/members/0";
+    let absent = rows
+        .iter()
+        .find(|r| r["source"] == id)
+        .expect("unavailable member");
+    assert_eq!(absent["global"], "Shared");
+    assert_eq!(absent["reason"], "receiver-not-exposed");
+    assert_eq!(absent["constraints"][id], json!(["wider-member-exposure"]));
+    assert_eq!(
+        stats["byGlobal"]["Shared"]["unresolved"]["receiver-not-exposed"],
+        1
+    );
+    assert!(!rows.globals.iter().any(|c| c["name"] == "run"));
+}
+
+#[test]
+fn sharing_the_window_exposure_name_does_not_make_another_interface_window() {
+    let (rows, stats) = run(json!({"idlparsed":{"idlNames":{
+        "Another":{"type":"interface","name":"Another","extAttrs":[attr("Global","Window"),exposed("Window")]},
+        "Box":{"type":"interface","name":"Box","extAttrs":[exposed("Window"),attr("LegacyWindowAlias","OldBox")],
+            "members":[{"type":"attribute","name":"id","extAttrs":[{"name":"LegacyUnforgeable"}]}]},
+        "Child":{"type":"interface","name":"Child","inheritance":"Box","extAttrs":[exposed("Window")]}
+    },"idlExtendedNames":{
+        "Window":[{"type":"interface","name":"Window","partial":true,
+            "members":[{"type":"attribute","name":"own"}]}]
+    }}}));
+    check(&rows, "Window", "", "global", "OldBox");
+    check(&rows, "Window", "Window", "global", "own");
+    check(&rows, "Another", "", "global", "Box");
+    assert!(
+        !rows
+            .globals
+            .iter()
+            .any(|r| r["global"] == "Another" && (r["name"] == "OldBox" || r["name"] == "own"))
+    );
+    assert!(
+        rows.iter()
+            .filter(|r| r["global"] == "Another")
+            .all(|r| r.get("windowProbes").is_none())
+    );
+    assert_eq!(
+        stats["nonWindowChecks"],
+        rows.globals
+            .iter()
+            .filter(|r| r["global"] != "Window")
+            .count()
+    );
+    assert_eq!(stats["nonWindowDerivedReceiverChecks"], 1);
+}

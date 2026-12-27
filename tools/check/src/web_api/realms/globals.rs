@@ -1,7 +1,10 @@
 //! Distinct descriptor checks. An interface object, all of its constructor
 //! signatures and any number of access paths can refer to one location.
 use super::super::idl::Place;
-use super::{CONDITIONS, Catalog, Definition, Map, Path, Set, Target, Value, conditions, json};
+use super::{
+    CONDITIONS, Catalog, Definition, Map, Path, Set, Target, UNFORGEABLE_CONFLICT, Value,
+    conditions, json,
+};
 use serde::Serialize;
 
 #[derive(Default)]
@@ -9,6 +12,7 @@ pub(super) struct Locations<'a> {
     targets: Map<(&'a str, Target), Vec<(usize, Path<'a>)>>,
     pub(super) inherited: Map<(&'a str, &'a str), Map<&'a str, usize>>,
     pub(super) lineages: Map<&'a str, Vec<Definition<'a>>>,
+    pub(super) shadowed: Map<(&'a str, &'a str), Set<&'a str>>,
     unresolved: Map<&'a str, Map<&'static str, usize>>,
 }
 
@@ -55,6 +59,16 @@ impl GlobalCounts {
             ..Default::default()
         }
     }
+
+    fn count_receiver(&mut self, conditions: Set<&'static str>) {
+        self.derived_receiver_checks += 1;
+        for condition in conditions {
+            *self
+                .derived_receiver_conditions
+                .entry(condition)
+                .or_default() += 1;
+        }
+    }
 }
 
 // §3.8 copies each ancestor's unforgeables onto every platform object.
@@ -66,8 +80,7 @@ fn derived_receiver(
     base: &Value,
     links: &[(usize, Path<'_>)],
     rows: &[Value],
-    stats: &mut GlobalCounts,
-) -> Value {
+) -> (Value, Set<&'static str>) {
     let receiver = chain[0];
     let origin = chain[chain.len() - 1];
     let namespace = catalog.namespace(receiver);
@@ -90,13 +103,6 @@ fn derived_receiver(
         all.extend(effective);
         sources.push(link);
     }
-    stats.derived_receiver_checks += 1;
-    for &condition in &all {
-        *stats
-            .derived_receiver_conditions
-            .entry(condition)
-            .or_default() += 1;
-    }
     let mut check = json!({
         "global":base["global"], "receiver":name, "place":Place::Instance,
         "name":base["name"], "receiverId":receiver.id, "requiresInstance":true,
@@ -108,7 +114,7 @@ fn derived_receiver(
         check["namespace"] = json!(ns.id);
     }
     check["paths"] = Value::Array(sources);
-    check
+    (check, all)
 }
 
 // Keep every signature and includes edge distinct, even if they lead to the
@@ -178,7 +184,7 @@ impl<'a> Locations<'a> {
             // Compare the entire location. A Window-visible interface may
             // have additional members on just one of the worker globals.
             let probe = catalog.window.get(&target).map(|&(i, _)| i);
-            let window = catalog.globals[global].contains("Window");
+            let window = global == "Window";
             if !window {
                 counts.non_window += 1;
                 if probe.is_some() {
@@ -211,11 +217,10 @@ impl<'a> Locations<'a> {
             }
             // Static inheritance is between the interface objects (§3.7.1),
             // not between their instances and the global object.
-            if matches!(target.place, Place::Prototype | Place::Instance)
-                && inherited.contains_key(catalog.definitions[global].id)
-            {
-                stats.inherited_on_global += 1;
-            }
+            let global_id = catalog.definitions[global].id;
+            let mut inherited_on_global =
+                matches!(target.place, Place::Prototype | Place::Instance)
+                    && inherited.contains_key(global_id);
             let mut check = json!({
                 "global":global, "receiver":target.receiver, "place":target.place,
                 "name":target.name, "windowProbe":probe,
@@ -223,20 +228,44 @@ impl<'a> Locations<'a> {
             });
             if target.place == Place::Instance {
                 let mut derived = Vec::with_capacity(inherited.len());
+                let mut unresolved = Vec::new();
                 for (id, end) in inherited {
                     let chain = &self.lineages[id][..=end];
                     // An unresolved declaration stays in the ledger and
                     // inheritedBy, without inventing a receiver for it.
                     if chain
                         .iter()
-                        .all(|&d| catalog.receiver_gap(d, Some(global)).is_none())
+                        .any(|&d| catalog.receiver_gap(d, Some(global)).is_some())
                     {
-                        derived.push(derived_receiver(
-                            catalog, chain, &check, &links, rows, stats,
-                        ));
+                        continue;
+                    }
+                    let (mut receiver, gates) =
+                        derived_receiver(catalog, chain, &check, &links, rows);
+                    let competing: Set<_> = chain
+                        .iter()
+                        .filter_map(|d| self.shadowed.get(&(d.id, target.name.as_str())))
+                        .flatten()
+                        .collect();
+                    if competing.is_empty() {
+                        stats.count_receiver(gates);
+                        derived.push(receiver);
+                    } else {
+                        // The redeclaration and every receiver below it
+                        // carry the same unresolved provenance, never two
+                        // acquisitions of the same own property.
+                        inherited_on_global &= id != global_id;
+                        receiver["reason"] = json!(UNFORGEABLE_CONFLICT);
+                        receiver["conflictingSources"] = json!(competing);
+                        unresolved.push(receiver);
                     }
                 }
                 check["derivedReceivers"] = Value::Array(derived);
+                if !unresolved.is_empty() {
+                    check["unresolvedReceivers"] = Value::Array(unresolved);
+                }
+            }
+            if inherited_on_global {
+                stats.inherited_on_global += 1;
             }
             check["paths"] = Value::Array(paths);
             checks.push(check);
@@ -246,7 +275,7 @@ impl<'a> Locations<'a> {
         }
         for (&global, stats) in &counts.by_global {
             counts.derived += stats.derived_receiver_checks;
-            if !catalog.globals[global].contains("Window") {
+            if global != "Window" {
                 counts.non_window_derived += stats.derived_receiver_checks;
             }
             for (&gate, &n) in &stats.derived_receiver_conditions {

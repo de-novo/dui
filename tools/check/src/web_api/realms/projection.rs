@@ -1,7 +1,29 @@
 use super::super::idl::{Place, aliases, implicit_names};
-use super::{Catalog, Path, Report, Result, Set, Target, Value, attribute, json, text};
+use super::{
+    Catalog, Path, Report, Result, Set, Target, UNFORGEABLE_CONFLICT, Value, attribute, json, text,
+};
 
 impl Path<'_> {
+    pub(super) fn separate_factories(self) -> bool {
+        let spec = &self.decl.row.details;
+        self.member.is_none()
+            && !self.decl.partial()
+            && spec["kind"] == "interface"
+            && attribute(spec, "LegacyFactoryFunction").is_some()
+            && (attribute(spec, "LegacyNamespace").is_some()
+                || attribute(spec, "LegacyNoInterfaceObject").is_some())
+    }
+
+    fn factories(self) -> Result<Set<String>> {
+        self.host.row.details["extAttrs"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|a| a["name"] == "LegacyFactoryFunction")
+            .map(|a| text(&a["rhs"], "value").map(str::to_owned))
+            .collect()
+    }
+
     fn bindings(
         self,
         catalog: &Catalog<'_>,
@@ -10,6 +32,18 @@ impl Path<'_> {
         let host = self.host.row;
         let spec = &host.details;
         let callback = spec["kind"] == "callback interface";
+        if self.factories_only {
+            let targets = self
+                .factories()?
+                .into_iter()
+                .map(|name| Target {
+                    receiver: String::new(),
+                    place: Place::Global,
+                    name,
+                })
+                .collect();
+            return Ok((targets, None));
+        }
         if self.member.is_none() && (self.decl.mixin() || self.decl.partial()) {
             return Ok((vec![], Some("structural-declaration")));
         }
@@ -36,15 +70,12 @@ impl Path<'_> {
             } else {
                 add("", Place::Global, &host.name);
             }
-            if self.member.is_none() {
-                // Legacy factory functions exist on every exposed global.
-                // LegacyWindowAlias is confined to Window.
-                let window = global.is_some_and(|g| catalog.globals[g].contains("Window"));
-                let mut names = if window { aliases(spec)? } else { Set::new() };
-                for attr in spec["extAttrs"].as_array().into_iter().flatten() {
-                    if attr["name"] == "LegacyFactoryFunction" {
-                        names.insert(text(&attr["rhs"], "value")?.to_owned());
-                    }
+            if self.member.is_none() && nested.is_none() {
+                // With no separate receiver gate the global names share
+                // one source row. Window aliases require an interface object.
+                let mut names = self.factories()?;
+                if global == Some("Window") {
+                    names.extend(aliases(spec)?);
                 }
                 for alias in names {
                     add("", Place::Global, &alias);
@@ -84,7 +115,9 @@ impl Path<'_> {
         };
         let receiver = nested.map_or_else(|| host.name.clone(), |ns| format!("{ns}.{}", host.name));
         for name in names {
-            add(&receiver, place, name);
+            if place != Place::Global || global == Some(host.name.as_str()) {
+                add(&receiver, place, name);
+            }
             if kind == "const" && place != Place::Static {
                 add(&receiver, Place::Static, name);
                 // Web IDL §3.7.3 defines constants on the prototype even
@@ -100,25 +133,41 @@ impl Path<'_> {
 
 impl<'a> Report<'a> {
     pub(super) fn add(&mut self, catalog: &Catalog<'a>, path: Path<'a>) -> Result {
-        if path.edge.is_some() {
+        if path.edge.is_some() && !path.host.mixin() {
             self.overloads.add(path);
         }
-        if path.original.is_none() {
+        if path.original.is_none() || path.host.mixin() {
             self.unresolved(catalog, path);
             return Ok(());
         }
         let scope = path.globals(catalog);
         let empty = Set::new();
         let exposed = scope.as_ref().unwrap_or(&empty);
-        let contexts = catalog.contexts(exposed);
+        let mut contexts = catalog.contexts(exposed);
+        // A global name can denote several interfaces, but only the
+        // implementing global object gets the regular members (§3.3.8).
+        // Constants also have static and prototype targets in every realm
+        // exposing the interface, handled separately in bindings().
+        let global_only = attribute(&path.host.row.details, "Global").is_some()
+            && path.member.is_some_and(|m| {
+                m["type"] != "const" && m["type"] != "constructor" && m["special"] != "static"
+            });
+        if global_only && contexts.contains(path.host.row.name.as_str()) {
+            contexts.retain(|&global| global == path.host.row.name);
+        }
         let member = path.member.is_some();
         let linked = catalog.linked.contains(path.id);
         let mut base = path.provenance(catalog);
         base["host"] = json!(path.host.id);
         base["exposed"] = json!(scope);
-        let window = contexts
-            .iter()
-            .any(|global| catalog.globals[global].contains("Window"));
+        let conflict = path
+            .regular_name()
+            .and_then(|name| self.locations.shadowed.get(&(path.host.id, name)));
+        if let Some(sources) = conflict {
+            base["conflictingSources"] = json!(sources);
+        }
+        let shadowed = conflict.is_some();
+        let window = contexts.contains("Window");
         if contexts.is_empty() {
             let (_, reason) = path.bindings(catalog, None)?;
             base["global"] = Value::Null;
@@ -140,14 +189,17 @@ impl<'a> Report<'a> {
             return Ok(());
         }
         for global in contexts {
-            let on_window = catalog.globals[global].contains("Window");
-            let (targets, reason) = if member && !catalog.visible(path.host.id, global) {
+            let on_window = global == "Window";
+            let (mut targets, reason) = if global_only && global != path.host.row.name
+                || member && !catalog.visible(path.host.id, global)
+            {
                 // A wider member annotation cannot supply a receiver in a
                 // global where the containing interface is unavailable.
                 (vec![], Some("receiver-not-exposed"))
             } else {
                 path.bindings(catalog, Some(global))?
             };
+            let reason = reason.or(shadowed.then_some(UNFORGEABLE_CONFLICT));
             if !window && reason.is_none() {
                 if member && path.edge.is_some() && linked {
                     self.other_hosts.insert((path.id, path.host.id));
@@ -182,6 +234,11 @@ impl<'a> Report<'a> {
                     }
                 }
                 row["windowProbes"] = json!(indices);
+            }
+            // The old Window ordinal is still source evidence. A forbidden
+            // redeclaration cannot provide another concrete check.
+            if shadowed {
+                targets.clear();
             }
             row["targets"] = json!(targets);
             self.locations
