@@ -427,6 +427,14 @@ fn equal_absence_is_a_gap_and_mismatched_environments_block_comparison() {
     );
     assert_eq!(result["descriptorGaps"][0]["target"]["name"], "get");
     assert_eq!(result["descriptorPairs"]["MM"], 1);
+    assert_eq!(result["behaviorUnavailable"], json!(["blocked", "null"]));
+    assert_eq!(result["descriptorDifferences"], 0);
+    assert_eq!(result["descriptorInconclusiveEqual"], 1);
+    actual["exposure"] = json!("FR");
+    let changed = capture::compare(&reference, &actual, &probes).expect("different descriptor");
+    assert_eq!(changed["descriptorDifferences"], 1);
+    assert_eq!(changed["descriptorInconclusiveEqual"], 0);
+    assert_eq!(changed["descriptorPairs"]["MR"], 1);
     assert!(result.get("verified").is_none());
     for field in [
         "width", "height", "language", "secure", "behavior", "exposure",
@@ -472,10 +480,13 @@ fn replay_rejects_stale_builds_errors_and_unmatched_contexts() {
 fn chromium_requires_an_observed_root_at_the_reported_width() {
     let cases = Map::from([("case".to_owned(), Map::new())]);
     let fragment = r#"DUI_00000_{"width":375,"exposure":"M","behavior":{"case":true}}"#;
-    let mut source = json!({"browser":{"product":"test 1"},"cells":[{
+    let mut source = json!({"browser":{"product":"test 1"},"coverage":{"planned":1,"captured":1,"verified":1},"cells":[{
         "status":"verified","path":"/","width":375,"observation":{"renderTree":[{"text":fragment}]}
     }]});
     assert!(reference::chromium(&source, 1, &cases).is_ok());
+    let mut partial = source.clone();
+    partial["coverage"]["planned"] = json!(2);
+    assert!(reference::chromium(&partial, 1, &cases).is_err());
     for (key, value) in [
         ("status", json!("unverified")),
         ("path", json!("/other")),

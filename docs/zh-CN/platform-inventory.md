@@ -226,6 +226,8 @@ cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" 
 
 `comparison.json` 记录构建标识和差异，`comparison-<width>.json` 保留双方观测值。属性描述符对先列参考引擎，再列 dui。`F` 表示函数，`D` 表示数据，`G` 表示读取器，`B` 表示同时有读取器和设置器，`S` 表示只有设置器，`M` 表示缺少属性，`R` 表示缺少接收对象，`E` 表示检查错误。单独对照返回值、异常、事件顺序等行为。双方都缺少观测值时仍需调查。
 
+报告记录 dui 二进制文件的哈希值、引擎版本、操作系统、架构、PATH 中的 Node 版本、Rust 和 wasm-bindgen 版本。按环境分别保存结果。输入相同时，宿主的变化也可能改变 API 的暴露情况。`descriptorDifferences` 统计代码不同的条目。`descriptorInconclusiveEqual` 统计双方都因相同原因缺少对象或属性、只有设置器或无法读取的条目。
+
 ```sh
 cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/replay" --reference "$base/reference.json"
 ```

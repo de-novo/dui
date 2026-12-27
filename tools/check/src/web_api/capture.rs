@@ -3,10 +3,43 @@
 use super::{Map, cases::Cases, digest, idl::Probe, records::text, reference};
 use crate::Result;
 use serde_json::{Value, json};
-use std::{fs, path::Path, process::Command};
+use sha2::{Digest, Sha256};
+use std::{
+    env::consts,
+    fs,
+    io::Read,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+fn binary() -> PathBuf {
+    Path::new("target/debug").join(format!("dui{}", consts::EXE_SUFFIX))
+}
+
+fn binary_hash() -> Result<String> {
+    let mut file = fs::File::open(binary())?;
+    let mut hash = Sha256::new();
+    let mut buffer = [0_u8; 65536];
+    loop {
+        let n = file.read(&mut buffer)?;
+        if n == 0 {
+            break;
+        }
+        hash.update(&buffer[..n]);
+    }
+    Ok(format!("{:x}", hash.finalize()))
+}
+
+fn tool_version(name: &str) -> Option<String> {
+    let out = Command::new(name).arg("--version").output().ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    Some(String::from_utf8(out.stdout).ok()?.trim().to_owned())
+}
 
 fn cli(dir: &Path, name: &str, args: &[&str]) -> Result<Value> {
-    let result = Command::new("target/debug/dui")
+    let result = Command::new(binary())
         .args(args)
         .env("HOME", dir.join("home"))
         .env("DUI_OFFLINE", "1")
@@ -117,6 +150,14 @@ pub(super) fn decode<'a>(
     Ok(observation)
 }
 
+fn unavailable(value: &Value) -> bool {
+    value.is_null()
+        || value.get("unavailable").is_some()
+        || value
+            .get("exception")
+            .is_some_and(|v| v.as_str().is_none_or(str::is_empty))
+}
+
 // Keep absent and inaccessible receivers visible even when both sides agree.
 // No equal descriptor or individual observation is a support verdict.
 pub(super) fn compare(reference: &Value, actual: &Value, probes: &[Probe]) -> Result<Value> {
@@ -150,14 +191,26 @@ pub(super) fn compare(reference: &Value, actual: &Value, probes: &[Probe]) -> Re
         return Err("reference and product behavior IDs do not match".into());
     }
     let mut differences = Map::new();
+    let mut blocked = Vec::new();
     for (name, result) in expected {
         let value = &observed[name];
-        if result != value || result.get("unavailable").is_some() || result.is_null() {
+        let missing = unavailable(result) || unavailable(value);
+        if missing {
+            blocked.push(name);
+        }
+        if result != value || missing {
             differences.insert(name, json!({"reference":result,"dui":value}));
         }
     }
+    let changed = left
+        .bytes()
+        .zip(right.bytes())
+        .filter(|(a, b)| a != b)
+        .count();
     Ok(json!({"descriptorPairs":pairs,"descriptorGaps":mismatches,
-              "behaviorCases":expected.len(),"behaviorGaps":differences}))
+        "descriptorDifferences":changed,
+        "descriptorInconclusiveEqual":mismatches.len()-changed,
+        "behaviorCases":expected.len(),"behaviorGaps":differences,"behaviorUnavailable":blocked}))
 }
 
 fn arg(path: &Path) -> Result<&str> {
@@ -199,6 +252,10 @@ pub(super) fn run(
         )?;
         reference::chromium(&capture, probes.len(), cases)?
     };
+    let hash = binary_hash()?;
+    let host = json!({"os":consts::OS,"arch":consts::ARCH,
+        "nodeOnPath":tool_version("node"),"rustc":tool_version("rustc"),
+        "wasmBindgen":tool_version("wasm-bindgen")});
     let version = cli(&dir, "version", &["--version"])?;
     let map = cli(&dir, "map", &["map", arg(&app)?])?;
     let model = Path::new(text(&map, "output")?).join("source-model.json");
@@ -255,7 +312,9 @@ pub(super) fn run(
             .as_object()
             .ok_or("missing comparison")?;
         summaries.insert(width,json!({"height":height,"language":reference["language"],"secure":reference["secure"],
-            "behaviorCases":diff["behaviorCases"],"behaviorGaps":gaps,"descriptorPairs":diff["descriptorPairs"],
+            "behaviorCases":diff["behaviorCases"],"behaviorGaps":gaps,"behaviorUnavailable":diff["behaviorUnavailable"],
+            "descriptorPairs":diff["descriptorPairs"],
+            "descriptorDifferences":diff["descriptorDifferences"],"descriptorInconclusiveEqual":diff["descriptorInconclusiveEqual"],
             "missingBrowserApis":evidence["missingBrowserApis"].as_array().map(Vec::len),
             "errors":evidence["errors"],"pending":evidence["network"]["pending"],"settled":evidence["settled"]}));
         let result = json!({"dui":actual,"reference":reference,"comparison":diff});
@@ -267,7 +326,10 @@ pub(super) fn run(
     if summaries.is_empty() {
         return Err("empty reference run".into());
     }
-    let summary = json!({"dui":version,"browser":references.browser,"assets":assets,"viewports":summaries,
+    if binary_hash()? != hash {
+        return Err("dui changed during Web API comparison".into());
+    }
+    let summary = json!({"dui":version,"duiSha256":hash,"host":host,"browser":references.browser,"assets":assets,"viewports":summaries,
         "referenceSource":if imported.is_some() { "recorded" } else { "capture" },
         "referenceSha256":digest(&fs::read(dir.join("reference.json"))?),
         "qualification":"blocked"});

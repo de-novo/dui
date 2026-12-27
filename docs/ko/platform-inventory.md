@@ -222,6 +222,8 @@ WebKit이나 Gecko 등 독립 엔진의 결과를 재검증하려면 새 브라�
 
 `comparison.json`에 빌드 식별 정보와 차이를 기록하고 `comparison-<width>.json`에 양쪽 관측값을 보존한다. 속성 설명자 쌍은 참조 엔진, dui 순서다. `F`는 함수, `D`는 데이터, `G`는 읽기 접근자, `B`는 읽기와 쓰기 접근자, `S`는 쓰기 접근자만 존재, `M`은 속성 부재, `R`은 대상 객체 부재, `E`는 검사 오류를 뜻한다. 반환값, 예외, 이벤트 순서를 포함한 동작은 별도로 비교한다. 양쪽 모두 관측값이 없어도 조사 대상이다.
 
+보고서에 dui 실행 파일 해시, 엔진 버전, 운영체제, 아키텍처, PATH에서 찾은 Node 버전, Rust와 wasm-bindgen 버전을 기록한다. 환경별로 결과를 분리한다. 입력이 같아도 호스트가 바뀌면 노출되는 API가 달라질 수 있다. `descriptorDifferences`는 양쪽 코드가 다른 건수다. `descriptorInconclusiveEqual`은 양쪽 모두 같은 이유로 대상이나 속성이 없거나, 쓰기 접근자만 있거나, 검사할 수 없는 건수다.
+
 ```sh
 cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/replay" --reference "$base/reference.json"
 ```

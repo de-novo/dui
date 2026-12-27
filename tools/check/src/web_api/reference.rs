@@ -74,6 +74,13 @@ pub(super) fn chromium(capture: &Value, count: usize, cases: &Cases) -> Result<R
     let cells = capture["cells"]
         .as_array()
         .ok_or("no independent reference captures")?;
+    if cells.is_empty()
+        || ["planned", "captured", "verified"]
+            .iter()
+            .any(|key| capture["coverage"][*key] != cells.len())
+    {
+        return Err("incomplete Chromium reference run".into());
+    }
     let mut observations = Vec::new();
     for cell in cells {
         if cell["status"] != "verified" || cell["path"] != "/" {
