@@ -11,21 +11,36 @@ fn style<'a>(rule: &'a F, v: &F) -> Option<&'a F> {
 
 // Explicit low-level feature settings override high-level constants.
 pub(super) fn features(p: &F) -> Option<Vec<V>> {
+    let react_native = p.at("variant").at("fact").string("platform") == Some("ReactNative");
     let mut settings = F::object([]);
     for (part, e) in p.pairs() {
         if part == "*" {
             continue;
         }
         let v = e.at("fact").at("value");
-        let values = if let F::List(a) = v {
-            a.as_slice()
-        } else {
-            std::slice::from_ref(v)
-        };
-        for name in values {
-            for (tag, n) in style(e.at("rule"), name)?.pairs() {
+        // React Native accepts a space-separated string or an array of individual names.
+        let rule = e.at("rule");
+        let mut apply = |features: &F| {
+            for (tag, n) in features.pairs() {
                 settings.put(tag, n.clone())
             }
+        };
+        if react_native
+            && part == "variant"
+            && let Some(names) = v.text()
+        {
+            if names.trim().is_empty() {
+                return None;
+            }
+            for name in names.split_whitespace() {
+                apply(rule.at("values").field(name)?);
+            }
+        } else if let F::List(names) = v {
+            for name in names {
+                apply(style(rule, name)?);
+            }
+        } else {
+            apply(style(rule, v)?);
         }
     }
     if let Some(explicit) = p.field("*") {
@@ -34,6 +49,14 @@ pub(super) fn features(p: &F) -> Option<Vec<V>> {
         for (tag, n) in v.pairs() {
             settings.put(tag, n.clone())
         }
+    }
+    // Apply variants in source order, then emit the model's sorted, unique tags.
+    // The SDK default [] is normal, which has no fontFeatures declaration.
+    if react_native && let F::Record(tags) = &mut settings {
+        if tags.is_empty() {
+            return Some(vec![]);
+        }
+        tags.sort_unstable_by(|a, b| a.0.cmp(&b.0));
     }
     Some(vec![write(
         "fontFeatures",

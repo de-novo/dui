@@ -174,15 +174,19 @@ pub(super) fn decision(v: &F) -> Option<F> {
             return None;
         }
     }
-    if w.string("kind") == Some("owner") && !w.at("owners").has(v.string("owner").unwrap_or("")) {
+    if w.string("kind") == Some(crate::foundation::owner::SELECTOR.name) {
+        use crate::foundation::owner;
+        let class = v.string("owner");
+        if owner::meaning(w.field("owners"), class).is_none() {
+            return Some(F::object([
+                ("effective", F::Bool(true)),
+                ("missing", text(owner::MISSING)),
+            ]));
+        }
+        // The host forwards only this observation, never the argument object.
         return Some(F::object([
-            ("effective", F::Bool(true)),
-            (
-                "missing",
-                text(
-                    "Its SDK default depends on the owning view class, which the registry does not list for this owner",
-                ),
-            ),
+            ("status", text("convert")),
+            ("observation", F::object([("owner", text(class?))])),
         ]));
     }
     status("convert")

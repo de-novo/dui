@@ -6,10 +6,17 @@ const [operations, actions]: [string[], string[]] = call({ flutter: "names" });
 type Scope = { rule: object; read: object[]; facts: object[]; environment: object[] };
 function resolve({ rule, read, facts, environment }: Scope) {
   const ids = read.map((f) => facts.indexOf(f));
-  return call({
+  const change = call({
     flutter: "surroundings",
     value: { rule, ids, facts, around: environment },
   });
+  // Keep replacements at their original positions, including interleaved
+  // declarations. Unchanged entries retain their host object identity.
+  if (change.instead) {
+    const replacements = change.instead;
+    change.instead = new Map(ids.map((i) => [facts[i], [replacements[i] ?? facts[i]]]));
+  }
+  return change;
 }
 
 export const flutterRules = Object.fromEntries(operations.map((name) => [name, resolve]));
@@ -70,4 +77,49 @@ export function slotIcons(
 export function withWheelBands(control: object, slots: object, bands?: unknown[]) {
   if (!bands) return { control, slots };
   return call({ flutter: "wheels", value: { control, slots, bands } }) ?? undefined;
+}
+
+// Rust chooses the source and the path on its control. Reuse the original
+// objects so SDK identity, source ranges and member problems survive the split.
+type Argument = { value?: unknown; unit?: string; problem?: string };
+type Pick = { index: number; path: string; keys: string[]; problem?: string };
+type Control = {
+  type?: string;
+  platform: string;
+  arguments?: { icon?: unknown; decoration?: unknown };
+  facts?: (Argument & { path: string })[];
+};
+export function withFlutterStyles(node: Control, kind?: string) {
+  const { platform, type, facts } = node;
+  if (platform !== "flutter" || !type || !kind || !facts?.length) return node;
+  const picks: Pick[] | null = call({
+    flutter: "controlStyles",
+    value: {
+      type,
+      kind,
+      hasIcon: node.arguments?.icon != null,
+      decorationRemoved: node.arguments?.decoration === null,
+      facts,
+    },
+  });
+  if (!picks) return node;
+  return {
+    ...node,
+    facts: picks.map(({ index, path, keys, problem }) => {
+      const source = facts[index];
+      // Rust rejected the holder itself, before selecting any stateful value.
+      // A control must report that diagnostic even when the state is inactive.
+      if (problem)
+        return {
+          ...source,
+          value: undefined,
+          state: undefined,
+          problem: source.problem ?? problem,
+        };
+      if (!keys.length && source.path === path) return source;
+      let arg: Argument = source;
+      for (const key of keys) arg = (arg.value as Record<string, Argument>)[key];
+      return { ...source, path, value: arg.value, unit: arg.unit, problem: arg.problem };
+    }),
+  };
 }

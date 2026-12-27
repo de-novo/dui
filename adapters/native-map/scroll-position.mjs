@@ -1,32 +1,14 @@
-// Where a scroll view starts: at an offset, at an edge of its content or at one of the views in
-// it. `$scroll` of a class in rules/input/content/apple-scroll.v1.json names the arguments that
-// say it. The offset and the edge become declarations of the scroll view, and a view that it
-// shows gets its own.
+// Rust decides which view receives declarations. The host retains source
+// object identity, including opaque identifiers and unrelated arguments.
+import { motion } from "./motion-table.mjs";
+
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";
-const lastName = (value) => (typeof value === "string" ? value.split(".").at(-1) : value);
-const px = (value) => ({ kind: "length", value, unit: "px" });
 
-/** How far the content is scrolled. `undefined` for a place before its start, which shows empty
- * space that no scroll container of the model has. */
-function offsets(point, inset = {}) {
-  const known = [["x", "left", "initialScrollOffsetX"], ["y", "top", "initialScrollOffsetY"]].filter(([axis]) => point[axis] !== undefined);
-  const pairs = known.map(([axis, side, property]) => [property, point[axis] + (own(inset, side)?.value ?? own(inset, side) ?? 0)]);
-  if (!pairs.length || !pairs.every(([, value]) => value >= 0)) return;
-  return { declares: pairs.map(([property, value]) => [property, px(value)]) };
-}
-
-const POSITION = new Set(["idType", "id", "anchor", "edge", "point", "x", "y"]);
-
-/** What a position object says: `{}` when it leaves the scroll view at its start. Its own
- * `anchor` changes nothing. */
-function positionOf({ arguments: given = {} }, { edges }) {
-  const { id, edge, point, x, y } = given;
-  if (!Object.keys(given).every((name) => POSITION.has(name))) return;
-  if (id != null) return { id };
-  if (edge != null) return Object.hasOwn(edges, lastName(edge)) ? { declares: [["initialScrollPosition", edges[lastName(edge)]]] } : undefined;
-  if (point) return offsets(point);
-  return x === undefined && y === undefined ? {} : offsets({ x, y });
+function point(value) {
+  if (!value) return;
+  const { x, y } = value.arguments?._ ?? value;
+  return { x, y };
 }
 
 /** The tree with these declarations on the view of that id, and whether it is there. A scroll
@@ -52,15 +34,6 @@ function withTarget(root, { named, inside }, id, declares) {
   return isFound ? tree : undefined;
 }
 
-/** The view at the place where its scroll view shows it: where the anchor says, or as the
- * platform does without one. */
-function targeted(node, rule, id, anchor) {
-  const align = own(rule.anchors, lastName(anchor));
-  if (anchor != null && !align) return;
-  const declares = align ? [["initialScrollTarget", "nearest"], ["scrollSnapAlign", align]] : Object.entries(rule.reveal);
-  return withTarget(node, rule, id, declares);
-}
-
 /** A scroll view that starts where its arguments say. */
 export function scrolled(node, rule) {
   const given = node.arguments ?? {};
@@ -71,10 +44,23 @@ export function scrolled(node, rule) {
   const { [holder]: outer, ...bare } = Object.fromEntries(Object.entries(given).filter(([name]) => !names.includes(name)));
   const { [offset]: _, ...others } = outer?.arguments ?? {};
   const rest = { ...node, arguments: outer && Object.keys(others).length ? { ...bare, [holder]: { ...outer, arguments: others } } : bare };
-  const point = held ?? own(given, offset);
   const inset = node.facts?.findLast(({ path }) => path.endsWith("." + rule.inset))?.value;
-  const said = own(given, position) ? positionOf(given[position], rule) : point ? offsets(point.arguments?._ ?? point, inset) : { id: own(given, byId) };
-  const shown = said?.id == null ? rest : targeted(rest, rule, said.id, own(given, anchor));
-  if (!said || !shown) return { ...rest, unread: [...(node.unread ?? []), rule.says] };
-  return said.declares ? { ...shown, declares: [...(node.declares ?? []), ...said.declares] } : shown;
+  const source = own(given, position);
+  const args = source?.arguments ?? {};
+  const plan = motion({ scroll: "position" }, {
+    rule, id: own(given, byId) != null, anchor: own(given, anchor) ?? undefined,
+    held: point(held), offset: point(own(given, offset)),
+    inset: { left: inset?.left ?? undefined, top: inset?.top ?? undefined },
+    position: source ? {
+      names: Object.keys(args), id: args.id != null, edge: args.edge ?? undefined,
+      point: args.point ? { x: args.point.x, y: args.point.y } : undefined, x: args.x, y: args.y,
+    } : undefined,
+  });
+  if (plan?.target) {
+    const id = plan.target === "position" ? args.id : own(given, byId);
+    const tree = withTarget(rest, rule, id, plan.declares);
+    if (tree) return tree;
+  }
+  if (!plan || plan.target) return { ...rest, unread: [...(node.unread ?? []), rule.says] };
+  return plan.declares.length ? { ...rest, declares: [...(node.declares ?? []), ...plan.declares] } : rest;
 }

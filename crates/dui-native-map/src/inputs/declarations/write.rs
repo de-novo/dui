@@ -34,10 +34,6 @@ fn selected(v: &F) -> Option<Rule> {
     if let Some(axis) = v.field("yAxis") {
         rule.rest.insert("yAxis".into(), axis.clone());
     }
-    if rule.kind.as_deref() == Some("owner") {
-        rule.constant = Some(rule.rest.get("owners")?.field(v.string("owner")?)?.clone());
-        rule.kind = Some("constant".to_owned());
-    }
     Some(rule)
 }
 
@@ -55,11 +51,18 @@ fn property(rule: &Rule, v: &F) -> Option<F> {
     mirror.field("property").cloned()
 }
 
-// The register returns None only for a reader requiring additional
-// observations. A registered converter's rejection is final.
+// Only an explicit probe for a table constant may fall through to the
+// host for further observations. A reader failure is final.
 fn registered(rule: &Rule, v: &F) -> Option<Converted> {
-    static REGISTER: LazyLock<Option<Register>> = LazyLock::new(|| Register::new(AREAS, &[]).ok());
+    static REGISTER: LazyLock<Option<Register>> = LazyLock::new(|| Register::new(AREAS).ok());
     let unit: FactUnit = serde_json::from_value(v.at("unit").to_json()).ok()?;
+    if yes(v, "constantsOnly") {
+        return crate::foundation::convert::mapped_constant(
+            rule.values.as_ref()?,
+            v.field("value"),
+            &unit,
+        );
+    }
     let context = KindContext {
         platform: v.string("input")?.split_once('/')?.0,
         unit: &unit,
@@ -67,7 +70,7 @@ fn registered(rule: &Rule, v: &F) -> Option<Converted> {
     };
     REGISTER
         .as_ref()?
-        .convert_value(rule.kind.as_deref()?, v.field("value"), &context)
+        .convert_declaration(v.field("value"), v.string("owner"), &context)
 }
 
 fn shape(rule: &Rule, v: &F) -> Option<F> {
@@ -91,23 +94,10 @@ pub(super) fn convert(v: &F) -> Option<F> {
     let kind = rule.kind.as_deref()?;
     let mut value = if v.has("element") {
         shape(&rule, v)?
-    } else if matches!(
-        kind,
-        "dashes"
-            | "composeShadow"
-            | "flutterShadows"
-            | "cssShadows"
-            | "attributedShadow"
-            | "translate"
-            | "scale"
-            | "cornerClip"
-            | "alignmentPosition"
-            | "flutterBlurRadius"
-            | "roundedClip"
-    ) {
-        let mut request = v.clone();
-        request.put("kind", text(kind));
-        values::convert(&request)?
+    } else if matches!(kind, "dashes" | "composeShadow" | "scale")
+        || AREA.kinds.iter().any(|entry| entry.name == kind)
+    {
+        values::bound(kind, v)?
     } else if let Some(args) = v.field("android") {
         let result = crate::android::declaration(kind, args)?;
         if result == F::Null {
@@ -118,25 +108,20 @@ pub(super) fn convert(v: &F) -> Option<F> {
         }
         result
     } else if kind == "composeForeground" {
-        if v.has("unit") {
-            return None;
+        let paint = crate::android::foreground(v)?;
+        if paint == F::Null {
+            return Some(F::object([("skip", F::Bool(true))]));
         }
-        if let Some(solid) = crate::drawing::foreground::solid(&v.at("value").to_json()) {
-            serde_json::from_value(solid).ok()?
-        } else {
-            let paint = crate::android::declaration("composeBrush", v)?;
-            if paint == F::Null {
-                return Some(F::object([("skip", F::Bool(true))]));
-            }
-            paint
-        }
+        paint
     } else {
         match registered(&rule, v) {
-            None => return Some(F::object([("delegate", F::Bool(true))])),
+            None if yes(v, "constantsOnly") => {
+                return Some(F::object([("delegate", F::Bool(true))]));
+            }
             Some(Converted::Value(style)) => {
                 serde_json::from_slice::<F>(&serde_json::to_vec(&style).ok()?).ok()?
             }
-            Some(Converted::Nothing | Converted::Unconverted(_) | Converted::Writes(_)) => {
+            None | Some(Converted::Nothing | Converted::Unconverted(_) | Converted::Writes(_)) => {
                 return None;
             }
         }
@@ -162,7 +147,15 @@ pub(super) fn convert(v: &F) -> Option<F> {
 }
 
 pub(super) fn group(v: &F) -> Option<F> {
-    let mut result = groups::compose(v)?;
+    let kind = v.string("kind")?;
+    let projected;
+    let entries = if let Some(facts) = v.field("facts") {
+        projected = projection::observations(kind, v.string("input")?, facts)?;
+        &projected[..]
+    } else {
+        v.at("entries").items()
+    };
+    let mut result = groups::compose(kind, entries)?;
     if let Some(input) = v.string("input") {
         let rule = catalog::lookup(input)?;
         if rule.kind.as_deref() != v.string("kind") {

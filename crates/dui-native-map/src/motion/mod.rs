@@ -8,6 +8,7 @@ pub mod assembly;
 mod curves;
 mod points;
 pub mod prepare;
+mod scroll;
 pub mod solvers;
 mod timing;
 
@@ -171,6 +172,7 @@ fn numeric(platform: &str, value: &F, what: &str) -> Read<f64> {
 pub enum Action {
     Prepare(prepare::Action),
     Assemble(assembly::Action),
+    Scroll(scroll::Action),
     Solve(solvers::Solver),
     Table,
     Gaps,
@@ -190,6 +192,7 @@ impl Action {
         match self {
             Self::Prepare(action) => action.read(input),
             Self::Assemble(action) => action.read(input),
+            Self::Scroll(action) => action.read(input),
             Self::Solve(action) => action.read(input),
             Self::Gaps => Ok(data()?.at("gaps").clone()),
             Self::Table => table(platform).cloned(),

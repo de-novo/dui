@@ -14,7 +14,9 @@ pub struct Area {
     pub name: &'static str,
     /// Kinds of `kind` in the rules of rules/input/*.json: one fact's value converted.
     pub kinds: &'static [ValueKind],
-    /// Kinds of the rules with `part`: the facts of one element combined into one value.
+    /// A declaration selected from element context independently of the fact value.
+    pub selectors: &'static [SelectorKind],
+    /// Kinds with a part contributed by several facts.
     pub groups: &'static [GroupKind],
 }
 
@@ -67,10 +69,11 @@ pub struct KindContext<'a> {
     pub rule: &'a Rule,
 }
 
-/// A kind of a rule that no area brings yet, and the area that will.
-pub struct NotPorted {
-    pub kind: &'static str,
-    pub area: &'static str,
+/// The selector receives the observed owner separately. A string in the
+/// argument position cannot stand in for the element that supplied it.
+pub struct SelectorKind {
+    pub name: &'static str,
+    pub select: fn(&Rule, Option<&str>) -> Converted,
 }
 
 #[derive(Debug, PartialEq)]
@@ -79,10 +82,7 @@ pub enum RegisterError {
     DuplicateControl(&'static str, &'static str),
     /// Two areas, or one area twice, bring a kind of this name.
     Duplicate(&'static str),
-    /// A kind is registered and also listed as not ported.
-    PortedAndNot(&'static str),
-    /// A rule of the tables names a kind that no area brings and the list of kinds not ported
-    /// yet does not name.
+    /// A rule names a kind without a reader.
     Unknown(String),
 }
 
@@ -90,7 +90,7 @@ pub enum RegisterError {
 pub enum Registered<'a> {
     Value(&'a ValueKind),
     Group(&'a GroupKind),
-    NotPorted(&'a NotPorted),
+    Selector(&'a SelectorKind),
 }
 
 /// Built once from the list of areas; it does not change afterwards.
@@ -100,10 +100,7 @@ pub struct Register {
 }
 
 impl Register {
-    pub fn new(
-        areas: &[&'static Area],
-        not_ported: &'static [NotPorted],
-    ) -> Result<Register, RegisterError> {
+    pub fn new(areas: &[&'static Area]) -> Result<Register, RegisterError> {
         let mut kinds = BTreeMap::new();
         let mut controls = BTreeMap::new();
         let mut names = std::collections::BTreeSet::new();
@@ -125,17 +122,15 @@ impl Register {
                 .groups
                 .iter()
                 .map(|group| (group.name, Registered::Group(group)));
-            for (name, entry) in values.chain(groups) {
+            let selectors = area
+                .selectors
+                .iter()
+                .map(|kind| (kind.name, Registered::Selector(kind)));
+            for (name, entry) in values.chain(groups).chain(selectors) {
                 if kinds.insert(name, entry).is_some() {
                     return Err(RegisterError::Duplicate(name));
                 }
             }
-        }
-        for entry in not_ported {
-            if kinds.contains_key(entry.kind) {
-                return Err(RegisterError::PortedAndNot(entry.kind));
-            }
-            kinds.insert(entry.kind, Registered::NotPorted(entry));
         }
         Ok(Register { kinds, controls })
     }
@@ -158,7 +153,7 @@ impl Register {
         self.kinds.get(name)
     }
 
-    /// The names of every kind the register knows, ported or not.
+    /// The names of every registered reader.
     pub fn names(&self) -> impl Iterator<Item = &'static str> + '_ {
         self.kinds.keys().copied()
     }

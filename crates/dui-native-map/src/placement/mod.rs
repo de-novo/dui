@@ -9,11 +9,13 @@ mod compose;
 mod constraints;
 #[cfg(test)]
 mod declaration_tests;
+mod display;
 mod frames;
 mod gtk;
 mod relative;
 #[cfg(test)]
 mod tests;
+mod viewport;
 type Result<T> = std::result::Result<T, String>;
 fn obj<const N: usize>(fields: [(&str, F); N]) -> F {
     F::object(fields)
@@ -63,7 +65,9 @@ pub enum Action {
     Constraints,
     Dimensions,
     Compose(compose::Kind),
+    Display(display::Kind),
     Gtk(gtk::Kind),
+    Viewport(viewport::Kind),
 }
 impl Action {
     pub fn read(self, v: &F) -> F {
@@ -77,7 +81,9 @@ impl Action {
             Self::Constraints => Ok(constraints::distribute(v)),
             Self::Dimensions => Ok(constraints::dimensions(v)),
             Self::Compose(k) => compose::read(k, v),
+            Self::Display(k) => display::read(k, v),
             Self::Gtk(k) => gtk::read(k, v),
+            Self::Viewport(k) => viewport::read(k, v),
         };
         result.unwrap_or_else(|s| obj([("error", text(s))]))
     }

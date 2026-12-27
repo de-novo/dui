@@ -29,7 +29,7 @@ function observed(_, value) {
 export function motion(action, value) {
   let result;
   try {
-    const encode = ["curve", "time", "number"].includes(action) ? observed : undefined;
+    const encode = ["curve", "time", "number"].includes(action) || action?.scroll ? observed : undefined;
     result = call({ motion: action, value }, encode);
   } catch (error) {
     if ((error instanceof Error && error.message === "Invalid native-map tool request") ||

@@ -1,5 +1,6 @@
 //! Run by the platform converter tests after building the native-map Wasm bridge.
-//! One successful removal comparison per linked spelling proves reachability only.
+//! Require a removal witness per spelling, and per destination for bundles.
+//! This proves conversion reachability only.
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 
 mod companions;
@@ -59,7 +60,10 @@ fn main() -> Result<()> {
         return Err("native converter did not return one result per element".into());
     }
     for (case, [full, control]) in cases.iter().zip(results.as_chunks::<2>().0) {
-        let properties = &catalog.destinations[&case.id];
+        let properties = catalog
+            .destinations
+            .get(&case.id)
+            .ok_or_else(|| format!("missing matrix route for control {}", case.id))?;
         let changes = output::changes(full, control, properties, catalog.defaults(&case.id))?;
         if let Some(expected) = case.expected {
             assert_eq!(
@@ -68,6 +72,17 @@ fn main() -> Result<()> {
                 "negative control for {}",
                 case.id
             );
+        } else if catalog.bundles.contains_key(&case.id) {
+            // One member cannot prove any other property of a bundle. Require
+            // each destination to change with only that source present.
+            if case.isolated()
+                && let Some(needed) = missing.get_mut(&case.id)
+            {
+                needed.retain(|name| !changes.contains(name.as_str()));
+                if needed.is_empty() {
+                    missing.remove(&case.id);
+                }
+            }
         } else if !changes.is_empty() {
             missing.remove(&case.id);
         }

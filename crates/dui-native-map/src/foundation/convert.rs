@@ -4,7 +4,7 @@ use super::fact::{FactUnit, FactValue, Unit};
 use super::number::js_text;
 use super::reason::Reason;
 use super::register::{
-    Area, Converted, KindContext, NotPorted, Register, RegisterError, Registered,
+    Area, Converted, KindContext, Register, RegisterError, Registered, ValueKind,
 };
 use super::rules::{Rules, TableError};
 use dui_core::source_model as sm;
@@ -21,12 +21,9 @@ pub struct Converter {
 }
 
 impl Converter {
-    pub fn new(
-        areas: &[&'static Area],
-        not_ported: &'static [NotPorted],
-    ) -> Result<Converter, BuildError> {
+    pub fn new(areas: &[&'static Area]) -> Result<Converter, BuildError> {
         let rules = Rules::read().map_err(BuildError::Table)?;
-        let register = Register::new(areas, not_ported).map_err(BuildError::Register)?;
+        let register = Register::new(areas).map_err(BuildError::Register)?;
         register
             .check(rules.kinds())
             .map_err(BuildError::Register)?;
@@ -35,24 +32,45 @@ impl Converter {
 }
 
 impl Register {
-    /// None leaves the kind to an area yet to move. A known kind may reject
-    /// the value, which must never fall through to another converter.
+    /// Resolve a declaration from its defining rule and its observed facts.
+    /// Group members must arrive together through the group reader.
+    pub fn convert_declaration(
+        &self,
+        value: Option<&FactValue>,
+        owner: Option<&str>,
+        context: &KindContext<'_>,
+    ) -> Option<Converted> {
+        let kind = context.rule.kind.as_deref()?;
+        match self.kind(kind)? {
+            Registered::Selector(reader) => Some((reader.select)(context.rule, owner)),
+            Registered::Value(reader) => Some(reader.read(value, context)),
+            Registered::Group(_) => None,
+        }
+    }
+
+    /// Only ordinary values can consume a mapped argument constant.
     pub fn convert_value(
         &self,
         kind: &str,
         value: Option<&FactValue>,
         context: &KindContext<'_>,
     ) -> Option<Converted> {
-        if kind != "constant"
+        let Registered::Value(entry) = self.kind(kind)? else {
+            return None;
+        };
+        Some(entry.read(value, context))
+    }
+}
+
+impl ValueKind {
+    fn read(&self, value: Option<&FactValue>, context: &KindContext<'_>) -> Converted {
+        if self.name != "constant"
             && let Some(values) = &context.rule.values
             && let Some(result) = mapped_constant(values, value, context.unit)
         {
-            return Some(result);
+            return result;
         }
-        match self.kind(kind)? {
-            Registered::Value(entry) => Some((entry.convert)(value, context)),
-            Registered::Group(_) | Registered::NotPorted(_) => None,
-        }
+        (self.convert)(value, context)
     }
 }
 

@@ -63,3 +63,23 @@ fn gtk_separators_match_the_source_reader() {
         assert_eq!(picker(name).expect("matching row").at("size"), &num(0.));
     }
 }
+
+#[test]
+fn desktop_font_parsing_keeps_named_values_scoped_to_their_sdk() {
+    let api = "AppKit.NSBezierPath.LineCapStyle.round";
+    let resolve = |platform: &str| {
+        Action::Named
+            .read(&F::object([
+                ("platform", text(platform)),
+                ("api", text(api)),
+            ]))
+            .expect("SDK lookup")
+    };
+    assert_eq!(resolve("macOS").string("value"), Some("round"));
+    assert_eq!(
+        resolve("GTK").string("reason"),
+        Some("Unknown SDK value AppKit.NSBezierPath.LineCapStyle.round")
+    );
+    let font = read(Action::Picker, r#"{"name":"Sans Bold 12"}"#).expect("GTK font");
+    assert_eq!(font.at("size").number(), Some(12.));
+}

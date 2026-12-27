@@ -20,6 +20,13 @@
       "color": "Android/R.attr.outlineAmbientShadowColor"
     },
     {
+      "input": "Android/R.attr.angle",
+      "property": "fillLayers",
+      "kind": "androidGradientStops",
+      "part": "angle",
+      "groupUnresolved": true
+    },
+    {
       "input": "Android/R.attr.antialias",
       "property": "edgeRendering",
       "kind": "keyword",
@@ -243,6 +250,13 @@
       "kind": "nonnegativeInteger"
     },
     {
+      "input": "Android/R.attr.bottomLeftRadius",
+      "property": "borderBottomLeftRadius",
+      "kind": "androidDrawable",
+      "part": "bottomLeftRadius",
+      "groupUnresolved": true
+    },
+    {
       "input": "Android/R.attr.bottomOffset",
       "writes": [
         {
@@ -251,6 +265,13 @@
         }
       ],
       "on": "handle"
+    },
+    {
+      "input": "Android/R.attr.bottomRightRadius",
+      "property": "borderBottomRightRadius",
+      "kind": "androidDrawable",
+      "part": "bottomRightRadius",
+      "groupUnresolved": true
     },
     {
       "input": "Android/R.attr.breakStrategy",
@@ -289,6 +310,27 @@
         true
       ],
       "on": "calendarView"
+    },
+    {
+      "input": "Android/R.attr.centerColor",
+      "property": "fillLayers",
+      "kind": "androidGradientStops",
+      "part": "centerColor",
+      "groupUnresolved": true
+    },
+    {
+      "input": "Android/R.attr.centerX",
+      "property": "fillLayers",
+      "kind": "androidGradientStops",
+      "part": "centerX",
+      "groupUnresolved": true
+    },
+    {
+      "input": "Android/R.attr.centerY",
+      "property": "fillLayers",
+      "kind": "androidGradientStops",
+      "part": "centerY",
+      "groupUnresolved": true
     },
     {
       "input": "Android/R.attr.childIndicatorEnd",
@@ -394,6 +436,17 @@
           },
           "partial": true
         }
+      ]
+    },
+    {
+      "input": "Android/R.attr.color",
+      "property": "background",
+      "kind": "androidDrawable",
+      "part": "color",
+      "groupUnresolved": true,
+      "also": [
+        "boxShadow",
+        "borderColor"
       ]
     },
     {
@@ -581,6 +634,18 @@
       ]
     },
     {
+      "input": "Android/R.attr.drawable",
+      "property": "background",
+      "kind": "androidDrawable",
+      "part": "drawable",
+      "groupUnresolved": true,
+      "also": [
+        "fillLayers",
+        "boxShape",
+        "boxShadow"
+      ]
+    },
+    {
       "input": "Android/R.attr.drawablePadding",
       "property": "gap",
       "kind": "dimension"
@@ -740,6 +805,13 @@
       ]
     },
     {
+      "input": "Android/R.attr.endColor",
+      "property": "fillLayers",
+      "kind": "androidGradientStops",
+      "part": "endColor",
+      "groupUnresolved": true
+    },
+    {
       "input": "Android/R.attr.fadingEdgeLength",
       "property": "scrollEdgeEffectLength",
       "kind": "dimension"
@@ -873,6 +945,13 @@
       "property": "foregroundLayers",
       "kind": "androidForeground",
       "part": "mode"
+    },
+    {
+      "input": "Android/R.attr.gradientRadius",
+      "property": "fillLayers",
+      "kind": "androidGradientStops",
+      "part": "gradientRadius",
+      "groupUnresolved": true
     },
     {
       "input": "Android/R.attr.gravity",
@@ -1026,6 +1105,20 @@
       "on": "groupIndicator"
     },
     {
+      "input": "Android/R.attr.innerRadius",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "innerRadius",
+      "groupUnresolved": true
+    },
+    {
+      "input": "Android/R.attr.innerRadiusRatio",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "innerRadiusRatio",
+      "groupUnresolved": true
+    },
+    {
       "input": "Android/R.attr.inputType",
       "writes": [
         {
@@ -1045,6 +1138,56 @@
           "target": "whiteSpace",
           "precedence": -1
         }
+      ]
+    },
+    {
+      "input": "Android/R.attr.inset",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "inset",
+      "groupUnresolved": true,
+      "also": [
+        "fillLayers"
+      ]
+    },
+    {
+      "input": "Android/R.attr.insetBottom",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "insetBottom",
+      "groupUnresolved": true,
+      "also": [
+        "fillLayers"
+      ]
+    },
+    {
+      "input": "Android/R.attr.insetLeft",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "insetLeft",
+      "groupUnresolved": true,
+      "also": [
+        "fillLayers"
+      ]
+    },
+    {
+      "input": "Android/R.attr.insetRight",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "insetRight",
+      "groupUnresolved": true,
+      "also": [
+        "fillLayers"
+      ]
+    },
+    {
+      "input": "Android/R.attr.insetTop",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "insetTop",
+      "groupUnresolved": true,
+      "also": [
+        "fillLayers"
       ]
     },
     {
@@ -1987,6 +2130,18 @@
       ]
     },
     {
+      "input": "Android/R.attr.radius",
+      "property": "borderTopLeftRadius",
+      "kind": "androidDrawable",
+      "part": "radius",
+      "groupUnresolved": true,
+      "also": [
+        "borderTopRightRadius",
+        "borderBottomRightRadius",
+        "borderBottomLeftRadius"
+      ]
+    },
+    {
       "input": "Android/R.attr.requiresFadingEdge",
       "writes": [
         {
@@ -2241,6 +2396,24 @@
       "part": "blur"
     },
     {
+      "input": "Android/R.attr.shape",
+      "property": "borderTopLeftRadius",
+      "kind": "androidDrawable",
+      "part": "shape",
+      "groupUnresolved": true,
+      "also": [
+        "borderTopRightRadius",
+        "borderBottomRightRadius",
+        "borderBottomLeftRadius",
+        "boxShape"
+      ],
+      "values": {
+        "rectangle": "rectangle",
+        "oval": "oval",
+        "ring": "ring"
+      }
+    },
+    {
       "input": "Android/R.attr.shiftDrawingOffsetForStartOverhang",
       "writes": [
         {
@@ -2406,6 +2579,20 @@
       ],
       "noEffect": [
         false
+      ]
+    },
+    {
+      "input": "Android/R.attr.startColor",
+      "property": "fillLayers",
+      "kind": "androidGradientStops",
+      "part": "startColor",
+      "groupUnresolved": true,
+      "context": [
+        {
+          "input": "Android/R.attr.useLevel",
+          "when": "present",
+          "reason": "A gradient with a level needs the resolved drawable"
+        }
       ]
     },
     {
@@ -2597,6 +2784,20 @@
       ]
     },
     {
+      "input": "Android/R.attr.thickness",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "thickness",
+      "groupUnresolved": true
+    },
+    {
+      "input": "Android/R.attr.thicknessRatio",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "thicknessRatio",
+      "groupUnresolved": true
+    },
+    {
       "input": "Android/R.attr.thumbOffset",
       "writes": [
         {
@@ -2651,10 +2852,24 @@
       }
     },
     {
+      "input": "Android/R.attr.topLeftRadius",
+      "property": "borderTopLeftRadius",
+      "kind": "androidDrawable",
+      "part": "topLeftRadius",
+      "groupUnresolved": true
+    },
+    {
       "input": "Android/R.attr.topOffset",
       "property": "top",
       "kind": "signedDimension",
       "on": "handle"
+    },
+    {
+      "input": "Android/R.attr.topRightRadius",
+      "property": "borderTopRightRadius",
+      "kind": "androidDrawable",
+      "part": "topRightRadius",
+      "groupUnresolved": true
     },
     {
       "input": "Android/R.attr.trackTint",
@@ -2731,6 +2946,18 @@
       "kind": "opacity"
     },
     {
+      "input": "Android/R.attr.type",
+      "property": "fillLayers",
+      "kind": "androidGradientStops",
+      "part": "type",
+      "values": {
+        "linear": "linear",
+        "radial": "radial",
+        "sweep": "sweep"
+      },
+      "groupUnresolved": true
+    },
+    {
       "input": "Android/R.attr.typeface",
       "property": "fontFamily",
       "kind": "keyword",
@@ -2748,6 +2975,13 @@
         "true": "ink",
         "false": "advance"
       }
+    },
+    {
+      "input": "Android/R.attr.useLevel",
+      "property": "boxShape",
+      "kind": "androidDrawable",
+      "part": "useLevel",
+      "groupUnresolved": true
     },
     {
       "input": "Android/R.attr.verticalDivider",
@@ -8856,6 +9090,27 @@
       }
     },
     {
+      "input": "Compose/androidx.compose.ui.graphics.Shadow.blurRadius",
+      "property": "textShadow",
+      "kind": "composeShadowFields",
+      "part": "blurRadius",
+      "groupUnresolved": true
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.Shadow.color",
+      "property": "textShadow",
+      "kind": "composeShadowFields",
+      "part": "color",
+      "groupUnresolved": true
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.Shadow.offset",
+      "property": "textShadow",
+      "kind": "composeShadowFields",
+      "part": "offset",
+      "groupUnresolved": true
+    },
+    {
       "input": "Compose/androidx.compose.ui.graphics.TransformOrigin.pivotFractionX",
       "property": "transformOriginX",
       "kind": "fraction"
@@ -9626,6 +9881,70 @@
       ]
     },
     {
+      "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.bottom",
+      "writes": [
+        {
+          "property": "textBackgroundSpreadBottom",
+          "kind": "signedDp"
+        },
+        {
+          "property": "textBackgroundHeight",
+          "kind": "constant",
+          "constant": "line",
+          "default": true
+        }
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.left",
+      "writes": [
+        {
+          "property": "textBackgroundSpreadStart",
+          "kind": "signedDp",
+          "mirrored": true,
+          "equalInput": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.right"
+        },
+        {
+          "property": "textBackgroundHeight",
+          "kind": "constant",
+          "constant": "line",
+          "default": true
+        }
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.right",
+      "writes": [
+        {
+          "property": "textBackgroundSpreadEnd",
+          "kind": "signedDp",
+          "mirrored": true,
+          "equalInput": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.left"
+        },
+        {
+          "property": "textBackgroundHeight",
+          "kind": "constant",
+          "constant": "line",
+          "default": true
+        }
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.top",
+      "writes": [
+        {
+          "property": "textBackgroundSpreadTop",
+          "kind": "signedDp"
+        },
+        {
+          "property": "textBackgroundHeight",
+          "kind": "constant",
+          "constant": "line",
+          "default": true
+        }
+      ]
+    },
+    {
       "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.cornerRadius",
       "writes": [
         {
@@ -10331,9 +10650,40 @@
       }
     },
     {
+      "input": "Compose/androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsFirstLineTop",
+      "property": "textBoxTrim",
+      "kind": "composeTrimEdges",
+      "part": "first",
+      "groupUnresolved": true,
+      "also": [
+        "textBoxEdge"
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.style.LineHeightStyle.Trim.trimsLastLineBottom",
+      "property": "textBoxTrim",
+      "kind": "composeTrimEdges",
+      "part": "last",
+      "groupUnresolved": true,
+      "also": [
+        "textBoxEdge"
+      ]
+    },
+    {
       "input": "Compose/androidx.compose.ui.text.style.LineHeightStyle.alignment",
       "property": "leadingDistribution",
       "kind": "composeRatio"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.style.LineHeightStyle.mode",
+      "property": "lineHeightMode",
+      "kind": "keyword",
+      "values": {
+        "Fixed": "fixed",
+        "Minimum": "minimum",
+        "Tight": "tight",
+        "PerLine": "per-line"
+      }
     },
     {
       "input": "Compose/androidx.compose.ui.text.style.LineHeightStyle.trim",
@@ -10356,6 +10706,17 @@
       ]
     },
     {
+      "input": "Compose/androidx.compose.ui.text.style.TextDecoration.mask",
+      "property": "textDecorationLine",
+      "kind": "keyword",
+      "values": {
+        "0": "none",
+        "1": "underline",
+        "2": "line-through",
+        "3": "underline line-through"
+      }
+    },
+    {
       "input": "Compose/androidx.compose.ui.text.style.TextGeometricTransform.scaleX",
       "property": "glyphScaleX",
       "kind": "positive"
@@ -10364,6 +10725,23 @@
       "input": "Compose/androidx.compose.ui.text.style.TextGeometricTransform.skewX",
       "property": "glyphSkewX",
       "kind": "composeSkew"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.style.TextIndent.firstLine",
+      "property": "textIndent",
+      "kind": "composeTextIndents",
+      "part": "first",
+      "groupUnresolved": true
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.style.TextIndent.restLine",
+      "property": "textIndent",
+      "kind": "composeTextIndents",
+      "part": "rest",
+      "groupUnresolved": true,
+      "also": [
+        "paddingStart"
+      ]
     },
     {
       "input": "Flutter/cupertino.CupertinoButton.focusColor",
@@ -14257,6 +14635,12 @@
           "field": "color"
         },
         {
+          "property": "background",
+          "kind": "rgba",
+          "unset": true,
+          "field": "backgroundColor"
+        },
+        {
           "property": "fontSize",
           "kind": "dp",
           "unset": true,
@@ -14283,6 +14667,25 @@
           "kind": "family",
           "unset": true,
           "field": "fontFamily"
+        },
+        {
+          "property": "fontFamily",
+          "kind": "families",
+          "unset": true,
+          "field": "fontFamilyFallback",
+          "precedence": 1
+        },
+        {
+          "property": "fontFeatures",
+          "kind": "fontFeatures",
+          "unset": true,
+          "field": "fontFeatures"
+        },
+        {
+          "property": "fontVariationAxes",
+          "kind": "fontAxes",
+          "unset": true,
+          "field": "fontVariations"
         },
         {
           "property": "letterSpacing",
@@ -14320,6 +14723,12 @@
           "field": "leadingDistribution"
         },
         {
+          "property": "textShadow",
+          "kind": "flutterShadows",
+          "unset": true,
+          "field": "shadows"
+        },
+        {
           "property": "textDecorationLine",
           "kind": "keywordSet",
           "unset": true,
@@ -14349,6 +14758,12 @@
             "wavy": "wavy"
           },
           "field": "decorationStyle"
+        },
+        {
+          "property": "textDecorationThickness",
+          "kind": "dp",
+          "unset": true,
+          "field": "decorationThickness"
         },
         {
           "property": "contentLanguage",
@@ -16268,6 +16683,12 @@
           "field": "color"
         },
         {
+          "property": "background",
+          "kind": "rgba",
+          "unset": true,
+          "field": "backgroundColor"
+        },
+        {
           "property": "fontSize",
           "kind": "dp",
           "unset": true,
@@ -16294,6 +16715,25 @@
           "kind": "family",
           "unset": true,
           "field": "fontFamily"
+        },
+        {
+          "property": "fontFamily",
+          "kind": "families",
+          "unset": true,
+          "field": "fontFamilyFallback",
+          "precedence": 1
+        },
+        {
+          "property": "fontFeatures",
+          "kind": "fontFeatures",
+          "unset": true,
+          "field": "fontFeatures"
+        },
+        {
+          "property": "fontVariationAxes",
+          "kind": "fontAxes",
+          "unset": true,
+          "field": "fontVariations"
         },
         {
           "property": "letterSpacing",
@@ -16337,6 +16777,12 @@
           "field": "leadingDistribution"
         },
         {
+          "property": "textShadow",
+          "kind": "flutterShadows",
+          "unset": true,
+          "field": "shadows"
+        },
+        {
           "property": "textDecorationLine",
           "kind": "keywordSet",
           "unset": true,
@@ -16366,6 +16812,12 @@
             "wavy": "wavy"
           },
           "field": "decorationStyle"
+        },
+        {
+          "property": "textDecorationThickness",
+          "kind": "dp",
+          "unset": true,
+          "field": "decorationThickness"
         },
         {
           "property": "contentLanguage",
@@ -20959,6 +21411,1028 @@
       "kind": "signedInteger"
     },
     {
+      "input": "Qt/QtQuick.Column",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "height"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "topPadding",
+          "precedence": 1
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "bottomPadding",
+          "precedence": 1
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "leftPadding",
+          "precedence": 1,
+          "mirrored": true,
+          "equal": "rightPadding"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "rightPadding",
+          "precedence": 1,
+          "mirrored": true,
+          "equal": "leftPadding"
+        },
+        {
+          "property": "rowGap",
+          "kind": "dp",
+          "field": "spacing"
+        }
+      ]
+    },
+    {
+      "input": "Qt/QtQuick.Flow",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "height"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "topPadding",
+          "precedence": 1
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "bottomPadding",
+          "precedence": 1
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "leftPadding",
+          "precedence": 1,
+          "mirrored": true,
+          "equal": "rightPadding"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "rightPadding",
+          "precedence": 1,
+          "mirrored": true,
+          "equal": "leftPadding"
+        },
+        {
+          "property": "gap",
+          "kind": "dp",
+          "field": "spacing"
+        }
+      ]
+    },
+    {
+      "input": "Qt/QtQuick.Grid",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "height"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "topPadding",
+          "precedence": 1
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "bottomPadding",
+          "precedence": 1
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "leftPadding",
+          "precedence": 1,
+          "mirrored": true,
+          "equal": "rightPadding"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "rightPadding",
+          "precedence": 1,
+          "mirrored": true,
+          "equal": "leftPadding"
+        },
+        {
+          "property": "rowGap",
+          "kind": "dp",
+          "field": "spacing"
+        },
+        {
+          "property": "rowGap",
+          "kind": "dp",
+          "field": "rowSpacing",
+          "precedence": 1
+        },
+        {
+          "property": "columnGap",
+          "kind": "dp",
+          "field": "spacing"
+        },
+        {
+          "property": "columnGap",
+          "kind": "dp",
+          "field": "columnSpacing",
+          "precedence": 1
+        }
+      ]
+    },
+    {
+      "input": "Qt/QtQuick.Image",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "height"
+        },
+        {
+          "property": "replacedContentFit",
+          "kind": "keyword",
+          "field": "fillMode",
+          "values": {
+            "Image.Stretch": "fill",
+            "Image.PreserveAspectFit": "contain",
+            "Image.PreserveAspectCrop": "cover",
+            "Image.Pad": "none"
+          }
+        },
+        {
+          "property": "imageSampling",
+          "kind": "keyword",
+          "field": "smooth",
+          "values": {
+            "true": "smooth",
+            "false": "pixelated"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Qt/QtQuick.Rectangle",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "height"
+        },
+        {
+          "property": "background",
+          "kind": "rgba",
+          "field": "color"
+        },
+        {
+          "property": "fillLayers",
+          "kind": "axisGradient",
+          "field": "gradient",
+          "coordinates": "unit"
+        },
+        {
+          "property": "borderColor",
+          "kind": "rgba",
+          "field": "border.color"
+        },
+        {
+          "property": "borderWidth",
+          "kind": "dp",
+          "field": "border.width"
+        },
+        {
+          "property": "borderTopLeftRadius",
+          "kind": "dp",
+          "field": "radius"
+        },
+        {
+          "property": "borderTopLeftRadius",
+          "kind": "dp",
+          "field": "topLeftRadius",
+          "precedence": 1
+        },
+        {
+          "property": "borderTopRightRadius",
+          "kind": "dp",
+          "field": "radius"
+        },
+        {
+          "property": "borderTopRightRadius",
+          "kind": "dp",
+          "field": "topRightRadius",
+          "precedence": 1
+        },
+        {
+          "property": "borderBottomRightRadius",
+          "kind": "dp",
+          "field": "radius"
+        },
+        {
+          "property": "borderBottomRightRadius",
+          "kind": "dp",
+          "field": "bottomRightRadius",
+          "precedence": 1
+        },
+        {
+          "property": "borderBottomLeftRadius",
+          "kind": "dp",
+          "field": "radius"
+        },
+        {
+          "property": "borderBottomLeftRadius",
+          "kind": "dp",
+          "field": "bottomLeftRadius",
+          "precedence": 1
+        }
+      ]
+    },
+    {
+      "input": "Qt/QtQuick.Row",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "height"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "topPadding",
+          "precedence": 1
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "bottomPadding",
+          "precedence": 1
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "leftPadding",
+          "precedence": 1,
+          "mirrored": true,
+          "equal": "rightPadding"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "rightPadding",
+          "precedence": 1,
+          "mirrored": true,
+          "equal": "leftPadding"
+        },
+        {
+          "property": "columnGap",
+          "kind": "dp",
+          "field": "spacing"
+        }
+      ]
+    },
+    {
+      "input": "Qt/QtQuick.Text",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "height"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "topPadding",
+          "precedence": 1
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "bottomPadding",
+          "precedence": 1
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "leftPadding",
+          "precedence": 1,
+          "mirrored": true,
+          "equal": "rightPadding"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "rightPadding",
+          "precedence": 1,
+          "mirrored": true,
+          "equal": "leftPadding"
+        },
+        {
+          "property": "color",
+          "kind": "rgba",
+          "field": "color"
+        },
+        {
+          "property": "fontFamily",
+          "kind": "family",
+          "field": "font.family"
+        },
+        {
+          "property": "fontSize",
+          "kind": "positiveDp",
+          "field": "font.pixelSize"
+        },
+        {
+          "property": "fontSize",
+          "kind": "positiveDp",
+          "field": "font.pointSize"
+        },
+        {
+          "property": "fontWeight",
+          "kind": "fontWeight",
+          "field": "font.weight"
+        },
+        {
+          "property": "fontWeight",
+          "kind": "keyword",
+          "field": "font.bold",
+          "values": {
+            "true": 700,
+            "false": 400
+          }
+        },
+        {
+          "property": "fontStyle",
+          "kind": "keyword",
+          "field": "font.italic",
+          "values": {
+            "true": "italic",
+            "false": "normal"
+          }
+        },
+        {
+          "property": "letterSpacing",
+          "kind": "signedDp",
+          "field": "font.letterSpacing"
+        },
+        {
+          "property": "wordSpacing",
+          "kind": "signedDp",
+          "field": "font.wordSpacing"
+        },
+        {
+          "property": "fontFeatures",
+          "kind": "fontFeatures",
+          "field": "font.features"
+        },
+        {
+          "property": "fontVariationAxes",
+          "kind": "fontAxes",
+          "field": "font.variableAxes"
+        },
+        {
+          "property": "textTransform",
+          "kind": "keyword",
+          "field": "font.capitalization",
+          "values": {
+            "Font.MixedCase": "none",
+            "Font.AllUppercase": "uppercase",
+            "Font.AllLowercase": "lowercase",
+            "Font.Capitalize": "capitalize"
+          }
+        },
+        {
+          "property": "textDecorationLine",
+          "kind": "combination",
+          "fields": {
+            "start": "font.underline",
+            "end": "font.strikeout"
+          },
+          "defaults": {
+            "start": {},
+            "end": {}
+          },
+          "values": {
+            "true,true": "underline line-through",
+            "true,false": "underline",
+            "true,undefined": "underline",
+            "false,true": "line-through",
+            "false,false": "none",
+            "false,undefined": "none",
+            "undefined,true": "line-through",
+            "undefined,false": "none"
+          }
+        },
+        {
+          "property": "textAlign",
+          "kind": "keyword",
+          "field": "horizontalAlignment",
+          "values": {
+            "Text.AlignLeft": "left",
+            "Text.AlignRight": "right",
+            "Text.AlignHCenter": "center",
+            "Text.AlignJustify": "justify"
+          }
+        },
+        {
+          "property": "whiteSpace",
+          "kind": "keyword",
+          "field": "wrapMode",
+          "values": {
+            "Text.NoWrap": "pre",
+            "Text.WordWrap": "pre-wrap",
+            "Text.WrapAnywhere": "pre-wrap",
+            "Text.Wrap": "pre-wrap"
+          }
+        },
+        {
+          "property": "wordBreak",
+          "kind": "keyword",
+          "field": "wrapMode",
+          "values": {
+            "Text.NoWrap": "normal",
+            "Text.WordWrap": "normal",
+            "Text.WrapAnywhere": "break-all",
+            "Text.Wrap": "normal"
+          }
+        },
+        {
+          "property": "overflowWrap",
+          "kind": "keyword",
+          "field": "wrapMode",
+          "values": {
+            "Text.NoWrap": "normal",
+            "Text.WordWrap": "normal",
+            "Text.WrapAnywhere": "normal",
+            "Text.Wrap": "anywhere"
+          }
+        },
+        {
+          "property": "maxLines",
+          "kind": "positiveInteger",
+          "field": "maximumLineCount"
+        },
+        {
+          "property": "lineHeight",
+          "kind": "lengthOrNumber",
+          "field": "lineHeight"
+        }
+      ]
+    },
+    {
+      "input": "Qt/QtQuick.TextEdit",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "height"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "topPadding",
+          "precedence": 1
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "bottomPadding",
+          "precedence": 1
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "leftPadding",
+          "precedence": 1,
+          "mirrored": true,
+          "equal": "rightPadding"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "rightPadding",
+          "precedence": 1,
+          "mirrored": true,
+          "equal": "leftPadding"
+        },
+        {
+          "property": "color",
+          "kind": "rgba",
+          "field": "color"
+        },
+        {
+          "property": "fontFamily",
+          "kind": "family",
+          "field": "font.family"
+        },
+        {
+          "property": "fontSize",
+          "kind": "positiveDp",
+          "field": "font.pixelSize"
+        },
+        {
+          "property": "fontSize",
+          "kind": "positiveDp",
+          "field": "font.pointSize"
+        },
+        {
+          "property": "fontWeight",
+          "kind": "fontWeight",
+          "field": "font.weight"
+        },
+        {
+          "property": "fontWeight",
+          "kind": "keyword",
+          "field": "font.bold",
+          "values": {
+            "true": 700,
+            "false": 400
+          }
+        },
+        {
+          "property": "fontStyle",
+          "kind": "keyword",
+          "field": "font.italic",
+          "values": {
+            "true": "italic",
+            "false": "normal"
+          }
+        },
+        {
+          "property": "letterSpacing",
+          "kind": "signedDp",
+          "field": "font.letterSpacing"
+        },
+        {
+          "property": "wordSpacing",
+          "kind": "signedDp",
+          "field": "font.wordSpacing"
+        },
+        {
+          "property": "fontFeatures",
+          "kind": "fontFeatures",
+          "field": "font.features"
+        },
+        {
+          "property": "fontVariationAxes",
+          "kind": "fontAxes",
+          "field": "font.variableAxes"
+        },
+        {
+          "property": "textTransform",
+          "kind": "keyword",
+          "field": "font.capitalization",
+          "values": {
+            "Font.MixedCase": "none",
+            "Font.AllUppercase": "uppercase",
+            "Font.AllLowercase": "lowercase",
+            "Font.Capitalize": "capitalize"
+          }
+        },
+        {
+          "property": "textDecorationLine",
+          "kind": "combination",
+          "fields": {
+            "start": "font.underline",
+            "end": "font.strikeout"
+          },
+          "defaults": {
+            "start": {},
+            "end": {}
+          },
+          "values": {
+            "true,true": "underline line-through",
+            "true,false": "underline",
+            "true,undefined": "underline",
+            "false,true": "line-through",
+            "false,false": "none",
+            "false,undefined": "none",
+            "undefined,true": "line-through",
+            "undefined,false": "none"
+          }
+        },
+        {
+          "property": "textAlign",
+          "kind": "keyword",
+          "field": "horizontalAlignment",
+          "values": {
+            "TextEdit.AlignLeft": "left",
+            "TextEdit.AlignRight": "right",
+            "TextEdit.AlignHCenter": "center",
+            "TextEdit.AlignJustify": "justify"
+          }
+        },
+        {
+          "property": "whiteSpace",
+          "kind": "keyword",
+          "field": "wrapMode",
+          "values": {
+            "TextEdit.NoWrap": "pre",
+            "TextEdit.WordWrap": "pre-wrap",
+            "TextEdit.WrapAnywhere": "pre-wrap",
+            "TextEdit.Wrap": "pre-wrap"
+          }
+        },
+        {
+          "property": "wordBreak",
+          "kind": "keyword",
+          "field": "wrapMode",
+          "values": {
+            "TextEdit.NoWrap": "normal",
+            "TextEdit.WordWrap": "normal",
+            "TextEdit.WrapAnywhere": "break-all",
+            "TextEdit.Wrap": "normal"
+          }
+        },
+        {
+          "property": "overflowWrap",
+          "kind": "keyword",
+          "field": "wrapMode",
+          "values": {
+            "TextEdit.NoWrap": "normal",
+            "TextEdit.WordWrap": "normal",
+            "TextEdit.WrapAnywhere": "normal",
+            "TextEdit.Wrap": "anywhere"
+          }
+        }
+      ]
+    },
+    {
+      "input": "Qt/QtQuick.TextInput",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "height"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "topPadding",
+          "precedence": 1
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "bottomPadding",
+          "precedence": 1
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "leftPadding",
+          "precedence": 1,
+          "mirrored": true,
+          "equal": "rightPadding"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "padding"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "rightPadding",
+          "precedence": 1,
+          "mirrored": true,
+          "equal": "leftPadding"
+        },
+        {
+          "property": "color",
+          "kind": "rgba",
+          "field": "color"
+        },
+        {
+          "property": "fontFamily",
+          "kind": "family",
+          "field": "font.family"
+        },
+        {
+          "property": "fontSize",
+          "kind": "positiveDp",
+          "field": "font.pixelSize"
+        },
+        {
+          "property": "fontSize",
+          "kind": "positiveDp",
+          "field": "font.pointSize"
+        },
+        {
+          "property": "fontWeight",
+          "kind": "fontWeight",
+          "field": "font.weight"
+        },
+        {
+          "property": "fontWeight",
+          "kind": "keyword",
+          "field": "font.bold",
+          "values": {
+            "true": 700,
+            "false": 400
+          }
+        },
+        {
+          "property": "fontStyle",
+          "kind": "keyword",
+          "field": "font.italic",
+          "values": {
+            "true": "italic",
+            "false": "normal"
+          }
+        },
+        {
+          "property": "letterSpacing",
+          "kind": "signedDp",
+          "field": "font.letterSpacing"
+        },
+        {
+          "property": "wordSpacing",
+          "kind": "signedDp",
+          "field": "font.wordSpacing"
+        },
+        {
+          "property": "fontFeatures",
+          "kind": "fontFeatures",
+          "field": "font.features"
+        },
+        {
+          "property": "fontVariationAxes",
+          "kind": "fontAxes",
+          "field": "font.variableAxes"
+        },
+        {
+          "property": "textTransform",
+          "kind": "keyword",
+          "field": "font.capitalization",
+          "values": {
+            "Font.MixedCase": "none",
+            "Font.AllUppercase": "uppercase",
+            "Font.AllLowercase": "lowercase",
+            "Font.Capitalize": "capitalize"
+          }
+        },
+        {
+          "property": "textDecorationLine",
+          "kind": "combination",
+          "fields": {
+            "start": "font.underline",
+            "end": "font.strikeout"
+          },
+          "defaults": {
+            "start": {},
+            "end": {}
+          },
+          "values": {
+            "true,true": "underline line-through",
+            "true,false": "underline",
+            "true,undefined": "underline",
+            "false,true": "line-through",
+            "false,false": "none",
+            "false,undefined": "none",
+            "undefined,true": "line-through",
+            "undefined,false": "none"
+          }
+        },
+        {
+          "property": "textAlign",
+          "kind": "keyword",
+          "field": "horizontalAlignment",
+          "values": {
+            "TextInput.AlignLeft": "left",
+            "TextInput.AlignRight": "right",
+            "TextInput.AlignHCenter": "center"
+          }
+        },
+        {
+          "property": "whiteSpace",
+          "kind": "keyword",
+          "field": "wrapMode",
+          "values": {
+            "TextInput.NoWrap": "pre",
+            "TextInput.WordWrap": "pre-wrap",
+            "TextInput.WrapAnywhere": "pre-wrap",
+            "TextInput.Wrap": "pre-wrap"
+          }
+        },
+        {
+          "property": "wordBreak",
+          "kind": "keyword",
+          "field": "wrapMode",
+          "values": {
+            "TextInput.NoWrap": "normal",
+            "TextInput.WordWrap": "normal",
+            "TextInput.WrapAnywhere": "break-all",
+            "TextInput.Wrap": "normal"
+          }
+        },
+        {
+          "property": "overflowWrap",
+          "kind": "keyword",
+          "field": "wrapMode",
+          "values": {
+            "TextInput.NoWrap": "normal",
+            "TextInput.WordWrap": "normal",
+            "TextInput.WrapAnywhere": "normal",
+            "TextInput.Wrap": "anywhere"
+          }
+        }
+      ]
+    },
+    {
       "input": "ReactNative/ImageStyle.objectFit",
       "writes": [
         {
@@ -20972,6 +22446,27 @@
             "none": "none"
           },
           "precedence": 1
+        }
+      ]
+    },
+    {
+      "input": "ReactNative/ImageStyle.overflow",
+      "writes": [
+        {
+          "property": "overflowX",
+          "kind": "keyword",
+          "values": {
+            "visible": "visible",
+            "hidden": "hidden"
+          }
+        },
+        {
+          "property": "overflowY",
+          "kind": "keyword",
+          "values": {
+            "visible": "visible",
+            "hidden": "hidden"
+          }
         }
       ]
     },
@@ -21142,7 +22637,7 @@
     {
       "input": "ReactNative/TextStyle.fontVariationSettings",
       "property": "fontVariationAxes",
-      "kind": "fontAxes"
+      "kind": "reactNativeFontAxes"
     },
     {
       "input": "ReactNative/TextStyle.fontWeight",
@@ -21188,8 +22683,10 @@
       "kind": "keyword",
       "values": {
         "auto": "start",
-        "left": "start",
-        "right": "end",
+        "left": "left",
+        "right": "right",
+        "start": "start",
+        "end": "end",
         "center": "center",
         "justify": "justify"
       }
@@ -21263,6 +22760,18 @@
       }
     },
     {
+      "input": "ReactNative/TextStyle.verticalAlign",
+      "property": "alignContent",
+      "kind": "keyword",
+      "values": {
+        "auto": "start",
+        "top": "start",
+        "middle": "center",
+        "bottom": "end"
+      },
+      "precedence": 1
+    },
+    {
       "input": "ReactNative/TextStyle.writingDirection",
       "writes": [
         {
@@ -21320,7 +22829,7 @@
     {
       "input": "ReactNative/ViewStyle.aspectRatio",
       "property": "aspectRatio",
-      "kind": "positive"
+      "kind": "reactNativeAspectRatio"
     },
     {
       "input": "ReactNative/ViewStyle.backfaceVisibility",
@@ -23130,7 +24639,8 @@
         "hue": "hue",
         "saturation": "saturation",
         "color": "color",
-        "luminosity": "luminosity"
+        "luminosity": "luminosity",
+        "plus-lighter": "plus-lighter"
       }
     },
     {
@@ -23190,7 +24700,8 @@
           "kind": "keyword",
           "values": {
             "visible": "visible",
-            "hidden": "hidden"
+            "hidden": "hidden",
+            "scroll": "scroll"
           }
         },
         {
@@ -23198,7 +24709,8 @@
           "kind": "keyword",
           "values": {
             "visible": "visible",
-            "hidden": "hidden"
+            "hidden": "hidden",
+            "scroll": "scroll"
           }
         }
       ]
@@ -23613,13 +25125,17 @@
             "percent"
           ],
           "signed": true
+        },
+        {
+          "property": "transformOriginZ",
+          "kind": "length",
+          "field": "z",
+          "units": [
+            "dp"
+          ],
+          "signed": true
         }
-      ],
-      "accepts": {
-        "z": [
-          0
-        ]
-      }
+      ]
     },
     {
       "input": "ReactNative/ViewStyle.width",
@@ -23647,6 +25163,1270 @@
       "input": "ReactNative/ViewStyle.zIndex",
       "property": "zIndex",
       "kind": "signedInteger"
+    },
+    {
+      "input": "WinUI/Controls.Border",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "Width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "Height"
+        },
+        {
+          "property": "minWidth",
+          "kind": "dp",
+          "field": "MinWidth"
+        },
+        {
+          "property": "minHeight",
+          "kind": "dp",
+          "field": "MinHeight"
+        },
+        {
+          "property": "maxWidth",
+          "kind": "dp",
+          "field": "MaxWidth"
+        },
+        {
+          "property": "maxHeight",
+          "kind": "dp",
+          "field": "MaxHeight"
+        },
+        {
+          "property": "marginTop",
+          "kind": "signedDp",
+          "field": "Margin.Top"
+        },
+        {
+          "property": "marginBottom",
+          "kind": "signedDp",
+          "field": "Margin.Bottom"
+        },
+        {
+          "property": "marginStart",
+          "kind": "signedDp",
+          "field": "Margin.Left",
+          "mirrored": true,
+          "equal": "Margin.Right"
+        },
+        {
+          "property": "marginEnd",
+          "kind": "signedDp",
+          "field": "Margin.Right",
+          "mirrored": true,
+          "equal": "Margin.Left"
+        },
+        {
+          "property": "background",
+          "kind": "rgba",
+          "field": "Background"
+        },
+        {
+          "property": "fillLayers",
+          "kind": "axisGradient",
+          "field": "Background.GradientStops",
+          "coordinates": "unit"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "Padding.Top"
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "Padding.Bottom"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "Padding.Left",
+          "mirrored": true,
+          "equal": "Padding.Right"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "Padding.Right",
+          "mirrored": true,
+          "equal": "Padding.Left"
+        },
+        {
+          "property": "borderColor",
+          "kind": "rgba",
+          "field": "BorderBrush"
+        },
+        {
+          "property": "borderTopWidth",
+          "kind": "dp",
+          "field": "BorderThickness.Top"
+        },
+        {
+          "property": "borderRightWidth",
+          "kind": "dp",
+          "field": "BorderThickness.Right"
+        },
+        {
+          "property": "borderBottomWidth",
+          "kind": "dp",
+          "field": "BorderThickness.Bottom"
+        },
+        {
+          "property": "borderLeftWidth",
+          "kind": "dp",
+          "field": "BorderThickness.Left"
+        },
+        {
+          "property": "borderTopLeftRadius",
+          "kind": "dp",
+          "field": "CornerRadius.TopLeft"
+        },
+        {
+          "property": "borderTopRightRadius",
+          "kind": "dp",
+          "field": "CornerRadius.TopRight"
+        },
+        {
+          "property": "borderBottomRightRadius",
+          "kind": "dp",
+          "field": "CornerRadius.BottomRight"
+        },
+        {
+          "property": "borderBottomLeftRadius",
+          "kind": "dp",
+          "field": "CornerRadius.BottomLeft"
+        }
+      ]
+    },
+    {
+      "input": "WinUI/Controls.Canvas",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "Width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "Height"
+        },
+        {
+          "property": "minWidth",
+          "kind": "dp",
+          "field": "MinWidth"
+        },
+        {
+          "property": "minHeight",
+          "kind": "dp",
+          "field": "MinHeight"
+        },
+        {
+          "property": "maxWidth",
+          "kind": "dp",
+          "field": "MaxWidth"
+        },
+        {
+          "property": "maxHeight",
+          "kind": "dp",
+          "field": "MaxHeight"
+        },
+        {
+          "property": "marginTop",
+          "kind": "signedDp",
+          "field": "Margin.Top"
+        },
+        {
+          "property": "marginBottom",
+          "kind": "signedDp",
+          "field": "Margin.Bottom"
+        },
+        {
+          "property": "marginStart",
+          "kind": "signedDp",
+          "field": "Margin.Left",
+          "mirrored": true,
+          "equal": "Margin.Right"
+        },
+        {
+          "property": "marginEnd",
+          "kind": "signedDp",
+          "field": "Margin.Right",
+          "mirrored": true,
+          "equal": "Margin.Left"
+        },
+        {
+          "property": "background",
+          "kind": "rgba",
+          "field": "Background"
+        },
+        {
+          "property": "fillLayers",
+          "kind": "axisGradient",
+          "field": "Background.GradientStops",
+          "coordinates": "unit"
+        }
+      ]
+    },
+    {
+      "input": "WinUI/Controls.ContentPresenter",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "Width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "Height"
+        },
+        {
+          "property": "minWidth",
+          "kind": "dp",
+          "field": "MinWidth"
+        },
+        {
+          "property": "minHeight",
+          "kind": "dp",
+          "field": "MinHeight"
+        },
+        {
+          "property": "maxWidth",
+          "kind": "dp",
+          "field": "MaxWidth"
+        },
+        {
+          "property": "maxHeight",
+          "kind": "dp",
+          "field": "MaxHeight"
+        },
+        {
+          "property": "marginTop",
+          "kind": "signedDp",
+          "field": "Margin.Top"
+        },
+        {
+          "property": "marginBottom",
+          "kind": "signedDp",
+          "field": "Margin.Bottom"
+        },
+        {
+          "property": "marginStart",
+          "kind": "signedDp",
+          "field": "Margin.Left",
+          "mirrored": true,
+          "equal": "Margin.Right"
+        },
+        {
+          "property": "marginEnd",
+          "kind": "signedDp",
+          "field": "Margin.Right",
+          "mirrored": true,
+          "equal": "Margin.Left"
+        },
+        {
+          "property": "background",
+          "kind": "rgba",
+          "field": "Background"
+        },
+        {
+          "property": "fillLayers",
+          "kind": "axisGradient",
+          "field": "Background.GradientStops",
+          "coordinates": "unit"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "Padding.Top"
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "Padding.Bottom"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "Padding.Left",
+          "mirrored": true,
+          "equal": "Padding.Right"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "Padding.Right",
+          "mirrored": true,
+          "equal": "Padding.Left"
+        },
+        {
+          "property": "borderColor",
+          "kind": "rgba",
+          "field": "BorderBrush"
+        },
+        {
+          "property": "borderTopWidth",
+          "kind": "dp",
+          "field": "BorderThickness.Top"
+        },
+        {
+          "property": "borderRightWidth",
+          "kind": "dp",
+          "field": "BorderThickness.Right"
+        },
+        {
+          "property": "borderBottomWidth",
+          "kind": "dp",
+          "field": "BorderThickness.Bottom"
+        },
+        {
+          "property": "borderLeftWidth",
+          "kind": "dp",
+          "field": "BorderThickness.Left"
+        },
+        {
+          "property": "borderTopLeftRadius",
+          "kind": "dp",
+          "field": "CornerRadius.TopLeft"
+        },
+        {
+          "property": "borderTopRightRadius",
+          "kind": "dp",
+          "field": "CornerRadius.TopRight"
+        },
+        {
+          "property": "borderBottomRightRadius",
+          "kind": "dp",
+          "field": "CornerRadius.BottomRight"
+        },
+        {
+          "property": "borderBottomLeftRadius",
+          "kind": "dp",
+          "field": "CornerRadius.BottomLeft"
+        },
+        {
+          "property": "color",
+          "kind": "rgba",
+          "field": "Foreground"
+        },
+        {
+          "property": "fontFamily",
+          "kind": "family",
+          "field": "FontFamily"
+        },
+        {
+          "property": "fontSize",
+          "kind": "positiveDp",
+          "field": "FontSize"
+        },
+        {
+          "property": "fontWeight",
+          "kind": "fontWeight",
+          "field": "FontWeight"
+        },
+        {
+          "property": "fontStyle",
+          "kind": "keyword",
+          "field": "FontStyle",
+          "values": {
+            "Normal": "normal",
+            "Italic": "italic"
+          }
+        },
+        {
+          "property": "letterSpacing",
+          "kind": "length",
+          "field": "CharacterSpacing",
+          "units": [
+            "em"
+          ],
+          "signed": true
+        },
+        {
+          "property": "maxLines",
+          "kind": "positiveInteger",
+          "field": "MaxLines",
+          "skip": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "input": "WinUI/Controls.FontIcon",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "Width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "Height"
+        },
+        {
+          "property": "minWidth",
+          "kind": "dp",
+          "field": "MinWidth"
+        },
+        {
+          "property": "minHeight",
+          "kind": "dp",
+          "field": "MinHeight"
+        },
+        {
+          "property": "maxWidth",
+          "kind": "dp",
+          "field": "MaxWidth"
+        },
+        {
+          "property": "maxHeight",
+          "kind": "dp",
+          "field": "MaxHeight"
+        },
+        {
+          "property": "marginTop",
+          "kind": "signedDp",
+          "field": "Margin.Top"
+        },
+        {
+          "property": "marginBottom",
+          "kind": "signedDp",
+          "field": "Margin.Bottom"
+        },
+        {
+          "property": "marginStart",
+          "kind": "signedDp",
+          "field": "Margin.Left",
+          "mirrored": true,
+          "equal": "Margin.Right"
+        },
+        {
+          "property": "marginEnd",
+          "kind": "signedDp",
+          "field": "Margin.Right",
+          "mirrored": true,
+          "equal": "Margin.Left"
+        },
+        {
+          "property": "color",
+          "kind": "rgba",
+          "field": "Foreground"
+        },
+        {
+          "property": "fontFamily",
+          "kind": "family",
+          "field": "FontFamily"
+        },
+        {
+          "property": "fontSize",
+          "kind": "positiveDp",
+          "field": "FontSize"
+        },
+        {
+          "property": "fontWeight",
+          "kind": "fontWeight",
+          "field": "FontWeight"
+        },
+        {
+          "property": "fontStyle",
+          "kind": "keyword",
+          "field": "FontStyle",
+          "values": {
+            "Normal": "normal",
+            "Italic": "italic"
+          }
+        }
+      ]
+    },
+    {
+      "input": "WinUI/Controls.Grid",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "Width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "Height"
+        },
+        {
+          "property": "minWidth",
+          "kind": "dp",
+          "field": "MinWidth"
+        },
+        {
+          "property": "minHeight",
+          "kind": "dp",
+          "field": "MinHeight"
+        },
+        {
+          "property": "maxWidth",
+          "kind": "dp",
+          "field": "MaxWidth"
+        },
+        {
+          "property": "maxHeight",
+          "kind": "dp",
+          "field": "MaxHeight"
+        },
+        {
+          "property": "marginTop",
+          "kind": "signedDp",
+          "field": "Margin.Top"
+        },
+        {
+          "property": "marginBottom",
+          "kind": "signedDp",
+          "field": "Margin.Bottom"
+        },
+        {
+          "property": "marginStart",
+          "kind": "signedDp",
+          "field": "Margin.Left",
+          "mirrored": true,
+          "equal": "Margin.Right"
+        },
+        {
+          "property": "marginEnd",
+          "kind": "signedDp",
+          "field": "Margin.Right",
+          "mirrored": true,
+          "equal": "Margin.Left"
+        },
+        {
+          "property": "background",
+          "kind": "rgba",
+          "field": "Background"
+        },
+        {
+          "property": "fillLayers",
+          "kind": "axisGradient",
+          "field": "Background.GradientStops",
+          "coordinates": "unit"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "Padding.Top"
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "Padding.Bottom"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "Padding.Left",
+          "mirrored": true,
+          "equal": "Padding.Right"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "Padding.Right",
+          "mirrored": true,
+          "equal": "Padding.Left"
+        },
+        {
+          "property": "borderColor",
+          "kind": "rgba",
+          "field": "BorderBrush"
+        },
+        {
+          "property": "borderTopWidth",
+          "kind": "dp",
+          "field": "BorderThickness.Top"
+        },
+        {
+          "property": "borderRightWidth",
+          "kind": "dp",
+          "field": "BorderThickness.Right"
+        },
+        {
+          "property": "borderBottomWidth",
+          "kind": "dp",
+          "field": "BorderThickness.Bottom"
+        },
+        {
+          "property": "borderLeftWidth",
+          "kind": "dp",
+          "field": "BorderThickness.Left"
+        },
+        {
+          "property": "borderTopLeftRadius",
+          "kind": "dp",
+          "field": "CornerRadius.TopLeft"
+        },
+        {
+          "property": "borderTopRightRadius",
+          "kind": "dp",
+          "field": "CornerRadius.TopRight"
+        },
+        {
+          "property": "borderBottomRightRadius",
+          "kind": "dp",
+          "field": "CornerRadius.BottomRight"
+        },
+        {
+          "property": "borderBottomLeftRadius",
+          "kind": "dp",
+          "field": "CornerRadius.BottomLeft"
+        },
+        {
+          "property": "columnGap",
+          "kind": "dp",
+          "field": "ColumnSpacing"
+        },
+        {
+          "property": "rowGap",
+          "kind": "dp",
+          "field": "RowSpacing"
+        }
+      ]
+    },
+    {
+      "input": "WinUI/Controls.Image",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "Width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "Height"
+        },
+        {
+          "property": "minWidth",
+          "kind": "dp",
+          "field": "MinWidth"
+        },
+        {
+          "property": "minHeight",
+          "kind": "dp",
+          "field": "MinHeight"
+        },
+        {
+          "property": "maxWidth",
+          "kind": "dp",
+          "field": "MaxWidth"
+        },
+        {
+          "property": "maxHeight",
+          "kind": "dp",
+          "field": "MaxHeight"
+        },
+        {
+          "property": "marginTop",
+          "kind": "signedDp",
+          "field": "Margin.Top"
+        },
+        {
+          "property": "marginBottom",
+          "kind": "signedDp",
+          "field": "Margin.Bottom"
+        },
+        {
+          "property": "marginStart",
+          "kind": "signedDp",
+          "field": "Margin.Left",
+          "mirrored": true,
+          "equal": "Margin.Right"
+        },
+        {
+          "property": "marginEnd",
+          "kind": "signedDp",
+          "field": "Margin.Right",
+          "mirrored": true,
+          "equal": "Margin.Left"
+        },
+        {
+          "property": "replacedContentFit",
+          "kind": "keyword",
+          "field": "Stretch",
+          "values": {
+            "None": "none",
+            "Fill": "fill",
+            "Uniform": "contain",
+            "UniformToFill": "cover"
+          }
+        }
+      ]
+    },
+    {
+      "input": "WinUI/Controls.Panel",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "Width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "Height"
+        },
+        {
+          "property": "minWidth",
+          "kind": "dp",
+          "field": "MinWidth"
+        },
+        {
+          "property": "minHeight",
+          "kind": "dp",
+          "field": "MinHeight"
+        },
+        {
+          "property": "maxWidth",
+          "kind": "dp",
+          "field": "MaxWidth"
+        },
+        {
+          "property": "maxHeight",
+          "kind": "dp",
+          "field": "MaxHeight"
+        },
+        {
+          "property": "marginTop",
+          "kind": "signedDp",
+          "field": "Margin.Top"
+        },
+        {
+          "property": "marginBottom",
+          "kind": "signedDp",
+          "field": "Margin.Bottom"
+        },
+        {
+          "property": "marginStart",
+          "kind": "signedDp",
+          "field": "Margin.Left",
+          "mirrored": true,
+          "equal": "Margin.Right"
+        },
+        {
+          "property": "marginEnd",
+          "kind": "signedDp",
+          "field": "Margin.Right",
+          "mirrored": true,
+          "equal": "Margin.Left"
+        },
+        {
+          "property": "background",
+          "kind": "rgba",
+          "field": "Background"
+        },
+        {
+          "property": "fillLayers",
+          "kind": "axisGradient",
+          "field": "Background.GradientStops",
+          "coordinates": "unit"
+        }
+      ]
+    },
+    {
+      "input": "WinUI/Controls.RichTextBlock",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "Width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "Height"
+        },
+        {
+          "property": "minWidth",
+          "kind": "dp",
+          "field": "MinWidth"
+        },
+        {
+          "property": "minHeight",
+          "kind": "dp",
+          "field": "MinHeight"
+        },
+        {
+          "property": "maxWidth",
+          "kind": "dp",
+          "field": "MaxWidth"
+        },
+        {
+          "property": "maxHeight",
+          "kind": "dp",
+          "field": "MaxHeight"
+        },
+        {
+          "property": "marginTop",
+          "kind": "signedDp",
+          "field": "Margin.Top"
+        },
+        {
+          "property": "marginBottom",
+          "kind": "signedDp",
+          "field": "Margin.Bottom"
+        },
+        {
+          "property": "marginStart",
+          "kind": "signedDp",
+          "field": "Margin.Left",
+          "mirrored": true,
+          "equal": "Margin.Right"
+        },
+        {
+          "property": "marginEnd",
+          "kind": "signedDp",
+          "field": "Margin.Right",
+          "mirrored": true,
+          "equal": "Margin.Left"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "Padding.Top"
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "Padding.Bottom"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "Padding.Left",
+          "mirrored": true,
+          "equal": "Padding.Right"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "Padding.Right",
+          "mirrored": true,
+          "equal": "Padding.Left"
+        },
+        {
+          "property": "color",
+          "kind": "rgba",
+          "field": "Foreground"
+        },
+        {
+          "property": "fontFamily",
+          "kind": "family",
+          "field": "FontFamily"
+        },
+        {
+          "property": "fontSize",
+          "kind": "positiveDp",
+          "field": "FontSize"
+        },
+        {
+          "property": "fontWeight",
+          "kind": "fontWeight",
+          "field": "FontWeight"
+        },
+        {
+          "property": "fontStyle",
+          "kind": "keyword",
+          "field": "FontStyle",
+          "values": {
+            "Normal": "normal",
+            "Italic": "italic"
+          }
+        },
+        {
+          "property": "letterSpacing",
+          "kind": "length",
+          "field": "CharacterSpacing",
+          "units": [
+            "em"
+          ],
+          "signed": true
+        },
+        {
+          "property": "maxLines",
+          "kind": "positiveInteger",
+          "field": "MaxLines",
+          "skip": [
+            0
+          ]
+        },
+        {
+          "property": "textAlign",
+          "kind": "keyword",
+          "field": "TextAlignment",
+          "values": {
+            "Left": "left",
+            "Right": "right",
+            "Center": "center",
+            "Justify": "justify"
+          }
+        },
+        {
+          "property": "whiteSpace",
+          "kind": "keyword",
+          "field": "TextWrapping",
+          "values": {
+            "NoWrap": "pre",
+            "WrapWholeWords": "pre-wrap",
+            "Wrap": "pre-wrap"
+          }
+        },
+        {
+          "property": "wordBreak",
+          "kind": "keyword",
+          "field": "TextWrapping",
+          "values": {
+            "NoWrap": "normal",
+            "WrapWholeWords": "normal",
+            "Wrap": "normal"
+          }
+        },
+        {
+          "property": "overflowWrap",
+          "kind": "keyword",
+          "field": "TextWrapping",
+          "values": {
+            "NoWrap": "normal",
+            "WrapWholeWords": "normal",
+            "Wrap": "anywhere"
+          }
+        }
+      ]
+    },
+    {
+      "input": "WinUI/Controls.StackPanel",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "Width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "Height"
+        },
+        {
+          "property": "minWidth",
+          "kind": "dp",
+          "field": "MinWidth"
+        },
+        {
+          "property": "minHeight",
+          "kind": "dp",
+          "field": "MinHeight"
+        },
+        {
+          "property": "maxWidth",
+          "kind": "dp",
+          "field": "MaxWidth"
+        },
+        {
+          "property": "maxHeight",
+          "kind": "dp",
+          "field": "MaxHeight"
+        },
+        {
+          "property": "marginTop",
+          "kind": "signedDp",
+          "field": "Margin.Top"
+        },
+        {
+          "property": "marginBottom",
+          "kind": "signedDp",
+          "field": "Margin.Bottom"
+        },
+        {
+          "property": "marginStart",
+          "kind": "signedDp",
+          "field": "Margin.Left",
+          "mirrored": true,
+          "equal": "Margin.Right"
+        },
+        {
+          "property": "marginEnd",
+          "kind": "signedDp",
+          "field": "Margin.Right",
+          "mirrored": true,
+          "equal": "Margin.Left"
+        },
+        {
+          "property": "background",
+          "kind": "rgba",
+          "field": "Background"
+        },
+        {
+          "property": "fillLayers",
+          "kind": "axisGradient",
+          "field": "Background.GradientStops",
+          "coordinates": "unit"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "Padding.Top"
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "Padding.Bottom"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "Padding.Left",
+          "mirrored": true,
+          "equal": "Padding.Right"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "Padding.Right",
+          "mirrored": true,
+          "equal": "Padding.Left"
+        },
+        {
+          "property": "borderColor",
+          "kind": "rgba",
+          "field": "BorderBrush"
+        },
+        {
+          "property": "borderTopWidth",
+          "kind": "dp",
+          "field": "BorderThickness.Top"
+        },
+        {
+          "property": "borderRightWidth",
+          "kind": "dp",
+          "field": "BorderThickness.Right"
+        },
+        {
+          "property": "borderBottomWidth",
+          "kind": "dp",
+          "field": "BorderThickness.Bottom"
+        },
+        {
+          "property": "borderLeftWidth",
+          "kind": "dp",
+          "field": "BorderThickness.Left"
+        },
+        {
+          "property": "borderTopLeftRadius",
+          "kind": "dp",
+          "field": "CornerRadius.TopLeft"
+        },
+        {
+          "property": "borderTopRightRadius",
+          "kind": "dp",
+          "field": "CornerRadius.TopRight"
+        },
+        {
+          "property": "borderBottomRightRadius",
+          "kind": "dp",
+          "field": "CornerRadius.BottomRight"
+        },
+        {
+          "property": "borderBottomLeftRadius",
+          "kind": "dp",
+          "field": "CornerRadius.BottomLeft"
+        },
+        {
+          "property": "gap",
+          "kind": "dp",
+          "field": "Spacing"
+        },
+        {
+          "property": "direction",
+          "kind": "keyword",
+          "field": "Orientation",
+          "values": {
+            "Horizontal": "row",
+            "Vertical": "column"
+          }
+        }
+      ]
+    },
+    {
+      "input": "WinUI/Controls.TextBlock",
+      "writes": [
+        {
+          "property": "width",
+          "kind": "dp",
+          "field": "Width"
+        },
+        {
+          "property": "height",
+          "kind": "dp",
+          "field": "Height"
+        },
+        {
+          "property": "minWidth",
+          "kind": "dp",
+          "field": "MinWidth"
+        },
+        {
+          "property": "minHeight",
+          "kind": "dp",
+          "field": "MinHeight"
+        },
+        {
+          "property": "maxWidth",
+          "kind": "dp",
+          "field": "MaxWidth"
+        },
+        {
+          "property": "maxHeight",
+          "kind": "dp",
+          "field": "MaxHeight"
+        },
+        {
+          "property": "marginTop",
+          "kind": "signedDp",
+          "field": "Margin.Top"
+        },
+        {
+          "property": "marginBottom",
+          "kind": "signedDp",
+          "field": "Margin.Bottom"
+        },
+        {
+          "property": "marginStart",
+          "kind": "signedDp",
+          "field": "Margin.Left",
+          "mirrored": true,
+          "equal": "Margin.Right"
+        },
+        {
+          "property": "marginEnd",
+          "kind": "signedDp",
+          "field": "Margin.Right",
+          "mirrored": true,
+          "equal": "Margin.Left"
+        },
+        {
+          "property": "paddingTop",
+          "kind": "dp",
+          "field": "Padding.Top"
+        },
+        {
+          "property": "paddingBottom",
+          "kind": "dp",
+          "field": "Padding.Bottom"
+        },
+        {
+          "property": "paddingStart",
+          "kind": "dp",
+          "field": "Padding.Left",
+          "mirrored": true,
+          "equal": "Padding.Right"
+        },
+        {
+          "property": "paddingEnd",
+          "kind": "dp",
+          "field": "Padding.Right",
+          "mirrored": true,
+          "equal": "Padding.Left"
+        },
+        {
+          "property": "color",
+          "kind": "rgba",
+          "field": "Foreground"
+        },
+        {
+          "property": "fontFamily",
+          "kind": "family",
+          "field": "FontFamily"
+        },
+        {
+          "property": "fontSize",
+          "kind": "positiveDp",
+          "field": "FontSize"
+        },
+        {
+          "property": "fontWeight",
+          "kind": "fontWeight",
+          "field": "FontWeight"
+        },
+        {
+          "property": "fontStyle",
+          "kind": "keyword",
+          "field": "FontStyle",
+          "values": {
+            "Normal": "normal",
+            "Italic": "italic"
+          }
+        },
+        {
+          "property": "letterSpacing",
+          "kind": "length",
+          "field": "CharacterSpacing",
+          "units": [
+            "em"
+          ],
+          "signed": true
+        },
+        {
+          "property": "maxLines",
+          "kind": "positiveInteger",
+          "field": "MaxLines",
+          "skip": [
+            0
+          ]
+        },
+        {
+          "property": "textAlign",
+          "kind": "keyword",
+          "field": "TextAlignment",
+          "values": {
+            "Left": "left",
+            "Right": "right",
+            "Center": "center",
+            "Justify": "justify"
+          }
+        },
+        {
+          "property": "whiteSpace",
+          "kind": "keyword",
+          "field": "TextWrapping",
+          "values": {
+            "NoWrap": "pre",
+            "WrapWholeWords": "pre-wrap",
+            "Wrap": "pre-wrap"
+          }
+        },
+        {
+          "property": "wordBreak",
+          "kind": "keyword",
+          "field": "TextWrapping",
+          "values": {
+            "NoWrap": "normal",
+            "WrapWholeWords": "normal",
+            "Wrap": "normal"
+          }
+        },
+        {
+          "property": "overflowWrap",
+          "kind": "keyword",
+          "field": "TextWrapping",
+          "values": {
+            "NoWrap": "normal",
+            "WrapWholeWords": "normal",
+            "Wrap": "anywhere"
+          }
+        }
+      ]
     },
     {
       "input": "WinUI/UIElement.CenterPoint",
@@ -24825,6 +27605,118 @@
       ]
     },
     {
+      "input": "iOS/QuartzCore.CATransform3D.m11",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m11",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m12",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m12",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m13",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m13",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m14",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m14",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m21",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m21",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m22",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m22",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m23",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m23",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m24",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m24",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m31",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m31",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m32",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m32",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m33",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m33",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m34",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m34",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m41",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m41",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m42",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m42",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m43",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m43",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/QuartzCore.CATransform3D.m44",
+      "property": "transform",
+      "kind": "appleTransform3D",
+      "part": "m44",
+      "groupUnresolved": true
+    },
+    {
       "input": "iOS/SwiftUI.AsyncImage.init(url:scale:)",
       "writes": [
         {
@@ -25714,6 +28606,146 @@
       "modifier": "inner-first"
     },
     {
+      "input": "iOS/SwiftUICore.ColorMatrix.a1",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "a1",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.a2",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "a2",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.a3",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "a3",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.a4",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "a4",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.a5",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "a5",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.b1",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "b1",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.b2",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "b2",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.b3",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "b3",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.b4",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "b4",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.b5",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "b5",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.g1",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "g1",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.g2",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "g2",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.g3",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "g3",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.g4",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "g4",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.g5",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "g5",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.r1",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "r1",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.r2",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "r2",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.r3",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "r3",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.r4",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "r4",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/SwiftUICore.ColorMatrix.r5",
+      "property": "filter",
+      "kind": "appleColorMatrix",
+      "part": "r5",
+      "groupUnresolved": true
+    },
+    {
       "input": "iOS/SwiftUICore.FillStyle.isAntialiased",
       "property": "edgeRendering",
       "kind": "keyword",
@@ -25765,6 +28797,12 @@
       "input": "iOS/SwiftUICore.GraphicsContext.Filter.luminanceToAlpha",
       "property": "filter",
       "kind": "luminanceFilter"
+    },
+    {
+      "input": "iOS/SwiftUICore.GraphicsContext.addFilter(_:options:)",
+      "property": "filter",
+      "kind": "contextFilter",
+      "modifier": "outer-first"
     },
     {
       "input": "iOS/SwiftUICore.HStack.init(alignment:spacing:content:)",
@@ -26071,6 +29109,54 @@
       }
     },
     {
+      "input": "iOS/SwiftUICore.Path.cgPath",
+      "writes": [
+        {
+          "property": "pathData",
+          "kind": "cgPathElements"
+        }
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.Path.init(ellipseIn:)",
+      "writes": [
+        {
+          "property": "pathData",
+          "kind": "applePathRect",
+          "field": "rect",
+          "geometry": "ellipse"
+        }
+      ],
+      "required": [
+        "rect"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.Path.trimmedPath(from:to:)",
+      "writes": [
+        {
+          "property": "pathTrimStart",
+          "kind": "pathTrim",
+          "fields": {
+            "from": "from",
+            "to": "to"
+          }
+        },
+        {
+          "property": "pathTrimEnd",
+          "kind": "pathTrim",
+          "fields": {
+            "from": "from",
+            "to": "to"
+          }
+        }
+      ],
+      "required": [
+        "from",
+        "to"
+      ]
+    },
+    {
       "input": "iOS/SwiftUICore.PinnedScrollableViews.sectionFooters",
       "on": "sectionFooter",
       "writes": [
@@ -26150,6 +29236,105 @@
       ],
       "noEffect": [
         false
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.ProjectionTransform.m11",
+      "property": "transform",
+      "kind": "appleProjection",
+      "part": "m11",
+      "groupUnresolved": true,
+      "also": [
+        "transformOriginX",
+        "transformOriginY"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.ProjectionTransform.m12",
+      "property": "transform",
+      "kind": "appleProjection",
+      "part": "m12",
+      "groupUnresolved": true,
+      "also": [
+        "transformOriginX",
+        "transformOriginY"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.ProjectionTransform.m13",
+      "property": "transform",
+      "kind": "appleProjection",
+      "part": "m13",
+      "groupUnresolved": true,
+      "also": [
+        "transformOriginX",
+        "transformOriginY"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.ProjectionTransform.m21",
+      "property": "transform",
+      "kind": "appleProjection",
+      "part": "m21",
+      "groupUnresolved": true,
+      "also": [
+        "transformOriginX",
+        "transformOriginY"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.ProjectionTransform.m22",
+      "property": "transform",
+      "kind": "appleProjection",
+      "part": "m22",
+      "groupUnresolved": true,
+      "also": [
+        "transformOriginX",
+        "transformOriginY"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.ProjectionTransform.m23",
+      "property": "transform",
+      "kind": "appleProjection",
+      "part": "m23",
+      "groupUnresolved": true,
+      "also": [
+        "transformOriginX",
+        "transformOriginY"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.ProjectionTransform.m31",
+      "property": "transform",
+      "kind": "appleProjection",
+      "part": "m31",
+      "groupUnresolved": true,
+      "also": [
+        "transformOriginX",
+        "transformOriginY"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.ProjectionTransform.m32",
+      "property": "transform",
+      "kind": "appleProjection",
+      "part": "m32",
+      "groupUnresolved": true,
+      "also": [
+        "transformOriginX",
+        "transformOriginY"
+      ]
+    },
+    {
+      "input": "iOS/SwiftUICore.ProjectionTransform.m33",
+      "property": "transform",
+      "kind": "appleProjection",
+      "part": "m33",
+      "groupUnresolved": true,
+      "also": [
+        "transformOriginX",
+        "transformOriginY"
       ]
     },
     {
@@ -29537,6 +32722,27 @@
       }
     },
     {
+      "input": "iOS/UIKit.NSShadow.shadowBlurRadius",
+      "property": "textShadow",
+      "kind": "appleTextShadow",
+      "part": "shadowBlurRadius",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/UIKit.NSShadow.shadowColor",
+      "property": "textShadow",
+      "kind": "appleTextShadow",
+      "part": "shadowColor",
+      "groupUnresolved": true
+    },
+    {
+      "input": "iOS/UIKit.NSShadow.shadowOffset",
+      "property": "textShadow",
+      "kind": "appleTextShadow",
+      "part": "shadowOffset",
+      "groupUnresolved": true
+    },
+    {
       "input": "iOS/UIKit.NSStringDrawingOptions.truncatesLastVisibleLine",
       "writes": [
         {
@@ -29930,6 +33136,56 @@
       "on": "title"
     },
     {
+      "input": "iOS/UIKit.UIBezierPath.cgPath",
+      "writes": [
+        {
+          "property": "pathData",
+          "kind": "cgPathElements"
+        }
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIBezierPath.init(cgPath:)",
+      "writes": [
+        {
+          "property": "pathData",
+          "kind": "cgPathElements",
+          "field": "cgPath"
+        }
+      ],
+      "required": [
+        "cgPath"
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIBezierPath.init(ovalIn:)",
+      "writes": [
+        {
+          "property": "pathData",
+          "kind": "applePathRect",
+          "field": "rect",
+          "geometry": "ellipse"
+        }
+      ],
+      "required": [
+        "rect"
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIBezierPath.init(rect:)",
+      "writes": [
+        {
+          "property": "pathData",
+          "kind": "applePathRect",
+          "field": "rect",
+          "geometry": "rectangle"
+        }
+      ],
+      "required": [
+        "rect"
+      ]
+    },
+    {
       "input": "iOS/UIKit.UIBezierPath.lineCapStyle",
       "property": "strokeLineCap",
       "kind": "keyword",
@@ -29958,6 +33214,34 @@
       "input": "iOS/UIKit.UIBezierPath.miterLimit",
       "property": "strokeMiterlimit",
       "kind": "nonnegative"
+    },
+    {
+      "input": "iOS/UIKit.UIBezierPath.setLineDash(_:count:phase:)",
+      "writes": [
+        {
+          "property": "strokeDashArray",
+          "kind": "bezierDash",
+          "fields": {
+            "pattern": "pattern",
+            "count": "count",
+            "phase": "phase"
+          }
+        },
+        {
+          "property": "strokeDashOffset",
+          "kind": "bezierDash",
+          "fields": {
+            "pattern": "pattern",
+            "count": "count",
+            "phase": "phase"
+          }
+        }
+      ],
+      "required": [
+        "pattern",
+        "count",
+        "phase"
+      ]
     },
     {
       "input": "iOS/UIKit.UIBezierPath.usesEvenOddFillRule",
@@ -33352,6 +36636,53 @@
       }
     },
     {
+      "input": "macOS/AppKit.NSGraphicsContext.compositingOperation",
+      "property": "blendMode",
+      "kind": "keyword",
+      "values": {
+        "clear": "clear",
+        "color": "color",
+        "colorBurn": "color-burn",
+        "colorDodge": "color-dodge",
+        "copy": "source",
+        "darken": "darken",
+        "destinationAtop": "destination-atop",
+        "destinationIn": "destination-in",
+        "destinationOut": "destination-out",
+        "destinationOver": "destination-over",
+        "difference": "difference",
+        "exclusion": "exclusion",
+        "hardLight": "hard-light",
+        "hue": "hue",
+        "lighten": "lighten",
+        "luminosity": "luminosity",
+        "multiply": "multiply",
+        "overlay": "overlay",
+        "plusDarker": "plus-darker",
+        "plusLighter": "plus-lighter",
+        "saturation": "saturation",
+        "screen": "screen",
+        "softLight": "soft-light",
+        "sourceAtop": "source-atop",
+        "sourceIn": "source-in",
+        "sourceOut": "source-out",
+        "sourceOver": "normal",
+        "xor": "xor"
+      }
+    },
+    {
+      "input": "macOS/AppKit.NSGraphicsContext.imageInterpolation",
+      "property": "imageSampling",
+      "kind": "keyword",
+      "values": {
+        "default": "auto",
+        "none": "pixelated",
+        "low": "smooth",
+        "medium": "smooth",
+        "high": "high-quality"
+      }
+    },
+    {
       "input": "macOS/AppKit.NSGridCell.customPlacementConstraints",
       "property": "edgeConstraint",
       "kind": "viewConstraints",
@@ -33807,6 +37138,27 @@
           "partial": true
         }
       ]
+    },
+    {
+      "input": "macOS/AppKit.NSShadow.shadowBlurRadius",
+      "property": "textShadow",
+      "kind": "appleTextShadow",
+      "part": "shadowBlurRadius",
+      "groupUnresolved": true
+    },
+    {
+      "input": "macOS/AppKit.NSShadow.shadowColor",
+      "property": "textShadow",
+      "kind": "appleTextShadow",
+      "part": "shadowColor",
+      "groupUnresolved": true
+    },
+    {
+      "input": "macOS/AppKit.NSShadow.shadowOffset",
+      "property": "textShadow",
+      "kind": "appleTextShadow",
+      "part": "shadowOffset",
+      "groupUnresolved": true
     },
     {
       "input": "macOS/AppKit.NSSlider.numberOfTickMarks",

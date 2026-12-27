@@ -1,6 +1,8 @@
 // Conversions of Android view attributes and Jetpack Compose inputs.
 import assert from "node:assert/strict";
 import test from "node:test";
+import "./android-members.test.mts";
+import "./android-drawable-fields.test.mts";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import inputs from "../../rules/input/native-inputs/android.v1.json" with { type: "json" };
 import named from "../../rules/input/native-values/android.v1.json" with { type: "json" };

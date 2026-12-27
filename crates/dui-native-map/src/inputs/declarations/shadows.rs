@@ -3,6 +3,12 @@
 use super::*;
 use crate::foundation::color::{hex, rgba_bytes};
 
+pub(super) const UNRESOLVED: &str = "Incomplete, ambiguous or invalid native text shadow";
+
+pub(super) fn one_source(kind: &str) -> bool {
+    matches!(kind, "androidShadow" | "reactNativeShadow" | "labelShadow")
+}
+
 fn layer(x: &F, y: &F, blur: f64, unit: &str, ink: Option<&F>) -> Option<F> {
     if !blur.is_finite() || blur < 0. {
         return None;
@@ -83,6 +89,9 @@ pub(super) fn fields(kind: &str, entries: &[F]) -> Option<F> {
     let unit = if kind == "androidShadow" { "px" } else { "dp" };
     for entry in entries {
         let part = entry.string("part")?;
+        if kind == "reactNativeShadow" && !matches!(part, "color" | "offset" | "blur") {
+            return None;
+        }
         let valid = if part == "color" {
             !entry.has("unit")
         } else {

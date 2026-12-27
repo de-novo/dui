@@ -440,7 +440,17 @@
           "as": "material.CircleAvatar.radius",
           "on": "overlay",
           "inputs": [
-            "material.InkResponse.radius"
+            "material.Checkbox.splashRadius",
+            "material.CheckboxListTile.splashRadius",
+            "material.CheckboxThemeData.splashRadius",
+            "material.InkResponse.radius",
+            "material.Radio.splashRadius",
+            "material.RadioListTile.splashRadius",
+            "material.RadioThemeData.splashRadius",
+            "material.Switch.splashRadius",
+            "material.SwitchListTile.splashRadius",
+            "material.SwitchThemeData.splashRadius",
+            "widgets.ToggleablePainter.splashRadius"
           ]
         },
         {
@@ -2825,6 +2835,13 @@
           "on": "offLabel",
           "inputs": [
             "cupertino.CupertinoSwitch.offLabelColor"
+          ]
+        },
+        {
+          "as": "painting.TextStyle.color",
+          "on": "onLabel",
+          "inputs": [
+            "cupertino.CupertinoSwitch.onLabelColor"
           ]
         },
         {

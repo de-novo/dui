@@ -1,7 +1,9 @@
 // Android attributes whose meaning comes from the other views, the window or a file.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { convertCase } from "./surroundings-proofs.mjs";
+import { convertCase, problemOf, readSurroundings } from "./surroundings-proofs.mjs";
+import { androidPartRules } from "../../adapters/native-map/android-parts.mjs";
+import { surroundingRule } from "../../adapters/native-map/surroundings.mjs";
 
 const named = ([path, ...more]) => [path.includes(".") ? path : `R.attr.${path}`, ...more];
 const convert = (facts, around = []) => convertCase({ platform: "Android", facts: facts.map(named), around: around.map(named) });
@@ -87,4 +89,25 @@ test("a line reaches up and down as far as the font of the user's language", () 
   assert.deepEqual(values(strut({ ascent: 8, descent: 3 })), []);
   assert.match(reason(strut()), /do not include font\.localeMetrics$/);
   assert.match(reason(strut({ ascent: 12, descent: 4 }, null)), /do not include font\.metrics$/);
+});
+
+// Replay the existing recorded SDK results, including omitted input and
+// measurement controls. The same bar rule also serves Flutter overlays.
+test("Android part replay matches every recorded declaration and omission", () => {
+  const operations = new Set([...Object.keys(androidPartRules), "barBackground", "barDivider", "behindWindow", "splitBar", "rightToLeft"]);
+  const seen = new Set();
+  for (const file of ["android.json", "flutter.json"]) {
+    const { platform, cases } = readSurroundings(file);
+    for (const entry of cases) {
+      const inputs = Object.entries(entry.proves).filter(([, input]) => operations.has(surroundingRule(platform, input)?.by));
+      if (!inputs.length) continue;
+      const sdk = { platform, ...entry };
+      assert.deepEqual(convertCase(sdk), entry.gives, JSON.stringify(entry.facts));
+      for (const [place, input] of inputs) {
+        assert.equal(problemOf(sdk, place), undefined, input);
+        seen.add(surroundingRule(platform, input).by);
+      }
+    }
+  }
+  assert.deepEqual(seen, operations);
 });

@@ -5,12 +5,16 @@ use serde::Deserialize;
 
 mod catalog;
 mod groups;
+mod projection;
 mod rejected;
 mod shadows;
 mod sources;
+mod typed;
 mod values;
 mod winners;
 mod write;
+
+pub use typed::AREA;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -44,6 +48,10 @@ impl Action {
             Self::Mirror => winners::mirror(input),
         }
     }
+}
+
+pub(crate) fn defining_rule(input: &str) -> Option<&'static crate::foundation::rules::Rule> {
+    catalog::lookup(input)
 }
 
 fn position(index: usize) -> Option<F> {

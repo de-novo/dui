@@ -32,19 +32,18 @@ fn axes(kind: &str, v: &F) -> Option<F> {
     })
 }
 
-fn clip(v: &F, uniform: bool) -> Option<F> {
+fn clip(v: &F, uniform: Option<f64>) -> Option<F> {
     const CORNERS: [&str; 4] = ["topLeft", "topRight", "bottomRight", "bottomLeft"];
-    if !uniform && v.pairs().len() != CORNERS.len() * 2 {
+    if uniform.is_none() && v.pairs().len() != CORNERS.len() * 2 {
         return None;
     }
     let mut round = F::object([]);
     for corner in CORNERS {
         let radius = |axis: &str| {
-            let arg = if uniform {
-                v
-            } else {
-                v.at(&format!("{corner}{axis}"))
-            };
+            if let Some(n) = uniform {
+                return Some(length(n, "dp"));
+            }
+            let arg = v.at(&format!("{corner}{axis}"));
             let n = number(arg.at("value"))?;
             (arg.string("unit") == Some("dp") && n >= 0.).then(|| length(n, "dp"))
         };
@@ -86,22 +85,32 @@ fn dashes(v: &F, unit: Option<&str>) -> Option<F> {
 }
 
 pub(super) fn convert(input: &F) -> Option<F> {
-    let kind = input.string("kind")?;
-    let v = input.field("value")?;
-    let unit = input.string("unit");
+    bound(input.string("kind")?, input)
+}
+
+pub(super) fn bound(kind: &str, input: &F) -> Option<F> {
+    if kind == "dashes" && yes(input, "invalid") {
+        return None;
+    }
+    read(kind, input.field("value")?, input.string("unit"))
+}
+
+pub(super) fn read(kind: &str, v: &F, unit: Option<&str>) -> Option<F> {
     match kind {
         "cssShadows" | "flutterShadows" | "composeShadow" | "attributedShadow" => {
             shadows::direct(kind, v, unit?)
         }
         "translate" | "scale" | "alignmentPosition" => axes(kind, v),
-        "cornerClip" => clip(v, false),
-        "roundedClip" => clip(input, true),
-        "dashes" if yes(input, "invalid") => None,
+        "cornerClip" => clip(v, None),
+        "roundedClip" if unit == Some("dp") => clip(v, Some(number(v).filter(|n| *n >= 0.)?)),
         "dashes" => dashes(v, unit),
         "flutterBlurRadius" if unit == Some("dp") => {
             let n = number(v).filter(|n| *n >= 0.)?;
             // Flutter converts a positive radius to sigma. The model stores twice sigma.
             let blur = if n > 0. { 2. * (n * 0.57735 + 0.5) } else { 0. };
+            if !blur.is_finite() {
+                return None;
+            }
             Some(F::object([
                 ("kind", text("length")),
                 ("value", F::numeric(blur)),

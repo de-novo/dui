@@ -1,9 +1,19 @@
 //! GTK sizes come from font and widget measurements. Where the toolkit
 //! does not define how children share a shortage, keep the missing fact.
 use super::*;
+mod selectors;
+mod setters;
+#[cfg(test)]
+mod tests;
+mod values;
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Kind {
+    Selectors,
+    Setters,
+    EnumPaths,
+    Values,
+    FontParts,
     Characters,
     Lines,
     Group,
@@ -229,6 +239,11 @@ fn characters(v: &F) -> F {
 pub(super) fn read(kind: Kind, v: &F) -> Result<F> {
     let at = |k: &str| val(v, k);
     match kind {
+        Kind::Selectors => selectors::matching(v),
+        Kind::Setters => setters::plan(v),
+        Kind::EnumPaths => Ok(values::paths()),
+        Kind::Values => Ok(values::values(v)),
+        Kind::FontParts => values::hidden(v),
         Kind::Characters => Ok(characters(v)),
         Kind::Group => group(v),
         Kind::Cells => cells(v),

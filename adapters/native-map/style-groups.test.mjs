@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { convertNativeStyles, inputWrites } from "./style-facts.mjs";
+import { call, registeredValue, rustValue } from "./rust.mts";
 
 const source = (line) => ({ syntax: "inline", text: "影", location: { file: "画", line, column: 1, start: 0, end: 3 } });
 const fact = (input, value, unit, line = 1) => {
@@ -108,4 +109,123 @@ test("registry precedence, direction and the last context assignment are preserv
     const offset = fact(platform + "/SwiftUICore.View.offset(x:y:)", { x: { value: -1, unit: "dp" }, y: { value: 0, unit: "dp" } });
     assert.equal(only([offset]).operations[0].translate.x.value, -1);
   }
+});
+
+test("label shadow joins retain the original objects and distinguish missing ink from a clear", () => {
+  const color = fact("iOS/UIKit.UILabel.shadowColor", ink, undefined, 1);
+  const offset = fact("iOS/UIKit.UILabel.shadowOffset", { width: -2, height: 0 }, "dp", 2);
+  assert.ok(convertNativeStyles([color, offset]).every((row) => row.unresolvedStyle));
+  const joined = source(5);
+  joined.self = joined;
+  const calls = [];
+  const merge = (origins) => { calls.push(origins); return joined; };
+  const [row] = convertNativeStyles([color, offset], merge);
+  assert.equal(row.style.from, joined);
+  assert.equal(row.index, 1);
+  assert.equal(calls[0][0], color.from);
+  assert.equal(calls[0][1], offset.from);
+  assert.equal(row.style.value.layers[0].x.value, -2);
+  assert.ok(convertNativeStyles([color, color, offset], merge).every((r) => r.unresolvedStyle));
+  assert.equal(calls.length, 1);
+  for (const value of [undefined, NaN, Infinity, false]) {
+    assert.ok(convertNativeStyles([{ ...color, value }, offset], merge).every((r) => r.unresolvedStyle));
+  }
+  assert.equal(calls.length, 5);
+  assert.deepEqual(convertNativeStyles([{ ...color, value: null }, offset], merge)[0].style.value.layers, []);
+});
+
+test("declared parts retain last origins, opaque replaced scalars and named stretch keys", () => {
+  const opaque = {};
+  opaque.self = opaque;
+  const css = fact("GTK/Gtk.opacity", opaque);
+  const last = fact("GTK/Gtk.opacity", 0, undefined, 3);
+  const [row] = convertNativeStyles([css, fact("GTK/Widget.opacity", 0.6), last]);
+  assert.equal(row.style.from, last.from);
+  assert.equal(row.style.value.value, 0);
+  const named = fact("GTK/TextTag.stretch", { toString: () => "extra-condensed", opaque });
+  assert.deepEqual(only([named]).axes, [{ tag: "wdth", value: 62.5, origin: "explicit" }]);
+  for (const value of [undefined, "unknown", false]) {
+    assert.ok(convertNativeStyles([{ ...named, value }])[0].unresolvedStyle);
+  }
+});
+
+test("registered values and bound declaration writes agree on real SDK inputs", () => {
+  const dp = (value) => ({ value, unit: "dp" });
+  const corners = Object.fromEntries(["topLeft", "topRight", "bottomRight", "bottomLeft"]
+    .flatMap((corner, n) => [[corner + "X", dp(n)], [corner + "Y", dp(n + 1)]]));
+  for (const [kind, input, index, value, unit] of [
+    ["alignmentPosition", "Flutter/widgets.Image.alignment", 0, { x: { value: -1 }, y: { value: 1 } }],
+    ["cornerClip", "Flutter/widgets.ClipRRect.borderRadius", 0, corners],
+    ["flutterBlurRadius", "Flutter/painting.BoxDecoration.boxShadow", 2, 3, "dp"],
+    ["flutterShadows", "Flutter/painting.TextStyle.shadows", undefined, [{ offset: { dx: 0, dy: 2 }, color: ink, blurSigma: 2 }], "dp"],
+    ["attributedShadow", "iOS/UIKit.NSAttributedString.Key.shadow", undefined, { shadowOffset: { width: 2, height: 1 }, shadowColor: ink, shadowBlurRadius: 3 }, "dp"],
+    ["cssShadows", "GTK/Gtk.text-shadow", undefined, [{ x: 0, y: 0, blur: 3 }], "px"],
+    ["roundedClip", "macOS/SwiftUICore.View.cornerRadius(_:antialiased:)", 0, 3, "dp"],
+    ["translate", "iOS/SwiftUICore.View.offset(x:y:)", 0, { x: dp(0), y: dp(-3) }],
+  ]) {
+    assert.equal(registeredValue(kind), true, kind);
+    const write = (arg) => call({ reader: { op: "declaration", action: "write" }, value: { input, index, value: arg, unit } });
+    assert.deepEqual(rustValue(kind, value, unit), write(value).style.value, input);
+    for (const bad of [undefined, null, false]) {
+      assert.equal(rustValue(kind, bad, unit), undefined, input);
+      assert.equal(write(bad), null, input);
+    }
+  }
+});
+
+test("tint mode uses only the owning class and does not consume the tint argument", () => {
+  const tint = fact("Android/R.attr.tint", ink);
+  tint.from.self = tint.from;
+  assert.equal(registeredValue("owner"), false);
+  for (const [owner, mode] of [["ImageButton", "source-atop"], ["vector", "source-in"]]) {
+    const rows = convertNativeStyles([{ ...tint, owner }]);
+    assert.deepEqual(rows.map(({ style }) => [style.property, style.value]), [
+      ["contentTintColor", { kind: "color", value: "#0001feff" }],
+      ["contentTintMode", { kind: "keyword", value: mode }],
+    ]);
+    for (const row of rows) assert.equal(row.style.from, tint.from);
+  }
+  const opaque = { toString: () => "ImageView" };
+  opaque.self = opaque;
+  for (const owner of [undefined, null, false, opaque, "imageview", "source-in", "unknown"]) {
+    const rows = convertNativeStyles([{ ...tint, owner }]);
+    assert.equal(rows.length, 3);
+    assert.equal(rows[0].style.value.value, "#0001feff");
+    assert.equal(rows[1].style.property, "contentTintMode");
+    assert.equal(rows[1].style.value.kind, "unresolved");
+    assert.equal(rows[1].style.from, tint.from);
+    assert.deepEqual(rows[2].properties, ["contentTintMode"]);
+    assert.match(rows[2].unresolvedStyle.reason, /owning view class/);
+  }
+  const [wrong] = convertNativeStyles([{ ...tint, value: "vector", owner: "ImageView" }]);
+  assert.ok(wrong.unresolvedStyle);
+});
+
+test("React Native text shadow keeps host order and joins only explicitly related sources", () => {
+  const base = "ReactNative/TextStyle.textShadow";
+  const color = fact(base + "Color", ink, undefined, 1);
+  const offset = fact(base + "Offset", { width: -2, height: 0 }, "dp", 2);
+  const radius = fact(base + "Radius", 3, "dp", 3);
+  const parts = [radius, offset, color];
+  const joined = source(10);
+  joined.self = joined;
+  const calls = [];
+  const join = (origins) => { calls.push(origins); return joined; };
+  assert.ok(convertNativeStyles(parts).every((row) => row.unresolvedStyle));
+  const [row] = convertNativeStyles(parts, join);
+  assert.equal(row.index, 2);
+  assert.equal(row.style.from, joined);
+  assert.equal(row.style.value.layers[0].blur.value, 3);
+  parts.forEach((part, i) => assert.equal(calls[0][i], part.from));
+  const same = parts.map((part) => ({ ...part, from: source(5) }));
+  assert.equal(convertNativeStyles(same)[0].style.from, same[0].from);
+  for (const invalid of [[...parts, color], [{ ...radius, unit: "px" }, offset, color]]) {
+    assert.ok(convertNativeStyles(invalid, join).every((item) => item.unresolvedStyle));
+  }
+  assert.equal(calls.length, 1);
+  for (const value of [undefined, null, [0, 0, 0, 256]]) {
+    assert.ok(convertNativeStyles([radius, offset, { ...color, value }], join).every((item) => item.unresolvedStyle));
+  }
+  assert.equal(calls.length, 4);
+  assert.ok(convertNativeStyles(parts, () => undefined).every((item) => item.unresolvedStyle));
 });

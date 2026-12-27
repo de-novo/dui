@@ -2,7 +2,7 @@
 // modifier order, resource resolution and source locations. Never evaluate text.
 import { chosen, optional, argumentsOf, argumentOf, decision } from "./style-bindings.mjs";
 import { resolve } from "./style-resolution.mjs";
-import { call, registeredValue, rustValue } from "./rust.mts";
+import { call, rustValue } from "./rust.mts";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import { shapeDeclaration, outlineGap, SHAPE_KINDS, inputGroups, definingInput } from "./inputs.mts";
 import { groups as drawingGroups } from "./drawing.mts";
@@ -37,18 +37,20 @@ export function axisGradient(value, coordinates, { isMask = false } = {}) {
 
 // Keep callback-driven platform readers lazy. Never serialize an opaque
 // SDK argument before a reader has requested its concrete value.
-function convertValue(kind, value, unit, options, selection) {
+function convertValue(kind, value, unit, options, selection, observation) {
   const { direction, swapSides = true, yAxis } = options;
   const binding = { ...selection, direction, swapSides: !!swapSides, yAxis };
   if (SHAPE_KINDS.has(kind)) return shapeDeclaration(kind, value, unit, options, binding);
-  if (kind === "owner") return declaration("write", { ...binding, owner: options.owner }) ?? undefined;
+  if (observation) return declaration("write", { ...binding, ...observation }) ?? undefined;
   if (["composeShadow", "flutterShadows", "cssShadows", "attributedShadow"].includes(kind))
     return declaration("write", { ...binding, value, unit }, shadowField) ?? undefined;
   const android = ANDROID_KINDS.has(kind);
   const view = VIEW_KINDS.has(kind);
-  if (registeredValue(kind) || options.values || !(android || view)) {
+  // Android readers still need observed siblings, owner and direction.
+  // Try exact registry constants first, then request only the needed facts.
+  if (options.values || !(android || view)) {
     const invalid = kind === "dashes" && typeof value === "number" && !Number.isFinite(value);
-    const answer = declaration("write", { ...binding, value, unit, invalid });
+    const answer = declaration("write", { ...binding, value, unit, invalid, constantsOnly: android || view || undefined });
     if (answer?.skip) return NOTHING;
     if (!answer?.delegate) return answer ?? undefined;
   }
@@ -114,7 +116,7 @@ function convertCompound(rule, fact) {
     const result = convertValue(write.kind, value, unit, {
       ...write, siblings: fact.siblings, direction: fact.direction, swapSides: fact.swapSides,
       size: fact.size, yAxis: fact.yAxis, owner: fact.owner, container: fact.container, parent: fact.parent,
-    }, { input: rule.input, index, choice: write.choice });
+    }, { input: rule.input, index, choice: write.choice }, step.observation);
     if (result?.style) {
       steps.push({ effective: true, property: result.style.property, precedence: result.precedence, default: result.default });
       if (result.default) result.precedence = -Infinity;
@@ -185,16 +187,19 @@ export function convertNativeStyle({ platform, path, value, unit, from, owner, c
 
 function groupedStyle(entries, sourceForGroup) {
   const { kind, input } = entries[0].rule;
-  const parts = entries.map(({ fact: { value, unit }, rule: { part, values } }) => {
-    // A superseded scalar can be an opaque SDK object. Do not serialize it.
-    const structured = part === "*" || part === "color" || part === "offset";
-    const observed = structured || typeof value === "number" ? value : undefined;
-    const item = { part, value: observed, ...(unit === undefined ? {} : { unit }) };
-    if (part === "color" && value === null) item.clear = true;
-    if (values) Object.assign(item, { values, key: String(value) });
+  const parts = entries.map(({ fact: { value, unit }, rule, observe }) => {
+    // Never serialize a superseded opaque scalar. Only the host can
+    // distinguish explicit nil from a non-finite number before JSON.
+    const structured = observe === "record" || (!observe && ["color", "offset"].includes(rule.part));
+    const item = observe ? { input: rule.input } : { part: rule.part };
+    if (structured || typeof value === "number") item.value = value;
+    if (unit !== undefined) item.unit = unit;
+    if (observe === "named") item.key = String(value);
+    if (observe && value === null) item.isNull = true;
     return item;
   });
-  const plan = declaration("group", { input, kind, entries: parts }, kind.endsWith("Shadow") ? shadowField : undefined);
+  const members = entries[0].observe ? { facts: parts } : { entries: parts };
+  const plan = declaration("group", { input, kind, ...members }, kind.endsWith("Shadow") ? shadowField : undefined);
   if (!plan) return;
   const from = sourceForGroup ? sourceForGroup(entries.map(({ fact }) => fact.from)) : entries[plan.source].fact.from;
   if (!from || !plan.style) return;
@@ -205,15 +210,12 @@ function groupedStyle(entries, sourceForGroup) {
 // Groups whose parts are separate properties and whose combiner returns the styles alone.
 const PROPERTY_GROUPS = { ...inputGroups, ...ANDROID_GROUPS, ...RELATIVE_GROUPS, ...drawingGroups((...args) => convertAndroid(...args)) };
 const GROUPS = {
-  fontAxisSet: [groupedStyle, "A font variation axis is invalid"],
+  ...Object.fromEntries(call({ kind: "$declarationGroups" }).map(([kind, reason]) => [kind, [groupedStyle, reason]])),
   androidShadow: [groupedStyle, "Incomplete, ambiguous or invalid native text shadow"],
-  reactNativeShadow: [groupedStyle, "Incomplete, ambiguous or invalid native text shadow"],
-  labelShadow: [groupedStyle, "Incomplete, ambiguous or invalid native text shadow"],
   viewTransform: [
     groupedStyle,
     "Native transform parts are invalid or compose in an undocumented order",
   ],
-  opacityProduct: [groupedStyle, "A native opacity factor is invalid"],
   ...PROPERTY_GROUPS,
 };
 
@@ -278,7 +280,7 @@ export function convertNativeStyles(facts, sourceForGroup, others = []) {
     if (context) fact = { ...fact, value: context.as };
     if (row.group === undefined) return convertNativeStyle(fact, consumed);
     if (!groups.has(row.group)) groups.set(row.group, []);
-    groups.get(row.group).push({ fact, index, rule });
+    groups.get(row.group).push({ fact, index, rule, ...(row.observe && { observe: row.observe }) });
     return [];
   });
   for (const entries of groups.values()) {

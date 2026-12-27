@@ -4,6 +4,7 @@ import { hasArguments, hasOnly, nativeGaps } from "./inputs.mts";
 import { resolve } from "./style-resolution.mjs";
 
 const primitive = (v) => (v !== null && typeof v === "object") || typeof v === "function" || (typeof v === "number" && !Number.isFinite(v)) ? {} : v;
+const ownerName = (owner) => typeof owner === "string" ? owner : undefined;
 const observed = (value) => Array.isArray(value) ? value.map(primitive) : primitive(value);
 const values = (args) => Object.fromEntries(Object.entries(args).map(([k, arg]) => [k, { value: observed(arg?.value) }]));
 
@@ -45,7 +46,7 @@ export function argumentOf(write, bound, fact, side) {
   const sibling = side.changes && fact.direction === undefined && write.equalInput && arg && !write.fields
     ? fact.siblings?.(write.equalInput, { own: true }) : undefined;
   const plan = resolve("argument", {
-    write, args: bound.observed, owner: fact.owner, mirrored: !!side.changes, direction: fact.direction,
+    write, args: bound.observed, owner: ownerName(fact.owner), mirrored: !!side.changes, direction: fact.direction,
     equal: same(bound.args[write.equal]), equalInput: same(sibling),
   });
   if (!plan) return;
@@ -55,4 +56,4 @@ export function argumentOf(write, bound, fact, side) {
   return { value: { ...write.defaults, ...Object.fromEntries(roles) } };
 }
 
-export const decision = (write, args, owner, value, reads) => resolve("decision", { write, args, owner, value: observed(value), reads });
+export const decision = (write, args, owner, value, reads) => resolve("decision", { write, args, owner: ownerName(owner), value: observed(value), reads });

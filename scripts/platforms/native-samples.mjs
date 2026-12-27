@@ -61,6 +61,7 @@ function scalar(write) {
     case "opacity":
     case "number":
       return { value: 0.5 };
+    case "reactNativeAspectRatio":
     case "positive":
     case "uniformScale":
       return { value: 1.5 };
@@ -92,10 +93,13 @@ function scalar(write) {
       return { value: 1 };
     case "maskGlyph":
       return { value: "*" };
+    case "flutterShadows":
+      return { value: [{ offset: { dx: -2, dy: 1 }, color: rgba, blurSigma: 2.5 }], unit: "dp" };
     case "families":
       return { value: ["Noto Sans", "serif"] };
     case "fontFeatures":
       return { value: { smcp: true, ss01: 2 } };
+    case "reactNativeFontAxes":
     case "fontAxes":
       return { value: { wght: 450 } };
     case "fontAxis":
@@ -261,7 +265,6 @@ export function factsFor(entry) {
     const { value, unit } =
       {
         composeShadow: { value: { offset: { x: -2, y: 1 }, color: rgba, blurRadius: 5 }, unit: "px" },
-        flutterShadows: { value: [{ offset: { dx: -2, dy: 1 }, color: rgba, blurSigma: 2.5 }], unit: "dp" },
         cssShadows: { value: [{ x: -2, y: 1, color: rgba, blur: 5 }], unit: "px" },
         attributedShadow: {
           value: { shadowOffset: { width: -2, height: 1 }, shadowColor: rgba, shadowBlurRadius: 5 },

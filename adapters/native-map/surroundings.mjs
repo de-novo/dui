@@ -28,10 +28,11 @@ import { notchRules } from "./drawing.mts";
 import { directionRules } from "./own-direction.mjs";
 import { sixDecimals } from "./rust.mts";
 import { edgeRules } from "./edge-texts.mjs";
-import { gtkDesktopRules } from "./gtk-desktop.mjs";
+import { gtkDesktopRules, gtkValues } from "./gtk-desktop.mjs";
 import { gtkPlaceRules } from "./gtk-places.mjs";
 import { gtkSizeRules } from "./gtk-sizes.mjs";
 import { insetRules } from "./screen-insets.mjs";
+import { display, measurement } from "./placement.mjs";
 import { pairRules } from "./paired-facts.mjs";
 import { scrollRules } from "./scroll-facts.mjs";
 import { withStateBlocks } from "./state-blocks.mjs";
@@ -74,8 +75,12 @@ function fromScreen(platform, around, wanted) {
   const own = around.findLast(({ path }) => wanted.some((name) => facts[name] === path));
   const scale = around.findLast(({ path }) => path === ratio)?.value;
   if (!own || !scale) return;
-  const inPoints = (value) => (typeof value === "number" ? value / scale : Object.fromEntries(Object.entries(value).map(([name, item]) => [name, inPoints(item)])));
-  return { value: inPoints(own.value) };
+  function pixels(value) {
+    if (typeof value === "number") return measurement(value);
+    if (!value || typeof value !== "object") return null;
+    return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, pixels(item)]));
+  }
+  return { value: display("screenPoints", { pixels: pixels(own.value), scale: measurement(scale) }) };
 }
 
 /** What reads the surroundings: the value of the first of some names that the caller gives.
@@ -96,7 +101,7 @@ function reader(platform, given) {
 export function withSurroundings(facts, around = []) {
   const ruleOf = (fact) => surroundingRule(fact.platform, fact.path);
   const held = withStateBlocks(facts, around, (platform) => rules.platforms[platform]?.states);
-  let found = withChosen(held, (platform) => rules.platforms[platform]?.values, (platform) => reader(platform, around));
+  let found = withChosen(gtkValues(held), (platform) => rules.platforms[platform]?.values, (platform) => reader(platform, around));
   for (const rule of new Set(found.map(ruleOf))) {
     // An earlier rule may have changed or dropped a fact of this one.
     const read = found.filter((fact) => !fact.dropped && ruleOf(fact) === rule);

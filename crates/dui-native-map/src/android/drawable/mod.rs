@@ -1,6 +1,7 @@
 //! Validate the entire drawable before returning any requested part.
 //! A bad stroke must not silently leave a plausible fill behind.
 use super::*;
+pub(super) mod fields;
 mod geometry;
 use geometry::Insets;
 

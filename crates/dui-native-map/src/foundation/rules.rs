@@ -161,16 +161,21 @@ impl Rules {
         self.unconverted.get(input).map(String::as_str)
     }
 
-    /// Every kind that a rule or one of its writes names.
+    /// Include list readers and conditional overrides even if no top-level
+    /// declaration uses their kind. All alternatives need a registered reader.
     pub fn kinds(&self) -> impl Iterator<Item = &str> {
         self.rules.values().flat_map(|rule| {
-            let own = rule.kind.as_deref().into_iter();
-            let writes = rule
-                .writes
-                .iter()
-                .flatten()
-                .filter_map(|write| write.field("kind").and_then(FactValue::text));
-            own.chain(writes)
+            let list = rule.rest.get("list").and_then(|v| v.string("kind"));
+            let writes = rule.writes.iter().flatten().flat_map(|write| {
+                let overrides = write
+                    .at("by")
+                    .at("cases")
+                    .pairs()
+                    .iter()
+                    .filter_map(|(_, case)| case.string("kind"));
+                write.string("kind").into_iter().chain(overrides)
+            });
+            rule.kind.as_deref().into_iter().chain(list).chain(writes)
         })
     }
 }
@@ -178,6 +183,22 @@ impl Rules {
 #[cfg(test)]
 mod tests {
     use super::Rules;
+
+    #[test]
+    fn coverage_includes_list_and_conditional_readers() {
+        let table = Rules::from_table(
+            r#"{
+          "entries":[{"input":"sample/compound","list":{"kind":"listKind"},
+            "writes":[{"kind":"base","by":{"cases":{"a":null,"b":{"kind":"other"}}}}]}],
+          "reasons":{}
+        }"#,
+        )
+        .expect("valid table");
+        assert_eq!(
+            table.kinds().collect::<Vec<_>>(),
+            ["listKind", "base", "other"]
+        );
+    }
 
     #[test]
     fn assessed_inputs_keep_their_reason_and_affected_properties() {

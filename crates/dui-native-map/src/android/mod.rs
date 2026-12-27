@@ -16,6 +16,7 @@ mod drawable;
 mod effects;
 mod layers;
 mod layout;
+pub(crate) mod members;
 mod open;
 pub mod selection;
 mod sizing;
@@ -23,7 +24,9 @@ mod sizing;
 mod tests;
 mod tonal;
 pub(crate) use tonal::scheme as tonal_scheme;
+mod typed;
 mod typography;
+pub use typed::AREA;
 
 macro_rules! kinds {
     ($($name:ident),+ $(,)?)=>{
@@ -56,6 +59,8 @@ pub enum Action {
     ResourceDimension,
     Gap,
     Group,
+    DrawableFields,
+    DrawableXml,
     Surface,
     Lightness,
     Scheme,
@@ -80,6 +85,8 @@ impl Action {
             Self::TextSizing => return serde_json::to_vec(&sizing::plan(input)),
             Self::ResourceDimension => input.text().and_then(sizing::resource_dimension),
             Self::Gap => corners::gap(v, input.at("size")).map(text),
+            Self::DrawableFields => drawable::fields::writes(input),
+            Self::DrawableXml => drawable::fields::xml(input),
             Self::Group => layers::group(input.at("entries")),
             Self::Surface => tonal::surface(input),
             Self::Lightness => tonal::lightness(input),
@@ -104,6 +111,17 @@ pub(crate) fn declaration(kind: &str, input: &F) -> Option<F> {
         return value.value(input);
     }
     selection::view(serde_json::from_value(name).ok()?, input)
+}
+
+pub(crate) fn foreground(input: &F) -> Option<F> {
+    if input.has("unit") {
+        return None;
+    }
+    if let Some(solid) = crate::drawing::foreground::solid(&input.at("value").to_json()) {
+        serde_json::from_value(solid).ok()
+    } else {
+        Kind::ComposeBrush.value(input)
+    }
 }
 
 impl Kind {

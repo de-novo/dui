@@ -19623,6 +19623,98 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.bottom",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "textBackgroundHeight",
+    {
+     "kind": "keyword",
+     "value": "line"
+    }
+   ],
+   [
+    "textBackgroundSpreadBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.left",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "textBackgroundHeight",
+    {
+     "kind": "keyword",
+     "value": "line"
+    }
+   ],
+   [
+    "textBackgroundSpreadStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.right",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "textBackgroundHeight",
+    {
+     "kind": "keyword",
+     "value": "line"
+    }
+   ],
+   [
+    "textBackgroundSpreadEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.SpreadValues.top",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "textBackgroundHeight",
+    {
+     "kind": "keyword",
+     "value": "line"
+    }
+   ],
+   [
+    "textBackgroundSpreadTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.ui.text.BackgroundAnnotation.cornerRadius",
   "value": 2,
   "unit": "dp",
@@ -20847,6 +20939,20 @@
   "unresolved": 0
  },
  {
+  "input": "Compose/androidx.compose.ui.text.style.LineHeightStyle.mode",
+  "value": "Fixed",
+  "style": [
+   [
+    "lineHeightMode",
+    {
+     "kind": "keyword",
+     "value": "fixed"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Compose/androidx.compose.ui.text.style.LineHeightStyle.trim",
   "value": "None",
   "style": [
@@ -20862,6 +20968,20 @@
     {
      "kind": "keyword",
      "value": "text text"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.style.TextDecoration.mask",
+  "value": 0,
+  "style": [
+   [
+    "textDecorationLine",
+    {
+     "kind": "keyword",
+     "value": "none"
     }
    ]
   ],
@@ -21171,19 +21291,11 @@
     "lensMagnification",
     {
      "kind": "number",
-     "value": 1
-    }
-   ],
-   [
-    "lensMagnification",
-    {
-     "kind": "unresolved",
-     "text": "sample",
-     "reason": "Not converted here: The wheel magnifies its center row only with useMagnifier"
+     "value": 1.5
     }
    ]
   ],
-  "unresolved": 1
+  "unresolved": 0
  },
  {
   "input": "Flutter/cupertino.CupertinoPicker.offAxisFraction",
@@ -26698,17 +26810,23 @@
  },
  {
   "input": "Flutter/rendering.RenderListWheelViewport.perspective",
-  "value": 1.5,
+  "value": 0.003,
   "style": [
    [
     "wheelPerspective",
     {
      "kind": "number",
-     "value": 1.5
+     "value": 0.003
     }
    ]
   ],
   "unresolved": 0
+ },
+ {
+  "input": "Flutter/rendering.RenderListWheelViewport.perspective",
+  "value": 1.5,
+  "style": [],
+  "unresolved": 1
  },
  {
   "input": "Flutter/rendering.RenderListWheelViewport.renderChildrenOutsideViewport",
@@ -28400,6 +28518,29 @@
  {
   "input": "Flutter/widgets.DefaultTextStyle.style",
   "value": {
+   "backgroundColor": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.DefaultTextStyle.style",
+  "value": {
    "fontSize": {
     "value": 2,
     "unit": "dp"
@@ -28466,6 +28607,83 @@
     {
      "kind": "keyword",
      "value": "Inter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.DefaultTextStyle.style",
+  "value": {
+   "fontFamilyFallback": {
+    "value": [
+     "Noto Sans",
+     "serif"
+    ]
+   }
+  },
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "\"Noto Sans\", serif"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.DefaultTextStyle.style",
+  "value": {
+   "fontFeatures": {
+    "value": {
+     "smcp": true,
+     "ss01": 2
+    }
+   }
+  },
+  "style": [
+   [
+    "fontFeatures",
+    {
+     "kind": "fontFeatures",
+     "settings": [
+      {
+       "tag": "smcp",
+       "value": 1
+      },
+      {
+       "tag": "ss01",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.DefaultTextStyle.style",
+  "value": {
+   "fontVariations": {
+    "value": {
+     "wght": 450
+    }
+   }
+  },
+  "style": [
+   [
+    "fontVariationAxes",
+    {
+     "axes": [
+      {
+       "origin": "explicit",
+       "tag": "wght",
+       "value": 450
+      }
+     ],
+     "kind": "fontVariationAxes"
     }
    ]
   ],
@@ -28564,6 +28782,55 @@
  {
   "input": "Flutter/widgets.DefaultTextStyle.style",
   "value": {
+   "shadows": {
+    "value": [
+     {
+      "offset": {
+       "dx": -2,
+       "dy": 1
+      },
+      "color": [
+       0,
+       1,
+       254,
+       255
+      ],
+      "blurSigma": 2.5
+     }
+    ],
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "textShadow",
+    {
+     "kind": "textShadows",
+     "layers": [
+      {
+       "x": {
+        "value": -2,
+        "unit": "dp"
+       },
+       "y": {
+        "value": 1,
+        "unit": "dp"
+       },
+       "blur": {
+        "value": 5,
+        "unit": "dp"
+       },
+       "color": "#0001feff"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.DefaultTextStyle.style",
+  "value": {
    "decoration": {
     "value": [
      "underline"
@@ -28617,6 +28884,26 @@
     {
      "kind": "keyword",
      "value": "solid"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.DefaultTextStyle.style",
+  "value": {
+   "decorationThickness": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "textDecorationThickness",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],
@@ -29487,17 +29774,23 @@
  },
  {
   "input": "Flutter/widgets.ListWheelScrollView.perspective",
-  "value": 1.5,
+  "value": 0.003,
   "style": [
    [
     "wheelPerspective",
     {
      "kind": "number",
-     "value": 1.5
+     "value": 0.003
     }
    ]
   ],
   "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ListWheelScrollView.perspective",
+  "value": 1.5,
+  "style": [],
+  "unresolved": 1
  },
  {
   "input": "Flutter/widgets.ListWheelScrollView.renderChildrenOutsideViewport",
@@ -29617,17 +29910,23 @@
  },
  {
   "input": "Flutter/widgets.ListWheelViewport.perspective",
-  "value": 1.5,
+  "value": 0.003,
   "style": [
    [
     "wheelPerspective",
     {
      "kind": "number",
-     "value": 1.5
+     "value": 0.003
     }
    ]
   ],
   "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.ListWheelViewport.perspective",
+  "value": 1.5,
+  "style": [],
+  "unresolved": 1
  },
  {
   "input": "Flutter/widgets.ListWheelViewport.renderChildrenOutsideViewport",
@@ -32501,6 +32800,29 @@
  {
   "input": "Flutter/widgets.Text.style",
   "value": {
+   "backgroundColor": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.style",
+  "value": {
    "fontSize": {
     "value": 2,
     "unit": "dp"
@@ -32567,6 +32889,83 @@
     {
      "kind": "keyword",
      "value": "Inter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.style",
+  "value": {
+   "fontFamilyFallback": {
+    "value": [
+     "Noto Sans",
+     "serif"
+    ]
+   }
+  },
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "\"Noto Sans\", serif"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.style",
+  "value": {
+   "fontFeatures": {
+    "value": {
+     "smcp": true,
+     "ss01": 2
+    }
+   }
+  },
+  "style": [
+   [
+    "fontFeatures",
+    {
+     "kind": "fontFeatures",
+     "settings": [
+      {
+       "tag": "smcp",
+       "value": 1
+      },
+      {
+       "tag": "ss01",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.style",
+  "value": {
+   "fontVariations": {
+    "value": {
+     "wght": 450
+    }
+   }
+  },
+  "style": [
+   [
+    "fontVariationAxes",
+    {
+     "axes": [
+      {
+       "origin": "explicit",
+       "tag": "wght",
+       "value": 450
+      }
+     ],
+     "kind": "fontVariationAxes"
     }
    ]
   ],
@@ -32668,6 +33067,55 @@
  {
   "input": "Flutter/widgets.Text.style",
   "value": {
+   "shadows": {
+    "value": [
+     {
+      "offset": {
+       "dx": -2,
+       "dy": 1
+      },
+      "color": [
+       0,
+       1,
+       254,
+       255
+      ],
+      "blurSigma": 2.5
+     }
+    ],
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "textShadow",
+    {
+     "kind": "textShadows",
+     "layers": [
+      {
+       "x": {
+        "value": -2,
+        "unit": "dp"
+       },
+       "y": {
+        "value": 1,
+        "unit": "dp"
+       },
+       "blur": {
+        "value": 5,
+        "unit": "dp"
+       },
+       "color": "#0001feff"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.style",
+  "value": {
    "decoration": {
     "value": [
      "underline"
@@ -32721,6 +33169,26 @@
     {
      "kind": "keyword",
      "value": "solid"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Text.style",
+  "value": {
+   "decorationThickness": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "textDecorationThickness",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],
@@ -39444,6 +39912,2809 @@
   "unresolved": 0
  },
  {
+  "input": "Qt/QtQuick.Column",
+  "value": {
+   "width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Column",
+  "value": {
+   "height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Column",
+  "value": {
+   "padding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Column",
+  "value": {
+   "topPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Column",
+  "value": {
+   "bottomPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Column",
+  "value": {
+   "leftPadding": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "rightPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Column",
+  "value": {
+   "rightPadding": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "leftPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Column",
+  "value": {
+   "spacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "rowGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Flow",
+  "value": {
+   "width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Flow",
+  "value": {
+   "height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Flow",
+  "value": {
+   "padding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Flow",
+  "value": {
+   "topPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Flow",
+  "value": {
+   "bottomPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Flow",
+  "value": {
+   "leftPadding": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "rightPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Flow",
+  "value": {
+   "rightPadding": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "leftPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Flow",
+  "value": {
+   "spacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "gap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Grid",
+  "value": {
+   "width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Grid",
+  "value": {
+   "height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Grid",
+  "value": {
+   "padding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Grid",
+  "value": {
+   "topPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Grid",
+  "value": {
+   "bottomPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Grid",
+  "value": {
+   "leftPadding": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "rightPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Grid",
+  "value": {
+   "rightPadding": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "leftPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Grid",
+  "value": {
+   "spacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "rowGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "columnGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Grid",
+  "value": {
+   "rowSpacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "rowGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Grid",
+  "value": {
+   "columnSpacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "columnGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Image",
+  "value": {
+   "width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Image",
+  "value": {
+   "height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Image",
+  "value": {
+   "fillMode": {
+    "value": "Image.Stretch"
+   }
+  },
+  "style": [
+   [
+    "replacedContentFit",
+    {
+     "kind": "keyword",
+     "value": "fill"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Image",
+  "value": {
+   "smooth": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "imageSampling",
+    {
+     "kind": "keyword",
+     "value": "smooth"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Rectangle",
+  "value": {
+   "width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Rectangle",
+  "value": {
+   "height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Rectangle",
+  "value": {
+   "color": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Rectangle",
+  "value": {
+   "gradient": {
+    "value": {
+     "colors": [
+      [
+       255,
+       0,
+       0,
+       255
+      ],
+      [
+       0,
+       0,
+       255,
+       255
+      ]
+     ],
+     "stops": null,
+     "begin": {
+      "x": 0.5,
+      "y": 0
+     },
+     "end": {
+      "x": 0.5,
+      "y": 1
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "fillLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "linearGradient",
+        "angle": 180,
+        "stops": [
+         {
+          "color": "#ff0000ff"
+         },
+         {
+          "color": "#0000ffff"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Rectangle",
+  "value": {
+   "border.color": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "borderColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Rectangle",
+  "value": {
+   "border.width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Rectangle",
+  "value": {
+   "radius": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderTopLeftRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "borderTopRightRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "borderBottomRightRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "borderBottomLeftRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Rectangle",
+  "value": {
+   "topLeftRadius": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderTopLeftRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Rectangle",
+  "value": {
+   "topRightRadius": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderTopRightRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Rectangle",
+  "value": {
+   "bottomRightRadius": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderBottomRightRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Rectangle",
+  "value": {
+   "bottomLeftRadius": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderBottomLeftRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Row",
+  "value": {
+   "width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Row",
+  "value": {
+   "height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Row",
+  "value": {
+   "padding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Row",
+  "value": {
+   "topPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Row",
+  "value": {
+   "bottomPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Row",
+  "value": {
+   "leftPadding": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "rightPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Row",
+  "value": {
+   "rightPadding": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "leftPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Row",
+  "value": {
+   "spacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "columnGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "padding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "topPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "bottomPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "leftPadding": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "rightPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "rightPadding": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "leftPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "color": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "color",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "font.family": {
+    "value": "Inter"
+   }
+  },
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "Inter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "font.pixelSize": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "fontSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "font.pointSize": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "fontSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "font.weight": {
+    "value": 700
+   }
+  },
+  "style": [
+   [
+    "fontWeight",
+    {
+     "kind": "number",
+     "value": 700
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "font.bold": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "fontWeight",
+    {
+     "kind": "number",
+     "value": 700
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "font.italic": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "fontStyle",
+    {
+     "kind": "keyword",
+     "value": "italic"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "font.letterSpacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "letterSpacing",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "font.wordSpacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "wordSpacing",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "font.features": {
+    "value": {
+     "smcp": true,
+     "ss01": 2
+    }
+   }
+  },
+  "style": [
+   [
+    "fontFeatures",
+    {
+     "kind": "fontFeatures",
+     "settings": [
+      {
+       "tag": "smcp",
+       "value": 1
+      },
+      {
+       "tag": "ss01",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "font.variableAxes": {
+    "value": {
+     "wght": 450
+    }
+   }
+  },
+  "style": [
+   [
+    "fontVariationAxes",
+    {
+     "axes": [
+      {
+       "origin": "explicit",
+       "tag": "wght",
+       "value": 450
+      }
+     ],
+     "kind": "fontVariationAxes"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "font.capitalization": {
+    "value": "Font.MixedCase"
+   }
+  },
+  "style": [
+   [
+    "textTransform",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "font.underline": {
+    "value": false
+   },
+   "font.strikeout": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "textDecorationLine",
+    {
+     "kind": "keyword",
+     "value": "line-through"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "horizontalAlignment": {
+    "value": "Text.AlignLeft"
+   }
+  },
+  "style": [
+   [
+    "textAlign",
+    {
+     "kind": "keyword",
+     "value": "left"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "wrapMode": {
+    "value": "Text.NoWrap"
+   }
+  },
+  "style": [
+   [
+    "whiteSpace",
+    {
+     "kind": "keyword",
+     "value": "pre"
+    }
+   ],
+   [
+    "wordBreak",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ],
+   [
+    "overflowWrap",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "maximumLineCount": {
+    "value": 2
+   }
+  },
+  "style": [
+   [
+    "maxLines",
+    {
+     "kind": "number",
+     "value": 2
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.Text",
+  "value": {
+   "lineHeight": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "lineHeight",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "padding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "topPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "bottomPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "leftPadding": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "rightPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "rightPadding": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "leftPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "color": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "color",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "font.family": {
+    "value": "Inter"
+   }
+  },
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "Inter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "font.pixelSize": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "fontSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "font.pointSize": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "fontSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "font.weight": {
+    "value": 700
+   }
+  },
+  "style": [
+   [
+    "fontWeight",
+    {
+     "kind": "number",
+     "value": 700
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "font.bold": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "fontWeight",
+    {
+     "kind": "number",
+     "value": 700
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "font.italic": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "fontStyle",
+    {
+     "kind": "keyword",
+     "value": "italic"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "font.letterSpacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "letterSpacing",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "font.wordSpacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "wordSpacing",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "font.features": {
+    "value": {
+     "smcp": true,
+     "ss01": 2
+    }
+   }
+  },
+  "style": [
+   [
+    "fontFeatures",
+    {
+     "kind": "fontFeatures",
+     "settings": [
+      {
+       "tag": "smcp",
+       "value": 1
+      },
+      {
+       "tag": "ss01",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "font.variableAxes": {
+    "value": {
+     "wght": 450
+    }
+   }
+  },
+  "style": [
+   [
+    "fontVariationAxes",
+    {
+     "axes": [
+      {
+       "origin": "explicit",
+       "tag": "wght",
+       "value": 450
+      }
+     ],
+     "kind": "fontVariationAxes"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "font.capitalization": {
+    "value": "Font.MixedCase"
+   }
+  },
+  "style": [
+   [
+    "textTransform",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "font.underline": {
+    "value": false
+   },
+   "font.strikeout": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "textDecorationLine",
+    {
+     "kind": "keyword",
+     "value": "line-through"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "horizontalAlignment": {
+    "value": "TextEdit.AlignLeft"
+   }
+  },
+  "style": [
+   [
+    "textAlign",
+    {
+     "kind": "keyword",
+     "value": "left"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextEdit",
+  "value": {
+   "wrapMode": {
+    "value": "TextEdit.NoWrap"
+   }
+  },
+  "style": [
+   [
+    "whiteSpace",
+    {
+     "kind": "keyword",
+     "value": "pre"
+    }
+   ],
+   [
+    "wordBreak",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ],
+   [
+    "overflowWrap",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "padding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "topPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "bottomPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "leftPadding": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "rightPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "rightPadding": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "leftPadding": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "color": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "color",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "font.family": {
+    "value": "Inter"
+   }
+  },
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "Inter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "font.pixelSize": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "fontSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "font.pointSize": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "fontSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "font.weight": {
+    "value": 700
+   }
+  },
+  "style": [
+   [
+    "fontWeight",
+    {
+     "kind": "number",
+     "value": 700
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "font.bold": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "fontWeight",
+    {
+     "kind": "number",
+     "value": 700
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "font.italic": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "fontStyle",
+    {
+     "kind": "keyword",
+     "value": "italic"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "font.letterSpacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "letterSpacing",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "font.wordSpacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "wordSpacing",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "font.features": {
+    "value": {
+     "smcp": true,
+     "ss01": 2
+    }
+   }
+  },
+  "style": [
+   [
+    "fontFeatures",
+    {
+     "kind": "fontFeatures",
+     "settings": [
+      {
+       "tag": "smcp",
+       "value": 1
+      },
+      {
+       "tag": "ss01",
+       "value": 2
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "font.variableAxes": {
+    "value": {
+     "wght": 450
+    }
+   }
+  },
+  "style": [
+   [
+    "fontVariationAxes",
+    {
+     "axes": [
+      {
+       "origin": "explicit",
+       "tag": "wght",
+       "value": 450
+      }
+     ],
+     "kind": "fontVariationAxes"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "font.capitalization": {
+    "value": "Font.MixedCase"
+   }
+  },
+  "style": [
+   [
+    "textTransform",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "font.underline": {
+    "value": false
+   },
+   "font.strikeout": {
+    "value": true
+   }
+  },
+  "style": [
+   [
+    "textDecorationLine",
+    {
+     "kind": "keyword",
+     "value": "line-through"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "horizontalAlignment": {
+    "value": "TextInput.AlignLeft"
+   }
+  },
+  "style": [
+   [
+    "textAlign",
+    {
+     "kind": "keyword",
+     "value": "left"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/QtQuick.TextInput",
+  "value": {
+   "wrapMode": {
+    "value": "TextInput.NoWrap"
+   }
+  },
+  "style": [
+   [
+    "whiteSpace",
+    {
+     "kind": "keyword",
+     "value": "pre"
+    }
+   ],
+   [
+    "wordBreak",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ],
+   [
+    "overflowWrap",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "ReactNative/ImageStyle.objectFit",
   "value": "cover",
   "style": [
@@ -39452,6 +42723,27 @@
     {
      "kind": "keyword",
      "value": "cover"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ImageStyle.overflow",
+  "value": "visible",
+  "style": [
+   [
+    "overflowX",
+    {
+     "kind": "keyword",
+     "value": "visible"
+    }
+   ],
+   [
+    "overflowY",
+    {
+     "kind": "keyword",
+     "value": "visible"
     }
    ]
   ],
@@ -39595,14 +42887,14 @@
    [
     "fontVariationAxes",
     {
+     "kind": "fontVariationAxes",
      "axes": [
       {
-       "origin": "explicit",
        "tag": "wght",
-       "value": 450
+       "value": 450,
+       "origin": "explicit"
       }
-     ],
-     "kind": "fontVariationAxes"
+     ]
     }
    ]
   ],
@@ -39752,6 +43044,20 @@
     {
      "kind": "keyword",
      "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/TextStyle.verticalAlign",
+  "value": "auto",
+  "style": [
+   [
+    "alignContent",
+    {
+     "kind": "keyword",
+     "value": "start"
     }
    ]
   ],
@@ -42314,6 +45620,26 @@
   "unresolved": 0
  },
  {
+  "input": "ReactNative/ViewStyle.transformOrigin",
+  "value": {
+   "z": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "transformOriginZ",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "ReactNative/ViewStyle.width",
   "value": "auto",
   "style": [
@@ -42343,6 +45669,4780 @@
     {
      "kind": "number",
      "value": 3
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "Width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "Height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "MinWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "MinHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "MaxWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "MaxHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "Margin.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "Margin.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "Background": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "Background.GradientStops": {
+    "value": {
+     "colors": [
+      [
+       255,
+       0,
+       0,
+       255
+      ],
+      [
+       0,
+       0,
+       255,
+       255
+      ]
+     ],
+     "stops": null,
+     "begin": {
+      "x": 0.5,
+      "y": 0
+     },
+     "end": {
+      "x": 0.5,
+      "y": 1
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "fillLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "linearGradient",
+        "angle": 180,
+        "stops": [
+         {
+          "color": "#ff0000ff"
+         },
+         {
+          "color": "#0000ffff"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "Padding.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "Padding.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "Padding.Left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Padding.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "Padding.Right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Padding.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "BorderBrush": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "borderColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "BorderThickness.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderTopWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "BorderThickness.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderRightWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "BorderThickness.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderBottomWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "BorderThickness.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderLeftWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "CornerRadius.TopLeft": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderTopLeftRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "CornerRadius.TopRight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderTopRightRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "CornerRadius.BottomRight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderBottomRightRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Border",
+  "value": {
+   "CornerRadius.BottomLeft": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderBottomLeftRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Canvas",
+  "value": {
+   "Width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Canvas",
+  "value": {
+   "Height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Canvas",
+  "value": {
+   "MinWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Canvas",
+  "value": {
+   "MinHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Canvas",
+  "value": {
+   "MaxWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Canvas",
+  "value": {
+   "MaxHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Canvas",
+  "value": {
+   "Margin.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Canvas",
+  "value": {
+   "Margin.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Canvas",
+  "value": {
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Canvas",
+  "value": {
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Canvas",
+  "value": {
+   "Background": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Canvas",
+  "value": {
+   "Background.GradientStops": {
+    "value": {
+     "colors": [
+      [
+       255,
+       0,
+       0,
+       255
+      ],
+      [
+       0,
+       0,
+       255,
+       255
+      ]
+     ],
+     "stops": null,
+     "begin": {
+      "x": 0.5,
+      "y": 0
+     },
+     "end": {
+      "x": 0.5,
+      "y": 1
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "fillLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "linearGradient",
+        "angle": 180,
+        "stops": [
+         {
+          "color": "#ff0000ff"
+         },
+         {
+          "color": "#0000ffff"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "Width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "Height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "MinWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "MinHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "MaxWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "MaxHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "Margin.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "Margin.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "Background": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "Background.GradientStops": {
+    "value": {
+     "colors": [
+      [
+       255,
+       0,
+       0,
+       255
+      ],
+      [
+       0,
+       0,
+       255,
+       255
+      ]
+     ],
+     "stops": null,
+     "begin": {
+      "x": 0.5,
+      "y": 0
+     },
+     "end": {
+      "x": 0.5,
+      "y": 1
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "fillLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "linearGradient",
+        "angle": 180,
+        "stops": [
+         {
+          "color": "#ff0000ff"
+         },
+         {
+          "color": "#0000ffff"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "Padding.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "Padding.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "Padding.Left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Padding.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "Padding.Right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Padding.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "BorderBrush": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "borderColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "BorderThickness.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderTopWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "BorderThickness.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderRightWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "BorderThickness.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderBottomWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "BorderThickness.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderLeftWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "CornerRadius.TopLeft": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderTopLeftRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "CornerRadius.TopRight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderTopRightRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "CornerRadius.BottomRight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderBottomRightRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "CornerRadius.BottomLeft": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderBottomLeftRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "Foreground": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "color",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "FontFamily": {
+    "value": "Inter"
+   }
+  },
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "Inter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "FontSize": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "fontSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "FontWeight": {
+    "value": 700
+   }
+  },
+  "style": [
+   [
+    "fontWeight",
+    {
+     "kind": "number",
+     "value": 700
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "FontStyle": {
+    "value": "Normal"
+   }
+  },
+  "style": [
+   [
+    "fontStyle",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "CharacterSpacing": {
+    "value": 2,
+    "unit": "em"
+   }
+  },
+  "style": [
+   [
+    "letterSpacing",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "em"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.ContentPresenter",
+  "value": {
+   "MaxLines": {
+    "value": 2
+   }
+  },
+  "style": [
+   [
+    "maxLines",
+    {
+     "kind": "number",
+     "value": 2
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.FontIcon",
+  "value": {
+   "Width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.FontIcon",
+  "value": {
+   "Height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.FontIcon",
+  "value": {
+   "MinWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.FontIcon",
+  "value": {
+   "MinHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.FontIcon",
+  "value": {
+   "MaxWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.FontIcon",
+  "value": {
+   "MaxHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.FontIcon",
+  "value": {
+   "Margin.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.FontIcon",
+  "value": {
+   "Margin.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.FontIcon",
+  "value": {
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.FontIcon",
+  "value": {
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.FontIcon",
+  "value": {
+   "Foreground": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "color",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.FontIcon",
+  "value": {
+   "FontFamily": {
+    "value": "Inter"
+   }
+  },
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "Inter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.FontIcon",
+  "value": {
+   "FontSize": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "fontSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.FontIcon",
+  "value": {
+   "FontWeight": {
+    "value": 700
+   }
+  },
+  "style": [
+   [
+    "fontWeight",
+    {
+     "kind": "number",
+     "value": 700
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.FontIcon",
+  "value": {
+   "FontStyle": {
+    "value": "Normal"
+   }
+  },
+  "style": [
+   [
+    "fontStyle",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "Width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "Height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "MinWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "MinHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "MaxWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "MaxHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "Margin.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "Margin.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "Background": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "Background.GradientStops": {
+    "value": {
+     "colors": [
+      [
+       255,
+       0,
+       0,
+       255
+      ],
+      [
+       0,
+       0,
+       255,
+       255
+      ]
+     ],
+     "stops": null,
+     "begin": {
+      "x": 0.5,
+      "y": 0
+     },
+     "end": {
+      "x": 0.5,
+      "y": 1
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "fillLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "linearGradient",
+        "angle": 180,
+        "stops": [
+         {
+          "color": "#ff0000ff"
+         },
+         {
+          "color": "#0000ffff"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "Padding.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "Padding.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "Padding.Left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Padding.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "Padding.Right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Padding.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "BorderBrush": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "borderColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "BorderThickness.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderTopWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "BorderThickness.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderRightWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "BorderThickness.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderBottomWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "BorderThickness.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderLeftWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "CornerRadius.TopLeft": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderTopLeftRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "CornerRadius.TopRight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderTopRightRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "CornerRadius.BottomRight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderBottomRightRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "CornerRadius.BottomLeft": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderBottomLeftRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "ColumnSpacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "columnGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Grid",
+  "value": {
+   "RowSpacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "rowGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Image",
+  "value": {
+   "Width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Image",
+  "value": {
+   "Height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Image",
+  "value": {
+   "MinWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Image",
+  "value": {
+   "MinHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Image",
+  "value": {
+   "MaxWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Image",
+  "value": {
+   "MaxHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Image",
+  "value": {
+   "Margin.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Image",
+  "value": {
+   "Margin.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Image",
+  "value": {
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Image",
+  "value": {
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Image",
+  "value": {
+   "Stretch": {
+    "value": "None"
+   }
+  },
+  "style": [
+   [
+    "replacedContentFit",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Panel",
+  "value": {
+   "Width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Panel",
+  "value": {
+   "Height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Panel",
+  "value": {
+   "MinWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Panel",
+  "value": {
+   "MinHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Panel",
+  "value": {
+   "MaxWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Panel",
+  "value": {
+   "MaxHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Panel",
+  "value": {
+   "Margin.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Panel",
+  "value": {
+   "Margin.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Panel",
+  "value": {
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Panel",
+  "value": {
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Panel",
+  "value": {
+   "Background": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.Panel",
+  "value": {
+   "Background.GradientStops": {
+    "value": {
+     "colors": [
+      [
+       255,
+       0,
+       0,
+       255
+      ],
+      [
+       0,
+       0,
+       255,
+       255
+      ]
+     ],
+     "stops": null,
+     "begin": {
+      "x": 0.5,
+      "y": 0
+     },
+     "end": {
+      "x": 0.5,
+      "y": 1
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "fillLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "linearGradient",
+        "angle": 180,
+        "stops": [
+         {
+          "color": "#ff0000ff"
+         },
+         {
+          "color": "#0000ffff"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "Width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "Height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "MinWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "MinHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "MaxWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "MaxHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "Margin.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "Margin.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "Padding.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "Padding.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "Padding.Left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Padding.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "Padding.Right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Padding.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "Foreground": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "color",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "FontFamily": {
+    "value": "Inter"
+   }
+  },
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "Inter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "FontSize": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "fontSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "FontWeight": {
+    "value": 700
+   }
+  },
+  "style": [
+   [
+    "fontWeight",
+    {
+     "kind": "number",
+     "value": 700
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "FontStyle": {
+    "value": "Normal"
+   }
+  },
+  "style": [
+   [
+    "fontStyle",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "CharacterSpacing": {
+    "value": 2,
+    "unit": "em"
+   }
+  },
+  "style": [
+   [
+    "letterSpacing",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "em"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "MaxLines": {
+    "value": 2
+   }
+  },
+  "style": [
+   [
+    "maxLines",
+    {
+     "kind": "number",
+     "value": 2
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "TextAlignment": {
+    "value": "Left"
+   }
+  },
+  "style": [
+   [
+    "textAlign",
+    {
+     "kind": "keyword",
+     "value": "left"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.RichTextBlock",
+  "value": {
+   "TextWrapping": {
+    "value": "NoWrap"
+   }
+  },
+  "style": [
+   [
+    "whiteSpace",
+    {
+     "kind": "keyword",
+     "value": "pre"
+    }
+   ],
+   [
+    "wordBreak",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ],
+   [
+    "overflowWrap",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "Width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "Height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "MinWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "MinHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "MaxWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "MaxHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "Margin.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "Margin.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "Background": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "Background.GradientStops": {
+    "value": {
+     "colors": [
+      [
+       255,
+       0,
+       0,
+       255
+      ],
+      [
+       0,
+       0,
+       255,
+       255
+      ]
+     ],
+     "stops": null,
+     "begin": {
+      "x": 0.5,
+      "y": 0
+     },
+     "end": {
+      "x": 0.5,
+      "y": 1
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "fillLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "linearGradient",
+        "angle": 180,
+        "stops": [
+         {
+          "color": "#ff0000ff"
+         },
+         {
+          "color": "#0000ffff"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "Padding.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "Padding.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "Padding.Left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Padding.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "Padding.Right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Padding.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "BorderBrush": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "borderColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "BorderThickness.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderTopWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "BorderThickness.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderRightWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "BorderThickness.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderBottomWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "BorderThickness.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderLeftWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "CornerRadius.TopLeft": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderTopLeftRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "CornerRadius.TopRight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderTopRightRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "CornerRadius.BottomRight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderBottomRightRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "CornerRadius.BottomLeft": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "borderBottomLeftRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "Spacing": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "gap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.StackPanel",
+  "value": {
+   "Orientation": {
+    "value": "Horizontal"
+   }
+  },
+  "style": [
+   [
+    "direction",
+    {
+     "kind": "keyword",
+     "value": "row"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "Width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "Height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "MinWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "MinHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "MaxWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "MaxHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "Margin.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "Margin.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "Margin.Right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Margin.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "Padding.Top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "Padding.Bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "Padding.Left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Padding.Right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "Padding.Right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "Padding.Left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "Foreground": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "color",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "FontFamily": {
+    "value": "Inter"
+   }
+  },
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "Inter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "FontSize": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "fontSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "FontWeight": {
+    "value": 700
+   }
+  },
+  "style": [
+   [
+    "fontWeight",
+    {
+     "kind": "number",
+     "value": 700
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "FontStyle": {
+    "value": "Normal"
+   }
+  },
+  "style": [
+   [
+    "fontStyle",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "CharacterSpacing": {
+    "value": 2,
+    "unit": "em"
+   }
+  },
+  "style": [
+   [
+    "letterSpacing",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "em"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "MaxLines": {
+    "value": 2
+   }
+  },
+  "style": [
+   [
+    "maxLines",
+    {
+     "kind": "number",
+     "value": 2
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "TextAlignment": {
+    "value": "Left"
+   }
+  },
+  "style": [
+   [
+    "textAlign",
+    {
+     "kind": "keyword",
+     "value": "left"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/Controls.TextBlock",
+  "value": {
+   "TextWrapping": {
+    "value": "NoWrap"
+   }
+  },
+  "style": [
+   [
+    "whiteSpace",
+    {
+     "kind": "keyword",
+     "value": "pre"
+    }
+   ],
+   [
+    "wordBreak",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ],
+   [
+    "overflowWrap",
+    {
+     "kind": "keyword",
+     "value": "normal"
     }
    ]
   ],
@@ -45602,6 +53702,36 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUICore.GraphicsContext.addFilter(_:options:)",
+  "value": {
+   "filter": {
+    "value": {
+     "api": "SwiftUICore.GraphicsContext.Filter.contrast(_:)",
+     "args": {
+      "amount": {
+       "value": 1.5
+      }
+     }
+    }
+   }
+  },
+  "style": [
+   [
+    "filter",
+    {
+     "kind": "filters",
+     "operations": [
+      {
+       "amount": 1.5,
+       "kind": "contrast"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUICore.HStack.init(alignment:spacing:content:)",
   "value": {
    "alignment": {
@@ -46208,6 +54338,156 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.Path.cgPath",
+  "value": {
+   "segments": [
+    {
+     "op": "moveTo",
+     "x": 3,
+     "y": 4
+    },
+    {
+     "op": "lineTo",
+     "x": 43,
+     "y": 4
+    }
+   ]
+  },
+  "style": [
+   [
+    "pathData",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "path": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": 3,
+           "y": 4
+          },
+          {
+           "kind": "line",
+           "x": 43,
+           "y": 4
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.Path.init(ellipseIn:)",
+  "value": {
+   "rect": {
+    "value": {
+     "x": 3,
+     "y": 4,
+     "width": 40,
+     "height": 32
+    }
+   }
+  },
+  "style": [
+   [
+    "pathData",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "path": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": 43,
+           "y": 20
+          },
+          {
+           "kind": "cubic",
+           "x1": 43,
+           "y1": 28.83655599729269,
+           "x2": 34.045694996615865,
+           "y2": 36,
+           "x": 23,
+           "y": 36
+          },
+          {
+           "kind": "cubic",
+           "x1": 11.954305003384135,
+           "y1": 36,
+           "x2": 3.0000000000000036,
+           "y2": 28.836555997292695,
+           "x": 3,
+           "y": 20.000000000000004
+          },
+          {
+           "kind": "cubic",
+           "x1": 3,
+           "y1": 11.163444002707308,
+           "x2": 11.954305003384128,
+           "y2": 4.000000000000002,
+           "x": 22.999999999999996,
+           "y": 4
+          },
+          {
+           "kind": "cubic",
+           "x1": 34.045694996615865,
+           "y1": 4,
+           "x2": 43,
+           "y2": 11.163444002707303,
+           "x": 43,
+           "y": 19.999999999999996
+          },
+          {
+           "kind": "close"
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.Path.trimmedPath(from:to:)",
+  "value": {
+   "from": {
+    "value": 0.25
+   },
+   "to": {
+    "value": 0.75
+   }
+  },
+  "style": [
+   [
+    "pathTrimStart",
+    {
+     "kind": "number",
+     "value": 0.25
+    }
+   ],
+   [
+    "pathTrimEnd",
+    {
+     "kind": "number",
+     "value": 0.75
     }
    ]
   ],
@@ -55438,6 +63718,233 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIBezierPath.cgPath",
+  "value": {
+   "segments": [
+    {
+     "op": "moveTo",
+     "x": 3,
+     "y": 4
+    },
+    {
+     "op": "lineTo",
+     "x": 43,
+     "y": 4
+    }
+   ]
+  },
+  "style": [
+   [
+    "pathData",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "path": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": 3,
+           "y": 4
+          },
+          {
+           "kind": "line",
+           "x": 43,
+           "y": 4
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIBezierPath.init(cgPath:)",
+  "value": {
+   "cgPath": {
+    "value": {
+     "segments": [
+      {
+       "op": "moveTo",
+       "x": 3,
+       "y": 4
+      },
+      {
+       "op": "lineTo",
+       "x": 43,
+       "y": 4
+      }
+     ]
+    }
+   }
+  },
+  "style": [
+   [
+    "pathData",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "path": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": 3,
+           "y": 4
+          },
+          {
+           "kind": "line",
+           "x": 43,
+           "y": 4
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIBezierPath.init(ovalIn:)",
+  "value": {
+   "rect": {
+    "value": {
+     "x": 3,
+     "y": 4,
+     "width": 40,
+     "height": 32
+    }
+   }
+  },
+  "style": [
+   [
+    "pathData",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "path": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": 43,
+           "y": 20
+          },
+          {
+           "kind": "cubic",
+           "x1": 43,
+           "y1": 28.83655599729269,
+           "x2": 34.045694996615865,
+           "y2": 36,
+           "x": 23,
+           "y": 36
+          },
+          {
+           "kind": "cubic",
+           "x1": 11.954305003384135,
+           "y1": 36,
+           "x2": 3.0000000000000036,
+           "y2": 28.836555997292695,
+           "x": 3,
+           "y": 20.000000000000004
+          },
+          {
+           "kind": "cubic",
+           "x1": 3,
+           "y1": 11.163444002707308,
+           "x2": 11.954305003384128,
+           "y2": 4.000000000000002,
+           "x": 22.999999999999996,
+           "y": 4
+          },
+          {
+           "kind": "cubic",
+           "x1": 34.045694996615865,
+           "y1": 4,
+           "x2": 43,
+           "y2": 11.163444002707303,
+           "x": 43,
+           "y": 19.999999999999996
+          },
+          {
+           "kind": "close"
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIBezierPath.init(rect:)",
+  "value": {
+   "rect": {
+    "value": {
+     "x": 3,
+     "y": 4,
+     "width": 40,
+     "height": 32
+    }
+   }
+  },
+  "style": [
+   [
+    "pathData",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "path": {
+         "segments": [
+          {
+           "kind": "move",
+           "x": 3,
+           "y": 4
+          },
+          {
+           "kind": "line",
+           "x": 43,
+           "y": 4
+          },
+          {
+           "kind": "line",
+           "x": 43,
+           "y": 36
+          },
+          {
+           "kind": "line",
+           "x": 3,
+           "y": 36
+          },
+          {
+           "kind": "close"
+          }
+         ]
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIBezierPath.lineCapStyle",
   "value": "butt",
   "style": [
@@ -55490,6 +63997,57 @@
     {
      "kind": "number",
      "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIBezierPath.setLineDash(_:count:phase:)",
+  "value": {
+   "pattern": {
+    "value": [
+     2,
+     5,
+     3
+    ],
+    "unit": "dp"
+   },
+   "count": {
+    "value": 3
+   },
+   "phase": {
+    "value": -1,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "strokeDashArray",
+    {
+     "kind": "dashPattern",
+     "dashes": [
+      {
+       "value": 2,
+       "unit": "dp"
+      },
+      {
+       "value": 5,
+       "unit": "dp"
+      },
+      {
+       "value": 3,
+       "unit": "dp"
+      }
+     ]
+    }
+   ],
+   [
+    "strokeDashOffset",
+    {
+     "kind": "length",
+     "value": -1,
+     "unit": "dp"
     }
    ]
   ],
@@ -61490,6 +70048,34 @@
     {
      "kind": "keyword",
      "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSGraphicsContext.compositingOperation",
+  "value": "clear",
+  "style": [
+   [
+    "blendMode",
+    {
+     "kind": "keyword",
+     "value": "clear"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSGraphicsContext.imageInterpolation",
+  "value": "default",
+  "style": [
+   [
+    "imageSampling",
+    {
+     "kind": "keyword",
+     "value": "auto"
     }
    ]
   ],

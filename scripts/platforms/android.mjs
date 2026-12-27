@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { androidValue } from "../../adapters/native-map/android-kinds.mjs";
 import { anchoredViews } from "../../adapters/native-map/anchored-views.mjs";
 import { controlParts, splitFacts } from "../../adapters/native-map/parts.mts";
 import { bindingFor, readControl } from "../../adapters/native-map/controls.mjs";
@@ -236,13 +237,23 @@ export function androidLayout(file, input, { direction, values, theme, resources
   const library = withLibrary(elements, theme);
   const anchored = anchoredViews(elements, sides, library.map(({ type }) => type));
   const parents = new Set(elements.map(({ parent }) => parent));
+  const resolved = (index) => {
+    const { literals, parent } = elements[index];
+    return siblings.facts[index].flatMap((fact) => withResource(fact, literals, elements[parent], resources));
+  };
+  const drawable = ["shape", "inset"].includes(elements[0]?.tag)
+    ? androidValue("drawableXml", {
+        nodes: elements.map(({ tag, parent, opening }, index) => ({ tag, parent, opening, facts: resolved(index) })),
+      })
+    : undefined;
   const views = elements.map((source, index) => {
     const { facts: _facts, literals, words, opening, ...element } = source;
     const parent = elements[element.parent];
     const container = parent && { tag: parent.tag, orientation: parent.literals.orientation };
-    const known = siblings.facts[index].flatMap((fact) => withResource(fact, literals, parent, resources)).map((fact) => ({
+    const known = (drawable ? drawable[index] : resolved(index)).map((fact) => ({
       ...fact,
-      container,
+      from: fact.strokeSources ? span(fact.strokeSources) : fact.from,
+      container: fact.container ?? container,
       direction: PLACED.test(fact.path) && parent ? sides[element.parent] : sides[index],
     }));
     const drawn = controlOf(library[index]);
@@ -268,7 +279,7 @@ export function androidLayout(file, input, { direction, values, theme, resources
       converted.style.push({ property: "alignSelf", from: opening, value: { kind: "keyword", value: "baseline" } });
     // A control whose layout gives it no background has the outline of its look.
     outlined(element, converted, plain(element.tag) && !words && !parents.has(index));
-    besideDashes(converted, !words && !parents.has(index));
+    besideDashes(converted, !!drawable || (!words && !parents.has(index)));
     // A look rounds the text of its controls; other text says so itself.
     if (words && !drawn.control)
       converted.style.push(...TEXT_VIEW.map((one) => ({ ...one, from: words })));
