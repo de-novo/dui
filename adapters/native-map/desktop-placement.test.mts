@@ -132,6 +132,11 @@ test("WinUI transforms keep order, pivots, zero scale, namespace and an explicit
       operations: [move(-3, 0), { scale: { x: 0, y: 2 } }, move(3, 0), move(0, 7)],
     },
   );
+  const vertical = { type: media + "RotateTransform", Angle: 45, CenterY: -2 };
+  assert.deepEqual(value(win("RenderTransform", vertical), "transform"), {
+    kind: "transforms",
+    operations: [move(0, 2), { rotate: { degrees: 45 } }, move(0, -2)],
+  });
   const reset = win("RenderTransform", null);
   assert.deepEqual(reset, win("RenderTransform", []));
   assert.notDeepEqual(reset, run("WinUI", []));

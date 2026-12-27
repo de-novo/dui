@@ -56,6 +56,27 @@ fn transformed_group_retains_the_declared_order_and_zero_scale() {
 }
 
 #[test]
+fn moving_one_pivot_axis_keeps_positive_zero_on_the_other() {
+    for (x, y, stationary) in [(3., 0., "y"), (-0., -2., "x")] {
+        let f = expand(
+            "UIElement.RenderTransform",
+            json!({"type":"RotateTransform","Angle":45,"CenterX":x,"CenterY":y}),
+            "UIElement",
+        );
+        let result = written(
+            "RenderTransform",
+            &F::object([("value", f.at("value").clone())]),
+        );
+        for i in [0, 2] {
+            let n = result["operations"][i]["translate"][stationary]["value"]
+                .as_f64()
+                .expect("stationary axis");
+            assert_eq!(n.to_bits(), 0_f64.to_bits());
+        }
+    }
+}
+
+#[test]
 fn centered_depth_requires_a_supplied_positive_distance() {
     let ty = "Microsoft.UI.Xaml.Media.Media3D.PerspectiveTransform3D";
     for depth in [300, 640] {

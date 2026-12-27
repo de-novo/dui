@@ -87,6 +87,9 @@ fn operation(item: &V) -> Option<V> {
 }
 
 fn shift(x: f64, y: f64) -> V {
+    // Negating a pivot can produce -0 on its stationary axis. That sign
+    // must not change the model when it crosses the WASM boundary.
+    let [x, y] = [x, y].map(|n| if n == 0. { 0. } else { n });
     json!({"translate":{"x":{"value":x,"unit":"dp"},"y":{"value":y,"unit":"dp"}}})
 }
 
