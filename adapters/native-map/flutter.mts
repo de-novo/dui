@@ -107,7 +107,15 @@ export function withFlutterStyles(node: Control, kind?: string) {
     ...node,
     facts: picks.map(({ index, path, keys, problem }) => {
       const source = facts[index];
-      if (problem) return { ...source, value: undefined, problem: source.problem ?? problem };
+      // Rust rejected the holder itself, before selecting any stateful value.
+      // A control must report that diagnostic even when the state is inactive.
+      if (problem)
+        return {
+          ...source,
+          value: undefined,
+          state: undefined,
+          problem: source.problem ?? problem,
+        };
       if (!keys.length && source.path === path) return source;
       let arg: Argument = source;
       for (const key of keys) arg = (arg.value as Record<string, Argument>)[key];

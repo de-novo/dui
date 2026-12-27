@@ -95,6 +95,25 @@ test("state-specific text keeps its state and a bad value or unrelated receiver 
   assert.equal(withFlutterStyles(wrong, "button"), wrong);
 });
 
+test("an invalid style holder is reported without displacing another state's label", () => {
+  const focus = fact("ThemeData.textButtonTheme", wrapped(23), "focused");
+  const expected = button("TextButton", focus);
+  for (const state of ["hovered", "disabled", "hovered/focused"]) {
+    const malformed = fact("ButtonStyleButton.style", { textStyle: 42 }, state);
+    for (const inputs of [
+      [focus, malformed],
+      [malformed, focus],
+    ]) {
+      const shown = button("TextButton", ...inputs);
+      assert.deepEqual(shown.control?.parts, expected.control?.parts);
+      assert.deepEqual(shown.unresolvedStyle, [
+        { ...malformed.from, reason: "Invalid Flutter control style member" },
+      ]);
+      assert.equal(malformed.state, state);
+    }
+  }
+});
+
 type Host = { type: string; arguments: object; facts: Pick<Fact, "path" | "value" | "unit">[] };
 const host: Record<string, { tree: Host }> = JSON.parse(
   readFileSync(
