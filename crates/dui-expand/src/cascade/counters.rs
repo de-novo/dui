@@ -210,7 +210,7 @@ impl Counters {
             Some(separator) => Ok(values.collect::<Result<Vec<_>, _>>()?.join(separator)),
             None => values
                 .next_back()
-                .ok_or_else(|| "missing counter".to_owned()),
+                .ok_or_else(|| "missing counter".to_owned())?,
         }
     }
 
