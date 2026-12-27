@@ -5,7 +5,7 @@ impl Path<'_> {
     fn bindings(
         self,
         catalog: &Catalog<'_>,
-        window: bool,
+        global: Option<&str>,
     ) -> Result<(Vec<Target>, Option<&'static str>)> {
         let host = self.host.row;
         let spec = &host.details;
@@ -22,6 +22,18 @@ impl Path<'_> {
         let nested = attribute(spec, "LegacyNamespace")
             .map(|a| text(&a["rhs"], "value"))
             .transpose()?;
+        if let (Some(name), Some(global)) = (nested, global) {
+            let Some(namespace) = catalog
+                .definitions
+                .get(name)
+                .filter(|d| d.row.details["kind"] == "namespace")
+            else {
+                return Ok((vec![], Some("missing-namespace")));
+            };
+            if !catalog.visible(namespace.id, global) {
+                return Ok((vec![], Some("receiver-not-exposed")));
+            }
+        }
         let mut targets = Vec::new();
         let mut add = |receiver: &str, place, name: &str| {
             targets.push(Target {
@@ -39,6 +51,7 @@ impl Path<'_> {
             if self.member.is_none() {
                 // Legacy factory functions exist on every exposed global.
                 // LegacyWindowAlias is confined to Window.
+                let window = global.is_some_and(|g| catalog.globals[g].contains("Window"));
                 let mut names = if window { aliases(spec)? } else { Set::new() };
                 for attr in spec["extAttrs"].as_array().into_iter().flatten() {
                     if attr["name"] == "LegacyFactoryFunction" {
@@ -94,29 +107,17 @@ impl Path<'_> {
 
 impl<'a> Report<'a> {
     pub(super) fn add(&mut self, catalog: &Catalog<'a>, path: Path<'a>) -> Result {
-        let scope = path.globals()?;
+        if path.edge.is_some() {
+            self.overloads.add(path);
+        }
+        let scope = path.globals(catalog);
         let empty = Set::new();
         let exposed = scope.as_ref().unwrap_or(&empty);
         let contexts = catalog.contexts(exposed);
-        self.unknown.extend(
-            exposed
-                .difference(&catalog.names)
-                .filter(|name| *name != "*")
-                .cloned(),
-        );
-        let conditions: Vec<_> = ["SecureContext", "CrossOriginIsolated"]
-            .into_iter()
-            .filter(|key| {
-                path.layers()
-                    .into_iter()
-                    .flatten()
-                    .any(|v| attribute(v, key).is_some())
-            })
-            .collect();
         let member = path.member.is_some();
         let linked = catalog.linked.contains(path.id);
         let mut base = json!({"source":path.id,"host":path.host.id,"exposed":scope,
-            "conditions":conditions});
+            "conditions":path.conditions()});
         if path.decl.id != path.original.id {
             base["original"] = json!(path.original.id);
         }
@@ -129,8 +130,8 @@ impl<'a> Report<'a> {
         let window = contexts
             .iter()
             .any(|global| catalog.globals[global].contains("Window"));
-        let (targets, reason) = path.bindings(catalog, window)?;
         if contexts.is_empty() {
+            let (_, reason) = path.bindings(catalog, None)?;
             base["global"] = Value::Null;
             let fallback = if scope.is_none() {
                 "missing-exposure"
@@ -149,29 +150,37 @@ impl<'a> Report<'a> {
             self.rows.push(base);
             return Ok(());
         }
-        if !window && reason.is_none() {
-            if member && path.edge.is_some() && linked {
-                self.other_hosts.insert((path.id, path.host.id));
-            }
-            if !member {
-                self.outside.insert(path.id);
-            }
-        }
-        if member && !linked {
-            let reason = reason.unwrap_or(if window {
-                "missing-window-probe"
-            } else {
-                "outside-window"
-            });
-            self.unlinked.entry(reason).or_default().insert(path.id);
-        }
-        if let Some(note) = reason {
-            base["reason"] = json!(note);
-        }
         for global in contexts {
+            let on_window = catalog.globals[global].contains("Window");
+            let (targets, reason) = if member && !catalog.visible(path.host.id, global) {
+                // A wider member annotation cannot supply a receiver in a
+                // global where the containing interface is unavailable.
+                (vec![], Some("receiver-not-exposed"))
+            } else {
+                path.bindings(catalog, Some(global))?
+            };
+            if !window && reason.is_none() {
+                if member && path.edge.is_some() && linked {
+                    self.other_hosts.insert((path.id, path.host.id));
+                }
+                if !member {
+                    self.outside.insert(path.id);
+                }
+            }
+            if member && !linked {
+                let why = reason.unwrap_or(if window {
+                    "missing-window-probe"
+                } else {
+                    "outside-window"
+                });
+                self.unlinked.entry(why).or_default().insert(path.id);
+            }
             let mut row = base.clone();
             row["global"] = json!(global);
-            if catalog.globals[global].contains("Window") {
+            if let Some(note) = reason {
+                row["reason"] = json!(note);
+            }
+            if on_window {
                 let mut indices = Set::new();
                 for t in &targets {
                     if let Some(&(index, sources)) = catalog.window.get(t)
@@ -184,13 +193,10 @@ impl<'a> Report<'a> {
                     }
                 }
                 row["windowProbes"] = json!(indices);
-                row["targets"] = json!(targets);
-            } else if window && !member {
-                // LegacyWindowAlias never propagates to worker globals.
-                row["targets"] = json!(path.bindings(catalog, false)?.0);
-            } else {
-                row["targets"] = json!(targets);
             }
+            row["targets"] = json!(targets);
+            self.locations
+                .add(global, targets, path, self.rows.len(), reason);
             self.rows.push(row);
         }
         Ok(())

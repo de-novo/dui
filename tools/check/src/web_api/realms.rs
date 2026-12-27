@@ -1,5 +1,7 @@
 //! Declaration paths through concrete Web IDL globals. These are candidates
 //! for independent measurements, never evidence of runtime behavior.
+mod constraints;
+mod globals;
 mod projection;
 #[cfg(test)]
 mod tests;
@@ -10,7 +12,11 @@ use super::{
     records::{Inventory, Row, text},
 };
 use crate::Result;
+use constraints::Overloads;
+use globals::Locations;
 use serde_json::{Value, json};
+
+const CONDITIONS: [&str; 2] = ["SecureContext", "CrossOriginIsolated"];
 
 #[derive(Clone, Copy)]
 struct Definition<'a> {
@@ -27,9 +33,17 @@ impl Definition<'_> {
 // Keep absence distinct from '*' and the empty intersection. Web IDL §3.3.7
 // intersects the named sets before expanding a global name to interfaces.
 fn exposure(value: &Value, attr: &str) -> Result<Option<Set<String>>> {
-    let Some(a) = attribute(value, attr) else {
+    let mut attributes = value["extAttrs"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|a| a["name"] == attr);
+    let Some(a) = attributes.next() else {
         return Ok(None);
     };
+    if attributes.next().is_some() {
+        return Err(format!("repeated Web IDL {attr} attribute").into());
+    }
     let rhs = &a["rhs"];
     let names = match text(rhs, "type")? {
         "*" if attr == "Exposed" => vec!["*"],
@@ -43,8 +57,11 @@ fn exposure(value: &Value, attr: &str) -> Result<Option<Set<String>>> {
         _ => return Err(format!("invalid Web IDL {attr} attribute").into()),
     };
     let unique: Set<_> = names.iter().map(|name| name.to_string()).collect();
-    if unique.is_empty() || unique.len() != names.len() {
-        return Err(format!("empty or repeated Web IDL {attr} name").into());
+    if unique.is_empty()
+        || unique.len() != names.len()
+        || (rhs["type"] != "*" && unique.contains("*"))
+    {
+        return Err(format!("empty, invalid or repeated Web IDL {attr} name").into());
     }
     Ok(Some(unique))
 }
@@ -63,6 +80,7 @@ fn intersection(names: &Set<String>, host: &Set<String>) -> Set<String> {
 struct Catalog<'a> {
     definitions: Map<&'a str, Definition<'a>>,
     includes: Map<&'a str, Vec<Definition<'a>>>,
+    exposed: Map<&'a str, Set<String>>,
     globals: Map<&'a str, Set<String>>,
     names: Set<String>,
     window: Map<&'a Target, (usize, &'a Set<String>)>,
@@ -74,6 +92,19 @@ impl<'a> Catalog<'a> {
     fn collect(inventory: &'a Inventory, probes: &'a [Probe]) -> Result<Self> {
         let mut catalog = Self::default();
         for (id, row) in &inventory.rows {
+            if !row.kind.starts_with("idl-") {
+                continue;
+            }
+            // Retain every own exposure set, including partials, unattached
+            // mixins and labels that will disappear during intersection.
+            let source = if row.kind == "idl-declaration" {
+                &row.details
+            } else {
+                &row.details["signature"]
+            };
+            if let Some(names) = exposure(source, "Exposed").map_err(|e| format!("{e} at {id}"))? {
+                catalog.exposed.insert(id, names);
+            }
             if row.kind == "idl-const" {
                 catalog.constants.insert(text(&row.details, "owner")?);
             }
@@ -88,7 +119,12 @@ impl<'a> Catalog<'a> {
                 if catalog.definitions.insert(&row.name, def).is_some() {
                     return Err(format!("duplicate Web IDL definition {}", row.name).into());
                 }
-                if let Some(names) = exposure(&row.details, "Global")? {
+                if let Some(names) =
+                    exposure(&row.details, "Global").map_err(|e| format!("{e} at {id}"))?
+                {
+                    if row.details["kind"] != "interface" {
+                        return Err(format!("invalid Web IDL global interface at {id}").into());
+                    }
                     catalog.names.extend(names.iter().cloned());
                     catalog.globals.insert(&row.name, names);
                 }
@@ -116,11 +152,26 @@ impl<'a> Catalog<'a> {
             .map(|(&global, _)| global)
             .collect()
     }
+
+    fn visible(&self, id: &str, global: &str) -> bool {
+        self.exposed
+            .get(id)
+            .is_some_and(|names| names.contains("*") || !self.globals[global].is_disjoint(names))
+    }
+
+    fn host(&self, name: &str) -> Option<Definition<'a>> {
+        self.definitions
+            .get(name)
+            .copied()
+            .filter(|d| d.row.details["kind"] == "interface")
+    }
 }
 
 #[derive(Default)]
 struct Report<'a> {
     rows: Vec<Value>,
+    locations: Locations<'a>,
+    overloads: Overloads<'a>,
     outside: Set<&'a str>,
     other_hosts: Set<(&'a str, &'a str)>,
     unlinked: Map<&'static str, Set<&'a str>>,
@@ -128,26 +179,51 @@ struct Report<'a> {
     conflicts: Set<(&'a str, &'static str)>,
     matched: Set<(usize, &'a str)>,
     missing: Vec<Value>,
-    unknown: Set<String>,
+    unknown: Map<String, Set<&'a str>>,
 }
 
 impl<'a> Report<'a> {
     fn unresolved(
         &mut self,
+        catalog: &Catalog<'a>,
         id: &'a str,
+        decl: Definition<'a>,
+        member: Option<&Value>,
         edge: Option<&str>,
-        unlinked_member: bool,
         reason: &'static str,
     ) {
-        let mut row = json!({"source":id, "global":null, "reason":reason});
+        let original = catalog
+            .definitions
+            .get(decl.row.name.as_str())
+            .filter(|d| d.row.details["kind"] == decl.row.details["kind"]);
+        let layers = [
+            member,
+            Some(&decl.row.details),
+            original.map(|d| &d.row.details),
+        ];
+        let mut row =
+            json!({"source":id, "global":null, "reason":reason, "conditions":conditions(&layers)});
+        if member.is_some() {
+            row["declaration"] = json!(decl.id);
+        }
+        if let Some(d) = original.filter(|d| d.id != decl.id) {
+            row["original"] = json!(d.id);
+        }
         if let Some(edge) = edge {
             row["includes"] = json!(edge);
         }
         self.rows.push(row);
-        if unlinked_member {
+        if member.is_some() && !catalog.linked.contains(id) {
             self.unlinked.entry(reason).or_default().insert(id);
         }
     }
+}
+
+fn conditions(layers: &[Option<&Value>]) -> Vec<&'static str> {
+    CONDITIONS
+        .into_iter()
+        .filter(|key| layers.iter().flatten().any(|v| attribute(v, key).is_some()))
+        .collect()
 }
 
 // A partial or mixin does not own a separate interface object. Resolve each
@@ -172,62 +248,39 @@ impl<'a> Path<'a> {
         ]
     }
 
-    fn globals(self) -> Result<Option<Set<String>>> {
-        let mut names = None;
-        for layer in self.layers().into_iter().flatten() {
-            names = exposure(layer, "Exposed")?;
-            if names.is_some() {
-                break;
-            }
-        }
-        if self.edge.is_some()
-            && let Some(mixin) = names.as_ref()
-        {
-            names =
-                exposure(&self.host.row.details, "Exposed")?.map(|host| intersection(mixin, &host));
-        }
-        Ok(names)
+    fn conditions(self) -> Vec<&'static str> {
+        conditions(&self.layers())
     }
 
-    fn check_constraints(self, catalog: &Catalog<'a>, report: &mut Report<'a>) -> Result {
-        if self.member.is_some() {
-            return Ok(());
-        }
-        let details = &self.decl.row.details;
-        if details["partial"] == true
-            && let (Some(part), Some(original)) = (
-                exposure(details, "Exposed")?,
-                exposure(&self.original.row.details, "Exposed")?,
-            )
-            // A narrower alias such as DedicatedWorker can resolve to a
-            // subset of Worker even when the labels have no common spelling.
-            && !catalog.contexts(&part).is_subset(&catalog.contexts(&original))
-        {
-            report.conflicts.insert((self.id, "wider-partial-exposure"));
-        }
-        if let Some(parent) = details["inherits"].as_str() {
-            if let Some(base) = catalog.definitions.get(parent) {
-                for (condition, reason) in [
-                    ("SecureContext", "secure-parent"),
-                    ("CrossOriginIsolated", "isolated-parent"),
-                ] {
-                    if attribute(&base.row.details, condition).is_some()
-                        && attribute(details, condition).is_none()
-                    {
-                        report.conflicts.insert((self.id, reason));
-                    }
-                }
-            } else {
-                report.conflicts.insert((self.id, "unknown-parent"));
-            }
-        }
-        Ok(())
+    fn globals(self, catalog: &Catalog<'a>) -> Option<Set<String>> {
+        let names = [self.id, self.decl.id, self.original.id, self.host.id]
+            .into_iter()
+            .find_map(|id| catalog.exposed.get(id))?;
+        Some(if self.edge.is_some() {
+            intersection(names, catalog.exposed.get(self.host.id)?)
+        } else {
+            names.clone()
+        })
     }
 }
 
-pub(super) fn index(inventory: &Inventory, probes: &[Probe]) -> Result<(Vec<Value>, Value)> {
-    let catalog = Catalog::collect(inventory, probes)?;
+/// The source-oriented ledger and its inverse, one row per concrete location.
+#[derive(Debug, PartialEq)]
+pub(super) struct Rows {
+    paths: Vec<Value>,
+    pub(super) globals: Vec<Value>,
+}
+
+impl Rows {
+    pub(super) fn iter(&self) -> std::slice::Iter<'_, Value> {
+        self.paths.iter()
+    }
+}
+
+fn collect_paths<'a>(inventory: &'a Inventory, catalog: &Catalog<'a>) -> Result<Report<'a>> {
     let mut report = Report::default();
+    report.check_names(catalog);
+    report.check_inheritance(catalog);
     for (id, row) in &inventory.rows {
         if !row.kind.starts_with("idl-") {
             continue;
@@ -238,7 +291,10 @@ pub(super) fn index(inventory: &Inventory, probes: &[Probe]) -> Result<(Vec<Valu
             let decl_row = inventory
                 .rows
                 .get(decl_id)
-                .ok_or("missing IDL declaration")?;
+                .ok_or_else(|| format!("missing IDL declaration {decl_id} for {id}"))?;
+            if decl_row.kind != "idl-declaration" || row.details["owner"] != decl_row.name {
+                return Err(format!("mismatched IDL declaration {decl_id} for {id}").into());
+            }
             (
                 Definition {
                     id: decl_id,
@@ -259,7 +315,7 @@ pub(super) fn index(inventory: &Inventory, probes: &[Probe]) -> Result<(Vec<Valu
                 .entry(if member.is_some() { &row.kind } else { kind })
                 .or_default() += 1;
             if kind == "includes"
-                && (!catalog.definitions.contains_key(decl.row.name.as_str())
+                && (catalog.host(&decl.row.name).is_none()
                     || !catalog
                         .definitions
                         .get(text(&decl.row.details, "includes")?)
@@ -269,9 +325,12 @@ pub(super) fn index(inventory: &Inventory, probes: &[Probe]) -> Result<(Vec<Valu
             }
             continue;
         }
-        let unlinked = member.is_some() && !catalog.linked.contains(id.as_str());
-        let Some(&original) = catalog.definitions.get(decl.row.name.as_str()) else {
-            report.unresolved(id, None, unlinked, "missing-original");
+        let Some(&original) = catalog
+            .definitions
+            .get(decl.row.name.as_str())
+            .filter(|d| d.row.details["kind"] == kind)
+        else {
+            report.unresolved(catalog, id, decl, member, None, "missing-original");
             continue;
         };
         let path = Path {
@@ -282,14 +341,14 @@ pub(super) fn index(inventory: &Inventory, probes: &[Probe]) -> Result<(Vec<Valu
             edge: None,
             member,
         };
-        path.check_constraints(&catalog, &mut report)?;
+        path.check_constraints(catalog, &mut report);
         if !original.mixin() {
-            report.add(&catalog, path)?;
+            report.add(catalog, path)?;
         } else if let Some(edges) = catalog.includes.get(decl.row.name.as_str()) {
             for edge in edges {
-                if let Some(&host) = catalog.definitions.get(edge.row.name.as_str()) {
+                if let Some(host) = catalog.host(&edge.row.name) {
                     report.add(
-                        &catalog,
+                        catalog,
                         Path {
                             host,
                             edge: Some(edge.id),
@@ -297,13 +356,20 @@ pub(super) fn index(inventory: &Inventory, probes: &[Probe]) -> Result<(Vec<Valu
                         },
                     )?;
                 } else {
-                    report.unresolved(id, Some(edge.id), unlinked, "missing-host");
+                    report.unresolved(catalog, id, decl, member, Some(edge.id), "missing-host");
                 }
             }
         } else {
-            report.unresolved(id, None, unlinked, "unattached-mixin");
+            report.unresolved(catalog, id, decl, member, None, "unattached-mixin");
         }
     }
+    report.annotate_paths(catalog);
+    Ok(report)
+}
+
+pub(super) fn index(inventory: &Inventory, probes: &[Probe]) -> Result<(Rows, Value)> {
+    let catalog = Catalog::collect(inventory, probes)?;
+    let report = collect_paths(inventory, &catalog)?;
     let mut unmatched = Vec::new();
     for (i, probe) in probes.iter().enumerate() {
         for id in &probe.sources {
@@ -317,14 +383,23 @@ pub(super) fn index(inventory: &Inventory, probes: &[Probe]) -> Result<(Vec<Valu
         .iter()
         .map(|(why, ids)| (why, ids.len()))
         .collect();
+    let (globals, counts) = report.locations.finish(&catalog, &report.rows);
+    let rows = Rows {
+        paths: report.rows,
+        globals,
+    };
     let summary = json!({
         "globalInterfaces":catalog.globals, "globalNames":catalog.names,
-        "rows":report.rows.len(), "structural":report.structural,
-        "unknownGlobalNames":report.unknown, "constraints":report.conflicts,
+        "rows":rows.paths.len(), "structural":report.structural,
+        "unknownGlobalNames":report.unknown.keys().collect::<Vec<_>>(),
+        "unknownGlobalNameSources":report.unknown, "constraints":report.conflicts,
+        "globalChecks":rows.globals.len(), "byGlobal":counts.by_global,
+        "nonWindowChecks":counts.non_window, "additionalToWindow":counts.additional,
+        "distinctAdditionalLocations":counts.distinct_additional,
         "ownersOutsideWindow":report.outside.len(), "unlinkedMembers":unlinked,
         "additionalMixinReceivers":report.other_hosts.len(),
         "windowLinks":report.matched.len(), "unmatchedWindowLinks":unmatched,
         "missingWindowTargets":report.missing,
     });
-    Ok((report.rows, summary))
+    Ok((rows, summary))
 }

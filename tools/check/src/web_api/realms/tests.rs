@@ -1,5 +1,5 @@
 use super::super::idl::Bindings;
-use super::{Inventory, Value, index, json};
+use super::{Inventory, Rows, Set, Value, index, json};
 
 fn attr(name: &str, value: &str) -> Value {
     json!({"name":name,"rhs":{"type":"identifier","value":value}})
@@ -15,7 +15,9 @@ fn world() -> Value {
         "Dedicated":{"type":"interface","name":"Dedicated","extAttrs":[
             {"name":"Global","rhs":{"type":"identifier-list","value":[{"value":"Worker"},{"value":"DedicatedWorker"}]}},
             exposed("DedicatedWorker")]},
-        "Shared":{"type":"interface","name":"Shared","extAttrs":[attr("Global","Worker"),exposed("Worker")]},
+        "Shared":{"type":"interface","name":"Shared","extAttrs":[
+            {"name":"Global","rhs":{"type":"identifier-list","value":[{"value":"Worker"},{"value":"SharedWorker"}]}},
+            exposed("SharedWorker")]},
         "WorkerBase":{"type":"interface","name":"WorkerBase","extAttrs":[exposed("Worker"),{"name":"SecureContext"}]}
     },"idlExtendedNames":{}}})
 }
@@ -34,14 +36,73 @@ fn collect(data: Value, reverse: bool) -> (Inventory, Vec<super::Probe>) {
     (inventory, bindings.probes().expect("Window"))
 }
 
-fn run(data: Value) -> (Vec<Value>, Value) {
+fn run(data: Value) -> (Rows, Value) {
     let (inventory, probes) = collect(data.clone(), false);
     let result = index(&inventory, &probes).expect("realms");
     let (reversed, probes) = collect(data, true);
     assert_eq!(result, index(&reversed, &probes).expect("reverse order"));
     assert_eq!(result.1["unmatchedWindowLinks"], json!([]));
     assert_eq!(result.1["missingWindowTargets"], json!([]));
+    let (rows, summary) = &result;
+    assert_eq!(summary["globalChecks"], rows.globals.len());
+    let mut seen = Set::new();
+    let mut links = 0;
+    for check in &rows.globals {
+        let fields = ["global", "receiver", "place", "name"];
+        assert!(seen.insert(fields.map(|key| check[key].as_str().expect("location"))));
+        let target =
+            json!({"receiver":check["receiver"], "place":check["place"], "name":check["name"]});
+        let index = probes
+            .iter()
+            .position(|probe| json!(probe.target) == target);
+        assert_eq!(check["windowProbe"], json!(index));
+        let paths = check["paths"].as_array().expect("source paths");
+        assert!(!paths.is_empty());
+        for link in paths {
+            let ordinal = link["realmRow"].as_u64().expect("realm row") as usize;
+            let path = &rows.paths[ordinal];
+            assert_eq!(check["global"], path["global"]);
+            assert!(
+                path["targets"]
+                    .as_array()
+                    .expect("targets")
+                    .contains(&target)
+            );
+            for key in [
+                "host",
+                "source",
+                "conditions",
+                "exposed",
+                "declaration",
+                "includes",
+                "original",
+                "constraints",
+            ] {
+                assert_eq!(link.get(key), path.get(key), "{key}");
+            }
+            links += 1;
+        }
+    }
+    assert_eq!(
+        links,
+        rows.iter()
+            .filter_map(|r| r["targets"].as_array())
+            .map(Vec::len)
+            .sum::<usize>()
+    );
     result
+}
+
+fn check<'a>(rows: &'a Rows, global: &str, receiver: &str, place: &str, name: &str) -> &'a Value {
+    rows.globals
+        .iter()
+        .find(|r| {
+            r["global"] == global
+                && r["receiver"] == receiver
+                && r["place"] == place
+                && r["name"] == name
+        })
+        .expect("global check")
 }
 
 #[test]
@@ -75,6 +136,17 @@ fn a_mixin_keeps_each_host_placement_and_conditions_per_path() {
         }
     }
     assert_eq!(stats["additionalMixinReceivers"], 1);
+    let link = &check(&rows, "Dedicated", "WorkerBase", "prototype", "fetch")["paths"][0];
+    assert_eq!(
+        link["includes"],
+        "feature#/idlparsed/idlExtendedNames/WorkerBase/0"
+    );
+    assert_eq!(link["original"], "feature#/idlparsed/idlNames/SharedOps");
+    assert_eq!(
+        link["declaration"],
+        "feature#/idlparsed/idlExtendedNames/SharedOps/0"
+    );
+    assert_eq!(link["host"], "roots#/idlparsed/idlNames/WorkerBase");
 }
 
 #[test]
@@ -112,7 +184,13 @@ fn members_override_partial_exposure_and_names_expand_to_distinct_interfaces() {
     );
     assert_eq!(with("Alias").len(), 1);
     assert_eq!(with("Alias")[0]["global"], "Window");
-    assert_eq!(stats["constraints"], json!([]));
+    assert_eq!(
+        stats["constraints"],
+        json!([[
+            "feature#/idlparsed/idlExtendedNames/Everywhere/0/members/1",
+            "partial-member-exposure"
+        ]])
+    );
     assert_eq!(stats["unlinkedMembers"]["outside-window"], 2);
 }
 
@@ -144,6 +222,15 @@ fn unprobeable_members_and_empty_exposures_remain_explicit() {
     }
     assert_eq!(stats["unknownGlobalNames"], json!(["UnknownRealm"]));
     assert_eq!(stats["unlinkedMembers"]["callback-operation"], 2);
+    let gaps = &stats["byGlobal"]["Window"]["unresolved"];
+    assert_eq!(gaps["legacy-no-interface-object"], 2);
+    assert_eq!(gaps["callback-operation"], 1);
+    assert!(
+        !rows
+            .globals
+            .iter()
+            .any(|r| r["receiver"] == "Hidden" || r["name"] == "Hidden")
+    );
     assert!(
         rows.iter().any(
             |r| r["targets"][0] == json!({"receiver":"Constants","place":"static","name":"OK"})
@@ -169,6 +256,45 @@ fn missing_links_and_invalid_inputs_cannot_disappear() {
     );
     let malformed = json!({"name":"Global","rhs":{"type":"identifier-list","value":[{"value":"W"},{"value":"W"}]}});
     assert!(super::exposure(&json!({"extAttrs":[malformed]}), "Global").is_err());
+    for attrs in [
+        json!([exposed("Worker"), exposed("Window")]),
+        json!([exposed("*")]),
+    ] {
+        assert!(super::exposure(&json!({"extAttrs":attrs}), "Exposed").is_err());
+    }
+}
+
+#[test]
+fn explicit_window_ordinals_and_source_ownership_are_checked() {
+    let (mut inventory, mut probes) = collect(
+        json!({"idlparsed":{
+            "idlNames":{"Box":{"type":"interface","name":"Box","extAttrs":[{"name":"Exposed","rhs":{"type":"*"}}],
+                "members":[{"type":"attribute","name":"width"}]}},
+            "idlExtendedNames":{}
+        }}),
+        false,
+    );
+    probes.reverse();
+    let (rows, stats) = index(&inventory, &probes).expect("reordered probes");
+    assert_eq!(stats["unmatchedWindowLinks"], json!([]));
+    let width = probes
+        .iter()
+        .position(|p| p.target.name == "width")
+        .expect("probe");
+    for global in ["Window", "Shared", "Dedicated"] {
+        assert_eq!(
+            check(&rows, global, "Box", "prototype", "width")["windowProbe"],
+            width
+        );
+    }
+    let source = "feature#/idlparsed/idlNames/Box/members/0";
+    inventory.rows.get_mut(source).expect("member").details["owner"] = json!("Other");
+    assert!(
+        index(&inventory, &probes)
+            .expect_err("wrong declaration")
+            .to_string()
+            .contains(source)
+    );
 }
 
 #[test]
@@ -191,6 +317,9 @@ fn namespace_and_constructor_targets_keep_ordinal_links_and_parent_conflicts() {
         .filter(|r| r["targets"][0] == json!({"name":"Box","receiver":"Utils","place":"static"}))
         .collect();
     assert_eq!(constructors.len(), 3);
+    let nested = check(&rows, "Window", "Utils", "static", "Box");
+    assert_eq!(nested["paths"].as_array().expect("three links").len(), 3);
+    assert_eq!(nested["windowProbe"], constructors[0]["windowProbes"][0]);
     assert!(
         constructors
             .iter()
@@ -211,5 +340,364 @@ fn namespace_and_constructor_targets_keep_ordinal_links_and_parent_conflicts() {
             ],
             ["feature#/idlparsed/idlNames/Child", "secure-parent"]
         ])
+    );
+}
+
+#[test]
+fn a_shared_owner_can_add_just_one_member_in_one_global() {
+    let (rows, stats) = run(json!({"idlparsed":{
+        "idlNames":{"Box":{"type":"interface","name":"Box","extAttrs":[
+            {"name":"Exposed","rhs":{"type":"*"}},attr("LegacyWindowAlias","OldBox")],
+            "members":[
+                {"type":"constructor"},{"type":"constructor","arguments":[{"name":"size"}]},
+                {"type":"operation","name":"open","special":"static"},
+                {"type":"operation","name":"open"},
+                {"type":"attribute","name":"fixed","extAttrs":[{"name":"LegacyUnforgeable"}]}
+            ]}},
+        "idlExtendedNames":{"Box":[{"type":"interface","name":"Box","partial":true,
+            "extAttrs":[exposed("DedicatedWorker"),{"name":"SecureContext"}],"members":[
+                {"type":"operation","name":"write"},
+                {"type":"operation","name":"write","arguments":[{"name":"value"}]}
+            ]}]}
+    }}));
+    let extra = check(&rows, "Dedicated", "Box", "prototype", "write");
+    assert_eq!(extra.get("windowProbe"), Some(&Value::Null));
+    let paths = extra["paths"].as_array().expect("overloads");
+    assert_eq!(paths.len(), 2);
+    assert_ne!(paths[0]["source"], paths[1]["source"]);
+    assert_eq!(paths[1]["conditions"], json!(["SecureContext"]));
+    assert_eq!(
+        check(&rows, "Shared", "", "global", "Box")["paths"]
+            .as_array()
+            .expect("constructors")
+            .len(),
+        3
+    );
+    assert_eq!(
+        check(&rows, "Shared", "Box", "instance", "fixed")["requiresInstance"],
+        true
+    );
+    assert_eq!(
+        check(&rows, "Dedicated", "Box", "prototype", "open")["requiresInstance"],
+        false
+    );
+    assert!(check(&rows, "Dedicated", "Box", "static", "open")["windowProbe"].is_number());
+    assert_eq!(
+        rows.globals
+            .iter()
+            .filter(|r| r["name"] == "OldBox")
+            .count(),
+        1
+    );
+    let workers = &stats["byGlobal"];
+    assert_eq!(workers["Dedicated"]["checks"], 7);
+    assert_eq!(workers["Dedicated"]["sharedWithWindow"], 4);
+    assert_eq!(workers["Dedicated"]["additionalToWindow"], 3);
+    assert_eq!(workers["Dedicated"]["additionalOnWindowHosts"], 1);
+    assert_eq!(workers["Dedicated"]["conditions"]["SecureContext"], 2);
+    assert_eq!(workers["Shared"]["additionalOnWindowHosts"], 0);
+    assert_eq!(stats["nonWindowChecks"], 13);
+    assert_eq!(stats["additionalToWindow"], 5);
+    assert_eq!(stats["distinctAdditionalLocations"], 4);
+    assert_eq!(stats["constraints"], json!([]));
+}
+
+#[test]
+fn inherited_access_keeps_the_declaring_receiver_and_the_exposed_descendants() {
+    let (rows, stats) = run(json!({"idlparsed":{
+        "idlNames":{
+            "Base":{"type":"interface","name":"Base","extAttrs":[exposed("Worker")],"members":[
+                {"type":"attribute","name":"fixed","extAttrs":[{"name":"LegacyUnforgeable"}]},
+                {"type":"operation","special":"static","name":"parse"}]},
+            "Middle":{"type":"interface","name":"Middle","inheritance":"Base","extAttrs":[exposed("Worker")]},
+            "Service":{"type":"interface","name":"Service","inheritance":"Middle","extAttrs":[
+                {"name":"Global","rhs":{"type":"identifier-list","value":[{"value":"Worker"},{"value":"ServiceWorker"}]}},
+                exposed("ServiceWorker")]},
+            "Actions":{"type":"interface mixin","name":"Actions","members":[{"type":"operation","name":"send"}]}
+        },
+        "idlExtendedNames":{"Base":[{"type":"includes","target":"Base","includes":"Actions"}]}
+    }}));
+    let middle = "feature#/idlparsed/idlNames/Middle";
+    let service = "feature#/idlparsed/idlNames/Service";
+    for (place, name) in [
+        ("prototype", "send"),
+        ("static", "parse"),
+        ("instance", "fixed"),
+    ] {
+        let inherited = check(&rows, "Service", "Base", place, name);
+        assert_eq!(inherited["inheritedBy"], json!([middle, service]));
+        assert_eq!(
+            check(&rows, "Dedicated", "Base", place, name)["inheritedBy"],
+            json!([middle])
+        );
+        assert!(
+            !rows
+                .globals
+                .iter()
+                .any(|r| r["name"] == name && r["receiver"] != "Base")
+        );
+    }
+    assert_eq!(
+        check(&rows, "Service", "", "global", "Base")["inheritedBy"],
+        json!([])
+    );
+    assert_eq!(stats["byGlobal"]["Service"]["inheritedOnGlobal"], 2);
+    assert_eq!(stats["constraints"], json!([]));
+}
+
+#[test]
+fn unknown_exposures_survive_intersection_and_unattached_mixins() {
+    let (rows, stats) = run(json!({"idlparsed":{
+        "idlNames":{
+            "Mixin":{"type":"interface mixin","name":"Mixin","extAttrs":[exposed("MissingRealm")],
+                "members":[{"type":"operation","name":"load"}]},
+            "Detached":{"type":"interface mixin","name":"Detached","members":[
+                {"type":"attribute","name":"orphan","extAttrs":[exposed("OtherMissing")]}]}
+        },
+        "idlExtendedNames":{"Dedicated":[{"type":"includes","target":"Dedicated","includes":"Mixin"}]}
+    }}));
+    let mixin = "feature#/idlparsed/idlNames/Mixin";
+    assert_eq!(
+        stats["unknownGlobalNames"],
+        json!(["MissingRealm", "OtherMissing"])
+    );
+    assert_eq!(
+        stats["unknownGlobalNameSources"]["MissingRealm"],
+        json!([mixin])
+    );
+    assert_eq!(
+        stats["unknownGlobalNameSources"]["OtherMissing"],
+        json!(["feature#/idlparsed/idlNames/Detached/members/0"])
+    );
+    let source = rows.iter().find(|r| r["source"] == mixin).expect("mixin");
+    assert_eq!(source["ownExposed"], json!(["MissingRealm"]));
+    assert_eq!(source["exposed"], json!([]));
+    let member = rows
+        .iter()
+        .find(|r| r["declaration"] == mixin)
+        .expect("member");
+    assert_eq!(member["reason"], "empty-exposure");
+    assert_eq!(member["constraints"][mixin], json!(["unknown-global"]));
+    assert!(member["global"].is_null());
+    assert!(!rows.globals.iter().any(|r| r["name"] == "load"));
+}
+
+#[test]
+fn mixins_intersect_names_before_global_aliases_expand() {
+    let (rows, stats) = run(json!({"idlparsed":{
+        "idlNames":{"OnlyWorker":{"type":"interface mixin","name":"OnlyWorker",
+            "extAttrs":[exposed("Worker")],"members":[{"type":"operation","name":"load"}]}},
+        "idlExtendedNames":{
+            "Dedicated":[{"type":"includes","target":"Dedicated","includes":"OnlyWorker"}],
+            "WorkerBase":[{"type":"includes","target":"WorkerBase","includes":"OnlyWorker"}]
+        }
+    }}));
+    let member = "feature#/idlparsed/idlNames/OnlyWorker/members/0";
+    let excluded = rows
+        .iter()
+        .find(|r| r["source"] == member && r["host"] == "roots#/idlparsed/idlNames/Dedicated")
+        .expect("excluded edge");
+    assert_eq!(excluded["reason"], "empty-exposure");
+    assert_eq!(excluded["exposed"], json!([]));
+    assert_eq!(stats["unknownGlobalNames"], json!([]));
+    for global in ["Dedicated", "Shared"] {
+        assert_eq!(
+            check(&rows, global, "WorkerBase", "prototype", "load")["paths"][0]["source"],
+            member
+        );
+    }
+    assert!(
+        !rows
+            .globals
+            .iter()
+            .any(|r| r["name"] == "load" && r["receiver"] == "Dedicated")
+    );
+}
+
+#[test]
+fn wider_members_and_children_cannot_invent_a_receiver() {
+    let (rows, stats) = run(json!({"idlparsed":{
+        "idlNames":{
+            "Only":{"type":"interface","name":"Only","extAttrs":[exposed("DedicatedWorker")],
+                "members":[{"type":"attribute","name":"flag","extAttrs":[exposed("SharedWorker")]}]},
+            "Child":{"type":"interface","name":"Child","inheritance":"Only","extAttrs":[exposed("SharedWorker")]}
+        },"idlExtendedNames":{}
+    }}));
+    let flag = "feature#/idlparsed/idlNames/Only/members/0";
+    assert_eq!(
+        stats["constraints"],
+        json!([
+            ["feature#/idlparsed/idlNames/Child", "wider-child-exposure"],
+            [flag, "wider-member-exposure"]
+        ])
+    );
+    let path = rows
+        .iter()
+        .find(|r| r["source"] == flag)
+        .expect("conflicting member");
+    assert_eq!(path["global"], "Shared");
+    assert_eq!(path["reason"], "receiver-not-exposed");
+    assert_eq!(path["targets"], json!([]));
+    assert_eq!(
+        stats["byGlobal"]["Shared"]["unresolved"]["receiver-not-exposed"],
+        1
+    );
+    assert!(!rows.globals.iter().any(|r| r["name"] == "flag"));
+}
+
+#[test]
+fn disjoint_and_inconsistently_gated_overloads_keep_all_signature_paths() {
+    let (rows, stats) = run(json!({"idlparsed":{
+        "idlNames":{"Box":{"type":"interface","name":"Box","extAttrs":[exposed("Worker")],
+            "members":[
+                {"type":"operation","name":"read","extAttrs":[exposed("DedicatedWorker")]},
+                {"type":"operation","name":"read","extAttrs":[exposed("SharedWorker")]},
+                {"type":"operation","name":"read","special":"static"},
+                {"type":"operation","name":"write","extAttrs":[{"name":"SecureContext"}]},
+                {"type":"operation","name":"write","extAttrs":[{"name":"CrossOriginIsolated"}]},
+                {"type":"operation","name":"reset","extAttrs":[exposed("Worker")]},
+                {"type":"operation","name":"reset"}
+            ]}},"idlExtendedNames":{}
+    }}));
+    let id = |i| format!("feature#/idlparsed/idlNames/Box/members/{i}");
+    let exposure = "inconsistent-overload-exposure";
+    let conditions = "inconsistent-overload-conditions";
+    assert_eq!(
+        stats["constraints"],
+        json!([
+            [id(0), exposure],
+            [id(1), exposure],
+            [id(3), conditions],
+            [id(4), conditions],
+            [id(5), exposure],
+            [id(6), exposure]
+        ])
+    );
+    for (global, i) in [("Dedicated", 0), ("Shared", 1)] {
+        let read = check(&rows, global, "Box", "prototype", "read");
+        assert_eq!(read["paths"][0]["constraints"][id(i)], json!([exposure]));
+        let write = check(&rows, global, "Box", "prototype", "write");
+        assert_eq!(write["paths"][0]["conditions"], json!(["SecureContext"]));
+        assert_eq!(
+            write["paths"][1]["conditions"],
+            json!(["CrossOriginIsolated"])
+        );
+    }
+}
+
+#[test]
+fn cycles_and_missing_parents_do_not_fabricate_inheritance() {
+    let (rows, stats) = run(json!({"idlparsed":{
+        "idlNames":{
+            "A":{"type":"interface","name":"A","inheritance":"B","extAttrs":[exposed("Worker")],
+                "members":[{"type":"operation","name":"call"}]},
+            "B":{"type":"interface","name":"B","inheritance":"A","extAttrs":[exposed("Worker")]},
+            "C":{"type":"interface","name":"C","inheritance":"Missing","extAttrs":[exposed("Worker")]}
+        },"idlExtendedNames":{}
+    }}));
+    assert_eq!(
+        stats["constraints"],
+        json!([
+            ["feature#/idlparsed/idlNames/A", "inheritance-cycle"],
+            ["feature#/idlparsed/idlNames/B", "inheritance-cycle"],
+            ["feature#/idlparsed/idlNames/C", "unknown-parent"]
+        ])
+    );
+    assert_eq!(
+        check(&rows, "Dedicated", "A", "prototype", "call")["inheritedBy"],
+        json!([])
+    );
+}
+
+#[test]
+fn split_overloads_do_not_taint_an_unrelated_mixin_host() {
+    let (rows, _) = run(json!({"idlparsed":{
+        "idlNames":{
+            "Mixin":{"type":"interface mixin","name":"Mixin","members":[{"type":"operation","name":"send"}]},
+            "A":{"type":"interface","name":"A","extAttrs":[exposed("Worker")],"members":[
+                {"type":"operation","name":"send","extAttrs":[{"name":"SecureContext"}]}]},
+            "B":{"type":"interface","name":"B","extAttrs":[exposed("Worker")]}
+        },"idlExtendedNames":{
+            "A":[{"type":"includes","target":"A","includes":"Mixin"}],
+            "B":[{"type":"includes","target":"B","includes":"Mixin"}]
+        }
+    }}));
+    let a = check(&rows, "Dedicated", "A", "prototype", "send");
+    for path in a["paths"].as_array().expect("both signatures") {
+        let source = path["source"].as_str().expect("IDL pointer");
+        assert_eq!(
+            path["constraints"][source],
+            json!(["inconsistent-overload-conditions", "split-overload"])
+        );
+    }
+    let b = check(&rows, "Dedicated", "B", "prototype", "send");
+    assert!(b["paths"][0].get("constraints").is_none());
+}
+
+#[test]
+fn missing_receivers_do_not_create_global_properties() {
+    let (rows, stats) = run(json!({"idlparsed":{
+        "idlNames":{
+            "Utils":{"type":"namespace","name":"Utils","extAttrs":[exposed("DedicatedWorker")]},
+            "Box":{"type":"interface","name":"Box","extAttrs":[exposed("Worker"),attr("LegacyNamespace","Utils")]},
+            "Unknown":{"type":"interface","name":"Unknown","extAttrs":[exposed("Worker"),attr("LegacyNamespace","Missing")]},
+            "Extension":{"type":"interface","name":"Extension","extAttrs":[exposed("Worker"),{"name":"LegacyNoInterfaceObject"}],
+                "members":[{"type":"operation","name":"useExtension"}]},
+            "Ops":{"type":"interface mixin","name":"Ops","extAttrs":[{"name":"SecureContext"}],
+                "members":[{"type":"operation","name":"fetch"}]}
+        },"idlExtendedNames":{"Absent":[{"type":"includes","target":"Absent","includes":"Ops"}]}
+    }}));
+    let gaps = &stats["byGlobal"]["Shared"]["unresolved"];
+    assert_eq!(
+        gaps,
+        &json!({"legacy-no-interface-object":2, "missing-namespace":1, "receiver-not-exposed":1})
+    );
+    assert_eq!(
+        rows.globals.iter().filter(|r| r["name"] == "Box").count(),
+        1
+    );
+    assert!(check(&rows, "Dedicated", "Utils", "static", "Box")["windowProbe"].is_null());
+    let path = rows
+        .iter()
+        .find(|r| r["source"] == "feature#/idlparsed/idlNames/Ops/members/0")
+        .expect("missing host member");
+    assert_eq!(path["reason"], "missing-host");
+    assert_eq!(path["conditions"], json!(["SecureContext"]));
+    assert_eq!(
+        path["includes"],
+        "feature#/idlparsed/idlExtendedNames/Absent/0"
+    );
+    assert_eq!(path["declaration"], "feature#/idlparsed/idlNames/Ops");
+}
+
+#[test]
+fn condition_diagnostics_keep_the_exact_partial_or_member() {
+    let (rows, stats) = run(json!({"idlparsed":{
+        "idlNames":{"Isolated":{"type":"interface","name":"Isolated",
+            "extAttrs":[exposed("Worker"),{"name":"CrossOriginIsolated"}]}},
+        "idlExtendedNames":{
+            "Isolated":[{"type":"interface","name":"Isolated","partial":true,"members":[
+                {"type":"attribute","name":"key","extAttrs":[{"name":"CrossOriginIsolated"}]}]}],
+            "WorkerBase":[{"type":"interface","name":"WorkerBase","partial":true,"members":[
+                {"type":"operation","name":"run","extAttrs":[{"name":"SecureContext"}]}]}]
+        }
+    }}));
+    assert_eq!(
+        stats["constraints"],
+        json!([
+            [
+                "feature#/idlparsed/idlExtendedNames/Isolated/0/members/0",
+                "duplicate-member-isolated"
+            ],
+            [
+                "feature#/idlparsed/idlExtendedNames/WorkerBase/0/members/0",
+                "duplicate-member-secure"
+            ]
+        ])
+    );
+    let key = check(&rows, "Shared", "Isolated", "prototype", "key");
+    assert_eq!(
+        key["paths"][0]["conditions"],
+        json!(["CrossOriginIsolated"])
     );
 }
