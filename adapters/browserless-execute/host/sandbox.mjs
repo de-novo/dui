@@ -15,6 +15,7 @@ import { fixEventTimes } from './event-times.mjs';
 import { fixHardware } from './hardware.mjs';
 import { nameInterface } from './interface-name.mts';
 import { fixRealms } from './realms.mjs';
+import { installReflection } from './reflection.mts';
 
 installSvgFontSizes();
 parseStyleBlocksWhenRead();
@@ -97,6 +98,9 @@ export const dom = new JSDOM(html, {
   resources: { interceptors: [localResourceInterceptor] },
 });
 export const { window } = dom;
+// The initial mounted document snapshot reads hidden during module loading.
+// Use the same IDL values before and after the application's scripts run.
+installReflection(window);
 bindWindowForResources(window);
 export const context = dom.getInternalVMContext();
 

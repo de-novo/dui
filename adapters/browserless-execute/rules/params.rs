@@ -4,14 +4,7 @@
 //! https://webidl.spec.whatwg.org/#create-sequence-from-iterable
 //! https://url.spec.whatwg.org/#urlsearchparams-initialize
 
-// The generator writes these codes beside the Wasm. The host never has
-// to duplicate the discriminants or guess the representation of a state.
-macro_rules! protocol {
-    ($($name:ident = $value:literal),+ $(,)?) => {
-        $(const $name: u32 = $value;)+
-        pub const CODES: &[(&str, u32)] = &[$((stringify!($name), $name)),+];
-    }
-}
+use super::protocol::protocol;
 
 protocol! {
     INPUT = 0, METHOD = 1, OPEN = 2, NEXT_METHOD = 3, NEXT = 4,
