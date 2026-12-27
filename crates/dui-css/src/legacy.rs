@@ -142,6 +142,11 @@ pub const LEGACY_NAME_ALIASES: &[(&str, &str)] = &[
     ("-webkit-user-select", "user-select"),
     ("-webkit-writing-mode", "writing-mode"),
     ("font-stretch", "font-width"),
+    // CSS Gaps 1 §2.4. Use the canonical names before testing the
+    // shorthand and selecting the longhand winners.
+    ("grid-column-gap", "column-gap"),
+    ("grid-gap", "gap"),
+    ("grid-row-gap", "row-gap"),
     ("page-break-after", "break-after"),
     ("page-break-before", "break-before"),
 ];
