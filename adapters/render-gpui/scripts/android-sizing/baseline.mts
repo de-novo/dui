@@ -14,7 +14,7 @@ const archive = new URL("../../fixtures/android-sizing/before.json.gz", import.m
 // Check the XML dependencies too. A layout can reference a changed array or drawable.
 export function baseline(res: string): Inputs {
   const digest = createHash("sha256");
-  const files = readdirSync(res, { recursive: true })
+  const files = readdirSync(res, { recursive: true, encoding: "utf8" })
     .filter((file) => file.endsWith(".xml"))
     .map((file) => file.split(sep).join("/"));
   for (const file of files.sort()) {
