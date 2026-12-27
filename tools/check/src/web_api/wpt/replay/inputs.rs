@@ -1,6 +1,6 @@
 //! Every local byte comes from a reviewed file. Only the two declared routes
-//! for each plain .any.js test are in scope. The worker route stays unmeasured.
-use super::{Result, Source, digest};
+//! for each plain .any.js test are in scope. Stage just the requested realm.
+use super::{Realm, Result, Source, digest, worker::Entry};
 use crate::web_api::{Map, Set, evidence};
 use serde::Deserialize;
 use std::{fs, path::Path};
@@ -33,6 +33,17 @@ pub(super) struct Page<'a> {
     pub worker: String,
     pub expected: Expected,
     pub wrapper: String,
+    pub entry: Option<Entry>,
+}
+
+impl Page<'_> {
+    pub fn route(&self) -> &str {
+        if self.entry.is_some() {
+            &self.worker
+        } else {
+            &self.window
+        }
+    }
 }
 
 fn bytes(root: &Path, path: &str, expected: &str) -> Result<Vec<u8>> {
@@ -43,14 +54,14 @@ fn bytes(root: &Path, path: &str, expected: &str) -> Result<Vec<u8>> {
     Ok(data)
 }
 
-fn pages<'a>(sources: &'a [Source], plan: Plan) -> Result<Vec<Page<'a>>> {
+fn pages(sources: &[Source], plan: Plan, realm: Realm) -> Result<Vec<Page<'_>>> {
     let meta = evidence::from_str(super::super::PIN)?;
     if plan.version != 1
         || meta["commit"] != plan.commit
         || plan.prefix.is_empty()
         || plan.tests.is_empty()
     {
-        return Err("missing or mismatched Window test selection".into());
+        return Err("missing or mismatched WPT test selection".into());
     }
     let mut selected = plan.tests;
     let mut pages = Vec::new();
@@ -73,9 +84,9 @@ fn pages<'a>(sources: &'a [Source], plan: Plan) -> Result<Vec<Page<'a>>> {
                         .all(|b| b.is_ascii_alphanumeric() || b"_-.".contains(&b))
             })
         {
-            return Err(format!("invalid WPT Window source {path}").into());
+            return Err(format!("invalid WPT source {path}").into());
         }
-        let stem = path.strip_suffix(".js").ok_or("invalid Window source")?;
+        let stem = path.strip_suffix(".js").ok_or("invalid WPT source")?;
         let window = format!("/{stem}.html");
         let worker = format!("/{stem}.worker.html");
         if source.urls.len() != 2
@@ -84,15 +95,25 @@ fn pages<'a>(sources: &'a [Source], plan: Plan) -> Result<Vec<Page<'a>>> {
         {
             return Err(format!("unreviewed WPT realms or variants for {path}").into());
         }
-        let wrapper = format!(
-            r#"<!doctype html><meta charset="utf-8"><title>WPT Window</title><body><div id="log"></div><script src="/{HARNESS}"></script><script src="/{path}"></script></body>"#
-        );
+        let (wrapper, entry) = match realm {
+            Realm::Window => (
+                format!(
+                    r#"<!doctype html><meta charset="utf-8"><title>WPT Window</title><body><div id="log"></div><script src="/{HARNESS}"></script><script src="/{path}"></script></body>"#
+                ),
+                None,
+            ),
+            Realm::Worker => {
+                let (wrapper, entry) = Entry::wrappers(stem, &plan.testharness_sha256)?;
+                (wrapper, Some(entry))
+            }
+        };
         pages.push(Page {
             source,
             window,
             worker,
             expected,
             wrapper,
+            entry,
         });
     }
     if !selected.is_empty() {
@@ -101,7 +122,12 @@ fn pages<'a>(sources: &'a [Source], plan: Plan) -> Result<Vec<Page<'a>>> {
     Ok(pages)
 }
 
-pub(super) fn stage<'a>(sources: &'a [Source], root: &Path, app: &Path) -> Result<Vec<Page<'a>>> {
+pub(super) fn stage<'a>(
+    sources: &'a [Source],
+    root: &Path,
+    app: &Path,
+    realm: Realm,
+) -> Result<Vec<Page<'a>>> {
     let plan: Plan = serde_json::from_value(evidence::from_str(PLAN)?)?;
     if !sources
         .iter()
@@ -110,7 +136,7 @@ pub(super) fn stage<'a>(sources: &'a [Source], root: &Path, app: &Path) -> Resul
         return Err("WPT harness missing from manifest".into());
     }
     let harness = bytes(root, HARNESS, &plan.testharness_sha256)?;
-    let pages = pages(sources, plan)?;
+    let pages = pages(sources, plan, realm)?;
     fs::create_dir_all(app.join("resources"))?;
     fs::write(app.join(HARNESS), harness)?;
     let mut links = String::from("<!doctype html><meta charset=\"utf-8\">");
@@ -120,8 +146,11 @@ pub(super) fn stage<'a>(sources: &'a [Source], root: &Path, app: &Path) -> Resul
         let file = app.join(src);
         fs::create_dir_all(file.parent().ok_or("invalid test location")?)?;
         fs::write(file, script)?;
-        fs::write(app.join(&page.window[1..]), &page.wrapper)?;
-        links.push_str(&format!("<a href=\"{}\">{src}</a>", page.window));
+        if let Some(entry) = &page.entry {
+            fs::write(app.join(&entry.path), &entry.script)?;
+        }
+        fs::write(app.join(&page.route()[1..]), &page.wrapper)?;
+        links.push_str(&format!("<a href=\"{}\">{src}</a>", page.route()));
     }
     fs::write(app.join("index.html"), links)?;
     Ok(pages)
@@ -132,7 +161,10 @@ pub(super) fn verify_staged(pages: &[Page<'_>], app: &Path) -> Result {
     bytes(app, HARNESS, &plan.testharness_sha256)?;
     for page in pages {
         bytes(app, &page.source.source, &page.expected.sha256)?;
-        bytes(app, &page.window[1..], &digest(page.wrapper.as_bytes()))?;
+        bytes(app, &page.route()[1..], &digest(page.wrapper.as_bytes()))?;
+        if let Some(entry) = &page.entry {
+            bytes(app, &entry.path, &digest(entry.script.as_bytes()))?;
+        }
     }
     Ok(())
 }
@@ -178,7 +210,7 @@ mod tests {
     #[test]
     fn selection_keeps_the_distinct_worker_routes() {
         let sources = sources();
-        let staged = pages(&sources, plan()).expect("complete source selection");
+        let staged = pages(&sources, plan(), Realm::Window).expect("complete source selection");
         assert_eq!(staged.len(), 11);
         assert_eq!(
             staged.iter().map(|p| p.expected.subtests).sum::<usize>(),
@@ -186,6 +218,8 @@ mod tests {
         );
         assert!(staged.iter().all(|p| {
             p.worker != p.window
+                && p.route() == p.window
+                && p.entry.is_none()
                 && p.wrapper
                     .contains(&format!(r#"src="/{}""#, p.source.source))
         }));
@@ -193,22 +227,64 @@ mod tests {
     }
 
     #[test]
+    fn workers_load_the_original_test_only_inside_the_classic_worker() {
+        let sources = sources();
+        let staged = pages(&sources, plan(), Realm::Worker).expect("worker selection");
+        assert_eq!(staged.len(), 11);
+        assert_eq!(
+            staged.iter().map(|p| p.expected.subtests).sum::<usize>(),
+            98
+        );
+        for page in staged {
+            let stem = page.source.source.strip_suffix(".js").expect("JS source");
+            let (_, name) = stem.rsplit_once('/').expect("directory");
+            let entry = page.entry.as_ref().expect("dedicated worker");
+            assert_eq!(page.route(), format!("/{stem}.worker.html"));
+            assert_eq!(entry.path, format!("{stem}.worker.js"));
+            assert_eq!(
+                entry.script,
+                format!(
+                    "importScripts(\"/resources/testharness.js\");\nimportScripts(\"./{name}.js\");\ndone();\n"
+                )
+            );
+            let html = &page.wrapper;
+            assert_eq!(html.matches("<script").count(), 2);
+            assert_eq!(html.matches("<script src=").count(), 1);
+            assert!(html.contains(r#"<script src="/resources/testharness.js"></script>"#));
+            assert!(html.contains(&format!(r#"new Worker("./{name}.worker.js")"#)));
+            assert!(!html.contains(".any.js") && !html.contains("testharnessreport"));
+            let listen = html
+                .find("worker.addEventListener")
+                .expect("message listener");
+            let collect = html
+                .find("fetch_tests_from_worker(worker).then(")
+                .expect("collection");
+            let publish = html
+                .find(r#"setAttribute("data-worker""#)
+                .expect("observations");
+            assert!(listen < collect && collect < publish);
+        }
+    }
+
+    #[test]
     fn stale_incomplete_or_expanded_sources_require_review() {
-        let mut rows = sources();
-        let mut stale = plan();
-        stale.commit.push('0');
-        assert!(pages(&rows, stale).is_err());
-        assert!(pages(&rows[1..], plan()).is_err());
-        rows[0].urls.pop();
-        assert!(pages(&rows, plan()).is_err());
-        rows[0].urls.push("/changed".into());
-        assert!(pages(&rows, plan()).is_err());
-        let mut rows = sources();
-        rows[0].urls.push("/variant".into());
-        assert!(pages(&rows, plan()).is_err());
-        let mut rows = sources();
-        rows.extend(sources());
-        assert!(pages(&rows, plan()).is_err());
+        for realm in [Realm::Window, Realm::Worker] {
+            let mut rows = sources();
+            let mut stale = plan();
+            stale.commit.push('0');
+            assert!(pages(&rows, stale, realm).is_err());
+            assert!(pages(&rows[1..], plan(), realm).is_err());
+            rows[0].urls.pop();
+            assert!(pages(&rows, plan(), realm).is_err());
+            rows[0].urls.push("/changed".into());
+            assert!(pages(&rows, plan(), realm).is_err());
+            let mut rows = sources();
+            rows[0].urls.push("/variant".into());
+            assert!(pages(&rows, plan(), realm).is_err());
+            let mut rows = sources();
+            rows.extend(sources());
+            assert!(pages(&rows, plan(), realm).is_err());
+        }
     }
 
     #[test]

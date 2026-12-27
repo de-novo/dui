@@ -1,5 +1,7 @@
 use super::*;
 
+mod dedicated;
+
 fn identities(names: &[&str]) -> inputs::Expected {
     inputs::Expected {
         subtests: names.len(),
@@ -23,9 +25,13 @@ fn node(tag: &str, attrs: &[(&str, &str)], children: Vec<Value>) -> Value {
 }
 
 fn table() -> Value {
+    table_with_second("Fail", "fail")
+}
+
+fn table_with_second(second: &str, second_class: &str) -> Value {
     let mut rows = vec![];
     let mut totals = vec![];
-    for (name, label, class) in [("alpha", "Pass", "pass"), ("beta", "Fail", "fail")] {
+    for (name, label, class) in [("alpha", "Pass", "pass"), ("beta", second, second_class)] {
         let span = node("span", &[("class", class)], vec![text(label)]);
         let label_node = node(
             "label",
@@ -157,6 +163,7 @@ fn successful_process_exit_cannot_hide_the_wrong_page_or_missing_resources() {
         worker: "/url/a.any.worker.html".into(),
         expected: identities(&["example"]),
         wrapper: "".into(),
+        entry: None,
     };
     let href = format!("{ORIGIN}{}", page.window);
     let app = Path::new("wpt-app");
@@ -182,6 +189,7 @@ fn successful_process_exit_cannot_hide_the_wrong_page_or_missing_resources() {
         ("/settled", json!(false)),
         ("/location/href", json!("about:blank")),
         ("/missingBrowserApis", json!(["Worker"])),
+        ("/missingBrowserApis", json!(["SharedWorker"])),
         ("/network/answered/0/type", json!("image")),
         ("/network/answered/1/source", json!("other")),
         ("/documentScripts/executedExternalScriptCount", json!(1)),
@@ -196,6 +204,9 @@ fn successful_process_exit_cannot_hide_the_wrong_page_or_missing_resources() {
             "{pointer}"
         );
     }
+    let mut mixed = valid;
+    mixed["network"]["workers"] = json!([{"id":1}]);
+    assert!(check_run(&mixed, app, &page, CELLS[0]).is_err());
 }
 
 #[test]

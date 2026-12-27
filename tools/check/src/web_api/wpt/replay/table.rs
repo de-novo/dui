@@ -6,10 +6,23 @@ use serde::Serialize;
 
 #[derive(PartialEq, Debug, Serialize)]
 pub(super) struct Test {
-    name: String,
+    pub name: String,
     pub status: String,
     #[serde(skip_serializing_if = "String::is_empty")]
-    message: String,
+    pub message: String,
+}
+
+// In numeric status order in the pinned harness. Its class names omit spaces.
+pub(super) const STATUSES: [&str; 5] = [
+    "Pass",
+    "Fail",
+    "Timeout",
+    "Not Run",
+    "Optional Feature Unsupported",
+];
+
+fn status_class(label: &str) -> String {
+    label.to_ascii_lowercase().replace(' ', "")
 }
 
 #[derive(Clone, Copy)]
@@ -78,7 +91,7 @@ impl Tree {
             let span = only(label, "span")?;
             let status = self.text(span)?;
             let count = self.direct_text(label)?.trim().parse::<usize>()?;
-            if self.attr(span, "class") != Some(&status.to_ascii_lowercase().replace(' ', "-"))
+            if self.attr(span, "class") != Some(&status_class(&status))
                 || counts.remove(status.as_str()) != Some(count)
             {
                 return Err("WPT summary and individual statuses disagree".into());
@@ -88,6 +101,11 @@ impl Tree {
             return Err("WPT summary omits a result status".into());
         }
         Ok(())
+    }
+
+    pub(super) fn worker_messages(self, root: &Value) -> Result<&str> {
+        self.attr(self.get(root, "log", "div")?, "data-worker")
+            .ok_or_else(|| "missing WPT worker collection result".into())
     }
 
     fn get<'a>(self, root: &'a Value, id: &str, tag: &str) -> Result<&'a Value> {
@@ -146,8 +164,8 @@ impl Tree {
             let class = self
                 .attr(status, "class")
                 .ok_or("missing WPT result class")?;
-            if label.is_empty()
-                || label.to_ascii_lowercase().replace(' ', "-") != class
+            if !STATUSES.contains(&label.as_str())
+                || status_class(&label) != class
                 || self.attr(row, "class") != Some(&format!("overall-{class}"))
             {
                 return Err("inconsistent WPT status".into());
