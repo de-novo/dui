@@ -9,9 +9,10 @@ import { context, model, type Doc, type Inputs } from "../android-lengths/model.
 import { different } from "../flutter-focus/measure.mts";
 import { ready } from "../metric-lengths/proof.mts";
 
+import { baseline } from "./baseline.mts";
 import { cases } from "./controls.mts";
 
-export async function inputs(dir: string, density?: number) {
+export async function inputs(dir: string, density: number) {
   const script = (file: string) =>
     import(pathToFileURL(join(repoRoot, "scripts/platforms", file + ".mjs")).href);
   const { androidLayout } = await script("android"),
@@ -51,7 +52,7 @@ export function details(out: string, name: string, z: number) {
   return { width: box.width, height: box.height, lines };
 }
 export async function compare(dir: string) {
-  const before = await inputs(dir);
+  const before = baseline(join(dir, "res"));
   const results = [];
   for (const z of [1, 2]) {
     const actual = await inputs(dir, z);

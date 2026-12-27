@@ -6,7 +6,7 @@ The Android 17 host uses layoutlib 17.1.1, the light device theme and en-US. [Le
 
 ## What the tables measure
 
-- [effects.csv](effects.csv) reports all 396 original controls and 48 fixed-size controls. Width and height are logical pixels. SDK text sizes, lists, font metrics, advances and line positions are physical pixels. GPUI line positions are unsnapped. Both columns use the corrected layout engine. Before uses the XML adapter without density. After supplies the known density, keeping all other inputs fixed. Matching model inputs share a draw. Pixel columns count exact RGBA differences across the full window. The two omission columns compare each picture to that renderer's own independently converted omission. Invalid inputs retain the SDK error.
+- [effects.csv](effects.csv) reports all 396 original controls and 48 fixed-size controls. Width and height are logical pixels. SDK text sizes, lists, font metrics, advances and line positions are physical pixels. GPUI line positions are unsnapped. Both columns use the corrected layout engine. Before uses the recorded output of the XML adapter without density at `a97f3e627aa90d6e24ef82b386917558375949c9`. After supplies the known density to the current adapter, keeping all other inputs fixed. Matching model inputs share a draw. Pixel columns count exact RGBA differences across the full window. The two omission columns compare each picture to that renderer's own independently converted omission. Invalid inputs retain the SDK error.
 - [steps.csv](steps.csv) covers each of the 33 step forms and the preset list's auto control for two source values and two widths. The original XML steps are 7 sp and 4 sp. The replay checks their physical sizes at each density before testing other forms. The em basis comes from the unfitted TextView with fitting disabled and must agree with the GPUI line. The rem basis is the document's explicit root size. No alternate face is supplied to the label. The SDK reference for auto is omission. Pixels compare with Android, model compares with the GPUI reference, deleted compares removal with Android omission and changed compares the model with its own deletion.
 - [dashes.csv](dashes.csv) covers ten local and root units each for gap and length. Direct compares the rewrite to Android. Fallback compares the single-declaration deletion to a separate XML drawable with the regular parameter set explicitly. Omission compares that same deletion to the Android omission. Changed counts visible pixels in GPUI. RestoredDefault compares a separate override deletion to the converted omission where that declaration exists.
 
@@ -28,7 +28,30 @@ Of the 48 additional neutral windows, 42 match the SDK font size. For the other 
 
 All 352 ordinary step rewrites reproduce the GPUI reference and the SDK size. Of 32 auto trials, 16 choose a different size from SDK omission. The 160 metric trials report a missing glyph or undeclared root face. All 160 dash length and gap rewrites match the direct SDK pictures, but deleting a lone model parameter differs from XML omission in all 160. The independent overlay restores the omitted gap in 80 cases. No measurements here register a support verdict.
 
-## Reproduction
+## Before the Rust conversion
+
+The [recorded inputs](../../../adapters/render-gpui/fixtures/android-sizing/before.json.gz) contain the XML and pre-migration model for each layout. They contain no pictures or SDK measurements. The old adapter omitted device sizing without density. The current one reports an unresolved input. [Replay](../../../adapters/render-gpui/scripts/android-sizing/baseline.mts) verifies the original model digest and the full set of XML resources before drawing either side with the current renderer.
+
+To reproduce that archive, start in a checkout of `a97f3e627aa90d6e24ef82b386917558375949c9` with the locked dependencies installed. The uncompressed SHA-256 must be `36f111c38baf18bb5c48570f2848188eec5277ed9ec0dbc56d8d139cd4a29d02`.
+
+```sh
+set -eu
+npm run build:native-map
+work=$(mktemp -d)
+node --input-type=module - "$work" <<'JS'
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { resources } from "./adapters/render-gpui/scripts/android-sizing/controls.mts";
+import { inputs } from "./adapters/render-gpui/scripts/android-sizing/compare.mts";
+const dir = process.argv[2];
+resources(join(dir, "res"));
+writeFileSync(join(dir, "before.json"), JSON.stringify([...await inputs(dir)]) + "\n");
+JS
+shasum -a 256 "$work/before.json"
+gzip -nc "$work/before.json" > "$work/before.json.gz"
+```
+
+## Reproduction on the current revision
 
 Use Node 26, JDK 21 and the locked dependencies. Run from the repository root on a Mac with JAVA_HOME set to the JDK. The optional host, expanded controls and offscreen renderer stay outside the default product path.
 
