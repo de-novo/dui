@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-audit.md) | [한국어](../ko/flutter-
 
 # Flutter mobile audit
 
+[Common model](flutter-model.md) · [Conversion](flutter-conversion.md) · [Rust decisions](flutter-migration.md) · [Evidence traces](flutter-traces.md)
+
 [Declaration roles](flutter-roles.md) · [Source areas](flutter-areas.md) · [Style candidates and missing paths](flutter-style-gaps.md)
 
 [Painting and resources](flutter-paint.md) and [motion](flutter-motion.md) cover P01–P20 and M01–M20.
