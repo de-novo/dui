@@ -10,6 +10,7 @@ mod companion;
 mod controls;
 mod modifiers;
 mod order;
+mod targets;
 #[cfg(test)]
 mod tests;
 mod theme;
@@ -39,6 +40,9 @@ pub enum Action {
     Compound,
     Converted,
     Inert,
+    Targets,
+    BoxSizing,
+    Highlights,
     Overrides,
     Precedence,
     Ordered,
@@ -71,6 +75,9 @@ impl Action {
             Self::Compound => bindings::compound(v),
             Self::Converted => bindings::converted(v),
             Self::Inert => bindings::inert(v),
+            Self::Targets => targets::targets(v),
+            Self::BoxSizing => targets::box_sizing(v),
+            Self::Highlights => targets::highlights(v),
             Self::Overrides => order::overrides(v),
             Self::Precedence => order::precedence(v),
             Self::Ordered => order::ordered(v),
@@ -109,4 +116,10 @@ fn list(v: &F) -> &[F] {
 }
 fn names(v: &F) -> impl Iterator<Item = &str> {
     list(v).iter().filter_map(F::text)
+}
+
+fn declared(row: &F, field: &str) -> Option<&'static F> {
+    crate::inputs::declarations::defining_rule(row.string("input")?)?
+        .rest
+        .get(field)
 }

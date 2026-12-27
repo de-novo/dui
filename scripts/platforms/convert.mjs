@@ -43,8 +43,7 @@ function blockedBy(result) {
 const rank = ({ precedence }) => ({ low: precedence === -Infinity, high: precedence === Infinity, rank: precedence });
 function observed(result, at) {
   const { input, index, style, default: fallback, placeholder, unresolvedStyle } = result;
-  const modifier = !!ruleFor(input ?? "")?.modifier;
-  const item = { at, input, index, modifier, fallback, placeholder, ...rank(result) };
+  const item = { at, input, index, fallback, placeholder, ...rank(result) };
   if (style) return { ...item, property: style.property, keyword: style.value.kind === "keyword", value: JSON.stringify(style.value) };
   const blocked = blockedBy(result).map((w) => ({ property: w.property, constant: JSON.stringify(w.constant), ...rank(w) }));
   const replacement = unresolvedStyle && JSON.stringify(unresolvedValue(unresolvedStyle, unresolvedStyle.reason));
@@ -63,8 +62,9 @@ function selected(results, plan, indexed = true) {
 }
 
 function applyOverrides(results, unordered) {
-  const items = results.map(({ input, index, style }, at) => ({ at, input, index, property: style?.property, overrides: ruleFor(input ?? "")?.overrides }));
-  return items.some((x) => x.overrides) ? selected(results, resolve("overrides", { items, unordered })) : results;
+  if (results.length < 2) return results;
+  const items = results.map(({ input, index, style }, at) => ({ at, input, index, property: style?.property }));
+  return selected(results, resolve("overrides", { items, unordered }));
 }
 
 function orderByPrecedence(results) {
@@ -100,14 +100,12 @@ function composeLayerFilters(results, facts) {
 }
 
 // Facts in declaration order, where the later declaration of a property wins.
+const inputName = (fact) => fact.platform + "/" + fact.path;
+
 function orderFacts(results, facts) {
-  const assigns = facts.flatMap(({ platform, path }, index) => {
-    const input = platform + "/" + path;
-    return ruleFor(input)?.assigns ? [{ input, index }] : [];
-  });
-  if (assigns.length) {
+  if (facts.length > 1) {
     const items = results.map(({ input, index, style, unresolvedStyle }, at) => ({ at, input, index, property: style?.property, unresolved: !!unresolvedStyle }));
-    results = selected(results, resolve("assignments", { items, assigns }));
+    results = selected(results, resolve("assignments", { items, facts: facts.map(inputName) }));
   }
   results = composeLayerFilters(results, facts);
   return selected(results, resolve("ordered", results.map(observed)));
@@ -115,34 +113,17 @@ function orderFacts(results, facts) {
 
 const sourceOf = ({ syntax, text, location }) => ({ syntax, text, location });
 
-// Box sizing from modifier order. Compose lists modifiers from the outside in, SwiftUI from
-// the inside out. A size modifier outside every padding sizes the border box; padding
-// outside every size modifier adds to a content box. Mixed orders stay unresolved.
+// Compose can move outer padding onto its own layer. Read the rule names
+// after that pass and attach the selected size modifier's original source.
 function modifierBoxSizing(results, facts) {
-  const chain = [];
-  facts.forEach((fact, index) => {
-    const rule = ruleFor(fact.platform + "/" + fact.path);
-    if (rule?.box) chain.push({ box: rule.box, index, fact, outerFirst: rule.modifier === "outer-first" });
-  });
-  if (!chain.length) return results;
-  if (!chain[0].outerFirst) chain.reverse();
-  const kinds = chain.map((c) => c.box);
-  const firstPadding = kinds.indexOf("padding");
-  const lastSize = kinds.lastIndexOf("size");
-  if (firstPadding < 0 || lastSize < 0) return results;
-  const firstSize = kinds.indexOf("size");
-  const lastPadding = kinds.lastIndexOf("padding");
-  const size = chain[firstSize];
-  const from = size.fact.from;
-  let value;
-  if (lastSize < firstPadding) value = { kind: "keyword", value: "border-box" };
-  else if (lastPadding < firstSize) value = { kind: "keyword", value: "content-box" };
-  else {
-    const reason = "Size and padding modifiers interleave, so neither box holds the size";
-    value = unresolvedValue(from, reason);
-    results = [...results, { unresolvedStyle: { ...from, reason }, index: size.index }];
-  }
-  return [...results, { style: { property: "boxSizing", value, from }, index: size.index }];
+  if (facts.length < 2) return results;
+  const box = resolve("boxSizing", facts.map(inputName));
+  if (!box) return results;
+  const { index, reason } = box;
+  const from = facts[index].from;
+  if (reason) results = [...results, { unresolvedStyle: { ...from, reason }, index }];
+  const value = reason ? unresolvedValue(from, reason) : box.value;
+  return [...results, { style: { property: "boxSizing", value, from }, index }];
 }
 
 // The facts of one element. Facts for a part of it, such as the icon of a button, or for a
@@ -156,7 +137,7 @@ export function convertElements(elements, sourceForGroup, options = {}) {
   const placed = elements.map((facts) => place(facts, options.around));
   const declared = (fact) => withDeclared(fact, ruleFor(fact.platform + "/" + fact.path)?.declared);
   const rows = readElements(placed, options.values, (facts) => resolveValues(facts.map(declared)));
-  return rows.map((facts) => convertPlaced(unstyled(facts), sourceForGroup, options));
+  return rows.map((facts) => convertPlaced(facts, sourceForGroup, options));
 }
 
 function place(facts, around) {
@@ -182,37 +163,15 @@ function place(facts, around) {
 }
 
 function convertPlaced(all, sourceForGroup, options) {
-  const groups = new Map([["[null,null]", []]]);
-  for (const fact of all) {
-    const key = JSON.stringify([fact.on ?? null, fact.state ?? null]);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(fact);
-  }
-  const [output, ...parts] = [...groups].map(([key, group]) => {
-    const [on, state] = JSON.parse(key);
-    return {
-      ...(on ? { on } : {}),
-      ...(state ? { state } : {}),
-      ...convertTarget(group, sourceForGroup, options, enclosing(all, on, state)),
-    };
-  });
+  const names = all.map((fact) => ({
+    input: inputName(fact), on: fact.on, state: fact.state, styled: !!fact.styled, model: !!fact.model,
+  }));
+  const take = (at) => all[at];
+  const [output, ...parts] = resolve("targets", names).map(({ facts, outer, ready, ...target }) => ({
+    ...target,
+    ...convertTarget(facts.map(take), sourceForGroup, options, outer.map(take), ready.map(take)),
+  }));
   return foldSelection(parts.length ? { ...output, parts } : output);
-}
-
-// An input set on the element replaces the same input of its style resource.
-function unstyled(facts) {
-  const key = (fact) => JSON.stringify([fact.path, fact.on ?? null, fact.state ?? null]);
-  const set = new Set(facts.filter((fact) => !fact.styled).map(key));
-  return facts.filter((fact) => !fact.styled || !set.has(key(fact)));
-}
-
-// The facts of the element that a part belongs to and of the state-independent form.
-function enclosing(facts, on, state) {
-  const outer = (fact) =>
-    (fact.on === undefined || on === fact.on || !!on?.startsWith(fact.on + "/")) &&
-    (fact.state === undefined || fact.state === state) &&
-    !(on === (fact.on ?? null) && state === (fact.state ?? null));
-  return facts.filter(outer);
 }
 
 // Fits resolved SDK values to the arguments the entry reads. An entry with `inherit` takes
@@ -231,15 +190,9 @@ function prepareFact(fact, facts) {
   return problem ? { ...next, problem } : next;
 }
 
-function convertTarget(facts, sourceForGroup, { unordered = false }, others) {
+function convertTarget(facts, sourceForGroup, { unordered = false }, others, models) {
   const output = { style: [], unresolvedStyle: [] };
-  // What a rule of the surroundings calculated for the model, which no input of a platform says.
-  const ready = facts.filter((fact) => fact.model).map((fact) => ({ style: { ...fact.model, from: fact.from }, index: facts.indexOf(fact) }));
-  facts = facts.filter((fact) => !fact.model);
-  // A `derived` input computes its value from other inputs of the element, such as a tint
-  // over the surface color, so it follows them whatever the declaration order.
-  const derived = (fact) => !!ruleFor(fact.platform + "/" + fact.path)?.derived;
-  facts = [...facts.filter((fact) => !derived(fact)), ...facts.filter(derived)];
+  const ready = models.map(({ model, from }) => ({ style: { ...model, from } }));
   facts = facts.map((fact) => prepareFact(fact, facts));
   let results = applyOverrides(convertNativeStyles(facts, sourceForGroup, others), unordered);
   if (!unordered) ({ results, facts } = arrangeModifiers(results, facts));
