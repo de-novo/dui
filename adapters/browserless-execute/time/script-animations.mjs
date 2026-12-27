@@ -89,7 +89,8 @@ class ScriptAnimation extends window.EventTarget {
     if (this.#state === 'finished') return;
     // The time jumps to the end, so from now on the effect is that of an earlier start.
     const recorded = recordedEffects.get(this);
-    if (recorded) recorded.effect.startMs = virtualNow - this.#end;
+    // An earlier time snapshot may still hold the original effect.
+    if (recorded) recorded.effect = { ...recorded.effect, startMs: virtualNow - this.#end };
     this.#complete(false);
   }
   cancel() {

@@ -14,7 +14,25 @@ const identity = [1, 0, 0, 1, 0, 0];
 export const pathLists = new WeakMap();
 
 export const isNumber = x => Number.isFinite(x) && Math.abs(x) <= 65536;
-export const isIgnored = op => nonPainting.has(op);
+// CanvasRect and CanvasText return before painting for non-finite coordinates.
+// Check before snapshotting a gradient. Never coerce an application object here.
+export function isIgnored(op, args) {
+  if (nonPainting.has(op)) return true;
+  const text = op === 'fillText' || op === 'strokeText';
+  if (text) {
+    if (args.length !== 3 && args.length !== 4) return false;
+    if (typeof args[0] !== 'string' && typeof args[0] !== 'number') return false;
+  } else if (args.length !== 4 || (op !== 'clearRect' && op !== 'fillRect' && op !== 'strokeRect')) {
+    return false;
+  }
+  let nonFinite = false;
+  for (let i = text ? 1 : 0; i < args.length; ++i) {
+    if (text && i === 3 && args[i] === undefined) continue;
+    if (typeof args[i] !== 'number') return false;
+    if (!Number.isFinite(args[i])) nonFinite = true;
+  }
+  return nonFinite;
+}
 const isFillRule = x => x === 'evenodd' || x === 'nonzero';
 
 // Neither operation takes arguments. Do not retain any (they can contain app

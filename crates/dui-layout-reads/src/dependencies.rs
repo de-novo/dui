@@ -292,7 +292,8 @@ impl<'a> Context<'a> {
         // either item itself, the grid or a shared ancestor still counts.
         if taint == Taint::LayoutScope
             && unknown_item != unknown
-            && self.independent_grids.contains(parent)
+            && (self.independent_grids.contains(parent)
+                || self.fixed_row_in_column(parent, unknown_item, unknown))
         {
             return false;
         }
@@ -496,6 +497,88 @@ mod tests {
             assert!(ctx.unknown_affects_read("unknown", "later", Taint::LayoutScope));
             assert!(ctx.unknown_affects_read("later", "first", Taint::LayoutScope));
             assert!(ctx.unknown_affects_read("first", "unknown", Taint::LayoutScope));
+        }
+    }
+
+    #[test]
+    fn only_clipped_columns_with_fixed_rows_isolate_a_control() {
+        use sm::{Node::Element, StyleProperty as P};
+        for gap in [
+            "none",
+            "auto-height",
+            "auto-basis",
+            "overflow",
+            "wrap",
+            "baseline",
+            "min-height",
+        ] {
+            let mut row = element(
+                "row",
+                "div",
+                vec![Element(element("control", "div", vec![]))],
+            );
+            display(&mut row, "flex");
+            if gap != "auto-height" {
+                px_style(&mut row, P::Height, 60.);
+            }
+            if gap == "min-height" {
+                keyword_style(&mut row, P::MinHeight, "min-height", "min-content");
+            }
+            let header = element("header", "header", vec![Element(row)]);
+            let mut panel = element(
+                "panel",
+                "div",
+                vec![Element(header), Element(element("main", "main", vec![]))],
+            );
+            display(&mut panel, "flex");
+            keyword_style(&mut panel, P::Direction, "flex-direction", "column");
+            if gap != "auto-basis" {
+                length_style(
+                    &mut panel,
+                    P::FlexBasis,
+                    "flex-basis",
+                    0.,
+                    sm::LengthUnit::Percent,
+                );
+            }
+            if gap == "wrap" {
+                keyword_style(&mut panel, P::Wrap, "flex-wrap", "wrap");
+            }
+            if gap == "baseline" {
+                keyword_style(&mut panel, P::AlignItems, "align-items", "baseline");
+            }
+            let mut root = element("root", "html", vec![Element(panel)]);
+            display(&mut root, "flex");
+            let root = Element(root);
+            let mut facts = LayoutFacts::new();
+            for id in ["root", "panel", "row", "header", "control", "main"] {
+                let mut item = fact(if matches!(id, "root" | "panel" | "row") {
+                    "flex"
+                } else {
+                    "block"
+                });
+                if id == "panel" && gap != "overflow" {
+                    item.overflow_x = Some("hidden".into());
+                    item.overflow_y = Some("hidden".into());
+                }
+                facts.insert(id.into(), item);
+            }
+            let control = test_box("control", "div", 0., 0., 100., 28., vec![]);
+            let row = test_box("row", "div", 0., 0., 300., 60., vec![control]);
+            let header = test_box("header", "header", 0., 0., 300., 60., vec![row]);
+            let main = test_box("main", "main", 0., 60., 300., 100., vec![]);
+            let panel = test_box("panel", "div", 0., 0., 300., 160., vec![header, main]);
+            let tree = test_box("root", "html", 0., 0., 300., 160., vec![panel]);
+            let mut ctx = dependency_context(&root, &facts);
+            collect_boxes(&tree, None, &mut ctx.boxes, &mut ctx.box_parents);
+            ctx.collect_unknowns();
+            assert_eq!(
+                ctx.unknown_affects_read("control", "main", Taint::LayoutScope),
+                gap != "none",
+                "{gap}"
+            );
+            assert!(ctx.unknown_affects_read("row", "main", Taint::LayoutScope));
+            assert!(ctx.unknown_affects_read("control", "header", Taint::LayoutScope));
         }
     }
 }

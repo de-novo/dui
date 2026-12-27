@@ -27,9 +27,9 @@ export function offerTimeStates(incompleteFrom) {
   return { times, capped, options: timeStateOptions(times) };
 }
 /** Chooses the shown moment when it is asked for. */
-export function chooseShownMoment({ times, capped }, incompleteFrom) {
+export function chooseShownMoment({ times }, incompleteFrom) {
   if (!requestedShownState || settleTime === null) return undefined;
-  const moment = shownMoment({ capped, beyondHorizon: timeStateBeyondHorizon, incompleteFrom });
+  const moment = shownMoment({ beyondHorizon: timeStateBeyondHorizon, incompleteFrom });
   if (moment === 'last-change') captureLastChange(times.at(-1) ?? settleTime);
   return moment === 'settled' && restCaptured ? 'rest' : moment;
 }

@@ -165,6 +165,18 @@ function addCanvas(id) {
 const empty = addCanvas('empty-context');
 empty.getContext('2d');
 
+const labels = addCanvas('chart-labels').getContext('2d');
+labels.fillRect(1, 2, 3, 4);
+labels.fillText('missing', NaN, 4, undefined);
+labels.strokeText('missing', 4, -Infinity);
+labels.fillText('missing', 4, 5, Infinity);
+labels.fillRect(Infinity, 0, 1, 1);
+labels.strokeRect(0, NaN, 1, 1);
+labels.clearRect(0, 0, Infinity, Infinity);
+labels.fillText('visible', 4, 5);
+const tooLarge = addCanvas('large-label').getContext('2d');
+tooLarge.fillText('finite but out of budget', 65537, 3);
+
 const clears = addCanvas('clears-only');
 const clearsContext = clears.getContext('2d');
 clearsContext.scale(2, 2);
@@ -232,6 +244,27 @@ hitTestContext.isPointInPath(5, 5);
         "true"
     );
 
+    assert_eq!(
+        props("chart-labels")["data-dui-canvas-frame"]["value"]["commands"],
+        serde_json::json!([
+            ["fillRect", 1.0, 2.0, 3.0, 4.0],
+            ["fillText", "visible", 4.0, 5.0]
+        ])
+    );
+    assert_eq!(
+        props("large-label")["data-dui-canvas-frame-unavailable"]["value"],
+        "text"
+    );
+    assert!(
+        model["diagnostics"]
+            .as_array()
+            .expect("diagnostics")
+            .iter()
+            .any(|d| d["code"] == "unrenderable-canvas"
+                && d["message"]
+                    .as_str()
+                    .is_some_and(|m| m.contains("frame unavailable: text")))
+    );
     for id in ["empty-context", "clears-only", "clip-only"] {
         assert_eq!(
             props(id)["data-dui-canvas-status"]["value"],

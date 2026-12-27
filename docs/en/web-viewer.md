@@ -4,6 +4,8 @@ English | [简体中文](../zh-CN/web-viewer.md) | [한국어](../ko/web-viewer.
 
 ## 1. Scope and entry points
 
+When available, `dui expand` reports `execution.evidence.timing`. Compare `selectedMs` with `settleMs` and inspect `pendingRequests`, `scriptAnimations` and `drain` before treating a frame as final. The 8 offered times include the final deadline when all scheduled work finishes within the observation window. A capped list can still omit intermediate states. Missing resource responses and unverified animation samples remain gaps.
+
 For a web project with `viewportModels`, the viewer requests the 390×844 model first below 760 CSS pixels and 1440×920 otherwise. Switching projects keeps the selected viewport. The other model loads on demand and stays available while the project is cached. A late response cannot replace a newer selection.
 
 Each web project viewport may declare `stateModels` entries with `state`, `screenId`, `expandedModel` and `sha256`. Selecting a declared nondefault state fetches its single-screen model on demand. Before changing that card, the viewer verifies the file digest, executed DOM evidence, screen ID, route and component. Other cards stay in place. Returning to the default uses the original expansion. Switching viewport resets these cards to their default state.

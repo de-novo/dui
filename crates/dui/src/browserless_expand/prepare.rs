@@ -15,7 +15,7 @@ use super::{
     routes::{normalize_route_path, route_from_url},
     runtime_fonts,
     shown_state::{first_that_draws, note_empty_page, note_unmounted_page},
-    time_diagnostics::forget_late_changes,
+    time_diagnostics::{forget_late_changes, timing_evidence},
 };
 use dui_core::source_model::SourceModel;
 use first_run::{ExecutedRun, FirstRun, document_files, execute_first};
@@ -197,6 +197,9 @@ fn prepare_executed<'a>(
     };
     forget_late_changes(&run.output, &mut run.model);
     attach_run_facts(&mut run.output, resource_rounds, plan.shell_report.as_ref());
+    if let Some(timing) = timing_evidence(&run.output) {
+        record_evidence(&mut run.output, "timing", timing);
+    }
     if let Some(states) = offered_states(shown_state.as_deref(), &plan.context.state, &run.output) {
         record_evidence(&mut run.output, REQUEST_STATES, states);
     }

@@ -1,6 +1,7 @@
 // When the document settles and which later virtual times are offered as states.
 import { state } from '../host/artifacts.mjs';
 import { lastMutationTime } from './clock.mjs';
+import { boundedDeadlines } from './shown-time.mts';
 
 // The screen is settled once the document has been quiet for SETTLE_QUIET_MS of virtual
 // time. A timer still pending at that moment changes the document at a time a reader may
@@ -39,8 +40,9 @@ export function offeredStateTimes(incompleteFrom) {
   const sorted = [...postSettleStateTimes]
     .filter(time => time < incompleteFrom)
     .sort((a, b) => a - b);
-  const times = sorted.slice(0, TIME_STATE_MAX_COUNT - 1);
-  return { times, capped: sorted.length > times.length };
+  return boundedDeadlines(sorted, TIME_STATE_MAX_COUNT - 1, {
+    beyondHorizon: timeStateBeyondHorizon, incompleteFrom,
+  });
 }
 export let timeStateBeyondHorizon = false;
 export function markTimeStateBeyondHorizon() {
