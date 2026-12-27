@@ -146,7 +146,7 @@ impl NodeMetrics {
 /// overview, detail and live requests. Retain proportional custom widths.
 pub fn viewport_height(width: u32) -> u32 {
     use dui_render_gpui::viewer::{DESKTOP_VIEWPORT, PHONE_VIEWPORT};
-    for (w, h) in [PHONE_VIEWPORT, DESKTOP_VIEWPORT] {
+    for (w, h) in [PHONE_VIEWPORT, DESKTOP_VIEWPORT, (1280, 800)] {
         if width == w {
             return h;
         }
@@ -281,7 +281,11 @@ pub fn compute_layout(screens: &[ScreenItem], capture_width: u32) -> MapLayout {
 
     // Arrange isolated screens in a balanced landscape grid respecting each card's real height.
     if !isolated.is_empty() {
-        let target_cols = ((isolated.len() as f32).sqrt().ceil() as usize).min(6);
+        let target_cols = match isolated.len() {
+            1 => 1,
+            2..=4 => 2,
+            count => ((count as f32).sqrt().ceil() as usize).clamp(4, 6),
+        };
         let mut col_y = vec![cursor_y; target_cols];
         for (i, idx) in isolated.into_iter().enumerate() {
             let col = i % target_cols;
@@ -333,7 +337,7 @@ mod tests {
         let screens: Vec<_> = (0..4)
             .map(|i| dummy_screen(&format!("/{i}"), None))
             .collect();
-        for (width, height) in [(390, 844), (1440, 920)] {
+        for (width, height) in [(390, 844), (1280, 800), (1440, 920)] {
             let layout = compute_layout(&screens, width);
             assert_eq!(viewport_height(width), height);
             assert!(
