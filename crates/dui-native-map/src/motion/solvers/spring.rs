@@ -4,13 +4,13 @@ const NO_REST: &str = "A spring without damping never comes to rest";
 const LEFT: f64 = 1e-4;
 const LOOK_SECONDS: f64 = 1e-4;
 
-struct Spring {
+pub(super) struct Spring {
     sin_cos: SinCos,
     slowed: f64,
     frequency_squared: f64,
 }
 impl Spring {
-    fn read(v: &F, sin_cos: SinCos) -> Read<Self> {
+    pub(super) fn read(v: &F, sin_cos: SinCos) -> Read<Self> {
         let mass = get(v, "mass")?;
         if mass <= 0. {
             return Err(INVALID.into());
@@ -21,7 +21,7 @@ impl Spring {
             frequency_squared: finite(get(v, "stiffness")? / mass)?,
         })
     }
-    fn state(&self, place: f64, speed: f64, t: f64) -> Read<[f64; 2]> {
+    pub(super) fn state(&self, place: f64, speed: f64, t: f64) -> Read<[f64; 2]> {
         let slowed = self.slowed;
         let square = slowed * slowed - self.frequency_squared;
         let fades = (-slowed * t).exp();

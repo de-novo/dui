@@ -191,6 +191,16 @@
       "source": "Drawn by scripts/platforms/value-host on a simulated iPhone SE, Xcode 26.6 Build version 17F113, macOS SDK 26.5",
       "options": []
     },
+    "mac-appkit-anchored-overlay": {
+      "host": "mac-appkit-anchored-overlay",
+      "source": "Detached macOS AppKit overlay, Auto Layout constraints painted by CARenderer in both writing directions (fixed colors)",
+      "options": []
+    },
+    "mac-appkit-detached-controls": {
+      "host": "mac-appkit-detached-controls",
+      "source": "Detached macOS AppKit controls, NSView Auto Layout and frame inputs painted by CARenderer",
+      "options": []
+    },
     "mac-catalyst-attributed-text@metrics": {
       "host": "mac-catalyst-attributed-text",
       "source": "Mac Catalyst attributed text, TextKit offscreen, .github/pr-evidence/apple-text-metrics/Text.swift",
@@ -201,6 +211,16 @@
     "mac-catalyst-detached-custom-background": {
       "host": "mac-catalyst-detached-custom-background",
       "source": "Mac Catalyst detached custom UIKit Background, application-provided 24×12 pt white triangle on black, directly set signed arrowOffset (+14 and −18 pt), scripts/platforms/value-host/Popovers.swift",
+      "options": []
+    },
+    "mac-core-graphics-layers": {
+      "host": "mac-core-graphics-layers",
+      "source": "macOS Core Graphics, completed source bitmap in an isolated group at 80% opacity",
+      "options": []
+    },
+    "swiftui-concentric-tiles": {
+      "host": "swiftui-concentric-tiles",
+      "source": "macOS SwiftUI ImageRenderer, visibility of twelve tiles clipped by ConcentricRectangle at 40 and 88 pt",
       "options": []
     },
     "swiftui-corners": {
@@ -218,6 +238,11 @@
         "--scale",
         "2"
       ]
+    },
+    "swiftui-safe-area": {
+      "host": "swiftui-safe-area",
+      "source": "macOS SwiftUI ImageRenderer, explicit asymmetric container padding in both writing directions (light)",
+      "options": []
     },
     "swiftui-stripes": {
       "host": "swiftui-stripes",
@@ -2246,6 +2271,66 @@
     "iphone-values style.truncationTightening=inherit": "same picture as the proven text-tightened (light) with allow",
     "iphone-values style.truncationTightening=none": "no visible effect in text-clipped-center (light)",
     "iphone-values style.truncationTightening=token": "same picture as the proven text-tightened (light) with allow",
+    "mac-appkit-anchored-overlay style.anchorPlacement=bottom": "shown in custom AppKit overlay constrained to bottom",
+    "mac-appkit-anchored-overlay style.anchorPlacement=end": "shown in custom AppKit overlay constrained to end",
+    "mac-appkit-anchored-overlay style.anchorPlacement=over": "shown in custom AppKit overlay constrained to over",
+    "mac-appkit-anchored-overlay style.anchorPlacement=start": "shown in custom AppKit overlay constrained to start",
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:cap": "same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in cap",
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:ch": "same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in ch",
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:dp": "shown in detached AppKit placementMarginBottom at 40 and 60 points",
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:ex": "same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in ex",
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:ic": "same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in ic",
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:lh": "same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in lh",
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:rcap": "same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in rcap",
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:rch": "same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in rch",
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:rex": "same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in rex",
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:ric": "same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in ric",
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:rlh": "same picture as the proven AppKit placementMarginBottom with 40 and 60 points expressed in rlh",
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:cap": "same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in cap",
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:ch": "same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in ch",
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:dp": "shown in detached AppKit placementMarginLeft at 40 and 60 points",
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:ex": "same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in ex",
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:ic": "same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in ic",
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:lh": "same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in lh",
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:rcap": "same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in rcap",
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:rch": "same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in rch",
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:rex": "same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in rex",
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:ric": "same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in ric",
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:rlh": "same picture as the proven AppKit placementMarginLeft with 40 and 60 points expressed in rlh",
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:cap": "same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in cap",
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:ch": "same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in ch",
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:dp": "shown in detached AppKit placementMarginRight at 40 and 60 points",
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:ex": "same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in ex",
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:ic": "same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in ic",
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:lh": "same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in lh",
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:rcap": "same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in rcap",
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:rch": "same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in rch",
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:rex": "same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in rex",
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:ric": "same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in ric",
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:rlh": "same picture as the proven AppKit placementMarginRight with 40 and 60 points expressed in rlh",
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:cap": "same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in cap",
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:ch": "same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in ch",
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:dp": "shown in detached AppKit placementMarginTop at 40 and 60 points",
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:ex": "same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in ex",
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:ic": "same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in ic",
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:lh": "same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in lh",
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:rcap": "same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in rcap",
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:rch": "same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in rch",
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:rex": "same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in rex",
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:ric": "same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in ric",
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:rlh": "same picture as the proven AppKit placementMarginTop with 40 and 60 points expressed in rlh",
+    "mac-appkit-detached-controls style.contentHuggingX=inherit": "same picture as the proven detached AppKit contentHuggingX (intrinsic content priorities) with the child inheriting each setting",
+    "mac-appkit-detached-controls style.contentHuggingY=inherit": "same picture as the proven detached AppKit contentHuggingY (intrinsic content priorities) with the child inheriting each setting",
+    "mac-appkit-detached-controls style.contentResistanceX=inherit": "same picture as the proven detached AppKit contentResistanceX (intrinsic content priorities) with the child inheriting each setting",
+    "mac-appkit-detached-controls style.contentResistanceY=inherit": "same picture as the proven detached AppKit contentResistanceY (intrinsic content priorities) with the child inheriting each setting",
+    "mac-appkit-detached-controls style.edgeConstraint=inherit": "same picture as the proven detached AppKit edgeConstraint (absolute position, sibling edges, centers and dimensions) with the child inheriting each setting",
+    "mac-appkit-detached-controls style.left=inherit": "same picture as the proven detached AppKit left (frame origin) with the child inheriting each setting",
+    "mac-appkit-detached-controls style.opticalInsetBottom=inherit": "same picture as the proven detached AppKit opticalInsetBottom (alignment rectangles in both directions) with the child inheriting each setting",
+    "mac-appkit-detached-controls style.opticalInsetEnd=inherit": "same picture as the proven detached AppKit opticalInsetEnd (alignment rectangles in both directions) with the child inheriting each setting",
+    "mac-appkit-detached-controls style.opticalInsetStart=inherit": "same picture as the proven detached AppKit opticalInsetStart (alignment rectangles in both directions) with the child inheriting each setting",
+    "mac-appkit-detached-controls style.opticalInsetTop=inherit": "same picture as the proven detached AppKit opticalInsetTop (alignment rectangles in both directions) with the child inheriting each setting",
+    "mac-appkit-detached-controls style.top=inherit": "same picture as the proven detached AppKit top (frame origin) with the child inheriting each setting",
+    "mac-appkit-detached-controls style.zIndex=inherit": "same picture as the proven detached AppKit zIndex (overlapping layers) with the child inheriting each setting",
     "mac-catalyst-attributed-text@metrics style.fixedGlyphAdvance=length:cap": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
     "mac-catalyst-attributed-text@metrics style.fixedGlyphAdvance=length:ch": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
     "mac-catalyst-attributed-text@metrics style.fixedGlyphAdvance=length:ex": "same picture as the proven fixedGlyphAdvance (light) with 24 dp",
@@ -2301,6 +2386,29 @@
     "mac-catalyst-detached-custom-background style.popoverArrowOffset=length:vmin": "same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp",
     "mac-catalyst-detached-custom-background style.popoverArrowOffset=length:vw": "same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp",
     "mac-catalyst-detached-custom-background style.popoverArrowOffset=token": "same picture as the proven top-given (light, detached custom UIKit Background, application triangle, directly set signed offset) with 14 dp",
+    "mac-core-graphics-layers style.blendMode=clear": "shown in isolated Core Graphics layer clear (light)",
+    "mac-core-graphics-layers style.blendMode=destination-atop": "shown in isolated Core Graphics layer destination-atop (light)",
+    "mac-core-graphics-layers style.blendMode=destination-in": "shown in isolated Core Graphics layer destination-in (light)",
+    "mac-core-graphics-layers style.blendMode=destination-out": "shown in isolated Core Graphics layer destination-out (light)",
+    "mac-core-graphics-layers style.blendMode=destination-over": "shown in isolated Core Graphics layer destination-over (light)",
+    "mac-core-graphics-layers style.blendMode=plus": "shown in isolated Core Graphics layer plus (light)",
+    "mac-core-graphics-layers style.blendMode=plus-darker": "shown in isolated Core Graphics layer plus-darker (light)",
+    "mac-core-graphics-layers style.blendMode=source": "shown in isolated Core Graphics layer source (light)",
+    "mac-core-graphics-layers style.blendMode=source-atop": "shown in isolated Core Graphics layer source-atop (light)",
+    "mac-core-graphics-layers style.blendMode=source-in": "shown in isolated Core Graphics layer source-in (light)",
+    "mac-core-graphics-layers style.blendMode=source-out": "shown in isolated Core Graphics layer source-out (light)",
+    "mac-core-graphics-layers style.blendMode=xor": "shown in isolated Core Graphics layer xor (light)",
+    "swiftui-concentric-tiles style.concentricCornerMinimum=inherit": "same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp",
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:cap": "same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp",
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:ch": "same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp",
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:ex": "same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp",
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:ic": "same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp",
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:lh": "same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp",
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:rcap": "same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp",
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:rch": "same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp",
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:rex": "same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp",
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:ric": "same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp",
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:rlh": "same picture as the proven SwiftUI concentric tile visibility (light) with 40 and 88 dp",
     "swiftui-corners style.cornerBottomLeftShape=continuous": "shown in constrained-continuous (light)",
     "swiftui-corners style.cornerBottomRightShape=continuous": "shown in constrained-continuous (light)",
     "swiftui-corners style.cornerTopLeftShape=continuous": "shown in constrained-continuous (light)",
@@ -2309,6 +2417,15 @@
     "swiftui-corners@2x style.cornerBottomRightShape=continuous": "shown in constrained-continuous (light)",
     "swiftui-corners@2x style.cornerTopLeftShape=continuous": "shown in constrained-continuous (light)",
     "swiftui-corners@2x style.cornerTopRightShape=continuous": "shown in constrained-continuous (light)",
+    "swiftui-safe-area style.safeAreaInsets=all": "shown in SwiftUI ignoring all with asymmetric container insets and no keyboard",
+    "swiftui-safe-area style.safeAreaInsets=bottom": "shown in SwiftUI ignoring bottom with asymmetric container insets and no keyboard",
+    "swiftui-safe-area style.safeAreaInsets=container": "shown in SwiftUI ignoring container with asymmetric container insets and no keyboard",
+    "swiftui-safe-area style.safeAreaInsets=end": "shown in SwiftUI ignoring end with asymmetric container insets and no keyboard",
+    "swiftui-safe-area style.safeAreaInsets=inherit": "same picture as the proven SwiftUI top and bottom edges with inherit",
+    "swiftui-safe-area style.safeAreaInsets=start": "shown in SwiftUI ignoring start with asymmetric container insets and no keyboard",
+    "swiftui-safe-area style.safeAreaInsets=start end": "shown in SwiftUI ignoring start end with asymmetric container insets and no keyboard",
+    "swiftui-safe-area style.safeAreaInsets=token": "same picture as the proven SwiftUI top and bottom edges with token",
+    "swiftui-safe-area style.safeAreaInsets=top": "shown in SwiftUI ignoring top with asymmetric container insets and no keyboard",
     "swiftui-stripes style.rowStripeColor=auto": "used only where the pictures are not equal: 1440-dark-on (dark)",
     "swiftui-stripes style.rowStripeColor=none": "used only where the pictures are not equal: 1440-dark-off (dark)",
     "swiftui-stripes@2x style.rowStripeColor=auto": "used only where the pictures are not equal: 1440-dark-on (dark)",
@@ -3657,6 +3774,366 @@
       "390-star@1x": "equal",
       "390-star@2x": "equal"
     },
+    "mac-appkit-anchored-overlay style.anchorPlacement=bottom": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.anchorPlacement=end": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.anchorPlacement=over": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.anchorPlacement=start": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:cap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:ch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:dp": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:ex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:ic": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:lh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:rcap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:rch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:rex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:ric": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginBottom=length:rlh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:cap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:ch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:dp": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:ex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:ic": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:lh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:rcap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:rch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:rex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:ric": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginLeft=length:rlh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:cap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:ch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:dp": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:ex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:ic": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:lh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:rcap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:rch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:rex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:ric": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginRight=length:rlh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:cap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:ch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:dp": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:ex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:ic": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:lh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:rcap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:rch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:rex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:ric": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-anchored-overlay style.placementMarginTop=length:rlh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-detached-controls style.contentHuggingX=inherit": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-detached-controls style.contentHuggingY=inherit": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-detached-controls style.contentResistanceX=inherit": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-detached-controls style.contentResistanceY=inherit": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-detached-controls style.edgeConstraint=inherit": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-detached-controls style.left=inherit": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-detached-controls style.opticalInsetBottom=inherit": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-detached-controls style.opticalInsetEnd=inherit": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-detached-controls style.opticalInsetStart=inherit": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-detached-controls style.opticalInsetTop=inherit": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-detached-controls style.top=inherit": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-appkit-detached-controls style.zIndex=inherit": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
     "mac-catalyst-attributed-text style.fixedGlyphAdvance=length:cap": {
       "1440x920@1x": "equal",
       "1440x920@2x": "equal",
@@ -3982,6 +4459,198 @@
       "390x844@2x": "equal"
     },
     "mac-catalyst-detached-custom-background style.popoverArrowOffset=token": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-core-graphics-layers style.blendMode=clear": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-core-graphics-layers style.blendMode=destination-atop": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-core-graphics-layers style.blendMode=destination-in": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-core-graphics-layers style.blendMode=destination-out": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-core-graphics-layers style.blendMode=destination-over": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-core-graphics-layers style.blendMode=plus": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-core-graphics-layers style.blendMode=plus-darker": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-core-graphics-layers style.blendMode=source": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-core-graphics-layers style.blendMode=source-atop": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-core-graphics-layers style.blendMode=source-in": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-core-graphics-layers style.blendMode=source-out": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "mac-core-graphics-layers style.blendMode=xor": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-concentric-tiles style.concentricCornerMinimum=inherit": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:cap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:ch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:ex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:ic": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:lh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:rcap": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:rch": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:rex": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:ric": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-concentric-tiles style.concentricCornerMinimum=length:rlh": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-safe-area style.safeAreaInsets=all": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-safe-area style.safeAreaInsets=bottom": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-safe-area style.safeAreaInsets=container": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-safe-area style.safeAreaInsets=end": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-safe-area style.safeAreaInsets=inherit": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-safe-area style.safeAreaInsets=start": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-safe-area style.safeAreaInsets=start end": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-safe-area style.safeAreaInsets=token": {
+      "1440x920@1x": "equal",
+      "1440x920@2x": "equal",
+      "390x844@1x": "equal",
+      "390x844@2x": "equal"
+    },
+    "swiftui-safe-area style.safeAreaInsets=top": {
       "1440x920@1x": "equal",
       "1440x920@2x": "equal",
       "390x844@1x": "equal",

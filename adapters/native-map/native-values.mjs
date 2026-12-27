@@ -12,7 +12,7 @@
 // unresolved and names what is missing.
 import { bind, request } from "./constructor-host.mjs";
 export { fitArguments, withDeclared } from "./constructor-host.mjs";
-import { throughFamilies, hasOnly, problem, problemOf, typed, typeOf } from "./inputs.mts";
+import { hasOnly, problem, problemOf, typed, typeOf } from "./inputs.mts";
 import { FONT_RECIPES } from "./font-host.mjs";
 import { PREPARED_RECIPES } from "./prepared-values.mjs";
 import { call } from "./rust.mts";
@@ -23,12 +23,6 @@ const isRecord = (value) => value !== null && typeof value === "object" && !Arra
 // their identity when the constructor selects an existing argument.
 function appearance({ colorScheme, contrast, level, accentColor }) {
   return { colorScheme, contrast, level, accentColor };
-}
-
-function variantOf(variants, environment, follows) {
-  const result = call({ recipe: "variant", value: { variants, follows, environment: appearance(environment) } });
-  if (!result) return problem("Unresolved color variant");
-  return result.reason ? problem(result.reason) : typed(result.kind, result.value);
 }
 
 function construct(recipe, args, { platform, environment, written, labels, shares }) {
@@ -100,29 +94,27 @@ for (const [input, entry] of request("entries", null)) {
 }
 
 function resolveNode({ api, args = {} }, platform, environment, depth) {
-  const entry = nativeValues.get(throughFamilies(platform + "/" + api, (name) => nativeValues.has(name)));
-  if (entry?.same) return resolveNode({ api: entry.same, args }, platform, environment, depth + 1);
-  if (!entry) return problem("Unknown SDK value " + api);
-  if (entry.variants) return variantOf(entry.variants, environment, entry.follows);
-  if (entry.list) {
-    const items = entry.list.map(({ variants, follows }) => variantOf(variants, environment, follows));
-    return items.find(({ value }) => problemOf(value)) ?? { value: items.map(({ value }) => value) };
-  }
-  if (!entry.make) {
-    const value = structuredClone(entry.constant);
-    return entry.type ? typed(entry.type, resolveIn(value, platform, environment, depth + 1), entry.unit) : { value, unit: entry.unit };
-  }
-  if (!isRecord(args)) return problem("Unreadable arguments of " + api);
+  const entries = isRecord(args) ? Object.entries(args) : undefined;
+  const result = request("named", {
+    api, platform, environment: appearance(environment),
+    arguments: entries?.map(([, arg]) => isRecord(arg) ? Object.keys(arg) : null),
+  });
+  if (result.reason) return problem(result.reason);
+  if (result.colors) return { value: result.colors.map((color) => typed("color", color).value) };
+  const { entry, type, value, unit } = result;
+  const next = depth + result.depth + 1;
+  if (!entry) return type ? typed(type, resolveIn(value, platform, environment, next), unit) : { value, unit };
   const given = Object.create(null);
-  for (const [name, arg] of Object.entries(args)) {
-    if (!hasOnly(arg, ["value", "unit"]) || !Object.hasOwn(arg, "value")) return problem("Unreadable arguments of " + api);
-    const resolved = resolveArg(arg, platform, environment, depth + 1);
+  for (const [index, [name, arg]] of entries.entries()) {
+    if (index === result.invalid) return problem("Unreadable arguments of " + result.api);
+    const resolved = resolveArg(arg, platform, environment, next);
     const reason = problemOf(resolved.value);
     if (reason) return problem(reason);
     given[name] = resolved;
   }
   const named = bind(entry, given);
-  return RECIPES[entry.make](named, { ...entry.options, written: args, platform, environment }) ?? problem("Unresolved arguments of " + api);
+  return RECIPES[entry.make](named, { ...entry.options, written: args, platform, environment })
+    ?? problem("Unresolved arguments of " + result.api);
 }
 
 function resolveArg(arg, platform, environment, depth) {

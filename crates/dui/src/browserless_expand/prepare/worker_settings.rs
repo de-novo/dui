@@ -5,9 +5,12 @@ use super::{
     client_entry::ClientEntry,
     stop::Stop,
 };
-use crate::remote_resources::RemoteDocumentResources;
+use crate::{browserless_execution::bind_media, remote_resources::RemoteDocumentResources};
 use dui_core::source_model as sm;
 use serde_json::{Map, Value, json};
+
+#[cfg(test)]
+mod media_tests;
 
 /// Replaces the reserved `_dui*` fields with what was proven about the document. They are
 /// selected by dui, never by boot data.
@@ -74,14 +77,7 @@ pub(super) fn select_environment(
         worker_state["virtualClock"] = Value::Bool(true);
     }
     worker_state["canvasFrame"] = Value::Bool(true);
-    worker_state["media"] = json!({
-        "prefers-color-scheme": color_scheme,
-        "hover": media.hover,
-        "pointer": media.pointer,
-        "prefers-reduced-motion": media.prefers_reduced_motion,
-        "prefers-contrast": media.prefers_contrast,
-        "forced-colors": media.forced_colors,
-    });
+    bind_media(worker_state, media, color_scheme);
     match options.execute_time {
         ExecuteTimeSelection::Shown => {
             worker_state["executionTime"] = json!({"selection":"shown"});

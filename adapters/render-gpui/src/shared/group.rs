@@ -24,7 +24,7 @@ use super::{
     projected_layer,
     style_values::{Rect, Values, frame, keyword},
     text_font,
-    text_runs::{styled_runs, tracked_layout},
+    text_runs::{apply_tracking, styled_runs},
 };
 use crate::{
     paint_order::{Chain, Painted, Step},
@@ -122,11 +122,7 @@ impl Glyphs for WindowGlyphs<'_> {
         let mut line = super::web_line::shape(self.window.text_system(), text, font_size, &runs);
         super::vertical_forms::apply(&mut line, (text, &runs), &fragment.style);
         super::formula_text::apply(&mut line, fragment);
-        let spacing = fragment.style.font.letter_spacing;
-        let word_spacing = fragment.style.font.word_spacing;
-        if spacing != 0.0 || word_spacing != 0.0 {
-            *line = std::sync::Arc::new(tracked_layout(&line, text, spacing, word_spacing, None));
-        }
+        apply_tracking(&mut line, text, &fragment.style.font);
         if glyph_ink::may_change_form(
             (&line, &runs),
             &fragment.style,

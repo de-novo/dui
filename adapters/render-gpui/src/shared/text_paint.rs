@@ -9,7 +9,7 @@ use super::{
     projection::find_box,
     style_values::{Values, color_value, frame, keyword, with_opacity},
     text_font,
-    text_runs::{line_glyphs, styled_runs, tracked_layout},
+    text_runs::{apply_tracking, line_glyphs, styled_runs},
     vertical_forms, whole_pixels,
 };
 use crate::{decoration::DecoratingBox, hsla};
@@ -390,8 +390,7 @@ impl SharedPainter<'_> {
         self.coverage.count_line(&line);
         let plain = (*line).clone();
         let font = &fragment.style.font;
-        let (spacing, word_spacing, shape) = (font.letter_spacing, font.word_spacing, font.glyphs);
-        if let Some(unit) = shape.and_then(|shape| shape.whole_advances) {
+        if let Some(unit) = font.glyphs.and_then(|shape| shape.whole_advances) {
             let units = (self.scale / self.env.device_scale, self.scale);
             *line = Arc::new(whole_pixels::advances(
                 &line,
@@ -401,9 +400,7 @@ impl SharedPainter<'_> {
                 units,
             ));
         }
-        if spacing != 0.0 || word_spacing != 0.0 || shape.is_some() {
-            *line = Arc::new(tracked_layout(&line, text, spacing, word_spacing, shape));
-        }
+        apply_tracking(&mut line, text, font);
         (line, plain)
     }
 

@@ -2,6 +2,7 @@
 // a scene gives its content, a scroll view that leaves its content whole, the border of a scroll
 // view and a label that is off in the appearance around them, and the shadow of a view. The
 // numbers are in rules/input/native-surroundings.v1.json, as the reference hosts measured them.
+import { view } from "./appearance.mjs";
 import { Missing } from "./missing-fact.mjs";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
@@ -18,16 +19,6 @@ export const schemeColor = (colors, { rule, around }) => own(colors, around(rule
 
 /** The first letter with a direction decides that of the line, as Unicode's bidirectional rules say. */
 const RIGHT_TO_LEFT = /^[^\p{L}]*[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Adlam}]/u;
-
-const SIDES = ["top", "leading", "bottom", "trailing"];
-
-/** The sides that a set of edges names. */
-function sidesOf(value) {
-  const names = [value].flat().map(wordOf);
-  const unknown = names.find((name) => name !== "all" && !SIDES.includes(name));
-  if (unknown !== undefined) throw new Missing(`The edge ${JSON.stringify(unknown)} is not known`);
-  return names.includes("all") ? SIDES : SIDES.filter((side) => names.includes(side));
-}
 
 export const applePlaceRules = {
   /** The padding of the scene at the edges that the view names: all of them unless it says so. */
@@ -91,15 +82,7 @@ export const applePlaceRules = {
   },
 
   /** The insets of a background, larger by the margins of its view at the edges that it names. */
-  marginInsets({ rule, read: [{ value }], near, take, around, like }) {
-    const edges = sidesOf(value);
-    const margins = around(rule.margins, "the margins of the view");
-    const insets = near(rule.insets) ?? {};
-    const sides = SIDES.map((side) => [side, (insets[side] ?? 0) + (edges.includes(side) ? margins[side] : 0)]);
-    if (sides.some(([, length]) => !Number.isFinite(length))) throw new Missing("The margins of the view are not given for each edge");
-    take(rule.insets);
-    return { gives: [like(rule.gives, Object.fromEntries(sides.map(([side, length]) => [side, { value: length, unit: "dp" }])))] };
-  },
+  marginInsets: view("marginInsets", 0),
 
   /** A text without a side of its own that begins where its writing direction says, or its first
    * letter when the app gives no direction. */

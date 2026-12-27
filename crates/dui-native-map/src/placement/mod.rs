@@ -7,6 +7,8 @@ use crate::{
 use serde::Deserialize;
 mod compose;
 mod constraints;
+#[cfg(test)]
+mod declaration_tests;
 mod frames;
 mod gtk;
 mod relative;
@@ -21,6 +23,12 @@ fn text(v: impl Into<String>) -> F {
 }
 fn n(x: f64) -> F {
     F::numeric(x)
+}
+fn declaration(property: &str, kind: &str, value: F) -> F {
+    obj([
+        ("property", text(property)),
+        ("value", obj([("kind", text(kind)), ("value", value)])),
+    ])
 }
 fn dp(x: f64) -> F {
     obj([("value", n(x)), ("unit", text("dp"))])
@@ -49,7 +57,9 @@ pub enum Action {
     RelativeNames,
     Margins,
     Relative,
+    SiblingEdges,
     Frames,
+    CollectionViews,
     Constraints,
     Dimensions,
     Compose(compose::Kind),
@@ -61,6 +71,8 @@ impl Action {
             Self::RelativeNames => Ok(relative::names()),
             Self::Margins => Ok(relative::margins(v)),
             Self::Relative => Ok(relative::constraint(v).unwrap_or(F::Null)),
+            Self::SiblingEdges => Ok(relative::edges(v).unwrap_or(F::Null)),
+            Self::CollectionViews => frames::views(v),
             Self::Frames => frames::place(v),
             Self::Constraints => Ok(constraints::distribute(v)),
             Self::Dimensions => Ok(constraints::dimensions(v)),
