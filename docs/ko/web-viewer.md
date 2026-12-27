@@ -66,6 +66,8 @@
 
 [`html.hidden-until-found`와 `html.inert-reflection`](../../fixtures/web-api/cases.json)을 비교하고 [Window 테스트](../../crates/dui-render-browserless/tests/html_reflection.rs)를 실행한다. 이 관측만으로는 조상에 따른 비활성화, 포커스, 적중 검사, 접근성, 페이지 내 검색, 조상 요소 표시, 그리기 동작을 확인할 수 없다. 해당 효과는 [#2047](https://github.com/de-novo/dui/issues/2047)에서 별도로 추적한다.
 
+`--execute-site-prefix`로 문서를 실행할 때는 원본 요소의 `hidden`, `inert`, `aria-hidden` 상태를 실행 전후에 각각 비교한다. `hidden`을 지우고 `inert`로 바꾸면 다른 상태가 그대로여도 [문서 연결 검사](../../crates/dui/tests/browserless_expand_cli/served_documents.rs)를 통과하지 못한다.
+
 ```sh
 rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
 cargo run --locked -p dui-check --example worker-rules -- --write

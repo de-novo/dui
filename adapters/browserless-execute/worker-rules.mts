@@ -11,6 +11,7 @@ interface Rules {
   dui_parse(length: number): number;
   dui_params(state: number, fact: number, length: number): number;
   dui_reflect(operation: number, kind: number, number: number, length: number): number;
+  dui_mounted_flags(hidden: number, inert: boolean, ariaLength: number): number;
   dui_canvas(length: number, count: number, tags: number): number;
   dui_complete(beyond: boolean, unfinished: number): number;
   dui_last(count: number, limit: number, beyond: boolean, unfinished: number): number;

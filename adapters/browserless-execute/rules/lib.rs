@@ -150,6 +150,11 @@ pub extern "C" fn dui_reflect(operation: u32, kind: u32, number: f64, length: us
     TEXT.with_borrow(|bytes| reflection::step(operation, kind, number, bytes.get(..length)))
 }
 
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_mounted_flags(hidden: u32, inert: bool, aria_length: usize) -> u32 {
+    TEXT.with_borrow(|bytes| reflection::mounted_flags(hidden, inert, bytes.get(..aria_length)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

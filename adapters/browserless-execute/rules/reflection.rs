@@ -39,9 +39,42 @@ pub fn step(operation: u32, kind: u32, number: f64, text: Option<&[u8]>) -> u32 
     }
 }
 
+// Mounted documents must retain each flag independently. An inert subtree
+// and a hidden subtree cannot stand in for each other. Distinguish explicit
+// ARIA false from the absence of a true/false token.
+pub fn mounted_flags(hidden: u32, inert: bool, aria: Option<&[u8]>) -> u32 {
+    let accessibility = match aria {
+        Some(s) if s.eq_ignore_ascii_case(b"true") => 1,
+        Some(s) if s.eq_ignore_ascii_case(b"false") => 2,
+        _ => 0,
+    };
+    hidden | (u32::from(inert) << 2) | (accessibility << 3)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn no_mounted_flag_masks_a_change_in_another() {
+        let mut seen = std::collections::BTreeSet::new();
+        for hidden in [ABSENT, PRESENT, UNTIL_FOUND] {
+            for inert in [false, true] {
+                for aria in [None, Some(b"TRUE".as_slice()), Some(b"false".as_slice())] {
+                    assert!(seen.insert(mounted_flags(hidden, inert, aria)));
+                }
+            }
+        }
+        assert_eq!(seen.len(), 18);
+        assert_eq!(
+            mounted_flags(PRESENT, true, Some(b"TrUe")),
+            mounted_flags(PRESENT, true, Some(b"true"))
+        );
+        assert_eq!(
+            mounted_flags(PRESENT, true, Some(b"true!")),
+            mounted_flags(PRESENT, true, None)
+        );
+    }
 
     #[test]
     fn absence_is_distinct_from_a_present_empty_attribute() {

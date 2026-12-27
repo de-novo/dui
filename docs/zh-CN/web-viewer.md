@@ -66,6 +66,8 @@
 
 比较 [`html.hidden-until-found` 和 `html.inert-reflection`](../../fixtures/web-api/cases.json) 并运行 [Window 测试](../../crates/dui-render-browserless/tests/html_reflection.rs)。这些观测无法证明继承的惰性、焦点、命中测试、无障碍、页内搜索、显示祖先元素或绘制行为。相关效果在 [#2047](https://github.com/de-novo/dui/issues/2047) 中单独跟踪。
 
+使用 `--execute-site-prefix` 运行文档时，分别比较每个原始元素在执行前后的 `hidden`、`inert` 和 `aria-hidden` 状态。将 `hidden` 替换为 `inert` 会使[文档绑定](../../crates/dui/tests/browserless_expand_cli/served_documents.rs)失效，即使另一个标志一直处于设置状态。
+
 ```sh
 rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
 cargo run --locked -p dui-check --example worker-rules -- --write

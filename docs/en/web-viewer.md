@@ -22,6 +22,8 @@ In each Window, an HTML element's [`hidden`](https://html.spec.whatwg.org/multip
 
 Compare [`html.hidden-until-found` and `html.inert-reflection`](../../fixtures/web-api/cases.json) and run the [Window tests](../../crates/dui-render-browserless/tests/html_reflection.rs). These observations do not establish inherited inertness, focus, hit testing, accessibility, find-in-page, ancestor reveal or painting. Track those effects separately under [#2047](https://github.com/de-novo/dui/issues/2047).
 
+When a document runs under `--execute-site-prefix`, compare each original element’s `hidden`, `inert` and `aria-hidden` states separately before and after execution. Exchanging `hidden` for `inert` invalidates the [document binding](../../crates/dui/tests/browserless_expand_cli/served_documents.rs), even if another flag stays set.
+
 ```sh
 rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
 cargo run --locked -p dui-check --example worker-rules -- --write

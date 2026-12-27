@@ -8,6 +8,20 @@ import { hiddenKeyword, putText, reflection as code, rules } from "../worker-rul
 
 type Page = Window & typeof globalThis;
 
+// Read the underlying attributes even if the application shadows a property
+// or replaces an accessor. Mounted evidence does not call application code.
+export function mountedFlags(node: Element) {
+  const impl = idlUtils.implForWrapper(node);
+  const hidden = impl.getAttributeNS(null, "hidden");
+  const kind =
+    hidden === null
+      ? code.ABSENT
+      : rules.dui_reflect(code.READ_HIDDEN, code.TEXT, 0, putText(hidden));
+  const inert = impl.getAttributeNS(null, "inert") !== null;
+  const aria = impl.getAttributeNS(null, "aria-hidden");
+  return rules.dui_mounted_flags(kind, inert, putText(aria ?? ""));
+}
+
 export function installReflection(page: Page) {
   const Type = page.TypeError;
   const { apply } = page.Reflect;
