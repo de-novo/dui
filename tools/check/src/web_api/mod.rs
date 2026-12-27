@@ -172,6 +172,7 @@ pub fn run(args: &[String]) -> Result {
     fs::create_dir(output)?;
     write_lines(&output.join("inventory.jsonl"), inventory.rows.values())?;
     write_lines(&output.join("realms.jsonl"), realm_rows.iter())?;
+    write_lines(&output.join("globals.jsonl"), realm_rows.globals.iter())?;
     drop((inventory, realm_rows));
     fs::write(
         output.join("sources.json"),

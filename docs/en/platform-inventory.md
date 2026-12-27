@@ -56,6 +56,20 @@ cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" 
 
 Use `realms.jsonl` to trace a declaration through partial definitions and mixins to its host and [global interface](https://webidl.spec.whatwg.org/#Global). Inspect the [exposure set](https://webidl.spec.whatwg.org/#Exposed), `SecureContext` and `CrossOriginIsolated` separately for each path. A null global, missing receiver or conflicting condition remains unresolved. The `realms` section of `summary.json` lists conflicts and reconciles the source links in `window.json`. Only Window has runtime observations in this fixture.
 
+Read `globals.jsonl` for the property checks each environment still needs. A row identifies a global, receiver, placement and property. Follow `paths` back to `realms.jsonl` and the source records for each declaration, overload and inclusion. Keep their exposure and context conditions separate. `windowProbe` links a matching Window location to its existing index. A null index supplies no Window observation. See `realms.byGlobal` in `summary.json` for the counts, including unresolved paths.
+
+The pinned command above produces 31,065 locations in 10 environments, including 11,167 on Window. Of 19,898 checks outside Window, 607 have no matching Window location. They represent 388 distinct locations when grouped across globals. Check individual members even on shared interfaces. For example, `FileSystemFileHandle.createSyncAccessHandle` and `MediaSource.handle` need a dedicated worker.
+
+Inspect `derivedReceivers` on instance rows for inherited [unforgeable properties](https://webidl.spec.whatwg.org/#LegacyUnforgeable). These 206 additional checks need a specific instance, including 100 outside Window and 52 requiring a secure context. `originWindowProbe` identifies the declaring location only. Acquiring the derived instance and checking its own descriptor remain separate work. These counts do not establish runtime behavior or a support denominator.
+
+Run this check on the pinned index to find the two worker members on shared interfaces. The last column gives the zero-based row in `realms.jsonl`. Expect `FileSystemFileHandle` at 8417 and `MediaSource` at 13245, both on the prototype. Review the 18 conflicting paths in `realms.constraints` separately.
+
+```sh
+jq -r 'select(.global == "DedicatedWorkerGlobalScope" and .windowProbe == null and
+  (.name == "createSyncAccessHandle" or .name == "handle")) |
+  [.receiver, .name, .place, .paths[0].realmRow] | @tsv' "$base/index/globals.jsonl"
+```
+
 To compare specification directories with Web Platform Tests, obtain the [pinned manifest](../../scripts/platforms/reference/web-platform-tests.v1.json). The offline command verifies the decoded JSON digest and reads metadata only.
 
 ```sh

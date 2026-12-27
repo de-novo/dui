@@ -213,6 +213,20 @@ cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" 
 
 `realms.jsonl` 记录每条声明经由部分定义和混入到宿主与[全局接口](https://webidl.spec.whatwg.org/#Global)的路径。逐条检查[暴露范围](https://webidl.spec.whatwg.org/#Exposed)、`SecureContext` 和 `CrossOriginIsolated`。全局接口为 null、接收对象缺失或条件冲突时，保留为待解决项。`summary.json` 的 `realms` 列出冲突和 `window.json` 中来源关联的核对结果。该夹具只在 Window 中采集运行时观测值。
 
+在 `globals.jsonl` 中查看每个环境仍需进行的属性检查。每行标明全局环境、接收对象、属性所在位置和名称。沿 `paths` 回溯到 `realms.jsonl` 和原始记录，查看每项声明、重载及混入关系。分别保留各路径的暴露范围和上下文条件。`windowProbe` 指向 Window 中相同位置的现有索引。索引为 null 表示没有关联的 Window 观测结果。`summary.json` 中的 `realms.byGlobal` 按环境汇总计数，其中包括尚未解析的路径。
+
+以上命令使用固定输入时，在 10 个环境中产生 31,065 个属性位置，其中 Window 有 11,167 个。Window 之外的 19,898 项检查中，有 607 项在 Window 上没有对应位置。跨全局环境去重后共有 388 个不同位置。即使接口在多个环境中都可用，也要逐一检查成员。例如，`FileSystemFileHandle.createSyncAccessHandle` 和 `MediaSource.handle` 需要在专用工作线程中检查。
+
+查看实例行的 `derivedReceivers`，确认继承的[不可伪造属性](https://webidl.spec.whatwg.org/#LegacyUnforgeable)。这 206 项额外检查分别需要特定的实例，其中 100 项在 Window 之外，52 项要求安全上下文。`originWindowProbe` 仅标识声明所在位置。仍需单独获取派生实例并检查该实例自身的属性描述符。这些计数无法确定运行时行为或支持率的分母。
+
+在固定输入生成的索引上运行以下命令，查找共享接口中的两个工作线程成员。最后一列是 `realms.jsonl` 中从 0 开始的行号。`FileSystemFileHandle` 对应第 8417 行，`MediaSource` 对应第 13245 行，两者均位于原型上。另请单独检查 `realms.constraints` 记录的 18 条冲突路径。
+
+```sh
+jq -r 'select(.global == "DedicatedWorkerGlobalScope" and .windowProbe == null and
+  (.name == "createSyncAccessHandle" or .name == "handle")) |
+  [.receiver, .name, .place, .paths[0].realmRow] | @tsv' "$base/index/globals.jsonl"
+```
+
 要将规范中的目录与 Web Platform Tests 对照，先下载[固定版本的清单](../../scripts/platforms/reference/web-platform-tests.v1.json)。离线命令校验解压后 JSON 的摘要，仅读取元数据。
 
 ```sh
