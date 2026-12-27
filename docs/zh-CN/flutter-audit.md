@@ -2,6 +2,8 @@
 
 # Flutter 移动端分析
 
+[绘制与资源](flutter-paint.md)和[动画](flutter-motion.md)覆盖 P01–P20 与 M01–M20。
+
 [布局](flutter-layout.md) · [滚动](flutter-scroll.md) · [文本指标](flutter-text.md)
 
 [无障碍契约](flutter-semantics.md) · [输入检查](flutter-input.md)

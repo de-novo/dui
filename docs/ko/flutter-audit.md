@@ -2,6 +2,8 @@
 
 # Flutter 모바일 분석
 
+[그리기와 리소스](flutter-paint.md), [애니메이션](flutter-motion.md)은 P01–P20과 M01–M20을 다룬다.
+
 [배치](flutter-layout.md) · [스크롤](flutter-scroll.md) · [텍스트 지표](flutter-text.md)
 
 [접근성 계약](flutter-semantics.md) · [입력 검사](flutter-input.md)
