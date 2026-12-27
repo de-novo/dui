@@ -245,6 +245,54 @@ return output;"#,
 }
 
 #[test]
+fn form_and_select_wrappers_retain_their_identity_across_windows() {
+    let observed = observe(
+        r#"
+const checks = [];
+for (const page of [window, frames[0]]) {
+  const {get, set} = Object.getOwnPropertyDescriptor(page.HTMLElement.prototype, "hidden");
+  const inert = Object.getOwnPropertyDescriptor(page.HTMLElement.prototype, "inert");
+  for (const doc of [window.document, frames[0].document]) {
+    for (const tag of ["select", "form"]) {
+      const element = doc.createElement(tag);
+      const first = [get.call(element), inert.get.call(element)];
+      set.call(element, "UNTIL-FOUND");
+      inert.set.call(element, true);
+      const revoke = Proxy.revocable(element, {});
+      revoke.revoke();
+      let converted = 0, rejected = 0;
+      const input = {toString() { ++converted; return "value"; }};
+      for (const invalid of [new Proxy(element, {}), revoke.proxy, Object.create(element)]) {
+        for (const fn of [get, set, inert.get, inert.set]) {
+          try { Reflect.apply(fn, invalid, [input]); }
+          catch (error) { if (error.constructor === page.TypeError) ++rejected; }
+        }
+      }
+      checks.push([first, element.hidden, element.inert, element.getAttribute("hidden"),
+        element.getAttribute("inert"), rejected, converted]);
+    }
+  }
+}
+return checks;"#,
+    );
+    assert_eq!(
+        observed,
+        json!(vec![
+            json!([
+                [false, false],
+                "until-found",
+                true,
+                "until-found",
+                "",
+                12,
+                0
+            ]);
+            8
+        ])
+    );
+}
+
+#[test]
 fn a_nested_write_can_run_while_the_page_replaces_public_bindings() {
     let observed = observe(
         r#"

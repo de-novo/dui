@@ -3,7 +3,6 @@
 // @ts-expect-error jsdom ships no types for the objects behind its wrappers.
 import idlUtils from "jsdom/lib/generated/idl/utils.js";
 import { define, window } from "./sandbox.mjs";
-import { installReflection } from "./reflection.mts";
 
 type Page = Window & typeof globalThis;
 type AnimationInit = EventInit & {
@@ -109,7 +108,6 @@ export function installScrollRestoration(page: Page = window) {
 }
 
 export function installStandardInterfaces() {
-  installReflection(window);
   installAnimationEvent();
   installTextEvent();
   installScrollRestoration();

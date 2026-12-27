@@ -1,6 +1,5 @@
 // Keep live DOM receivers, page exceptions and conversion hooks in the host.
 // Rust selects the IDL conversion and the resulting attribute mutation.
-import { isProxy } from "node:util/types";
 import element from "jsdom/lib/generated/idl/HTMLElement.js";
 import reactions from "jsdom/lib/jsdom/living/helpers/custom-elements.js";
 // @ts-expect-error jsdom ships no types for the objects behind its wrappers.
@@ -17,10 +16,17 @@ export function installReflection(page: Page) {
   function owner(
     receiver: unknown,
   ): Pick<Element, "getAttributeNS" | "setAttributeNS" | "removeAttributeNS"> {
-    if (isProxy(receiver) || !element.is(receiver)) throw new Type("Illegal invocation");
-    const implementation = idlUtils.implForWrapper(receiver);
-    if (idlUtils.wrapperForImpl(implementation) !== receiver) throw new Type("Illegal invocation");
-    return implementation;
+    // Form and select elements have proxy-backed Web IDL wrappers. Accept
+    // only the wrapper that the DOM itself associates with the element.
+    try {
+      if (element.is(receiver)) {
+        const implementation = idlUtils.implForWrapper(receiver);
+        if (idlUtils.wrapperForImpl(implementation) === receiver) return implementation;
+      }
+    } catch {
+      // A revoked proxy cannot be inspected. Throw in the accessor's Window.
+    }
+    throw new Type("Illegal invocation");
   }
   function transfer(operation: number, input: unknown) {
     if (input === undefined || input === null)

@@ -261,6 +261,50 @@ fn literal_document_path_requires_unchanged_content_and_listener_only_routing() 
 }
 
 #[test]
+fn mounted_body_compares_the_same_hidden_states_before_and_after_scripts() {
+    for (script, retained) in [
+        ("void 0", true),
+        ("document.querySelector('p').hidden = 'UnTiL-FoUnD'", true),
+        ("document.querySelector('p').hidden = true", false),
+        ("document.querySelector('p').hidden = false", false),
+    ] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        let project = root.join("static-project");
+        let report = root.join("route.json");
+        write_static_fixture(
+            root,
+            script,
+            r#"<p hidden="until-found">Keep</p><script src="./site.js"></script>"#,
+        );
+        let (result, _) = run_static_expand_component(
+            root,
+            "index.html#document",
+            &root.join("out.json"),
+            &[
+                "--execute",
+                "--execute-root",
+                project.to_str().expect("root"),
+                "--execute-site-prefix",
+                "/site/v2/",
+                "--execution-report",
+                report.to_str().expect("report"),
+            ],
+        );
+        let details = report_json(&report);
+        assert_eq!(
+            details["routing"]["documentBinding"]["retainedBody"], retained,
+            "{script}"
+        );
+        assert_eq!(
+            result["execution"]["status"] == "executed",
+            retained,
+            "{script}"
+        );
+    }
+}
+
+#[test]
 fn static_directory_mount_binds_relative_and_absolute_scripts_before_classification() {
     let directory = tempfile::tempdir().expect("fixture");
     let root = directory.path();
