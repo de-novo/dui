@@ -205,10 +205,14 @@ python3 -B -m reference.collect target/sdk-inputs target/sdk-releases target/sdk
   --javap "$JAVA_HOME/bin/javap" --kotlin-compiler "$KOTLIN_COMPILER" --kotlin-stdlib "$KOTLIN_STDLIB"
 cargo run --locked -p dui-check -- inventory target/sdk-facts target/sdk-audit
 python3 -B -m unittest reference.test_readers
+"$FLUTTER_ROOT/bin/cache/dart-sdk/bin/dart" --packages="$DART_PACKAGES" \
+  scripts/platforms/reference/flutter_test.dart
 cargo test --locked -p dui-check inventory
 ```
 
 `declarations.jsonl` 保留原始声明主体、标识、发行版本、分类和原因。通过 `catalogIds` 查询 `candidates.jsonl`，通过输入键查询 `binding-details.json`，通过模型属性查询 `model.json`。反向索引保存在 `by-property.json`。`web-grammar.json` 记录值的引用、单位类别、未解析或存在歧义的术语。`android-xml-links.json` 保留文档中的引用关系，包括目标不明或缺失的引用。仅凭属性引用无法证明已完成转换。
+
+Swift 记录区分参数类型、返回类型、泛型约束和可用性。Dart 记录显式类型和参数形式。GTK 记录 C 符号和访问器的双向关系。通过 `relatedDeclarations` 查看同一平台中没有歧义的引用，包括构造函数字段、属性标识符和声明所属的类型。链接不会传递转换或渲染证据。审核不会匹配重复的 Dart 签名和存在歧义的 QML 导出。
 
 `summary.json` 区分未匹配的目录项、未分类的 SDK 声明和潜在样式输入。分别记录官方声明、模型值、源码转换、GPUI 渲染、与同平台原始结果直接匹配、回归测试六项证据。编译后的 CSS 值对检查源码路径。原生样本从已解析的事实开始。渲染器示例相符并不能证明某个 API 产生了该值。部分确认和未知均不计入已确认。审查完所有相关输入、值、单位、条件、继承和组合之前，`completeStyleCount` 保持为 null。`registered.json` 仅报告已登记的输入和模型示例。两份清单有重叠，应分别统计。
 

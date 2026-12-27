@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
 
-from . import android, apple, collect, compose, desktop, fact, sheets
+from . import android, apple, collect, compose, desktop, fact, gir, sheets
 
 
 def archive(files):
@@ -124,11 +124,62 @@ class WebAndDesktop(unittest.TestCase):
         <type name="Side"/></property></class>
         <bitfield name="Side"><member name="left" value="0"/></bitfield>
         </namespace></repository>"""
-        prop, flag = desktop.gtk(xml)
-        self.assertEqual(prop.attributes, {"writable": "1", "type": "Side", "prototype": "Widget"})
+        box, prop, bits, flag = gir.gtk(xml)
+        self.assertEqual((box.kind, bits.kind), ("gir-class", "gir-bitfield"))
+        self.assertEqual(prop.attributes, {"writable": "1", "type": "Side", "prototype": "Widget",
+                                           "types": [{"kind": "type", "name": "Side"}]})
         self.assertEqual(flag.attributes["value"], "0")
         with self.assertRaises(ValueError):
-            list(desktop.gtk(xml.replace(b"4.0", b"3.0")))
+            list(gir.gtk(xml.replace(b"4.0", b"3.0")))
+
+    def test_gir_uses_receiver_metadata_for_accessors_and_call_signatures(self):
+        data = b"""<repository xmlns="http://www.gtk.org/introspection/core/1.0"
+          xmlns:c="http://www.gtk.org/introspection/c/1.0"
+          xmlns:glib="http://www.gtk.org/introspection/glib/1.0">
+          <namespace name="Gtk" version="4.0">
+            <class name="Box" c:type="GtkBox">
+              <method name="set_side" glib:set-property="side" c:identifier="gtk_box_set_side">
+                <return-value><type name="none"/></return-value>
+                <parameters><instance-parameter name="self"><type name="Box"/></instance-parameter>
+                  <parameter name="value"><array length="1"><type name="Side"/></array></parameter>
+                </parameters>
+              </method>
+              <method name="get_other" glib:get-property="side"/>
+              <property name="side" setter="set_side" getter="get_side"><type name="Side"/></property>
+              <glib:signal name="changed" when="first"/>
+            </class>
+            <record name="BoxClass" glib:is-gtype-struct-for="Box">
+              <method name="add_rule" c:identifier="gtk_box_class_add_rule"/>
+            </record>
+            <glib:boxed glib:name="Layout"/>
+            <enumeration name="Failure" glib:error-domain="failure-error"/>
+          </namespace>
+        </repository>"""
+        rows = {r.path: r for r in gir.gtk(data)}
+        setter = rows["Box.set_side"].attributes
+        self.assertTrue(setter["setPair"])
+        self.assertFalse(rows["Box.get_other"].attributes["getPair"])
+        self.assertEqual(setter["identifier"], "gtk_box_set_side")
+        self.assertEqual(setter["instance"]["name"], "self")
+        self.assertEqual(setter["parameters"][0]["types"][0]["children"][0]["name"], "Side")
+        self.assertEqual(setter["returns"]["types"][0]["name"], "none")
+        self.assertEqual(rows["Box.changed"].kind, "gir-signal")
+        self.assertEqual(rows["BoxClass.add_rule"].kind, "gir-class-method")
+        self.assertEqual(rows["BoxClass.add_rule"].attributes["classFor"], "Box")
+        self.assertEqual(rows["Layout"].kind, "gir-boxed")
+        self.assertEqual(rows["Failure"].kind, "gir-domain")
+        with self.assertRaises(ValueError):
+            list(gir.gtk(data.replace(b'<method name="get_other"', b'<unknown name="get_other"')))
+
+    def test_gtk_index_retains_conflicting_c_identifiers(self):
+        row = {"name": "set_side", "type": "method", "type_name": "Box", "ident": "gtk_box_set_side"}
+        with TemporaryDirectory() as directory:
+            file = Path(directory) / "gtk.json"
+            file.write_text(json.dumps({"symbols": [row, dict(row, type_name="Frame"),
+                                                   dict(row, ident="gtk_other_set_side")]}))
+            result = gir.catalog_attributes(Path(directory))
+        self.assertEqual(result["method", "Box.set_side"], {"ambiguous": True})
+        self.assertEqual(result["method", "Frame.set_side"], {"cSymbol": "gtk_box_set_side"})
 
     def test_gpui_highlights_and_conditional_fields(self):
         structs = ("Style", "TextStyle", "HighlightStyle", "BoxShadow", "GridTemplate",
@@ -262,6 +313,27 @@ class api.Hidden {
         self.assertEqual(ios.attributes["owners"], [("memberOf", "owner")])
         self.assertEqual(mac.attributes["labels"], ["_"])
         self.assertEqual(mac.attributes["types"], ["CGFloat"])
+
+    def test_apple_types_and_availability_are_not_inferred_from_spelling(self):
+        typ = {"kind": "typeIdentifier", "spelling": "View", "preciseIdentifier": "view-id"}
+        generic = {"kind": "genericParameter", "spelling": "T"}
+        symbol = {"kind": {"identifier": "swift.method"}, "identifier": {"precise": "method-id"},
+                  "pathComponents": ["Item", "draw(_:)"], "declarationFragments": [
+                      {"kind": "keyword", "spelling": "func"}, generic],
+                  "swiftExtension": {"constraints": [{"kind": "conformance", "lhs": "T", "rhs": "Shape"}]},
+                  "functionSignature": {"returns": [typ], "parameters": [{"name": "_", "internalName": "item",
+                                                                          "declarationFragments": [generic]}]}}
+        item, = apple.facts({"symbols": [symbol], "relationships": [
+            {"source": "method-id", "kind": "overrides", "target": "parent-id"}
+        ]}, "Demo", "macOS")
+        attrs = item.attributes
+        self.assertEqual(attrs["parameters"][0]["types"], [{"name": "T", "generic": True}])
+        self.assertEqual(attrs["returns"], [{"name": "View", "id": "view-id"}])
+        self.assertEqual(attrs["swiftExtension"][0]["rhs"], "Shape")
+        self.assertEqual(attrs["relations"], [("overrides", "parent-id")])
+        self.assertEqual(attrs["keywords"], ["func"])
+        self.assertNotIn("owners", attrs)
+        self.assertNotIn("parameters", apple.signature({}))
 
     def test_flow_composition_syntax_and_platform_notes(self):
         code = """export type TextStyleProps = Readonly<{

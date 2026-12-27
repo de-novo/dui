@@ -201,10 +201,14 @@ python3 -B -m reference.collect target/sdk-inputs target/sdk-releases target/sdk
   --javap "$JAVA_HOME/bin/javap" --kotlin-compiler "$KOTLIN_COMPILER" --kotlin-stdlib "$KOTLIN_STDLIB"
 cargo run --locked -p dui-check -- inventory target/sdk-facts target/sdk-audit
 python3 -B -m unittest reference.test_readers
+"$FLUTTER_ROOT/bin/cache/dart-sdk/bin/dart" --packages="$DART_PACKAGES" \
+  scripts/platforms/reference/flutter_test.dart
 cargo test --locked -p dui-check inventory
 ```
 
 `declarations.jsonl`은 원래 선언 주체, 식별자, 버전, 분류와 사유를 보존한다. `catalogIds`로 `candidates.jsonl`을, 입력 키로 `binding-details.json`을, 모델 속성으로 `model.json`을 조회한다. 역색인은 `by-property.json`이다. `web-grammar.json`에는 값의 참조 관계, 단위 종류, 확인하지 못했거나 모호한 용어를 기록한다. `android-xml-links.json`은 연결 대상이 모호하거나 없는 경우를 포함해 문서의 참조 관계를 보존한다. 속성을 참조했다는 사실만으로 변환을 입증할 수 없다.
+
+Swift 기록은 매개변수와 반환 타입, 제네릭 제약, 사용 가능 여부를 구분한다. Dart는 명시한 타입과 인자 형식을 기록하고 GTK는 C 심벌과 접근자의 양방향 관계를 기록한다. `relatedDeclarations`에서 같은 플랫폼 안의 생성자 필드, 속성 식별자, 선언이 속한 타입 등 대상을 특정할 수 있는 참조를 확인한다. 참조가 있어도 변환이나 렌더링의 근거를 다른 항목에 적용하지 않는다. Dart 시그니처가 중복되거나 QML 내보내기가 모호하면 대조를 보류한다.
 
 `summary.json`에서 연결되지 않은 카탈로그 항목, 미분류 SDK 선언과 스타일 입력 후보를 구분한다. 공식 선언, 모델 값, 소스 변환, GPUI 렌더링, 해당 플랫폼 원본과의 직접 일치, 회귀 테스트를 각각 기록한다. 컴파일된 CSS 값 쌍으로 소스 경로를 검사한다. 네이티브 표본은 이미 해석한 사실에서 시작한다. 렌더러 예제가 일치해도 그 값이 특정 API에서 왔다고 단정할 수 없다. 부분 확인과 미확인은 확인 완료로 세지 않는다. 관련 입력, 값, 단위, 조건, 상속, 조합을 모두 검토할 때까지 `completeStyleCount`는 null이다. `registered.json`은 등록된 입력과 모델 예제만 다룬다. 두 목록에는 중복이 있어 개수를 따로 집계한다.
 

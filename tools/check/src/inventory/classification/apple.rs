@@ -10,9 +10,9 @@ pub(super) fn member(d: &Declaration) -> Decision {
             rels.iter()
                 .any(|r| r[0] == "memberOf" && r[1] == "s:7SwiftUI4ViewP")
         })
-        && d.attributes["types"]
-            .as_array()
-            .is_some_and(|t| t.iter().any(|name| name == "View"))
+        && d.attributes["returns"].as_array().is_some_and(|types| {
+            matches!(types.as_slice(), [ty] if ty["id"] == "s:7SwiftUI4ViewP" && ty["name"] == "View")
+        })
         && let Some((name, _)) = member.split_once('(')
         && matches!(
             name,

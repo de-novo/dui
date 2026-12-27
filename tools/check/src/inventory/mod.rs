@@ -8,6 +8,7 @@ mod facts;
 mod grammar;
 mod join;
 mod registered;
+mod relationships;
 #[cfg(test)]
 mod tests;
 
@@ -164,6 +165,7 @@ fn line(writer: &mut impl Write, record: &impl Serialize) -> Result {
 
 fn emit(root: &Path, out: &Path) -> Result {
     let mut index = Index::default();
+    let mut relations = relationships::Relationships::default();
     let mut grammar = grammar::Grammar::default();
     let mut resources = android::Resources::default();
     let mut base = Map::new();
@@ -184,6 +186,7 @@ fn emit(root: &Path, out: &Path) -> Result {
     })?;
     facts::read(root, true, |row| {
         index.observe(&row);
+        relations.observe(&row);
         grammar.insert(&row);
         resources.insert(&row)?;
         Ok(())
@@ -199,6 +202,10 @@ fn emit(root: &Path, out: &Path) -> Result {
             return Err(format!("Unexpected SDK source {}", row.source).into());
         };
         used.insert(row.source.clone());
+        let mut targets = relations.related(&row);
+        if let Some(xml) = resources.related(&row.id) {
+            targets.extend(xml.iter().cloned());
+        }
         let ids = index.candidates(&row);
         let links = evidence.links(ids.iter().map(|id| &base[id]))?;
         let decision = resources
@@ -220,7 +227,7 @@ fn emit(root: &Path, out: &Path) -> Result {
                 edition: Some(&edition.version),
                 reader: Some(&edition.reader),
                 catalog_ids: ids,
-                related_declarations: resources.related(&row.id),
+                related_declarations: (!targets.is_empty()).then_some(&targets),
                 classification: decision,
                 stages: links.stages(true),
                 links,

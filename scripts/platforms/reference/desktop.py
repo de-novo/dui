@@ -92,30 +92,3 @@ def qt(data):
         for path in sorted(archive.namelist()):
             if path.startswith("PySide6/Qt/qml/QtQuick/") and path.endswith(".qmltypes"):
                 yield from qml_file(path, archive.read(path).decode())
-
-
-def gtk(data):
-    ns = "{http://www.gtk.org/introspection/core/1.0}"
-    namespace = xml.fromstring(data).find(ns + "namespace")
-    if namespace is None or namespace.get("name") != "Gtk" or namespace.get("version") != "4.0":
-        raise ValueError("Unexpected GTK namespace")
-    for t in namespace:
-        category = t.tag.removeprefix(ns)
-        if category not in ("class", "interface", "enumeration", "bitfield"):
-            continue
-        owner = t.attrib["name"]
-        for member in t:
-            kind = member.tag.removeprefix(ns)
-            if kind not in ("member", "property"):
-                continue
-            name = owner + "." + member.attrib["name"]
-            fields = {key: member.attrib[key] for key in (
-                "readable", "writable", "construct", "construct-only", "version", "deprecated",
-                "value", "setter", "getter", "default-value", "introspectable",
-            ) if key in member.attrib}
-            value = member.find(ns + "type")
-            if value is not None and value.get("name"):
-                fields["type"] = value.get("name")
-            if t.get("parent"):
-                fields["prototype"] = t.get("parent")
-            yield fact("gir-" + kind, name, category + "/" + name, **fields)

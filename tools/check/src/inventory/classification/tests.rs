@@ -54,12 +54,20 @@ fn view_modifier_must_belong_to_swiftui_and_produce_a_view() {
         "symbol",
     );
     d.attributes = json!({"available":true,"types":["Edge","CGFloat","View"],
+                           "returns":[{"id":"s:7SwiftUI4ViewP","name":"View"}],
                            "owners":[["memberOf","s:7SwiftUI4ViewP"]]});
     assert_eq!(classify(&d).surface, Some("swiftui-view"));
-    for field in ["types", "owners", "available"] {
+    for field in ["returns", "owners", "available"] {
         let old = d.attributes[field].take();
         assert_eq!(classify(&d).role, Role::Unclassified);
         d.attributes[field] = old;
+    }
+    for t in [
+        json!([{"name":"View","id":"other:View"}]),
+        json!([{"name":"Optional"},{"name":"View","id":"s:7SwiftUI4ViewP"}]),
+    ] {
+        d.attributes["returns"] = t;
+        assert_eq!(classify(&d).role, Role::Unclassified);
     }
     d.attributes["available"] = false.into();
     assert_eq!(classify(&d).role, Role::Excluded);
