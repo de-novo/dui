@@ -68,6 +68,15 @@
 
 `--execute-site-prefix`로 문서를 실행할 때는 원본 요소의 `hidden`, `inert`, `aria-hidden` 상태를 실행 전후에 각각 비교한다. `hidden`을 지우고 `inert`로 바꾸면 다른 상태가 그대로여도 [문서 연결 검사](../../crates/dui/tests/browserless_expand_cli/served_documents.rs)를 통과하지 못한다.
 
+페이지는 선택한 빌드의 동일 출처 JavaScript 파일로 [전용 워커](https://html.spec.whatwg.org/multipage/workers.html#dedicated-workers-and-the-worker-interface)를 시작할 수 있다. 클래식 스크립트는 `importScripts`를 호출할 수 있고 모듈 스크립트는 별도의 모듈 맵을 사용한다. 워커마다 자체 전역 객체가 있으며 문서는 없다. 호스트는 같은 실행 한도 안에서 고정 시각과 시드 기반 난수, 가상 작업 큐로 앱을 실행한다. 실시간 요청이나 브라우저, 별도 프로세스가 필요 없다. [Rust 생명 주기 규칙](../../adapters/browserless-execute/rules/dedicated.rs)은 실행당 워커를 최대 32개까지 허용하고, 일찍 도착한 메시지를 큐에 보관하며, `close()`와 `terminate()`를 구분한다. [메시지 규칙](../../adapters/browserless-execute/rules/messages.rs)은 변환 방법과 전송 검사를 결정한다. 바인딩은 실행 중인 VM, DOM 객체, 콜백과 버퍼를 보관한다.
+
+실행 보고서의 `network.workers`에서 각 스크립트의 URL, 상태, 메시지 전달 횟수를 확인한다. 준비된 스크립트에 회신이 없으면 응답 근거도 없다. 스크립트와 가져온 파일의 해시로 로컬 바이트를 확인한다. 파일이 없으면 불러오기 오류를 보고한다. 제공되지 않은 출처는 미해결로 남긴다. 중첩 워커와 `SharedWorker`, 객체 URL을 통한 워커 불러오기, 제한 없는 네트워크 접근은 여기서 사용할 수 없다. [CLI 회귀 테스트](../../crates/dui/tests/browserless_expand_cli/dedicated_workers.rs)는 가져온 파일 하나만 변경하고 모델에서 새 값을 확인한다. [워커 테스트](platform-inventory.md#web-api)는 별도로 비교한다.
+
+```sh
+cargo test --locked -p dui-render-browserless --test dedicated_workers
+cargo test --locked -p dui --test browserless_expand_cli dedicated_workers::
+```
+
 ```sh
 rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
 cargo run --locked -p dui-check --example worker-rules -- --write

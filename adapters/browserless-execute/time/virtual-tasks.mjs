@@ -162,9 +162,9 @@ export function scheduleVirtual(callback, delay, args, repeat, animationFrame = 
     owner,
   });
 }
-export function cancelVirtualTask(id, kinds) {
+export function cancelVirtualTask(id, kinds, owner) {
   const task = virtualTimers.get(id);
-  if (task && kinds.includes(task.kind)) virtualTimers.delete(id);
+  if (task && (owner === undefined || task.owner === owner) && kinds.includes(task.kind)) virtualTimers.delete(id);
 }
 // Window timer delays and handles are Web IDL signed longs. Convert once,
 // before computing the due time. Other task sources have their own clocks.
@@ -179,10 +179,10 @@ export function installTimers(target, handlerOf) {
   };
   define('setTimeout', schedule(false), target);
   define('setInterval', schedule(true), target);
-  define('clearTimeout', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER]), target);
-  define('clearInterval', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER]), target);
+  define('clearTimeout', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER], target), target);
+  define('clearInterval', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER], target), target);
   define('requestAnimationFrame', (callback) => scheduleVirtual(callback, 16, [], false, true, target), target);
-  define('cancelAnimationFrame', (id) => cancelVirtualTask(id, [TASK_KIND_ANIMATION_FRAME]), target);
+  define('cancelAnimationFrame', (id) => cancelVirtualTask(id, [TASK_KIND_ANIMATION_FRAME], target), target);
 }
 /** Drops what a window scheduled, when its document goes away. */
 export function dropTimers(owner) {

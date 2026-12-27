@@ -11,6 +11,7 @@ mod container_queries;
 mod container_scrollbars;
 mod container_width_proofs;
 mod control_reads;
+mod dedicated_workers;
 mod dependent_reads;
 mod display_values;
 mod document_fixture;

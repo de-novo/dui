@@ -1,0 +1,117 @@
+// Native structuredClone serializes before the sender resumes, but the
+// returned handles are in the host realm. Give the whole graph, including
+// cycles and views onto a shared backing buffer, to the receiving realm.
+import { attachments, type Packet } from "./serialization.mts";
+export { clone, type Packet } from "./serialization.mts";
+export type Globals = typeof globalThis & EventTarget;
+export type Transfer = Transferable[] | StructuredSerializeOptions;
+
+const prototypes = [
+  Object,
+  Array,
+  Map,
+  Set,
+  Date,
+  RegExp,
+  Boolean,
+  String,
+  Number,
+  BigInt,
+  Error,
+  EvalError,
+  RangeError,
+  ReferenceError,
+  SyntaxError,
+  TypeError,
+  URIError,
+  ArrayBuffer,
+  DataView,
+  Int8Array,
+  Uint8Array,
+  Uint8ClampedArray,
+  Int16Array,
+  Uint16Array,
+  Int32Array,
+  Uint32Array,
+  Float32Array,
+  Float64Array,
+  BigInt64Array,
+  BigUint64Array,
+];
+
+export function receiver(global: Globals) {
+  const pairs = new Map<object, object>();
+  for (const type of prototypes) {
+    const mirror = Reflect.get(global, type.name);
+    if (mirror) pairs.set(type.prototype, mirror.prototype);
+  }
+  const install = attachments(global);
+  return ({ value: data, objects }: Packet) => {
+    install(objects);
+    const seen = new Set<object>();
+    const pending: unknown[] = [data];
+    while (pending.length) {
+      const item = pending.pop();
+      if (!item || typeof item !== "object" || seen.has(item)) continue;
+      seen.add(item);
+      const proto = pairs.get(Object.getPrototypeOf(item));
+      if (ArrayBuffer.isView(item)) pending.push(item.buffer);
+      else if (item instanceof Map) {
+        for (const [key, value] of item) pending.push(key, value);
+      } else if (item instanceof Set) {
+        for (const value of item) pending.push(value);
+      } else {
+        for (const name of Object.getOwnPropertyNames(item)) {
+          const slot = Object.getOwnPropertyDescriptor(item, name);
+          if (slot && "value" in slot) pending.push(slot.value);
+        }
+      }
+      if (proto) Object.setPrototypeOf(item, proto);
+    }
+    return data;
+  };
+}
+
+export function attribute(
+  target: EventTarget,
+  event: string,
+  globalError = false,
+  validate?: (value: object) => unknown,
+) {
+  const handlers = new WeakMap<EventTarget, EventListener>();
+  function dispatch(this: EventTarget, value: Event) {
+    const handler = handlers.get(this);
+    if (!handler) return;
+    if (globalError) {
+      const error = value as ErrorEvent;
+      if (
+        Reflect.apply(handler, this, [
+          error.message,
+          error.filename,
+          error.lineno,
+          error.colno,
+          error.error,
+        ]) === true
+      )
+        value.preventDefault();
+    } else if ((Reflect.apply(handler, this, [value]) as unknown) === false) value.preventDefault();
+  }
+  Object.defineProperty(target, "on" + event, {
+    enumerable: true,
+    configurable: true,
+    get(this: EventTarget) {
+      validate?.(this);
+      return handlers.get(this) ?? null;
+    },
+    set(this: EventTarget, value) {
+      validate?.(this);
+      const next = typeof value === "function" ? value : null;
+      if (next) {
+        if (!handlers.has(this)) this.addEventListener(event, dispatch);
+        handlers.set(this, next);
+      } else if (handlers.delete(this)) {
+        this.removeEventListener(event, dispatch);
+      }
+    },
+  });
+}

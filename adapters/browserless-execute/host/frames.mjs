@@ -15,6 +15,7 @@ import { dropTimers, installTimers } from '../time/virtual-tasks.mjs';
 import { fixFrameEventTimes } from './event-times.mjs';
 import { bindParameters } from './parameters.mts';
 import { installReflection } from './reflection.mts';
+import { discardFrameWorkers, installDedicatedWorkers } from '../dedicated/worker.mts';
 import { installPlatformNames } from './platform-names.mjs';
 import { languageGlobals } from './realms.mjs';
 import { define, window } from './sandbox.mjs';
@@ -36,6 +37,7 @@ function installAdditions(frame) {
 }
 // The requests of a frame. Their addresses are relative to its own document.
 function installRequests(frame) {
+  installDedicatedWorkers(frame);
   const absolute = (address) => {
     try { return new URL(`${address}`, frame.document.baseURI).href; } catch { return address; }
   };
@@ -71,6 +73,7 @@ function prepareFrame(frame) {
   installBlobStreams(frame);
   const { close } = frame;
   frame.close = () => {
+    discardFrameWorkers(frame);
     close();
     dropTimers(frame);
   };

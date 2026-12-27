@@ -4,7 +4,10 @@
 import idl from "whatwg-url/webidl2js-wrapper.js";
 import { params, rules } from "../worker-rules.mts";
 
-type Page = Window & typeof globalThis;
+type Page = Pick<
+  typeof globalThis,
+  "TypeError" | "Reflect" | "String" | "Object" | "URLSearchParams"
+>;
 // Rust validates each returned handle before requesting a property read.
 type Frame = {
   source: unknown;

@@ -5,12 +5,29 @@
 
 mod canvas;
 mod clock;
+pub mod dedicated;
+pub mod messages;
 mod opacity;
 pub mod params;
 mod protocol;
 pub mod reflection;
 
 use std::cell::RefCell;
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_message(state: u32, kind: u32) -> u32 {
+    messages::step(state, kind)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_worker(phase: u32, event: u32, created: u32) -> u32 {
+    dedicated::step(phase, event, created)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_worker_classify(field: u32, length: usize) -> u32 {
+    TEXT.with_borrow(|text| dedicated::classify(field, text.get(..length)))
+}
 
 const HEADER: usize = 9;
 const FRAME: usize = 4;
@@ -160,6 +177,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn message_bindings_keep_options_and_dom_records_distinct() {
+        let codes: std::collections::BTreeMap<_, _> = messages::CODES.iter().copied().collect();
+        assert_eq!(codes.len(), messages::CODES.len());
+        let action = |state: &str, value: &str| dui_message(codes[state], codes[value]);
+        assert_eq!(action("POST", "OBJECT"), codes["METHOD"]);
+        assert_eq!(action("CLONE", "OBJECT"), codes["MEMBER"]);
+        assert_eq!(action("VALIDATE", "DUPLICATE"), codes["DATA_ERROR"]);
+        assert_eq!(action("SERIALIZE", "PLATFORM"), codes["DATA_ERROR"]);
+        assert_eq!(action("SERIALIZE", "FILE"), codes["NAMED_BYTES"]);
+    }
+
+    #[test]
     fn generated_worker_codes_drive_the_exported_parameter_rule() {
         let codes: std::collections::BTreeMap<_, _> = params::CODES.iter().copied().collect();
         assert_eq!(codes.len(), params::CODES.len());
@@ -170,6 +199,18 @@ mod tests {
         let next = dui_params(entry, codes["ABSENT"], 1);
         assert_eq!(next & codes["ACTION"], codes["NEXT"]);
         assert_eq!(next & codes["MALFORMED"], codes["MALFORMED"]);
+    }
+
+    #[test]
+    fn generated_worker_codes_control_start_and_cancellation() {
+        let codes: std::collections::BTreeMap<_, _> = dedicated::CODES.iter().copied().collect();
+        assert_eq!(codes.len(), dedicated::CODES.len());
+        let starting = dui_worker(codes["NEW"], codes["START"], 0);
+        assert_eq!(starting & !codes["PHASE"], codes["FETCH"]);
+        let stop = dui_worker(starting & codes["PHASE"], codes["TERMINATE"], 1);
+        assert_eq!(stop & !codes["PHASE"], codes["DISCARD"]);
+        let after = dui_worker(stop & codes["PHASE"], codes["ENTER"], 1);
+        assert_eq!(after, codes["TERMINATED"]);
     }
 
     #[test]
