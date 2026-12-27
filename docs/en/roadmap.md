@@ -36,11 +36,13 @@ The web workers still use Node and the client uses jsdom. Embedded V8 is a migra
 1. Freeze the official platform version, full public UI inventory, supported environments and interaction paths before assessment. Record exclusions with evidence. Never exclude an unsupported feature to reach a target.
 2. Every applicable input, state, unit, default, combination and value class needs a defined rule, runnable example and regression evidence. Exhaust finite sets. For open domains verify the governing rules, boundaries and invalid inputs. An unknown denominator, unsupported case, placeholder or missing observation blocks qualification.
 3. Compare the shipped CLI, fresh build, hot reload, layout, painting, state replay and accessibility with independent platform observations on real projects. Record tolerances before testing. Require zero unresolved failures and revalidate previously qualified platforms.
-4. Publish the reviewed matrix, examples and three-language guides with the evidence revision. Restore publishing only in a reviewed change with a fail-closed verification gate and explicit maintainer approval. Dry runs may continue.
+4. Record the reviewed matrix, examples and three-language guides with the evidence revision. Verify installation before approval. Restore publishing only in a reviewed change with a fail-closed verification gate and explicit maintainer approval. Dry runs may continue.
 
 <a id="v030"></a>
 
 ## v0.3.0 · Web execution and evidence
+
+Freeze the Web inventory and comparison environments ([#2047](https://github.com/de-novo/dui/issues/2047)) before scoring. Include engine differences ([#681](https://github.com/de-novo/dui/issues/681)). The release decision ([#2046](https://github.com/de-novo/dui/issues/2046)) requires an independent review of every applicable case and an offline install test of the same candidate ([#176](https://github.com/de-novo/dui/issues/176)). A successful demonstration covers only its named cases.
 
 Start [#2037](https://github.com/de-novo/dui/issues/2037) and [#2040](https://github.com/de-novo/dui/issues/2040) independently. Freeze inputs before moving worker behavior into Rust. Compare client and server results, failures and resource limits. Verify state transitions ([#1753](https://github.com/de-novo/dui/issues/1753)), rapid saves ([#1931](https://github.com/de-novo/dui/issues/1931)) and desktop and web output ([#2039](https://github.com/de-novo/dui/issues/2039)) at 390×844 and 1440×920. Report median, p95 and missed updates from save to painted frame. A migrated path must work without external Node. Keep the previous implementation until parity is demonstrated.
 
@@ -52,7 +54,9 @@ Use [#1745](https://github.com/de-novo/dui/issues/1745) for the server protocol.
 
 ## v0.4.0 · Flutter qualification and Web regression
 
-Prove what an official host exposes ([#1495](https://github.com/de-novo/dui/issues/1495)). Connect Flutter through the shipped CLI first ([#2038](https://github.com/de-novo/dui/issues/2038)). Verify initial state, interaction and a theme or text-scale change against independent output. Require the complete Flutter gate and recheck Web. For later milestones reuse the same cases on Flutter 전체 기준과 Web 회귀 검사를 통과해야 한다. 이후 마일스톤에서 Android Views, Compose, iOS, macOS, React Native and GPUI. Qualify GTK, Qt and WinUI individually afterward. Test installation separately ([#176](https://github.com/de-novo/dui/issues/176)). A release requires explicit approval.
+Use [#2048](https://github.com/de-novo/dui/issues/2048) for the final decision. Require Flutter qualification and Web regression results on the same commit. Other backlog items become release blockers only when they affect the agreed platform requirements.
+
+Prove what an official host exposes ([#1495](https://github.com/de-novo/dui/issues/1495)). Connect Flutter through the shipped CLI first ([#2038](https://github.com/de-novo/dui/issues/2038)). Verify initial state, interaction and a theme or text-scale change against independent output. Require the complete Flutter gate and recheck Web. For later milestones reuse the same cases on Android Views, Compose, iOS, macOS, React Native and GPUI. Qualify GTK, Qt and WinUI individually afterward. A release requires explicit approval.
 
 ## Evidence for every change
 
