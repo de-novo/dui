@@ -2,7 +2,7 @@
 //! on the model timeline. Keep the platform's rest tests and interpolation order.
 use super::{
     F, INVALID, LIMIT, MAX_FRAMES, MAX_ROWS, Read, SinCos, default, finite, frame, gap, get,
-    number, numeric, rows, scalar, spring, text, yes,
+    number, numbers, numeric, rows, scalar, spring, text, yes,
 };
 use serde::Deserialize;
 use spring::Spring;
