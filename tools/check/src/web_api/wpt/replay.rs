@@ -1,6 +1,7 @@
 //! Explicit, offline WPT execution through the shipped map/expand path.
 //! A successful replay is evidence for these exact inputs only.
 mod inputs;
+mod project;
 mod table;
 #[cfg(test)]
 mod tests;
@@ -24,6 +25,7 @@ pub(super) enum Realm {
 fn check_run(
     e: &Value,
     app: &Path,
+    project: &Path,
     page: &Page<'_>,
     (width, height): (u32, u32),
 ) -> Result<Option<u64>> {
@@ -31,8 +33,9 @@ fn check_run(
     if e["input"]["width"] != width
         || e["input"]["height"] != height
         || e["input"]["baseUrl"] != href
-        || e["input"]["root"].as_str().map(Path::new) != Some(app)
-        || e["input"]["html"].as_str().map(Path::new) != Some(&app.join(&page.route()[1..]))
+        || e["input"]["projectRoot"] != arg(project)?
+        || e["input"]["root"] != arg(app)?
+        || e["input"]["html"] != arg(&app.join(&page.route()[1..]))?
         || e["location"]["href"] != href
         || e["settledUrl"] != href
         || e["input"]["isSecureContext"] != true
@@ -55,6 +58,9 @@ fn check_run(
     let network = &e["network"];
     let scripts = &e["documentScripts"];
     if scripts["failures"] != json!([])
+        || scripts
+            .get("executedDeferredScriptCount")
+            .is_some_and(|count| *count != 0)
         || network["pending"] != json!([])
         || network["failed"] != json!([])
     {
@@ -67,22 +73,15 @@ fn check_run(
         }
         return entry.check_host(network, app, page).map(Some);
     }
-    let files = [HARNESS, &page.source.source];
-    let answered = network["answered"]
-        .as_array()
-        .ok_or("missing WPT resources")?;
+    let files = [HARNESS, &page.source.source].map(|path| {
+        json!({"type":"script","source":"local-file","url":format!("{ORIGIN}/{path}"),"file":app.join(path)})
+    });
     if scripts["executedExternalScriptCount"] != 2
         || scripts["executedInlineScriptCount"] != 0
         || network
             .get("workers")
             .is_some_and(|workers| *workers != json!([]))
-        || answered.len() != files.len()
-        || answered.iter().zip(files).any(|(item, path)| {
-            item["type"] != "script"
-                || item["source"] != "local-file"
-                || item["url"] != format!("{ORIGIN}/{path}")
-                || item["file"].as_str().map(Path::new) != Some(&app.join(path))
-        })
+        || network["answered"] != json!(files)
     {
         return Err("WPT script or resource evidence differs".into());
     }
@@ -95,7 +94,7 @@ fn check_expansion(run: &Value, report: &Value, component: &str, output: &Path) 
     let repeat = &metrics["secondRun"];
     if run["status"] != "ok"
         || run["component"] != component
-        || run["output"].as_str().map(Path::new) != Some(output)
+        || run["output"] != arg(output)?
         || execution["status"] != "executed"
         || !execution.get("verification").is_some_and(Value::is_null)
         || report.get("metrics") != Some(metrics)
@@ -149,6 +148,7 @@ fn read_evidence(path: &Path) -> Result<Value> {
 fn observe(
     dir: &Path,
     app: &Path,
+    project: &Path,
     model: &Path,
     page: &Page<'_>,
     cell: (u32, u32),
@@ -200,8 +200,8 @@ fn observe(
     let run = run?;
     let execution = execution?;
     check_expansion(&run, &execution, &component, &expanded)?;
-    let sent = check_run(&execution, app, page, cell)?;
-    let tests = Tree::Execution.read(&execution["tree"], &page.expected)?;
+    let sent = check_run(&execution, app, project, page, cell)?;
+    let tests = Tree::Execution.read_document(&execution["tree"], page)?;
     let model = read_evidence(&expanded)?;
     check_model(&model, &execution)?;
     let [only] = model["components"]
@@ -211,7 +211,7 @@ fn observe(
     else {
         return Err("expected one materialized WPT document".into());
     };
-    if only["id"] != component || Tree::Model.read(&only["root"], &page.expected)? != tests {
+    if only["id"] != component || Tree::Model.read_document(&only["root"], page)? != tests {
         return Err("materialized WPT results differ from execution".into());
     }
     if let Some(sent) = sent {
@@ -240,8 +240,9 @@ pub(super) fn run(sources: &[Source], root: &Path, output: &Path, realm: Realm) 
     {
         return Err("unexpected WPT map or CLI revision".into());
     }
-    let model = Path::new(map["output"].as_str().ok_or("missing WPT map output")?)
-        .join("source-model.json");
+    let archive = Path::new(map["output"].as_str().ok_or("missing WPT map output")?);
+    let project = project::validate(&app, archive, &map["snapshot"])?;
+    let model = archive.join("source-model.json");
     let (mut observed, mut failed, mut incomplete) = (0, 0, 0);
     let mut results = vec![];
     let mut missing = Set::new();
@@ -253,6 +254,7 @@ pub(super) fn run(sources: &[Source], root: &Path, output: &Path, realm: Realm) 
             match observe(
                 &dir.join(&path),
                 &app,
+                &project,
                 &model,
                 page,
                 (width, height),
@@ -296,6 +298,7 @@ pub(super) fn run(sources: &[Source], root: &Path, output: &Path, realm: Realm) 
         results.push(case);
     }
     inputs::verify_staged(&pages, &app)?;
+    project::validate(&app, archive, &map["snapshot"])?;
     if binary_hash()? != hash || runtime_versions()? != runtime {
         return Err("dui or its runtime changed during WPT replay".into());
     }

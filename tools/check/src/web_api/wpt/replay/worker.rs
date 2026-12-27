@@ -8,6 +8,7 @@ use std::path::Path;
 pub(super) struct Entry {
     pub path: String,
     pub script: String,
+    pub observer: String,
     harness_sha256: String,
 }
 
@@ -17,18 +18,26 @@ impl Entry {
             .rsplit_once('/')
             .ok_or("missing WPT source directory")?;
         // Only the page can subscribe to the actual Worker. Transfer its
-        // messages when collection resolves, leaving all judgments to Rust.
-        let wrapper = format!(
-            r#"<!doctype html><meta charset="utf-8"><title>WPT Worker</title><body><div id="log"></div><script src="/{HARNESS}"></script><script>
+        // messages when collection resolves. A later delivery invalidates
+        // that snapshot, even if the extra message cannot be decoded.
+        let observer = format!(
+            r#"
 const worker = new Worker("./{name}.worker.js");
 const messages = [];
+const log = document.getElementById("log");
 const row = t => [t.index, t.name, t.status, t.phase, t.message];
-worker.addEventListener("message", ({{data}}) => messages.push({{
-  type: data.type, test: data.test && row(data.test),
-  status: data.status?.status, tests: data.tests?.map(row)
-}}));
-fetch_tests_from_worker(worker).then(() => document.getElementById("log").setAttribute("data-worker", JSON.stringify(messages)));
-</script></body>"#
+worker.addEventListener("message", ({{data}}) => {{
+  log.removeAttribute("data-worker");
+  messages.push({{
+    type: data.type, test: data.test && row(data.test),
+    status: data.status?.status, tests: data.tests?.map(row)
+  }});
+}});
+fetch_tests_from_worker(worker).then(() => log.setAttribute("data-worker", JSON.stringify(messages)));
+"#
+        );
+        let wrapper = format!(
+            r#"<!doctype html><meta charset="utf-8"><title>WPT Worker</title><body><div id="log"></div><script src="/{HARNESS}"></script><script>{observer}</script></body>"#
         );
         let script =
             format!("importScripts(\"/{HARNESS}\");\nimportScripts(\"./{name}.js\");\ndone();\n");
@@ -37,6 +46,7 @@ fetch_tests_from_worker(worker).then(() => document.getElementById("log").setAtt
             Self {
                 path: format!("{stem}.worker.js"),
                 script,
+                observer,
                 harness_sha256: harness_sha256.into(),
             },
         ))
@@ -99,45 +109,46 @@ pub(super) fn reconcile(raw: &Value, model: &Value, sent: u64, table: &[Test]) -
     else {
         return Err("missing or unsuccessful WPT worker completion".into());
     };
-    if sent != messages.len() as u64 || tests.len() != table.len() || tests.is_empty() {
+    // Each test at this pin is synchronous and runs exactly one step. Check
+    // the observed lifecycle, including both provisional diagnostics.
+    let (groups, remainder) = updates.as_chunks::<3>();
+    if sent != messages.len() as u64
+        || !remainder.is_empty()
+        || groups.len() != tests.len()
+        || tests.len() != table.len()
+        || tests.is_empty()
+    {
         return Err("WPT worker message or subtest count differs".into());
     }
-    let mut next = 0;
-    let mut phase = None;
-    for update in updates {
-        let (row, final_result) = match update {
-            Message::TestState { test } => (test, false),
-            Message::Result { test } => (test, true),
-            Message::Start {} | Message::Complete { .. } => {
-                return Err("unexpected WPT worker start or completion".into());
-            }
+    for (index, (group, test)) in groups.iter().zip(table).enumerate() {
+        let [
+            Message::TestState { test: initial },
+            Message::TestState { test: started },
+            Message::Result { test: result },
+        ] = group
+        else {
+            return Err("missing, duplicate or reordered WPT worker event".into());
         };
-        let Row(index, name, status, step, message) = row;
-        let test = table.get(next).ok_or("extra WPT worker result")?;
-        if *index != next || *name != test.name {
+        if [initial, started, result]
+            .iter()
+            .any(|row| row.0 != index || row.1 != test.name)
+        {
             return Err("missing, duplicate or reordered WPT worker test".into());
         }
-        if final_result {
-            // An actual assertion must have started. A final NOTRUN can
-            // follow initialization alone and is always a non-pass.
-            if !matches!((phase, *status), (Some(1), _) | (Some(0), 3))
-                || *step != 4
-                || tests.get(next) != Some(row)
-                || table::STATUSES.get(usize::from(*status)).copied() != Some(test.status.as_str())
-                || message.as_deref().unwrap_or_default() != test.message
-            {
-                return Err("WPT worker result, completion and table disagree".into());
-            }
-            next += 1;
-            phase = None;
-        } else if matches!((phase, *step, *status), (None, 0, 3) | (Some(_), 1, 2)) {
-            phase = Some(*step);
-        } else {
+        if !matches!(initial, Row(_, _, 3, 0, None))
+            || !matches!(started, Row(_, _, 2, 1, Some(message)) if message == "Test timed out")
+        {
             return Err("unexpected provisional WPT worker state".into());
         }
-    }
-    if next != table.len() {
-        return Err("incomplete WPT worker result stream".into());
+        let Row(_, _, status, phase, message) = result;
+        if *phase != 4
+            || tests.get(index) != Some(result)
+            || table::STATUSES.get(usize::from(*status)).copied() != Some(test.status.as_str())
+            || (*status == 0 && message.is_some())
+            || message.as_deref().unwrap_or_default() != test.message
+        {
+            return Err("WPT worker result, completion and table disagree".into());
+        }
     }
     Ok(())
 }

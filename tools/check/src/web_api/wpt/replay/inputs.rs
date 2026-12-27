@@ -256,13 +256,16 @@ mod tests {
             let listen = html
                 .find("worker.addEventListener")
                 .expect("message listener");
+            let invalidate = html
+                .find(r#"removeAttribute("data-worker")"#)
+                .expect("invalidate a stale collection on any delivery");
             let collect = html
                 .find("fetch_tests_from_worker(worker).then(")
                 .expect("collection");
             let publish = html
                 .find(r#"setAttribute("data-worker""#)
                 .expect("observations");
-            assert!(listen < collect && collect < publish);
+            assert!(listen < invalidate && invalidate < collect && collect < publish);
         }
     }
 

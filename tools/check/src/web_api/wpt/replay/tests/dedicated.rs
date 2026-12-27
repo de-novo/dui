@@ -10,14 +10,7 @@ fn no_worker_replay_without_the_reviewed_files() {
 
 #[test]
 fn require_one_local_classic_worker_and_its_exact_ordered_imports() {
-    let source = Source {
-        source: "url/a.any.js".into(),
-        kind: "testharness".into(),
-        git_blob: "a".repeat(40),
-        specs: Default::default(),
-        excluded_by: Default::default(),
-        urls: vec![],
-    };
+    let source = source();
     let harness = digest(b"harness");
     let (wrapper, entry) = worker::Entry::wrappers("url/a.any", &harness).expect("wrappers");
     let script = digest(entry.script.as_bytes());
@@ -34,7 +27,7 @@ fn require_one_local_classic_worker_and_its_exact_ordered_imports() {
     let worker = format!("{ORIGIN}/url/a.any.worker.js");
     let valid = json!({
         "input":{"width":390,"height":844,"baseUrl":href,"isSecureContext":true,
-            "root":app,"html":app.join("url/a.any.worker.html")},
+            "root":app,"projectRoot":app,"html":app.join("url/a.any.worker.html")},
         "location":{"href":href},"settledUrl":href,"settled":true,"completedWithoutFatalError":true,
         "failure":null,"moduleError":null,"errors":[],"reportedErrors":[],"loggedErrors":[],"uncaughtErrors":[],
         "missingBrowserApis":["SharedWorker"],
@@ -51,13 +44,18 @@ fn require_one_local_classic_worker_and_its_exact_ordered_imports() {
             {"id":1,"name":"","url":worker,"type":"classic","status":"ready","received":0,"sent":8,"errors":0}
         ]}
     });
-    let check = |value: &Value| check_run(value, app, &page, CELLS[0]);
+    let check = |value: &Value| check_run(value, app, app, &page, CELLS[0]);
     assert_eq!(check(&valid).expect("distinct SharedWorker gap"), Some(8));
     let mut available = valid.clone();
     available["missingBrowserApis"] = json!([]);
     assert_eq!(check(&available).expect("no missing API"), Some(8));
+    let mut deferred = valid.clone();
+    deferred["documentScripts"]["executedDeferredScriptCount"] = json!(1);
+    assert!(check(&deferred).is_err());
     for (pointer, broken) in [
         ("/input/baseUrl", json!(format!("{ORIGIN}{}", page.window))),
+        ("/input/projectRoot", json!("other-project")),
+        ("/input/projectRoot", Value::Null),
         ("/input/html", json!(app.join("url/a.any.html"))),
         ("/missingBrowserApis", Value::Null),
         ("/missingBrowserApis", json!(["Worker"])),
@@ -149,12 +147,29 @@ fn verify(tree: Value, wire: &Value) -> Result {
 }
 
 #[test]
-fn reconcile_worker_results_and_diagnostics_without_pinning_message_count() {
-    let mut wire = trace();
-    verify(table(), &wire).expect("real assertion failure remains observable");
-    let state = wire[2].clone();
-    wire.as_array_mut().expect("messages").insert(2, state);
-    verify(table(), &wire).expect("another provisional update");
+fn worker_transcript_cannot_be_grafted_onto_a_window_document() {
+    let source = source();
+    let (wrapper, entry) = worker::Entry::wrappers("url/a.any", "harness").expect("wrappers");
+    let observer = node("script", &[], vec![text(&entry.observer)]);
+    let page = Page {
+        wrapper,
+        entry: Some(entry),
+        ..window(&source)
+    };
+    let window = document(attach(table(), &trace().to_string()));
+    for tree in [Tree::Execution, Tree::Model] {
+        assert!(tree.read_document(&window, &page).is_err());
+        let mut worker = window.clone();
+        worker["children"][2] = observer.clone();
+        tree.read_document(&worker, &page).expect("worker observer");
+        worker["children"][2]["children"][0] = text("placeholder");
+        assert!(tree.read_document(&worker, &page).is_err());
+    }
+}
+
+#[test]
+fn reconcile_worker_results_and_diagnostics_for_the_pinned_synchronous_tests() {
+    verify(table(), &trace()).expect("real assertion failure remains observable");
     for (code, status, class) in [
         (2, "Timeout", "timeout"),
         (3, "Not Run", "notrun"),
@@ -205,7 +220,11 @@ fn reject_missing_duplicate_misordered_or_contradictory_worker_messages() {
         ("/0/type", json!("unknown")),
         ("/1/test/0", json!(1)),
         ("/1/test/1", json!("other")),
+        ("/1/test/4", json!("unexpected failure")),
+        ("/1/test/4", json!("")),
         ("/2/test/2", json!(0)),
+        ("/2/test/4", Value::Null),
+        ("/2/test/4", json!("changed timeout")),
         ("/3/test/0", json!(1)),
         ("/3/test/1", json!("beta")),
         ("/3/test/2", json!(1)),
@@ -225,15 +244,18 @@ fn reject_missing_duplicate_misordered_or_contradictory_worker_messages() {
         let mut wire = trace();
         wire.as_array_mut().expect("messages").remove(position);
         assert!(verify(table(), &wire).is_err(), "dropped {position}");
-        // Repeated started-state notifications are valid, e.g. another step.
-        if position == 2 || position == 5 {
-            continue;
-        }
         let mut wire = trace();
         let dup = wire[position].clone();
         wire.as_array_mut().expect("messages").insert(position, dup);
         assert!(verify(table(), &wire).is_err(), "duplicated {position}");
     }
+    let mut changed = trace();
+    changed[3]["test"][4] = json!("");
+    changed[7]["tests"][0][4] = json!("");
+    assert!(
+        verify(table(), &changed).is_err(),
+        "unexpected pass message"
+    );
     let mut changed = trace();
     changed[6]["test"][2] = json!(0);
     changed[7]["tests"][1][2] = json!(0);
