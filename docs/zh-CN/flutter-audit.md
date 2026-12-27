@@ -2,6 +2,8 @@
 
 # Flutter 移动端分析
 
+[CLI 路由](flutter-routes.md) · [导航](flutter-navigation.md) · [Compass](flutter-compass.md) · [路由场景](flutter-route-scenarios.md)
+
 [构建](flutter-builds.md) · [宿主限制](flutter-host.md) · [帧事实](flutter-observations.md) · [存档证据](flutter-host-evidence.md) · [宿主场景](flutter-host-scenarios.md)
 
 [公共模型](flutter-model.md) · [转换](flutter-conversion.md) · [Rust 判定](flutter-migration.md) · [证据跟踪](flutter-traces.md)

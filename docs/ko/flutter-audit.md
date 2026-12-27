@@ -2,6 +2,8 @@
 
 # Flutter 모바일 분석
 
+[CLI 경로](flutter-routes.md) · [탐색](flutter-navigation.md) · [Compass](flutter-compass.md) · [경로 시나리오](flutter-route-scenarios.md)
+
 [빌드](flutter-builds.md) · [호스트 한계](flutter-host.md) · [프레임 사실](flutter-observations.md) · [보존 근거](flutter-host-evidence.md) · [호스트 시나리오](flutter-host-scenarios.md)
 
 [공통 모델](flutter-model.md) · [변환](flutter-conversion.md) · [Rust 판단 기준](flutter-migration.md) · [근거 추적](flutter-traces.md)
