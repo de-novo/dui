@@ -203,8 +203,11 @@ fn legacy_grid_gaps_compete_at_the_same_axis_and_keep_the_authored_spelling() {
                 winner(&target, axis).unwrap_or_else(|| panic!("{axis:?} missing for {css}"));
             assert_eq!(value.from.text, name, "{css}");
             assert_eq!(
-                serde_json::to_value(&value.value).expect("gap"),
-                serde_json::json!({"kind":"length","value":px,"unit":"px"}),
+                value.value,
+                sm::StyleValue::Length {
+                    value: px,
+                    unit: sm::LengthUnit::Px
+                },
                 "{css}"
             );
         }
