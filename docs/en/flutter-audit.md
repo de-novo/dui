@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-audit.md) | [한국어](../ko/flutter-
 
 # Flutter mobile audit
 
+[Constructor checks](flutter-checks.md) · [Boundary and exception cases](flutter-guard-cases.md) · [Callable analysis](flutter-callables.md) · [Signature lookup](flutter-signatures.md) · [Callback scenarios](flutter-callback-scenarios.md)
+
 [CLI routes](flutter-routes.md) · [Navigation](flutter-navigation.md) · [Compass](flutter-compass.md) · [Route scenarios](flutter-route-scenarios.md)
 
 [Builds](flutter-builds.md) · [Host limits](flutter-host.md) · [Frame facts](flutter-observations.md) · [Archived evidence](flutter-host-evidence.md) · [Host scenarios](flutter-host-scenarios.md)
