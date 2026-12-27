@@ -10,6 +10,8 @@ interface Rules {
   dui_text_capacity(): number;
   dui_parse(length: number): number;
   dui_params(state: number, fact: number, length: number): number;
+  dui_reflect(operation: number, kind: number, number: number, length: number): number;
+  dui_mounted_flags(hidden: number, inert: boolean, ariaLength: number): number;
   dui_canvas(length: number, count: number, tags: number): number;
   dui_complete(beyond: boolean, unfinished: number): number;
   dui_last(count: number, limit: number, beyond: boolean, unfinished: number): number;
@@ -20,6 +22,8 @@ interface Rules {
 const binary = new WebAssembly.Module(Buffer.from(source.wasm, "base64"));
 export const rules = new WebAssembly.Instance(binary).exports as unknown as Rules;
 export const params = source.params;
+export const reflection = source.reflection;
+export const hiddenKeyword = source.hiddenKeyword;
 const encoder = new TextEncoder();
 
 export function putText(value: string) {

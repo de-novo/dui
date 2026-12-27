@@ -4,6 +4,7 @@ import { assetPrefix, html, state } from '../host/artifacts.mjs';
 import { sha256Hex } from '../host/digest.mjs';
 import { documentScriptsMode, entryOverride } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
+import { mountedFlags } from '../host/reflection.mts';
 
 // A literal mapped route is evidence only for the exact bytes selected by the CLI.
 export const mappedDocument = state._duiMappedDocument;
@@ -122,8 +123,7 @@ function mountedBodyNodes(body) {
   const walker = window.document.createTreeWalker(body, 5 /* elements and text */);
   const nodes = [];
   for (let node = body; node; node = walker.nextNode()) {
-    nodes.push({ node, text: node.nodeValue,
-      hidden: node.nodeType === 1 && (node.hidden || node.hasAttribute('inert') || node.getAttribute('aria-hidden') === 'true') });
+    nodes.push({ node, text: node.nodeValue, flags: node.nodeType === 1 ? mountedFlags(node) : 0 });
   }
   return nodes;
 }
@@ -132,10 +132,10 @@ export function retainsMountedBody() {
   if (!mountedBody || mountedBody !== window.document.body || mountedNodes.length < 2) return false;
   const original = new Set(mountedNodes.map(({ node }) => node));
   let index = 0;
-  for (const { node, text, hidden } of mountedBodyNodes(mountedBody)) {
+  for (const { node, text, flags } of mountedBodyNodes(mountedBody)) {
     if (!original.has(node)) continue;
     const initial = mountedNodes[index++];
-    if (!initial || node !== initial.node || text !== initial.text || hidden !== initial.hidden) return false;
+    if (!initial || node !== initial.node || text !== initial.text || flags !== initial.flags) return false;
   }
   return index === mountedNodes.length;
 }
