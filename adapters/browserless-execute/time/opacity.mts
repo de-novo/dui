@@ -1,5 +1,7 @@
-// Web Animations 1 §4–5. Only independent, linear replacement tracks with
-// explicit endpoints are safe to sample without resolving underlying values.
+// Keep page objects and CSSOM identity in the host. The WebAssembly module
+// owns the CSS grammar, eligibility, timing and replacement calculations.
+import { putNumbers, putText, rules } from "../worker-rules.mts";
+
 interface Frame {
   offset: number;
   easing?: string;
@@ -21,48 +23,124 @@ interface Effect {
   };
 }
 
-function opacity(raw: unknown) {
-  if (typeof raw !== "number" && typeof raw !== "string") return;
-  const text = String(raw).trim();
-  if (!/^[+-]?(?:\d+|\d*\.\d+)(?:e[+-]?\d+)?%?$/i.test(text)) return;
-  const n = text.endsWith("%") ? Number(text.slice(0, -1)) / 100 : Number(text);
-  return n >= 0 && n <= 1 ? n : undefined;
+const directions = ["normal", "reverse", "alternate", "alternateReverse"];
+const fills = ["none", "backwards", "forwards", "both"];
+const composites = ["replace", "auto", "add", "accumulate"];
+const easings = ["linear"];
+
+function primitive(value: unknown) {
+  if (typeof value === "string") return rules.dui_parse(putText(value));
+  return typeof value === "number" && Number.isFinite(value) ? value : NaN;
 }
 
-export function opacityTrack(frames: Frame[], effect: Effect) {
-  const { durationMs, delayMs, endDelayMs, iterations, iterationStart, direction, fill } = effect.timing;
-  if (effect.easing !== "linear" || effect.composition !== "replace" ||
-      endDelayMs !== 0 || iterationStart !== 0 || durationMs <= 0 || !Number.isFinite(delayMs) ||
-      (iterations !== "infinite" && (!Number.isSafeInteger(iterations) || iterations <= 0)) ||
-      frames.length > 256 || frames[0]?.offset !== 0 || frames.at(-1)?.offset !== 1) return;
-  const points: { offset: number; value: number }[] = [];
-  for (const { values, offset, easing, composite } of frames) {
-    if ((easing !== undefined && easing !== "linear") ||
-        (composite !== undefined && composite !== "auto" && composite !== "replace") ||
-        offset <= (points.at(-1)?.offset ?? -1)) return;
-    const value = opacity(values.find(([name]) => name === "opacity")?.[1]);
-    if (value === undefined) return;
-    points.push({ offset, value });
+interface LiveAnimation {
+  currentTime: number;
+}
+
+const tracks = new WeakMap<LiveAnimation, Float64Array>();
+
+export function recordOpacity(animation: LiveAnimation, frames: Frame[], effect: Effect) {
+  const t = effect.timing;
+  const n = 9 + frames.length * 4;
+  if (n > rules.dui_capacity()) return;
+  const data = new Float64Array(n);
+  data.set([
+    t.durationMs,
+    t.delayMs,
+    t.iterations === "infinite" ? Infinity : t.iterations,
+    directions.indexOf(t.direction),
+    fills.indexOf(t.fill),
+    t.endDelayMs,
+    t.iterationStart,
+    easings.indexOf(effect.easing),
+    composites.indexOf(effect.composition),
+  ]);
+  for (let i = 0; i < frames.length; ++i) {
+    const { values, offset, easing = "linear", composite = "auto" } = frames[i]!;
+    const declaration = values.find(([name]) => name === "opacity");
+    data.set(
+      [
+        offset,
+        declaration ? primitive(declaration[1]) : -Infinity,
+        easings.indexOf(easing),
+        composites.indexOf(composite),
+      ],
+      9 + i * 4,
+    );
   }
-  return (localMs: number) => {
-    const active = localMs - delayMs;
-    const count = iterations === "infinite" ? Infinity : iterations;
-    const after = active >= durationMs * count;
-    if (active < 0 && fill !== "backwards" && fill !== "both") return;
-    if (after && fill !== "forwards" && fill !== "both") return;
-    const overall = Math.max(0, active / durationMs);
-    const iteration = after ? count - 1 : Math.floor(overall);
-    const fraction = after ? 1 : overall - iteration;
-    const reverse = direction === "reverse" ||
-      (direction === "alternate" && iteration % 2 === 1) ||
-      (direction === "alternateReverse" && iteration % 2 === 0);
-    const progress = reverse ? 1 - fraction : fraction;
-    for (let i = 1; i < points.length; i++) {
-      const a = points[i - 1]!;
-      const b = points[i]!;
-      if (progress > b.offset) continue;
-      const mix = (progress - a.offset) / (b.offset - a.offset);
-      return String(Number((a.value + mix * (b.value - a.value)).toPrecision(6)));
+  tracks.set(animation, data);
+}
+
+type Effects = ReadonlyMap<LiveAnimation, Element>;
+
+function important(style?: CSSStyleDeclaration) {
+  return style?.getPropertyPriority("opacity") || style?.getPropertyPriority("all");
+}
+
+// Computed declarations don't expose !important. Only report a sample
+// when live CSSOM reads establish that it can affect this element.
+function priorityKnown(node: Element & { style?: CSSStyleDeclaration }) {
+  if (!node.isConnected || node.getRootNode() !== node.ownerDocument || important(node.style)) {
+    return false;
+  }
+  let remaining = 512;
+  try {
+    for (const sheet of node.ownerDocument.styleSheets) {
+      if (--remaining < 0) return false;
+      for (const rule of sheet.cssRules) {
+        if (--remaining < 0 || "styleSheet" in rule) return false;
+        if ("cssRules" in rule && (rule as CSSGroupingRule).cssRules.length) return false;
+        if ("style" in rule) {
+          const { style, selectorText } = rule as CSSStyleRule;
+          if (important(style) && (!selectorText || node.matches(selectorText))) return false;
+        }
+      }
     }
+  } catch {
+    return false;
+  }
+  return true;
+}
+
+// Only the JS host can keep a live object reference and inspect the active
+// animations in insertion order. Rust composes the primitive samples.
+export function installComputedOpacity(target: typeof window, effects: Effects, limit: number) {
+  function opacity(node: Element) {
+    if (!effects.size || effects.size > limit) return;
+    let sample = -1;
+    for (const [animation, element] of effects) {
+      if (element !== node) continue;
+      const track = tracks.get(animation);
+      sample = track ? rules.dui_opacity(putNumbers(track), animation.currentTime, sample) : NaN;
+    }
+    return sample >= 0 && priorityKnown(node) ? String(sample) : undefined;
+  }
+  const read = target.getComputedStyle;
+  const get = target.CSSStyleDeclaration.prototype.getPropertyValue;
+  target.getComputedStyle = function getComputedStyle(node, pseudo = undefined) {
+    const style = read.call(this, node, pseudo);
+    if (pseudo || !node?.ownerDocument) return style;
+    Object.defineProperties(style, {
+      opacity: {
+        configurable: true,
+        get(this: CSSStyleDeclaration) {
+          return opacity(node) ?? get.call(this, "opacity");
+        },
+        set(this: CSSStyleDeclaration, value: string) {
+          this.setProperty("opacity", value);
+        },
+      },
+      getPropertyValue: {
+        configurable: true,
+        writable: true,
+        value(this: CSSStyleDeclaration, name: string) {
+          if (this === style && typeof name === "string" && name.toLowerCase() === "opacity") {
+            return opacity(node) ?? get.call(this, name);
+          }
+          return get.call(this, name);
+        },
+      },
+    });
+    return style;
   };
 }

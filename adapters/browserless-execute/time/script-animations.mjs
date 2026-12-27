@@ -4,7 +4,7 @@ import { keyframesOf, keyframesRule, timingOf } from '../script-effects.mjs';
 import { nameInterface } from '../host/platform-names.mjs';
 import { window } from '../host/sandbox.mjs';
 import { capturingReadTime } from '../layout/reads.mjs';
-import { opacityTrack } from './opacity.mts';
+import { installComputedOpacity, recordOpacity } from './opacity.mts';
 import { virtualNow } from './clock.mjs';
 import { TIME_STATE_HORIZON_MS } from './time-states.mjs';
 import { cancelVirtualTask, enqueueVirtualTask } from './virtual-tasks.mjs';
@@ -13,61 +13,7 @@ import { cancelVirtualTask, enqueueVirtualTask } from './virtual-tasks.mjs';
 // Keyframes never write inline styles. The missing interpolation can affect
 // application reads, so even completed effects mark this execution unverified.
 const activeEffects = new Map();
-const opacityTracks = new WeakMap();
 
-// Keep the computed declaration live without changing the authored style or
-// feeding a sampled value back into the model's independent animation track.
-function animatedOpacity(node) {
-  if (!activeEffects.size || activeEffects.size > maxScriptAnimations) return undefined;
-  let sample;
-  for (const [animation, target] of activeEffects) {
-    if (target !== node) continue;
-    const track = opacityTracks.get(animation);
-    if (!track || sample !== undefined) return undefined;
-    sample = track(animation.currentTime);
-  }
-  if (sample === undefined || !node.isConnected || node.getRootNode() !== node.ownerDocument ||
-      node.style?.getPropertyPriority('opacity') || node.style?.getPropertyPriority('all')) return undefined;
-  // Computed style omits cascade priority. Do not cover an author !important
-  // declaration or guess at rules we cannot inspect.
-  let remaining = 512;
-  for (const sheet of node.ownerDocument.styleSheets) {
-    if (--remaining < 0) return undefined;
-    try {
-      for (const rule of sheet.cssRules) {
-        if (--remaining < 0 || rule.cssRules || rule.styleSheet || rule.style?.getPropertyPriority('opacity') ||
-            rule.style?.getPropertyPriority('all')) return undefined;
-      }
-    } catch { return undefined; }
-  }
-  return sample;
-}
-
-function installComputedOpacity(target) {
-  const read = target.getComputedStyle;
-  const get = target.CSSStyleDeclaration.prototype.getPropertyValue;
-  target.getComputedStyle = function getComputedStyle(node, pseudo = undefined) {
-    const style = read.call(this, node, pseudo);
-    if (pseudo || !node?.ownerDocument) return style;
-    Object.defineProperties(style, {
-      opacity: {
-        configurable: true,
-        get() { return animatedOpacity(node) ?? get.call(this, 'opacity'); },
-        set(value) { this.setProperty('opacity', value); },
-      },
-      getPropertyValue: {
-        configurable: true, writable: true,
-        value(name) {
-          if (this === style && typeof name === 'string' && name.toLowerCase() === 'opacity') {
-            return animatedOpacity(node) ?? get.call(this, name);
-          }
-          return get.call(this, name);
-        },
-      },
-    });
-    return style;
-  };
-}
 export let scriptAnimationCount = 0;
 const effectTask = 'script-animation';
 const effectToken = Symbol();
@@ -156,7 +102,7 @@ class ScriptAnimation extends window.EventTarget {
 /** Gives the elements of one window `animate` and `getAnimations`. */
 export function installScriptAnimations(target = window) {
   nameInterface(ScriptAnimation, 'Animation');
-  installComputedOpacity(target);
+  installComputedOpacity(target, activeEffects, maxScriptAnimations);
   Object.defineProperty(target.Element.prototype, 'animate', {
     configurable: true, writable: true,
     value: function animate(keyframes, options = {}) {
@@ -180,8 +126,7 @@ export function installScriptAnimations(target = window) {
       const effect = { name, ...timingOf(timing, fail), rule: frames.length ? keyframesRule(name, frames) : undefined };
       scriptAnimationCount++;
       const animation = new ScriptAnimation(effectToken, this, end, String(timing.id ?? ''), fill === 'both' || fill === 'forwards', effect);
-      const track = opacityTrack(frames, effect);
-      if (track) opacityTracks.set(animation, track);
+      recordOpacity(animation, frames, effect);
       return animation;
     },
   });

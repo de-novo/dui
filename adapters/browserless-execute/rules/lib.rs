@@ -1,0 +1,163 @@
+//! Synchronous rules for the browserless worker. No WASI, host imports or
+//! application pointers. Node writes primitive facts to this instance's
+//! buffers before calling a rule. Never retain views across a Wasm call.
+#![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
+
+mod canvas;
+mod clock;
+mod opacity;
+
+use std::cell::RefCell;
+
+const HEADER: usize = 9;
+const FRAME: usize = 4;
+const NUMBERS: usize = HEADER + FRAME * opacity::MAX_FRAMES;
+const BYTES: usize = 4096;
+thread_local! {
+    static VALUES: RefCell<[f64; NUMBERS]> = const { RefCell::new([0.; NUMBERS]) };
+    static TEXT: RefCell<[u8; BYTES]> = const { RefCell::new([0; BYTES]) };
+}
+
+// The exported addresses point into fixed storage local to this thread. Only
+// the trusted host binding has access to the module and its linear memory.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_numbers() -> *mut f64 {
+    VALUES.with_borrow_mut(|values| values.as_mut_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_capacity() -> usize {
+    NUMBERS
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_bytes() -> *mut u8 {
+    TEXT.with_borrow_mut(|bytes| bytes.as_mut_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_text_capacity() -> usize {
+    BYTES
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_parse(length: usize) -> f64 {
+    TEXT.with_borrow(|bytes| {
+        bytes
+            .get(..length)
+            .and_then(|b| std::str::from_utf8(b).ok())
+            .and_then(opacity::parse)
+            .unwrap_or(f64::NAN)
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_canvas(length: usize, count: usize, tags: u32) -> bool {
+    TEXT.with_borrow(|bytes| {
+        let Some(name) = bytes
+            .get(..length)
+            .and_then(|b| std::str::from_utf8(b).ok())
+        else {
+            return false;
+        };
+        // Five entries represent any arity greater than four.
+        let mut args = [0u8; 5];
+        args[..4].copy_from_slice(&tags.to_le_bytes());
+        canvas::ignored(name, &args[..count.min(5)])
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_complete(beyond: bool, unfinished: f64) -> bool {
+    clock::complete(beyond, unfinished)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_last(count: u32, limit: u32, beyond: bool, unfinished: f64) -> i32 {
+    clock::last(count, limit, beyond, unfinished)
+        .and_then(|n| i32::try_from(n).ok())
+        .unwrap_or(-1)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_rest(count: usize, settled: f64, horizon: f64) -> f64 {
+    VALUES.with_borrow(|numbers| {
+        numbers
+            .get(..count)
+            .and_then(|changes| clock::rest(changes, settled, horizon))
+            .unwrap_or(f64::NAN)
+    })
+}
+
+// The input is a timing record followed by [offset, opacity, easing,
+// composite] tuples. Negative infinity means no opacity declaration.
+// Return -1 for no effect at this time and NaN for an unverified track.
+fn sample(data: &[f64], time: f64) -> f64 {
+    let Some((header, rest)) = data.split_at_checked(HEADER) else {
+        return f64::NAN;
+    };
+    let (frames, extra) = rest.as_chunks::<FRAME>();
+    if !extra.is_empty() || frames.len() > opacity::MAX_FRAMES {
+        return f64::NAN;
+    }
+    if frames.iter().all(|frame| frame[1] == f64::NEG_INFINITY) {
+        return -1.;
+    }
+    // Zero tags represent linear easing and replacement. Per-frame 'auto'
+    // inherits replacement. A nonzero iterationStart requires further work.
+    if header[6..] != [0., 0., 0.] {
+        return f64::NAN;
+    }
+    let mut points = [[0.; 2]; opacity::MAX_FRAMES];
+    for (point, &[offset, value, easing, composite]) in points.iter_mut().zip(frames) {
+        if easing != 0. || !matches!(composite, 0. | 1.) {
+            return f64::NAN;
+        }
+        *point = [offset, value];
+    }
+    let mut spec = [0.; 6];
+    spec.copy_from_slice(&header[..6]);
+    let points = &points[..frames.len()];
+    if !opacity::valid(points, spec) || !time.is_finite() {
+        return f64::NAN;
+    }
+    opacity::sample(points, spec, time).unwrap_or(-1.)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_opacity(length: usize, time: f64, previous: f64) -> f64 {
+    VALUES.with_borrow(|numbers| {
+        let Some(data) = numbers.get(..length) else {
+            return f64::NAN;
+        };
+        // Later active replacements cover earlier effects. A future or
+        // unrelated effect must not hide an earlier active one.
+        let sample = sample(data, time);
+        if sample == -1. { previous } else { sample }
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unknown_easing_never_supplies_a_sample() {
+        let mut track = [
+            100., 0., 1., 0., 0., 0., 0., 0., 0., 0., 0., 0., 0., 1., 1., 0., 1.,
+        ];
+        assert_eq!(sample(&track, 50.), 0.5);
+        assert_eq!(sample(&track, -1.), -1.);
+        for index in [6, 7, 8, 11, 15] {
+            track[index] = 1.;
+            assert!(sample(&track, 50.).is_nan());
+            track[index] = 0.;
+        }
+        assert!(sample(&track[..16], 50.).is_nan());
+        assert!(sample(&track[..8], 50.).is_nan());
+        track[10] = f64::NEG_INFINITY;
+        assert!(sample(&track, 50.).is_nan());
+        track[14] = f64::NEG_INFINITY;
+        assert_eq!(sample(&track, 50.), -1.);
+    }
+}

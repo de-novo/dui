@@ -112,3 +112,143 @@ document.body.dataset.end = end;
     }
     assert_eq!(result["settle"]["pendingTimers"], 0);
 }
+
+/// Read the built worker's actual CSSOM values, including the live
+/// declaration object, rather than invoking the numeric helper in isolation.
+fn computed_opacity(script: &str, expected: &str) {
+    let output = run_timer_fixture(&format!(
+        r#"
+const el = document.body;
+el.style.opacity = '0.2';
+const values = [];
+const read = () => getComputedStyle(el).opacity;
+const finish = () => el.dataset.observed = values.join(',');
+{script}
+"#,
+    ));
+    assert_eq!(output["errors"], serde_json::json!([]), "{output}");
+    let html = output["html"].as_str().expect("document");
+    assert!(
+        html.contains(&format!(r#"data-observed="{expected}""#)),
+        "{html}"
+    );
+}
+
+#[test]
+fn live_opacity_advances_without_writing_to_inline_style() {
+    computed_opacity(
+        r#"
+el.style.opacity = '0.8';
+const saved = getComputedStyle(el);
+const anim = el.animate([{opacity:0},{opacity:'60%',offset:0.25},{opacity:1}],{duration:400,delay:100,fill:'forwards'});
+values.push(saved.opacity);
+setTimeout(() => {
+  values.push(saved.opacity, getComputedStyle(el).getPropertyValue('opacity'), el.style.opacity);
+  setTimeout(() => {
+    values.push(saved.opacity);
+    anim.finish();
+    values.push(saved.opacity);
+    anim.cancel();
+    values.push(read());
+    finish();
+  }, 150);
+}, 200);
+"#,
+        "0.8,0.6,0.6,0.8,0.8,1,0.8",
+    );
+}
+
+#[test]
+fn active_replacements_follow_composite_order_in_both_delay_orders() {
+    computed_opacity(
+        r#"
+const ramp = {opacity:[0,1]}, fixed = {opacity:[0.7,0.7]};
+for (const delayedFirst of [true,false]) {
+  const a = delayedFirst ? el.animate(ramp,{duration:100,delay:10}) : el.animate(fixed,100);
+  const b = delayedFirst ? el.animate(fixed,100) : el.animate(ramp,{duration:100,delay:10});
+  values.push(read());
+  a.cancel();
+  b.cancel();
+}
+const a = el.animate(ramp,100);
+const b = el.animate(fixed,100);
+setTimeout(() => {
+  values.push(read());
+  b.cancel();
+  values.push(read());
+  const other = el.animate({transform:['translateX(0)','translateX(10px)']},100);
+  values.push(read());
+  other.cancel();
+  el.style.setProperty('opacity','0.1','important');
+  values.push(read());
+  el.style.opacity = '0.2';
+  a.cancel();
+  values.push(read());
+  finish();
+},35);
+"#,
+        "0.7,0.7,0.7,0.35,0.35,0.1,0.2",
+    );
+}
+
+#[test]
+fn alternate_progress_and_unsupported_effects_preserve_priority() {
+    computed_opacity(
+        r#"
+const ramp = {opacity:[0,1]};
+for (const options of [{composite:'add'}, {easing:'ease'}]) {
+  const unsupported = el.animate(ramp, {duration:200,...options});
+  values.push(read());
+  unsupported.cancel();
+}
+const anim = el.animate(ramp,{duration:100,iterations:2,direction:'alternate',fill:'both'});
+setTimeout(() => {
+  values.push(read());
+  el.style.setProperty('opacity','0.2','important');
+  values.push(read());
+  el.style.removeProperty('opacity');
+  anim.finish();
+  values.push(read());
+  finish();
+},125);
+"#,
+        "0.2,0.2,0.75,0.2,0",
+    );
+}
+
+#[test]
+fn decimal_finish_and_exact_offsets_use_the_chromium_serialization_profile() {
+    computed_opacity(
+        r#"
+const fraction = el.animate({opacity:[0,1]},{duration:0.1,iterations:3,fill:'forwards'});
+fraction.finish();
+values.push(read());
+fraction.cancel();
+const tie = el.animate({opacity:[1/512,1/512]},100);
+values.push(read());
+tie.cancel();
+const tiny = el.animate({opacity:[1,1e-18,0]},100);
+setTimeout(() => {values.push(read());finish();},50);
+"#,
+        "1,0.00195312,1e-18",
+    );
+}
+
+#[test]
+fn only_a_matching_important_style_can_cover_a_sample() {
+    computed_opacity(
+        r#"
+const sheet = document.head.appendChild(document.createElement('style'));
+sheet.textContent = '.priority {opacity: 0.8 !important}';
+el.style.removeProperty('opacity');
+el.animate({opacity:[0.5,0.5]},200);
+values.push(read());
+el.className = 'priority';
+values.push(read());
+el.className = '';
+values.push(read());
+finish();
+"#,
+        "0.5,0.8,0.5",
+    );
+}

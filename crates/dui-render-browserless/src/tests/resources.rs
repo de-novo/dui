@@ -405,3 +405,43 @@ setTimeout(() => {
         result["network"]
     );
 }
+
+#[test]
+fn replacing_a_shared_image_releases_only_that_consumers_request() {
+    for keep_second in [true, false] {
+        let output = run_resource_fixture(
+            &format!(
+                r#"
+const a = document.body.appendChild(new Image());
+const b = document.body.appendChild(new Image());
+a.src = b.src = 'https://media.example/stale.png';
+setTimeout(() => {{
+  a.src = '/ok.svg';
+  if (!{keep_second}) b.removeAttribute('src');
+}},10);
+"#
+            ),
+            serde_json::json!({"resources":{}}),
+            &[(
+                "ok.svg",
+                br#"<svg xmlns="http://www.w3.org/2000/svg" width="2" height="3"></svg>"#,
+            )],
+        );
+        assert_eq!(output["errors"], serde_json::json!([]), "{output}");
+        let network = &output["network"];
+        let count = |bucket: &str, path: &str| {
+            network[bucket]
+                .as_array()
+                .expect("requests")
+                .iter()
+                .filter(|r| r["url"].as_str().is_some_and(|url| url.ends_with(path)))
+                .count()
+        };
+        assert_eq!(
+            count("pending", "/stale.png"),
+            usize::from(keep_second),
+            "{network}"
+        );
+        assert_eq!(count("answered", "/ok.svg"), 1, "{network}");
+    }
+}

@@ -16,6 +16,7 @@ import { scheduleVirtual } from '../time/virtual-tasks.mjs';
 import { imageDimensions, isNoImage } from './image-headers.mjs';
 import { selectImageSource } from './image-sources.mjs';
 import { missingFile } from './missing-files.mts';
+import { pendingImages } from './pending.mts';
 
 const imageStates = new WeakMap();
 export const trackedImages = new Set();
@@ -69,32 +70,7 @@ function noteImageNetwork(status, url, extra = {}) {
   network[status].push({ url, type: 'img', ...extra });
 }
 
-// A pending URL can be shared by multiple images. Retire it only when
-// the last consumer selects a different source. Earlier snapshots keep
-// their own copy of the ledger array.
-const pendingImages = new Map();
-function waitForImage(element, token, url, extra) {
-  const state = imageStates.get(element);
-  if (state?.token !== token) return;
-  const key = JSON.stringify([url, extra.source, extra.mode, extra.credentials, extra.reason]);
-  let request = pendingImages.get(key);
-  if (!request) {
-    request = { entry: { url, type: 'img', ...extra }, consumers: 0 };
-    pendingImages.set(key, request);
-    network.pending.push(request.entry);
-  }
-  request.consumers++;
-  state.pendingKey = key;
-  state.reason = extra.reason;
-}
-function releaseImage(state) {
-  const key = state?.pendingKey;
-  const request = pendingImages.get(key);
-  if (!request || --request.consumers > 0) return;
-  pendingImages.delete(key);
-  const index = network.pending.indexOf(request.entry);
-  if (index >= 0) network.pending.splice(index, 1);
-}
+const { waitForImage, releaseImage } = pendingImages(imageStates, network.pending);
 
 function imageBytesFromDataUrl(src) {
   if (!src.startsWith('data:image/')) return null;
@@ -223,7 +199,6 @@ function requestImage(element, src, token) {
         outcome = { failed: true, reason: decision.reason };
       } else {
         waitForImage(element, token, absolute, { source: 'remote-resource', ...fact, reason: decision.reason });
-
         return;
       }
     } else if (missing?.fails) {

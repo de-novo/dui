@@ -50,7 +50,16 @@
 
 当有时间信息时，`dui expand` 会在 `execution.evidence.timing` 中记录。判断画面是否为最终状态时，比较 `selectedMs` 和 `settleMs`，并检查 `pendingRequests`、`scriptAnimations` 和 `drain`。如果所有计划任务在观测窗口内完成，8 个可选时间点会包含最后一个执行时间。数量限制仍可能导致中间状态缺失。没有响应的资源和未经验证的动画采样仍是待解决项。
 
-如果保存的运行只有归档图，桌面查看器会恢复已记录的屏幕链接。模型卡片使用 390×844 和 1440×920 查看器预设。当使用同一请求的最后一张图片更换来源时，该请求不再计入待处理列表。除非选定状态提供了结果，否则未收到响应的请求仍保持待处理。脚本读取计算后的不透明度时，可以对明确指定起止值的单个线性替换动画采样。其他效果和最终画面的一致性仍需独立验证。
+如果保存的运行只有归档图，桌面查看器会恢复已记录的屏幕链接。模型卡片使用 390×844 和 1440×920 查看器预设。当使用同一请求的最后一张图片更换来源时，该请求不再计入待处理列表。除非选定状态提供了结果，否则未收到响应的请求仍保持待处理。脚本读取计算后的不透明度时，可以对明确指定起止值的线性替换动画采样。最后一个生效的替换动画决定结果。延迟动画在填充区间之外时，先前生效的值保持不变。六位有效数字以及关键帧边界的处理遵循 Chromium 的行为。引擎差异和未处理的效果保留 `script-animation-unverified`。
+
+受限工作进程使用 [Rust 规则](../../adapters/browserless-execute/rules/lib.rs)计算不透明度、选择时间点和检查 Canvas 参数。Node 宿主通过 TypeScript 传递实时 CSSOM、时钟和对象标识信息。内嵌模块不需要额外的进程或运行时下载。修改规则时请安装指定版本的编译器并重新生成模块。CI 会将模块与 Rust 源码编译出的字节进行比较。
+
+```sh
+rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+cargo run --locked -p dui-check --example worker-rules -- --write
+cargo run --locked -p dui-check --example worker-rules
+cargo test --locked -p dui-render-browserless
+```
 
 对于含有 `viewportModels` 的 Web 项目，查看器在宽度小于 760 CSS 像素时先请求 390×844 模型，否则先请求 1440×920 模型。切换项目时保留所选视口。另一个模型按需加载，并在项目缓存期间复用。迟到的响应不会覆盖新的选择。
 
