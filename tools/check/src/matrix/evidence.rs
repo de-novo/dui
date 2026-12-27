@@ -44,6 +44,9 @@ impl Examples {
                 || fixture == crate::column::arrows::FIXTURE
                 || fixture == crate::column::apple_controls::FIXTURE
                 || fixture == crate::column::apple_controls::BLENDS
+                || fixture == crate::column::shape_controls::SHAPES
+                || fixture == crate::column::shape_controls::FORMS
+                || fixture == crate::column::shape_controls::SCORES
                 || fixture == crate::column::apple_safe::DIRECT
                 || fixture == crate::column::apple_safe::EDGES
                 || fixture == crate::column::apple_safe::METRICS
@@ -121,6 +124,8 @@ fn platform(host: &str) -> Result<&'static str> {
                 crate::column::apple_controls::APPKIT
                     | crate::column::apple_controls::CLIPS
                     | crate::column::apple_controls::LAYERS
+                    | crate::column::shape_controls::TILES
+                    | crate::column::shape_controls::LINES
                     | crate::column::apple_safe::SAFE
                     | crate::column::apple_safe::OVERLAY
             ) =>
@@ -291,6 +296,29 @@ mod tests {
             (0, 1)
         );
         assert!(platform("mac-catalyst").is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn clip_observations_keep_each_platform_and_one_cell() -> Result {
+        use crate::column::shape_controls::{LINES, SHAPES, TILES};
+        let cells: Vec<Cell> = from_value(json!([
+            {"cell":"style.overflowClipRadius=length:dp","status":"supported","fixture":SHAPES}
+        ]))?;
+        let evidence = Evidence::collect(
+            &cells,
+            from_value(json!({
+                "hosts":{"a":{"host":"android-shapes"},"s":{"host":TILES}},
+                "cells":{"a style.overflowClipRadius=length:dp":"shown in Android",
+                         "s style.overflowClipRadius=length:dp":"shown in SwiftUI"}
+            }))?,
+        )?;
+        assert_eq!(evidence.raw.direct, 2);
+        assert_eq!(evidence.platforms["Android"].direct, 1);
+        assert_eq!(evidence.platforms["macOS"].direct, 1);
+        assert_eq!(evidence.distinct_cells.direct, 1);
+        assert_eq!(evidence.examples["overflowClipRadius"].native_host, 1);
+        assert_eq!(platform(LINES)?, "macOS");
         Ok(())
     }
 

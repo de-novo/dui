@@ -3,7 +3,7 @@
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
 <!-- gpui-column:status:start -->
-> Status: dui 0.4 G3 experimental implementation for the cell-proof column (7624 of 8941 cells are proven: dui paints 5921 of their models as Chrome does and 1703 as a platform host's toolkit does; 0 differ from Chrome's pictures; 754 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 563 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
+> Status: dui 0.4 G3 experimental implementation for the cell-proof column (7690 of 8941 cells are proven: dui paints 5921 of their models as Chrome does and 1769 as a platform host's toolkit does; 0 differ from Chrome's pictures; 688 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 563 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
 <!-- gpui-column:status:end -->
 >
 > Shipped viewer role (decided 2026-12-18; shipped 2026-12-20): this adapter builds the single-threaded GPUI WebAssembly viewer used by `dui.sh/demo/` and `dui open` (and `dui desktop` in `apps/desktop` draws saved runs through the same [card](#one-card-for-every-viewer)). Release binaries (`DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer, and the legacy `apps/canvas` viewer has been removed from the repository. Headless GPUI PNG output (spike step 6) remains tracked as a separate follow-up ([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).
@@ -146,9 +146,9 @@ The inventory is the one of the web column: **8941 cells**, which [`adapters/ren
 | Result | Cells |
 |---|---:|
 | Proven: dui paints the model as Chrome does | 5921 |
-| Proven: dui paints the value as a platform host does | 1703 |
+| Proven: dui paints the value as a platform host does | 1769 |
 | Different from Chrome's picture (`assertion-failed`) | 0 |
-| Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | 707 |
+| Not proven: Chrome cannot draw the value (`no-official-renderer-proof`) | 641 |
 | Not proven: the web renderer does not draw the value yet (`no-official-renderer-proof`) | 0 |
 | Not proven: the web renderer's own picture of the value is not proven (`no-official-renderer-proof`) | 47 |
 | Unresolved value, drawn as a placeholder (`placeholder-only`) | 563 |
@@ -159,6 +159,10 @@ A cell is proven when the web column proves the web renderer's picture of its mo
 The ordinary Chrome comparison passes when at most 8 pixels differ by more than 24 in a colour channel beyond the range of neighbouring pixels in the other picture. A pass allows differences in antialiasing and colour. Full pixel agreement requires identical dimensions and identical channel values at every coordinate. The [typography measurements](../../.github/pr-evidence/web-type-controls/rgb.tsv) also report the number and percentage of pixels where any RGB channel differs by more than 2 at the same coordinate. A zero count at that tolerance still allows smaller differences. The `detail` of each unsupported row says why in plain words, with what dui reports for the model. `npm run check:column` checks every row against the verdicts without drawing.
 
 When both comparisons pass, the column counts the cell once under the platform host. The Chrome comparison remains required.
+
+The paired [Android](../../.github/pr-evidence/android-shapes/README.md) and [SwiftUI](../../.github/pr-evidence/apple-treatments/README.md) programs test which descendant tiles a rounded clip includes. The matrix keeps each host observation and counts shared cells once. Android also tests explicit dash lengths and gaps. [AppKit](../../.github/pr-evidence/apple-lines/README.md) tests explicit interline gaps with zero intrinsic leading. These controls establish no source extraction, filled-edge smoothing, default dash pattern, bullet, stripe, glass or automatic leading support.
+
+The archive dates from 2026-12-27 KST. The opt-in replay uses macOS 26.5 and Android layoutlib 17.1.1 with JDK 21. Both values and the omission must agree at every pixel at 390×844 and 1440×920, each at 1× and 2×. The alternative and removal must each visibly change more than eight pixels. The checker prints the UTC replay time and keeps the models and images in the reported temporary directory.
 
 No cell's picture differs from Chrome's.
 <!-- gpui-column:results:end -->
@@ -302,10 +306,26 @@ node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --pro
 npm run build:native-map
 node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths
 
+# Optional offscreen Apple and Android publication, from the repository root.
+# Use the native map and draw-models built above, with JDK 21 and macOS 26.5.
+# Reuse a configured DUI_ANDROID_HOST or provision layoutlib in scratch.
+if [ -z "$DUI_ANDROID_HOST" ]; then
+  export DUI_ANDROID_HOST="$(mktemp -d)"
+  sh scripts/platforms/android-host/setup.sh "$DUI_ANDROID_HOST"
+fi
+export DUI_DRAW_FONTS="$(mktemp -d)"
+cp "$DUI_ANDROID_HOST/fonts/Roboto-Regular.ttf" adapters/render-gpui/fonts/DroidSansFallback.ttf adapters/render-gpui/fonts/RobotoMono.ttf "$DUI_DRAW_FONTS/"
+cargo build --locked -p dui-core --example expand_controls --target-dir target
+# Omit --record to replay without writing the platform ledger.
+cargo run --locked --quiet -p dui-check -- shape-controls --record
+
 # Regenerate and validate the GPUI column and these documents.
 npm run generate:column
+npm run docs:column
+npm run support:matrix
 npm run check:column
 npm run docs:column -- --check
+npm run support:matrix -- --check
 
 # Build the standalone fixture crate and validate the models and viewer metadata.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml

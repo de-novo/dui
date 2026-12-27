@@ -23,7 +23,8 @@ public final class LengthWindows {
     TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
     File res = new File(args[1]);
     Studio studio = new Studio(new File(args[0]), Library.app(res));
-    List<Spec> files = LayoutCases.of(res);
+    List<Spec> files = args.length == 4 && args[3].equals("--shapes")
+        ? ShapeCases.read(new File(args[1], "../shapes.tsv").getPath()) : LayoutCases.of(res);
     if (files.isEmpty()) throw new IllegalStateException("missing layouts");
     for (int scale : List.of(1, 2)) {
       draw(studio, files, Path.of(args[2]), 390, 844, scale);

@@ -19,4 +19,8 @@ The ordinary Chrome comparison passes when at most 8 pixels differ by more than 
 
 When both comparisons pass, the column counts the cell once under the platform host. The Chrome comparison remains required.
 
+The paired [Android](../../.github/pr-evidence/android-shapes/README.md) and [SwiftUI](../../.github/pr-evidence/apple-treatments/README.md) programs test which descendant tiles a rounded clip includes. The matrix keeps each host observation and counts shared cells once. Android also tests explicit dash lengths and gaps. [AppKit](../../.github/pr-evidence/apple-lines/README.md) tests explicit interline gaps with zero intrinsic leading. These controls establish no source extraction, filled-edge smoothing, default dash pattern, bullet, stripe, glass or automatic leading support.
+
+The archive dates from 2026-12-27 KST. The opt-in replay uses macOS 26.5 and Android layoutlib 17.1.1 with JDK 21. Both values and the omission must agree at every pixel at 390×844 and 1440×920, each at 1× and 2×. The alternative and removal must each visibly change more than eight pixels. The checker prints the UTC replay time and keeps the models and images in the reported temporary directory.
+
 {differences}
