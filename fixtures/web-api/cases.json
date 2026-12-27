@@ -27,6 +27,7 @@
   {"id":"observer.attributes-order","bindings":["MutationObserver.prototype.observe","MutationObserver.prototype.takeRecords","Element.prototype.setAttribute"]},
   {"id":"params.delete-value","bindings":["URLSearchParams.prototype.delete","URLSearchParams.prototype.has"]},
   {"id":"params.duplicate-order","bindings":["URLSearchParams.prototype.sort","URLSearchParams.prototype.getAll"]},
+  {"id":"params.pair-realm","bindings":["URLSearchParams","URLSearchParams.prototype.toString"]},
   {"id":"promise.microtask-order","bindings":["Window.queueMicrotask"]},
   {"id":"range.invalid-offset","bindings":["Range.prototype.setStart"]},
   {"id":"range.live-offsets","bindings":["Range.prototype.setStart","Range.prototype.setEnd","CharacterData.prototype.replaceData"]},
@@ -36,5 +37,6 @@
   {"id":"url.invalid-port","bindings":["URL","URL.prototype.href"]},
   {"id":"url.live-params","bindings":["URL.prototype.searchParams","URL.prototype.search","URLSearchParams.prototype.set"]},
   {"id":"url.object-lifecycle","bindings":["URL.createObjectURL","URL.revokeObjectURL"]},
+  {"id":"url.opaque-query","bindings":["URL","URL.prototype.pathname","URL.prototype.searchParams","URLSearchParams.prototype.delete","URL.prototype.href"]},
   {"id":"url.relative","bindings":["URL","URL.prototype.origin","URL.prototype.pathname"]}
 ]

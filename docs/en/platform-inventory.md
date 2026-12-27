@@ -68,6 +68,8 @@ cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" 
 
 `wpt-sources.jsonl` preserves the source path, Git object ID, item type, ordered URLs and the specification IDs that include or exclude that file. Match entire directory components, apply exclusions per specification and retain files without a match. Generated variants and query strings identify distinct items. Support files and reference edges add no test items. `wpt-summary.json` records the counts, unlinked items, missing paths and other repositories. Its association digest hashes sorted, distinct UTF-8 records of `spec ID`, type, source and root-relative URL separated by NUL and terminated by LF. These links establish neither applicability nor a test result.
 
+`params.pair-realm` exercises inner sequences of lengths 0, 1, 2 and 3. For invalid lengths, compare the exception name, constructor, prototype and `instanceof` result against the page's `TypeError`. Check the valid sequence independently. `url.opaque-query` records the path before and after deleting the last query entry and the resulting URL, with and without a fragment. Use the [URL Standard](https://url.spec.whatwg.org/#urlsearchparams) to investigate engine differences. A majority vote cannot decide conformance.
+
 To exercise a build, install the toolchain and project dependencies. `--fixture` builds the [Rust fixture](../../fixtures/web-api/src/lib.rs) to WebAssembly with generated host bindings. Only `--capture` launches Chromium. Set `DUI_CHROMIUM` to the executable if needed. The command compares a reference capture with the same build through `dui map` and `dui expand --execute`. A static fallback cannot supply observations.
 
 ```sh

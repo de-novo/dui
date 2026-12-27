@@ -1,5 +1,7 @@
 //! Observable URL, parameter, exception and structured-clone behavior.
-use crate::{call, construct, get, json_value, record, set, unavailable_with_value};
+use crate::{
+    binding, call, construct, get, json_value, object, record, set, unavailable_with_value,
+};
 use js_sys::{Array, Function, Object, Reflect, Symbol, global};
 use serde_json::{Map, Value};
 use wasm_bindgen::{JsCast, JsValue, closure::Closure};
@@ -11,7 +13,9 @@ pub fn run(cases: &mut Map<String, Value>) {
     record(cases, "url.invalid-port", invalid_port());
     record(cases, "params.duplicate-order", duplicate_order());
     record(cases, "params.delete-value", delete_value());
+    record(cases, "params.pair-realm", pair_realm());
     record(cases, "url.live-params", live_params());
+    record(cases, "url.opaque-query", opaque_query());
     record(cases, "dom-exception.legacy-code", legacy_code());
     record(cases, "clone.alias-cycle", alias_cycle());
     record(cases, "clone.transfer", transfer());
@@ -57,6 +61,60 @@ fn delete_value() -> Observation {
         &call(&params, "has", &pair)?,
         &call(&params, "has", &["a".into(), "3".into()])?,
     ))
+}
+
+// Compare the actual constructor and prototype. A host exception can have
+// the right name but fail the page's instanceof check.
+fn pair_realm() -> Observation {
+    let page = global();
+    let params = binding(&page, "URLSearchParams")?;
+    let class = binding(&page, "TypeError")?;
+    let proto = object("TypeError.prototype", get(&class, "prototype")?)?;
+    let has_instance = match Reflect::get(&class, &Symbol::has_instance())?.dyn_into::<Function>() {
+        Ok(hook) => hook,
+        Err(value) => return unavailable_with_value("TypeError[Symbol.hasInstance]", &value),
+    };
+    let results = Array::new();
+    for length in 0..=3 {
+        let entry = ["name", "value", "extra"]
+            .into_iter()
+            .take(length)
+            .map(JsValue::from_str)
+            .collect::<Array>();
+        let init = Array::of2(&Array::of2(&"key".into(), &"one".into()), &entry);
+        let row = match Reflect::construct(&params, &Array::of1(&init)) {
+            Ok(instance) => Array::of2(&"returned".into(), &call(&instance, "toString", &[])?),
+            Err(error) if error.is_object() => {
+                let prototype = Reflect::get_prototype_of(&error)?;
+                Array::of4(
+                    &get(&error, "name")?,
+                    &(get(&error, "constructor")? == JsValue::from(class.clone())).into(),
+                    &(JsValue::from(prototype) == proto).into(),
+                    &Reflect::apply(&has_instance, &class, &Array::of1(&error))?,
+                )
+            }
+            Err(error) => return Err(error),
+        };
+        results.push(&row);
+    }
+    json_value(&results)
+}
+
+fn opaque_query() -> Observation {
+    let results = Array::new();
+    for suffix in ["", "#anchor"] {
+        let input = format!("example:card  ?view=summary{suffix}");
+        let url = construct("URL", &[input.into()])?;
+        let before = get(&url, "pathname")?;
+        let params = object("URL.searchParams", get(&url, "searchParams")?)?;
+        call(&params, "delete", &["view".into()])?;
+        results.push(&Array::of3(
+            &before,
+            &get(&url, "pathname")?,
+            &get(&url, "href")?,
+        ));
+    }
+    json_value(&results)
 }
 
 fn live_params() -> Observation {
