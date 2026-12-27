@@ -1,13 +1,14 @@
 //! Distinct descriptor checks. An interface object, all of its constructor
 //! signatures and any number of access paths can refer to one location.
 use super::super::idl::Place;
-use super::{CONDITIONS, Catalog, Map, Path, Set, Target, Value, json};
+use super::{CONDITIONS, Catalog, Definition, Map, Path, Set, Target, Value, conditions, json};
 use serde::Serialize;
 
 #[derive(Default)]
 pub(super) struct Locations<'a> {
     targets: Map<(&'a str, Target), Vec<(usize, Path<'a>)>>,
-    pub(super) inherited: Map<(&'a str, &'a str), Set<&'a str>>,
+    pub(super) inherited: Map<(&'a str, &'a str), Map<&'a str, usize>>,
+    pub(super) lineages: Map<&'a str, Vec<Definition<'a>>>,
     unresolved: Map<&'a str, Map<&'static str, usize>>,
 }
 
@@ -22,6 +23,8 @@ pub(super) struct GlobalCounts {
     inherited_on_global: usize,
     placements: Map<Place, usize>,
     conditions: Map<&'static str, usize>,
+    derived_receiver_checks: usize,
+    derived_receiver_conditions: Map<&'static str, usize>,
     unresolved: Map<&'static str, usize>,
 }
 
@@ -31,6 +34,9 @@ pub(super) struct Counts<'a> {
     pub(super) non_window: usize,
     pub(super) additional: usize,
     pub(super) distinct_additional: usize,
+    pub(super) derived: usize,
+    pub(super) non_window_derived: usize,
+    pub(super) derived_conditions: Map<&'static str, usize>,
 }
 
 impl GlobalCounts {
@@ -44,10 +50,65 @@ impl GlobalCounts {
         Self {
             placements: placements.map(|p| (p, 0)).into(),
             conditions: CONDITIONS.map(|key| (key, 0)).into(),
+            derived_receiver_conditions: CONDITIONS.map(|key| (key, 0)).into(),
             unresolved,
             ..Default::default()
         }
     }
+}
+
+// §3.8 copies each ancestor's unforgeables onto every platform object.
+// These checks need a different instance, even if the declaring interface
+// has a Window probe. Keep each signature's effective gates independent.
+fn derived_receiver(
+    catalog: &Catalog<'_>,
+    chain: &[Definition<'_>],
+    base: &Value,
+    links: &[(usize, Path<'_>)],
+    rows: &[Value],
+    stats: &mut GlobalCounts,
+) -> Value {
+    let receiver = chain[0];
+    let origin = chain[chain.len() - 1];
+    let namespace = catalog.namespace(receiver);
+    let name = namespace.map_or_else(
+        || receiver.row.name.clone(),
+        |ns| format!("{}.{}", ns.row.name, receiver.row.name),
+    );
+    let ancestors = chain.iter().flat_map(|&d| {
+        [Some(d), catalog.namespace(d)]
+            .into_iter()
+            .flatten()
+            .map(|d| &d.row.details)
+    });
+    let mut all = Set::new();
+    let mut sources = Vec::with_capacity(links.len());
+    for &(ordinal, path) in links {
+        let mut link = source_link(ordinal, &rows[ordinal]);
+        let effective = conditions(path.layers().into_iter().flatten().chain(ancestors.clone()));
+        link["conditions"] = json!(effective);
+        all.extend(effective);
+        sources.push(link);
+    }
+    stats.derived_receiver_checks += 1;
+    for &condition in &all {
+        *stats
+            .derived_receiver_conditions
+            .entry(condition)
+            .or_default() += 1;
+    }
+    let mut check = json!({
+        "global":base["global"], "receiver":name, "place":Place::Instance,
+        "name":base["name"], "receiverId":receiver.id, "requiresInstance":true,
+        "originId":origin.id, "originReceiver":base["receiver"], "originWindowProbe":base["windowProbe"],
+        "inheritance":chain.iter().map(|d| d.id).collect::<Vec<_>>(),
+        "conditions":CONDITIONS.into_iter().filter(|key| all.contains(key)).collect::<Vec<_>>(),
+    });
+    if let Some(ns) = namespace {
+        check["namespace"] = json!(ns.id);
+    }
+    check["paths"] = Value::Array(sources);
+    check
 }
 
 // Keep every signature and includes edge distinct, even if they lead to the
@@ -55,7 +116,13 @@ impl GlobalCounts {
 fn source_link(ordinal: usize, row: &Value) -> Value {
     let mut link = json!({"realmRow":ordinal, "source":row["source"], "host":row["host"],
         "conditions":row["conditions"], "exposed":row["exposed"]});
-    for key in ["declaration", "original", "includes", "constraints"] {
+    for key in [
+        "declaration",
+        "original",
+        "includes",
+        "namespace",
+        "constraints",
+    ] {
         if let Some(value) = row.get(key) {
             link[key] = value.clone();
         }
@@ -93,7 +160,10 @@ impl<'a> Locations<'a> {
         catalog: &Catalog<'a>,
         rows: &[Value],
     ) -> (Vec<Value>, Counts<'a>) {
-        let mut counts = Counts::default();
+        let mut counts = Counts {
+            derived_conditions: CONDITIONS.map(|key| (key, 0)).into(),
+            ..Default::default()
+        };
         for &global in catalog.globals.keys() {
             let gaps = self.unresolved.remove(global).unwrap_or_default();
             counts.by_global.insert(global, GlobalCounts::new(gaps));
@@ -124,15 +194,15 @@ impl<'a> Locations<'a> {
                 }
             }
             let mut paths = Vec::with_capacity(links.len());
-            let mut inherited = Set::new();
+            let mut inherited = Map::new();
             let mut conditions = Set::new();
-            for (ordinal, path) in links {
-                conditions.extend(path.conditions());
+            for &(ordinal, path) in &links {
+                conditions.extend(path.conditions(catalog));
                 if target.place != Place::Global
                     && path.member.is_some_and(|m| m["type"] != "constructor")
                     && let Some(children) = self.inherited.get(&(global, path.host.id))
                 {
-                    inherited.extend(children.iter().copied());
+                    inherited.extend(children);
                 }
                 paths.push(source_link(ordinal, &rows[ordinal]));
             }
@@ -142,19 +212,45 @@ impl<'a> Locations<'a> {
             // Static inheritance is between the interface objects (§3.7.1),
             // not between their instances and the global object.
             if matches!(target.place, Place::Prototype | Place::Instance)
-                && inherited.contains(catalog.definitions[global].id)
+                && inherited.contains_key(catalog.definitions[global].id)
             {
                 stats.inherited_on_global += 1;
             }
             let mut check = json!({
                 "global":global, "receiver":target.receiver, "place":target.place,
                 "name":target.name, "windowProbe":probe,
-                "inheritedBy":inherited, "requiresInstance":target.place == Place::Instance,
+                "inheritedBy":inherited.keys().collect::<Vec<_>>(), "requiresInstance":target.place == Place::Instance,
             });
+            if target.place == Place::Instance {
+                let mut derived = Vec::with_capacity(inherited.len());
+                for (id, end) in inherited {
+                    let chain = &self.lineages[id][..=end];
+                    // An unresolved declaration stays in the ledger and
+                    // inheritedBy, without inventing a receiver for it.
+                    if chain
+                        .iter()
+                        .all(|&d| catalog.receiver_gap(d, Some(global)).is_none())
+                    {
+                        derived.push(derived_receiver(
+                            catalog, chain, &check, &links, rows, stats,
+                        ));
+                    }
+                }
+                check["derivedReceivers"] = Value::Array(derived);
+            }
             check["paths"] = Value::Array(paths);
             checks.push(check);
             if !window && probe.is_none() {
                 additional.insert(target);
+            }
+        }
+        for (&global, stats) in &counts.by_global {
+            counts.derived += stats.derived_receiver_checks;
+            if !catalog.globals[global].contains("Window") {
+                counts.non_window_derived += stats.derived_receiver_checks;
+            }
+            for (&gate, &n) in &stats.derived_receiver_conditions {
+                *counts.derived_conditions.entry(gate).or_default() += n;
             }
         }
         counts.distinct_additional = additional.len();

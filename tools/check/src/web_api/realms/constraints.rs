@@ -1,12 +1,17 @@
 //! Web IDL §§2.5.8 and 3.3. Validate the inputs before collapsing paths
 //! into locations. A pair of disjoint overloads would never meet there.
-use super::{Catalog, Map, Path, Report, Set, Value, attribute, json};
+use super::{Catalog, Definition, Map, Path, Report, Set, Value, attribute, json};
 
 impl Catalog<'_> {
-    fn wider(&self, child: &str, parent: &str) -> bool {
-        let (Some(a), Some(b)) = (self.exposed.get(child), self.exposed.get(parent)) else {
+    fn wider(&self, child: &str, parent: Definition<'_>) -> bool {
+        let (Some(a), Some(b)) = (self.exposed.get(child), self.exposed.get(parent.id)) else {
             return false;
         };
+        // §3.3.7 requires containment of the mixin's own exposure sets.
+        // Expanding aliases here could turn disjoint names into a match.
+        if parent.mixin() {
+            return !b.contains("*") && (a.contains("*") || !a.is_subset(b));
+        }
         // DedicatedWorker can be narrower than Worker without sharing a
         // spelling. Compare the concrete environments for containment.
         !self.contexts(a).is_subset(&self.contexts(b))
@@ -34,7 +39,7 @@ impl<'a> Report<'a> {
                 .get(child.id)
                 .map(|names| catalog.contexts(names))
                 .unwrap_or_default();
-            let mut ancestors = Vec::new();
+            let mut chain = vec![child];
             while let Some(name) = current.row.details["inherits"].as_str() {
                 let Some(parent) = catalog.host(name) else {
                     self.conflicts.insert((current.id, "unknown-parent"));
@@ -42,11 +47,11 @@ impl<'a> Report<'a> {
                 };
                 if !seen.insert(parent.id) {
                     self.conflicts.insert((child.id, "inheritance-cycle"));
-                    ancestors.clear();
+                    chain.truncate(1);
                     break;
                 }
                 if current.id == child.id {
-                    if catalog.wider(child.id, parent.id) {
+                    if catalog.wider(child.id, parent) {
                         self.conflicts.insert((child.id, "wider-child-exposure"));
                     }
                     for (condition, reason) in [
@@ -60,25 +65,27 @@ impl<'a> Report<'a> {
                         }
                     }
                 }
-                // A descendant never introduces a second descriptor on its
-                // own prototype. Record the receiver separately, only in
-                // globals shared by every step to the declaring interface.
-                contexts.retain(|global| catalog.visible(parent.id, global));
-                ancestors.extend(contexts.iter().map(|&global| (global, parent.id)));
+                chain.push(parent);
                 current = parent;
             }
-            for key in ancestors {
-                self.locations
-                    .inherited
-                    .entry(key)
-                    .or_default()
-                    .insert(child.id);
+            // Index each prefix once, in the globals shared by every step.
+            // Keep the chain for gates on intermediate interfaces (§3.8).
+            for (end, parent) in chain.iter().enumerate().skip(1) {
+                contexts.retain(|global| catalog.visible(parent.id, global));
+                for &global in &contexts {
+                    self.locations
+                        .inherited
+                        .entry((global, parent.id))
+                        .or_default()
+                        .insert(child.id, end);
+                }
             }
+            self.locations.lineages.insert(child.id, chain);
         }
     }
 
     pub(super) fn annotate_paths(&mut self, catalog: &Catalog<'a>) {
-        let overloads = self.overloads.check();
+        let overloads = self.overloads.check(catalog);
         let mut issues = Map::<_, Set<_>>::new();
         for &(id, reason) in &self.conflicts {
             issues.entry(id).or_default().insert(reason);
@@ -89,12 +96,18 @@ impl<'a> Report<'a> {
             {
                 row["ownExposed"] = json!(names);
             }
-            let mut constraints: Map<_, _> =
-                ["source", "declaration", "original", "host", "includes"]
-                    .iter()
-                    .filter_map(|key| row[key].as_str())
-                    .filter_map(|id| Some((id, issues.get(id)?.clone())))
-                    .collect();
+            let mut constraints: Map<_, _> = [
+                "source",
+                "declaration",
+                "original",
+                "host",
+                "includes",
+                "namespace",
+            ]
+            .iter()
+            .filter_map(|key| row[key].as_str())
+            .filter_map(|id| Some((id, issues.get(id)?.clone())))
+            .collect();
             // A mixin operation can collide on one host without affecting
             // the other hosts that include the same source.
             if let Some(source) = row["source"].as_str() {
@@ -121,7 +134,7 @@ impl<'a> Report<'a> {
 impl<'a> Path<'a> {
     pub(super) fn check_constraints(self, catalog: &Catalog<'a>, report: &mut Report<'a>) {
         report.overloads.add(self);
-        let partial = self.decl.id != self.original.id;
+        let partial = self.decl.partial();
         if let Some(member) = self.member {
             if partial
                 && catalog.exposed.contains_key(self.id)
@@ -131,8 +144,8 @@ impl<'a> Path<'a> {
                     .conflicts
                     .insert((self.id, "partial-member-exposure"));
             }
-            if catalog.wider(self.id, self.original.id)
-                || partial && catalog.wider(self.id, self.decl.id)
+            if self.original.is_some_and(|d| catalog.wider(self.id, d))
+                || partial && catalog.wider(self.id, self.decl)
             {
                 report.conflicts.insert((self.id, "wider-member-exposure"));
             }
@@ -141,14 +154,15 @@ impl<'a> Path<'a> {
                 ("CrossOriginIsolated", "duplicate-member-isolated"),
             ] {
                 if attribute(member, condition).is_some()
-                    && [self.decl, self.original]
-                        .iter()
+                    && [Some(self.decl), self.original]
+                        .into_iter()
+                        .flatten()
                         .any(|d| attribute(&d.row.details, condition).is_some())
                 {
                     report.conflicts.insert((self.id, reason));
                 }
             }
-        } else if partial && catalog.wider(self.id, self.original.id) {
+        } else if partial && self.original.is_some_and(|d| catalog.wider(self.id, d)) {
             report.conflicts.insert((self.id, "wider-partial-exposure"));
         }
     }
@@ -196,7 +210,7 @@ impl<'a> Overloads<'a> {
             .push(path);
     }
 
-    fn check(&self) -> Map<(&'a str, &'a str), Set<&'static str>> {
+    fn check(&self, catalog: &Catalog<'a>) -> Map<(&'a str, &'a str), Set<&'static str>> {
         let mut conflicts = Map::<_, Set<_>>::new();
         for group in self.0.values().filter(|group| group.len() > 1) {
             let first = group[0];
@@ -216,7 +230,7 @@ impl<'a> Overloads<'a> {
             }
             if group.iter().any(|p| {
                 p.condition_attributes() != first.condition_attributes()
-                    || p.conditions() != first.conditions()
+                    || p.conditions(catalog) != first.conditions(catalog)
             }) {
                 flag("inconsistent-overload-conditions");
             }

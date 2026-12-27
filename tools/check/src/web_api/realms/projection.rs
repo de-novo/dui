@@ -10,11 +10,11 @@ impl Path<'_> {
         let host = self.host.row;
         let spec = &host.details;
         let callback = spec["kind"] == "callback interface";
-        if self.member.is_none() && (self.original.mixin() || self.decl.id != self.original.id) {
+        if self.member.is_none() && (self.decl.mixin() || self.decl.partial()) {
             return Ok((vec![], Some("structural-declaration")));
         }
-        if attribute(spec, "LegacyNoInterfaceObject").is_some() {
-            return Ok((vec![], Some("legacy-no-interface-object")));
+        if let Some(reason) = catalog.receiver_gap(self.host, global) {
+            return Ok((vec![], Some(reason)));
         }
         if callback && self.member.is_none() && !catalog.constants.contains(host.name.as_str()) {
             return Ok((vec![], Some("callback-without-constants")));
@@ -22,18 +22,6 @@ impl Path<'_> {
         let nested = attribute(spec, "LegacyNamespace")
             .map(|a| text(&a["rhs"], "value"))
             .transpose()?;
-        if let (Some(name), Some(global)) = (nested, global) {
-            let Some(namespace) = catalog
-                .definitions
-                .get(name)
-                .filter(|d| d.row.details["kind"] == "namespace")
-            else {
-                return Ok((vec![], Some("missing-namespace")));
-            };
-            if !catalog.visible(namespace.id, global) {
-                return Ok((vec![], Some("receiver-not-exposed")));
-            }
-        }
         let mut targets = Vec::new();
         let mut add = |receiver: &str, place, name: &str| {
             targets.push(Target {
@@ -99,6 +87,11 @@ impl Path<'_> {
             add(&receiver, place, name);
             if kind == "const" && place != Place::Static {
                 add(&receiver, Place::Static, name);
+                // Web IDL §3.7.3 defines constants on the prototype even
+                // when regular members are installed on the global itself.
+                if place == Place::Global {
+                    add(&receiver, Place::Prototype, name);
+                }
             }
         }
         Ok((targets, None))
@@ -110,23 +103,19 @@ impl<'a> Report<'a> {
         if path.edge.is_some() {
             self.overloads.add(path);
         }
+        if path.original.is_none() {
+            self.unresolved(catalog, path);
+            return Ok(());
+        }
         let scope = path.globals(catalog);
         let empty = Set::new();
         let exposed = scope.as_ref().unwrap_or(&empty);
         let contexts = catalog.contexts(exposed);
         let member = path.member.is_some();
         let linked = catalog.linked.contains(path.id);
-        let mut base = json!({"source":path.id,"host":path.host.id,"exposed":scope,
-            "conditions":path.conditions()});
-        if path.decl.id != path.original.id {
-            base["original"] = json!(path.original.id);
-        }
-        if let Some(edge) = path.edge {
-            base["includes"] = json!(edge);
-        }
-        if member {
-            base["declaration"] = json!(path.decl.id);
-        }
+        let mut base = path.provenance(catalog);
+        base["host"] = json!(path.host.id);
+        base["exposed"] = json!(scope);
         let window = contexts
             .iter()
             .any(|global| catalog.globals[global].contains("Window"));

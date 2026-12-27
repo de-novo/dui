@@ -28,6 +28,10 @@ impl Definition<'_> {
     fn mixin(self) -> bool {
         self.row.details["kind"] == "interface mixin"
     }
+
+    fn partial(self) -> bool {
+        self.row.details["partial"] == true
+    }
 }
 
 // Keep absence distinct from '*' and the empty intersection. Web IDL §3.3.7
@@ -165,6 +169,31 @@ impl<'a> Catalog<'a> {
             .copied()
             .filter(|d| d.row.details["kind"] == "interface")
     }
+
+    fn namespace(&self, host: Definition<'_>) -> Option<Definition<'a>> {
+        let attr = attribute(&host.row.details, "LegacyNamespace")?;
+        self.definitions
+            .get(attr["rhs"]["value"].as_str()?)
+            .copied()
+            .filter(|d| d.row.details["kind"] == "namespace")
+    }
+
+    fn receiver_gap(&self, host: Definition<'_>, global: Option<&str>) -> Option<&'static str> {
+        if attribute(&host.row.details, "LegacyNoInterfaceObject").is_some() {
+            return Some("legacy-no-interface-object");
+        }
+        if let Some(global) = global
+            && attribute(&host.row.details, "LegacyNamespace").is_some()
+        {
+            let Some(namespace) = self.namespace(host) else {
+                return Some("missing-namespace");
+            };
+            if !self.visible(namespace.id, global) {
+                return Some("receiver-not-exposed");
+            }
+        }
+        None
+    }
 }
 
 #[derive(Default)]
@@ -183,46 +212,31 @@ struct Report<'a> {
 }
 
 impl<'a> Report<'a> {
-    fn unresolved(
-        &mut self,
-        catalog: &Catalog<'a>,
-        id: &'a str,
-        decl: Definition<'a>,
-        member: Option<&Value>,
-        edge: Option<&str>,
-        reason: &'static str,
-    ) {
-        let original = catalog
-            .definitions
-            .get(decl.row.name.as_str())
-            .filter(|d| d.row.details["kind"] == decl.row.details["kind"]);
-        let layers = [
-            member,
-            Some(&decl.row.details),
-            original.map(|d| &d.row.details),
-        ];
-        let mut row =
-            json!({"source":id, "global":null, "reason":reason, "conditions":conditions(&layers)});
-        if member.is_some() {
-            row["declaration"] = json!(decl.id);
-        }
-        if let Some(d) = original.filter(|d| d.id != decl.id) {
-            row["original"] = json!(d.id);
-        }
-        if let Some(edge) = edge {
-            row["includes"] = json!(edge);
+    fn unresolved(&mut self, catalog: &Catalog<'a>, path: Path<'a>) {
+        let reason = if path.original.is_none() {
+            "missing-original"
+        } else if path.edge.is_some() {
+            "missing-host"
+        } else {
+            "unattached-mixin"
+        };
+        let mut row = path.provenance(catalog);
+        row["global"] = Value::Null;
+        row["reason"] = json!(reason);
+        if path.edge.is_some() && !path.host.mixin() {
+            row["host"] = json!(path.host.id);
         }
         self.rows.push(row);
-        if member.is_some() && !catalog.linked.contains(id) {
-            self.unlinked.entry(reason).or_default().insert(id);
+        if path.member.is_some() && !catalog.linked.contains(path.id) {
+            self.unlinked.entry(reason).or_default().insert(path.id);
         }
     }
 }
 
-fn conditions(layers: &[Option<&Value>]) -> Vec<&'static str> {
+fn conditions<'a>(layers: impl Iterator<Item = &'a Value> + Clone) -> Vec<&'static str> {
     CONDITIONS
         .into_iter()
-        .filter(|key| layers.iter().flatten().any(|v| attribute(v, key).is_some()))
+        .filter(|key| layers.clone().any(|v| attribute(v, key).is_some()))
         .collect()
 }
 
@@ -232,7 +246,9 @@ fn conditions(layers: &[Option<&Value>]) -> Vec<&'static str> {
 struct Path<'a> {
     id: &'a str,
     decl: Definition<'a>,
-    original: Definition<'a>,
+    original: Option<Definition<'a>>,
+    // An unresolved path still needs a group for overload diagnostics.
+    // Only complete paths project this owner to a property location.
     host: Definition<'a>,
     edge: Option<&'a str>,
     member: Option<&'a Value>,
@@ -243,17 +259,40 @@ impl<'a> Path<'a> {
         [
             self.member,
             Some(&self.decl.row.details),
-            Some(&self.original.row.details),
+            self.original.map(|d| &d.row.details),
             Some(&self.host.row.details),
         ]
     }
 
-    fn conditions(self) -> Vec<&'static str> {
-        conditions(&self.layers())
+    fn conditions(self, catalog: &Catalog<'a>) -> Vec<&'static str> {
+        let namespace = catalog.namespace(self.host);
+        conditions(
+            self.layers()
+                .into_iter()
+                .flatten()
+                .chain(namespace.map(|d| &d.row.details)),
+        )
+    }
+
+    fn provenance(self, catalog: &Catalog<'a>) -> Value {
+        let mut row = json!({"source":self.id,"conditions":self.conditions(catalog)});
+        if let Some(namespace) = catalog.namespace(self.host) {
+            row["namespace"] = json!(namespace.id);
+        }
+        if let Some(original) = self.original.filter(|d| d.id != self.decl.id) {
+            row["original"] = json!(original.id);
+        }
+        if let Some(edge) = self.edge {
+            row["includes"] = json!(edge);
+        }
+        if self.member.is_some() {
+            row["declaration"] = json!(self.decl.id);
+        }
+        row
     }
 
     fn globals(self, catalog: &Catalog<'a>) -> Option<Set<String>> {
-        let names = [self.id, self.decl.id, self.original.id, self.host.id]
+        let names = [self.id, self.decl.id, self.original?.id, self.host.id]
             .into_iter()
             .find_map(|id| catalog.exposed.get(id))?;
         Some(if self.edge.is_some() {
@@ -325,42 +364,36 @@ fn collect_paths<'a>(inventory: &'a Inventory, catalog: &Catalog<'a>) -> Result<
             }
             continue;
         }
-        let Some(&original) = catalog
+        let original = catalog
             .definitions
             .get(decl.row.name.as_str())
             .filter(|d| d.row.details["kind"] == kind)
-        else {
-            report.unresolved(catalog, id, decl, member, None, "missing-original");
-            continue;
-        };
+            .copied();
         let path = Path {
             id,
             decl,
             original,
-            host: original,
+            host: original.unwrap_or(decl),
             edge: None,
             member,
         };
         path.check_constraints(catalog, &mut report);
-        if !original.mixin() {
+        if !decl.mixin() {
             report.add(catalog, path)?;
         } else if let Some(edges) = catalog.includes.get(decl.row.name.as_str()) {
             for edge in edges {
+                let linked = Path {
+                    edge: Some(edge.id),
+                    ..path
+                };
                 if let Some(host) = catalog.host(&edge.row.name) {
-                    report.add(
-                        catalog,
-                        Path {
-                            host,
-                            edge: Some(edge.id),
-                            ..path
-                        },
-                    )?;
+                    report.add(catalog, Path { host, ..linked })?;
                 } else {
-                    report.unresolved(catalog, id, decl, member, Some(edge.id), "missing-host");
+                    report.unresolved(catalog, linked);
                 }
             }
         } else {
-            report.unresolved(catalog, id, decl, member, None, "unattached-mixin");
+            report.unresolved(catalog, path);
         }
     }
     report.annotate_paths(catalog);
@@ -394,6 +427,8 @@ pub(super) fn index(inventory: &Inventory, probes: &[Probe]) -> Result<(Rows, Va
         "unknownGlobalNames":report.unknown.keys().collect::<Vec<_>>(),
         "unknownGlobalNameSources":report.unknown, "constraints":report.conflicts,
         "globalChecks":rows.globals.len(), "byGlobal":counts.by_global,
+        "derivedReceiverChecks":counts.derived, "nonWindowDerivedReceiverChecks":counts.non_window_derived,
+        "derivedReceiverConditions":counts.derived_conditions,
         "nonWindowChecks":counts.non_window, "additionalToWindow":counts.additional,
         "distinctAdditionalLocations":counts.distinct_additional,
         "ownersOutsideWindow":report.outside.len(), "unlinkedMembers":unlinked,
