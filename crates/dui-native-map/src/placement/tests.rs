@@ -137,3 +137,71 @@ fn invalid_divider_arithmetic_cannot_invent_a_position() {
     );
     assert!(pane(json!({"now":12,"before":3,"same":true})).has("error"));
 }
+
+#[test]
+fn setters_collapse_locally_then_compare_each_member_between_views() {
+    let setter = |i, member: &str, argument: Value| {
+        json!({"target": "0", "path": format!("UIKit.NSLayoutConstraint.{member}"),
+            "source": i, "argument": argument})
+    };
+    let settings = fact(json!([
+        [
+            setter(0, "constant", json!({"value": 3})),
+            setter(1, "constant", json!({"value": 9})),
+            setter(2, "isActive", json!({"value": false}))
+        ],
+        [
+            setter(3, "constant", json!({"value": 9})),
+            setter(4, "priority", json!({"value": 820, "unit": "raw"})),
+            setter(5, "unrelated", json!(5))
+        ]
+    ]));
+    let plan = Action::ConstraintSettings.read(&settings);
+    assert_eq!(plan.at("accepted"), &fact(json!([0, 1, 2, 3, 4])));
+    let row = plan.at("targets").at("0");
+    assert_eq!(row.at("c").at("source"), &n(3.));
+    assert!(yes(row.at("c"), "inheritUnit"));
+    assert_eq!(row.at("isActive").at("source"), &n(2.));
+    assert!(!yes(row.at("priority"), "inheritUnit"));
+    assert!(!row.has("problem"));
+}
+
+#[test]
+fn a_later_view_cannot_clear_an_ambiguous_assignment() {
+    let v = fact(json!([
+        [{"target":"0","path":"AppKit.NSLayoutConstraint.constant","source":0,"argument":{"value":6,"unit":"dp"}}],
+        [{"target":"0","path":"AppKit.NSLayoutConstraint.constant","source":1,"argument":{"value":6,"unit":"px"}}],
+        [{"target":"0","path":"AppKit.NSLayoutConstraint.constant","source":2,"argument":{"value":6,"unit":"dp"}},
+         {"target":"0","path":"AppKit.NSLayoutConstraint.priority","source":3,"argument":{"value":700}},
+         {"target":"1","path":"AppKit.NSLayoutConstraint.constant","source":4,"argument":{"value":9}},
+         {"target":"1","path":"Other.NSLayoutConstraint.constant","source":5,"argument":{"value":1}}]
+    ]));
+    let plan = Action::ConstraintSettings.read(&v);
+    assert_eq!(plan.at("accepted"), &fact(json!([0, 1, 2, 3, 4])));
+    let target = plan.at("targets").at("0");
+    assert!(target.has("problem"));
+    assert!(!target.has("c"));
+    assert!(target.has("priority"));
+    let sibling = plan.at("targets").at("1");
+    assert_eq!(sibling.at("c").at("source"), &n(4.));
+    assert!(!sibling.has("problem"));
+}
+
+#[test]
+fn sibling_names_resolve_once_or_leave_the_whole_rule_open() {
+    let v = fact(json!({
+        "ids":[["name","page.1"],["page","page.7"],["표","page.2"]],
+        "rules":["#name.top = #표.bottom, (#name), #name\u{feff}#", "#absent + #표.top = #missing.left (#absent)", "self = #.)"]
+    }));
+    let result = Action::ConstraintNames.read(&v);
+    let rows = result.items();
+    assert_eq!(
+        rows[0],
+        text("#page.1.top = #page.2.bottom, (#page.1), #page.1\u{feff}#")
+    );
+    assert_eq!(
+        rows[1].string("reason"),
+        Some("A constraint names absent and missing and absent, which is no view beside this one")
+    );
+    assert_eq!(rows[2], text("self = #.)"));
+}
