@@ -2,6 +2,7 @@
 import path from 'node:path';
 import { imageResponseDecision } from '../remote-rules.mjs';
 import { assetPrefix, readArtifact, rootReal, servedContentType } from '../host/artifacts.mjs';
+import { nodeTypeOf } from '../host/node-type.mts';
 import { missingBrowserApis, window } from '../host/sandbox.mjs';
 import { computeIntersection } from '../layout/intersection-observer.mjs';
 import { network } from '../network/ledger.mjs';
@@ -389,7 +390,7 @@ function observeImages(target) {
     for (const record of records) {
       if (record.type === 'attributes' && record.target?.localName === 'img') processImage(record.target);
       for (const node of record.addedNodes ?? []) {
-        if (node?.nodeType !== 1) continue;
+        if (nodeTypeOf(node) !== 1) continue;
         if (node.localName === 'img') processInsertedImage(node);
         if (node.querySelectorAll) for (const image of node.querySelectorAll('img')) processInsertedImage(image);
       }

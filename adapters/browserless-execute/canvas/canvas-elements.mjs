@@ -2,6 +2,7 @@
 import { observeCanvasCalls } from '../canvas-frame.mjs';
 import { xpath } from '../dom/xpath.mjs';
 import { state } from '../host/artifacts.mjs';
+import { nodeTypeOf } from '../host/node-type.mts';
 import { define, window } from '../host/sandbox.mjs';
 import { scheduleVirtual } from '../time/virtual-tasks.mjs';
 import {
@@ -209,7 +210,7 @@ function serializedCanvasEvidence(element) {
   }
   return {
     kind: record?.kind ?? 'html-canvas',
-    connected: element.nodeType === 1 ? Boolean(element.isConnected) : false,
+    connected: nodeTypeOf(element) === 1 && Boolean(element.isConnected),
     status: 'unrenderable',
     ...(evidence?.frame ? {} : { reason: 'canvas drawing not rasterized' }),
     ...evidence,

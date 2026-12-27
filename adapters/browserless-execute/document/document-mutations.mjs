@@ -1,6 +1,7 @@
 // What the scripts of a document did to the elements that it shipped with. The executed page is the
 // truth; these counts only say where it stopped being the shipped one.
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
+import { nodeTypeOf } from '../host/node-type.mts';
 import { documentScriptsMode } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
 import { shippedPaths } from '../provenance/elements.mjs';
@@ -20,7 +21,7 @@ let distinctAdded = 0;
 const initialShippedElements = [...window.document.querySelectorAll('*')];
 
 function countElements(node) {
-  if (node?.nodeType !== 1) return 0;
+  if (nodeTypeOf(node) !== 1) return 0;
   return 1 + node.querySelectorAll('*').length;
 }
 
@@ -79,7 +80,7 @@ function recordMutations(records) {
   const addedRoots = new Set();
   for (const record of records) {
     for (const node of record.addedNodes) {
-      if (node.nodeType === 1) addedRoots.add(node);
+      if (nodeTypeOf(node) === 1) addedRoots.add(node);
     }
   }
   for (const record of records) {
@@ -92,7 +93,7 @@ function recordMutations(records) {
     } else if (record.type === 'childList') {
       counts.childListMutationCount += 1;
       for (const node of record.addedNodes) {
-        if (node.nodeType === 1) recordInsertionTree(node, addedRoots);
+        if (addedRoots.has(node)) recordInsertionTree(node, addedRoots);
       }
       for (const node of record.removedNodes) counts.removedElementCount += countElements(node);
     }

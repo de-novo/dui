@@ -1,5 +1,6 @@
 // What the application mounted into the shipped body.
 import { xpath } from '../dom/xpath.mjs';
+import { nodeTypeOf } from '../host/node-type.mts';
 import { window } from '../host/sandbox.mjs';
 import { provenanceFor, shellElements } from '../provenance/elements.mjs';
 import {
@@ -45,7 +46,7 @@ function recordMountMutations(records) {
       if (!node) continue;
       if (initialMeaningfulChildSet.has(node)) {
         removedInitialMeaningfulChildren.add(node);
-      } else if (node.nodeType === 1 && shellElements.has(node)) {
+      } else if (nodeTypeOf(node) === 1 && shellElements.has(node)) {
         for (const descendant of node.querySelectorAll('*')) {
           if (initialMeaningfulChildSet.has(descendant)) removedInitialMeaningfulChildren.add(descendant);
         }
@@ -53,15 +54,16 @@ function recordMountMutations(records) {
       if (!initialShellMarkupNodes.length) continue;
       if (initialShellMarkupNodeSet.has(node)) {
         removedInitialShellMarkupNodes.add(node);
-      } else if (node.nodeType === 1 && shellElements.has(node)) {
+      } else if (nodeTypeOf(node) === 1 && shellElements.has(node)) {
         for (const initialNode of initialShellMarkupNodes) {
           if (node.contains(initialNode)) removedInitialShellMarkupNodes.add(initialNode);
         }
       }
     }
     for (const node of record.addedNodes) {
-      if (node?.nodeType === 3 && isInShell(node)) shellTexts.add(node);
-      if (node?.nodeType !== 1 || !window.document.body?.contains(node)) continue;
+      const type = nodeTypeOf(node);
+      if (type === 3 && isInShell(node)) shellTexts.add(node);
+      if (type !== 1 || !window.document.body?.contains(node)) continue;
       addedBodyElementCount += 1;
       if (hasRoom()) {
         const parent = node.parentElement;

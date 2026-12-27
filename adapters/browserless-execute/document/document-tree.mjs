@@ -1,6 +1,7 @@
 // The serialized document tree with the evidence of each node.
 import { popoverSupport } from '../dom/popover-host.mjs';
 import { xpath } from '../dom/xpath.mjs';
+import { nodeTypeOf } from '../host/node-type.mts';
 import { documentScriptsMode } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
 import { dimensionWrites, writesByStyle } from '../layout/dimension-writes.mjs';
@@ -22,10 +23,11 @@ export function countDocumentElements() {
 }
 
 export function serializeNode(node, insertedByTimer = false, exactTimeState = false, nodePath = xpath(node)) {
-  if (node.nodeType === 3) {
+  const type = nodeTypeOf(node);
+  if (type === 3) {
     return { kind: 'text', value: node.nodeValue ?? '' };
   }
-  if (node.nodeType !== 1) return null;
+  if (type !== 1) return null;
   const { inserted, timeDependent } = serializationTimeState(node, insertedByTimer, exactTimeState);
   const attrs = {};
   for (const attr of node.attributes) attrs[attr.name] = attr.value;
@@ -57,7 +59,7 @@ export function serializeNode(node, insertedByTimer = false, exactTimeState = fa
     scriptEffects: scriptEffectNames(node),
     children: [...node.childNodes].map((child, childIndex) => {
       let serialized;
-      if (child.nodeType !== 1) {
+      if (nodeTypeOf(child) !== 1) {
         serialized = serializeNode(child, inserted, exactTimeState, '');
       } else {
         const tag = child.localName;

@@ -2,6 +2,7 @@
 import { executableClassicScript } from '../document-scripts.mjs';
 import { assetPrefix, html, state } from '../host/artifacts.mjs';
 import { sha256Hex } from '../host/digest.mjs';
+import { nodeTypeOf } from '../host/node-type.mts';
 import { documentScriptsMode, entryOverride } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
 import { mountedFlags } from '../host/reflection.mts';
@@ -22,11 +23,11 @@ export const initialContentEmpty = new WeakMap();
 export function indexInitialChildren() {
   for (const element of window.document.querySelectorAll('*')) {
     initialContentEmpty.set(element, element.children.length === 0 && (element.textContent ?? '').trim() === '');
-    const children = [...element.childNodes].filter(
-      (child) =>
-        (child.nodeType === 1 && !NON_MARKUP_BODY_TAGS.has(child.localName))
-        || (child.nodeType === 3 && (child.textContent ?? '').trim() !== ''),
-    );
+    const children = [...element.childNodes].filter((child) => {
+      const type = nodeTypeOf(child);
+      return (type === 1 && !NON_MARKUP_BODY_TAGS.has(child.localName))
+        || (type === 3 && (child.textContent ?? '').trim() !== '');
+    });
     initialMeaningfulChildren.set(element, children);
     if (archivedClassicBoot && !children.length && element.children.length &&
         [...element.children].every(child => child.localName === 'script' &&
@@ -51,15 +52,17 @@ function collectInitialShellMarkupNodes() {
   if (!window.document.body) return [];
   const nodes = [];
   for (const child of window.document.body.childNodes) {
-    if (child.nodeType === 3) {
+    const type = nodeTypeOf(child);
+    if (type === 3) {
       if ((child.textContent ?? '').trim() !== '') nodes.push(child);
       continue;
     }
-    if (child.nodeType !== 1 || NON_MARKUP_BODY_TAGS.has(child.localName)) continue;
+    if (type !== 1 || NON_MARKUP_BODY_TAGS.has(child.localName)) continue;
     for (const contentNode of child.childNodes) {
-      if (contentNode.nodeType === 1 && !NON_MARKUP_BODY_TAGS.has(contentNode.localName)) {
+      const contentType = nodeTypeOf(contentNode);
+      if (contentType === 1 && !NON_MARKUP_BODY_TAGS.has(contentNode.localName)) {
         nodes.push(contentNode);
-      } else if (contentNode.nodeType === 3 && (contentNode.textContent ?? '').trim() !== '') {
+      } else if (contentType === 3 && (contentNode.textContent ?? '').trim() !== '') {
         nodes.push(contentNode);
       }
     }
@@ -123,7 +126,7 @@ function mountedBodyNodes(body) {
   const walker = window.document.createTreeWalker(body, 5 /* elements and text */);
   const nodes = [];
   for (let node = body; node; node = walker.nextNode()) {
-    nodes.push({ node, text: node.nodeValue, flags: node.nodeType === 1 ? mountedFlags(node) : 0 });
+    nodes.push({ node, text: node.nodeValue, flags: nodeTypeOf(node) === 1 ? mountedFlags(node) : 0 });
   }
   return nodes;
 }

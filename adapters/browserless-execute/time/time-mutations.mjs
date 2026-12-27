@@ -1,4 +1,5 @@
 // Elements that a virtual callback changed or inserted, so their values are time-dependent.
+import { nodeTypeOf } from '../host/node-type.mts';
 import { window } from '../host/sandbox.mjs';
 import { noteStyleInputChange } from './clock.mjs';
 import { runningTimeDependentCallback, runningTimerCallback } from './virtual-tasks.mjs';
@@ -15,15 +16,15 @@ export const timerInsertedNodes = new WeakSet();
 function attributeMutationRecord(record, mutated, inserted) {
   if (record.type === 'childList') {
     for (const added of record.addedNodes) {
-      if (added.nodeType === 1) inserted.add(added);
+      if (nodeTypeOf(added) === 1) inserted.add(added);
       else if (added.parentElement) mutated.add(added.parentElement);
     }
     for (const removed of record.removedNodes) {
-      if (removed.nodeType !== 1 && record.target.nodeType === 1) mutated.add(record.target);
+      if (nodeTypeOf(removed) !== 1 && nodeTypeOf(record.target) === 1) mutated.add(record.target);
     }
   } else if (record.type === 'characterData') {
     if (record.target.parentElement) mutated.add(record.target.parentElement);
-  } else if (record.target.nodeType === 1) {
+  } else if (nodeTypeOf(record.target) === 1) {
     mutated.add(record.target);
   }
 }

@@ -2,6 +2,7 @@
 import { statSync } from 'node:fs';
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
 import { asciiLowercase, spaceSeparatedTokens } from '../dom/token-lists.mjs';
+import { nodeTypeOf } from '../host/node-type.mts';
 import { servedMode } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
 import { scheduleVirtual } from '../time/virtual-tasks.mjs';
@@ -47,7 +48,7 @@ export function installLinkResources() {
   const resourceObserver = new window.MutationObserver((records) => {
     for (const record of records) {
       for (const node of record.addedNodes) {
-        if (node?.nodeType !== 1 || node.localName !== "link") continue;
+        if (nodeTypeOf(node) !== 1 || node.localName !== "link") continue;
         const rel = spaceSeparatedTokens(asciiLowercase(node.getAttribute("rel") ?? ""));
         if (rel.includes("stylesheet")) continue;
         const kind = ["modulepreload", "preload", "prefetch"].find((token) => rel.includes(token));

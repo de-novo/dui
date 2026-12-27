@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import { checkIntegrity, classicScriptUrl, executableClassicScript } from '../document-scripts.mjs';
 import { readArtifact, rootReal } from '../host/artifacts.mjs';
 import { errors, recordThrown, serializeError } from '../host/errors.mjs';
+import { nodeTypeOf } from '../host/node-type.mts';
 import {
   baseUrl, documentScriptsMode, htmlPath, servedMode, shellClassicScriptsMode,
 } from '../host/options.mjs';
@@ -126,7 +127,7 @@ export function installScriptObserver() {
     const added = [];
     for (const record of records) {
       for (const node of record.addedNodes) {
-        if (node?.nodeType !== 1) continue;
+        if (nodeTypeOf(node) !== 1) continue;
         if (node.localName === 'script') added.push(node);
         if (node.querySelectorAll) added.push(...node.querySelectorAll('script'));
       }
