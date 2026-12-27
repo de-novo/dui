@@ -250,6 +250,13 @@
       "kind": "nonnegativeInteger"
     },
     {
+      "input": "Android/R.attr.bottom",
+      "property": "fillLayers",
+      "kind": "androidDrawable",
+      "part": "bottom",
+      "groupUnresolved": true
+    },
+    {
       "input": "Android/R.attr.bottomLeftRadius",
       "property": "borderBottomLeftRadius",
       "kind": "androidDrawable",
@@ -803,6 +810,13 @@
           "default": true
         }
       ]
+    },
+    {
+      "input": "Android/R.attr.end",
+      "property": "fillLayers",
+      "kind": "androidDrawable",
+      "part": "end",
+      "groupUnresolved": true
     },
     {
       "input": "Android/R.attr.endColor",
@@ -1673,6 +1687,13 @@
       ]
     },
     {
+      "input": "Android/R.attr.left",
+      "property": "fillLayers",
+      "kind": "androidDrawable",
+      "part": "left",
+      "groupUnresolved": true
+    },
+    {
       "input": "Android/R.attr.letterSpacing",
       "property": "letterSpacing",
       "kind": "em"
@@ -2045,6 +2066,17 @@
       ]
     },
     {
+      "input": "Android/R.attr.paddingMode",
+      "property": "fillLayers",
+      "kind": "androidDrawable",
+      "part": "paddingMode",
+      "groupUnresolved": true,
+      "values": {
+        "nest": "nest",
+        "stack": "stack"
+      }
+    },
+    {
       "input": "Android/R.attr.paddingRight",
       "writes": [
         {
@@ -2154,6 +2186,13 @@
           }
         }
       ]
+    },
+    {
+      "input": "Android/R.attr.right",
+      "property": "fillLayers",
+      "kind": "androidDrawable",
+      "part": "right",
+      "groupUnresolved": true
     },
     {
       "input": "Android/R.attr.rotation",
@@ -2566,6 +2605,13 @@
       "color": "Android/R.attr.outlineSpotShadowColor"
     },
     {
+      "input": "Android/R.attr.src",
+      "property": "fillLayers",
+      "kind": "androidDrawable",
+      "part": "src",
+      "groupUnresolved": true
+    },
+    {
       "input": "Android/R.attr.stackFromBottom",
       "writes": [
         {
@@ -2580,6 +2626,13 @@
       "noEffect": [
         false
       ]
+    },
+    {
+      "input": "Android/R.attr.start",
+      "property": "fillLayers",
+      "kind": "androidDrawable",
+      "part": "start",
+      "groupUnresolved": true
     },
     {
       "input": "Android/R.attr.startColor",
@@ -2817,6 +2870,45 @@
       "kind": "rgba"
     },
     {
+      "input": "Android/R.attr.tileMode",
+      "property": "fillLayers",
+      "kind": "androidDrawable",
+      "part": "tileMode",
+      "groupUnresolved": true,
+      "values": {
+        "disabled": "disabled",
+        "clamp": "clamp",
+        "repeat": "repeat",
+        "mirror": "mirror"
+      }
+    },
+    {
+      "input": "Android/R.attr.tileModeX",
+      "property": "fillLayers",
+      "kind": "androidDrawable",
+      "part": "tileModeX",
+      "groupUnresolved": true,
+      "values": {
+        "disabled": "disabled",
+        "clamp": "clamp",
+        "repeat": "repeat",
+        "mirror": "mirror"
+      }
+    },
+    {
+      "input": "Android/R.attr.tileModeY",
+      "property": "fillLayers",
+      "kind": "androidDrawable",
+      "part": "tileModeY",
+      "groupUnresolved": true,
+      "values": {
+        "disabled": "disabled",
+        "clamp": "clamp",
+        "repeat": "repeat",
+        "mirror": "mirror"
+      }
+    },
+    {
       "input": "Android/R.attr.tint",
       "writes": [
         {
@@ -2850,6 +2942,13 @@
         "screen": "screen",
         "add": "plus"
       }
+    },
+    {
+      "input": "Android/R.attr.top",
+      "property": "fillLayers",
+      "kind": "androidDrawable",
+      "part": "top",
+      "groupUnresolved": true
     },
     {
       "input": "Android/R.attr.topLeftRadius",
@@ -6142,6 +6241,26 @@
       ]
     },
     {
+      "input": "Compose/androidx.compose.foundation.shape.AbsoluteCutCornerShape.createOutline",
+      "property": "boxShape",
+      "kind": "composeShapeResult",
+      "part": "createOutline",
+      "groupUnresolved": true,
+      "also": [
+        "clipShape"
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.foundation.shape.AbsoluteRoundedCornerShape.createOutline",
+      "property": "boxShape",
+      "kind": "composeShapeResult",
+      "part": "createOutline",
+      "groupUnresolved": true,
+      "also": [
+        "clipShape"
+      ]
+    },
+    {
       "input": "Compose/androidx.compose.foundation.shape.CornerBasedShape.bottomEnd",
       "writes": [
         {
@@ -6170,6 +6289,16 @@
       ]
     },
     {
+      "input": "Compose/androidx.compose.foundation.shape.CornerBasedShape.createOutline",
+      "property": "boxShape",
+      "kind": "composeShapeResult",
+      "part": "createOutline",
+      "groupUnresolved": true,
+      "also": [
+        "clipShape"
+      ]
+    },
+    {
       "input": "Compose/androidx.compose.foundation.shape.CornerBasedShape.topEnd",
       "writes": [
         {
@@ -6195,6 +6324,26 @@
           "property": "cornerRadiusBasis",
           "kind": "composeShareBasis"
         }
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.foundation.shape.CutCornerShape.createOutline",
+      "property": "boxShape",
+      "kind": "composeShapeResult",
+      "part": "createOutline",
+      "groupUnresolved": true,
+      "also": [
+        "clipShape"
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.foundation.shape.RoundedCornerShape.createOutline",
+      "property": "boxShape",
+      "kind": "composeShapeResult",
+      "part": "createOutline",
+      "groupUnresolved": true,
+      "also": [
+        "clipShape"
       ]
     },
     {
@@ -7726,6 +7875,76 @@
           "kind": "strokePart",
           "aspect": "cap"
         }
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.BiasAbsoluteAlignment.Horizontal.bias",
+      "property": "alignItems",
+      "kind": "composeBias",
+      "part": "bias",
+      "groupUnresolved": true,
+      "also": [
+        "alignSelf"
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.BiasAbsoluteAlignment.horizontalBias",
+      "property": "justifyItems",
+      "kind": "composeBias",
+      "part": "horizontalBias",
+      "groupUnresolved": true,
+      "also": [
+        "justifySelf"
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.BiasAbsoluteAlignment.verticalBias",
+      "property": "alignItems",
+      "kind": "composeBias",
+      "part": "verticalBias",
+      "groupUnresolved": true,
+      "also": [
+        "alignSelf"
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.BiasAlignment.Horizontal.bias",
+      "property": "alignItems",
+      "kind": "composeBias",
+      "part": "bias",
+      "groupUnresolved": true,
+      "also": [
+        "alignSelf"
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.BiasAlignment.Vertical.bias",
+      "property": "alignItems",
+      "kind": "composeBias",
+      "part": "bias",
+      "groupUnresolved": true,
+      "also": [
+        "alignSelf"
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.BiasAlignment.horizontalBias",
+      "property": "justifyItems",
+      "kind": "composeBias",
+      "part": "horizontalBias",
+      "groupUnresolved": true,
+      "also": [
+        "justifySelf"
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.BiasAlignment.verticalBias",
+      "property": "alignItems",
+      "kind": "composeBias",
+      "part": "verticalBias",
+      "groupUnresolved": true,
+      "also": [
+        "alignSelf"
       ]
     },
     {
@@ -10742,6 +10961,24 @@
       "also": [
         "paddingStart"
       ]
+    },
+    {
+      "input": "Compose/androidx.compose.ui.unit.DpSize.height",
+      "property": "height",
+      "kind": "composeDpSize",
+      "part": "height",
+      "groupUnresolved": true,
+      "modifier": "outer-first",
+      "box": "size"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.unit.DpSize.width",
+      "property": "width",
+      "kind": "composeDpSize",
+      "part": "width",
+      "groupUnresolved": true,
+      "modifier": "outer-first",
+      "box": "size"
     },
     {
       "input": "Flutter/cupertino.CupertinoButton.focusColor",

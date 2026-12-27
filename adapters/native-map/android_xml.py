@@ -41,7 +41,9 @@ def definitions():
     fields = {r["input"][len(prefix):]: r
               for r in registry["entries"] + registry.get("unconverted", [])
               if r["input"].startswith(prefix)}
-    kept = set()
+    # ImageView still reads its own content even though bitmap resources
+    # also use the same attribute as a drawable field.
+    kept = {"src"}
     data = json.loads((rules / "native-inputs/android.v1.json").read_text())
     for group in data["platforms"]:
         if group["platform"] != "Android":

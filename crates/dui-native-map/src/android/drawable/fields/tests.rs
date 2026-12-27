@@ -240,3 +240,5 @@ fn an_explicit_zero_fraction_replaces_a_general_inset_but_a_zero_length_inherits
     fields[2]["fact"]["value"] = json!(100);
     assert!(model(&fields).is_none());
 }
+
+mod paints;
