@@ -30,6 +30,9 @@ fn counts(cells: &[Value]) -> Result<Counts> {
                             | super::arrows::FIXTURE
                             | super::apple_controls::FIXTURE
                             | super::apple_controls::BLENDS
+                            | super::shape_controls::SHAPES
+                            | super::shape_controls::FORMS
+                            | super::shape_controls::SCORES
                             | super::apple_safe::DIRECT
                             | super::apple_safe::EDGES
                             | super::apple_safe::METRICS

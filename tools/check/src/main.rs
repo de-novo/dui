@@ -45,6 +45,11 @@ fn run() -> Result {
             [flag] if flag == "--record" => column::apple_safe::run(true),
             _ => Err("usage: dui-check apple-safe [--record]".into()),
         },
+        Some("shape-controls") => match &args[1..] {
+            [] => column::shape_controls::run(false),
+            [flag] if flag == "--record" => column::shape_controls::run(true),
+            _ => Err("usage: dui-check shape-controls [--record]".into()),
+        },
         Some("apple-controls") => match &args[1..] {
             [] => column::apple_controls::run(false),
             [flag] if flag == "--record" => column::apple_controls::run(true),
@@ -67,7 +72,7 @@ fn run() -> Result {
             independence::check()
         }
         Some("independence") => independence::check(),
-        _ => Err("usage: dui-check version [--published] | style | matrix [--check] | model | additive | gpui-style [--record] | custom-arrows [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses".into()),
+        _ => Err("usage: dui-check version [--published] | style | matrix [--check] | model | additive | gpui-style [--record] | custom-arrows [--record] | shape-controls [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses".into()),
     }
 }
 

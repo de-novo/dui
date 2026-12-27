@@ -86,7 +86,7 @@
 > 2026-12-24：英文版新增了相交 3D 平面的规则（不绘制任何内容的盒子不参与切割，被切割平面的边缘不做平滑）。本译文尚未同步。
 
 <!-- gpui-column:status:start -->
-> 状态：单元证明列为 dui 0.4 G3 实验实现（8941 个单元中 7624 个已证明：其中 5921 个 dui 绘制其模型与 Chrome 相同，1703 个与平台宿主的工具包相同；0 个与 Chrome 的图片不同；754 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；563 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
+> 状态：单元证明列为 dui 0.4 G3 实验实现（8941 个单元中 7690 个已证明：其中 5921 个 dui 绘制其模型与 Chrome 相同，1769 个与平台宿主的工具包相同；0 个与 Chrome 的图片不同；688 个无法用 Chrome 或宿主的图片证明，这与 dui 是否绘制它们无关；563 个是绘制为占位符的未解析值），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
 <!-- gpui-column:status:end -->
 >
 > 已发布查看器角色（2026-12-18 决定；2026-12-20 发布）：此适配器构建 `dui.sh/demo/` 和 `dui open` 使用的单线程 GPUI WebAssembly 查看器（并与 `apps/desktop` 中的 `dui desktop` 共享 `dui-layout` 多根模型绘制）。发行二进制（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器，旧版 `apps/canvas` 查看器已从仓库中删除。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪（[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。
@@ -224,9 +224,9 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | 结果 | 单元 |
 |---|---:|
 | 已证明：dui 绘制模型与 Chrome 相同 | 5921 |
-| 已证明：dui 的绘制结果与平台宿主相同 | 1703 |
+| 已证明：dui 的绘制结果与平台宿主相同 | 1769 |
 | 与 Chrome 的图片不同（`assertion-failed`） | 0 |
-| 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 707 |
+| 未证明：Chrome 无法绘制该值（`no-official-renderer-proof`） | 641 |
 | 未证明：Web 渲染器尚未绘制该值（`no-official-renderer-proof`） | 0 |
 | 未证明：Web 渲染器自身对该值的图片尚未证明（`no-official-renderer-proof`） | 47 |
 | 未解析的值，绘制为占位符（`placeholder-only`） | 563 |
@@ -237,6 +237,10 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 常规 Chrome 比较允许最多 8 个像素在任一颜色通道上与另一张图片相邻像素取值范围的距离超过 24。通过比较的图片仍可能有抗锯齿或颜色差异。只有尺寸相同且每个坐标的所有通道值都相同，才算像素完全一致。[排版测量结果](../../.github/pr-evidence/web-type-controls/rgb.tsv)还列出同一坐标上任一 RGB 通道相差超过 2 的像素数量和百分比。数量为 0 时仍可能有更小的差异。每个 unsupported 行的 `detail` 用通俗的话说明原因以及 dui 对该模型的报告。`npm run check:column` 不绘制，逐行与判定核对。
 
 两项比较均通过时，该单元只在平台宿主一栏计数一次。仍须通过 Chrome 比较。
+
+[Android](../../.github/pr-evidence/android-shapes/README.md) 和 [SwiftUI](../../.github/pr-evidence/apple-treatments/README.md) 的配对程序检查圆角裁剪后哪些后代色块仍然可见。支持矩阵保留每个宿主的观测结果，重叠单元格只计一次。Android 还检查显式设置的虚线段长度和间隔。[AppKit](../../.github/pr-evidence/apple-lines/README.md) 在字体固有行距为零时检查显式行间距。这些结果不能证明支持源码提取、填充边缘平滑、默认虚线图案、项目符号、条纹行、玻璃效果或自动行距。
+
+资料归档于 2026-12-27 KST。可选的复验使用 macOS 26.5 和基于 JDK 21 的 Android layoutlib 17.1.1。两个取值和省略值均须在 390×844 和 1440×920 下分别以 1× 和 2× 逐像素匹配。替换和删除各自都须产生超过八个像素的可见变化。检查器输出复验的 UTC 时间，并将模型和图像保留在所示的临时目录中。
 
 没有单元的图片与 Chrome 的不同。
 <!-- gpui-column:results:end -->
@@ -301,10 +305,26 @@ node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host gtk --pro
 npm run build:native-map
 node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host appkit-values --metric-lengths
 
+# Optional offscreen Apple and Android publication, from the repository root.
+# Use the native map and draw-models built above, with JDK 21 and macOS 26.5.
+# Reuse a configured DUI_ANDROID_HOST or provision layoutlib in scratch.
+if [ -z "$DUI_ANDROID_HOST" ]; then
+  export DUI_ANDROID_HOST="$(mktemp -d)"
+  sh scripts/platforms/android-host/setup.sh "$DUI_ANDROID_HOST"
+fi
+export DUI_DRAW_FONTS="$(mktemp -d)"
+cp "$DUI_ANDROID_HOST/fonts/Roboto-Regular.ttf" adapters/render-gpui/fonts/DroidSansFallback.ttf adapters/render-gpui/fonts/RobotoMono.ttf "$DUI_DRAW_FONTS/"
+cargo build --locked -p dui-core --example expand_controls --target-dir target
+# Omit --record to replay without writing the platform ledger.
+cargo run --locked --quiet -p dui-check -- shape-controls --record
+
 # Regenerate and validate the GPUI column and these documents.
 npm run generate:column
+npm run docs:column
+npm run support:matrix
 npm run check:column
 npm run docs:column -- --check
+npm run support:matrix -- --check
 
 # Build the standalone fixture crate and validate the models and viewer metadata.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
