@@ -189,6 +189,29 @@ cargo test -p dui-core --test native_style_fixtures
 
 `concepts.csv` 每行对应一个 dui 样式属性。输入列列出已记录的路径，包括 CSS 的间接影响。渲染器列显示支持的测试数与已登记测试数之比。空白表示没有记录。使用 `concept-inputs.csv` 追溯每条关联的声明。一个候选项可影响多个属性。候选 ID 由平台、种类、路径、声明标识及源文件的哈希生成，这些字段变化时需要复核。按共享模型概念组织实现议题。未判定候选项在有证据建立关联之前单独管理。
 
+## 对照已发布的 SDK 和目录
+
+[固定来源](../../scripts/platforms/reference/pins.json)记录了每项输入的版本、范围、文件名、来源和 SHA-256 摘要。这项可选检查不影响产品的运行流程。SDK 资料和生成的文件仅保存在本地。先收集目录快照，再把清单中新增的发行归档按指定名称放到 `target/sdk-releases`。GPUI 使用目录中的 `style.rs`。Android 的 XML 引用还需要相同版本的源码包。
+
+用安装了两套 26.5 SDK 的 Xcode 生成符号图。使用 Flutter 3.50.4 和 Dart 3.14.4，将 `DART_PACKAGES` 指向另一个使用 `analyzer` 14.8.0 的 Dart 包的包配置文件。收集器使用 JDK 21 以及本地的 `kotlin-compiler-embeddable` 和 `kotlin-stdlib` 2.5.0 JAR。它只读取声明，不加载 SDK 类。每次运行时使用新的输出目录。
+
+```sh
+export PYTHONPATH=scripts/platforms
+python3 -B -m reference.apple target/sdk-releases iOS
+python3 -B -m reference.apple target/sdk-releases macOS
+"$FLUTTER_ROOT/bin/cache/dart-sdk/bin/dart" --packages="$DART_PACKAGES" \
+  scripts/platforms/reference/flutter.dart "$FLUTTER_ROOT" > target/sdk-releases/flutter-sdk.jsonl
+python3 -B -m reference.collect target/sdk-inputs target/sdk-releases target/sdk-facts \
+  --javap "$JAVA_HOME/bin/javap" --kotlin-compiler "$KOTLIN_COMPILER" --kotlin-stdlib "$KOTLIN_STDLIB"
+cargo run --locked -p dui-check -- inventory target/sdk-facts target/sdk-audit
+python3 -B -m unittest reference.test_readers
+cargo test --locked -p dui-check inventory
+```
+
+`declarations.jsonl` 保留原始声明主体、标识、发行版本、分类和原因。通过 `catalogIds` 查询 `candidates.jsonl`，通过输入键查询 `binding-details.json`，通过模型属性查询 `model.json`。反向索引保存在 `by-property.json`。`web-grammar.json` 记录值的引用、单位类别、未解析或存在歧义的术语。`android-xml-links.json` 保留文档中的引用关系，包括目标不明或缺失的引用。仅凭属性引用无法证明已完成转换。
+
+`summary.json` 区分未匹配的目录项、未分类的 SDK 声明和潜在样式输入。分别记录官方声明、模型值、源码转换、GPUI 渲染、与同平台原始结果直接匹配、回归测试六项证据。编译后的 CSS 值对检查源码路径。原生样本从已解析的事实开始。渲染器示例相符并不能证明某个 API 产生了该值。部分确认和未知均不计入已确认。审查完所有相关输入、值、单位、条件、继承和组合之前，`completeStyleCount` 保持为 null。`registered.json` 仅报告已登记的输入和模型示例。两份清单有重叠，应分别统计。
+
 ## SDK 声明与平台可用性
 
 - Android SDK 37.1 的 [`TextView.setMinimumFontMetrics`](https://developer.android.com/reference/android/widget/TextView#setMinimumFontMetrics(android.graphics.Paint.FontMetrics)) 是接受 `Paint.FontMetrics` 的方法。目录将方法签名与 XML 属性分开记录。

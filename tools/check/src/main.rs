@@ -6,6 +6,7 @@ mod column;
 mod deps;
 mod gpui_style;
 mod independence;
+mod inventory;
 mod licenses;
 mod matrix;
 mod schema;
@@ -62,6 +63,10 @@ fn run() -> Result {
         },
         Some("column") => column::run(args.iter().any(|s| s == "--write"), args.iter().any(|s| s == "--list")),
         Some("column-docs") => column::update(args.iter().any(|s| s == "--check")),
+        Some("inventory") => match &args[1..] {
+            [input, output] => inventory::run(input, output),
+            _ => Err("usage: dui-check inventory <input> <output>".into()),
+        },
         Some("matrix") => matrix::run(args.iter().any(|s| s == "--check")),
         Some("model") => schema::check(),
         Some("additive") => additive::check(),
@@ -72,7 +77,7 @@ fn run() -> Result {
             independence::check()
         }
         Some("independence") => independence::check(),
-        _ => Err("usage: dui-check version [--published] | style | matrix [--check] | model | additive | gpui-style [--record] | custom-arrows [--record] | shape-controls [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses".into()),
+        _ => Err("usage: dui-check version [--published] | style | inventory <input> <output> | matrix [--check] | model | additive | gpui-style [--record] | custom-arrows [--record] | shape-controls [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses".into()),
     }
 }
 
