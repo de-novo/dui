@@ -2,6 +2,8 @@
 
 # Flutter 移动端场景
 
+其他 371 种组件见 [W01–W55](flutter-widget-scenarios.md) 和[目录核对](flutter-widget-catalog.md)。
+
 C01–C82 的初始输入与观察标准见[绑定审计](flutter-bindings.md)、[状态与主题检查](flutter-state.md)和[转换用例](flutter-transitions.md)。
 
 改变单一输入或测试失败行为时补充[边界用例](flutter-boundaries.md)。

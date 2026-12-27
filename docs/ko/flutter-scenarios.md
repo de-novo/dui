@@ -2,6 +2,8 @@
 
 # Flutter 모바일 시나리오
 
+나머지 위젯 타입 371개는 [W01–W55](flutter-widget-scenarios.md)와 [카탈로그 대조](flutter-widget-catalog.md)를 따른다.
+
 C01–C82의 초기 입력과 관측 기준은 [바인딩 검토](flutter-bindings.md), [상태와 테마 검사](flutter-state.md), [전환 사례](flutter-transitions.md)를 함께 본다.
 
 단일 입력을 바꾸거나 실패 동작을 볼 때 [경계 사례](flutter-boundaries.md)를 추가한다.
