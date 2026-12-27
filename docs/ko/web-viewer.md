@@ -62,6 +62,10 @@
 
 [회귀 테스트](../../crates/dui-render-browserless/tests/url_parameters.rs)를 실행하고 [`params.pair-realm`](platform-inventory.md#web-api)을 독립적으로 비교한다. 바인딩은 Chromium과 Firefox에서 관측한 대로 인수 변환 전에 사용자 정의 생성자의 프로토타입을 한 번 읽는다. WebKit은 더 늦게 읽기도 한다. 이터레이터 메서드가 null인 경우와 변환 실패 후 정리 동작도 브라우저마다 다르다. Window 결과만으로 전용 워커나 다른 API의 동작을 확인할 수 없다.
 
+각 Window에서 HTML 요소의 [`hidden`](https://html.spec.whatwg.org/multipage/interaction.html#dom-hidden)은 속성이 없으면 `false`를 반환한다. 값이 ASCII 대소문자를 구분하지 않고 키워드 전체와 일치하면 `"until-found"`를 반환한다. 빈 속성을 포함해 그 밖의 값이 있으면 `true`를 반환한다. 프로퍼티에 빈 문자열을 대입하면 속성을 제거한다. [`inert`](https://html.spec.whatwg.org/multipage/interaction.html#the-inert-attribute)는 해당 요소 자체의 속성만 반영한다. 예를 들어 `inert`에 `"false"`를 대입하면 문자열이 비어 있지 않으므로 값이 빈 속성이 설정된다. [Rust 규칙](../../adapters/browserless-execute/rules/reflection.rs)이 변환 방식과 속성 변경을 결정한다. 호스트는 호출 대상을 확인하고 실제 예외, 문자열 변환, 사용자 정의 요소의 반응을 처리한다.
+
+[`html.hidden-until-found`와 `html.inert-reflection`](../../fixtures/web-api/cases.json)을 비교하고 [Window 테스트](../../crates/dui-render-browserless/tests/html_reflection.rs)를 실행한다. 이 관측만으로는 조상에 따른 비활성화, 포커스, 적중 검사, 접근성, 페이지 내 검색, 조상 요소 표시, 그리기 동작을 확인할 수 없다. 해당 효과는 [#2047](https://github.com/de-novo/dui/issues/2047)에서 별도로 추적한다.
+
 ```sh
 rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
 cargo run --locked -p dui-check --example worker-rules -- --write
