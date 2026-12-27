@@ -64,14 +64,17 @@ fn check_run(e: &Value, app: &Path, page: &Page<'_>, (width, height): (u32, u32)
     Ok(())
 }
 
-fn check_expansion(run: &Value, component: &str, output: &Path) -> Result {
+fn check_expansion(run: &Value, report: &Value, component: &str, output: &Path) -> Result {
     let execution = &run["execution"];
-    let repeat = &execution["evidence"]["secondRun"];
+    let metrics = &execution["evidence"];
+    let repeat = &metrics["secondRun"];
     if run["status"] != "ok"
         || run["component"] != component
         || run["output"].as_str().map(Path::new) != Some(output)
         || execution["status"] != "executed"
         || !execution.get("verification").is_some_and(Value::is_null)
+        || report.get("metrics") != Some(metrics)
+        || report.get("secondRun") != Some(repeat)
         || repeat["same"] != true
         || !repeat.get("difference").is_some_and(Value::is_null)
     {
@@ -83,8 +86,25 @@ fn check_expansion(run: &Value, component: &str, output: &Path) -> Result {
 fn check_model(model: &Value, execution: &Value) -> Result {
     let document = &model["executedDocument"];
     let determinism = &execution["determinism"];
+    let root = execution["input"]["root"]
+        .as_str()
+        .ok_or("missing WPT root")?;
+    let served = url::Url::from_directory_path(root).map_err(|_| "invalid WPT root")?;
+    // These pinned, self-contained pages produce only the replacement and
+    // evidence diagnostics. A new warning must be reviewed before counting.
+    let diagnostics = model["diagnostics"]
+        .as_array()
+        .ok_or("missing WPT diagnostics")?;
+    if diagnostics.len() != 2
+        || !["browserless-execution", "browserless-execution-evidence"]
+            .iter()
+            .all(|&code| diagnostics.iter().any(|d| d["code"] == code))
+    {
+        return Err("missing or unexpected WPT execution diagnostic".into());
+    }
     if model["environment"]["language"] != "en-US"
         || document["url"] != execution["settledUrl"]
+        || document["servedRoot"] != served.as_str()
         || document["determinism"] != *determinism
         || determinism["locale"] != "en-US"
         || determinism["timezone"] != "UTC"
@@ -139,8 +159,8 @@ fn observe(
             arg(&report)?,
         ],
     )?;
-    check_expansion(&run, &component, &expanded)?;
     let execution = evidence::from_str(&fs::read_to_string(report)?)?;
+    check_expansion(&run, &execution, &component, &expanded)?;
     check_run(&execution, app, page, cell)?;
     let tests = Tree::Execution.read(&execution["tree"], &page.expected)?;
     let model = evidence::from_str(&fs::read_to_string(expanded)?)?;
