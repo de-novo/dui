@@ -10,8 +10,8 @@
 // or against the speed, it goes by the snap spec. The fact has the place in `values.from` (and
 // the target in `values.to` for animateToWithDecay), the speed in `velocity`, the `anchors` in
 // order, and the `density` and `frameMs` of the screen.
-import { decayAt, framed, specOf, springFrames } from "./motion-snap-flings.mjs";
-import { gap, numberOf } from "./motion-table.mjs";
+import { framed, specOf, springFrames } from "./motion-snap-flings.mjs";
+import { gap, motion, numberOf } from "./motion-table.mjs";
 import { timingOf } from "./motion-timing.mjs";
 
 /** The index of the anchor nearest `place`, the last one of equal distance; or only those the way
@@ -84,11 +84,8 @@ export function decaysTo(fact, rule) {
   const decay = timingOf(fact.platform, { ...spec, arguments: { ...spec.arguments, [rule.velocity]: box.velocity } });
   if (decay.distance === undefined) gap("The spec of a fling is not a decay", spec.type);
   if (Math.abs(decay.distance) < Math.abs(to - box.from)) return snap();
-  const frames = [[0, box.from]];
-  for (let ms = box.frameMs; ; ms += box.frameMs) {
-    const place = box.from + decayAt(decay, ms).place;
-    const passes = box.velocity > 0 ? place >= to : place <= to;
-    frames.push([ms, passes ? to : place]);
-    if (passes) return framed(fact, frames);
-  }
+  const run = motion({ solve: { sample: "decayTo" } }, {
+    from: box.from, to, frameMs: box.frameMs, decay: { distance: decay.distance, timing: decay.timing },
+  });
+  return { timing: run.timing, property: fact.input, frames: run.frames };
 }

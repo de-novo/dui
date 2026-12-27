@@ -216,3 +216,31 @@ pub(super) fn resume(v: &F, sin_cos: SinCos) -> Read<F> {
     timing.put("fill", text("both"));
     Ok(timing)
 }
+
+// Flutter's simulation compares the absolute discriminant with 1e-9,
+// independently of the relative critical band used by the timing solver.
+impl Spring {
+    pub(super) fn simulation(
+        &self,
+        away: f64,
+        speed: f64,
+        t: f64,
+        exp: fn(f64) -> f64,
+    ) -> Read<f64> {
+        let square = self.slowed * self.slowed - self.frequency_squared;
+        if square.abs() < 1e-9 {
+            return finite((away + (speed + self.slowed * away) * t) * exp(-self.slowed * t));
+        }
+        let root = square.abs().sqrt();
+        let side = (speed + self.slowed * away) / root;
+        if square < 0. {
+            let (sin, cos) = (self.sin_cos)(root * t);
+            return finite((away * cos + side * sin) * exp(-self.slowed * t));
+        }
+        finite(
+            ((away + side) * exp((root - self.slowed) * t)
+                + (away - side) * exp((-root - self.slowed) * t))
+                / 2.,
+        )
+    }
+}
