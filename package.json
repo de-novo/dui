@@ -95,6 +95,7 @@
     "oxfmt": "0.79.0",
     "oxlint": "1.94.0",
     "typescript": "7.1.2",
-    "whatwg-mimetype": "5.0.0"
+    "whatwg-mimetype": "5.0.0",
+    "whatwg-url": "17.3.0"
   }
 }

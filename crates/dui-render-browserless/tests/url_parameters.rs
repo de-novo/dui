@@ -209,3 +209,88 @@ try {
     );
     assert_eq!(observations, json!([true, true, true, true]));
 }
+
+#[test]
+fn coercion_cannot_be_repeated_through_a_replaced_window_string() {
+    let observations = observe(
+        r#"
+return [window, frames[0]].map(page => {
+  const P = page.URLSearchParams;
+  class Child extends P {}
+  const saved = page.String;
+  const value = { toString() { page.String = () => 'late'; return 'v'; } };
+  try {
+    const pair = new Child([['k', value]]);
+    const record = new P({k: value});
+    page.String = () => { throw Error('reentered'); };
+    const scalar = new P('k=v');
+    return [pair instanceof Child, pair.toString(), record.toString(), scalar.toString()];
+  } finally { page.String = saved; }
+});"#,
+    );
+    let expected = json!([true, "k=v", "k=v", "k=v"]);
+    assert_eq!(observations, json!([expected, expected]));
+}
+
+#[test]
+fn revoked_inputs_throw_in_the_interface_window() {
+    let observations = observe(
+        r#"
+const page = frames[0];
+const item = Proxy.revocable([], {});
+const method = Proxy.revocable(function(){}, {});
+item.revoke();
+method.revoke();
+const record = Proxy.revocable({x: 1}, {
+  get() {record.revoke(); return undefined;}
+});
+return [item.proxy, [item.proxy], {[Symbol.iterator]: method.proxy}, record.proxy]
+  .map(input => {
+    try { new page.URLSearchParams(input); } catch(e) {return e.constructor === page.TypeError;}
+    return false;
+  });"#,
+    );
+    assert_eq!(observations, json!([true, true, true, true]));
+}
+
+#[test]
+fn record_order_and_unicode_survive_conversion() {
+    let observations = observe(
+        r#"
+const row = {2: 'two', first:'one', '\ud800': 'old', '\udfff': 'new'};
+const order = new Proxy(row, {ownKeys() {return ['first','2','\ud800','\udfff'];}});
+const keys = new URLSearchParams(order);
+const values = new URLSearchParams([['x','one\udfff'],['x','\ud800\udfff']]);
+return [[...keys], values.getAll('x'), new URLSearchParams(null).get('null'),
+        new URLSearchParams(undefined).size];"#,
+    );
+    assert_eq!(
+        observations,
+        json!([
+            [["first", "one"], ["2", "two"], ["�", "new"]],
+            ["one�", "\u{103ff}"],
+            "",
+            0
+        ])
+    );
+}
+
+#[test]
+fn completed_iterator_does_not_read_a_terminal_value() {
+    let observations = observe(
+        r#"
+const log = [];
+const init = {[Symbol.iterator]() {
+  let count=0;
+  return {next() {
+    count++;
+    return {
+      get done() {log.push('done');return count>1;},
+      get value() {log.push('value');if(count>1) throw Error('after done');return ['a',1];}
+    };
+  }};
+}};
+return [new URLSearchParams(init).get('a'), log];"#,
+    );
+    assert_eq!(observations, json!(["1", ["done", "value", "done"]]));
+}

@@ -56,6 +56,8 @@
 
 [URL 参数规则](../../adapters/browserless-execute/rules/params.rs)决定 `new URLSearchParams(input)` 的 [Web IDL 转换](https://webidl.spec.whatwg.org/#create-sequence-from-iterable)步骤。在转换全部条目后才检查[每对参数的长度](https://url.spec.whatwg.org/#urlsearchparams-initialize)。[Window 绑定](../../adapters/browserless-execute/host/parameters.mts)将迭代器、访问器和异常对象保留在 JavaScript 中。每个 Window 使用自身的内建 `TypeError`。应用抛出的值会原样传递。
 
+宿主只将转换后的字符串和有序键值对传给现有的 `whatwg-url` 绑定一次。即使访问器更换了 `window.String`，也不会改变已转换的值。Rust 规则先检查迭代结果的 `done`，再根据需要读取 `value`。在最后一次迭代的访问器测试中，WebKit 和 Firefox 遵循此顺序，Chromium 先读取了 `value`。
+
 运行[回归测试](../../crates/dui-render-browserless/tests/url_parameters.rs)，并独立比较 [`params.pair-realm`](platform-inventory.md#web-api)。绑定在转换参数前读取一次自定义构造函数的原型，与 Chromium 和 Firefox 的观测结果一致。WebKit 有时会更晚读取。各浏览器在迭代器方法为 null 以及转换失败后的清理行为上也有差异。Window 的结果不能证明专用工作线程或其他 API 的行为。
 
 ```sh

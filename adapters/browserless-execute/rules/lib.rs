@@ -153,7 +153,7 @@ mod tests {
         assert_eq!(codes.len(), params::CODES.len());
         let first = dui_params(codes["INPUT"], codes["OBJECT"], 0);
         assert_eq!(first, codes["METHOD"]);
-        assert_eq!(dui_params(first, codes["ABSENT"], 0), codes["USE_RECORD"]);
+        assert_eq!(dui_params(first, codes["ABSENT"], 0), codes["RECORD_KEYS"]);
         let entry = codes["INNER"] | codes["FINISH_ENTRY"];
         let next = dui_params(entry, codes["ABSENT"], 1);
         assert_eq!(next & codes["ACTION"], codes["NEXT"]);

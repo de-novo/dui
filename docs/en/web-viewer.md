@@ -12,6 +12,8 @@ The bounded worker uses [Rust rules](../../adapters/browserless-execute/rules/li
 
 The [URL parameter rule](../../adapters/browserless-execute/rules/params.rs) selects the [Web IDL conversion](https://webidl.spec.whatwg.org/#create-sequence-from-iterable) steps for `new URLSearchParams(input)`. It checks [pair lengths](https://url.spec.whatwg.org/#urlsearchparams-initialize) after converting all entries. The [Window binding](../../adapters/browserless-execute/host/parameters.mts) keeps iterators, getters and exception objects in JavaScript. Each Window supplies its own intrinsic `TypeError`. Exceptions from the application pass through unchanged.
 
+The host supplies converted strings and ordered pairs to the existing `whatwg-url` binding once. A getter can replace `window.String` without changing earlier values. For iterator results, the Rust rule checks `done` before requesting `value`. WebKit and Firefox followed that order in the terminal getter test. Chromium read `value` first.
+
 Run the [regression](../../crates/dui-render-browserless/tests/url_parameters.rs) and compare [`params.pair-realm`](platform-inventory.md#web-api) independently. The binding reads a custom constructor's prototype once before consuming the argument, as observed in Chromium and Firefox. WebKit can read it later. The engines also disagree on a null iterator method and cleanup after failed conversions. Window results give no evidence for dedicated workers or other APIs.
 
 ```sh
