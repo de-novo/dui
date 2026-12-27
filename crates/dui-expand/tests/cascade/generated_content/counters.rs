@@ -159,7 +159,7 @@ fn displaced_scopes_stop_at_the_parent_and_hidden_boxes_never_change_values() {
         .scope{counter-reset:x 8}
         .nested{counter-reset:x 4}
         .nested::before{counter-increment:x -1;content:counters(x,".")}
-        .scope::after{content:counters(x,".")}
+        .scope::before, .scope::after, .reader::before{content:counters(x,".")}
         .hidden{display:none;counter-increment:x 100}
         .next{counter-reset:x -2 x 6}
         .next::before{content:none;counter-set:x 99}
@@ -173,20 +173,33 @@ fn displaced_scopes_stop_at_the_parent_and_hidden_boxes_never_change_values() {
     root.children = serde_json::from_value(serde_json::json!([
         element("scope", "div", "scope", vec![leaf], vec![]),
         element("hidden", "div", "hidden", vec![], vec![]),
+        element("reader", "div", "reader", vec![], vec![]),
         element("next", "div", "next", vec![], vec![]),
     ]))
     .expect("concrete siblings");
     let model = expand(&source, Some(390.)).model;
+    // ::before precedes the reset on the first real child.
+    assert_eq!(
+        side(&nested_target(&model, &[0]), true).as_deref(),
+        Some("1.8")
+    );
     assert_eq!(
         side(&nested_target(&model, &[0, 0]), true).as_deref(),
         Some("1.8.3")
     );
+    // ::after is the last child, a following sibling of .nested (CSS Pseudo 4 §4.1).
     assert_eq!(
         side(&nested_target(&model, &[0]), false).as_deref(),
+        Some("1.8.3")
+    );
+    // Outside .scope, the inner reset expires. A hidden increment
+    // would be observable here, before .next creates its own counter.
+    assert_eq!(
+        side(&nested_target(&model, &[2]), true).as_deref(),
         Some("1.8")
     );
     assert_eq!(
-        side(&nested_target(&model, &[2]), false).as_deref(),
+        side(&nested_target(&model, &[3]), false).as_deref(),
         Some("1.6")
     );
 }
