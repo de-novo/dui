@@ -12,7 +12,7 @@ function fact(input: string, value: unknown, unit?: string) {
   const [platform, path] = input.split("/");
   return { platform, path, value, ...(unit ? { unit } : {}), from };
 }
-type Fact = Parameters<typeof convertElements>[0][number];
+type Fact = Parameters<typeof convertElements>[0][number][number];
 const convertElement = (fields: Fact[]) => convertElements([fields])[0];
 const withValue = (fields: Fact[], index: number, value: unknown) =>
   fields.map((field, i) => (i === index ? { ...field, value } : field));
