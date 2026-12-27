@@ -36,6 +36,10 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 pub use value_sets::{ListCount, SavedValueSet, ValueSetStore};
 
+/// Logical card dimensions shared by the web switcher and the desktop viewer.
+pub const PHONE_VIEWPORT: (u32, u32) = (390, 844);
+pub const DESKTOP_VIEWPORT: (u32, u32) = (1440, 920);
+
 const TOP: f32 = 56.;
 const INSET: f32 = 10.;
 const PANEL: f32 = 340.;

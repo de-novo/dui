@@ -4,6 +4,7 @@ import { keyframesOf, keyframesRule, timingOf } from '../script-effects.mjs';
 import { nameInterface } from '../host/platform-names.mjs';
 import { window } from '../host/sandbox.mjs';
 import { capturingReadTime } from '../layout/reads.mjs';
+import { installComputedOpacity, recordOpacity } from './opacity.mts';
 import { virtualNow } from './clock.mjs';
 import { TIME_STATE_HORIZON_MS } from './time-states.mjs';
 import { cancelVirtualTask, enqueueVirtualTask } from './virtual-tasks.mjs';
@@ -12,6 +13,7 @@ import { cancelVirtualTask, enqueueVirtualTask } from './virtual-tasks.mjs';
 // Keyframes never write inline styles. The missing interpolation can affect
 // application reads, so even completed effects mark this execution unverified.
 const activeEffects = new Map();
+
 export let scriptAnimationCount = 0;
 const effectTask = 'script-animation';
 const effectToken = Symbol();
@@ -89,7 +91,8 @@ class ScriptAnimation extends window.EventTarget {
     if (this.#state === 'finished') return;
     // The time jumps to the end, so from now on the effect is that of an earlier start.
     const recorded = recordedEffects.get(this);
-    if (recorded) recorded.effect.startMs = virtualNow - this.#end;
+    // An earlier time snapshot may still hold the original effect.
+    if (recorded) recorded.effect = { ...recorded.effect, startMs: virtualNow - this.#end };
     this.#complete(false);
   }
   cancel() {
@@ -99,6 +102,7 @@ class ScriptAnimation extends window.EventTarget {
 /** Gives the elements of one window `animate` and `getAnimations`. */
 export function installScriptAnimations(target = window) {
   nameInterface(ScriptAnimation, 'Animation');
+  installComputedOpacity(target, activeEffects, maxScriptAnimations);
   Object.defineProperty(target.Element.prototype, 'animate', {
     configurable: true, writable: true,
     value: function animate(keyframes, options = {}) {
@@ -121,7 +125,9 @@ export function installScriptAnimations(target = window) {
       const frames = keyframesOf(keyframes, fail);
       const effect = { name, ...timingOf(timing, fail), rule: frames.length ? keyframesRule(name, frames) : undefined };
       scriptAnimationCount++;
-      return new ScriptAnimation(effectToken, this, end, String(timing.id ?? ''), fill === 'both' || fill === 'forwards', effect);
+      const animation = new ScriptAnimation(effectToken, this, end, String(timing.id ?? ''), fill === 'both' || fill === 'forwards', effect);
+      recordOpacity(animation, frames, effect);
+      return animation;
     },
   });
   for (const prototype of [target.Element.prototype, target.Document.prototype]) {

@@ -4,6 +4,19 @@ English | [简体中文](../zh-CN/web-viewer.md) | [한국어](../ko/web-viewer.
 
 ## 1. Scope and entry points
 
+When available, `dui expand` reports `execution.evidence.timing`. Compare `selectedMs` with `settleMs` and inspect `pendingRequests`, `scriptAnimations` and `drain` before treating a frame as final. The 8 offered times include the final deadline when all scheduled work finishes within the observation window. A capped list can still omit intermediate states. Missing resource responses and unverified animation samples remain gaps.
+
+The desktop viewer restores recorded screen links when a saved run has only an archive graph. Model cards use the 390×844 and 1440×920 viewer presets. An image request stops counting as pending when the last image using it switches sources. Missing responses stay pending unless the selected state provides an outcome. Script reads of computed opacity can sample linear replacement tracks with explicit endpoints. The last active replacement wins. A delayed track outside its fill interval leaves an earlier active value in place. For six significant digits and exact stops the comparison follows the Chromium profile. Engine differences and unsupported effects retain `script-animation-unverified`.
+
+The bounded worker uses [Rust rules](../../adapters/browserless-execute/rules/lib.rs) for opacity samples, deadline selection and Canvas argument checks. The Node host passes live CSSOM, clock and object identity observations through TypeScript. The embedded module requires no additional process or runtime download. To change it, install the pinned compiler and regenerate the module. CI verifies the bytes against the Rust source.
+
+```sh
+rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+cargo run --locked -p dui-check --example worker-rules -- --write
+cargo run --locked -p dui-check --example worker-rules
+cargo test --locked -p dui-render-browserless
+```
+
 For a web project with `viewportModels`, the viewer requests the 390×844 model first below 760 CSS pixels and 1440×920 otherwise. Switching projects keeps the selected viewport. The other model loads on demand and stays available while the project is cached. A late response cannot replace a newer selection.
 
 Each web project viewport may declare `stateModels` entries with `state`, `screenId`, `expandedModel` and `sha256`. Selecting a declared nondefault state fetches its single-screen model on demand. Before changing that card, the viewer verifies the file digest, executed DOM evidence, screen ID, route and component. Other cards stay in place. Returning to the default uses the original expansion. Switching viewport resets these cards to their default state.

@@ -13,3 +13,6 @@ serde_json = { workspace = true, features = ["raw_value"] }
 glob.workspace = true
 png.workspace = true
 sha2.workspace = true
+
+[dev-dependencies]
+base64.workspace = true

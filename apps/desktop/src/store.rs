@@ -123,6 +123,21 @@ pub struct RunItem {
 }
 
 impl RunItem {
+    /// Include a requested model width without inventing an archived capture.
+    pub fn width_choices(&self, selected: u32) -> Vec<u32> {
+        let mut widths = self.widths();
+        if !widths.is_empty()
+            && !widths.contains(&selected)
+            && self
+                .screens
+                .iter()
+                .all(|s| s.cells.iter().all(|c| c.width_px == 0))
+        {
+            widths.insert(0, selected);
+        }
+        widths
+    }
+
     pub fn widths(&self) -> Vec<u32> {
         let mut set = BTreeSet::new();
         for sc in &self.screens {
@@ -640,7 +655,31 @@ fn archive_screens(run_dir: &Path) -> Vec<ScreenItem> {
         })
         .collect();
     screens.sort_by(|a, b| a.path.cmp(&b.path).then_with(|| a.id.cmp(&b.id)));
-    screens.dedup_by(|a, b| a.id == b.id);
+    let mut seen = BTreeSet::new();
+    screens.retain(|screen| seen.insert(screen.id.clone()));
+
+    // Graph endpoints are screen IDs, while the desktop layout uses paths.
+    // Keep distinct recorded links even when they share the same destination.
+    let positions: BTreeMap<_, _> = screens
+        .iter()
+        .enumerate()
+        .map(|(index, screen)| (screen.id.clone(), index))
+        .collect();
+    for edge in graph["edges"].as_array().into_iter().flatten() {
+        if edge["kind"] != "linksTo" {
+            continue;
+        }
+        let endpoint = |field: &str| positions.get(edge[field].as_str()?).copied();
+        let (Some(from), Some(to)) = (endpoint("source"), endpoint("target")) else {
+            continue;
+        };
+        let link = EdgeItem {
+            from_path: screens[from].path.clone(),
+            to_path: screens[to].path.clone(),
+            source: edge["origin"].as_str().unwrap_or("unknown").to_owned(),
+        };
+        screens[from].outgoing.push(link);
+    }
     screens
 }
 
@@ -1136,6 +1175,12 @@ mod tests {
                 {"kind": "screen", "id": "route:/", "label": "/"},
                 {"kind": "state", "id": "s1", "label": "ignored"},
                 {"kind": "screen", "id": "route:/", "label": "/"}
+            ], "edges": [
+                {"kind":"linksTo", "source":"route:/", "target":"route:/about.html", "origin":"syntax"},
+                {"kind":"linksTo", "source":"route:/about.html", "target":"route:/"},
+                {"kind":"linksTo", "source":"route:/", "target":"s1"},
+                {"kind":"linksTo", "source":"missing", "target":"route:/"},
+                {"kind":"contains", "source":"route:/", "target":"route:/about.html"}
             ]})
             .to_string(),
         )
@@ -1150,6 +1195,14 @@ mod tests {
             vec![("route:/", "/"), ("route:/about.html", "/about.html")]
         );
         assert!(screens.iter().all(|s| s.cells.is_empty()));
+        assert_eq!(screens[0].outgoing.len(), 1);
+        let link = &screens[0].outgoing[0];
+        assert_eq!(link.from_path, "/");
+        assert_eq!(link.to_path, "/about.html");
+        assert_eq!(link.source, "syntax");
+        assert_eq!(screens[1].outgoing.len(), 1);
+        assert_eq!(screens[1].outgoing[0].to_path, "/");
+        assert_eq!(screens[1].outgoing[0].source, "unknown");
         assert!(archive_screens(&dir.path().join("missing")).is_empty());
     }
     use tempfile::tempdir;

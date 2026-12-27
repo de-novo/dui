@@ -16,6 +16,7 @@ import { scheduleVirtual } from '../time/virtual-tasks.mjs';
 import { imageDimensions, isNoImage } from './image-headers.mjs';
 import { selectImageSource } from './image-sources.mjs';
 import { missingFile } from './missing-files.mts';
+import { pendingImages } from './pending.mts';
 
 const imageStates = new WeakMap();
 export const trackedImages = new Set();
@@ -68,6 +69,8 @@ function noteImageNetwork(status, url, extra = {}) {
   imageNetworkLedger.add(key);
   network[status].push({ url, type: 'img', ...extra });
 }
+
+const { waitForImage, releaseImage } = pendingImages(imageStates, network.pending);
 
 function imageBytesFromDataUrl(src) {
   if (!src.startsWith('data:image/')) return null;
@@ -195,9 +198,7 @@ function requestImage(element, src, token) {
         noteImageNetwork('failed', absolute, { source: 'remote-resource', reason: decision.reason, sha256: remote.sha256, finalUrl: remote.finalUrl });
         outcome = { failed: true, reason: decision.reason };
       } else {
-        noteImageNetwork('pending', absolute, { source: 'remote-resource', ...fact, reason: decision.reason });
-        const state = imageStates.get(element);
-        if (state?.token === token) state.reason = decision.reason;
+        waitForImage(element, token, absolute, { source: 'remote-resource', ...fact, reason: decision.reason });
         return;
       }
     } else if (missing?.fails) {
@@ -205,13 +206,11 @@ function requestImage(element, src, token) {
       outcome = { failed: true, reason: missing.reason };
     } else {
       const reason = missing?.reason ?? ineligible ?? (declaredExact === 'unknown' ? 'declared resource availability is unknown' : 'no recorded remote response');
-      noteImageNetwork('pending', absolute ?? src, {
+      waitForImage(element, token, absolute ?? src, {
         source: declaredExact === 'unknown' ? 'declared-unknown' : 'unavailable',
         ...fact,
         reason,
       });
-      const state = imageStates.get(element);
-      if (state?.token === token) state.reason = reason;
       return;
     }
   }
@@ -286,6 +285,7 @@ function processImage(element) {
   const prior = imageStates.get(element);
   if (prior && sameImageUpdateInput(prior, input)) return;
   const token = (prior?.token ?? 0) + 1;
+  releaseImage(prior);
   rejectImageDecodeWaiters(prior);
   const state = {
     token,

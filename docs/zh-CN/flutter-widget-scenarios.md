@@ -2,6 +2,8 @@
 
 # Flutter 控件之外的组件用例
 
+W16–W31 和内联文本的数值与反例检查见 [G01–G10](flutter-layout.md)、[G11–G20](flutter-scroll.md) 和 [G21–G30](flutter-text.md)。
+
 使用[输入用例 A01–A20](flutter-input.md)和[无障碍契约](flutter-semantics.md)扩展 W32–W41。
 
 [目录核对](flutter-widget-catalog.md)找出[控件场景](flutter-scenarios.md)以外的 371 个导出具体组件。下方每个组件只分配一个主要用例。在适用宿主中对链接类型逐项改变输入。同组不代表所有类型可以组合，也不代表每个操作适用于每种类型。每次试验沿用用例 ID 并记录类型与构造函数。

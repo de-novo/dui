@@ -1,6 +1,6 @@
 //! The screens of the followed run as the developer's running server has them.
 use super::DuiDesktopView;
-use super::detail::SCREEN_ASPECT;
+use crate::layout::viewport_height;
 use crate::{
     live::Desk,
     model_card::{self, CardModel, ModelLoad, RunModel},
@@ -49,11 +49,6 @@ impl Live {
     fn is_for(&self, run: &RunItem) -> bool {
         self.entry.version.as_deref() == Some(run.id.as_str())
     }
-}
-
-/// The height of the followed page's window.
-fn viewport_height(width: u32) -> u32 {
-    ((width as f32) * SCREEN_ASPECT).round().max(1.0) as u32
 }
 
 /// The name that the archived models give a screen.

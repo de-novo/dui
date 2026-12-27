@@ -2,6 +2,8 @@
 
 # Flutter 모바일 분석
 
+[배치](flutter-layout.md) · [스크롤](flutter-scroll.md) · [텍스트 지표](flutter-text.md)
+
 [접근성 계약](flutter-semantics.md) · [입력 검사](flutter-input.md)
 
 [위젯 카탈로그](flutter-widget-catalog.md) · [컨트롤 외 위젯 371개](flutter-widget-scenarios.md)
