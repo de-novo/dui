@@ -1,6 +1,8 @@
 //! The `content` value of generated boxes (CSS Generated Content 3 §1).
+pub(crate) mod counters;
 use crate::syntax::{consume_content_function, consume_content_string, consume_ident_token};
 use crate::syntax::{decode_string_token, unescape_css};
+pub use counters::{CounterEntry, CounterValue, counter_list, counter_value};
 
 /// A computed `content` value after custom-property substitution.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -139,11 +141,13 @@ fn identifier(raw: &str) -> Option<String> {
 
 /// The arguments of `counter()` or `counters()` (CSS Lists 3 §4.7).
 fn counter(arguments: &str, nested: bool) -> Option<Item> {
-    let (name, mut rest) = match arguments.split_once(',') {
-        Some((name, rest)) => (name, Some(rest)),
-        None => (arguments, None),
+    let clean = crate::syntax::strip_css_comments(arguments);
+    let (name, tail) = counters::argument(&clean)?;
+    let mut rest = if tail.is_empty() {
+        None
+    } else {
+        Some(tail.strip_prefix(',')?)
     };
-    let name = identifier(name)?;
     let mut separator = String::new();
     if nested {
         let text = rest?.trim_start();
@@ -169,45 +173,6 @@ fn counter(arguments: &str, nested: bool) -> Option<Item> {
     } else {
         Item::Counter { name, style }
     })
-}
-
-/// Parse `counter-reset`, `counter-increment` or `counter-set`: counter names with their
-/// integers, `default` where one is omitted. `reversed()` is not understood.
-pub fn counter_list(raw: &str, default: i64) -> Option<Vec<(String, i64)>> {
-    let words: Vec<&str> = raw.split_ascii_whitespace().collect();
-    match words.as_slice() {
-        [] => return None,
-        [only]
-            if [
-                "none",
-                "initial",
-                "unset",
-                "inherit",
-                "revert",
-                "revert-layer",
-            ]
-            .iter()
-            .any(|keyword| only.eq_ignore_ascii_case(keyword)) =>
-        {
-            // None of the three is inherited, but an explicit `inherit` still copies.
-            return (!only.eq_ignore_ascii_case("inherit")).then(Vec::new);
-        }
-        _ => {}
-    }
-    let mut out: Vec<(String, i64)> = Vec::new();
-    let mut words = words.into_iter().peekable();
-    while let Some(word) = words.next() {
-        let name = identifier(word)?;
-        let value = match words.peek().and_then(|word| word.parse::<i64>().ok()) {
-            Some(value) => {
-                words.next();
-                value
-            }
-            None => default,
-        };
-        out.push((name, value));
-    }
-    Some(out)
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
