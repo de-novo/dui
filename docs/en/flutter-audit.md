@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-audit.md) | [한국어](../ko/flutter-
 
 # Flutter mobile audit
 
+[Builds](flutter-builds.md) · [Host limits](flutter-host.md) · [Frame facts](flutter-observations.md) · [Archived evidence](flutter-host-evidence.md) · [Host scenarios](flutter-host-scenarios.md)
+
 [Common model](flutter-model.md) · [Conversion](flutter-conversion.md) · [Rust decisions](flutter-migration.md) · [Evidence traces](flutter-traces.md)
 
 [Declaration roles](flutter-roles.md) · [Source areas](flutter-areas.md) · [Style candidates and missing paths](flutter-style-gaps.md)
