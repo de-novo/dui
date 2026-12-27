@@ -6,6 +6,7 @@
 mod canvas;
 mod clock;
 mod opacity;
+pub mod params;
 
 use std::cell::RefCell;
 
@@ -137,9 +138,27 @@ pub extern "C" fn dui_opacity(length: usize, time: f64, previous: f64) -> f64 {
     })
 }
 
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_params(state: u32, fact: u32, length: u32) -> u32 {
+    params::step(state, fact, length)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn generated_worker_codes_drive_the_exported_parameter_rule() {
+        let codes: std::collections::BTreeMap<_, _> = params::CODES.iter().copied().collect();
+        assert_eq!(codes.len(), params::CODES.len());
+        let first = dui_params(codes["INPUT"], codes["OBJECT"], 0);
+        assert_eq!(first, codes["METHOD"]);
+        assert_eq!(dui_params(first, codes["ABSENT"], 0), codes["RECORD_KEYS"]);
+        let entry = codes["INNER"] | codes["FINISH_ENTRY"];
+        let next = dui_params(entry, codes["ABSENT"], 1);
+        assert_eq!(next & codes["ACTION"], codes["NEXT"]);
+        assert_eq!(next & codes["MALFORMED"], codes["MALFORMED"]);
+    }
 
     #[test]
     fn unknown_easing_never_supplies_a_sample() {
