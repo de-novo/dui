@@ -221,6 +221,19 @@ cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" 
 
 `wpt-sources.jsonl`은 원본 경로, Git 객체 ID, 항목 종류, 순서대로 나열한 URL, 파일을 포함하거나 제외하는 명세 ID를 보존한다. 디렉터리 이름을 경로 단위로 정확히 비교하고 명세별 제외 규칙을 적용하며 일치하는 명세가 없는 파일도 남긴다. 생성된 변형과 쿼리 문자열은 별도 항목으로 구분한다. 보조 파일과 비교 대상 참조는 테스트 수에 더하지 않는다. `wpt-summary.json`에는 집계, 연결되지 않은 항목, 누락 경로와 다른 저장소를 기록한다. 연결 해시는 `명세 ID`, 종류, 원본 경로, 루트 기준 URL을 NUL로 구분하고 LF로 끝낸 UTF-8 레코드를 중복 제거하고 정렬해 계산한다. 적용 여부와 테스트 결과는 별도 검증이 필요하다.
 
+[검토한 Window 테스트](../../scripts/platforms/reference/web-window-tests.v1.json)를 실행하려면 앞에서 지정한 `base`와 `wpt`를 유지한다. `curl`과 `jq`를 사용해 테스트 실행기와 URL 매개변수 테스트 11개를 로컬 디렉터리에 내려받는다. 검사할 리비전에서 CLI를 빌드한다. [Rust 검증 도구](../../tools/check/src/web_api/wpt/replay.rs)는 캐시된 의존성과 `PATH`에 있는 Node로 오프라인에서 동작한다. 파일과 매니페스트의 경로를 확인한 뒤 `dui map`을 실행하고 390×844와 1440×920에서 `dui expand --execute`를 실행한다.
+
+```sh
+plan=scripts/platforms/reference/web-window-tests.v1.json
+for path in resources/testharness.js $(jq -r '.tests | keys[]' "$plan"); do
+  curl -fsSL --create-dirs "https://raw.githubusercontent.com/web-platform-tests/wpt/$wpt/$path" -o "$base/wpt-input/$path" || exit 1
+done
+cargo build --locked -p dui
+cargo run --locked --offline -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/wpt-window" --wpt "$base/manifest.json" --run-window "$base/wpt-input"
+```
+
+`wpt-window.json`에서 CLI 버전과 해시, 입력, 실행 환경, 화면 크기, 하위 테스트별 결과를 확인한다. 각 크기에서 테스트 실행기가 완료되고 예정된 하위 테스트 98개가 모두 기록되어야 한다. 실행 트리의 이름 순서, 상태, 진단 정보가 생성된 모델과 일치해야 한다. 하위 테스트가 실패하거나 실행 결과를 확정할 수 없으면 종료 코드는 0이 아니다. 해당 결과 디렉터리를 확인한 뒤 새 디렉터리에서 다시 실행한다. 메타데이터용 `wpt-summary.json`의 실행 건수는 0으로 유지된다. [전용 워커 경로](https://github.com/de-novo/dui/issues/2078) 11개는 미측정 상태다. Window 결과만으로 API 지원을 판정할 수 없다.
+
 `params.pair-realm`은 내부 시퀀스의 길이가 0, 1, 2, 3인 입력을 검사한다. 길이가 잘못된 경우 예외 이름, 생성자, 프로토타입과 `instanceof` 결과를 페이지의 `TypeError`와 대조한다. 길이가 올바른 입력도 독립적으로 확인한다. `url.opaque-query`는 프래그먼트 유무에 따라 마지막 쿼리 항목을 지우기 전후의 경로와 최종 URL을 기록한다. 엔진 간 차이는 [URL 표준](https://url.spec.whatwg.org/#urlsearchparams)에 근거해 조사한다. 다수결로 적합성을 판단할 수 없다.
 
 빌드 결과를 검증하려면 도구와 프로젝트 의존성을 설치한다. `--fixture`는 [Rust 검사 코드](../../fixtures/web-api/src/lib.rs)를 WebAssembly로 컴파일하고 호스트 바인딩을 생성한다. Chromium은 `--capture`에서만 실행한다. 필요하면 `DUI_CHROMIUM`에 실행 파일을 지정한다. 같은 빌드를 독립적으로 캡처한 결과와 `dui map`, `dui expand --execute`로 실행한 결과를 대조한다. 정적 대체 화면은 관측 근거로 사용할 수 없다.

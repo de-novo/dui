@@ -1,0 +1,199 @@
+use super::*;
+
+fn identities(names: &[&str]) -> inputs::Expected {
+    inputs::Expected {
+        subtests: names.len(),
+        sha256: digest(b"example"),
+        names_sha256: digest(&serde_json::to_vec(names).expect("serialize subtest names")),
+    }
+}
+
+fn text(value: &str) -> Value {
+    json!({"kind":"text","value":value,"parts":[{"kind":"literal","value":value}]})
+}
+
+fn node(tag: &str, attrs: &[(&str, &str)], children: Vec<Value>) -> Value {
+    let mut value =
+        json!({"kind":"element","tag":tag,"attributes":{},"props":{},"children":children});
+    for &(key, data) in attrs {
+        value["attributes"][key] = json!(data);
+        value["props"][key] = json!({"kind":"literal","value":data});
+    }
+    value
+}
+
+fn table() -> Value {
+    let mut rows = vec![];
+    let mut totals = vec![];
+    for (name, label, class) in [("alpha", "Pass", "pass"), ("beta", "Fail", "fail")] {
+        let span = node("span", &[("class", class)], vec![text(label)]);
+        let label_node = node(
+            "label",
+            &[],
+            vec![node("input", &[], vec![]), text("1 "), span],
+        );
+        totals.push(node("div", &[], vec![label_node]));
+        let details = node(
+            "details",
+            &[],
+            vec![node("table", &[], vec![node("tr", &[], vec![])])],
+        );
+        rows.push(node(
+            "tr",
+            &[("class", &format!("overall-{class}"))],
+            vec![
+                node("td", &[("class", class)], vec![text(label)]),
+                text(""),
+                node("td", &[], vec![text(name)]),
+                node(
+                    "td",
+                    &[],
+                    vec![
+                        text(if class == "fail" {
+                            "observed mismatch"
+                        } else {
+                            ""
+                        }),
+                        node("pre", &[], vec![text("stack")]),
+                        details,
+                    ],
+                ),
+            ],
+        ));
+    }
+    let ok = node("span", &[("class", "ok")], vec![text("OK")]);
+    let summary = node(
+        "section",
+        &[("id", "summary")],
+        vec![
+            node("section", &[], vec![node("p", &[], vec![ok])]),
+            node("p", &[], vec![text("Found "), text("2 tests")]),
+            node("div", &[], totals),
+        ],
+    );
+    let results = node(
+        "table",
+        &[("id", "results")],
+        vec![node("tbody", &[], rows)],
+    );
+    node("div", &[("id", "log")], vec![summary, results])
+}
+
+#[test]
+fn reconcile_observations_without_counting_nested_assertions() {
+    let expected = identities(&["alpha", "beta"]);
+    let model = table();
+    let tests = Tree::Execution.read(&model, &expected).expect("execution");
+    assert_eq!(
+        Tree::Model.read(&model, &expected).expect("materialized"),
+        tests
+    );
+    assert_eq!(tests.len(), 2);
+    assert_eq!(tests[1].status, "Fail");
+    assert_eq!(json!(tests[1])["message"], "observed mismatch");
+    assert!(inputs::check_names(&expected, &["alpha"]).is_err());
+    assert!(inputs::check_names(&expected, &["beta", "alpha"]).is_err());
+    assert!(inputs::check_names(&identities(&["beta", "beta"]), &["beta", "beta"]).is_err());
+}
+
+#[test]
+fn reject_incomplete_inconsistent_or_nonliteral_results() {
+    let expected = identities(&["alpha", "beta"]);
+    for (pointer, broken) in [
+        (
+            "/children/0/children/0/children/0/children/0/attributes/class",
+            json!("error"),
+        ),
+        ("/children/0/children/1/children/1/value", json!("3 tests")),
+        (
+            "/children/0/children/2/children/0/children/0/children/1/value",
+            json!("2 "),
+        ),
+        (
+            "/children/1/children/0/children/0/attributes/class",
+            json!("overall-fail"),
+        ),
+        (
+            "/children/1/children/0/children/0/children/2/children/0/value",
+            json!("beta"),
+        ),
+        (
+            "/children/1/children/0/children/1/children/0/children/0/value",
+            json!("Pass"),
+        ),
+    ] {
+        let mut root = table();
+        *root.pointer_mut(pointer).expect("test mutation") = broken;
+        assert!(Tree::Execution.read(&root, &expected).is_err(), "{pointer}");
+        assert!(Tree::Model.read(&root, &expected).is_ok(), "{pointer}");
+    }
+    let mut root = table();
+    let extra = root["children"][1].clone();
+    root["children"]
+        .as_array_mut()
+        .expect("sections")
+        .push(extra);
+    assert!(Tree::Model.read(&root, &expected).is_err());
+    let mut root = table();
+    root["children"][1]["children"][0]["children"][0]["children"][2]["children"][0]["parts"][0]["kind"] =
+        json!("unresolved");
+    assert!(Tree::Model.read(&root, &expected).is_err());
+    assert!(Tree::Execution.read(&root, &expected).is_ok());
+}
+
+#[test]
+fn successful_process_exit_cannot_hide_the_wrong_page_or_missing_resources() {
+    let source = Source {
+        source: "url/a.any.js".into(),
+        kind: "testharness".into(),
+        git_blob: "a".repeat(40),
+        specs: Default::default(),
+        excluded_by: Default::default(),
+        urls: vec![],
+    };
+    let page = Page {
+        source: &source,
+        window: "/url/a.any.html".into(),
+        worker: "/url/a.any.worker.html".into(),
+        expected: identities(&["example"]),
+        wrapper: "".into(),
+    };
+    let href = format!("{ORIGIN}{}", page.window);
+    let app = Path::new("wpt-app");
+    let scripts = [HARNESS, &source.source]
+        .map(|s| json!({"type":"script","url":format!("{ORIGIN}/{s}"),"source":"local-file","file":app.join(s)}));
+    let valid = json!({
+        "input":{"width":390,"height":844,"baseUrl":href,"isSecureContext":true,
+            "root":app,"html":app.join("url/a.any.html")},
+        "location":{"href":href},"settledUrl":href,"settled":true,"completedWithoutFatalError":true,
+        "failure":null,"moduleError":null,"errors":[],"reportedErrors":[],"loggedErrors":[],"uncaughtErrors":[],
+        "missingBrowserApis":[],
+        "documentScripts":{"executedExternalScriptCount":2,"executedInlineScriptCount":0,"failures":[]},
+        "network":{"answered":scripts,"pending":[],"failed":[]}
+    });
+    check_run(&valid, app, &page, CELLS[0]).expect("complete");
+    assert!(check_run(&valid, app, &page, CELLS[1]).is_err());
+    for (pointer, broken) in [
+        ("/failure", json!("timeout")),
+        ("/input/root", json!("wrong")),
+        ("/input/html", json!("wpt-app/other.html")),
+        ("/network/answered/0/file", json!("wrong")),
+        ("/errors", json!(["page"])),
+        ("/settled", json!(false)),
+        ("/location/href", json!("about:blank")),
+        ("/missingBrowserApis", json!(["Worker"])),
+        ("/network/answered/0/type", json!("image")),
+        ("/network/answered/1/source", json!("other")),
+        ("/documentScripts/executedExternalScriptCount", json!(1)),
+        ("/network/answered", json!([])),
+        ("/network/failed", json!(["script"])),
+        ("/network/pending", json!(["worker"])),
+    ] {
+        let mut mutated = valid.clone();
+        *mutated.pointer_mut(pointer).expect("test mutation") = broken;
+        assert!(
+            check_run(&mutated, app, &page, CELLS[0]).is_err(),
+            "{pointer}"
+        );
+    }
+}

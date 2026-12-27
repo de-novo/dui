@@ -68,6 +68,19 @@ cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" 
 
 `wpt-sources.jsonl` preserves the source path, Git object ID, item type, ordered URLs and the specification IDs that include or exclude that file. Match entire directory components, apply exclusions per specification and retain files without a match. Generated variants and query strings identify distinct items. Support files and reference edges add no test items. `wpt-summary.json` records the counts, unlinked items, missing paths and other repositories. Its association digest hashes sorted, distinct UTF-8 records of `spec ID`, type, source and root-relative URL separated by NUL and terminated by LF. These links establish neither applicability nor a test result.
 
+To execute the [reviewed Window selection](../../scripts/platforms/reference/web-window-tests.v1.json), keep `base` and `wpt` from the preceding commands. Fetch the harness and 11 URL parameter tests into a local directory with `curl` and `jq`. Build the CLI from the revision under test. The [Rust replay](../../tools/check/src/web_api/wpt/replay.rs) runs offline with cached dependencies and Node on `PATH`. It checks the files and manifest routes, then runs `dui map` and `dui expand --execute` at 390×844 and 1440×920.
+
+```sh
+plan=scripts/platforms/reference/web-window-tests.v1.json
+for path in resources/testharness.js $(jq -r '.tests | keys[]' "$plan"); do
+  curl -fsSL --create-dirs "https://raw.githubusercontent.com/web-platform-tests/wpt/$wpt/$path" -o "$base/wpt-input/$path" || exit 1
+done
+cargo build --locked -p dui
+cargo run --locked --offline -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/wpt-window" --wpt "$base/manifest.json" --run-window "$base/wpt-input"
+```
+
+Read `wpt-window.json` for the CLI version and hash, inputs, host, viewports and subtest results. The harness must finish and report the 98 expected subtests at each size. The ordered names, statuses and diagnostics in the execution tree must match the materialized model. A failing subtest or inconclusive run returns a nonzero exit code. Inspect the corresponding artifact directory before retrying in a fresh directory. The metadata count in `wpt-summary.json` stays at zero executions. The 11 [dedicated worker routes](https://github.com/de-novo/dui/issues/2078) remain unmeasured. Window results alone cannot qualify an API.
+
 `params.pair-realm` exercises inner sequences of lengths 0, 1, 2 and 3. For invalid lengths, compare the exception name, constructor, prototype and `instanceof` result against the page's `TypeError`. Check the valid sequence independently. `url.opaque-query` records the path before and after deleting the last query entry and the resulting URL, with and without a fragment. Use the [URL Standard](https://url.spec.whatwg.org/#urlsearchparams) to investigate engine differences. A majority vote cannot decide conformance.
 
 To exercise a build, install the toolchain and project dependencies. `--fixture` builds the [Rust fixture](../../fixtures/web-api/src/lib.rs) to WebAssembly with generated host bindings. Only `--capture` launches Chromium. Set `DUI_CHROMIUM` to the executable if needed. The command compares a reference capture with the same build through `dui map` and `dui expand --execute`. A static fallback cannot supply observations.

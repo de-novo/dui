@@ -16,7 +16,7 @@ fn binary() -> PathBuf {
     Path::new("target/debug").join(format!("dui{}", consts::EXE_SUFFIX))
 }
 
-fn binary_hash() -> Result<String> {
+pub(super) fn binary_hash() -> Result<String> {
     let mut file = fs::File::open(binary())?;
     let mut hash = Sha256::new();
     let mut buffer = [0_u8; 65536];
@@ -31,14 +31,18 @@ fn binary_hash() -> Result<String> {
 }
 
 fn tool_version(name: &str) -> Option<String> {
-    let out = Command::new(name).arg("--version").output().ok()?;
+    let out = Command::new(name)
+        .arg("--version")
+        .env_remove("NODE_OPTIONS")
+        .output()
+        .ok()?;
     if !out.status.success() {
         return None;
     }
     Some(String::from_utf8(out.stdout).ok()?.trim().to_owned())
 }
 
-fn runtime_versions() -> Result<(String, String)> {
+pub(super) fn runtime_versions() -> Result<(String, String)> {
     // The product resolves its Node executable on PATH. Ask that host
     // directly for the V8 revision instead of inferring it from the major.
     let node = tool_version("node").ok_or("could not identify Node on PATH")?;
@@ -53,10 +57,12 @@ fn runtime_versions() -> Result<(String, String)> {
     Ok((node, v8))
 }
 
-fn cli(dir: &Path, name: &str, args: &[&str]) -> Result<Value> {
+pub(super) fn cli(dir: &Path, name: &str, args: &[&str]) -> Result<Value> {
     let result = Command::new(binary())
         .args(args)
         .env("HOME", dir.join("home"))
+        // Offline mode alone can still read previously cached executions.
+        .env("DUI_REMOTE_CACHE", "")
         .env("DUI_OFFLINE", "1")
         .output()?;
     fs::write(dir.join(format!("{name}.json")), &result.stdout)?;
@@ -228,7 +234,7 @@ pub(super) fn compare(reference: &Value, actual: &Value, probes: &[Probe]) -> Re
         "behaviorCases":expected.len(),"behaviorGaps":differences,"behaviorUnavailable":blocked}))
 }
 
-fn arg(path: &Path) -> Result<&str> {
+pub(super) fn arg(path: &Path) -> Result<&str> {
     path.to_str().ok_or_else(|| "non-UTF-8 capture path".into())
 }
 
