@@ -475,3 +475,28 @@ fn named_grid_areas_and_named_placements_model_valid_matrices_and_reject_invalid
         );
     }
 }
+
+#[test]
+fn grid_end_longhands_only_supply_a_span_for_span_values() {
+    use sm::StyleProperty as P;
+
+    for (css, end, span) in [
+        ("grid-column-end", P::GridColumnEnd, P::GridColumnSpan),
+        ("grid-row-end", P::GridRowEnd, P::GridRowSpan),
+    ] {
+        let line = grid_target(css, "3");
+        assert_eq!(number(grid_style_value(&line, end)), Some(3.0), "{css}");
+        assert!(grid_style_value(&line, span).is_none(), "{css}");
+        let relative = grid_target(css, "span 3");
+        assert_eq!(
+            grid_span(grid_style_value(&relative, end)),
+            Some(3.0),
+            "{css}"
+        );
+        assert_eq!(
+            number(grid_style_value(&relative, span)),
+            Some(3.0),
+            "{css}"
+        );
+    }
+}
