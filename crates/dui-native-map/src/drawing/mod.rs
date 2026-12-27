@@ -20,7 +20,7 @@ pub mod shapes;
 pub mod superellipse;
 pub mod swift_mesh;
 
-pub(crate) use gradient::unit_gradient;
+pub(crate) use gradient::{unit_gradient, unit_mask};
 pub use image::{image_paint, particle_image};
 pub use mesh::compose_mesh;
 

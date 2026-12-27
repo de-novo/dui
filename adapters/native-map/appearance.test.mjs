@@ -82,3 +82,22 @@ test("an empty inner image does not inspect an unchosen style list", () => {
   const read = () => ({ get style() { return unused(); } });
   assert.equal(ACTIONS.image({}, { type: "Picture" }, { read }), false);
 });
+
+test("an Apple layer mask uses only alpha on a supported axis and retains explicit stops", () => {
+  const rule = { size: "parent", types: { gradient: "gradient" } };
+  const frame = { x: 0, y: 0, width: 32, height: 16 };
+  const colors = [[200, 100, 10, 255], [2, 4, 8, 32]];
+  const mask = (extra) => {
+    const value = { type: "gradient", arguments: { frame, colors, ...extra } };
+    const read = [{ value, platform: "iOS" }];
+    return appleMaskRules.layerMask({ rule, like, read, around: () => ({ width: 32, height: 16 }) }).gives[0].model;
+  };
+  const layer = mask({});
+  assert.equal(layer.property, "maskLayers");
+  assert.deepEqual(layer.value.layers[0].paint.stops, [{ color: "#000000ff" }, { color: "#00000020" }]);
+  const stops = mask({ locations: [0.25, 0.75] }).value.layers[0].paint.stops;
+  assert.deepEqual(stops.map((stop) => stop.start.value), [25, 75]);
+  for (const extra of [{ locations: [0.9, 0.1] }, { startPoint: { x: 0, y: 0 } }, { colors: [colors[0]] }]) {
+    assert.throws(() => mask(extra), /gradient of the mask has no form/);
+  }
+});

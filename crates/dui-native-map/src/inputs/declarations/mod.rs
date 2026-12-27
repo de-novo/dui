@@ -4,6 +4,7 @@ use super::{F, shapes};
 use serde::Deserialize;
 
 mod catalog;
+mod compound;
 mod groups;
 mod projection;
 mod rejected;
@@ -19,6 +20,9 @@ pub use typed::AREA;
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Action {
+    Bind,
+    Missed,
+    Finish,
     Properties,
     Sources,
     Write,
@@ -35,6 +39,9 @@ pub enum Action {
 impl Action {
     pub fn read(self, input: &F) -> Option<F> {
         match self {
+            Self::Bind => compound::bind(input),
+            Self::Missed => compound::missed(input),
+            Self::Finish => compound::finish(input),
             Self::Properties => catalog::properties(input.text()?),
             Self::Sources => sources::plan(input),
             Self::Write => write::convert(input),
