@@ -80,9 +80,8 @@ pub(super) fn decide_with_merged_table(
         && generated::extend_table(&mut table, root);
     let table = &table;
     let mut tree = decision_tree(root, source_model, table, generates_boxes, &options);
-    if generates_boxes {
-        generated::resolve_content(root, table, &tree, viewport, color_scheme);
-    }
+    let counter_inputs = generates_boxes
+        .then(|| generated::resolve_content(root, table, &tree, viewport, color_scheme));
     compute_rendered_states(table, &mut tree, viewport, color_scheme);
     let pass = CascadePass {
         table,
@@ -93,6 +92,9 @@ pub(super) fn decide_with_merged_table(
     };
     let mut log = apply_rules(root, pass);
     let mut unmodeled = collect_unmodeled(root, pass);
+    if let Some(inputs) = counter_inputs {
+        inputs.settle(&tree, &mut unmodeled);
+    }
     apply_inheritance(root, source_model, pass, &options, &mut unmodeled);
     let mut report = BuiltCssCascadeReport::default();
     apply_unmodeled_decisions(
