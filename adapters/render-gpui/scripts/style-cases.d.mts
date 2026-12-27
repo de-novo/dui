@@ -25,3 +25,15 @@ export function factEnvironment(scene: Scene):
       scrollbar: { type: "classic" };
     }
   | undefined;
+
+type AndroidSystem = { scales?: number[] };
+export function androidPictureDensity(
+  system: AndroidSystem | undefined,
+  pictureScale: number,
+): number | undefined;
+export function androidTree(
+  one: { source: string; states: string[] },
+  scheme: string,
+  system?: AndroidSystem,
+  pictureScale?: number,
+): FactElement;
