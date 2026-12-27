@@ -134,6 +134,8 @@ pub(super) fn fact(id: &str, mut fields: Value) -> Result<Value> {
                 | "direction"
                 | "parent"
                 | "container"
+                // A layer list groups attributes by the opening XML tag of each item.
+                | "drawableSource"
                 | "size"
         )
     }) {
