@@ -2,6 +2,8 @@
 
 # Flutter 移动端分析
 
+[声明角色](flutter-roles.md) · [源码范围](flutter-areas.md) · [样式候选与缺失路径](flutter-style-gaps.md)
+
 [绘制与资源](flutter-paint.md)和[动画](flutter-motion.md)覆盖 P01–P20 与 M01–M20。
 
 [布局](flutter-layout.md) · [滚动](flutter-scroll.md) · [文本指标](flutter-text.md)

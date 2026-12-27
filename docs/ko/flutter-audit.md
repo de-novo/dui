@@ -2,6 +2,8 @@
 
 # Flutter 모바일 분석
 
+[선언 역할](flutter-roles.md) · [소스 영역](flutter-areas.md) · [스타일 후보와 빠진 경로](flutter-style-gaps.md)
+
 [그리기와 리소스](flutter-paint.md), [애니메이션](flutter-motion.md)은 P01–P20과 M01–M20을 다룬다.
 
 [배치](flutter-layout.md) · [스크롤](flutter-scroll.md) · [텍스트 지표](flutter-text.md)
