@@ -11,6 +11,10 @@ mod receivers;
 #[cfg(test)]
 mod tests;
 
+pub(super) fn accepts(class: &str, owner: Option<&F>) -> bool {
+    receivers::matches(class, owner)
+}
+
 // Only a registered method may use this spelling correspondence. Compare
 // both defining inputs, including aliases such as TextView.justification.
 fn property(inputs: &Inputs, path: &str) -> Option<(String, String)> {
@@ -31,7 +35,7 @@ fn property(inputs: &Inputs, path: &str) -> Option<(String, String)> {
 fn changes(inputs: &Inputs, fact: &F, path: &str) -> Option<Vec<F>> {
     let (class, _) = path.split_once(".set_")?;
     let failure = |reason| vec![obj([("problem", text(format!("{path}: {reason}")))])];
-    if !receivers::matches(class, fact.field("owner")) {
+    if !accepts(class, fact.field("owner")) {
         return Some(failure("unverified GTK receiver"));
     }
     if fact.has("problem") {

@@ -8,6 +8,7 @@
 // class.GridView.html, class.CenterBox.html, class.Paned.html, class.Overlay.html.
 import { Missing } from "./missing-fact.mjs";
 import { numberOf } from "./scroll-facts.mjs";
+import { measured as resolveSize } from "./gtk-places.mjs";
 import { place } from "./placement.mjs";
 
 const select = (gtk, input) => place({ gtk }, input);
@@ -15,7 +16,7 @@ const select = (gtk, input) => place({ gtk }, input);
 const dp = { unit: "dp" };
 const nameOf = ({ path }) => path.split(".").at(-1);
 /** A value of an enumeration without the name of the enumeration: `GTK_ALIGN_FILL` is `fill`. */
-export const gtkWord = (value, prefix) => String(value ?? "").toLowerCase().replaceAll("_", "-").replace(`gtk-${prefix}-`, "");
+export const gtkWord = (value, prefix) => select("measure", { op: "word", value: String(value ?? ""), prefix });
 const SIDES = { width: "columns", height: "rows" };
 
 /** The sizes that the caller gives for some widgets, `[{ width, height }]`. */
@@ -44,48 +45,36 @@ function measuredColumns(room, widths, gap) {
   return { room, span: measurement(span), pitch: measurement(widest + gap) };
 }
 
-/** A widget as wide as it wants to be, unless it fills the room that its parent gives. */
-function wanted({ rule, near, around, like }, size) {
-  const align = gtkWord(near(rule.align) ?? "fill", "align");
-  if (align !== "fill") return [like(rule.gives.most, size, dp)];
-  return [like(rule.gives.least, numberOf(around(rule.given, "the width that the parent gives the widget"), rule.given), dp)];
+// Coerce SDK scalars before transfer, keeping absent limits distinct from zero.
+const limit = (value) => value == null ? undefined : measurement(value);
+function widths(tools, input) {
+  const rows = resolveSize("measure", tools, { ...input, align: String(tools.near(tools.rule.align) ?? "fill") });
+  return { gives: rows.map(({ path, value }) => tools.like(path, value, dp)) };
+}
+
+function height(tools, input) {
+  const value = resolveSize("measure", tools, input);
+  return value === null ? {} : { gives: [tools.like(tools.rule.gives, value, dp)] };
 }
 
 export const gtkSizeRules = {
-  /** Widths in characters. A label that wraps or loses its end takes them as limits. */
   characters(tools) {
-    const { rule, given, near, around, like } = tools;
+    const { rule, given, near, around } = tools;
     const one = numberOf(around(rule.character, "the width of a character of the font"), rule.character);
-    const of = (name) => (given(name) ?? -1) >= 0 ? given(name) : undefined;
-    const least = of("width-chars") ?? of("min-chars");
-    const most = of("max-width-chars") ?? of("nat-chars");
-    if (least === undefined && most === undefined) return {};
-    const cuts = !["", "none"].includes(gtkWord(near("ellipsize"), "").replace("pango-ellipsize-", ""));
-    const cut = cuts ? numberOf(around(rule.text, "the width of the text on one line"), rule.text) : undefined;
-    const widths = select("characters", { least: least === undefined ? undefined : Number(least), most: most === undefined ? undefined : Number(most), fewest: rule.fewest, one, cut });
-    return { gives: [
-      ...(widths.least === undefined ? [] : [like(rule.gives.least, widths.least, dp)]),
-      ...(widths.most === undefined ? [] : wanted(tools, widths.most)),
-    ] };
+    return widths(tools, {
+      width: limit(given("width-chars")), min: limit(given("min-chars")),
+      max: limit(given("max-width-chars")), natural: limit(given("nat-chars")),
+      one, ellipsis: gtkWord(near("ellipsize"), ""),
+    });
   },
 
-  /** Heights in lines, or the one line of a label whose height does not depend on its text. */
-  lines({ rule, given, around, like }) {
-    if (given("single-line-mode") !== undefined) {
-      if (given("single-line-mode") !== true) return {};
-      const [up, down] = rule.letter.map((name) => numberOf(around(name, "the ascent and descent of the font"), name));
-      return { gives: [like(rule.gives, select("lines", { up, down }), dp)] };
-    }
-    const input = { min: Number(given("min-lines") ?? 0), natural: Number(given("nat-lines") ?? 0) };
-    if (!select("lines", input)) return {};
-    const line = numberOf(around(rule.line, "the line height of the font"), rule.line);
-    return { gives: [like(rule.gives, select("lines", { ...input, line }), dp)] };
+  lines(tools) {
+    const { given } = tools;
+    return height(tools, { single: given("single-line-mode"), min: Number(given("min-lines") ?? 0), natural: Number(given("nat-lines") ?? 0) });
   },
 
-  /** A line height that is a factor of the one of the font. */
-  lineFactor({ rule, given, around, like }) {
-    const factor = numberOf(given("line-height"), "line-height");
-    return factor > 0 ? { gives: [like(rule.gives, select("lines", { min: factor, line: numberOf(around(rule.line, "the line height of the font"), rule.line) }), dp)] } : {};
+  lineFactor(tools) {
+    return height(tools, { factor: tools.given("line-height") });
   },
 
   /** All widgets of a group ask for the size of the largest; a stack does for its pages, and
@@ -112,27 +101,20 @@ export const gtkSizeRules = {
   },
 
   /** A scrolled window as large as its content, within its limits, or without regard to it. */
-  contentSize({ rule, given, near, around, like }) {
-    const { side } = rule;
-    const limit = (name) => ((near(name) ?? given(name) ?? -1) >= 0 ? (near(name) ?? given(name)) : undefined);
-    const [least, most] = [limit(`min-content-${side}`), limit(`max-content-${side}`)];
-    if (given(`propagate-natural-${side}`) !== true) {
-      if (given(`propagate-natural-${side}`) === undefined) throw new Missing(`The limit applies with propagate-natural-${side}, which the facts do not include`);
-      return {};
-    }
-    const content = numberOf(around(rule.content, "the natural size of the content")?.[side], side);
-    return { gives: [like(rule.gives, select("content", { content, least: Number(least ?? 0), most: most === undefined ? undefined : Number(most) }), dp)] };
+  contentSize(tools) {
+    const { rule: { side }, given, near } = tools;
+    const edge = (name) => limit(near(name) ?? given(name));
+    return height(tools, { least: edge(`min-content-${side}`), most: edge(`max-content-${side}`), propagate: given(`propagate-natural-${side}`) });
   },
 
   /** How many columns fit: as many of the widest child as the room holds, within the limits. */
   fittingColumns({ rule, given, near, around, like }) {
     const own = given("columns");
-    const columns = (count) => ({
-      gives: [
-        like(rule.gives, undefined, { model: { property: "display", value: { kind: "keyword", value: "grid" } } }),
-        like(rule.gives, undefined, { model: { property: "gridTemplateColumns", value: { kind: "tracks", tracks: Array(count).fill({ min: { value: 0, unit: "dp" }, max: { fr: 1 } }) } } }),
-      ],
-    });
+    const columns = (count) => {
+      const { display, columns } = select("measure", { op: "tracks" });
+      columns.value.tracks = Array(count).fill(columns.value.tracks[0]);
+      return { gives: [display, columns].map((model) => like(rule.gives, undefined, { model })) };
+    };
     if (own > 0) return columns(own);
     const [least, most] = rule.limits.map((name) => given(name) ?? near(name));
     const input = { least: measurement(least ?? 1), most: measurement(most ?? rule.usual ?? Infinity) };
@@ -205,14 +187,9 @@ export const gtkSizeRules = {
 
   /** A column of a tree view as wide as its rows, or as fixed. */
   columnWidth({ rule, given, near, around, like }) {
-    const sizing = gtkWord(given("sizing"), "tree-view-column");
     const fixed = near("fixed-width") ?? -1;
-    if (sizing === "fixed") {
-      if (fixed < 0) throw new Missing("The facts do not include the fixed width of the column");
-      return { gives: [like(rule.gives, fixed, dp)] };
-    }
-    const name = rule.rows[sizing];
-    if (!name) throw new Missing(`${sizing} is no sizing of a column`);
+    const name = select("measure", { op: rule.by, rule, mode: String(given("sizing") ?? ""), present: !(fixed < 0) });
+    if (name === null) return { gives: [like(rule.gives, fixed, dp)] };
     const widths = around(name, "the widths of the cells of the column");
     if (!Array.isArray(widths) || !widths.length) throw new Missing(`${name} is not a list of widths`);
     return { gives: [like(rule.gives, Number(select("column", Array.from(widths, measurement))), dp)] };
@@ -221,19 +198,14 @@ export const gtkSizeRules = {
   /** A cell whose text wraps at a width of its own. */
   cellWrap({ rule, read, given, around, like }) {
     const width = given("wrap-width") ?? -1;
-    if (read.every((fact) => nameOf(fact) !== "wrap-width")) throw new Missing("The wrap mode applies with wrap-width, which the facts do not include");
-    if (width < 0) return {};
-    const mode = String(given("wrap-mode") ?? "char").toLowerCase().replaceAll("_", "-").replace("pango-wrap-", "");
+    const mode = select("measure", { op: rule.by, width: measurement(width), present: read.some((fact) => nameOf(fact) === "wrap-width"), mode: String(given("wrap-mode") ?? "char") });
+    if (mode === null) return {};
     const cell = numberOf(around(rule.cell, "the width of the cell"), rule.cell);
     return { gives: [like(rule.gives.wrap, true), like(rule.gives.mode, mode), like(rule.gives.width, select("wrap", { width: Number(width), cell }) ?? NaN, dp)] };
   },
 
   /** The natural width of a label that does not wrap for it. */
   naturalWrap(tools) {
-    const { rule, given, around } = tools;
-    const mode = gtkWord(given("natural-wrap-mode"), "natural-wrap");
-    if (mode === "inherit") return {};
-    if (!Object.hasOwn(rule.widths, mode)) throw new Missing(`${mode} is no natural wrap mode`);
-    return { gives: wanted(tools, numberOf(around(rule.widths[mode], `the width of the text with the natural wrap mode ${mode}`), mode)) };
+    return widths(tools, { mode: String(tools.given("natural-wrap-mode") ?? "") });
   },
 };
