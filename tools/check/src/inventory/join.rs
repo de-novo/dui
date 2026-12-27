@@ -271,7 +271,7 @@ fn android_member(d: &Declaration) -> Option<Key> {
 
 fn kotlin(d: &Declaration, index: &Map<Key, Vec<String>>) -> Option<Key> {
     let k = &d.attributes["kotlin"];
-    if !k["public"].as_bool()? {
+    if !k["public"].as_bool()? || d.attributes["declaringClass"]["public"] == false {
         return None;
     }
     let owner = k["owner"].as_str()?;

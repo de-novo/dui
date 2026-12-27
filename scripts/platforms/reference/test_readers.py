@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
 
-from . import android, apple, collect, compose, desktop, fact, gir, sheets
+from . import android, apple, bytecode, collect, compose, desktop, fact, gir, sheets
 
 
 def archive(files):
@@ -272,7 +272,8 @@ class api.Hidden {
 
     def test_compose_hidden_owner_no_getter_and_unmatched_abi(self):
         row = "a.Owner$Nested\tPUBLIC\tval\tcolor\tPUBLIC\tgetColor:()I\t\tkotlin.Int"
-        rec = "archive\tone.aar\nclass\ta.Owner\tINTERNAL\n" + row
+        rec = ("archive\tone.aar\nclass\ta.Owner\tINTERNAL\ta.Owner\tCLASS\n"
+               "class\ta.Owner$Nested\tPUBLIC\ta.Owner.Nested\tCLASS\n" + row)
         meta = compose.members(rec, ["one.aar"])["one.aar"]
         first = fact("compose-method", "method", "a.Owner$Nested#getColor:()I")
         other = fact("compose-method", "other", "other#other:()V")
@@ -297,6 +298,54 @@ class api.Hidden {
         self.assertIsNone(compose.signature(line.replace("float", "T")))
         self.assertIsNone(compose.signature(line.replace("float", "api.List<api.Item>")))
         self.assertIsNone(compose.signature(line.replace("public", "@BytecodeOnly public")))
+        self.assertIsNone(compose.signature(line.replace("public", "@InaccessibleFromKotlin public")))
+
+    def test_compose_members_retain_their_declaring_type_and_abi_only_flags(self):
+        rows = ["archive\tui.aar", "facade\ta.AKt\t2", "facade\ta.Bundle\t4",
+                "facade\ta.Bundle__PartKt\t5", "class\ta.Shade\tPUBLIC\ta.Shade\tENUM_CLASS",
+                "abi\ta.AKt\tread:()I\tsynthetic\tbridge\t", "abi\ta.Shade\tDARK:La/Shade;\t\t\tenum",
+                "a.AKt\tPACKAGE\tfunction\tread\tPUBLIC\tread:()I\t\tkotlin.Int"]
+        meta = compose.members("\n".join(rows), ["ui.aar"])["ui.aar"]
+        sdk = [fact("compose-type", "a.Bundle", "a.Bundle"),
+               fact("compose-method", "a.AKt.read", "a.AKt#read:()I"),
+               fact("compose-field", "a.Shade.DARK", "a.Shade#DARK:La/Shade;")]
+        group, method, constant = compose.decorate(sdk, meta)
+        self.assertEqual(group.attributes["declaringClass"]["kind"], "MULTIFILE")
+        self.assertEqual(meta.classes["a.Bundle__PartKt"]["kind"], "PART")
+        self.assertEqual(method.attributes["declaringClass"]["kind"], "FILE")
+        self.assertEqual(method.attributes["abiFlags"], ["synthetic", "bridge"])
+        self.assertTrue(method.attributes["kotlin"]["public"])
+        self.assertEqual(constant.attributes["abiFlags"], ["enum"])
+        self.assertNotIn("kotlin", constant.attributes)
+        for extra in [rows[3], rows[5], "facade\ta.Other\t3",
+                      "abi\ta.Shade\tOTHER:I\t\tbridge\t", "abi\ta.Shade\tother:()I\t\t\tenum",
+                      "abi\ta.AKt\tother:()I\tunknown\t\t", "class\ta.X\tPUBLIC\ta.Y\tCLASS",
+                      "a.Missing\tPUBLIC\tval\tother\tPUBLIC\tgetOther:()I\t\tkotlin.Int"]:
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                compose.members("\n".join([*rows, extra]), ["ui.aar"])
+        self.assertIsNone(compose.public_owner("api.Missing$Nested", "PUBLIC", {}))
+
+    def test_compose_binary_nested_classes_and_erasure(self):
+        method = ("    method @BytecodeOnly public static api.Container.Inner! create("
+                  "java.util.List<String!>!, api.Container$Inner[], double...);")
+        field = "    field public static final api.Container.Inner? ITEM;"
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "compose-types.txt").write_text("package api {\n  public class Container.Inner {\n")
+            (root / "compose.txt").write_text(method + "\n" + field)
+            signatures = compose.catalog_attributes(root)
+        self.assertEqual(signatures["compose.txt", sha256(method.encode()).hexdigest()],
+                         {"descriptor": "(Ljava/util/List;[Lapi/Container$Inner;[D)Lapi/Container$Inner;"})
+        self.assertEqual(signatures["compose.txt", sha256(field.encode()).hexdigest()],
+                         {"descriptor": "Lapi/Container$Inner;"})
+        self.assertEqual(bytecode.signature("    ctor @BytecodeOnly public Part(byte[][]);", {}),
+                         "([[B)V")
+        for invalid in ["int?", "T", "void", "void[]", "a.Unknown.Nested", "String<", "*", "byte foo"]:
+            with self.subTest(invalid=invalid):
+                self.assertIsNone(bytecode.signature(
+                    f"    method @BytecodeOnly public void call({invalid});", {}))
+        self.assertIsNone(bytecode.signature("    field @KotlinOnly public int width;", {}))
+        self.assertIsNone(bytecode.signature("    method public int read();", {}))
 
     def test_apple_preserves_labels_owners_and_unavailable_symbols(self):
         symbol = {"kind": {"identifier": "swift.method"}, "identifier": {"precise": "usr"},

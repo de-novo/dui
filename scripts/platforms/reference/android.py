@@ -172,9 +172,10 @@ def collect(data, file, javap):
             path = owner.replace("$", ".") + "." + key
             yield fact(("android-" if android else "compose-") + kind, path,
                        owner + "#" + key + ":" + desc, descriptor=desc, modifiers=modifiers)
+        for owner, details in sorted(types.items()):
+            yield fact("android-type" if android else "compose-type",
+                       owner.replace("$", "."), owner, **details)
         if android:
-            for owner, details in sorted(types.items()):
-                yield fact("android-type", owner.replace("$", "."), owner, **details)
             yield from attributes(archive, root, public)
 
 

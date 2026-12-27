@@ -17,6 +17,7 @@ import org.jetbrains.kotlin.metadata.jvm.JvmProtoBuf;
 import org.jetbrains.kotlin.metadata.jvm.deserialization.JvmMemberSignature;
 import org.jetbrains.kotlin.metadata.jvm.deserialization.JvmProtoBufUtil;
 import org.jetbrains.org.objectweb.asm.ClassReader;
+import org.jetbrains.org.objectweb.asm.Opcodes;
 import org.jetbrains.org.objectweb.asm.tree.AnnotationNode;
 import org.jetbrains.org.objectweb.asm.tree.ClassNode;
 
@@ -96,11 +97,25 @@ public final class KotlinInventory {
         return ((List<?>)value).toArray(String[]::new);
     }
 
+    // Keep JVM visibility and synthetic markers separate from Kotlin source
+    // visibility. A public bridge is not another public Kotlin declaration.
+    private static void abi(String owner, String name, String descriptor, int flags, boolean method) {
+        if ((flags & Opcodes.ACC_PUBLIC) == 0) return;
+        System.out.println(String.join("\t", "abi", owner, name + ":" + descriptor,
+            (flags & Opcodes.ACC_SYNTHETIC) != 0 ? "synthetic" : "",
+            method && (flags & Opcodes.ACC_BRIDGE) != 0 ? "bridge" : "",
+            !method && (flags & Opcodes.ACC_ENUM) != 0 ? "enum" : ""));
+    }
+
     private static void read(byte[] bytes) {
         var node = new ClassNode();
         new ClassReader(bytes).accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-        if (node.visibleAnnotations == null) return;
         String owner = node.name.replace('/', '.');
+        if ((node.access & Opcodes.ACC_PUBLIC) != 0) {
+            for (var method : node.methods) abi(owner, method.name, method.desc, method.access, true);
+            for (var field : node.fields) abi(owner, field.name, field.desc, field.access, false);
+        }
+        if (node.visibleAnnotations == null) return;
         for (AnnotationNode annotation : node.visibleAnnotations) {
             if (!annotation.desc.equals("Lkotlin/Metadata;")) continue;
             int kind = 1;
@@ -113,12 +128,19 @@ public final class KotlinInventory {
                     case "d2" -> strings = strings(value);
                 }
             }
+            if (kind == 2 || kind == 4 || kind == 5) {
+                System.out.println("facade\t" + owner + "\t" + kind);
+            }
             if (data.length == 0) continue;
             if (kind == 1) {
                 var pair = JvmProtoBufUtil.readClassDataFrom(data, strings);
                 var info = pair.getSecond();
-                var sdk = new KotlinInventory(owner, access(info.getFlags()), pair.getFirst(), info.getTypeTable());
-                System.out.println("class\t" + owner + "\t" + sdk.ownerAccess);
+                boolean local = pair.getFirst().isLocalClassName(info.getFqName());
+                var sdk = new KotlinInventory(owner, local ? "LOCAL" : access(info.getFlags()),
+                    pair.getFirst(), info.getTypeTable());
+                String typeName = sdk.names.getQualifiedClassName(info.getFqName()).replace('/', '.');
+                System.out.println(String.join("\t", "class", owner, sdk.ownerAccess, typeName,
+                    Flags.CLASS_KIND.get(info.getFlags()).name()));
                 sdk.members(info.getFunctionList(), info.getPropertyList());
                 for (var ctor : info.getConstructorList()) {
                     var id = JvmProtoBufUtil.INSTANCE.getJvmConstructorSignature(ctor, sdk.names, sdk.types);

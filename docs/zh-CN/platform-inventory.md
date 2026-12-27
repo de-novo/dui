@@ -214,6 +214,8 @@ cargo test --locked -p dui-check inventory
 
 Swift 记录区分参数类型、返回类型、泛型约束和可用性。Dart 记录显式类型和参数形式。GTK 记录 C 符号和访问器的双向关系。通过 `relatedDeclarations` 查看同一平台中没有歧义的引用，包括构造函数字段、属性标识符和声明所属的类型。链接不会传递转换或渲染证据。审核不会匹配重复的 Dart 签名和存在歧义的 QML 导出。
 
+对于 Android 和 Compose，按归档文件和二进制名称查找声明 JVM 成员的类型。目录分别记录 JVM 的 `descriptor` 和 Kotlin 源码的 `signature`。嵌套类保留 `$` 分隔符。类型变量或有歧义的嵌套名称可能没有描述符。Compose 在 `declaringClass` 中记录类和文件外观类的元数据，在 `abiFlags` 中记录合成、桥接和枚举标记。仅凭 JVM 公开方法无法确认 Kotlin 源码可访问。源码比对要求 Kotlin 元数据表明声明公开，且源码声明形式匹配。
+
 `summary.json` 区分未匹配的目录项、未分类的 SDK 声明和潜在样式输入。分别记录官方声明、模型值、源码转换、GPUI 渲染、与同平台原始结果直接匹配、回归测试六项证据。编译后的 CSS 值对检查源码路径。原生样本从已解析的事实开始。渲染器示例相符并不能证明某个 API 产生了该值。部分确认和未知均不计入已确认。审查完所有相关输入、值、单位、条件、继承和组合之前，`completeStyleCount` 保持为 null。`registered.json` 仅报告已登记的输入和模型示例。两份清单有重叠，应分别统计。
 
 ## SDK 声明与平台可用性

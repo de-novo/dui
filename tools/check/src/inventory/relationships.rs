@@ -8,6 +8,7 @@ pub struct Relationships {
     // UIKit, AppKit and per-target availability and overloads separate.
     swift: Map<(String, String), Option<String>>,
     fields: Map<(String, String), Option<String>>,
+    jvm_types: Map<(String, String, String), Option<String>>,
     gtk: Map<String, Option<String>>,
     winui: Map<String, Option<String>>,
 }
@@ -28,6 +29,11 @@ fn field(d: &Declaration) -> Option<(String, String)> {
 impl Relationships {
     pub fn observe(&mut self, d: &Declaration) {
         match (d.platform.as_str(), d.kind.as_str()) {
+            ("Compose", "compose-type") | ("Android", "android-type") => remember(
+                &mut self.jvm_types,
+                (d.platform.clone(), d.source.clone(), d.identity.clone()),
+                d,
+            ),
             ("iOS" | "macOS", kind) if kind.starts_with("swift.") => {
                 remember(&mut self.swift, (d.platform.clone(), d.identity.clone()), d);
             }
@@ -53,6 +59,14 @@ impl Relationships {
             }
         };
         match (d.platform.as_str(), d.kind.as_str()) {
+            ("Compose", "compose-ctor" | "compose-method" | "compose-field" | "kotlin-member")
+            | ("Android", "android-ctor" | "android-method" | "android-field") => {
+                if let Some((owner, _)) = d.identity.split_once('#') {
+                    add(self
+                        .jvm_types
+                        .get(&(d.platform.clone(), d.source.clone(), owner.into())));
+                }
+            }
             ("iOS" | "macOS", kind) if kind.starts_with("swift.") => {
                 for k in ["relations", "owners", "declaredTypes", "returns"] {
                     for r in a[k].as_array().into_iter().flatten() {
@@ -97,6 +111,21 @@ impl Relationships {
 mod tests {
     use super::{super::tests::row, Relationships};
     use serde_json::json;
+
+    #[test]
+    fn jvm_owner_requires_archive_and_exact_binary_name() {
+        let mut links = Relationships::default();
+        let method = row("Compose", "compose-method", "a.A.B.f", "a.A$B#f:()I");
+        let owner = row("Compose", "compose-type", "a.A.B", "a.A$B");
+        let mut other = owner.clone();
+        other.source = "other.aar".into();
+        links.observe(&other);
+        links.observe(&row("Compose", "compose-type", "a.A.B", "a.A.B"));
+        links.observe(&row("Android", "android-type", "a.A.B", "a.A$B"));
+        assert!(links.related(&method).is_empty());
+        links.observe(&owner);
+        assert_eq!(links.related(&method), [owner.id].into());
+    }
 
     #[test]
     fn explicit_target_is_local_to_the_receiver_and_edition() {

@@ -129,10 +129,19 @@ pub fn classify(d: &Declaration) -> Decision {
         {
             decide(Role::Value, "static-final-symbol")
         }
-        ("Compose", _) if attr["kotlin"]["public"] == false => {
+        ("Compose", _)
+            if attr["declaringClass"]["public"] == false || attr["kotlin"]["public"] == false =>
+        {
             decide(Role::Excluded, "non-public-kotlin-declaration-or-owner")
         }
+        ("Compose", "compose-type") => decide(Role::Container, "jvm-declaring-type"),
         ("Compose", _) if attr["kotlin"]["public"] == true => modifier(d),
+        ("Compose", "compose-field")
+            if attr["declaringClass"]["public"] == true
+                && attr["abiFlags"] == serde_json::json!(["enum"]) =>
+        {
+            decide(Role::Value, "jvm-enum-constant")
+        }
         ("Compose", "compose-field" | "compose-ctor" | "compose-method") => {
             decide(Role::Unclassified, "jvm-abi-is-not-kotlin-source-identity")
         }
