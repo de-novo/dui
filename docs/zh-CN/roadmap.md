@@ -36,11 +36,13 @@
 1. 评估前固定官方平台版本、全部公开 UI 清单、适用环境与交互路径。为排除项保留依据。禁止为达标排除不支持的功能。
 2. 所有适用输入、状态、单位、默认值、组合与取值类别均须有规则、可运行示例和回归证据。穷举有限集合。对开放值域验证规则、边界与无效输入。分母未知、不支持、占位或缺失观测均阻止通过。
 3. 在真实项目中将待发布 CLI 的全新构建、热更新、布局、绘制、状态重放和无障碍结果与独立平台观测比较。测试前确定容差。未解决失败必须为零，并重新验证已通过的平台。
-4. 在审核后的矩阵、示例和三语文档中注明证据版本。仅在单独评审的变更具备证据缺失即失败的自动检查并取得维护者明确批准后恢复发布。可继续执行不发布的打包验证。
+4. 在审核后的矩阵、示例和三语文档中注明证据版本。批准前验证安装。仅在单独评审的变更具备证据缺失即失败的自动检查并取得维护者明确批准后恢复发布。可继续执行不发布的打包验证。
 
 <a id="v030"></a>
 
 ## v0.3.0 · 网页执行与验证
+
+评分前固定 Web 清单与对比环境（[#2047](https://github.com/de-novo/dui/issues/2047)），包括浏览器引擎差异（[#681](https://github.com/de-novo/dui/issues/681)）。发布判定（[#2046](https://github.com/de-novo/dui/issues/2046)）要求独立审核所有适用用例，并对同一候选版本执行离线安装验证（[#176](https://github.com/de-novo/dui/issues/176)）。演示成功仅证明对应的用例。
 
 先独立推进 [#2037](https://github.com/de-novo/dui/issues/2037) 和 [#2040](https://github.com/de-novo/dui/issues/2040)。将工作进程行为迁入 Rust 前固定输入，对比客户端、服务端结果、失败和资源限制。在 390×844 和 1440×920 验证状态转移（[#1753](https://github.com/de-novo/dui/issues/1753)）、连续保存（[#1931](https://github.com/de-novo/dui/issues/1931)）与桌面和网页输出（[#2039](https://github.com/de-novo/dui/issues/2039)）。报告从保存到绘制的中位数、p95 和遗漏次数。迁移路径必须可脱离外部 Node 运行。证实等价后移除旧实现。
 
@@ -52,7 +54,9 @@
 
 ## v0.4.0 · Flutter 验证与网页回归检查
 
-先确认官方宿主能提供的信息（[#1495](https://github.com/de-novo/dui/issues/1495)），首先把 Flutter 接入发布版 CLI（[#2038](https://github.com/de-novo/dui/issues/2038)）。对照原生输出验证初始状态、交互以及主题或文字缩放变化。须通过 Flutter 全量验证并复验 Web。后续里程碑在 Android Views、Compose、iOS、macOS、React Native、GPUI 复用这些用例。随后逐一验证 GTK、Qt 和 WinUI。单独验证安装（[#176](https://github.com/de-novo/dui/issues/176)）。发布需明确批准。
+最终判定见 [#2048](https://github.com/de-novo/dui/issues/2048)。要求同一提交的 Flutter 完整支持证据与 Web 回归结果。其他待办事项仅在影响已确定的平台要求时阻止发布。
+
+先确认官方宿主能提供的信息（[#1495](https://github.com/de-novo/dui/issues/1495)），首先把 Flutter 接入发布版 CLI（[#2038](https://github.com/de-novo/dui/issues/2038)）。对照原生输出验证初始状态、交互以及主题或文字缩放变化。须通过 Flutter 全量验证并复验 Web。后续里程碑在 Android Views、Compose、iOS、macOS、React Native、GPUI 复用这些用例。随后逐一验证 GTK、Qt 和 WinUI。发布需明确批准。
 
 ## 每次变更的证据
 
