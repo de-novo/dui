@@ -86,7 +86,7 @@ fn run() -> Result {
             independence::check()
         }
         Some("independence") => independence::check(),
-        _ => Err("usage: dui-check version [--published] | style | inventory <input> <output> | rust-policy <base> | web-api <webref-ed> <bcd-data.json> <output> [--fixture | --capture | --reference <file> | --wpt <manifest.json>] | review-inventory <file|-> | matrix [--check] | model | additive | gpui-style [--record] | custom-arrows [--record] | shape-controls [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses".into()),
+        _ => Err(format!("usage: dui-check version [--published] | style | inventory <input> <output> | rust-policy <base> | {} | review-inventory <file|-> | matrix [--check] | model | additive | gpui-style [--record] | custom-arrows [--record] | shape-controls [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses", web_api::USAGE).into()),
     }
 }
 

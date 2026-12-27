@@ -261,6 +261,63 @@ fn literal_document_path_requires_unchanged_content_and_listener_only_routing() 
 }
 
 #[test]
+fn mounted_body_compares_each_visibility_flag_before_and_after_scripts() {
+    for (flags, change, retained) in [
+        ("hidden", "p.hidden = false; p.inert = true", false),
+        ("hidden inert", "p.inert = false", false),
+        ("inert", "p.hidden = true", false),
+        ("inert", "p.setAttribute('aria-hidden', 'true')", false),
+        ("hidden", "p.setAttribute('aria-hidden', 'TRUE')", false),
+        ("aria-hidden=true", "p.inert = true", false),
+        ("hidden=until-found", "void 0", true),
+        ("hidden=until-found", "p.hidden = 'UnTiL-FoUnD'", true),
+        ("hidden=until-found", "p.hidden = true", false),
+        ("hidden=until-found", "p.hidden = false", false),
+        ("hidden=until-found", "p.inert = true", false),
+        (
+            "hidden=until-found inert aria-hidden=true",
+            "p.hidden = 'until-found'; p.setAttribute('aria-hidden', 'TRUE')",
+            true,
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        let project = root.join("static-project");
+        let report = root.join("route.json");
+        let script = format!("const p = document.querySelector('p'); {change}");
+        write_static_fixture(
+            root,
+            &script,
+            &format!(r#"<p {flags}>Keep</p><script src="./site.js"></script>"#),
+        );
+        let (result, _) = run_static_expand_component(
+            root,
+            "index.html#document",
+            &root.join("out.json"),
+            &[
+                "--execute",
+                "--execute-root",
+                project.to_str().expect("root"),
+                "--execute-site-prefix",
+                "/site/v2/",
+                "--execution-report",
+                report.to_str().expect("report"),
+            ],
+        );
+        let details = report_json(&report);
+        assert_eq!(
+            details["routing"]["documentBinding"]["retainedBody"], retained,
+            "{flags} {change}"
+        );
+        assert_eq!(
+            result["execution"]["status"] == "executed",
+            retained,
+            "{flags} {change}"
+        );
+    }
+}
+
+#[test]
 fn static_directory_mount_binds_relative_and_absolute_scripts_before_classification() {
     let directory = tempfile::tempdir().expect("fixture");
     let root = directory.path();

@@ -2,6 +2,12 @@ English | [简体中文](../zh-CN/flutter-audit.md) | [한국어](../ko/flutter-
 
 # Flutter mobile audit
 
+[Themes](flutter-themes.md) · [Theme index](flutter-theme-index.md) · [Color and type](flutter-palette.md) · [Named colors](flutter-swatches.md) · [Media](flutter-environment.md) · [Text scaling](flutter-scaling.md) · [Environment scenarios](flutter-environment-scenarios.md)
+
+[Constructor checks](flutter-checks.md) · [Boundary and exception cases](flutter-guard-cases.md) · [Callable analysis](flutter-callables.md) · [Signature lookup](flutter-signatures.md) · [Callback scenarios](flutter-callback-scenarios.md)
+
+[CLI routes](flutter-routes.md) · [Navigation](flutter-navigation.md) · [Compass](flutter-compass.md) · [Route scenarios](flutter-route-scenarios.md)
+
 [Builds](flutter-builds.md) · [Host limits](flutter-host.md) · [Frame facts](flutter-observations.md) · [Archived evidence](flutter-host-evidence.md) · [Host scenarios](flutter-host-scenarios.md)
 
 [Common model](flutter-model.md) · [Conversion](flutter-conversion.md) · [Rust decisions](flutter-migration.md) · [Evidence traces](flutter-traces.md)

@@ -56,6 +56,20 @@ cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" 
 
 Use `realms.jsonl` to trace a declaration through partial definitions and mixins to its host and [global interface](https://webidl.spec.whatwg.org/#Global). Inspect the [exposure set](https://webidl.spec.whatwg.org/#Exposed), `SecureContext` and `CrossOriginIsolated` separately for each path. A null global, missing receiver or conflicting condition remains unresolved. The `realms` section of `summary.json` lists conflicts and reconciles the source links in `window.json`. Only Window has runtime observations in this fixture.
 
+Read `globals.jsonl` for the property checks each environment still needs. A row identifies a global, receiver, placement and property. Follow `paths` back to `realms.jsonl` and the source records for each declaration, overload and inclusion. Keep their exposure and context conditions separate. `windowProbe` links a matching Window location to its existing index. A null index supplies no Window observation. See `realms.byGlobal` in `summary.json` for the counts, including unresolved paths.
+
+The pinned command above produces 31,065 locations in 10 environments, including 11,167 on Window. Of 19,898 checks outside Window, 607 have no matching Window location. They represent 388 distinct locations when grouped across globals. Check individual members even on shared interfaces. For example, `FileSystemFileHandle.createSyncAccessHandle` and `MediaSource.handle` need a dedicated worker.
+
+Inspect `derivedReceivers` on instance rows for inherited [unforgeable properties](https://webidl.spec.whatwg.org/#LegacyUnforgeable). These 206 additional checks need a specific instance, including 100 outside Window and 52 requiring a secure context. `originWindowProbe` identifies the declaring location only. Acquiring the derived instance and checking its own descriptor remain separate work. These counts do not establish runtime behavior or a support denominator.
+
+Run this check on the pinned index to find the two worker members on shared interfaces. The last column gives the zero-based row in `realms.jsonl`. Expect `FileSystemFileHandle` at 8417 and `MediaSource` at 13245, both on the prototype. Review the 18 conflicting paths in `realms.constraints` separately.
+
+```sh
+jq -r 'select(.global == "DedicatedWorkerGlobalScope" and .windowProbe == null and
+  (.name == "createSyncAccessHandle" or .name == "handle")) |
+  [.receiver, .name, .place, .paths[0].realmRow] | @tsv' "$base/index/globals.jsonl"
+```
+
 To compare specification directories with Web Platform Tests, obtain the [pinned manifest](../../scripts/platforms/reference/web-platform-tests.v1.json). The offline command verifies the decoded JSON digest and reads metadata only.
 
 ```sh
@@ -67,6 +81,20 @@ cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" 
 ```
 
 `wpt-sources.jsonl` preserves the source path, Git object ID, item type, ordered URLs and the specification IDs that include or exclude that file. Match entire directory components, apply exclusions per specification and retain files without a match. Generated variants and query strings identify distinct items. Support files and reference edges add no test items. `wpt-summary.json` records the counts, unlinked items, missing paths and other repositories. Its association digest hashes sorted, distinct UTF-8 records of `spec ID`, type, source and root-relative URL separated by NUL and terminated by LF. These links establish neither applicability nor a test result.
+
+To execute the [reviewed Window selection](../../scripts/platforms/reference/web-window-tests.v1.json), keep `base` and `wpt` from the preceding commands. Fetch the harness and 11 URL parameter tests into a local directory with `curl` and `jq`. The [Rust replay](../../tools/check/src/web_api/wpt/replay.rs) runs offline with cached dependencies and Node on `PATH`. It checks the files and manifest routes, then runs `dui map` and `dui expand --execute` at 390×844 and 1440×920. Build `dui` and `dui-check` together with the same Cargo target and profile. The checker uses the CLI next to its own executable. Each expansion runs with its execution and resource caches disabled.
+
+```sh
+plan=scripts/platforms/reference/web-window-tests.v1.json
+for file in resources/testharness.js $(jq -r '.tests | keys[]' "$plan"); do
+  curl -fsSL --create-dirs "https://raw.githubusercontent.com/web-platform-tests/wpt/$wpt/$file" -o "$base/wpt-input/$file" || exit 1
+done
+npm ci --no-audit --no-fund
+cargo build --locked -p dui -p dui-check
+cargo run --locked --offline -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/wpt-window" --wpt "$base/manifest.json" --run-window "$base/wpt-input"
+```
+
+Read `wpt-window.json` for the CLI version and hash, inputs, host, viewports and subtest results. The harness must finish and report the 98 expected subtests at each size. The CLI must report an agreeing second execution with no verification warning. The saved report, its metrics and the CLI summary must agree. Check the model for the same URL, served directory and deterministic inputs. Any unexpected execution diagnostic invalidates the run. Duplicate JSON keys invalidate the evidence. The ordered names, statuses and diagnostics in the execution tree must match the materialized model. A failing subtest or inconclusive run returns a nonzero exit code. Inspect the corresponding artifact directory before retrying in a fresh directory. The metadata count in `wpt-summary.json` stays at zero executions. The 11 [dedicated worker routes](https://github.com/de-novo/dui/issues/2078) remain unmeasured. Window results alone cannot qualify an API.
 
 `params.pair-realm` exercises inner sequences of lengths 0, 1, 2 and 3. For invalid lengths, compare the exception name, constructor, prototype and `instanceof` result against the page's `TypeError`. Check the valid sequence independently. `url.opaque-query` records the path before and after deleting the last query entry and the resulting URL, with and without a fragment. Use the [URL Standard](https://url.spec.whatwg.org/#urlsearchparams) to investigate engine differences. A majority vote cannot decide conformance.
 

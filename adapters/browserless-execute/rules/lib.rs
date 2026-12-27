@@ -7,6 +7,8 @@ mod canvas;
 mod clock;
 mod opacity;
 pub mod params;
+mod protocol;
+pub mod reflection;
 
 use std::cell::RefCell;
 
@@ -143,6 +145,16 @@ pub extern "C" fn dui_params(state: u32, fact: u32, length: u32) -> u32 {
     params::step(state, fact, length)
 }
 
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_reflect(operation: u32, kind: u32, number: f64, length: usize) -> u32 {
+    TEXT.with_borrow(|bytes| reflection::step(operation, kind, number, bytes.get(..length)))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_mounted_flags(hidden: u32, inert: bool, aria_length: usize) -> u32 {
+    TEXT.with_borrow(|bytes| reflection::mounted_flags(hidden, inert, bytes.get(..aria_length)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -158,6 +170,23 @@ mod tests {
         let next = dui_params(entry, codes["ABSENT"], 1);
         assert_eq!(next & codes["ACTION"], codes["NEXT"]);
         assert_eq!(next & codes["MALFORMED"], codes["MALFORMED"]);
+    }
+
+    #[test]
+    fn exported_reflection_uses_the_declared_length_and_generated_codes() {
+        let codes: std::collections::BTreeMap<_, _> = reflection::CODES.iter().copied().collect();
+        assert_eq!(codes.len(), reflection::CODES.len());
+        let key = reflection::KEYWORD.as_bytes();
+        TEXT.with_borrow_mut(|bytes| bytes[..key.len()].copy_from_slice(key));
+        let write = |op, length| dui_reflect(op, codes["TEXT"], 0., length);
+        assert_eq!(write(codes["READ_HIDDEN"], key.len()), codes["UNTIL_FOUND"]);
+        assert_eq!(
+            write(codes["WRITE_HIDDEN"], key.len() - 1),
+            codes["PRESENT"]
+        );
+        assert_eq!(write(codes["WRITE_HIDDEN"], BYTES + 1), codes["PRESENT"]);
+        assert_eq!(write(codes["WRITE_BOOLEAN"], 0), codes["ABSENT"]);
+        assert_eq!(write(codes["READ_BOOLEAN"], 0), codes["PRESENT"]);
     }
 
     #[test]

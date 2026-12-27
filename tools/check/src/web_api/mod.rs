@@ -94,11 +94,13 @@ enum Mode<'a> {
     Fixture,
     Capture,
     Reference(&'a Path),
-    Wpt(&'a Path),
+    Wpt(&'a Path, Option<&'a Path>),
 }
 
+pub(super) const USAGE: &str = "web-api <webref-ed> <bcd-data.json> <output> [--fixture | --capture | --reference <file> | --wpt <manifest.json> [--run-window <wpt-root>]]";
+
 pub fn run(args: &[String]) -> Result {
-    let usage = "usage: dui-check web-api <webref-ed> <bcd-data.json> <output> [--fixture | --capture | --reference <file> | --wpt <manifest.json>]";
+    let usage = format!("usage: dui-check {USAGE}");
     let [root, bcd, output, flags @ ..] = args else {
         return Err(usage.into());
     };
@@ -106,7 +108,10 @@ pub fn run(args: &[String]) -> Result {
         [] => Mode::Index,
         [flag] if flag == "--fixture" => Mode::Fixture,
         [flag] if flag == "--capture" => Mode::Capture,
-        [flag, file] if flag == "--wpt" => Mode::Wpt(Path::new(file)),
+        [flag, file] if flag == "--wpt" => Mode::Wpt(Path::new(file), None),
+        [flag, file, run, checkout] if flag == "--wpt" && run == "--run-window" => {
+            Mode::Wpt(Path::new(file), Some(Path::new(checkout)))
+        }
         [flag, file] if flag == "--reference" => Mode::Reference(Path::new(file)),
         _ => return Err(usage.into()),
     };
@@ -138,10 +143,12 @@ pub fn run(args: &[String]) -> Result {
         return Err("unexpected browser-compat-data edition".into());
     }
     inventory.compatibility(&data, "", "")?;
+    drop((data, bytes));
     let probes = bindings.probes()?;
+    drop(bindings);
     let cases = cases::resolve(cases::MANIFEST, &probes)?;
     let (realm_rows, realm_summary) = realms::index(&inventory, &probes)?;
-    let tests = if let Mode::Wpt(path) = mode {
+    let tests = if let Mode::Wpt(path, _) = mode {
         Some(wpt::index(&inventory, &fs::read(path)?)?)
     } else {
         None
@@ -165,6 +172,8 @@ pub fn run(args: &[String]) -> Result {
     fs::create_dir(output)?;
     write_lines(&output.join("inventory.jsonl"), inventory.rows.values())?;
     write_lines(&output.join("realms.jsonl"), realm_rows.iter())?;
+    write_lines(&output.join("globals.jsonl"), realm_rows.globals.iter())?;
+    drop((inventory, realm_rows));
     fs::write(
         output.join("sources.json"),
         serde_json::to_vec_pretty(&files)?,
@@ -180,14 +189,17 @@ pub fn run(args: &[String]) -> Result {
     )?;
     let result = match mode {
         Mode::Index => summary,
-        Mode::Wpt(_) => {
+        Mode::Wpt(_, checkout) => {
             let (sources, report) = tests.ok_or("missing WPT results")?;
             write_lines(&output.join("wpt-sources.jsonl"), sources.iter())?;
             fs::write(
                 output.join("wpt-summary.json"),
                 serde_json::to_vec_pretty(&report)?,
             )?;
-            report
+            match checkout {
+                Some(root) => wpt::run(&sources, root, output)?,
+                None => report,
+            }
         }
         Mode::Fixture => capture::fixture(output, &probes)?,
         Mode::Capture => capture::run(output, &probes, &cases, None)?,
