@@ -329,6 +329,17 @@ pub(super) fn property_text(
         return Ok(Some(raw.to_owned()));
     }
     match substitute_vars(raw, ctx, &mut BTreeSet::new(), 0) {
+        // The substitution has already won. A provably invalid counter
+        // list computes to none and cannot revive an earlier declaration.
+        Substitution::Value { text, .. }
+            if matches!(
+                property,
+                "counter-reset" | "counter-increment" | "counter-set"
+            ) && (css_token_stream_empty(&text)
+                || dui_css::grammar::invalid_at_parse_time(property, &text)) =>
+        {
+            Ok(Some("unset".to_owned()))
+        }
         Substitution::Value { text, .. } => Ok(Some(text)),
         Substitution::Invalid => Ok(Some("unset".to_owned())),
         Substitution::Unknown => Err(unproven()),

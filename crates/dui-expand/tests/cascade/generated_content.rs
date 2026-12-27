@@ -1,5 +1,6 @@
 //! Generated boxes, first letters and first lines.
 
+mod counters;
 use crate::support::cases::expand;
 use crate::support::rules::{generated_source, unbounded_unknown_sheet, with_unknown_sheets};
 use crate::support::values::{px, style_value, target};
