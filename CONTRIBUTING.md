@@ -97,10 +97,10 @@ project board, PRs, merge conditions, and approvals) is defined in
 | --- | --- |
 | State combinations, representative data, verification criteria | [dui-core](crates/dui-core/src) |
 | CLI, MCP, browser sessions, result files, replay | [dui](crates/dui/src) |
-| Compiler queries, Vite instrumentation, code that runs in the browser | [TypeScript adapters](adapters) |
+| Official compiler and host entry points | [Adapters](adapters) |
 | Meaning of a framework’s imported symbols | [Rule pack](rules/web.json) and its [schema](rules/schema.json) |
 
-Keep planning and verification deterministic. The shell owns compiler processes, files, and browser sessions. The [ports](crates/dui/src/ports.rs) define the contracts between the shell and its adapters. Write first-party browser and Node code in TypeScript 7.
+Keep planning and verification deterministic. The shell owns compiler processes, files, and browser sessions. The [ports](crates/dui-ports/src/lib.rs) define the contracts between the shell and its adapters. Implement product decisions and tools in Rust. Use TypeScript only at boundaries that require JavaScript. Do not add `.mjs` files. Start with the [runtime contract](docs/en/roadmap.md).
 
 ## Changing analysis or capture
 
@@ -113,7 +113,7 @@ Keep application routes, data samples, and selectors in the capture manifest or 
 Edit [dependency-catalog.json](dependency-catalog.json) to update an npm library or tool.
 Run `npm run deps:sync` from the root with Node 26, then commit the changed manifests
 and lockfiles together. New direct dependencies need a catalog entry and a declaration
-in the consuming package. The root, canvas, and fixtures each support a standalone
+in the consuming package. The root and fixture packages with their own lockfiles support a standalone
 `npm ci`. To install updated versions locally, run `npm ci` in each affected package.
 
 Declare Rust dependencies in the root `Cargo.toml` under `[workspace.dependencies]`.

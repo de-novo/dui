@@ -26,7 +26,7 @@ The [Pages build](../../scripts/build-pages-demo.mts) maps the TSX Workspace, HT
 
 `dui open [RUN_DIR...]` serves saved runs on loopback HTTP. Without paths it lists the local archive. Use `--no-browser` (also `--no-open`) or `dui serve` to print the URL without opening a browser. The server starts no renderer. The viewer runs in the browser that visits the URL.
 
-Use `--viewer gpui` (default) or `--viewer canvas`. The flag overrides `DUI_VIEWER`. GPUI selection checks `DUI_GPUI_WEB_DIR`, then `gpui-web` beside the executable, then `adapters/render-gpui/target/web` for a binary under the checkout’s `target/<profile>`, then the embedded GPUI bundle. A runtime bundle needs `index.html` and a top-level `.wasm` file. Use a trusted build directory because its scripts run with access to the local viewer APIs. The server rejects traversal and symlinks outside that directory. It serves HTML with `Cache-Control: no-store` and WebAssembly with `application/wasm`. Release builds (`DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer. `apps/canvas` has been removed, so no build embeds a Canvas viewer: `--viewer canvas` returns an error, and a build with no embedded or discovered GPUI bundle reports that no viewer assets are available until `DUI_GPUI_WEB_DIR` points to a built bundle. See the [GPUI build instructions](render-gpui.md#serve-a-saved-run).
+Use `--viewer gpui`. The flag overrides `DUI_VIEWER`. GPUI selection checks `DUI_GPUI_WEB_DIR`, then `gpui-web` beside the executable, then `adapters/render-gpui/target/web` for a binary under the checkout’s `target/<profile>`, then the embedded GPUI bundle. A runtime bundle needs `index.html` and a top-level `.wasm` file. Use a trusted build directory because its scripts run with access to the local viewer APIs. The server rejects traversal and symlinks outside that directory. It serves HTML with `Cache-Control: no-store` and WebAssembly with `application/wasm`. Release builds (`DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer. `apps/canvas` has been removed, so no build embeds a Canvas viewer: `--viewer canvas` returns an error, and a build with no embedded or discovered GPUI bundle reports that no viewer assets are available until `DUI_GPUI_WEB_DIR` points to a built bundle. See the [GPUI build instructions](render-gpui.md#serve-a-saved-run).
 
 On desktop, `dui desktop` (`apps/desktop`) draws `expanded-model.json` through the same GPUI [card](render-gpui.md#one-card-for-every-viewer) as the map viewer and `draw-models`, falling back to `source-model.json` when an expanded model is absent. Only the cards inside the window are built. Captured PNGs stay optional verification evidence only.
 
@@ -505,37 +505,7 @@ Each card is scoped to its project, source file and qualified entry. A missing s
 
 ## 2. Modules and dependencies
 
-The tree below records the removed React viewer (`apps/canvas`, removed in [#1611](https://github.com/de-novo/dui/issues/1611)). The GPUI viewer lives in `adapters/render-gpui` (WebAssembly) and `apps/desktop` (native).
-
-```text
-apps/canvas/src/
-  routes/                        # TanStack Start
-  features/{history,map,inspector}/
-  model/                         # selection, records, projections
-  data/                          # HTTP, archive decoding, session client
-  components/ui/                 # shadcn/ui primitives
-  styles/                        # shared Tailwind tokens
-packages/schemas/                # archive and session JSON Schemas
-```
-
-Routes compose features and validate URL parameters. Features import the shared model and UI primitives. Features communicate through selection or typed callbacks. The model contains pure functions and immutable values. It imports neither React nor I/O code. Only the map translates records into `@de-novo/canvas` nodes and edges. Load the map and inspector when first opened. Scope generated shadcn/ui code and theme tokens to the viewer.
-
-Rust owns verification, coverage and archive writes. CLI and MCP invoke the same application operations. The local HTTP adapter delivers viewer data. Keep these shell responsibilities in `crates/dui` until the workspace split described in the core architecture. Preserve the three existing ports. Implement a feature module when its first caller lands.
-
-### 2.1 Clean Architecture boundaries
-
-Organize each change around the policy it affects. Source dependencies point inward. Execution can call outward through a port owned by the inner contract.
-
-| Boundary | Owns | Permitted dependencies |
-|---|---|---|
-| Domain | Typed observations, cell verdicts and session decisions. The same inputs produce the same result. | Pure values and functions in `dui-core`. |
-| Application | The inspect, edit and save use cases. Order commands, invoke ports, feed observations back to the domain and return a typed outcome. | Domain and the `TypeOracle`, `Host` and `Renderer` contracts. |
-| Adapters and wiring | CLI/MCP/HTTP translate inputs and errors. Compiler and Chromium adapters collect facts. The binary entry point supplies concrete implementations. | Application or port contracts, domain values and the adapter's own tools. |
-| Browser presentation | URL selection, view models and controls. Route loaders read through `data/`; components receive model values and callbacks. | `data/` decodes wire types into `model/`; `features/` renders the model. The model imports neither layer. |
-
-**Trace one edit.** CLI or MCP decodes a request into the same edit command. The use case asks the domain to decide. A stale revision produces a conflict and zero renderer calls. An accepted edit yields an effect. The application runs it through the renderer port, converts its observation into domain values and returns the verdict. Only the transport adapter maps the conflict to its protocol. Test the refusal with an in-memory renderer and the verdict with plain observations.
-
-**Migration seam.** The screen-assertion decision lives in the shared verifier: adapters serialize the route-specific source-model fact and browser observation as JSON at the boundary, and `dui-core` decides whether the evidence proves the capture. A canvas node, CDP response or HTTP status must never become a domain input. Keep CLI and MCP results compatible. Keep ordinary functions for pure work; introduce a trait only at an established port.
+The web viewer loads the GPUI WebAssembly bundle. Desktop uses the native GPUI entry. Both consume model geometry from `dui-layout`. Verify each entry independently. See the [runtime contract](roadmap.md).
 
 ## 3. Data and navigation
 

@@ -1,3 +1,5 @@
+> Optional reference only. The default viewer uses GPUI. See the [runtime contract](roadmap.md).
+
 # Linux GTK renderer (dui 0.4)
 
 English | [简体中文](../zh-CN/render-linux-gtk.md) | [한국어](../ko/render-linux-gtk.md)

@@ -70,7 +70,7 @@ Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedM
 
 `dui open [RUN_DIR...]` 通过回环 HTTP 提供已保存的运行。省略路径时列出本地归档。使用 `--no-browser`（或 `--no-open`）或 `dui serve` 可只打印 URL 而不打开浏览器。服务器不启动任何渲染器，查看器在访问该 URL 的浏览器中运行。
 
-使用 `--viewer gpui`（默认）或 `--viewer canvas`。命令行参数优先于 `DUI_VIEWER`。选择 GPUI 时依次检查 `DUI_GPUI_WEB_DIR`、可执行文件旁的 `gpui-web`、检出目录 `target/<profile>` 下二进制对应的 `adapters/render-gpui/target/web`，以及内嵌的 GPUI 包。运行时包必须包含 `index.html` 和顶层 `.wasm` 文件。由于其中脚本可访问本地查看器 API，请只使用受信任的构建目录。服务器拒绝目录遍历及指向该目录外部的符号链接，并以 `Cache-Control: no-store` 提供 HTML、以 `application/wasm` 提供 WebAssembly。发行构建（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器。`apps/canvas` 已删除，因此任何构建都不再嵌入 Canvas 查看器：`--viewer canvas` 会返回错误；没有内嵌或可发现的 GPUI 包的构建会报告没有可用的查看器资源，直到 `DUI_GPUI_WEB_DIR` 指向已构建的包。参见[GPUI 构建说明](render-gpui.md#serve-a-saved-run)。
+使用 `--viewer gpui`。命令行参数优先于 `DUI_VIEWER`。选择 GPUI 时依次检查 `DUI_GPUI_WEB_DIR`、可执行文件旁的 `gpui-web`、检出目录 `target/<profile>` 下二进制对应的 `adapters/render-gpui/target/web`，以及内嵌的 GPUI 包。运行时包必须包含 `index.html` 和顶层 `.wasm` 文件。由于其中脚本可访问本地查看器 API，请只使用受信任的构建目录。服务器拒绝目录遍历及指向该目录外部的符号链接，并以 `Cache-Control: no-store` 提供 HTML、以 `application/wasm` 提供 WebAssembly。发行构建（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器。`apps/canvas` 已删除，因此任何构建都不再嵌入 Canvas 查看器：`--viewer canvas` 会返回错误；没有内嵌或可发现的 GPUI 包的构建会报告没有可用的查看器资源，直到 `DUI_GPUI_WEB_DIR` 指向已构建的包。参见[GPUI 构建说明](render-gpui.md#serve-a-saved-run)。
 
 在桌面端，`dui desktop`（`apps/desktop`）使用共享 `dui-layout` 多根几何与 GPUI 绘制器渲染 `expanded-model.json`，缺少展开模型时回退到 `source-model.json`。捕获 PNG 仅作为可选验证证据保留。
 
@@ -487,37 +487,7 @@ GitHub 的 **Compare base and head captures** 检查在 PR 打开或更新时运
 
 ## 2. 模块与依赖
 
-下面的目录树记录已删除的 React 查看器（`apps/canvas`，已在 [#1611](https://github.com/de-novo/dui/issues/1611) 中删除）。GPUI 查看器位于 `adapters/render-gpui`（WebAssembly）和 `apps/desktop`（原生）。
-
-```text
-apps/canvas/src/
-  routes/                        # TanStack Start
-  features/{history,map,inspector}/
-  model/                         # selection, records, projections
-  data/                          # HTTP, archive decoding, session client
-  components/ui/                 # shadcn/ui primitives
-  styles/                        # shared Tailwind tokens
-packages/schemas/                # archive and session JSON Schemas
-```
-
-路由组合功能并校验 URL 参数。功能模块依赖共享模型和基础控件，通过选择项或带类型的回调通信。模型只含纯函数与不可变值，不依赖 React 或 I/O。只有地图把记录转换为 `@de-novo/canvas` 节点和边。首次打开时加载地图与详情模块。生成的 shadcn/ui 代码和主题变量仅用于查看器。
-
-Rust 负责验证、覆盖率和归档写入。CLI 与 MCP 调用相同的应用操作。本地 HTTP 适配器向查看器提供数据。在核心架构规划的 crate 拆分之前，这些外层职责放在 `crates/dui`。保留已有的三个端口。功能有了第一个调用方时才创建模块。
-
-### 2.1 整洁架构边界
-
-按规则的归属组织变更。源码依赖指向内层。运行时需要外部工具时，通过内层定义的端口调用。
-
-| 边界 | 职责 | 允许的依赖 |
-|---|---|---|
-| 领域 | 带类型的观测值、格子判定与会话决策。相同输入产生相同结果。 | `dui-core` 内的纯值和函数。 |
-| 应用 | 查询、编辑和保存用例。协调命令顺序，调用端口，把观测值交给领域，返回带类型的结果。 | 领域及 `TypeOracle`、`Host`、`Renderer` 契约。 |
-| 适配与组装 | CLI、MCP、HTTP 转换输入及错误。编译器和 Chromium 适配器收集证据。二进制入口连接具体实现。 | 应用或端口契约、领域值及各适配器所用的工具。 |
-| 浏览器呈现 | URL 选择、视图模型和控件。路由加载器通过 `data/` 读取，组件接收模型值和回调。 | `data/` 将传输类型转为 `model/` 的值，`features/` 呈现模型。模型不依赖这两层。 |
-
-**一次编辑的路径。** CLI 和 MCP 将请求解码为同一个编辑命令。用例请求领域作出决策。过期修订号返回冲突，对渲染器的调用为零。获准的编辑产生待执行的效果。应用通过渲染端口执行，将观测结果转换为领域值后返回判定。仅由传输适配器将冲突映射为相应协议错误。用内存渲染器测试拒绝路径，用普通观测值测试判定。
-
-**迁移位置。** 当前 `ports.rs` 传递 JSON 值，`analysis.rs` 在核心验证结束后补充 `missing-screen-assertion`。实现实时验证时，将该判定移入共享验证器，在适配边界转换有关 JSON 字段。保持 CLI 和 MCP 结果兼容。领域输入不得包含 canvas 节点、CDP 响应或 HTTP 状态码。纯操作使用普通函数，trait 仅用于已有端口边界。
+网页查看器加载 GPUI WebAssembly 包，桌面端使用原生 GPUI 入口。两者均使用 `dui-layout` 计算的模型坐标。分别验证两个入口。参见[运行约定](roadmap.md)。
 
 ## 3. 数据与导航
 

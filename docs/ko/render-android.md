@@ -1,3 +1,5 @@
+> 선택적 비교 검증용 문서다. 기본 뷰어는 GPUI를 사용한다. [실행 계약](roadmap.md)을 따른다.
+
 [English](../en/render-android.md) | [简体中文](../zh-CN/render-android.md) | 한국어
 
 > **오래된 번역 안내**: 영어판에 Android shared-layout rollout 세부 내용이 추가되었지만 이 번역은 아직 동기화되지 않았다. [영어 원문](../en/render-android.md)을 기준으로 한다.

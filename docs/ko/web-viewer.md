@@ -70,7 +70,7 @@
 
 `dui open [RUN_DIR...]`은 저장된 실행을 루프백 HTTP로 제공한다. 경로를 생략하면 로컬 아카이브 목록을 표시한다. 브라우저를 열지 않고 URL만 출력하려면 `--no-browser`(또는 `--no-open`)나 `dui serve`를 사용한다. 서버는 렌더러를 시작하지 않는다. 뷰어는 URL을 연 브라우저 안에서 실행된다.
 
-`--viewer gpui`(기본값) 또는 `--viewer canvas`를 사용한다. 이 플래그는 `DUI_VIEWER`보다 우선한다. GPUI 선택은 `DUI_GPUI_WEB_DIR`, 실행 파일 옆의 `gpui-web`, 체크아웃의 `target/<profile>` 아래 바이너리의 경우 `adapters/render-gpui/target/web`, 마지막으로 내장 GPUI 번들 순으로 확인한다. 런타임 번들에는 `index.html`과 최상위 `.wasm` 파일이 필요하다. 스크립트가 로컬 뷰어 API에 접근하므로 신뢰할 수 있는 빌드 디렉터리를 사용해야 한다. 서버는 해당 디렉터리 밖으로 벗어나는 경로 탐색과 심볼릭 링크를 거부한다. HTML은 `Cache-Control: no-store`로, WebAssembly는 `application/wasm`으로 제공한다. 릴리스 빌드(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장한다. `apps/canvas`는 삭제되었으므로 어떤 빌드도 Canvas 뷰어를 내장하지 않는다. `--viewer canvas`는 오류를 반환하고, 내장되거나 발견된 GPUI 번들이 없는 빌드는 `DUI_GPUI_WEB_DIR`이 빌드된 번들을 가리킬 때까지 사용할 수 있는 뷰어 자산이 없다고 알린다. [GPUI 빌드 안내](render-gpui.md#serve-a-saved-run)를 본다.
+`--viewer gpui`를 사용한다. 이 플래그는 `DUI_VIEWER`보다 우선한다. GPUI 선택은 `DUI_GPUI_WEB_DIR`, 실행 파일 옆의 `gpui-web`, 체크아웃의 `target/<profile>` 아래 바이너리의 경우 `adapters/render-gpui/target/web`, 마지막으로 내장 GPUI 번들 순으로 확인한다. 런타임 번들에는 `index.html`과 최상위 `.wasm` 파일이 필요하다. 스크립트가 로컬 뷰어 API에 접근하므로 신뢰할 수 있는 빌드 디렉터리를 사용해야 한다. 서버는 해당 디렉터리 밖으로 벗어나는 경로 탐색과 심볼릭 링크를 거부한다. HTML은 `Cache-Control: no-store`로, WebAssembly는 `application/wasm`으로 제공한다. 릴리스 빌드(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장한다. `apps/canvas`는 삭제되었으므로 어떤 빌드도 Canvas 뷰어를 내장하지 않는다. `--viewer canvas`는 오류를 반환하고, 내장되거나 발견된 GPUI 번들이 없는 빌드는 `DUI_GPUI_WEB_DIR`이 빌드된 번들을 가리킬 때까지 사용할 수 있는 뷰어 자산이 없다고 알린다. [GPUI 빌드 안내](render-gpui.md#serve-a-saved-run)를 본다.
 
 데스크톱에서는 `dui desktop`(`apps/desktop`)이 공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json`을 렌더링하며, 확장 모델이 없으면 `source-model.json`으로 폴백한다. 캡처 PNG는 선택적 검증 증거로만 남는다.
 
@@ -487,37 +487,7 @@ GitHub의 **Compare base and head captures** 검사는 PR이 열리거나 갱신
 
 ## 2. 모듈과 의존 방향
 
-아래 트리는 삭제된 React 뷰어(`apps/canvas`, [#1611](https://github.com/de-novo/dui/issues/1611)에서 삭제)를 기록한다. GPUI 뷰어는 `adapters/render-gpui`(WebAssembly)와 `apps/desktop`(네이티브)에 있다.
-
-```text
-apps/canvas/src/
-  routes/                        # TanStack Start
-  features/{history,map,inspector}/
-  model/                         # selection, records, projections
-  data/                          # HTTP, archive decoding, session client
-  components/ui/                 # shadcn/ui primitives
-  styles/                        # shared Tailwind tokens
-packages/schemas/                # archive and session JSON Schemas
-```
-
-라우트는 기능을 조립하고 URL 매개변수를 검사한다. 기능은 공통 모델과 UI 기본 요소를 가져오며, 선택 항목이나 타입이 정해진 콜백으로 통신한다. 모델은 순수 함수와 불변 값으로 구성하며 React와 I/O에 의존하지 않는다. 기록을 `@de-novo/canvas`의 노드와 선으로 바꾸는 곳은 지도뿐이다. 지도와 상세 보기는 처음 열 때 로드한다. 생성된 shadcn/ui 코드와 테마 토큰은 뷰어 안에 둔다.
-
-Rust가 검증, 커버리지 계산, 기록 저장을 맡는다. CLI와 MCP는 같은 작업 함수를 호출한다. 로컬 HTTP 어댑터는 뷰어에 데이터를 전달한다. 코어 아키텍처에 정한 크레이트 분리 전까지 이 책임은 `crates/dui`에 둔다. 기존 포트 세 개를 유지한다. 기능 모듈은 첫 사용처를 구현할 때 만든다.
-
-### 2.1 클린 아키텍처 경계
-
-변경하려는 규칙의 소유자부터 정한다. 소스 코드의 의존 방향은 안쪽을 향한다. 실행 중 바깥 도구가 필요하면 안쪽에서 정한 포트를 통해 호출한다.
-
-| 경계 | 맡는 일 | 허용하는 의존성 |
-|---|---|---|
-| 도메인 | 타입이 있는 관측값, 칸 판정, 세션 결정. 같은 입력은 같은 결과를 낸다. | `dui-core`의 순수 값과 함수. |
-| 애플리케이션 | 조회·편집·저장 유스케이스. 명령 순서를 정하고 포트를 호출한 뒤 관측값을 도메인에 넘겨 타입이 있는 결과를 반환한다. | 도메인과 `TypeOracle`, `Host`, `Renderer` 계약. |
-| 어댑터와 조립 | CLI·MCP·HTTP가 입력과 오류를 변환한다. 컴파일러와 Chromium 어댑터가 근거를 수집한다. 바이너리 진입점이 구체 구현을 연결한다. | 애플리케이션 또는 포트 계약, 도메인 값, 각 어댑터가 사용하는 도구. |
-| 브라우저 표현 | URL 선택, 화면 모델, 조작 요소. 라우트 로더는 `data/`를 통해 읽고 컴포넌트는 모델 값과 콜백을 받는다. | `data/`는 전송 타입을 `model/` 값으로 바꾸고 `features/`는 그 값을 그린다. 모델은 양쪽에 의존하지 않는다. |
-
-**편집 한 건의 흐름.** CLI와 MCP는 요청을 같은 편집 명령으로 바꾼다. 유스케이스가 도메인에 판단을 요청한다. 오래된 변경 번호는 충돌로 끝나며 렌더러 호출은 0회다. 허용된 편집은 실행할 효과를 낸다. 애플리케이션이 렌더러 포트로 실행하고 관측 결과를 도메인 값으로 바꿔 판정을 반환한다. 충돌을 각 프로토콜의 오류로 바꾸는 곳은 전송 어댑터다. 거절 경로는 메모리 렌더러로, 판정은 관측값만 넣어 테스트한다.
-
-**기존 코드 이행 지점.** 현재 `ports.rs`는 JSON 값을 전달하고 `analysis.rs`는 코어 검증이 끝난 뒤 `missing-screen-assertion`을 추가한다. 라이브 검증 구현 시 이 판정을 공통 검증기로 옮기고 해당 JSON 필드는 어댑터 경계에서 변환한다. CLI와 MCP의 기존 결과는 호환되게 유지한다. canvas 노드, CDP 응답, HTTP 상태 코드는 도메인 입력으로 쓰지 않는다. 순수 작업은 일반 함수로 두고 trait은 기존 포트 경계에서만 사용한다.
+웹 뷰어는 GPUI WebAssembly 번들을 불러오고 데스크톱은 네이티브 GPUI 진입점을 사용한다. 양쪽 모두 `dui-layout`이 계산한 모델 좌표를 사용한다. 각 경로를 따로 검증한다. [실행 계약](roadmap.md)을 참고한다.
 
 ## 3. 데이터와 탐색
 

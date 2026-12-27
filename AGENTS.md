@@ -1,26 +1,33 @@
 # AGENTS.md
 
 Entry point for AI coding agents (and humans) working on `de-novo/dui`. Read this first, then follow the links.
-Updated: 2026-11-27 · Stage: v0.2.0 workspace crates (`dui-core`, `dui-css`, `dui-ports`, `dui-storage`, `dui-app`, `dui`) & fact-only core ready · Next goal: the [default pipeline](docs/en/roadmap.md#default-pipeline) (AST model, approximate renderer)
+Start with [the runtime contract and acceptance plan](docs/en/roadmap.md). It distinguishes current behavior from migration targets. Check the code and tests before claiming support. Old issue bodies, closed plans and release notes describe their own revisions.
 
 ## Mission
 
-dui reads existing UI code, reassembles screens, relations, slots, declared state, item schemas, and styles into a versioned model, and draws them with its own approximate renderer. Official compilers may refine types. Official-engine captures are optional pixel verification, never the default path. AI agents drive it through the `dui` CLI and MCP server; humans only look at the canvas. Nothing is invented: what cannot be shown is a placeholder, `unverified`, or `unrenderable`.
+dui maps screens and states from the developer’s build or running local server. A source pass identifies routes, possible states and locations and can show a labelled preview. Successful bounded execution supplies the concrete web tree. Convert observed facts to the versioned model. Use shared layout and GPUI to draw it. Keep missing evidence explicit.
 
 ## Source-of-truth docs (English is canonical)
 
 | Topic | Doc |
 |---|---|
-| Product design, principles, milestones | [docs/en/design-v0.md](docs/en/design-v0.md) |
+| Runtime contract and implementation order | [docs/en/roadmap.md](docs/en/roadmap.md) |
 | Web viewer structure, session protocol and acceptance gates | [Web viewer architecture](docs/en/web-viewer.md) |
 | Versioned source model (schema, identifiers, styles, tokens) | [docs/en/source-model.md](docs/en/source-model.md) |
-| Code structure, patterns, crate boundaries, M0/M1 gates | [docs/en/architecture.md](docs/en/architecture.md) |
+| Code structure, patterns, crate boundaries, verification | [docs/en/architecture.md](docs/en/architecture.md) |
 | Supported stacks and versions | [docs/en/supported-frameworks.md](docs/en/supported-frameworks.md) |
 | Discussions, issues, labels, milestones, board, PRs, approvals | [docs/en/workflow.md](docs/en/workflow.md) |
 | Translation rules and glossary | [docs/i18n.md](docs/i18n.md) |
 | DCO, clean-room, licenses | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 Do not guess specs, terms, versions, or API names. Check the docs. If the docs do not answer, add `needs-decision` to the issue with the question and a recommendation.
+
+## Working across agents
+
+- Read the [runtime contract](docs/en/roadmap.md) and the assigned issue. Check the current base, branch, open PRs and board before starting. Identify the files and case IDs you own. Coordinate shared schema or generator changes first. Keep unrelated work intact.
+- Use the [issue template](.github/ISSUE_TEMPLATE/task.md) and [PR template](.github/pull_request_template.md). Use one branch per deliverable. Record the exact revision, command, observed result, gaps and next step so another agent can resume.
+- For a support change, update the fixture, runnable example, model or rule, tests, [generated matrix](docs/en/support-matrix.md) and three-language docs together. Run `npm run support:matrix -- --check`. Never hand-edit generated verdicts. Until a case can be generated, record the missing link and keep the verdict unverified.
+- Measure support through the shipped path. Keep SDK declarations, runtime observations, conversions, rendering, independent comparisons and regression tests separate. A successful helper or a matching screenshot alone cannot establish full support.
 
 ## Repo settings
 
@@ -48,8 +55,8 @@ Do not guess specs, terms, versions, or API names. Check the docs. If the docs d
 8. **Renderers read only the versioned model.** They contain no model or business logic, so a renderer can be replaced. See [Architecture](docs/en/architecture.md#swappable-renderers).
 9. **Execute, don't simulate (decided 2026-12-04; default swap decided 2026-12-05).** On the web, the concrete element tree for a selected state comes from executing the app's own built client JS in dui's browserless runtime. The runtime is a JS engine with a minimal DOM. It is sandboxed and deterministic: fixed clock, seeded randomness, no network, a memory cap and a timeout. Fetches and resource loads answer only from the selected state or environment. Static analysis enumerates the state space (slots, branches, item schemas, environment facts) and keeps source provenance. It does not re-implement in syntax rules what the code computes at runtime. Stacks that cannot run without a simulator or emulator keep static analysis; native stacks aim for execution through an official toolchain host that needs no simulator or emulator ([#1495](https://github.com/de-novo/dui/issues/1495)). On the default viewer path the static result appears immediately, bounded background execution replaces it only after success, failure keeps the labelled static fallback, and `--no-execute` selects static only. See [#762](https://github.com/de-novo/dui/issues/762), [#795](https://github.com/de-novo/dui/issues/795) and the [roadmap](docs/en/roadmap.md#execute-built-js).
 10. **Web styles only from compiled CSS.** Style declarations come only from compiled or built CSS artifacts mapped into the source-model schema. Never parse a styling library's source or treat source CSS such as `src/styles.css`, `globals.css`, `@import "tailwindcss"`, `@theme`, or `@apply` as the built sheet. Runtime class lists and other runtime-computed values come from executing the app's built client JS under constraint 9, not from library-specific syntax rules. Missing values stay unresolved. See [Web style extraction](docs/en/style-extraction.md).
-11. **The model expresses everything shown (decided 2026-12-18).** Every platform's style input (web CSS, Android, iOS, Flutter, desktop toolkits) converts into the dui model. Renderers and the viewer read only the model. The style vocabulary is the union of on-screen concepts across platforms, not their common subset. A concept is added once by its on-screen meaning, from specification or official API data, never as a per-app or per-property special case. A winner the model cannot express yet stays in `unmodeledStyle` as a tracked gap; nothing applies its raw text. A renderer that cannot draw a concept reports it as unsupported. See [#1491](https://github.com/de-novo/dui/issues/1491) and the support matrix [#1490](https://github.com/de-novo/dui/issues/1490).
-12. **One GPUI renderer and viewer (decided 2026-12-18; shipped 2026-12-20).** The renderer and the whole viewer are one GPUI application, native on desktop (`dui desktop` in `apps/desktop`) and single-threaded WebAssembly in the browser (`adapters/render-gpui`, served by `dui.sh/demo/` and `dui open`). It reads only the model. GPUI paints model content at `dui-layout` geometry and text positions and does not lay it out again. Per-platform toolkit renderers are optional verification. Release binaries (`DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer; the legacy React viewer `apps/canvas` was removed on 2026-12-21. See [#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), and [#1611](https://github.com/de-novo/dui/issues/1611).
+11. **The model expresses everything shown (decided 2026-12-18).** Every platform's style input (web CSS, Android, iOS, Flutter, desktop toolkits) converts into the dui model. Renderers and the viewer read only the model. The style vocabulary is the union of on-screen concepts across platforms, not their common subset. A concept is added once by its on-screen meaning, from specification or official API data, never as a per-app or per-property special case. A winner the model cannot express yet stays in `unmodeledStyle` as a tracked gap; nothing applies its raw text. A renderer that cannot draw a concept reports it as unsupported. See [#1491](https://github.com/de-novo/dui/issues/1491) and the [support matrix](docs/en/support-matrix.md) and [#2040](https://github.com/de-novo/dui/issues/2040).
+12. **One GPUI renderer and viewer.** Target one GPUI application, native on desktop (`dui desktop` in `apps/desktop`) and single-threaded WebAssembly in the browser (`adapters/render-gpui`, served by `dui.sh/demo/` and `dui open`). Verify both entry points independently before claiming feature parity. It reads only the model. GPUI paints model content at `dui-layout` geometry and text positions and does not lay it out again. Per-platform toolkit renderers are optional verification. Release binaries (`DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer; the legacy React viewer `apps/canvas` was removed on 2026-12-21. See [#1493](https://github.com/de-novo/dui/issues/1493), [#2039](https://github.com/de-novo/dui/issues/2039), and [#1611](https://github.com/de-novo/dui/issues/1611).
 
 ## Never
 
@@ -73,14 +80,14 @@ The [viewer contract](docs/en/web-viewer.md) defines archive evidence, capture s
 
 1. Rust, edition 2024. One binary, `dui`. Product code and development tools are Rust. Our own JavaScript stays only where nothing else can be loaded, and is TypeScript. Add no `.mjs` file. See the [decision](docs/en/architecture.md#4-finalized-decisions-2026-11-20).
 2. **Functional core, imperative shell.** `dui-core` has no I/O, no async, no clock, no randomness; same input, same output.
-3. **Exactly three ports**: `TypeOracle`, `Host`, `Renderer` in `dui-ports`. No `if framework == …` in the core.
+3. **Three primary integration ports**: `TypeOracle`, `Host`, `Renderer` in `dui-ports`. No `if framework == …` in the core.
 4. **Dependency direction** ([Architecture §6](docs/en/architecture.md#6-dependency-direction-and-enforcement)):
    - `dui-core` depends on nothing in the workspace.
    - `dui-ports` depends only on `dui-core`.
    - `dui-css` depends only on `dui-core` and has no I/O, clock, or randomness.
-   - Each adapter depends only on `dui-ports` / `dui-core`, never on another adapter; language adapters may additionally depend on `dui-css`.
+   - Each adapter depends only on `dui-ports` / `dui-core`, never on another adapter; language adapters may additionally use `dui-css` and `dui-built-css` as specified in Architecture §6.
    - `dui-app` depends on no concrete adapter.
-   - Only `dui-cli` wires concrete adapters and produces a binary.
+   - Only the `dui` CLI crate wires concrete adapters and produces a binary.
 5. Denied lints: `unwrap_used`, `wildcard_enum_match_arm`; `iter_over_hash_type` in the core. Do not loosen a lint or a check to make it pass; fix the code.
 6. New stacks: a language adds `dui-lang-<x>`, a dev server `dui-host-<x>`, a renderer `dui-render-<x>`; most frameworks add only a rule pack + fixture + `stacks.toml` entry.
 7. **Dependencies: permissive licenses only** (MIT, Apache-2.0, BSD-2/3-Clause, ISC, Zlib, Unicode-3.0, CC0-1.0, 0BSD), enforced by `npm run check:licenses`. See [Architecture §6.2](docs/en/architecture.md#62-automated-checks-ci-fails-on-any-violation) for the narrow MPL-2.0 exceptions: build-only `lightningcss`, and unmodified `option-ext` and build-only `cbindgen` for GPUI, and for the BlueOak-1.0.0 packages used only to build `site/`. dui is Apache-2.0.

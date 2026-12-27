@@ -4,7 +4,7 @@
 
 > 本文是[英文原文](../en/workflow.md)的简体中文翻译。如有出入，以英文为准。
 
-> 状态：2026-11-20 决定 · `de-novo/dui` 中工作如何经由 GitHub 流转的权威来源。代码结构：[架构](architecture.md)。产品设计：[设计 v0](design-v0.md)。
+> 状态：2026-11-20 决定 · `de-novo/dui` 中工作如何经由 GitHub 流转的权威来源。代码结构：[架构](architecture.md)。产品设计：[运行约定](roadmap.md)。
 
 本文规定 dui 如何使用 GitHub Discussions、Issues、Labels、Milestones、Projects 看板和拉取请求（PR）。每个工具只负责一类信息。其他地方只链接，不复制。
 
@@ -12,7 +12,7 @@
 
 | 信息 | 权威来源 | 其他地方 |
 |---|---|---|
-| 产品定义、规格、原则 | 文档：[设计 v0](design-v0.md)、[架构](architecture.md)、[支持的框架](supported-frameworks.md) | 只链接 |
+| 产品定义、规格、原则 | 文档：[运行约定](roadmap.md)、[架构](architecture.md)、[支持的框架](supported-frameworks.md) | 只链接 |
 | 术语和翻译 | [术语表](../i18n.md) | 使用术语，不重新定义 |
 | 决定 | 记录该决定的英文文档章节，标注 "decided YYYY-MM-DD" | 只链接 |
 | 未决问题和提议 | Discussions | 从文档或 issue 链接；结束后关闭 |
@@ -88,6 +88,8 @@ flowchart LR
 | 关闭 | 用 GitHub 关闭原因（completed、not planned、duplicate）代替 `duplicate` / `wontfix` 标签。"Not planned" 要留下理由或链接 |
 | 受阻 | 不要猜。加 `needs-decision`，在 issue 中写下问题和推荐方案 |
 
+通过[任务模板](../../.github/ISSUE_TEMPLATE/task.md)记录基线、前置任务、负责文件、用例 ID 和验收命令。开始前检查项目看板。共享模式或生成器由一名负责人协调。使用 [PR 模板](../../.github/pull_request_template.md)交接证据与剩余问题。
+
 ### 4.2 标签
 
 标签只用于分类。状态和发布从不用标签表示。
@@ -119,33 +121,24 @@ flowchart LR
 
 规模和难度不是优先级。
 
-**area** — 每个 issue 一个，对应[架构 §5](architecture.md#5-monorepo-布局)中的单元。最多 8 个。新增或修改 area 是一项决定（RFC）。
+**area** — 每个 issue 一个，对应[架构 §5](../en/architecture.md#5-workspace)中的单元。最多 8 个。新增或修改 area 是一项决定（RFC）。
 
 | 标签 | 范围 |
 |---|---|
 | `area:core` | `dui-core`：model、pipeline、规则引擎、session（Decider）、哈希 |
 | `area:ports` | `dui-ports`：`TypeOracle`、`Host`、`Renderer` 契约 |
 | `area:adapters` | `crates/adapters/*` 和 `packages/ts-sidecar`：语言、宿主和渲染器适配器 |
-| `area:app` | `dui-app` 和 `dui-cli`：effect 解释器、缓存、CLI、MCP 服务器、画布服务器 |
+| `area:app` | `dui-app` 和 `dui`：effect 解释器、缓存、CLI、MCP 服务器、画布服务器 |
 | `area:rules` | `rules/` 规则包和 schema、`stacks.toml`、`fixtures/` |
 | `area:canvas` | GPUI 查看器（`adapters/render-gpui`、`apps/desktop`）和 `packages/schemas` |
 | `area:docs` | `docs/`、README、`CONTRIBUTING.md`、`AGENTS.md` |
-| `area:tooling` | `xtask`、CI 工作流、许可证和依赖检查、Renovate 配置 |
+| `area:tooling` | `tools/check`、CI 工作流、许可证和依赖检查、Renovate 配置 |
 
 不使用其他标签，包括 `documentation`、`enhancement`、`question`、`duplicate`、`wontfix`、`invalid` 等 GitHub 默认标签。删除旧标签不可撤销，需要维护者批准（§8）。
 
 ## 5. Milestones 与版本
 
 一个 milestone = 一个版本。名称只用 `vX.Y.Z`。描述写 1~3 行目标，并链接文档中的目标章节。
-
-| Milestone | 版本 | 目标（依据[设计 v0 §13](design-v0.md#13-mvp-范围与里程碑)） |
-|---|---|---|
-| M0 spike | `v0.0.1` | 用手选状态证明真实渲染路径（[架构 §7](architecture.md#7-m0-和-m1-验收标准)） |
-| M1 自动状态 | `v0.0.2` | 自动计算状态和覆盖率（[架构 §7](architecture.md#7-m0-和-m1-验收标准)） |
-| M2 GPUI spike | `v0.0.3` | 渲染一个 pippip 界面 |
-| M3 序列状态 | `v0.0.4` | 通过回放验证的序列状态 |
-| M4 画布 | `v0.0.5` | 由 AI 代理打开的画布 |
-| M5 obora 99% 尝试 | `v0.0.6` | 每个界面的覆盖率报告 |
 
 | 规则 | 说明 |
 |---|---|
@@ -211,7 +204,7 @@ flowchart LR
 | 文档 | 修改的文档，或“无文档变更”及理由 |
 | 批准 | 有不可撤销步骤时，引用维护者的批准原文和日期 |
 
-**适用的检查** — [架构 §6.2](architecture.md#62-自动检查任何违规都会让-ci-失败) 中的 CI 检查：工作区 lint、核心纯度、`npm run check:deps`、`npm run check:licenses`、`cargo xtask gen` 是否最新、fixture。crate 源码、Cargo 清单或 Rust 构建和测试读取的其他输入变化时，`Rust workspace tests` 工作流会运行 `cargo test --locked --workspace`；它覆盖被修改 crate 的测试和 `insta` 快照，包括 `dui` 的每个集成测试目标。仅文档的 PR 不需要 CI；作者确认链接有效、三种语言结构一致（见下）。检查失败时修代码，绝不放宽检查。
+**适用的检查** — [架构 §6.2](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation) 中的 CI 检查：工作区 lint、核心纯度、`npm run check:deps`、`npm run check:licenses`、`npm run support:matrix -- --check` 是否最新、fixture。crate 源码、Cargo 清单或 Rust 构建和测试读取的其他输入变化时，`Rust workspace tests` 工作流会运行 `cargo test --locked --workspace`；它覆盖被修改 crate 的测试和 `insta` 快照，包括 `dui` 的每个集成测试目标。仅文档的 PR 不需要 CI；作者确认链接有效、三种语言结构一致（见下）。检查失败时修代码，绝不放宽检查。
 
 **PR 验证编辑（2026-12-12 决定，[#1041](https://github.com/de-novo/dui/issues/1041)）** — `.github/workflows/pr-verification.yml` 保留触发类型中的 `pull_request` `edited`、`permissions: contents: read` 以及单个不跳过的 `Compare base and head captures` 作业。GitHub 没有单独的基准分支变更触发器，且允许作者同时修改 `title`、`body` 和 `base`；移除 `edited` 会丢失基准分支变更覆盖，工作流级并发控制在作业条件之前生效，条件跳过的 `skipped` 作业会被视为通过并可能掩盖先前的失败，而且在 `contents: read` 权限下没有原子且无提权的方式能在并发运行、重试、基准分支前移和 fork PR 场景中证明并复用 `(PR, base ref, base SHA, head SHA, verifier)` 的权威结论。
 

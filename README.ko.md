@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | 한국어
 
-dui는 웹 또는 GPUI 앱에 목데이터와 상태를 넣고 실제로 그려진 화면을 검증한다. 사람은 내장 웹 뷰어(`dui open`)에서 화면 지도·라이브 편집·캡처 비교를 보고, 에이전트는 CLI와 MCP로 같은 결과를 JSON으로 읽는다.
+dui는 빌드 결과나 실행 중인 로컬 서버에서 화면과 상태를 찾는다. 웹에서는 빌드된 JavaScript를 브라우저 없이 실행하고 컴파일된 CSS를 읽는다. 먼저 정적 미리보기가 표시될 수 있다. GPUI가 모델을 그리며 픽셀 검증용 캡처는 별도로 실행한다.
 
 **목표.** dui의 목표는 기획자·디자이너·QA가 실제 사용자에게 보일 화면을 확인하고 코드가 바뀌면 그 결과를 바로 보는 것이다. 출시할 코드를 기준으로 검수하면 피그마 설계에서 개발을 거쳐 디자인·QA 검수로 돌아오는 왕복을 줄이고 AI가 작성한 변경도 빠르게 확인할 수 있다. 엔진의 목표는 기본 단위를 정확하게 그리는 것이다. 고정 웹 목록은 공통 엔진의 변경 효과를 진단하는 데 쓴다.
 
@@ -173,7 +173,7 @@ AI에 이렇게 요청하면 된다. “dui 저장소에서 npmgraph 예제를 �
 
 - [캡처 레퍼런스](docs/ko/reference.md) — 경로와 목데이터를 설정하고, 검증률을 해석하고, CLI·MCP로 실행을 자동화한다.
 - [기여 가이드 · English](CONTRIBUTING.md) — 변경할 크레이트와 규칙 팩의 위치, 검증 명령을 확인한다.
-- [설계](docs/ko/design-v0.md) · [아키텍처](docs/ko/architecture.md) · [분석·렌더링 지원 범위](docs/ko/supported-frameworks.md)
+- [설계](docs/ko/roadmap.md) · [아키텍처](docs/ko/architecture.md) · [분석·렌더링 지원 범위](docs/ko/supported-frameworks.md)
 
 ## 라이선스
 

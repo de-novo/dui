@@ -1,3 +1,5 @@
+> 仅用于可选参考验证。默认查看器使用 GPUI。参见[运行约定](roadmap.md)。
+
 [English](../en/render-web.md) | 简体中文 | [한국어](../ko/render-web.md)
 > 2026-12-23：英文版新增了把 `boxShape` 写成 `border-shape` 的规则。本译文尚未同步。
 > 2026-12-23：英文版新增了用覆盖子元素绘制 `foregroundLayers` 的规则。本译文尚未同步。

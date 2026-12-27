@@ -1,3 +1,5 @@
+> Optional reference only. The default viewer uses GPUI. See the [runtime contract](roadmap.md).
+
 English | [简体中文](../zh-CN/render-android.md) | [한국어](../ko/render-android.md)
 
 # Android render adapter
