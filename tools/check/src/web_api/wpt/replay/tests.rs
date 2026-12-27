@@ -197,3 +197,73 @@ fn successful_process_exit_cannot_hide_the_wrong_page_or_missing_resources() {
         );
     }
 }
+
+#[test]
+fn require_two_matching_executions_even_when_the_first_produced_a_table() {
+    let output = Path::new("model.json");
+    let valid = json!({
+        "status":"ok", "component":"page", "output":output,
+        "execution":{"status":"executed","verification":null,
+            "evidence":{"secondRun":{"same":true,"difference":null}}}
+    });
+    check_expansion(&valid, "page", output).expect("repeat matched");
+    for (pointer, broken) in [
+        ("/output", json!("other.json")),
+        ("/component", json!("different")),
+        ("/execution/status", json!("static-labelled")),
+        (
+            "/execution/verification",
+            json!({"status":"unverified","reason":"executed-runs-differ"}),
+        ),
+        ("/execution/evidence/secondRun", Value::Null),
+        ("/execution/evidence/secondRun/same", json!(false)),
+        (
+            "/execution/evidence/secondRun/difference",
+            json!("worker failed"),
+        ),
+    ] {
+        let mut changed = valid.clone();
+        *changed.pointer_mut(pointer).expect("test field") = broken;
+        assert!(
+            check_expansion(&changed, "page", output).is_err(),
+            "{pointer}"
+        );
+    }
+    let mut missing = valid;
+    missing["execution"]
+        .as_object_mut()
+        .expect("execution")
+        .remove("verification");
+    assert!(check_expansion(&missing, "page", output).is_err());
+}
+
+#[test]
+fn reject_ambiguous_evidence_and_a_model_from_another_url_or_environment() {
+    for input in [
+        r#"{"failure":"error","failure":null}"#,
+        r#"{"execution":{"status":"unverified","status":"executed"}}"#,
+        r#"[{"name":"different","n\u0061me":"expected"}]"#,
+    ] {
+        assert!(evidence::from_str(input).is_err(), "{input}");
+    }
+    let deterministic = json!({"locale":"en-US","timezone":"UTC","seed":12,"fixedNow":300});
+    let execution = json!({"input":{"fixedNow":300,"seed":12},"determinism":deterministic,
+        "settledUrl":"https://dui.invalid/first.any.html"});
+    let valid = json!({"environment":{"language":"en-US"},
+        "executedDocument":{"url":execution["settledUrl"],"determinism":deterministic}});
+    check_model(&valid, &execution).expect("same page");
+    for (pointer, broken) in [
+        (
+            "/executedDocument/url",
+            json!("https://dui.invalid/second.any.html"),
+        ),
+        ("/executedDocument/determinism/seed", json!(13)),
+        ("/executedDocument/determinism/fixedNow", json!(301)),
+        ("/executedDocument/determinism/locale", json!("ko-KR")),
+        ("/environment/language", json!("ko-KR")),
+    ] {
+        let mut changed = valid.clone();
+        *changed.pointer_mut(pointer).expect("test field") = broken;
+        assert!(check_model(&changed, &execution).is_err(), "{pointer}");
+    }
+}

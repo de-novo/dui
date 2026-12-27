@@ -225,18 +225,19 @@ cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" 
 
 `wpt-sources.jsonl` 保留源文件路径、Git 对象 ID、条目类型、有序 URL 和包含或排除该文件的规范 ID。按完整的目录名匹配，逐项应用各规范的排除规则，同时保留没有匹配项的文件。生成的变体和查询字符串分别计数。辅助文件和对比文件的引用不增加测试条目数。`wpt-summary.json` 记录各项计数、未关联条目、缺失路径和其他仓库。关联摘要的每条 UTF-8 记录由 `规范 ID`、类型、源路径和根相对 URL 组成，字段以 NUL 分隔，行末为 LF，去重排序后计算摘要。适用性与测试结果仍需独立验证。
 
-要执行[已核对的 Window 测试](../../scripts/platforms/reference/web-window-tests.v1.json)，请沿用前面的 `base` 和 `wpt`。使用 `curl` 和 `jq` 将测试框架与 11 个 URL 参数测试下载到本地目录。在待测提交上构建 CLI。[Rust 重放工具](../../tools/check/src/web_api/wpt/replay.rs)使用已缓存的依赖和 `PATH` 中的 Node 离线运行。它先核对文件与清单中的路径，再执行 `dui map`，并分别在 390×844 和 1440×920 下执行 `dui expand --execute`。
+要执行[已核对的 Window 测试](../../scripts/platforms/reference/web-window-tests.v1.json)，请沿用前面的 `base` 和 `wpt`。使用 `curl` 和 `jq` 将测试框架与 11 个 URL 参数测试下载到本地目录。[Rust 重放工具](../../tools/check/src/web_api/wpt/replay.rs)使用已缓存的依赖和 `PATH` 中的 Node 离线运行。它先核对文件与清单中的路径，再执行 `dui map`，并分别在 390×844 和 1440×920 下执行 `dui expand --execute`。请使用相同的 Cargo 目标和配置一起构建 `dui` 与 `dui-check`。检查器使用与自身可执行文件位于同一目录的 CLI。每次展开都禁用执行缓存和资源缓存。
 
 ```sh
 plan=scripts/platforms/reference/web-window-tests.v1.json
-for path in resources/testharness.js $(jq -r '.tests | keys[]' "$plan"); do
-  curl -fsSL --create-dirs "https://raw.githubusercontent.com/web-platform-tests/wpt/$wpt/$path" -o "$base/wpt-input/$path" || exit 1
+for file in resources/testharness.js $(jq -r '.tests | keys[]' "$plan"); do
+  curl -fsSL --create-dirs "https://raw.githubusercontent.com/web-platform-tests/wpt/$wpt/$file" -o "$base/wpt-input/$file" || exit 1
 done
-cargo build --locked -p dui
+npm ci --no-audit --no-fund
+cargo build --locked -p dui -p dui-check
 cargo run --locked --offline -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/wpt-window" --wpt "$base/manifest.json" --run-window "$base/wpt-input"
 ```
 
-在 `wpt-window.json` 中查看 CLI 版本和哈希值、输入、运行环境、视口和各子测试的结果。每个视口下测试框架都必须正常结束并报告预期的 98 个子测试。执行树中的名称顺序、状态和诊断信息必须与生成的模型一致。任一子测试失败或运行结果无法确定时，工具以非零状态码退出。检查相应的产物目录，再使用新目录重试。元数据文件 `wpt-summary.json` 中的执行数仍为 0。11 条[专用工作线程路径](https://github.com/de-novo/dui/issues/2078)仍未测量。仅凭 Window 结果无法认定 API 已受支持。
+在 `wpt-window.json` 中查看 CLI 版本和哈希值、输入、运行环境、视口和各子测试的结果。每个视口下测试框架都必须正常结束并报告预期的 98 个子测试。CLI 必须报告两次执行一致且没有验证警告。记录的 URL 和确定性输入必须与模型一致。JSON 键重复的证据无效。执行树中的名称顺序、状态和诊断信息必须与生成的模型一致。任一子测试失败或运行结果无法确定时，工具以非零状态码退出。检查相应的产物目录，再使用新目录重试。元数据文件 `wpt-summary.json` 中的执行数仍为 0。11 条[专用工作线程路径](https://github.com/de-novo/dui/issues/2078)仍未测量。仅凭 Window 结果无法认定 API 已受支持。
 
 `params.pair-realm` 检查内部序列长度为 0、1、2、3 的输入。长度无效时，对照页面的 `TypeError` 检查异常名称、构造函数、原型和 `instanceof` 结果。单独验证长度有效的序列。`url.opaque-query` 分别在有片段和无片段时记录移除最后一个查询项前后的路径和最终 URL。依据 [URL 标准](https://url.spec.whatwg.org/#urlsearchparams) 分析引擎差异。多数表决无法确定合规性。
 

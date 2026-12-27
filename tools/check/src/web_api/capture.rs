@@ -1,6 +1,6 @@
 //! An explicit reference comparison. The normal inventory command never
 //! starts a browser. Both executions consume exactly the same compiled files.
-use super::{Map, cases::Cases, digest, idl::Probe, records::text, reference};
+use super::{Map, cases::Cases, digest, evidence, idl::Probe, records::text, reference};
 use crate::Result;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -12,12 +12,15 @@ use std::{
     process::Command,
 };
 
-fn binary() -> PathBuf {
-    Path::new("target/debug").join(format!("dui{}", consts::EXE_SUFFIX))
+fn binary() -> Result<PathBuf> {
+    // Cargo may put this profile in a non-default target directory.
+    Ok(std::env::current_exe()?.with_file_name(format!("dui{}", consts::EXE_SUFFIX)))
 }
 
 pub(super) fn binary_hash() -> Result<String> {
-    let mut file = fs::File::open(binary())?;
+    let mut file = fs::File::open(binary()?).map_err(|e| {
+        format!("build dui alongside dui-check with the same Cargo target and profile: {e}")
+    })?;
     let mut hash = Sha256::new();
     let mut buffer = [0_u8; 65536];
     loop {
@@ -57,20 +60,30 @@ pub(super) fn runtime_versions() -> Result<(String, String)> {
     Ok((node, v8))
 }
 
-pub(super) fn cli(dir: &Path, name: &str, args: &[&str]) -> Result<Value> {
-    let result = Command::new(binary())
+fn command(dir: &Path, args: &[&str]) -> Result<Command> {
+    let mut child = Command::new(binary()?);
+    // Map needs a private archive. Expansion takes explicit paths and can
+    // omit HOME, which disables the separate executed-expansion cache.
+    if args.first() == Some(&"expand") {
+        child.env_remove("HOME");
+    } else {
+        child.env("HOME", dir.join("home"));
+    }
+    child
         .args(args)
-        .env("HOME", dir.join("home"))
-        // Offline mode alone can still read previously cached executions.
         .env("DUI_REMOTE_CACHE", "")
-        .env("DUI_OFFLINE", "1")
-        .output()?;
+        .env("DUI_OFFLINE", "1");
+    Ok(child)
+}
+
+pub(super) fn cli(dir: &Path, name: &str, args: &[&str]) -> Result<Value> {
+    let result = command(dir, args)?.output()?;
     fs::write(dir.join(format!("{name}.json")), &result.stdout)?;
     fs::write(dir.join(format!("{name}.log")), &result.stderr)?;
     if !result.status.success() {
         return Err(format!("dui {name} failed, see {}", dir.display()).into());
     }
-    Ok(serde_json::from_slice(&result.stdout)?)
+    Ok(evidence::from_str(std::str::from_utf8(&result.stdout)?)?)
 }
 
 fn build(app: &Path, probes: &[Probe]) -> Result {
@@ -324,12 +337,12 @@ pub(super) fn run(
         if run["status"] != "ok" || run["execution"]["status"] != "executed" {
             return Err(format!("missing executed model at {width}").into());
         }
-        let doc: Value = serde_json::from_slice(&fs::read(expanded)?)?;
+        let doc = evidence::from_str(&fs::read_to_string(expanded)?)?;
         let mut parts = Vec::new();
         model_parts(&doc["components"][0]["root"], &mut parts);
         let actual = decode(parts.into_iter(), probes.len(), cases)?;
         let diff = compare(&reference, &actual, probes)?;
-        let evidence: Value = serde_json::from_slice(&fs::read(report)?)?;
+        let evidence = evidence::from_str(&fs::read_to_string(report)?)?;
         let gaps = diff["behaviorGaps"]
             .as_object()
             .ok_or("missing comparison")?;
@@ -360,4 +373,35 @@ pub(super) fn run(
         serde_json::to_vec_pretty(&summary)?,
     )?;
     Ok(summary)
+}
+
+#[test]
+fn offline_replay_cannot_reuse_a_cached_expansion() {
+    use std::ffi::OsStr;
+    let dir = Path::new("isolated");
+    let expand = command(dir, &["expand", "--execute"]).expect("expand");
+    let map = command(dir, &["map"]).expect("map");
+    let checker = std::env::current_exe().expect("checker location");
+    let cli = Path::new(expand.get_program());
+    assert_eq!(cli.parent(), checker.parent());
+    assert_eq!(cli.file_stem(), Some(OsStr::new("dui")));
+    assert_eq!(expand.get_program(), map.get_program());
+    let env = expand.get_envs().collect::<Map<_, _>>();
+    assert_eq!(env.get(OsStr::new("HOME")), Some(&None));
+    for process in [&expand, &map] {
+        let env = process.get_envs().collect::<Map<_, _>>();
+        assert_eq!(
+            env.get(OsStr::new("DUI_REMOTE_CACHE")),
+            Some(&Some(OsStr::new("")))
+        );
+        assert_eq!(
+            env.get(OsStr::new("DUI_OFFLINE")),
+            Some(&Some(OsStr::new("1")))
+        );
+    }
+    let env = map.get_envs().collect::<Map<_, _>>();
+    assert_eq!(
+        env.get(OsStr::new("HOME")),
+        Some(&Some(dir.join("home").as_os_str()))
+    );
 }

@@ -6,6 +6,7 @@ mod table;
 mod tests;
 use super::{Result, Source, Value, digest, json};
 use crate::web_api::capture::{arg, binary_hash, cli, runtime_versions};
+use crate::web_api::evidence;
 use inputs::{HARNESS, Page};
 use std::{env::consts, fs, path::Path};
 use table::{Test, Tree};
@@ -63,6 +64,39 @@ fn check_run(e: &Value, app: &Path, page: &Page<'_>, (width, height): (u32, u32)
     Ok(())
 }
 
+fn check_expansion(run: &Value, component: &str, output: &Path) -> Result {
+    let execution = &run["execution"];
+    let repeat = &execution["evidence"]["secondRun"];
+    if run["status"] != "ok"
+        || run["component"] != component
+        || run["output"].as_str().map(Path::new) != Some(output)
+        || execution["status"] != "executed"
+        || !execution.get("verification").is_some_and(Value::is_null)
+        || repeat["same"] != true
+        || !repeat.get("difference").is_some_and(Value::is_null)
+    {
+        return Err("WPT Window requires a complete, agreeing repeat execution".into());
+    }
+    Ok(())
+}
+
+fn check_model(model: &Value, execution: &Value) -> Result {
+    let document = &model["executedDocument"];
+    let determinism = &execution["determinism"];
+    if model["environment"]["language"] != "en-US"
+        || document["url"] != execution["settledUrl"]
+        || document["determinism"] != *determinism
+        || determinism["locale"] != "en-US"
+        || determinism["timezone"] != "UTC"
+        || ["fixedNow", "seed"].iter().any(|&field| {
+            !determinism[field].is_u64() || determinism[field] != execution["input"][field]
+        })
+    {
+        return Err("materialized WPT environment or URL differs from execution".into());
+    }
+    Ok(())
+}
+
 fn observe(
     dir: &Path,
     app: &Path,
@@ -105,16 +139,12 @@ fn observe(
             arg(&report)?,
         ],
     )?;
-    if run["status"] != "ok"
-        || run["component"] != component
-        || run["execution"]["status"] != "executed"
-    {
-        return Err("WPT Window execution did not complete".into());
-    }
-    let execution: Value = serde_json::from_slice(&fs::read(report)?)?;
+    check_expansion(&run, &component, &expanded)?;
+    let execution = evidence::from_str(&fs::read_to_string(report)?)?;
     check_run(&execution, app, page, cell)?;
     let tests = Tree::Execution.read(&execution["tree"], &page.expected)?;
-    let model: Value = serde_json::from_slice(&fs::read(expanded)?)?;
+    let model = evidence::from_str(&fs::read_to_string(expanded)?)?;
+    check_model(&model, &execution)?;
     let [only] = model["components"]
         .as_array()
         .ok_or("missing WPT components")?
@@ -122,10 +152,7 @@ fn observe(
     else {
         return Err("expected one materialized WPT document".into());
     };
-    if model["environment"]["language"] != "en-US"
-        || only["id"] != component
-        || Tree::Model.read(&only["root"], &page.expected)? != tests
-    {
+    if only["id"] != component || Tree::Model.read(&only["root"], &page.expected)? != tests {
         return Err("materialized WPT results differ from execution".into());
     }
     Ok(tests)
@@ -186,7 +213,7 @@ pub(in crate::web_api) fn run(sources: &[Source], root: &Path, output: &Path) ->
     if binary_hash()? != hash || runtime_versions()? != runtime {
         return Err("dui or its runtime changed during WPT replay".into());
     }
-    let plan: Value = serde_json::from_str(inputs::PLAN)?;
+    let plan = evidence::from_str(inputs::PLAN)?;
     let summary = json!({
         "version":1,"dui":version,"duiSha256":hash,"origin":ORIGIN,
         "host":{"nodeOnPath":runtime.0,"v8":runtime.1,"os":consts::OS,"arch":consts::ARCH},
