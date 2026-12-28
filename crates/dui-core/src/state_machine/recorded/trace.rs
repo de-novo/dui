@@ -2,7 +2,7 @@
 //! does not produce a visit. Its reason remains in the original replay.
 use super::{OmittedTarget, TargetAccess};
 use crate::action_replay::{
-    ActionKind, ChoiceState, MAX_OPTIONS, ReplayEvidence, ReplayStep, Stroke, valid_target,
+    ActionKind, ChoiceState, Gesture, MAX_OPTIONS, ReplayEvidence, ReplayStep, Stroke, valid_target,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -21,6 +21,8 @@ pub struct Action {
     pub option_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stroke: Option<Stroke>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gesture: Option<Gesture>,
 }
 
 impl From<&ReplayStep> for Action {
@@ -31,6 +33,7 @@ impl From<&ReplayStep> for Action {
             target_id: step.target_id.clone(),
             option_id: step.option_id.clone(),
             stroke: step.stroke.clone(),
+            gesture: step.gesture.clone(),
         }
     }
 }
@@ -41,6 +44,31 @@ pub enum ControlKind {
     Button,
     Text,
     Choice,
+    Region,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum GestureHint {
+    Hover,
+    Leave,
+    Press,
+    Release,
+    Cancel,
+    Touch,
+}
+
+impl GestureHint {
+    pub(super) fn gesture(self) -> Gesture {
+        match self {
+            Self::Hover => Gesture::Hover {},
+            Self::Leave => Gesture::Leave {},
+            Self::Press => Gesture::Press {},
+            Self::Release => Gesture::Release {},
+            Self::Cancel => Gesture::Cancel {},
+            Self::Touch => Gesture::Touch {},
+        }
+    }
 }
 
 /// Exact document IDs or scoped live instances. Hit testing is an independent observation.
@@ -54,6 +82,8 @@ pub struct Control {
     pub focused: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub access: Option<TargetAccess>,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub gestures: BTreeSet<GestureHint>,
     pub disabled: bool,
     pub read_only: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -227,6 +257,32 @@ impl Trace {
                     .any(|c| c.scoped && c.target_id == step.target_id)
             {
                 return Err("scoped target was not observed on this visit");
+            }
+            if let Some(motion) = &step.motion {
+                let check_point = |id: &str, point: Option<[i32; 2]>| {
+                    pair[0]
+                        .controls
+                        .iter()
+                        .find(|c| c.target_id == id)
+                        .is_none_or(|c| {
+                            c.access.as_ref().is_some_and(|a| {
+                                a.pointer == super::Access::Eligible && a.point == point
+                            })
+                        })
+                };
+                if !matches!(step.gesture, Some(Gesture::Resize { .. }))
+                    && !check_point(&step.target_id, motion.events[0].point)
+                {
+                    return Err("gesture did not hit the observed target");
+                }
+                if let Some(Gesture::Drag { to, .. }) = &step.gesture
+                    && motion
+                        .events
+                        .iter()
+                        .any(|e| e.target_id == *to && !check_point(to, e.point))
+                {
+                    return Err("drop misses the observed destination");
+                }
             }
             let Some(change) = &step.selection else {
                 continue;

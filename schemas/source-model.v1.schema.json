@@ -439,7 +439,8 @@
             "click",
             "select",
             "deselect",
-            "key"
+            "key",
+            "gesture"
           ]
         },
         "targetId": {
@@ -458,7 +459,8 @@
             "ambiguous",
             "unsupported",
             "unvisited",
-            "notFocused"
+            "notFocused",
+            "missed"
           ]
         },
         "effects": {
@@ -481,6 +483,12 @@
         },
         "clickTarget": {
           "$ref": "#/$defs/replayLabel"
+        },
+        "gesture": {
+          "$ref": "#/$defs/replayGesture"
+        },
+        "motion": {
+          "$ref": "#/$defs/replayGestureEvidence"
         }
       },
       "allOf": [
@@ -739,8 +747,294 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "gesture"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "gesture"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "gesture"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "gesture"
+              }
+            },
+            "required": [
+              "effects"
+            ]
+          },
+          "then": {
+            "required": [
+              "motion"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "motion"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "missed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "gesture"
+              }
+            }
+          }
         }
       ]
+    },
+    "replayGesture": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "hover",
+                "leave",
+                "press",
+                "release",
+                "cancel",
+                "touch"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "to",
+            "moves"
+          ],
+          "properties": {
+            "kind": {
+              "const": "drag"
+            },
+            "to": {
+              "$ref": "#/$defs/replayLabel"
+            },
+            "moves": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "delta"
+          ],
+          "properties": {
+            "kind": {
+              "const": "scroll"
+            },
+            "delta": {
+              "type": "integer",
+              "minimum": -4096,
+              "maximum": 4096,
+              "not": {
+                "const": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "width",
+            "height"
+          ],
+          "properties": {
+            "kind": {
+              "const": "resize"
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8192
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8192
+            }
+          }
+        }
+      ]
+    },
+    "replayGestureEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "targetId",
+        "prevented"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "pointerover",
+            "pointerenter",
+            "pointermove",
+            "pointerout",
+            "pointerleave",
+            "pointerdown",
+            "pointerup",
+            "pointercancel",
+            "gotpointercapture",
+            "lostpointercapture",
+            "mouseover",
+            "mouseenter",
+            "mousemove",
+            "mouseout",
+            "mouseleave",
+            "mousedown",
+            "mouseup",
+            "click",
+            "dragstart",
+            "drag",
+            "dragenter",
+            "dragover",
+            "drop",
+            "dragend",
+            "touchstart",
+            "touchend",
+            "wheel",
+            "resize"
+          ]
+        },
+        "targetId": {
+          "$ref": "#/$defs/replayLabel"
+        },
+        "point": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "prevented": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "resize"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "point"
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "point"
+            ]
+          }
+        }
+      ]
+    },
+    "replayGestureEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trusted",
+        "viewport",
+        "finalViewport",
+        "events"
+      ],
+      "properties": {
+        "trusted": {
+          "const": false
+        },
+        "viewport": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          }
+        },
+        "finalViewport": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          }
+        },
+        "scroll": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          }
+        },
+        "events": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/replayGestureEvent"
+          }
+        }
+      }
     },
     "replayStroke": {
       "type": "object",

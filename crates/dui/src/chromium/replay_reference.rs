@@ -116,11 +116,14 @@ fn client(name: &str) -> Result<Client> {
         sheet = "catalog.built.css".to_owned();
     }
     let css = fs::read_to_string(fixture.join(&sheet))?;
-    let html = fs::read_to_string(fixture.join(format!("{name}.html")))?
-        .replace(
-            &format!(r#"<link rel="stylesheet" href="./{sheet}">"#),
-            &format!("<style>{css}</style>"),
-        )
+    let source = fs::read_to_string(fixture.join(format!("{name}.html")))?;
+    let link = [">", " />"]
+        .map(|end| format!(r#"<link rel="stylesheet" href="./{sheet}"{end}"#))
+        .into_iter()
+        .find(|candidate| source.contains(candidate))
+        .ok_or("missing compiled stylesheet in reference")?;
+    let html = source
+        .replace(&link, &format!("<style>{css}</style>"))
         .replace(
             &format!(r#"<script type="module" src="./{name}.js"></script>"#),
             "",
@@ -245,4 +248,5 @@ fn native_keyboard() -> Result<()> {
     Ok(())
 }
 
+mod pointer;
 mod targets;

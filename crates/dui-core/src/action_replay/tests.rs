@@ -195,3 +195,117 @@ fn key_commands_require_a_bounded_stroke_and_dispatched_evidence() {
             .is_err()
     );
 }
+
+#[test]
+fn gestures_are_bounded_and_cannot_smuggle_other_action_data() {
+    let action = |g: Value| json!({"kind":"gesture","targetId":"a","gesture":g});
+    for invalid in [
+        action(json!({"kind":"hover","to":"x"})),
+        action(json!({"kind":"drag","to":"a","moves":1})),
+        action(json!({"kind":"drag","to":"b","moves":0})),
+        action(json!({"kind":"drag","to":"b","moves":9})),
+        action(json!({"kind":"drag","to":"#x [1]","moves":2})),
+        action(json!({"kind":"scroll","delta":-4097})),
+        action(json!({"kind":"scroll","delta":0})),
+        action(json!({"kind":"resize","width":0,"height":600})),
+        action(json!({"kind":"resize","width":300,"height":8193})),
+        json!({"kind":"click","targetId":"a","gesture":{"kind":"touch"}}),
+        json!({"kind":"gesture","targetId":"a","gesture":null}),
+        json!({"kind":"gesture","targetId":"a","value":"raw","gesture":{"kind":"touch"}}),
+    ] {
+        assert!(
+            ReplayPlan::parse(&json!({"id":"trial","steps":[invalid]})).is_err(),
+            "{invalid}"
+        );
+    }
+    assert!(
+        ReplayPlan::parse(&json!({"id":"trial","steps":[
+            action(json!({"kind":"drag","to":"dest","moves":8})),
+            action(json!({"kind":"scroll","delta":4096})),
+            action(json!({"kind":"resize","width":1,"height":8192})),
+        ]}))
+        .is_ok()
+    );
+}
+
+#[test]
+fn a_recorded_gesture_requires_synthetic_ordered_evidence_in_its_viewport() {
+    let cmd = |kind: &str| json!({"kind":"gesture","targetId":"tile","gesture":{"kind":kind}});
+    let event = |kind: &str| json!({"kind":kind,"targetId":"tile","point":[5,6],"prevented":false});
+    let fact = |i: usize, events: Value| {
+        let mut f = dispatch(i, false);
+        f["motion"] =
+            json!({"viewport":[20,30],"finalViewport":[20,30],"trusted":false,"events":events});
+        f
+    };
+    let down = fact(0, json!([event("pointerdown"), event("mousedown")]));
+    let up = fact(
+        1,
+        json!([
+            event("gotpointercapture"),
+            event("pointerup"),
+            event("lostpointercapture"),
+            event("mouseup"),
+            event("click")
+        ]),
+    );
+    let plan = ReplayPlan::parse(&json!({"id":"test","steps":[cmd("press"),cmd("release")]}))
+        .expect("valid plan");
+    let observed = plan
+        .observe("initial", &json!([down, up]))
+        .expect("valid contact");
+    let value = serde_json::to_value(&observed).expect("serialized evidence");
+    for (key, bad) in [
+        ("/steps/0/motion/trusted", json!(true)),
+        ("/steps/0/motion/events/0/point", json!([20, 6])),
+        ("/steps/0/motion/events/0/targetId", json!("other")),
+        ("/steps/1/motion/events/2/kind", json!("pointerup")),
+        ("/steps/1/motion/events/0/targetId", json!("other")),
+        ("/steps/1/motion/viewport", json!([21, 30])),
+    ] {
+        let mut copy = value.clone();
+        *copy.pointer_mut(key).expect("field") = bad;
+        let replay: ReplayEvidence = serde_json::from_value(copy).expect("typed motion");
+        assert!(replay.validate().is_err(), "{key}");
+    }
+    let release =
+        ReplayPlan::parse(&json!({"id":"test","steps":[cmd("release")]})).expect("command");
+    assert!(
+        release
+            .observe("initial", &json!([fact(0, json!([event("pointerup")]))]))
+            .is_err()
+    );
+    let missed = plan
+        .observe("initial", &json!([{"index":0,"result":"missed"}]))
+        .expect("gap");
+    assert_eq!(
+        serde_json::to_value(missed).expect("gap")["steps"][1]["outcome"],
+        "unvisited"
+    );
+}
+
+#[test]
+fn scroll_and_resize_can_change_the_observation_without_changing_markup() {
+    let plan = ReplayPlan::parse(&json!({"id":"resize","steps":[
+        {"kind":"gesture","targetId":"port","gesture":{"kind":"scroll","delta":-8}},
+        {"kind":"gesture","targetId":"root","gesture":{"kind":"resize","width":300,"height":400}}
+    ]}))
+    .expect("plan");
+    let mut scroll = dispatch(0, false);
+    scroll["motion"] = json!({"trusted":false,"viewport":[640,480],"finalViewport":[640,480],"scroll":[8,0],
+        "events":[{"kind":"wheel","targetId":"port","point":[5,6],"prevented":false}]});
+    let mut resize = dispatch(1, false);
+    resize["motion"] = json!({"trusted":false,"viewport":[640,480],"finalViewport":[300,400],
+        "events":[{"kind":"resize","targetId":"root","prevented":false}]});
+    let report = plan
+        .observe("initial", &json!([scroll, resize]))
+        .expect("measurements");
+    assert!(
+        report
+            .steps
+            .iter()
+            .all(|step| step.outcome == super::ActionOutcome::Changed)
+    );
+    resize["motion"]["finalViewport"] = json!([301, 400]);
+    assert!(plan.observe("initial", &json!([scroll, resize])).is_err());
+}

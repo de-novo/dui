@@ -11,7 +11,7 @@ const SERVED_TEST: &str = "crates/dui/tests/browserless_expand_cli/exploration/l
 const REFRESH_TEST: &str = "crates/dui/tests/browserless_expand_cli/exploration/live/refresh.rs";
 
 pub(super) fn catalog() -> Result<Value> {
-    const CLIENTS: [&str; 3] = ["choices", "keyboard", "targets"];
+    const CLIENTS: [&str; 4] = ["choices", "keyboard", "targets", "pointer"];
     let mut digest = Sha256::new();
     for member in [
         "index.html",
@@ -141,6 +141,30 @@ fn rows(manifest: &Value, actions: &[Value], examples: &[Example]) -> Result<Vec
                     "{kind} {target} {}",
                     action["optionId"].as_str().ok_or("missing option ID")?
                 ),
+                "gesture" => {
+                    let g = &action["gesture"];
+                    let key = g["kind"].as_str().ok_or("missing gesture")?;
+                    match key {
+                        "drag" => format!(
+                            "drag {target} {} {}",
+                            g["to"].as_str().ok_or("missing destination")?,
+                            g["moves"].as_u64().ok_or("missing movement count")?
+                        ),
+                        "scroll" => format!(
+                            "scroll {target} {}",
+                            g["delta"].as_i64().ok_or("missing scroll delta")?
+                        ),
+                        "resize" => format!(
+                            "resize {target} {}x{}",
+                            g["width"].as_u64().ok_or("missing width")?,
+                            g["height"].as_u64().ok_or("missing height")?
+                        ),
+                        "hover" | "leave" | "press" | "release" | "cancel" | "touch" => {
+                            format!("{key} {target}")
+                        }
+                        _ => return Err("unrecognized gesture".into()),
+                    }
+                }
                 "key" => {
                     let stroke = &action["stroke"];
                     let mut label = format!("key {target} ");

@@ -1,5 +1,6 @@
 // Resolve live objects only within a known tree. The address is a sequence
 // of element ordinals with explicit shadow and frame crossings, never text.
+import { gestureListener } from "./replay-gesture.mts";
 import { hasShadowTree } from "../document/mutation-handles.mts";
 import { window } from "../host/sandbox.mjs";
 import { dom, putUnits, readUnits, rules } from "../worker-rules.mts";
@@ -111,7 +112,10 @@ export function bindTargets() {
           if (ids.has(node.id)) repeated.add(node.id);
           ids.add(node.id);
         }
-        if (node instanceof view.HTMLElement && node.matches("button,input,textarea,select")) {
+        if (
+          node instanceof view.HTMLElement &&
+          (node.matches("button,input,textarea,select") || gestureListener(node))
+        ) {
           const reason = hiddenReason(node);
           if (reason) omit(reason);
           else entries.push({ node, path });
