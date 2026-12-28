@@ -139,6 +139,8 @@ Use `--viewer gpui`. The flag overrides `DUI_VIEWER`. GPUI selection checks `DUI
 
 On desktop, `dui desktop` (`apps/desktop`) draws `expanded-model.json` through the same GPUI [card](render-gpui.md#one-card-for-every-viewer) as the map viewer and `draw-models`, falling back to `source-model.json` when an expanded model is absent. Only the cards inside the window are built. Captured PNGs stay optional verification evidence only.
 
+For an offline check, run `dui desktop --draw-cards LIST`. Each line is `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT` with literal tabs. The reader validates the complete model, then draws its first component using the first screen that names it. If no screen names it, a temporary lookup entry lets the desktop draw that component without changing the model. Check every `OUT.png.json` for an `error` even when the command succeeds. A successful draw tests the desktop card path. Verify the saved run and the WebAssembly viewer separately.
+
 `dui desktop --server ORIGIN` shows the newest saved run (or the one that `--run` or `--project` names) as the project's running local server has it, as `dui open --server` does in the browser. The command follows the server and the window asks it over `/api/live`, through the same code as the map viewer (`viewer/live` in `adapters/render-gpui`). A changed picture replaces only its own card. When a change does not show, the last picture stays with the reason over it.
 
 Following a server requires running the page. `dui open` and `dui serve` reject `--server` together with `--no-execute` with exit code 2.
