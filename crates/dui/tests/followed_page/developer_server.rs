@@ -6,7 +6,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     io::{BufRead as _, BufReader, Read as _, Write as _},
-    net::{TcpListener, TcpStream},
+    net::{SocketAddr, TcpListener, TcpStream},
     path::{Path, PathBuf},
     process::{Child, Command, ExitStatus, Stdio},
     sync::{
@@ -31,6 +31,7 @@ pub struct Server {
     pub is_loud: Arc<AtomicBool>,
     /// How often each path was asked for.
     pub asked: Arc<Mutex<BTreeMap<String, usize>>>,
+    listening: Arc<Mutex<Vec<SocketAddr>>>,
     held: Arc<(Mutex<BTreeSet<String>>, Condvar)>,
 }
 
@@ -38,14 +39,33 @@ impl Server {
     pub fn start(&self) -> String {
         let listener = TcpListener::bind("127.0.0.1:0").expect("server");
         let address = listener.local_addr().expect("address");
+        self.listening.lock().expect("listeners").push(address);
         let server = self.clone();
         thread::spawn(move || {
             for stream in listener.incoming().flatten() {
+                if !server
+                    .listening
+                    .lock()
+                    .expect("listeners")
+                    .contains(&address)
+                {
+                    break;
+                }
                 let server = server.clone();
                 thread::spawn(move || server.answer(stream));
             }
         });
         format!("http://{address}")
+    }
+
+    /// Stop accepting requests and close existing event streams.
+    pub fn stop(&self) {
+        let addresses = std::mem::take(&mut *self.listening.lock().expect("listeners"));
+        for address in addresses {
+            // Wake accept even if the page has not connected yet.
+            let _ = TcpStream::connect(address);
+        }
+        self.streams.lock().expect("streams").clear();
     }
 
     fn answer(&self, mut stream: TcpStream) {
@@ -66,6 +86,9 @@ impl Server {
             let head = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n: open\n\n";
             // Who reads that the stream is open is told of every save from then on.
             let mut streams = self.streams.lock().expect("streams");
+            if self.listening.lock().expect("listeners").is_empty() {
+                return;
+            }
             stream.write_all(head.as_bytes()).unwrap_or_default();
             streams.push(stream);
             return;

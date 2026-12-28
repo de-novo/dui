@@ -20,7 +20,7 @@ pub fn processes_in(folder: &Path) -> Vec<String> {
     let table = table.expect("ps").stdout;
     let table = String::from_utf8_lossy(&table);
     let named = table.lines().filter(|line| line.contains(end));
-    named.map(|line| line.chars().take(200).collect()).collect()
+    named.map(str::to_owned).collect()
 }
 
 fn files_in(folder: &Path) -> Vec<PathBuf> {
@@ -139,4 +139,29 @@ fn a_viewer_that_is_dropped_with_its_folder_while_a_page_starts_leaves_none() {
             });
         }
     });
+}
+
+#[test]
+fn server_and_viewer_end_together_as_the_follow_worker_starts() {
+    for delay in [0, 100, 250] {
+        let server = Server::default();
+        let mut viewer = Viewer::open(
+            &server,
+            "new EventSource('/events'); document.querySelector('main').textContent = 'Here';",
+        );
+        viewer.cards();
+        let temporary = viewer.temporary();
+        let started = Instant::now();
+        while !processes_in(&temporary)
+            .iter()
+            .any(|line| line.contains("/worker.js") && line.contains(" --follow"))
+        {
+            assert!(started.elapsed() < PATIENCE, "no follow worker");
+            thread::sleep(Duration::from_millis(10));
+        }
+        thread::sleep(Duration::from_millis(delay));
+        server.stop();
+        viewer.kill();
+        assert_all_end(&temporary, &format!("server stopped at {delay} ms"));
+    }
 }
