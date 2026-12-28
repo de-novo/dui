@@ -37,6 +37,10 @@ function deliver(delivery: Delivery, message = false) {
   if (message && followMode) process.stdout.write('{"follow":"queued"}\n');
   wake?.();
 }
+/** Only this host can tell whether a received message still awaits its handler. */
+export function hasQueuedMessage(): boolean {
+  return waiting.some(({ message }) => message);
+}
 /** Resolves when the server sent something. */
 export function serverSpoke(): Promise<void> {
   if (waiting.length) return Promise.resolve();

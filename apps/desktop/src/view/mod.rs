@@ -206,6 +206,7 @@ impl Render for DuiDesktopView {
                 live.forget_cards();
             }
         }
+        self.begin_live_frame(cx);
         let p = self.pal();
         self.fit_window(window);
         self.fit_title(cx);

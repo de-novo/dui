@@ -22,6 +22,8 @@ pub(super) struct Live {
     screens: LiveScreens,
     /// By the name of the screen in the model.
     pictures: BTreeMap<String, Picture>,
+    /// Only the selected card can report a completed paint in this window.
+    visible: std::cell::RefCell<Option<String>>,
 }
 
 /// A model of the server's page, and its cards by height, laid out once.
@@ -38,11 +40,15 @@ impl Live {
             width: 0,
             screens: LiveScreens::default(),
             pictures: BTreeMap::new(),
+            visible: Default::default(),
         }
     }
 
     /// Lays every card out again when the window is on a screen with other pixels.
     pub(super) fn forget_cards(&mut self) {
+        if let Some(name) = self.visible.take() {
+            self.screens.painted(&name, None);
+        }
         for picture in self.pictures.values_mut() {
             picture.cards.clear();
         }
@@ -145,6 +151,24 @@ impl DuiDesktopView {
         std::rc::Rc::ptr_eq(installed, card).then_some((live, picture, query.screen))
     }
 
+    /// A clipped or hidden card has no paint callback. After this frame, retire
+    /// the previous receipt unless that same screen actually painted again.
+    pub(super) fn begin_live_frame(&self, cx: &mut Context<Self>) {
+        let Some(previous) = self.live.as_ref().and_then(|live| live.visible.take()) else {
+            return;
+        };
+        let view = cx.weak_entity();
+        cx.defer(move |cx| {
+            let Some(view) = view.upgrade() else { return };
+            let Some(live) = &view.read(cx).live else {
+                return;
+            };
+            if live.visible.borrow().as_ref() != Some(&previous) {
+                live.screens.painted(&previous, None);
+            }
+        });
+    }
+
     pub(super) fn visible_picture(&self, card: &std::rc::Rc<PaintedCard>) -> AnyElement {
         let Some((_, picture, _)) = self.selected_picture(card) else {
             return card.card.clone().element();
@@ -158,6 +182,7 @@ impl DuiDesktopView {
             };
             let loading = live.screens.notice(&name) == Some(LiveNotice::Loading);
             live.screens.painted(&name, Some(true));
+            live.visible.replace(Some(name));
             if loading {
                 cx.notify(view.entity_id());
             }
@@ -182,6 +207,7 @@ impl DuiDesktopView {
             live.width = size.0;
             live.screens.clear();
             live.pictures.clear();
+            live.visible.take();
         }
         Some((live, size))
     }
@@ -377,7 +403,13 @@ mod tests {
         }
 
         fn now_ms() -> f64 {
-            0.0
+            std::thread_local! {
+                static TICK: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+            }
+            TICK.with(|tick| {
+                tick.set(tick.get() + 1);
+                f64::from(tick.get())
+            })
         }
     }
 
@@ -454,6 +486,19 @@ mod tests {
     }
 
     impl Followed {
+        fn frame(&mut self, change: impl FnOnce(&mut DuiDesktopView)) -> Value {
+            self.cx
+                .update_window(self.handle, |_, window, cx| {
+                    self.view.update(cx, |view, cx| {
+                        change(view);
+                        cx.notify();
+                    });
+                    window.render_frame(cx);
+                })
+                .expect("draw native card");
+            report(self)
+        }
+
         /// The server says one more thing after all that it said before was taken in.
         fn hear(&mut self, answer: Value) {
             self.script.answers.borrow_mut().push_back(answer);
@@ -580,6 +625,7 @@ mod tests {
                     };
                     // Clearing the card cache may retain the same execution number.
                     live.forget_cards();
+                    assert!(live.screens.report()[0]["painted"].is_null());
                     assert!(view.selected_picture(&new).is_none());
                 });
             })
@@ -590,28 +636,60 @@ mod tests {
     fn a_desktop_picture_is_numbered_as_painted_only_by_its_visible_card() {
         let current = |n| json!({"revision": n, "screens": [screen("screen-home", "current", n)]});
         let mut followed = follow([current(1)]);
-        let frame = |followed: &mut Followed| {
-            followed
-                .cx
-                .update_window(followed.handle, |_, window, cx| {
-                    window.render_frame(cx);
-                })
-                .expect("draw native card");
-            report(followed)
-        };
         assert_eq!(report(&mut followed)[0]["number"], 1);
-        let first = frame(&mut followed);
+        let first = followed.frame(|_| {});
         assert_eq!(first[0]["painted"], 1, "{first}");
-        assert_eq!(first[0]["paintedAtMs"], 0.0);
+        assert!(first[0]["paintedAtMs"].is_number());
         followed.hear(current(2));
         followed.hear(current(3));
-        let third = frame(&mut followed);
+        let third = followed.frame(|_| {});
         assert_eq!(third[0]["number"], 3);
         assert_eq!(third[0]["painted"], 3, "{third}");
         assert_eq!(
-            frame(&mut followed)[0]["paintedAtMs"],
+            followed.frame(|_| {})[0]["paintedAtMs"],
             third[0]["paintedAtMs"]
         );
+    }
+
+    #[test]
+    fn the_same_picture_needs_a_new_paint_after_being_hidden_or_rebuilt() {
+        let mut followed = follow([json!({
+            "revision": 1, "screens": [screen("screen-home", "current", 1)]
+        })]);
+        let mut visible = followed.frame(|_| {});
+        let mut pan = 0.;
+        for hide in 0..4 {
+            let hidden = followed.frame(|view| match hide {
+                0 => view.show_capture_evidence = true,
+                1 => view.canvas_diff_enabled = true,
+                2 => {
+                    view.auto_fit = false;
+                    pan = std::mem::replace(&mut view.pan_x, -100_000.);
+                }
+                _ => {
+                    let live = view.live.as_mut().expect("live");
+                    live.forget_cards();
+                    assert!(live.screens.report()[0]["painted"].is_null());
+                    view.show_capture_evidence = true;
+                }
+            });
+            assert_eq!(hidden[0]["number"], 1);
+            assert!(hidden[0]["painted"].is_null(), "{hide}: {hidden}");
+            assert!(hidden[0]["paintedAtMs"].is_null());
+            let again = followed.frame(|view| {
+                view.show_capture_evidence = false;
+                view.canvas_diff_enabled = false;
+                if hide == 2 {
+                    view.pan_x = pan;
+                }
+            });
+            assert_eq!(again[0]["painted"], 1, "{hide}: {again}");
+            assert!(
+                again[0]["paintedAtMs"].as_f64().expect("new paint")
+                    > visible[0]["paintedAtMs"].as_f64().expect("old paint")
+            );
+            visible = again;
+        }
     }
 
     #[test]

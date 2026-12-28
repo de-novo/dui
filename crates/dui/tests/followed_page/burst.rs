@@ -70,6 +70,45 @@ new EventSource('/events').onmessage = ({data}) => import(data);
 }
 
 #[test]
+fn a_worker_hears_the_save_already_queued_when_it_needs_a_fresh_page() {
+    let server = Server::default();
+    let viewer = Viewer::open(
+        &server,
+        r#"
+document.querySelector('main').textContent = 'ready';
+new EventSource('/events').onmessage = ({data}) => import(data);
+"#,
+    );
+    viewer.until("the page opens", is_current);
+    server.wait_for_the_open_page();
+    let opened = server.openings();
+    let first = "/large-update.js";
+    let last = "/last-update.js";
+    server.hold(&[first]);
+    // Reserve backing storage without touching the pages. This fills over
+    // three quarters of the worker's remaining room below its 384 MiB cap.
+    server.update(
+        first,
+        "globalThis.held = new ArrayBuffer(292 * 1024 * 1024);
+         document.querySelector('main').textContent = 'first save';",
+    );
+    server.give(
+        last,
+        Some("document.querySelector('main').textContent = 'last save';".to_owned()),
+    );
+    server.tell(last);
+    server.release(first);
+    wait_until("the worker renews under memory pressure", || {
+        server.openings() > opened
+    });
+    assert_eq!(
+        server.questions(last),
+        1,
+        "an event cannot be replayed by reopening"
+    );
+}
+
+#[test]
 fn a_delivered_save_loses_a_module_then_recovers_with_new_content() {
     use super::developer_server::next;
 
