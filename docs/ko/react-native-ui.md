@@ -14,6 +14,7 @@
 [허용값, 기본값과 경계](react-native-values.md)
 [복합 입력, 콜백과 이벤트 데이터](react-native-events.md)
 [스타일 처리, 변환과 그리기](react-native-processing.md)
+[모바일 뷰, 시스템 효과와 전체 컴포넌트 사례](react-native-views.md)
 
 <a id="layers"></a>
 
