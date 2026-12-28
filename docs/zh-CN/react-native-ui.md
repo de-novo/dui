@@ -25,6 +25,7 @@
 [首个应用界面、开关与验收检查](react-native-screen.md)
 [模型转换、已有示例及边界](react-native-model.md)
 [起始界面和 Android 弹出菜单](react-native-companions.md)
+[应用专有视图、标签与嵌套根视图](react-native-app-views.md)
 
 <a id="layers"></a>
 
