@@ -10,7 +10,7 @@ pub(super) fn flip(kind: &F) -> F {
     })
 }
 
-pub(super) fn fade(v: &F) -> Read<F> {
+pub(in crate::motion) fn fade(v: &F) -> Read<F> {
     let color = v.string("color").unwrap_or_default();
     let raw = if yes(v, "opaque") {
         color.get(..7).unwrap_or_default()
@@ -59,7 +59,7 @@ pub(super) fn fade(v: &F) -> Read<F> {
     ]))
 }
 
-pub(super) fn covering() -> F {
+pub(in crate::motion) fn covering() -> F {
     let mut style = vec![F::object([
         ("property", text("position")),
         (
