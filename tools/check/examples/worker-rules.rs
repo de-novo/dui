@@ -11,6 +11,8 @@ mod bindings;
 pub mod dedicated;
 #[path = "../../../adapters/browserless-execute/rules/document.rs"]
 pub mod document;
+#[path = "../../../adapters/browserless-execute/rules/font.rs"]
+pub mod font;
 #[path = "../../../adapters/browserless-execute/rules/image.rs"]
 pub mod image;
 #[path = "../../../adapters/browserless-execute/rules/intersection.rs"]
@@ -82,6 +84,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "reflection": reflection, "hiddenKeyword": reflection::KEYWORD,
         "workers": workers, "workerStatus": dedicated::STATUS,
         "document": document,
+        "fontDescriptors": font::INITIAL,
         "images": images,
         "mutationFields": document::mutations::FIELDS,
         "scriptTypes": script::MODULES,

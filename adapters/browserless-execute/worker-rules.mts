@@ -7,6 +7,7 @@ const binary = new WebAssembly.Module(Buffer.from(source.wasm, "base64"));
 export const rules = new WebAssembly.Instance(binary).exports as unknown as Rules;
 export const params = source.params;
 export const dom = source.document;
+export const fontDescriptors = source.fontDescriptors;
 export const images = source.images;
 export const intersection = source.intersection;
 export const reflection = source.reflection;

@@ -533,7 +533,7 @@ summary.textContent = results.join(' ');
         "wildcard-beyond:error",
         "empty:error",
         "trailing-comma:error",
-        "setter:SyntaxError/U+20-7e",
+        "setter:SyntaxError/U+20-7E",
         "realworld:unloaded",
     ] {
         assert!(

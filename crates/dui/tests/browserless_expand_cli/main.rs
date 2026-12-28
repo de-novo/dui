@@ -26,6 +26,7 @@ mod expansion_output;
 mod fetch;
 mod fixture;
 mod flow_reads;
+mod font_selection;
 mod forwarding;
 mod frame_documents;
 mod graphql_mocks;

@@ -121,6 +121,11 @@ export interface Rules {
     initial_flags: number,
     flags: number,
   ): number;
+  dui_font_fields(count: number): number;
+  dui_font_indexes(): number;
+  dui_font_match(family_count: number): number;
+  dui_font_text(): number;
+  dui_font_urange(cssom: boolean): number;
   dui_image_bytes(length: number): number;
   dui_image_header(local: boolean, density: number): number;
   dui_image_result(): number;
