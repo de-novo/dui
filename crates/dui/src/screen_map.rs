@@ -116,8 +116,6 @@ pub(crate) fn capture_target(
 }
 
 fn plain_html_with_inputs(project: &Path) -> Result<bool, (u8, Value)> {
-    use dui_core::surface::{MapSurfaceResolution, classify_map_surface};
-
     let profile = crate::surface::read_project_profile(project)?;
     if !profile
         .as_object()
@@ -125,12 +123,12 @@ fn plain_html_with_inputs(project: &Path) -> Result<bool, (u8, Value)> {
     {
         return Ok(false);
     }
+    // A package manifest alone triggers the host fallback. Here the HTML
+    // entry is already known, so only a competing project should displace it.
     let signals = crate::surface::probe_project_surface_signals(project, &profile);
-    let is_static = matches!(
-        classify_map_surface(&profile, &signals),
-        MapSurfaceResolution::DetectedHost("static")
-    );
-    Ok(is_static
+    Ok(!signals.has_vite
+        && !signals.has_next
+        && !crate::route_inventory::is_supported_project(project)
         && !crate::vue::is_vue_project(project)
         && crate::nextjs::discover_root_layout_entry(project).is_none()
         && matches!(crate::tsx_map::entry(project), Ok(None)))
@@ -623,6 +621,41 @@ mod tests {
             "dui map: 1 screen, 2 planned without an emulator, 0 captured, no captured renderable cells \
              in 1.0 s; capture them with --capture"
         );
+    }
+
+    #[test]
+    fn a_package_manifest_alone_does_not_select_a_host_for_html_inputs() {
+        let dir = tempfile::tempdir().expect("project");
+        let root = dir.path();
+        fs::write(
+            root.join("index.html"),
+            "<!doctype html><title>Page</title>",
+        )
+        .expect("entry");
+        fs::write(
+            root.join("dui.json"),
+            r#"{"sourceInputs":{"states":{"default":{}}}}"#,
+        )
+        .expect("inputs");
+        for (package, plain) in [
+            (json!({}), true),
+            (json!({"name":"orders","type":"module"}), true),
+            (json!({"devDependencies":{"vite":"8"}}), false),
+            (json!({"dependencies":{"next":"16"}}), false),
+            (json!({"dependencies":{"vue":"3"}}), false),
+            (json!({"dependencies":{"@sveltejs/kit":"2"}}), false),
+            (json!({"dependencies":{"@angular/router":"22"}}), false),
+        ] {
+            fs::write(root.join("package.json"), package.to_string()).expect("package");
+            assert_eq!(
+                plain_html_with_inputs(root).expect("discovery"),
+                plain,
+                "{package}"
+            );
+        }
+        fs::write(root.join("package.json"), "{}").expect("bare package");
+        fs::write(root.join("vite.config.ts"), "export default {}").expect("Vite config");
+        assert!(!plain_html_with_inputs(root).expect("configured host"));
     }
 
     #[test]

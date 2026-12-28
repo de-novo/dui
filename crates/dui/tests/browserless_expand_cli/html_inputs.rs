@@ -48,6 +48,7 @@ fn a_page_replays_its_inline_or_file_inputs_after_map() {
             "replay":{"id":"load-items","steps":[{"kind":"click","targetId":"retry"}]}
         }}}});
         let declaration = if file {
+            fs::write(root.join("package.json"), "{}").expect("unrelated package metadata");
             fs::create_dir(root.join("cases")).expect("cases");
             fs::write(root.join("cases/ready.json"), inputs.to_string()).expect("file");
             json!("cases/ready.json")
