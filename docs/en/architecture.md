@@ -10,6 +10,16 @@ Read the [runtime contract](roadmap.md) first. This file defines crate boundarie
 
 Run `cargo run --locked -p dui-check -- rust-policy origin/main` to compare the current commit with the base. The PR check rejects new `.mjs` paths, including renames. Reviewers still check whether a host binding is necessary and whether the logic belongs in Rust.
 
+<a id="web-dependencies"></a>
+
+**Implement Web behavior in Rust by default (decided 2026-12-28).** Keep existing dependencies. Routine Web API work needs no search for external alternatives. dui owns Web API bindings and behavior, DOM and event lifecycles, state transitions, CSS interpretation and conversion to the model, layout and the rendering model, build and hot reload integration, determinism and execution control.
+
+Consider a new dependency only for an independent component that would be exceptionally costly to implement and maintain and has standardized inputs and outputs. Examples include GPU and shader processing, font shaping, codecs, internationalization and JavaScript engines. A GPU backend may perform drawing operations while dui owns the WebGL and WebGPU bindings, state, validation, errors and readback behavior.
+
+Adopt a dependency only when its maintainers provide reliable support and integration, upgrades and compatibility work will cost less over time than maintaining our own implementation. Link dated evidence in the PR, such as supported releases or maintenance branches, responses to major bugs and security issues, and toolchain and platform compatibility. Popularity or a single recent commit is insufficient. Apply no fixed recency cutoff. If support is weak, evidence is missing or local maintenance is easier, implement in Rust.
+
+When proposing a dependency, document the boundary and cost, measure performance and check [clean-room provenance](../../CONTRIBUTING.md#2-clean-room-rule) and [direct and transitive licenses](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation). Preserve fixed inputs, isolation, network blocking, resource limits, browserless defaults and the single-binary goal without external Node. Verify behavior through the shipped CLI and independent browsers. [Full Web acceptance](roadmap.md#v030) still applies. A library or demo cannot establish support. These examples grant no approval or license exception.
+
 ## 1. Style: Functional Core + Imperative Shell
 
 dui is one Rust binary. Finding, combining, and judging states is done by **pure functions over immutable data** (the functional core). Asking official compilers, starting dev builds, driving browsers, reading files, and talking to the AI over CLI / MCP is done by **thin code at the edges** (the imperative shell).
