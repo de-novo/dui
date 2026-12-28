@@ -11,7 +11,7 @@
 //   node scripts/platforms/uikit-look.mjs --write    write the table
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { Facts } from "./look-facts.mjs";
+import { Facts, shadesOfTint } from "../../target/look-tools/look-facts.cjs";
 import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
 import { withInactive } from "./appkit-look/shared.mjs";
 import { CONTROLS } from "./uikit-look/controls.mjs";
@@ -19,7 +19,6 @@ import { onGround } from "./uikit-look/bar-ground.mjs";
 import { withItemStyles } from "./uikit-look/tab-item-styles.mjs";
 import { PANELS } from "./uikit-look/panels.mjs";
 import { withTopTabs } from "./uikit-look/top-tabs.mjs";
-import { shadesOfTint } from "./look-tints.mjs";
 import { sharedGlass } from "./uikit-look/bars.mjs";
 import { wideColumns } from "./uikit-look/columns.mjs";
 import { phoneBars, phoneGlass } from "./uikit-look/phone-bars.mjs";

@@ -72,6 +72,12 @@ jobs:
           cargo test --locked -p dui-check web_api
           cargo check --locked --manifest-path fixtures/web-api/Cargo.toml --target wasm32-unknown-unknown
       - run: npm run build:native-map
+      - name: Compare measured look tables through the Rust Wasm binding
+        run: |
+          cargo test --locked -p dui-native-map --example look-tools
+          for look in uikit appkit adwaita gtk android android-material android-material2 compose; do
+            node "scripts/platforms/$look-look.mjs"
+          done
       - name: Test the scripts
         run: node --test scripts/*.test.m?s scripts/lib/*.test.mts adapters/route-inventory/*.test.mts
       - name: Test the browserless runtime

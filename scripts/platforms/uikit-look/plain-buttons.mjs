@@ -2,7 +2,7 @@
 // one by one: a title, a picture, a picture behind them and the shadow of the title. The frames, the
 // font and the colors of the title are UIKit's answers; how a disabled or a touched button changes
 // its pictures is read from the host's pictures.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { glow } from "./buttons.mjs";
 import { opacity, seen, unmeasured } from "./shared.mjs";
 

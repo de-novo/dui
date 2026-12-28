@@ -1,7 +1,7 @@
 // What iOS shows while somebody works with an application: the text cursor, the indicator of a scroll
 // view and the ring of a page that loads anew. Frames, corners and how the ring fades are UIKit's own
 // answers; the colors come from the host's pictures.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { film, tinted } from "./shared.mjs";
 
 /// The bar stands in the middle of its frame, as wide as UIKit draws it.

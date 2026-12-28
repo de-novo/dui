@@ -1,7 +1,7 @@
 // What a cell of UIKit shows beside its content while the user edits the list: the circle that says
 // whether the row is one of the chosen, and the handle that moves it. Each is a control of its own in a
 // slot of the row, as an accessory is in its cell.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { check, disc, ring as circle } from "../shapes.mjs";
 import { label, tinted } from "./shared.mjs";
 

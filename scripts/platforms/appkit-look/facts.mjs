@@ -1,5 +1,5 @@
 // Reads the cases of rules/controls/measured/appkit.v1.json for the table builders.
-export { channels, Facts, round } from "../look-facts.mjs";
+export { channels, Facts, round } from "../../../target/look-tools/look-facts.cjs";
 
 export const SIZES = ["mini", "small", "regular", "large", "extraLarge"];
 

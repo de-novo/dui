@@ -1,4 +1,4 @@
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 
 /// How far the dots of swiped pages stand from the foot of the page.
 function underDots(facts) {

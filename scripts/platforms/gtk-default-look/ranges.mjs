@@ -1,7 +1,7 @@
 // Controls of GTK's own theme that show a number as a length.
 import { look } from "../gtk-look/shared.mjs";
 import { CELL, CORNERS, INVERTED, cellBar, cellHeight, fromEnd, ring as plainRing, slider as plainSlider } from "../gtk-look/ranges.mjs";
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { EDGE, box, ring } from "./boxes.mjs";
 
 const share = { times: "value", percent: 100 };

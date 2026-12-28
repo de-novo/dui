@@ -1,5 +1,5 @@
 // The slider: its track and thumb, the ticks under it, and what stands at its ends.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { PLAIN_SLIDER, SLIDER_PICTURES_OPEN, ownRail } from "./slider-pictures.mjs";
 import { chosen, opacity, seen, text, tinted } from "./shared.mjs";
 

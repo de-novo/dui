@@ -1,7 +1,7 @@
 // What a control paints around and on its shape: the shadows its layers cast, and the color of
 // its words.
 import { edgeLight } from "../glass-edge.mjs";
-import { channels, near as alike, over } from "../look-facts.mjs";
+import { channels, near as alike, over } from "../../../target/look-tools/look-facts.cjs";
 import { shadowOf } from "../soft-shadow.mjs";
 
 export const hexByte = (value) => Math.round(value * 255).toString(16).padStart(2, "0");

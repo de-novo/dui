@@ -9,7 +9,7 @@
 // takes the time of a frame for it, not that of the call.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { round } from "./look-facts.mjs";
+import { round } from "../../target/look-tools/look-facts.cjs";
 
 const path = (name) => fileURLToPath(new URL(`../../${name}`, import.meta.url));
 const FACTS = path("rules/controls/measured/gtk-motion.v1.json");

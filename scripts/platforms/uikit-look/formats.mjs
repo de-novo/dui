@@ -2,7 +2,7 @@
 // of 402 points, and iOS draws it smaller by that share.
 import { FULL, layers, MIDDLE, percent } from "../appkit-look/colors.mjs";
 import { TURNS } from "../ios-panels-places.mjs";
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { cross } from "../shapes.mjs";
 import { COMPONENTS, GAP, HEAD, HIGH, ID, SIDE, SHRUNK, SPACING, small } from "./format-cells.mjs";
 import { apart, pair, placed } from "./shared.mjs";

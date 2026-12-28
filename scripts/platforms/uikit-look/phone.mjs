@@ -2,7 +2,7 @@
 // Catalyst (uikit-controls.mjs) for the rest: a case that the runtime of the iPhone cannot draw,
 // and the window of a Mac that is not the active one. Every device has its own values for the colors
 // of the system, so a case of the Mac takes those of the iPhone.
-import { over, round } from "../look-facts.mjs";
+import { over, round } from "../../../target/look-tools/look-facts.cjs";
 
 const always = () => true;
 /// The cases that stay those of Mac Catalyst, by the reason.
