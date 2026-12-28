@@ -132,3 +132,66 @@ fn choice_plans_require_literal_references_and_a_checked_boundary() {
         assert!(plan.observe("s", &json!([fact])).is_err());
     }
 }
+
+#[test]
+fn key_commands_require_a_bounded_stroke_and_dispatched_evidence() {
+    let key = |stroke: Value| json!({"kind":"key","targetId":"save","stroke":stroke});
+    let parse = |step: Value| ReplayPlan::parse(&json!({"id":"keys","steps":[step]}));
+    for stroke in [
+        json!({"key":"a"}),
+        json!({"key":"enter"}),
+        json!({"key":"Space","shift":true}),
+        json!({"key":"Ctrl+k"}),
+        json!({"key":"Tab","ctrl":true}),
+        json!({"key":"Enter","value":"raw"}),
+        Value::Null,
+    ] {
+        assert!(parse(key(stroke)).is_err());
+    }
+    assert!(parse(json!({"kind":"click","targetId":"save","stroke":{"key":"Enter"}})).is_err());
+    assert!(parse(json!({"kind":"key","targetId":"save"})).is_err());
+    let plan = parse(key(json!({"key":"Enter"}))).expect("keyboard plan");
+    let mut event = dispatch(0, false);
+    assert!(plan.observe("guest", &json!([event])).is_err());
+    event["keyboard"] = json!({"focusBefore":"save","focusAfter":"save","trusted":false,
+    "defaultAction":"activate","events":[
+        {"kind":"keydown","targetId":"save","prevented":false},
+        {"kind":"keypress","targetId":"save","prevented":false},
+        {"kind":"click","targetId":"save","prevented":false},
+        {"kind":"submit","targetId":"form","submitterId":"save","prevented":false,"submissionBlocked":true},
+        {"kind":"keyup","targetId":"save","prevented":false}
+    ]});
+    let evidence = plan
+        .observe("guest", &json!([event]))
+        .expect("uncancelled default");
+    evidence.validate().expect("form navigation contained");
+    let invalid = |item: Value| assert!(plan.observe("guest", &json!([item])).is_err());
+    for (field, value) in [
+        ("trusted", json!(true)),
+        ("focusBefore", json!("other")),
+        ("defaultAction", json!("cancelled")),
+        ("events", json!([])),
+    ] {
+        let mut bad = event.clone();
+        bad["keyboard"][field] = value;
+        invalid(bad);
+    }
+    for (at, field, value) in [
+        (0, "kind", json!("keypress")),
+        (2, "submitterId", json!("other")),
+        (1, "submissionBlocked", json!(true)),
+        (3, "prevented", json!(true)),
+    ] {
+        let mut bad = event.clone();
+        bad["keyboard"]["events"][at][field] = value;
+        invalid(bad);
+    }
+    let blocked = json!([{"index":0,"result":"notFocused"}]);
+    assert!(plan.observe("guest", &blocked).is_ok());
+    assert!(
+        parse(click())
+            .expect("click")
+            .observe("guest", &blocked)
+            .is_err()
+    );
+}

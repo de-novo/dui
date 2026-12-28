@@ -79,7 +79,7 @@ To archive this plan with the build, put `{"sourceInputs":"outage.json"}` in `du
 `--explore` writes a version 1 graph to `--out`. Each path preserves its checked replay in `trace.replay` when present. `trace.pages` starts with the initial observation and adds one per dispatched action. Configuration IDs pair a replay with a visit number. Step and page references are relative to that trace. Markup equality never merges visits. Source slots and branch arms stay candidates with pointers into the original model. Each configuration’s `regions` records the observed control modes and focus together. For example, an enabled text field can be editable or read-only. The focus path stays unknown if none of the recorded controls has focus. The graph does not infer application guards, effects, hierarchy or parallelism from DOM nesting.
 
 - Discovery records up to 128 native controls with unique IDs in document order. It considers buttons, editable text including textareas, checkboxes, radio buttons and selects. Hidden or inert subtrees are skipped. Unsupported, ambiguous or excess controls count as omissions. CSS visibility, shadow trees, and child frames remain unverified.
-- The explorer tries buttons and choices, then text field focus or editing, then focus on the other controls in document order within each group. Generated edits use the synthetic text `sample`. The graph records a reference to the sample. Each sibling starts in a fresh worker and must reproduce every preceding observation. A second execution must also match.
+- The explorer tries buttons and choices, then text field focus or editing, then focus on the other controls in document order within each group. Generated edits use the synthetic text `sample`. The graph records a reference to the sample. Each sibling starts in a fresh worker and must reproduce every preceding observation. A second execution must also match. The last group tries [keyboard actions](#keyboard-replay) on the focused form control.
 - `--explore-depth` defaults to 4 additional steps, up to 16. `--explore-runs` defaults to 12 attempts including the initial plan, up to 64. The search permits 16 total steps per path, 256 planned steps across attempts including prefixes, 30 seconds and 8 MiB of retained serialized traces. Worker time and memory limits still apply. The CLI summary reports elapsed time and worker measurements separately.
 - `gaps` records blocked steps and their untouched suffixes. `unvisited` lists choices skipped by the policy or a limit. `unresolved` lists pending responses and omitted controls. `failed` lists failed attempts and divergent repeats. At the search deadline, an interrupted attempt is `failed` and each queued choice is `unvisited`. Both carry `time-limit`. The report contains no raw request URLs or response bodies. `httpStatus` is included when observed. Ledger references are local to that execution.
 - The search checks the model, archive snapshot, selected inputs and files consumed across all paths before replacing the report. Remap when the source model changes. Use §10 to follow the same archive and build. [#1931](https://github.com/de-novo/dui/issues/1931) tracks viewer publication.
@@ -99,7 +99,7 @@ The CLI reruns the build and checks the model and input digests, the files consu
 
 ## 8. Replay cases and evidence
 
-The [case file](../../fixtures/state-replay/cases.json) selects action indices from the [example](../../fixtures/state-replay/inputs.json). The [Rust matrix](../../rules/support-matrix.v1.json) indexes `web.catalog.<id>.<width>x<height>` under `replayCases` with the fixture digest, reference revision and [regression](../../crates/dui/tests/browserless_expand_cli/exploration.rs). Run `npm run support:matrix -- --check` and the test in §6. The 14 cases at 390×844 and 1440×920 give 28 expectations. None establishes Web qualification.
+The [case file](../../fixtures/state-replay/cases.json) selects action indices from the [example](../../fixtures/state-replay/inputs.json). The [Rust matrix](../../rules/support-matrix.v1.json) indexes `web.catalog.<id>.<width>x<height>` under `replayCases` with the fixture digest, reference revision and [regression](../../crates/dui/tests/browserless_expand_cli/exploration.rs). Run `npm run support:matrix -- --check` and the test in §6. The 15 cases at 390×844 and 1440×920 give 30 expectations. None establishes Web qualification.
 
 | ID | Session | Expected output |
 | --- | --- | --- |
@@ -117,6 +117,7 @@ The [case file](../../fixtures/state-replay/cases.json) selects action indices f
 | `live` | guest | `r1` → `Guest` |
 | `refresh` | guest | `r1` → `Details` → `Blue` |
 | `choices` | guest | `accept express plus green` |
+| `keyboard` | guest | `invalid shortcut go cancelled send` |
 
 The [built sheet](../../fixtures/state-replay/catalog.built.css) exercises asymmetric corners, inherited text, clipping and disabled controls. `caret-animation: manual` stays in `unmodeledStyle`. The [style matrix](support-matrix.md) counts style evidence separately. Root font size, button text metrics, trusted input, complete interaction coverage and other platforms remain unverified.
 
@@ -193,3 +194,30 @@ The plan accepts delivery, selects express twice, selects Plus twice, adds Green
 Use `click` for checkboxes and radios. `select` sets one option in a single or multiple select. `deselect` clears one option only in a multiple select. Supply the select’s `targetId` and the option’s `optionId`. The worker resolves both again and checks ownership and disabled ancestors. A change dispatches `input` then `change`. The page observation covers up to 128 options across the controls. Missing, repeated, hidden, inert or excess option IDs count toward `omitted`. Disabled choices remain in the evidence. CSS hit testing and trusted input are separate checks.
 
 The [CLI regression](../../crates/dui/tests/browserless_expand_cli/exploration/choices.rs) checks discovery, restored paths and the [expected event sequence](../../fixtures/state-replay/choices-expected.json) at both sizes. To compare the compiled client independently on Linux, run `cargo test --locked -p dui --bin dui chromium::replay_reference::native_choices -- --ignored --nocapture`. Only the explicit reference test launches Chromium.
+
+<a id="keyboard-replay"></a>
+
+## 12. Keyboard and submitters
+
+After §6, build the [keyboard client](../../fixtures/state-replay/keyboard.ts) and run the [12 commands](../../fixtures/state-replay/keyboard.json).
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/keyboard.html "$app/index.html"
+cp fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/keyboard.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/keyboard.json \
+  --explore --explore-runs 1 --out "$run/keyboard-graph.json"
+jq '.replays[0].trace.replay.steps[1].keyboard, .replays[0].trace.replay.steps[11].keyboard' "$run/keyboard-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/keyboard.json \
+  --replay "$run/keyboard-graph.json" --replay-id r0 --out "$run/keyboard-model.json"
+```
+
+The empty required field receives `invalid` after Enter. `Ctrl+k` invokes the app’s shortcut. After the sample edit, Tab skips the disabled control, Shift+Tab returns to the field and Enter uses `go`. The app cancels Space on `cancel`. Space on `send` activates it after `keyup`. The final text is `invalid shortcut go cancelled send`.
+
+Discovery lists Tab and Shift+Tab for focused form controls and attempts activation where applicable. Supply shortcuts in the plan. Keys are synthetic. Trusted input, text composition, traversal beyond the document and native image submission remain unverified. Use `input` for sample edits. See the [evidence fields](source-model.md#action-replay).
+
+The [CLI regression](../../crates/dui/tests/browserless_expand_cli/exploration/keyboard.rs) checks [event order](../../fixtures/state-replay/keyboard-expected.json), focus, available actions and the restored form at both sizes. Run `cargo test --locked -p dui --bin dui chromium::replay_reference::native_keyboard -- --ignored --nocapture` for the independent browser check.

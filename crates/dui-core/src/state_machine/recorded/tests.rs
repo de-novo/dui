@@ -8,6 +8,7 @@ fn sample() -> Trace {
         time_ms: 12,
         omitted_controls: 0,
         controls: vec![Control {
+            form_member: false,
             selection: None,
             target_id: "note".into(),
             kind: ControlKind::Text,
@@ -25,6 +26,8 @@ fn sample() -> Trace {
     let first = page.clone();
     page.requests.clear();
     let step = ReplayStep {
+        keyboard: None,
+        stroke: None,
         selection: None,
         option_id: None,
         kind: ActionKind::Focus,
@@ -56,6 +59,7 @@ fn simultaneous_selections_reference_the_same_observation() {
     step.outcome = ActionOutcome::Changed;
     step.effects.as_mut().expect("dispatched").focus = true;
     trace.pages[1].controls.push(Control {
+        form_member: false,
         selection: None,
         target_id: "submit".into(),
         kind: ControlKind::Button,

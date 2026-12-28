@@ -4,7 +4,8 @@
 
 use super::{
     REPLAY_AMBIGUOUS, REPLAY_CLICK, REPLAY_DESELECT, REPLAY_DISABLED, REPLAY_FOCUS, REPLAY_INPUT,
-    REPLAY_KEEP, REPLAY_MISSING, REPLAY_READ_ONLY, REPLAY_SELECT, REPLAY_UNSUPPORTED,
+    REPLAY_KEEP, REPLAY_KEY, REPLAY_MISSING, REPLAY_NOT_FOCUSED, REPLAY_READ_ONLY, REPLAY_SELECT,
+    REPLAY_UNSUPPORTED,
 };
 
 /// Only the text controls covered by the committed edit binding. Never
@@ -42,7 +43,8 @@ pub extern "C" fn dui_replay_action(
     match request {
         REPLAY_INPUT if !text_control => REPLAY_UNSUPPORTED,
         REPLAY_INPUT if read_only => REPLAY_READ_ONLY,
-        REPLAY_FOCUS | REPLAY_INPUT | REPLAY_CLICK | REPLAY_SELECT | REPLAY_DESELECT => request,
+        REPLAY_FOCUS | REPLAY_INPUT | REPLAY_CLICK | REPLAY_SELECT | REPLAY_DESELECT
+        | REPLAY_KEY => request,
         _ => REPLAY_UNSUPPORTED,
     }
 }
@@ -80,7 +82,7 @@ pub extern "C" fn dui_replay_select(
 pub extern "C" fn dui_replay_stops(action: u32) -> bool {
     matches!(
         action,
-        REPLAY_MISSING | REPLAY_AMBIGUOUS | REPLAY_UNSUPPORTED
+        REPLAY_MISSING | REPLAY_AMBIGUOUS | REPLAY_UNSUPPORTED | REPLAY_NOT_FOCUSED
     )
 }
 

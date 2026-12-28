@@ -84437,7 +84437,7 @@
   "replayCases": {
     "command": "cargo test --locked -p dui --test browserless_expand_cli exploration::",
     "fixture": "fixtures/state-replay",
-    "fixtureSha256": "465076152176b3992fe37c561e34b54165f292bc628e818559962605c2f8a8c4",
+    "fixtureSha256": "38d82e403be43c983b576669659e8638e3d679e17441984db1d962c31ba17e92",
     "platform": "web",
     "rows": [
       {
@@ -84881,6 +84881,56 @@
         "session": "guest",
         "status": "unverified",
         "test": "crates/dui/tests/browserless_expand_cli/exploration/choices.rs",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "focus name",
+          "key name Enter",
+          "key name Ctrl+k",
+          "input name",
+          "key name Tab",
+          "key go Shift+Tab",
+          "key name Enter",
+          "key name Tab",
+          "key go Tab",
+          "key cancel Space",
+          "key cancel Tab",
+          "key send Space"
+        ],
+        "caseId": "web.catalog.keyboard.390x844",
+        "expectedText": "invalid shortcut go cancelled send",
+        "session": "guest",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/keyboard.rs",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "focus name",
+          "key name Enter",
+          "key name Ctrl+k",
+          "input name",
+          "key name Tab",
+          "key go Shift+Tab",
+          "key name Enter",
+          "key name Tab",
+          "key go Tab",
+          "key cancel Space",
+          "key cancel Tab",
+          "key send Space"
+        ],
+        "caseId": "web.catalog.keyboard.1440x920",
+        "expectedText": "invalid shortcut go cancelled send",
+        "session": "guest",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/keyboard.rs",
         "viewport": [
           1440,
           920

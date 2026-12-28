@@ -12,7 +12,7 @@ struct Reference<'a> {
 }
 
 impl<'a> Reference<'a> {
-    fn open(browser: &'a mut Browser, client: &str, width: u32, height: u32) -> Result<Self> {
+    fn open(browser: &'a mut Browser, client: &Client, width: u32, height: u32) -> Result<Self> {
         let target = browser.call(None, "Target.createTarget", json!({"url":"about:blank"}))?;
         let attached = browser.call(
             None,
@@ -29,10 +29,13 @@ impl<'a> Reference<'a> {
             json!({"width":width,"height":height,"deviceScaleFactor":1,"mobile":false}),
         )?;
         let tree = page.call("Page.getFrameTree", json!({}))?;
-        page.call("Page.setDocumentContent",json!({"frameId":tree["frameTree"]["frame"]["id"],"html":"<!doctype html><html lang=en><body><main></main></body></html>"}))?;
+        page.call(
+            "Page.setDocumentContent",
+            json!({"frameId":tree["frameTree"]["frame"]["id"],"html":client.html}),
+        )?;
         let expression = format!(
             "import('data:text/javascript;base64,{}').then(()=>true)",
-            STANDARD.encode(client)
+            STANDARD.encode(client.script.as_bytes())
         );
         let loaded = page.browser.evaluate_async(&page.session, &expression)?;
         if loaded != true {
@@ -59,6 +62,7 @@ impl<'a> Reference<'a> {
 
     fn click(&mut self, selector: &str, modifiers: u32) -> Result<()> {
         let node = self.node(selector)?;
+        self.call("DOM.scrollIntoViewIfNeeded", json!({"nodeId":node}))?;
         let bounds = self.call("DOM.getBoxModel", json!({"nodeId":node}))?;
         let rect = &bounds["model"]["content"];
         let point = |i: usize| rect[i].as_f64().ok_or("missing control geometry");
@@ -78,7 +82,12 @@ impl<'a> Reference<'a> {
     }
 }
 
-fn client(name: &str) -> Result<String> {
+struct Client {
+    html: String,
+    script: String,
+}
+
+fn client(name: &str) -> Result<Client> {
     let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let build = tempfile::tempdir()?;
     let status = Command::new("node")
@@ -98,7 +107,19 @@ fn client(name: &str) -> Result<String> {
     if !status.success() {
         return Err("could not build reference client".into());
     }
-    Ok(fs::read_to_string(build.path().join(format!("{name}.js")))?)
+    let fixture = repo.join("fixtures/state-replay");
+    let css = fs::read_to_string(fixture.join("catalog.built.css"))?;
+    let html = fs::read_to_string(fixture.join(format!("{name}.html")))?
+        .replace(
+            r#"<link rel="stylesheet" href="./catalog.built.css">"#,
+            &format!("<style>{css}</style>"),
+        )
+        .replace(
+            &format!(r#"<script type="module" src="./{name}.js"></script>"#),
+            "",
+        );
+    let script = fs::read_to_string(build.path().join(format!("{name}.js")))?;
+    Ok(Client { html, script })
 }
 
 #[test]
@@ -135,5 +156,84 @@ fn native_choices() -> Result<()> {
         eprintln!("{width}x{height} {actual}");
         assert_eq!(actual, expected);
     }
+    Ok(())
+}
+
+impl Reference<'_> {
+    fn key(
+        &mut self,
+        key: &str,
+        code: &str,
+        virtual_key: u32,
+        text: &str,
+        modifiers: u32,
+    ) -> Result<()> {
+        let phase = if text.is_empty() {
+            "rawKeyDown"
+        } else {
+            "keyDown"
+        };
+        self.call("Input.dispatchKeyEvent",json!({"type":phase,"key":key,"code":code,"windowsVirtualKeyCode":virtual_key,"text":text,"modifiers":modifiers}))?;
+        self.call("Input.dispatchKeyEvent",json!({"type":"keyUp","key":key,"code":code,"windowsVirtualKeyCode":virtual_key,"modifiers":modifiers}))?;
+        Ok(())
+    }
+}
+
+#[test]
+#[ignore = "requires explicit Chromium verification of keyboard defaults"]
+fn native_keyboard() -> Result<()> {
+    let client = client("keyboard")?;
+    let expected: Value = serde_json::from_str(include_str!(
+        "../../../../fixtures/state-replay/keyboard-expected.json"
+    ))?;
+    let profile = tempfile::tempdir()?;
+    let mut browser = Browser::local(&executable(), profile.path(), 0)?;
+    eprintln!("Chromium reference {}", browser.version()?["product"]);
+    let mut samples = Vec::new();
+    for (width, height) in [(390, 844), (1440, 920)] {
+        let mut page = Reference::open(&mut browser, &client, width, height)?;
+        let mut focus = Vec::new();
+        let mut record = |page: &mut Reference<'_>| -> Result<()> {
+            focus.push(
+                page.browser
+                    .evaluate(&page.session, "document.activeElement?.id")?,
+            );
+            Ok(())
+        };
+        let name = page.node("#name")?;
+        page.call("DOM.focus", json!({"nodeId":name}))?;
+        record(&mut page)?;
+        page.key("Enter", "Enter", 13, "\r", 0)?;
+        record(&mut page)?;
+        page.key("k", "KeyK", 75, "", 2)?;
+        record(&mut page)?;
+        page.call("Input.insertText", json!({"text":"A"}))?;
+        record(&mut page)?;
+        page.key("Tab", "Tab", 9, "", 0)?;
+        record(&mut page)?;
+        page.key("Tab", "Tab", 9, "", 8)?;
+        record(&mut page)?;
+        page.key("Enter", "Enter", 13, "\r", 0)?;
+        record(&mut page)?;
+        page.key("Tab", "Tab", 9, "", 0)?;
+        record(&mut page)?;
+        page.key("Tab", "Tab", 9, "", 0)?;
+        record(&mut page)?;
+        page.key(" ", "Space", 32, " ", 0)?;
+        record(&mut page)?;
+        page.key("Tab", "Tab", 9, "", 0)?;
+        record(&mut page)?;
+        page.key(" ", "Space", 32, " ", 0)?;
+        record(&mut page)?;
+        let enabled = page.browser.evaluate(
+            &page.session,
+            "Array.from(document.querySelectorAll('button:enabled,input:enabled'), e => e.id)",
+        )?;
+        let actual = json!({"focus":focus,"enabled":enabled,"text":page.text("result")?,"events":page.text("events")?});
+        eprintln!("{width}x{height} {actual}");
+        samples.push(actual);
+    }
+    assert_eq!(samples[0], samples[1]);
+    assert_eq!(samples[0], expected);
     Ok(())
 }

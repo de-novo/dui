@@ -739,9 +739,11 @@ flowchart LR
 **位置**由 `file`、从 1 开始的 `line` 和 `column`（column 按 Unicode 标量值计数），以及从 0 开始的 UTF-8 字节偏移 `start` 和 `end`（不含 `end`）组成。
 
 <a id="action-replay"></a>
-**操作重放。** 可选的 `executedDocument.replay` 用用例 `id` 和 `initialState` 标识一次执行。`steps` 按序保留全部 1–16 个操作，包括重复的操作。每步记录 `kind`（`focus`、`input`、`click`、`select` 或 `deselect`）、原样匹配的 `targetId` 和 `outcome`。只有 `input` 记录 `sampleId`。[输入计划](web-viewer.md#replay-example)提供样本值，最多 512 个 UTF-16 代码单元。轨迹省略该值、Cookie 和存储内容。用例、目标和样本 ID 各包含 1–128 个 Unicode 标量值，不含空白或控制字符。
+**操作重放。** 可选的 `executedDocument.replay` 用用例 `id` 和 `initialState` 标识一次执行。`steps` 按序保留全部 1–16 个操作，包括重复的操作。每步记录 `kind`（`focus`、`input`、`click`、`select`、`deselect` 或 `key`）、原样匹配的 `targetId` 和 `outcome`。只有 `input` 记录 `sampleId`。[输入计划](web-viewer.md#replay-example)提供样本值，最多 512 个 UTF-16 代码单元。轨迹省略该值、Cookie 和存储内容。用例、目标和样本 ID 各包含 1–128 个 Unicode 标量值，不含空白或控制字符。
 
 `select` 和 `deselect` 要求提供 `optionId`，限制与 `targetId` 相同。在支持的选择控件上执行操作时，可以记录 `selection.before`。若还能定位到相应的选择控件，也记录 `selection.after`。复选框提供 `checked` 和 `indeterminate`，单选按钮提供 `checked`。选择列表提供 `multiple`、按顺序记录各项 `targetId`、`disabled` 和 `selected` 的 `options` 以及遗漏数 `omitted`。单选列表最多选中一项。选择证据不含选项标签、字段值或组名。参见[原生选择控件](state-machine.md#native-choices)。
+
+只有 `key` 操作包含 `stroke`。`key` 可取 `Tab`（可加 `shift`）、`Enter`、`Space`，或带 `ctrl`、`alt` 或 `meta` 的小写 ASCII 字母（也可加 `shift`）。`notFocused` 表示目标没有焦点，停止后续操作且不分发事件。分发后，`keyboard` 记录 `trusted: false`、`focusBefore`、可选的 `focusAfter`、`defaultAction` 和最多 64 个有序 `events`。事件包含 `kind`、可选的 `targetId`、应用取消标记 `prevented`，提交时还可记录观察到的 `submitterId`。`submissionBlocked` 表示宿主拦截了应用未取消的提交。`invalid` 和 `submit` 记录实际结果。即使已分发按键事件，无法支持的默认行为仍会明确标出。参见[键盘重放](state-machine.md#keyboard-replay)。
 
 已执行的步骤在 `effects` 中用四个布尔值分别记录序列化的 `markup`、当前 `focus`、表单 `control` 的实时值或选项、网络记录中的 `requests` 是否变化。任一变化记为 `changed`。四项都为假时记为 `unchanged`，隐藏状态和像素是否相同仍然未知。控件为 `disabled` 或修改时为 `readOnly` 只跳过该步。目标为 `missing`、`ambiguous` 或 `unsupported` 时停止，剩余步骤均为 `unvisited`。只有已执行的步骤才附带布尔值。没有轨迹时无法证明发生过交互。
 
