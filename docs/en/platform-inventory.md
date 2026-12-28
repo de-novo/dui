@@ -237,7 +237,7 @@ The three overflow frames distinguish the rectangular masks used by GPUI 0.3.0. 
 
 The [host ledger](../../adapters/render-gpui/fixtures/platform-verdicts.json) credits GPUI Style only for `style.foregroundLayers=border`. Removing the border's width or color changes the picture but cannot establish paint order. The [recorded comparison](../../rules/controls/measured/gpui-style.v1.json) traces the value to `Style.border_widths` and drops just that one declaration from the overlap frame's model. The child then covers 204 border pixels at each size. The later sibling still covers 576 pixels, which show the border when the sibling's background is removed. The model's layout and prepaint bounds stay fixed when order alone changes.
 
-To refresh the record on macOS, run the first command below. It builds the tools and checks both base scenes, all 17 ordinary and 19 overlap source removals, and the model control at 390×844 and 1440×920. The second command checks the saved inputs, scores, pictures, bounds and ledger offline. Both the column and matrix checks include this offline check.
+To refresh the record on Linux (WGPU) or macOS (Metal), run the first command below with a compatible GPU. The archive and host ledger identify the recording platform. A new run replaces the previous comparison and only gives credit to the recorded host. It builds the tools and checks both base scenes, all 17 ordinary and 19 overlap source removals, and the model control at 390×844 and 1440×920. The second command checks the saved inputs, scores, pictures, bounds and ledger offline. Both the column and matrix checks include this offline check.
 
 ```sh
 cargo run --locked --quiet -p dui-check -- gpui-style --record

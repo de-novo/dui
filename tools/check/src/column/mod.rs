@@ -108,11 +108,11 @@ fn unsupported<'a>(cell: &'a str, reason: &'static str, detail: impl Into<String
 }
 const LEDGER: &str = "adapters/render-gpui/fixtures/platform-verdicts.json";
 
-fn register(proofs: &mut Proofs, write: bool) -> Result {
+fn register(proofs: &mut Proofs, write: bool, platform: gpui_style::Platform) -> Result {
     let host = gpui_style::HOST;
     let row = Host {
         host: host.into(),
-        source: gpui_style::SOURCE.into(),
+        source: platform.source(),
         options: vec![],
     };
     let key = format!("{host} {}", gpui_style::CELL);
@@ -140,9 +140,9 @@ fn register(proofs: &mut Proofs, write: bool) -> Result {
 }
 
 fn verified_proofs(write: bool) -> Result<Proofs> {
-    gpui_style::check()?;
+    let platform = gpui_style::check()?;
     let mut proofs: Proofs = serde_json::from_slice(&fs::read(LEDGER)?)?;
-    register(&mut proofs, write)?;
+    register(&mut proofs, write, platform)?;
     validate_proofs(&proofs)?;
     Ok(proofs)
 }
@@ -670,9 +670,10 @@ mod tests {
     #[test]
     fn gpui_style_records_only_the_verified_order_cell() -> Result {
         let mut proofs = Proofs::default();
-        assert!(register(&mut proofs, false).is_err());
-        register(&mut proofs, true)?;
-        register(&mut proofs, false)?;
+        assert!(register(&mut proofs, false, gpui_style::Platform::Linux).is_err());
+        register(&mut proofs, true, gpui_style::Platform::Linux)?;
+        assert!(register(&mut proofs, false, gpui_style::Platform::MacOS).is_err());
+        register(&mut proofs, false, gpui_style::Platform::Linux)?;
         let web = serde_json::json!({"status":"unsupported","reason":NO_PROOF});
         let verdicts = Verdicts {
             chrome: String::new(),
@@ -689,7 +690,7 @@ mod tests {
             format!("{} {extra}", gpui_style::HOST),
             gpui_style::FINDING.into(),
         );
-        assert!(register(&mut proofs, false).is_err());
+        assert!(register(&mut proofs, false, gpui_style::Platform::Linux).is_err());
         Ok(())
     }
 }

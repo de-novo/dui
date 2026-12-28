@@ -1,173 +1,10 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
-> 2026-12-26：英文版补充了 Flutter 行高支柱的字体名称、字重、倾斜样式及整行取整规则。本译文尚未同步。
-> 2026-12-26：英文版新增了 Flutter Material 3 芯片的头像约束、图标主题尺寸优先级以及无回调输入芯片的颜色说明。本译文尚未同步。
-> 2026-12-26：英文版补充了目录如何处理别名的目标属性及字体测量数据，说明了 SDK 中缺失名称的诊断文件，并更新了支持矩阵的检查命令。本译文尚未同步。
-> 2026-12-26：英文版已将原生表格、列表和集合视图的内容、原生控件规则和样式处理的链接更新为对应的 Rust 模块。本译文尚未同步。
-> 2026-12-26：英文版已将控件布局、窗口、滚动和工具栏的链接更新为对应的 Rust 模块。本译文尚未同步。
-> 2026-12-26：英文版说明了 Qt Quick、网页下划线粗细和 React Native 布局的对比范围与局限。本译文尚未同步。
-> 2026-12-26：英文版新增了 GPUI Style 前景边框绘制顺序的单值对照、原生记录和离线验证步骤。本译文尚未同步。
-> 2026-12-26：英文版新增了逐一移除原生输入及其别名以检查模型属性值变化的测试说明。本译文尚未同步。
-> 2026-12-26：英文版补充了原生样式输入按条件写入的目标属性和默认值说明，以及 GPUI 前景边框与兄弟元素的绘制顺序、分轴裁剪和重叠比较方法。英文版还说明了 GTK 如何将省略号后的文本对齐到行尾，并记录了两种主题的比较结果。本译文尚未同步。
-> 2026-12-26：英文版补充了 `environment.system`、iPhone 系统字体的上升部和下降部测量方法，以及行距和布局优先级的图片比较结果。本译文尚未同步。
-> 2026-12-26：英文版新增了 Flutter 行高和基线的 `fontMetricsRounding: line-from-bottom` 取整规则及测量用例。本译文尚未同步。
-> 2026-12-26：英文版新增了 `invisibleCharacterMarks` 的 `separators` 和 `ignorables` 以及 GTK 和 TextKit 的测量结果。本译文尚未同步。
-> 2026-12-26：英文版新增了 GPUI 0.3.0 的默认显示方式、边框和不透明度规则，以及独立的图片比较方法。本译文尚未同步。
-> 2026-12-25：英文版新增了更严格的图片比较规则（列出未参与比较的用例及其原因；4 x 4 pt 的方块全部不同，或文字行数不同，即为 `different`；在原位附近找不到的文字也为 `different`；4 x 4 pt 的方块朝同一方向偏差超过 9 级时最多为 `near`；外观未描述的变体为 `limited`；以及该规则的两个局限）。本译文尚未同步。
-> 2026-12-24：英文版新增了在没有 San Francisco 字体的系统上把 Cupertino 图片留给 Mac 判定的状态（`needsMac`），以及代替工具包自有图形的简单形状的说明。本译文尚未同步。
-> 2026-12-24：英文版新增了 GTK 树中编辑中单元格的编辑器（`editor`），以及用各自字体书写字体名称的字体选择器的说明。本译文尚未同步。
-> 2026-12-24：英文版新增了静止的 Compose 轮播（`compose-carousels.v1.json`）、Flutter 的展开面板、搜索页面和控件内部按钮的工具提示（`visibleTooltip`），以及 GTK 的排序箭头、快捷键分区和编辑中的数字单元格，还有写明图中实际文字的数值用例（`shows`）以及文字判定 `textWrong` 的新规则。本译文尚未同步。
-> 2026-12-24：英文版新增了显示模型的 GTK 列表、网格和表格的部件（分区标题、树的箭头、排序标记）、字体选择器，以及 GTK 各渲染器的文字基线。本译文尚未同步。
-> 2026-12-24：英文版新增了应用交给 Compose 共享元素的速度（`prepareTransitionWithInitialVelocity`）所产生的偏移。本译文尚未同步。
-> 2026-12-24：英文版关于文字移位的说明新增了 GTK 窗口标题和滑块数值所用的 `text-nearest-point`。本译文尚未同步。
-> 2026-12-24：英文版新增了应用交给 Compose 共享元素的速度（`prepareTransitionWithInitialVelocity`）所产生的偏移，以及 material3 轮播的抛掷（`CarouselDefaults`，由关键线决定的 `snapPositions`）。本译文尚未同步。
-> 2026-12-24：英文版新增了 GTK 的“关于”与应用选择对话框、树的展开图片、在 Linux 上运行 Flutter 宿主的方法、检查日期与时间对话框中所输入文本的规则（`entered`），以及新的 GTK 与 Flutter 比较数字。本译文尚未同步。
-> 2026-12-24：英文版新增了随滚动移动的 Compose 栏（`compose-moved-bars.v1.json`）、用指示按钮和菜单显示放不下的项目的 Compose 行（`compose-overflow.v1.json`）、在自己的窗口中显示的 Compose 对话框、面板和菜单（`compose-windows.v1.json`）、关闭的 GTK 控件与某一时刻的画面（`gtk-shown.v1.json`）、来自其他布局、菜单、时钟和启动画面的 Android 部分（`android-parts.v1.json`）、从路由取得返回、抽屉按钮和标题的 Flutter 栏（`flutter-routes.v1.json`），以及 Flutter 动画在显示时刻的值和由上层传下来的值（`flutter-animations.v1.json`、`flutter-handed-down.v1.json`）的规则。本译文尚未同步。
-> 2026-12-24：英文版新增了以 `result` 接收应用代码所生成内容的规则（`flutter-builders.v1.json`、`compose-lazy-items.v1.json`、`compose-texts.v1.json`、`gtk-model-lists.v1.json`）。本译文尚未同步。
-> 2026-12-24：英文版新增了查找错误文字的判定 `textWrong`，以及 Flutter 和 Compose 中图标取色的规则（`flutter-icons.v1.json`、`compose-content-colors.v1.json`）。本译文尚未同步。
-> 2026-12-24：英文版新增了在 UIKit 和 AppKit 中测得的、超出盒子而被裁剪的行的位置规则。本译文尚未同步。
-> 2026-12-24：英文版更新了 macOS 仪表的比较数字。本译文尚未同步。
-> 2026-12-24：英文版新增了转换只在某一状态下生效的 Compose `Style` 代码块的规则（`state-blocks.mjs`），以及日历和时钟按应用语言的数字书写数值的规则（`digits`）。本译文尚未同步。
-> 2026-12-24：英文版的图片比较说明中，文字颜色的比较规则（`textColor`）及其结果有所更改。本译文尚未同步。
-> 2026-12-24：英文版新增了 AppKit 和 Flutter 中位置偏移的文字的数量及原因。本译文尚未同步。
-> 2026-12-24：英文版新增了 Flutter 控件按应用语言书写的文字（`flutter-words.v1.json`），24 小时表盘和日期输入对话框的测量结果，以及绘制工具提示的条件（`tooltips.v1.json`）。本译文尚未同步。
-> 2026-12-24：英文版新增了共享面板的预览、选中的文字（`textSelection`）及其颜色、带有 `children` 的列表行、集合视图中去掉折叠项后的行、用户隐藏的标签页、处于编辑状态的表格和列表、分段标题的偏移，单元格各状态变化和 macOS 滑块刻度的测量结果，以及以类书写的 SwiftUI 样式、列表布局的集合视图、`listItemTint`、禁用的标签和 `NSView` 阴影的规则、单元格附件的顺序、边栏中的标签页和搜索框的位置，以及组合的 SwiftUI 形状的轮廓（`sdk/outline.rs`）和由周围空间决定的 SwiftUI 视图尺寸（`apple-sizes.mjs`），还有按名称引用的字体和文字大小设置（`apple-fonts.mjs`，`environment` 的 `fonts`、`displayScale`）。还新增了没有颜色的 SwiftUI 描边和虚线 `strokeBorder` 的规则（`apple-strokes.mjs`）、SwiftUI 过渡类型和 `CAValueFunction`。还新增了 Apple 的视图、图层和图像的规则（覆盖层与背景、遮罩、cap inset、图像方向、符号配置、变暗的色调、边距、Core Image 滤镜）。本译文尚未同步。
-> 2026-12-24：英文版新增了 macOS 强调色的测量方法（`appkit-tints.mjs`）、SwiftUI 开关的 `swiftui` 变体、macOS 的附件仪表和新的比较数字。本译文尚未同步。
-> 2026-12-24：英文版新增了测量并比较带应用色调的 UIKit 用例的方法（`uikit-tints.mjs`）以及 iOS 文本区域的测量方法。本译文尚未同步。
-> 2026-12-24：英文版新增了通过 Android 和 Flutter 自身的 API 逐个设置样式值的用例（`android-layouts`、`flutter-styles`），以及这些用例发现但模型尚无法表达的值。本译文尚未同步。
-> 2026-12-24：英文版新增了 GTK 和 Android 放置文字时的取整规则（`text-point`、`text-pixel`）、窗口末端跳过的像素数的输出，以及更新后的 GTK 对比数字。本译文尚未同步。
-> 2026-12-24：英文版新增了将视图之间的 Auto Layout 约束、可视化格式、`autoresizingMask` 和 `CALayer` 约束转换为 `edgeConstraint` 的规则及测量值（系统间距、控件的抗拉伸优先级）、指明之后被修改的约束的 `id` 与 `of`、源代码读取器尚不能提供的事实，以及图片对比中已知差异的列表（`gap`），以及对齐矩形（`alignmentRectInsets`）和应用给出的轨道、滑块颜色的处理，还有 AppKit 数值宿主（`appkit-value-host`），以及在 iPhone 模拟器上绘制的相同用例（`--iphone`、`iphone-values`）及其已知差异的新列表，以及带有应用自有背景视图的弹出框（`popoverLayoutMargins`、`arrowHeight()`）的规则。本译文尚未同步。
-> 2026-12-24：英文版新增了 SwiftUI 文字宽度、省略号前填满的末行以及遮盖文字宽度的规则。本译文尚未同步。
-> 2026-12-24：英文版新增了导航打开或关闭的 Android 窗口动画（`navigation` 事实、`android-windows.v1.json`）、资源的 complex 值、path interpolator 的点表、随时间改变数值的动画矢量图（`animatedVector` 事实：路径数据、修剪、旋转、颜色）、带 `fromId`/`toId`/`reversible` 过渡的动画选择器（`animatedSelector` 事实），启动画面图标动画的时长（`getTotalDuration`），以及 Flutter 页面路由的过渡（`route` 事实：按主题构建器和平台选择的过渡、路由自身的时长，以及下方页面如何跟随上方路由，以及在 Flutter 宿主中测得的 Android 两个页面）。本译文尚未同步。
-> 2026-12-24：英文版新增了 Compose 以动画驱动的滚动（`animateScrollTo`、`animateScrollBy`、可见项的 `animateScrollToItem`、分页的 `animateScrollToPage`）以及 `TransformableState` 的缩放、平移和旋转（`animateZoomBy`、`animatePanBy`、`animateRotateBy`、`animateBy`）。本译文尚未同步。
-> 2026-12-24：英文版新增了 Compose 以动画驱动的滚动（`animateScrollTo`、`animateScrollBy`、可见项的 `animateScrollToItem`、分页的 `animateScrollToPage`）以及 `TransformableState` 的缩放、平移和旋转（`animateZoomBy`、`animatePanBy`、`animateRotateBy`、`animateBy`）以及共享元素的键和配置（`rememberSharedContentState`、`SharedContentConfig`、`enabled`）以及吸附式抛掷（`rememberSnapFlingBehavior`、`snapFlingBehavior`、`frameMs`、`snapPoints`）以及分页器抛掷（`PagerDefaults.flingBehavior`、`dragDelta`）以及锚点之间方框的抛掷（`AnchoredDraggableDefaults.flingBehavior`、`animateToWithDecay`、`anchors`）、工具提示的显示动画以及 `targetContentZIndex`/`initialContentZIndex`。本译文尚未同步。
-> 2026-12-24：英文版新增了 Android 导航期间窗口下方屏幕的背景（`navigationBackdrop` 事实、`showBackdrop`、`backdropColor`）以及框架移动的窗口的移动（`windowMove` 事实、`windowNoMoveAnimation`）。本译文尚未同步。
-> 2026-12-24：英文版新增了父视图改变的 Android 视图的场景过渡（`reparent`、`reparentWithOverlay`，测量值 `scene-reparent*`）以及输入法提取区域的动画（`imeExtractEnterAnimation`、`imeExtractExitAnimation`）。本译文尚未同步。
-> 2026-12-24：英文版新增了按样式中的过渡出现和消失的 Android 弹出窗口（`popupTransition` 事实、`popupEnterTransition`、`popupExitTransition`）及其测量值（`popup-*`）。本译文尚未同步。
-> 2026-12-24：英文版新增了 Android 弹出窗口的窗口动画样式（`popupAnimationStyle`）及下拉样式的测量值。本译文尚未同步。
-> 2026-12-24：英文版新增了 Android 场景切换（`sceneTransition` 事实、`matchOrder`、`windowContentTransitions`）及其测量值（`scene-*`）。本译文尚未同步。
-> 2026-12-24：英文版新增了 Android 导航的共享元素过渡（`windowSharedElement*Transition`、`fragmentSharedElement*Transition`）。本译文尚未同步。
-> 2026-12-24：英文版新增了带布局动画的 Android 视图组中每个子视图的等待时间（`layoutAnimation`、`place`）及其测量值（`layout-*`）。本译文尚未同步。
-> 2026-12-24：英文版新增了导航的一侧在 Android 窗口或 fragment 的视图上运行的内容过渡（`windowTransition` 事实）及其测量值（`content-*`）。本译文尚未同步。
-> 2026-12-24：英文版新增了导航打开或关闭的 Android 窗口和 fragment 动画（`navigation` 事实、`android-windows.v1.json`）、资源的 complex 值，以及 path interpolator 的点表。本译文尚未同步。
-> 2026-12-24：英文版新增了手指松开后 Flutter 滚动视图按其 physics 移动的规则（`ballistic`）及其测量值（`flutter-physics.json`）。本译文尚未同步。
-> 2026-12-24：英文版新增了应用启动、跳转、停止或定位的值（`started` 事实）、Compose 的 `starts` 表及其测量值（`compose-started.json`）。本译文尚未同步。
-> 2026-12-24：英文版新增了带有 `children` 的列表行、集合视图中去掉折叠项后的行、用户隐藏的标签页，以及单元格各状态变化和 macOS 滑块刻度的测量结果。本译文尚未同步。
-> 2026-12-24：英文版新增了读取滚动视图起始位置（`$scroll`）的规则及其测量结果。本译文尚未同步。
-> 2026-12-24：英文版新增：把变换之外的 Compose 裁剪和图层写成变换之内的矩形的规则，以及淡入淡出且缩放的共享元素的裁剪。本译文尚未同步。
-> 2026-12-24：英文版新增了由元素周围事实决定取值的输入规则（`native-surroundings.v1.json`）。本翻译尚未同步。
-> 2026-12-24：英文版新增了把 Compose 的命名形状（`MaterialShapes`）和多边形转换为盒子路径的规则，以及事实的 `size` 字段。本译文尚未同步。
-> 2026-12-24：英文版新增了滚动边缘的阻力与回弹、运行中改变的物理行为、中途接管或被移除的动画、只有运行中的应用才知道的值（`given`）、SwiftUI 滚动内容的位置、拖放光标的弹簧、捏合缩放的界限、随屏幕转场移动的应用视图以及 SwiftUI 的阶段动画。本译文尚未同步。
-> 2026-12-24：英文版新增了用 iOS 模拟器测量的方法及其结果（吸附行为、翻页、状态栏、滚动指示条、缩放、键盘），以及暂停或继续的动画器和由手指驱动的过渡的转换。本译文尚未同步。
-> 2026-12-24：英文版新增了 UIKit 物理中圆形、自由形状和成组项目的转换，求解接触的测量规则，`CATiledLayer` 图块出现时的动效，`CAReplicatorLayer` 副本的时间差，以及 iPad 弹出框在不能遮住来源时的最大尺寸。本译文尚未同步。
-> 2026-12-24：英文版更新了 Flutter、Compose、Android Material 和 GTK 默认主题的对比数字，并新增规则：窗口尺寸不是整数像素时，对比跳过其最后一列或一行。本译文尚未同步。
-> 2026-12-24：英文版新增了连续两次 `rotation3DEffect` 之间压平画面的规则，以及用作背景的样式的 `blendMode` 保持未解决的原因。本译文尚未同步。
-> 2026-12-24：英文版新增了 Android 的环形和内缩图形、用 `layout_anchor` 附着在其他视图上的视图，Flutter 的背景图片和徽标、网格渐变，以及可拉伸的波浪进度条。本译文尚未同步。
-> 2026-12-24：英文版新增 SwiftUI `List` 分区（`list-section`）的测量方法与对比数值，以及把分区之外的行归入分区的 `loose` 规则。本译文尚未同步。
 
-> 2026-12-24：英文版新增了把 SwiftUI `ImagePaint` 转换为图片层的测量规则。本译文尚未同步。
-> 2026-12-24：英文版新增了把 `CAEmitterLayer` 转换为 `particles` 的测量规则。本译文尚未同步。
-> 2026-12-24：英文版更新了 Android 对比表和两个 Material 外观的对比数量，并新增了步进过密的滑块的刻度数量、底部应用栏中容纳浮动按钮的缺口、选择器按钮的高亮、工具栏按钮的左右边距、宽度不是 40dp 倍数的波浪进度条、带错误的下拉输入框，以及去掉行尾字距的 `letterSpacingEdges`。本译文尚未同步。
-
-> 2026-12-24：英文版新增了带 `alpha` 的 Android 视图阴影（`shadow-apart`）以及窗口边缘延伸 `edgeExtend` 的依据，并更新了圆角 Compose 图层按矩形裁剪的说明。本译文尚未同步。
-> 2026-12-24：英文版新增了将 Flutter 闪光墨水 `InkSparkle` 转换为 `ripple` 填充的说明。本译文尚未同步。
-> 2026-12-24：英文版新增了 SwiftUI `rotation3DEffect`、样式的 `blendMode` 以及 `safeAreaInset` 默认间距的测量规则。本译文尚未同步。
-> 2026-12-24：英文版新增了测量 macOS 未知进度的进度条与旋转指示器动效的方法，测量颜色面板选择按钮的方法，AppKit 玻璃边缘的光，以 2 倍图片为先的对比表，日期字段各部分的位置，以及测量文本框下方建议列表和滑动表格行时出现的操作按钮的方法，以及警告框的注意标志、较低面板的玻璃和玻璃边缘的光与下方颜色混合的公式。本译文尚未同步。
-> 2026-12-23：英文版的 AppKit 对比表加入了新测量的种类（表格、列表、列浏览器、规则编辑器、标尺、滑动选择条、分栏视图、标签视图与窗口标签、查找栏、表单、状态栏项目、Touch Bar、颜色面板与字体面板、抽屉、展开三角）和新的数量，并更新了面板的测量方法、表单单元格与展开组、先读取决定种类的参数的规则，以及尚未绘制的 `appkit` 种类列表；还新增了滚动条、单选组、菜单、弹出框，以及在不显示的情况下打开并测量它们的方法。本译文尚未同步。
-> 2026-12-23：英文版的动效一节新增了 Android 的 `<animation-list>` 与 `<extend>`，以及 Compose 共享元素所在图层的范围和内层元素裁剪，以及 iOS 表单下方页面和两个屏幕导航栏动效的说明。本译文尚未同步。
-> 2026-12-23：英文版的动效一节新增了 UIKit 物理（`bodies`）、Core Animation 数值、SwiftUI 关键帧、内容过渡和滚动过渡以及过渡、屏幕和表格行、光标、页面指示、图片序列以及从元素放大的屏幕（缩放过渡）的转换，以及测量它的 `uikit-motion-host`。随后又新增了符号效果，以及测量 AppKit 过渡、表格行、页面、符号和图片序列的 `appkit-motion-host` 与 `macOS` 规则，以及弹出框打开与关闭的弹簧、应用自行编写的 SwiftUI 动画（`samples`）、出现和消失的玻璃（`glassEffectTransition`）以及逐字变化的文本（`contentTransition`）（2026-12-24）。本译文尚未同步。
-> 2026-12-23：英文版的 AppKit 对比表加入了新测量的种类（表格、列表、列浏览器、规则编辑器、标尺、滑动选择条、分栏视图、标签视图与窗口标签、查找栏、表单、状态栏项目、Touch Bar、颜色面板与字体面板、抽屉、展开三角）和新的数量，并更新了面板的测量方法、表单单元格与展开组、先读取决定种类的参数的规则，以及尚未绘制的 `appkit` 种类列表。本译文尚未同步。
-> 2026-12-23：英文版的 AppKit 对比表加入了新测量的种类（表格、列表、列浏览器、规则编辑器、标尺、滑动选择条、分栏视图、标签视图与窗口标签、查找栏、表单、状态栏项目、Touch Bar、颜色面板与字体面板、抽屉、展开三角）和新的数量，并更新了面板的测量方法、表单单元格与展开组、先读取决定种类的参数的规则，以及尚未绘制的 `appkit` 种类列表；还新增了滚动条、菜单、弹出框，以及在不显示的情况下打开并测量它们的方法。本译文尚未同步。
-> 2026-12-23：英文版的动效一节新增了 Android 的 `<animation-list>` 与 `<extend>`，以及 Compose 共享元素所在图层的范围和内层元素裁剪的说明。本译文尚未同步。
-> 2026-12-24：英文版新增了测量 macOS 未知进度的进度条与旋转指示器动效的方法，以及新的对比数量。本译文尚未同步。
-> 2026-12-24：英文版新增了测量 macOS 未知进度的进度条与旋转指示器动效的方法，测量颜色面板选择按钮的方法，AppKit 玻璃边缘的光，以 2 倍图片为先的对比表，以及日期字段各部分的位置。本译文尚未同步。
-> 2026-12-23：英文版的动效一节新增了 UIKit 物理（`bodies`）、Core Animation 数值、SwiftUI 关键帧、内容过渡和滚动过渡以及过渡、屏幕和表格行、光标、页面指示、图片序列以及从元素放大的屏幕（缩放过渡）的转换，以及测量它的 `uikit-motion-host`。随后又新增了符号效果，以及测量 AppKit 过渡、表格行、页面、符号和图片序列的 `appkit-motion-host` 与 `macOS` 规则，以及弹出框打开与关闭的弹簧（2026-12-24）。本译文尚未同步。
-> 2026-12-23：英文版的动效一节新增了 UIKit 物理（`bodies`）、Core Animation 数值、SwiftUI 关键帧、内容过渡和滚动过渡以及过渡、屏幕和表格行、光标、页面指示、图片序列以及从元素放大的屏幕（缩放过渡）的转换，以及测量它的 `uikit-motion-host`。本译文尚未同步。
-> 2026-12-23：英文版的动效一节新增了 UIKit 物理（`bodies`）、Core Animation 数值、SwiftUI 关键帧、内容过渡和滚动过渡以及过渡、屏幕和表格行、光标、页面指示、图片序列以及从元素放大的屏幕（缩放过渡）的转换，以及测量它的 `uikit-motion-host`。随后又新增了符号效果，以及测量 AppKit 过渡、表格行、页面、符号和图片序列的 `appkit-motion-host` 与 `macOS` 规则。本译文尚未同步。
-> 2026-12-23：英文版新增了用 Android 测量宿主按时间点记录的框架自身动效，以及仅凭公开常量无法得知的结果（`animateLayoutChanges`、滚动条、`ChangeBounds`、不确定进度条）。本译文尚未同步。
->
-> 2026-12-23：英文版的 Android 比较表新增了多个种类（工具栏、媒体按钮、键盘、滚动条、弹出窗口、Toast 等），并新增 Material Components for Android 的测量方法、`android-material` 外观，布局中识别该库视图的规则，以及该库的底部面板、列表行、导航抽屉、拆分按钮、工具栏、加载指示器、日期与时间选择器、搜索页和轮播。还新增了 Material 3 之前的设计（`Widget.MaterialComponents.*`）的测量、`android-material2` 外观，以及按主题和样式选择设计的规则。还新增了 Android 文字宽度的规则（每个字形占整数像素、宽度向上取整、行尾不加字距）、阴影随 `Outline` 变化的规则，以及新的比较数。还新增了底部应用栏、打开菜单的输入框、滑块的步进标记、波浪形进度指示、工具栏中的文字按钮、年份列表、随模式变色的 `*.PrimarySurface`，以及启动时关闭的抽屉和搜索页。本译文尚未同步。
->
-> 2026-12-23：英文版新增了用 layoutlib 绘制 Android 自有视图的 Android 测量宿主、由其测量生成的 `android-views` 外观、2 倍比较、比较表以及更新后的 GTK 表数字。本译文尚未同步。
-> 2026-12-23：英文版更新了 UIKit 对比表，加入新测量的种类（日期选择器、滚轮、列表、查找栏）和文字检查结果，并新增 `around` 与 `$gathers` 规则，以及 Mac Catalyst 无法测量的种类及其原因；还说明了落在像素之间的边缘按 UIKit 的方式分摊绘制，以及玻璃边缘的光（2026-12-24）。本译文尚未同步。
-
-> 2026-12-23：英文版更新了 UIKit 对比表，加入新测量的种类（日期选择器、滚轮、列表、查找栏）和文字检查结果，并新增 `around` 与 `$gathers` 规则，以及 Mac Catalyst 无法测量的种类及其原因；还说明了落在像素之间的边缘按 UIKit 的方式分摊绘制。本译文尚未同步。
-
-> 2026-12-23：英文版新增了 GTK `GtkRevealer` 与 `GtkStack` 过渡的实测曲线、颜色选择器的编辑器、滑块刻度、日历中前后月份的日期以及新的比较数字。本译文尚未同步。
+> ⚠️ 本译文可能已过时，请以[英文原文](../en/platform-inventory.md)为准。
 
 # 平台清单
 
 [Flutter 移动端分析](flutter-audit.md)
-> 2026-12-26 英文版新增了 macOS `CATextLayer` 中间截断的 `middle-balanced` 映射和测量结果。本译文尚未同步。
-
-> 2026-12-23：英文版的动效一节新增了沿弧线移动的方框、Flutter 模拟的转换、滚动指示条的淡出与光标的闪烁、标签指示条的拉伸、过渡覆盖在屏幕上的遮罩与按压处的墨迹（`parts`）、菜单项的先后、在方框中滚动而过的内容（marquee）、取决于容器尺寸的滑动与沿路径变化的数值、返回框架自带过渡的 Flutter 构建函数、滚动到尽头时发光或拉伸的边缘、下拉时变高的 Flutter 栏，以及从两个框架采样的脚本。本译文尚未同步。
-> 2026-12-23：英文版新增了在 Linux 上绘制 GTK 4 与 libadwaita 的 GTK 测量宿主、由其测量生成的 `adwaita` 外观、测量所用版本与净室范围，以及 GTK 图片对比表。本译文尚未同步。
-> 2026-12-23：英文版新增了对比脚本逐个检查文字的方法、新的判定 `textMissing` 与 `textColor`、更新后的 AppKit 与 UIKit 计数，以及未记录位置的文字数量。本译文尚未同步。
-> 2026-12-23：英文版新增了 Compose 与 Flutter 对比表的最新计数、把未命名字体设为 Roboto 的 Compose 宿主、所选文字的菜单与悬浮导航栏项目的来源、Flutter 宿主加载的 San Francisco，以及取自 Android 公开资源的时钟、缩放按钮和键盘。本译文尚未同步。
-> 2026-12-23：英文版新增了 Flutter 主机测得的日历与年份列表、日期和时间对话框及其输入方式、排序的表格、输入框的前缀、后缀与字数、选中文字上方的工具栏、Material 颜色名称以及更新后的对比表。本译文尚未同步。
-> 2026-12-23：英文版的图标与内容一节新增了控件自身包含的控件（`composes`）、平台自有名称列表（`entries`）及其与 UIKit 的比较脚本、放在旁边的修饰符（`beside`），以及 Pango 标记。本译文尚未同步。
-> 2026-12-23：英文版新增了 Compose 宿主新测量的列表行、导航栏与导航轨、滑块、进度指示、菜单、工具提示、对话框、日期与时间选择器、图标按钮、轮播，以及对应的对比结果。本译文尚未同步。
-> 2026-12-23：英文版新增 Compose 宿主新测量的切换按钮、拆分按钮、按钮组、悬浮操作按钮及其菜单、悬浮工具栏和展开的搜索视图，以及对应的对比结果。本译文尚未同步。
-> 2026-12-23：英文版新增高度输入同时写入的 `elevationLight`、与窗口大小有关的阴影对比条件、Flutter 测试引擎的三倍阴影，以及更新后的 Compose 和 Flutter 对比表。本译文尚未同步。
-> 2026-12-23：英文版的 UIKit 对比表新增仪表、颜色按钮、页面指示器、分组框、导航栏和工具栏，并更新了滑块、步进器、文本框和按钮的数量。本译文尚未同步。
-> 2026-12-23：英文版的 UIKit 对比表新增进度环、列表行、日历、表格、空状态、标签栏、标签侧边栏和警告对话框，并更新了只在窗口中布局的控件的测量方法以及尚无外观的 `uikit` 控件列表。本译文尚未同步。
-> 2026-12-23：英文版新增了不需要 Android SDK、在 JVM 上用 Compose Multiplatform 桌面版绘制 Material 3 的 Compose 测量宿主，由其测量生成的 `compose` 外观（扩展 `material3`），桌面版 Compose 无法代表的内容，以及 Compose 图片对比表。本译文尚未同步。
-> 2026-12-23：英文版新增设置方法调用与视图修饰符转为参数的规则、日期与时间显示格式、证明转换的用例（`fixtures/native-content`），以及 AppKit 和 Material 3 尚无外观的控件列表。本译文尚未同步。
-> 2026-12-23：英文版新增了 Flutter 专用的 `flutter` 外观（扩展 `material3`）、最小可触摸尺寸、根据 Flutter 宿主测量值维护 `cupertino` 颜色与墨色的生成器、AppKit 非活动箭头的令牌规则与分组框标题位置，以及更新后的 AppKit 和 Flutter 对比表。本译文尚未同步。
-> 2026-12-23：英文版新增了 AppKit 图层捕获与从不显示的窗口（警告、表单、窗口栏）、分四个进程的测量、新绘制的种类（日期选择器、月历、级别指示器与仪表、分段控件、组合按钮、路径控件、带图片的按钮、到达极限的步进器），以及更新后的 AppKit 对比表和尚无外观的种类列表。本译文尚未同步。
-> 2026-12-23：英文版新增了无需设备、用 `flutter test` 绘制 Material 3 与 Cupertino 组件的 Flutter 测量宿主，以及 `material3`、`cupertino` 外观与 Flutter 图片的对比结果表。本译文尚未同步。
-> 2026-12-23：英文版新增了读取 AppKit 工具栏与小方形边框轮廓、带刻度滑块、步进器分隔线、帮助按钮问号以及列表行内容位置的探针，以及按种类列出的 AppKit 图片对比表。本译文尚未同步。
-> 2026-12-23：英文版新增 iOS 26 的 `uikit` 外观（由 UIKit 测量生成，扩展 `cupertino`）、Mac Catalyst 与 iPhone 绘制不同的值，以及 UIKit 图片比较结果。本译文尚未同步。
-> 2026-12-23：英文版新增 AppKit 测量宿主、`appkit` 外观、UIKit 测量宿主和 macOS 绑定的说明。本译文尚未同步。
-> 2026-12-23：英文版新增用几何图形绘制的标记、AppKit 图片比较、按 UIKit 测量重新核对的 `cupertino` 外观及其余差异表。本译文尚未同步。
-> 2026-12-23：英文版的动效一节新增了数值的来源（官方文档，以及 Android、Compose、Flutter 公开源码中的常量与公式）、由初速度决定的减速运动、覆盖页与被覆盖页的规则名称，以及样条关键帧的适用范围。本译文尚未同步。
->
-> 2026-12-23：英文版的离线转换一节新增动效（事实的种类，曲线、弹簧与过渡的表，逐项判定脚本，以及各时刻取值的记录）。本译文尚未同步。
-> 2026-12-23：英文版的离线转换一节新增了 Android 与 Compose 的值（命名值、构造函数、状态列表、主题值的传入）、元素的所属类与容器、Compose 修饰符顺序的转换及其限制，以及四种新的未转换原因。本译文尚未同步。
->
-> 2026-12-23：英文版的离线转换一节新增了 Apple 的值与调用（SDK 常量与构造函数、实测的系统颜色和字体数值及其重新记录方法、屏幕设置、声明的默认值），以及 UIKit 和 AppKit 隐藏、随内容形状的阴影和内侧边框的转换。本译文尚未同步。
->
-> 2026-12-23：英文版新增图标与内容输入一节，说明图标名称表、控件参数进入模型的位置表，以及逐项判定的脚本。本译文尚未同步。
->
-> 2026-12-23：英文版新增控件一节，说明把 SDK 类及其参数转换为控件的绑定表、控件树输入，以及因没有公开数值而尚未绘制的种类。本译文尚未同步。
->
-> 2026-12-22：英文版的离线转换一节新增了写入多个属性的复合输入、Android 属性优先级、已评估但未转换的输入及其原因，以及记录样本的检查。本译文尚未同步。
->
-> 2026-12-22：英文版的离线转换一节新增了声明顺序规则（赋值、修饰符、盒尺寸）、元素上下文条件、覆盖关系、平台默认值与按所属类的默认值，以及权重、可见性、对齐和省略号的转换限制。本译文尚未同步。
->
-> 2026-12-23：英文版的离线转换一节新增了重复同一输入的名称（别名、组合、部件与状态）、取决于文字方向和父元素的转换，以及共同构成一个值的输入组。本译文尚未同步。
->
-> 2026-12-23：英文版新增不使用 libadwaita 的 GTK 默认主题（`gtk` 外观）的测量方法与对比表，并更新了 `adwaita` 对比表的数量与差异原因。本译文尚未同步。
-
-> 2026-12-23：英文版新增在自有图像中绘制的 Compose 图层裁剪其框外内容的规则。本译文尚未同步。
-
-> 2026-12-24：英文版新增了与其他系统的主机对比时关闭 macOS 字形加粗的方法，更新了 Android、Material 和 GTK 的对比数量，并新增了按下时小时与分钟框的阴影、Compose 主机的延迟改为跟随帧时间的说明以及新的对比数量。本译文尚未同步。
->
-> 2026-12-24：英文版新增了如何给出代码产生的值（闭包返回的视图、格式写出的文字、多种样式的文字）、按概念划分的规则文件以及传给内部视图的值（`environment`）的说明。本译文尚未同步。
-> 2026-12-24：英文版的控件一节新增了 `themes` 表，说明主题组件和主题对象如何为控件提供参数。本译文尚未同步。
-
-> 2026-12-24：英文版新增了检查文字是否画在与主机不同位置（`picture-shifts.mjs`）的说明。本译文尚未同步。
-
-> 2026-12-24：英文版新增 Jetpack Compose 样式用例及其暴露的限制。本译文尚未同步。
-
-> 2026-12-24：英文版新增 GTK 样式用例及其暴露的限制。本译文尚未同步。
-
-> 2026-12-24：英文版新增由滚轮组成的 Android 日期和时间选择器，以及 Android 与 Compose 的新对比数字。本译文尚未同步。
-
-> 2026-12-24：英文版新增随语言变化的日期滚轮顺序、Android 视图打开的对话框和列表，以及 Android 与 Compose 的新对比数字。本译文尚未同步。
-
-> 2026-12-24：英文版新增逐个用图像验证数值的主机（`value-host`）及其测得的规则，以及转换条件 `when` 的 `owner`。本译文尚未同步。
-
-> 2026-12-24：英文版新增了 macOS 控件选项（胶囊形状、无箭头的弹出按钮、垂直与圆形滑块、边框种类等）的名称与测量方法，以及新的对比数量。本译文尚未同步。
-
-> 2026-12-24：英文版新增关于仅在某一状态下改变的 macOS 按钮选项、窗口栏的布局、表单（sheet）尺寸、集合视图布局、iOS 编辑中列表的标记按钮状态掩码、菜单调色板以及控件自身尺寸对比的说明。本译文尚未同步。
-
-> 2026-12-24：英文版新增 Flutter 的分页表格与搜索视图、Compose 的 `ScrollField`，以及新的 Flutter 对比数字。本译文尚未同步。
-
-> 2026-12-24：英文版新增 GTK 工具提示、打开的列表、最大化与全屏窗口，以及含多个分区的快捷键窗口的测量。本译文尚未同步。
-
-> 2026-12-24：英文版新增 GTK 字段打开的列表、最大化与全屏窗口的转换，以及 Cupertino 日期滚轮各自的选中条。本译文尚未同步。
-
-> 2026-12-25：英文版新增了 Cupertino 日期与时间滚轮的列宽规则以及字体光学尺寸的说明。本译文尚未同步。
 
 [参考输入](../../scripts/platforms/sources.json)定义采集范围，不依赖演示项目的使用情况。可选的快照步骤需要 Python 3.10 以上版本、Xcode SDK 26.5、Cargo 缓存中的 GPUI 0.3.0、JDK 17（`javap`）和 Gradle 缓存中的 `androidx.compose.material3:material3-android:1.5.0`。已有文件会跳过。更新时请使用新目录。SDK 数据保留在本地。
 
@@ -184,6 +21,8 @@ python3 -B scripts/platforms/test_catalog.py
 node --test scripts/platforms/*.test.mjs
 cargo test -p dui-core --test native_style_fixtures
 ```
+
+在配有兼容 GPU 的 Linux（WGPU）或 macOS（Metal）上运行 `cargo run --locked --quiet -p dui-check -- gpui-style --record` 可重新记录 GPUI Style 比较结果。新记录会替换旧记录，仅作为实际录制平台的证据。省略 `--record` 即可在没有 GPU 的环境下验证存档。[比较步骤](../en/platform-inventory.md#compare-gpui-style-with-native-gpui)
 
 离线步骤合并 Webref、Chromium 和 SDK 快照，输出来源哈希、候选清单和[映射](../../rules/input/native.v1.json)报告。候选项包括方法、重载和非视觉 API。覆盖范围有限。Apple 的两个平台各采集 4 个模块，iOS 使用公开符号图，macOS 扫描声明。Compose 覆盖 9 个模块。Qt 和 WinUI 包含类型索引及部分基类成员。名称缺失不能判定为不支持。标记、注解及 SDK 变更均可能影响提取。
 
