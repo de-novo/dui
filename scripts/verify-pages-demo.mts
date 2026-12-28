@@ -621,7 +621,6 @@ type State = SelectedFrame & {
   painted: number;
   inView: string[];
   inexact: number;
-  waiting: number;
   visible: number;
   filter: string;
   tab: string;
@@ -844,15 +843,17 @@ async function verifyDemo(port: number, width: number, height: number, siteCards
           label,
         );
         assert.equal(state.cards, plan.length, label);
-        // Selection can be reported before the paced painter reaches the screen.
+        // A selected frame paints first. A neighbouring card can wait for memory
+        // until the next selection, even after this screen has its exact picture.
         const painted = await waitFor(
           (s) =>
             s.activeProject === project &&
             s.selected === record.index &&
-            s.inView.includes(record.id) &&
-            s.waiting === 0 &&
+            s.selection?.route === record.route &&
+            !s.selection.error &&
+            s.inView[0] === record.id &&
             s.inexact === 0 &&
-            s.painted === s.inView.length,
+            s.painted > 0,
           remainingMs - (performance.now() - start),
           label,
         );
