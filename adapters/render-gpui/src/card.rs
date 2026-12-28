@@ -251,6 +251,11 @@ pub fn begin_frame(window: &mut Window) {
 /// `document` with `component` as its only component: what a card lays out for one screen
 /// of a model with many.
 pub fn screen_model(document: &Value, component: &Value) -> Value {
+    screen_model_owned(document, component.clone())
+}
+
+/// As [`screen_model`], reusing the tree when a card has just read its component.
+pub fn screen_model_owned(document: &Value, component: Value) -> Value {
     let mut model = match document {
         Value::Object(fields) => Value::Object(
             fields
@@ -263,7 +268,7 @@ pub fn screen_model(document: &Value, component: &Value) -> Value {
             Value::Object(serde_json::Map::new())
         }
     };
-    model["components"] = Value::Array(vec![component.clone()]);
+    model["components"] = Value::Array(vec![component]);
     model["screens"] = Value::Array(Vec::new());
     model["edges"] = Value::Array(Vec::new());
     model

@@ -16,8 +16,8 @@
 //! resolve or draw is listed in [`PaintedCard::unverified`].
 
 use crate::i18n::UiLang;
-use dui_core::source_model::SourceModel;
-use dui_render_gpui::{Card, RenderEnv, card_env, screen_model};
+use dui_core::source_model::{Screen, SourceModel};
+use dui_render_gpui::{Card, RenderEnv, card_env, screen_model_owned};
 use gpui_kit::WindowTextSystem;
 use serde_json::Value;
 use std::{
@@ -55,7 +55,12 @@ pub struct ScreenRef {
 
 impl RunDocument {
     fn read(model: &SourceModel, text: &str) -> Result<Self, String> {
-        let mut head: Value = serde_json::from_str(text).map_err(|error| error.to_string())?;
+        let head = serde_json::from_str(text).map_err(|error| error.to_string())?;
+        Ok(Self::from_document(&model.screens, head))
+    }
+
+    /// Keep the checked screen index and the components from the same document.
+    pub(crate) fn from_document(screens: &[Screen], mut head: Value) -> Self {
         let components = match head.get_mut("components").map(Value::take) {
             Some(Value::Array(components)) => components,
             _ => Vec::new(),
@@ -67,8 +72,7 @@ impl RunDocument {
                 Some((id, component.to_string().into_boxed_str()))
             })
             .collect();
-        let screens = model
-            .screens
+        let screens = screens
             .iter()
             .map(|screen| ScreenRef {
                 id: screen.id.clone(),
@@ -77,11 +81,11 @@ impl RunDocument {
                 component: screen.component.clone(),
             })
             .collect();
-        Ok(Self {
+        Self {
             head,
             components,
             screens,
-        })
+        }
     }
 
     /// Schema validation requires components to be in strict ID order, the
@@ -93,7 +97,7 @@ impl RunDocument {
     /// The model of one screen: the document with only that screen's component.
     fn screen_model(&self, component: &str) -> Option<Value> {
         let component = serde_json::from_str(self.components.get(component)?).ok()?;
-        Some(screen_model(&self.head, &component))
+        Some(screen_model_owned(&self.head, component))
     }
 }
 
