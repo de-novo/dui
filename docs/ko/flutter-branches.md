@@ -2,6 +2,8 @@
 
 # Flutter 소스 분기와 입력
 
+[호출 사이의 입력 전달](flutter-handoffs.md)과 [이전 수신자 대조](flutter-handoff-cases.md)를 확인한다.
+
 [분기 탐색](flutter-branches.md) · [표 읽기](flutter-branch-fields.md) · [값별 경로](flutter-switches.md) · [유한 도메인 사례](flutter-branch-finite.md) · [그 밖의 패턴](flutter-branch-open.md) · [재현 절차](flutter-branch-runs.md) · [검사](flutter-guards.md)
 
 [dui `096a34a4b`](https://github.com/de-novo/dui/tree/096a34a4b8012a86056bde36c13030c4a744c2d3) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`
