@@ -34,3 +34,7 @@ Explore shortest paths first with a stable action order. Bound depth, steps, tim
 2. For [the first Web replay](https://github.com/de-novo/dui/issues/2043), compare fresh executions including next actions and input order. Record replay verification separately from candidate origin and observation. Check the shipped path at 390×844 and 1440×920 in both viewers.
 3. [After a save](https://github.com/de-novo/dui/issues/1931), reject stale results. Recompute affected paths or rerun fully when dependencies are uncertain. Compare identity, evidence, layout and paint with a clean run. Report input size, time, peak memory and repeated work.
 4. Exercise hierarchy and parallel regions on evidenced cases. Validate each additional platform independently. Enumerate finite domains for qualification and check rules, boundaries and invalid values for open domains. Sampling alone cannot establish completeness.
+
+## 5. Testing the projection
+
+Run `cargo test --locked -p dui-core state_machine`. The pure Rust function `dui_core::state_machine::project` borrows recorded traces for one revision. Each successful step creates a visit keyed by replay and visit number, even when it reuses an observation. A gap stays at the current visit. A missing observation reference invalidates the projection. The tests use synthetic traces and establish no worker execution, serialized schema, viewer or support matrix result.
