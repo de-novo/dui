@@ -22,6 +22,7 @@ Start with a visible transition. [One button](react-native-entry.md#button) can 
 [Gestures, keyboard, animation and system surfaces](react-native-actions.md)
 [Official example screens and visual test targets](react-native-catalog.md)
 [Stored text and image reference checks](react-native-reference.md)
+[First app screen, switch and acceptance checks](react-native-screen.md)
 
 <a id="layers"></a>
 
