@@ -1,5 +1,5 @@
-//! Evidence for one value from the official GPUI Style host. Replaying needs
-//! macOS and a GPU. Column and matrix checks only read the recorded artifacts.
+//! Evidence for one value from the official GPUI Style host. Recording needs
+//! a Linux or macOS GPU. Column and matrix checks only read the recorded artifacts.
 mod binding;
 mod pixels;
 mod record;
@@ -11,7 +11,23 @@ use std::{collections::BTreeMap, fs, path::Path};
 
 pub const HOST: &str = "gpui-style";
 pub const CELL: &str = "style.foregroundLayers=border";
-pub const SOURCE: &str = "GPUI 0.3.0 Style on macOS at 1x, 390x844 and 1440x920";
+#[derive(Clone, Copy, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub(crate) enum Platform {
+    Linux,
+    MacOS,
+}
+
+impl Platform {
+    pub(crate) fn source(self) -> String {
+        let os = match self {
+            Self::Linux => "Linux",
+            Self::MacOS => "macOS",
+        };
+        format!("GPUI 0.3.0 Style on {os} at 1x, 390x844 and 1440x920")
+    }
+}
+
 pub const FINDING: &str = "shown in overlap (frame above child, below later sibling)";
 pub const FIXTURE: &str = "rules/controls/measured/gpui-style.v1.json";
 const ARCHIVE: &str = "rules/controls/measured/gpui-style";
@@ -197,7 +213,7 @@ impl Archive {
     }
 }
 
-fn measure(root: &Path) -> Result<Value> {
+fn measure(root: &Path, platform: Platform) -> Result<Value> {
     let mut archive = Archive::default();
     for (w, h) in SIZES {
         archive.suite(root, &format!("ordinary/{w}x{h}"), 18)?;
@@ -206,17 +222,19 @@ fn measure(root: &Path) -> Result<Value> {
         archive.scene(root, "overlap", w, h)?;
     }
     Ok(
-        json!({"schemaVersion":1,"host":HOST,"cell":CELL,"inputs":inputs()?,
+        json!({"schemaVersion":1,"platform":platform,"host":HOST,"cell":CELL,"inputs":inputs()?,
         "comparisons":archive.counts,"files":archive.hashes}),
     )
 }
 
-pub fn check() -> Result {
+pub(crate) fn check() -> Result<Platform> {
     let expected: Value = serde_json::from_slice(&fs::read(FIXTURE)?)?;
-    if measure(Path::new(ARCHIVE))? != expected {
+    // The archive can be checked on a different OS from the capture host.
+    let platform = serde_json::from_value(expected["platform"].clone())?;
+    if measure(Path::new(ARCHIVE), platform)? != expected {
         return Err("stale GPUI Style proof. Re-run the native Style recorder".into());
     }
-    Ok(())
+    Ok(platform)
 }
 
 pub fn run(record: bool) -> Result {
