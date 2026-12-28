@@ -6,6 +6,7 @@ mod catalog;
 mod column;
 mod deps;
 mod gpui_style;
+mod icon_tables;
 mod independence;
 mod inventory;
 mod licenses;
@@ -43,6 +44,7 @@ fn run() -> Result {
             [flag] if flag == "--write" => borrowed_controls::run(true),
             _ => Err("usage: dui-check borrowed-controls [--write]".into()),
         },
+        Some("icon-tables") => icon_tables::run(&args[1..]),
         Some("version") => version::check(args.iter().any(|s| s == "--published")),
         Some("deps") => deps::check(),
         Some("gpui-style") => match &args[1..] {
@@ -92,7 +94,7 @@ fn run() -> Result {
             independence::check()
         }
         Some("independence") => independence::check(),
-        _ => Err(format!("usage: dui-check borrowed-controls [--write] | version [--published] | style | inventory <input> <output> | rust-policy <base> | {} | review-inventory <file|-> | matrix [--check] | model | additive | gpui-style [--record] | custom-arrows [--record] | shape-controls [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses", web_api::USAGE).into()),
+        _ => Err(format!("usage: dui-check borrowed-controls [--write] | icon-tables [--check] [DIR] | version [--published] | style | inventory <input> <output> | rust-policy <base> | {} | review-inventory <file|-> | matrix [--check] | model | additive | gpui-style [--record] | custom-arrows [--record] | shape-controls [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses", web_api::USAGE).into()),
     }
 }
 

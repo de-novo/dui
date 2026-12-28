@@ -65,6 +65,8 @@ jobs:
           git fetch --no-tags --depth=1 origin "$BASE_SHA"
           cargo test --locked -p dui-check rust_policy
           cargo run --locked -p dui-check -- rust-policy "$BASE_SHA"
+      - name: Test the macOS cell fixture generator
+        run: cargo test --locked -p dui-check --example macos-cells
       - name: Check the Rust Web API audit and its browser fixture
         run: |
           cargo test --locked -p dui-check web_api
@@ -75,6 +77,8 @@ jobs:
       - name: Test the browserless runtime
         run: node --test 'adapters/browserless-execute/**/*.test.m[jt]s'
       - run: python3 -B scripts/platforms/test_catalog.py
+      - name: Test icon table generation offline
+        run: cargo test --locked -p dui-check icon_tables
       - name: Verify controls borrowed from parent looks
         run: cargo test --locked -p dui-check borrowed_controls
       - name: Test the converters of the platforms

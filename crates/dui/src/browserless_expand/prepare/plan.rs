@@ -478,6 +478,7 @@ impl<'r> RoutedRequest<'r> {
             timeout: self.timeout,
             memory_cap_bytes: self.memory_cap_bytes,
             opened_with: self.options.opened_with.clone(),
+            opening_watch: None,
             cancellation: self.options.cancellation.clone(),
             server_output: server.as_ref().map(|server| server.output.clone()),
             server_html_tempdir: server.map(|server| server.directory),
