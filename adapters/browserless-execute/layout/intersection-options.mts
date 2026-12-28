@@ -1,10 +1,7 @@
 // Only live handles, intrinsic conversions and delivery cross this boundary.
 // Rust determines the conversion order and owns the numeric and CSS rules.
-// @ts-expect-error jsdom does not ship declarations for its brand checks.
 import ElementIDL from "jsdom/lib/generated/idl/Element.js";
-// @ts-expect-error jsdom does not ship declarations for its brand checks.
 import DocumentIDL from "jsdom/lib/generated/idl/Document.js";
-// @ts-expect-error jsdom does not ship declarations for its IDL factories.
 import ExceptionIDL from "jsdom/lib/generated/idl/DOMException.js";
 import { window } from "../host/sandbox.mjs";
 import { intersection as op, rules } from "../worker-rules.mts";

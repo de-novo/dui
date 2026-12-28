@@ -4,17 +4,11 @@
 //! https://webidl.spec.whatwg.org/#es-union
 //! https://webidl.spec.whatwg.org/#create-sequence-from-iterable
 
+use super::protocol::protocol;
 use std::cell::RefCell;
 
 // Each step requests one operation on a live Window value. No application
 // object or half-converted dictionary is held by the Wasm instance.
-macro_rules! protocol {
-    ($($name:ident = $value:literal),+ $(,)?) => {
-        $(const $name: u32 = $value;)+
-        pub const CODES: &[(&str, u32)] = &[$((stringify!($name), $name)),+];
-    }
-}
-
 protocol! {
     CALLBACK = 0, DICTIONARY = 1, DELAY = 2, ROOT = 3, ROOT_MARGIN = 4,
     SCROLL_MARGIN = 5, THRESHOLD = 6, METHOD = 7, OPEN = 8, NEXT_METHOD = 9,

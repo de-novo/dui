@@ -6,6 +6,7 @@
 mod canvas;
 mod clock;
 pub mod dedicated;
+pub mod intersection;
 mod media;
 pub mod messages;
 mod opacity;

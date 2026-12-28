@@ -10,6 +10,12 @@ interface Rules {
   dui_text_capacity(): number;
   dui_parse(length: number): number;
   dui_params(state: number, fact: number, length: number): number;
+  dui_intersection_step(action: number, fact: number, value: number): number;
+  dui_intersection_text(length: number): number;
+  dui_intersection_numbers(count: number): number;
+  dui_intersection_init(split: number, delay: number, trackVisibility: boolean): number;
+  dui_intersection_clip(): number;
+  dui_intersection_measure(hidden: boolean, kind: number): number;
   dui_media_empty(
     src: boolean,
     sourceChild: boolean,
@@ -46,6 +52,7 @@ interface Rules {
 const binary = new WebAssembly.Module(Buffer.from(source.wasm, "base64"));
 export const rules = new WebAssembly.Instance(binary).exports as unknown as Rules;
 export const params = source.params;
+export const intersection = source.intersection;
 export const reflection = source.reflection;
 export const workers = source.workers;
 export const messages = source.messages;
