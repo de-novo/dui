@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-dispatch.md) | [한국어](../ko/flutt
 
 # Flutter overrides and receiver checks
 
+[Compare concrete lookups and override parameters](flutter-implementations.md).
+
 [Framework census](flutter-consumers.md) · [Open uses](flutter-use-gaps.md) · [Independent checks](flutter-use-scenarios.md)
 
 [`Text.build`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/text.dart#L722) has no direct incoming reference in the matched framework scan. The [element](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/framework.dart#L5907) invokes [`StatelessWidget.build`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/framework.dart#L535). The analyzer accepts `Text` for that receiver type. To establish an actual invocation, also show that the selected frame builds the corresponding element with that widget.

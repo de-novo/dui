@@ -2,6 +2,8 @@
 
 # Flutter 重写与接收者检查
 
+[对照具体查询与重写形参](flutter-implementations.md)。
+
 [框架统计](flutter-consumers.md) · [待定使用](flutter-use-gaps.md) · [独立检查](flutter-use-scenarios.md)
 
 [`Text.build`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/text.dart#L722)在框架匹配中没有直接入向引用。[元素](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/framework.dart#L5907)调用 [`StatelessWidget.build`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/framework.dart#L535)。分析器确认 `Text` 符合该接收者类型。要证实实际调用，还要证明所选帧以该控件构建了对应元素。

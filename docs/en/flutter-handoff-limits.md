@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-handoff-limits.md) | [한국어](../ko
 
 # Flutter inputs without a matched decision
 
+[Find a receiver or an external implementation for each unmatched position](flutter-implementation-unread.md).
+
 [Value paths](flutter-handoffs.md) · [Match rules](flutter-handoff-fields.md) · [Absent links](flutter-handoff-limits.md) · [Further operands](flutter-handoff-operands.md) · [Follow a change](flutter-handoff-cases.md) · [Earlier counts](flutter-branches.md)
 
 [dui `c8d874202`](https://github.com/de-novo/dui/tree/c8d8742029a3e725b011ef2ae60d468f2e1b4ff9) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`
