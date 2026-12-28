@@ -87,7 +87,7 @@ pub(super) fn graph(
     request: &PrepareModelRequest<'_>,
     clock: &ExecutionDeterminismEvidence,
     revision: &str,
-    search: &Exploration<String>,
+    search: &Exploration<super::revision::Proof>,
     limits: Limits,
 ) -> Result<Value, &'static str> {
     let candidates = source::candidates(&model.components, request.component);
@@ -109,7 +109,7 @@ pub(super) fn graph(
     for (run, replay) in search.runs.iter().zip(&replays) {
         paths.push(json!({
             "id":replay.id, "forkedAt":run.parent.map(terminal), "trace":run.trace,
-            "artifactsSha256":run.provenance,
+            "artifactsSha256":run.provenance.digest,
             "verification":"matched", "explicitSteps":explicit,
         }));
         for (visit, facts) in run.trace.pages.iter().enumerate() {

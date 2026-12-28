@@ -140,10 +140,12 @@ impl<'a> ExpandArguments<'a> {
                 "use --replay GRAPH and --replay-id ID together, without --explore",
             ));
         }
+        if self.follow && self.replay.is_some() {
+            return Err(failure(2, "--follow cannot restore a fixed --replay path"));
+        }
         if (self.explore || self.replay.is_some())
             && (!self.execute.enabled
                 || self.out.is_none()
-                || self.follow
                 || self.frame.is_set()
                 || self.cascade_report.is_some()
                 || self.execute.report_path.is_some()
@@ -156,7 +158,7 @@ impl<'a> ExpandArguments<'a> {
         {
             return Err(failure(
                 2,
-                "--explore and --replay require --execute, --width, --height and --out, without --follow, time selection, other reports or fallback options",
+                "--explore and --replay require --execute, --width, --height and --out, without time selection, other reports or fallback options",
             ));
         }
         if (self.explore || self.replay.is_some())

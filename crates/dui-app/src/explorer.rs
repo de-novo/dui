@@ -189,5 +189,8 @@ pub fn explore<T>(
     Ok(result)
 }
 
+mod reuse;
+pub use reuse::Retained;
+
 #[cfg(test)]
 mod tests;

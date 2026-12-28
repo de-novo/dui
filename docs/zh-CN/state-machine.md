@@ -82,7 +82,7 @@ jq '.replays[] | [.id, .forkedAt, .trace.replay.steps[-1].targetId, .trace.pages
 - 依次尝试激活按钮、聚焦或编辑文本框、聚焦按钮。每组按文档顺序进行。自动编辑使用合成文本 `sample`，图中只记录样本引用。每条同级路径都在新工作线程中开始，必须复现此前的全部观测。第二次执行也必须一致。
 - `--explore-depth` 默认为追加 4 步，最多 16 步。`--explore-runs` 默认为 12 次尝试，包括初始计划在内最多 64 次。每条路径共限 16 步，所有尝试连同前缀共限 256 个计划步骤，总时限 30 秒，保留的序列化轨迹限 8 MiB。工作线程原有的时间与内存限制仍生效。CLI 摘要分别报告耗时与工作线程测量值。
 - `gaps` 记录受阻步骤和尚未执行的后续步骤。`unvisited` 列出因策略或限制跳过的选择。`unresolved` 列出待处理的响应和省略的控件。`failed` 列出失败的尝试以及重复执行的不一致。搜索时间耗尽时，中断的尝试归入 `failed`，队列中的选择归入 `unvisited`。两者的原因均为 `time-limit`。报告不包含原始请求 URL 或响应正文。仅在观测到时记录 `httpStatus`。记录索引仅在当次执行中有效。
-- 替换报告前，检查模型、归档快照、所选输入和所有路径读取的文件。保存后重新映射并运行。运行中服务器的自动更新及查看器发布由 [#1931](https://github.com/de-novo/dui/issues/1931) 单独跟进。
+- 替换报告前，检查模型、归档快照、所选输入和所有路径读取的文件。源模型改变时重新映射。按 §10 跟踪同一存档和构建的修改。查看器的发布由 [#1931](https://github.com/de-novo/dui/issues/1931) 跟踪。
 
 要将路径转换为展开的屏幕，请传入路径 ID 和原始输入。
 
@@ -99,7 +99,7 @@ CLI 重新执行构建，核对模型和输入摘要、选定路径读取的文�
 
 ## 8. 回放案例和证据
 
-[案例文件](../../fixtures/state-replay/cases.json)从[示例](../../fixtures/state-replay/inputs.json)中选取操作索引。[Rust 矩阵](../../rules/support-matrix.v1.json)的 `replayCases` 按 `web.catalog.<id>.<width>x<height>` 编排，包含夹具摘要、参考修订版和[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration.rs)。运行 `npm run support:matrix -- --check` 和 §6 的测试。12 个案例在 390×844 和 1440×920 下共有 24 项预期结果。它们都不能证明 Web 已通过认证。
+[案例文件](../../fixtures/state-replay/cases.json)从[示例](../../fixtures/state-replay/inputs.json)中选取操作索引。[Rust 矩阵](../../rules/support-matrix.v1.json)的 `replayCases` 按 `web.catalog.<id>.<width>x<height>` 编排，包含夹具摘要、参考修订版和[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration.rs)。运行 `npm run support:matrix -- --check` 和 §6 的测试。13 个案例在 390×844 和 1440×920 下共有 26 项预期结果。它们都不能证明 Web 已通过认证。
 
 | ID | 会话 | 预期输出 |
 | --- | --- | --- |
@@ -115,6 +115,7 @@ CLI 重新执行构建，核对模型和输入摘要、选定路径读取的文�
 | `outage` | sample | `Failed`，503 |
 | `retry` | sample | `Recovered`，200 |
 | `live` | guest | `r1` → `Guest` |
+| `refresh` | guest | `r1` → `Details` → `Blue` |
 
 [构建后的样式表](../../fixtures/state-replay/catalog.built.css)涵盖不对称圆角、继承文本、裁剪和禁用控件。`caret-animation: manual` 保留在 `unmodeledStyle` 中。[样式矩阵](support-matrix.md)单独统计样式证据。根字号、按钮文本度量、受信任输入、完整交互覆盖和其他平台仍未验证。
 
@@ -136,4 +137,31 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 
 两条命令使用同一源和路由（默认为 `/`，可用 `--execute-route` 指定）。每条路径都由新的工作进程执行。图使用字节摘要标识观测到的页面、脚本、样式和其他响应，省略原始地址和响应正文。替换输出前，dui 会再次检查这些资源。响应被拒绝、探索时内容发生变化或重放不匹配时，原文件保持不变。即使只改动了已加载脚本中未执行的事件处理函数，路径也会失效。
 
-单次执行时，首次读取文档和最终资源验证各有独立的 10 秒默认时限（`--execute-timeout-ms`，最长 30 秒）。每个 HTTP 响应（含标头）最多 32 MiB。保存后重新探索。对运行中的服务器分次取样无法保证请求间的原子快照。自动刷新由 [#2217](https://github.com/de-novo/dui/issues/2217) 跟踪。
+单次执行时，首次读取文档和最终资源验证各有独立的 10 秒默认时限（`--execute-timeout-ms`，最长 30 秒）。每个 HTTP 响应（含标头）最多 32 MiB。对运行中的服务器分次取样无法保证请求间的原子快照。
+
+## 10. 保存后刷新
+
+按照 §6 构建 dui 后，在仓库根目录运行。[客户端](../../fixtures/state-replay/refresh.ts)仅在激活第一个按钮时加载[详情](../../fixtures/state-replay/details.ts)。要跟踪服务器上的构建，请让服务器提供同一输出目录的内容，并按照 §9 添加 `--server "$origin"`。
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/refresh.html "$app/index.html"
+cp fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/refresh.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+printf 'app=%s\n' "$app"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --explore --follow --explore-depth 1 --explore-runs 3 \
+  --out "$run/following.json"
+```
+
+收到第一份报告后，将输出的 `app=…` 赋值语句复制到第二个终端，在那里执行以下修改。
+
+```sh
+sed 's/Details/Blue/' "$app/details.js" > "$app/details.new"
+mv "$app/details.new" "$app/details.js"
+```
+
+第一行 `"status":"ok"` 显示执行了 3 条路径。下一行的 `refresh.executedPaths` 为 1，`refresh.reusedPaths` 为 2。入口和摘要路径仍然匹配。修改 `refresh.js` 会使全部 3 条路径失效。未访问的选项单独计数。按 §7 从最新图中恢复 `r1`。按 Ctrl+C 停止跟踪。
+
+每轮结束后等待 1 秒再检查。检查模型、存档、所选输入、环境和各路径前缀读取的文件或服务器响应。复用仅限同一进程。缺少证据或依赖记录超过 8 MiB 时重新执行。路径失败、结果过期或执行中断时保留原文件，并通过 `waiting` 行报告问题。已知本地输入发生变化可以取消工作进程。替换文件前再次检查服务器响应。[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration/live/refresh.rs)在 390×844 和 1440×920 下比较完整的图和恢复的模型。这里测量 CLI 输出。[#1931](https://github.com/de-novo/dui/issues/1931) 跟踪最终绘制的画面。

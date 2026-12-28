@@ -15,12 +15,16 @@ struct App {
 
 impl App {
     fn build() -> Self {
+        Self::entry("index.html", "client.ts")
+    }
+
+    fn entry(html: &str, client: &str) -> Self {
         let root = tempfile::tempdir().expect("fixture");
         let project = root.path().join("dist");
         let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
         let fixture = workspace.join("fixtures/state-replay");
         fs::create_dir(&project).expect("build directory");
-        fs::copy(fixture.join("index.html"), project.join("index.html")).expect("entry");
+        fs::copy(fixture.join(html), project.join("index.html")).expect("entry");
         fs::copy(
             fixture.join("catalog.built.css"),
             project.join("catalog.built.css"),
@@ -38,7 +42,7 @@ impl App {
                 "--outDir",
             ])
             .arg(&project)
-            .arg(fixture.join("client.ts"))
+            .arg(fixture.join(client))
             .output()
             .expect("compile");
         assert!(compile.status.success(), "{compile:?}");
@@ -349,7 +353,7 @@ fn replay_cases_match_the_matrix_at_both_sizes() {
                 // The loopback test executes these rows using the served client.
                 assert_eq!(row["server"], true);
                 assert_eq!(case["result"], row["expectedText"]);
-                assert_eq!(case["id"], "live");
+                assert!(matches!(case["id"].as_str(), Some("live" | "refresh")));
                 continue;
             }
             let (result, trace) = app.show(&inputs, (width, height));

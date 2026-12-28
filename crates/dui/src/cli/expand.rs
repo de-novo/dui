@@ -37,7 +37,19 @@ fn expand_command_with_os_language(
     tail: &[OsString],
     os_language: impl FnOnce() -> Option<String>,
 ) -> Reply {
-    let (model_path, mut arguments) = ExpandArguments::parse(tail)?;
+    let (model_path, arguments) = ExpandArguments::parse(tail)?;
+    if arguments.explore && arguments.follow {
+        return explore::refresh::watch(tail, os_language());
+    }
+    expand_once(model_path, arguments, os_language, None)
+}
+
+fn expand_once(
+    model_path: &Path,
+    mut arguments: ExpandArguments<'_>,
+    os_language: impl FnOnce() -> Option<String>,
+    refresh: Option<&mut explore::refresh::Session>,
+) -> Reply {
     let model_bytes = fs::read(model_path).map_err(|e| failure(2, &e.to_string()))?;
     let mut model: SourceModel =
         serde_json::from_slice(&model_bytes).map_err(|e| failure(2, &e.to_string()))?;
@@ -70,7 +82,7 @@ fn expand_command_with_os_language(
         expand_options: is_executed.then_some(&options),
     };
     if arguments.explore {
-        return explore::run(&model, &request, &arguments);
+        return explore::run(&model, &request, &arguments, refresh);
     }
     if let (Some(path), Some(id)) = (arguments.replay, arguments.replay_id) {
         return explore::restore::run(&model, &request, &arguments, path, id);

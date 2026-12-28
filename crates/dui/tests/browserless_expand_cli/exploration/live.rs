@@ -22,6 +22,14 @@ struct Server {
 
 impl Server {
     fn start(app: &App, edit_after: Option<usize>) -> Self {
+        Self::serve(app, edit_after, |_| {})
+    }
+
+    fn serve(
+        app: &App,
+        edit_after: Option<usize>,
+        mut on_request: impl FnMut(&str) + Send + 'static,
+    ) -> Self {
         let root = app.root.path().join("dist");
         let listener = TcpListener::bind("127.0.0.1:0").expect("listener");
         let origin = format!("http://{}", listener.local_addr().expect("address"));
@@ -43,6 +51,8 @@ impl Server {
                 let (name, kind) = match path.split('?').next().unwrap_or("") {
                     "/" | "/catalog" => ("index.html", "text/html"),
                     "/client.js" => ("client.js", "text/javascript"),
+                    "/refresh.js" => ("refresh.js", "text/javascript"),
+                    "/details.js" => ("details.js", "text/javascript"),
                     "/catalog.built.css" => ("catalog.built.css", "text/css"),
                     _ => {
                         let _ = stream
@@ -50,7 +60,12 @@ impl Server {
                         continue;
                     }
                 };
-                let mut body = fs::read_to_string(root.join(name)).expect("served asset");
+                let Ok(mut body) = fs::read_to_string(root.join(name)) else {
+                    let _ =
+                        stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n");
+                    continue;
+                };
+                on_request(name);
                 if name == "client.js" {
                     let n = count.fetch_add(1, Ordering::Relaxed);
                     if edit_after.is_some_and(|after| n >= after) {
@@ -105,8 +120,15 @@ const RESTORE: &[&str] = &[
 ];
 
 fn expand(app: &App, origin: &str, size: (u32, u32), args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_dui"))
-        .env("HOME", app.root.path())
+    command(app, origin, size)
+        .args(args)
+        .output()
+        .expect("run expand")
+}
+
+fn command(app: &App, origin: &str, size: (u32, u32)) -> Command {
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_dui"));
+    cmd.env("HOME", app.root.path())
         .current_dir(app.root.path())
         .args(["--offline", "expand"])
         .arg(&app.model)
@@ -114,18 +136,17 @@ fn expand(app: &App, origin: &str, size: (u32, u32), args: &[&str]) -> Output {
             "--component",
             "index.html#document",
             "--execute",
-            "--server",
-            origin,
             "--width",
             &size.0.to_string(),
             "--height",
             &size.1.to_string(),
             "--inputs",
             "case.json",
-        ])
-        .args(args)
-        .output()
-        .expect("run expand")
+        ]);
+    if !origin.is_empty() {
+        cmd.args(["--server", origin]);
+    }
+    cmd
 }
 
 fn success(output: Output) -> Value {
@@ -299,9 +320,21 @@ fn discovery_starts_without_a_plan_and_requires_the_same_styles() {
     ] {
         assert!(!expand(&app, origin, size, SEARCH).status.success());
     }
-    for incompatible in [&["--follow"][..], &["--execute-root", "."]] {
+    for incompatible in [
+        &["--execute-html", "index.html"][..],
+        &["--execute-root", "."],
+    ] {
         let output = expand(&app, &server.origin, size, &[SEARCH, incompatible].concat());
         assert_eq!(output.status.code(), Some(2));
     }
     assert_eq!(report_json(&root.join("graph.json")), graph);
+    let conflict = expand(
+        &app,
+        &server.origin,
+        size,
+        &[RESTORE, &["--follow"]].concat(),
+    );
+    assert_eq!(conflict.status.code(), Some(2));
 }
+
+mod refresh;

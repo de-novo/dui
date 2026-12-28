@@ -8,12 +8,17 @@ const COMMAND: &str = "cargo test --locked -p dui --test browserless_expand_cli 
 const TEST: &str = "crates/dui/tests/browserless_expand_cli/exploration.rs";
 const SERVED_TEST: &str = "crates/dui/tests/browserless_expand_cli/exploration/live.rs";
 
+const REFRESH_TEST: &str = "crates/dui/tests/browserless_expand_cli/exploration/live/refresh.rs";
+
 pub(super) fn catalog() -> Result<Value> {
     let mut digest = Sha256::new();
     for member in [
         "index.html",
         "catalog.built.css",
         "client.ts",
+        "refresh.html",
+        "refresh.ts",
+        "details.ts",
         "inputs.json",
         "cases.json",
     ] {
@@ -37,6 +42,11 @@ pub(super) fn catalog() -> Result<Value> {
         && !fs::read_to_string(SERVED_TEST)?.contains("fn served_paths_match_a_clean_run")
     {
         return Err("missing served replay regression".into());
+    }
+    if rows.iter().any(|row| row["test"] == REFRESH_TEST)
+        && !fs::read_to_string(REFRESH_TEST)?.contains("fn refresh_only_the_affected_branch")
+    {
+        return Err("missing live refresh regression".into());
     }
     Ok(json!({
         "platform":"web", "webref":reference["webref"]["commit"],
@@ -84,7 +94,11 @@ fn rows(manifest: &Value, actions: &[Value]) -> Result<Vec<Value>> {
             });
             if case["server"] == true {
                 row["server"] = json!(true);
-                row["test"] = json!(SERVED_TEST);
+                row["test"] = json!(match name {
+                    "live" => SERVED_TEST,
+                    "refresh" => REFRESH_TEST,
+                    _ => return Err(format!("no served replay regression for {name}").into()),
+                });
             }
             rows.push(row);
         }
