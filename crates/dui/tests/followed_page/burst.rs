@@ -5,6 +5,21 @@ use super::{
     routes::wait_until,
 };
 
+struct Held<'a>(&'a Server, &'static str);
+
+impl<'a> Held<'a> {
+    fn new(server: &'a Server, path: &'static str) -> Self {
+        server.hold(&[path]);
+        Self(server, path)
+    }
+}
+
+impl Drop for Held<'_> {
+    fn drop(&mut self) {
+        self.0.release(self.1);
+    }
+}
+
 #[test]
 fn queued_saves_show_at_most_the_in_flight_picture_then_the_latest() {
     let server = Server::default();
@@ -79,7 +94,7 @@ document.querySelector('main').textContent = 'ready';
 new EventSource('/events').onmessage = ({data}) => import(data);
 "#,
     );
-    viewer.until("the page opens", is_current);
+    let initial = viewer.until("the page opens", is_current);
     server.wait_for_the_open_page();
     let opened = server.openings();
     let first = "/large-update.js";
@@ -96,8 +111,18 @@ new EventSource('/events').onmessage = ({data}) => import(data);
         last,
         Some("document.querySelector('main').textContent = 'last save';".to_owned()),
     );
+    // The new page starts at 'ready'. Hold it until the viewer has had a
+    // chance to read the last result from the page that is about to close.
+    let renewal = Held::new(&server, "/main.js");
     server.tell(last);
     server.release(first);
+    let shown = viewer.until("the last save is published before renewal", |card| {
+        is_current(card)
+            && card.picture != initial.picture
+            && viewer.picture(card).contains("last save")
+    });
+    assert!(!viewer.picture(&shown).contains("first save"));
+    drop(renewal);
     wait_until("the worker renews under memory pressure", || {
         server.openings() > opened
     });
@@ -113,12 +138,6 @@ fn a_delivered_save_loses_a_module_then_recovers_with_new_content() {
     use super::developer_server::next;
 
     const PART: &str = "/interrupted.js";
-    struct Held<'a>(&'a Server);
-    impl Drop for Held<'_> {
-        fn drop(&mut self) {
-            self.0.release(PART);
-        }
-    }
 
     let script = |text: &str| {
         format!(
@@ -133,8 +152,7 @@ fn a_delivered_save_loses_a_module_then_recovers_with_new_content() {
     server.wait_for_the_open_page();
 
     server.give(PART, Some(String::new()));
-    server.hold(&[PART]);
-    let held = Held(&server);
+    let held = Held::new(&server, PART);
     let before = server.questions(PART);
     server.save(Some(format!(
         "import '{PART}';\n{}",
