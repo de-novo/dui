@@ -4,6 +4,7 @@ import { state } from "../host/artifacts.mjs";
 import { memoryCheckpoint } from "../host/memory.mjs";
 import { window } from "../host/sandbox.mjs";
 import { network } from "../network/ledger.mjs";
+import { observeReplayTime } from "../report/replay-time.mts";
 import { settleAgain } from "../time/time-states.mjs";
 import { dom, putUnits, rules } from "../worker-rules.mts";
 import { settleDocument } from "./settle.mjs";
@@ -107,7 +108,8 @@ export function bindReplay() {
   const { focus, click } = window.HTMLElement.prototype;
   const controls = controlReader();
   return async (progress: object) => {
-    const facts = [];
+    const facts: object[] = [];
+    let finish: (() => void) | undefined;
     for (const [index, command] of binding.plan.steps.entries()) {
       const { action, target, field } = resolve(command);
       const result = blocked.get(action);
@@ -135,13 +137,9 @@ export function bindReplay() {
         );
         field.dispatchEvent(new Event("change", { bubbles: true }));
       } else throw new Error("unrecognized replay operation");
-      await settleDocument(progress);
-      await memoryCheckpoint("replay");
-      const after = snapshot(controls);
-      facts.push({
-        index,
-        result: "dispatched",
-        effects: {
+      const read = () => {
+        const after = snapshot(controls);
+        return {
           markup: before.markup !== after.markup,
           focus: before.focus !== after.focus,
           control:
@@ -150,9 +148,27 @@ export function bindReplay() {
           requests:
             before.requests.length !== after.requests.length ||
             before.requests.some((entry, i) => entry !== after.requests[i]),
-        },
+        };
+      };
+      let selected: ReturnType<typeof read> | undefined;
+      observeReplayTime(() => {
+        selected = read();
       });
+      await settleDocument(progress);
+      await memoryCheckpoint("replay");
+      const fact = { index, result: "dispatched", effects: read() };
+      facts.push(fact);
+      // Earlier steps end at the state that accepted the next action. Only
+      // the last dispatch ends at the report's chosen time, possibly before
+      // a delayed task. executionResult can choose a final snapshot itself.
+      finish = () => {
+        if (selected) fact.effects = selected;
+      };
     }
-    return facts;
+    return () => {
+      observeReplayTime();
+      finish?.();
+      return facts;
+    };
   };
 }

@@ -300,7 +300,8 @@ impl SessionRecovery<'_> {
     fn attempt(&self, mut candidate: SessionExecutionCandidate) -> SessionAttempt {
         let mut seeding_rounds = 0u32;
         loop {
-            let mut context = context_with_execution(self.context, &candidate.material);
+            let mut context =
+                context_with_execution(self.context, &candidate.material, &candidate.name);
             let failure = match execute_probe(
                 &context,
                 self.model,

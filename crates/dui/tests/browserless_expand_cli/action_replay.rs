@@ -298,6 +298,33 @@ fn matching_first_clicks_keep_distinct_starting_states_at_settle() {
 }
 
 #[test]
+fn replay_effects_end_at_the_selected_time_instead_of_a_later_timer() {
+    for (time, ready) in [("settle", false), ("1000", true)] {
+        let dir = tempfile::tempdir().expect("build");
+        let root = dir.path();
+        stage(root, Some(actions()), true);
+        let delayed = CLIENT.replace("}, 10);", "}, 1000);");
+        assert_ne!(delayed, CLIENT);
+        fs::write(root.join("project/dist/assets/index.js"), delayed).expect("timer");
+        let (model, _, report) = run_at(root, (390, 844), &["--execute-time-ms", time]);
+        let trace = &model["executedDocument"]["replay"];
+        let last = &trace["steps"][4];
+        let text = expanded_text_by_id(&model.to_string(), CARD, "answer");
+        assert_eq!(text.as_deref(), Some(if ready { "Plum" } else { "Busy" }));
+        assert_eq!(
+            report["network"]["answered"]
+                .as_array()
+                .expect("requests")
+                .len(),
+            if ready { 2 } else { 1 }
+        );
+        assert_eq!(last["effects"]["requests"], ready, "selected {time} {last}");
+        assert_eq!(last["effects"]["markup"], ready);
+        assert_eq!(last["outcome"], if ready { "changed" } else { "unchanged" });
+    }
+}
+
+#[test]
 fn observe_property_changes_even_when_the_markup_and_clicked_button_are_unchanged() {
     let dir = tempfile::tempdir().expect("build");
     let root = dir.path();

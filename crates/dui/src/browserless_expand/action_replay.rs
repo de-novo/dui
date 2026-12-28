@@ -30,6 +30,17 @@ pub(super) fn needs_fresh_page(state: &Value, output: &Value) -> bool {
     state.get(BINDING).is_some() && output.get("replayFacts").is_none()
 }
 
+/// Reopening a kept page yields raw worker facts. Equal HTML and loaded
+/// files say nothing about a click that only moved focus or made a request.
+pub(super) fn matches_opening(state: &Value, shown: Option<&Value>, opened: &Value) -> bool {
+    let Some(binding) = state.get(BINDING) else {
+        return shown.is_none() && opened.get("replayFacts").is_none();
+    };
+    shown.is_some_and(|previous| {
+        observe(binding, opened.get("replayFacts")).is_ok_and(|current| previous == &current)
+    })
+}
+
 pub(super) fn record(state: &Value, output: &mut Value) -> Result<(), &'static str> {
     let facts = output.as_object_mut().and_then(|o| o.remove("replayFacts"));
     let Some(binding) = state.get(BINDING) else {
@@ -38,18 +49,42 @@ pub(super) fn record(state: &Value, output: &mut Value) -> Result<(), &'static s
         }
         return Ok(());
     };
+    record_evidence(output, "replay", observe(binding, facts.as_ref())?);
+    Ok(())
+}
+
+fn observe(binding: &Value, facts: Option<&Value>) -> Result<Value, &'static str> {
     let plan = ReplayPlan::parse(&binding["plan"])?;
     let initial = binding["initialState"]
         .as_str()
         .ok_or("missing replay state")?;
-    let evidence = plan.observe(initial, &facts.ok_or("missing replay result")?)?;
-    record_evidence(output, "replay", json!(evidence));
-    Ok(())
+    Ok(json!(
+        plan.observe(initial, facts.ok_or("missing replay result")?)?
+    ))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unchanged_html_does_not_hide_a_different_action_or_broken_report_on_reopen() {
+        let mut state = json!({});
+        let plan = json!({"id":"apply","steps":[{"kind":"click","targetId":"save"}]});
+        bind(&mut state, "guest", Some(&plan)).expect("plan");
+        let opened = json!({"html":"Busy","replayFacts":[{"index":0,"result":"disabled"}]});
+        let mut drawn = opened.clone();
+        record(&state, &mut drawn).expect("initial evidence");
+        let previous = drawn.get("replay");
+        assert!(matches_opening(&state, previous, &opened));
+        let mut fresh = opened.clone();
+        fresh["replayFacts"][0]["result"] = json!("missing");
+        assert!(!matches_opening(&state, previous, &fresh));
+        fresh["replayFacts"] = json!([]);
+        assert!(!matches_opening(&state, previous, &fresh));
+        assert!(!matches_opening(&state, None, &opened));
+        assert!(matches_opening(&json!({}), None, &json!({"html":"Busy"})));
+    }
 
     #[test]
     fn a_changed_document_requires_its_own_replay_even_with_the_same_text() {

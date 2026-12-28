@@ -24,6 +24,7 @@ import { hasElementScroll } from '../layout/scroll-state.mjs';
 import { unresolvedScrolls } from '../layout/scrolling.mjs';
 import { deliverySnapshot } from '../layout/snapshot-exchange.mjs';
 import { network } from '../network/ledger.mjs';
+import { captureReplayTime } from './replay-time.mts';
 import { runtimeStorageReads } from '../storage/web-storage.mjs';
 import { collectStylesheets } from '../style/stylesheets.mjs';
 import { lastMutationTime } from '../time/clock.mjs';
@@ -91,6 +92,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     boxLookups: settledBoxLookups(),
   };
   selectedTimeSnapshot = snapshot;
+  captureReplayTime();
 }
 export async function captureRequestedTimeSnapshot(kind, timeMs) {
   const selected = kind === 'settle'

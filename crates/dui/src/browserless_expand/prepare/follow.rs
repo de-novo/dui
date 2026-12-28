@@ -1,9 +1,10 @@
-//! Owns the open document of a running local server. It is executed once; after that, each
-//! change that the server sends is applied by the page itself, and every settled document becomes
-//! the next prepared expansion.
+//! Owns the open document of a running local server. The page applies server
+//! messages to itself. An action sequence starts again from the chosen state
+//! whenever its observations can no longer be reused.
 
 use super::{
     super::{
+        action_replay,
         backend_requests::{REQUEST_STATES, offered_states},
         evidence_values::record_evidence,
         page_errors::{has_failed, page_error_first},
@@ -115,14 +116,18 @@ impl<'a> ServedDocument<'a> {
     /// as the one with the report `drawn`, unless the server has something else by now.
     pub(super) fn follow(&self, drawn: Option<Value>, take: Take<'_>) -> Result<FollowEnd, String> {
         let opened_well = drawn.as_ref().is_none_or(|output| !has_failed(output));
+        let shown_replay = drawn.as_ref().and_then(|o| o.get("replay")).cloned();
         let drawn = drawn.map(|output| document_text(&output));
         let folder = tempfile::tempdir().map_err(|error| error.to_string())?;
         let given = self.given(folder.path())?;
         let mut is_opening = true;
         let mut refuted = false;
         let mut replay_again = false;
+        let mut observation = None;
+        let replaying = self.active.state.get(action_replay::BINDING).is_some();
+        let job = execution_job(self.active, given);
         let end = dui_render_browserless::BrowserlessRenderer::new()
-            .follow_browserless(&execution_job(self.active, given), &mut |step| {
+            .follow_browserless(&job, &mut |step| {
                 let mut settled = |result: BrowserlessExecutionOutput| {
                     // A page that failed takes in the repair only while it stays open. What it
                     // draws until then has other sizes.
@@ -133,16 +138,21 @@ impl<'a> ServedDocument<'a> {
                 };
                 match step {
                     FollowStep::Settled(result)
-                        if super::super::action_replay::needs_fresh_page(
-                            &self.active.state,
-                            &result.output,
-                        ) =>
+                        if action_replay::needs_fresh_page(&self.active.state, &result.output) =>
                     {
                         replay_again = true;
                         false
                     }
                     FollowStep::Settled(result) if std::mem::take(&mut is_opening) => {
-                        let is_drawn = drawn.as_ref() == Some(&document_text(&result.output));
+                        if replaying {
+                            observation = replay_observation(&result.output);
+                        }
+                        let is_drawn = drawn.as_ref() == Some(&document_text(&result.output))
+                            && action_replay::matches_opening(
+                                &self.active.state,
+                                shown_replay.as_ref(),
+                                &result.output,
+                            );
                         let facts = ServedFacts::of(&result.output);
                         (is_drawn || settled(result))
                             && take(ServedStep::Opened(Some(Box::new(facts))))
@@ -150,7 +160,20 @@ impl<'a> ServedDocument<'a> {
                     FollowStep::Settled(result) => settled(result),
                     FollowStep::Heard => take(ServedStep::Heard),
                     FollowStep::Listens => take(ServedStep::Listens),
-                    FollowStep::Unchanged => take(ServedStep::Unchanged),
+                    FollowStep::Unchanged => {
+                        if replaying
+                            && !confirms_replay(observation.as_ref(), || {
+                                dui_render_browserless::BrowserlessRenderer::new()
+                                    .execute_browserless(&job)
+                                    .ok()
+                                    .map(|fresh| fresh.output)
+                            })
+                        {
+                            replay_again = true;
+                            return false;
+                        }
+                        take(ServedStep::Unchanged)
+                    }
                     FollowStep::Broken { reason } => {
                         take(refused(self.model, reason, None, &Value::Null))
                             && (!std::mem::take(&mut is_opening) || take(ServedStep::Opened(None)))
@@ -315,6 +338,38 @@ fn document_text(output: &Value) -> (Value, ServedInputs) {
     (output["html"].clone(), ServedFacts::of(output).inputs)
 }
 
+/// A server message can replace only an event handler. Its document can
+/// still look identical while the same action now has a different effect.
+/// Recheck the bounded case in a one-shot worker, keeping the subscription
+/// open on a heartbeat. A failed recheck also requires a fresh opening.
+fn confirms_replay(
+    original: Option<&(ServedInputs, Value)>,
+    rerun: impl FnOnce() -> Option<Value>,
+) -> bool {
+    let Some(original) = original else {
+        return false;
+    };
+    rerun().as_ref().and_then(replay_observation).as_ref() == Some(original)
+}
+
+fn replay_observation(output: &Value) -> Option<(ServedInputs, Value)> {
+    let facts = output.get("replayFacts")?.as_array()?;
+    if facts.is_empty() || output["completedWithoutFatalError"] != true {
+        return None;
+    }
+    Some((
+        ServedFacts::of(output).inputs,
+        json!({
+            "steps":facts,
+            "tree":output["tree"],
+            "url":output["settledUrl"],
+            "time":output["timeStates"]["selection"],
+            "network":output["network"],
+            "stylesheets":output["stylesheets"],
+        }),
+    ))
+}
+
 /// The step of an execution that gave no document.
 pub(super) fn failed<'a>(
     model: &'a SourceModel,
@@ -357,5 +412,30 @@ fn bridge_reason(stop: BridgeStop) -> String {
         BridgeStop::Probe(failure) => failure.reason,
         BridgeStop::Unproven { reason, .. } => reason,
         BridgeStop::Failure((_, error)) => error["reason"].as_str().unwrap_or("failed").to_owned(),
+    }
+}
+
+#[cfg(test)]
+mod replay_tests {
+    use super::*;
+
+    #[test]
+    fn an_unchanged_message_cannot_keep_a_different_handler_or_observation() {
+        let page = json!({
+            "tree":{"text":"Busy"},
+            "completedWithoutFatalError":true,
+            "replayFacts":[{"index":0,"result":"dispatched"}],
+            "served":{"inputs":[{"url":"http://127.0.0.1/app.js","destination":"script","sha256":"one"}]}
+        });
+        let before = replay_observation(&page);
+        assert!(confirms_replay(before.as_ref(), || Some(page.clone())));
+        let mut updated = page.clone();
+        updated["served"]["inputs"][0]["sha256"] = json!("two");
+        assert!(!confirms_replay(before.as_ref(), || Some(updated)));
+        let mut different = page.clone();
+        different["replayFacts"][0]["result"] = json!("disabled");
+        assert!(!confirms_replay(before.as_ref(), || Some(different)));
+        assert!(!confirms_replay(before.as_ref(), || None));
+        assert!(!confirms_replay(None, || Some(page)));
     }
 }
