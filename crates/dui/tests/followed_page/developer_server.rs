@@ -11,7 +11,7 @@ use std::{
     process::{Child, Command, ExitStatus, Stdio},
     sync::{
         Arc, Condvar, Mutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     thread,
     time::{Duration, Instant},
@@ -32,6 +32,7 @@ pub struct Server {
     /// How often each path was asked for.
     pub asked: Arc<Mutex<BTreeMap<String, usize>>>,
     listening: Arc<Mutex<Vec<SocketAddr>>>,
+    replying: Arc<AtomicUsize>,
     held: Arc<(Mutex<BTreeSet<String>>, Condvar)>,
 }
 
@@ -52,10 +53,19 @@ impl Server {
                     break;
                 }
                 let server = server.clone();
-                thread::spawn(move || server.answer(stream));
+                server.replying.fetch_add(1, Ordering::SeqCst);
+                thread::spawn(move || {
+                    server.answer(stream);
+                    server.replying.fetch_sub(1, Ordering::SeqCst);
+                });
             }
         });
         format!("http://{address}")
+    }
+
+    /// Includes requests that reached the listener before the handler started.
+    pub fn replying(&self) -> bool {
+        self.replying.load(Ordering::SeqCst) != 0
     }
 
     /// Stop accepting requests and close existing event streams.
