@@ -62,7 +62,50 @@ pub(super) fn layered_state(
     if let Some(entry) = states.get(&selected).and_then(Value::as_object) {
         merge_objects(&mut merged, entry);
     }
+    inherit_resource_origins(&mut merged);
     Some((selected, merged))
+}
+
+/// A state may name the source beside its resources. Resolve that fallback on
+/// the selected copy before either worker binding or empty-list derivation.
+/// A particular response can give a more specific source of its own.
+fn inherit_resource_origins(state: &mut Map<String, Value>) {
+    let Some(origins) = state
+        .get("provenance")
+        .and_then(|p| p.pointer("/execution/resources"))
+        .and_then(Value::as_object)
+        .cloned()
+    else {
+        return;
+    };
+    let Some(resources) = state
+        .get_mut("execution")
+        .and_then(|e| e.get_mut("resources"))
+        .and_then(Value::as_object_mut)
+    else {
+        return;
+    };
+    for (url, origin) in origins {
+        let Some(entry) = resources.get_mut(&url) else {
+            continue;
+        };
+        let Some(label) = origin.as_str().filter(|label| !label.trim().is_empty()) else {
+            continue;
+        };
+        let choices = match entry {
+            Value::Array(choices) => choices.as_mut_slice(),
+            answer => std::slice::from_mut(answer),
+        };
+        for answer in choices.iter_mut().filter_map(Value::as_object_mut) {
+            if answer
+                .get("provenance")
+                .and_then(Value::as_str)
+                .is_none_or(|s| s == "mock" || s.trim().is_empty())
+            {
+                answer.insert("provenance".into(), Value::String(label.to_owned()));
+            }
+        }
+    }
 }
 
 /// Everything the named state supplies, or none when the inputs have no such state.
@@ -215,6 +258,31 @@ pub(super) fn state_input_provenance(
 mod tests {
     use super::{execution_overlay, worker_state};
     use serde_json::json;
+
+    #[test]
+    fn resource_origin_is_a_fallback_for_each_choice_in_the_selected_copy() {
+        let inputs = json!({"states":{"default":{
+            "execution":{"resources":{
+                "/items":[
+                    {"request":{"method":"GET"},"body":[1],"provenance":"specific"},
+                    {"request":{"method":"POST"},"body":[2]}
+                ],
+                "/other":"failed"
+            }},
+            "provenance":{"execution":{"resources":{"/items":"catalog","/other":"unavailable","/missing":"absent"}}}
+        }}});
+        let (_, state) = worker_state(Some(&inputs), None);
+        let resources = &state["environment"]["resources"];
+        assert_eq!(resources["/items"][0]["provenance"], "specific");
+        assert_eq!(resources["/items"][1]["provenance"], "catalog");
+        assert_eq!(resources["/other"], "failed");
+        assert!(resources.get("/missing").is_none());
+        assert!(
+            inputs["states"]["default"]["execution"]["resources"]["/items"][1]
+                .get("provenance")
+                .is_none()
+        );
+    }
 
     #[test]
     fn state_layers_default_under_the_declared_state_and_reads_execution_overlay() {
