@@ -21,7 +21,7 @@
 | --- | --- |
 | 위젯 | [위젯 찾기](flutter-widget-lookup.md) · [위젯 집계와 조회 예시](flutter-widget-counts.md) · [다른 경로에 도달하는 Flutter 위젯 입력](flutter-widget-paths.md) · [위젯 입력에서 도달하는 등록 필드](flutter-widget-fields.md) · [위젯 입력과 수신 경로가 다른 경우](flutter-widget-exceptions.md) · [위젯 조회 시나리오](flutter-widget-comparisons.md) |
 | 컨트롤 | [위젯 목록과 SDK 범위](flutter-widget-catalog.md) · [컨트롤 바인딩과 누락](flutter-bindings.md) · [모바일 시나리오](flutter-scenarios.md) · [전환 검증 사례](flutter-transitions.md) · [상태·테마·텍스트 결정 과정](flutter-state.md) · [컨트롤 외 위젯 사례](flutter-widget-scenarios.md) |
-| SDK 범위 | [선언과 실제 소유자](flutter-declarations.md) · [API 색인 대조](flutter-index.md) · [선언 역할](flutter-roles.md) · [소스 영역별 관측 기준](flutter-areas.md) · [스타일 후보와 빠진 경로](flutter-style-gaps.md) |
+| SDK 범위 | [선언과 실제 소유자](flutter-declarations.md) · [API 색인 대조](flutter-index.md) · [선언 역할](flutter-roles.md) · [소스 영역별 관측 기준](flutter-areas.md) · [스타일 후보와 빠진 경로](flutter-style-gaps.md) · [스타일 후보 · 정확한 키가 없는 경로 23개](flutter-missing-paths.md) · [스타일 경로 누락과 실제 효과](flutter-missing-effects.md) |
 | 인자 규칙 | [선언·인수 조회](flutter-arguments.md) · [멤버 쓰기와 검사가 있는 읽기](flutter-argument-access.md) · [선언 시나리오](flutter-argument-cases.md) · [열거형의 값 범위와 기본값](flutter-enums.md) · [생성자 공백](flutter-construction.md) |
 | 값 영역 | [값·전달·유효성 검사](flutter-values.md) · [경계값 사례](flutter-boundaries.md) · [콜백 인수와 결과](flutter-callables.md) · [콜백 시그니처 색인](flutter-signatures.md) · [콜백 시나리오](flutter-callback-scenarios.md) |
 | 조건식 | [생성자 조건과 검사](flutter-checks.md) · [위젯 계층 생성자 검사](flutter-widget-checks.md) · [엔진과 프레임워크 생성자 검사](flutter-sdk-checks.md) · [경계값과 예외 시나리오](flutter-guard-cases.md) |

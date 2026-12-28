@@ -2,6 +2,8 @@
 
 # Flutter 样式候选与缺失路径
 
+[全部 23 条源码路径与测试引用](flutter-missing-paths.md) · [效果、条件与模型判断](flutter-missing-effects.md)
+
 在 [e3d68e46b](https://github.com/de-novo/dui/tree/e3d68e46b60524d0e8c4a924b296f3079bc37d5f) 的[声明核查](flutter-roles.md)中发现 1,672 个样式候选，其中 23 个公开声明没有完全对应的[矩阵](../../rules/support-matrix.v1.json)路径。此处比较名称与源码目标。另行判定适用性、转换及可见结果。
 
 早期摘要记录 3,269 个样式输入，其中值已完整 656 个、部分 2,612 个、目录缺失 1 个。只能核对加总。缺少当时的行 ID、版本和完整性定义。缺失条目标识仍未知。不可将两个总体相减或把该项归给下表。

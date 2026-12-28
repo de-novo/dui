@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-style-gaps.md) | [한국어](../ko/flu
 
 # Flutter style candidates and missing paths
 
+[All 23 source paths and test references](flutter-missing-paths.md) · [Effects, conditions and model decisions](flutter-missing-effects.md)
+
 At [e3d68e46b](https://github.com/de-novo/dui/tree/e3d68e46b60524d0e8c4a924b296f3079bc37d5f) the [declaration review](flutter-roles.md) finds 1,672 style candidates and 23 public declarations without an exact [matrix](../../rules/support-matrix.v1.json) path. This compares names and source destinations. Determine applicability, conversion and visible output separately.
 
 An earlier summary reported 3,269 style inputs, with 656 complete, 2,612 partial and 1 missing catalog entry. Only the arithmetic can be checked. Its row IDs, revision and definition of completion are unavailable. The missing identity remains unknown. Do not subtract these populations or assign that one entry to the list below.

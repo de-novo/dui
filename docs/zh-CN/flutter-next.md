@@ -56,7 +56,7 @@
 | 层级 | 待补证据 |
 | --- | --- |
 | [声明](flutter-roles.md) | 保留清单中 20,698 条未决角色。通过[字段消费方](flutter-use-gaps.md)和[其他读取](flutter-effect-checks.md)选择下一具体分支。单一版本未使用某名称不足以排除。 |
-| [来源路径](flutter-style-gaps.md) | 对缺少精确公开路径的 22 个字段和 1 个设置器确定消费方、条件、单位、值形式和最终值。分开追踪有未转换原因的 905 个已登记写法。按声明核查重叠。 |
+| [来源路径](flutter-style-gaps.md) · [效果](flutter-missing-effects.md) | 对缺少精确公开路径的 22 个字段和 1 个设置器确定消费方、条件、单位、值形式和最终值。分开追踪有未转换原因的 905 个已登记写法。按声明核查重叠。 |
 | [模型与渲染器](flutter-model.md) | 200 个目标中 5 个没有受支持的具体 GPUI 案例。先查 `lineStrutFontWeight`、`lineStrutFontStyle`、`caretCornerRadius`、`selectionHandles` 和 `selectionHandleColor`。对混合的 38 个和仅有正例的 157 个也须核查具体值、状态与生成方。 |
 | [产品接入](flutter-migration.md) | 发现报告的 `cells` 为空。验证桥接到独立 Rust 路径。需要同一实例的最新 CLI 结果和仅用模型的 GPUI 重放。检查关闭执行与宿主不可用时的处理。 |
 | [独立结果](flutter-host-evidence.md) | 存档的 316 个路径对包含重复图像。像素相符时仍可能目标错误或操作缺失。从 [849 个案例 ID](flutter-scenario-index.md)中选择具体变体。分别统计建议、适用、执行、验证与阻塞数量。 |

@@ -56,7 +56,7 @@
 | 단계 | 필요한 근거 |
 | --- | --- |
 | [선언](flutter-roles.md) | 기존 분류의 미결 항목 20,698개를 남긴다. [필드 소비자](flutter-use-gaps.md)와 [추가 읽기](flutter-effect-checks.md)로 다음 구체 분기를 고른다. 한 판본에서 이름이 쓰이지 않았다는 이유만으로 제외할 수 없다. |
-| [소스 경로](flutter-style-gaps.md) | 정확한 공개 경로가 없는 필드 22개와 세터 1개의 소비자, 조건, 단위, 값 형식과 최종값을 확인한다. 변환되지 않은 사유가 있는 등록 표기 905개도 별도로 추적한다. 중복은 선언 기준으로 확인한다. |
+| [소스 경로](flutter-style-gaps.md) · [효과](flutter-missing-effects.md) | 정확한 공개 경로가 없는 필드 22개와 세터 1개의 소비자, 조건, 단위, 값 형식과 최종값을 확인한다. 변환되지 않은 사유가 있는 등록 표기 905개도 별도로 추적한다. 중복은 선언 기준으로 확인한다. |
 | [모델과 렌더러](flutter-model.md) | 대상 속성 200개 중 5개에는 지원된 구체 GPUI 사례가 없다. `lineStrutFontWeight`, `lineStrutFontStyle`, `caretCornerRadius`, `selectionHandles`와 `selectionHandleColor`부터 본다. 혼합 38개와 긍정 사례만 있는 157개도 정확한 값, 상태와 생산자를 시험한다. |
 | [제품 연결](flutter-migration.md) | 탐색 보고서의 `cells`는 비어 있다. 검증용 브리지는 별도 Rust 경로를 호출한다. 같은 인스턴스의 최신 CLI 결과와 모델만 사용한 GPUI 재생이 필요하다. 실행을 끈 경우와 호스트가 없는 경우를 확인한다. |
 | [독립 결과](flutter-host-evidence.md) | 저장된 경로 쌍 316개에는 이미지 내용 중복이 있다. 픽셀이 일치해도 대상이 틀리거나 동작이 빠질 수 있다. [사례 ID 849개](flutter-scenario-index.md)에서 구체 변형을 고른다. 제안, 적용 가능, 실행, 검증과 차단 수를 각각 집계한다. |
