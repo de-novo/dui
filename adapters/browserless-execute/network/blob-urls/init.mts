@@ -1,20 +1,43 @@
 // Web IDL observes each dictionary getter and its conversion before the next.
 // Bridge live values in the generated order even when the native Request
 // constructor uses another member order or has extra host-only fields.
+import { types } from "node:util";
+import { window } from "../../host/sandbox.mjs";
 import { bodyHandle } from "../bodies.mts";
 import type { Realm } from "./handles.mts";
 // @ts-expect-error jsdom does not declare its signal binding.
 import signalBinding from "jsdom/lib/generated/idl/AbortSignal.js";
+// @ts-expect-error jsdom does not publish its registry types.
+import idl from "jsdom/lib/generated/idl/utils.js";
 import { blobs as op, putUnits, requestMembers, rules } from "../../worker-rules.mts";
 
 const string = String.prototype.concat;
 const { Headers: List, AbortController: Controller } = globalThis;
 
-function signalValue(value: AbortSignal | null) {
-  if (value === null || !signalBinding.is(value)) return value;
+const aborted = Object.getOwnPropertyDescriptor(AbortSignal.prototype, "aborted")!.get!;
+const localAborted = Object.getOwnPropertyDescriptor(window.AbortSignal.prototype, "aborted")!.get!;
+const localReason = Object.getOwnPropertyDescriptor(window.AbortSignal.prototype, "reason")!.get!;
+const listen = window.EventTarget.prototype.addEventListener;
+
+function signalValue(value: unknown, Type: TypeErrorConstructor) {
+  if (value === null) return null;
+  if (typeof value !== "object" || types.isProxy(value)) throw new Type("Expected an AbortSignal.");
+  // Check the signal's internal slots at this member, before invoking the
+  // next getter. Reading a shadowing application property is observable.
+  if (!signalBinding.is(value)) {
+    try {
+      aborted.call(value);
+      return value as AbortSignal;
+    } catch {
+      throw new Type("Expected an AbortSignal.");
+    }
+  }
+  if (idl.wrapperForImpl(idl.implForWrapper(value)) !== value)
+    throw new Type("Expected an AbortSignal.");
   const controller = new Controller();
-  if (value.aborted) controller.abort(value.reason);
-  else value.addEventListener("abort", () => controller.abort(value.reason), { once: true });
+  const abort = () => controller.abort(localReason.call(value));
+  if (localAborted.call(value)) abort();
+  else listen.call(value, "abort", abort, { once: true });
   return controller.signal;
 }
 
@@ -37,7 +60,7 @@ export function nativeInit(
         out[key] = new List(value);
         break;
       case op.SIGNAL_VALUE:
-        out[key] = signalValue(value);
+        out[key] = signalValue(value, Type);
         break;
       case op.FLAG_VALUE:
         out[key] = Boolean(value);

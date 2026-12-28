@@ -256,3 +256,48 @@ fn inherited_body_conversion_precedes_later_members_and_ignores_spoofed_tags() {
         ]),
     );
 }
+
+#[test]
+fn signals_are_brand_checked_before_later_dictionary_getters() {
+    observe(
+        r#"
+(async()=>{
+  const url=create("target");
+  for(const target of ["/x",url]) {
+    let calls=0;
+    for(const bad of [{},Object.create(AbortSignal.prototype),0,new Proxy(new AbortController().signal,{})]) {
+      try {
+        new Request(target,{signal:bad,get window(){calls++;throw Error("late read")}});
+        record("accepted");
+      } catch(error){record(error instanceof TypeError);}
+    }
+    const signal=new Request(target,{signal:null}).signal;
+    const next=new Request(target,{signal,get window(){calls++;return null;}});
+    record([calls, next.signal.aborted, next.signal!==signal]);
+  }
+  let calls=0;
+  const controller=new AbortController();
+  const signal=controller.signal;
+  for(const key of ["aborted","reason","addEventListener"]) {
+    Object.defineProperty(signal,key,{get(){calls++;throw Error(key)}});
+  }
+  const request=new Request(url,{signal});
+  const pending=fetch(request);
+  controller.abort("stopped");
+  record([await pending.then(()=>"accepted",e=>e),calls,request.signal.aborted]);
+})();"#,
+        json!([
+            true,
+            true,
+            true,
+            true,
+            [1, false, true],
+            true,
+            true,
+            true,
+            true,
+            [1, false, true],
+            ["stopped", 0, true]
+        ]),
+    );
+}
