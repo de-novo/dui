@@ -2,6 +2,8 @@
 
 # Flutter 声明与参数查询
 
+[按名称查找组件](flutter-widget-lookup.md) · [追踪输入](flutter-widget-counts.md) · [查询案例](flutter-widget-comparisons.md)
+
 [取值与传递](flutter-values.md) · [设置器和带检查的读取](flutter-argument-access.md) · [枚举](flutter-enums.md) · [遗漏的构造函数](flutter-construction.md) · [场景](flutter-argument-cases.md)
 
 先查声明库。例如在 [Material A–C](flutter-args-material-a-c.md) 查找 `AlertDialog.adaptive`，读取 `n insetPadding EdgeInsets →∅`。调用者可省略该命名参数。显式空值不符合调用类型。目标接受省略且没有默认表达式。预测内边距前继续查看[实际生效路径](flutter-values.md)。

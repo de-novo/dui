@@ -360,7 +360,7 @@ Flutter 3.50.4. Each group links its first declaration. Read lines and columns i
 | [`FittedSizes.new`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/painting/box_fit.dart#L84) | `C L84C3` | `P source Size` · `P destination Size` | — |
 | [`flipAxis`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/painting/basic_types.dart#L142) | `T L142C1` | `P direction Axis` | — |
 | [`flipAxisDirection`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/painting/basic_types.dart#L302) | `T L302C1` | `P axisDirection AxisDirection` | — |
-| [`FlutterLogoDecoration.new`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/painting/flutter_logo.dart#L40) | `C L40C3` | `n textColor Color =Color(4285887861)` · `n style FlutterLogoStyle =FlutterLogoStyle.markOnly` · `n margin EdgeInsets =EdgeInsets.zero` | — |
+| [`FlutterLogoDecoration.new`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/painting/flutter_logo.dart#L40) | <a id="args-flutterlogodecoration"></a> `C L40C3` | `n textColor Color =Color(4285887861)` · `n style FlutterLogoStyle =FlutterLogoStyle.markOnly` · `n margin EdgeInsets =EdgeInsets.zero` | — |
 | `FlutterLogoDecoration.debugAssertIsValid` | `M L87C3` | — | `a89C5` |
 | `FlutterLogoDecoration.lerp` | `Ms L96C3` | `P a FlutterLogoDecoration?` · `P b FlutterLogoDecoration?` · `P t double` | `a110C5 a111C5` |
 | `FlutterLogoDecoration.lerpFrom` | `M L148C3` | `P a Decoration?` · `P t double` | `a150C5 a152C7` |

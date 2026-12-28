@@ -2,6 +2,8 @@
 
 # Flutter 선언·인수 조회
 
+[이름으로 위젯 찾기](flutter-widget-lookup.md) · [입력 추적](flutter-widget-counts.md) · [조회 사례](flutter-widget-comparisons.md)
+
 [값과 전달](flutter-values.md) · [세터와 검사가 있는 읽기](flutter-argument-access.md) · [열거형](flutter-enums.md) · [누락 생성자](flutter-construction.md) · [시나리오](flutter-argument-cases.md)
 
 먼저 선언 라이브러리를 찾는다. 예를 들어 [Material A–C](flutter-args-material-a-c.md)에서 `AlertDialog.adaptive`를 찾아 `n insetPadding EdgeInsets →∅`를 읽는다. 호출자가 이 이름 인수를 생략할 수 있다. 명시적 null은 호출 타입에 맞지 않는다. 대상은 기본식 없이 생략을 받는다. 패딩을 예상하려면 [실제 적용 경로](flutter-values.md)까지 따라간다.

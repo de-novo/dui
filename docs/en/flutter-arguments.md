@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-arguments.md) | [한국어](../ko/flut
 
 # Flutter declaration and argument lookup
 
+[Find any widget by name](flutter-widget-lookup.md) · [Trace an input](flutter-widget-counts.md) · [Lookup cases](flutter-widget-comparisons.md)
+
 [Values and forwarding](flutter-values.md) · [Setters and checked reads](flutter-argument-access.md) · [Enums](flutter-enums.md) · [Missing constructors](flutter-construction.md) · [Scenarios](flutter-argument-cases.md)
 
 Look up the declaring library first. For example, open [Material A–C](flutter-args-material-a-c.md), find `AlertDialog.adaptive` and read `n insetPadding EdgeInsets →∅`. The caller may omit the named argument. Explicit null fails the caller's type. The selected target accepts omission with no default expression. Continue to the [effective behavior](flutter-values.md) before predicting any padding.

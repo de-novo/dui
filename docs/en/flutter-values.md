@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-values.md) | [한국어](../ko/flutter
 
 # Flutter values, forwarding and validation
 
+[Find any widget by name](flutter-widget-lookup.md) · [Trace an input](flutter-widget-counts.md) · [Lookup cases](flutter-widget-comparisons.md)
+
 [Find a parameter by declaration](flutter-arguments.md) · [Enum domains](flutter-enums.md) · [Constructor omissions](flutter-construction.md)
 
 At [5258b2fc4](https://github.com/de-novo/dui/tree/5258b2fc41663a053874630ab7315eadf954910b), repeat the [declaration review](flutter-declarations.md) on Flutter 3.50.4. For any argument ask four questions. Can the caller omit it, can the caller pass null, what does the target store, and under which conditions does the widget use that value? Preserve all four answers.

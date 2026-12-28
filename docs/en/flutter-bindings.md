@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-bindings.md) | [한국어](../ko/flutt
 
 # Flutter control bindings and omissions
 
+[Find any widget by name](flutter-widget-lookup.md) · [Trace an input](flutter-widget-counts.md) · [Lookup cases](flutter-widget-comparisons.md)
+
 At [2f0e2f23c](https://github.com/de-novo/dui/tree/2f0e2f23ccaceaa63b939449b0e26f4a5f48961b), compare the Flutter part of [bindings](../../rules/controls/bindings.v1.json) with the resolved Flutter 3.50.4 [declarations](flutter-declarations.md). Join on owner and constructor, treating an unnamed constructor as the class spelling. Retain the resolved URI in the evidence. This is a lookup audit. It does not establish that the CLI extracts these calls or that any state is drawn correctly.
 
 ## Which object to inspect
