@@ -13,11 +13,14 @@ pub struct FaceRanges {
     pub unicode: Vec<(u32, u32)>,
 }
 
-/// `font-style`: `normal`, `italic`, or `oblique` with an angle range in degrees.
+/// `font-style`: upright, italic in either direction, or an oblique angle range in degrees.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum FaceStyle {
     Normal,
+    /// The positive italic value, also requested by `left`.
     Italic,
+    /// A negative italic slant.
+    Right,
     Oblique(f64, f64),
 }
 
@@ -66,7 +69,7 @@ fn range(
     }
 }
 
-fn weight_value(text: &str) -> Option<f64> {
+pub fn weight_value(text: &str) -> Option<f64> {
     match text.to_ascii_lowercase().as_str() {
         "normal" => Some(400.0),
         "bold" => Some(700.0),
@@ -93,17 +96,18 @@ pub fn stretch_value(text: &str) -> Option<f64> {
             .strip_suffix('%')?
             .parse::<f64>()
             .ok()
-            .filter(|value| *value >= 0.0)?,
+            .filter(|value| value.is_finite() && *value >= 0.0)?,
     })
 }
 
-fn style_value(text: &str) -> Result<FaceStyle, String> {
+pub fn style_value(text: &str) -> Result<FaceStyle, String> {
     let lower = text.trim().to_ascii_lowercase();
     let mut parts = lower.split_ascii_whitespace();
     let invalid = || format!("font-style: \"{text}\" is not a style");
     let style = match parts.next() {
-        Some("normal") => FaceStyle::Normal,
-        Some("italic") => FaceStyle::Italic,
+        Some("normal" | "auto") => FaceStyle::Normal,
+        Some("italic" | "left") => FaceStyle::Italic,
+        Some("right") => FaceStyle::Right,
         Some("oblique") => {
             let angles: Option<Vec<f64>> = parts.by_ref().map(angle).collect();
             match angles.ok_or_else(invalid)?.as_slice() {
@@ -123,9 +127,10 @@ fn style_value(text: &str) -> Result<FaceStyle, String> {
 
 /// An `<angle>` in degrees between -90 and 90.
 fn angle(text: &str) -> Option<f64> {
-    let (number, unit) = text
-        .find(|ch: char| ch.is_ascii_alphabetic())
-        .map_or((text, ""), |at| text.split_at(at));
+    let (number, unit) = text.split_at(
+        text.trim_end_matches(|ch: char| ch.is_ascii_alphabetic())
+            .len(),
+    );
     let number: f64 = number.parse().ok()?;
     let degrees = match unit {
         "deg" => number,
@@ -139,38 +144,9 @@ fn angle(text: &str) -> Option<f64> {
 
 /// `unicode-range` (CSS Fonts 4 §4.5): `U+26`, `U+0-7F`, `U+4??`, separated by commas.
 fn unicode_ranges(text: &str) -> Result<Vec<(u32, u32)>, String> {
-    text.split(',')
-        .map(|part| {
-            let invalid = || format!("unicode-range: \"{}\" is not a range", part.trim());
-            let body = part
-                .trim()
-                .strip_prefix(['U', 'u'])
-                .and_then(|rest| rest.strip_prefix('+'))
-                .ok_or_else(invalid)?;
-            let hex = |digits: &str| {
-                (!digits.is_empty() && digits.len() <= 6)
-                    .then(|| u32::from_str_radix(digits, 16).ok())
-                    .flatten()
-            };
-            let (start, end) = if let Some((low, high)) = body.split_once('-') {
-                (
-                    hex(low).ok_or_else(invalid)?,
-                    hex(high).ok_or_else(invalid)?,
-                )
-            } else if body.contains('?') {
-                let low = hex(&body.replace('?', "0")).ok_or_else(invalid)?;
-                let high = hex(&body.replace('?', "F")).ok_or_else(invalid)?;
-                (low, high)
-            } else {
-                let one = hex(body).ok_or_else(invalid)?;
-                (one, one)
-            };
-            if start > end || end > 0x10_FFFF {
-                return Err(invalid());
-            }
-            Ok((start, end))
-        })
-        .collect()
+    super::unicode::parse(text)
+        .map(|p| p.ranges)
+        .ok_or_else(|| format!("unicode-range: \"{}\" is not a range", text.trim_ascii()))
 }
 
 #[cfg(test)]
@@ -210,6 +186,18 @@ mod tests {
     fn a_value_a_browser_rejects_is_an_error() {
         assert!(FaceRanges::parse(Some("heavy"), None, None, None).is_err());
         assert!(FaceRanges::parse(None, None, Some("slanted"), None).is_err());
-        assert!(FaceRanges::parse(None, None, None, Some("U+7F-0")).is_err());
+        for value in [
+            "U+7F-0",
+            "U+1?A",
+            "U++A",
+            "U+4??, U+??4",
+            "U+110000",
+            "U+41\u{a0}",
+        ] {
+            assert!(
+                FaceRanges::parse(None, None, None, Some(value)).is_err(),
+                "{value}"
+            );
+        }
     }
 }

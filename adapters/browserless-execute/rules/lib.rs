@@ -7,6 +7,7 @@ mod canvas;
 mod clock;
 pub mod dedicated;
 pub mod document;
+pub mod font;
 pub mod image;
 pub mod intersection;
 mod media;

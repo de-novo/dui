@@ -5,16 +5,18 @@ import { lookupOriginal } from '../provenance/source-maps.mjs';
 import { parseFontData } from './font-binary.mjs';
 import {
   cssParseFamilyName, cssParseUnicodeRanges, fontSyntaxError, parseFontDescriptorValue,
-  parseFontSrcList,
+  parseFontShorthand, parseFontSrcList,
 } from './font-descriptors.mjs';
 import {
   allFontFaceSets, completeFontEnvironment, completeFontFace, enqueueFontLoadingTask,
   fontEnvironmentReady, fontFaceInternals, fontFaceSetInternals, makeFontFacePromiseParts,
-  markFontFaceLoading, recomputeFontFaceMatching, runtimeFontFaces, switchFontSetLoaded,
+  markFontFaceLoading, runtimeFontFaces, switchFontSetLoaded,
   switchFontSetLoading,
 } from './font-face-state.mjs';
 import { chooseFontSource, copyBufferSource } from './font-loading.mjs';
-import { findMatchingFontFaces } from './font-matching.mjs';
+import { bindFontMatching, descriptorInputs, readRange } from './font-handles.mts';
+
+const findMatchingFontFaces = bindFontMatching(parseFontShorthand, fontFaceInternals);
 
 let fontFaceSequence = 0;
 
@@ -55,35 +57,13 @@ function fontFaceRecord(face, parts, provenance) {
     descentOverride: '',
     lineGapOverride: '',
     sizeAdjust: '',
-    matchUnicodeRanges: [[0, 0x10ffff]],
   };
 }
 function readFontFaceDescriptors(internal, values, syntax) {
-  const widthInput = values.stretch !== undefined ? values.stretch : values.width;
-  const initial = {
-    style: values.style ?? 'normal',
-    weight: values.weight ?? 'normal',
-    width: widthInput ?? 'normal',
-    unicodeRange: values.unicodeRange ?? 'U+0-10FFFF',
-    variant: values.variant ?? 'normal',
-    featureSettings: values.featureSettings ?? 'normal',
-    variationSettings: values.variationSettings ?? 'normal',
-    display: values.display ?? 'auto',
-    ascentOverride: values.ascentOverride ?? 'normal',
-    descentOverride: values.descentOverride ?? 'normal',
-    lineGapOverride: values.lineGapOverride ?? 'normal',
-    sizeAdjust: values.sizeAdjust ?? '100%',
-  };
-  for (const [name, value] of Object.entries(initial)) {
-    if (name === 'unicodeRange') {
-      const parsed = syntax(() => cssParseUnicodeRanges(value));
-      if (parsed) {
-        internal.unicodeRange = parsed.serialized;
-        internal.matchUnicodeRanges = parsed.ranges;
-      }
-    } else {
-      internal[name] = syntax(() => parseFontDescriptorValue(name, value));
-    }
+  for (const [name, value, initial] of descriptorInputs(values)) {
+    internal[name] = syntax(() => name === 'unicodeRange'
+      ? cssParseUnicodeRanges(value)
+      : parseFontDescriptorValue(name, value)) || initial;
   }
 }
 function rejectFontFaceSyntax(internal, syntaxFailure) {
@@ -145,7 +125,6 @@ class SandboxFontFace {
       rejectFontFaceSyntax(internal, syntaxFailure);
       return;
     }
-    recomputeFontFaceMatching(internal);
     if (internal.sourceKind === 'binary') loadBinaryFontFace(internal);
   }
   get family() { return fontFaceInternals.get(this).family; }
@@ -157,28 +136,23 @@ class SandboxFontFace {
   set style(value) {
     const internal = fontFaceInternals.get(this);
     internal.style = parseFontDescriptorValue('style', value);
-    recomputeFontFaceMatching(internal);
   }
   get weight() { return fontFaceInternals.get(this).weight; }
   set weight(value) {
     const internal = fontFaceInternals.get(this);
     internal.weight = parseFontDescriptorValue('weight', value);
-    recomputeFontFaceMatching(internal);
   }
   get width() { return fontFaceInternals.get(this).width; }
   set width(value) {
     const internal = fontFaceInternals.get(this);
     internal.width = parseFontDescriptorValue('width', value);
-    recomputeFontFaceMatching(internal);
   }
   get stretch() { return this.width; }
   set stretch(value) { this.width = value; }
-  get unicodeRange() { return fontFaceInternals.get(this).unicodeRange; }
+  get unicodeRange() { return readRange(fontFaceInternals.get(this).unicodeRange, true); }
   set unicodeRange(value) {
     const internal = fontFaceInternals.get(this);
-    const parsed = cssParseUnicodeRanges(value);
-    internal.unicodeRange = parsed.serialized;
-    internal.matchUnicodeRanges = parsed.ranges;
+    internal.unicodeRange = cssParseUnicodeRanges(value);
   }
   get variant() { return fontFaceInternals.get(this).variant; }
   set variant(value) { fontFaceInternals.get(this).variant = parseFontDescriptorValue('variant', value); }
