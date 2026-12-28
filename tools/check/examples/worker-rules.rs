@@ -11,6 +11,8 @@ mod bindings;
 pub mod dedicated;
 #[path = "../../../adapters/browserless-execute/rules/document.rs"]
 pub mod document;
+#[path = "../../../adapters/browserless-execute/rules/image.rs"]
+pub mod image;
 #[path = "../../../adapters/browserless-execute/rules/intersection.rs"]
 pub mod intersection;
 #[path = "../../../adapters/browserless-execute/rules/messages.rs"]
@@ -70,6 +72,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let codes: std::collections::BTreeMap<_, _> = params::CODES.iter().copied().collect();
     let reflection: std::collections::BTreeMap<_, _> = reflection::CODES.iter().copied().collect();
     let document: std::collections::BTreeMap<_, _> = document::CODES.iter().copied().collect();
+    let images: std::collections::BTreeMap<_, _> = image::CODES.iter().copied().collect();
     let workers: std::collections::BTreeMap<_, _> = dedicated::CODES.iter().copied().collect();
     let intersection: std::collections::BTreeMap<_, _> =
         intersection::CODES.iter().copied().collect();
@@ -79,6 +82,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "reflection": reflection, "hiddenKeyword": reflection::KEYWORD,
         "workers": workers, "workerStatus": dedicated::STATUS,
         "document": document,
+        "images": images,
         "mutationFields": document::mutations::FIELDS,
         "scriptTypes": script::MODULES,
         "intersection": intersection,
