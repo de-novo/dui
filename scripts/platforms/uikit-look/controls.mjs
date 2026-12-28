@@ -29,7 +29,6 @@ import { tabBar, tabBarItem } from "./tabs.mjs";
 import { table, tableRow } from "./table.mjs";
 import { list, sectionHeader } from "./tables.mjs";
 import { progress, toggle } from "./values.mjs";
-import { pickerWheel } from "./wheels.mjs";
 
 export const CONTROLS = {
   "back-button": backButton,
@@ -59,7 +58,7 @@ export const CONTROLS = {
   "page-dot": pageDot,
   "page-indicator": pageIndicator,
   "password-field": controlBuilder("password-field"),
-  "picker-wheel": pickerWheel,
+  "picker-wheel": controlBuilder("picker-wheel"),
   "plain-button": plainButton,
   "progress-bar": progress,
   "progress-ring": progressRing,
