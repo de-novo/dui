@@ -386,6 +386,166 @@
         },
         "determinism": {
           "$ref": "#/$defs/executionDeterminismEvidence"
+        },
+        "replay": {
+          "$ref": "#/$defs/replayEvidence"
+        }
+      }
+    },
+    "replayLabel": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[^\\s\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "replayEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "initialState",
+        "steps"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/replayLabel"
+        },
+        "initialState": {
+          "$ref": "#/$defs/text"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "items": {
+            "$ref": "#/$defs/replayStep"
+          }
+        }
+      }
+    },
+    "replayStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "targetId",
+        "outcome"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "focus",
+            "input",
+            "click"
+          ]
+        },
+        "targetId": {
+          "$ref": "#/$defs/replayLabel"
+        },
+        "sampleId": {
+          "$ref": "#/$defs/replayLabel"
+        },
+        "outcome": {
+          "enum": [
+            "changed",
+            "unchanged",
+            "disabled",
+            "readOnly",
+            "missing",
+            "ambiguous",
+            "unsupported",
+            "unvisited"
+          ]
+        },
+        "effects": {
+          "$ref": "#/$defs/replayEffects"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "input"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "sampleId"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "sampleId"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "changed",
+                  "unchanged"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "effects"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "effects"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "readOnly"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "input"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "replayEffects": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "markup",
+        "focus",
+        "control",
+        "requests"
+      ],
+      "properties": {
+        "markup": {
+          "type": "boolean"
+        },
+        "focus": {
+          "type": "boolean"
+        },
+        "control": {
+          "type": "boolean"
+        },
+        "requests": {
+          "type": "boolean"
         }
       }
     },

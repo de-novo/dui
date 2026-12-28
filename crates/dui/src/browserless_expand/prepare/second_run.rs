@@ -12,7 +12,8 @@ use dui_core::source_model::{Diagnostic, SourceModel};
 use serde_json::{Value, json};
 
 pub(super) fn is_needed(output: &Value) -> bool {
-    json_u64(output.pointer("/documentScripts/connectedGeneratedCount")) > 0
+    output.get("replay").is_some()
+        || json_u64(output.pointer("/documentScripts/connectedGeneratedCount")) > 0
 }
 
 /// Runs the document once more without measurements, as the first time.
@@ -52,6 +53,9 @@ fn difference(first: &Value, second: &Value) -> Option<String> {
     let (here, there) = (&first["settledUrl"], &second["settledUrl"]);
     if here != there {
         return Some(format!("one ends at {here} and the other at {there}"));
+    }
+    if first.get("replay") != second.get("replay") {
+        return Some("the ordered action outcomes differ".to_owned());
     }
     difference_in(&first["tree"], &second["tree"])
 }
@@ -113,6 +117,17 @@ mod tests {
         assert!(compare(&mut output, Ok(page("a", "b", 1))).is_none());
         assert_eq!(output["secondRun"]["same"], true);
         assert_eq!(output["metrics"]["secondRun"]["same"], true);
+    }
+
+    #[test]
+    fn identical_trees_do_not_override_different_action_observations() {
+        let mut first = page("same", "same", 1);
+        first["replay"] = json!({"steps":[{"outcome":"unchanged"}]});
+        let mut second = first.clone();
+        second["replay"]["steps"][0]["outcome"] = json!("disabled");
+        let mismatch = compare(&mut first, Ok(second)).expect("different actions");
+        assert!(mismatch.message.contains("ordered action outcomes"));
+        assert_eq!(first["secondRun"]["same"], false);
     }
 
     #[test]

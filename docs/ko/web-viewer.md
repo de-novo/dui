@@ -104,6 +104,28 @@ SVG 이미지에서는 절대 길이에 후보 배율을 먼저 적용한 뒤 `v
 
 `cargo test --locked -p dui --test browserless_expand_cli request_recovery:: -- --nocapture`를 실행하면 390×844와 1440×920에서 [같은 빌드 화면](../../crates/dui/tests/browserless_expand_cli/request_recovery.rs)을 재현한다. `written-empty`와 `default@empty`는 모두 `Empty`를 표시한다. `mockValues`에서 전자는 입력으로 받은 응답을 기록하고, 후자는 [목록을 비운 규칙](../../crates/dui-core/src/page_requests/empty.rs)과 원래 출처를 기록한다. 같은 클라이언트에서 로딩, 요청 실패, `503` 응답과 자동 재시도 결과인 `Plum`도 확인한다. 직접 지정한 `fixture-user` 상태를 거친 뒤 다시 실행하면 `Guest`가 표시된다. [자동 생성한 세션](../../crates/dui/tests/browserless_expand_cli/session_samples.rs)은 `cargo test --locked -p dui --test browserless_expand_cli session_samples::generated_session_and_empty_orders_keep_their_separate_origins`로 확인한다. `default@session@empty`에서도 계정에는 예시 세션 표시가, 주문에는 `catalog schema` 출처가 남는다. 각 응답에 적은 출처가 `provenance.execution.resources`보다 우선한다. 이 사례는 실행 결과의 텍스트와 요청 기록을 검사한다. 클릭 재현과 뷰어 그리기는 따로 검증해야 한다.
 
+<a id="replay-example"></a>
+**다음 동작 재현하기**
+
+`cargo test --locked -p dui --test browserless_expand_cli action_replay:: -- --nocapture`를 실행하면 390×844와 1440×920에서 [빌드한 재시도 화면](../../crates/dui/tests/browserless_expand_cli/action_replay.rs)을 검사합니다. `dui expand --execute`에서 같은 순서를 실행하려면 선택한 입력 파일의 `states.<name>.execution.replay`에 아래 객체를 넣습니다. 페이지가 값을 표시하거나 저장하거나 요청에 포함할 수 있으므로 가상의 예제만 사용합니다.
+
+```json
+{
+  "id": "find-orders",
+  "steps": [
+    { "kind": "click", "targetId": "retry" },
+    { "kind": "focus", "targetId": "query" },
+    { "kind": "input", "targetId": "query", "sampleId": "fruit", "value": "pear" },
+    { "kind": "click", "targetId": "retry" },
+    { "kind": "click", "targetId": "retry" }
+  ]
+}
+```
+
+첫 클릭 때 버튼은 비활성 상태입니다. 검색란에 포커스를 주고 문구를 바꾸면 재시도할 수 있습니다. 미리 지정한 503 응답을 받은 두 상태는 다음 클릭까지 모두 `Busy`를 표시합니다. 마지막 클릭에서 `member`만 `/items?retry=1`을 요청하고 `Plum`을 표시합니다. `guest`는 계속 `Busy`를 표시합니다. [순서대로 기록한 관찰 결과](source-model.md#action-replay)를 실행 보고서의 요청 기록과 대조합니다. 마크업이 같아도 두 상태를 구별합니다.
+
+각 단계에서 문서 ID를 그대로 다시 찾고 같은 실행 한도 안에서 페이지가 안정되기를 기다립니다. 문구를 바꿀 때는 플랫폼의 값 설정 함수를 호출한 뒤 `input`과 `change` 이벤트를 보냅니다. 예제는 DOM의 `focus()`와 `click()`을 사용합니다. 포인터 적중 검사, 신뢰된 키보드 이벤트, 섀도 트리, 뷰어 그리기, 저장 후 변화는 별도로 확인해야 합니다. [매트릭스](support-matrix.md)에 해당 비교 결과가 자동 생성되기 전까지 상호작용 범위는 미검증으로 남습니다.
+
 [Rust 글꼴 규칙](../../adapters/browserless-execute/rules/font.rs)은 요청한 패밀리마다 너비, 스타일, 굵기로 후보를 선택한 뒤 표본 문자열과 대조한다. `FontFaceSet.check()`는 요청을 시작하지 않고 로드 상태를 확인한다. `load()`는 실제 객체를 반환한다. [CLI 예제](../../crates/dui/tests/browserless_expand_cli/font_selection.rs)는 요청 사이에 서술자를 바꾸고 글꼴 하나를 제거한다. 호스트가 CSS 문법을 읽고 DOM 객체의 동일성을 유지한다. 워커와 레이아웃은 [서술자 매칭 규칙](../../crates/dui-core/src/font_matching.rs)과 [유니코드 범위 파서](../../crates/dui-core/src/font_unicode.rs)를 공유한다. oblique 각도를 생략하면 `14deg`를 사용한다. 워커는 패밀리 이름을 정규화하지 않고 [기본 대소문자 접기](https://drafts.csswg.org/css-fonts-4/#localized-name-matching)로 비교한다. `Straße`와 `STRASSE`는 일치한다.
 
 `u+4?, U+0041`을 지정하면 페이지에서는 `U+40-4F, U+41`을 읽고 실행 보고서는 입력 표기를 보존한다. 설정에 실패하면 이전 값이 유지된다. 글꼴 생성에 실패하면 선택 후보에서 빠진다. 생성 후 디코딩에 실패한 글꼴은 집합에 남는다. 이 글꼴의 문자 범위에 해당하는 텍스트에서는 `check()`가 `false`를 반환하고 `load()`가 거부된다. [글꼴 선택 절차](https://drafts.csswg.org/css-font-loading/#find-the-matching-font-faces)는 패밀리 순서에 영향을 받는다. 반환된 객체와 순서를 따로 비교한다. 패밀리 중복, 기울임 스타일, 비ASCII 문자가 포함된 패밀리 이름, 생성 실패 처리에서 참조 엔진 간 차이가 있었다. WebKit은 반복 실행 시에도 순서가 달라졌다. 이 차이는 미해결로 남긴다.

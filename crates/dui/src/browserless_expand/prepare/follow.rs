@@ -120,6 +120,7 @@ impl<'a> ServedDocument<'a> {
         let given = self.given(folder.path())?;
         let mut is_opening = true;
         let mut refuted = false;
+        let mut replay_again = false;
         let end = dui_render_browserless::BrowserlessRenderer::new()
             .follow_browserless(&execution_job(self.active, given), &mut |step| {
                 let mut settled = |result: BrowserlessExecutionOutput| {
@@ -131,6 +132,15 @@ impl<'a> ServedDocument<'a> {
                     goes_on && !refuted
                 };
                 match step {
+                    FollowStep::Settled(result)
+                        if super::super::action_replay::needs_fresh_page(
+                            &self.active.state,
+                            &result.output,
+                        ) =>
+                    {
+                        replay_again = true;
+                        false
+                    }
                     FollowStep::Settled(result) if std::mem::take(&mut is_opening) => {
                         let is_drawn = drawn.as_ref() == Some(&document_text(&result.output));
                         let facts = ServedFacts::of(&result.output);
@@ -157,6 +167,9 @@ impl<'a> ServedDocument<'a> {
                 }
             })
             .map_err(|error| error.to_string())?;
+        if replay_again {
+            return Ok(FollowEnd::Reload);
+        }
         // Only a page that opens afresh asks for its sizes again.
         Ok(if refuted { FollowEnd::Renewed } else { end })
     }

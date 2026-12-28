@@ -198,6 +198,16 @@ export interface Rules {
   dui_range_mode(length: number): number;
   dui_range_parse(length: number, step: boolean): number;
   dui_reflect(operation: number, kind: number, number: number, length: number): number;
+  dui_replay_action(
+    request: number,
+    matches: number,
+    available: boolean,
+    disabled: boolean,
+    text_control: boolean,
+    read_only: boolean,
+  ): number;
+  dui_replay_stops(action: number): number;
+  dui_replay_text_control(): number;
   dui_request_member(index: number): number;
   dui_rest(count: number, settled: number, horizon: number): number;
   dui_script_mime(classic: boolean, no_module: boolean): number;

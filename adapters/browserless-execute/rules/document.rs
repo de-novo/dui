@@ -13,11 +13,16 @@ pub mod mount;
 pub mod mutations;
 #[path = "document/paths.rs"]
 pub mod paths;
+#[path = "document/replay.rs"]
+pub mod replay;
 #[path = "document/routing.rs"]
 pub mod routing;
 
 protocol! {
     ABSENT = 0, ELEMENT = 1, TEXT = 2, DOCUMENT = 3, FRAGMENT = 4, OTHER = 5,
+    REPLAY_FOCUS = 1, REPLAY_INPUT = 2, REPLAY_CLICK = 3,
+    REPLAY_DISABLED = 4, REPLAY_READ_ONLY = 5,
+    REPLAY_MISSING = 6, REPLAY_AMBIGUOUS = 7, REPLAY_UNSUPPORTED = 8,
     HANDLER_IGNORE = 0, HANDLER_COMPILE = 1, HANDLER_CLEAR = 2,
     MARKUP = 1, SHELL_CHILD = 2, DESCEND = 4,
     EMPTY = 1, SCRIPT_ONLY = 2,

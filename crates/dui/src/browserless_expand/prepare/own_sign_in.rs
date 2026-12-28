@@ -67,11 +67,25 @@ pub(super) fn page_of(address: &str) -> String {
 
 /// What the last sign-in with the form at `form` came to.
 pub(super) fn last_sign_in(context: &ProbeContext, form: &str) -> Option<SignIn> {
+    if context
+        .state
+        .get(super::super::action_replay::BINDING)
+        .is_some()
+    {
+        return None;
+    }
     cache_file::read(&place(context, form)?)
 }
 
 /// Signs in with the form at `form`, which the application shows instead of the screen of `context`.
 pub(super) fn sign_in(context: &ProbeContext, form: &str) -> Option<SignIn> {
+    if context
+        .state
+        .get(super::super::action_replay::BINDING)
+        .is_some()
+    {
+        return None;
+    }
     let done = submit(context, form)?;
     if let Some(place) = place(context, form) {
         cache_file::write(&place, &done);

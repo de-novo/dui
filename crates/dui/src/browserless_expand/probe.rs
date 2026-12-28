@@ -124,6 +124,9 @@ pub(super) fn converted_output(
     if let Some((reason, evidence)) = structured_runtime_failure(&output) {
         return Err(ProbeFailure::with_output(reason, output, Some(evidence)));
     }
+    super::action_replay::record(&context.state, &mut output).map_err(|reason| {
+        ProbeFailure::without_output(format!("execution-proof-missing: {reason}"))
+    })?;
     let recorded = if context.served {
         context.build.record_alone(&context.executed_files(), reads)
     } else {

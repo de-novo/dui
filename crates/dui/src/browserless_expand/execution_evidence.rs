@@ -159,6 +159,9 @@ fn executed_document(execution: &Value, served: Served<'_>) -> Option<sm::Execut
         remote_resources: Vec::new(),
         time: execution_time_evidence(execution),
         determinism: execution_determinism_evidence(execution),
+        replay: execution
+            .get("replay")
+            .and_then(|raw| serde_json::from_value(raw.clone()).ok()),
     })
 }
 

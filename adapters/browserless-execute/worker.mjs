@@ -9,8 +9,7 @@ import './style/window-facts/environment.mts';
 import './host/observer-events.mts';
 import { state } from './host/artifacts.mjs';
 import { endWithCaller } from './host/caller.mts';
-import { hostTaskBoundary } from './host/task-boundary.mjs';
-import { memoryCheckpoint } from './host/memory.mjs';
+import './host/memory.mjs';
 import { reportAbsentWindowApi, window } from './host/sandbox.mjs';
 import { installObservers } from './host/observers.mts';
 import { installHostErrorHandlers, installWindowErrorHandlers } from './host/errors.mjs';
@@ -50,10 +49,9 @@ import { timerCode } from './scripts/timer-code.mjs';
 import { indexInitialChildren } from './document/observations.mts';
 import { installRoutingEvidence } from './document/address-handles.mts';
 import {
-  documentScriptObserver, installDocumentMutationObserver, installShadowRootObservation, installTimeObserver,
+  installDocumentMutationObserver, installShadowRootObservation, installTimeObserver,
 } from './document/mutation-handles.mts';
 import { installMountObserver } from './document/mount-handles.mts';
-import { runDocument } from './run/document-run.mjs';
 import { installViewportGlobals } from './style/viewport.mjs';
 import { installControlStateTracking, installCssomWriteTracking } from './style/cssom-writes.mjs';
 import { captureInitialStyles } from './style/stylesheets.mjs';
@@ -67,12 +65,9 @@ import { installInnerOuterText } from './dom/inner-text.mjs';
 import { installImages } from './images/image-loading.mjs';
 import { installSvgMeasurementBridge } from './svg/svg-geometry.mjs';
 import { installCanvasContexts, installCanvasElements } from './canvas/canvas-elements.mjs';
-import { executionResult, writeResult } from './report/result.mjs';
-import { followServer } from './run/follow.mts';
+import { runDocument } from './run/page.mts';
 import { installNavigation } from './run/navigation.mts';
-import { signIn } from './run/sign-in.mts';
-import { driveRouteProbe, settleDocument, settlingProgress } from './run/settle.mjs';
-import { followMode, servedMode } from './host/options.mjs';
+import { servedMode } from './host/options.mjs';
 
 endWithCaller();
 installObservers(window);
@@ -146,21 +141,6 @@ installFrames();
 if (servedMode) installNavigation();
 
 await runDocument(mappedDialog);
-const progress = settlingProgress();
-await settleDocument(progress);
-await signIn(progress);
-await memoryCheckpoint('settled');
-await driveRouteProbe(progress);
-await memoryCheckpoint('probe-complete');
-await hostTaskBoundary();
-await memoryCheckpoint('before-serialization');
-const result = () => executionResult(mappedDialog, progress);
-if (followMode) {
-  await followServer(progress, (file) => writeResult(result(), false, file));
-} else {
-  documentScriptObserver?.disconnect();
-  await writeResult(result());
-}
 disposeBlobURLs(window);
 // An open connection to the server keeps the process alive.
 if (servedMode) process.exit(0);

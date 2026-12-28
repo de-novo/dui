@@ -732,6 +732,11 @@ flowchart LR
 
 **위치**는 `file`, 1부터 세는 `line`과 `column`(column은 유니코드 스칼라 값 단위), 0부터 세는 UTF-8 바이트 오프셋 `start`와 `end`(`end`는 포함하지 않음)다.
 
+<a id="action-replay"></a>
+**동작 재현.** 선택 항목 `executedDocument.replay`의 사례 `id`와 `initialState`로 실행을 구별합니다. `steps`에는 반복을 포함한 1–16개 명령을 순서대로 보존합니다. 각 단계는 `kind`(`focus`, `input`, `click`), 문자 그대로 비교하는 `targetId`, `outcome`을 기록합니다. `input`에만 `sampleId`가 있습니다. [입력 계획](web-viewer.md#replay-example)에서 최대 512 UTF-16 코드 단위의 예제 값을 지정합니다. 재현 기록에는 이 값과 쿠키, 저장소 내용을 넣지 않습니다. 사례·대상·예제 ID는 각각 공백과 제어 문자가 없는 유니코드 스칼라 값 1–128개로 구성합니다.
+
+실행한 단계는 직렬화한 `markup`, 현재 `focus`, 폼 `control`의 실제 값이나 선택 항목, 네트워크 기록의 `requests`가 달라졌는지 `effects`에 불리언 네 개로 기록합니다. 하나라도 달라지면 `changed`입니다. 모두 거짓일 때의 `unchanged`만으로는 숨은 상태나 픽셀까지 같은지 알 수 없습니다. `disabled`인 컨트롤이나 `readOnly`인 입력란을 수정하려 하면 그 단계만 건너뜁니다. 대상이 `missing`, `ambiguous`, `unsupported`이면 재현을 멈추고 남은 단계는 모두 `unvisited`로 기록합니다. 실제 실행한 단계에만 불리언을 붙입니다. 기록이 없으면 상호작용을 확인할 근거가 없습니다.
+
 ## 3. 식별자
 
 Vue가 생성한 라우트 맵에서 화면 탐색과 소스 모델은 모두 `RouteRecordInfo`의 경로 인수에서 URL을 읽습니다. 레코드 이름은 페이지 파일을 찾는 데 사용합니다. 부모와 인덱스가 같은 URL을 선언하면 인덱스가 화면을 제공하고 부모는 컴포넌트 계층에 남습니다. 관련 없는 레코드가 같은 URL을 선언하거나 경로 매개변수 값이 없으면 미확정으로 둡니다. 선언된 URL의 끝 슬래시는 그대로 유지합니다.

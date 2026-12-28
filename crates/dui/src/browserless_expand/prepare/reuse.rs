@@ -37,7 +37,14 @@ impl CacheSlot {
         request: &PrepareModelRequest<'_>,
     ) -> Option<Self> {
         // What a running server answers next is not known from files.
-        if context.served {
+        // An action needs a live target and a fresh observed prefix. Avoid
+        // persisting samples or treating a previous report as another run.
+        if context.served
+            || context
+                .state
+                .get(super::super::action_replay::BINDING)
+                .is_some()
+        {
             return None;
         }
         let (key, key_hash) = execution_cache_key(

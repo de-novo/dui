@@ -734,6 +734,11 @@ flowchart LR
 
 **位置**由 `file`、从 1 开始的 `line` 和 `column`（column 按 Unicode 标量值计数），以及从 0 开始的 UTF-8 字节偏移 `start` 和 `end`（不含 `end`）组成。
 
+<a id="action-replay"></a>
+**操作重放。** 可选的 `executedDocument.replay` 用用例 `id` 和 `initialState` 标识一次执行。`steps` 按序保留全部 1–16 个操作，包括重复的操作。每步记录 `kind`（`focus`、`input` 或 `click`）、原样匹配的 `targetId` 和 `outcome`。只有 `input` 记录 `sampleId`。[输入计划](web-viewer.md#replay-example)提供样本值，最多 512 个 UTF-16 代码单元。轨迹省略该值、Cookie 和存储内容。用例、目标和样本 ID 各包含 1–128 个 Unicode 标量值，不含空白或控制字符。
+
+已执行的步骤在 `effects` 中用四个布尔值分别记录序列化的 `markup`、当前 `focus`、表单 `control` 的实时值或选项、网络记录中的 `requests` 是否变化。任一变化记为 `changed`。四项都为假时记为 `unchanged`，隐藏状态和像素是否相同仍然未知。控件为 `disabled` 或修改时为 `readOnly` 只跳过该步。目标为 `missing`、`ambiguous` 或 `unsupported` 时停止，剩余步骤均为 `unvisited`。只有已执行的步骤才附带布尔值。没有轨迹时无法证明发生过交互。
+
 ## 3. 标识符
 
 对于 Vue 生成的路由表，屏幕发现和源模型都从 `RouteRecordInfo` 的路径参数读取 URL。记录名称用于关联页面文件。父级与索引页声明同一 URL 时，由索引页提供屏幕，父级保留在组件链中。无关记录指向同一 URL 或路径参数未绑定时，路由仍为未解析状态。保留声明的 URL 末尾的斜杠。

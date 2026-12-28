@@ -192,6 +192,7 @@ pub(super) fn worker_state(
     if let Some(boot) = execution.get("bootData").and_then(Value::as_object) {
         merge_objects(&mut state, boot);
     }
+    state.remove(super::action_replay::BINDING);
     (
         selected_state_name(inputs, explicit_state),
         Value::Object(state),
