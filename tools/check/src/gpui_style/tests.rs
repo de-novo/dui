@@ -65,3 +65,19 @@ fn prepaint_bounds_and_reports_cannot_drift() -> Result {
     assert!(binding::geometry(&bounds, &base, &Value::Null).is_err());
     Ok(())
 }
+
+#[test]
+fn archive_identifies_the_recording_host_independently_of_the_checker() -> Result {
+    for (key, label) in [("linux", "Linux"), ("macos", "macOS")] {
+        let platform: Platform = serde_json::from_value(json!(key))?;
+        assert_eq!(serde_json::to_value(platform)?, json!(key));
+        assert_eq!(
+            platform.source(),
+            format!("GPUI 0.3.0 Style on {label} at 1x, 390x844 and 1440x920")
+        );
+    }
+    for unknown in [Value::Null, json!("unknown")] {
+        assert!(serde_json::from_value::<Platform>(unknown).is_err());
+    }
+    Ok(())
+}

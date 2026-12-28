@@ -4,7 +4,7 @@ English | [简体中文](../zh-CN/render-android.md) | [한국어](../ko/render-
 
 # Android render adapter
 
-`adapters/render-android/` is the dui 0.4 G3 adapter scaffold for platform id `android`. It reads a versioned source model and draws it with Jetpack Compose. It does not extract a model from Android source code.
+`adapters/render-android/` is the adapter scaffold for platform id `android`. It reads a versioned source model and draws it with Jetpack Compose. It does not extract a model from Android source code.
 
 ## Status
 

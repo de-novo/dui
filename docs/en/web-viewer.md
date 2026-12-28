@@ -117,9 +117,7 @@ For a web project with `viewportModels`, the viewer requests the 390×844 model 
 
 Each web project viewport may declare `stateModels` entries with `state`, `screenId`, `expandedModel` and `sha256`. Selecting a declared nondefault state fetches its single-screen model on demand. Before changing that card, the viewer verifies the file digest, executed DOM evidence, screen ID, route and component. Other cards stay in place. Returning to the default uses the original expansion. Switching viewport resets these cards to their default state.
 
-**Shipped runtime (decided 2026-12-18; shipped 2026-12-20, [#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).** The viewer is one GPUI application, native on desktop (`dui desktop` in `apps/desktop`) and single-threaded WebAssembly in the browser (`adapters/render-gpui`). `dui.sh/demo/` runs the single-threaded GPUI WebAssembly viewer, and the landing page (`site/src/pages/index.astro`) displays real GPUI captures. `dui open` serves GPUI WebAssembly, and release builds (`DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer. The legacy React viewer `apps/canvas` was removed from the repository on 2026-12-21, and no build embeds it. Headless GPUI PNG output (spike step 6) remains tracked as a separate follow-up.
-
-**App boundary (decided 2026-12-20, [#1611](https://github.com/de-novo/dui/issues/1611)).** Only the static `dui.sh` landing and documentation pages (`site/src/pages/index.astro`, `site/public/architecture.html`, `site/public/cli.html`, `site/public/examples.html`, `site/public/showcase.html`) stay static HTML. All interactive features run on the single GPUI application, native on desktop and single-threaded WebAssembly in the browser, painting directly from the versioned source model at `dui-layout` geometry: the `dui.sh/demo/` showcases, `dui open`, `dui desktop` cards (drawing `expanded-model.json` through the same GPUI [card](render-gpui.md#one-card-for-every-viewer) as the map viewer), the 2D screen map, state, slot and width switching, the element inspector, diff and comparison, comments, and search. The legacy HTML approximate renderer in `apps/canvas` (`ApproximateModelFrame.tsx`, `directCss.ts`) and the default captured-PNG cards (`CaptureCard.tsx`, the earlier PNG `RenderImage` cards of `dui desktop`) are replaced, and `apps/canvas` has been removed. `--capture` PNGs remain only as optional pixel-verification evidence. See the [roadmap](roadmap.md#gpui-app-boundary).
+The [GPUI viewer](render-gpui.md#one-card-for-every-viewer) paints the versioned model at `dui-layout` geometry on desktop and in WebAssembly. Captured PNGs are optional verification evidence.
 
 <a id="github-pages-demo"></a>
 ### GitHub Pages demo
@@ -166,8 +164,6 @@ The GPUI client reads the array at `/archive/runs.json`. Each entry has a stable
 To keep initial archive loads compact, `dui open` omits bulky inline `renderTree` arrays from `cells[]` in the served `graph.json`, keeps link-anchor geometry inline under `linkAnchors` (`href` and `rect`), and records `renderTreePath` (`render-trees/<index>.json`) and `renderTreeCount` on each cell that has a render tree. The server exposes each tree at `/archive/<key>/render-trees/<index>.json`, `/archive/r/<key>/render-trees/<index>.json`, `/archive/render-trees/<index>.json`. Explicit run keys allow immutable caching. The default run can change, so its alias uses `Cache-Control: no-store`. GPUI does not yet fetch these trees. First-card timing remains unmeasured. When a client advertises `gzip` in `Accept-Encoding` (and does not reject it with `q=0`), the viewer compresses JSON, HTML, JavaScript, CSS, WebAssembly and SVG responses of at least 512 bytes with `Content-Encoding: gzip` and `Vary: Accept-Encoding`. Static Pages archives that keep inline `renderTree` entries remain compatible.
 
 For saved projects the manifest’s `comments` member resolves to `<key>/comments.json`. When timestamped reports share a project, `diffWith` names the immediately preceding report’s key. The server redirects these relative review members to `/api/comments?run=<key>` and `/api/diff?before=<before>&after=<key>&pixels=0`. The inspector reads both as optional evidence. Static Pages reads exported files and requires no loopback API. The same entries carry `"writableComments": true`. For those runs only, the GPUI Comments tab adds a native comment box with resolve and reopen through `POST /api/comments`. The viewer polls `/archive/runs.json` and the active run's comments while visible, and offers `Archive updated · Reload` when the run list changes. `?compare=<beforeKey>` fetches `/api/diff?before=<beforeKey>&after=<activeKey>&pixels=0` and opens the Diff tab ([contract](render-gpui.md#deep-links-and-live-comments)).
-
-**Commercial distribution.** Release binaries (`DUI_EMBED_GPUI_WASM=1`) embed only the GPUI WebAssembly viewer. `apps/canvas` and its `@de-novo/canvas` dependency have been removed, so no dui build ships `@de-novo/canvas`. A binary built from an older tag that still embeds the Canvas viewer must ship the copyright notice and Apache-2.0 license from the exact package version. [Apache-2.0](https://github.com/de-novo/canvas/blob/main/LICENSE)
 
 ### Shared screen maps
 
@@ -506,7 +502,7 @@ To say how far a snapshot can be trusted at other widths, a run with `"htmlReflo
 
 ### Canvas validation
 
-`apps/canvas` was removed on 2026-12-21 ([#1611](https://github.com/de-novo/dui/issues/1611)), together with its development preview (`preview:archive`) and Vite build. Validate the viewer with the GPUI WebAssembly suite in [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml); see the [GPUI build instructions](render-gpui.md#serve-a-saved-run).
+Run the [GPUI viewer checks](../../.github/workflows/gpui-viewer.yml) against a [local bundle](render-gpui.md#serve-a-saved-run).
 
 Verified with the npmgraph archive: two screen nodes, one discovered link with its origin and selector evidence (marked not replay-verified), and four images at 375 and 1280 px. Chrome checks covered expanding states and widths, opening a live session from the selected screen, editing boolean and enum controls on the two-control inspect fixture, saving a verified revision, returning to overview with the selected screen preserved, keyboard focus return, reload and Back. The installed CLI still opens the standalone gallery.
 
@@ -580,20 +576,9 @@ node scripts/capture-chrome-reference.mts --capture \
 
 ### Viewer design system
 
-The preview uses Tailwind CSS 4.3.5 and the shadcn/ui Base UI preset (`base-nova`). The shared button and dialog were generated with shadcn CLI 4.23.0 and run on `@base-ui/react` 1.9.0. Tailwind reads the same theme tokens as the map.
-
 Apply the saved theme before the first viewer paint. With the system setting, follow device appearance changes even while the archive is loading.
 
-[tokens.rs](../../apps/desktop/src/tokens.rs) carries the palette. The React sources this section first described (`tokens.css`, `Button`, `Dialog` and `CaptureCard` in `apps/canvas`) were removed in [#1611](https://github.com/de-novo/dui/issues/1611).
-
-- **Color and material** — Use solid monochrome canvas surfaces in both themes. Use orange `--primary` (#EF803F) for the dui mark and the primary action. Float the rail and inspector panels over the map with translucent frosted surfaces (light white glass in light mode, smoked charcoal glass in dark mode) using `--blur` (16 px), alongside frosted capture cards.
-- **Type and spacing** — System sans for controls, system monospace for routes. At the default text size use 12 / 14 / 20 px for metadata, body and panel titles; space elements on a 4 / 8 / 12 / 16 / 24 px scale. Controls use a 6 px radius and panels use 12 px.
-- **Controls** — Use `Button` for panel actions (default, primary or icon). Give icon-only controls accessible names. Reserve the focus outline for keyboard navigation. Selection uses placement and weight.
-- **Evidence** — Use `CaptureCard` in both map views. Fit the original image inside the frame and name the route beneath it. Count reviewable issues on the card; read the recorded verdict and reason in the inspector.
-- **Navigation** — Keep the rail order fixed: workspace, theme, collapse. Screen lookup stays on the map. Selecting a screen enlarges it and pages through its observed neighbors two at a time. Closing details restores the overview viewport.
-- **Map controls** — Navigation and Map options share one bottom edge at the bottom of the map. On phones, camera actions and Map options share one row with touch targets of at least 44 × 44 CSS pixels and at least 8 CSS pixels between them. Find screen sits next to the Cards/2D map switch. Deck controls wrap as needed. An overview fitted to the map follows viewport and rail size changes. Manual pan and zoom remain in place until the user chooses Fit view.
-
-Check the actual viewer at 375 and 1280 px in both themes. Inspect an overview and a selected screen. Confirm all connected screens remain reachable, arrow directions match the archive, image colors are intact and keyboard focus returns on close.
+Use the [shared palette](../../apps/desktop/src/tokens.rs) and GPUI controls. Give icon buttons accessible names and preserve keyboard focus when closing details. Check both themes at 390×844 and 1440×920. Verify navigation, readable labels, unobstructed controls and links between screens.
 
 <a id="portable-source-map"></a>
 

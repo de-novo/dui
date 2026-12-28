@@ -1,17 +1,12 @@
+[English](../en/render-web.md) | 简体中文 | [한국어](../ko/render-web.md)
+
+> ⚠️ 本译文可能已过时，请以[英文原文](../en/render-web.md)为准。
+
 > 仅用于可选参考验证。默认查看器使用 GPUI。参见[运行约定](roadmap.md)。
 
-[English](../en/render-web.md) | 简体中文 | [한국어](../ko/render-web.md)
-> 2026-12-23：英文版新增了把 `boxShape` 写成 `border-shape` 的规则。本译文尚未同步。
-> 2026-12-23：英文版新增了用覆盖子元素绘制 `foregroundLayers` 的规则。本译文尚未同步。
-> 2026-12-23：英文版新增了把 `imageSlice` 画成 img 自身边框图像的规则。本译文尚未同步。
-> 2026-12-23：英文版新增了把 `imageResolution` 写成 `srcset` 密度描述符的规则。本译文尚未同步。
-> 2026-12-23：英文版新增了把 `imageCrop` 写成 `object-view-box` 的规则。本译文尚未同步。
-> 2026-12-23：英文版新增了把 flex 或 grid 生成盒子的内容包在一个块中的规则。本译文尚未同步。
-> 2026-12-23：英文版新增说明：DOM 渲染器使用 Chrome 自身的多列布局（默认 `nativeColumns`）、`shape-outside` 以及 `::first-letter`、`::first-line` 规则。本译文尚未同步。
+# Web 渲染适配器
 
-# Web 渲染适配器（dui 0.4）
-
-`adapters/render-web` 是 `web` 平台的 dui 0.4 G3 适配器。它读取 schema-v1 源模型并把模型绘制成 DOM 和 CSS。它不从 Web 源代码提取模型，也不使用 v0.3 近似渲染器、`--built-css`、`apps/canvas` 或 #502 测量路径。
+`adapters/render-web` 在 `web` 平台上将 schema v1 源模型绘制为 DOM 和 CSS。
 
 当模型没有已证明的父级颜色时，`color: inherit` 会保留为真实的 CSS 继承声明。因此被渲染的子元素使用父元素实际采用的回退颜色，而不是链接或按钮颜色等 UA 覆盖；由于缺失的父级声明仍然未知，子元素仍标记为 unresolved。已证明的文档 `color` 声明会初始化这条继承链。
 
@@ -59,4 +54,4 @@ cargo run --locked -p dui-check --example structured_inherit -- target/inherit
 
 在捕获之前（`render-model`、其 geometry 盒子以及 `check`），render-web 通过 Web Animations（`document.getAnimations()`，对每个 `CSSTransition` 和 `CSSAnimation` 调用 `finish()`）把样式表中的 CSS transition 和有限 CSS animation 推进到结束状态，因此捕获显示 Chrome 参考和模型所描述的稳定页面，相同模型得到相同测量（[#942](https://github.com/de-novo/dui/issues/942)）。样式表文本从不改写。样式表保持暂停的 animation 保持原位。无限 CSS animation 没有结束状态：它被固定在开始时间，并在 `render-model` 输出及其 geometry 盒子（`styleAnimation`）上带原因报告为 unresolved。dui 自己的 motion 记录是由夹具控制时间的普通 Web Animations，不会被改动。
 
-图像适配/声明宽高比和命中测试仍在设计笔记记录的 maintainer 决策之外，因此不在 0.4 单元列表中。
+图像适配/声明宽高比和命中测试仍在设计笔记记录的 maintainer 决策之外，因此不在 单元列表中。

@@ -1,13 +1,13 @@
 > 선택적 비교 검증용 문서다. 기본 뷰어는 GPUI를 사용한다. [실행 계약](roadmap.md)을 따른다.
 
-# Linux GTK 렌더러 (dui 0.4)
+# Linux GTK 렌더러
 
 [English](../en/render-linux-gtk.md) | [简体中文](../zh-CN/render-linux-gtk.md) | 한국어
 
 
 > **오래된 번역 안내**: 영어 원문에 공유 레이아웃 모드 설명과 폼 컨트롤 `appearance` 규칙이 추가되었다. [영어 원문](../en/render-linux-gtk.md)이 기준이다.
 
-`adapters/render-gtk`는 Linux GTK를 위한 dui 0.4 G3 어댑터다. 스키마 v1 소스 모델을 읽어 GTK 4 렌더링 기술로 그린다. 플랫폼 지원은 [`rules/render/gtk.json`](../../rules/render/gtk.json) 데이터에만 기록하며 공유 크레이트는 바꾸지 않는다.
+`adapters/render-gtk`는 Linux GTK를 위한 어댑터다. 스키마 v1 소스 모델을 읽어 GTK 4 렌더링 기술로 그린다. 플랫폼 지원은 [`rules/render/gtk.json`](../../rules/render/gtk.json) 데이터에만 기록하며 공유 크레이트는 바꾸지 않는다.
 
 ## 렌더러 환경
 
@@ -40,7 +40,7 @@ python3 adapters/render-gtk/tools/check.py --cell 'style.width=length:px'
 
 ## 구조
 
-- `tools/cells.py`는 병합된 스키마와 `dui-core` 검증 프로브에서 전체 1382개 셀 목록을 만든다. 현재 검증기가 `tracks`/`transforms`의 `inherit` 세 셀을 거부해도 0.4 셀 계약상 숨기지 않고 미지원으로 기록한다.
+- `tools/cells.py`는 병합된 스키마와 `dui-core` 검증 프로브에서 전체 1382개 셀 목록을 만든다. 현재 검증기가 `tracks`/`transforms`의 `inherit` 세 셀을 거부해도 셀 계약상 숨기지 않고 미지원으로 기록한다.
 - `tools/model-validator`는 독립 workspace와 lock 파일을 가진 Rust 크레이트이며 `dui-core`를 경로로 연결한다.
 - `tools/gtk_native.py`는 실제 GTK 위젯 트리를 만든다. `Gtk.Widget` 크기 요청, margin, 정렬, visibility, expansion, opacity와 `Gtk.Box`, `Gtk.Grid`, `Gtk.Overlay`, `Gtk.CssProvider`를 통한 GTK CSS가 레이아웃과 페인팅을 만든다. GTK/GSK는 공식 Linux 환경에서 realize된 창을 래스터화한다.
 - `tools/generate_fixtures.py`는 스키마에 맞는 모델 JSON과 별도 `.assert.json` 픽셀 단언을 쓴다.
@@ -57,4 +57,4 @@ python3 adapters/render-gtk/tools/check.py --cell 'style.width=length:px'
 
 현재 지원 집합에서 유일한 custom-layout 예외는 `max-width`와 `max-height`다. GTK 4에는 이들에 대한 native API가 없으므로, 해당 셀은 mapping에 그 사실을 정확히 적은 문서화된 custom `Gtk.LayoutManager`를 사용한다. positive `wrap`과 weighted flex `shrink`는 `Gtk.FlowBox`/`Gtk.Box`가 증명 캡처에서 요구되는 CSS-flex 기하학을 재현하지 못했으므로 미지원이며, 지원이라고 주장하지 않는다.
 
-이것은 아직 완전한 dui 0.4 완벽 지원이 아니다. foreground color 이외의 텍스트 레이아웃, 일반 grid track sizing, transform, motion, role, `when`, 그림자, overflow, 표 레이아웃, 쓰기 방향, isolation, positive wrapping, weighted shrink 및 대부분의 키워드·값 종류 셀은 구현과 공식 렌더러 증명이 더 필요하다.
+foreground color 이외의 텍스트 레이아웃, 일반 grid track sizing, transform, motion, role, `when`, 그림자, overflow, 표 레이아웃, 쓰기 방향, isolation, positive wrapping, weighted shrink 및 대부분의 키워드·값 종류 셀은 구현과 공식 렌더러 증명이 더 필요하다.
