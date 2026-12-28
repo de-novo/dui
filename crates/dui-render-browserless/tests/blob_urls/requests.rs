@@ -301,3 +301,68 @@ fn signals_are_brand_checked_before_later_dictionary_getters() {
         ]),
     );
 }
+
+#[test]
+fn request_signals_use_platform_identity_and_follow_the_actual_abort_steps() {
+    observe(
+        r#"
+(async()=>{
+  const url=create("target");
+  const frame=document.body.appendChild(document.createElement("iframe")).contentWindow;
+  const controller=new AbortController();
+  controller.signal.addEventListener("abort",e=>e.stopImmediatePropagation());
+  const request=new Request(url,{signal:controller.signal});
+  const copy=request.clone();
+  const local=new frame.Request(request);
+  const signal=request.signal;
+  record([signal===request.signal, signal!==copy.signal,signal instanceof AbortSignal,
+    local.signal instanceof frame.AbortSignal, copy.signal instanceof AbortSignal]);
+  for (const target of [url,"/x"]) {
+    let reads=0;
+    for(const fake of [Object.assign({},signal),Object.create(signal),
+      Object.create(Object.getPrototypeOf(signal),Object.getOwnPropertyDescriptors(signal))]) {
+      try {
+        new Request(target,{signal:fake,get window(){reads++;throw Error("too late")}});
+        record("accepted");
+      } catch(e){record(e instanceof TypeError);}
+    }
+    record(reads);
+  }
+  const reason={stopped:true};
+  controller.signal.dispatchEvent(new Event("abort"));
+  record(signal.aborted);
+  controller.abort(reason);
+  record([signal.aborted,signal.reason===reason,copy.signal.reason===reason,
+    local.signal.reason===reason,await fetch(copy).then(()=>false,e=>e===reason)]);
+})();"#,
+        json!([
+            [true, true, true, true, true],
+            true,
+            true,
+            true,
+            0,
+            true,
+            true,
+            true,
+            0,
+            false,
+            [true, true, true, true, true]
+        ]),
+    );
+}
+
+#[test]
+fn a_writable_stream_signal_can_cancel_an_object_url_request() {
+    observe(
+        r#"
+(async()=>{
+  let signal;
+  const stream=new WritableStream({ start(controller){signal=controller.signal;} });
+  const request=new Request(create("target"),{signal});
+  record([signal instanceof AbortSignal,request.signal.aborted]);
+  await stream.abort("cancelled");
+  record([request.signal.aborted,request.signal.reason]);
+})();"#,
+        json!([[true, false], [true, "cancelled"]]),
+    );
+}

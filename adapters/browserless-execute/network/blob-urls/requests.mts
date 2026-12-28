@@ -1,6 +1,7 @@
 // Keep native Request conversion, header lists and response bodies in the
 // realm. A retained Request carries the same acquisition through cloning.
 import { nativeInit } from "./init.mts";
+import { installSignalReaders, rememberRequest, cloneWithSignal } from "./signals.mts";
 import { servedMode } from "../../host/options.mjs";
 import { insideRoot } from "../../host/artifacts.mjs";
 import { define, recordMissingBrowserApi } from "../../host/sandbox.mjs";
@@ -13,7 +14,6 @@ import { waitForAnswer } from "../waiting-request.mts";
 import type { Realm } from "./handles.mts";
 
 const { Request: NativeRequest, Response: NativeResponse } = globalThis;
-const cloneRequest = NativeRequest.prototype.clone;
 const requestURL = Object.getOwnPropertyDescriptor(NativeRequest.prototype, "url")!.get!;
 const readMethod = Object.getOwnPropertyDescriptor(NativeRequest.prototype, "method")!.get!;
 const readHeaders = Object.getOwnPropertyDescriptor(NativeRequest.prototype, "headers")!.get!;
@@ -149,6 +149,7 @@ export function bindRequests(scope: typeof globalThis, owner: Realm, main: boole
       if (error instanceof TypeError) throw new Type(error.message);
       throw error;
     }
+    rememberRequest(request, scope);
     if (address?.protocol !== "blob:") return request;
     const read = typeof input === "string" ? owner.acquire(address) : job.acquired.get(input);
     job.acquired.set(request, read ?? null);
@@ -170,9 +171,10 @@ export function bindRequests(scope: typeof globalThis, owner: Realm, main: boole
     },
   });
   if (main) {
+    installSignalReaders(scope);
     const methods = {
       clone(this: Request) {
-        const copy = cloneRequest.call(this);
+        const copy = cloneWithSignal(this);
         if (job.acquired.has(this)) {
           job.acquired.set(copy, job.acquired.get(this)!);
           if (job.guarded.has(readHeaders.call(this))) job.guarded.add(readHeaders.call(copy));
