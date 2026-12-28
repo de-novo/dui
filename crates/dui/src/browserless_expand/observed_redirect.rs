@@ -249,7 +249,7 @@ impl ObservedRoute<'_> {
     /// set. The worker input is the default execution input plus the candidate material,
     /// exactly the input session recovery would execute for it.
     fn execute_candidate(&self, candidate: &SessionExecutionCandidate) -> Value {
-        let context = context_with_execution(self.context, &candidate.material);
+        let context = context_with_execution(self.context, &candidate.material, &candidate.name);
         self.execute_in(&context, &candidate.name)
     }
 

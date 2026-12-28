@@ -60,6 +60,32 @@ Compare the [Window cases](../../crates/dui-render-browserless/tests/range_input
 
 To replay [one built screen](../../crates/dui/tests/browserless_expand_cli/request_recovery.rs) at 390×844 and 1440×920, run `cargo test --locked -p dui --test browserless_expand_cli request_recovery:: -- --nocapture`. Both `written-empty` and `default@empty` display `Empty`. In `mockValues`, the first records the supplied response and the second names [the rule that emptied its lists](../../crates/dui-core/src/page_requests/empty.rs) and the original source. The same client shows loading, a failed request, a `503` response and an automatic retry that returns `Plum`. The client returns to `Guest` after the supplied `fixture-user` state. Run `cargo test --locked -p dui --test browserless_expand_cli session_samples::generated_session_and_empty_orders_keep_their_separate_origins` for the [generated session](../../crates/dui/tests/browserless_expand_cli/session_samples.rs). In `default@session@empty`, the account keeps its sample label and the orders keep their `catalog schema` source. A response’s own source takes precedence over `provenance.execution.resources`. This case checks executed text and request history. Click replay and viewer paint need separate evidence.
 
+<a id="replay-example"></a>
+**Replay the next action**
+
+Run `cargo test --locked -p dui --test browserless_expand_cli action_replay:: -- --nocapture` to exercise [the built retry screen](../../crates/dui/tests/browserless_expand_cli/action_replay.rs) at 390×844 and 1440×920. To supply the same sequence to `dui expand --execute`, set `states.<name>.execution.replay` in the selected inputs file to the object below. Use synthetic samples only. A page can display a value, save it or send it in a request.
+
+```json
+{
+  "id": "find-orders",
+  "steps": [
+    { "kind": "click", "targetId": "retry" },
+    { "kind": "focus", "targetId": "query" },
+    { "kind": "input", "targetId": "query", "sampleId": "fruit", "value": "pear" },
+    { "kind": "click", "targetId": "retry" },
+    { "kind": "click", "targetId": "retry" }
+  ]
+}
+```
+
+The first click reaches a disabled button. Focusing the query and replacing its text enables retry. The next click leaves both states showing `Busy` after a controlled 503 response. The last click fetches `/items?retry=1` and shows `Plum` only in `member`. The `guest` state still shows `Busy`. Compare [the ordered observations](source-model.md#action-replay) with the execution report’s request history. Never merge states solely because their markup matches.
+
+Each step looks up a literal document ID again and settles in the same bounded worker. Text replacement uses the platform setter and dispatches `input` and `change`. The fixture uses DOM `focus()` and `click()`. Pointer hit testing, trusted keyboard events, shadow trees, viewer paint and the effects of a save need separate checks. Interaction coverage stays unverified until the [matrix](support-matrix.md) has a generated comparison for it.
+
+When execution chooses a sample session, `initialState` identifies that session and preserves an explicit response variant. Earlier dispatched actions end at the point where the next one can run. The final action is compared at the selected report time. For example, `--execute-time-ms settle` can still show `Busy` before a request scheduled at 1000 ms. A followed case requires a fresh execution after a server edit. Even a message with no visible change triggers a bounded check because a handler can change on its own. The [server test](../../crates/dui/tests/followed_page/action_replay.rs) reads a prepared `source-inputs.json` from the run.
+
+Each attempt starts a new quiet period on the current virtual clock, including an attempt that finds a missing or disabled control. If the first click sets a private flag after 1000 ms and a second click reads it, the earliest settlement of that second click is 1500 ms. Requesting 500 ms for the full sequence returns `time-before-settle`. Use a shorter plan to inspect an earlier step. The repeat run compares the recorded request history and selected time as well as the outcomes, URL and document tree.
+
 The [Rust font rules](../../adapters/browserless-execute/rules/font.rs) select faces for each requested family by width, style and weight before testing the sample text. `FontFaceSet.check()` inspects loaded state without starting a fetch. `load()` returns live objects. The [CLI example](../../crates/dui/tests/browserless_expand_cli/font_selection.rs) changes a descriptor and removes a face between requests. The host reads the CSS grammar and keeps DOM identities. The worker and layout share the [descriptor matching rules](../../crates/dui-core/src/font_matching.rs) and [Unicode range parser](../../crates/dui-core/src/font_unicode.rs). An omitted oblique angle means `14deg`. The worker compares family names using [default case folding](https://drafts.csswg.org/css-fonts-4/#localized-name-matching) without normalization. `Straße` matches `STRASSE`.
 
 For `u+4?, U+0041`, the page reads `U+40-4F, U+41` while the execution report retains the input spelling. A rejected setter leaves the prior value intact. Failed construction excludes a face from matching. A later decoding error keeps a matching face in the set, so `check()` returns `false` and `load()` rejects for covered text. The [matching procedure](https://drafts.csswg.org/css-font-loading/#find-the-matching-font-faces) is sensitive to family order. Compare the returned objects and their order separately. The reference engines differed on repeated families, oblique styles, family names with non-ASCII letters and failed constructors. Repeated WebKit runs also differed in order. Keep these differences open.

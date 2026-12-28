@@ -1,5 +1,6 @@
 //! What the cards of a run show that follows the pages of a running server.
 
+mod action_replay;
 mod broken_while_running;
 mod build;
 mod developer_server;

@@ -204,6 +204,15 @@ impl Viewer {
 
     /// Follows `server` over a run of a project with these `files`.
     pub fn over(server: &Server, files: &[(&str, &str)]) -> Self {
+        Self::over_with_inputs(server, files, None)
+    }
+
+    /// The run may come with an archived, controlled execution case.
+    pub fn over_with_inputs(
+        server: &Server,
+        files: &[(&str, &str)],
+        inputs: Option<Value>,
+    ) -> Self {
         let directory = tempfile::tempdir().expect("directory");
         let root = directory.path();
         let project = root.join("project");
@@ -230,6 +239,14 @@ impl Viewer {
             .expect("dui map");
         let mapped: Value = serde_json::from_slice(&mapped.stdout).expect("report of dui map");
         let run = mapped["output"].as_str().expect("run").to_owned();
+
+        if let Some(inputs) = inputs {
+            fs::write(
+                Path::new(&run).join("source-inputs.json"),
+                inputs.to_string(),
+            )
+            .expect("archived source inputs");
+        }
 
         let mut process = dui(root)
             .env("DUI_GPUI_WEB_DIR", &web)

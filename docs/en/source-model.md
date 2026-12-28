@@ -228,6 +228,11 @@ The TypeScript compiler semantic overlay may refine slot and prop `type`s and ad
 
 A **location** is `file`, 1-based `line` and `column` (column counts Unicode scalar values), and 0-based UTF-8 byte offsets `start` and `end` (`end` exclusive).
 
+<a id="action-replay"></a>
+**Action replay.** The optional `executedDocument.replay` identifies one execution by case `id` and `initialState`. In `steps`, preserve all 1–16 commands in order, including repetitions. Each records `kind` (`focus`, `input` or `click`), a literal `targetId` and an `outcome`. Only `input` records a `sampleId`. The [input plan](web-viewer.md#replay-example) supplies the value (at most 512 UTF-16 code units). The trace omits that value, cookies and storage contents. Case, target and sample IDs each contain 1–128 Unicode scalar values without whitespace or control characters.
+
+A dispatched step records four `effects` flags for differences in serialized `markup`, active `focus`, live form `control` values or choices, and `requests` in the network ledger. A difference yields `changed`. With all four flags false, `unchanged` leaves hidden state and pixel equivalence unknown. A `disabled` control or a `readOnly` edit skips just that operation. A `missing`, `ambiguous` or `unsupported` target stops the sequence. All later steps remain `unvisited`. Only dispatched steps carry flags. An absent trace supplies no evidence of interaction.
+
 ## 3. Identifiers
 
 For generated Vue route maps, screen discovery and the source model read the URL from the path argument of `RouteRecordInfo`. The record name binds the page file. If a parent and its index declare the same URL, the index supplies the screen and the parent stays in the component chain. Unrelated records that claim the same URL and paths with unbound parameters stay unresolved. A trailing slash in the declared URL is significant.

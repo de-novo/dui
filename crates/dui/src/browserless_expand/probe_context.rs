@@ -146,8 +146,14 @@ impl ProbeFailure {
 pub(super) fn context_with_execution(
     context: &ProbeContext,
     material: &Map<String, Value>,
+    selected: &str,
 ) -> ProbeContext {
     let mut next = context.clone();
+    // The plan is unchanged but the trial supplies different controlled
+    // inputs. Bind the case to this trial before entering the worker.
+    if let Some(binding) = next.state.get_mut(super::action_replay::BINDING) {
+        binding["initialState"] = json!(selected);
+    }
     let environment = next.state["environment"]
         .as_object_mut()
         .expect("worker environment");

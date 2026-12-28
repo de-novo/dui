@@ -104,6 +104,32 @@
 
 运行 `cargo test --locked -p dui --test browserless_expand_cli request_recovery:: -- --nocapture`，在 390×844 和 1440×920 下重放[同一个构建后的页面](../../crates/dui/tests/browserless_expand_cli/request_recovery.rs)。`written-empty` 和 `default@empty` 都显示 `Empty`。在 `mockValues` 中，前者记录所提供的响应，后者记录[清空列表的规则](../../crates/dui-core/src/page_requests/empty.rs)和原始来源。同一个客户端还会显示加载中、请求失败、`503` 响应，以及自动重试后返回的 `Plum`。使用提供的 `fixture-user` 状态后，客户端会再次显示 `Guest`。运行 `cargo test --locked -p dui --test browserless_expand_cli session_samples::generated_session_and_empty_orders_keep_their_separate_origins` 可检查[自动生成的会话](../../crates/dui/tests/browserless_expand_cli/session_samples.rs)。在 `default@session@empty` 中，账户保留示例标记，订单保留 `catalog schema` 来源。响应自身的来源优先于 `provenance.execution.resources`。此用例检查执行后的文本和请求记录。点击重放和查看器绘制需要另行验证。
 
+<a id="replay-example"></a>
+**重放下一个操作**
+
+运行 `cargo test --locked -p dui --test browserless_expand_cli action_replay:: -- --nocapture`，在 390×844 和 1440×920 下测试[构建后的重试页面](../../crates/dui/tests/browserless_expand_cli/action_replay.rs)。要让 `dui expand --execute` 重放这组操作，请在所选输入文件中把 `states.<name>.execution.replay` 设为以下对象。只使用虚构的样本。页面可能显示、保存该值，或通过请求发送它。
+
+```json
+{
+  "id": "find-orders",
+  "steps": [
+    { "kind": "click", "targetId": "retry" },
+    { "kind": "focus", "targetId": "query" },
+    { "kind": "input", "targetId": "query", "sampleId": "fruit", "value": "pear" },
+    { "kind": "click", "targetId": "retry" },
+    { "kind": "click", "targetId": "retry" }
+  ]
+}
+```
+
+第一次点击时按钮处于禁用状态。聚焦查询框并替换文字后，可以重试。收到预设的 503 响应后，两种状态在下一次点击后仍显示 `Busy`。最后一次点击时，仅 `member` 会请求 `/items?retry=1` 并显示 `Plum`。`guest` 仍显示 `Busy`。对照执行报告的请求记录检查[按顺序记录的观察结果](source-model.md#action-replay)。即使标记相同也应保留两个状态。
+
+每一步都按原样重新查找文档 ID，在同一个受限工作进程中等待页面稳定。替换文字时调用平台的 setter，再派发 `input` 和 `change`。示例使用 DOM 的 `focus()` 和 `click()`。指针命中测试、可信键盘事件、影子树、查看器绘制和保存后的效果需要单独验证。在[矩阵](support-matrix.md)生成相应的比较结果前，交互覆盖仍为未验证。
+
+自动选择样本会话时，`initialState` 标识该会话，并保留明确指定的响应变体。先前操作的观察截止于可以执行下一次操作的时刻。最后一次操作按报告所选时间比较。例如，`--execute-time-ms settle` 可能仍显示 `Busy`，此时原定在 1000 ms 发出的请求还没有开始。跟踪服务器上的编辑时，必须重新执行该用例。即使消息没有带来可见变化，也要进行一次受限检查，因为单独修改事件处理函数即可改变结果。[服务器测试](../../crates/dui/tests/followed_page/action_replay.rs)读取运行目录中准备好的 `source-inputs.json`。
+
+每次尝试均在当前虚拟时钟上重新计算静默期，即使目标不存在或已禁用。如果第一次点击在 1000 ms 后设置私有标志，第二次点击读取该标志，则第二次点击最早在 1500 ms 稳定。请求完整序列的 500 ms 时刻会返回 `time-before-settle`。要检查更早的步骤，请使用更短的计划。重复运行时，除了操作结果、URL 和文档树，还要比较记录的请求历史和所选时刻。
+
 [Rust 字体规则](../../adapters/browserless-execute/rules/font.rs)按宽度、样式和字重为每个请求的字体族选择字体，再检查样本文本。`FontFaceSet.check()` 检查加载状态，不会发起请求。`load()` 返回实际对象。[CLI 示例](../../crates/dui/tests/browserless_expand_cli/font_selection.rs)在两次请求之间修改描述符并移除一个字体。宿主读取 CSS 语法并保留 DOM 对象身份。工作线程和布局共用[描述符匹配规则](../../crates/dui-core/src/font_matching.rs)和 [Unicode 范围解析器](../../crates/dui-core/src/font_unicode.rs)。省略 oblique 角度时使用 `14deg`。工作线程按[默认大小写折叠规则](https://drafts.csswg.org/css-fonts-4/#localized-name-matching)比较字体族名称，无需正规化。`Straße` 和 `STRASSE` 匹配。
 
 对于 `u+4?, U+0041`，页面读取 `U+40-4F, U+41`，执行报告保留输入写法。设置失败时保留原值。构造失败的字体不参与匹配。后续解码失败的字体仍留在集合中，对其覆盖的文本，`check()` 返回 `false`，`load()` 被拒绝。[字体匹配过程](https://drafts.csswg.org/css-font-loading/#find-the-matching-font-faces)受字体族顺序影响。请分别比较返回的对象和顺序。各参考引擎对重复字体族、倾斜样式、含非 ASCII 字符的字体族名称和构造失败的处理存在差异。WebKit 在重复运行时的顺序也有差异。这些差异仍待解决。

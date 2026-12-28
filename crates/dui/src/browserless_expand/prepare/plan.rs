@@ -359,7 +359,7 @@ impl<'r> RoutedRequest<'r> {
             ..
         } = *self.request;
         let asset_prefix = self.options.asset_prefix.as_deref();
-        let (_state_name, mut state) = worker_state(inputs, selected);
+        let (state_name, mut state) = worker_state(inputs, selected);
         let static_files = self.serves_only_files() && opened.entry.static_scripts.is_none();
         bind_document(
             &mut state,
@@ -368,6 +368,12 @@ impl<'r> RoutedRequest<'r> {
             asset_prefix,
             static_files,
         )?;
+        super::super::action_replay::bind(
+            &mut state,
+            state_name.as_deref().unwrap_or("default"),
+            self.execution.get("replay"),
+        )
+        .map_err(|reason| Stop::fallback(format!("execution-input-missing: {reason}")))?;
         let media = expand_options
             .and_then(|options| options.viewport)
             .map_or(self.options.media, |viewport| viewport.media);

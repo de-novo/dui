@@ -12,7 +12,8 @@ use dui_core::source_model::{Diagnostic, SourceModel};
 use serde_json::{Value, json};
 
 pub(super) fn is_needed(output: &Value) -> bool {
-    json_u64(output.pointer("/documentScripts/connectedGeneratedCount")) > 0
+    output.get("replay").is_some()
+        || json_u64(output.pointer("/documentScripts/connectedGeneratedCount")) > 0
 }
 
 /// Runs the document once more without measurements, as the first time.
@@ -52,6 +53,19 @@ fn difference(first: &Value, second: &Value) -> Option<String> {
     let (here, there) = (&first["settledUrl"], &second["settledUrl"]);
     if here != there {
         return Some(format!("one ends at {here} and the other at {there}"));
+    }
+    if first.get("replay") != second.get("replay") {
+        return Some("the ordered action outcomes differ".to_owned());
+    }
+    if first.get("replay").is_some() {
+        // A boolean request effect cannot distinguish two calls that
+        // reached different endpoints or used different recorded answers.
+        if first.get("network") != second.get("network") {
+            return Some("the replay request histories differ".to_owned());
+        }
+        if first.pointer("/timeStates/selection") != second.pointer("/timeStates/selection") {
+            return Some("the selected replay times differ".to_owned());
+        }
     }
     difference_in(&first["tree"], &second["tree"])
 }
@@ -113,6 +127,47 @@ mod tests {
         assert!(compare(&mut output, Ok(page("a", "b", 1))).is_none());
         assert_eq!(output["secondRun"]["same"], true);
         assert_eq!(output["metrics"]["secondRun"]["same"], true);
+    }
+
+    #[test]
+    fn identical_trees_do_not_override_different_action_observations() {
+        let mut first = page("same", "same", 1);
+        first["replay"] = json!({"steps":[{"outcome":"unchanged"}]});
+        let mut second = first.clone();
+        second["replay"]["steps"][0]["outcome"] = json!("disabled");
+        let mismatch = compare(&mut first, Ok(second)).expect("different actions");
+        assert!(mismatch.message.contains("ordered action outcomes"));
+        assert_eq!(first["secondRun"]["same"], false);
+    }
+
+    #[test]
+    fn matching_request_flags_need_the_same_recorded_answers_and_time() {
+        let mut first = page("same", "same", 1);
+        first["network"] = json!({"answered":[{"url":"/start"},{"url":"/next","status":200}]});
+        first["timeStates"] = json!({"selection":{"timeMs":500}});
+        let mut other = first.clone();
+        other["network"]["answered"][1]["url"] = json!("/unrelated");
+        assert!(
+            compare(&mut first, Ok(other)).is_none(),
+            "ordinary runs keep their contract"
+        );
+        first["replay"] = json!({"steps":[{"effects":{"requests":true}}]});
+        for field in ["url", "status", "order", "time"] {
+            let mut other = first.clone();
+            match field {
+                "url" => other["network"]["answered"][1]["url"] = json!("/private-location"),
+                "status" => other["network"]["answered"][1]["status"] = json!(404),
+                "order" => other["network"]["answered"]
+                    .as_array_mut()
+                    .expect("calls")
+                    .reverse(),
+                "time" => other["timeStates"]["selection"]["timeMs"] = json!(1500),
+                _ => unreachable!(),
+            }
+            let gap = compare(&mut first, Ok(other)).expect("different observations");
+            assert!(!gap.message.contains("/private-location"));
+            assert_eq!(first["secondRun"]["same"], false);
+        }
     }
 
     #[test]

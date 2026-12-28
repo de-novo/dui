@@ -19,6 +19,7 @@
 //!   `container_fixed_point`, `visual_rects`, `canvas_sizes`, `grid_preview`, `model_queries`
 //! - reuse: `expansion_cache`, `execution_dependencies`, `exact_json`, `hashing`, `evidence_values`
 
+mod action_replay;
 mod added_elements;
 mod artifacts;
 mod asset_prefix;

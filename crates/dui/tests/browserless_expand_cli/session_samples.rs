@@ -58,6 +58,34 @@ fn assert_shows(execution: &Value, expanded: &Value, text: &str) {
 }
 
 #[test]
+fn replay_names_the_session_actually_used_for_each_run() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_application(
+        root,
+        "account !== null",
+        json!({"default":{"execution":{"replay":{
+            "id":"check-account","steps":[{"kind":"focus","targetId":"account"}]
+        }}}}),
+    );
+    for (state, expected) in [
+        (None, SAMPLE_STATE),
+        (Some(SAMPLE_STATE), SAMPLE_STATE),
+        (Some("default@session@error"), "default@session@error"),
+        (Some("default"), "default"),
+    ] {
+        let (execution, expanded) = show_admin(root, state);
+        let trace = &execution["evidence"]["replay"];
+        assert_eq!(
+            trace["initialState"], expected,
+            "requested {state:?}, observed {trace}"
+        );
+        assert_eq!(expanded["executedDocument"]["replay"], *trace);
+        assert_eq!(trace["steps"][0]["outcome"], "missing");
+    }
+}
+
+#[test]
 fn a_screen_behind_a_login_is_shown_with_a_named_sample() {
     let directory = tempfile::tempdir().expect("fixture");
     let root = directory.path();

@@ -378,7 +378,14 @@ impl<'a> Search<'a> {
     }
 
     fn run_with(&self, values: &[SessionValue]) -> Result<FirstRun, ProbeFailure> {
-        let mut context = context_with_execution(&self.context, &material_of(values));
+        // An explicit generated state can include a response variant such
+        // as @empty. Automatic selection only names the new session here.
+        let state = if self.request.state.is_some() {
+            &self.plan.selected_state
+        } else {
+            &self.name
+        };
+        let mut context = context_with_execution(&self.context, &material_of(values), state);
         context.archive_navigation = false;
         execute_first(self.model, self.request, self.plan, &context)
     }
