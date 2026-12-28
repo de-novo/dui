@@ -639,16 +639,33 @@ mod tests {
         assert_eq!(report(&mut followed)[0]["number"], 1);
         let first = followed.frame(|_| {});
         assert_eq!(first[0]["painted"], 1, "{first}");
+        assert_eq!(first[0]["paintSequence"], 1);
         assert!(first[0]["paintedAtMs"].is_number());
         followed.hear(current(2));
+        let second = followed.frame(|_| {});
+        assert_eq!(second[0]["painted"], 2, "{second}");
+        assert_eq!(second[0]["paintSequence"], 2);
         followed.hear(current(3));
         let third = followed.frame(|_| {});
         assert_eq!(third[0]["number"], 3);
         assert_eq!(third[0]["painted"], 3, "{third}");
+        assert_eq!(third[0]["paintSequence"], 3);
         assert_eq!(
             followed.frame(|_| {})[0]["paintedAtMs"],
             third[0]["paintedAtMs"]
         );
+
+        // Let the server and layout finish both calls, but keep their card hidden.
+        followed.frame(|view| view.show_capture_evidence = true);
+        followed.hear(current(4));
+        followed.hear(current(5));
+        let hidden = followed.frame(|_| {});
+        assert_eq!(hidden[0]["number"], 5);
+        assert!(hidden[0]["painted"].is_null());
+        assert_eq!(hidden[0]["paintSequence"], 3);
+        let visible = followed.frame(|view| view.show_capture_evidence = false);
+        assert_eq!(visible[0]["painted"], 5);
+        assert_eq!(visible[0]["paintSequence"], 4);
     }
 
     #[test]
@@ -684,6 +701,7 @@ mod tests {
                 }
             });
             assert_eq!(again[0]["painted"], 1, "{hide}: {again}");
+            assert_eq!(again[0]["paintSequence"], 1);
             assert!(
                 again[0]["paintedAtMs"].as_f64().expect("new paint")
                     > visible[0]["paintedAtMs"].as_f64().expect("old paint")
