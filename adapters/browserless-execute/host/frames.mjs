@@ -14,6 +14,7 @@ import { installScriptAnimations } from '../time/script-animations.mjs';
 import { dropTimers, installTimers } from '../time/virtual-tasks.mjs';
 import { fixFrameEventTimes } from './event-times.mjs';
 import { observeFrameDisposal } from './frame-lifetime.mts';
+import { installMediaRanges } from './media-ranges.mts';
 import { bindParameters } from './parameters.mts';
 import { installReflection } from './reflection.mts';
 import { discardFrameWorkers, installDedicatedWorkers } from '../dedicated/worker.mts';
@@ -53,6 +54,7 @@ function installRequests(frame) {
 
 // What this runtime adds to the interfaces of elements. Each window has interfaces of its own.
 function installElementAdditions(frame) {
+  installMediaRanges(frame);
   installReflection(frame);
   installInnerOuterText(frame);
   installFramePopovers(frame);

@@ -38,6 +38,7 @@ mod layout_answers;
 mod list_markers;
 mod live_rectangles;
 mod media_queries;
+mod media_ranges;
 mod module_failures;
 mod observer_sweeps;
 mod outside_files;

@@ -6,6 +6,7 @@
 mod canvas;
 mod clock;
 pub mod dedicated;
+mod media;
 pub mod messages;
 mod opacity;
 pub mod params;
@@ -132,6 +133,16 @@ pub extern "C" fn dui_last(count: u32, limit: u32, beyond: bool, unfinished: f64
     clock::last(count, limit, beyond, unfinished)
         .and_then(|n| i32::try_from(n).ok())
         .unwrap_or(-1)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_media_range(length: usize, index: f64, end: bool) -> f64 {
+    VALUES.with_borrow(|values| {
+        values
+            .get(..length)
+            .and_then(|snapshot| media::endpoint(snapshot, index, end))
+            .unwrap_or(f64::NAN)
+    })
 }
 
 #[unsafe(no_mangle)]
