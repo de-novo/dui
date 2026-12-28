@@ -36,6 +36,7 @@ mod frame_documents;
 mod graphql_mocks;
 mod grid_reads;
 mod hash_links;
+mod html_inputs;
 mod image_selection;
 mod inert_declarations;
 mod inserted_rules;

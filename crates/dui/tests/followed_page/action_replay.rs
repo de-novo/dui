@@ -25,10 +25,15 @@ new EventSource('/events').onmessage = ({data}) => { if (data !== 'heartbeat') i
     let server = Server::default();
     server.give("/", Some(page.to_owned()));
     server.give("/main.js", Some(script.to_owned()));
-    let viewer = Viewer::over_with_inputs(
+    let profile = json!({"sourceInputs": inputs}).to_string();
+    let viewer = Viewer::over(
         &server,
-        &[("index.html", page), ("main.js", script), ("main.ts", "")],
-        Some(inputs),
+        &[
+            ("index.html", page),
+            ("main.js", script),
+            ("main.ts", ""),
+            ("dui.json", &profile),
+        ],
     );
     let first = viewer.until("the first replay", is_current);
     let original = viewer.picture(&first);

@@ -39,6 +39,15 @@ pub(crate) fn capture_target(
     {
         return reply;
     }
+    // Inputs alone select fixture values, without requesting host discovery.
+    if !capture
+        && target.is_none()
+        && project.join("dui.json").exists()
+        && let Some(entry) = dui_lang_html::conventional_entry(&project)
+        && plain_html_with_inputs(&project)?
+    {
+        return crate::html_map::publish(&project, &entry, true);
+    }
     // An explicit host/profile keeps its existing route discovery and capture contract.
     if !capture && target.is_none() && !project.join("dui.json").exists() {
         let non_tsx_framework =
@@ -52,7 +61,7 @@ pub(crate) fn capture_target(
             return crate::tsx_map::publish(&project, &entry);
         }
         if !non_tsx_framework && let Some(entry) = dui_lang_html::conventional_entry(&project) {
-            return crate::html_map::publish(&project, &entry);
+            return crate::html_map::publish(&project, &entry, false);
         }
     }
     let work = tempfile::tempdir().map_err(io)?;
@@ -104,6 +113,27 @@ pub(crate) fn capture_target(
         eprintln!("{line}");
     }
     result
+}
+
+fn plain_html_with_inputs(project: &Path) -> Result<bool, (u8, Value)> {
+    use dui_core::surface::{MapSurfaceResolution, classify_map_surface};
+
+    let profile = crate::surface::read_project_profile(project)?;
+    if !profile
+        .as_object()
+        .is_some_and(|fields| fields.len() == 1 && fields.contains_key("sourceInputs"))
+    {
+        return Ok(false);
+    }
+    let signals = crate::surface::probe_project_surface_signals(project, &profile);
+    let is_static = matches!(
+        classify_map_surface(&profile, &signals),
+        MapSurfaceResolution::DetectedHost("static")
+    );
+    Ok(is_static
+        && !crate::vue::is_vue_project(project)
+        && crate::nextjs::discover_root_layout_entry(project).is_none()
+        && matches!(crate::tsx_map::entry(project), Ok(None)))
 }
 
 /// A map without evidence: no browser, images, HTML snapshots or dialog probing; the analysis
