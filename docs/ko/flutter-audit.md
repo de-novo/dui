@@ -2,6 +2,8 @@
 
 # Flutter 모바일 분석
 
+[모바일 플랫폼 선택](flutter-mobile-scope.md) · [적응형 컨트롤](flutter-adaptive.md) · [모바일 비교](flutter-adaptive-scenarios.md)
+
 [프로젝트 사례](flutter-search.md) · [공식 테스트 점검](flutter-search-tests.md) · [기하와 색](flutter-search-layout.md) · [버튼 매핑](flutter-search-model.md) · [프로젝트 시나리오](flutter-search-scenarios.md)
 
 [선언 사용처](flutter-consumers.md) · [필드 읽기](flutter-field-uses.md) · [디스패치](flutter-dispatch.md) · [효과 확인](flutter-use-gaps.md) · [사용처 시나리오](flutter-use-scenarios.md)
