@@ -2,6 +2,8 @@
 
 # Flutter 移动端分析
 
+[区域设置解析](flutter-locales.md)、[消息键](flutter-messages.md)、[格式数据](flutter-formats.md)、[选择器](flutter-calendars.md)和[区域设置场景](flutter-locale-scenarios.md)连接语言选择、文本、布局、语义和输入。
+
 [交互跟踪](flutter-interaction.md)将移动指针、键盘和焦点判定关联到[场景](flutter-interaction-scenarios.md)。
 
 [移动编辑](flutter-editing.md)通过[编辑场景](flutter-edit-scenarios.md)跟踪控制器、IME 连接、表单、选择和撤销。

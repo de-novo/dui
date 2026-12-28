@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-audit.md) | [한국어](../ko/flutter-
 
 # Flutter mobile audit
 
+[Locale resolution](flutter-locales.md), [message keys](flutter-messages.md), [format data](flutter-formats.md), [pickers](flutter-calendars.md) and [locale cases](flutter-locale-scenarios.md) connect language choice to text, layout, semantics and input.
+
 [Interaction trace](flutter-interaction.md) links mobile pointer, keyboard and focus decisions to [scenarios](flutter-interaction-scenarios.md).
 
 [Mobile editing](flutter-editing.md) follows controllers, IME connections, forms, selection and undo through [editing scenarios](flutter-edit-scenarios.md).
