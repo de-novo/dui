@@ -17,10 +17,3 @@ declare module "jsdom/lib/generated/idl/HTMLMediaElement.js" {
   };
   export default media;
 }
-
-declare module "jsdom/lib/generated/idl/DOMException.js" {
-  const exceptions: {
-    create(page: Window & typeof globalThis, args: [string, string]): DOMException;
-  };
-  export default exceptions;
-}

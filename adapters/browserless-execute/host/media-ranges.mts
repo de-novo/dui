@@ -5,10 +5,6 @@ import media from "jsdom/lib/generated/idl/HTMLMediaElement.js";
 import { putNumbers, rules } from "../worker-rules.mts";
 import { define, recordMissingBrowserApi } from "./sandbox.mjs";
 
-declare module "./sandbox.mjs" {
-  function recordMissingBrowserApi(name: string): void;
-}
-
 // A borrowed method accepts genuine snapshots from other Windows. Neither the
 // receiver's prototype nor a page-defined length supplies the private data.
 const snapshots = new WeakMap<object, Float64Array | null>();

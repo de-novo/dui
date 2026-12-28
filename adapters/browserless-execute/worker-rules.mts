@@ -10,6 +10,17 @@ interface Rules {
   dui_text_capacity(): number;
   dui_parse(length: number): number;
   dui_params(state: number, fact: number, length: number): number;
+  dui_media_empty(
+    src: boolean,
+    sourceChild: boolean,
+    provider: boolean,
+    currentSrc: boolean,
+    networkState: number,
+    readyState: number,
+    duration: number,
+    paused: boolean,
+  ): number;
+  dui_media_range(length: number, index: number, end: boolean): number;
   dui_reflect(operation: number, kind: number, number: number, length: number): number;
   dui_mounted_flags(hidden: number, inert: boolean, ariaLength: number): number;
   dui_worker(phase: number, event: number, created: number): number;

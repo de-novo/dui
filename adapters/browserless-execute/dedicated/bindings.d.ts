@@ -23,11 +23,3 @@ declare module "jsdom/lib/generated/idl/MessageEvent.js" {
   const binding: { install(global: object, names: string[]): void };
   export default binding;
 }
-declare module "jsdom/lib/generated/idl/DOMException.js" {
-  const binding: {
-    install(global: object, names: string[]): void;
-    is(value: object): boolean;
-    setup(target: object, global: object, args: unknown[]): void;
-  };
-  export default binding;
-}
