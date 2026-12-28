@@ -2,6 +2,8 @@
 
 # Flutter 对照记录
 
+[完整路径](flutter-screen-replay.md) · [按模块比较](flutter-replay-evidence.md) · [来源数据](flutter-replay-results.md)
+
 [综合评估](flutter-audit.md) · [优先级](flutter-next.md) · [案例 ID](flutter-scenario-index.md) · [官方项目](flutter-search.md)
 
 **首要问题** · 交付的 CLI 能否生成禁用按钮、在添加一名旅客后启用、仅提交一次，并在主题或字号变化后保留输入？在应用替换按钮前跟踪同一实例。分别在对应阶段核查事实。下例是 [#2038](https://github.com/de-novo/dui/issues/2038) 的验收记录建议，不改变架构定义或行为。

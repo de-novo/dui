@@ -2,6 +2,8 @@
 
 # Flutter 项目案例 · 搜索重放场景
 
+[从应用入口跟踪到下一操作](flutter-screen-replay.md) · [保存与恢复](flutter-replay-saves.md)
+
 [状态](flutter-search.md) · [测试差异](flutter-search-tests.md) · [预期尺寸](flutter-search-layout.md) · [模型与渲染](flutter-search-model.md)
 
 以下为 [#2038](https://github.com/de-novo/dui/issues/2038) 的建议实验，均缺端到端运行证据。先查 `PS01–PS05`、`PS13`、`PS15`、`PS18`、`PS21` 和 `PS24`。[官方宿主决策](flutter-host.md)与受信实验中的控件观测分开。默认路径不含服务器、模拟器或仿真器。
