@@ -619,6 +619,9 @@ type State = SelectedFrame & {
   activeProject: string;
   cards: number;
   painted: number;
+  inView: string[];
+  inexact: number;
+  waiting: number;
   visible: number;
   filter: string;
   tab: string;
@@ -630,7 +633,7 @@ type State = SelectedFrame & {
 };
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-async function verifyDemo(port: number, width: number, height: number) {
+async function verifyDemo(port: number, width: number, height: number, siteCards: number) {
   const page = await launchChrome(width, height);
   try {
     const errors = page.errors;
@@ -660,6 +663,8 @@ async function verifyDemo(port: number, width: number, height: number) {
       }, {once:true});
     `,
     });
+    // A hidden headless target can receive input while GPUI waits for its next frame.
+    await page.call("Emulation.setFocusEmulationEnabled", { enabled: true });
     await navigate(page, "http://127.0.0.1:" + port + "/demo/", width, height);
     async function waitFor(check: (s: State) => boolean, timeout = 60000, label = "") {
       const end = Date.now() + timeout;
@@ -737,11 +742,12 @@ async function verifyDemo(port: number, width: number, height: number) {
         const box = el.getBoundingClientRect();
         if (!box.width || box.left < 0 || box.right > innerWidth || box.bottom > innerHeight) throw Error("Clipped " + el.id);
       }
-      return {crossOriginIsolated,sharedMemories: memories.filter(m => !(m.buffer instanceof ArrayBuffer)).length,
+      return {visibility:document.visibilityState,crossOriginIsolated,sharedMemories: memories.filter(m => !(m.buffer instanceof ArrayBuffer)).length,
         overflow:document.documentElement.scrollWidth-innerWidth, width:innerWidth,height:innerHeight};
     })()`,
     );
     assert.deepEqual(metrics, {
+      visibility: "visible",
       crossOriginIsolated: false,
       sharedMemories: 0,
       overflow: 0,
@@ -838,7 +844,19 @@ async function verifyDemo(port: number, width: number, height: number) {
           label,
         );
         assert.equal(state.cards, plan.length, label);
-        const clip = bodyClip(state, record, width, height);
+        // Selection can be reported before the paced painter reaches the screen.
+        const painted = await waitFor(
+          (s) =>
+            s.activeProject === project &&
+            s.selected === record.index &&
+            s.inView.includes(record.id) &&
+            s.waiting === 0 &&
+            s.inexact === 0 &&
+            s.painted === s.inView.length,
+          remainingMs - (performance.now() - start),
+          label,
+        );
+        const clip = bodyClip(painted, record, width, height);
         await evaluate(
           page,
           "new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))",
@@ -937,7 +955,7 @@ async function verifyDemo(port: number, width: number, height: number) {
     assert.deepEqual(
       (
         await waitFor(
-          (s) => s.activeProject === "dui-site" && s.cards >= 7 && s.painted === s.cards,
+          (s) => s.activeProject === "dui-site" && s.cards === siteCards && s.painted === s.cards,
         )
       ).viewport,
       [width, height],
@@ -1107,7 +1125,17 @@ async function main() {
     }
     if (pagesOnly) return await verifyPages(port);
     const archiveSummary = verifyArchives();
-    const rendered = [await verifyDemo(port, 1440, 920), await verifyDemo(port, 390, 844)];
+    const site = await dui(
+      "cargo",
+      ["run", "--quiet", "--locked", "-p", "dui-check", "--", "demo-routes", siteDir],
+      process.env,
+    );
+    assert.equal(site.status, 0, site.stderr);
+    const siteCards = Number(site.stdout);
+    const rendered = [
+      await verifyDemo(port, 1440, 920, siteCards),
+      await verifyDemo(port, 390, 844, siteCards),
+    ];
     await verifyContent(port);
     await verifyLandingPage(port);
     const dogfood = await dogfoodAudit(port);
