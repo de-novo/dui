@@ -9,7 +9,7 @@ fn tick(v: &F) -> Read<f64> {
     }
     Ok(step)
 }
-fn round(x: f64) -> f64 {
+pub(super) fn round(x: f64) -> f64 {
     let floor = x.floor();
     if x - floor >= 0.5 { floor + 1. } else { floor }
 }
@@ -120,7 +120,9 @@ pub(super) fn approach(v: &F, exp: fn(f64) -> f64) -> Read<F> {
     let (mut ms, mut place, mut shown, mut speed) = (0., from, from, get(v, "velocity")?);
     if speed != 0. {
         let distance = get(v.at("decay"), "distance")?;
-        let short = if v.has("short") {
+        let short = if v.has("pages") {
+            destinations::short(v, distance)?
+        } else if v.has("short") {
             get(v, "short")?
         } else {
             (distance.abs() - get(v, "itemSize")?.trunc()).max(0.) * distance.signum()
@@ -152,7 +154,12 @@ pub(super) fn approach(v: &F, exp: fn(f64) -> f64) -> Read<F> {
         ("held", number(held)),
         ("frames", F::List(frames)),
     ]);
-    if !yes(v, "pager") {
+    if v.has("pages") {
+        result.put(
+            "distance",
+            number(finite(destinations::bound(v, shown, speed)?)?),
+        );
+    } else if !yes(v, "pager") {
         result.put("distance", number(offset(v, shown, speed)?));
     }
     Ok(result)
@@ -166,6 +173,7 @@ pub(super) fn snap(v: &F, trig: SinCos) -> Read<F> {
     }
     let speed = finite(get(v, "speed")? / distance)?;
     let mut spec = v.clone();
+    spec.assign("frames", None);
     spec.put("speed", number(speed));
     let end = 1000. * spring::reach(&spec, trig)?;
     let s = Spring::read(v.at("spring"), trig)?;
@@ -182,6 +190,13 @@ pub(super) fn snap(v: &F, trig: SinCos) -> Read<F> {
         let shown = show(yes(v, "whole"), &mut held, place + distance * share.min(1.))?;
         frames.push(numbers([finite(start + ms)?, shown]));
         if share >= 1. {
+            if let Some(approach) = v.field("frames") {
+                // Finish in the same request so sampled spring rows never
+                // cross the host boundary twice.
+                let mut all = approach.items().to_vec();
+                all.append(&mut frames);
+                return framed(&obj([("frames", F::List(all))]));
+            }
             return Ok(F::List(frames));
         }
         ms = finite(ms + step)?;

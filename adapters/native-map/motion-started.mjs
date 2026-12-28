@@ -6,10 +6,9 @@
 // and `velocity` how fast the value moves when it starts, in its own units per second. The
 // `starts` table of rules/input/motion.v1.json says what each call does. Measured with
 // scripts/platforms/compose-host/src/main/kotlin/Started.kt.
-import { ballistic } from "./motion-ballistic.mjs";
-import { anchoredFling, decaysTo } from "./motion-anchored-flings.mjs";
+import { ballistic } from "./motion-release.mts";
+import { anchoredFling, decaysTo, snapFling } from "./motion-flings.mts";
 import { momentum, restSeconds } from "./motion-solvers.mts";
-import { snapFling } from "./motion-snap-flings.mjs";
 import { gap, isRecord, motion, numberOf, own, ruleOf } from "./motion-table.mts";
 import { timingOf } from "./motion-timing.mjs";
 

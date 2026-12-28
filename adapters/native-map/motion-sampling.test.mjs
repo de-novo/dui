@@ -1,14 +1,11 @@
 // Exercise the real SDK argument binders and the numeric solver together.
+import { bounceMotion, overscrollMotion, pulledBarMotion, simulated } from "./motion-release.mts";
+import { snapFling } from "./motion-flings.mts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { convertMotion } from "../../scripts/platforms/convert-motion.mjs";
 import { valueAt } from "../../scripts/platforms/started-values.mjs";
-import { bounceMotion } from "./motion-bounce.mjs";
-import { overscrollMotion } from "./motion-overscroll.mjs";
-import { pulledBarMotion } from "./motion-pulled-bar.mjs";
-import { simulated } from "./motion-simulations.mjs";
-import { snapFling } from "./motion-snap-flings.mjs";
 import { springAt } from "./motion-solvers.mts";
 import { MotionGap, ruleOf } from "./motion-table.mts";
 import { timingOf } from "./motion-timing.mjs";

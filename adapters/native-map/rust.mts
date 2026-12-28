@@ -14,6 +14,7 @@ function load() {
         platform_cos: Math.cos,
         platform_exp: Math.exp,
         platform_log: Math.log,
+        platform_pow: Math.pow,
       },
     });
   } catch (cause) {

@@ -85,6 +85,7 @@ export const listOf = (values: Data, name: string) =>
   Array.isArray(values[name]) ? values[name] : gap("The list is not known", name);
 
 /** A number of the source, or of a constant the platform documents. */
+export const observedNumber = (value: number) => (value === Infinity ? "infinite" : value);
 export function numberOf(platform: string, value: unknown, what: string) {
   const n = motion("number", { platform, value: value === Infinity ? "infinite" : value, what });
   return n === "infinite" ? Infinity : n;
