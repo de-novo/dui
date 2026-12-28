@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-index.md) | [한국어](../ko/flutter-
 
 # Flutter API index reconciliation
 
+[Find an export, read, write or inherited method by owner](flutter-access-paths.md)
+
 Start with the [declaration snapshot](flutter-declarations.md), the [DUI baseline](https://github.com/de-novo/dui/tree/b5051446b8247014b84a1c2dc8966b543a77f2dd) and the independent [API index](https://api.flutter.dev/flutter/index.json). The index downloaded on 2026-12-28 (KST) has 92,965 entries and SHA-256 `ce831bac47dbd3719dc3691ebdb4daa7b38ca2fe72f32193718a47a4f61b3c6b`. It is mutable. Its exact build revision is unconfirmed. Use the local digest to detect drift and the pinned SDK for signatures.
 
 ## Recreate the lookup
