@@ -13,7 +13,14 @@ English | [简体中文](../zh-CN/flutter-widget-runs.md) | [한국어](../ko/fl
 | Group | Types | `WC` | Inputs | `T` | `E` | `U` | Blocks | `testWidgets` | Supplied |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [`cupertino`](flutter-widget-cupertino-runs.md) | 58 | 81 | 904 | 3489 | 323 | 92 | 1426 | 3383 | 636 |
+| [`material-a-c`](flutter-widget-material-a-c-runs.md) | 40 | 59 | 794 | 1238 | 526 | 52 | 941 | 1186 | 489 |
+| [`material-d-i`](flutter-widget-material-d-i-runs.md) | 51 | 66 | 978 | 1991 | 325 | 117 | 1404 | 1902 | 719 |
+| [`material-j-r`](flutter-widget-material-j-r-runs.md) | 46 | 53 | 814 | 8561 | 827 | 96 | 4614 | 8325 | 622 |
+| [`material-s`](flutter-widget-material-s-runs.md) | 26 | 34 | 655 | 3144 | 644 | 23 | 2413 | 3018 | 449 |
+| [`material-t-z`](flutter-widget-material-t-z-runs.md) | 26 | 28 | 416 | 2036 | 254 | 69 | 1309 | 1951 | 343 |
 | `cupertino` · companions | 1 | 1 | 6 | 23 | 4 | 2 | 18 | 23 | 6 |
+| `material-j-r` · companions | 2 | 2 | 28 | 117 | 7 | 1 | 44 | 111 | 26 |
+| `material-s` · companions | 2 | 2 | 14 | 96 | 8 | 0 | 50 | 96 | 7 |
 
 The unit of `T`, `E` and `U` is a resolved direct constructor expression in a test file, API example or SDK library. `Blocks` counts distinct enclosing `testWidgets` and `test` registrations. `testWidgets` counts expressions inside that registration type. `Supplied` counts distinct argument positions with a direct supply from any of the three sources. A single registration can include multiple calls or groups.
 
@@ -21,6 +28,16 @@ The unit of `T`, `E` and `U` is a resolved direct constructor expression in a te
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | cupertino · `WC` | 9 | 1 | 6 | 30 | 16 | 0 | 19 | 1 |
 | cupertino · `input` | 265 | 13 | 111 | 109 | 83 | 11 | 50 | 268 |
+| material-a-c · `WC` | 12 | 0 | 4 | 20 | 12 | 0 | 10 | 1 |
+| material-a-c · `input` | 252 | 6 | 62 | 70 | 61 | 1 | 37 | 305 |
+| material-d-i · `WC` | 3 | 1 | 6 | 25 | 17 | 0 | 14 | 0 |
+| material-d-i · `input` | 287 | 15 | 116 | 102 | 142 | 3 | 54 | 259 |
+| material-j-r · `WC` | 3 | 0 | 4 | 25 | 15 | 0 | 8 | 0 |
+| material-j-r · `input` | 273 | 12 | 79 | 103 | 123 | 3 | 55 | 194 |
+| material-s · `WC` | 8 | 0 | 1 | 13 | 6 | 0 | 7 | 1 |
+| material-s · `input` | 259 | 5 | 21 | 79 | 55 | 1 | 36 | 213 |
+| material-t-z · `WC` | 2 | 0 | 1 | 7 | 12 | 0 | 6 | 0 |
+| material-t-z · `input` | 122 | 0 | 50 | 48 | 81 | 4 | 38 | 73 |
 
 The three bits in `TEU` mean presence in that order. `010` is an example only, `011` includes the library as well. Count each constructor or position once across the eight groups. Include companions here. `000` leaves a direct evidence gap. Helpers, indirect factory paths, tear-offs, superclass forwarding and external apps can still use the API.
 
@@ -45,6 +62,8 @@ The three bits in `TEU` mean presence in that order. `010` is an example only, `
 | <a id="setup-scope"></a> `scope` | Add a listening child and a non-listening sibling. Replace an ancestor with equal and unequal values, then remove it. |
 | <a id="setup-view"></a> `view` | Fix the view, safe areas and device metrics. Change one metric at a time and record both the root and descendant values. |
 | <a id="setup-desktop"></a> `desktop` | Keep the desktop target in the inventory. Check a desktop-specific surface only under its matching host. Exclude it from phone qualification. |
+
+A theme example links a selected field and a resolved read in the SDK. The read may belong to a descendant or an inherited helper. Vary one field with all neighboring inputs fixed. Recheck a local override and an unaffected sibling. A read alone cannot establish precedence or a converted value.
 
 ## Reading the two evidence files
 
