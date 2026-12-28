@@ -131,6 +131,12 @@ const LINK: &str = r#"<link rel="stylesheet" href="/app.css">"#;
 fn inline_box_width_needs_no_matching_author_rule() {
     check_page("", None, "160", true);
     check_page("<style>/* empty */</style>", None, "160", true);
+    check_page(
+        "<style>/* first */</style><style>/* second */</style>",
+        None,
+        "160",
+        true,
+    );
     for css in ["", "/* empty */"] {
         check_page(LINK, Some(css), "160", true);
     }

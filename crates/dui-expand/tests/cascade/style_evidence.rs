@@ -137,6 +137,47 @@ fn an_empty_rules_observation_requires_an_executed_document_and_sheet_evidence()
     );
 }
 
+#[test]
+fn only_the_observed_route_can_use_the_empty_inventory_of_a_shared_component() {
+    let root = element("root@0", "section", "shell", vec![], vec![]);
+    let mut source = model(root, vec![], vec![]);
+    source
+        .built_css_cascade
+        .as_mut()
+        .expect("table")
+        .candidate_sets
+        .clear();
+    source.screens = serde_json::from_value(json!([
+        {"id":"home","name":"home","route":"/","component":"root","origin":"syntax","location":location()},
+        {"id":"orders","name":"orders","route":"/orders","component":"root","origin":"syntax","location":location()}
+    ])).expect("shared component");
+    source.document_style = serde_json::from_value(json!({
+        "styleEvidence":[
+            {"screen":"home","observed":["unproven-script","no-author-style-rules"]},
+            {"screen":"orders","observed":["unproven-script","stylesheet-link"],
+             "readableStylesheets":[{"file":"missing.css","href":"/missing.css"}]}
+        ]
+    }))
+    .expect("screen sources");
+    for (url, missing) in [
+        ("https://dui.local/?source=home", false),
+        ("https://dui.local/orders", true),
+        ("https://dui.local/#/orders", true),
+        ("https://dui.local/other", true),
+    ] {
+        source.executed_document = serde_json::from_value(json!({
+            "url":url,"servedRoot":"file:///dist/"
+        }))
+        .expect("execution");
+        let expanded = expand(&source, Some(800.0));
+        assert_eq!(
+            expanded.report.built_css_cascade.style_evidence_missing > 0,
+            missing,
+            "{url}"
+        );
+    }
+}
+
 fn stylesheet_rule_with_file(id: &str, order: u32, file: &str) -> Value {
     let mut rule = width_rule(id, json!({"compounds":[class(&["card"])]}), order, 42.0);
     rule["declarations"][0]["from"]["location"]["file"] = json!(file);

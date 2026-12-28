@@ -82,10 +82,11 @@ pub(super) fn bind_executed_styles(
         Some(known) => known.read(output, remote),
         None => runtime_stylesheet_cascade(output, remote),
     };
+    let document = executed_document(output, context.into());
     empty_rules::record(
         converted,
         component,
-        context.asked_route().as_deref(),
+        document.as_ref().map(|document| document.url.as_str()),
         output,
         cascade.as_ref(),
     );
@@ -113,7 +114,7 @@ pub(super) fn bind_executed_styles(
         &context.project_root,
     );
     crate::script_effects::bind(converted, output);
-    converted.executed_document = executed_document(output, context.into()).map(|mut document| {
+    converted.executed_document = document.map(|mut document| {
         document.remote_resources = crate::remote_resources::records_read_by_execution(
             context.remote_records.as_ref(),
             output,

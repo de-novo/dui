@@ -1,7 +1,7 @@
 //! Evidence from a complete execution with no author style rules. The original
 //! inventory is still available here, before the live table replaces it.
 
-use crate::browserless_expand::{routes::screen_matches_route, runtime_stylesheets::ReadCascade};
+use crate::browserless_expand::runtime_stylesheets::ReadCascade;
 use dui_core::source_model::{self as sm, StyleEvidenceKind as Kind};
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -9,25 +9,25 @@ use std::collections::BTreeSet;
 pub(super) fn record(
     model: &mut sm::SourceModel,
     component: &str,
-    route: Option<&str>,
+    url: Option<&str>,
     output: &Value,
     cascade: Option<&ReadCascade>,
 ) {
     let Some(document) = &mut model.document_style else {
         return;
     };
-    let mut targets = model.screens.iter().filter(|screen| {
-        screen.component == component
-            && route.is_none_or(|route| screen_matches_route(screen, route))
+    let target = url.and_then(|url| {
+        dui_expand::document_route::unique_document_screen(&model.screens, component, url)
     });
-    let target = targets.next().filter(|_| targets.next().is_none());
     for evidence in &mut document.style_evidence {
-        if !target.is_some_and(|screen| screen.id == evidence.screen) {
-            continue;
-        }
+        // This fact belongs to the current document. Rebinding after navigation
+        // must not leave an earlier observation on the previous screen.
         evidence
             .observed
             .retain(|kind| *kind != Kind::NoAuthorStyleRules);
+        if !target.is_some_and(|screen| screen.id == evidence.screen) {
+            continue;
+        }
         if evidence.observed.is_empty()
             || evidence.observed.contains(&Kind::IncompleteDocument)
             || evidence.observed.contains(&Kind::StylesheetImport)
@@ -120,7 +120,13 @@ mod tests {
 
     fn observe(model: &mut sm::SourceModel, output: Value) {
         let cascade = runtime_stylesheet_cascade(&output, &Default::default());
-        record(model, "page", Some("/"), &output, cascade.as_ref());
+        record(
+            model,
+            "page",
+            Some("https://dui.local/"),
+            &output,
+            cascade.as_ref(),
+        );
     }
 
     fn hints(model: &sm::SourceModel) -> &[Kind] {
@@ -153,6 +159,83 @@ mod tests {
         );
         observe(&mut model, json!({}));
         assert_eq!(model.document_style, Some(before));
+    }
+
+    #[test]
+    fn navigation_and_ambiguous_templates_do_not_reuse_proof() {
+        let mut model = model();
+        let output = json!({"stylesheets":[]});
+        let cascade = runtime_stylesheet_cascade(&output, &Default::default());
+        let selected = |model: &sm::SourceModel| {
+            model
+                .document_style
+                .as_ref()
+                .expect("document")
+                .style_evidence
+                .iter()
+                .filter(|e| e.observed.contains(&Kind::NoAuthorStyleRules))
+                .map(|e| e.screen.clone())
+                .collect::<Vec<_>>()
+        };
+        observe(&mut model, output.clone());
+        assert_eq!(selected(&model), ["s0"]);
+        for url in [
+            "https://dui.local/orders/",
+            "https://dui.local/#/orders?show=1",
+        ] {
+            record(&mut model, "page", Some(url), &output, cascade.as_ref());
+            assert_eq!(selected(&model), ["s1"]);
+        }
+        model.screens[1].route_template = Some("/products/:id".into());
+        let product = Some("https://dui.local/products/1");
+        record(&mut model, "page", product, &output, cascade.as_ref());
+        assert_eq!(selected(&model), ["s1"]);
+        model.screens[0].route_template = Some("/products/[id]".into());
+        record(&mut model, "page", product, &output, cascade.as_ref());
+        assert!(selected(&model).is_empty());
+        for url in [None, Some("bad URL"), Some("https://dui.local/other")] {
+            observe(&mut model, output.clone());
+            record(&mut model, "page", url, &output, cascade.as_ref());
+            assert!(selected(&model).is_empty());
+        }
+    }
+
+    #[test]
+    fn a_partial_list_of_inline_blocks_is_not_an_empty_cascade() {
+        let mut model = model();
+        let input = &mut model
+            .document_style
+            .as_mut()
+            .expect("document")
+            .style_evidence[0];
+        input.observed.push(Kind::StyleElement);
+        for (start, end) in [(7, 18), (33, 50)] {
+            input.readable_stylesheets.push(sm::ReadableStylesheet {
+                file: Some("index.html".into()),
+                source_start: Some(start),
+                source_end: Some(end),
+                ..Default::default()
+            });
+        }
+        let block = |start, end| {
+            json!({
+                "kind":"style", "status":"readable", "initial":true,
+                "sourceStartByte":start, "sourceEndByte":end, "cssText":""
+            })
+        };
+        observe(
+            &mut model,
+            json!({"stylesheets":[block(7,18), block(33,50)]}),
+        );
+        assert!(hints(&model).contains(&Kind::NoAuthorStyleRules));
+        for list in [
+            vec![block(7, 18)],
+            vec![block(33, 50)],
+            vec![block(7, 18), block(7, 18)],
+        ] {
+            observe(&mut model, json!({"stylesheets":list}));
+            assert!(!hints(&model).contains(&Kind::NoAuthorStyleRules));
+        }
     }
 
     #[test]

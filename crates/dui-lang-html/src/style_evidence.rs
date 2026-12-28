@@ -51,10 +51,14 @@ fn push_readable_stylesheet(
     }
 }
 
+/// Linked files share an import key. Each inline block has its own byte range
+/// in the document, and can introduce a separate import closure.
+type SheetKey = (String, Option<u32>, Option<u32>);
+
 struct StylesheetImportEvidence<'a> {
     site_root: &'a Path,
     site_prefix: &'a str,
-    seen: &'a mut BTreeSet<String>,
+    seen: &'a mut BTreeSet<SheetKey>,
     observed: &'a mut BTreeSet<m::StyleEvidenceKind>,
     unreadable: &'a mut Vec<m::UnreadableStylesheet>,
     readable: &'a mut Vec<m::ReadableStylesheet>,
@@ -76,7 +80,11 @@ impl StylesheetImportEvidence<'_> {
             });
             return;
         }
-        if !self.seen.insert(project_path.to_owned()) {
+        if !self.seen.insert((
+            project_path.to_owned(),
+            sheet.source_start,
+            sheet.source_end,
+        )) {
             return;
         }
         let file = match dui_css::StylesheetFile::parse(project_path.to_owned(), src.to_owned()) {
@@ -158,7 +166,7 @@ struct DocumentEvidence<'a> {
     dom: &'a Dom,
     remotes: &'a BTreeMap<String, RemoteCssState>,
     diagnostics: &'a mut Vec<m::Diagnostic>,
-    seen_imports: BTreeSet<String>,
+    seen_imports: BTreeSet<SheetKey>,
     observed: BTreeSet<m::StyleEvidenceKind>,
     unreadable: Vec<m::UnreadableStylesheet>,
     readable: Vec<m::ReadableStylesheet>,

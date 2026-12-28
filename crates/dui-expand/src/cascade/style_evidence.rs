@@ -69,13 +69,31 @@ pub(super) fn screen_style_evidence_missing(
     let Some(document) = &source_model.document_style else {
         return false;
     };
-    let target_screens: BTreeSet<&str> = source_model
-        .screens
-        .iter()
-        .filter(|screen| screen.component == component)
-        .map(|screen| screen.id.as_str())
-        .collect();
-    let empty_runtime_table = source_model.executed_document.is_some()
+    // Static input and ambiguous URLs keep all candidate screens. A live
+    // document can narrow both the file and the hint checks to its own route.
+    let selected = source_model
+        .executed_document
+        .as_ref()
+        .and_then(|document| {
+            crate::document_route::unique_document_screen(
+                &source_model.screens,
+                component,
+                &document.url,
+            )
+        });
+    let target_screens: BTreeSet<_> = match selected {
+        Some(screen) => BTreeSet::from([screen.id.as_str()]),
+        None => source_model
+            .screens
+            .iter()
+            .filter(|screen| screen.component == component)
+            .map(|screen| screen.id.as_str())
+            .collect(),
+    };
+    if screen_stylesheet_evidence_missing(source_model, document, &target_screens) {
+        return true;
+    }
+    let empty_runtime_table = selected.is_some()
         && source_model
             .built_css_cascade
             .as_ref()
@@ -265,19 +283,11 @@ fn readable_sheet_is_marked_unreadable(
 /// A readable initial sheet whose rules do not appear in the author cascade is
 /// missing evidence. Its unknown selectors and importance could affect every
 /// element, independent of whether other sheets are represented.
-pub(super) fn screen_stylesheet_evidence_missing(
+fn screen_stylesheet_evidence_missing(
     source_model: &sm::SourceModel,
-    component: &str,
+    document: &sm::DocumentStyle,
+    target_screens: &BTreeSet<&str>,
 ) -> bool {
-    let Some(document) = &source_model.document_style else {
-        return false;
-    };
-    let target_screens: BTreeSet<&str> = source_model
-        .screens
-        .iter()
-        .filter(|screen| screen.component == component)
-        .map(|screen| screen.id.as_str())
-        .collect();
     for evidence in &document.style_evidence {
         if !target_screens.contains(evidence.screen.as_str()) {
             continue;
