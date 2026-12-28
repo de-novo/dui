@@ -1,9 +1,8 @@
 // UIDatePicker: a month with the time under it, the time alone, a set of wheels, and the
 // compact capsules. The texts and rows are UIKit's answers, the fills come from the pictures.
-import { round } from "../../../target/look-tools/look-facts.cjs";
+import { controlBuilder, round } from "../../../target/look-tools/look-facts.cjs";
 import { day, header, rowHeight, weekdays } from "./calendar.mjs";
 import { evenDigits, ink, label, text, type, unmeasured } from "./shared.mjs";
-import { SIDE, place, wheelsOf } from "./wheels.mjs";
 
 const INLINE = "variant:inline";
 const WHEELS = "variant:wheels";
@@ -112,52 +111,7 @@ function monthParts(facts) {
   ];
 }
 
-const isDate = (word) => /\d/.test(word);
-
-/// The wheels of one mode, by the slot of each and what tells the mode from the others.
-const MODES = [
-  ["", ["slot:day-wheel"], ["month", "day", "year"]],
-  [".year-month", ["slot:month-wheel", "!slot:day-wheel"], ["month", "year"]],
-  [".time", ["slot:hour-wheel", "!slot:date-wheel|hour-unit"], ["hour", "minute", "period"]],
-  [".date-time", ["slot:date-wheel"], ["weekday+date", "hour", "minute", "period"]],
-  [".timer", ["slot:hour-unit"], ["hour", "minute"]],
-];
-
-/// The wheels of a time have digits of one width, those of a date have not.
-const EQUAL_DIGITS = ["hour", "minute"];
-
-function wheel(facts, id, found, name) {
-  const [first, second] = name.split("+");
-  const one = (slot, isOne) => ({
-    name: `${slot}-wheel`,
-    only: [`slot:${slot}-wheel`],
-    style: { position: "absolute", left: 0, top: 0 },
-    use: {
-      kind: "picker-wheel", variant: "column", slots: { content: `${slot}-wheel` },
-      numbers: { index: slot === "period" ? { times: "period" } : SIDE, ...(EQUAL_DIGITS.includes(slot) ? { "equal-digits": 1 } : {}), ...place(facts, id, found, isOne) },
-    },
-  });
-  return second ? [one(first, (word) => !isDate(word)), one(second, isDate)] : [one(first)];
-}
-
-function wheels(facts) {
-  const { width, height } = facts.frame("date-picker.wheels");
-  const units = ["hours", "min"].map((word) => label(facts, "date-picker.wheels.timer", word));
-  return {
-    name: "wheels",
-    only: [WHEELS],
-    style: { position: "relative", width, height, shrink: 0 },
-    parts: [
-      { name: "band", style: { position: "absolute", left: 0, top: 0, width, height }, use: { kind: "picker-wheel" } },
-      ...MODES.map(([example, only, names]) => {
-        const id = `date-picker.wheels${example}`;
-        const found = wheelsOf(facts, id);
-        return { name: `mode${example.replace(".", "-")}`, only, style: { position: "absolute", left: 0, top: 0, width, height }, parts: names.flatMap((name, at) => wheel(facts, id, found[at], name)) };
-      }),
-      ...["hour-unit", "minute-unit"].map((slot, at) => text(slot, slot, { position: "absolute", left: units[at].frame.x, top: units[at].frame.y, lineHeight: units[at].frame.height, ...type(facts, "dateUnit", units[at]) })),
-    ],
-  };
-}
+const wheels = controlBuilder("date-picker.wheels");
 
 export function datePicker(facts) {
   return {

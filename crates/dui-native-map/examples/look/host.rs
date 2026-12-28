@@ -222,14 +222,30 @@ impl Measurements for Js {
         )
         .map(Js::text)
     }
-    fn border(&self, token: &str, id: &str) -> Result<String, String> {
+    fn ink_of_mac(&self) -> Result<String, String> {
+        Ok(self.field("inkOfMac").text())
+    }
+    fn system_background(&self) -> Result<String, String> {
+        let tokens = self.field("system").field("tokens");
+        if !tokens.field("label").yes() {
+            return Err("the wheel's rows need the label color".to_owned());
+        }
+        Ok(tokens.field("systemBackground").field("light").text())
+    }
+    fn color_field(
+        &self,
+        token: &str,
+        id: &str,
+        name: &str,
+        field: &str,
+    ) -> Result<String, String> {
         let none = Js::UNDEFINED;
         apple::color(
             *self,
             Js::str(token),
             Js::str(id),
-            Js::literal("border"),
-            Js::literal("color"),
+            Js::str(name),
+            Js::str(field),
             none,
             none,
         )

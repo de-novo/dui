@@ -16,8 +16,14 @@ impl Measurements for Recorded {
     fn color(&self, token: &str, _: &str, _: &str) -> Read<String> {
         Ok(format!("${token}"))
     }
-    fn border(&self, token: &str, id: &str) -> Read<String> {
-        self.color(token, id, "border")
+    fn ink_of_mac(&self) -> Read<String> {
+        Ok("#000000".to_owned())
+    }
+    fn system_background(&self) -> Read<String> {
+        Ok("#ffffff".to_owned())
+    }
+    fn color_field(&self, token: &str, id: &str, name: &str, _: &str) -> Read<String> {
+        self.color(token, id, name)
     }
     fn tint(&self, token: &str, id: &str, probe: &str) -> Read<String> {
         self.color(token, id, probe)
@@ -107,6 +113,12 @@ fn measured_catalyst_geometry_colors_and_text() {
         assert_eq!(mask.at(key).number(), Some(v));
     }
     assert_eq!(mask.string("textMask"), Some("disc"));
+    let picker = root("picker-wheel");
+    let rows = &picker.at("parts").items()[1].at("parts").items()[0];
+    assert_eq!(rows.at("when").items().len(), 14);
+    let columns = build(&f, "date-picker.wheels").expect("date columns");
+    assert_eq!(columns.at("parts").items().len(), 8);
+    assert_eq!(columns.at("parts").items()[4].at("parts").items().len(), 5);
     let state = root("empty-state");
     for (i, n) in [(0, 15.), (1, 8.), (5, -7.)] {
         assert_eq!(

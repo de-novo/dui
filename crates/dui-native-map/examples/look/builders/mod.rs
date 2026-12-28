@@ -25,7 +25,12 @@ fn words(items: &[&str]) -> F {
 pub(super) trait Measurements {
     fn case(&self, id: &str, paths: &[&str]) -> Read<F>;
     fn color(&self, token: &str, id: &str, probe: &str) -> Read<String>;
-    fn border(&self, token: &str, id: &str) -> Read<String>;
+    fn color_field(&self, token: &str, id: &str, name: &str, field: &str) -> Read<String>;
+    fn border(&self, token: &str, id: &str) -> Read<String> {
+        self.color_field(token, id, "border", "color")
+    }
+    fn ink_of_mac(&self) -> Read<String>;
+    fn system_background(&self) -> Read<String>;
     fn tint(&self, token: &str, id: &str, probe: &str) -> Read<String>;
     fn add(&self, token: &str, entry: F) -> Read<()>;
     fn ink(&self, token: &str, color: &F) -> Read<String>;
@@ -72,11 +77,14 @@ mod containers;
 mod empty;
 mod fields;
 mod plain;
+mod wheels;
 pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
         "text-label" => Ok(plain::line("label", "$label", "text")),
         "link" => Ok(plain::line("swiftLink", "$tint", "label")),
         "divider" => plain::divider(f),
+        "picker-wheel" => wheels::picker(f),
+        "date-picker.wheels" => wheels::columns(f),
         "page" => containers::page(f),
         "group-box" => containers::group(f),
         "password-field" | "text-field" => fields::field(f, kind == "password-field"),
