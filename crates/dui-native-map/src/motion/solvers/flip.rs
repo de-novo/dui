@@ -165,4 +165,35 @@ mod tests {
             Err(gap("The side is not known", "near"))
         );
     }
+
+    #[test]
+    fn entering_turn_preserves_the_edge_and_delays_the_halfway_swap() {
+        let v = F::object([
+            ("flip", text("left")),
+            ("width", number(120.)),
+            ("height", number(40.)),
+            ("distance", F::object([("perSize", number(1.5))])),
+            ("enter", F::Bool(true)),
+            ("late", number(0.125)),
+            ("shade", number(0.75)),
+        ]);
+        let result = run(&v, f64::sin_cos).expect("quarter turn");
+        let effects = result.at("effects").items();
+        assert_eq!(effects.len(), 2);
+        let tracks = effects[0].at("tracks").items();
+        let rows = tracks[0].at("keyframes").items();
+        assert_eq!(rows.len(), 14);
+        assert_eq!(rows[0], numbers([0., -90., -60.]));
+        assert_eq!(rows[1], numbers([0.625, -90., -60.]));
+        assert_eq!(rows[13].items()[0].number(), Some(1.));
+        assert_eq!(
+            tracks[1].at("keyframes").items()[1].at("offset").number(),
+            Some(0.625)
+        );
+        let ops = result.at("template").at("value").at("operations").items();
+        assert_eq!(
+            ops[2].at("perspective").at("distance").at("value").number(),
+            Some(240.)
+        );
+    }
 }

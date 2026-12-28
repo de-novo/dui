@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { convertMotion } from "../../scripts/platforms/convert-motion.mjs";
-import { throughContainer, toContainerEdge } from "./motion-container.mjs";
+import { throughContainer, toContainerEdge } from "./motion-geometry.mts";
 import { added, grouped, piledUp } from "./motion-layers.mjs";
 import { pointOf } from "./motion-solvers.mts";
 import { MotionGap } from "./motion-table.mts";

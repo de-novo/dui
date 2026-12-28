@@ -154,4 +154,26 @@ mod tests {
         assert_eq!(tracks.items().len(), 1);
         assert_eq!(tracks.items()[0].at("keyframes").items().len(), 2);
     }
+
+    #[test]
+    fn placed_properties_accumulate_except_in_keyframe_animations() {
+        let request = |name| {
+            F::object([
+                ("platform", text("ios")),
+                ("type", text(name)),
+                ("input", text("center.x")),
+            ])
+        };
+        assert_eq!(takeover(&request("UIView.animate")), Ok(text("additive")));
+        let keys = takeover(&request("UIView.animateKeyframes")).expect("timing");
+        assert_eq!(keys.string("option"), Some("options"));
+        assert_eq!(
+            current(&F::List(vec![
+                text("ignored"),
+                text("UIView.AnimationOptions.beginFromCurrentState")
+            ])),
+            F::Bool(true)
+        );
+        assert_eq!(current(&F::List(vec![text("true")])), F::Bool(false));
+    }
 }
