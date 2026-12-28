@@ -107,6 +107,20 @@ jq '.executedDocument.replay.steps[-1]' "$run/recovered.json"
 
 The CLI reruns the build and checks the model and input digests, the files consumed by the selected path, the environment and every step before replacing the output. A changed sample or even a whitespace-only change to the built script invalidates the path. The graph contains digests of the inputs. Use synthetic data even when sharing only the graph.
 
+<a id="cached-replay"></a>
+
+### Replaying cached stylesheets
+
+A linked stylesheet can move a control without changing the DOM. During exploration and restoration the shell looks up the initial document’s external stylesheets, their imports and font sources in the existing resource cache. It uses the same URL, MIME, request mode, integrity and byte limits as offline execution. It sends no request to fill the cache. Explicit asset prefixes keep their local resolution rules.
+
+A hit, a refusal and a missing response are distinct inputs. A change in the response bytes or headers, or a newly available import, invalidates the saved path. The graph stores the combined digest. The live session retains the lookup keys privately to recheck a saved path. An unplaced import still leaves the cascade unresolved. Unknown geometry during a control probe leaves pointer access unknown. When the application itself reads an unproven rectangle, the model also records `layout-read-unknown`.
+
+The [CLI regression](../../crates/dui/tests/browserless_expand_cli/exploration/cached.rs) seeds an isolated cache for the [built entry](../../fixtures/state-replay/cached.html). It checks a 128×48 button at 390×844 and 1440×920 and compares the restored model and boxes with clean execution. [#2309](https://github.com/de-novo/dui/issues/2309) tracks this boundary.
+
+```sh
+cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
+```
+
 <a id="replay-cases"></a>
 
 ## 8. Replay cases and evidence
@@ -116,6 +130,7 @@ The [case file](../../fixtures/state-replay/cases.json) selects action indices f
 | ID | Session | Expected output |
 | --- | --- | --- |
 | `focus` | guest | `Ready`, query focused |
+| `cached` | guest | `Focused`, cached control geometry |
 | `edit` | guest | `Ready`, value changed |
 | `disabled` | guest | `disabled` → `focus query` |
 | `armed` | sample | `Ready`, unchanged markup |

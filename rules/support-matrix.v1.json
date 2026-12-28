@@ -84437,7 +84437,7 @@
   "replayCases": {
     "command": "cargo test --locked -p dui --test browserless_expand_cli exploration::",
     "fixture": "fixtures/state-replay",
-    "fixtureSha256": "9447e32c2b12561b59f6e59a81ab5c68b0e9969e81488ebfce7c7ea5fa2918b1",
+    "fixtureSha256": "d8a3405d483405251f7ec6d4c7e73c2bfbe3a2a2cee45b245138083cb634a79f",
     "platform": "web",
     "rows": [
       {
@@ -84461,6 +84461,34 @@
         "expectedText": "Ready",
         "session": "guest",
         "status": "unverified",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "focus query"
+        ],
+        "caseId": "web.catalog.cached.390x844",
+        "expectedText": "Focused",
+        "session": "guest",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/cached.rs",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "focus query"
+        ],
+        "caseId": "web.catalog.cached.1440x920",
+        "expectedText": "Focused",
+        "session": "guest",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/cached.rs",
         "viewport": [
           1440,
           920

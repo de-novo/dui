@@ -3,6 +3,7 @@
   "viewports": [[390, 844], [1440, 920]],
   "cases": [
     { "id": "focus", "session": "guest", "steps": [0], "result": "Ready", "focused": "query" },
+    { "id": "cached", "fixture": "cached", "session": "guest", "steps": [0], "result": "Focused" },
     { "id": "edit", "session": "guest", "steps": [0, 1], "result": "Ready", "valueChanged": true },
     { "id": "disabled", "session": "guest", "steps": [2, 0], "result": "Ready", "gap": "disabled" },
     { "id": "armed", "session": "sample", "steps": [0, 1, 2], "result": "Ready", "markupChanged": false },

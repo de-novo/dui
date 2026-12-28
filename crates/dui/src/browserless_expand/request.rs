@@ -82,6 +82,8 @@ pub enum PreparedExpansion {
 
 pub struct ExecutionPreparation<'a> {
     pub dependencies: build_evidence::Hashes,
+    /// Private, cache-only observations consumed while exploring a path.
+    pub(crate) cache_reads: crate::remote_resources::CacheReads,
     pub model: Cow<'a, SourceModel>,
     pub evidence: Option<Value>,
     pub failure: Option<String>,
@@ -102,6 +104,7 @@ pub(super) fn reown_preparation<'a>(
     };
     ExecutionPreparation {
         dependencies: preparation.dependencies,
+        cache_reads: preparation.cache_reads,
         model,
         evidence: preparation.evidence,
         failure: preparation.failure,
