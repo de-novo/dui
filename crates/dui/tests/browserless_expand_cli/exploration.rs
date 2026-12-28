@@ -2,6 +2,7 @@
 mod archived;
 mod cached;
 mod choices;
+mod document_font;
 mod keyboard;
 mod live;
 mod pointer;

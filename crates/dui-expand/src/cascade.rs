@@ -30,6 +30,7 @@ mod declaration_projection;
 mod declaration_shapes;
 mod directionality;
 mod document_facts;
+mod document_font;
 mod element_context;
 mod element_ctx;
 mod element_facts;
@@ -102,6 +103,7 @@ mod writing_proof;
 
 pub(crate) use animation_override::shorthand_or_logical_overlap;
 pub(crate) use css_wide::css_initial_value;
+pub(crate) use document_font::executed_root_font_size;
 pub(crate) use evidence::Tri;
 pub(crate) use font_shaping::resolve::font_shaping_model_properties_for_css_property;
 pub(crate) use generated::detach_boxes as detach_generated_boxes;

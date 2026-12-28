@@ -316,7 +316,7 @@ pub(super) fn floor6() -> Option<sm::FontSizeMinimums> {
     })
 }
 
-pub(super) fn expand_tree_with_css(root: serde_json::Value, css: &str) -> sm::Node {
+pub(super) fn model_with_css(root: serde_json::Value, css: &str) -> sm::SourceModel {
     let file = dui_css::StylesheetFile::parse("test.css", css.to_owned()).expect("CSS");
     let table = dui_css::parse_file(&file).model;
     let mut source: sm::SourceModel = serde_json::from_value(json!({
@@ -335,6 +335,11 @@ pub(super) fn expand_tree_with_css(root: serde_json::Value, css: &str) -> sm::No
     }))
     .expect("source model");
     source.built_css_cascade = Some(table);
+    source
+}
+
+pub(super) fn expand_tree_with_css(root: serde_json::Value, css: &str) -> sm::Node {
+    let source = model_with_css(root, css);
     let expanded = crate::expand_model(
         &source,
         &crate::options::ExpandOptions {
