@@ -6,6 +6,7 @@ import { trackRequests } from "../network/replay-requests.mts";
 import { virtualNow } from "../time/clock.mjs";
 import { dom, putUnits, rules } from "../worker-rules.mts";
 
+import { type bindGestures, gestureListener } from "./replay-gesture.mts";
 import { accessReader } from "./replay-access.mts";
 import { activeElement, type bindTargets, realm, treeMarkup } from "./replay-targets.mts";
 
@@ -88,6 +89,7 @@ function kindOf(node: Element) {
 export function pageReader(
   choice: ReturnType<typeof choiceReader>,
   registry: ReturnType<typeof bindTargets>,
+  gestures: ReturnType<typeof bindGestures>,
 ) {
   const requests = trackRequests();
   function read() {
@@ -100,7 +102,9 @@ export function pageReader(
     for (const { node, targetId, scoped } of survey.candidates) {
       const view = realm(node);
       const selection = choice(node, repeated, remaining);
-      const kind = selection ? "choice" : kindOf(node);
+      const kind = selection
+        ? "choice"
+        : (kindOf(node) ?? (gestureListener(node) ? "region" : undefined));
       if (!kind || controls.length >= 128) {
         omit(!kind ? "unsupported" : "limit");
         continue;
@@ -113,6 +117,7 @@ export function pageReader(
         targetId,
         scoped,
         access: access(node, disabled),
+        gestures: gestures.interests(node),
         kind,
         selection,
         disabled,

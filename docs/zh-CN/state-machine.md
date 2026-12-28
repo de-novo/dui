@@ -66,7 +66,7 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 jq '.executedDocument.replay.steps[] | [.kind, .targetId, .outcome]' "$run/search.json"
 ```
 
-使用选定状态的 [execution.replay 计划](web-viewer.md#replay-example)。指定案例 `id` 和 1–16 个 `steps`。每一步都有 `kind` 和文档元素的字面 ID `targetId`。仅 `input` 接受 `sampleId` 和不超过 512 个 UTF-16 代码单元的合成 `value`。它替换文本并派发 `input` 和 `change`。应用可能在页面或日志中显示输入，因此只使用合成数据。
+使用选定状态的 [execution.replay 计划](web-viewer.md#replay-example)。指定案例 `id` 和 1–16 个 `steps`。每一步都有 `kind` 和用文档 ID 或[树地址](#target-scope)标识元素的 `targetId`。仅 `input` 接受 `sampleId` 和不超过 512 个 UTF-16 代码单元的合成 `value`。它替换文本并派发 `input` 和 `change`。应用可能在页面或日志中显示输入，因此只使用合成数据。
 
 每次操作后，在同一个受限工作进程中等待稳定，再查找下一个目标。[模型](source-model.md#action-replay)记录每条命令的结果。`disabled` 和 `readOnly` 只跳过当前命令。`missing`、`ambiguous` 和 `unsupported` 使剩余命令保持 `unvisited`。跳过的命令不产生转移边。仅凭 DOM 事件派发无法验证键盘、受信任的指针输入或命中测试行为。
 
@@ -90,7 +90,7 @@ jq '.replays[] | [.id, .forkedAt, .trace.replay.steps[-1].targetId, .trace.pages
 
 `--explore` 将版本 1 的图写入 `--out`。每条路径如有回放记录，会将核验结果保存在 `trace.replay` 中。`trace.pages` 从初始观测开始，每个已派发的操作增加一次观测。配置 ID 由回放路径和访问序号组成。步骤及页面引用均相对于该轨迹。相同标记不会导致访问合并。源码槽位和各分支保留为候选项，并附有指向原始模型的指针。每个配置的 `regions` 同时记录观测到的控件状态和焦点。例如，已启用的文本框可以是可编辑或只读的。如果已记录的控件均未获得焦点，焦点路径保持未知。图不会从 DOM 嵌套推断应用的守卫条件、效果、层次或并行性。
 
-- 探索按树顺序记录最多 128 个按钮、文本控件、复选框、单选按钮和选择列表，用字面 ID 或[树地址](#target-scope)标识。每次访问都保留遗漏及原因。
+- 探索按树顺序记录最多 128 个按钮、文本控件、复选框、单选按钮、选择列表及带有[手势监听器](#pointer-replay)的区域，用字面 ID 或[树地址](#target-scope)标识。每次访问都保留遗漏及原因。
 - 依次尝试激活按钮或选择选项、聚焦或编辑文本框、聚焦其他控件。每组按文档顺序进行。自动编辑使用合成文本 `sample`，图中只记录样本引用。每条同级路径都在新工作线程中开始，必须复现此前的全部观测。第二次执行也必须一致。最后一组在有焦点的表单控件上尝试[键盘操作](#keyboard-replay)。
 - `--explore-depth` 默认为追加 4 步，最多 16 步。`--explore-runs` 默认为 12 次尝试，包括初始计划在内最多 64 次。每条路径共限 16 步，所有尝试连同前缀共限 256 个计划步骤，总时限 30 秒，保留的序列化轨迹限 8 MiB。工作线程原有的时间与内存限制仍生效。CLI 摘要分别报告耗时与工作线程测量值。
 - `gaps` 记录受阻步骤和尚未执行的后续步骤。`unvisited` 列出因策略或限制跳过的选择。`unresolved` 列出待处理的响应和省略的控件。`failed` 列出失败的尝试以及重复执行的不一致。搜索时间耗尽时，中断的尝试归入 `failed`，队列中的选择归入 `unvisited`。两者的原因均为 `time-limit`。报告不包含原始请求 URL 或响应正文。仅在观测到时记录 `httpStatus`。记录索引仅在当次执行中有效。
@@ -111,7 +111,7 @@ CLI 重新执行构建，核对模型和输入摘要、选定路径读取的文�
 
 ## 8. 回放案例和证据
 
-[案例文件](../../fixtures/state-replay/cases.json)从[示例](../../fixtures/state-replay/inputs.json)中选取操作索引。[Rust 矩阵](../../rules/support-matrix.v1.json)的 `replayCases` 按 `web.catalog.<id>.<width>x<height>` 编排，包含夹具摘要、参考修订版和[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration.rs)。运行 `npm run support:matrix -- --check` 和 §6 的测试。16 个案例在 390×844 和 1440×920 下共有 32 项预期结果。它们都不能证明 Web 已通过认证。
+[案例文件](../../fixtures/state-replay/cases.json)从[示例](../../fixtures/state-replay/inputs.json)中选取操作索引。[Rust 矩阵](../../rules/support-matrix.v1.json)的 `replayCases` 按 `web.catalog.<id>.<width>x<height>` 编排，包含夹具摘要、参考修订版和[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration.rs)。运行 `npm run support:matrix -- --check` 和 §6 的测试。17 个案例在 390×844 和 1440×920 下共有 34 项预期结果。它们都不能证明 Web 已通过认证。
 
 | ID | 会话 | 预期输出 |
 | --- | --- | --- |
@@ -131,6 +131,7 @@ CLI 重新执行构建，核对模型和输入摘要、选定路径读取的文�
 | `choices` | guest | `accept express plus green` |
 | `keyboard` | guest | `invalid shortcut go cancelled send` |
 | `targets` | guest | `first right shadow slot frame` |
+| `pointer` | guest | `open close grab release grab cancel drop touch scroll resize done` |
 
 [构建后的样式表](../../fixtures/state-replay/catalog.built.css)涵盖不对称圆角、继承文本、裁剪和禁用控件。`caret-animation: manual` 保留在 `unmodeledStyle` 中。[样式矩阵](support-matrix.md)单独统计样式证据。根字号、按钮文本度量、受信任输入、完整交互覆盖和其他平台仍未验证。
 
@@ -261,3 +262,28 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 每次访问区分 `access.focus` 和 `access.pointer`。坐标检查使用测量框经视口和矩形溢出裁剪后的中心。兄弟元素覆盖该点时，控件仍可能获得焦点。`off` 按钮在 390×844 视口外，在 1440×920 视口内。未知的框、不支持的堆叠顺序或未测量的子树都保留为明确的缺口。`click` 请求 DOM 激活，独立于指针命中。
 
 遍历上限为 4096 个元素、48 个地址段和 128 个控件。`omissions` 区分隐藏、惰性和未分配的内容、不可访问的框架、封闭根、不支持的控件、含糊的地址和超限。每个边界计一次，不枚举其内部。参见 [CLI 回归测试](../../crates/dui/tests/browserless_expand_cli/exploration/targets.rs)和[原生观察](../../fixtures/state-replay/targets-expected.json)。运行 `cargo test --locked -p dui --bin dui chromium::replay_reference::targets::native_targets -- --ignored --nocapture` 进行独立浏览器检查。移动焦点可能滚动裁剪祖先，因此先测命中。
+
+<a id="pointer-replay"></a>
+
+## 14. 指针捕获、拖放、触摸和视口变化
+
+按第 6 节准备后构建[手势客户端](../../fixtures/state-replay/pointer.ts)。[11 个操作](../../fixtures/state-replay/pointer.json)依次打开并关闭选项、在另一元素上释放捕获的指针、取消第二次按下、放置项目、触摸控件并滚动列表。调整窗口大小后，最后一个按钮变为可用。
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/pointer.html "$app/index.html"
+cp fixtures/state-replay/pointer.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/pointer.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/pointer.json \
+  --explore --explore-runs 1 --out "$run/pointer-graph.json"
+jq '.replays[0].trace.replay.steps[] | [.targetId,.gesture,.outcome,.motion]' "$run/pointer-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/pointer.json \
+  --replay "$run/pointer-graph.json" --replay-id r0 --out "$run/pointer-model.json"
+```
+
+在 390×844 和 1440×920 下，列表均从 0 滚动到 48 CSS 像素。窗口变为 640×720 后显示 `open close grab release grab cancel drop touch scroll resize done`。[CLI 回归测试](../../crates/dui/tests/browserless_expand_cli/exploration/pointer.rs)在全新重放中检查六个坐标点、20 个应用事件和可用操作。运行 `cargo test --locked -p dui --bin dui chromium::replay_reference::pointer::native_pointer -- --ignored --nocapture` 对照[原生观测](../../fixtures/state-replay/pointer-expected.json)。
+
+探索可根据直接监听器和活动指针提出 `hover`、`leave`、`press`、`release`、`cancel` 和 `touch`。拖动目的地、滚轮增量和窗口新尺寸来自输入计划。工作进程派发合成事件。此例只验证无数据的放置操作是否被接受。文件传输（#2152）、CSS 悬停绘制、设备连续运动、页面缩放和全部滚动位置的恢复（#315）仍未验证。窗口尺寸变化记录客户端及媒体查询可读取的大小，调整后的布局仍需验证。

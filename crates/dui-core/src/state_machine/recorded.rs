@@ -7,8 +7,8 @@ mod trace;
 use crate::action_replay::{ActionKind, ActionOutcome, ChoiceState, Stroke};
 use std::collections::BTreeMap;
 pub use trace::{
-    Action, Control, ControlKind, MAX_CONTROLS, MAX_REQUESTS, Observation as Facts, Request,
-    RequestOutcome, RequestSource, Trace,
+    Action, Control, ControlKind, GestureHint, MAX_CONTROLS, MAX_REQUESTS, Observation as Facts,
+    Request, RequestOutcome, RequestSource, Trace,
 };
 
 pub struct Choice {
@@ -23,6 +23,7 @@ pub fn choices(facts: &Facts) -> Vec<Choice> {
     let mut fields = Vec::new();
     let mut focus = Vec::new();
     let mut keys = Vec::new();
+    let mut gestures = Vec::new();
     for control in &facts.controls {
         let choice = |kind| {
             let blocked = if control.disabled {
@@ -43,12 +44,30 @@ pub fn choices(facts: &Facts) -> Vec<Choice> {
                     kind,
                     option_id: None,
                     stroke: None,
+                    gesture: None,
                     target_id: control.target_id.clone(),
                     scoped: control.scoped,
                 },
                 blocked,
             }
         };
+        for hint in &control.gestures {
+            let mut next = choice(ActionKind::Gesture);
+            next.action.gesture = Some(hint.gesture());
+            if next.blocked.is_none() {
+                next.blocked = match control.access.as_ref().map(|a| a.pointer) {
+                    Some(Access::Eligible) => None,
+                    Some(Access::Occluded) => Some("occluded"),
+                    Some(Access::Clipped) => Some("clipped"),
+                    Some(Access::Outside) => Some("outside"),
+                    Some(Access::PointerEvents) => Some("pointer-events"),
+                    Some(Access::Disabled) => Some("disabled"),
+                    Some(Access::Invisible) => Some("invisible"),
+                    Some(Access::Unknown) | None => Some("unknown-geometry"),
+                };
+            }
+            gestures.push(next);
+        }
         if control.focused && control.form_member && !control.scoped {
             let mut push = |key: &str, shift: bool| {
                 let mut next = choice(ActionKind::Key);
@@ -74,6 +93,7 @@ pub fn choices(facts: &Facts) -> Vec<Choice> {
             }
         }
         match control.kind {
+            ControlKind::Region => {}
             ControlKind::Button => {
                 buttons.push(choice(ActionKind::Click));
                 if !control.focused {
@@ -117,6 +137,7 @@ pub fn choices(facts: &Facts) -> Vec<Choice> {
     buttons.extend(fields);
     buttons.extend(focus);
     buttons.extend(keys);
+    buttons.extend(gestures);
     buttons
 }
 
@@ -125,6 +146,13 @@ fn label(action: &Action) -> String {
         ActionKind::Click => "click",
         ActionKind::Focus => "focus",
         ActionKind::Input => "input",
+        ActionKind::Gesture => {
+            return action
+                .gesture
+                .as_ref()
+                .map(|g| g.describe(&action.target_id))
+                .unwrap_or_default();
+        }
         ActionKind::Key => {
             return format!(
                 "key {} {}",
@@ -159,6 +187,7 @@ fn selections(facts: &Facts, origin: &str) -> Vec<Selection> {
         }
         let kind = match control.kind {
             ControlKind::Button => "button",
+            ControlKind::Region => "region",
             ControlKind::Text => "text",
             ControlKind::Choice => match &control.selection {
                 Some(ChoiceState::Checkbox { .. }) => "checkbox",
@@ -303,6 +332,7 @@ pub fn replay(
             }
             ActionOutcome::Disabled => Err(Gap::Disabled),
             ActionOutcome::Unvisited => Err(Gap::Unvisited),
+            ActionOutcome::Missed => Err(Gap::Failed("missed".into())),
             ActionOutcome::NotFocused => Err(Gap::Failed("notFocused".into())),
             ActionOutcome::Missing => Err(Gap::Failed("missing".into())),
             ActionOutcome::Ambiguous => Err(Gap::Failed("ambiguous".into())),

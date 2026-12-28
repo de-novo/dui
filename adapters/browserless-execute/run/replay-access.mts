@@ -15,6 +15,11 @@ const accessNames = new Map([
   [dom.TARGET_UNKNOWN, "unknown"],
 ]);
 
+export function accessCode(name: string | undefined) {
+  for (const [code, label] of accessNames) if (label === name) return code;
+  return dom.TARGET_UNKNOWN;
+}
+
 type Style = (node: Element) => CSSStyleDeclaration;
 export function invisible(
   node: Element,

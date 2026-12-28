@@ -1,5 +1,5 @@
 // The menu that iOS 26 opens over a text or a selection, from the pictures of a simulated iPhone.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { apart } from "./shared.mjs";
 import { floats, rim } from "./sheets.mjs";
 

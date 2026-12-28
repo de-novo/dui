@@ -40,11 +40,11 @@ fn resolve_desktop_binary() -> Option<std::path::PathBuf> {
     None
 }
 
-/// `dui desktop --server ORIGIN`: which saved run the developer's running server is for. The
-/// window takes every other argument.
+/// The archive and the execution mode of a desktop window.
 #[derive(Default)]
 struct Followed {
     server: Option<Url>,
+    static_only: bool,
     home: Option<PathBuf>,
     run: Option<String>,
     project: Option<String>,
@@ -57,6 +57,10 @@ impl Followed {
         let mut window = Vec::new();
         let mut arguments = Arguments::new(tail);
         while let Some(argument) = arguments.next() {
+            if argument == "--no-execute" {
+                followed.static_only = true;
+                continue;
+            }
             if argument == "--server" {
                 let origin = served_page::local_origin(arguments.text("--server")?)
                     .map_err(|reason| failure(2, &format!("invalid --server: {reason}")))?;
@@ -77,7 +81,28 @@ impl Followed {
                 followed.project = Some(value("--project")?.to_string_lossy().into_owned());
             }
         }
+        if followed.static_only && followed.server.is_some() {
+            return Err(failure(
+                2,
+                "--server requires execution and cannot be used with --no-execute",
+            ));
+        }
         Ok((followed, window))
+    }
+
+    /// An unavailable local build must never prevent the static window from opening.
+    fn execution_run(&self) -> Result<Option<PathBuf>, Failure> {
+        if self.static_only {
+            return Ok(None);
+        }
+        if self.server.is_some() {
+            return self.run_dir().map(Some);
+        }
+        Ok(self
+            .run_dir()
+            .ok()
+            .and_then(|dir| dir.canonicalize().ok())
+            .filter(|dir| viewer::built_run(dir, self.home.as_deref())))
     }
 
     /// The newest saved run that the arguments name.
@@ -115,15 +140,32 @@ fn run_id(run_dir: &Path) -> String {
     name.to_string_lossy().into_owned()
 }
 
+/// The optional local executor may be unavailable. An explicit server
+/// request, on the other hand, cannot be satisfied by a static window.
+fn live_address(
+    requested: bool,
+    result: Result<String, String>,
+) -> Result<Option<String>, Failure> {
+    match result {
+        Ok(address) => Ok(Some(address)),
+        Err(reason) if requested => Err(failure(3, &reason)),
+        Err(reason) => {
+            eprintln!("Local execution unavailable. Showing the saved preview. {reason}");
+            Ok(None)
+        }
+    }
+}
+
 pub(super) fn launch_desktop(tail: &[OsString]) -> Reply {
     let (followed, mut arguments) = Followed::parse(tail)?;
-    if let Some(server) = &followed.server {
-        let run_dir = followed.run_dir()?;
+    if let Some(run_dir) = followed.execution_run()? {
         let run = run_id(&run_dir);
-        let live =
-            viewer::follow_beside(run_dir, server.clone()).map_err(|reason| failure(3, &reason))?;
-        // The last `--run` counts, and this is the whole id.
-        arguments.extend(["--run".into(), run.into(), "--live".into(), live.into()]);
+        let requested = followed.server.is_some();
+        let result = viewer::follow_beside(run_dir, followed.server, followed.home);
+        if let Some(live) = live_address(requested, result)? {
+            // The last `--run` counts, and this is the whole id.
+            arguments.extend(["--run".into(), run.into(), "--live".into(), live.into()]);
+        }
     }
     let mut cmd = if let Some(bin) = resolve_desktop_binary() {
         Command::new(bin)
@@ -169,6 +211,19 @@ pub(super) fn launch_desktop(tail: &[OsString]) -> Reply {
 mod tests {
     use super::*;
 
+    #[test]
+    fn desktop_static_only_does_not_follow_a_server_or_a_saved_build() {
+        let (opt, window) = followed("--no-execute --run r1");
+        assert!(opt.execution_run().expect("static only").is_none());
+        assert_eq!(window, ["--run", "r1"]);
+        for args in [
+            ["--no-execute", "--server", "http://localhost:5173"],
+            ["--server", "http://localhost:5173", "--no-execute"],
+        ] {
+            assert!(Followed::parse(&args.map(OsString::from)).is_err());
+        }
+    }
+
     fn followed(line: &str) -> (Followed, Vec<OsString>) {
         let arguments: Vec<OsString> = line.split_whitespace().map(Into::into).collect();
         Followed::parse(&arguments).expect("arguments")
@@ -188,6 +243,65 @@ mod tests {
             Followed::parse(&elsewhere).err().map(|error| error.0),
             Some(2)
         );
+    }
+
+    #[test]
+    fn only_implicit_execution_can_fall_back_when_loopback_is_unavailable() {
+        let failed = || Err("no loopback listener".to_owned());
+        assert_eq!(live_address(false, failed()).expect("preview"), None);
+        assert_eq!(live_address(true, failed()).expect_err("requested").0, 3);
+        assert_eq!(
+            live_address(false, Ok("local".into()))
+                .expect("address")
+                .as_deref(),
+            Some("local")
+        );
+    }
+
+    #[test]
+    fn the_desktop_uses_only_the_selected_archive_home_for_local_execution() {
+        use dui_core::model::ProjectId;
+        let temp = tempfile::tempdir().expect("home");
+        let home = temp.path().canonicalize().expect("home");
+        let project = home.join("app");
+        fs::create_dir(&project).expect("project");
+        let id =
+            ProjectId::from_primary_root_bytes(project.to_str().expect("project path").as_bytes());
+        let folder = home.join("projects").join(id.as_str());
+        let run = folder.join("runs/1-a");
+        fs::create_dir_all(&run).expect("run directory");
+        fs::write(folder.join("project.json"), r#"{"name":"app"}"#).expect("project");
+        fs::write(run.join("graph.json"), "{}").expect("graph");
+        fs::write(
+            run.join("source-model.json"),
+            r#"{"extractor":{"name":"dui-lang-html"}}"#,
+        )
+        .expect("model");
+        let meta = json!({"id":"1-a", "projectId":id, "projectRoot":project, "app":""});
+        fs::write(run.join("snapshot.json"), meta.to_string()).expect("snapshot");
+        let selected = Followed {
+            home: Some(home.clone()),
+            ..Default::default()
+        };
+        assert_eq!(selected.execution_run().expect("local"), Some(run.clone()));
+        #[cfg(unix)]
+        {
+            let link = home.join("alias");
+            std::os::unix::fs::symlink(&home, &link).expect("link");
+            let through_link = Followed {
+                home: Some(link),
+                ..Default::default()
+            };
+            assert_eq!(
+                through_link.execution_run().expect("linked home"),
+                Some(run.clone())
+            );
+        }
+        assert!(!viewer::built_run(&run, Some(&project)));
+        let mismatched =
+            json!({"id":"1-a", "projectId":id, "projectRoot":project, "worktree":home, "app":""});
+        fs::write(run.join("snapshot.json"), mismatched.to_string()).expect("snapshot");
+        assert!(selected.execution_run().expect("detached").is_none());
     }
 
     #[test]

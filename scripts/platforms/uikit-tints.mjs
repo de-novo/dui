@@ -14,7 +14,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { compact, record, swiftSources } from "./appkit-controls.mjs";
-import { changed } from "./look-tints.mjs";
+import { changed } from "../../target/look-tools/look-facts.cjs";
 import { build, toolchain } from "./uikit-controls.mjs";
 import { measuredFiles, table } from "./uikit-look.mjs";
 import { drawn as drawnOnPhone, phoneHost } from "./uikit-phone.mjs";

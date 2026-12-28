@@ -1,7 +1,7 @@
 // The navigation bar and the toolbar of iOS 26: a title and buttons on capsules of glass. The
 // places are UIKit's answers for the capsules, pictures and labels; the colors come from the
 // host's pictures.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { chevron, sideChevron } from "../shapes.mjs";
 import { font, glassEdge, pair, placed, type, unmeasured } from "./shared.mjs";
 

@@ -66,7 +66,7 @@ VIEW
       --port PORT | --no-open | --no-execute
                                            Bind port / skip browser / keep cards static
   dui serve [RUN_DIR...] [OPTIONS]        Same as `dui open --no-open`
-  dui desktop [ARGS...]                   Open native GPUI desktop viewer (--theme, --lang)
+  dui desktop [ARGS...]                   Open native GPUI desktop viewer (--theme, --lang, --no-execute)
       --server ORIGIN                      Follow the project's running local server, as `dui open`
 
 DIFF & QUALITY

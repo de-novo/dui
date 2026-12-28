@@ -5,6 +5,8 @@
 
 use super::protocol::protocol;
 
+#[path = "document/gesture.rs"]
+pub mod gesture;
 #[path = "document/handlers.rs"]
 pub mod handlers;
 #[path = "document/keyboard.rs"]
@@ -29,6 +31,10 @@ protocol! {
     REPLAY_MISSING = 6, REPLAY_AMBIGUOUS = 7, REPLAY_UNSUPPORTED = 8,
     REPLAY_SELECT = 9, REPLAY_DESELECT = 10, REPLAY_KEEP = 11, REPLAY_MAX_OPTIONS = 128,
     REPLAY_KEY = 12, REPLAY_NOT_FOCUSED = 13, REPLAY_MAX_KEY_EVENTS = 64,
+    REPLAY_GESTURE = 14, REPLAY_MISSED = 15,
+    GESTURE_HOVER = 1, GESTURE_LEAVE = 2, GESTURE_PRESS = 3, GESTURE_RELEASE = 4,
+    GESTURE_CANCEL = 5, GESTURE_DRAG = 6, GESTURE_TOUCH = 7, GESTURE_SCROLL = 8,
+    GESTURE_RESIZE = 9, GESTURE_EVENTS = 32,
     KEY_CANCELLED = 0, KEY_PRESS = 1, KEY_TRAVERSE = 2, KEY_ACTIVATE = 3,
     KEY_ARM = 4, KEY_IMPLICIT = 5, KEY_NONE = 6, KEY_UNSUPPORTED = 7,
     KEY_DOWN = 0, KEY_PRESSED = 1, KEY_UP = 2,

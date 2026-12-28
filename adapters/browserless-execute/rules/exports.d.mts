@@ -132,6 +132,26 @@ export interface Rules {
   dui_font_text(): number;
   dui_font_urange(cssom: boolean): number;
   dui_form_data(operation: number, fact: number, length: number): number;
+  dui_gesture_check(
+    kind: number,
+    source: number,
+    destination: number,
+    down: boolean,
+    hovered: boolean,
+    draggable: boolean,
+    root: boolean,
+  ): number;
+  dui_gesture_coordinate(from: number, to: number, index: number, moves: number): number;
+  dui_gesture_event(
+    kind: number,
+    index: number,
+    capture: boolean,
+    same: boolean,
+    prevented: boolean,
+    accept: boolean,
+    moves: number,
+  ): number;
+  dui_gesture_units(): number;
   dui_image_bytes(length: number): number;
   dui_image_header(local: boolean, density: number): number;
   dui_image_result(): number;

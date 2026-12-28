@@ -1,5 +1,5 @@
 // A split view: the column of the sidebar, the page and the inspector.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { sharedGlass } from "./bars.mjs";
 import { placed, unmeasured } from "./shared.mjs";
 

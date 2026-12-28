@@ -37,7 +37,11 @@ impl ScreenSource {
     }
 
     /// The execution of `screen`, against the model that the source has now.
-    pub(super) fn work(&self, screen: &str, frame: &Frame) -> Result<ExecutionWork, String> {
+    pub(in crate::viewer) fn work(
+        &self,
+        screen: &str,
+        frame: &Frame,
+    ) -> Result<ExecutionWork, String> {
         let (revision, model, source_edit_ns) = self
             .session
             .execution_snapshot()

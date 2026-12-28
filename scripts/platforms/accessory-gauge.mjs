@@ -1,6 +1,6 @@
 // The accessory gauges of SwiftUI (GaugeStyle.accessoryLinear, accessoryCircular and their
 // capacity styles), which iOS and macOS draw with the same shapes. The hosts of both measured them.
-import { round } from "./look-facts.mjs";
+import { round } from "../../target/look-tools/look-facts.cjs";
 
 const LINEAR = "accessory-linear";
 const CAPACITY = "accessory-linear-capacity";

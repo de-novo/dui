@@ -4,7 +4,7 @@
 // of a UIKit controller covers the whole sheet (`full`), a view of SwiftUI stands in the middle of
 // what the home indicator leaves free. The glass behind it is drawn apart, at its own size, because
 // iOS does not make the light in its edge thinner.
-import { channels, round } from "../look-facts.mjs";
+import { channels, round } from "../../../target/look-tools/look-facts.cjs";
 import { apart, byte, film, veil } from "./shared.mjs";
 import { SHEET, sheetCorners } from "./sheets.mjs";
 

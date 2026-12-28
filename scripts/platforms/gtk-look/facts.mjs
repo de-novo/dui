@@ -2,7 +2,7 @@
 // color the way the table does (`$text/0.1`, `#ffffff/0.1 over $accent`) and names the place in
 // a picture that shows it; a color that the picture does not show is an error, so the table
 // cannot drift from what GTK drew.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { nodesOf } from "./probes.mjs";
 
 const SCHEMES = ["light", "dark"];

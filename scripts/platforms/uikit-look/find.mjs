@@ -1,6 +1,6 @@
 // The bar of UIFindInteraction over a text: a button that ends the search, the field on glass
 // with its magnifier, and the arrows to the words before and after.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { chevron, cross, disc, magnifier } from "../shapes.mjs";
 import { font, glassEdge, ink, label, placed, tinted, type, unmeasured } from "./shared.mjs";
 

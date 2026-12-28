@@ -11,6 +11,7 @@ fn sample() -> Trace {
         controls: vec![Control {
             scoped: false,
             access: None,
+            gestures: Default::default(),
             form_member: false,
             selection: None,
             target_id: "note".into(),
@@ -31,8 +32,10 @@ fn sample() -> Trace {
     let step = ReplayStep {
         click_target: None,
         keyboard: None,
+        motion: None,
         scoped: false,
         stroke: None,
+        gesture: None,
         selection: None,
         option_id: None,
         kind: ActionKind::Focus,
@@ -66,6 +69,7 @@ fn simultaneous_selections_reference_the_same_observation() {
     trace.pages[1].controls.push(Control {
         scoped: false,
         access: None,
+        gestures: Default::default(),
         form_member: false,
         selection: None,
         target_id: "submit".into(),

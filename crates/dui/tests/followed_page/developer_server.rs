@@ -223,19 +223,29 @@ impl Viewer {
     pub fn open_using(server: &Server, script: &str, executable: &Path) -> Self {
         server.give("/", Some(PAGE.to_owned()));
         server.save(Some(script.to_owned()));
-        Self::over_using(
-            executable,
-            server,
-            &[("index.html", PAGE), ("main.js", script), ("main.ts", "")],
-        )
+        let files = [("index.html", PAGE), ("main.js", script), ("main.ts", "")];
+        Self::serve(Self::project(&files), Some(server), &[], false, executable)
     }
 
     /// Follows `server` over a run of a project with these `files`.
     pub fn over(server: &Server, files: &[(&str, &str)]) -> Self {
-        Self::over_using(Path::new(env!("CARGO_BIN_EXE_dui")), server, files)
+        Self::mapped(Some(server), files, &[])
     }
 
-    fn over_using(executable: &Path, server: &Server, files: &[(&str, &str)]) -> Self {
+    fn mapped(server: Option<&Server>, files: &[(&str, &str)], options: &[&str]) -> Self {
+        Self::mapped_at(server, files, options, false)
+    }
+
+    fn mapped_at(
+        server: Option<&Server>,
+        files: &[(&str, &str)],
+        options: &[&str],
+        detached: bool,
+    ) -> Self {
+        Self::from_project(Self::project(files), server, options, detached)
+    }
+
+    fn project(files: &[(&str, &str)]) -> tempfile::TempDir {
         let directory = tempfile::tempdir().expect("directory");
         let root = directory.path();
         let project = root.join("project");
@@ -251,6 +261,33 @@ impl Viewer {
             .args(["init", "--quiet"])
             .status();
         assert!(repository.expect("git").success());
+        directory
+    }
+
+    fn from_project(
+        directory: tempfile::TempDir,
+        server: Option<&Server>,
+        options: &[&str],
+        detached: bool,
+    ) -> Self {
+        Self::serve(
+            directory,
+            server,
+            options,
+            detached,
+            Path::new(env!("CARGO_BIN_EXE_dui")),
+        )
+    }
+
+    fn serve(
+        directory: tempfile::TempDir,
+        server: Option<&Server>,
+        options: &[&str],
+        detached: bool,
+        executable: &Path,
+    ) -> Self {
+        let root = directory.path();
+        let project = root.join("project");
         let web = root.join("web");
         fs::create_dir_all(&web).expect("viewer");
         fs::write(web.join("index.html"), "viewer").expect("viewer");
@@ -261,14 +298,22 @@ impl Viewer {
             .output()
             .expect("dui map");
         let mapped: Value = serde_json::from_slice(&mapped.stdout).expect("report of dui map");
-        let run = mapped["output"].as_str().expect("run").to_owned();
+        let mut run = mapped["output"].as_str().expect("run").to_owned();
+        if detached {
+            let path = root.join("removed-from-the-archive");
+            fs::rename(&run, &path).expect("detach the saved run");
+            run = path.to_str().expect("path").to_owned();
+        }
 
-        let mut process = dui_from(root, executable)
+        let mut command = dui_from(root, executable);
+        command
             .env("DUI_GPUI_WEB_DIR", &web)
-            .args(["serve", &run, "--port", "0", "--server", &server.start()])
-            .stdout(Stdio::piped())
-            .spawn()
-            .expect("dui serve");
+            .args(["serve", &run, "--port", "0"])
+            .args(options);
+        if let Some(server) = server {
+            command.args(["--server", &server.start()]);
+        }
+        let mut process = command.stdout(Stdio::piped()).spawn().expect("dui serve");
         let mut address = String::new();
         BufReader::new(process.stdout.take().expect("stdout"))
             .read_line(&mut address)
@@ -440,3 +485,5 @@ pub fn next(viewer: &Viewer, what: &str, last: &Card) -> Card {
 pub fn is_current(card: &Card) -> bool {
     card.condition == "current"
 }
+
+mod built;

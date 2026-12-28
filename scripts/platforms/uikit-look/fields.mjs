@@ -1,6 +1,6 @@
 // Text fields. The words start where UIKit's `textRect(forBounds:)` puts them; the fill, the
 // border and the corner come from the host's pictures.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { cornerAt, selectable, text, tinted, unmeasured } from "./shared.mjs";
 
 /// The padding at each end that puts the words in UIKit's text rect, inside a border of

@@ -157,6 +157,18 @@ impl DuiDesktopView {
         let (live, name) = self.live_screen(run, screen, self.card_viewport_width(screen))?;
         live.screens.settled(&name)
     }
+
+    /// A local build can finish at a labelled static preview without ever
+    /// publishing a numbered picture.
+    pub fn built_preview_only(&self) -> bool {
+        let (Some(run), Some(screen)) = (self.active_run(), self.active_screen()) else {
+            return false;
+        };
+        self.live_screen(run, screen, self.card_viewport_width(screen))
+            .is_some_and(|(live, name)| {
+                live.entry.built_execution && live.screens.preview_only(&name)
+            })
+    }
 }
 
 impl LiveView for DuiDesktopView {
@@ -170,6 +182,8 @@ impl LiveView for DuiDesktopView {
         let width = self.card_viewport_width(screen);
         Some(LiveQuery {
             entry: live.entry.clone(),
+            state: None,
+            selection: 0,
             viewport: (width, viewport_height(width)),
             screen: model_name(self.run_models.get(&run.id)?, screen)?,
         })
@@ -183,7 +197,13 @@ impl LiveView for DuiDesktopView {
 
     fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>) {
         if let Some((live, _)) = self.live_at_its_size() {
-            live.screens.hear(news);
+            if live.entry.built_execution {
+                live.screens.hear_built(news, |screen| {
+                    live.pictures.remove(screen);
+                });
+            } else {
+                live.screens.hear(news);
+            }
             cx.notify();
         }
     }
@@ -339,6 +359,10 @@ mod tests {
     }
 
     fn follow(answers: impl Into<VecDeque<Value>>) -> Followed {
+        follow_with_build(answers, false)
+    }
+
+    fn follow_with_build(answers: impl Into<VecDeque<Value>>, built_execution: bool) -> Followed {
         let home = tempfile::tempdir().expect("home");
         let mut cx = snapshot::undrawn_app();
         let opts = LaunchOptions {
@@ -352,7 +376,8 @@ mod tests {
             asked: Rc::default(),
             loaded: Rc::default(),
         };
-        let runs = json!([{"key": "k", "version": "run-1", "followsServer": true}]);
+        let runs = json!([{"key": "k", "version": "run-1", "followsServer": true,
+            "builtExecution": built_execution}]);
         let mut runs = ProjectManifest::from_value(&runs).expect("runs").projects;
         let source = script.clone();
         cx.update_window(handle, |_, window, cx| {
@@ -394,6 +419,82 @@ mod tests {
         })
     }
 
+    fn has_home_card(followed: &mut Followed) -> bool {
+        followed.cx.read_entity(&followed.view, |view, _| {
+            let live = view.live.as_ref().expect("following");
+            live.pictures
+                .get("screen-home")
+                .is_some_and(|picture| picture.cards.contains_key(&800))
+        })
+    }
+
+    #[test]
+    fn a_detached_build_loses_the_last_number_even_if_the_archive_is_current() {
+        let mut followed = follow_with_build(
+            [json!({"revision": 1, "screens": [{
+                "screen": "screen-home", "condition": "current",
+                "picture": {"number": 1, "modelRevision": 1, "times": {}}
+            }]})],
+            true,
+        );
+        assert_eq!(report(&mut followed)[0]["number"], 1);
+        assert!(has_home_card(&mut followed));
+        followed.hear(json!({"revision": 2, "screens": [{
+            "screen": "screen-home", "condition": "current"
+        }]}));
+        let status = report(&mut followed);
+        assert!(status[0]["number"].is_null(), "{status}");
+        assert_eq!(status[0]["condition"], "failed");
+        assert!(!has_home_card(&mut followed));
+    }
+
+    #[test]
+    fn a_local_build_returns_to_the_saved_preview_until_the_next_picture() {
+        let current = |revision: u64, number: u64| {
+            json!({"revision": revision, "screens": [{
+                "screen": "screen-home", "condition": "current",
+                "picture": {"number": number, "modelRevision": revision, "times": {}},
+            }]})
+        };
+        for condition in ["unbuilt", "failed"] {
+            let mut followed = follow_with_build([current(1, 1)], true);
+            assert_eq!(report(&mut followed)[0]["number"], 1);
+            assert!(has_home_card(&mut followed));
+
+            followed.hear(json!({"revision": 2, "screens": [{
+                "screen": "screen-home", "condition": condition, "reason": "missing bracket",
+            }]}));
+            let status = report(&mut followed);
+            assert_eq!(status[0]["condition"], condition);
+            assert_eq!(status[0]["reason"], "missing bracket");
+            assert!(status[0]["number"].is_null(), "{status}");
+            assert!(!has_home_card(&mut followed));
+            followed.cx.read_entity(&followed.view, |view, _| {
+                assert_eq!(view.settled_picture(), None);
+                assert!(view.built_preview_only());
+            });
+            followed
+                .cx
+                .update_window(followed.handle, |_, window, cx| {
+                    window.render_frame(cx);
+                    assert!(window.elements().iter().any(|element| {
+                        element
+                            .value()
+                            .or(element.label())
+                            .is_some_and(|s| s.to_string() == "missing bracket")
+                    }));
+                })
+                .expect("preview frame");
+
+            followed.hear(current(3, 2));
+            assert_eq!(*followed.script.loaded.borrow(), ["1", "2"]);
+            let recovered = report(&mut followed);
+            assert_eq!(recovered[0]["condition"], "current");
+            assert_eq!(recovered[0]["number"], 2);
+            assert!(has_home_card(&mut followed));
+        }
+    }
+
     #[test]
     fn a_save_takes_the_place_of_the_archived_picture_and_an_error_leaves_it() {
         let mut followed = follow([
@@ -409,6 +510,12 @@ mod tests {
             .read_entity(&followed.view, |view, _| view.live_report());
         assert_eq!(report[0]["number"], 1, "{report}");
         assert_eq!(report[0]["condition"], "failed");
+        assert!(has_home_card(&mut followed));
+        assert!(
+            !followed
+                .cx
+                .read_entity(&followed.view, |view, _| view.built_preview_only())
+        );
         let seen = followed
             .cx
             .update_window(followed.handle, |_, window, cx| {

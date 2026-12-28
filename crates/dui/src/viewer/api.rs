@@ -2,7 +2,7 @@
 
 mod archive;
 mod audit;
-mod built;
+pub(super) mod built;
 mod comments;
 mod diff;
 mod glyph_fonts;

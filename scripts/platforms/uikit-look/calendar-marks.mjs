@@ -1,6 +1,6 @@
 // What UICalendarView draws at its days besides their numbers: the ground of a chosen week, the
 // days of the months around it, and the decorations the application puts under a day.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { cornerAt, font, ink, label, opacity, seeThrough, seen, steadyTint, unmeasured } from "./shared.mjs";
 
 const WEEK = "calendar.week";

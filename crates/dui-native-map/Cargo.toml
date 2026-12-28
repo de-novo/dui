@@ -13,3 +13,7 @@ serde_json = { workspace = true, features = ["float_roundtrip"] }
 [[example]]
 name = "native-map-tools"
 crate-type = ["cdylib"]
+
+[[example]]
+name = "look-tools"
+crate-type = ["cdylib"]

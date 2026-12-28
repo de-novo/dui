@@ -1,5 +1,5 @@
 // The area of several lines of text, which UIKit draws without an edge of its own.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { selectable } from "./shared.mjs";
 
 /// The words of a text view are Helvetica until the app gives a font; the editor of SwiftUI

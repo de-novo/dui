@@ -1,6 +1,6 @@
 // The empty state of UIContentUnavailableView: its parts stacked in the middle of the view. The
 // spaces are those between the frames UIKit gives the picture, the texts and the buttons.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { label, text, type } from "./shared.mjs";
 
 const end = ({ y, height }) => y + height;
