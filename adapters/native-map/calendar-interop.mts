@@ -4,11 +4,11 @@ export const prepare = (calendar: string, value: unknown) => call({ calendar, va
 export const instant = (date?: Date) => date?.getTime();
 export const yearOf = (date?: Date) => date?.getUTCFullYear();
 
-// Intl formatters own ICU data in V8. Reuse an explicit UTC formatter
+// Intl formatters own ICU data in V8. Reuse an explicitly zoned formatter
 // across calls. Leave the local zone and dynamic locale lists to Intl.
 const writers = new Map<string, Intl.DateTimeFormat>();
-export function utcWriter(locale: string, options: Intl.DateTimeFormatOptions = {}) {
-  if (typeof locale !== "string" || options.timeZone !== "UTC")
+export function zonedWriter(locale: string, options: Intl.DateTimeFormatOptions = {}) {
+  if (typeof locale !== "string" || typeof options.timeZone !== "string")
     return new Intl.DateTimeFormat(locale, options);
   // The rule options are plain data. Skip anything that could have
   // custom coercion or lose its value during serialization.
@@ -78,7 +78,7 @@ type Weekdays = { letters?: Record<string, number>; weekday?: string; upper?: bo
 export function weekdayNames(start: number, locale: string, { letters, weekday, upper }: Weekdays = {}) {
   const language = new Intl.Locale(locale).language;
   const plan = prepare("weekdays", { start, language, letters, weekday });
-  const writer = utcWriter(locale, { weekday: plan.weekday, timeZone: "UTC" });
+  const writer = zonedWriter(locale, { weekday: plan.weekday, timeZone: "UTC" });
   return plan.dates.map((time: number) => {
     const word = writer.format(time).slice(0, plan.count);
     return upper ? word.toLocaleUpperCase(locale) : word;

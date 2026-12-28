@@ -2,7 +2,7 @@
 // native-map Wasm module. Rust supplies every input and checks every reply.
 import { readFileSync } from "node:fs";
 import { calendarFacts, calendarOf, isCalendarValue } from "./calendar-values.mjs";
-import { closedDays, dateIn, dateOf, secondsOf, yearsOf } from "./calendar-host.mjs";
+import { closedDays, dateIn, dateOf, secondsOf, yearsOf } from "./calendar-host.mts";
 import { daysAround, daysOf, decorationsOf, following, weekOf, weekStartOf, weekdayNames } from "./calendar-interop.mts";
 import { numbersAround, wheelsOf } from "./wheel-rows.mjs";
 import { controlTree } from "./controls.mjs";

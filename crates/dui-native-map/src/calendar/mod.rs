@@ -7,6 +7,7 @@ mod display;
 mod grid;
 mod locale;
 mod presentation;
+mod source;
 mod values;
 mod wheels;
 
@@ -20,6 +21,12 @@ pub enum Action {
     Weekdays,
     WeekStart,
     EnteredDate,
+    DateInput,
+    EnteredTexts,
+    ClockRequest,
+    ClockText,
+    EntryRequest,
+
     WheelRules,
     Following,
     Scalar,
@@ -52,6 +59,12 @@ impl Action {
             Self::Weekdays => locale::weekdays(v),
             Self::WeekStart => Some(num(v.number()? % 7.)),
             Self::EnteredDate => locale::entered(v),
+            Self::DateInput => source::input(v),
+            Self::EnteredTexts => source::entered_texts(v),
+            Self::ClockRequest => source::clock_request(v),
+            Self::ClockText => source::clock_text(v),
+            Self::EntryRequest => source::entry_request(v),
+
             Self::WheelRules => wheels::rules(v),
             Self::Following => grid::following(v),
             Self::Scalar => values::read(v),
