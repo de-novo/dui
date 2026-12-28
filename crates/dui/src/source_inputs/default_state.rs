@@ -293,14 +293,7 @@ pub(super) fn add_measured_defaults(
             "default state: first-render measured value proven from project source at {}",
             location_label(&slot.location)
         );
-        if let Some(slots) = object_entry(state, "slots") {
-            slots.entry(&slot.id).or_insert(value);
-        }
-        if let Some(provenance) = object_entry(state, "provenance")
-            .and_then(|provenance| object_entry(provenance, "slots"))
-        {
-            provenance.entry(&slot.id).or_insert_with(|| json!(text));
-        }
+        fill_default(state, "slots", &slot.id, &value, Some(&json!(text)));
     }
 }
 
@@ -326,46 +319,41 @@ fn object_entry<'a>(
         .as_object_mut()
 }
 
-fn merge_state_generated(generated: &mut Value, configured: &Value) {
-    let Some(generated_states) = generated
-        .get_mut("states")
-        .and_then(Value::as_object_mut)
-        .and_then(|states| states.get_mut("default"))
-        .and_then(Value::as_object_mut)
-    else {
+/// A project-supplied value and its provenance always belong together. An
+/// explicit null is just as authoritative as a non-empty value.
+fn fill_default(
+    state: &mut Map<String, Value>,
+    field: &str,
+    key: &str,
+    value: &Value,
+    source: Option<&Value>,
+) {
+    let Some(values) = object_entry(state, field) else {
         return;
     };
-    let Some(configured_state) = configured
-        .get("states")
-        .and_then(Value::as_object)
-        .and_then(|states| states.get("default"))
-        .and_then(Value::as_object)
-    else {
+    let serde_json::map::Entry::Vacant(entry) = values.entry(key) else {
+        return;
+    };
+    entry.insert(value.clone());
+    if let Some(source) = source
+        && let Some(provenance) =
+            object_entry(state, "provenance").and_then(|origins| object_entry(origins, field))
+    {
+        provenance.insert(key.to_owned(), source.clone());
+    }
+}
+
+fn fill_first_visit(declared: &mut Value, first: &Value) {
+    let Some(state) = declared.as_object_mut() else {
         return;
     };
     for field in ["slots", "expressions"] {
-        let Some(configured_values) = configured_state.get(field).and_then(Value::as_object) else {
+        let Some(values) = first[field].as_object() else {
             continue;
         };
-        let generated_values = generated_states
-            .entry(field)
-            .or_insert_with(|| Value::Object(Map::new()));
-        let Some(generated_values) = generated_values.as_object_mut() else {
-            continue;
-        };
-        let overridden = configured_values.keys().cloned().collect::<Vec<_>>();
-        for (key, value) in configured_values {
-            generated_values.insert(key.clone(), value.clone());
-        }
-        if let Some(provenance) = generated_states
-            .get_mut("provenance")
-            .and_then(Value::as_object_mut)
-            .and_then(|p| p.get_mut(field))
-            .and_then(Value::as_object_mut)
-        {
-            for key in overridden {
-                provenance.remove(&key);
-            }
+        for (key, value) in values {
+            let source = first["provenance"][field].get(key);
+            fill_default(state, field, key, value, source);
         }
     }
 }
@@ -374,22 +362,24 @@ pub(super) fn with_generated_default(
     configured: Option<Value>,
     generated: Option<Value>,
 ) -> Option<Value> {
-    let Some(mut generated) = generated else {
+    let Some(generated) = generated else {
         return configured;
     };
     let Some(mut configured) = configured else {
         return Some(generated);
     };
-    merge_state_generated(&mut generated, &configured);
-    if let (Some(configured_states), Some(generated_states)) = (
+    if let (Some(states), Some(generated_states)) = (
         configured.get_mut("states").and_then(Value::as_object_mut),
-        generated.get_mut("states").and_then(Value::as_object_mut),
+        generated.get("states").and_then(Value::as_object),
     ) {
-        for (name, state) in generated_states {
-            if name == "default" {
-                configured_states.insert(name.clone(), state.clone());
+        for (name, first) in generated_states {
+            if name == "default"
+                && let Some(declared) = states.get_mut(name)
+            {
+                // Preserve the project's execution plan, responses and environment.
+                fill_first_visit(declared, first);
             } else {
-                configured_states.entry(name).or_insert(state.clone());
+                states.entry(name).or_insert_with(|| first.clone());
             }
         }
     }
@@ -404,6 +394,30 @@ mod tests {
     use crate::source_inputs::configured_with_root;
     use dui_core::source_model::SourceModel;
     use serde_json::{Value, json};
+
+    #[test]
+    fn first_visit_only_fills_missing_values_and_their_origins() {
+        let generated = json!({"states":{"default":{
+            "slots":{"a":1,"b":2,"c":3}, "expressions":{"code":true},
+            "provenance":{"slots":{"a":"source a","b":"source b","c":"source c"},"expressions":{"code":"source code"}}
+        }}});
+        let declared = json!({"defaultState":"ready", "states":{
+            "ready":{"slots":{"a":42}},
+            "default":{
+                "slots":{"a":null,"b":false},"expressions":{"code":false},
+                "environment":{"language":"ko"},"textSelection":{"start":{"node":"n","offset":0},"end":{"node":"n","offset":2}},
+                "execution":{"resources":{"/items":{"body":[]}}},
+                "provenance":{"slots":{"b":"fixture"},"execution":{"resources":{"/items":"catalog"}}}
+            }
+        }});
+        let mut expected = declared.clone();
+        expected["states"]["default"]["slots"]["c"] = json!(3);
+        expected["states"]["default"]["provenance"]["slots"]["c"] = json!("source c");
+        assert_eq!(
+            super::with_generated_default(Some(declared), Some(generated)),
+            Some(expected)
+        );
+    }
 
     #[test]
     fn proven_first_visit_snapshots_enter_only_the_default_layer() {
