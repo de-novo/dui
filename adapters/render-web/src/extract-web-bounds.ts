@@ -1,42 +1,40 @@
-#!/usr/bin/env node
-// Extracts web reference bounds by data-dui-node id from an HTML page produced by render-model.js.
-import fs from "node:fs";
-import { resolve } from "node:path";
+// Host binding for the opt-in Rust platform-bounds diagnostic. Both pageHtml
+// and ChromeCdp are Node APIs. Only the page can read DOM client rectangles.
+import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { ChromeCdp } from "./chrome.js";
+import { pageHtml, resolvedRenderColorScheme } from "./render-page.js";
+import type { Json } from "./cells.js";
 
-function option(name: string): string | undefined {
-  const index = process.argv.indexOf(name);
-  return index >= 0 ? process.argv[index + 1] : undefined;
-}
-const htmlPath = option("--html");
-if (!htmlPath) throw new Error("expected --html PAGE.html");
-const width = Number(option("--width") ?? 390);
-const height = Number(option("--height") ?? 844);
-const out = resolve(option("--out") ?? "web-bounds.json");
-const colorScheme = option("--color-scheme") === "dark" ? "dark" : "light";
+const request: {
+  page: string;
+  width: number;
+  height: number;
+  scheme: "dark" | "light";
+  render?: { model: Json; input: Json; browserJs: string };
+} = JSON.parse(readFileSync(0, "utf8"));
+const { page, width, height, render } = request;
+if (render) writeFileSync(page, pageHtml(render.model, render.input, render.browserJs, false));
+
 const cdp = await ChromeCdp.launch();
 try {
-  const page = await cdp.page(width, height, colorScheme);
-  await cdp.navigate(page, pathToFileURL(resolve(htmlPath)).href);
+  const scheme = render ? resolvedRenderColorScheme(render.model, render.input) : request.scheme;
+  const target = await cdp.page(width, height, scheme);
+  await cdp.navigate(target, pathToFileURL(page).href);
   await cdp.evaluate(
-    page,
-    "new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))",
+    target,
+    "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))",
     true,
   );
   const boxes = await cdp.evaluate(
-    page,
-    `Array.from(document.querySelectorAll('[data-dui-node]')).map((element) => {
-    const rect = element.getBoundingClientRect();
-    return { id: element.getAttribute('data-dui-node'), x: rect.x, y: rect.y, width: rect.width, height: rect.height };
-  })`,
-    false,
+    target,
+    `Array.from(document.querySelectorAll("[data-dui-node]"), element => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return { id: element.getAttribute("data-dui-node"), x, y, width, height };
+    })`,
   );
-  if (!Array.isArray(boxes)) throw new Error("expected an array of web bounds");
-  fs.mkdirSync(resolve(out, ".."), { recursive: true });
-  fs.writeFileSync(out, JSON.stringify(boxes, null, 2) + "\n");
-  await cdp.closePage(page);
-  console.log(JSON.stringify({ output: out, count: boxes.length }));
+  process.stdout.write(JSON.stringify(boxes));
+  await cdp.closePage(target);
 } finally {
   await cdp.close();
 }

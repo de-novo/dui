@@ -21,6 +21,14 @@
 
 `cargo run --locked -p dui-check -- borrowed-controls`로 상위 룩에서 상속한 컨트롤을 확인한다. `--write`를 추가하면 `scripts/platforms/borrowed-controls.json`을 갱신한다. 새로 미검증 상태가 된 컨트롤이 있으면 갱신을 거부한다. CI는 전체 목록을 기록된 파일과 대조한다.
 
+저장소 루트에서 네이티브 렌더러의 요소 경계를 대조한다. Android와 iOS의 HTML 내보내기 및 GTK의 모델 내보내기는 Chrome 참조 호스트를 명시적으로 실행한다. 먼저 `npm --prefix adapters/render-web run build`로 빌드한다. SwiftUI 비교는 파일만 읽고 2픽셀을 초과하는 차이를 보고한다. 이 진단만으로 픽셀 일치를 입증할 수 없다.
+
+```sh
+cargo run --locked -p dui-check --example platform-bounds -- html --html PAGE.html --width 390 --height 844 --color-scheme light --out web.json
+cargo run --locked -p dui-check --example platform-bounds -- model MODEL.json 390 844 light gtk-reference.json
+cargo run --locked -p dui-check --example platform-bounds -- compare web.json SwiftUI.json --out report.json
+```
+
 ## 버전 결정
 
 제품 버전은 `dui` 하나로 관리한다. 루트 워크스페이스와 데스크톱 패키지는 [Cargo.toml](../../Cargo.toml)을 따른다. [GPUI](../../adapters/render-gpui/Cargo.toml) 등 별도 빌드 구성, 픽스처, 내부 도구의 버전은 제품 출시를 뜻하지 않는다. 외부 소비자가 생기고 별도 출시 주기가 필요할 때만 독립 SemVer를 검토한다. 먼저 공개 API, 관리 주체, 호환성 검사를 문서화한다.

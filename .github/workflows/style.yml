@@ -227,6 +227,9 @@ jobs:
           "$DUI_CHROME" --version
           npm --prefix adapters/render-web run check -- --shard ${{ matrix.shard }}/3
           npm --prefix adapters/render-web test
+          if [ "${{ matrix.shard }}" = "1" ]; then
+            cargo test --locked -p dui-check --example platform-bounds -- --include-ignored
+          fi
           git diff --exit-code -- adapters/render-web/fixtures rules/render/web.json
           test -z "$(git status --porcelain -- adapters/render-web/fixtures rules/render/web.json)"
       - name: Upload render-web captures on failure

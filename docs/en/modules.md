@@ -21,6 +21,14 @@ Each row names a responsibility. A crate can serve several rows. Follow the [dep
 
 Run `cargo run --locked -p dui-check -- borrowed-controls` to list controls inherited from a parent look. Add `--write` to refresh `scripts/platforms/borrowed-controls.json`. A newly unchecked control blocks the write. CI compares the entire inventory with the recorded file.
 
+Compare native renderer bounds from the repository root. The Android and iOS HTML export and the GTK model export explicitly launch the Chrome reference host. Build it first with `npm --prefix adapters/render-web run build`. The SwiftUI comparison reads files only and reports differences over 2 pixels. These diagnostics do not establish pixel fidelity.
+
+```sh
+cargo run --locked -p dui-check --example platform-bounds -- html --html PAGE.html --width 390 --height 844 --color-scheme light --out web.json
+cargo run --locked -p dui-check --example platform-bounds -- model MODEL.json 390 844 light gtk-reference.json
+cargo run --locked -p dui-check --example platform-bounds -- compare web.json SwiftUI.json --out report.json
+```
+
 ## Version decisions
 
 Ship one `dui` product version. The root workspace and desktop package align with [Cargo.toml](../../Cargo.toml). Separate build manifests such as [GPUI](../../adapters/render-gpui/Cargo.toml), fixtures and internal tools do not define product releases. Consider independent SemVer only when a component gains an external consumer and needs a separate release cycle. Document its public API, owner and compatibility tests first.

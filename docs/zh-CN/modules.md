@@ -21,6 +21,14 @@
 
 运行 `cargo run --locked -p dui-check -- borrowed-controls` 列出从父级外观继承的控件。添加 `--write` 可更新 `scripts/platforms/borrowed-controls.json`。若出现新的未验证控件，工具会拒绝写入。CI 将完整清单与记录文件进行比对。
 
+在仓库根目录比对原生渲染器的元素边界。Android 和 iOS 的 HTML 导出及 GTK 的模型导出会显式启动 Chrome 参考宿主。请先运行 `npm --prefix adapters/render-web run build`。SwiftUI 比较仅读取文件并报告超过 2 像素的差异。这些诊断无法单独证明像素一致。
+
+```sh
+cargo run --locked -p dui-check --example platform-bounds -- html --html PAGE.html --width 390 --height 844 --color-scheme light --out web.json
+cargo run --locked -p dui-check --example platform-bounds -- model MODEL.json 390 844 light gtk-reference.json
+cargo run --locked -p dui-check --example platform-bounds -- compare web.json SwiftUI.json --out report.json
+```
+
 ## 版本决策
 
 产品统一使用一个 `dui` 版本。根工作区和桌面包与 [Cargo.toml](../../Cargo.toml) 保持一致。[GPUI](../../adapters/render-gpui/Cargo.toml) 等独立构建清单、样例和内部工具的版本不代表产品发布。只有出现外部使用方且需要独立发布周期时才考虑独立 SemVer。先记录公开 API、维护方和兼容性测试。
