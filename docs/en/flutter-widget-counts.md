@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-widget-counts.md) | [한국어](../ko/
 
 # Flutter widget counts and worked lookups
 
+[Compare one input and trace its receiving fields](flutter-widget-roles.md)
+
 [Widget lookup](flutter-widget-lookup.md) · [Counts and examples](flutter-widget-counts.md) · [Forwarded inputs](flutter-widget-paths.md) · [Name exceptions](flutter-widget-exceptions.md) · [Comparisons](flutter-widget-comparisons.md)
 
 Use the [public widget list](flutter-widget-catalog.md) and the [original control keys](flutter-bindings.md) at [dui `c30958aa1`](https://github.com/de-novo/dui/tree/c30958aa1a0b253dc868b5c3e009c7767ab17cb0). Resolve identities against [the SDK snapshot](flutter-declarations.md). All `544` exported concrete widget classes occur once in the lookup. Check [standalone packages](flutter-packages.md), [mobile applicability](flutter-mobile-scope.md) and the project's own subclasses separately.

@@ -2,6 +2,8 @@
 
 # Flutter 组件统计与查询示例
 
+[逐项对照并跟踪接收字段](flutter-widget-roles.md)
+
 [组件查询](flutter-widget-lookup.md) · [统计与示例](flutter-widget-counts.md) · [转发输入](flutter-widget-paths.md) · [名称例外](flutter-widget-exceptions.md) · [对照](flutter-widget-comparisons.md)
 
 使用 [dui `c30958aa1`](https://github.com/de-novo/dui/tree/c30958aa1a0b253dc868b5c3e009c7767ab17cb0) 的[公开组件清单](flutter-widget-catalog.md)与[原控件键](flutter-bindings.md)。在 [SDK 基准](flutter-declarations.md)中解析声明。查询表中 `544` 个导出具体组件类各出现一次。另查[独立包](flutter-packages.md)、[移动适用范围](flutter-mobile-scope.md)与项目子类。
