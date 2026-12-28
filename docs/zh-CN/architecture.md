@@ -20,6 +20,23 @@
 
 提议新增依赖时，说明边界与成本，测量性能，核查[净室合规与来源](../../CONTRIBUTING.md#2-clean-room-rule)和[直接及传递依赖的许可证](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation)。保留固定输入、隔离、网络阻断、资源限制、默认无浏览器执行以及无需外部 Node 的单一二进制目标。使用交付的 CLI 和独立浏览器验证行为。仍须满足 [Web 全面验收标准](roadmap.md#v030)。库或演示都不能证明支持。这些示例不代表批准引入任何库或授予许可例外。
 
+<a id="engine-boundaries"></a>
+
+**可复用的引擎边界**（[实现顺序](roadmap.md#web-implementation-order)，[#2180](https://github.com/de-novo/dui/issues/2180)）。目前 `dui-core` 负责纯逻辑和带版本的数据，`dui-ports` 定义集成接口，`dui-css` 解析样式，`dui-layout` 计算几何信息。Web 工作线程仍使用 Node、jsdom 和编译为 Wasm 的 Rust 规则。以下契约指导迁移。实际画面需要时再提取可独立测试的 Rust 模块。只有独立使用方或依赖边界需要时才创建 crate。
+
+| 职责 | 契约 |
+|---|---|
+| JS 执行 | 在预算内运行给定的构建产物。按修订记录完成、失败或取消。 |
+| DOM 和事件 | 在运行时保留活动节点、回调标识、焦点和事件队列。以值的形式提供观测结果及其来源。 |
+| 资源和状态 | 通过可替换的运行时绑定提供时间、随机种子、输入操作、已记录的响应和限定范围的存储。默认保持确定性、阻止网络访问并限制资源。 |
+| CSS | 依据已观测事实解析编译后的声明。保留缺失值及来源。 |
+| 布局和文本 | 从模型输入和明确的度量值生成共享的框几何信息、换行和文字位置。 |
+| 绘制 | 按给定位置绘制带版本的模型。单独报告无法绘制的内容。 |
+
+现有的 `Host` 端口表示开发者的构建或服务器。运行时绑定留在适配器内。保留 `TypeOracle`、`Host` 和 `Renderer`、第 6 节的单向依赖以及单一 `dui` 二进制文件。候选提取、探索策略、卡片和报告留在运行引擎之外。未来的浏览器或编辑器可以复用同一套契约。这项决定不增加运行模式。
+
+从受控输入及其来源（[#1753](https://github.com/de-novo/dui/issues/1753)）开始。把执行观测转换为可回放的状态转移（[#2043](https://github.com/de-novo/dui/issues/2043)）。发布修订结果前拒绝已过期的结果（[#1931](https://github.com/de-novo/dui/issues/1931)）。比较同一修订和输入的增量更新与完整重算，包括状态标识、证据、几何信息和绘制结果。对每个边界单独测试，并在交付路径中验证。记录输入规模、耗时、峰值内存和每次更新重复的工作量。明确标出未测量的阶段。
+
 [运行约定](roadmap.md)区分当前行为和迁移目标。`dui-core` 不执行 I/O，相同输入产生相同结果。`dui-ports` 定义边界，CLI 连接适配器。`dui-layout` 计算几何与文字位置，GPUI 绘制模型。
 
 [决策](../en/architecture.md#4-finalized-decisions-2026-11-20) · [依赖与检查](../en/architecture.md#6-dependency-direction-and-enforcement) · [工作流程](workflow.md)

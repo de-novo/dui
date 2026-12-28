@@ -52,11 +52,33 @@
 
 发布判定（[#2046](https://github.com/de-novo/dui/issues/2046)）要求独立审核所有适用用例，并对同一候选版本执行离线安装验证（[#176](https://github.com/de-novo/dui/issues/176)）。缺失、过期、跳过、结论不明或失败的证据均阻止通过。规范、引擎、环境或依赖版本变化后，相关结果在重新测试前失效。
 
-先独立推进 [#2037](https://github.com/de-novo/dui/issues/2037) 和 [#2040](https://github.com/de-novo/dui/issues/2040)。将工作进程行为迁入 Rust 前固定输入，对比客户端、服务端结果、失败和资源限制。在 390×844 和 1440×920 验证状态转移（[#1753](https://github.com/de-novo/dui/issues/1753)）、连续保存（[#1931](https://github.com/de-novo/dui/issues/1931)）与桌面和网页输出（[#2039](https://github.com/de-novo/dui/issues/2039)）。报告从保存到绘制的中位数、p95 和遗漏次数。迁移路径必须可脱离外部 Node 运行。证实等价后移除旧实现。
+<a id="web-implementation-order"></a>
 
-在 Rust 矩阵中加入稳定用例 ID（[#2040](https://github.com/de-novo/dui/issues/2040)），关联可运行示例（[#2041](https://github.com/de-novo/dui/issues/2041)），并在 CI 检查一致性（[#2042](https://github.com/de-novo/dui/issues/2042)）。先覆盖圆角、文字继承、裁剪、禁用控件和一个不支持的值。以三种语言提供准确命令和预期结果。
+### 优先实现的功能
 
-按照 [#1745](https://github.com/de-novo/dui/issues/1745) 实现服务器协议。用例 ID 稳定后，在 [#2043](https://github.com/de-novo/dui/issues/2043) 验证重放与状态身份。CLI 子进程迁移由 [#2044](https://github.com/de-novo/dui/issues/2044) 跟踪。按 [#393](https://github.com/de-novo/dui/issues/393) 对比编译后的 CSS。
+先打通从开发者的构建产物或正在运行的本地服务器到保存后可重现的画面和下一步操作的流程（[#2180](https://github.com/de-novo/dui/issues/2180)）。优先补齐流程中最先缺失的环节。API 数量和对比次数只衡量清单工作。 在 CLI 下按[引擎边界](architecture.md#engine-boundaries)分离职责，以便独立测试各步骤。
+
+1. 排除加载当前构建产物和在执行限制内运行客户端的障碍。
+2. 根据编译后的 CSS、资源、带版本的模型、共享布局和两个 GPUI 查看器重现画面。
+3. 重现状态及其转换，包括键盘输入、焦点、点击和接下来可用的操作。
+4. 真实案例需要时再接入特殊内容和设备行为。
+
+任何前置条件一旦影响执行、画面、无障碍或下一步操作，就提前处理。这包括请求、会话和存储读取、工作线程以及间接影响，例如 Service Worker 的响应或拒绝权限后禁用的按钮。没有观测证据时保持未验证。这些步骤不改变[议题优先级](workflow.md)。只有维护者可以设置 `P0`。
+
+dui 负责把这些观测与状态标识、绘制和保存后的更新联系起来。WebGL/WebGPU、WebRTC、Web Audio、Bluetooth/USB/NFC、WebXR、Service Worker 和媒体编解码器都保留在完整验证清单中。无需仅为填满清单而开发底层引擎、传输或设备协议栈。有实际需求时按 [Web 依赖规则](architecture.md#web-dependencies)（[#2172](https://github.com/de-novo/dui/issues/2172)）评估独立组件。即使用了依赖，dui 仍负责重现观测到的效果。
+
+### 首个回放案例
+
+使用 [#1753](https://github.com/de-novo/dui/issues/1753) 的受控输入，在 [#2043](https://github.com/de-novo/dui/issues/2043) 中跟踪同一构建画面。支持判定仍须通过 [#2046](https://github.com/de-novo/dui/issues/2046) 的完整审查。
+
+- 从未登录状态开始。提供明确标注的示例会话，覆盖加载中、空结果、成功、错误和重试。不得导入真实会话。记录选定的响应及其来源。
+- 固定时钟、种子和环境，回放聚焦、输入和点击。记录起始状态、控件、操作和结果。区分操作被禁用、执行后没有变化和从未尝试。即使两幅画面相同，下一步操作不同时仍须保留不同状态。分别标明候选状态、已观测结果和未访问分支。
+- 用交付的 CLI 重复运行该案例。在 390×844 和 1440×920 下，跟踪同一输入从编译后的样式和资源到模型、框和文字位置，再到桌面与 WebAssembly 输出（[#2039](https://github.com/de-novo/dui/issues/2039)）的过程。与独立观测对比，分别记录缺失的环节。
+- 验证运行中的服务器（[#1745](https://github.com/de-novo/dui/issues/1745)）和连续保存（[#1931](https://github.com/de-novo/dui/issues/1931)）。一旦获知最新修订，就拒绝较旧任务的完成结果。检查最终绘制的画面，报告从保存到绘制的中位数、p95 和漏更新次数。
+
+将工作线程行为迁移到 Rust（[#2037](https://github.com/de-novo/dui/issues/2037)）前固定每个案例的输入。对比客户端和服务器结果、失败和资源限制。确认行为一致前保留原实现。已迁移路径必须能在没有外部 Node 时运行。用 [#2044](https://github.com/de-novo/dui/issues/2044) 跟踪 CLI 子进程移除，用 [#393](https://github.com/de-novo/dui/issues/393) 跟踪编译后的 CSS 对比。
+
+验证回放前先固定 Rust 矩阵（[#2040](https://github.com/de-novo/dui/issues/2040)）中的案例标识。可运行示例（[#2041](https://github.com/de-novo/dui/issues/2041)）使用这些标识。示例与矩阵行不一致时，CI（[#2042](https://github.com/de-novo/dui/issues/2042)）必须拒绝通过。记录圆角、继承的文本样式、裁剪、禁用的控件和一个不支持的值。用三种语言提供命令和预期结果。整理完整清单的同时即可进行首个案例的工作。
 
 <a id="v040"></a>
 
