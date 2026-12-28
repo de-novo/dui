@@ -2,6 +2,8 @@
 
 # Flutter 모바일 분석
 
+[모바일 편집](flutter-editing.md)은 컨트롤러, IME 연결, 폼, 선택과 실행 취소를 [편집 시나리오](flutter-edit-scenarios.md)로 추적한다.
+
 [인수 조회](flutter-arguments.md) · [열거형](flutter-enums.md) · [생성 경로](flutter-construction.md) · [인수 사례](flutter-argument-cases.md)
 
 [모바일 경계](flutter-native-arguments.md) · [채널](flutter-channels.md) · [플러그인](flutter-plugins.md) · [플랫폼 뷰](flutter-platform-views.md) · [텍스처](flutter-textures.md) · [네이티브 시나리오](flutter-native-scenarios.md)
