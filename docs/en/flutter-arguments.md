@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-arguments.md) | [한국어](../ko/flut
 
 # Flutter declaration and argument lookup
 
+[Per-position defaults, null checks and domains](flutter-input-paths.md)
+
 [Find any widget by name](flutter-widget-lookup.md) · [Trace an input](flutter-widget-counts.md) · [Lookup cases](flutter-widget-comparisons.md)
 
 [Values and forwarding](flutter-values.md) · [Setters and checked reads](flutter-argument-access.md) · [Enums](flutter-enums.md) · [Missing constructors](flutter-construction.md) · [Scenarios](flutter-argument-cases.md)
