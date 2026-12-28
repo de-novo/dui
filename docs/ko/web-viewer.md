@@ -68,6 +68,41 @@
 
 `--execute-site-prefix`로 문서를 실행할 때는 원본 요소의 `hidden`, `inert`, `aria-hidden` 상태를 실행 전후에 각각 비교한다. `hidden`을 지우고 `inert`로 바꾸면 다른 상태가 그대로여도 [문서 연결 검사](../../crates/dui/tests/browserless_expand_cli/served_documents.rs)를 통과하지 못한다.
 
+소스나 미디어 제공자가 없고 초기 상태가 확인된 오디오 또는 비디오에서 `buffered`, `played`, `seekable`을 읽을 때마다 새로 비어 있는 [TimeRanges](https://html.spec.whatwg.org/multipage/media.html#time-ranges) 스냅샷을 만든다. 예를 들어 `video.buffered.start(0)`은 `IndexSizeError`를 던진다. [Rust 규칙](../../adapters/browserless-execute/rules/media.rs)은 미디어 상태를 확인하고 숫자 인덱스를 unsigned long으로 변환한 뒤 각 구간의 범위를 검사한다. [Window 테스트](../../crates/dui-render-browserless/tests/media_ranges.rs)에서 인자 변환과 다른 창의 메서드 호출을 확인한다.
+
+시간 범위를 알 수 없다면 `missingBrowserApis`에서 해당 `HTMLMediaElement` 접근자를 확인한다. 이 스냅샷의 길이나 양 끝점을 읽으면 `NotSupportedError`가 발생한다. 이전에 얻은 빈 스냅샷은 그대로 비어 있다. [`media.empty-buffered-start`](../../fixtures/web-api/cases.json)와 [CLI 예제](../../crates/dui/tests/browserless_expand_cli/media_ranges.rs)를 비교한다. 디코딩, 재생, 비어 있지 않은 구간을 검증하려면 실행 증거가 더 필요하다.
+
+[IntersectionObserver 생성자](https://w3c.github.io/IntersectionObserver/#initialize-new-intersection-observer)는 대상을 등록하기 전에 옵션을 검사한다. 예를 들어 `rootMargin: '1em'`은 `SyntaxError`를 일으키고, `'10% 2px'`는 `10% 2px 10% 2px`로 펼쳐진다. [Rust 규칙](../../adapters/browserless-execute/rules/intersection.rs)은 중복 임계값을 유지한 채 정렬하고 측정한 루트 너비를 기준으로 백분율을 계산한다. 스크롤 가능한 루트에는 `rootMargin`과 `scrollMargin`을 함께 적용할 수 있다. 클리핑 영역이나 상자를 측정하지 못했거나 양수인 `delay` 또는 `trackVisibility`를 요청했다면 해당 검사는 미확인으로 남는다. [예제](../../crates/dui-render-browserless/tests/intersection_options.rs)에서 변환, 취소, 임계값 통과를 확인할 수 있다. 반복 레이아웃과 시간에 따른 가시성은 [#1203](https://github.com/de-novo/dui/issues/1203)에서 추적한다.
+
+[DOM 노드](https://dom.spec.whatwg.org/#node)가 자체 `nodeType`을 정의하면 페이지는 계속 그 값을 읽는다. 워커가 마운트된 문서를 비교하고 경로를 기록하고 콘텐츠를 측정하고 트리를 직렬화할 때, 호스트가 실제 노드 종류를 읽어 [Rust](../../adapters/browserless-execute/rules/document.rs)에 전달한다. 예를 들어 접근자가 `"panel"`을 반환해도 요소는 요소로 처리된다. 콜백이 빌드에 포함된 콘텐츠를 숨겼으나 새 마운트가 확인되지 않으면 뷰어는 정적 결과라는 표시를 유지한다. [빌드한 페이지 테스트](../../crates/dui/tests/browserless_expand_cli/dom_node_identity.rs)는 실행 중 문서, 직렬화된 노드, 변환된 모델을 각각 대조한다. [워커 테스트](../../crates/dui-render-browserless/tests/dom_node_identity.rs)는 복제, 섀도 트리, 측정, 효과를 확인한다. 이름으로 폼 속성에 직접 접근하는 동작은 별도 검증이 필요하다.
+
+네이티브 테스트와 워커의 WebAssembly가 [같은 Rust 규칙](../../adapters/browserless-execute/rules/document)을 사용한다. 원본 노드 순서와 텍스트, 표시 상태를 비교하고 형제 순번과 변경 횟수를 계산하며 페이지가 경로를 선택한 방식을 판정한다. 예를 들어 링크를 확인할 때는 저장된 주소를 사용해 `addressReads.pathname`을 바꾸지 않는다. 페이지가 직접 읽은 경우에만 기록한다. [생성기](../../tools/check/examples/worker-rules.rs)는 모듈과 TypeScript 타입 선언을 함께 만든다. 빌드된 앱 실행과 실제 객체 관리는 아직 Node와 jsdom이 담당한다. 이 의존성을 제거하는 작업은 [#2037](https://github.com/de-novo/dui/issues/2037)에서 추적한다.
+
+[Rust 이미지 규칙](../../adapters/browserless-execute/rules/image.rs)은 관측한 뷰포트, 픽셀 밀도와 `sizes`를 바탕으로 `srcset` 후보를 선택한다. 호스트는 실행 중인 요소와 응답 바이트를 보관한다. [CLI 예제](../../crates/dui/tests/browserless_expand_cli/image_selection.rs)는 선택한 URL, 로드와 오류 이벤트, 확장 결과의 이미지 파일과 밀도를 보정한 크기를 확인한다. 원본 크기를 결정할 수 없거나 프레임 안에 너비 후보가 있거나 앞선 `picture`의 소스에 `srcset`이 있으면 `srcset-selection-unknown` 상태를 유지한다. 이때는 어떤 후보도 요청하지 않는다.
+
+`network.answered`에 기록된 응답에서도 이미지 오류가 발생할 수 있다. Rust가 PNG, JPEG, GIF, WebP 헤더와 한정된 범위의 SVG 루트 속성을 읽는다. 래스터 이미지 헤더가 손상되면 `decode()`가 `EncodingError`로 거부될 수 있다. 헤더를 읽을 수 있어도 픽셀 디코딩 성공 여부는 별도로 확인해야 한다. [반응형 이미지](https://html.spec.whatwg.org/multipage/images.html#selecting-an-image-source) 검사에서 Chromium이 Firefox, WebKit, dui와 다른 데이터 URL을 고른 사례가 있었다. `currentSrc`를 `naturalWidth`, `naturalHeight`와 따로 확인한다. 선택한 이미지의 바이트를 복사할 때 모델은 측정한 CSS 크기를 유지한다. 37×23 이미지를 2배율로 선택하면 dui, Chromium, WebKit은 18×11을 보고했고 Firefox는 19×12를 보고했다.
+
+SVG 이미지에서는 절대 길이에 후보 배율을 먼저 적용한 뒤 `viewBox` 비율로 누락된 변의 길이를 구한다. 비율만 있으면 300×150 CSS 픽셀 안에 맞춘다. `viewBox="0 0 48 32"`에서 dui, Chromium, WebKit은 225×150을, Firefox는 300×200을 반환했다. 글꼴 크기를 알 수 없는 `em` 길이는 `loaded-dimensions-unknown`으로 남긴다. 반올림과 `preserveAspectRatio="none"` 처리는 엔진마다 다를 수 있다.
+
+[Rust 범위 규칙](../../adapters/browserless-execute/rules/range_input.rs)은 최솟값과 최댓값, 간격과 기준점을 사용해 현재 값을 선택한다. [`input.range-step`](../../fixtures/web-api/cases.json)에서 `min=0`, `max=10`, `step=2`, `value=3`이면 `4`를 선택한다. 거리가 같으면 더 큰 값을 고른다. `value` 속성에는 `3`이 남는다. 스크립트가 프로퍼티에 값을 쓴 뒤에는 폼을 초기화할 때까지 현재 값을 기준으로 바뀐 제약을 적용한다.
+
+390×844와 1440×920에서 [Window 사례](../../crates/dui-render-browserless/tests/range_input.rs)와 [펼친 모델](../../crates/dui/tests/browserless_expand_cli/range_input.rs)을 비교한다. `data-dui-control-value`와 `data-dui-control-value-source`를 `valueAsNumber`, 유효성, 폼 제출 값과 함께 확인한다. `step=any`에서 스크립트로 `stepUp()`과 `stepDown()`을 호출하면 `InvalidStateError`가 발생한다. 실제 방향키와 포인터 입력은 별도로 검증해야 한다.
+
+[Rust 글꼴 규칙](../../adapters/browserless-execute/rules/font.rs)은 요청한 패밀리마다 너비, 스타일, 굵기로 후보를 선택한 뒤 표본 문자열과 대조한다. `FontFaceSet.check()`는 요청을 시작하지 않고 로드 상태를 확인한다. `load()`는 실제 객체를 반환한다. [CLI 예제](../../crates/dui/tests/browserless_expand_cli/font_selection.rs)는 요청 사이에 서술자를 바꾸고 글꼴 하나를 제거한다. 호스트가 CSS 문법을 읽고 DOM 객체의 동일성을 유지한다. 워커와 레이아웃은 [서술자 매칭 규칙](../../crates/dui-core/src/font_matching.rs)과 [유니코드 범위 파서](../../crates/dui-core/src/font_unicode.rs)를 공유한다. oblique 각도를 생략하면 `14deg`를 사용한다. 워커는 패밀리 이름을 정규화하지 않고 [기본 대소문자 접기](https://drafts.csswg.org/css-fonts-4/#localized-name-matching)로 비교한다. `Straße`와 `STRASSE`는 일치한다.
+
+`u+4?, U+0041`을 지정하면 페이지에서는 `U+40-4F, U+41`을 읽고 실행 보고서는 입력 표기를 보존한다. 설정에 실패하면 이전 값이 유지된다. 글꼴 생성에 실패하면 선택 후보에서 빠진다. 생성 후 디코딩에 실패한 글꼴은 집합에 남는다. 이 글꼴의 문자 범위에 해당하는 텍스트에서는 `check()`가 `false`를 반환하고 `load()`가 거부된다. [글꼴 선택 절차](https://drafts.csswg.org/css-font-loading/#find-the-matching-font-faces)는 패밀리 순서에 영향을 받는다. 반환된 객체와 순서를 따로 비교한다. 패밀리 중복, 기울임 스타일, 비ASCII 문자가 포함된 패밀리 이름, 생성 실패 처리에서 참조 엔진 간 차이가 있었다. WebKit은 반복 실행 시에도 순서가 달라졌다. 이 차이는 미해결로 남긴다.
+
+페이지는 선택한 빌드의 동일 출처 JavaScript 파일로 [전용 워커](https://html.spec.whatwg.org/multipage/workers.html#dedicated-workers-and-the-worker-interface)를 시작할 수 있다. 클래식 스크립트는 `importScripts`를 호출할 수 있고 모듈 스크립트는 별도의 모듈 맵을 사용한다. 워커마다 자체 전역 객체가 있으며 문서는 없다. 호스트는 같은 실행 한도 안에서 고정 시각과 시드 기반 난수, 가상 작업 큐로 앱을 실행한다. 실시간 요청이나 브라우저, 별도 프로세스가 필요 없다. [Rust 생명 주기 규칙](../../adapters/browserless-execute/rules/dedicated.rs)은 실행당 워커를 최대 32개까지 허용하고, 일찍 도착한 메시지를 큐에 보관하며, `close()`와 `terminate()`를 구분한다. [메시지 규칙](../../adapters/browserless-execute/rules/messages.rs)은 변환 방법과 전송 검사를 결정한다. 바인딩은 실행 중인 VM, DOM 객체, 콜백과 버퍼를 보관한다.
+
+실행 보고서의 `network.workers`에서 각 스크립트의 URL, 상태, 메시지 전달 횟수를 확인한다. 준비된 스크립트에 회신이 없으면 응답 근거도 없다. 스크립트와 가져온 파일의 해시로 로컬 바이트를 확인한다. 파일이 없으면 불러오기 오류를 보고한다. 제공되지 않은 출처는 미해결로 남긴다. 중첩 워커와 `SharedWorker`, 객체 URL을 통한 워커 불러오기, 제한 없는 네트워크 접근은 여기서 사용할 수 없다. [CLI 회귀 테스트](../../crates/dui/tests/browserless_expand_cli/dedicated_workers.rs)는 가져온 파일 하나만 변경하고 모델에서 새 값을 확인한다. [워커 테스트](platform-inventory.md#web-api)는 별도로 비교한다.
+
+클래식 스크립트를 불러오거나 파싱하지 못하면 대기 중인 메시지를 받을 핸들러가 없다. 핸들러를 등록한 뒤 예외를 던진 스크립트는 여전히 응답할 수 있다. `status`, `errors`, `sent`와 페이지 출력을 함께 확인한다. 복제에 실패하면 전송할 버퍼가 원본에 연결된 채로 남는다. 프레임을 제거하면 해당 프레임과 모든 하위 프레임의 워커가 종료된다. [Promise 거부 테스트](../../crates/dui-render-browserless/tests/worker_rejections.rs)는 핸들러가 등록되는 시점과 마이크로태스크 사이에 실행되는 리스너를 확인한다. 메시지 순서가 같아도 예외 문구와 위치, 이벤트 취소 가능 여부와 신뢰 여부는 엔진별로 다를 수 있으므로 따로 비교한다.
+
+```sh
+cargo test --locked -p dui-render-browserless --test dedicated_workers --test worker_graph --test worker_rejections
+cargo test --locked -p dui --test browserless_expand_cli dedicated_workers::
+```
+
 ```sh
 rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
 cargo run --locked -p dui-check --example worker-rules -- --write

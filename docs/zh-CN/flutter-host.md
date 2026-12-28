@@ -38,7 +38,7 @@
 
 ## 绘制与移动端限制
 
-- [运行器选项](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter_tools/lib/src/test/flutter_tester_device.dart#L110)使用检查模式及 Impeller 或确定性 Skia 软件绘制，启用测试字体并关闭自动资源字体。记录实际路径。引擎[注册测试字体](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/shell/common/engine.cc#L186)，含 [Ahem 回退](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/shell/common/switch_defs.h#L194)。显式加载有依据的应用字体，比较哈希、字形覆盖、整形、回退与度量。[默认自动绑定](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter_test/lib/src/binding.dart#L2342)禁用阴影。记录全部改动。
+- [运行器选项](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter_tools/lib/src/test/flutter_tester_device.dart#L110)使用检查模式及 Impeller 或确定性 Skia 软件绘制，启用测试字体并关闭自动资源字体。记录实际路径。引擎[注册测试字体](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/shell/common/engine.cc#L186)。[选项帮助](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/shell/common/switch_defs.h#L194) 提及 Ahem。另查[测试字体族选择](flutter-fonts.md)。显式加载有依据的应用字体，比较哈希、字形覆盖、整形、回退与度量。[默认自动绑定](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter_test/lib/src/binding.dart#L2342)禁用阴影。记录全部改动。
 - 标准运行器缺少移动嵌入层与[原生插件实现](https://docs.flutter.dev/testing/plugins-in-tests)。注入的平台通道结果标为替代响应。[测试文字输入](https://api.flutter.dev/flutter/flutter_test/TestTextInput-class.html)无法证明系统键盘组合、自动更正或原生选择。平台视图、外接纹理、系统对话框、辅助技术、权限、预测返回、真实字体和设备合成均需在对应原版核实。
 
 ## 许可及测量记录

@@ -2,6 +2,8 @@
 
 # Flutter 证据跟踪实例
 
+完整项目对照计划见 [Compass 控件](flutter-search-model.md)和[场景](flutter-search-scenarios.md)。
+
 按[模型基准](flutter-model.md)核对 [#2033](https://github.com/de-novo/dui/issues/2033) 的四种对比。以下为 [#2038](https://github.com/de-novo/dui/issues/2038) 的拟议核查。[路由发现和转换](flutter-migration.md)路径仍分离。以下结果未确认交付的 Flutter 运行时。
 
 每例记录项目与 SDK 版本、宿主、构建模式、所选界面、源码范围、声明和实例 ID、部件、状态、事件顺序、约束、密度、方向、区域、主题、文字缩放函数、字体文件、时钟、值与单位、附加输入、生效来源、模型版本与参照标识。SDK 参照应独立于转换输入。控制条件改变则原对比失效。

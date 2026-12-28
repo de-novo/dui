@@ -2,6 +2,8 @@
 
 # Flutter Compass 源码交叉核查
 
+将搜索路由追踪到[表单状态](flutter-search.md)、[测试依据](flutter-search-tests.md)及[重放](flutter-search-scenarios.md)。
+
 [CLI 适配器可选测试](https://github.com/de-novo/dui/blob/3a188eb840edd3159299aa6eff0036d3184ee8a9/adapters/native-map/flutter/test/discover_test.dart#L240)指定 [flutter/samples a5bccd247163b1017d2eb9320cf3b94a95ccfb5e](https://github.com/flutter/samples/tree/a5bccd247163b1017d2eb9320cf3b94a95ccfb5e/compass_app/app)。核对了该版本 `lib/` 下全部 111 个 Dart 文件及清单和分析选项的 Git 对象。使用 Dart 3.14.4 与 analyzer 14.8.0 单独查询语法，未见语法诊断，确认 1 处 GoRouter 构造、7 处 GoRoute 与 15 处直接导航调用。[CLI 工具](flutter-routes.md)锁定 analyzer 14.7.0。未安装依赖、证明类型解析或运行适配器与应用。
 
 [清单](https://github.com/flutter/samples/blob/a5bccd247163b1017d2eb9320cf3b94a95ccfb5e/compass_app/app/pubspec.yaml#L19)要求 `go_router ^16.0.0`，此版本未提交应用锁文件。[16.3.0](https://pub.dev/packages/go_router/versions/16.3.0)为约束内的参照源码。[初始路由](https://github.com/flutter/packages/blob/9ec29b6d23e79e8cb83a29ad29311c903d7cd07d/packages/go_router/lib/src/router.dart#L630)及[分支处理](https://github.com/flutter/packages/blob/9ec29b6d23e79e8cb83a29ad29311c903d7cd07d/packages/go_router/lib/src/route.dart#L1493)与 [18.2.1](flutter-navigation.md) 分开。本次未确认历史实际包图，未声称支持旧主版本。

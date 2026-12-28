@@ -2,6 +2,8 @@
 
 # Flutter 绘制、绘图记录与资源
 
+阅读表格前请核对[尖角限制](flutter-accessors.md)。该 SDK 版本的默认描边限制与取值方法的返回值不同。
+
 [W45–W48 与 W53](flutter-widget-scenarios.md)的 [SDK 快照](flutter-audit.md)与 [DUI 基线](https://github.com/de-novo/dui/tree/2533adf13b631aad0ce9aeac82ed48e347987050)。P01–P20 为对照方案。未运行绘制器、程序或设备。
 
 ## 从组件到调用
@@ -77,7 +79,7 @@
 | `strokeWidth` | `0.0` | `strokeWidth` |
 | `strokeCap` | `butt` | `strokeLineCap` |
 | `strokeJoin` | `miter` | `strokeLineJoin` |
-| `strokeMiterLimit` | `4.0` | `strokeMiterlimit` |
+| `strokeMiterLimit` | [描边 `4.0`，取值 `0.0`](flutter-accessors.md) | `strokeMiterlimit` |
 | `maskFilter` | `null` | — |
 | `filterQuality` | `none` | `imageSampling` |
 | `shader` | `null` | — |

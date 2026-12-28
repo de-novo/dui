@@ -213,6 +213,20 @@ cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" 
 
 `realms.jsonl` 记录每条声明经由部分定义和混入到宿主与[全局接口](https://webidl.spec.whatwg.org/#Global)的路径。逐条检查[暴露范围](https://webidl.spec.whatwg.org/#Exposed)、`SecureContext` 和 `CrossOriginIsolated`。全局接口为 null、接收对象缺失或条件冲突时，保留为待解决项。`summary.json` 的 `realms` 列出冲突和 `window.json` 中来源关联的核对结果。该夹具只在 Window 中采集运行时观测值。
 
+在 `globals.jsonl` 中查看每个环境仍需进行的属性检查。每行标明全局环境、接收对象、属性所在位置和名称。沿 `paths` 回溯到 `realms.jsonl` 和原始记录，查看每项声明、重载及混入关系。分别保留各路径的暴露范围和上下文条件。`windowProbe` 指向 Window 中相同位置的现有索引。索引为 null 表示没有关联的 Window 观测结果。`summary.json` 中的 `realms.byGlobal` 按环境汇总计数，其中包括尚未解析的路径。
+
+以上命令使用固定输入时，在 10 个环境中产生 31,065 个属性位置，其中 Window 有 11,167 个。Window 之外的 19,898 项检查中，有 607 项在 Window 上没有对应位置。跨全局环境去重后共有 388 个不同位置。即使接口在多个环境中都可用，也要逐一检查成员。例如，`FileSystemFileHandle.createSyncAccessHandle` 和 `MediaSource.handle` 需要在专用工作线程中检查。
+
+查看实例行的 `derivedReceivers`，确认继承的[不可伪造属性](https://webidl.spec.whatwg.org/#LegacyUnforgeable)。这 206 项额外检查分别需要特定的实例，其中 100 项在 Window 之外，52 项要求安全上下文。`originWindowProbe` 仅标识声明所在位置。仍需单独获取派生实例并检查该实例自身的属性描述符。这些计数无法确定运行时行为或支持率的分母。
+
+在固定输入生成的索引上运行以下命令，查找共享接口中的两个工作线程成员。最后一列是 `realms.jsonl` 中从 0 开始的行号。`FileSystemFileHandle` 对应第 8417 行，`MediaSource` 对应第 13245 行，两者均位于原型上。另请单独检查 `realms.constraints` 记录的 18 条冲突路径。
+
+```sh
+jq -r 'select(.global == "DedicatedWorkerGlobalScope" and .windowProbe == null and
+  (.name == "createSyncAccessHandle" or .name == "handle")) |
+  [.receiver, .name, .place, .paths[0].realmRow] | @tsv' "$base/index/globals.jsonl"
+```
+
 要将规范中的目录与 Web Platform Tests 对照，先下载[固定版本的清单](../../scripts/platforms/reference/web-platform-tests.v1.json)。离线命令校验解压后 JSON 的摘要，仅读取元数据。
 
 ```sh
@@ -237,7 +251,15 @@ cargo build --locked -p dui -p dui-check
 cargo run --locked --offline -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/wpt-window" --wpt "$base/manifest.json" --run-window "$base/wpt-input"
 ```
 
-在 `wpt-window.json` 中查看 CLI 版本和哈希值、输入、运行环境、视口和各子测试的结果。每个视口下测试框架都必须正常结束并报告预期的 98 个子测试。CLI 必须报告两次执行一致且没有验证警告。保存的执行报告、指标和 CLI 摘要必须一致。检查模型中的 URL、提供文件的目录和确定性输入是否相同。出现任何非预期执行诊断都会使本次结果无效。JSON 键重复的证据无效。执行树中的名称顺序、状态和诊断信息必须与生成的模型一致。任一子测试失败或运行结果无法确定时，工具以非零状态码退出。检查相应的产物目录，再使用新目录重试。元数据文件 `wpt-summary.json` 中的执行数仍为 0。11 条[专用工作线程路径](https://github.com/de-novo/dui/issues/2078)仍未测量。仅凭 Window 结果无法认定 API 已受支持。
+在 `wpt-window.json` 中查看 CLI 版本和哈希值、输入、运行环境、视口和各子测试的结果。每个视口下测试框架都必须正常结束并报告预期的 98 个子测试。CLI 必须报告两次执行一致且没有验证警告。保存的执行报告、指标和 CLI 摘要必须一致。检查模型中的 URL、提供文件的目录和确定性输入是否相同。出现任何非预期执行诊断都会使本次结果无效。JSON 键重复的证据无效。执行树中的名称顺序、状态和诊断信息必须与生成的模型一致。任一子测试失败或运行结果无法确定时，工具以非零状态码退出。检查相应的产物目录，再使用新目录重试。元数据文件 `wpt-summary.json` 中的执行数仍为 0。仅凭 Window 结果无法认定 API 已受支持。
+
+使用相同的固定输入单独运行 11 条[专用工作线程路径](https://github.com/de-novo/dui/issues/2078)。每个新页面启动一个本地经典工作线程，使用 `importScripts` 加载已验证的测试框架和测试脚本。页面等待 `fetch_tests_from_worker` 完成，并记录收到的消息。
+
+```sh
+cargo run --locked --offline -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/wpt-worker" --wpt "$base/manifest.json" --run-worker "$base/wpt-input"
+```
+
+在 `wpt-worker.json` 中检查每种视口尺寸预期的 98 个子测试。[Rust 验证器](../../tools/check/src/web_api/wpt/replay/worker.rs)核对暂存的应用、项目、脚本哈希和导入顺序。必须恰好有一个工作线程，且消息计数、按顺序记录的消息、执行树和生成的模型必须完全一致。如果消息缺失或延迟到达、路径未通过验证、测试失败或结果无法确定，退出码为非零。测试框架还会检查 `SharedWorker`。缺失时会在 `missingBrowserApis` 中保留记录。这组选定的测试只覆盖专用工作线程。请单独保存 Window 报告和其他全局环境的记录。
 
 `params.pair-realm` 检查内部序列长度为 0、1、2、3 的输入。长度无效时，对照页面的 `TypeError` 检查异常名称、构造函数、原型和 `instanceof` 结果。单独验证长度有效的序列。`url.opaque-query` 分别在有片段和无片段时记录移除最后一个查询项前后的路径和最终 URL。依据 [URL 标准](https://url.spec.whatwg.org/#urlsearchparams) 分析引擎差异。多数表决无法确定合规性。
 

@@ -100,6 +100,7 @@ pub mod compiler_oracle;
 pub mod controls;
 pub mod diff;
 pub mod edit;
+pub mod font_matching;
 pub mod font_size;
 mod html_entities;
 pub mod html_links;
