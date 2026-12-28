@@ -147,7 +147,7 @@ flowchart LR
 |---|---|
 | 开放的 milestone | 最多 2 个：当前和下一个 |
 | 截止日期 | 仅在维护者设定时使用。超过截止日期时，把剩余 issue 移到下一个 milestone 并关闭 |
-| 版本号 | 初期 M0 至 M5 依次规划为 `v0.0.1` 至 `v0.0.6`。此后在 `0.x` 期间，范围、用法或兼容性有重大变化时升 minor，其他变化升 patch。 |
+| 版本号 | 只开放当前和下一个里程碑。更晚的工作以 P2 暂存于下一里程碑，直至对应版本开放。按[平台顺序](roadmap.md#visual-priority)分配。复用版本号时，在已关闭的里程碑名称前加归档标记以保留记录。 |
 | 渠道 | nightly `vX.Y.Z-nightly.YYYYMMDD.N` → 候选版 `vX.Y.Z-rc.N` → 正式版 `vX.Y.Z` |
 | 标签（tag） | 依据[平台验收条件](roadmap.md#release-gate)暂停所有产品发布。原有批准要求仍适用。 |
 | 发布说明 | 由该 milestone 中合并的 PR 生成。过去的 CHANGELOG 条目和 Releases 从不修改 |

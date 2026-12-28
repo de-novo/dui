@@ -8,7 +8,7 @@
 
 ## 优先在所有平台复现界面
 
-**2026-12-28 · [#2238](https://github.com/de-novo/dui/issues/2238) · [#2240](https://github.com/de-novo/dui/issues/2240)**. 按下列顺序逐个平台实现。通过 CLI 复现真实界面及其可见变化，独立对比两个查看器并记录回归用例，再进入下一平台。失败的用例保持未解决状态。Web API 全量验证和内嵌 V8 迁移单独进行。
+**2026-12-28 · [#2238](https://github.com/de-novo/dui/issues/2238) · [#2240](https://github.com/de-novo/dui/issues/2240) · [#2250](https://github.com/de-novo/dui/issues/2250)**. 按下列顺序逐个平台实现。通过 CLI 复现真实界面及其可见变化，独立对比两个查看器并记录回归用例，再进入下一平台。失败的用例保持未解决状态。Web API 全量验证和内嵌 V8 迁移单独进行。
 
 1. **复现界面。** 记录项目修订版本、输入和视口。将两个查看器中的布局、文本、图像、颜色和裁剪与独立取得的平台输出对比。
 2. **复现变化。** 重复同一用户操作，对比随后的界面、焦点和可执行的下一步操作。支持实时更新时，验证最后一次保存的内容、状态保留及修复错误后的恢复情况。逐例记录差异和缺失的证据。
@@ -76,13 +76,23 @@
 
 <a id="v030"></a>
 
-## v0.3.0 · 五个平台的界面复现
+## 各平台里程碑
 
 按 Web → Flutter → React Native → iOS → Android 的顺序推进。分别验证 SwiftUI 和 UIKit、Android Views 和 Compose。每个平台都对比初始界面、用户操作后的界面以及主题或字号变化。共享行为变化时重新检查之前的平台。
 
-Web [#1745](https://github.com/de-novo/dui/issues/1745) → Flutter [#2038](https://github.com/de-novo/dui/issues/2038) → React Native [#2241](https://github.com/de-novo/dui/issues/2241) → iOS [#2242](https://github.com/de-novo/dui/issues/2242) → Android [#2243](https://github.com/de-novo/dui/issues/2243)
+| 版本 | 目标 |
+|---|---|
+| v0.0.1 | Web [#1745](https://github.com/de-novo/dui/issues/1745) |
+| v0.0.2 | Flutter [#2038](https://github.com/de-novo/dui/issues/2038) |
+| v0.0.3 | React Native [#2241](https://github.com/de-novo/dui/issues/2241) |
+| v0.0.4 | iOS [#2242](https://github.com/de-novo/dui/issues/2242) |
+| v0.0.5 | Android [#2243](https://github.com/de-novo/dui/issues/2243) |
+| v0.1.0 | 五个平台联合稳定性验证 |
+| v0.2.0 | 扩展至桌面应用 |
 
 检查官方宿主限制 [#1495](https://github.com/de-novo/dui/issues/1495)
+
+### v0.0.1 · Web
 
 复现真实构建产物或本地服务器的界面，再验证最后一次保存的内容和错误恢复。遵循[实现顺序](#web-implementation-order)。
 
@@ -114,13 +124,17 @@ dui 负责把这些观测与状态标识、绘制和保存后的更新联系起�
 
 验证回放前先固定 Rust 矩阵（[#2040](https://github.com/de-novo/dui/issues/2040)）中的案例标识。可运行示例（[#2041](https://github.com/de-novo/dui/issues/2041)）使用这些标识。示例与矩阵行不一致时，CI（[#2042](https://github.com/de-novo/dui/issues/2042)）必须拒绝通过。记录圆角、继承的文本样式、裁剪、禁用的控件和一个不支持的值。用三种语言提供命令和预期结果。整理完整清单的同时即可进行首个案例的工作。
 
-### Flutter 验证资料
+### v0.0.2 · Flutter
 
 从 [Flutter 综合评估](flutter-audit.md)与[待定问题](flutter-next.md)开始。[首次对照](flutter-evidence.md)追踪搜索表单从按钮禁用到提交的过程。[场景索引](flutter-scenario-index.md)将计划案例与观测结果分开。
 
 <a id="v040"></a>
 
-## v0.4.0 · 改进五个平台并扩展至桌面应用
+## v0.1.0 · 五个平台联合稳定性验证
+
+在五个平台重复相同的界面、状态转换和主题对比。在扩展到桌面应用之前解决共享功能的回归问题。
+
+## v0.2.0 · 扩展至桌面应用
 
 [#2244](https://github.com/de-novo/dui/issues/2244) 修复五个平台已发现的差异，将同样的检查扩展至桌面应用。分别验证 macOS、GPUI、GTK、Qt 和 WinUI。仅有桌面查看器无法证明支持桌面应用。长期 P2 事项不承诺在此版本交付。Flutter 全量验证和 Web 回归另行评估 ([#2048](https://github.com/de-novo/dui/issues/2048)).
 

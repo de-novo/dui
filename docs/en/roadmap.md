@@ -8,7 +8,7 @@ Start here. The goal is to reproduce a screen after a build or save, explain the
 
 ## Visual reproduction across platforms comes first
 
-**2026-12-28 · [#2238](https://github.com/de-novo/dui/issues/2238) · [#2240](https://github.com/de-novo/dui/issues/2240)**. Implement one platform at a time in the order below. Advance after reproducing real screens and their visible changes through the CLI, comparing both viewers independently and recording regression cases. Keep failures open. Full Web API qualification and the embedded V8 migration are separate from this sequence.
+**2026-12-28 · [#2238](https://github.com/de-novo/dui/issues/2238) · [#2240](https://github.com/de-novo/dui/issues/2240) · [#2250](https://github.com/de-novo/dui/issues/2250)**. Implement one platform at a time in the order below. Advance after reproducing real screens and their visible changes through the CLI, comparing both viewers independently and recording regression cases. Keep failures open. Full Web API qualification and the embedded V8 migration are separate from this sequence.
 
 1. **Reproduce the screen.** Record the project revision, inputs and viewport. Compare layout, text, images, colors and clipping in both viewers with independent platform output.
 2. **Reproduce the change.** Repeat a user action and compare the resulting screen, focus and available actions. Where live updates are available, verify the latest save, state retention and recovery after an error. Record differences and missing evidence per case.
@@ -76,13 +76,23 @@ The release decision ([#2046](https://github.com/de-novo/dui/issues/2046)) requi
 
 <a id="v030"></a>
 
-## v0.3.0 · Visual support for five platforms
+## Platform milestones
 
 Web first, then Flutter, React Native, iOS and Android. Verify SwiftUI and UIKit separately, and Android Views and Compose separately. For each platform compare the initial screen, a user action and a theme or text-size change. Rerun earlier cases when shared behavior changes.
 
-Web [#1745](https://github.com/de-novo/dui/issues/1745) → Flutter [#2038](https://github.com/de-novo/dui/issues/2038) → React Native [#2241](https://github.com/de-novo/dui/issues/2241) → iOS [#2242](https://github.com/de-novo/dui/issues/2242) → Android [#2243](https://github.com/de-novo/dui/issues/2243)
+| Version | Goal |
+|---|---|
+| v0.0.1 | Web [#1745](https://github.com/de-novo/dui/issues/1745) |
+| v0.0.2 | Flutter [#2038](https://github.com/de-novo/dui/issues/2038) |
+| v0.0.3 | React Native [#2241](https://github.com/de-novo/dui/issues/2241) |
+| v0.0.4 | iOS [#2242](https://github.com/de-novo/dui/issues/2242) |
+| v0.0.5 | Android [#2243](https://github.com/de-novo/dui/issues/2243) |
+| v0.1.0 | Stabilize all five platforms |
+| v0.2.0 | Extend support to desktop apps |
 
 Check official host constraints [#1495](https://github.com/de-novo/dui/issues/1495)
+
+### v0.0.1 · Web
 
 Reproduce a real build or local server screen, then verify the latest save and recovery. Follow the [implementation order](#web-implementation-order).
 
@@ -114,13 +124,17 @@ Freeze each case’s inputs before migrating its worker behavior to Rust ([#2037
 
 Stabilize the case identifiers in the Rust matrix ([#2040](https://github.com/de-novo/dui/issues/2040)) before verifying replay. Use those identifiers in runnable examples ([#2041](https://github.com/de-novo/dui/issues/2041)). Have CI ([#2042](https://github.com/de-novo/dui/issues/2042)) reject discrepancies between examples and matrix rows. Record corner radii, inherited text styles, clipping, disabled controls and one unsupported value. Publish commands and expected results in all three languages. Work on the first case can proceed while the full inventory is being assembled.
 
-### Flutter evidence
+### v0.0.2 · Flutter
 
 Start with the [Flutter assessment](flutter-audit.md) and [open decisions](flutter-next.md). The [first comparison](flutter-evidence.md) follows a search form from disabled to submitted. The [scenario register](flutter-scenario-index.md) separates planned cases from observed results.
 
 <a id="v040"></a>
 
-## v0.4.0 · Improve the five platforms and extend to desktop apps
+## v0.1.0 · Stabilize all five platforms
+
+Repeat the same screen, transition and theme comparisons on all five platforms. Resolve shared regressions before extending to desktop apps.
+
+## v0.2.0 · Extend support to desktop apps
 
 [#2244](https://github.com/de-novo/dui/issues/2244) Fix observed gaps on the five platforms and apply the same checks to desktop apps. Verify macOS, GPUI, GTK, Qt and WinUI separately. The desktop viewer alone cannot prove desktop app support. Long-term P2 items carry no delivery commitment for this version. Full Flutter qualification and Web regression remain a separate decision ([#2048](https://github.com/de-novo/dui/issues/2048)).
 
