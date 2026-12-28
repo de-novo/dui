@@ -2,6 +2,8 @@
 
 # Flutter API 索引核对
 
+[按所有者查询导出、读取、写入和继承方法](flutter-access-paths.md)
+
 使用[声明快照](flutter-declarations.md)、[DUI 基线](https://github.com/de-novo/dui/tree/b5051446b8247014b84a1c2dc8966b543a77f2dd)和独立的 [API 索引](https://api.flutter.dev/flutter/index.json)。2026-12-28 (KST) 下载的索引有 92,965 条，SHA-256 为 `ce831bac47dbd3719dc3691ebdb4daa7b38ca2fe72f32193718a47a4f61b3c6b`。该资料会更新，确切构建版本未确认。用本地摘要识别变化，签名以固定 SDK 为准。
 
 ## 复现查询
