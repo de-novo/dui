@@ -164,7 +164,19 @@ pub(super) fn window(f: &F, length: bool) -> Read<F> {
     }
     if waiting {
         for row in &mut out {
-            row.put("wait", F::Bool(true))
+            // Opaque offsets still need the host's primitive conversion.
+            let mut spec = row.at("spec").clone();
+            let mut timing = args(&spec).clone();
+            if let (Some(start), Some(wait)) =
+                (timing.at("startOffset").number(), f.at("waitsMs").number())
+                && (start + wait).is_finite()
+            {
+                timing.put("startOffset", n(start + wait));
+                spec.put("arguments", timing);
+                row.put("spec", spec);
+            } else {
+                row.put("wait", F::Bool(true));
+            }
         }
     }
     Ok(F::List(out))

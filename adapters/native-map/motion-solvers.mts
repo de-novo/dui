@@ -62,11 +62,19 @@ function durations({ type, arguments: given, children }: Data): Data {
   return { type, arguments: { duration: given?.duration }, children: children?.map(durations) };
 }
 
-export function layoutDelay(platform: string, controller: Data, place: Data, animation: Data) {
-  return motion(
-    { assemble: "delay" },
-    { platform, controller, place, animation: durations(animation) },
+export function layoutStart(platform: string, controller: Data, place: Data, animation: Data) {
+  const offset = animation.arguments?.startOffset ?? 0;
+  const plan = motion(
+    { assemble: "layoutStart" },
+    {
+      platform,
+      controller,
+      place,
+      animation: durations(animation),
+      offset: Number.isFinite(offset) ? offset : undefined,
+    },
   );
+  return plan.start ?? plan.wait + offset;
 }
 
 // A fling reuses the easing object that the source supplied.

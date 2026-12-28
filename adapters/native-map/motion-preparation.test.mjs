@@ -8,7 +8,7 @@ import { pointOf } from "./motion-solvers.mts";
 import { MotionGap } from "./motion-table.mts";
 import { partTrack, partValue } from "./motion-tracks.mjs";
 import { rotateTracks, scaleTracks } from "./motion-transitions.mjs";
-import { colorOf } from "./motion-vectors.mjs";
+import { colorOf } from "./motion-assembly.mts";
 
 test("preparation preserves recorded transform, transition, repeat and color results", () => {
   const file = new URL("../../crates/dui-native-map/tests/motion_preparation.jsonl", import.meta.url);

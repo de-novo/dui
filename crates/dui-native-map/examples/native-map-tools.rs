@@ -4,6 +4,8 @@
 mod bridge;
 #[path = "bridge/inputs.rs"]
 mod inputs;
+#[path = "bridge/window.rs"]
+mod window;
 use dui_native_map::drawing::{self, path};
 use dui_native_map::foundation::{
     color::color,

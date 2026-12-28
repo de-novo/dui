@@ -6,6 +6,8 @@ use serde::Deserialize;
 use std::sync::LazyLock;
 mod backdrop;
 mod changes;
+#[cfg(test)]
+mod clock_tests;
 mod delays;
 mod drawables;
 mod effects;
@@ -112,6 +114,7 @@ pub enum Action {
     Popup,
     Move,
     Delay,
+    LayoutStart,
     Navigation,
     Backdrop,
     Vector,
@@ -129,6 +132,12 @@ impl Action {
             Self::Resize => Ok(facts::resize(v)),
             Self::Stack => facts::stack(v),
             Self::Effect => effects::effect(v),
+            Self::Window
+                if v.string("attribute")
+                    .is_some_and(|a| a.contains("SharedElement")) =>
+            {
+                changes::shared(v)
+            }
             Self::Window => transitions::window(v, false),
             Self::Length => transitions::window(v, true),
             Self::Scene => changes::scene(v),
@@ -138,6 +147,7 @@ impl Action {
             Self::Navigation => navigation::navigation(v),
             Self::Backdrop => backdrop::backdrop(v),
             Self::Delay => delays::delay(v),
+            Self::LayoutStart => delays::start(v),
             Self::Vector => vectors::leaves(v),
             Self::Parts => drawables::parts(v),
             Self::Choose => Ok(drawables::choose(v)),
