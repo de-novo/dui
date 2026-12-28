@@ -1,5 +1,5 @@
 // The images of the document as evidence.
-import { xpath } from '../dom/xpath.mjs';
+import { xpath } from '../host/paths.mts';
 import { window } from '../host/sandbox.mjs';
 import { serializedImageEvidence, trackedImages } from '../images/image-loading.mjs';
 

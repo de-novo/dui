@@ -2,6 +2,8 @@
 
 # Flutter 样式候选与缺失路径
 
+[全部 23 条源码路径与测试引用](flutter-missing-paths.md) · [效果、条件与模型判断](flutter-missing-effects.md)
+
 在 [e3d68e46b](https://github.com/de-novo/dui/tree/e3d68e46b60524d0e8c4a924b296f3079bc37d5f) 的[声明核查](flutter-roles.md)中发现 1,672 个样式候选，其中 23 个公开声明没有完全对应的[矩阵](../../rules/support-matrix.v1.json)路径。此处比较名称与源码目标。另行判定适用性、转换及可见结果。
 
 早期摘要记录 3,269 个样式输入，其中值已完整 656 个、部分 2,612 个、目录缺失 1 个。只能核对加总。缺少当时的行 ID、版本和完整性定义。缺失条目标识仍未知。不可将两个总体相减或把该项归给下表。
@@ -69,19 +71,19 @@
 | H12 | [`widgets.SemanticsDebugger.labelStyle`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/semantics_debugger.dart#L38) | `TextStyle` | `semantics`, `appearance` |
 | ID | 输入与变化 | 对照标准 |
 | --- | --- | --- |
-| H01 | [遮罩](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L1589)省略、模糊、置空 | 考虑浮点精度回读样式及标准差，与图像滤镜分开比较遮罩边缘。 |
-| H02 | [系统颜色](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/platform_dispatcher.dart#L1722)有或无平台值 | 保留区分大小写的名称和 `isSupported`。平台返回空时需要调用处的回退证据。 |
-| H03 | 各包装下[编辑器](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/editable_text.dart#L4633)获焦，默认每边 20、0 与不对称，有无外层滚动 | 跟踪 `scrollPadding` 到光标展示区域。手柄大小可增大底部空间。祖先偏移与字段布局分别检查。 |
-| H04 | [四个前景角色](https://github.com/de-novo/dui/blob/e3d68e46b60524d0e8c4a924b296f3079bc37d5f/rules/controls/flutter.v1.json#L69)，浅色、深色与每次只覆盖一个字段的显式配色 | 跟踪消费处及最终绘制。已有控件令牌可提供默认值。分别核实自定义值和禁用态解析。 |
-| H05 | [返回手势](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/predictive_back_page_transitions_builder.dart#L95)与代码返回，使用易区分的回退颜色 | 检查前进淡入及[全屏缩放](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/predictive_back_page_transitions_builder.dart#L171)回退背景，再对照手势进行中。Android 手势传递未确认。 |
-| H06 | [Scaffold](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/scaffold.dart#L3217)底部视图内边距 24，底部遮挡 0 转 300，开启与关闭调整 | 开启时 `minInsets.bottom` 和 `minViewPadding.bottom` 从 (0,24) 变为 (300,0)。关闭时均为 (0,24)。检查悬浮按钮实际位置。 |
+| H01 | [遮罩](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L1589)省略、模糊、置空 | 考虑浮点精度回读样式及标准差，与图像滤镜分开比较遮罩边缘。 <a id="case-h01"></a> |
+| H02 | [系统颜色](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/platform_dispatcher.dart#L1722)有或无平台值 | 保留区分大小写的名称和 `isSupported`。平台返回空时需要调用处的回退证据。 <a id="case-h02"></a> |
+| H03 | 各包装下[编辑器](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/editable_text.dart#L4633)获焦，默认每边 20、0 与不对称，有无外层滚动 | 跟踪 `scrollPadding` 到光标展示区域。手柄大小可增大底部空间。祖先偏移与字段布局分别检查。 <a id="case-h03"></a> |
+| H04 | [四个前景角色](https://github.com/de-novo/dui/blob/e3d68e46b60524d0e8c4a924b296f3079bc37d5f/rules/controls/flutter.v1.json#L69)，浅色、深色与每次只覆盖一个字段的显式配色 | 跟踪消费处及最终绘制。已有控件令牌可提供默认值。分别核实自定义值和禁用态解析。 <a id="case-h04"></a> |
+| H05 | [返回手势](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/predictive_back_page_transitions_builder.dart#L95)与代码返回，使用易区分的回退颜色 | 检查前进淡入及[全屏缩放](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/predictive_back_page_transitions_builder.dart#L171)回退背景，再对照手势进行中。Android 手势传递未确认。 <a id="case-h05"></a> |
+| H06 | [Scaffold](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/scaffold.dart#L3217)底部视图内边距 24，底部遮挡 0 转 300，开启与关闭调整 | 开启时 `minInsets.bottom` 和 `minViewPadding.bottom` 从 (0,24) 变为 (300,0)。关闭时均为 (0,24)。检查悬浮按钮实际位置。 <a id="case-h06"></a> |
 | ID | 输入与变化 | 对照标准 |
 | --- | --- | --- |
-| H07 | [浮动光标](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/editable.dart#L2456)用默认 LTRB (4,4,4,5) 与 0 越过各边缘 | 按文本与框较小的范围限制，底部减去首选行高。另行比较编辑行为。 |
-| H08 | [表面](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/view.dart#L41)默认值，再以倍率 3 固定物理大小 1,080 × 2,400 | 比较默认倍率 1 的 0 和 `fromView` 的逻辑 360 × 800。检查乘法后的物理约束。 |
-| H09 | [平移边界](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/interactive_viewer.dart#L517)为 0、有限、全无限及单边无限 | 记录扩张子边界与变换。预计调试时拒绝单边无限。另核实全无限行为。 |
-| H10 | [系统手势边缘](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/media_query.dart#L314)在倍率 3 下左侧物理 0 转 36，保持其他边距 | 核实订阅者和显式消费处的逻辑值 0 与 12。系统手势优先级需要设备验证。 |
-| H11 | [视图半径](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/media_query.dart#L361)为空、0 和倍率 2 的不等圆角 | 区分未知与直角，所给物理半径减半。检查[预测转场](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/predictive_back_page_transitions_builder.dart#L531)回退。 |
-| H12 | [调试器](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/semantics_debugger.dart#L29)关闭、默认黑色字号 10 高度 0.8 开启、自定义样式 | 仅对照浮层文字。分开记录应用样式和语义标签内容。 |
+| H07 | [浮动光标](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/editable.dart#L2456)用默认 LTRB (4,4,4,5) 与 0 越过各边缘 | 按文本与框较小的范围限制，底部减去首选行高。另行比较编辑行为。 <a id="case-h07"></a> |
+| H08 | [表面](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/view.dart#L41)默认值，再以倍率 3 固定物理大小 1,080 × 2,400 | 比较默认倍率 1 的 0 和 `fromView` 的逻辑 360 × 800。检查乘法后的物理约束。 <a id="case-h08"></a> |
+| H09 | [平移边界](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/interactive_viewer.dart#L517)为 0、有限、全无限及单边无限 | 记录扩张子边界与变换。预计调试时拒绝单边无限。另核实全无限行为。 <a id="case-h09"></a> |
+| H10 | [系统手势边缘](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/media_query.dart#L314)在倍率 3 下左侧物理 0 转 36，保持其他边距 | 核实订阅者和显式消费处的逻辑值 0 与 12。系统手势优先级需要设备验证。 <a id="case-h10"></a> |
+| H11 | [视图半径](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/media_query.dart#L361)为空、0 和倍率 2 的不等圆角 | 区分未知与直角，所给物理半径减半。检查[预测转场](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/predictive_back_page_transitions_builder.dart#L531)回退。 <a id="case-h11"></a> |
+| H12 | [调试器](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/semantics_debugger.dart#L29)关闭、默认黑色字号 10 高度 0.8 开启、自定义样式 | 仅对照浮层文字。分开记录应用样式和语义标签内容。 <a id="case-h12"></a> |
 
 H03 转交点有 [CupertinoTextField](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/cupertino/text_field.dart#L1621)、[DropdownMenu](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/dropdown_menu.dart#L1317)、[SearchBar](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/search_anchor.dart#L1826) 和 [TextField](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/text_field.dart#L1737)。更新判定前，对照固定源码检查[滚动约定](https://api.flutter.dev/flutter/material/TextField/scrollPadding.html)、[视图遮挡](https://api.flutter.dev/flutter/widgets/MediaQueryData/viewInsets.html)和[边界约定](https://api.flutter.dev/flutter/widgets/InteractiveViewer/boundaryMargin.html)。

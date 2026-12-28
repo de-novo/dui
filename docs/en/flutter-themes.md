@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-themes.md) | [한국어](../ko/flutter
 
 # Flutter theme resolution
 
+[Mobile platform selection and theme overrides](flutter-mobile-scope.md) · [Adaptive controls](flutter-adaptive.md)
+
 [Input index](flutter-theme-index.md) · [Roles and typography](flutter-palette.md) · [Named colors](flutter-swatches.md) · [Media](flutter-environment.md) · [Comparisons](flutter-environment-scenarios.md)
 
 Use the [pinned bundled SDK](flutter-declarations.md) and keep [separate package versions](flutter-packages.md) distinct. Reconstruct each decision from the original caller and the closest inherited data at that element. A theme fact can change layout, drawing, behavior and accessibility together. Preserve per-part state resolution from the [control review](flutter-state.md).

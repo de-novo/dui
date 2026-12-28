@@ -376,12 +376,15 @@ target.style.cssText='width:64px;height:32px';
 const late=host.appendChild(document.createElement('div'));
 late.style.cssText='width:64px;height:32px';
 const cancel = new IntersectionObserver(()=>{});
+// The intermediate clip is unresolved when a valid margin is applied.
+// The same target without that margin still has measured evidence.
+host.style.overflow = 'hidden';
 cancel.observe(late);cancel.disconnect();
 setTimeout(()=>{
   new IntersectionObserver(()=>{host.dataset.seen='yes'}).observe(target);
-  new IntersectionObserver(()=>{}, {rootMargin:'1em'}).observe(target);
+  new IntersectionObserver(()=>{}, {rootMargin:'1px'}).observe(target);
 },1000);
-setTimeout(()=>{new IntersectionObserver(()=>{}, {rootMargin:'1em'}).observe(late)},2000);
+setTimeout(()=>{new IntersectionObserver(()=>{}, {rootMargin:'1px'}).observe(late)},2000);
 "#,
     );
     for (time, targets) in [("500", 0), ("1000", 1), ("2000", 2)] {

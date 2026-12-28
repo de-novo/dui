@@ -5,12 +5,24 @@
 
 mod canvas;
 mod clock;
+mod controls;
 pub mod dedicated;
+pub mod document;
+mod email_input;
+pub mod font;
+pub mod form_data;
+pub mod image;
+pub mod intersection;
+mod media;
 pub mod messages;
 mod opacity;
 pub mod params;
 mod protocol;
+pub mod range_input;
+pub mod range_state;
 pub mod reflection;
+pub mod script;
+pub mod utf16;
 
 use std::cell::RefCell;
 
@@ -22,6 +34,41 @@ pub extern "C" fn dui_message(state: u32, kind: u32) -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_worker(phase: u32, event: u32, created: u32) -> u32 {
     dedicated::step(phase, event, created)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_worker_rejection(
+    signal: u32,
+    alive: bool,
+    queued: bool,
+    notified: bool,
+) -> u32 {
+    dedicated::rejection(signal, alive, queued, notified)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_worker_diagnostic_units(kept: u32) -> u32 {
+    dedicated::diagnostic_units(kept)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_worker_location(length: usize) -> bool {
+    let Some(frame) = TEXT.with_borrow(|text| dedicated::location(text.get(..length)?)) else {
+        return false;
+    };
+    VALUES.with_borrow_mut(|values| values[..frame.len()].copy_from_slice(&frame));
+    true
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_worker_listener(
+    capturing: bool,
+    capture: bool,
+    registered: bool,
+    once: bool,
+    passive: bool,
+) -> u32 {
+    dedicated::listener(capturing, capture, registered, once, passive)
 }
 
 #[unsafe(no_mangle)]
@@ -100,6 +147,16 @@ pub extern "C" fn dui_last(count: u32, limit: u32, beyond: bool, unfinished: f64
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn dui_media_range(length: usize, index: f64, end: bool) -> f64 {
+    VALUES.with_borrow(|values| {
+        values
+            .get(..length)
+            .and_then(|snapshot| media::endpoint(snapshot, index, end))
+            .unwrap_or(f64::NAN)
+    })
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn dui_rest(count: usize, settled: f64, horizon: f64) -> f64 {
     VALUES.with_borrow(|numbers| {
         numbers
@@ -160,6 +217,26 @@ pub extern "C" fn dui_opacity(length: usize, time: f64, previous: f64) -> f64 {
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_params(state: u32, fact: u32, length: u32) -> u32 {
     params::step(state, fact, length)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_dom_mutation(length: usize, shadow: bool) -> bool {
+    TEXT.with_borrow(|bytes| {
+        bytes
+            .get(..length)
+            .is_some_and(|name| document::mutations::observe(name, shadow))
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_dom_counts(detached: u32) {
+    let counts = document::mutations::values(detached);
+    VALUES.with_borrow_mut(|values| values[..counts.len()].copy_from_slice(&counts));
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_dom_content(kind: u32, length: usize, has_text: bool) -> u32 {
+    TEXT.with_borrow(|bytes| document::content(kind, bytes.get(..length), has_text))
 }
 
 #[unsafe(no_mangle)]

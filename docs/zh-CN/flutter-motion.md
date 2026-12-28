@@ -84,26 +84,26 @@
 
 | ID | 输入与变化 | 对照标准 |
 | --- | --- | --- |
-| M01 | 默认有界，依次赋 −1、0.25、2 并重置。 | 期望 0、0.25、1、0。将监听顺序与初始状态对比无界情形。 |
-| M02 | 由 0.25 开始总时长 400 ms 的线性前进，取 0、150、300、301 ms。 | 剩余 300 ms，值为 0.25、0.625、1、1。[插值](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/animation/animation_controller.dart#L966)判断经过时间严格大于时长。在最后一次回调检查[完成](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/animation/animation_controller.dart#L934)。 |
-| M03 | 反向时长 200 ms 从 0.75 返回，再显式传入调用时长 200 ms。 | 对照剩余 150 ms 和完整 200 ms。目标顺序变化时仍保留状态方向。 |
-| M04 | 减少动态效果，从 0 至 1 线性 400 ms，在 10 ms 采样。 | `normal` 期望 0.5，`preserve` 期望 0.025。关闭设置再比较同一控制器。 |
-| M05 | 减少动态效果下以速度 1 惯性运动，再用负速度和行为覆盖。 | 检查 `normal` 的初速度 200、越界目标、限幅值和容差。勿缩放全部模拟。 |
-| M06 | 指定不同反向曲线，前进中途反向，再从完成状态反向。 | 对照中断时保留的正向曲线和完成后重选的方向。 |
-| M07 | 开始并替换，分别取消和正常停止，随后销毁。 | 记录异步结果、取消错误、最后值和监听数。调试下另测时长缺失。 |
-| M08 | 始于 0，在 0 与 1 间往返，周期 100 ms，次数 2。 | 50、100、150、200 ms 期望 0.5、1、0.5、0。分别检查[重复完成](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/animation/animation_controller.dart#L998)、方向与速度。 |
-| M09 | 100 ms 时静音，经过 200 ms 恢复。以显式暂停重复。 | 比较时间差、回调静默、恢复首帧与相位保留。 |
-| M10 | 0 到 3 在 0.5 时对照[整数](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/animation/tween.dart#L473)和[阶梯](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/animation/tween.dart#L501)。 | 舍入得 2，下取整得 1。负数重复。 |
-| M11 | 权重 1 和 3，端点不连续。 | 比较 0.25 之前、正好到达和末帧。启用断言检查零权重。 |
-| M12 | 同一输入用线性区间 [0.25, 0.75] 和阈值 0.5。 | 0.5 处分别期望 0.5 和 1。另用独立基准检查等端区间和不连续处。 |
-| M13 | 隐式宽度从 100 线性到 200，半途改为 50。 | 曲线不变时从 150 重启，中途为 100。分别改变曲线和字号比例。 |
-| M14 | 先用相同类型和键替换，再快速换键两次。 | 比较原位更新、同时离场、裁剪尺寸和重叠时的焦点及语义。 |
-| M15 | 宽 120 的子项指定文字方向并移动 (0.25, 0)。 | 比较水平偏移 +30 与 −30。保持父框固定并切换 `transformHitTests`。 |
-| M16 | 子项下方放按钮并淡至全透明，再加入指针屏蔽。 | 分别核查像素、命中目标、焦点和 `alwaysIncludeSemantics`。 |
-| M17 | 位置与大小动画中在不同帧改变主题与字号比例。 | 逐次记录约束、真实框、文本换行、补间替换和颜色。 |
-| M18 | 压入带共享标签的路由，在交互转场中途返回。 | 比较双路由时钟、路径、浮层归属、取消和焦点恢复。重复测试缺失与重复标签。 |
-| M19 | 相同偏移与速度下，在 60 和 120 Hz 运行限制和回弹滚动。 | 比较位置、越界、方向与首个完成时钟。不能仅凭速度类型推断回调。 |
-| M20 | 自定义模拟或无限动画丢失下一帧并达到采样上限。 | 保留最后观测时刻和不确定性。区分超时、暂停、取消、等待与完成。 |
+| M01 | 默认有界，依次赋 −1、0.25、2 并重置。 | 期望 0、0.25、1、0。将监听顺序与初始状态对比无界情形。 <a id="case-m01"></a> |
+| M02 | 由 0.25 开始总时长 400 ms 的线性前进，取 0、150、300、301 ms。 | 剩余 300 ms，值为 0.25、0.625、1、1。[插值](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/animation/animation_controller.dart#L966)判断经过时间严格大于时长。在最后一次回调检查[完成](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/animation/animation_controller.dart#L934)。 <a id="case-m02"></a> |
+| M03 | 反向时长 200 ms 从 0.75 返回，再显式传入调用时长 200 ms。 | 对照剩余 150 ms 和完整 200 ms。目标顺序变化时仍保留状态方向。 <a id="case-m03"></a> |
+| M04 | 减少动态效果，从 0 至 1 线性 400 ms，在 10 ms 采样。 | `normal` 期望 0.5，`preserve` 期望 0.025。关闭设置再比较同一控制器。 <a id="case-m04"></a> |
+| M05 | 减少动态效果下以速度 1 惯性运动，再用负速度和行为覆盖。 | 检查 `normal` 的初速度 200、越界目标、限幅值和容差。勿缩放全部模拟。 <a id="case-m05"></a> |
+| M06 | 指定不同反向曲线，前进中途反向，再从完成状态反向。 | 对照中断时保留的正向曲线和完成后重选的方向。 <a id="case-m06"></a> |
+| M07 | 开始并替换，分别取消和正常停止，随后销毁。 | 记录异步结果、取消错误、最后值和监听数。调试下另测时长缺失。 <a id="case-m07"></a> |
+| M08 | 始于 0，在 0 与 1 间往返，周期 100 ms，次数 2。 | 50、100、150、200 ms 期望 0.5、1、0.5、0。分别检查[重复完成](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/animation/animation_controller.dart#L998)、方向与速度。 <a id="case-m08"></a> |
+| M09 | 100 ms 时静音，经过 200 ms 恢复。以显式暂停重复。 | 比较时间差、回调静默、恢复首帧与相位保留。 <a id="case-m09"></a> |
+| M10 | 0 到 3 在 0.5 时对照[整数](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/animation/tween.dart#L473)和[阶梯](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/animation/tween.dart#L501)。 | 舍入得 2，下取整得 1。负数重复。 <a id="case-m10"></a> |
+| M11 | 权重 1 和 3，端点不连续。 | 比较 0.25 之前、正好到达和末帧。启用断言检查零权重。 <a id="case-m11"></a> |
+| M12 | 同一输入用线性区间 [0.25, 0.75] 和阈值 0.5。 | 0.5 处分别期望 0.5 和 1。另用独立基准检查等端区间和不连续处。 <a id="case-m12"></a> |
+| M13 | 隐式宽度从 100 线性到 200，半途改为 50。 | 曲线不变时从 150 重启，中途为 100。分别改变曲线和字号比例。 <a id="case-m13"></a> |
+| M14 | 先用相同类型和键替换，再快速换键两次。 | 比较原位更新、同时离场、裁剪尺寸和重叠时的焦点及语义。 <a id="case-m14"></a> |
+| M15 | 宽 120 的子项指定文字方向并移动 (0.25, 0)。 | 比较水平偏移 +30 与 −30。保持父框固定并切换 `transformHitTests`。 <a id="case-m15"></a> |
+| M16 | 子项下方放按钮并淡至全透明，再加入指针屏蔽。 | 分别核查像素、命中目标、焦点和 `alwaysIncludeSemantics`。 <a id="case-m16"></a> |
+| M17 | 位置与大小动画中在不同帧改变主题与字号比例。 | 逐次记录约束、真实框、文本换行、补间替换和颜色。 <a id="case-m17"></a> |
+| M18 | 压入带共享标签的路由，在交互转场中途返回。 | 比较双路由时钟、路径、浮层归属、取消和焦点恢复。重复测试缺失与重复标签。 <a id="case-m18"></a> |
+| M19 | 相同偏移与速度下，在 60 和 120 Hz 运行限制和回弹滚动。 | 比较位置、越界、方向与首个完成时钟。不能仅凭速度类型推断回调。 <a id="case-m19"></a> |
+| M20 | 自定义模拟或无限动画丢失下一帧并达到采样上限。 | 保留最后观测时刻和不确定性。区分超时、暂停、取消、等待与完成。 <a id="case-m20"></a> |
 
 ## DUI 可核实的范围
 

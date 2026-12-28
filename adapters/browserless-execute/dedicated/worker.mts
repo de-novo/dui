@@ -6,9 +6,13 @@ import {
   workers as op,
   workerStatus as rulesStatus,
   classifyWorker,
+  workerLocation,
 } from "../worker-rules.mts";
 import { define, recordMissingBrowserApi } from "../host/sandbox.mjs";
+// @ts-expect-error The DOM host exposes its document tree through this registry.
+import idl from "jsdom/lib/generated/idl/utils.js";
 import { recordThrown } from "../host/errors.mjs";
+import { recordWorkerFailure, runWithWorker } from "./rejections.mts";
 import { network, type NetworkFact, type WorkerRecord } from "../network/ledger.mjs";
 import {
   dropTimers,
@@ -18,6 +22,7 @@ import {
   TASK_PRIORITY_USER_VISIBLE,
 } from "../time/virtual-tasks.mjs";
 import { createScope } from "./scope.mts";
+import { dispatch, reportLocal } from "./events.mts";
 import {
   clone,
   receiver,
@@ -26,23 +31,39 @@ import {
   type Packet,
   type Transfer,
 } from "./messages.mts";
-import { NoScript, Unavailable } from "./scripts.mts";
+import { NoScript, Unavailable, importFailureTrace } from "./scripts.mts";
+import { exceptionStack } from "./serialization.mts";
 
 type Page = Window & typeof globalThis;
 let created = 0;
 type Job = ReturnType<typeof open>;
-const owned = new WeakMap<Page, Set<Job>>();
+type DocumentHandle = { _childDocuments: Set<DocumentHandle> };
+const documents = new WeakMap<Page, DocumentHandle>();
+const owned = new WeakMap<DocumentHandle, { page: Page; jobs: Set<Job> }>();
+const instances = new WeakMap<object, Job>();
 
 export function discardFrameWorkers(frame: Page) {
-  const jobs = owned.get(frame);
-  if (!jobs) return;
-  for (const job of jobs) job.terminate();
-  owned.delete(frame);
+  const root = documents.get(frame);
+  if (!root) return;
+  // Window.close and the indexed frame accessors are replaceable. The
+  // document tree is owned by the DOM host even after a navigation.
+  const pending = [root];
+  while (pending.length) {
+    const doc = pending.pop()!;
+    const owner = owned.get(doc);
+    if (!owner) continue;
+    owned.delete(doc);
+    for (const child of doc._childDocuments) pending.push(child);
+    for (const job of owner.jobs) job.terminate();
+    owner.jobs.clear();
+    dropTimers(owner.page);
+  }
 }
 
 function queue(owner: object, target: EventTarget, run: () => void) {
   enqueueVirtualTask(run, {
     owner,
+    hostCompletion: true,
     messageTarget: target,
     recurring: runningMessageTarget === target,
     kind: TASK_KIND_MESSAGE,
@@ -99,76 +120,100 @@ function open(
     if (!network.pending.includes(entry)) network.pending.push(entry);
     recordMissingBrowserApi("Worker");
   }
-  function errorEvent(error: unknown, load: boolean) {
+  function messageOf(error: unknown) {
+    try {
+      return String(error);
+    } catch {
+      return "exception";
+    }
+  }
+  function listenerFailed(cause: unknown) {
+    recordThrown(cause, { type: "worker-listener-error", src: address.href }, page);
+  }
+  function errorEvent(details?: ErrorEventInit & { message: string }) {
     evidence.errors++;
-    queue(page, outside, () => {
+    queue(page, outside, async () => {
       if (command(op.DELIVER_OUT) !== op.DISPATCH) return;
-      const event = load
-        ? new page.Event("error", { cancelable: true })
-        : new page.ErrorEvent("error", {
-            message: String(error),
-            filename: address.href,
-            cancelable: true,
-          });
-      if (outside.dispatchEvent(event) && !load)
-        recordThrown(error, { type: "worker-error", src: address.href }, page);
+      if (
+        (await dispatch(outside, { type: "error", details }, listenerFailed)) &&
+        details &&
+        (await dispatch(page, { type: "error", details, forwarded: true }, listenerFailed))
+      )
+        recordWorkerFailure("worker-error", details.message, address.href);
     });
   }
   function error(error: unknown) {
     if (command(op.ERROR) !== op.REPORT_ERROR) return;
+    const trace = importFailureTrace(error) ?? exceptionStack(error);
+    const location =
+      trace &&
+      workerLocation(
+        network.answered
+          .filter((fact) => fact.workerId === id && fact.source === "local-file")
+          .map((fact) => fact.url),
+        trace,
+      );
+    const details = {
+      message: "Uncaught " + messageOf(error),
+      filename: address.href,
+      cancelable: true,
+      ...location,
+    };
     // A worker's own uncaught error handler may cancel propagation.
     // An exception from that handler cannot dispatch to it recursively.
     if (scope && !reporting) {
       reporting = true;
       try {
-        const event = new scope.ErrorEvent("error", {
-          error,
-          message: String(error),
-          filename: address.href,
-          cancelable: true,
-        });
-        if (!scope.dispatchEvent(event)) return;
+        if (!reportLocal(scope, { ...details, error })) return;
       } finally {
         reporting = false;
       }
     }
-    errorEvent(error, false);
+    errorEvent(details);
   }
   function send(sender: Globals, value: unknown, transfer?: Transfer) {
     const data = clone(sender, value, transfer);
     if (command(op.FROM_WORKER) !== op.ENQUEUE) return;
-    queue(page, outside, () => {
+    queue(page, outside, async () => {
       if (command(op.DELIVER_OUT) === op.DISPATCH) {
+        await dispatch(outside, { type: "message", data: receivePage(data) }, listenerFailed);
         evidence.sent++;
-        outside.dispatchEvent(new page.MessageEvent("message", { data: receivePage(data) }));
       }
     });
   }
   function incoming(value: Packet) {
     const g = scope!;
-    queue(g, g, () => {
+    queue(g, g, async () => {
       if (command(op.DELIVER_IN) === op.DISPATCH) {
+        await dispatch(g, { type: "message", data: receiveWorker(value) }, error);
         evidence.received++;
-        g.dispatchEvent(new g.MessageEvent("message", { data: receiveWorker(value) }));
       }
     });
   }
-  function ready() {
-    if (state !== op.UNSUPPLIED) settle();
-    if (command(op.STARTED) !== op.ENABLE) return;
+  function enable(event: number) {
+    if (command(event) !== op.ENABLE) return;
     for (const item of queued) incoming(item);
     queued.length = 0;
+  }
+  function ready() {
+    if (state !== op.UNSUPPLIED) settle();
+    enable(op.STARTED);
   }
   function failed(reason: unknown) {
     if (reason instanceof Unavailable) return unavailable(reason);
     if (state !== op.UNSUPPLIED) settle();
-    if (reason instanceof NoScript) {
-      if (command(op.LOAD_FAILED) === op.FAIL) {
-        discard();
-        errorEvent(reason, true);
-      }
+    const result =
+      reason instanceof NoScript
+        ? command(op.LOAD_FAILED)
+        : module
+          ? command(op.MODULE_ERROR)
+          : op.REPORT_ERROR;
+    if (result === op.FAIL) {
+      discard();
+      errorEvent();
       return;
     }
+    if (result !== op.REPORT_ERROR) return;
     error(reason);
     ready();
   }
@@ -182,14 +227,23 @@ function open(
         unavailable,
         timer: () => command(op.TIMER) === op.DISPATCH,
         close: () => {
-          if (command(op.CLOSE) === op.DISCARD) discard();
+          if (command(op.CLOSE) === op.DISCARD) {
+            settle();
+            discard();
+          }
         },
       });
       scope = execution.global;
       receiveWorker = receiver(scope);
-      const promise = execution.start();
-      if (promise) promise.then(ready, failed);
-      else ready();
+      runWithWorker(scope, () => {
+        try {
+          const promise = execution.start(() => enable(op.EVALUATE_MODULE));
+          if (promise) promise.then(ready, failed);
+          else ready();
+        } catch (reason) {
+          failed(reason);
+        }
+      });
     } catch (reason) {
       failed(reason);
     }
@@ -221,9 +275,12 @@ function open(
 export function installDedicatedWorkers(page: Page) {
   const receive = receiver(page);
   const Type = page.TypeError;
+  const Exception = page.DOMException;
   const jobs = new Set<Job>();
-  owned.set(page, jobs);
-  const instances = new WeakMap<object, Job>();
+  const doc = page.document;
+  const handle = idl.implForWrapper(doc) as DocumentHandle;
+  documents.set(page, handle);
+  owned.set(handle, { page, jobs });
   function owner(receiver: object) {
     const job = instances.get(receiver);
     if (!job) throw new Type("Illegal invocation");
@@ -253,12 +310,14 @@ export function installDedicatedWorkers(page: Page) {
       if (kind === op.REJECT) throw new Type("Unknown worker type.");
       let address: URL;
       try {
-        address = new URL(url, page.document.baseURI);
+        address = new URL(url, doc.baseURI);
       } catch {
-        throw new page.DOMException("Invalid worker URL", "SyntaxError");
+        throw new Exception("Invalid worker URL", "SyntaxError");
       }
       const job = open(page, this, address, name, kind === op.MODULE, receive);
-      jobs.add(job);
+      // An option conversion can remove or navigate the creator's frame.
+      if (owned.has(handle)) jobs.add(job);
+      else job.terminate();
       instances.set(this, job);
     }
     postMessage(value: unknown, options: Transfer | undefined = undefined) {

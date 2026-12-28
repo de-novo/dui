@@ -77,16 +77,16 @@ The [box constructor](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5c
 
 | ID | Input and change | Expected comparison |
 | --- | --- | --- |
-| G01 | `1080 × 2400` physical, ratio 3. Change to ratio 2 at fixed physical size. | Logical `360 × 800` then `540 × 1200`. Repeat holding logical size fixed. Compare layout separately from pixel rounding. |
-| G02 | Bottom padding 0, view padding 24, minimum 8. Toggle bottom preservation, then disable the side. | Expect 8, 24 and 8. Check nested padding with all overrides removed. |
-| G03 | Parent width `[80, 160]`, request 20, 100 and 220 with a constrained box. | Widths 80, 100 and 160. Repeat with an unbounded maximum and a limited box. Check whether the limit applies only on the open axis. |
-| G04 | `Row` width 300, fixed child 60, two gaps of 12 and tight flex 1 and 2. | Remaining 216 gives 72 and 144. Switch the last to loose and let it choose 100. Track the 44 leftover units by alignment. |
-| G05 | Use a nonzero flex child under an unbounded main axis. | In debug, expect failure for `max` or tight fit. Retest `min` with loose fit and check actual finite children. |
-| G06 | `Stack` width 240 with `start = 20` and `end = 30`, no width on the child. Reverse direction. | Child width 190. Left is 20 in `ltr` and 30 in `rtl`. Supplying width as well is a negative case. |
-| G07 | Two items each 48 with gap 4. Set usable width to 99, 100 and 101. | Expect 2, 1 and 1 runs. Hold child metrics fixed before repeating with text scaling. |
-| G08 | `Align` with factor 0.5 around a child of width 80 under loose max 240. Compare with `FractionallySizedBox`. | First parent width 40 with possible overflow. Second child receives tight width 120. Verify both returned widths and offsets. |
-| G09 | Source `200 × 100`, target `100 × 100`. Compare centered contain and cover. | Contain uses `100 × 50` with 25 above. Cover maps a central `100 × 100` source region starting at 50. Verify actual overflow and clip separately. |
-| G10 | Tight `120 × 120` with requested aspect ratio 2. Repeat under loose bounds of that size. | The tight box stays `120 × 120`. Under loose bounds expect `120 × 60`. Include unbounded inputs on both axes as a diagnostic case. |
+| G01 | `1080 × 2400` physical, ratio 3. Change to ratio 2 at fixed physical size. | Logical `360 × 800` then `540 × 1200`. Repeat holding logical size fixed. Compare layout separately from pixel rounding. <a id="case-g01"></a> |
+| G02 | Bottom padding 0, view padding 24, minimum 8. Toggle bottom preservation, then disable the side. | Expect 8, 24 and 8. Check nested padding with all overrides removed. <a id="case-g02"></a> |
+| G03 | Parent width `[80, 160]`, request 20, 100 and 220 with a constrained box. | Widths 80, 100 and 160. Repeat with an unbounded maximum and a limited box. Check whether the limit applies only on the open axis. <a id="case-g03"></a> |
+| G04 | `Row` width 300, fixed child 60, two gaps of 12 and tight flex 1 and 2. | Remaining 216 gives 72 and 144. Switch the last to loose and let it choose 100. Track the 44 leftover units by alignment. <a id="case-g04"></a> |
+| G05 | Use a nonzero flex child under an unbounded main axis. | In debug, expect failure for `max` or tight fit. Retest `min` with loose fit and check actual finite children. <a id="case-g05"></a> |
+| G06 | `Stack` width 240 with `start = 20` and `end = 30`, no width on the child. Reverse direction. | Child width 190. Left is 20 in `ltr` and 30 in `rtl`. Supplying width as well is a negative case. <a id="case-g06"></a> |
+| G07 | Two items each 48 with gap 4. Set usable width to 99, 100 and 101. | Expect 2, 1 and 1 runs. Hold child metrics fixed before repeating with text scaling. <a id="case-g07"></a> |
+| G08 | `Align` with factor 0.5 around a child of width 80 under loose max 240. Compare with `FractionallySizedBox`. | First parent width 40 with possible overflow. Second child receives tight width 120. Verify both returned widths and offsets. <a id="case-g08"></a> |
+| G09 | Source `200 × 100`, target `100 × 100`. Compare centered contain and cover. | Contain uses `100 × 50` with 25 above. Cover maps a central `100 × 100` source region starting at 50. Verify actual overflow and clip separately. <a id="case-g09"></a> |
+| G10 | Tight `120 × 120` with requested aspect ratio 2. Repeat under loose bounds of that size. | The tight box stays `120 × 120`. Under loose bounds expect `120 × 60`. Include unbounded inputs on both axes as a diagnostic case. <a id="case-g10"></a> |
 
 ## Compare the DUI path
 
