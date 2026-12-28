@@ -6,6 +6,8 @@ use std::{fs, path::Path, process::Command};
 
 #[path = "worker_rules/bindings.rs"]
 mod bindings;
+#[path = "../../../adapters/browserless-execute/rules/blob_urls.rs"]
+pub mod blob_urls;
 
 #[path = "../../../adapters/browserless-execute/rules/dedicated.rs"]
 pub mod dedicated;
@@ -98,6 +100,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "scriptTypes": script::MODULES,
         "intersection": codes(intersection::CODES),
         "messages": codes(messages::CODES),
+        "blobs": codes(blob_urls::CODES),
+        "requestMembers": blob_urls::request::FIELDS,
     });
     let generated = format!("{}\n", serde_json::to_string_pretty(&encoded)?);
     let types = bindings::bindings(source)?;

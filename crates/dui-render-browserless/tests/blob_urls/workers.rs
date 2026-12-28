@@ -4,6 +4,7 @@ use super::{json, observe};
 fn a_blob_worker_can_read_a_page_resource_and_its_own_request_survives_revocation() {
     let output = observe(
         r#"
+Object.defineProperty(window, "isSecureContext", {get(){throw Error("page override");}});
 const pageData = create("from page");
 const script = create([
  'onmessage = async ({data}) => {',

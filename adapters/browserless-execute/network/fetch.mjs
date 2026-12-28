@@ -82,6 +82,11 @@ function inlineFetch(absolute, input, init, facts) {
   return withResponseUrl(response, absolute, 'basic');
 }
 function answerFetch(absolute, fact, input, init, redirects = 0) {
+  // Only a URL record acquired by the File API binding can read a blob.
+  if (absolute.startsWith('blob:')) {
+    network.failed.push({ url: 'blob:', type: 'fetch', source: 'blob', reason: 'blob URL unavailable' });
+    throw networkError();
+  }
   if (absolute.startsWith('data:')) return inlineFetch(absolute, input, init, fact);
   const declared = answerDeclaredResource(absolute, fact);
   if (declared.response) {

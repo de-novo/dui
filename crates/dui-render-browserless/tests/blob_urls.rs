@@ -212,6 +212,65 @@ fn single_ranges_select_bytes_with_the_original_type_and_full_length() {
 }
 
 #[test]
+fn request_members_are_converted_once_in_web_idl_order() {
+    observe(
+        r#"
+const url = create("member");
+const calls = [];
+const value = label => ({ toString() { calls.push("convert " + label); return label; } });
+const fields = {
+  cache: value("default"), headers: [["Range", value("bytes=1-")]],
+  method: value("GET"), priority: value("low")
+};
+const init = new Proxy(fields, {get(target,name) {
+  calls.push(String(name)); return target[name];
+}});
+const req = new Request(url, init);
+record([req.method, req.headers.get("Range"), calls]);
+for (const [key,bad] of [["cache","bad"],["method","\u0100"],["priority","LOW"]]) {
+  let reads = 0;
+  try { new Request(url, {[key]:bad, get signal() {reads++;}}); record("accepted"); }
+  catch (e) { record([e instanceof TypeError, reads]); }
+}
+const marker = new TypeError("application");
+try { new Request(url, {get headers() { throw marker; }}); }
+catch(e) { record(e === marker); }
+"#,
+        json!([
+            [
+                "GET",
+                "bytes=1-",
+                [
+                    "body",
+                    "cache",
+                    "convert default",
+                    "credentials",
+                    "duplex",
+                    "headers",
+                    "convert bytes=1-",
+                    "integrity",
+                    "keepalive",
+                    "method",
+                    "convert GET",
+                    "mode",
+                    "priority",
+                    "convert low",
+                    "redirect",
+                    "referrer",
+                    "referrerPolicy",
+                    "signal",
+                    "window"
+                ]
+            ],
+            [true, 0],
+            [true, 0],
+            [true, 0],
+            true
+        ]),
+    );
+}
+
+#[test]
 fn request_conversion_observes_accessors_once_before_acquiring_the_url() {
     let output = observe(
         r#"

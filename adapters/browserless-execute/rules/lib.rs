@@ -3,6 +3,7 @@
 //! buffers before calling a rule. Never retain views across a Wasm call.
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 
+pub mod blob_urls;
 mod canvas;
 mod clock;
 mod controls;
@@ -26,6 +27,20 @@ pub mod script;
 pub mod utf16;
 
 use std::cell::RefCell;
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_request_member(index: usize) -> bool {
+    utf16::read(|units| blob_urls::request::valid(index, units))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_blob(op: u32, owner: u32, id: u32, value: f64, length: usize) -> u32 {
+    BLOBS.with_borrow_mut(|store| {
+        TEXT.with_borrow_mut(|text| {
+            VALUES.with_borrow_mut(|slots| store.step([op, owner, id], value, length, text, slots))
+        })
+    })
+}
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_message(state: u32, kind: u32) -> u32 {
@@ -82,6 +97,7 @@ const FRAME: usize = 4;
 const NUMBERS: usize = HEADER + FRAME * opacity::MAX_FRAMES;
 const BYTES: usize = 4096;
 thread_local! {
+    static BLOBS: RefCell<blob_urls::Store> = RefCell::new(blob_urls::Store::default());
     static VALUES: RefCell<[f64; NUMBERS]> = const { RefCell::new([0.; NUMBERS]) };
     static TEXT: RefCell<[u8; BYTES]> = const { RefCell::new([0; BYTES]) };
 }

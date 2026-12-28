@@ -2,6 +2,7 @@
 declare module "jsdom/lib/jsdom/living/nodes/HTMLFrameElement-impl.js" {
   interface Frame {
     readonly contentWindow: (Window & typeof globalThis) | null;
+    _postConnectionSteps(): void;
     _removingSteps(...args: unknown[]): unknown;
     _attributeChangeSteps(...args: unknown[]): unknown;
   }

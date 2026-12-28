@@ -101,7 +101,7 @@ pub(super) fn parsable_type(mime: &str) -> bool {
 // https://html.spec.whatwg.org/multipage/webappapis.html#fetch-a-classic-worker-script
 fn script_type(mime: &str, consumer: u32) -> bool {
     if consumer != CLASSIC_ENTRY {
-        return super::super::dedicated::javascript(mime.as_bytes());
+        return super::super::script::javascript(mime.as_bytes());
     }
     let essence = mime.split_once(';').map_or(mime, |(s, _)| s).trim_ascii();
     !matches!(

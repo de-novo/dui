@@ -227,3 +227,43 @@ fn the_binding_fails_closed_for_overlength_tokens_and_invalid_handles() {
     );
     assert_eq!(s.step([CREATE, 1, 0], 0., 0, &mut text, &mut []), FAILED);
 }
+
+#[test]
+fn stale_parents_cannot_allocate_documents_or_consume_owner_ids() {
+    let mut s = job(11);
+    let frame = s.register(1, false, 0, ORIGIN).expect("frame");
+    s.dispose(frame);
+    for parent in [frame, u32::MAX] {
+        for facts in [ORIGIN, "null\0data:", "null\0about:blank\0allow-scripts"] {
+            assert_eq!(s.register(parent, false, 0, facts), None);
+        }
+    }
+    for id in frame + 1..=OWNERS as u32 {
+        assert_eq!(s.register(1, false, 0, ORIGIN), Some(id));
+        s.dispose(id);
+    }
+    assert_eq!(s.register(1, false, 0, ORIGIN), None);
+}
+
+#[test]
+fn a_replacement_worker_cannot_rebind_a_retained_read() {
+    let mut s = job(12);
+    let worker = s.register(1, true, 0, "").expect("worker");
+    let (_, url) = s.create(worker, 3, 0).expect("original");
+    let held = s.acquire(1, &url).expect("page request");
+    s.dispose(worker);
+    let next = s.register(1, true, 0, "").expect("replacement");
+    let (id, name) = s.create(next, BYTES - 3, 0).expect("remaining budget");
+    assert_ne!(id, held);
+    assert_ne!(name, url);
+    assert_eq!(s.acquire(1, &url), None);
+    assert_eq!(s.acquire(worker, &name), None);
+    assert_eq!(s.acquire(1, &name), Some(id));
+    assert!(s.create(next, 1, 0).is_none());
+    assert_eq!(
+        s.read(1, held, FETCH, Some("GET"), false)
+            .expect("retained read")
+            .bytes,
+        0..3
+    );
+}

@@ -20,6 +20,7 @@ import utils from "jsdom/lib/generated/idl/utils.js";
 // @ts-expect-error jsdom does not ship declarations for its event bindings.
 import errorEvent from "jsdom/lib/generated/idl/ErrorEvent.js";
 import { bindParameters } from "../host/parameters.mts";
+import { acquireBlobScript, installBlobURLs } from "../network/blob-urls.mts";
 import { define } from "../host/sandbox.mjs";
 import { installTimers } from "../time/virtual-tasks.mjs";
 import { fixedNow } from "../host/options.mjs";
@@ -33,6 +34,7 @@ import { installPlatformNames } from "../host/platform-names.mjs";
 
 type Callbacks = {
   id: number;
+  page: Window & typeof globalThis;
   send(sender: Globals, data: unknown, options?: Transfer): void;
   close(): void;
   error(error: unknown): void;
@@ -170,8 +172,15 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
   expose(g, "name", name, true);
   expose(prototype, "location", location);
   expose(prototype, "origin", entry.origin, true);
-  expose(prototype, "isSecureContext", trustworthyOrigin(entry));
+  expose(
+    prototype,
+    "isSecureContext",
+    entry.protocol === "blob:"
+      ? entry.origin !== "null" && trustworthyOrigin(new URL(entry.origin))
+      : trustworthyOrigin(entry),
+  );
   expose(prototype, "performance", { timeOrigin: fixedNow, now: () => virtualNow }, true);
+  installBlobURLs(g, job.page, job.id);
   for (const type of ["message", "messageerror"]) attribute(g, type, false, brand);
   for (const type of [
     "error",
@@ -237,6 +246,7 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
       } catch {
         throw new Exception("Invalid worker import URL", "SyntaxError");
       }
+      for (const url of resolved) acquireBlobScript(g, url);
       for (const url of resolved) {
         try {
           program.importClassic(url);

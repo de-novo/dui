@@ -10,11 +10,15 @@ use std::{
 
 #[path = "blob_urls/fetch.rs"]
 mod fetch;
+#[path = "blob_urls/request.rs"]
+pub mod request;
 
 protocol! {
     DOCUMENT = 1, WORKER = 2, CREATE = 3, ACQUIRE = 4, REVOKE = 5,
     DISPOSE = 6, FETCH = 7, SCRIPT = 8, CLASSIC_ENTRY = 9,
     BUILD_ORIGIN = 10, RANGE_GUARD = 11,
+    BODY_VALUE = 12, FLAG_VALUE = 13, HEADER_LIST = 14, SIGNAL_VALUE = 15,
+    TEXT_VALUE = 16, OBJECT_VALUE = 17,
     FAILED = 0, UNAVAILABLE = 1, DISPOSED = 2, LIMITED = 3, OK = 200, PARTIAL = 206,
 }
 
@@ -79,7 +83,7 @@ impl Store {
     }
 
     fn register(&mut self, parent: u32, worker: bool, seed: u32, facts: &str) -> Option<u32> {
-        if self.owners.len() >= OWNERS {
+        if self.owners.len() >= OWNERS || (parent != 0 && self.key(parent).is_none()) {
             return None;
         }
         let id = self.owners.len() as u32 + 1;

@@ -1,7 +1,6 @@
 // Keep native Request conversion, header lists and response bodies in the
 // realm. A retained Request carries the same acquisition through cloning.
-// @ts-expect-error jsdom does not declare its signal binding.
-import signalBinding from "jsdom/lib/generated/idl/AbortSignal.js";
+import { nativeInit } from "./init.mts";
 import { servedMode } from "../../host/options.mjs";
 import { insideRoot } from "../../host/artifacts.mjs";
 import { define, recordMissingBrowserApi } from "../../host/sandbox.mjs";
@@ -31,24 +30,6 @@ function requestAddress(value: unknown): string | undefined {
   } catch {
     return undefined;
   }
-}
-
-// Read the dictionary exactly when the platform asks for each member,
-// including inherited properties. Reading or spreading init in advance
-// can revoke the URL or run a user getter more than once.
-function nativeInit(init: RequestInit | undefined) {
-  if (!init || (typeof init !== "object" && typeof init !== "function")) return init;
-  return new Proxy(Object.create(null), {
-    get(_target, name) {
-      if (name === "dispatcher") return undefined;
-      const value = Reflect.get(init, name);
-      if (name !== "signal" || !signalBinding.is(value)) return value;
-      const controller = new AbortController();
-      if (value.aborted) controller.abort(value.reason);
-      else value.addEventListener("abort", () => controller.abort(value.reason), { once: true });
-      return controller.signal;
-    },
-  });
 }
 
 function responseBinding(scope: typeof globalThis, owner: Realm, main: boolean) {
@@ -122,7 +103,7 @@ export function bindRequests(scope: typeof globalThis, owner: Realm, main: boole
   ): Request {
     let request: Request;
     try {
-      request = Reflect.construct(NativeRequest, [input, nativeInit(init)], constructor);
+      request = Reflect.construct(NativeRequest, [input, nativeInit(init, Type)], constructor);
     } catch (error) {
       if (error instanceof TypeError) throw new Type(error.message);
       throw error;
@@ -216,7 +197,7 @@ export function bindRequests(scope: typeof globalThis, owner: Realm, main: boole
   // A non-blob input to a worker can come from the same static build.
   // Reuse the page's checked local loader. No remote or server fallback.
   async function workerInput(input: Request | string, address: URL, init?: RequestInit) {
-    const request = new NativeRequest(input, nativeInit(init));
+    const request = new NativeRequest(input, nativeInit(init, Type));
     const signal = readSignal.call(request);
     if (signal.aborted) throw signal.reason;
     const origin = address.protocol + "\0" + address.origin;
@@ -251,6 +232,7 @@ export function bindRequests(scope: typeof globalThis, owner: Realm, main: boole
   const methods = {
     fetch(value: RequestInfo | URL, init: RequestInit | undefined = undefined): Promise<Response> {
       try {
+        if (!arguments.length) throw new Type("A request is required.");
         const { input, address } = target(value);
         if (address?.protocol === "blob:") {
           return LocalPromise.resolve(reply(construct(input, address, init)));

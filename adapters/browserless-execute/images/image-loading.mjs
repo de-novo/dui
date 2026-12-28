@@ -149,6 +149,10 @@ function settleImage(element, token, outcome) {
   }
 }
 function requestImage(element, src, token, density) {
+  if (src.startsWith('blob:')) {
+    waitForImage(element, token, src, { source: 'unavailable', reason: 'blob URL unavailable for images' });
+    return;
+  }
   const declaredExact = resourceEntry(src);
   const declared = answerDeclaredResource(src);
   const local = resolveLocal(src, false, 'image');
