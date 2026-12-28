@@ -705,3 +705,92 @@ return [file===copy.raw, file===copy.extra, copy.alias===copy,file.name,file.web
         json!([true, true, true, "field", "", [["raw", "extra", "alias"]]])
     );
 }
+
+#[test]
+fn an_opaque_object_with_a_graph_edge_rejects_before_reading_any_expando() {
+    let observed = observe(
+        r#"
+const child=frames[0];
+const it=[1,2].values();
+const outcomes=[];
+const values=[it,child.Array.of(1,2).keys(),new Uint16Array(2).entries(),
+ "ab"[Symbol.iterator](),"abc".matchAll(/./g),new Intl.Locale("en"),
+ new WebAssembly.Global({value:"i32"}),new WebAssembly.Table({element:"externref",initial:0}),
+ new Response(),new Headers()];
+const next=it.next;
+for(const [i,value] of values.entries()){
+  Object.setPrototypeOf(value,i%2?null:Object.prototype);
+  const b=new ArrayBuffer(4);
+  let reads=0;
+  value.edge={get field(){reads++;return 1;}};
+  Object.defineProperty(value,"field",{enumerable:true,get(){reads++;return 1;}});
+  Object.freeze(value);
+  let error="";
+  try{structuredClone([b,value],{transfer:[b]});}
+  catch(e){error=e.name;}
+  outcomes.push([error,b.byteLength,reads]);
+}
+return [outcomes,next.call(it).value,Array.prototype.values===Array.prototype[Symbol.iterator],
+ Uint8Array.prototype.values===Int8Array.prototype[Symbol.iterator]];"#,
+    );
+    assert_eq!(
+        observed,
+        json!([vec![json!(["DataCloneError", 4, 0]); 10], 1, true, true])
+    );
+}
+
+#[test]
+fn getter_only_records_share_the_main_identity_table() {
+    let observed = observe(
+        r#"
+let reads=0;
+const item=new File(["data"],"child");
+const buffer=new ArrayBuffer(4);
+const child={get n(){return ++reads;}};
+const a=Object.create(null);
+const b=Object.create(Object.getPrototypeOf([1].values()));
+for(const record of [a,b]) {
+ Object.defineProperties(record,{
+   x:{enumerable:true,get(){return child;}},
+   f:{enumerable:true,get(){return item;}},
+   b:{enumerable:true,get(){return buffer;}}
+ });
+ Object.freeze(record);
+}
+const copy=structuredClone([a,b,child,item,buffer],{transfer:[buffer]});
+return [copy[0].x===copy[2],copy[1].x===copy[2],reads,copy[2].n,
+ copy[0].f===copy[3],copy[1].f===copy[3],copy[3].name,copy[3].webkitRelativePath,
+ copy[0].b===copy[4],copy[1].b===copy[4],copy[4].byteLength,buffer.byteLength];"#,
+    );
+    assert_eq!(
+        observed,
+        json!([true, true, 1, 1, true, true, "child", "", true, true, 4, 0])
+    );
+}
+
+#[test]
+fn derived_fetch_objects_reject_without_consulting_page_getters() {
+    let observed = observe(
+        r#"
+const request=new Request("https://example.test/file");
+const response=new Response();
+class MoreHeaders extends Headers {}
+const values=[new MoreHeaders(), request,request.clone(),response.clone(),
+    Response.error(),Response.json({x:1}),Response.redirect("https://example.test/?next"),
+    new Response().headers,new Request("https://example.test/other").headers];
+return [Headers.prototype.constructor===Headers, Request.prototype.constructor===Request,
+ Response.prototype.constructor===Response, values.map(value=>{
+  Object.setPrototypeOf(value,null);
+  const b=new ArrayBuffer(4);
+  let n=0;
+  Object.defineProperty(value,"extra",{enumerable:true,get(){n++;return "read";}});
+  value.link={};
+  try { structuredClone([b,value],{transfer:[b]});return "accepted"; }
+  catch(e){return [e.name,b.byteLength,n];}
+ })];"#,
+    );
+    assert_eq!(
+        observed,
+        json!([true, true, true, vec![json!(["DataCloneError", 4, 0]); 9]])
+    );
+}

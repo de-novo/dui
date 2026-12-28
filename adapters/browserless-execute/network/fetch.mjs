@@ -1,3 +1,4 @@
+import { rememberFetchObject } from '../dedicated/host-slots.mts';
 // The controlled fetch.
 import { statSync } from 'node:fs';
 import parseDataUrl from 'data-urls';
@@ -170,7 +171,7 @@ async function controlledFetch(input, init = {}) {
   if (signal?.aborted) throw signal.reason;
   const response = await answerFetch(absolute, fact, input, init);
   if (signal?.aborted) throw signal.reason;
-  return response;
+  return rememberFetchObject(response);
 }
 export function installFetch() {
   define('fetch', controlledFetch);

@@ -1,11 +1,11 @@
 // Only the engine can distinguish a branded host object from an ordinary
 // record inheriting its prototype. These calls use captured intrinsics and
 // never inspect an application's enumerable properties.
-import { types } from "node:util";
 import { suspendingSignature } from "../worker-rules.mts";
 
 type Checks = WeakMap<object, Function>;
 const nativeAccessors: [object, string][] = [
+  [Intl.Locale.prototype, "baseName"],
   [Response.prototype, "status"],
   [Request.prototype, "method"],
   [AbortSignal.prototype, "aborted"],
@@ -30,14 +30,38 @@ const getters = Object.entries({ Instance: "exports", Table: "length", Global: "
   }),
 );
 
+function validateHeaders(this: object) {
+  Reflect.apply(headersHas, this, ["content-type"]);
+}
+const nativeReads = [
+  ...nativeAccessors.map(
+    ([prototype, key]) => Object.getOwnPropertyDescriptor(prototype, key)?.get,
+  ),
+  ...getters.map(({ read }) => read),
+  validateHeaders,
+].filter((read) => typeof read === "function");
+
+// A changed prototype does not remove internal slots. Use the unbound
+// intrinsics, including for objects whose own fields contain graph edges.
+export function hasNativeSlots(value: object) {
+  if (fetchObjects.has(value)) return true;
+  for (const read of nativeReads) {
+    try {
+      Reflect.apply(read!, value, []);
+      return true;
+    } catch {
+      /* different interface */
+    }
+  }
+  return false;
+}
+
 export function registerHostChecks(checks: Checks) {
   for (const [prototype, property] of nativeAccessors) {
     const read = Object.getOwnPropertyDescriptor(prototype, property)?.get;
     if (read) checks.set(prototype, read);
   }
-  checks.set(Headers.prototype, function (this: object) {
-    Reflect.apply(headersHas, this, ["content-type"]);
-  });
+  checks.set(Headers.prototype, validateHeaders);
 }
 
 let signature: WebAssembly.Module | undefined;
@@ -68,37 +92,85 @@ export function registerWasmChecks(checks: Checks, realm: typeof WebAssembly) {
     });
 }
 
-// An iterator has no non-consuming public brand getter. These prototypes
-// identify candidates only. Native cloning distinguishes iterator state
-// from an ordinary record that happens to inherit the same prototype.
-const iterators = new WeakSet<object>();
-const localeName = Object.getOwnPropertyDescriptor(Intl.Locale.prototype, "baseName")!.get!;
+// Iterator.prototype.next is an observable operation. Remember the actual
+// results of the intrinsic factories, before page code can run. Do not read
+// iterator contents or use the current prototype as proof of its identity.
+export function bindIterators(realm: typeof globalThis, handles: WeakSet<object>) {
+  const wrapped = new Map<Function, Function>();
+  function track(owner: object, keys: PropertyKey[]) {
+    for (const key of keys) {
+      const desc = Object.getOwnPropertyDescriptor(owner, key);
+      if (typeof desc?.value !== "function") continue;
+      const method: Function = desc.value;
+      let hook = wrapped.get(method);
+      if (!hook) {
+        hook = new Proxy(method, {
+          apply(original, receiver, args) {
+            const result = Reflect.apply(original, receiver, args) as object;
+            handles.add(result);
+            return result;
+          },
+        });
+        wrapped.set(method, hook);
+      }
+      Object.defineProperty(owner, key, { ...desc, value: hook });
+    }
+  }
 
-export function registerRecordChecks(checks: Checks, realm: typeof globalThis) {
-  const { Array, String, RegExp, Intl } = realm;
-  const samples = [
-    new Array().values(),
-    Reflect.apply(String.prototype[Symbol.iterator], "", []),
-    Reflect.apply(RegExp.prototype[Symbol.matchAll], new RegExp("a", "g"), [""]),
-  ];
-  if (Intl?.Locale) checks.set(Intl.Locale.prototype, localeName);
+  const { Array, String, Uint8Array, RegExp, Intl } = realm;
+  const iterator = Object.getPrototypeOf(Object.getPrototypeOf(new Array().values()));
+  const collection = ["entries", "keys", "values", Symbol.iterator];
+  track(Array.prototype, collection);
+  track(Object.getPrototypeOf(Uint8Array.prototype), collection);
+  track(String.prototype, [Symbol.iterator]);
+  track(RegExp.prototype, [Symbol.matchAll]);
+  track(iterator, ["map", "filter", "drop", "take", "flatMap"]);
+  const ctor = Reflect.get(realm, "Iterator");
+  if (ctor) track(ctor, ["concat"]);
   if (Intl?.Segmenter) {
     const segments = new Intl.Segmenter("en").segment("");
-    iterators.add(Object.getPrototypeOf(segments));
-    iterators.add(Object.getPrototypeOf(segments[Symbol.iterator]()));
-  }
-  for (const sample of samples) {
-    iterators.add(Object.getPrototypeOf(sample));
-    iterators.add(Object.getPrototypeOf(Object.getPrototypeOf(sample)));
+    track(Object.getPrototypeOf(segments), [Symbol.iterator]);
+    track(Intl.Segmenter.prototype, ["segment"]);
   }
 }
 
-export function needsNativeRecordCheck(value: object) {
-  let proto = Object.getPrototypeOf(value);
-  if (!proto) return true;
-  while (proto && !types.isProxy(proto)) {
-    if (iterators.has(proto)) return true;
-    proto = Object.getPrototypeOf(proto);
+// Some engines require an intact prototype for Fetch's getter checks.
+// Record results at the host boundary while the internal slots are known.
+// The weak registry retains neither a body nor any application property.
+const fetchObjects = new WeakSet<object>();
+export function rememberFetchObject<T extends object>(value: T): T {
+  fetchObjects.add(value);
+  return value;
+}
+
+export function bindFetchObjects(page: typeof globalThis) {
+  function remember(owner: object, key: string, member: "value" | "get" = "value") {
+    const descriptor = Object.getOwnPropertyDescriptor(owner, key);
+    const original = descriptor?.[member];
+    if (!descriptor || typeof original !== "function") return;
+    const wrapped = new Proxy(original, {
+      apply(method, receiver, args) {
+        return rememberFetchObject(Reflect.apply(method, receiver, args) as object);
+      },
+    });
+    Object.defineProperty(owner, key, { ...descriptor, [member]: wrapped });
   }
-  return false;
+  for (const key of ["Request", "Response", "Headers"] as const) {
+    const original = page[key];
+    if (!original) continue;
+    const bound: typeof original = new Proxy(original, {
+      construct(target, args, newTarget): object {
+        return rememberFetchObject(
+          Reflect.construct(target, args, newTarget === bound ? target : newTarget),
+        );
+      },
+    });
+    Object.defineProperty(page, key, { value: bound });
+    Object.defineProperty(original.prototype, "constructor", { value: bound });
+    if (key !== "Headers") {
+      remember(original.prototype, "clone");
+      remember(original.prototype, "headers", "get");
+    }
+  }
+  for (const key of ["json", "redirect", "error"]) remember(page.Response, key);
 }
