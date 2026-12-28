@@ -122,8 +122,7 @@ pub(in crate::cli::expand) fn run(
     path: &Path,
     id: &str,
 ) -> Reply {
-    let mut revision = Revision::new(request.model_path, request.model_sha256.unwrap_or_default())
-        .map_err(|s| failure(3, s))?;
+    let mut revision = Revision::open(request).map_err(|s| failure(3, s))?;
     let (record, environment) =
         read(path, id, request, &mut revision).map_err(|s| failure(2, s))?;
     let mut options = request.options.clone();
@@ -148,7 +147,7 @@ pub(in crate::cli::expand) fn run(
         .filter(|_| repeated(&run))
         .ok_or_else(|| failure(3, MISMATCH))?;
     let consumed = revision
-        .include(run.dependencies)
+        .include(run.dependencies, run.served.inputs)
         .map_err(|s| failure(3, s))?;
     if trace != record.trace
         || record.artifacts_sha256 != consumed

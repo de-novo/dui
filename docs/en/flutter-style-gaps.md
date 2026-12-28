@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-style-gaps.md) | [한국어](../ko/flu
 
 # Flutter style candidates and missing paths
 
+[Inspect both sides of each key](flutter-registry-access.md) · [Look up every candidate](flutter-registry-fields.md)
+
 [All 23 source paths and test references](flutter-missing-paths.md) · [Effects, conditions and model decisions](flutter-missing-effects.md)
 
 At [e3d68e46b](https://github.com/de-novo/dui/tree/e3d68e46b60524d0e8c4a924b296f3079bc37d5f) the [declaration review](flutter-roles.md) finds 1,672 style candidates and 23 public declarations without an exact [matrix](../../rules/support-matrix.v1.json) path. This compares names and source destinations. Determine applicability, conversion and visible output separately.

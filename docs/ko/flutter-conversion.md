@@ -2,6 +2,8 @@
 
 # Flutter 값 변환과 Rust 판단 기준
 
+[수신자, 규칙, 분기, 속성별 조회](flutter-registry.md) · [대조 사례](flutter-registry-cases.md)
+
 [같은 판본](flutter-model.md)과 [SDK 기준](flutter-audit.md)을 쓴다. [#2033](https://github.com/de-novo/dui/issues/2033)의 검토 단위는 질문마다 다르다. 공용 리더는 한 번, 규칙 적용은 각 정의 지점에서 한 번, 별칭 조건은 개별로 센다. [SDK 값 영역](flutter-values.md), 규칙 수용, 버전 모델, 기하, 그리기와 원본 근거는 별개다.
 
 

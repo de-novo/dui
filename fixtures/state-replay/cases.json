@@ -12,6 +12,7 @@
     { "id": "success", "session": "sample", "steps": [0, 1, 2, 3], "items": ["Found"], "result": "Found", "outcome": "answered", "httpStatus": 200 },
     { "id": "failure", "session": "sample", "steps": [0, 1, 2, 3], "requests": "failed", "result": "Failed", "outcome": "failed" },
     { "id": "outage", "session": "sample", "steps": [0, 1, 2, 3], "result": "Failed", "outcome": "answered", "httpStatus": 503 },
-    { "id": "retry", "session": "sample", "steps": [0, 1, 2, 3, 4], "result": "Recovered", "outcome": "answered", "httpStatus": 200 }
+    { "id": "retry", "session": "sample", "steps": [0, 1, 2, 3, 4], "result": "Recovered", "outcome": "answered", "httpStatus": 200 },
+    { "id": "live", "session": "guest", "steps": [0, 1, 2, 3], "result": "Guest", "server": true }
   ]
 }

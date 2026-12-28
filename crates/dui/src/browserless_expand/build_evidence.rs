@@ -1,6 +1,7 @@
 //! Input identity is a host concern. The worker reports the bytes it consumed,
 //! not a set of paths the host should trust or expose to a viewer client.
 use super::hashing::{file_sha256, sha256_hex};
+use crate::served_inputs::{ServedFacts, ServedInputs};
 use dui_core::source_model::SourceModel;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -63,6 +64,9 @@ pub(super) struct Evidence {
     // All layout, routing and resource retries share this set. Once the
     // same file produces conflicting bytes, no later retry may undo it.
     reads: Mutex<Option<Hashes>>,
+    /// One served exploration must see the same bytes across layout rounds,
+    /// lazy imports and the independent second execution.
+    served: Mutex<Option<ServedInputs>>,
 }
 
 /// The files one execution was allowed to read.
@@ -92,6 +96,7 @@ impl Evidence {
             pinned,
             outputs: None,
             reads: Mutex::new(Some(Hashes::new())),
+            served: Mutex::new(Some(ServedInputs::new())),
         };
         if let Some(value) = producer {
             let proof: Producer = serde_json::from_value(value.clone()).ok()?;
@@ -142,6 +147,38 @@ impl Evidence {
             result.outputs = Some(outputs);
         }
         current(&result.pinned).then(|| Arc::new(result))
+    }
+
+    pub fn record_served(&self, output: &Value, document: &str) -> Option<()> {
+        let mut lock = self.served.lock().ok()?;
+        let mut seen = lock.take()?;
+        let facts = ServedFacts::of(output);
+        if facts.message.is_some()
+            || !facts.failed.is_empty()
+            || !facts
+                .inputs
+                .keys()
+                .any(|k| k.is_document() && k.url == document)
+        {
+            return None;
+        }
+        for (input, hash) in facts.inputs {
+            let hash = hash?;
+            if !valid_digest(&hash)
+                || seen
+                    .insert(input, Some(hash.clone()))
+                    .is_some_and(|old| old.as_ref() != Some(&hash))
+                || seen.len() > MAX_FILES
+            {
+                return None;
+            }
+        }
+        *lock = Some(seen);
+        Some(())
+    }
+
+    pub fn served_inputs(&self) -> Option<ServedInputs> {
+        self.served.lock().ok()?.clone()
     }
 
     pub fn record(&self, executed: &ExecutedFiles<'_>, payload: Option<Value>) -> bool {
