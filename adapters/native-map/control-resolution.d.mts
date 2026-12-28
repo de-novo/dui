@@ -1,4 +1,14 @@
-type CalendarPart = "self" | "head" | "tail" | "0" | "1" | "start" | "end" | "hour" | "minute" | null;
+type CalendarPart =
+  | "self"
+  | "head"
+  | "tail"
+  | "0"
+  | "1"
+  | "start"
+  | "end"
+  | "hour"
+  | "minute"
+  | null;
 
 export function plan(
   control: "calendarParts",
