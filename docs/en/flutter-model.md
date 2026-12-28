@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-model.md) | [한국어](../ko/flutter-
 
 # Flutter inputs and the common model
 
+[Trace a visible difference to its evidence](flutter-paint-evidence.md) · [Screen cases](flutter-paint-cases.md)
+
 Check the [fixture evidence](flutter-fixtures.md) and the [style samples and removal controls](flutter-fixture-style.md) before counting a registered destination as reproduced.
 
 At [63b769c91](https://github.com/de-novo/dui/tree/63b769c91f46447a412049166a4da6426f56e856), the [source model](source-model.md) has 553 style properties. Flutter has possible direct paths to 200. Only 27 of these have a positive Flutter host comparison on at least one model cell. The comparisons have no join to the originating input, so even these 27 need evidence from the selected app and state.
