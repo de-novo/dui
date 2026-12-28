@@ -1,6 +1,5 @@
 // The windows of frames. The DOM engine creates them as the document grows, with timers of its own.
 import windowFactory from 'jsdom/lib/jsdom/browser/Window.js';
-import frameElement from 'jsdom/lib/jsdom/living/nodes/HTMLFrameElement-impl.js';
 import { installBlobStreams } from '../dom/blob-streams.mjs';
 import { installInnerOuterText } from '../dom/inner-text.mjs';
 import { installFramePopovers } from '../dom/popover-host.mjs';
@@ -14,6 +13,7 @@ import { installPostMessage } from '../time/messages.mjs';
 import { installScriptAnimations } from '../time/script-animations.mjs';
 import { dropTimers, installTimers } from '../time/virtual-tasks.mjs';
 import { fixFrameEventTimes } from './event-times.mjs';
+import { observeFrameDisposal } from './frame-lifetime.mts';
 import { bindParameters } from './parameters.mts';
 import { installReflection } from './reflection.mts';
 import { discardFrameWorkers, installDedicatedWorkers } from '../dedicated/worker.mts';
@@ -90,20 +90,7 @@ function prepareFramesOf(parent) {
 
 /** Gives every frame of the document, now and later, the timers, the names and the additions of its window. */
 export function installFrames() {
-  // Removing a frame discards its document even when application code
-  // replaces Window.close. Also handle a new document in the same element.
-  const prototype = frameElement.implementation.prototype;
-  const { _removingSteps, _attributeChangeSteps } = prototype;
-  prototype._removingSteps = function (...args) {
-    if (this.contentWindow) discardFrameWorkers(this.contentWindow);
-    return Reflect.apply(_removingSteps, this, args);
-  };
-  prototype._attributeChangeSteps = function (...args) {
-    const old = this.contentWindow;
-    const result = Reflect.apply(_attributeChangeSteps, this, args);
-    if (old && this.contentWindow !== old) discardFrameWorkers(old);
-    return result;
-  };
+  observeFrameDisposal(discardFrameWorkers);
   bindParameters(window);
   collectAdditions();
   prepareFramesOf(window);

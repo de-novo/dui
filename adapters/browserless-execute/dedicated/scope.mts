@@ -45,28 +45,37 @@ type Callbacks = {
 // for documents, so route exceptions to the owning worker here.
 function routeErrors(g: Globals, fail: (error: unknown) => void) {
   const proto = g.EventTarget.prototype;
-  const { addEventListener, removeEventListener } = proto;
   const bindings = new WeakMap<EventListenerOrEventListenerObject, EventListener>();
-  proto.addEventListener = function (type, listener, options) {
-    if (!listener) return;
-    let wrapped = bindings.get(listener);
-    if (!wrapped) {
-      wrapped = function (this: EventTarget, value) {
-        try {
-          if (typeof listener === "function") Reflect.apply(listener, this, [value]);
-          else listener.handleEvent(value);
-        } catch (error) {
-          fail(error);
+  function bind(listener: EventListenerOrEventListenerObject) {
+    const wrapped = function (this: EventTarget, value: Event) {
+      try {
+        if (typeof listener === "function") Reflect.apply(listener, this, [value]);
+        else listener.handleEvent(value);
+      } catch (error) {
+        fail(error);
+      }
+    };
+    bindings.set(listener, wrapped);
+    return wrapped;
+  }
+  for (const name of ["addEventListener", "removeEventListener"] as const) {
+    const operation = proto[name];
+    // Only swap live callbacks. The realm's IDL binding must see missing
+    // arguments, invalid values and option getters even for a null listener.
+    const routed = {
+      [name](this: EventTarget, ...args: unknown[]) {
+        const listener = args[1] as EventListenerOrEventListenerObject | null;
+        if (typeof listener === "function" || (listener && typeof listener === "object")) {
+          args[1] =
+            bindings.get(listener) ?? (name === "addEventListener" ? bind(listener) : listener);
         }
-      };
-      bindings.set(listener, wrapped);
-    }
-    addEventListener.call(this, type, wrapped, options);
-  };
-  proto.removeEventListener = function (type, listener, options) {
-    const wrapped = listener && bindings.get(listener);
-    if (wrapped) removeEventListener.call(this, type, wrapped, options);
-  };
+        return Reflect.apply(operation, this, args);
+      },
+    }[name];
+    Object.setPrototypeOf(routed, g.Function.prototype);
+    Object.defineProperty(routed, "length", { value: operation.length });
+    proto[name] = routed;
+  }
 }
 
 export function createScope(entry: URL, name: string, module: boolean, job: Callbacks) {

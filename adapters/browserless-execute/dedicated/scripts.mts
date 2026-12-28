@@ -7,8 +7,20 @@ import { network } from "../network/ledger.mjs";
 import { executedOrigin, resolveLocal } from "../network/served-resources.mjs";
 import { classifyWorker, workers as op } from "../worker-rules.mts";
 
-export class NoScript extends Error {}
-export class Unavailable extends Error {}
+// Anything can be thrown by the application. Classify only the loader's
+// own exceptions, without reading properties or walking a thrown prototype.
+class LoadIssue extends Error {
+  static #kinds = new WeakMap<object, typeof LoadIssue>();
+  constructor(message: string) {
+    super(message);
+    LoadIssue.#kinds.set(this, new.target);
+  }
+  static override [Symbol.hasInstance](value: unknown) {
+    return value !== null && typeof value === "object" && LoadIssue.#kinds.get(value) === this;
+  }
+}
+export class NoScript extends LoadIssue {}
+export class Unavailable extends LoadIssue {}
 
 // The failed import produced no code to run. Keep the caller's trace for
 // the new DOMException without consulting an application stack formatter.

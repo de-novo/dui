@@ -38,6 +38,94 @@ w.postMessage(1);"#
 }
 
 #[test]
+fn thrown_values_are_not_loader_errors_and_cannot_replace_the_reported_exception() {
+    for kind in ["classic", "module"] {
+        let app = format!(
+            r#"
+const w = new Worker("workers/start.js", {{ type: "{kind}" }});
+w.onerror = e => {{
+  record([e.constructor.name, e.message.includes("application value"), e.error === null]);
+  e.preventDefault();
+}};
+w.onmessage = e => record(e.data);
+w.postMessage("after");"#
+        );
+        let output = assert_page(
+            &app,
+            &[(
+                "start.js",
+                r#"
+let reads = 0;
+onmessage = e => postMessage([e.data, reads]);
+const reason = new Proxy({toString(){return "application value"}}, {
+  getPrototypeOf(){reads++; throw new Error("unexpected prototype read")}
+});
+throw reason;"#,
+            )],
+            json!([["ErrorEvent", true, true], ["after", 0]]),
+        );
+        assert_eq!(output["network"]["workers"][0]["status"], "ready");
+        assert_eq!(output["network"]["pending"], json!([]));
+        assert_eq!(output["errors"], json!([]));
+    }
+}
+
+#[test]
+fn listener_wrapping_preserves_web_idl_conversions_and_worker_function_identity() {
+    let output = assert_page(
+        r#"
+const w = new Worker("workers/start.js");
+w.onmessage = e => record(e.data);"#,
+        &[(
+            "start.js",
+            r#"
+const entries = [];
+const listener = {handleEvent() {entries.push("removed")}};
+for (const key of ["addEventListener", "removeEventListener"]) {
+  const fn = self[key];
+  entries.push([fn.name, fn.length, fn instanceof Function, "prototype" in fn]);
+  for(const args of [[], ["ok"], ["ok", false], ["ok", 42], ["ok", "listener"]]) {
+    try {fn(...args); entries.push(false)} catch (e) {entries.push(e instanceof TypeError)}
+  }
+  const options = {
+    get capture(){entries.push("capture")},
+    get once(){entries.push("once")},
+    get passive(){entries.push("passive")},
+    get signal(){entries.push("signal")}
+  };
+  fn("change", null, options);
+  if (key === "removeEventListener") fn("missing", listener, options);
+}
+addEventListener("change", listener);
+removeEventListener("change", listener);
+dispatchEvent(new Event("change"));
+postMessage(entries);"#,
+        )],
+        json!([[
+            ["addEventListener", 2, true, false],
+            true,
+            true,
+            true,
+            true,
+            true,
+            "capture",
+            "once",
+            "passive",
+            "signal",
+            ["removeEventListener", 2, true, false],
+            true,
+            true,
+            true,
+            true,
+            true,
+            "capture",
+            "capture"
+        ]]),
+    );
+    assert_eq!(output["errors"], json!([]));
+}
+
+#[test]
 fn throwing_a_syntax_error_after_startup_preserves_the_installed_handler() {
     let result = assert_page(
         r#"
