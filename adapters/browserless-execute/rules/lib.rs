@@ -5,10 +5,65 @@
 
 mod canvas;
 mod clock;
+pub mod dedicated;
+mod media;
+pub mod messages;
 mod opacity;
 pub mod params;
+mod protocol;
+pub mod reflection;
 
 use std::cell::RefCell;
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_message(state: u32, kind: u32) -> u32 {
+    messages::step(state, kind)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_worker(phase: u32, event: u32, created: u32) -> u32 {
+    dedicated::step(phase, event, created)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_worker_rejection(
+    signal: u32,
+    alive: bool,
+    queued: bool,
+    notified: bool,
+) -> u32 {
+    dedicated::rejection(signal, alive, queued, notified)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_worker_diagnostic_units(kept: u32) -> u32 {
+    dedicated::diagnostic_units(kept)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_worker_location(length: usize) -> bool {
+    let Some(frame) = TEXT.with_borrow(|text| dedicated::location(text.get(..length)?)) else {
+        return false;
+    };
+    VALUES.with_borrow_mut(|values| values[..frame.len()].copy_from_slice(&frame));
+    true
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_worker_listener(
+    capturing: bool,
+    capture: bool,
+    registered: bool,
+    once: bool,
+    passive: bool,
+) -> u32 {
+    dedicated::listener(capturing, capture, registered, once, passive)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_worker_classify(field: u32, length: usize) -> u32 {
+    TEXT.with_borrow(|text| dedicated::classify(field, text.get(..length)))
+}
 
 const HEADER: usize = 9;
 const FRAME: usize = 4;
@@ -81,6 +136,16 @@ pub extern "C" fn dui_last(count: u32, limit: u32, beyond: bool, unfinished: f64
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn dui_media_range(length: usize, index: f64, end: bool) -> f64 {
+    VALUES.with_borrow(|values| {
+        values
+            .get(..length)
+            .and_then(|snapshot| media::endpoint(snapshot, index, end))
+            .unwrap_or(f64::NAN)
+    })
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn dui_rest(count: usize, settled: f64, horizon: f64) -> f64 {
     VALUES.with_borrow(|numbers| {
         numbers
@@ -143,9 +208,31 @@ pub extern "C" fn dui_params(state: u32, fact: u32, length: u32) -> u32 {
     params::step(state, fact, length)
 }
 
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_reflect(operation: u32, kind: u32, number: f64, length: usize) -> u32 {
+    TEXT.with_borrow(|bytes| reflection::step(operation, kind, number, bytes.get(..length)))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_mounted_flags(hidden: u32, inert: bool, aria_length: usize) -> u32 {
+    TEXT.with_borrow(|bytes| reflection::mounted_flags(hidden, inert, bytes.get(..aria_length)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn message_bindings_keep_options_and_dom_records_distinct() {
+        let codes: std::collections::BTreeMap<_, _> = messages::CODES.iter().copied().collect();
+        assert_eq!(codes.len(), messages::CODES.len());
+        let action = |state: &str, value: &str| dui_message(codes[state], codes[value]);
+        assert_eq!(action("POST", "OBJECT"), codes["METHOD"]);
+        assert_eq!(action("CLONE", "OBJECT"), codes["MEMBER"]);
+        assert_eq!(action("VALIDATE", "DUPLICATE"), codes["DATA_ERROR"]);
+        assert_eq!(action("SERIALIZE", "PLATFORM"), codes["DATA_ERROR"]);
+        assert_eq!(action("SERIALIZE", "FILE"), codes["NAMED_BYTES"]);
+    }
 
     #[test]
     fn generated_worker_codes_drive_the_exported_parameter_rule() {
@@ -158,6 +245,35 @@ mod tests {
         let next = dui_params(entry, codes["ABSENT"], 1);
         assert_eq!(next & codes["ACTION"], codes["NEXT"]);
         assert_eq!(next & codes["MALFORMED"], codes["MALFORMED"]);
+    }
+
+    #[test]
+    fn generated_worker_codes_control_start_and_cancellation() {
+        let codes: std::collections::BTreeMap<_, _> = dedicated::CODES.iter().copied().collect();
+        assert_eq!(codes.len(), dedicated::CODES.len());
+        let starting = dui_worker(codes["NEW"], codes["START"], 0);
+        assert_eq!(starting & !codes["PHASE"], codes["FETCH"]);
+        let stop = dui_worker(starting & codes["PHASE"], codes["TERMINATE"], 1);
+        assert_eq!(stop & !codes["PHASE"], codes["DISCARD"]);
+        let after = dui_worker(stop & codes["PHASE"], codes["ENTER"], 1);
+        assert_eq!(after, codes["TERMINATED"]);
+    }
+
+    #[test]
+    fn exported_reflection_uses_the_declared_length_and_generated_codes() {
+        let codes: std::collections::BTreeMap<_, _> = reflection::CODES.iter().copied().collect();
+        assert_eq!(codes.len(), reflection::CODES.len());
+        let key = reflection::KEYWORD.as_bytes();
+        TEXT.with_borrow_mut(|bytes| bytes[..key.len()].copy_from_slice(key));
+        let write = |op, length| dui_reflect(op, codes["TEXT"], 0., length);
+        assert_eq!(write(codes["READ_HIDDEN"], key.len()), codes["UNTIL_FOUND"]);
+        assert_eq!(
+            write(codes["WRITE_HIDDEN"], key.len() - 1),
+            codes["PRESENT"]
+        );
+        assert_eq!(write(codes["WRITE_HIDDEN"], BYTES + 1), codes["PRESENT"]);
+        assert_eq!(write(codes["WRITE_BOOLEAN"], 0), codes["ABSENT"]);
+        assert_eq!(write(codes["READ_BOOLEAN"], 0), codes["PRESENT"]);
     }
 
     #[test]

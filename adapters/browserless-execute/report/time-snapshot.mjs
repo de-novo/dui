@@ -70,6 +70,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
       answered: network.answered.slice(),
       failed: network.failed.slice(),
       pending: network.pending.slice(),
+      ...(network.workers ? { workers: network.workers.map(worker => ({ ...worker })) } : {}),
     },
     storageReads: runtimeStorageReads.map(entry => ({ ...entry })),
     stylesheets: collectStylesheets(),

@@ -4,8 +4,16 @@
 use base64::{Engine, engine::general_purpose::STANDARD};
 use std::{fs, path::Path, process::Command};
 
+#[path = "../../../adapters/browserless-execute/rules/dedicated.rs"]
+pub mod dedicated;
+#[path = "../../../adapters/browserless-execute/rules/messages.rs"]
+pub mod messages;
 #[path = "../../../adapters/browserless-execute/rules/params.rs"]
 pub mod params;
+#[path = "../../../adapters/browserless-execute/rules/protocol.rs"]
+mod protocol;
+#[path = "../../../adapters/browserless-execute/rules/reflection.rs"]
+pub mod reflection;
 
 const COMPILER: &str = "1.100.1";
 const SOURCE: &str = "adapters/browserless-execute/rules";
@@ -49,8 +57,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let bytes = fs::read(&output)?;
     fs::remove_file(&output)?;
     let codes: std::collections::BTreeMap<_, _> = params::CODES.iter().copied().collect();
-    let encoded =
-        serde_json::json!({"rustc":COMPILER,"wasm":STANDARD.encode(&bytes),"params":codes});
+    let reflection: std::collections::BTreeMap<_, _> = reflection::CODES.iter().copied().collect();
+    let workers: std::collections::BTreeMap<_, _> = dedicated::CODES.iter().copied().collect();
+    let messages: std::collections::BTreeMap<_, _> = messages::CODES.iter().copied().collect();
+    let encoded = serde_json::json!({
+        "rustc": COMPILER, "wasm": STANDARD.encode(&bytes), "params": codes,
+        "reflection": reflection, "hiddenKeyword": reflection::KEYWORD,
+        "workers": workers, "workerStatus": dedicated::STATUS,
+        "messages": messages,
+    });
     let generated = format!("{}\n", serde_json::to_string_pretty(&encoded)?);
     let file = source.join("compiled.json");
     if write {

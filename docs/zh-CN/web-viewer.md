@@ -62,6 +62,27 @@
 
 运行[回归测试](../../crates/dui-render-browserless/tests/url_parameters.rs)，并独立比较 [`params.pair-realm`](platform-inventory.md#web-api)。绑定在转换参数前读取一次自定义构造函数的原型，与 Chromium 和 Firefox 的观测结果一致。WebKit 有时会更晚读取。各浏览器在迭代器方法为 null 以及转换失败后的清理行为上也有差异。Window 的结果不能证明专用工作线程或其他 API 的行为。
 
+在每个 Window 中，HTML 元素的 [`hidden`](https://html.spec.whatwg.org/multipage/interaction.html#dom-hidden) 在属性缺失时返回 `false`。属性值按 ASCII 不区分大小写完整匹配关键字时返回 `"until-found"`，其余已设置的值（包括空属性）都返回 `true`。给该属性的 IDL 接口赋空字符串会移除属性。[`inert`](https://html.spec.whatwg.org/multipage/interaction.html#the-inert-attribute) 只反映元素自身的属性。例如，给 `inert` 赋值 `"false"` 会设置一个空属性，因为这个字符串非空。[Rust 规则](../../adapters/browserless-execute/rules/reflection.rs) 决定转换方式和属性变更。宿主检查接收者，并处理实际的异常、字符串转换和自定义元素反应。
+
+比较 [`html.hidden-until-found` 和 `html.inert-reflection`](../../fixtures/web-api/cases.json) 并运行 [Window 测试](../../crates/dui-render-browserless/tests/html_reflection.rs)。这些观测无法证明继承的惰性、焦点、命中测试、无障碍、页内搜索、显示祖先元素或绘制行为。相关效果在 [#2047](https://github.com/de-novo/dui/issues/2047) 中单独跟踪。
+
+使用 `--execute-site-prefix` 运行文档时，分别比较每个原始元素在执行前后的 `hidden`、`inert` 和 `aria-hidden` 状态。将 `hidden` 替换为 `inert` 会使[文档绑定](../../crates/dui/tests/browserless_expand_cli/served_documents.rs)失效，即使另一个标志一直处于设置状态。
+
+对于没有来源或媒体提供者且已确认处于初始状态的音频和视频，每次读取 `buffered`、`played` 或 `seekable` 都会创建新的空 [TimeRanges](https://html.spec.whatwg.org/multipage/media.html#time-ranges) 快照。例如，`video.buffered.start(0)` 会抛出 `IndexSizeError`。[Rust 规则](../../adapters/browserless-execute/rules/media.rs)检查媒体状态，将数值索引转换为 unsigned long 并检查每个区间的边界。[Window 测试](../../crates/dui-render-browserless/tests/media_ranges.rs)涵盖参数转换和借用其他窗口的方法。
+
+如果时间范围未知，请在 `missingBrowserApis` 中查看对应的 `HTMLMediaElement` 访问器。读取该快照的长度或端点会抛出 `NotSupportedError`。之前取得的空快照仍然为空。将 [`media.empty-buffered-start`](../../fixtures/web-api/cases.json) 与 [CLI 示例](../../crates/dui/tests/browserless_expand_cli/media_ranges.rs)进行比较。解码、播放和非空区间仍需运行时证据。
+
+页面可以通过所选构建中的同源 JavaScript 文件启动[专用工作线程](https://html.spec.whatwg.org/multipage/workers.html#dedicated-workers-and-the-worker-interface)。经典脚本可以调用 `importScripts`。模块脚本使用独立的模块映射。每个工作线程都有自己的全局对象，没有文档。宿主在同一受限任务内使用固定时钟、带种子的随机数和虚拟任务队列来执行应用，无需实时请求、浏览器或额外进程。[Rust 生命周期规则](../../adapters/browserless-execute/rules/dedicated.rs)将每次任务的工作线程数限制在 32 个以内，暂存提前到达的消息，并区分 `close()` 和 `terminate()`。[消息规则](../../adapters/browserless-execute/rules/messages.rs)决定转换和传输检查。绑定层保留运行中的 VM、DOM 对象、回调和缓冲区。
+
+在执行报告的 `network.workers` 中查看每个脚本的 URL、状态和消息投递次数。已就绪但未回复的脚本不能提供响应证据。脚本和导入文件的哈希标识实际加载的本地字节。文件缺失会报告加载错误。未提供的来源保持未解析状态。此处无法使用嵌套工作线程、`SharedWorker`、从对象 URL 加载工作线程或不受限的网络访问。[CLI 回归测试](../../crates/dui/tests/browserless_expand_cli/dedicated_workers.rs)仅更改一个导入文件，并检查模型中的新值。请独立比较[工作线程测试](platform-inventory.md#web-api)。
+
+经典脚本加载或解析失败时，没有处理器可以接收排队的消息。脚本在注册处理器后抛出异常，仍可能发送回复。请结合 `status`、`errors`、`sent` 和页面输出进行检查。克隆失败时，待转移的缓冲区仍与原对象关联。移除框架会终止该框架及其所有后代框架的工作线程。[Promise 拒绝测试](../../crates/dui-render-browserless/tests/worker_rejections.rs)检查处理器的注册时机和微任务之间运行的监听器。即使消息顺序相同，异常文本、位置、事件的可取消性和可信性也可能因引擎而异，需分别比较。
+
+```sh
+cargo test --locked -p dui-render-browserless --test dedicated_workers --test worker_graph --test worker_rejections
+cargo test --locked -p dui --test browserless_expand_cli dedicated_workers::
+```
+
 ```sh
 rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
 cargo run --locked -p dui-check --example worker-rules -- --write

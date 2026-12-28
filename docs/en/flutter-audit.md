@@ -2,6 +2,18 @@ English | [简体中文](../zh-CN/flutter-audit.md) | [한국어](../ko/flutter-
 
 # Flutter mobile audit
 
+[Mobile editing](flutter-editing.md) follows controllers, IME connections, forms, selection and undo through [editing scenarios](flutter-edit-scenarios.md).
+
+[Argument lookup](flutter-arguments.md) · [Enums](flutter-enums.md) · [Construction](flutter-construction.md) · [Argument cases](flutter-argument-cases.md)
+
+[Mobile boundaries](flutter-native-arguments.md) · [Channels](flutter-channels.md) · [Plugins](flutter-plugins.md) · [Platform views](flutter-platform-views.md) · [Textures](flutter-textures.md) · [Native scenarios](flutter-native-scenarios.md)
+
+[Assets](flutter-assets.md) · [Images](flutter-images.md) · [Fonts](flutter-fonts.md) · [Icons](flutter-icons.md) · [Animated paths](flutter-animated-icons.md) · [Shaders](flutter-shaders.md) · [Compass data](flutter-compass-assets.md) · [Resource scenarios](flutter-resource-scenarios.md)
+
+[Element identity](flutter-identity.md) · [State owners](flutter-state-index.md) · [App lifecycle](flutter-lifecycle.md) · [Restoration](flutter-restoration.md) · [Restoration index](flutter-restoration-index.md) · [U01–U36](flutter-lifecycle-scenarios.md)
+
+[Themes](flutter-themes.md) · [Theme index](flutter-theme-index.md) · [Color and type](flutter-palette.md) · [Named colors](flutter-swatches.md) · [Media](flutter-environment.md) · [Text scaling](flutter-scaling.md) · [Environment scenarios](flutter-environment-scenarios.md)
+
 [Constructor checks](flutter-checks.md) · [Boundary and exception cases](flutter-guard-cases.md) · [Callable analysis](flutter-callables.md) · [Signature lookup](flutter-signatures.md) · [Callback scenarios](flutter-callback-scenarios.md)
 
 [CLI routes](flutter-routes.md) · [Navigation](flutter-navigation.md) · [Compass](flutter-compass.md) · [Route scenarios](flutter-route-scenarios.md)
