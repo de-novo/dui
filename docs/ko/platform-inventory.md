@@ -209,6 +209,20 @@ cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" 
 
 `realms.jsonl`은 부분 선언과 믹스인을 거쳐 각 선언이 적용되는 호스트와 [전역 인터페이스](https://webidl.spec.whatwg.org/#Global)를 추적한다. 경로마다 [노출 범위](https://webidl.spec.whatwg.org/#Exposed), `SecureContext`, `CrossOriginIsolated` 조건을 따로 확인한다. 전역 인터페이스가 null이거나 대상 객체가 없거나 조건이 충돌하면 미해결 상태로 남긴다. `summary.json`의 `realms`에는 충돌과 `window.json` 원본 연결의 대조 결과를 기록한다. 이 픽스처의 런타임 관측은 Window에서만 수행한다.
 
+`globals.jsonl`에서 각 환경에 필요한 속성 검사를 확인한다. 한 행은 전역 환경, 수신 객체, 속성이 놓이는 위치와 이름을 식별한다. `paths`를 따라 `realms.jsonl`과 원본 기록에서 각 선언, 오버로드, 믹스인 포함 관계를 확인한다. 경로별 노출 범위와 실행 환경 조건을 따로 유지한다. `windowProbe`는 Window에서 같은 위치를 검사하는 기존 항목의 인덱스다. 값이 null이면 연결된 Window 관측값이 없다. `summary.json`의 `realms.byGlobal`에는 미해결 경로를 포함한 환경별 집계가 있다.
+
+위 명령을 고정된 입력으로 실행하면 10개 환경에서 속성 위치 31,065개를 얻는다. 이 중 Window에 11,167개가 있다. Window 외부의 검사 19,898개 중 607개는 Window에 같은 위치가 없다. 전역 환경 간 중복을 빼면 388개다. 여러 환경에 공통으로 있는 인터페이스도 멤버별로 확인한다. 예를 들어 `FileSystemFileHandle.createSyncAccessHandle`과 `MediaSource.handle`은 전용 워커에서 검사해야 한다.
+
+인스턴스 행의 `derivedReceivers`에서 상속된 [재정의할 수 없는 속성](https://webidl.spec.whatwg.org/#LegacyUnforgeable)을 확인한다. 추가 검사 206개에는 각각 특정 인스턴스가 필요하다. 이 중 100개는 Window 외부에 있고 52개는 보안 컨텍스트가 필요하다. `originWindowProbe`는 선언 위치만 가리킨다. 파생 인스턴스를 얻어 그 객체에 직접 정의된 속성의 설명자를 확인하는 작업은 따로 남는다. 이 수치로는 런타임 동작이나 지원율의 분모를 확정할 수 없다.
+
+고정한 입력으로 생성한 목록에서 아래 명령을 실행하면 여러 환경이 공유하는 인터페이스에 속한 두 워커 멤버를 찾을 수 있다. 마지막 열은 0부터 센 `realms.jsonl`의 행 번호다. `FileSystemFileHandle`은 8417행, `MediaSource`는 13245행이며 둘 다 프로토타입에 속한다. `realms.constraints`에 기록된 충돌 경로 18개는 별도로 검토한다.
+
+```sh
+jq -r 'select(.global == "DedicatedWorkerGlobalScope" and .windowProbe == null and
+  (.name == "createSyncAccessHandle" or .name == "handle")) |
+  [.receiver, .name, .place, .paths[0].realmRow] | @tsv' "$base/index/globals.jsonl"
+```
+
 명세의 디렉터리를 Web Platform Tests와 대조하려면 [버전을 고정한 매니페스트](../../scripts/platforms/reference/web-platform-tests.v1.json)를 받는다. 오프라인 명령은 압축을 푼 JSON의 해시를 확인하고 메타데이터만 읽는다.
 
 ```sh
@@ -233,7 +247,15 @@ cargo build --locked -p dui -p dui-check
 cargo run --locked --offline -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/wpt-window" --wpt "$base/manifest.json" --run-window "$base/wpt-input"
 ```
 
-`wpt-window.json`에서 CLI 버전과 해시, 입력, 실행 환경, 화면 크기, 하위 테스트별 결과를 확인한다. 각 크기에서 테스트 실행기가 완료되고 예정된 하위 테스트 98개가 모두 기록되어야 한다. CLI는 검증 경고 없이 두 번의 실행이 일치한다고 보고해야 한다. 저장된 실행 보고서, 메트릭, CLI 요약이 일치해야 한다. 모델에서 URL, 파일 제공 디렉터리, 결정적 실행을 위한 입력값이 같은지 확인한다. 예상하지 못한 실행 진단이 있으면 결과를 무효로 처리한다. JSON 키가 중복된 자료는 무효다. 실행 트리의 이름 순서, 상태, 진단 정보가 생성된 모델과 일치해야 한다. 하위 테스트가 실패하거나 실행 결과를 확정할 수 없으면 종료 코드는 0이 아니다. 해당 결과 디렉터리를 확인한 뒤 새 디렉터리에서 다시 실행한다. 메타데이터용 `wpt-summary.json`의 실행 건수는 0으로 유지된다. [전용 워커 경로](https://github.com/de-novo/dui/issues/2078) 11개는 미측정 상태다. Window 결과만으로 API 지원을 판정할 수 없다.
+`wpt-window.json`에서 CLI 버전과 해시, 입력, 실행 환경, 화면 크기, 하위 테스트별 결과를 확인한다. 각 크기에서 테스트 실행기가 완료되고 예정된 하위 테스트 98개가 모두 기록되어야 한다. CLI는 검증 경고 없이 두 번의 실행이 일치한다고 보고해야 한다. 저장된 실행 보고서, 메트릭, CLI 요약이 일치해야 한다. 모델에서 URL, 파일 제공 디렉터리, 결정적 실행을 위한 입력값이 같은지 확인한다. 예상하지 못한 실행 진단이 있으면 결과를 무효로 처리한다. JSON 키가 중복된 자료는 무효다. 실행 트리의 이름 순서, 상태, 진단 정보가 생성된 모델과 일치해야 한다. 하위 테스트가 실패하거나 실행 결과를 확정할 수 없으면 종료 코드는 0이 아니다. 해당 결과 디렉터리를 확인한 뒤 새 디렉터리에서 다시 실행한다. 메타데이터용 `wpt-summary.json`의 실행 건수는 0으로 유지된다. Window 결과만으로 API 지원을 판정할 수 없다.
+
+같은 입력으로 [전용 워커 경로](https://github.com/de-novo/dui/issues/2078) 11개를 별도로 실행한다. 새로운 페이지마다 로컬 클래식 워커를 하나 시작한다. 워커는 `importScripts`로 검증된 테스트 실행기와 스크립트를 불러온다. 페이지는 `fetch_tests_from_worker`의 완료를 기다리고 수신한 메시지를 기록한다.
+
+```sh
+cargo run --locked --offline -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/wpt-worker" --wpt "$base/manifest.json" --run-worker "$base/wpt-input"
+```
+
+`wpt-worker.json`에서 각 화면 크기별로 예정된 하위 테스트 98개를 확인한다. [Rust 검증기](../../tools/check/src/web_api/wpt/replay/worker.rs)는 준비된 앱과 프로젝트, 스크립트 해시, 가져온 순서를 확인한다. 워커는 하나여야 하며 메시지 수와 순서별 기록, 실행 트리, 생성한 모델이 정확히 일치해야 한다. 메시지가 누락되거나 늦게 도착한 경우, 경로를 검증하지 못한 경우, 테스트가 실패하거나 실행 결과를 확정할 수 없는 경우 종료 코드는 0이 아니다. 테스트 실행기는 `SharedWorker`도 확인한다. 이 API가 없으면 `missingBrowserApis`에 남긴다. 이 테스트 묶음은 전용 워커만 다룬다. Window 보고서와 다른 전역 환경의 기록은 별도로 관리한다.
 
 `params.pair-realm`은 내부 시퀀스의 길이가 0, 1, 2, 3인 입력을 검사한다. 길이가 잘못된 경우 예외 이름, 생성자, 프로토타입과 `instanceof` 결과를 페이지의 `TypeError`와 대조한다. 길이가 올바른 입력도 독립적으로 확인한다. `url.opaque-query`는 프래그먼트 유무에 따라 마지막 쿼리 항목을 지우기 전후의 경로와 최종 URL을 기록한다. 엔진 간 차이는 [URL 표준](https://url.spec.whatwg.org/#urlsearchparams)에 근거해 조사한다. 다수결로 적합성을 판단할 수 없다.
 

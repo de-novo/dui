@@ -9,9 +9,17 @@ use crate::Result;
 use serde::Serialize;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use std::path::Path;
 
 mod replay;
-pub(super) use replay::run;
+
+pub(super) fn run(sources: &[Source], root: &Path, output: &Path) -> Result<Value> {
+    replay::run(sources, root, output, replay::Realm::Window)
+}
+
+pub(super) fn run_worker(sources: &[Source], root: &Path, output: &Path) -> Result<Value> {
+    replay::run(sources, root, output, replay::Realm::Worker)
+}
 
 #[cfg(test)]
 mod tests;
