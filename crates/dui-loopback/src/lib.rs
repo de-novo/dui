@@ -6,7 +6,7 @@ mod server;
 pub use server::Server;
 use std::{
     io::{Error, ErrorKind, Read as _, Write as _},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(30);
@@ -44,9 +44,35 @@ impl std::error::Error for Failure {}
 
 /// What `server` answers for `path`, loaded as `destination` (Fetch standard).
 pub fn get(server: Server, path: &str, destination: &str) -> Result<Answer, Failure> {
+    get_with_limits(server, path, destination, None)
+}
+
+/// Optional absolute limits shared by the requests in a bounded operation.
+/// A slow stream, reconnect or redirect must not restart the deadline.
+#[derive(Clone, Copy)]
+pub struct Limits {
+    pub deadline: Instant,
+    /// Maximum response size on the wire, including the HTTP headers.
+    pub max_bytes: usize,
+}
+
+fn remaining(deadline: Instant) -> std::io::Result<Duration> {
+    deadline
+        .checked_duration_since(Instant::now())
+        .filter(|duration| !duration.is_zero())
+        .ok_or_else(|| Error::new(ErrorKind::TimedOut, "local server deadline reached"))
+}
+
+/// Read one local resource under the caller's time and space constraints.
+pub fn get_with_limits(
+    server: Server,
+    path: &str,
+    destination: &str,
+    limits: Option<Limits>,
+) -> Result<Answer, Failure> {
     let mut path = path.to_owned();
     for _ in 0..REDIRECTS {
-        let (status, headers, body) = request(server, &path, destination)
+        let (status, headers, body) = request(server, &path, destination, limits)
             .map_err(|error| Failure::Unreachable(error.to_string()))?;
         if (300..400).contains(&status)
             && let Some(location) = header(&headers, "location")
@@ -82,10 +108,11 @@ fn request(
     server: Server,
     path: &str,
     destination: &str,
+    limits: Option<Limits>,
 ) -> std::io::Result<(u16, Headers, Vec<u8>)> {
     let mut attempt = 1;
     loop {
-        match request_once(server, path, destination) {
+        match request_once(server, path, destination, limits) {
             Err(error)
                 if attempt < ATTEMPTS
                     && matches!(
@@ -113,9 +140,14 @@ fn request_once(
     server: Server,
     path: &str,
     destination: &str,
+    limits: Option<Limits>,
 ) -> std::io::Result<(u16, Headers, Vec<u8>)> {
-    let mut stream = server.connect()?;
-    stream.set_read_timeout(Some(ANSWER_TIMEOUT))?;
+    let mut stream = server.connect(limits.map(|l| l.deadline))?;
+    if let Some(limits) = limits {
+        stream.set_write_timeout(Some(remaining(limits.deadline)?))?;
+    } else {
+        stream.set_read_timeout(Some(ANSWER_TIMEOUT))?;
+    }
     // In one piece: a write for each part of the text would be a packet for each.
     let request = format!(
         "GET {path} HTTP/1.1\r\nHost: {server}\r\nAccept: {}\r\nSec-Fetch-Dest: {destination}\r\nAccept-Encoding: identity\r\nUser-Agent: dui\r\nConnection: close\r\n\r\n",
@@ -128,9 +160,22 @@ fn request_once(
     let mut buffer = [0u8; 16 * 1024];
     let mut head: Option<Head> = None;
     while !head.as_ref().is_some_and(|head| head.is_complete(&raw)) {
+        if let Some(limits) = limits {
+            stream.set_read_timeout(Some(remaining(limits.deadline)?.min(ANSWER_TIMEOUT)))?;
+        }
         let length = stream.read(&mut buffer)?;
         if length == 0 {
+            if limits.is_some()
+                && head
+                    .as_ref()
+                    .is_some_and(|h| h.is_chunked() || h.length().is_some())
+            {
+                return Err(invalid("incomplete bounded response"));
+            }
             break;
+        }
+        if limits.is_some_and(|l| raw.len().saturating_add(length) > l.max_bytes) {
+            return Err(invalid("local server response exceeds byte limit"));
         }
         raw.extend_from_slice(&buffer[..length]);
         if head.is_none() {
@@ -223,5 +268,73 @@ fn dechunk(mut body: &[u8]) -> std::io::Result<Vec<u8>> {
         }
         out.extend_from_slice(body.get(..size).ok_or_else(|| invalid("truncated chunk"))?);
         body = body.get(size + 2..).unwrap_or_default();
+    }
+}
+
+#[cfg(test)]
+mod limits_tests {
+    use super::*;
+    use std::{net::TcpListener, thread};
+
+    fn read(response: &[u8], max_bytes: usize) -> Result<Answer, Failure> {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("test server");
+        let server = Server::own(listener.local_addr().expect("address").port());
+        thread::scope(|scope| {
+            scope.spawn(|| {
+                let (mut stream, _) = listener.accept().expect("read connection");
+                let mut bytes = [0; 1024];
+                let _ = stream.read(&mut bytes).expect("read request");
+                stream.write_all(response).expect("write response");
+            });
+            get_with_limits(
+                server,
+                "/",
+                "document",
+                Some(Limits {
+                    deadline: Instant::now() + Duration::from_secs(4),
+                    max_bytes,
+                }),
+            )
+        })
+    }
+
+    #[test]
+    fn only_complete_answers_within_the_byte_limit_are_evidence() {
+        let reply = b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\npage";
+        assert_eq!(read(reply, reply.len()).expect("answer").body, b"page");
+        assert!(read(reply, reply.len() - 1).is_err());
+        assert!(read(&reply[..reply.len() - 1], reply.len()).is_err());
+    }
+
+    #[test]
+    fn bytes_do_not_extend_the_read_deadline() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("test server");
+        let server = Server::own(listener.local_addr().expect("address").port());
+        let finished = std::sync::atomic::AtomicBool::new(false);
+        thread::scope(|scope| {
+            scope.spawn(|| {
+                let (mut stream, _) = listener.accept().expect("read connection");
+                let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n");
+                for _ in 0..100 {
+                    if finished.load(std::sync::atomic::Ordering::Acquire)
+                        || stream.write_all(b"x").is_err()
+                    {
+                        break;
+                    }
+                    thread::sleep(Duration::from_millis(10));
+                }
+            });
+            let result = get_with_limits(
+                server,
+                "/",
+                "document",
+                Some(Limits {
+                    deadline: Instant::now() + Duration::from_millis(120),
+                    max_bytes: 1024,
+                }),
+            );
+            finished.store(true, std::sync::atomic::Ordering::Release);
+            assert!(matches!(result, Err(Failure::Unreachable(_))));
+        });
     }
 }

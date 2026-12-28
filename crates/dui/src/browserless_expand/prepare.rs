@@ -237,6 +237,12 @@ fn prepare_executed<'a>(
     )?;
     forget_server_document(&mut dependencies, &plan.context);
     dependencies.extend(plan.context.build.pinned.clone());
+    let mut served = crate::served_inputs::ServedFacts::default();
+    if plan.context.served && request.options.exploration.is_some() {
+        served.inputs = plan.context.build.served_inputs().ok_or_else(|| {
+            Stop::fallback("exploration-stale: served resources changed during execution")
+        })?;
+    }
     Ok(ExecutionPreparation {
         dependencies,
         model: Cow::Owned(run.model),
@@ -244,7 +250,7 @@ fn prepare_executed<'a>(
         failure: None,
         expanded: expanded.map(|expanded| PreparedExpansion::Expanded(Box::new(expanded))),
         runtime_fonts: runtime_fonts::blobs(&run.output),
-        served: Default::default(),
+        served,
     })
 }
 

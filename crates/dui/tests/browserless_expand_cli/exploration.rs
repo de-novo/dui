@@ -1,5 +1,6 @@
 //! Run a compiled client through map and expand. Nothing in the worker knows this application.
 mod archived;
+mod live;
 
 use crate::expanded::{expanded_text_by_id, report_json};
 use dui_core::source_model::SourceModel;
@@ -344,6 +345,13 @@ fn replay_cases_match_the_matrix_at_both_sizes() {
                 .find(|r| r["caseId"] == id)
                 .expect("case registered");
             assert!(checked.insert(id.clone()));
+            if case["server"] == true {
+                // The loopback test executes these rows using the served client.
+                assert_eq!(row["server"], true);
+                assert_eq!(case["result"], row["expectedText"]);
+                assert_eq!(case["id"], "live");
+                continue;
+            }
             let (result, trace) = app.show(&inputs, (width, height));
             assert_eq!(row["expectedText"], result, "{id}");
             assert_eq!(case["result"], result, "{id}");

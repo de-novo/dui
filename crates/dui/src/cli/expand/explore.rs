@@ -29,6 +29,16 @@ use std::{
 
 const BUDGET: Duration = Duration::from_secs(30);
 
+/// The initial document and final recheck are host reads, outside the
+/// worker's own resource limits. All final reads share one deadline.
+pub(super) fn server_limits(timeout_ms: Option<u64>) -> crate::loopback::Limits {
+    crate::loopback::Limits {
+        deadline: Instant::now()
+            + Duration::from_millis(timeout_ms.unwrap_or(10_000).clamp(1, 30_000)),
+        max_bytes: 32 * 1024 * 1024,
+    }
+}
+
 pub(super) fn run(
     model: &SourceModel,
     request: &PrepareModelRequest<'_>,
@@ -127,8 +137,7 @@ fn search(
     started: Instant,
 ) -> Reply {
     let out = args.out.ok_or_else(|| failure(2, "missing graph output"))?;
-    let mut revision = Revision::new(request.model_path, request.model_sha256.unwrap_or_default())
-        .map_err(|s| failure(3, s))?;
+    let mut revision = Revision::open(request).map_err(|s| failure(3, s))?;
     let mut metrics = Metrics::default();
     let worker_ms = request.options.timeout_ms.unwrap_or(10_000).max(1);
     let execute = |suffix: Vec<Action>, left: Duration| {
@@ -152,7 +161,7 @@ fn search(
         "exploration requires a reproducible starting page with a controlled clock and randomness"))?;
     metrics.record(&first);
     let consumed = revision
-        .include(first.dependencies)
+        .include(first.dependencies, first.served.inputs)
         .map_err(|s| failure(3, s))?;
     let prefix = seed.steps().len();
     let exploration = explorer::explore(
@@ -183,7 +192,10 @@ fn search(
                 Err((_, error)) => return Ok(failed(error["reason"].as_str())),
             };
             metrics.record(&next);
-            let consumed = revision.include(std::mem::take(&mut next.dependencies))?;
+            let consumed = revision.include(
+                std::mem::take(&mut next.dependencies),
+                std::mem::take(&mut next.served.inputs),
+            )?;
             let result = if let Some(reason) = &next.failure {
                 failed(Some(reason))
             } else if let Some((trace, settings)) = observed(&next)

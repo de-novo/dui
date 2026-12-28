@@ -45,6 +45,8 @@
                 "items": { "type": "string", "pattern": "^(focus|input|click) [a-zA-Z0-9_.:-]{1,128}$" }
               },
               "expectedText": { "type": "string" },
+              "server": { "const": true },
+              "test": { "type": "string", "minLength": 1 },
               "status": { "const": "unverified" }
             }
           }

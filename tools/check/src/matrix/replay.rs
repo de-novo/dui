@@ -6,6 +6,7 @@ use sha2::{Digest, Sha256};
 const FIXTURE: &str = "fixtures/state-replay";
 const COMMAND: &str = "cargo test --locked -p dui --test browserless_expand_cli exploration::";
 const TEST: &str = "crates/dui/tests/browserless_expand_cli/exploration.rs";
+const SERVED_TEST: &str = "crates/dui/tests/browserless_expand_cli/exploration/live.rs";
 
 pub(super) fn catalog() -> Result<Value> {
     let mut digest = Sha256::new();
@@ -32,6 +33,11 @@ pub(super) fn catalog() -> Result<Value> {
         return Err("missing replay regression".into());
     }
     let rows = rows(&manifest, actions)?;
+    if rows.iter().any(|row| row["server"] == true)
+        && !fs::read_to_string(SERVED_TEST)?.contains("fn served_paths_match_a_clean_run")
+    {
+        return Err("missing served replay regression".into());
+    }
     Ok(json!({
         "platform":"web", "webref":reference["webref"]["commit"],
         "fixture":FIXTURE, "fixtureSha256":format!("{:x}",digest.finalize()),
@@ -72,10 +78,15 @@ fn rows(manifest: &Value, actions: &[Value]) -> Result<Vec<Value>> {
             .ok_or("missing viewports")?
         {
             let id = format!("web.catalog.{name}.{}x{}", viewport[0], viewport[1]);
-            rows.push(json!({
+            let mut row = json!({
                 "caseId": id, "session":case["session"], "viewport":viewport,
                 "actions":plan, "expectedText":case["result"], "status":"unverified",
-            }));
+            });
+            if case["server"] == true {
+                row["server"] = json!(true);
+                row["test"] = json!(SERVED_TEST);
+            }
+            rows.push(row);
         }
     }
     Ok(rows)

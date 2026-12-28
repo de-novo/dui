@@ -127,7 +127,13 @@ pub(super) fn converted_output(
     super::action_replay::record(&context.state, &mut output).map_err(|reason| {
         ProbeFailure::without_output(format!("execution-proof-missing: {reason}"))
     })?;
-    let recorded = if context.served {
+    let recorded = if context.served && super::action_replay::exploring(&context.state) {
+        context
+            .build
+            .record_served(&output, &context.base_url)
+            .is_some()
+            && context.build.record(&context.executed_files(), reads)
+    } else if context.served {
         context.build.record_alone(&context.executed_files(), reads)
     } else {
         context.build.record(&context.executed_files(), reads)

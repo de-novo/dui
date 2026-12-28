@@ -23,7 +23,10 @@ pub(super) fn open_page(
     };
     let origin = served_page::local_origin(server).map_err(|reason| failure(2, &reason))?;
     let route = arguments.execute.route.as_deref().unwrap_or("/");
-    let page = ServedPage::open(&origin, route).map_err(|reason| failure(3, &reason))?;
+    let limits = (arguments.explore || arguments.replay.is_some())
+        .then(|| super::explore::server_limits(arguments.execute.timeout_ms));
+    let page = ServedPage::open_with_limits(&origin, route, limits)
+        .map_err(|reason| failure(3, &reason))?;
     page.select(&mut arguments.execute);
     Ok(Some(page))
 }
