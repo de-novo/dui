@@ -3,8 +3,8 @@
 //! ends the prefix so its dependent steps cannot run on a different screen.
 
 use super::{
-    REPLAY_AMBIGUOUS, REPLAY_CLICK, REPLAY_DISABLED, REPLAY_FOCUS, REPLAY_INPUT, REPLAY_MISSING,
-    REPLAY_READ_ONLY, REPLAY_UNSUPPORTED,
+    REPLAY_AMBIGUOUS, REPLAY_CLICK, REPLAY_DESELECT, REPLAY_DISABLED, REPLAY_FOCUS, REPLAY_INPUT,
+    REPLAY_KEEP, REPLAY_MISSING, REPLAY_READ_ONLY, REPLAY_SELECT, REPLAY_UNSUPPORTED,
 };
 
 /// Only the text controls covered by the committed edit binding. Never
@@ -42,8 +42,37 @@ pub extern "C" fn dui_replay_action(
     match request {
         REPLAY_INPUT if !text_control => REPLAY_UNSUPPORTED,
         REPLAY_INPUT if read_only => REPLAY_READ_ONLY,
-        REPLAY_FOCUS | REPLAY_INPUT | REPLAY_CLICK => request,
+        REPLAY_FOCUS | REPLAY_INPUT | REPLAY_CLICK | REPLAY_SELECT | REPLAY_DESELECT => request,
         _ => REPLAY_UNSUPPORTED,
+    }
+}
+
+/// A request names the desired state. Repeating it does not dispatch events.
+/// Clearing one option is defined only for a multiple select.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_replay_select(
+    request: u32,
+    select: bool,
+    matches: usize,
+    owned: bool,
+    available: bool,
+    disabled: bool,
+    multiple: bool,
+    selected: bool,
+) -> u32 {
+    if !select
+        || !matches!(request, REPLAY_SELECT | REPLAY_DESELECT)
+        || request == REPLAY_DESELECT && !multiple
+    {
+        return REPLAY_UNSUPPORTED;
+    }
+    match matches {
+        0 => REPLAY_MISSING,
+        1 if !owned || !available => REPLAY_UNSUPPORTED,
+        1 if disabled => REPLAY_DISABLED,
+        1 if (request == REPLAY_SELECT) == selected => REPLAY_KEEP,
+        1 => request,
+        _ => REPLAY_AMBIGUOUS,
     }
 }
 
@@ -71,6 +100,58 @@ mod tests {
             assert_eq!(action, expected);
             assert_eq!(dui_replay_stops(action), expected != REPLAY_CLICK);
         }
+    }
+
+    #[test]
+    fn selection_is_idempotent_and_clearing_requires_a_multiple_select() {
+        for (count, owned, available, disabled, multiple, selected, expected) in [
+            (0, false, false, false, false, false, REPLAY_MISSING),
+            (2, true, true, false, false, false, REPLAY_AMBIGUOUS),
+            (1, false, true, false, false, false, REPLAY_UNSUPPORTED),
+            (1, true, false, false, false, false, REPLAY_UNSUPPORTED),
+            (1, true, true, true, false, false, REPLAY_DISABLED),
+            (1, true, true, false, false, false, REPLAY_SELECT),
+            (1, true, true, false, true, false, REPLAY_SELECT),
+            (1, true, true, false, false, true, REPLAY_KEEP),
+            (1, true, true, false, true, true, REPLAY_KEEP),
+        ] {
+            assert_eq!(
+                dui_replay_select(
+                    REPLAY_SELECT,
+                    true,
+                    count,
+                    owned,
+                    available,
+                    disabled,
+                    multiple,
+                    selected
+                ),
+                expected
+            );
+        }
+        assert_eq!(
+            dui_replay_select(REPLAY_SELECT, false, 1, true, true, false, false, false),
+            REPLAY_UNSUPPORTED
+        );
+    }
+
+    #[test]
+    fn explicitly_clear_a_multiple_choice() {
+        let clear = |multiple, selected| {
+            dui_replay_select(
+                REPLAY_DESELECT,
+                true,
+                1,
+                true,
+                true,
+                false,
+                multiple,
+                selected,
+            )
+        };
+        assert_eq!(clear(false, true), REPLAY_UNSUPPORTED);
+        assert_eq!(clear(true, false), REPLAY_KEEP);
+        assert_eq!(clear(true, true), REPLAY_DESELECT);
     }
 
     #[test]

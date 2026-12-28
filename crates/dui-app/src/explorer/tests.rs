@@ -9,6 +9,7 @@ use dui_core::{
 
 fn seed() -> Trace {
     let controls = ["left", "right", "blocked"].map(|target| Control {
+        selection: None,
         target_id: target.into(),
         kind: ControlKind::Button,
         focused: false,
@@ -38,6 +39,8 @@ fn next(parent: &Trace, action: &Action) -> Trace {
         })
         .steps
         .push(ReplayStep {
+            selection: None,
+            option_id: None,
             kind: action.kind,
             target_id: action.target_id.clone(),
             sample_id: None,
@@ -162,6 +165,7 @@ fn expiration_records_work_left_and_cancellation_publishes_nothing() {
 fn steps_charge_the_replayed_prefix_and_never_exceed_the_total_limit() {
     let mut initial = seed();
     let click = Action {
+        option_id: None,
         kind: ActionKind::Click,
         target_id: "left".into(),
     };
@@ -194,6 +198,7 @@ fn a_large_trace_stops_growth_without_losing_the_frontier() {
     let mut initial = seed();
     initial.pages[0].controls = (0..MAX_CONTROLS)
         .map(|i| Control {
+            selection: None,
             target_id: format!("{i:0128}"),
             kind: ControlKind::Button,
             focused: false,
@@ -233,10 +238,12 @@ fn a_large_trace_stops_growth_without_losing_the_frontier() {
 #[test]
 fn reusing_a_path_requires_its_own_inputs_and_an_unbroken_chain_of_parents() {
     let left = Action {
+        option_id: None,
         kind: ActionKind::Click,
         target_id: "left".into(),
     };
     let right = Action {
+        option_id: None,
         kind: ActionKind::Click,
         target_id: "right".into(),
     };

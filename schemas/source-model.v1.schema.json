@@ -436,7 +436,9 @@
           "enum": [
             "focus",
             "input",
-            "click"
+            "click",
+            "select",
+            "deselect"
           ]
         },
         "targetId": {
@@ -459,6 +461,12 @@
         },
         "effects": {
           "$ref": "#/$defs/replayEffects"
+        },
+        "optionId": {
+          "$ref": "#/$defs/replayLabel"
+        },
+        "selection": {
+          "$ref": "#/$defs/replayChoiceChange"
         }
       },
       "allOf": [
@@ -522,8 +530,206 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "select",
+                  "deselect"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "optionId"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "optionId"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "selection"
+            ]
+          },
+          "then": {
+            "required": [
+              "effects"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "select",
+                  "deselect"
+                ]
+              }
+            },
+            "required": [
+              "effects"
+            ]
+          },
+          "then": {
+            "required": [
+              "selection"
+            ],
+            "properties": {
+              "selection": {
+                "type": "object",
+                "properties": {
+                  "before": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "const": "select"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "deselect"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "selection": {
+                "type": "object",
+                "properties": {
+                  "before": {
+                    "type": "object",
+                    "properties": {
+                      "multiple": {
+                        "const": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       ]
+    },
+    "replayChoice": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "checked",
+            "indeterminate"
+          ],
+          "properties": {
+            "kind": {
+              "const": "checkbox"
+            },
+            "checked": {
+              "type": "boolean"
+            },
+            "indeterminate": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "checked"
+          ],
+          "properties": {
+            "kind": {
+              "const": "radio"
+            },
+            "checked": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "multiple",
+            "options",
+            "omitted"
+          ],
+          "properties": {
+            "kind": {
+              "const": "select"
+            },
+            "multiple": {
+              "type": "boolean"
+            },
+            "options": {
+              "type": "array",
+              "maxItems": 128,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "targetId",
+                  "disabled",
+                  "selected"
+                ],
+                "properties": {
+                  "targetId": {
+                    "$ref": "#/$defs/replayLabel"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  },
+                  "selected": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            "omitted": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "replayChoiceChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "before"
+      ],
+      "properties": {
+        "before": {
+          "$ref": "#/$defs/replayChoice"
+        },
+        "after": {
+          "$ref": "#/$defs/replayChoice"
+        }
+      }
     },
     "replayEffects": {
       "type": "object",

@@ -19,6 +19,10 @@ pub(super) fn catalog() -> Result<Value> {
         "refresh.html",
         "refresh.ts",
         "details.ts",
+        "choices.html",
+        "choices.ts",
+        "choices.json",
+        "choices-expected.json",
         "inputs.json",
         "cases.json",
     ] {
@@ -37,7 +41,25 @@ pub(super) fn catalog() -> Result<Value> {
     if !fs::read_to_string(TEST)?.contains("fn replay_cases_match_the_matrix_at_both_sizes()") {
         return Err("missing replay regression".into());
     }
-    let rows = rows(&manifest, actions)?;
+    let examples = ["choices"]
+        .into_iter()
+        .map(|name| -> Result<_> {
+            let plan: Value = serde_json::from_slice(&fs::read(format!("{FIXTURE}/{name}.json"))?)?;
+            let expected: Value =
+                serde_json::from_slice(&fs::read(format!("{FIXTURE}/{name}-expected.json"))?)?;
+            let test = format!("crates/dui/tests/browserless_expand_cli/exploration/{name}.rs");
+            if !fs::read_to_string(&test)?.contains("#[test]") {
+                return Err(format!("missing replay regression for {name}").into());
+            }
+            Ok(Example {
+                name,
+                plan,
+                expected,
+                test,
+            })
+        })
+        .collect::<Result<Vec<_>>>()?;
+    let rows = rows(&manifest, actions, &examples)?;
     if rows.iter().any(|row| row["server"] == true)
         && !fs::read_to_string(SERVED_TEST)?.contains("fn served_paths_match_a_clean_run")
     {
@@ -55,7 +77,14 @@ pub(super) fn catalog() -> Result<Value> {
     }))
 }
 
-fn rows(manifest: &Value, actions: &[Value]) -> Result<Vec<Value>> {
+struct Example {
+    name: &'static str,
+    plan: Value,
+    expected: Value,
+    test: String,
+}
+
+fn rows(manifest: &Value, actions: &[Value], examples: &[Example]) -> Result<Vec<Value>> {
     if manifest["version"] != 1 || manifest["viewports"] != json!([[390, 844], [1440, 920]]) {
         return Err("expected both replay viewports and version 1".into());
     }
@@ -69,6 +98,25 @@ fn rows(manifest: &Value, actions: &[Value]) -> Result<Vec<Value>> {
         {
             return Err(format!("invalid or duplicate replay name {name}").into());
         }
+        let example = case
+            .get("fixture")
+            .map(|source| {
+                examples
+                    .iter()
+                    .find(|example| example.name == source)
+                    .ok_or("unknown replay fixture")
+            })
+            .transpose()?;
+        let actions = if let Some(example) = example {
+            if example.expected["text"] != case["result"] || case["server"] == true {
+                return Err("inconsistent replay expectation".into());
+            }
+            example.plan["states"]["default"]["execution"]["replay"]["steps"]
+                .as_array()
+                .ok_or("missing example steps")?
+        } else {
+            actions
+        };
         let mut plan = vec![];
         for step in case["steps"]
             .as_array()
@@ -81,7 +129,13 @@ fn rows(manifest: &Value, actions: &[Value]) -> Result<Vec<Value>> {
                 .ok_or("dangling action reference")?;
             let kind = action["kind"].as_str().ok_or("missing action kind")?;
             let target = action["targetId"].as_str().ok_or("missing control")?;
-            plan.push(format!("{kind} {target}"));
+            plan.push(match kind {
+                "select" | "deselect" => format!(
+                    "{kind} {target} {}",
+                    action["optionId"].as_str().ok_or("missing option ID")?
+                ),
+                _ => format!("{kind} {target}"),
+            });
         }
         for viewport in manifest["viewports"]
             .as_array()
@@ -92,6 +146,9 @@ fn rows(manifest: &Value, actions: &[Value]) -> Result<Vec<Value>> {
                 "caseId": id, "session":case["session"], "viewport":viewport,
                 "actions":plan, "expectedText":case["result"], "status":"unverified",
             });
+            if let Some(example) = example {
+                row["test"] = json!(example.test);
+            }
             if case["server"] == true {
                 row["server"] = json!(true);
                 row["test"] = json!(match name {
@@ -115,13 +172,13 @@ mod tests {
         let plan = [json!({"kind":"input","targetId":"query","sampleId":"term","value":"omit"})];
         let case = json!({"id":"edit","session":"guest","steps":[0],"result":"Ready"});
         let mut manifest = json!({"version":1,"viewports":[[390,844],[1440,920]],"cases":[case]});
-        let registered = rows(&manifest, &plan).expect("rows");
+        let registered = rows(&manifest, &plan, &[]).expect("rows");
         assert_eq!(registered.len(), 2);
         assert!(!json!(registered).to_string().contains("omit"));
         manifest["cases"] = json!([case, case]);
-        assert!(rows(&manifest, &plan).is_err());
+        assert!(rows(&manifest, &plan, &[]).is_err());
         manifest["cases"] = json!([case]);
         manifest["cases"][0]["steps"] = json!([1]);
-        assert!(rows(&manifest, &plan).is_err());
+        assert!(rows(&manifest, &plan, &[]).is_err());
     }
 }
