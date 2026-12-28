@@ -7,7 +7,10 @@ mod display;
 mod grid;
 mod locale;
 mod presentation;
+mod requests;
+mod source;
 mod values;
+mod wheel_text;
 mod wheels;
 
 const DAY: f64 = 86_400_000.0;
@@ -20,7 +23,21 @@ pub enum Action {
     Weekdays,
     WeekStart,
     EnteredDate,
+    DateInput,
+    Readers,
+    Start,
+    TimerRequests,
+    ClosedMonths,
+    WeekNames,
+    EnteredTexts,
+    ClockRequest,
+    ClockText,
+    EntryRequest,
+
     WheelRules,
+    WheelText,
+    YearText,
+    Places,
     Following,
     Scalar,
     End,
@@ -52,7 +69,21 @@ impl Action {
             Self::Weekdays => locale::weekdays(v),
             Self::WeekStart => Some(num(v.number()? % 7.)),
             Self::EnteredDate => locale::entered(v),
+            Self::DateInput => source::input(v),
+            Self::Readers => Some(requests::readers()),
+            Self::Start => requests::start(v),
+            Self::TimerRequests => requests::timer(v),
+            Self::ClosedMonths => requests::closed(v),
+            Self::WeekNames => requests::names(v),
+            Self::EnteredTexts => source::entered_texts(v),
+            Self::ClockRequest => source::clock_request(v),
+            Self::ClockText => source::clock_text(v),
+            Self::EntryRequest => source::entry_request(v),
+
             Self::WheelRules => wheels::rules(v),
+            Self::WheelText => wheel_text::present(v),
+            Self::YearText => wheel_text::year(v),
+            Self::Places => wheel_text::places(v),
             Self::Following => grid::following(v),
             Self::Scalar => values::read(v),
             Self::End => values::end(v),

@@ -176,3 +176,31 @@ fn date_fields_keep_each_localized_mark() {
     assert_eq!(parts(4, "kind"), "hour-24|time-mark|minute");
     assert!(rows[5] == json!({"$undefined":true}));
 }
+
+#[test]
+fn repeated_plans_keep_the_current_locale_words_and_range() {
+    let request = |locale: &str, interval: u32, first: &str| {
+        facts(
+            &json!({"platform":"macos","look":"appkit","kind":"calendar","locale":locale}),
+            json!({"selected":date("2000-02-01T00:00Z"),"choice":"range","interval":interval,
+                   "words":{"weekdays":[first,"b","c","d","e","f","g"]}}),
+        )
+    };
+    let rows = run(vec![
+        request("en-US", 86400, "a"),
+        request("de-DE", 172800, "z"),
+        request("en-US", 259200, "sun"),
+    ]);
+    for (row, first, end) in [(&rows[0], "a", 1), (&rows[1], "b", 2), (&rows[2], "sun", 3)] {
+        assert_eq!(row["slots"]["weekdays"][0], first);
+        assert_eq!(row["numbers"]["range-end"], end);
+    }
+}
+
+#[test]
+fn wide_numeric_rows_keep_the_hosts_string_limit() {
+    let rows = run(vec![json!(["wheelsOf", [
+        {"day":{"rows":0,"digits":256}}, {"selected":date("2024-02-29T00:00Z")}, "en-US"
+    ]])]);
+    assert_eq!(rows[0]["slots"]["day"][0], format!("{:0>256}", 29));
+}

@@ -59,6 +59,20 @@ pub(super) fn normalized(parts: &[F], language: &str) -> Vec<F> {
 }
 
 pub(super) fn written(v: &F) -> Option<F> {
+    if let Some(join) = v.string("join") {
+        let mut s = v
+            .field("parts")?
+            .items()
+            .iter()
+            .filter(|item| item.string("type") != Some("literal"))
+            .filter_map(|item| item.string("value"))
+            .collect::<Vec<_>>()
+            .join(join);
+        if !yes(v, "narrow") {
+            s = s.replace('\u{202f}', " ");
+        }
+        return Some(text(&s));
+    }
     let parts = normalized(v.field("parts")?.items(), v.string("language")?);
     let mut out = String::new();
     for part in parts {
