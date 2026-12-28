@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-paint.md) | [한국어](../ko/flutter-
 
 # Flutter paint, pictures and resources
 
+[Check the miter limit](flutter-accessors.md) before reading the table. The default stroke limit and the value returned by the getter differ in this SDK revision.
+
 [Pinned SDK](flutter-audit.md) and [DUI baseline](https://github.com/de-novo/dui/tree/2533adf13b631aad0ce9aeac82ed48e347987050) for [W45–W48 and W53](flutter-widget-scenarios.md). P01–P20 are proposed comparisons. No painter, program or device ran.
 
 ## From widgets to calls
@@ -77,7 +79,7 @@ Only `rendering.RenderShaderMask.shaderCallback` and `widgets.ShaderMask.shaderC
 | `strokeWidth` | `0.0` | `strokeWidth` |
 | `strokeCap` | `butt` | `strokeLineCap` |
 | `strokeJoin` | `miter` | `strokeLineJoin` |
-| `strokeMiterLimit` | `4.0` | `strokeMiterlimit` |
+| `strokeMiterLimit` | [Stroke `4.0`, getter `0.0`](flutter-accessors.md) | `strokeMiterlimit` |
 | `maskFilter` | `null` | — |
 | `filterQuality` | `none` | `imageSampling` |
 | `shader` | `null` | — |
