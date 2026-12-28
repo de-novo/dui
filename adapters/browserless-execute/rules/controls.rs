@@ -1,5 +1,14 @@
 //! Primitive control facts cross the worker boundary one call at a time.
-use super::{TEXT, form_data, range_input, range_state};
+use super::{TEXT, form_data, month, range_input, range_state};
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_month(value: f64) -> i32 {
+    let Some(text) = month::serialize(value) else {
+        return -1;
+    };
+    TEXT.with_borrow_mut(|bytes| bytes[..text.len()].copy_from_slice(text.as_bytes()));
+    text.len() as i32
+}
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_form_data(operation: u32, fact: u32, length: usize) -> u32 {

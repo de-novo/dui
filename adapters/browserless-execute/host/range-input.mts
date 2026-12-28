@@ -12,6 +12,17 @@ export function bindRangeInput(page: Page) {
   errors.set(page, { TypeError: page.TypeError, DOMException: page.DOMException });
 }
 
+const monthDecoder = new TextDecoder();
+
+function serializeMonth(this: Input, value: number) {
+  const length = rules.dui_month(value);
+  if (length < 0) {
+    const { TypeError } = errors.get(this._globalObject) ?? this._globalObject;
+    throw new TypeError("Cannot set an infinite month value.");
+  }
+  return monthDecoder.decode(new Uint8Array(rules.memory.buffer, rules.dui_bytes(), length));
+}
+
 function parse(value: string | null, step = false) {
   return rules.dui_range_parse(putText(value ?? ""), step);
 }
@@ -112,6 +123,7 @@ export function installRangeInput() {
       get(this: Input) {
         const step = nativeSteps.get(this);
         if (step) step.converted = true;
+        if (rules.dui_range_mode(putText(this.type)) === state.MONTH) return serializeMonth;
         return original._convertNumberToString.get!.call(this);
       },
     },

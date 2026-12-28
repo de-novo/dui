@@ -84,6 +84,8 @@
 
 SVG 이미지에서는 절대 길이에 후보 배율을 먼저 적용한 뒤 `viewBox` 비율로 누락된 변의 길이를 구한다. 비율만 있으면 300×150 CSS 픽셀 안에 맞춘다. `viewBox="0 0 48 32"`에서 dui, Chromium, WebKit은 225×150을, Firefox는 300×200을 반환했다. 글꼴 크기를 알 수 없는 `em` 길이는 `loaded-dimensions-unknown`으로 남긴다. 반올림과 `preserveAspectRatio="none"` 처리는 엔진마다 다를 수 있다.
 
+[월 입력](https://html.spec.whatwg.org/multipage/input.html#month-state-(type=month))은 1970년 1월을 기준값 0으로 삼는다. [Rust](../../adapters/browserless-execute/rules/month.rs)가 연도 경계를 넘는 양수와 음수의 월 오프셋을 변환한다. `valueAsNumber`에 `-1`을 쓰면 `1969-12`가 선택된다. 이후의 단계 변경과 제출값도 같은 달을 기준으로 해야 한다. 390×844와 1440×920에서 [창과 프레임 테스트](../../crates/dui-render-browserless/tests/month_value.rs)와 [빌드한 폼](../../crates/dui/tests/browserless_expand_cli/month_value.rs)을 비교한다. 소수 오프셋과 연도 한계는 정수 오프셋과 별도로 확인한다.
+
 [HTML 이메일 입력](https://html.spec.whatwg.org/multipage/input.html#email-state-(type%3Demail))은 UTF-16 값을 Rust로 보내 줄바꿈을 제거하고, 양 끝의 ASCII 공백을 다듬고, 주소를 검증한다. `multiple`이 있으면 [Rust 규칙](../../adapters/browserless-execute/rules/email_input.rs)은 마지막 쉼표를 유지하고 뒤의 주소가 비어 있으면 `typeMismatch`를 표시한다. Chromium, Firefox, WebKit에서 관측한 동작을 따른다. [Infra의 쉼표 분리 알고리즘](https://infra.spec.whatwg.org/#split-on-commas)은 해당 구분자 뒤에 마지막 항목을 추가하지 않고 끝난다. 값 전체가 비어 있을 때는 `required`가 필수 여부를 결정한다.
 
 `multiple`을 바꾸면 현재 값을 다시 정리하되 스크립트로 값을 편집한 것으로 처리하지 않는다. 마크업의 `type`, `value`, `multiple` 순서에 관계없이 이후 `defaultValue` 쓰기는 편집하지 않은 컨트롤과 편집하지 않은 복제본에 반영된다. 이는 [HTML 입력 속성 변경 절차](https://html.spec.whatwg.org/multipage/input.html#the-input-element)와 Firefox 관측 결과를 따른다. Chromium과 WebKit은 같은 여섯 가지 순서에서 이전 값을 유지했다.

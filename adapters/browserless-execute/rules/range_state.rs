@@ -6,13 +6,14 @@ protocol! {
     WRITE = 3, BEFORE_CHANGE = 4, AFTER_CHANGE = 5, RESET = 6, CLONE = 7,
     IGNORE = 8, MARK_DIRTY = 9, CLEAR_DIRTY = 10, REMEMBER = 11,
     RESTORE = 12, CURRENT = 13, PREVIOUS = 14,
-    REJECT_NUMBER = 15, NATIVE = 16,
+    REJECT_NUMBER = 15, NATIVE = 16, MONTH = 17,
 }
 
 /// The DOM type getter already normalizes case and unknown types.
 pub fn classify(input_type: Option<&[u8]>) -> u32 {
     match input_type {
         Some(b"range") => RANGE,
+        Some(b"month") => MONTH,
         Some(
             b"button" | b"checkbox" | b"file" | b"hidden" | b"image" | b"radio" | b"reset"
             | b"submit",
@@ -43,7 +44,7 @@ pub fn action(
     remembered: bool,
 ) -> u32 {
     match operation {
-        WRITE if matches!(mode, VALUE | RANGE) => MARK_DIRTY,
+        WRITE if matches!(mode, VALUE | RANGE | MONTH) => MARK_DIRTY,
         CLONE if dirty => MARK_DIRTY,
         RESET if mode == RANGE => RESTORE,
         RESET => CLEAR_DIRTY,
@@ -87,7 +88,7 @@ mod tests {
 
     #[test]
     fn infinity_precedes_the_input_type_check_but_nan_uses_its_value_rules() {
-        for mode in [RANGE, VALUE, REFLECTED] {
+        for mode in [RANGE, MONTH, VALUE, REFLECTED] {
             for value in [f64::INFINITY, f64::NEG_INFINITY] {
                 assert_eq!(number_write(mode, value), REJECT_NUMBER);
             }
@@ -95,16 +96,18 @@ mod tests {
         for value in [f64::NAN, 0., f64::MAX] {
             assert_eq!(number_write(RANGE, value), RANGE);
             assert_eq!(number_write(VALUE, value), NATIVE);
+            assert_eq!(number_write(MONTH, value), NATIVE);
             assert_eq!(number_write(REFLECTED, value), NATIVE);
         }
     }
 
     #[test]
     fn dirty_value_survives_range_entry_until_reflected_mode() {
-        for kind in ["text", "number"] {
+        for kind in ["text", "number", "month"] {
             let mode = classify(Some(kind.as_bytes()));
             assert_eq!(action(WRITE, mode, None, false, false, false), MARK_DIRTY);
         }
+        assert_eq!(classify(Some(b"month")), MONTH);
         let range = classify(Some(b"range"));
         let change = |op, mode, dirty, saved| action(op, mode, Some(b"type"), false, dirty, saved);
         assert_eq!(change(BEFORE_CHANGE, range, true, false), REMEMBER);
