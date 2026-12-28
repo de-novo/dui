@@ -99,3 +99,8 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.dui-app]
 opt-level = 3
+
+# Nested pages overflowed the default worker stack in the unoptimized layout tree
+# builder (#2206). Keep debug checks and reduce its stack frames in dev and tests.
+[profile.dev.package.dui-layout]
+opt-level = 1
