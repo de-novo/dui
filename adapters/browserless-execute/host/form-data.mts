@@ -42,7 +42,22 @@ function makeEvent(
   return result;
 }
 
-type HandlerHost = { _eventHandlers: { formdata?: unknown } | null };
+type HandlerHost = {
+  _eventHandlers: { formdata?: unknown } | null;
+  _ownerDocument?: { _defaultView: Page | null };
+};
+const pendingBodies = new WeakSet<object>();
+
+// A template can supply the body long before its form is adopted.
+// Resolve the context when the application reads or calls the handler.
+function available(host: HandlerHost) {
+  const value = host._eventHandlers?.formdata;
+  const pending = isObject(value) && pendingBodies.has(value);
+  const flags =
+    (pending ? code.PENDING : 0) | (host._ownerDocument?._defaultView ? code.CONTEXT : 0);
+  return rules.dui_form_data(code.READ_HANDLER, flags, 0) === code.ACCESS;
+}
+
 type HandlerTarget = {
   addEventListener(type: string, callback: object): void;
   removeEventListener(type: string, callback: object): void;
@@ -50,7 +65,6 @@ type HandlerTarget = {
 type HandlerElement = HandlerHost &
   HandlerTarget &
   Pick<Element, "getAttributeNS"> & {
-    _ownerDocument: { _defaultView: Page | null };
     _globalEventChanged(name: string): void;
     _setEventHandlerFor(name: string, handler: object): void;
   };
@@ -60,6 +74,7 @@ type HandlerElement = HandlerHost &
 // event. Forward the return through the event's own cancellation algorithm.
 function invoke(this: object, event: { returnValue: boolean }) {
   const host = windowHandlers.has(this as Page) ? this : idl.implForWrapper(this);
+  if (!available(host)) return;
   const handler = handlers.getCurrentEventHandlerValue(host, "formdata");
   event.returnValue = handler?.call(this, event) !== false;
 }
@@ -95,26 +110,21 @@ function writeHandler(
 // In outside-only documents the DOM does not bind content attributes.
 // Use its lazy handler compiler at the actual attribute change, including
 // detached innerHTML and frames, before a following script can add listeners.
-function bindContentAttributes() {
+export function bindFormDataAttributes() {
   for (const node of [htmlNode, svgNode]) {
     const proto = node.implementation.prototype as HandlerElement;
     const changed = proto._globalEventChanged;
     proto._globalEventChanged = function (name) {
-      const view = this._ownerDocument._defaultView;
-      if (name !== "formdata" || !view || !prototypes.has(view)) return changed.call(this, name);
+      if (name !== "formdata") return changed.call(this, name);
       const source = this.getAttributeNS(null, "onformdata");
       const handler = source === null ? null : { body: source };
+      if (handler) pendingBodies.add(handler);
       writeHandler(this, this, handler, () => this._setEventHandlerFor(name, handler!));
     };
   }
 }
 
-let bound = false;
 function installHandlers(page: Page) {
-  if (!bound) {
-    bindContentAttributes();
-    bound = true;
-  }
   const Type = page.TypeError;
   const { apply } = page.Reflect;
   function install(holder: object, accepts: (value: unknown) => boolean) {
@@ -128,6 +138,8 @@ function installHandlers(page: Page) {
     const { onformdata } = Object.getOwnPropertyDescriptors({
       get onformdata() {
         const target = receiver(this);
+        if (!windowHandlers.has(target as Page) && !available(idl.implForWrapper(target)))
+          return null;
         return apply((windowHandlers.get(target as Page) ?? native).get!, target, []);
       },
       set onformdata(value: unknown) {
@@ -147,14 +159,6 @@ function installHandlers(page: Page) {
   install(page.SVGElement.prototype, svg.is);
   install(page.Document.prototype, documentIdl.is);
   install(page, (value) => prototypes.has(value as Page));
-  // The initial document was parsed before its Window could be installed.
-  // Bind those entries once. Future writes go through the same native hook.
-  for (const element of page.document.querySelectorAll("[onformdata]")) {
-    if (html.is(element) || svg.is(element)) {
-      const impl: HandlerElement = idl.implForWrapper(element);
-      impl._globalEventChanged("formdata");
-    }
-  }
 }
 
 export function installFormData(page: Page) {

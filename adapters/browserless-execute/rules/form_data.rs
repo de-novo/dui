@@ -17,6 +17,8 @@ protocol! {
     SUBMITTER = 1, INPUT = 2, BUTTON = 4, COMMAND = 8, IN_SELECT = 16,
     OWNED = 32, CONSTRUCTING = 64,
     OBJECT = 1, REGISTERED = 2,
+    READ_HANDLER = 21, ACCESS = 22,
+    PENDING = 1, CONTEXT = 2,
 }
 
 // HTML §4.10.6. A missing or invalid button type means Auto. A truncated
@@ -67,6 +69,11 @@ pub fn step(operation: u32, fact: u32, text: Option<&[u8]>) -> u32 {
         CANCELABLE => COMPOSED,
         COMPOSED => FORM_DATA,
         FORM_DATA if fact == OBJECT => INITIALIZE,
+
+        // HTML, get the current value of the event handler. An uncompiled
+        // attribute stays pending in a document without a browsing context.
+        READ_HANDLER if fact == PENDING => IGNORE,
+        READ_HANDLER => ACCESS,
 
         // EventHandler is [LegacyTreatNonObjectAsNull]. Replacement keeps
         // the slot, while deactivation removes it from the listener list.
@@ -141,6 +148,14 @@ mod tests {
         assert_eq!(action, FORM_DATA);
         assert_eq!(step(action, 0, None), TYPE_ERROR);
         assert_eq!(step(action, OBJECT, None), INITIALIZE);
+    }
+
+    #[test]
+    fn uncompiled_handlers_remain_pending_until_adoption() {
+        assert_eq!(step(READ_HANDLER, PENDING, None), IGNORE);
+        for flags in [0, CONTEXT, PENDING | CONTEXT] {
+            assert_eq!(step(READ_HANDLER, flags, None), ACCESS);
+        }
     }
 
     #[test]

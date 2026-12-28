@@ -505,6 +505,43 @@ return [initial,data.getAll("x"),cleared,read()];
 }
 
 #[test]
+fn inline_handlers_wait_for_a_browsing_context_and_keep_their_initial_order() {
+    let observed = observe(
+        r#"
+const template = document.createElement("template");
+template.innerHTML = `<form onformdata="event.formData.append('x','inline')"></form>`;
+const read = form => new FormData(form).getAll("x");
+const fragment = template.content.cloneNode(true);
+const form = fragment.firstElementChild;
+form.addEventListener("formdata", e => e.formData.append("x","listener"));
+const before = [read(form), form.onformdata === null];
+document.body.append(fragment);
+const after = [read(form), typeof form.onformdata];
+const other = document.implementation.createHTMLDocument("other");
+other.body.innerHTML = template.innerHTML;
+const adopted = other.forms[0];
+adopted.addEventListener("formdata", e => e.formData.append("x","after"));
+document.body.append(document.adoptNode(adopted));
+const replaced = template.content.firstElementChild;
+replaced.onformdata = e => e.formData.append("x","replacement");
+const detached = read(replaced);
+document.body.append(replaced);
+return [before, after, read(adopted), detached, read(replaced)];
+"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            [["listener"], true],
+            [["inline", "listener"], "function"],
+            ["inline", "after"],
+            ["replacement"],
+            ["replacement"]
+        ])
+    );
+}
+
+#[test]
 fn handler_deactivation_during_dispatch_and_cancelability() {
     let observed = observe(
         r#"

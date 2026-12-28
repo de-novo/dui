@@ -16,9 +16,10 @@ import { fixHardware } from './hardware.mjs';
 import { nameInterface } from './interface-name.mts';
 import { fixRealms } from './realms.mjs';
 import { installRangeInput, bindRangeInput } from './range-input.mts';
-import { installFormData } from './form-data.mts';
+import { bindFormDataAttributes, installFormData } from './form-data.mts';
 import { installReflection } from './reflection.mts';
 
+bindFormDataAttributes();
 installRangeInput();
 installSvgFontSizes();
 parseStyleBlocksWhenRead();
