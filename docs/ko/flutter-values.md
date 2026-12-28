@@ -2,6 +2,8 @@
 
 # Flutter 값·전달·유효성 검사
 
+[이름으로 위젯 찾기](flutter-widget-lookup.md) · [입력 추적](flutter-widget-counts.md) · [조회 사례](flutter-widget-comparisons.md)
+
 [선언별 매개변수 찾기](flutter-arguments.md) · [열거형 값 범위](flutter-enums.md) · [생성자 누락](flutter-construction.md)
 
 [5258b2fc4](https://github.com/de-novo/dui/tree/5258b2fc41663a053874630ab7315eadf954910b)에서 Flutter 3.50.4에 [선언 검토](flutter-declarations.md)를 반복했다. 인자마다 호출 시 생략할 수 있는지, null을 전달할 수 있는지, 대상이 무엇을 저장하는지, 어떤 조건에서 위젯이 그 값을 쓰는지를 따로 기록한다.

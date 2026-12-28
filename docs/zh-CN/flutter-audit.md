@@ -2,6 +2,8 @@
 
 # Flutter 移动端分析
 
+[按名称查找组件](flutter-widget-lookup.md) · [追踪输入](flutter-widget-counts.md) · [查询案例](flutter-widget-comparisons.md)
+
 [剩余声明与新增引用核查](flutter-effect-checks.md) · [对照案例](flutter-effect-scenarios.md)
 
 [移动平台选择](flutter-mobile-scope.md) · [自适应控件](flutter-adaptive.md) · [移动对比](flutter-adaptive-scenarios.md)

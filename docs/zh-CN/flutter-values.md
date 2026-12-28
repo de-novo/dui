@@ -2,6 +2,8 @@
 
 # Flutter 值、转发及校验
 
+[按名称查找组件](flutter-widget-lookup.md) · [追踪输入](flutter-widget-counts.md) · [查询案例](flutter-widget-comparisons.md)
+
 [按声明查找参数](flutter-arguments.md) · [枚举取值域](flutter-enums.md) · [遗漏的构造函数](flutter-construction.md)
 
 在 [5258b2fc4](https://github.com/de-novo/dui/tree/5258b2fc41663a053874630ab7315eadf954910b) 对 Flutter 3.50.4 重复[声明复核](flutter-declarations.md)。逐个参数分记能否省略、能否传 null、目标存储什么，以及组件在什么条件下使用该值。

@@ -2,6 +2,8 @@
 
 # Flutter 모바일 분석
 
+[이름으로 위젯 찾기](flutter-widget-lookup.md) · [입력 추적](flutter-widget-counts.md) · [조회 사례](flutter-widget-comparisons.md)
+
 [남은 선언과 추가 참조 검사](flutter-effect-checks.md) · [비교 사례](flutter-effect-scenarios.md)
 
 [모바일 플랫폼 선택](flutter-mobile-scope.md) · [적응형 컨트롤](flutter-adaptive.md) · [모바일 비교](flutter-adaptive-scenarios.md)

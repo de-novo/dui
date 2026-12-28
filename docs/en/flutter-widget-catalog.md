@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-widget-catalog.md) | [한국어](../ko
 
 # Flutter widget catalog and SDK coverage
 
+[Find any widget by name](flutter-widget-lookup.md) · [Trace an input](flutter-widget-counts.md) · [Lookup cases](flutter-widget-comparisons.md)
+
 Search the [control cases](flutter-scenarios.md) for 173 concrete widget owners and the [other widget cases](flutter-widget-scenarios.md) for 371 more. The two sets partition the 544 exported concrete widget classes in Flutter 3.50.4. The [official index](https://docs.flutter.dev/reference/widgets) names 203 of them. This is a static cross-check. App reachability, rendering and platform verification are separate.
 
 ## Count types once
