@@ -271,3 +271,42 @@ pub(super) fn named(v: &F) -> Option<F> {
     }
     Some(F::object([("slots", slots), ("numbers", numbers)]))
 }
+
+// A time interval uses plural column names and starts at the epoch.
+pub(super) fn rules(v: &F) -> Option<F> {
+    let mut out = F::object([]);
+    for (_, value) in v.field("columns")?.pairs() {
+        let name = value.text()?;
+        if name == "period" {
+            continue;
+        }
+        let source = match name {
+            "weekday" => "date",
+            "hours" => "hour",
+            "minutes" => "minute",
+            other => other,
+        };
+        let mut column = F::object([]);
+        if matches!(
+            name,
+            "month" | "day" | "year" | "weekday" | "date" | "hour" | "minute" | "hours" | "minutes"
+        ) {
+            column.put("of", text(source));
+        }
+        match name {
+            "month" => column.put("format", F::object([("month", text("long"))])),
+            "weekday" => column.put("format", F::object([("weekday", text("short"))])),
+            "date" => column.put(
+                "format",
+                F::object([("month", text("short")), ("day", text("numeric"))]),
+            ),
+            "hour" | "minute" => column.put("digits", num(2.)),
+            _ => {}
+        }
+        if let Some(side) = v.field("side") {
+            column.put("rows", side.clone());
+        }
+        out.put(name, column);
+    }
+    Some(out)
+}

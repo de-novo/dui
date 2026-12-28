@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { dateOf, calendarFacts } from "./calendar-values.mjs";
-import { daysAround, daysOf, decorationsOf, following, weekOf, weekStartOf, weekdayNames } from "./calendar-weeks.mjs";
+import { daysAround, daysOf, decorationsOf, following, weekOf, weekStartOf, weekdayNames } from "./calendar-interop.mts";
 
 const month = { platform: "macos", look: "appkit", kind: "calendar" };
 const field = { ...month, kind: "date-picker" };

@@ -2,8 +2,8 @@
 // numbers of its days. rules/input/calendar-formats.v1.json has the format of each platform.
 // Everything counts in UTC, so a value without a zone reads as it is written.
 import { plan } from "./control-resolution.mjs";
-import { instant, prepare, yearOf } from "./calendar-rust.mjs";
 import {
+  instant, prepare, utcWriter, yearOf,
   daysAround,
   daysOf,
   decorationsOf,
@@ -11,8 +11,7 @@ import {
   weekdayNames,
   weekOf,
   weekStartOf,
-} from "./calendar-weeks.mjs";
-import { periodSpaces } from "./cldr-facts.mjs";
+} from "./calendar-interop.mts";
 import { allowedDays, closedDays, dateOf, enteredFacts, enteredTexts, ofFields, secondsOf, yearsOf } from "./calendar-host.mjs";
 import { dateWheels, numbersAround, placesOf, wheelsOf, writerFor } from "./wheel-rows.mjs";
 import { prepareValue } from "./prepare-value.mjs";
@@ -42,14 +41,14 @@ function joined({ format, dated, join, current, unset }, { selected, end, words,
     selected: yearOf(selected), end: yearOf(end), current: yearOf(own(values, current)),
   });
   const written = (date, short) =>
-    new Intl.DateTimeFormat(locale, { ...(short ? format : dated), timeZone: "UTC" }).format(date);
+    utcWriter(locale, { ...(short ? format : dated), timeZone: "UTC" }).format(date);
   return [written(selected, firstShort), written(end, lastShort)].join(join);
 }
 
 // A clock of 24 hours writes the hour as the short time of the language does.
 function withHour(format, locale) {
   if (!format.hour) return format;
-  const early = new Intl.DateTimeFormat(locale, {
+  const early = utcWriter(locale, {
     timeStyle: "short",
     timeZone: "UTC",
   }).formatToParts(new Date(0));
@@ -71,9 +70,9 @@ const joinedFields = (parts, join) =>
 function fieldsOf({ of, format, fields }, values, locale) {
   const date = own(values, of);
   if (!date) return;
-  const writer = new Intl.DateTimeFormat(locale, { ...withHour(format, locale), timeZone: "UTC" });
+  const writer = utcWriter(locale, { ...withHour(format, locale), timeZone: "UTC" });
   const long = !writer.resolvedOptions().hour12;
-  return prepare("fields", { fields, long, parts: periodSpaces(writer.formatToParts(date), locale) });
+  return prepare("fields", { fields, long, parts: writer.formatToParts(date), language: new Intl.Locale(locale).language });
 }
 
 /** The format of a text, which can be another one where the app has the words of a language. */
@@ -86,18 +85,17 @@ function textOf(rule, values, locale) {
   const date = own(values, of === "start" ? "selected" : of);
   const format = own(values, `${ENDS.includes(of) ? "selected" : of}Format`) ?? usual;
   if (!date) return;
-  const writer = new Intl.DateTimeFormat(locale, { ...withHour(format, locale), timeZone: "UTC" });
+  const writer = utcWriter(locale, { ...withHour(format, locale), timeZone: "UTC" });
   // A range is written once, with what both ends share left out.
   const parts = () =>
     of === "selected" && values.end
       ? writer.formatRangeToParts(date, values.end)
       : writer.formatToParts(date);
-  const written = () =>
-    periodSpaces(parts(), locale)
-      .map(({ value }) => value)
-      .join("");
+  const written = () => prepare("written", {
+    parts: parts(), language: new Intl.Locale(locale).language, narrow: Boolean(rule.narrow),
+  });
   const text = join === undefined ? written() : joinedFields(writer.formatToParts(date), join);
-  const spaced = rule.narrow ? text : text.replaceAll("\u202f", " ");
+  const spaced = join === undefined || rule.narrow ? text : text.replaceAll("\u202f", " ");
   return capital ? spaced.charAt(0).toLocaleUpperCase(locale) + spaced.slice(1) : spaced;
 }
 
@@ -176,7 +174,7 @@ function closedNumbers(values, months) {
 /** What is left of the entered texts after the check, in the short form that the field writes. */
 function checkedEntries(rule, values, locale) {
   const format = rule.texts?.text && usualFormat(rule.texts.text, values);
-  return enteredFacts(rule.entered, values, format && new Intl.DateTimeFormat(locale, { ...format, timeZone: "UTC" }));
+  return enteredFacts(rule.entered, values, format && utcWriter(locale, { ...format, timeZone: "UTC" }));
 }
 
 function fillGrid(found, rule, values, { shown, grid, locale }) {

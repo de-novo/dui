@@ -1,6 +1,6 @@
 // Date construction, time zones and localized strings stay on the host.
 // The converter selects the clock format and the fields to request.
-import { instant, prepare, yearOf } from "./calendar-rust.mjs";
+import { instant, prepare, utcWriter, yearOf } from "./calendar-interop.mts";
 import { prepareValue } from "./prepare-value.mjs";
 import { returned } from "./callback-results.mjs";
 
@@ -19,7 +19,7 @@ export function ofFields(value) {
 
 // The time an instant has in a zone, as if it were written there.
 function inZone(date, timeZone) {
-  const format = new Intl.DateTimeFormat("en-US", {
+  const format = utcWriter("en-US", {
     timeZone,
     hourCycle: "h23",
     year: "numeric",
@@ -67,7 +67,7 @@ export function formatted(format, date, locale = LOCALE) {
   });
   return parts?.map((part) => {
     if (typeof part === "string") return part;
-    const writer = new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...part.options });
+    const writer = utcWriter(locale, { timeZone: "UTC", ...part.options });
     return writer.formatToParts(date).find(({ type }) => type === part.type)?.value ?? "";
   }).join("");
 }
@@ -84,7 +84,7 @@ function timeOfDay(rule, args, locale) {
     const text = formatted(plan.format, date, locale);
     return text === undefined ? { reason: "the name of the time zone" } : { text };
   }
-  const writer = new Intl.DateTimeFormat(locale ?? LOCALE, {
+  const writer = utcWriter(locale ?? LOCALE, {
     timeZone: "UTC", hour: "numeric", minute: "2-digit", hourCycle: plan.long ? "h23" : "h12",
   });
   return { text: writer.format(date).replaceAll("\u202f", " ") };
@@ -132,20 +132,12 @@ export function yearsOf({ columns, least, above }, { first, last, selected, toda
   return { slots: { years: Array.from({ length }, (_, at) => written(start + at)) }, numbers };
 }
 const isText = (value) => typeof value === "string";
-const escaped = (text) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/** The date a text names in the short numeric form of `writer`: its fields in their order, with
- * the same marks between them, and a day that is there. */
 export function dateIn(text, writer) {
-  const parts = writer.formatToParts(new Date(0));
-  const pattern = parts.map(({ type, value }) => (type === "literal" ? escaped(value) : "(\\d+)")).join("");
-  const found = new RegExp(`^${pattern}$`).exec(text.trim());
-  if (!found) return;
-  const fields = parts.filter(({ type }) => type !== "literal").map(({ type }, at) => [type, Number(found[at + 1])]);
-  const { year, month, day } = Object.fromEntries(fields);
+  const fields = prepare("enteredDate", { text, parts: writer.formatToParts(new Date(0)) });
+  if (!fields) return;
   const date = new Date(0);
-  date.setUTCFullYear(year, month - 1, day);
-  return year > 0 && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? date : undefined;
+  date.setUTCFullYear(fields.year, fields.month - 1, fields.day);
+  return date;
 }
 
 // Each error word can be an application callback. Ask for it only if

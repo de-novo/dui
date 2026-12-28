@@ -5,6 +5,7 @@ use serde::Deserialize;
 
 mod display;
 mod grid;
+mod locale;
 mod presentation;
 mod values;
 mod wheels;
@@ -15,6 +16,12 @@ const DAY: f64 = 86_400_000.0;
 #[serde(rename_all = "camelCase")]
 pub enum Action {
     Named,
+    Written,
+    Weekdays,
+    WeekStart,
+    EnteredDate,
+    WheelRules,
+    Following,
     Scalar,
     End,
     Days,
@@ -41,6 +48,12 @@ impl Action {
     pub fn read(self, v: &F) -> Option<F> {
         match self {
             Self::Named => wheels::named(v),
+            Self::Written => locale::written(v),
+            Self::Weekdays => locale::weekdays(v),
+            Self::WeekStart => Some(num(v.number()? % 7.)),
+            Self::EnteredDate => locale::entered(v),
+            Self::WheelRules => wheels::rules(v),
+            Self::Following => grid::following(v),
             Self::Scalar => values::read(v),
             Self::End => values::end(v),
             Self::Days => grid::days(v),

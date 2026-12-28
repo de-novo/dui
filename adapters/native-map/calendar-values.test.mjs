@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { calendarFacts, calendarOf, dateOf, isCalendarValue, secondsOf } from "./calendar-values.mjs";
-import { daysOf, weekOf } from "./calendar-weeks.mjs";
+import { daysOf, weekOf } from "./calendar-interop.mts";
 import { closedDays, dateIn, yearsOf } from "./calendar-host.mjs";
 import { wheelsOf } from "./wheel-rows.mjs";
 
