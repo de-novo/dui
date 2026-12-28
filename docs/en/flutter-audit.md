@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-audit.md) | [한국어](../ko/flutter-
 
 # Flutter mobile audit
 
+[Mobile boundaries](flutter-native-arguments.md) · [Channels](flutter-channels.md) · [Plugins](flutter-plugins.md) · [Platform views](flutter-platform-views.md) · [Textures](flutter-textures.md) · [Native scenarios](flutter-native-scenarios.md)
+
 [Assets](flutter-assets.md) · [Images](flutter-images.md) · [Fonts](flutter-fonts.md) · [Icons](flutter-icons.md) · [Animated paths](flutter-animated-icons.md) · [Shaders](flutter-shaders.md) · [Compass data](flutter-compass-assets.md) · [Resource scenarios](flutter-resource-scenarios.md)
 
 [Element identity](flutter-identity.md) · [State owners](flutter-state-index.md) · [App lifecycle](flutter-lifecycle.md) · [Restoration](flutter-restoration.md) · [Restoration index](flutter-restoration-index.md) · [U01–U36](flutter-lifecycle-scenarios.md)
