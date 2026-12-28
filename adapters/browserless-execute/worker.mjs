@@ -21,7 +21,7 @@ import { installPlatformNames } from './host/platform-names.mjs';
 import { installStandardInterfaces } from './host/standard-interfaces.mts';
 import { installFrames } from './host/frames.mjs';
 import { installTimers } from './time/virtual-tasks.mjs';
-import { installFocusFixup } from './time/focus-fixup.mjs';
+import { installFocusFixup } from './time/focus-host.mts';
 import { installBroadcastChannel } from './time/broadcast-channel.mts';
 import { installMessaging } from './time/messages.mjs';
 import { installScheduler } from './time/scheduler.mjs';

@@ -13,6 +13,21 @@ thread_local! {
     static PROBE:RefCell<Probe>=const{RefCell::new(Probe::unknown())};
 }
 
+/// Mirror the scalar length and whitespace checks on replay labels in
+/// dui-core before retaining any target or submitter from a live event.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_replay_identifier() -> bool {
+    super::super::utf16::read(|units| {
+        !units.is_empty()
+            && units.len() <= super::TARGET_ID_UNITS as usize
+            && char::decode_utf16(units.iter().copied())
+                .enumerate()
+                .all(|(i, scalar)| {
+                    i < 128 && scalar.is_ok_and(|c| !c.is_control() && !c.is_whitespace())
+                })
+    })
+}
+
 fn address(path: &[u16], instance: usize) -> Option<String> {
     if path.len() > TARGET_DEPTH as usize || instance == 0 || instance > u16::MAX as usize {
         return None;
@@ -272,6 +287,21 @@ pub extern "C" fn dui_target_y() -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ids_are_bounded_in_unicode_scalars() {
+        for (value, valid) in [
+            ("".to_owned(), false),
+            ("abc\tdef".to_owned(), false),
+            ("a\u{0085}b".to_owned(), false),
+            ("🍀".repeat(128), true),
+            ("🍀".repeat(129), false),
+            ("a".repeat(129), false),
+        ] {
+            super::super::super::utf16::write(&value);
+            assert_eq!(dui_replay_identifier(), valid);
+        }
+    }
     #[test]
     fn path_separates_tree_boundaries_and_live_instances() {
         assert_eq!(

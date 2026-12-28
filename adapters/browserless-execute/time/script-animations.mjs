@@ -6,7 +6,7 @@ import { nameInterface } from '../host/platform-names.mjs';
 import { window } from '../host/sandbox.mjs';
 import { capturingReadTime } from '../layout/reads.mjs';
 import { installComputedOpacity, recordOpacity } from './opacity.mts';
-import { virtualNow } from './clock.mjs';
+import { virtualNow } from './instant-host.mts';
 import { TIME_STATE_HORIZON_MS } from './time-states.mjs';
 import { cancelVirtualTask, enqueueVirtualTask } from './virtual-tasks.mjs';
 
@@ -38,7 +38,7 @@ class ScriptAnimation extends window.EventTarget {
   #task;
   #state = 'running';
   #completion;
-  #start = virtualNow;
+  #start = virtualNow();
   #end;
   #retain;
   constructor(token, target, duration, id, retain, effect) {
@@ -52,7 +52,7 @@ class ScriptAnimation extends window.EventTarget {
     activeEffects.set(this, target);
     // An effect without keyframes runs, but changes nothing.
     // The report names the elements of the document, not those of a frame.
-    if (effect.rule && target.ownerDocument === window.document) recordedEffects.set(this, { target, effect: { ...effect, startMs: virtualNow } });
+    if (effect.rule && target.ownerDocument === window.document) recordedEffects.set(this, { target, effect: { ...effect, startMs: virtualNow() } });
     // An endless effect never finishes, so nothing waits for it.
     if (Number.isFinite(duration)) this.#task = enqueueVirtualTask(() => this.#complete(false), { delay: duration, kind: effectTask });
   }
@@ -60,7 +60,7 @@ class ScriptAnimation extends window.EventTarget {
   get playbackRate() { return 1; }
   get currentTime() {
     if (this.#state === 'idle') return null;
-    return this.#state === 'finished' ? this.#end : virtualNow - this.#start;
+    return this.#state === 'finished' ? this.#end : virtualNow() - this.#start;
   }
   get finished() {
     if (!this.#completion) {
@@ -93,7 +93,7 @@ class ScriptAnimation extends window.EventTarget {
     // The time jumps to the end, so from now on the effect is that of an earlier start.
     const recorded = recordedEffects.get(this);
     // An earlier time snapshot may still hold the original effect.
-    if (recorded) recorded.effect = { ...recorded.effect, startMs: virtualNow - this.#end };
+    if (recorded) recorded.effect = { ...recorded.effect, startMs: virtualNow() - this.#end };
     this.#complete(false);
   }
   cancel() {

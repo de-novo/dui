@@ -1,6 +1,6 @@
 // The virtual task queue: timers, frames, messages and idle work in one deterministic order.
 import { define, window } from '../host/sandbox.mjs';
-import { virtualNow } from './clock.mjs';
+import { virtualNow } from './instant-host.mts';
 import { timerArguments } from './timer-arguments.mts';
 import { TIME_STATE_HORIZON_MS, settleTime } from './time-states.mjs';
 
@@ -57,9 +57,9 @@ export const TASK_PRIORITY_USER_BLOCKING = 4;
 export const IDLE_PERIOD_CAP_MS = 50;
 export let runningMessageTarget = null;
 export function beginVirtualTask(task) {
-  runningTimeDependentCallback = !task.scrollFrame && settleTime !== null && virtualNow >= settleTime;
+  runningTimeDependentCallback = !task.scrollFrame && settleTime !== null && virtualNow() >= settleTime;
   runningAnimationFrame = Boolean(task.animationFrame);
-  runningCallbackStateTime = typeof task.stateTime === 'number' ? task.stateTime : virtualNow;
+  runningCallbackStateTime = typeof task.stateTime === 'number' ? task.stateTime : virtualNow();
   runningSweepInduced = Boolean(task.sweepInduced);
   distantTimerDepth = task.distantTimerDepth;
   runningTimerCallback = task.callback;
@@ -96,11 +96,11 @@ export function chooseVirtualTask() {
       if (!idle) idle = { id, timer: task, priority: virtualTaskPriority(task) };
       continue;
     }
-    if (task.time <= virtualNow) due = preferSameTimeTask(due, id, task);
-    if (task.idleBlocks !== false && task.time > virtualNow) earliestIdleBlocker = Math.min(earliestIdleBlocker, task.time);
+    if (task.time <= virtualNow()) due = preferSameTimeTask(due, id, task);
+    if (task.idleBlocks !== false && task.time > virtualNow()) earliestIdleBlocker = Math.min(earliestIdleBlocker, task.time);
   }
   if (due) return due;
-  if (idle && earliestIdleBlocker - virtualNow >= IDLE_PERIOD_CAP_MS) return idle;
+  if (idle && earliestIdleBlocker - virtualNow() >= IDLE_PERIOD_CAP_MS) return idle;
 
   let future = null;
   for (const [id, task] of virtualTimers) {
@@ -118,7 +118,7 @@ export function enqueueVirtualTask(callback, options = {}) {
   if (typeof callback !== 'function') return 0;
   const id = nextTimerId++;
   const ms = Math.max(0, Number(options.delay) || 0);
-  const time = virtualNow + ms;
+  const time = virtualNow() + ms;
   // A zero-delay task continues the callback that scheduled it. Its state time is the
   // originating callback's time, recursively; a positive delay starts a time of its own.
   const stateTime = ms === 0 && runningCallbackStateTime !== null ? runningCallbackStateTime : time;

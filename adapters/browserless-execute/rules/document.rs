@@ -5,6 +5,8 @@
 
 use super::protocol::protocol;
 
+#[path = "document/fields.rs"]
+pub mod fields;
 #[path = "document/gesture.rs"]
 pub mod gesture;
 #[path = "document/handlers.rs"]
@@ -23,6 +25,8 @@ pub mod replay;
 pub mod routing;
 #[path = "document/targets.rs"]
 pub mod targets;
+#[path = "document/traversal.rs"]
+pub mod traversal;
 
 protocol! {
     ABSENT = 0, ELEMENT = 1, TEXT = 2, DOCUMENT = 3, FRAGMENT = 4, OTHER = 5,
@@ -39,7 +43,11 @@ protocol! {
     KEY_ARM = 4, KEY_IMPLICIT = 5, KEY_NONE = 6, KEY_UNSUPPORTED = 7,
     KEY_DOWN = 0, KEY_PRESSED = 1, KEY_UP = 2,
     KEY_TEXT = 1, KEY_BUTTON = 2, KEY_TOGGLE = 3, KEY_OTHER = 4,
-    TAB_LIMIT = 4096,
+    TAB_LIMIT = 4096, TAB_EXCLUDE = 0, TAB_ACTIVE = 1, TAB_STYLE = 2,
+    TARGET_ID_UNITS = 256,
+    FORM_INPUT = 1, FORM_TEXTAREA = 2, FORM_SELECT = 3, FORM_OPTION = 4,
+    FORM_NONE = 0, FORM_VALUE = 1, FORM_CHECKED = 2, FORM_MIXED = 4,
+    FORM_INDEX = 8, FORM_SELECTED = 16, FORM_EMPTY = 32,
     TARGET_LIMIT = 4096, TARGET_DEPTH = 48, TARGET_SHADOW = 0, TARGET_FRAME = 65535,
     TARGET_ELIGIBLE = 1, TARGET_DISABLED = 2, TARGET_INVISIBLE = 3,
     TARGET_POINTER_EVENTS = 4, TARGET_CLIPPED = 5, TARGET_OUTSIDE = 6,

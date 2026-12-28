@@ -13,6 +13,7 @@ mod email_input;
 pub mod font;
 pub mod form_data;
 pub mod image;
+mod instants;
 pub mod intersection;
 mod media;
 pub mod messages;

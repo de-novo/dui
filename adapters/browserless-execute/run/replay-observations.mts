@@ -3,12 +3,18 @@
 import { sha256Hex } from "../host/digest.mjs";
 import { window } from "../host/sandbox.mjs";
 import { trackRequests } from "../network/replay-requests.mts";
-import { virtualNow } from "../time/clock.mjs";
+import { virtualNow } from "../time/instant-host.mts";
 import { dom, putUnits, rules } from "../worker-rules.mts";
 
 import { type bindGestures, gestureListener } from "./replay-gesture.mts";
 import { accessReader } from "./replay-access.mts";
-import { activeElement, type bindTargets, realm, treeMarkup } from "./replay-targets.mts";
+import {
+  activeElement,
+  type bindTargets,
+  identifier,
+  realm,
+  treeMarkup,
+} from "./replay-targets.mts";
 
 function repeatedIds(tree: Document | ShadowRoot = window.document) {
   const ids = new Set<string>();
@@ -21,7 +27,7 @@ function repeatedIds(tree: Document | ShadowRoot = window.document) {
 }
 
 function addressable(id: string, repeated: Set<string>) {
-  return !!id && !repeated.has(id) && [...id].length <= 128 && !/[\p{White_Space}\p{Cc}]/u.test(id);
+  return !repeated.has(id) && identifier(id) !== undefined;
 }
 
 export function optionDisabled(option: HTMLOptionElement) {
@@ -129,7 +135,7 @@ export function pageReader(
     const omissions = Array.from(survey.omissions, ([reason, count]) => ({ reason, count }));
     return {
       markupSha256: sha256Hex(treeMarkup(survey.trees)),
-      timeMs: Math.floor(virtualNow),
+      timeMs: Math.floor(virtualNow()),
       controls,
       omittedControls: omissions.reduce((sum, item) => sum + item.count, 0),
       omissions: omissions.length ? omissions : undefined,

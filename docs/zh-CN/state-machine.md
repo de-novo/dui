@@ -236,6 +236,19 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 
 [CLI 回归测试](../../crates/dui/tests/browserless_expand_cli/exploration/keyboard.rs)在两种尺寸下检查[事件顺序](../../fixtures/state-replay/keyboard-expected.json)、焦点、可用操作和恢复的表单。运行 `cargo test --locked -p dui --bin dui chromium::replay_reference::native_keyboard -- --ignored --nocapture` 进行独立浏览器检查。
 
+### 实时表单状态与焦点
+
+[焦点示例](../../fixtures/state-replay/focus.ts)验证键盘和选择案例使用的时钟和表单字段。它移除仍有待执行焦点检查的框架，并禁用当前获得焦点的输入框。文档中的观测顺序为 `delivery@0 delivery@15 page@16`。每个文档保留首个待执行的检查。已销毁的文档不会收到检查。检查本身不会推进时钟或产生新的可选状态。
+
+Rust 负责[时间管理](../../adapters/browserless-execute/rules/instants.rs)、[字段选择与来源](../../adapters/browserless-execute/rules/document/fields.rs)、[制表键顺序](../../adapters/browserless-execute/rules/document/traversal.rs)和[提交按钮选择](../../adapters/browserless-execute/rules/document/keyboard.rs)。Node 和 jsdom 宿主持有实时对象引用，读取属性、解析标记、比较字符串并派发事件。更新后的 `value` 属性与当前标记比较。示例中 `saved` 来自 `markup`，修改的选项状态来自 `property`，文件值不记录。
+
+使用[输入](../../fixtures/state-replay/focus.json)在 390×844 和 1440×920 运行 [CLI 回归测试](../../crates/dui/tests/browserless_expand_cli/exploration/choices.rs)。测试验证现有观察结果，不增加发布判定。
+
+```sh
+cargo test --locked -p dui --test browserless_expand_cli deferred_focus_and_changed_markup
+cargo test --locked -p dui-check --example worker-rules
+```
+
 <a id="target-scope"></a>
 
 ## 13. 跨 DOM 树的目标

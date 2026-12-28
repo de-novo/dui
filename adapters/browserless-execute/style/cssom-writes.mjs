@@ -1,7 +1,7 @@
 // Style and control writes that leave no mutation record.
 import { missingBrowserApis, window } from '../host/sandbox.mjs';
 import { recordDimensionWrite } from '../layout/dimension-writes.mjs';
-import { noteStyleInputChange } from '../time/clock.mjs';
+import { noteStyleInputChange } from '../time/instant-host.mts';
 
 // A style element's sheet is re-parsed from its text whenever the text changes, so the
 // text is exactly its rules unless the sheet was changed afterwards through CSSOM. Those

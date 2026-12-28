@@ -8,7 +8,7 @@ import { installFrameGeometry } from '../layout/frame-geometry.mjs';
 import { installIntersectionObserver } from '../layout/intersection-observer.mjs';
 import { installFrameScrolling } from '../layout/scrolling.mjs';
 import { timerCode } from '../scripts/timer-code.mjs';
-import { installFocusFixup } from '../time/focus-fixup.mjs';
+import { installFocusFixup } from '../time/focus-host.mts';
 import { installFrameViewport } from '../style/viewport.mjs';
 import { installPostMessage } from '../time/messages.mjs';
 import { installScriptAnimations } from '../time/script-animations.mjs';

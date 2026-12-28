@@ -5,10 +5,17 @@ import { memoryCheckpoint } from "../host/memory.mjs";
 import { window } from "../host/sandbox.mjs";
 import { network } from "../network/ledger.mjs";
 import { beginReplayStep, observeReplayTime } from "../report/replay-time.mts";
-import { noteStyleInputChange } from "../time/clock.mjs";
+import { noteStyleInputChange } from "../time/instant-host.mts";
 import { settleAgain } from "../time/time-states.mjs";
 import { dom, putUnits, rules } from "../worker-rules.mts";
-import { activeElement, bindTargets, hiddenReason, realm, treeMarkup } from "./replay-targets.mts";
+import {
+  activeElement,
+  bindTargets,
+  hiddenReason,
+  identifier,
+  realm,
+  treeMarkup,
+} from "./replay-targets.mts";
 import { invisible } from "./replay-access.mts";
 import { bindGestures, gestureListener, type Gesture } from "./replay-gesture.mts";
 import { bindKeyboard, type Stroke } from "./replay-keyboard.mts";
@@ -238,9 +245,7 @@ export function bindReplay() {
           if (event.composedPath()[0] !== target) return;
           if (event.target === target) clickTarget = command.targetId;
           else if (event.target instanceof realm(target).Element) {
-            const id = event.target.id;
-            if (id && [...id].length <= 128 && !/[\p{White_Space}\p{Cc}]/u.test(id))
-              clickTarget = id;
+            clickTarget = identifier(event.target.id);
           }
         };
         doc.addEventListener("click", record, true);
