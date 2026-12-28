@@ -2,6 +2,8 @@
 
 # Flutter 移动端分析
 
+[移动编辑](flutter-editing.md)通过[编辑场景](flutter-edit-scenarios.md)跟踪控制器、IME 连接、表单、选择和撤销。
+
 [参数查询](flutter-arguments.md) · [枚举](flutter-enums.md) · [构造路径](flutter-construction.md) · [参数案例](flutter-argument-cases.md)
 
 [移动边界](flutter-native-arguments.md) · [通道](flutter-channels.md) · [插件](flutter-plugins.md) · [平台视图](flutter-platform-views.md) · [纹理](flutter-textures.md) · [原生场景](flutter-native-scenarios.md)
