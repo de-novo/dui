@@ -6,10 +6,13 @@ import { trackRequests } from "../network/replay-requests.mts";
 import { virtualNow } from "../time/clock.mjs";
 import { dom, putUnits, rules } from "../worker-rules.mts";
 
-function repeatedIds() {
+import { accessReader } from "./replay-access.mts";
+import { activeElement, type bindTargets, realm, treeMarkup } from "./replay-targets.mts";
+
+function repeatedIds(tree: Document | ShadowRoot = window.document) {
   const ids = new Set<string>();
   const repeated = new Set<string>();
-  for (const node of window.document.querySelectorAll("[id]")) {
+  for (const node of tree.querySelectorAll("[id]")) {
     if (ids.has(node.id)) repeated.add(node.id);
     ids.add(node.id);
   }
@@ -35,7 +38,9 @@ export function choiceReader() {
     "selected",
   )!.get!;
   return (node: Element | undefined, repeated?: Set<string>, limit = dom.REPLAY_MAX_OPTIONS) => {
-    if (node instanceof window.HTMLInputElement) {
+    if (!node) return;
+    const view = realm(node);
+    if (node instanceof view.HTMLInputElement) {
       if (node.type === "checkbox")
         return {
           kind: "checkbox",
@@ -44,8 +49,11 @@ export function choiceReader() {
         };
       if (node.type === "radio") return { kind: "radio", checked: checked.call(node) };
     }
-    if (!(node instanceof window.HTMLSelectElement)) return;
-    const duplicates = repeated ?? repeatedIds();
+    if (!(node instanceof view.HTMLSelectElement)) return;
+    const duplicates =
+      node.getRootNode() === window.document
+        ? (repeated ?? repeatedIds())
+        : repeatedIds(node.getRootNode() as Document | ShadowRoot);
     const options = [];
     let omitted = 0;
     for (const option of node.options) {
@@ -68,49 +76,58 @@ export function choiceReader() {
 }
 
 function kindOf(node: Element) {
-  if (node instanceof window.HTMLButtonElement) return "button";
-  if (node instanceof window.HTMLInputElement || node instanceof window.HTMLTextAreaElement) {
+  const view = realm(node);
+  if (node instanceof view.HTMLButtonElement) return "button";
+  if (node instanceof view.HTMLInputElement || node instanceof view.HTMLTextAreaElement) {
     putUnits(node.type);
     if (rules.dui_replay_text_control()) return "text";
     if (node.type === "button" || node.type === "submit" || node.type === "reset") return "button";
   }
 }
 
-export function pageReader(choice: ReturnType<typeof choiceReader>) {
+export function pageReader(
+  choice: ReturnType<typeof choiceReader>,
+  registry: ReturnType<typeof bindTargets>,
+) {
   const requests = trackRequests();
   function read() {
-    const doc = window.document;
+    const survey = registry.scan();
+    const { repeated, omit } = survey;
+    const access = accessReader(survey);
+    const active = activeElement();
     const controls = [];
-    let omittedControls = 0;
-    const repeated = repeatedIds();
     let remaining = dom.REPLAY_MAX_OPTIONS;
-    for (const node of doc.querySelectorAll("button,input,textarea,select")) {
-      if (node.closest("[hidden],[inert]")) continue;
-      const targetId = node.id;
+    for (const { node, targetId, scoped } of survey.candidates) {
+      const view = realm(node);
       const selection = choice(node, repeated, remaining);
       const kind = selection ? "choice" : kindOf(node);
-      if (!kind || controls.length >= 128 || !addressable(targetId, repeated)) {
-        omittedControls++;
+      if (!kind || controls.length >= 128) {
+        omit(!kind ? "unsupported" : "limit");
         continue;
       }
       remaining -= selection?.options?.length ?? 0;
       const field =
-        node instanceof window.HTMLInputElement || node instanceof window.HTMLTextAreaElement;
+        node instanceof view.HTMLInputElement || node instanceof view.HTMLTextAreaElement;
+      const disabled = node.matches(":disabled") || node.getAttribute("aria-disabled") === "true";
       controls.push({
         targetId,
+        scoped,
+        access: access(node, disabled),
         kind,
         selection,
-        disabled: node.matches(":disabled") || node.getAttribute("aria-disabled") === "true",
-        focused: doc.activeElement === node,
+        disabled,
+        focused: active === node,
         formMember: "form" in node && node.form ? true : undefined,
         readOnly: kind === "text" && field && node.readOnly,
       });
     }
+    const omissions = Array.from(survey.omissions, ([reason, count]) => ({ reason, count }));
     return {
-      markupSha256: sha256Hex(doc.documentElement.outerHTML),
+      markupSha256: sha256Hex(treeMarkup(survey.trees)),
       timeMs: Math.floor(virtualNow),
       controls,
-      omittedControls,
+      omittedControls: omissions.reduce((sum, item) => sum + item.count, 0),
+      omissions: omissions.length ? omissions : undefined,
       requests: requests.snapshot(),
     };
   }

@@ -1,7 +1,8 @@
 //! Checked boundaries of one execution. An action that was not dispatched
 //! does not produce a visit. Its reason remains in the original replay.
+use super::{OmittedTarget, TargetAccess};
 use crate::action_replay::{
-    ActionKind, ChoiceState, MAX_OPTIONS, ReplayEvidence, ReplayStep, Stroke, label,
+    ActionKind, ChoiceState, MAX_OPTIONS, ReplayEvidence, ReplayStep, Stroke, valid_target,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -14,6 +15,8 @@ pub const MAX_REQUESTS: usize = 1024;
 pub struct Action {
     pub kind: ActionKind,
     pub target_id: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub scoped: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub option_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -24,6 +27,7 @@ impl From<&ReplayStep> for Action {
     fn from(step: &ReplayStep) -> Self {
         Self {
             kind: step.kind,
+            scoped: step.scoped,
             target_id: step.target_id.clone(),
             option_id: step.option_id.clone(),
             stroke: step.stroke.clone(),
@@ -39,13 +43,17 @@ pub enum ControlKind {
     Choice,
 }
 
-/// Native controls with unique IDs. Discovery cannot prove pixel hit testing.
+/// Exact document IDs or scoped live instances. Hit testing is an independent observation.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Control {
     pub target_id: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub scoped: bool,
     pub kind: ControlKind,
     pub focused: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub access: Option<TargetAccess>,
     pub disabled: bool,
     pub read_only: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -92,6 +100,8 @@ pub struct Observation {
     pub time_ms: u64,
     pub controls: Vec<Control>,
     pub omitted_controls: usize,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub omissions: Vec<OmittedTarget>,
     pub requests: Vec<Request>,
 }
 
@@ -115,11 +125,26 @@ impl Observation {
         {
             return Err("expected a lowercase markup digest");
         }
+        let mut reasons = BTreeSet::new();
+        if !self.omissions.is_empty()
+            && self.omissions.iter().try_fold(0usize, |n, item| {
+                if item.count == 0 || !reasons.insert(item.reason) {
+                    return None;
+                }
+                n.checked_add(item.count)
+            }) != Some(self.omitted_controls)
+        {
+            return Err("inconsistent target omissions");
+        }
         let mut ids = BTreeSet::new();
+        let mut scoped_options = BTreeSet::new();
         let mut remaining = MAX_OPTIONS;
         if self.controls.len() > MAX_CONTROLS
             || self.controls.iter().any(|c| {
-                !label(&c.target_id)
+                !valid_target(&c.target_id, c.scoped)
+                    || c.access
+                        .as_ref()
+                        .is_some_and(|access| !access.valid(c.disabled))
                     || !ids.insert(&c.target_id)
                     || (c.read_only && c.kind != ControlKind::Text)
                     || c.selection.is_some() != (c.kind == ControlKind::Choice)
@@ -132,7 +157,23 @@ impl Observation {
                                 return true;
                             };
                             remaining = left;
-                            if options.iter().any(|o| !ids.insert(&o.target_id)) {
+                            // Option IDs share a namespace only within a tree.
+                            // A scoped select can also be in the light document.
+                            let boundary = c
+                                .scoped
+                                .then(|| {
+                                    [".s.", ".f."]
+                                        .into_iter()
+                                        .filter_map(|marker| c.target_id.rfind(marker))
+                                        .max()
+                                })
+                                .flatten();
+                            if options.iter().any(|o| match boundary {
+                                Some(at) => {
+                                    !scoped_options.insert((&c.target_id[..at + 2], &o.target_id))
+                                }
+                                None => !ids.insert(&o.target_id),
+                            }) {
                                 return true;
                             }
                         }
@@ -179,6 +220,14 @@ impl Trace {
             .windows(2)
             .zip(self.steps().iter().filter(|s| s.effects.is_some()))
         {
+            if step.scoped
+                && !pair[0]
+                    .controls
+                    .iter()
+                    .any(|c| c.scoped && c.target_id == step.target_id)
+            {
+                return Err("scoped target was not observed on this visit");
+            }
             let Some(change) = &step.selection else {
                 continue;
             };

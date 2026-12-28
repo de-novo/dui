@@ -90,7 +90,7 @@ jq '.replays[] | [.id, .forkedAt, .trace.replay.steps[-1].targetId, .trace.pages
 
 `--explore`는 버전 1 그래프를 `--out`에 쓴다. 각 경로는 재생 기록이 있으면 검증한 내용을 `trace.replay`에 보관한다. `trace.pages`는 초기 관찰에서 시작해 실제로 실행한 동작마다 관찰을 하나씩 추가한다. 구성 ID는 재생 경로와 방문 번호의 쌍이다. 단계와 페이지 참조는 해당 기록을 기준으로 한다. 마크업이 같아도 방문을 합치지 않는다. 소스 슬롯과 각 분기 경로는 원본 모델을 가리키는 포인터와 함께 후보로 남는다. 각 구성의 `regions`에는 관찰한 컨트롤 상태와 포커스가 함께 기록된다. 예를 들어 활성화된 텍스트 필드는 편집 가능하거나 읽기 전용일 수 있다. 기록된 컨트롤 중 포커스가 있는 항목이 없으면 포커스 경로는 미상으로 남는다. DOM 중첩에서 앱의 가드, 효과, 계층이나 병렬성을 추론하지 않는다.
 
-- 탐색은 고유한 ID가 있는 기본 컨트롤을 문서 순서로 최대 128개 기록한다. 버튼, textarea를 포함한 텍스트 입력, 체크박스, 라디오 버튼, 선택 목록을 검사한다. hidden 또는 inert 하위 트리는 건너뛴다. 미지원, 중복 ID 또는 한도 초과 컨트롤은 누락 개수에 포함한다. CSS 가시성, 섀도 트리, 하위 프레임은 미검증이다.
+- 탐색은 트리 순서대로 버튼, 텍스트 컨트롤, 체크박스, 라디오 버튼과 선택 목록을 최대 128개 기록한다. ID 또는 [트리 주소](#target-scope)를 사용하며 방문할 때마다 누락 항목과 사유를 남긴다.
 - 버튼 실행과 항목 선택, 텍스트 필드 포커스 또는 편집, 다른 컨트롤 포커스 순서로 시도한다. 각 그룹 안에서는 문서 순서를 따른다. 자동 편집에는 합성 문자열 `sample`을 사용한다. 그래프는 입력 참조를 기록한다. 각 형제 경로는 새 워커에서 시작하며 앞선 모든 관찰값을 재현해야 한다. 두 번째 실행도 일치해야 한다. 마지막 그룹에서는 포커스가 있는 폼 컨트롤에 [키보드 동작](#keyboard-replay)을 시도한다.
 - `--explore-depth`는 기본 4단계, 최대 16단계를 추가한다. `--explore-runs`는 초기 계획을 포함해 기본 12회, 최대 64회다. 경로당 총 16단계, 앞선 경로를 포함해 전체 시도에 계획된 256단계, 30초, 보관하는 직렬화 기록 8 MiB로 제한한다. 워커의 시간과 메모리 제한도 계속 적용된다. CLI 요약에 경과 시간과 워커 측정값을 별도로 표시한다.
 - `gaps`는 막힌 단계와 이후 실행하지 않은 단계를 기록한다. `unvisited`는 정책이나 제한으로 건너뛴 선택지, `unresolved`는 응답 대기와 누락 컨트롤, `failed`는 실패한 시도와 재현 불일치를 나열한다. 탐색 시간이 다 되면 도중에 중단된 시도는 `failed`, 대기 중인 선택지는 `unvisited`로 기록한다. 사유는 모두 `time-limit`이다. 보고서에 원본 요청 URL이나 응답 본문을 넣지 않는다. `httpStatus`는 관찰한 경우에만 기록한다. 원장 참조는 각 실행에 한정된다.
@@ -111,7 +111,7 @@ CLI는 빌드를 다시 실행하고 모델과 입력의 해시, 선택한 경�
 
 ## 8. 재현 사례와 근거
 
-[사례 파일](../../fixtures/state-replay/cases.json)은 [예제](../../fixtures/state-replay/inputs.json)에서 동작 인덱스를 선택한다. [Rust 매트릭스](../../rules/support-matrix.v1.json)의 `replayCases`에 `web.catalog.<id>.<width>x<height>`와 픽스처 해시, 참조 리비전, [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration.rs)를 기록한다. `npm run support:matrix -- --check`와 §6의 테스트를 실행한다. 15개 사례를 390×844 및 1440×920에서 검사해 예상 결과 30개를 확인한다. 이 결과만으로 웹 지원을 인증할 수 없다.
+[사례 파일](../../fixtures/state-replay/cases.json)은 [예제](../../fixtures/state-replay/inputs.json)에서 동작 인덱스를 선택한다. [Rust 매트릭스](../../rules/support-matrix.v1.json)의 `replayCases`에 `web.catalog.<id>.<width>x<height>`와 픽스처 해시, 참조 리비전, [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration.rs)를 기록한다. `npm run support:matrix -- --check`와 §6의 테스트를 실행한다. 16개 사례를 390×844 및 1440×920에서 검사해 예상 결과 32개를 확인한다. 이 결과만으로 웹 지원을 인증할 수 없다.
 
 | ID | 세션 | 예상 결과 |
 | --- | --- | --- |
@@ -130,6 +130,7 @@ CLI는 빌드를 다시 실행하고 모델과 입력의 해시, 선택한 경�
 | `refresh` | guest | `r1` → `Details` → `Blue` |
 | `choices` | guest | `accept express plus green` |
 | `keyboard` | guest | `invalid shortcut go cancelled send` |
+| `targets` | guest | `first right shadow slot frame` |
 
 [빌드된 스타일시트](../../fixtures/state-replay/catalog.built.css)는 비대칭 모서리, 상속된 텍스트, 잘림과 비활성 컨트롤을 다룬다. `caret-animation: manual`은 `unmodeledStyle`에 남는다. [스타일 매트릭스](support-matrix.md)는 스타일 근거를 따로 집계한다. 루트 글꼴 크기, 버튼 텍스트 측정, 신뢰된 입력, 전체 상호작용 범위와 다른 플랫폼은 미검증 상태다.
 
@@ -233,3 +234,30 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 탐색기는 포커스가 있는 폼 컨트롤에서 Tab과 Shift+Tab을 제시하고 가능한 경우 활성화를 시도한다. 단축키는 계획에 명시한다. 키는 합성 입력이다. 신뢰된 입력, 문자 조합, 문서 밖으로의 이동, 이미지 제출은 미검증 상태다. 샘플 편집에는 `input`을 사용한다. [증거 필드](source-model.md#action-replay)를 참고한다.
 
 [CLI 회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration/keyboard.rs)는 두 크기에서 [이벤트 순서](../../fixtures/state-replay/keyboard-expected.json), 포커스, 가능한 동작과 복원한 폼을 확인한다. 독립 브라우저 검사는 `cargo test --locked -p dui --bin dui chromium::replay_reference::native_keyboard -- --ignored --nocapture`로 실행한다.
+
+<a id="target-scope"></a>
+
+## 13. DOM 트리별 대상 식별
+
+§6에 이어 [대상 식별 예제](../../fixtures/state-replay/targets.ts)를 빌드하고 [명령 5개](../../fixtures/state-replay/targets.json)를 실행한다.
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/targets.html "$app/index.html"
+cp fixtures/state-replay/targets.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/targets.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/targets.json \
+  --explore --explore-runs 1 --out "$run/targets-graph.json"
+jq '.replays[0].trace.pages[0] | {controls,omissions}' "$run/targets-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/targets.json \
+  --replay "$run/targets-graph.json" --replay-id r0 --out "$run/targets-model.json"
+```
+
+첫 버튼은 자기 자리에 새 버튼을 만든다. 주소가 `@1.2.1.1~1`에서 `@1.2.1.1~2`로 바뀌고, 이전 주소를 다시 쓰면 `missing`이 된다. 계획은 `clone` 버튼 두 개 중 두 번째 버튼, 열린 섀도 루트 안의 버튼, 슬롯에 배정된 자식, 접근 가능한 자식 문서의 버튼을 차례로 작동시킨다. 결과는 `first right shadow slot frame`이다. 문서 리스너는 섀도 루트의 버튼을 `panel`로, 슬롯의 자식을 `slotted`로 관측한다.
+
+각 방문 기록은 `access.focus`와 `access.pointer`를 구분한다. 측정한 상자를 뷰포트와 직사각형 오버플로 영역으로 잘라낸 뒤 남은 영역의 중심점을 검사한다. 형제 요소가 그 점을 가려도 포커스는 가능할 수 있다. `off` 버튼은 390×844에서는 화면 밖에, 1440×920에서는 안에 있다. 상자가 불명확하거나 쌓임 순서를 판단할 수 없거나 자식 트리를 측정하지 못하면 공백을 기록한다. `click`은 포인터 적중 여부와 별개로 DOM 활성화를 요청한다.
+
+탐색 한도는 요소 4096개, 주소 구간 48개, 컨트롤 128개다. `omissions`는 숨김, 비활성 영역, 미배정 자식, 접근 불가 프레임, 닫힌 루트, 미지원 컨트롤, 모호한 주소와 한도 초과를 구분한다. 접근할 수 없는 경계는 한 번만 세며 내부를 열거하지 않는다. [CLI 회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration/targets.rs)와 [브라우저 관측값](../../fixtures/state-replay/targets-expected.json)을 참고한다. 독립 브라우저 검사는 `cargo test --locked -p dui --bin dui chromium::replay_reference::targets::native_targets -- --ignored --nocapture`로 실행한다. 포커스를 옮기면 상위 요소가 스크롤될 수 있어 좌표부터 확인한다.
