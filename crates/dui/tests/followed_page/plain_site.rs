@@ -1,6 +1,6 @@
 //! The cards of a site of plain HTML files, which a server gives as they are.
 
-use super::developer_server::{Server, Viewer, is_current};
+use super::developer_server::{Server, Viewer, is_current, next};
 
 const SCRIPT: &str = "const note = document.createElement('p');
 note.textContent = `note of ${document.title}`;
@@ -62,4 +62,31 @@ fn every_page_of_a_plain_site_is_followed() {
         }
     });
     assert_eq!(cards.len(), pages.len());
+}
+
+#[test]
+fn a_page_without_a_sheet_measures_its_inline_box_on_load_and_reload() {
+    let server = Server::default();
+    let script = r#"
+new EventSource('/events').onmessage = () => location.reload();
+const box = document.createElement('div');
+document.querySelector('main').appendChild(box);
+box.style.width = '160px';
+box.style.height = '24px';
+box.textContent = 'Measured width ' + box.getBoundingClientRect().width;
+"#;
+    let page = "<!doctype html><html><head><title>Size</title></head><body><main></main>\
+        <script type=\"module\" src=\"/main.js\"></script></body></html>";
+    server.give("/", Some(page.into()));
+    server.give("/main.js", Some(script.into()));
+    let viewer = Viewer::over(&server, &[("index.html", page), ("main.js", script)]);
+    let first = viewer.until("initial measurement", is_current);
+    let initial = viewer.picture(&first);
+    assert!(initial.contains("Measured width 160"), "{initial}");
+    server.wait_for_the_open_page();
+    server.save(Some(script.replace("160px", "240px")));
+    let edited = next(&viewer, "changed box", &first);
+    let shown = viewer.picture(&edited);
+    assert!(shown.contains("Measured width 240"), "{shown}");
+    assert!(!shown.contains("Measured width 160"));
 }

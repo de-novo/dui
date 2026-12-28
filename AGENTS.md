@@ -7,6 +7,8 @@ Start with [the runtime contract and acceptance plan](docs/en/roadmap.md). It di
 
 dui maps screens and states from the developer’s build or running local server. A source pass identifies routes, possible states and locations and can show a labelled preview. Successful bounded execution supplies the concrete web tree. Convert observed facts to the versioned model. Use shared layout and GPUI to draw it. Keep missing evidence explicit.
 
+Prioritize [visual reproduction across all platforms](docs/en/roadmap.md#visual-priority). Implement v0.3.0 in order, one platform at a time. Start with Web, then Flutter, React Native, iOS and Android. Verify real screens and visible changes on each before advancing. In v0.4.0 improve those five and extend to desktop apps. Implement only the nonvisual prerequisites a concrete case needs for execution, accessibility, display or the next action. Defer broader nonvisual API support to independently testable Rust modules in the long term.
+
 Follow the [Web implementation order](docs/en/roadmap.md#web-implementation-order). First reproduce a real build’s screen, available actions and latest saved revision. Resolve execution blockers, then style and layout, then states and interactions. Bring any prerequisite forward if it changes execution, the screen, accessibility or the next action. Track the first replay in [#2043](https://github.com/de-novo/dui/issues/2043). Keep candidate states, observed transitions and unvisited branches distinct.
 
 Separate [reusable Rust engine modules](docs/en/architecture.md#engine-boundaries) as each case needs them. Keep live JS, DOM and event state in the runtime, versioned facts and provenance in the model, and exploration and reports outside the runtime. Keep the existing ports and one binary. Test each boundary independently, compare incremental results with clean runs and measure both.
@@ -39,7 +41,7 @@ Do not guess specs, terms, versions, or API names. Check the docs. If the docs d
 
 Product publication is paused. No nightly, release candidate, stable tag, package upload or tap update until one entire platform qualifies under the [release gate](docs/en/roadmap.md#release-gate). Web is first. No platform is certified at this baseline. Milestone closure and green CI alone cannot authorize release. Local packaging and CI dry runs may continue. Keep the approval rules below.
 
-Web requires [production behavior for every public API and feature](docs/en/roadmap.md#v030), including nonvisual and indirect effects. Demos are for illustration only. Never derive scope, coverage, verification or release decisions from them. Track incomplete cases as work in progress. No partial Web support claim is allowed. An unavailable environment, missing test or sandbox limitation leaves a gap in the inventory.
+Web requires [production behavior for every public API and feature](docs/en/roadmap.md#web-qualification), including nonvisual and indirect effects. After each platform’s visual work, [demonstrate two distinct, widely used open-source projects per framework](docs/en/roadmap.md#framework-demos). Demos are for illustration only. Never derive scope, coverage, verification or release decisions from them. Track incomplete cases as work in progress. No partial Web support claim is allowed. An unavailable environment, missing test or sandbox limitation leaves a gap in the inventory.
 
 ## Repo settings
 
@@ -112,7 +114,7 @@ The [viewer contract](docs/en/web-viewer.md) defines archive evidence, capture s
 Full rules: [docs/en/workflow.md](docs/en/workflow.md).
 
 1. **Flow**: Discussion (`Ideas` or `RFC`) → conclusion written into the English doc → Issue → milestone + board → branch → PR (`Closes #N`, evidence) → merge. Small changes: Issue → PR.
-2. **Issues**: one task + done criteria (checklist) + doc links. Labels: exactly 1 type (`bug` `feature` `refactor` `chore` `docs`), 1 priority (`P0` `P1` `P2`), 1 area. Helpers: `needs-decision`, `blocked` only. Every open issue has a milestone and is on the board.
+2. **Issues**: one task + done criteria (checklist) + doc links. Labels: exactly 1 type (`bug` `feature` `refactor` `chore` `docs`), 1 priority (`P0` `P1` `P2`), 1 area. Apply one [platform label](docs/en/workflow.md#42-labels) to every issue and PR. Helpers: `needs-decision`, `blocked` only. Every open issue has a milestone and is on the board.
 3. **State lives on the board**, never in labels or issue bodies. Decisions live in docs, never only in Discussions or chat.
 4. **Milestones** are `vX.Y.Z` (M0 = `v0.0.1`, M1 = `v0.0.2`, …), at most 2 open.
 5. **Three-language docs**: change English first; in the same PR update zh-CN and ko or add the "outdated" banner. Keep numbers, links, code, tables, and diagrams identical; keep headings and tables aligned.

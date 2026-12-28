@@ -9,7 +9,7 @@ import {
   bindWindowForResources, fetchLocal, remoteResourceEntry, resourceEntry, stylesheetFetchOwner,
   stylesheetResponseDecision,
 } from '../network/served-resources.mjs';
-import { parseStyleBlocksWhenRead } from '../style/style-blocks.mts';
+import { parseStyleBlocksWhenRead, trackStyleLocations } from '../style/style-blocks.mts';
 import { installSvgFontSizes } from '../style/svg-font-size.mjs';
 import { fixStyleFacts } from '../style/window-facts/style-facts.mts';
 import { html, readArtifact, servedContentType, state } from './artifacts.mjs';
@@ -106,7 +106,7 @@ export const dom = new JSDOM(html, {
   url: baseUrl,
   virtualConsole: engineMessages,
   runScripts: 'outside-only',
-  includeNodeLocations: Boolean(documentScriptsMode && state._duiDialog),
+  includeNodeLocations: Boolean(documentScriptsMode && state._duiDialog) || trackStyleLocations(html),
   pretendToBeVisual: true,
   resources: { interceptors: [localResourceInterceptor] },
 });

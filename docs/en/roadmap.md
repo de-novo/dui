@@ -4,6 +4,28 @@
 
 Start here. The goal is to reproduce a screen after a build or save, explain the state and inputs behind it, and identify any missing evidence. English governs decisions. GitHub tracks work. A milestone sets acceptance criteria. It does not certify shipped support.
 
+<a id="visual-priority"></a>
+
+## Visual reproduction across platforms comes first
+
+**2026-12-28 · [#2238](https://github.com/de-novo/dui/issues/2238) · [#2240](https://github.com/de-novo/dui/issues/2240)**. Implement one platform at a time in the order below. Advance after reproducing real screens and their visible changes through the CLI, comparing both viewers independently and recording regression cases. Keep failures open. Full Web API qualification and the embedded V8 migration are separate from this sequence.
+
+1. **Reproduce the screen.** Record the project revision, inputs and viewport. Compare layout, text, images, colors and clipping in both viewers with independent platform output.
+2. **Reproduce the change.** Repeat a user action and compare the resulting screen, focus and available actions. Where live updates are available, verify the latest save, state retention and recovery after an error. Record differences and missing evidence per case.
+3. **Scope prerequisites to the case.** Bring work forward when it blocks execution, accessibility, the screen or the next action. For example, supply a controlled session value and check the signed-in screen. That case proves only the observed behavior. Keep the rest of the storage API in the backlog.
+
+<a id="framework-demos"></a>
+
+### Demos after each platform’s visual work
+
+After completing visual support for a platform, demonstrate 2 distinct, widely used open-source projects for each framework on that platform. Count projects per framework. For example, SwiftUI and UIKit each get 2 projects, for 4 iOS demos. Grafana and shadcn-admin are Web candidates. [#2247](https://github.com/de-novo/dui/issues/2247)
+
+Record the upstream revision, framework, reuse terms and attribution. Use sample data to show an initial screen and a visible change after an action. Report gaps and keep demo results out of qualification. Publication requires separate approval.
+
+### Long term · Modular support for nonvisual APIs
+
+Defer standalone nonvisual behavior across platforms until after the visual work. Group capabilities such as storage, permissions and background messaging into independently testable [Rust modules](architecture.md#engine-boundaries) within the existing ports and binary. Give each module controlled inputs, observable results, errors and event ordering. Verify each against independent platform behavior under the existing isolation and resource limits. Pass visible effects through the versioned model. Keep unresolved cases in the inventory without assigning a delivery version.
+
 <a id="default-pipeline"></a>
 <a id="execute-built-js"></a>
 <a id="compile-level"></a>
@@ -40,9 +62,9 @@ The web workers still use Node and the client uses jsdom. Embedded V8 is a migra
 3. Compare the shipped CLI, fresh build, hot reload, layout, painting, state replay and accessibility with independent platform observations on real projects. Record tolerances before testing. Require zero unresolved failures and revalidate previously qualified platforms.
 4. Record the reviewed matrix, examples and three-language guides with the evidence revision. Verify installation before approval. Restore publishing only in a reviewed change with a fail-closed verification gate and explicit maintainer approval. Dry runs may continue.
 
-<a id="v030"></a>
+<a id="web-qualification"></a>
 
-## v0.3.0 · Web execution and evidence
+### Long-term Web qualification for publication
 
 **Web support requires production behavior for every public Web API and feature.** Demos are for illustration only. Their selection, results and screenshots have no weight in qualification. A partial implementation remains in development. No partial Web support tier exists.
 
@@ -51,6 +73,18 @@ Freeze the [Web inventory](platform-inventory.md#web-api) and comparison environ
 For each signature and exposure context, verify reads, writes, calls, return values, exceptions, event ordering, asynchronous work, persistence and cross-API effects as applicable. Exercise permission grants and denials, success, failure, cancellation and recovery. Use applicable [Web Platform Tests](https://web-platform-tests.org/) and independent cases for gaps. Check the same built scripts through the shipped path. Trace visible effects through the model, layout, both GPUI viewers and accessibility. For nonvisual effects require observable results even when pixels stay identical. Presence checks, stubs, static fallbacks and mock responses alone cannot prove behavior.
 
 The release decision ([#2046](https://github.com/de-novo/dui/issues/2046)) requires an independent review of every applicable case and an offline install test of the same candidate ([#176](https://github.com/de-novo/dui/issues/176)). Missing, stale, skipped, inconclusive or failing evidence blocks the decision. A new specification, engine, environment or dependency revision invalidates the affected results until retested.
+
+<a id="v030"></a>
+
+## v0.3.0 · Visual support for five platforms
+
+Web first, then Flutter, React Native, iOS and Android. Verify SwiftUI and UIKit separately, and Android Views and Compose separately. For each platform compare the initial screen, a user action and a theme or text-size change. Rerun earlier cases when shared behavior changes.
+
+Web [#1745](https://github.com/de-novo/dui/issues/1745) → Flutter [#2038](https://github.com/de-novo/dui/issues/2038) → React Native [#2241](https://github.com/de-novo/dui/issues/2241) → iOS [#2242](https://github.com/de-novo/dui/issues/2242) → Android [#2243](https://github.com/de-novo/dui/issues/2243)
+
+Check official host constraints [#1495](https://github.com/de-novo/dui/issues/1495)
+
+Reproduce a real build or local server screen, then verify the latest save and recovery. Follow the [implementation order](#web-implementation-order).
 
 <a id="web-implementation-order"></a>
 
@@ -80,15 +114,15 @@ Freeze each case’s inputs before migrating its worker behavior to Rust ([#2037
 
 Stabilize the case identifiers in the Rust matrix ([#2040](https://github.com/de-novo/dui/issues/2040)) before verifying replay. Use those identifiers in runnable examples ([#2041](https://github.com/de-novo/dui/issues/2041)). Have CI ([#2042](https://github.com/de-novo/dui/issues/2042)) reject discrepancies between examples and matrix rows. Record corner radii, inherited text styles, clipping, disabled controls and one unsupported value. Publish commands and expected results in all three languages. Work on the first case can proceed while the full inventory is being assembled.
 
-<a id="v040"></a>
-
-## v0.4.0 · Flutter qualification and Web regression
-
-Use [#2048](https://github.com/de-novo/dui/issues/2048) for the final decision. Require Flutter qualification and Web regression results on the same commit. Other backlog items become release blockers only when they affect the agreed platform requirements.
-
-Prove what an official host exposes ([#1495](https://github.com/de-novo/dui/issues/1495)). Connect Flutter through the shipped CLI first ([#2038](https://github.com/de-novo/dui/issues/2038)). Verify initial state, interaction and a theme or text-scale change against independent output. Require the complete Flutter gate and recheck Web. For later milestones reuse the same cases on Android Views, Compose, iOS, macOS, React Native and GPUI. Qualify GTK, Qt and WinUI individually afterward. A release requires explicit approval.
+### Flutter evidence
 
 Start with the [Flutter assessment](flutter-audit.md) and [open decisions](flutter-next.md). The [first comparison](flutter-evidence.md) follows a search form from disabled to submitted. The [scenario register](flutter-scenario-index.md) separates planned cases from observed results.
+
+<a id="v040"></a>
+
+## v0.4.0 · Improve the five platforms and extend to desktop apps
+
+[#2244](https://github.com/de-novo/dui/issues/2244) Fix observed gaps on the five platforms and apply the same checks to desktop apps. Verify macOS, GPUI, GTK, Qt and WinUI separately. The desktop viewer alone cannot prove desktop app support. Long-term P2 items carry no delivery commitment for this version. Full Flutter qualification and Web regression remain a separate decision ([#2048](https://github.com/de-novo/dui/issues/2048)).
 
 ## Evidence for every change
 

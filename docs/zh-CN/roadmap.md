@@ -4,6 +4,28 @@
 
 从这里开始。目标是复现构建或保存后的界面，说明状态、输入与缺失证据。英文文档记录决策，GitHub 跟踪工作。里程碑定义验收条件，实际支持范围需另行验证。
 
+<a id="visual-priority"></a>
+
+## 优先在所有平台复现界面
+
+**2026-12-28 · [#2238](https://github.com/de-novo/dui/issues/2238) · [#2240](https://github.com/de-novo/dui/issues/2240)**. 按下列顺序逐个平台实现。通过 CLI 复现真实界面及其可见变化，独立对比两个查看器并记录回归用例，再进入下一平台。失败的用例保持未解决状态。Web API 全量验证和内嵌 V8 迁移单独进行。
+
+1. **复现界面。** 记录项目修订版本、输入和视口。将两个查看器中的布局、文本、图像、颜色和裁剪与独立取得的平台输出对比。
+2. **复现变化。** 重复同一用户操作，对比随后的界面、焦点和可执行的下一步操作。支持实时更新时，验证最后一次保存的内容、状态保留及修复错误后的恢复情况。逐例记录差异和缺失的证据。
+3. **按用例确定前置工作。** 优先解决阻碍执行、无障碍访问、界面显示或下一步操作的问题。例如，提供受控的会话值并检查登录后的界面。该用例只能证明观察到的行为。其余存储 API 留作后续工作。
+
+<a id="framework-demos"></a>
+
+### 各平台完成视觉支持后的演示
+
+每个平台完成视觉支持后，为该平台的每个框架演示 2 个不同且广泛使用的开源项目。按框架分别计数。例如，iOS 的 SwiftUI 和 UIKit 各选 2 个，共演示 4 个。Web 候选项目包括 Grafana 和 shadcn-admin。 [#2247](https://github.com/de-novo/dui/issues/2247)
+
+记录上游修订版本、框架、使用条款和署名要求。使用示例数据展示初始界面和用户操作后的可见变化。说明缺口，演示结果不参与支持判定。对外发布须另行批准。
+
+### 长期目标 · 以模块化方式支持非视觉 API
+
+各平台独立的非视觉行为推迟到视觉支持之后。沿用现有端口和单一二进制文件，将存储、权限、后台消息等能力划分为可独立测试的 [Rust 模块](architecture.md#engine-boundaries)。为每个模块定义受控输入、可观测结果、错误和事件顺序。在现有隔离和资源限制下，逐个模块与独立观测的平台行为对比。可见效果通过带版本的模型传递。未解决的用例保留在清单中，不指定交付版本。
+
 <a id="default-pipeline"></a>
 <a id="execute-built-js"></a>
 <a id="compile-level"></a>
@@ -40,9 +62,9 @@
 3. 在真实项目中将待发布 CLI 的全新构建、热更新、布局、绘制、状态重放和无障碍结果与独立平台观测比较。测试前确定容差。未解决失败必须为零，并重新验证已通过的平台。
 4. 在审核后的矩阵、示例和三语文档中注明证据版本。批准前验证安装。仅在单独评审的变更具备证据缺失即失败的自动检查并取得维护者明确批准后恢复发布。可继续执行不发布的打包验证。
 
-<a id="v030"></a>
+<a id="web-qualification"></a>
 
-## v0.3.0 · 网页执行与验证
+### 长期发布条件中的 Web 完整支持评估
 
 **只有全部公开 Web API 与功能都能在实际产品中正确运行，才能声明支持 Web。** 演示仅用于展示。演示项目的选择、运行结果和截图均不参与支持判定。部分实现仍处于开发阶段。Web 不设部分支持等级。
 
@@ -51,6 +73,18 @@
 针对每个签名和 API 暴露环境，按适用性验证读写、调用、返回值、异常、事件顺序、异步任务、持久性与跨 API 影响。覆盖权限授予与拒绝、成功、失败、取消和恢复。运行适用的 [Web Platform Tests](https://web-platform-tests.org/)，并用独立用例补齐缺口。通过产品执行路径检查同一份构建脚本。跟踪视觉效果在模型、布局、两个 GPUI 查看器和无障碍方面的表现。即使像素相同，非视觉效果仍需可观测的结果。仅检查名称是否存在、占位实现、静态回退或模拟响应均无法证明行为。
 
 发布判定（[#2046](https://github.com/de-novo/dui/issues/2046)）要求独立审核所有适用用例，并对同一候选版本执行离线安装验证（[#176](https://github.com/de-novo/dui/issues/176)）。缺失、过期、跳过、结论不明或失败的证据均阻止通过。规范、引擎、环境或依赖版本变化后，相关结果在重新测试前失效。
+
+<a id="v030"></a>
+
+## v0.3.0 · 五个平台的界面复现
+
+按 Web → Flutter → React Native → iOS → Android 的顺序推进。分别验证 SwiftUI 和 UIKit、Android Views 和 Compose。每个平台都对比初始界面、用户操作后的界面以及主题或字号变化。共享行为变化时重新检查之前的平台。
+
+Web [#1745](https://github.com/de-novo/dui/issues/1745) → Flutter [#2038](https://github.com/de-novo/dui/issues/2038) → React Native [#2241](https://github.com/de-novo/dui/issues/2241) → iOS [#2242](https://github.com/de-novo/dui/issues/2242) → Android [#2243](https://github.com/de-novo/dui/issues/2243)
+
+检查官方宿主限制 [#1495](https://github.com/de-novo/dui/issues/1495)
+
+复现真实构建产物或本地服务器的界面，再验证最后一次保存的内容和错误恢复。遵循[实现顺序](#web-implementation-order)。
 
 <a id="web-implementation-order"></a>
 
@@ -80,15 +114,15 @@ dui 负责把这些观测与状态标识、绘制和保存后的更新联系起�
 
 验证回放前先固定 Rust 矩阵（[#2040](https://github.com/de-novo/dui/issues/2040)）中的案例标识。可运行示例（[#2041](https://github.com/de-novo/dui/issues/2041)）使用这些标识。示例与矩阵行不一致时，CI（[#2042](https://github.com/de-novo/dui/issues/2042)）必须拒绝通过。记录圆角、继承的文本样式、裁剪、禁用的控件和一个不支持的值。用三种语言提供命令和预期结果。整理完整清单的同时即可进行首个案例的工作。
 
-<a id="v040"></a>
-
-## v0.4.0 · Flutter 验证与网页回归检查
-
-最终判定见 [#2048](https://github.com/de-novo/dui/issues/2048)。要求同一提交的 Flutter 完整支持证据与 Web 回归结果。其他待办事项仅在影响已确定的平台要求时阻止发布。
-
-先确认官方宿主能提供的信息（[#1495](https://github.com/de-novo/dui/issues/1495)），首先把 Flutter 接入发布版 CLI（[#2038](https://github.com/de-novo/dui/issues/2038)）。对照原生输出验证初始状态、交互以及主题或文字缩放变化。须通过 Flutter 全量验证并复验 Web。后续里程碑在 Android Views、Compose、iOS、macOS、React Native、GPUI 复用这些用例。随后逐一验证 GTK、Qt 和 WinUI。发布需明确批准。
+### Flutter 验证资料
 
 从 [Flutter 综合评估](flutter-audit.md)与[待定问题](flutter-next.md)开始。[首次对照](flutter-evidence.md)追踪搜索表单从按钮禁用到提交的过程。[场景索引](flutter-scenario-index.md)将计划案例与观测结果分开。
+
+<a id="v040"></a>
+
+## v0.4.0 · 改进五个平台并扩展至桌面应用
+
+[#2244](https://github.com/de-novo/dui/issues/2244) 修复五个平台已发现的差异，将同样的检查扩展至桌面应用。分别验证 macOS、GPUI、GTK、Qt 和 WinUI。仅有桌面查看器无法证明支持桌面应用。长期 P2 事项不承诺在此版本交付。Flutter 全量验证和 Web 回归另行评估 ([#2048](https://github.com/de-novo/dui/issues/2048)).
 
 ## 每次变更的证据
 

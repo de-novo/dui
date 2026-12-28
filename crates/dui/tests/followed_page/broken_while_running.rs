@@ -169,6 +169,11 @@ fn a_page_that_draws_an_error_itself_stays_open_for_the_repair() {
     assert!(viewer.picture(&drawn).contains("three notes"));
 
     server.wait_for_the_open_page();
+    assert_eq!(
+        viewer.card(),
+        drawn,
+        "only the opening with the measured height is current"
+    );
     let caught = "console.error(new Error('no notes'));";
     let sorry = part("<h1 style=\"height:90px\">sorry</h1>");
     server.update("/part.js?t=1", &format!("{sorry}\n{caught}"));
