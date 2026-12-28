@@ -72,6 +72,7 @@ function recordedAnswer(url: string, facts: RequestFacts): RequestAnswer {
 
 /** Finds the answer and records it. The page has not seen anything of it yet. */
 export function answerRequest(url: string, facts: RequestFacts): RequestAnswer {
+  if (url.startsWith("blob:")) return waits(url, facts, "blob URL unavailable for XMLHttpRequest");
   if (credentialedRequest(type, url)) return networkError;
   const declared = declaredResource(url, facts);
   if (declared.written) {

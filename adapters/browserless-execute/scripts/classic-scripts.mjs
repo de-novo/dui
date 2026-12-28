@@ -53,6 +53,12 @@ export function executeExternalClassicScript(script, initialUrl, recorded, defer
   const src = script.getAttribute('src') ?? '';
   const base = initialUrl === undefined ? null : window.document.querySelector('base[href]');
   const url = classicScriptUrl(script, base, window, baseUrl);
+  if (url?.protocol === 'blob:') {
+    const reason = 'blob URL unavailable for document scripts';
+    network.pending.push({ url: 'blob:', type: 'script', source: 'unavailable', reason });
+    documentScriptFailures.push({ type: 'external-script-unavailable', reason });
+    return;
+  }
   if (documentScriptsMode && initialUrl !== undefined && url?.href !== initialUrl) {
     documentScriptFailures.push({ type: 'external-script-unavailable', reason: 'script-url-changed' });
     return;
@@ -135,6 +141,9 @@ export function installScriptObserver() {
     }
     for (const script of added) {
       if (isImportMap(script)) takeImportMap(script);
+      else if (script.src?.startsWith('blob:')) {
+        network.pending.push({ url: 'blob:', type: 'script', source: 'unavailable', reason: 'blob URL unavailable for document scripts' });
+      }
       else if (isModuleScript(script)) insertModuleScript(script);
       else if (script.src) {
         if (shellClassicScriptsMode) insertExternalClassicScript(script);

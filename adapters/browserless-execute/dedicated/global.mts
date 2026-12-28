@@ -43,6 +43,7 @@ export function globalBindings(global: Globals, prototype: EventTarget) {
   function installOperations() {
     for (const key of [
       "importScripts",
+      "fetch",
       "structuredClone",
       "queueMicrotask",
       "reportError",

@@ -81,6 +81,7 @@ export function documentLifecyclePlan() {
       initialUrl = classicScriptUrl(script, base, window, baseUrl)?.href ?? null;
       initialUrls.set(script, initialUrl);
     }
+    const address = kind === 'module' && external ? new URL(script.getAttribute('src'), scriptBase) : null;
     entries.push({
       script,
       kind,
@@ -89,9 +90,7 @@ export function documentLifecyclePlan() {
       signature: lifecycleScriptSignature(script),
       inlineSource: external ? null : (script.textContent ?? ''),
       initialUrl,
-      moduleSrc: kind === 'module' && external
-        ? new URL(script.getAttribute('src'), scriptBase)[assetPrefix || servedMode ? 'href' : 'pathname']
-        : null,
+      moduleSrc: address && (assetPrefix || servedMode || address.protocol === 'blob:' ? address.href : address.pathname),
       moduleIndex: kind === 'module' ? moduleIndex++ : -1,
     });
   }

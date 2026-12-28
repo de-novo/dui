@@ -4,6 +4,7 @@ import { installEmailInput } from './email-input.mts';
 import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
 import InputImpl from 'jsdom/lib/jsdom/living/nodes/HTMLInputElement-impl.js';
 import { remoteStylesheetDecision } from '../remote-rules.mjs';
+import { network } from '../network/ledger.mjs';
 import {
   bindWindowForResources, fetchLocal, remoteResourceEntry, resourceEntry, stylesheetFetchOwner,
   stylesheetResponseDecision,
@@ -53,6 +54,11 @@ function nestsWithoutEnd(element, url) {
 // a browser makes it, so a refused sheet never enters jsdom's CSSOM and its owner fires
 // `error` rather than `load`.
 const localResourceInterceptor = requestInterceptor(async (request, { element } = {}) => {
+  if (request.url.startsWith('blob:')) {
+    const type = element?.localName ?? 'resource';
+    network.pending.push({ url: 'blob:', type, source: 'unavailable', reason: 'blob URL unavailable for ' + type });
+    return new Response(null, { status: 404 });
+  }
   if (nestsWithoutEnd(element, request.url)) {
     return new Response('', { status: 200, headers: { 'content-type': 'text/html' } });
   }

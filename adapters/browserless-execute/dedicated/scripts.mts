@@ -4,6 +4,7 @@ import vm from "node:vm";
 import { insideRoot, readArtifact, servedContentType } from "../host/artifacts.mjs";
 import { sha256Hex } from "../host/digest.mjs";
 import { network } from "../network/ledger.mjs";
+import { readBlobScript } from "../network/blob-urls.mts";
 import { executedOrigin, resolveLocal } from "../network/served-resources.mjs";
 import { classifyWorker, workers as op } from "../worker-rules.mts";
 
@@ -35,8 +36,19 @@ export function importFailureTrace(error: unknown) {
   if (error && typeof error === "object") return importFailures.get(error);
 }
 
-function source(url: URL, entry: boolean, workerId: number): string {
+function source(
+  scope: vm.Context,
+  url: URL,
+  entry: boolean,
+  workerId: number,
+  classic = false,
+): string {
   const fact = { type: entry ? "Worker" : "worker-import", url: url.href, workerId };
+  const blob = readBlobScript(scope, url, fact, entry && classic);
+  if (blob) {
+    if (blob.source !== undefined) return blob.source;
+    throw blob.unavailable ? new Unavailable(blob.reason) : new NoScript(blob.reason);
+  }
   if (classifyWorker(op.SCHEME, url.protocol) === op.REJECT || url.origin !== executedOrigin()) {
     throw new Unavailable("unsupplied worker script");
   }
@@ -100,7 +112,7 @@ export function scripts(
   function load(url: URL, initial: boolean) {
     const existing = modules.get(url.href);
     if (existing) return existing;
-    const module = new vm.SourceTextModule(source(url, initial, workerId), {
+    const module = new vm.SourceTextModule(source(scope, url, initial, workerId), {
       context: scope,
       identifier: url.href,
       initializeImportMeta(meta) {
@@ -145,7 +157,7 @@ export function scripts(
   return {
     start(module: boolean, started: () => void) {
       if (module) return evaluate(load(entry, true), started);
-      const code = source(entry, true, workerId);
+      const code = source(scope, entry, true, workerId, true);
       // An entry parse failure aborts worker startup. A SyntaxError thrown
       // by a running script is a runtime exception and can leave listeners.
       let script: vm.Script;
@@ -158,7 +170,7 @@ export function scripts(
     },
     importClassic(url: URL) {
       // A caught import parse error must belong to the worker's realm.
-      vm.runInContext(source(url, false, workerId), scope, classicOptions(url));
+      vm.runInContext(source(scope, url, false, workerId), scope, classicOptions(url));
     },
     timer(code: string) {
       vm.runInContext(code, scope, classicOptions(entry));

@@ -14,6 +14,7 @@ import idl from "jsdom/lib/generated/idl/utils.js";
 import { recordThrown } from "../host/errors.mjs";
 import { recordWorkerFailure, runWithWorker } from "./rejections.mts";
 import { network, type NetworkFact, type WorkerRecord } from "../network/ledger.mjs";
+import { acquireBlobScript, disposeBlobURLs, releaseBlobScript } from "../network/blob-urls.mts";
 import {
   dropTimers,
   enqueueVirtualTask,
@@ -111,7 +112,11 @@ function open(
   }
   function discard() {
     queued.length = 0;
-    if (scope) dropTimers(scope);
+    releaseBlobScript(page, address);
+    if (scope) {
+      disposeBlobURLs(scope);
+      dropTimers(scope);
+    }
   }
   function unavailable(reason: Unavailable) {
     if (command(op.UNAVAILABLE) !== op.BLOCK) return;
@@ -222,6 +227,7 @@ function open(
     try {
       const execution = createScope(address, name, module, {
         id,
+        page,
         send,
         error,
         unavailable,
@@ -251,6 +257,7 @@ function open(
   const admission = command(op.START);
   ++created;
   if (admission === op.FETCH) {
+    acquireBlobScript(page, address);
     queue(page, outside, start);
   } else {
     entry.reason = "dedicated worker budget";

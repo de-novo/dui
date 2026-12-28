@@ -65,6 +65,7 @@ const agent = new http.Agent({ keepAlive: true, maxSockets: 24, ...(address ? { 
 function get(url, headers, hops, done) {
   const fail = (error) => done({ status: 0, error: String(error), final: url, type: null, body: null });
   const target = new URL(url);
+  if (target.protocol === 'blob:') return fail('unsupported object URL');
   if (target.origin !== origin) return fail('another origin');
   const request = http.get(target, { agent, headers }, (response) => {
     const { statusCode: status, headers: h } = response;

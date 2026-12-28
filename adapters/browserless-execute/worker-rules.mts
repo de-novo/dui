@@ -4,7 +4,12 @@ import source from "./rules/compiled.json" with { type: "json" };
 import type { Rules } from "./rules/exports.d.mts";
 
 const binary = new WebAssembly.Module(Buffer.from(source.wasm, "base64"));
-export const rules = new WebAssembly.Instance(binary).exports as unknown as Rules;
+export function createRules() {
+  return new WebAssembly.Instance(binary).exports as unknown as Rules;
+}
+export const rules = createRules();
+export const blobs = source.blobs;
+export const requestMembers = source.requestMembers as [string, number][];
 export const params = source.params;
 export const dom = source.document;
 export const fontDescriptors = source.fontDescriptors;
@@ -61,12 +66,12 @@ export function trustworthyOrigin(url: URL) {
   return classifyWorker(workers.TRUST, url.protocol + "//" + url.hostname) === workers.SECURE;
 }
 export const hiddenKeyword = source.hiddenKeyword;
-const encoder = new TextEncoder();
+const encodeInto = TextEncoder.prototype.encodeInto.bind(new TextEncoder());
 
-export function putText(value: string) {
-  const capacity = rules.dui_text_capacity();
-  const bytes = new Uint8Array(rules.memory.buffer, rules.dui_bytes(), capacity);
-  const { read, written } = encoder.encodeInto(value, bytes);
+export function putText(value: string, target = rules) {
+  const capacity = target.dui_text_capacity();
+  const bytes = new Uint8Array(target.memory.buffer, target.dui_bytes(), capacity);
+  const { read, written } = encodeInto(value, bytes);
   // Never parse a truncated token as an independent CSS value.
   return read === value.length ? written : capacity + 1;
 }
