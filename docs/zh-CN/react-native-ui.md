@@ -10,6 +10,7 @@
 
 [入口和平台分支](react-native-entry.md) · [顶层名称](../evidence/react-native/0.89.1/entry/roots.tsv) · [各平台首个模块](../evidence/react-native/0.89.1/entry/modules.tsv)
 [画面属性、必填名称和覆盖](react-native-props.md)
+[样式字段、值边界与模型路径](react-native-styles.md)
 
 <a id="layers"></a>
 
