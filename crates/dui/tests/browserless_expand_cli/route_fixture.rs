@@ -119,6 +119,16 @@ pub(crate) fn run_expand_screen(
     out: &Path,
     extra: &[&str],
 ) -> (Value, String) {
+    run_expand_screen_at(model_path, screen, out, (1440, 920), extra)
+}
+
+pub(crate) fn run_expand_screen_at(
+    model_path: &Path,
+    screen: &str,
+    out: &Path,
+    viewport: (u32, u32),
+    extra: &[&str],
+) -> (Value, String) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
     command
         .arg("expand")
@@ -126,9 +136,9 @@ pub(crate) fn run_expand_screen(
         .arg("--screen")
         .arg(screen)
         .arg("--width")
-        .arg("1440")
+        .arg(viewport.0.to_string())
         .arg("--height")
-        .arg("920")
+        .arg(viewport.1.to_string())
         .arg("--out")
         .arg(out)
         .args(extra);
