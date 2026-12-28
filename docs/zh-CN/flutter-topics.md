@@ -16,7 +16,7 @@
 | 通用模型 | [输入与公共模型](flutter-model.md) · [取值转换与 Rust 判定](flutter-conversion.md) · [转换路径与产品可达范围](flutter-migration.md) · [证据跟踪实例](flutter-traces.md) |
 | 样例证据 | [输入的样例证据](flutter-fixtures.md) · [间接匹配与反例](flutter-fixture-joins.md) · [样式样本及别名对照](flutter-fixture-style.md) · [474 条路径的案例索引](flutter-fixture-cases.md) · [431 条路径的 SDK 追查](flutter-fixture-followup.md) |
 | SDK 值核对 | [样本输入与 SDK 值](flutter-sample-values.md) · [样式样本的 SDK 索引](flutter-sample-index.md) · [样式输入重放对照](flutter-sample-controls.md) · [别名类型及值解析](flutter-alias-types.md) · [按类型关系查别名](flutter-alias-index.md) |
-| 源码证据 | [SDK 逐项声明索引](flutter-records.md) · [源码记录字段](flutter-record-fields.md) |
+| 源码证据 | [SDK 逐项声明索引](flutter-records.md) · [源码记录字段](flutter-record-fields.md) · [逐项声明判定](flutter-decisions.md) · [操作证据](flutter-operation-fields.md) · [操作核查实例](flutter-operation-cases.md) |
 
 ## 组件与声明
 

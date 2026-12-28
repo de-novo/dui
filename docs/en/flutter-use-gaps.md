@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-use-gaps.md) | [한국어](../ko/flutt
 
 # Flutter inputs that still need an effect check
 
+[Later decisions for every ID](flutter-decisions.md) retain these original groupings as a baseline.
+
 [Check each remaining declaration](flutter-effect-checks.md) · [Additional callers](flutter-extra-callers.md) · [Getter and setter evidence](flutter-accessors.md)
 
 [Roles](flutter-roles.md) · [Reference rules](flutter-consumers.md) · [Overrides](flutter-dispatch.md) · [Official samples](flutter-sample-uses.md) · [Field review](flutter-field-review.md) · [Proposed checks](flutter-use-scenarios.md)

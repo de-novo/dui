@@ -16,7 +16,7 @@ To follow a class, start with [widget lookup](flutter-widget-lookup.md). For a m
 | Common model | [Inputs and the common model](flutter-model.md) · [Value conversion and Rust decisions](flutter-conversion.md) · [Conversion paths and product reach](flutter-migration.md) · [Evidence traces](flutter-traces.md) |
 | Fixture evidence | [Fixture evidence by input](flutter-fixtures.md) · [Indirect matches and negative cases](flutter-fixture-joins.md) · [Style samples, aliases and controls](flutter-fixture-style.md) · [Case lookup for 474 paths](flutter-fixture-cases.md) · [SDK follow-up for 431 paths](flutter-fixture-followup.md) |
 | SDK value checks | [Sample inputs and SDK values](flutter-sample-values.md) · [SDK lookup by style sample](flutter-sample-index.md) · [Controls for replaying style inputs](flutter-sample-controls.md) · [Alias types and value resolution](flutter-alias-types.md) · [Alias lookup by type relation](flutter-alias-index.md) |
-| Source evidence | [SDK declaration lookup](flutter-records.md) · [Source record fields](flutter-record-fields.md) |
+| Source evidence | [SDK declaration lookup](flutter-records.md) · [Source record fields](flutter-record-fields.md) · [Declaration decisions](flutter-decisions.md) · [Operation evidence](flutter-operation-fields.md) · [Operation checks](flutter-operation-cases.md) |
 
 ## Widgets and declarations
 
