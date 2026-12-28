@@ -141,7 +141,9 @@ impl DuiDesktopView {
         }
         let live = self.live.as_ref()?;
         let query = self.live_query()?;
-        if query.viewport.0 != live.width || !live.screens.settled(&query.screen)?.1 {
+        // A new save can be computing while the last good card reaches the window.
+        // Its paint belongs to that installed card regardless of the server's condition.
+        if query.viewport.0 != live.width {
             return None;
         }
         let picture = live.pictures.get(&query.screen)?;
@@ -182,8 +184,10 @@ impl DuiDesktopView {
             };
             let loading = live.screens.notice(&name) == Some(LiveNotice::Loading);
             live.screens.painted(&name, Some(true));
+            // Only a paint that dismissed the old-picture notice needs another frame.
+            let dismissed = loading && live.screens.notice(&name).is_none();
             live.visible.replace(Some(name));
-            if loading {
+            if dismissed {
                 cx.notify(view.entity_id());
             }
         })
@@ -666,6 +670,31 @@ mod tests {
         let visible = followed.frame(|view| view.show_capture_evidence = false);
         assert_eq!(visible[0]["painted"], 5);
         assert_eq!(visible[0]["paintSequence"], 4);
+    }
+
+    #[test]
+    fn a_completed_card_is_counted_even_when_the_next_save_is_computing() {
+        let news = |revision: u64, condition: &str, number| json!({"revision": revision, "screens": [screen("screen-home", condition, number)]});
+        let mut followed = follow([news(1, "current", 1)]);
+        assert_eq!(followed.frame(|_| {})[0]["painted"], 1);
+        // Delay the second card's first visible frame until after the following save.
+        followed.frame(|view| view.show_capture_evidence = true);
+        followed.hear(news(2, "current", 2));
+        followed.hear(news(3, "computing", 2));
+        let during = followed.frame(|view| view.show_capture_evidence = false);
+        assert_eq!(during[0]["condition"], "computing");
+        assert_eq!(during[0]["number"], 2);
+        assert_eq!(during[0]["painted"], 2);
+        assert_eq!(during[0]["paintSequence"], 2);
+        followed.hear(news(4, "current", 3));
+        let last = followed.frame(|_| {});
+        assert_eq!(last[0]["painted"], 3);
+        assert_eq!(last[0]["paintSequence"], 3);
+        followed.hear(news(5, "failed", 3));
+        let old = followed.frame(|_| {});
+        assert_eq!(old[0]["condition"], "failed");
+        assert_eq!(old[0]["painted"], 3);
+        assert_eq!(old[0]["paintSequence"], 3);
     }
 
     #[test]
