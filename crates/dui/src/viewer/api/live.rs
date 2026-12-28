@@ -3,7 +3,7 @@
 use super::built;
 use crate::viewer::{
     http::{JSON, NO_STORE, Request, Response},
-    live::{Frame, LiveServer, ScreenSource, TooManySizes},
+    live::{Frame, ScreenSource, TooManySizes},
     run_list::find_run,
     sessions::start_hot_session,
     state::{SharedState, lock},
@@ -40,7 +40,10 @@ pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response,
 
 /// The model of one numbered picture; a newer picture replaces it.
 pub(super) fn model(request: &Request, state: &SharedState) -> Result<Response, Response> {
-    let live = server(request, state)?;
+    require_viewer(request)?;
+    let Some(live) = lock(state)?.live.clone() else {
+        return built::model(request, state);
+    };
     request
         .query
         .get("number")
@@ -50,16 +53,8 @@ pub(super) fn model(request: &Request, state: &SharedState) -> Result<Response, 
         .ok_or_else(|| Response::error(404, "picture-replaced"))
 }
 
-fn server(request: &Request, state: &SharedState) -> Result<LiveServer, Response> {
-    require_viewer(request)?;
-    lock(state)?
-        .live
-        .clone()
-        .ok_or_else(|| Response::error(404, "no-server"))
-}
-
 /// What the viewer draws, and the screen it shows.
-fn view(request: &Request) -> Result<(Frame, String), Response> {
+pub(super) fn view(request: &Request) -> Result<(Frame, String), Response> {
     let given = |name: &str| {
         let value = request.given(name).map(str::to_owned);
         value.ok_or_else(|| Response::error(400, "missing-run-or-screen"))
@@ -78,7 +73,7 @@ fn view(request: &Request) -> Result<(Frame, String), Response> {
     Ok((frame, given("screen")?))
 }
 
-fn source(frame: &Frame, state: &SharedState) -> Result<ScreenSource, Response> {
+pub(super) fn source(frame: &Frame, state: &SharedState) -> Result<ScreenSource, Response> {
     let (run_key, archive_root) = find_run(&mut *lock(state)?, Some(&frame.run))
         .ok_or_else(|| Response::error(404, "run-not-found"))?;
     let slot = lock(state)?.hot_sessions.reserve(&run_key);

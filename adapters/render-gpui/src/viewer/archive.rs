@@ -59,6 +59,10 @@ pub struct Archive {
     frames: Frames,
     reports: reports::Reports,
     unread: Unread,
+    local_build: bool,
+    /// Keep the saved model while a local execution is shown. A new state
+    /// or viewport starts from that preview, never from the previous result.
+    previews: BTreeMap<usize, Card>,
 }
 
 impl Archive {
@@ -165,8 +169,37 @@ impl Archive {
             .position(|card| card.id == id)
             .ok_or_else(|| format!("No screen {id}"))?;
         self.frames.drop_begun(index);
+        if self.local_build {
+            self.previews.entry(index).or_insert_with(|| {
+                let mut saved = self.cards[index].clone();
+                saved.wait(WAITING);
+                saved
+            });
+        }
         self.cards[index].replace_picture(picture);
+        // Retain the saved input controls, even when the executed DOM no
+        // longer contains the declarations that the controls came from.
+        if let Some(saved) = self.previews.get(&index) {
+            self.cards[index].choices.clone_from(&saved.choices);
+            self.cards[index].lists.clone_from(&saved.lists);
+        }
         Ok(index)
+    }
+
+    pub(super) fn restore_preview(&mut self, index: usize) {
+        if let Some(mut saved) = self.previews.remove(&index) {
+            self.frames.drop_begun(index);
+            // A lazily loaded variant can arrive after the first picture.
+            saved.variants = std::mem::take(&mut self.cards[index].variants);
+            self.cards[index] = saved;
+        }
+    }
+
+    pub(super) fn restore_previews(&mut self) {
+        self.unread.reset_presented();
+        while let Some(&index) = self.previews.keys().next() {
+            self.restore_preview(index);
+        }
     }
 
     pub fn attach_diff(&mut self, diff: DiffReport) {

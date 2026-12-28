@@ -28,9 +28,16 @@ fn newer(scan: &SourceScan, app: &str, pictured: u128) -> Option<String> {
         .filter(|(path, _)| generated_output(path) && of_app(path));
     let built = outputs.map(|(_, (_, time))| *time).max();
     let read = built.unwrap_or(pictured);
+    // A local document can change the selected route and its module entry even
+    // when none of the compiled scripts changed. Leave the server watcher alone.
+    let document = |path: &str| {
+        of_app(path)
+            && !generated_output(path)
+            && (path.ends_with(".html") || path.ends_with(".htm"))
+    };
     let saved = scan
         .iter()
-        .filter(|(path, (_, time))| compiled_source(path) && *time > read);
+        .filter(|(path, (_, time))| *time > read && (compiled_source(path) || document(path)));
     let mut saved: Vec<_> = saved.map(|(path, (_, time))| (*time, path)).collect();
     if saved.is_empty() {
         let again = built.is_some_and(|built| built > pictured);
@@ -89,6 +96,20 @@ mod tests {
         );
         // What no build reads says nothing.
         assert_eq!(said(&[("README.md", 20), built], ""), None);
+    }
+
+    #[test]
+    fn documents_belong_to_their_app_and_generated_documents_are_outputs() {
+        let output = ("app/dist/index.html", 9);
+        assert_eq!(said(&[("elsewhere/index.html", 12), output], "app"), None);
+        assert_eq!(
+            said(&[("app/index.html", 11), output], "app").as_deref(),
+            Some("app/index.html was saved after the last build")
+        );
+        assert_eq!(
+            said(&[("index.htm", 11)], "").as_deref(),
+            Some("index.htm was saved after the picture was made")
+        );
     }
 
     #[test]

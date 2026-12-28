@@ -1,6 +1,5 @@
 // Resolve live objects only within a known tree. The address is a sequence
 // of element ordinals with explicit shadow and frame crossings, never text.
-import { gestureListener } from "./replay-gesture.mts";
 import { hasShadowTree } from "../document/mutation-handles.mts";
 import { window } from "../host/sandbox.mjs";
 import { dom, putUnits, readUnits, rules } from "../worker-rules.mts";
@@ -77,7 +76,7 @@ function address(path: number[], instance: number) {
 }
 
 type Candidate = { node: HTMLElement; path: number[] };
-export function bindTargets() {
+export function bindTargets(gestureListener: (node: HTMLElement) => boolean) {
   const versions = new Map<string, number>();
   const instances = new WeakMap<Element, { path: string; instance: number }>();
   function scoped(node: HTMLElement, path: number[]) {

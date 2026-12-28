@@ -28,7 +28,10 @@ pub(super) struct ViewerState {
     pub(super) archives: BTreeMap<String, Arc<OpenedArchive>>,
     pub(super) audit_cache: BTreeMap<String, Value>,
     pub(super) hot_sessions: HotSessions,
+    /// Desktop can select an archive home independently of the process environment.
+    pub(super) archive_home: Option<PathBuf>,
     pub(super) execution_enabled: bool,
+    pub(super) built_pictures: super::api::built::Pictures,
     pub(super) execution_assets: tempfile::TempDir,
     /// The developer's running server, when `dui open` was given one.
     pub(super) live: Option<LiveServer>,
@@ -60,7 +63,9 @@ pub(super) fn new_state(
         archives: BTreeMap::new(),
         audit_cache: BTreeMap::new(),
         hot_sessions: HotSessions::default(),
+        archive_home: None,
         execution_enabled,
+        built_pictures: Default::default(),
         execution_assets,
         live: None,
     }

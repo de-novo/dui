@@ -12,6 +12,7 @@ mod screens;
 mod turns;
 mod views;
 
+pub(super) use page::sent_model;
 pub(super) use screens::ScreenSource;
 
 use crate::{

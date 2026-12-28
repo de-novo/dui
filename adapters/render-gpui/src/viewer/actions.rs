@@ -3,18 +3,44 @@
 use super::{Action, InspectorTab, Viewer};
 use gpui::*;
 
+impl Action {
+    fn supersedes_state_request(&self) -> bool {
+        self.edits_preview()
+            || matches!(
+                self,
+                Self::Viewport
+                    | Self::Project(_)
+                    | Self::SelectScreen(_)
+                    | Self::Step(_)
+                    | Self::Close
+            )
+    }
+
+    fn edits_preview(&self) -> bool {
+        matches!(
+            self,
+            Self::Overlay(_)
+                | Self::Slot(_)
+                | Self::SlotValue(..)
+                | Self::ListCount(..)
+                | Self::ApplyValueSet(_)
+        )
+    }
+}
+
 impl Viewer {
     pub(super) fn action(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
-        if matches!(
-            action,
-            Action::Viewport
-                | Action::Project(_)
-                | Action::SelectScreen(_)
-                | Action::Step(_)
-                | Action::Close
-        ) && self.pending_state.take().is_some()
-        {
+        if action.edits_preview() || matches!(action, Action::Viewport) {
+            self.built_selection = self.built_selection.wrapping_add(1);
+        }
+        if action.supersedes_state_request() && self.pending_state.take().is_some() {
             self.generation += 1;
+        }
+        if action.edits_preview()
+            && !matches!(action, Action::ApplyValueSet(_))
+            && let Some(index) = self.selected
+        {
+            self.restore_preview(index);
         }
         if !matches!(
             action,
@@ -60,6 +86,7 @@ impl Viewer {
                     && let Some(choice) = self.archive.cards[i].choices.get_mut(index)
                 {
                     choice.cycle();
+                    self.archive.cards[i].edited_inputs = true;
                     self.archive.layout(&self.env, window, Some(i));
                 }
             }
@@ -68,6 +95,7 @@ impl Viewer {
                     && let Some(choice) = self.archive.cards[i].choices.get_mut(slot_index)
                 {
                     choice.set_index(value_index);
+                    self.archive.cards[i].edited_inputs = true;
                     self.archive.layout(&self.env, window, Some(i));
                 }
             }
@@ -75,6 +103,7 @@ impl Viewer {
                 if let Some(i) = self.selected
                     && self.archive.cards[i].set_list_count(list_index, count)
                 {
+                    self.archive.cards[i].edited_inputs = true;
                     self.archive.layout(&self.env, window, Some(i));
                 }
             }
@@ -120,6 +149,10 @@ impl Viewer {
 
     /// Switches between the phone and the desktop viewport.
     fn change_viewport(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.projects[self.active_project].entry.built_execution {
+            self.live.clear();
+            self.archive.restore_previews();
+        }
         let target = if self.env.width == super::PHONE_VIEWPORT.0 as f32 {
             super::DESKTOP_VIEWPORT
         } else {
@@ -183,6 +216,7 @@ impl Viewer {
                 {
                     self.choose_state(i, index, Some(set), window, cx);
                 } else {
+                    self.restore_preview(i);
                     self.archive.cards[i].apply_value_set(&set);
                     self.archive.layout(&self.env, window, Some(i));
                 }
@@ -389,5 +423,24 @@ impl Viewer {
             }
             _ => return None,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Action;
+    #[test]
+    fn newer_edits_cancel_a_pending_archived_state() {
+        use crate::viewer::value_sets::ListCount;
+        for action in [
+            Action::Slot(0),
+            Action::SlotValue(0, 1),
+            Action::ListCount(0, ListCount::Many),
+            Action::Overlay(Some(1)),
+            Action::ApplyValueSet("preset".into()),
+        ] {
+            assert!(action.supersedes_state_request());
+        }
+        assert!(!Action::Zoom(1.).supersedes_state_request());
     }
 }
