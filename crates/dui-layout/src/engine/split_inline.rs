@@ -19,6 +19,9 @@ use crate::style::{ComputedStyle, LayoutEnvironment};
 use dui_core::source_model as sm;
 use sm::StyleProperty as P;
 
+#[cfg(test)]
+mod tests;
+
 /// Ends the id of the source element in the id of one of its parts.
 const PART: char = '\u{1f}';
 
@@ -76,6 +79,26 @@ fn flow(display: &str, around: bool) -> bool {
     }
 }
 
+/// These properties do not inherit by default. A directly unresolved value
+/// supplies no edge, but another declaration (including explicit inheritance)
+/// may still do so. Check the whole tree because display can itself inherit.
+fn may_draw(node: &sm::Node) -> bool {
+    let children = match node {
+        sm::Node::Element(element) => {
+            if element.style.iter().any(|declaration| {
+                !matches!(declaration.value, sm::StyleValue::Unresolved { .. })
+                    && DRAWN.contains(&declaration.property)
+            }) {
+                return true;
+            }
+            &element.children
+        }
+        sm::Node::Fragment(fragment) => &fragment.children,
+        _ => return false,
+    };
+    children.iter().any(may_draw)
+}
+
 fn has_drawn_split(node: &sm::Node, env: LayoutEnvironment) -> bool {
     match node {
         sm::Node::Element(element) => {
@@ -107,7 +130,7 @@ pub(super) fn split(
     inherited: &ComputedStyle,
     env: LayoutEnvironment,
 ) -> Option<sm::Node> {
-    if !has_drawn_split(root, env) {
+    if !may_draw(root) || !has_drawn_split(root, env) {
         return None;
     }
     let mut root = root.clone();
