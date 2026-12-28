@@ -183,6 +183,8 @@ Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedM
 
 在桌面端，`dui desktop`（`apps/desktop`）使用共享 `dui-layout` 多根几何与 GPUI 绘制器渲染 `expanded-model.json`，缺少展开模型时回退到 `source-model.json`。捕获 PNG 仅作为可选验证证据保留。
 
+离线验证时运行 `dui desktop --draw-cards LIST`。每行按 `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT` 排列，使用实际制表符分隔。读取器先验证完整模型，再通过第一个引用首个组件的屏幕绘制该组件。若没有屏幕引用它，桌面端会使用临时查找条目绘制该组件，模型保持不变。即使命令执行成功，也要逐一检查 `OUT.png.json` 中是否有 `error`。成功绘制只验证了桌面卡片的绘制路径。还需分别验证已保存的运行和 WebAssembly 查看器。
+
 GPUI 客户端读取 `/archive/runs.json` 数组。每个条目包含稳定的运行键、项目名、版本以及指向 `<key>/graph.json` 的相对 `archive` 路径。图中的 `expandedModel`、`sourceModel` 和可选 `sourceInputs` 在 `/archive/<key>/` 下解析。既有的 `?run=<key>` 与 `/archive/r/<key>/` 归档路由仍然可用。
 
 为保持初始归档加载轻量化，`dui open` 会在所提供的 `graph.json` 的 `cells[]` 中省略体积较大的内联 `renderTree` 数组，将链接锚点几何信息（`href` 与 `rect`）以内联 `linkAnchors` 保留，并在包含渲染树的每个格子上记录 `renderTreePath`（`render-trees/<index>.json`）和 `renderTreeCount`。服务器通过 `/archive/<key>/render-trees/<index>.json`, `/archive/r/<key>/render-trees/<index>.json`, `/archive/render-trees/<index>.json` 提供每个格子的渲染树。显式指定运行键时可使用不可变缓存。默认运行可能改变，因此其别名使用 `Cache-Control: no-store`。GPUI 尚未获取这些渲染树，首张卡片的显示时间也尚未测量。当客户端在 `Accept-Encoding` 中声明支持 `gzip`（且未以 `q=0` 拒绝）时，查看器会对至少 512 字节的 JSON、HTML、JavaScript、CSS、WebAssembly 和 SVG 响应启用压缩，并返回 `Content-Encoding: gzip` 与 `Vary: Accept-Encoding`。仍保留内联 `renderTree` 的静态 Pages 归档继续保持兼容。

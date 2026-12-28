@@ -84,6 +84,12 @@ impl RunDocument {
         })
     }
 
+    /// Schema validation requires components to be in strict ID order, the
+    /// same order used by the lookup map and the first card in draw-models.
+    pub(crate) fn first_component_id(&self) -> Option<&str> {
+        self.components.keys().next().map(String::as_str)
+    }
+
     /// The model of one screen: the document with only that screen's component.
     fn screen_model(&self, component: &str) -> Option<Value> {
         let component = serde_json::from_str(self.components.get(component)?).ok()?;

@@ -183,6 +183,8 @@ cargo test --locked -p dui-render-browserless
 
 데스크톱에서는 `dui desktop`(`apps/desktop`)이 공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json`을 렌더링하며, 확장 모델이 없으면 `source-model.json`으로 폴백한다. 캡처 PNG는 선택적 검증 증거로만 남는다.
 
+오프라인 검증에는 `dui desktop --draw-cards LIST`를 사용한다. 각 줄은 실제 탭으로 구분한 `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT` 형식이다. 전체 모델을 먼저 검증하고 첫 번째 컴포넌트를 참조하는 첫 화면으로 해당 컴포넌트를 그린다. 참조하는 화면이 없으면 모델을 그대로 두고 데스크톱에서 임시 조회 항목을 사용한다. 명령이 성공해도 각 `OUT.png.json`에 `error`가 있는지 확인한다. 그리기에 성공하면 데스크톱 카드 경로가 검증된다. 저장된 실행과 WebAssembly 뷰어는 각각 별도로 검증한다.
+
 GPUI 클라이언트는 `/archive/runs.json` 배열을 읽는다. 각 항목은 안정적인 실행 키, 프로젝트, 버전, 상대 `archive` 경로(`<key>/graph.json`)를 갖는다. 그래프의 `expandedModel`, `sourceModel`, 선택적 `sourceInputs`는 `/archive/<key>/` 아래에서 해석된다. 기존 `?run=<key>`와 `/archive/r/<key>/` 아카이브 경로도 계속 사용할 수 있다.
 
 초기 아카이브 로드를 작게 유지하기 위해 `dui open`은 제공하는 `graph.json`의 `cells[]`에서 큰 인라인 `renderTree` 배열을 생략하고, 링크 앵커 기하(`href`와 `rect`)는 `linkAnchors`에 인라인으로 유지하며, 렌더 트리가 있는 각 셀에 `renderTreePath`(`render-trees/<index>.json`)와 `renderTreeCount`를 기록한다. 서버는 `/archive/<key>/render-trees/<index>.json`, `/archive/r/<key>/render-trees/<index>.json`, `/archive/render-trees/<index>.json` 경로에서 각 트리를 제공한다. 실행 키를 명시하면 불변 캐시를 사용할 수 있다. 기본 실행은 바뀔 수 있으므로 별칭에는 `Cache-Control: no-store`를 사용한다. GPUI는 아직 이 트리를 가져오지 않는다. 첫 카드 표시 시간은 아직 측정하지 않았다. 클라이언트가 `Accept-Encoding`에 `gzip`을 포함하고(`q=0`으로 거부하지 않을 때), 뷰어는 512바이트 이상의 JSON·HTML·JavaScript·CSS·WebAssembly·SVG 응답을 `Content-Encoding: gzip` 및 `Vary: Accept-Encoding` 헤더와 함께 압축한다. 인라인 `renderTree`를 유지하는 정적 Pages 아카이브는 계속 호환된다.
