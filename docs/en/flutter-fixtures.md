@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-fixtures.md) | [한국어](../ko/flutt
 
 # Flutter fixture evidence by input
 
+[Choose a comparison by screen effect](flutter-screen-effects.md) · [Rules and context](flutter-screen-fields.md)
+
 [Indirect matches](flutter-fixture-joins.md) · [Writes and aliases](flutter-fixture-style.md) · [474 paths](flutter-fixture-cases.md) · [431 follow-ups](flutter-fixture-followup.md)
 
 [dui `407ff46a8`](https://github.com/de-novo/dui/tree/407ff46a829cc8149581c5be4fab4f71f5559528) · [Flutter `3.50.4`](flutter-audit.md)

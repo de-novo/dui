@@ -2,6 +2,8 @@
 
 # Flutter 输入的样例证据
 
+[按界面影响选择对照](flutter-screen-effects.md) · [规则和上下文](flutter-screen-fields.md)
+
 [间接匹配](flutter-fixture-joins.md) · [写入与别名](flutter-fixture-style.md) · [474 条路径](flutter-fixture-cases.md) · [待查 431 项](flutter-fixture-followup.md)
 
 [dui `407ff46a8`](https://github.com/de-novo/dui/tree/407ff46a829cc8149581c5be4fab4f71f5559528) · [Flutter `3.50.4`](flutter-audit.md)

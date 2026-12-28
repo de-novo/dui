@@ -2,6 +2,8 @@
 
 # Flutter 입력별 검증 자료
 
+[화면 영향에 따라 대조 선택](flutter-screen-effects.md) · [규칙과 주변 정보](flutter-screen-fields.md)
+
 [간접 일치](flutter-fixture-joins.md) · [쓰기와 별칭](flutter-fixture-style.md) · [경로 474개](flutter-fixture-cases.md) · [추가 확인 431개](flutter-fixture-followup.md)
 
 [dui `407ff46a8`](https://github.com/de-novo/dui/tree/407ff46a829cc8149581c5be4fab4f71f5559528) · [Flutter `3.50.4`](flutter-audit.md)
