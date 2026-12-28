@@ -21,6 +21,7 @@
 [主题、尺寸、无障碍和其余入口名称](react-native-environment.md)
 [手势、键盘、动画和系统界面](react-native-actions.md)
 [官方示例界面与视觉检查目标](react-native-catalog.md)
+[已存文本与图像参考检查](react-native-reference.md)
 
 <a id="layers"></a>
 
