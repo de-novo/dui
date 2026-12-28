@@ -82,7 +82,7 @@ To archive this plan with the build, put `{"sourceInputs":"outage.json"}` in `du
 - The explorer tries buttons, then text field focus or editing, then button focus in document order within each group. Generated edits use the synthetic text `sample`. The graph records a reference to the sample. Each sibling starts in a fresh worker and must reproduce every preceding observation. A second execution must also match.
 - `--explore-depth` defaults to 4 additional steps, up to 16. `--explore-runs` defaults to 12 attempts including the initial plan, up to 64. The search permits 16 total steps per path, 256 planned steps across attempts including prefixes, 30 seconds and 8 MiB of retained serialized traces. Worker time and memory limits still apply. The CLI summary reports elapsed time and worker measurements separately.
 - `gaps` records blocked steps and their untouched suffixes. `unvisited` lists choices skipped by the policy or a limit. `unresolved` lists pending responses and omitted controls. `failed` lists failed attempts and divergent repeats. At the search deadline, an interrupted attempt is `failed` and each queued choice is `unvisited`. Both carry `time-limit`. The report contains no raw request URLs or response bodies. `httpStatus` is included when observed. Ledger references are local to that execution.
-- The search checks the model, archive snapshot, selected inputs and files consumed across all paths before replacing the report. On a save, remap and run again. Automatic live-server updates and viewer publication remain separate work in [#1931](https://github.com/de-novo/dui/issues/1931).
+- The search checks the model, archive snapshot, selected inputs and files consumed across all paths before replacing the report. Remap when the source model changes. Use §10 to follow the same archive and build. [#1931](https://github.com/de-novo/dui/issues/1931) tracks viewer publication.
 
 To turn a path into an expanded screen, pass its ID with the original inputs.
 
@@ -99,7 +99,7 @@ The CLI reruns the build and checks the model and input digests, the files consu
 
 ## 8. Replay cases and evidence
 
-The [case file](../../fixtures/state-replay/cases.json) selects action indices from the [example](../../fixtures/state-replay/inputs.json). The [Rust matrix](../../rules/support-matrix.v1.json) indexes `web.catalog.<id>.<width>x<height>` under `replayCases` with the fixture digest, reference revision and [regression](../../crates/dui/tests/browserless_expand_cli/exploration.rs). Run `npm run support:matrix -- --check` and the test in §6. The 12 cases at 390×844 and 1440×920 give 24 expectations. None establishes Web qualification.
+The [case file](../../fixtures/state-replay/cases.json) selects action indices from the [example](../../fixtures/state-replay/inputs.json). The [Rust matrix](../../rules/support-matrix.v1.json) indexes `web.catalog.<id>.<width>x<height>` under `replayCases` with the fixture digest, reference revision and [regression](../../crates/dui/tests/browserless_expand_cli/exploration.rs). Run `npm run support:matrix -- --check` and the test in §6. The 13 cases at 390×844 and 1440×920 give 26 expectations. None establishes Web qualification.
 
 | ID | Session | Expected output |
 | --- | --- | --- |
@@ -115,6 +115,7 @@ The [case file](../../fixtures/state-replay/cases.json) selects action indices f
 | `outage` | sample | `Failed`, 503 |
 | `retry` | sample | `Recovered`, 200 |
 | `live` | guest | `r1` → `Guest` |
+| `refresh` | guest | `r1` → `Details` → `Blue` |
 
 The [built sheet](../../fixtures/state-replay/catalog.built.css) exercises asymmetric corners, inherited text, clipping and disabled controls. `caret-animation: manual` stays in `unmodeledStyle`. The [style matrix](support-matrix.md) counts style evidence separately. Root font size, button text metrics, trusted input, complete interaction coverage and other platforms remain unverified.
 
@@ -136,4 +137,31 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 
 Both commands use the same origin and route (`/` by default, or `--execute-route`). Each path runs in fresh workers. The graph binds the page, scripts, styles and other observed responses to their byte digests. It omits raw addresses and response bodies. Before replacing the output, dui checks these resources again. A refused response, a change during search or a mismatch on replay preserves the previous file. Even a change to an unused handler in a loaded script invalidates the path.
 
-For this one-shot check, the initial document and final resource verification each have a separate deadline of 10 seconds by default (`--execute-timeout-ms`, at most 30 seconds) and a 32 MiB limit per HTTP response including headers. Use a new search after saving. The check samples a running server and cannot guarantee an atomic snapshot between requests. Live refresh is tracked in [#2217](https://github.com/de-novo/dui/issues/2217).
+For this one-shot check, the initial document and final resource verification each have a separate deadline of 10 seconds by default (`--execute-timeout-ms`, at most 30 seconds) and a 32 MiB limit per HTTP response including headers. The check samples a running server and cannot guarantee an atomic snapshot between requests.
+
+## 10. Refresh after a save
+
+Run from the repository root after building dui as in §6. The [client](../../fixtures/state-replay/refresh.ts) loads [details](../../fixtures/state-replay/details.ts) only when the first button is activated. To follow a served build, supply `--server "$origin"` as in §9 and serve the same output directory.
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/refresh.html "$app/index.html"
+cp fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/refresh.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+printf 'app=%s\n' "$app"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --explore --follow --explore-depth 1 --explore-runs 3 \
+  --out "$run/following.json"
+```
+
+After the first report, copy the printed `app=…` assignment into a second terminal and run the edit there.
+
+```sh
+sed 's/Details/Blue/' "$app/details.js" > "$app/details.new"
+mv "$app/details.new" "$app/details.js"
+```
+
+The first line with `"status":"ok"` reports 3 executed paths. The next reports `refresh.executedPaths` of 1 and `refresh.reusedPaths` of 2. The entry and the summary path still match. Editing `refresh.js` invalidates all 3. Counts of unvisited choices are separate. Use §7 to restore `r1` from the latest graph. Stop the follower with Ctrl+C.
+
+The follower checks once per second after each pass. It checks the model, archive, selected inputs, environment and the files or served responses read along each prefix. Reuse stays in one process. Missing proof or more than 8 MiB of dependency evidence forces fresh work. A failed path, stale result or interrupted run leaves the previous file in place. A `waiting` line reports the problem. Changes to known local inputs can cancel a worker. The final checks include server answers before replacement. The [regression](../../crates/dui/tests/browserless_expand_cli/exploration/live/refresh.rs) compares complete graphs and restored models at 390×844 and 1440×920. This measures CLI publication. [#1931](https://github.com/de-novo/dui/issues/1931) tracks the final painted frame.

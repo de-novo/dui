@@ -229,3 +229,53 @@ fn a_large_trace_stops_growth_without_losing_the_frontier() {
             .any(|item| item.reason == "memory-limit")
     );
 }
+
+#[test]
+fn reusing_a_path_requires_its_own_inputs_and_an_unbroken_chain_of_parents() {
+    let left = Action {
+        kind: ActionKind::Click,
+        target_id: "left".into(),
+    };
+    let right = Action {
+        kind: ActionKind::Click,
+        target_id: "right".into(),
+    };
+    let root = seed();
+    let a = next(&root, &left);
+    let b = next(&root, &right);
+    let paths = || {
+        vec![
+            Run {
+                parent: None,
+                trace: root.clone(),
+                provenance: "entry",
+            },
+            Run {
+                parent: Some(0),
+                trace: a.clone(),
+                provenance: "changed",
+            },
+            Run {
+                parent: Some(0),
+                trace: b.clone(),
+                provenance: "right",
+            },
+            Run {
+                parent: Some(1),
+                trace: next(&a, &right),
+                provenance: "unchanged",
+            },
+        ]
+    };
+    assert!(Retained::from_runs(paths(), [false, true, true, true]).is_empty());
+    let mut saved = Retained::from_runs(paths(), [true, false, true, true]);
+    assert_eq!(saved.len(), 2);
+    assert_eq!(saved.seed().expect("seed").trace, root);
+    assert!(saved.child(&root, &left).is_none());
+    assert!(saved.child(&a, &right).is_none());
+    let mut divergent = root.clone();
+    divergent.pages[0].time_ms += 1;
+    assert!(saved.child(&divergent, &right).is_none());
+    assert_eq!(saved.child(&root, &right).expect("sibling").trace, b);
+    assert!(saved.child(&root, &right).is_none());
+}

@@ -82,7 +82,7 @@ jq '.replays[] | [.id, .forkedAt, .trace.replay.steps[-1].targetId, .trace.pages
 - 버튼 실행, 텍스트 필드 포커스 또는 편집, 버튼 포커스 순서로 시도한다. 각 그룹 안에서는 문서 순서를 따른다. 자동 편집에는 합성 문자열 `sample`을 사용한다. 그래프는 입력 참조를 기록한다. 각 형제 경로는 새 워커에서 시작하며 앞선 모든 관찰값을 재현해야 한다. 두 번째 실행도 일치해야 한다.
 - `--explore-depth`는 기본 4단계, 최대 16단계를 추가한다. `--explore-runs`는 초기 계획을 포함해 기본 12회, 최대 64회다. 경로당 총 16단계, 앞선 경로를 포함해 전체 시도에 계획된 256단계, 30초, 보관하는 직렬화 기록 8 MiB로 제한한다. 워커의 시간과 메모리 제한도 계속 적용된다. CLI 요약에 경과 시간과 워커 측정값을 별도로 표시한다.
 - `gaps`는 막힌 단계와 이후 실행하지 않은 단계를 기록한다. `unvisited`는 정책이나 제한으로 건너뛴 선택지, `unresolved`는 응답 대기와 누락 컨트롤, `failed`는 실패한 시도와 재현 불일치를 나열한다. 탐색 시간이 다 되면 도중에 중단된 시도는 `failed`, 대기 중인 선택지는 `unvisited`로 기록한다. 사유는 모두 `time-limit`이다. 보고서에 원본 요청 URL이나 응답 본문을 넣지 않는다. `httpStatus`는 관찰한 경우에만 기록한다. 원장 참조는 각 실행에 한정된다.
-- 보고서를 교체하기 전에 모델, 아카이브 스냅샷, 선택한 입력과 모든 경로에서 읽은 파일을 검사한다. 저장 후에는 다시 매핑하고 실행한다. 실행 중인 서버의 자동 갱신과 뷰어 반영은 [#1931](https://github.com/de-novo/dui/issues/1931)에서 별도로 다룬다.
+- 보고서를 교체하기 전에 모델, 아카이브 스냅샷, 선택한 입력과 모든 경로에서 읽은 파일을 검사한다. 소스 모델이 바뀌면 다시 매핑한다. 같은 아카이브와 빌드의 변경 추적은 §10에서 설명한다. 뷰어 반영은 [#1931](https://github.com/de-novo/dui/issues/1931)에서 추적한다.
 
 경로를 화면 모델로 변환하려면 원래 입력과 경로 ID를 함께 전달한다.
 
@@ -99,7 +99,7 @@ CLI는 빌드를 다시 실행하고 모델과 입력의 해시, 선택한 경�
 
 ## 8. 재현 사례와 근거
 
-[사례 파일](../../fixtures/state-replay/cases.json)은 [예제](../../fixtures/state-replay/inputs.json)에서 동작 인덱스를 선택한다. [Rust 매트릭스](../../rules/support-matrix.v1.json)의 `replayCases`에 `web.catalog.<id>.<width>x<height>`와 픽스처 해시, 참조 리비전, [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration.rs)를 기록한다. `npm run support:matrix -- --check`와 §6의 테스트를 실행한다. 12개 사례를 390×844 및 1440×920에서 검사해 예상 결과 24개를 확인한다. 이 결과만으로 웹 지원을 인증할 수 없다.
+[사례 파일](../../fixtures/state-replay/cases.json)은 [예제](../../fixtures/state-replay/inputs.json)에서 동작 인덱스를 선택한다. [Rust 매트릭스](../../rules/support-matrix.v1.json)의 `replayCases`에 `web.catalog.<id>.<width>x<height>`와 픽스처 해시, 참조 리비전, [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration.rs)를 기록한다. `npm run support:matrix -- --check`와 §6의 테스트를 실행한다. 13개 사례를 390×844 및 1440×920에서 검사해 예상 결과 26개를 확인한다. 이 결과만으로 웹 지원을 인증할 수 없다.
 
 | ID | 세션 | 예상 결과 |
 | --- | --- | --- |
@@ -115,6 +115,7 @@ CLI는 빌드를 다시 실행하고 모델과 입력의 해시, 선택한 경�
 | `outage` | sample | `Failed`, 503 |
 | `retry` | sample | `Recovered`, 200 |
 | `live` | guest | `r1` → `Guest` |
+| `refresh` | guest | `r1` → `Details` → `Blue` |
 
 [빌드된 스타일시트](../../fixtures/state-replay/catalog.built.css)는 비대칭 모서리, 상속된 텍스트, 잘림과 비활성 컨트롤을 다룬다. `caret-animation: manual`은 `unmodeledStyle`에 남는다. [스타일 매트릭스](support-matrix.md)는 스타일 근거를 따로 집계한다. 루트 글꼴 크기, 버튼 텍스트 측정, 신뢰된 입력, 전체 상호작용 범위와 다른 플랫폼은 미검증 상태다.
 
@@ -136,4 +137,31 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 
 두 명령에 같은 출처와 경로를 사용한다. 경로는 기본 `/`이며 `--execute-route`로 지정할 수 있다. 각 경로는 새 워커에서 실행한다. 그래프는 관찰한 페이지, 스크립트, 스타일과 기타 응답을 바이트 해시로 식별한다. 원본 주소와 응답 본문은 저장하지 않는다. 출력 교체 직전에 리소스를 다시 검사한다. 응답 거부, 탐색 중 변경, 재현 불일치가 발생하면 기존 파일을 보존한다. 읽은 코드에서 실행하지 않은 이벤트 핸들러만 바뀌어도 경로가 무효가 된다.
 
-한 번 실행할 때 최초 문서 읽기와 최종 리소스 검증의 기본 제한 시간은 각각 10초다. `--execute-timeout-ms`로 최대 30초까지 지정하며 각 HTTP 응답은 헤더를 포함해 32 MiB로 제한한다. 저장 후 새로 탐색한다. 실행 중인 서버를 여러 차례 읽으므로 요청 사이의 원자적 스냅샷을 보장할 수 없다. 자동 갱신은 [#2217](https://github.com/de-novo/dui/issues/2217)에서 다룬다.
+한 번 실행할 때 최초 문서 읽기와 최종 리소스 검증의 기본 제한 시간은 각각 10초다. `--execute-timeout-ms`로 최대 30초까지 지정하며 각 HTTP 응답은 헤더를 포함해 32 MiB로 제한한다. 실행 중인 서버를 여러 차례 읽으므로 요청 사이의 원자적 스냅샷을 보장할 수 없다.
+
+## 10. 저장 후 갱신
+
+§6에서처럼 dui를 빌드한 뒤 저장소 루트에서 실행한다. [클라이언트](../../fixtures/state-replay/refresh.ts)는 첫 버튼을 누를 때만 [상세 정보](../../fixtures/state-replay/details.ts)를 불러온다. 서버에서 변경을 추적하려면 같은 출력 디렉터리를 제공하고 §9의 `--server "$origin"`을 추가한다.
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/refresh.html "$app/index.html"
+cp fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/refresh.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+printf 'app=%s\n' "$app"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --explore --follow --explore-depth 1 --explore-runs 3 \
+  --out "$run/following.json"
+```
+
+첫 결과가 나온 뒤 출력된 `app=…` 할당문을 두 번째 터미널에 복사하고 그곳에서 다음 명령으로 수정한다.
+
+```sh
+sed 's/Details/Blue/' "$app/details.js" > "$app/details.new"
+mv "$app/details.new" "$app/details.js"
+```
+
+첫 `"status":"ok"` 줄에는 실행한 경로가 3개로 표시된다. 다음 줄의 `refresh.executedPaths`는 1이고 `refresh.reusedPaths`는 2다. 진입 화면과 요약 경로는 그대로다. `refresh.js`를 수정하면 3개 모두 무효가 된다. 방문하지 않은 선택지 수는 따로 집계한다. §7에 따라 최신 그래프에서 `r1`을 복원한다. Ctrl+C로 추적을 종료한다.
+
+매 검사 후 1초 뒤에 다시 확인한다. 모델, 아카이브, 선택한 입력, 환경과 각 경로의 시작부터 읽은 파일 또는 서버 응답을 확인한다. 같은 프로세스 안에서만 재사용한다. 근거가 없거나 의존성 기록이 8 MiB를 넘으면 새로 실행한다. 경로 실패, 오래된 결과, 실행 중단 시 기존 파일을 보존하고 `waiting` 줄로 문제를 알린다. 이미 확인한 로컬 입력이 바뀌면 워커를 취소할 수 있다. 출력 교체 직전에 서버 응답까지 확인한다. [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration/live/refresh.rs)는 390×844와 1440×920에서 전체 그래프와 복원한 모델을 비교한다. 여기서는 CLI 출력을 측정한다. 마지막으로 그려진 프레임은 [#1931](https://github.com/de-novo/dui/issues/1931)에서 추적한다.

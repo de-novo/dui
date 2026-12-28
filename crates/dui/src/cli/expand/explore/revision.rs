@@ -1,6 +1,9 @@
 //! Bind all paths to the same archive and the union of files consumed by workers.
 //! Disk inputs must predate the search. The local server's answers are
 //! checked across workers and requested once more before publication.
+mod paths;
+pub(super) use paths::{Check, Proof};
+
 use super::PrepareModelRequest;
 use crate::{
     browserless_expand::build_evidence::{self, Hashes},
@@ -24,6 +27,7 @@ pub(super) struct Revision {
     snapshot: PathBuf,
     project: PathBuf,
     files: Hashes,
+    copies: Hashes,
     server: Option<Server>,
 }
 
@@ -40,15 +44,9 @@ impl Server {
     /// Never take a URL from a saved graph. Only verify resources observed
     /// by this invocation, against the origin the developer selected.
     fn verify(&self) -> Result<(), &'static str> {
-        let server = server_at(&self.document).ok_or(STALE)?;
         let limits = super::server_limits(self.timeout_ms);
         for (input, expected) in &self.answers {
-            let url = Url::parse(&input.url).map_err(|_| STALE)?;
-            let target = &url[Position::BeforePath..Position::AfterQuery];
-            let answer =
-                crate::loopback::get_with_limits(server, target, &input.destination, Some(limits))
-                    .map_err(|_| STALE)?;
-            if expected.as_deref() != Some(&digest(&answer.body)) {
+            if expected.is_none() || *expected != self.hash(input, limits) {
                 return Err(STALE);
             }
         }
@@ -107,6 +105,7 @@ impl Revision {
             project,
             files,
             server: None,
+            copies: Hashes::new(),
         };
         revision.verify()?;
         Ok(revision)
@@ -123,16 +122,12 @@ impl Revision {
         Ok(())
     }
 
-    pub(super) fn include(
-        &mut self,
-        deps: Hashes,
-        answers: ServedInputs,
-    ) -> Result<String, &'static str> {
+    fn include_files(&mut self, deps: &Hashes, answers: &ServedInputs) -> Result<(), &'static str> {
         if let Some(server) = &mut self.server {
             if answers.is_empty() {
                 return Err("exploration-stale: missing evidence for the served page");
             }
-            for (input, answer) in &answers {
+            for (input, answer) in answers {
                 let url = Url::parse(&input.url).map_err(|_| STALE)?;
                 if url.origin() != server.document.origin()
                     || answer.is_none()
@@ -145,30 +140,22 @@ impl Revision {
                 }
             }
         }
-        let consumed = self.digest(&deps, Some(&answers));
         for (name, digest) in deps {
-            if let Some(previous) = self.files.get(&name) {
-                if *previous != digest {
+            if let Some(previous) = self.files.get(name) {
+                if previous != digest {
                     return Err(STALE);
                 }
                 continue;
             }
-            let modified = fs::metadata(&name)
+            let modified = fs::metadata(name)
                 .and_then(|m| m.modified())
                 .map_err(|_| STALE)?;
-            // Served bytes are materialized during execution. Their worker
-            // digest and the final request to the server prove freshness.
-            if modified > self.started
-                && !self
-                    .server
-                    .as_ref()
-                    .is_some_and(|s| Path::new(&name).starts_with(&s.directory))
-            {
+            if modified > self.started {
                 return Err(STALE);
             }
-            self.files.insert(name, digest);
+            self.files.insert(name.clone(), digest.clone());
         }
-        Ok(consumed)
+        Ok(())
     }
 
     pub(super) fn verify(&self) -> Result<(), &'static str> {
@@ -180,7 +167,18 @@ impl Revision {
 
     /// Archive creation times and absolute working directories are not build inputs.
     pub(super) fn id(&self) -> String {
-        self.digest(&self.files, self.server.as_ref().map(|s| &s.answers))
+        if let Some(server) = &self.server {
+            let mut files = self.files.clone();
+            files.extend(self.copies.iter().map(|(name, hash)| {
+                (
+                    server.directory.join(name).to_string_lossy().into_owned(),
+                    hash.clone(),
+                )
+            }));
+            self.digest(&files, Some(&server.answers))
+        } else {
+            self.digest(&self.files, None)
+        }
     }
 
     fn digest(&self, files: &Hashes, served: Option<&ServedInputs>) -> String {
