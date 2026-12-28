@@ -2,8 +2,8 @@
 // `interpolate`), as measured with scripts/platforms/motion-host-shared/Glyphs.swift. The glyphs are
 // no nodes of the application, so each one is a part inside the new text, which is hidden until all
 // of them are at rest. The old text goes at once.
-import { restingAfter } from "./motion-springs.mjs";
-import { gap, isRecord } from "./motion-table.mjs";
+import { restingAfter } from "./motion-solvers.mts";
+import { gap, isRecord } from "./motion-table.mts";
 import { timingOf } from "./motion-timing.mjs";
 import { transform } from "./motion-tracks.mjs";
 

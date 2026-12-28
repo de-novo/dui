@@ -1,9 +1,8 @@
 // The sparkling ink of a press: a soft circle of light that grows from the finger to the middle
 // of the control, with glitter in its rim (the `ripple` paint of the model). The circle and
 // its glitter fade at different times, so each is a node of its own under the content.
-import { curveOf } from "./motion-curves.mjs";
-import { argumentsOf, gap } from "./motion-table.mjs";
-import { COVERING } from "./motion-veils.mjs";
+import { curveOf, COVERING } from "./motion-solvers.mts";
+import { argumentsOf, gap } from "./motion-table.mts";
 
 const px = (value) => ({ value, unit: "px" });
 /** Half of the diagonal of a box: a circle in percent counts from the diagonal by √2. */

@@ -17,10 +17,10 @@
 // - `shared`: the element comes from the box of `matched` on another screen, and `cutBy` is the
 //   nearest shared element around it with a cut of its own;
 // - `effect`: a view animation resource, such as `<alpha>` in a `<set>`; on a child of a group
-//   with a `layoutAnimation`, it waits by the child's `place` (motion-layout-delays.mjs);
+//   with a `layoutAnimation`, it waits by the child's `place` (motion-solvers.mts);
 // - `scroll`: `input` has one of the `values` by the place of the element in its scroll view;
 // - `scrollTo`: the content of a scroll view moves to a `target` in it, or gets another size
-//   (motion-scroll-places.mjs);
+//   (motion-solvers.mts);
 // - `started`: the application starts, snaps, stops or seeks a value with `call`, and the facts
 //   around it give the values on both sides (motion-started.mjs);
 // - `pictures`: a sequence of `pictures` takes the place of the element's own, or of its background
@@ -41,7 +41,7 @@
 //   (motion-window-transitions.mjs), and `popupTransition`: an Android popup comes or goes by the
 //   transition of its style (motion-window-transitions.mjs).
 // `given` has the values that the source reads from the running application (motion-given.mjs).
-import { widgetPlan, gap, isRecord, MotionGap, motion, motionTable, own, prepare, ruleOf } from "./motion-table.mjs";
+import { widgetPlan, gap, isRecord, MotionGap, motion, motionTable, own, prepare, ruleOf } from "./motion-table.mts";
 import { bodyMotion } from "./motion-bodies.mjs";
 import { withFadeCuts } from "./drawing.mts";
 import { removedAfter, withGiven } from "./motion-given.mjs";
@@ -54,16 +54,13 @@ import { bounceMotion } from "./motion-bounce.mjs";
 import { overscrollMotion } from "./motion-overscroll.mjs";
 import { flyingBarMotion } from "./motion-flying-bars.mjs";
 import { pulledBarMotion } from "./motion-pulled-bar.mjs";
-import { alongPath } from "./motion-ways.mjs";
+import { alongPath, scrolled, scrollToMotion, framesAlong, layoutDelay } from "./motion-solvers.mts";
 import { pictureMotion, progressMotion } from "./motion-pictures.mjs";
 import { selectorMotion } from "./motion-selectors.mjs";
 import { routeMotion } from "./motion-routes.mjs";
 import { vectorMotion } from "./motion-vectors.mjs";
 import { phaseMotion } from "./motion-phases.mjs";
-import { scrolled } from "./motion-scrolls.mjs";
-import { scrollToMotion } from "./motion-scroll-places.mjs";
 import { startedMotion } from "./motion-started.mjs";
-import { framesAlong } from "./motion-along.mjs";
 import { builtEffects } from "./motion-builders.mjs";
 import { marqueeMotion } from "./motion-marquee.mjs";
 import { sparkleMotion } from "./motion-sparkles.mjs";
@@ -71,7 +68,6 @@ import { splashMotion } from "./motion-splashes.mjs";
 import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
 import { navigationMotion, backdropMotion, windowMoveMotion } from "./motion-navigation.mjs";
-import { layoutDelay } from "./motion-layout-delays.mjs";
 import { windowTransitionMotion, popupTransitionMotion, sceneMotion } from "./motion-window-transitions.mjs";
 import { symbolMotion } from "./motion-symbols.mjs";
 import { takenOver } from "./motion-takeover.mjs";
@@ -332,7 +328,7 @@ function childrenOf(set) {
 }
 
 /** A child of a group with a layout animation starts its animation later by its `place`
- * (motion-layout-delays.mjs): the controller sets the start offset of the whole animation. */
+ * (motion-solvers.mts): the controller sets the start offset of the whole animation. */
 function laidOut({ layoutAnimation, place, ...fact }) {
   const wait = layoutDelay(fact.platform, layoutAnimation, place, fact);
   return { ...fact, arguments: { ...fact.arguments, startOffset: wait + (fact.arguments?.startOffset ?? 0) } };

@@ -13,7 +13,7 @@ import {
   absoluteRequestUrl, documentBaseUrl, executedOrigin, remoteResourceEntry, resolveLocal,
   resourceEntry,
 } from '../network/served-resources.mjs';
-import { noteStyleInputChange } from '../time/clock.mjs';
+import { noteStyleInputChange } from '../time/instant-host.mts';
 import { scheduleVirtual } from '../time/virtual-tasks.mjs';
 import { inspectImage, selectImageSource } from './image-handles.mts';
 import { missingFile } from './missing-files.mts';

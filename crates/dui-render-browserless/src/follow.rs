@@ -144,7 +144,7 @@ pub(crate) fn follow(
 ) -> Result<FollowEnd, Box<dyn Error>> {
     let directory = worker_directory(job)?;
     let mut command = worker_command(node, job, directory.path());
-    // The worker ends when this pipe closes, also when dui is killed and drops nothing.
+    // Standalone hosts use EOF. The Unix CLI owns the process group even during startup.
     command
         .arg("--follow")
         .stdin(Stdio::piped())

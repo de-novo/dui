@@ -4,7 +4,7 @@
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { MessageChannel, Worker, receiveMessageOnPort } from "node:worker_threads";
-import { CALLER_WATCH } from "../host/caller.mts";
+import { CALLER_WATCH, ownedByDui } from "../host/caller.mts";
 import { sha256Hex } from "../host/digest.mjs";
 import {
   baseUrl,
@@ -52,7 +52,7 @@ if (input && (input.isFIFO() || input.isSocket())) {
   const { Socket } = require('node:net');
   const pipe = new Socket({ fd: 0, readable: true, writable: false });
   pipe.once('end', endProcess).once('error', endProcess).resume();
-} else {
+} else if (caller) {
   // The page itself reads this pipe, or there is none.
   watchCaller(caller);
 }
@@ -122,8 +122,8 @@ if (servedMode) {
       port: port2,
       origin: servedOrigin,
       address: servedAddress,
-      follow: followMode,
-      caller: callerProcess,
+      follow: followMode && !ownedByDui,
+      caller: ownedByDui ? null : callerProcess,
       idleMs: RESOURCE_IDLE_MS,
       timeoutReason: RESOURCE_TIMEOUT,
     },

@@ -1,6 +1,6 @@
 // An animation of UIKit that starts while another one moves the same property (source model §9).
 // Measured with scripts/platforms/uikit-motion-host/Interrupted.swift.
-import { ruleOf } from "./motion-table.mjs";
+import { ruleOf } from "./motion-table.mts";
 
 const CURRENT = "beginFromCurrentState";
 

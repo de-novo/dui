@@ -8,10 +8,9 @@
 // scripts/platforms/compose-host/src/main/kotlin/Started.kt.
 import { ballistic } from "./motion-ballistic.mjs";
 import { anchoredFling, decaysTo } from "./motion-anchored-flings.mjs";
-import { momentum } from "./motion-momentum.mjs";
+import { momentum, restSeconds } from "./motion-solvers.mts";
 import { snapFling } from "./motion-snap-flings.mjs";
-import { restSeconds } from "./motion-springs.mjs";
-import { gap, isRecord, motion, numberOf, own, ruleOf } from "./motion-table.mjs";
+import { gap, isRecord, motion, numberOf, own, ruleOf } from "./motion-table.mts";
 import { timingOf } from "./motion-timing.mjs";
 
 const clean = (record) =>

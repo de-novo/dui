@@ -5,6 +5,12 @@ export interface Rules {
   dui_bytes(): number;
   dui_canvas(length: number, count: number, tags: number): number;
   dui_capacity(): number;
+  dui_clock_advance(deadline: number): void;
+  dui_clock_changed(): void;
+  dui_clock_instant(epoch: number, running: boolean, application: boolean): number;
+  dui_clock_mutation(): number;
+  dui_clock_now(): number;
+  dui_clock_reads(): number;
   dui_complete(beyond: boolean, unfinished: number): number;
   dui_dom_add(
     kind: number,
@@ -126,12 +132,17 @@ export interface Rules {
   dui_email_resanitize(was_multiple: boolean, multiple: boolean, email: boolean): number;
   dui_email_sanitize(multiple: boolean): number;
   dui_email_valid(multiple: boolean): number;
+  dui_focus_due(through: number): number;
+  dui_focus_schedule(document: number): number;
   dui_font_fields(count: number): number;
   dui_font_indexes(): number;
   dui_font_match(family_count: number): number;
   dui_font_text(): number;
   dui_font_urange(cssom: boolean): number;
   dui_form_data(operation: number, fact: number, length: number): number;
+  dui_form_fields(kind: number): number;
+  dui_form_markup(field: number, present: boolean, equal: boolean, set: boolean): number;
+  dui_form_owner(select: boolean, group: boolean, enclosing_select: boolean): number;
   dui_gesture_check(
     kind: number,
     source: number,
@@ -227,13 +238,7 @@ export interface Rules {
     text_control: boolean,
     read_only: boolean,
   ): number;
-  dui_replay_implicit(
-    has_button: boolean,
-    image: boolean,
-    disabled: boolean,
-    fields: number,
-  ): number;
-  dui_replay_key_code(): number;
+  dui_replay_identifier(): number;
   dui_replay_key_control(): number;
   dui_replay_key_default(
     phase: number,
@@ -254,14 +259,18 @@ export interface Rules {
     selected: boolean,
   ): number;
   dui_replay_stops(action: number): number;
-  dui_replay_tab_add(index: number, group: number, checked: boolean): void;
+  dui_replay_tab_add(index: number, owner: number, name: number, checked: boolean): number;
   dui_replay_tab_begin(): void;
+  dui_replay_tab_check(active: boolean, index: number, disabled: boolean, hidden: boolean): number;
   dui_replay_tab_target(position: number, reverse: boolean): number;
   dui_replay_text_control(): number;
   dui_request_member(index: number): number;
   dui_rest(count: number, settled: number, horizon: number): number;
   dui_script_mime(classic: boolean, no_module: boolean): number;
   dui_served_import(key_len: number, requested: number, cached: boolean): number;
+  dui_submit_action(): number;
+  dui_submit_begin(): void;
+  dui_submit_observe(same_form: boolean, disabled: boolean): number;
   dui_target_access(
     disabled: boolean,
     invisible: boolean,

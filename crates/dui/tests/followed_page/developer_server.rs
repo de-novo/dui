@@ -6,12 +6,12 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     io::{BufRead as _, BufReader, Read as _, Write as _},
-    net::{TcpListener, TcpStream},
+    net::{SocketAddr, TcpListener, TcpStream},
     path::{Path, PathBuf},
     process::{Child, Command, ExitStatus, Stdio},
     sync::{
         Arc, Condvar, Mutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     thread,
     time::{Duration, Instant},
@@ -31,6 +31,8 @@ pub struct Server {
     pub is_loud: Arc<AtomicBool>,
     /// How often each path was asked for.
     pub asked: Arc<Mutex<BTreeMap<String, usize>>>,
+    listening: Arc<Mutex<Vec<SocketAddr>>>,
+    replying: Arc<AtomicUsize>,
     held: Arc<(Mutex<BTreeSet<String>>, Condvar)>,
 }
 
@@ -38,14 +40,42 @@ impl Server {
     pub fn start(&self) -> String {
         let listener = TcpListener::bind("127.0.0.1:0").expect("server");
         let address = listener.local_addr().expect("address");
+        self.listening.lock().expect("listeners").push(address);
         let server = self.clone();
         thread::spawn(move || {
             for stream in listener.incoming().flatten() {
+                if !server
+                    .listening
+                    .lock()
+                    .expect("listeners")
+                    .contains(&address)
+                {
+                    break;
+                }
                 let server = server.clone();
-                thread::spawn(move || server.answer(stream));
+                server.replying.fetch_add(1, Ordering::SeqCst);
+                thread::spawn(move || {
+                    server.answer(stream);
+                    server.replying.fetch_sub(1, Ordering::SeqCst);
+                });
             }
         });
         format!("http://{address}")
+    }
+
+    /// Includes requests that reached the listener before the handler started.
+    pub fn replying(&self) -> bool {
+        self.replying.load(Ordering::SeqCst) != 0
+    }
+
+    /// Stop accepting requests and close existing event streams.
+    pub fn stop(&self) {
+        let addresses = std::mem::take(&mut *self.listening.lock().expect("listeners"));
+        for address in addresses {
+            // Wake accept even if the page has not connected yet.
+            let _ = TcpStream::connect(address);
+        }
+        self.streams.lock().expect("streams").clear();
     }
 
     fn answer(&self, mut stream: TcpStream) {
@@ -66,6 +96,9 @@ impl Server {
             let head = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n: open\n\n";
             // Who reads that the stream is open is told of every save from then on.
             let mut streams = self.streams.lock().expect("streams");
+            if self.listening.lock().expect("listeners").is_empty() {
+                return;
+            }
             stream.write_all(head.as_bytes()).unwrap_or_default();
             streams.push(stream);
             return;
@@ -194,12 +227,14 @@ pub struct Card {
 impl Viewer {
     /// Opens the page whose script is `script`.
     pub fn open(server: &Server, script: &str) -> Self {
+        Self::open_using(server, script, Path::new(env!("CARGO_BIN_EXE_dui")))
+    }
+
+    pub fn open_using(server: &Server, script: &str, executable: &Path) -> Self {
         server.give("/", Some(PAGE.to_owned()));
         server.save(Some(script.to_owned()));
-        Self::over(
-            server,
-            &[("index.html", PAGE), ("main.js", script), ("main.ts", "")],
-        )
+        let files = [("index.html", PAGE), ("main.js", script), ("main.ts", "")];
+        Self::serve(Self::project(&files), Some(server), &[], false, executable)
     }
 
     /// Follows `server` over a run of a project with these `files`.
@@ -217,6 +252,10 @@ impl Viewer {
         options: &[&str],
         detached: bool,
     ) -> Self {
+        Self::from_project(Self::project(files), server, options, detached)
+    }
+
+    fn project(files: &[(&str, &str)]) -> tempfile::TempDir {
         let directory = tempfile::tempdir().expect("directory");
         let root = directory.path();
         let project = root.join("project");
@@ -232,7 +271,7 @@ impl Viewer {
             .args(["init", "--quiet"])
             .status();
         assert!(repository.expect("git").success());
-        Self::from_project(directory, server, options, detached)
+        directory
     }
 
     fn from_project(
@@ -240,6 +279,22 @@ impl Viewer {
         server: Option<&Server>,
         options: &[&str],
         detached: bool,
+    ) -> Self {
+        Self::serve(
+            directory,
+            server,
+            options,
+            detached,
+            Path::new(env!("CARGO_BIN_EXE_dui")),
+        )
+    }
+
+    fn serve(
+        directory: tempfile::TempDir,
+        server: Option<&Server>,
+        options: &[&str],
+        detached: bool,
+        executable: &Path,
     ) -> Self {
         let root = directory.path();
         let project = root.join("project");
@@ -260,7 +315,7 @@ impl Viewer {
             run = path.to_str().expect("path").to_owned();
         }
 
-        let mut command = dui(root);
+        let mut command = dui_from(root, executable);
         command
             .env("DUI_GPUI_WEB_DIR", &web)
             .args(["serve", &run, "--port", "0"])
@@ -407,9 +462,13 @@ impl Viewer {
 }
 
 fn dui(root: &Path) -> Command {
+    dui_from(root, Path::new(env!("CARGO_BIN_EXE_dui")))
+}
+
+fn dui_from(root: &Path, executable: &Path) -> Command {
     let temporary = root.join("temporary");
     fs::create_dir_all(&temporary).expect("temporary folder");
-    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    let mut command = Command::new(executable);
     command
         .env("HOME", root.join("home"))
         .env("TMPDIR", temporary)

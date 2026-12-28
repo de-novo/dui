@@ -1,7 +1,7 @@
 // Pictures that follow a level from nothing to full, which an endless progress bar runs through
 // again and again: turned, or cut so that only a part of them shows (source model §9).
 import { rotateTracks } from "./motion-transitions.mjs";
-import { argumentsOf, gap, isNode, numberOf, own, ruleOf } from "./motion-table.mjs";
+import { argumentsOf, gap, isNode, numberOf, own, ruleOf } from "./motion-table.mts";
 import { timingOf } from "./motion-timing.mjs";
 
 const percent = (share) => ({ value: share * 100, unit: "percent" });

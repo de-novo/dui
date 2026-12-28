@@ -1,6 +1,6 @@
 // Keep the selected drawable and the node handles of the three pictures
 // on the host. Only their keys and run clocks are needed for the swap.
-import { gap, isRecord, motion } from "./motion-table.mjs";
+import { gap, isRecord, motion } from "./motion-table.mts";
 import { vectorMotion } from "./motion-vectors.mjs";
 
 export function chosen(transitions, fromId, toId) {

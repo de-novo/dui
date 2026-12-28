@@ -5,6 +5,12 @@ import { window } from "../host/sandbox.mjs";
 import { dom, putUnits, readUnits, rules } from "../worker-rules.mts";
 
 type Tree = Document | ShadowRoot;
+export function identifier(id: string) {
+  if (id.length > dom.TARGET_ID_UNITS) return;
+  putUnits(id);
+  if (rules.dui_replay_identifier()) return id;
+}
+
 export function realm(element: Element) {
   return element.ownerDocument.defaultView ?? window;
 }
@@ -138,10 +144,8 @@ export function bindTargets(gestureListener: (node: HTMLElement) => boolean) {
     for (const { node, path } of entries) {
       const literal =
         node.getRootNode() === window.document &&
-        !!node.id &&
         !repeated.has(node.id) &&
-        [...node.id].length <= 128 &&
-        !/[\p{White_Space}\p{Cc}]/u.test(node.id);
+        identifier(node.id) !== undefined;
       const targetId = literal ? node.id : scoped(node, path);
       if (!targetId) {
         omit("address");

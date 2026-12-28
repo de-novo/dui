@@ -1,9 +1,9 @@
 // What Core Animation does with the values of an animation besides running through them: adds
 // them to those of the layer, builds one repetition on the one before, follows a path, and runs
 // several animations by the clock of a group (measured with scripts/platforms/uikit-motion-host).
-import { curveOf, flipped } from "./motion-curves.mjs";
+import { curveOf, flipped } from "./motion-solvers.mts";
 import { pacedFrames } from "./motion-splines.mjs";
-import { gap, prepare } from "./motion-table.mjs";
+import { gap, prepare } from "./motion-table.mts";
 
 const amounts = (frames) => frames.map(({ value }) => ({ value }));
 const moved = (frames, values) => frames.map((frame, i) => values[i] === null ? frame : { ...frame, value: values[i] });

@@ -2,9 +2,8 @@
 // its speed from both sides, and a spring goes on at the speed it finds. The rules were read
 // from `KeyframeTimeline` (scripts/platforms/uikit-motion-host). Times here are in seconds.
 import { cubicSegment } from "./motion-splines.mjs";
-import { creeps, restingAfter, springAt } from "./motion-springs.mjs";
-import { curveOf } from "./motion-curves.mjs";
-import { gap, own } from "./motion-table.mjs";
+import { creeps, restingAfter, springAt, curveOf } from "./motion-solvers.mts";
+import { gap, own } from "./motion-table.mts";
 
 /** The end speed of `UnitCurve.easeIn` as SwiftUI gives it. The control point lies on the end
  * there, and other such curves give no usable speed. */

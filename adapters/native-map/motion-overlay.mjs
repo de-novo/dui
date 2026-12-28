@@ -1,5 +1,5 @@
 // Elements that are drawn above their screen while they move over it.
-import { gap, isNode, own } from "./motion-table.mjs";
+import { gap, isNode, own } from "./motion-table.mts";
 
 const RELATIVE = ["topStart", "topEnd", "bottomEnd", "bottomStart"];
 const PHYSICAL = ["topLeft", "topRight", "bottomRight", "bottomLeft"];

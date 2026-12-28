@@ -1,9 +1,9 @@
 // A sequence of pictures, as `animationImages` of an image view: each has the same part of the
 // duration and gives way to the next at once, or as the drawable `<animation-list>` of Android
 // (rules/input/motion.v1.json names `AnimationDrawable` under `sources`).
-import { gap, ruleOf } from "./motion-table.mjs";
+import { gap, ruleOf } from "./motion-table.mts";
 import { timingOf } from "./motion-timing.mjs";
-import { COVERING } from "./motion-veils.mjs";
+import { COVERING } from "./motion-solvers.mts";
 
 const HOLD = { kind: "steps", count: 1, position: "jumpEnd" };
 

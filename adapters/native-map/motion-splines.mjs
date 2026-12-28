@@ -1,5 +1,5 @@
 // Smooth curves through given points as the Bézier curves of the model (source model §9).
-import { gap, motion } from "./motion-table.mjs";
+import { gap, motion } from "./motion-table.mts";
 
 const point = ({ offset, value }) => [offset, value];
 

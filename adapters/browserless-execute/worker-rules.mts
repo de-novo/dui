@@ -14,6 +14,7 @@ export const requestMembers = source.requestMembers as [string, number][];
 export const observers = source.observers;
 export const params = source.params;
 export const dom = source.document;
+export const keyEvents = source.keyEvents;
 export const fontDescriptors = source.fontDescriptors;
 export const formData = source.formData;
 export const images = source.images;

@@ -2,7 +2,7 @@
 // the node around the content, inside the box that cuts it: `repeatedCopies` draws its children
 // once more, and both move together. The widths decide how far and how long it runs.
 import { extentOf } from "./motion-container.mjs";
-import { argumentsOf, isRecord, numberOf } from "./motion-table.mjs";
+import { argumentsOf, isRecord, numberOf } from "./motion-table.mts";
 import { transform } from "./motion-tracks.mjs";
 
 const px = (value) => ({ kind: "length", value, unit: "px" });

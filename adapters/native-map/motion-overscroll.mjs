@@ -1,8 +1,7 @@
 // Follow only the named effect chain, leaving unrelated SDK arguments,
 // callbacks and children with the host.
-import { glowMotion } from "./motion-glow.mjs";
-import { stretchMotion } from "./motion-stretch.mjs";
-import { argumentsOf, isNode, motion } from "./motion-table.mjs";
+import { glowMotion, stretchMotion } from "./motion-solvers.mts";
+import { argumentsOf, isNode, motion } from "./motion-table.mts";
 
 function effects(key, value) {
   const seen = new Set();

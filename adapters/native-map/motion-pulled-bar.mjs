@@ -1,6 +1,6 @@
 // Keep the SDK gesture and view objects on the host. Only the bar's
 // measured extent and the two widths that constrain its title are used.
-import { argumentsOf, gap, isRecord, motion, own } from "./motion-table.mjs";
+import { argumentsOf, gap, isRecord, motion, own } from "./motion-table.mts";
 import { movementOf } from "./motion-simulations.mjs";
 
 export function pulledBarMotion(platform, rule, given, fact) {

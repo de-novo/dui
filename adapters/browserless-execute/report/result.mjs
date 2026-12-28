@@ -36,7 +36,7 @@ import { moduleCache } from '../scripts/module-graph.mjs';
 import { runtimeStorageReads } from '../storage/web-storage.mjs';
 import { collectStylesheets } from '../style/stylesheets.mjs';
 import { preferredColorScheme } from '../style/window-facts/selected-media.mts';
-import { clockReads } from '../time/clock.mjs';
+import { clockReads } from '../time/instant-host.mts';
 import { randomReads, unseededOperations } from '../time/randomness.mjs';
 import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
 import { SETTLE_QUIET_MS, settleTime } from '../time/time-states.mjs';
@@ -70,7 +70,7 @@ function determinismReport() {
         ? state.environment.language.trim()
         : (Intl.DateTimeFormat().resolvedOptions().locale || defaultLocale),
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || defaultTimezone,
-    clockReads,
+    clockReads: clockReads(),
     randomReads,
     ...(unseededOperations.size ? { unseeded: [...unseededOperations].sort() } : {}),
   };

@@ -6,13 +6,12 @@ import { flipEffects } from "./motion-flips.mjs";
 import { throughContainer, toContainerEdge } from "./motion-container.mjs";
 import { glassEffects } from "./motion-glass.mjs";
 import { glyphEffects } from "./motion-glyphs.mjs";
-import { pointOf } from "./motion-places.mjs";
+import { pointOf, veilEffect } from "./motion-solvers.mts";
 import { roundsEffect } from "./motion-rounds.mjs";
 import { partTrack } from "./motion-tracks.mjs";
 import { partway } from "./motion-partway.mjs";
-import { veilEffect } from "./motion-veils.mjs";
 import { zoomEffects } from "./motion-zooms.mjs";
-import { argumentsOf, gap, isNode, isRecord, motionTable, numberOf, own, prepare, ruleOf } from "./motion-table.mjs";
+import { argumentsOf, gap, isNode, isRecord, motionTable, numberOf, own, prepare, ruleOf } from "./motion-table.mts";
 
 const CENTER = [0.5, 0.5];
 const OPPOSITE = { leading: "trailing", trailing: "leading", left: "right", right: "left", top: "bottom", bottom: "top" };

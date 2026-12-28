@@ -2,8 +2,8 @@
 // a `transitionBuilder` that returns `FadeTransition(opacity: animation, child: child)`. The
 // fact gives the returned widgets as calls: `"animation"` is the animation that the builder
 // receives, `"child"` its child, and a `Tween` or `CurvedAnimation` names its `parent`.
-import { curveOf, flipped } from "./motion-curves.mjs";
-import { argumentsOf, gap, isNode, own, ruleOf } from "./motion-table.mjs";
+import { curveOf, flipped } from "./motion-solvers.mts";
+import { argumentsOf, gap, isNode, own, ruleOf } from "./motion-table.mts";
 import { changeTiming, curved } from "./motion-timing.mjs";
 import { transitionEffects } from "./motion-transitions.mjs";
 

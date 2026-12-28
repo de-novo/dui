@@ -3,7 +3,7 @@
 // `middle` from its centre of mass to the middle of the item, `spread`, the turning mass for a
 // mass of 1, and its `corners` around the centre of mass or, for a circle, the `radius`.
 import { SKIN } from "./body-impact.mjs";
-import { gap } from "./motion-table.mjs";
+import { gap } from "./motion-table.mts";
 import { pointAt, subpaths } from "./drawing.mts";
 
 /** How far the handles of the four curves of an oval reach. */

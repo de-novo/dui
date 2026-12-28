@@ -9,8 +9,8 @@ import { overscrollMotion } from "./motion-overscroll.mjs";
 import { pulledBarMotion } from "./motion-pulled-bar.mjs";
 import { simulated } from "./motion-simulations.mjs";
 import { snapFling } from "./motion-snap-flings.mjs";
-import { springAt } from "./motion-springs.mjs";
-import { MotionGap, ruleOf } from "./motion-table.mjs";
+import { springAt } from "./motion-solvers.mts";
+import { MotionGap, ruleOf } from "./motion-table.mts";
 import { timingOf } from "./motion-timing.mjs";
 
 const call = (type, args) => ({ type, arguments: args });

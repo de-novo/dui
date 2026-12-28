@@ -1,6 +1,6 @@
 // Android animated vectors. Source nodes and the animation callback stay on
 // the host. The plan refers to targets by index and to node identities by slot.
-import { gap, isRecord, motion, prepare } from "./motion-table.mjs";
+import { gap, isRecord, motion, prepare } from "./motion-table.mts";
 
 export function colorOf(value) {
   if (Array.isArray(value) && value.length === 4) return value;

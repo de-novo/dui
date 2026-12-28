@@ -1,6 +1,6 @@
 // Android transition assembly (source model §9). Rust schedules the entire
 // scene. Associate the resulting operations with the original source handles.
-import { motion } from "./motion-table.mjs";
+import { motion } from "./motion-table.mts";
 
 function viewFacts({ box, id, itemId, transitionGroup, transitionName, outline, background, visible, shared, children, alpha, classes, class: type, differs, phase, path }) {
   return { box, id, itemId, transitionGroup, transitionName, outline, background: !!background, visible, shared: !!shared,

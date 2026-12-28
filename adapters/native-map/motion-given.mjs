@@ -1,7 +1,7 @@
 // What a motion fact says about the running application (source model §9): values that only the
 // application has when an animation starts, and when it takes the animation of a layer away.
 import { grouped } from "./motion-layers.mjs";
-import { gap, isRecord, own } from "./motion-table.mjs";
+import { gap, isRecord, own } from "./motion-table.mts";
 
 /** The fact with `given` put in for every `{ reads: name }`, a value of the platform that the
  * source reads, such as the time that a system gives its delegates. */

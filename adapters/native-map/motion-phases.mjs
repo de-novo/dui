@@ -2,8 +2,8 @@
 // value there, and the next phase begins when its duration is over, whether a spring has come to
 // rest by then or not. Measured with scripts/platforms/motion-host-shared/Phases.swift.
 import { valueOf } from "./motion-running.mjs";
-import { springAt } from "./motion-springs.mjs";
-import { gap, listOf, ruleOf } from "./motion-table.mjs";
+import { springAt } from "./motion-solvers.mts";
+import { gap, listOf, ruleOf } from "./motion-table.mts";
 import { thinned } from "./motion-thin.mjs";
 
 /** The steps in seconds in which SwiftUI moves a spring, and in which the way is looked at here. */

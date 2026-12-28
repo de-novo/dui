@@ -3,9 +3,11 @@
 use super::{
     KEY_ACTIVATE, KEY_ARM, KEY_BUTTON, KEY_CANCELLED, KEY_DOWN, KEY_IMPLICIT, KEY_NONE, KEY_OTHER,
     KEY_PRESS, KEY_PRESSED, KEY_TEXT, KEY_TOGGLE, KEY_TRAVERSE, KEY_UNSUPPORTED, KEY_UP,
-    REPLAY_KEY, REPLAY_NOT_FOCUSED, TAB_LIMIT,
+    REPLAY_KEY, REPLAY_NOT_FOCUSED,
 };
-use std::{cell::RefCell, collections::BTreeMap};
+use std::cell::RefCell;
+#[cfg(not(target_arch = "wasm32"))]
+use std::collections::BTreeMap;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_replay_keyboard_target(focused: bool) -> u32 {
@@ -16,17 +18,31 @@ pub extern "C" fn dui_replay_keyboard_target(focused: bool) -> u32 {
     }
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_replay_key_code() -> u32 {
-    super::super::utf16::read(|units| match String::from_utf16(units).as_deref() {
-        Ok("Tab") => 9,
-        Ok("Enter") => 13,
-        Ok("Space") => 32,
-        Ok(key) if matches!(key.as_bytes(), [b'a'..=b'z']) => {
-            u32::from(key.as_bytes()[0].to_ascii_uppercase())
-        }
-        _ => 0,
-    })
+/// Values for KeyboardEventInit. The build tool writes this closed set
+/// alongside the Wasm. Modifier combinations are validated by dui-core.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn key_descriptors() -> BTreeMap<String, (String, String, String, u32)> {
+    let mut keys = BTreeMap::new();
+    for (name, key, code) in [
+        ("Tab", "Tab", 9),
+        ("Enter", "Enter", 13),
+        ("Space", " ", 32),
+    ] {
+        keys.insert(name.into(), (key.into(), key.into(), name.into(), code));
+    }
+    for key in 'a'..='z' {
+        let upper = key.to_ascii_uppercase();
+        keys.insert(
+            key.to_string(),
+            (
+                key.to_string(),
+                upper.to_string(),
+                format!("Key{upper}"),
+                u32::from(upper),
+            ),
+        );
+    }
+    keys
 }
 
 /// A changed focus can still receive keyup but must not activate the old button.
@@ -69,13 +85,7 @@ pub extern "C" fn dui_replay_key_control() -> u32 {
 }
 
 /// A disabled first submitter cannot be skipped in favour of a later one.
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_replay_implicit(
-    has_button: bool,
-    image: bool,
-    disabled: bool,
-    fields: usize,
-) -> u32 {
+fn dui_replay_implicit(has_button: bool, image: bool, disabled: bool, fields: usize) -> u32 {
     if disabled {
         KEY_NONE
     } else if image {
@@ -89,73 +99,53 @@ pub extern "C" fn dui_replay_implicit(
     }
 }
 
-#[derive(Clone, Copy)]
-struct Candidate {
-    position: usize,
-    index: i32,
-    group: usize,
-    checked: bool,
-}
-impl Candidate {
-    fn order(self) -> (bool, i32, usize) {
-        (self.index <= 0, self.index.max(0), self.position)
-    }
+#[derive(Default)]
+struct Form {
+    button: Option<(bool, bool)>,
+    fields: usize,
 }
 
 thread_local! {
-    static TABS:RefCell<Vec<Candidate>>=const{RefCell::new(Vec::new())};
+    static SUBMIT: RefCell<Form> = RefCell::default();
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_replay_tab_begin() {
-    TABS.with_borrow_mut(Vec::clear);
+pub extern "C" fn dui_submit_begin() {
+    SUBMIT.with_borrow_mut(|form| *form = Form::default());
 }
 
+/// Return true only for the form's first submit button. A disabled first
+/// button still prevents a later one from becoming the default submitter.
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_replay_tab_add(index: i32, group: usize, checked: bool) {
-    TABS.with_borrow_mut(|items| {
-        let position = items.len();
-        if position < TAB_LIMIT as usize {
-            items.push(Candidate {
-                index,
-                group,
-                checked,
-                position,
-            });
-        }
-    });
-}
-
-fn next(items: &[Candidate], position: usize, reverse: bool) -> Option<usize> {
-    let current = *items.get(position)?;
-    let mut groups = BTreeMap::new();
-    for c in items.iter().filter(|c| c.index >= 0 && c.group != 0) {
-        let selected = groups.entry(c.group).or_insert(*c);
-        if c.checked || !selected.checked && (c.order() < selected.order()) != reverse {
-            *selected = *c;
-        }
+pub extern "C" fn dui_submit_observe(same_form: bool, disabled: bool) -> bool {
+    if !same_form {
+        return false;
     }
-    let mut best: Option<Candidate> = None;
-    for c in items {
-        if c.index < 0
-            || c.position == position
-            || (c.order() < current.order()) != reverse
-            || (c.group != 0
-                && (c.group == current.group || groups[&c.group].position != c.position))
-        {
-            continue;
+    let text = dui_replay_key_control() == KEY_TEXT;
+    SUBMIT.with_borrow_mut(|form| {
+        if text {
+            form.fields += 1;
+            return false;
         }
-        if best.is_none_or(|prior| (c.order() < prior.order()) != reverse) {
-            best = Some(*c);
+        if form.button.is_some() {
+            return false;
         }
-    }
-    best.map(|c| c.position)
+        let image = super::super::utf16::read(|kind| match String::from_utf16(kind).as_deref() {
+            Ok("submit") => Some(false),
+            Ok("image") => Some(true),
+            _ => None,
+        });
+        form.button = image.map(|image| (image, disabled));
+        form.button.is_some()
+    })
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_replay_tab_target(position: usize, reverse: bool) -> usize {
-    // One-based. A zero result leaves traversal outside this document unverified.
-    TABS.with_borrow(|items| next(items, position, reverse).map_or(0, |index| index + 1))
+pub extern "C" fn dui_submit_action() -> u32 {
+    SUBMIT.with_borrow(|form| {
+        let (image, disabled) = form.button.unwrap_or_default();
+        dui_replay_implicit(form.button.is_some(), image, disabled, form.fields)
+    })
 }
 
 #[cfg(test)]
@@ -180,27 +170,35 @@ mod tests {
         assert_eq!(dui_replay_implicit(false, false, false, 1), KEY_IMPLICIT);
         assert_eq!(dui_replay_implicit(true, true, false, 1), KEY_UNSUPPORTED);
     }
+
     #[test]
-    fn positive_indices_precede_document_order_and_a_radio_group_has_one_stop() {
-        dui_replay_tab_begin();
-        for (index, group, checked) in [
-            (0, 0, false),
-            (2, 0, false),
-            (-1, 0, false),
-            (1, 0, false),
-            (0, 1, false),
-            (0, 1, true),
-            (0, 0, false),
-        ] {
-            dui_replay_tab_add(index, group, checked);
-        }
-        let tab = dui_replay_tab_target;
-        assert_eq!(tab(3, false), 2);
-        assert_eq!(tab(1, false), 1);
-        assert_eq!(tab(0, false), 6);
-        assert_eq!(tab(6, true), 6);
-        assert_eq!(tab(5, true), 1);
-        assert_eq!(tab(6, false), 0);
-        assert_eq!(tab(3, true), 0);
+    fn key_descriptors_are_complete_and_preserve_physical_key_names() {
+        let keys = key_descriptors();
+        assert_eq!(keys.len(), 29);
+        assert_eq!(keys["Space"], (" ".into(), " ".into(), "Space".into(), 32));
+        assert_eq!(keys["k"], ("k".into(), "K".into(), "KeyK".into(), 75));
+        assert_eq!(keys["Tab"].3, 9);
+        assert_eq!(keys["Enter"].3, 13);
+        assert!(!keys.contains_key("Escape"));
+    }
+
+    #[test]
+    fn implicit_submission_uses_the_first_button_in_the_same_form() {
+        use super::super::super::utf16;
+        dui_submit_begin();
+        utf16::write("submit");
+        assert!(!dui_submit_observe(false, false));
+        assert!(dui_submit_observe(true, true));
+        assert!(!dui_submit_observe(true, false));
+        assert_eq!(dui_submit_action(), KEY_NONE);
+        dui_submit_begin();
+        utf16::write("text");
+        assert!(!dui_submit_observe(true, false));
+        assert_eq!(dui_submit_action(), KEY_IMPLICIT);
+        assert!(!dui_submit_observe(true, false));
+        assert_eq!(dui_submit_action(), KEY_NONE);
+        utf16::write("submit");
+        assert!(dui_submit_observe(true, false));
+        assert_eq!(dui_submit_action(), KEY_ACTIVATE);
     }
 }

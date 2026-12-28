@@ -7,7 +7,7 @@ import { isElement, nodeKind } from "../host/node-type.mts";
 import { documentScriptsMode } from "../host/options.mjs";
 import { window } from "../host/sandbox.mjs";
 import { shippedPaths } from "../provenance/elements.mjs";
-import { noteStyleInputChange } from "../time/clock.mjs";
+import { noteStyleInputChange } from "../time/instant-host.mts";
 import { runningTimeDependentCallback, runningTimerCallback } from "../time/virtual-tasks.mjs";
 import { dom, mutationCounts, putText, rules } from "../worker-rules.mts";
 

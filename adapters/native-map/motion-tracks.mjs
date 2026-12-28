@@ -1,8 +1,8 @@
 // The values an animation writes: one track per style property (source model §9).
 import { added, placed } from "./motion-layers.mjs";
 import { inputWrites } from "./style-facts.mjs";
-import { stretchFilter } from "./motion-stretch.mjs";
-import { gap, prepare, numberOf, ruleOf } from "./motion-table.mjs";
+import { stretchFilter } from "./motion-solvers.mts";
+import { gap, prepare, numberOf, ruleOf } from "./motion-table.mts";
 
 export const transform = (...operations) => ({ kind: "transforms", operations });
 
