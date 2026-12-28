@@ -38,3 +38,81 @@ dui-core 中的 Rust 代码负责纯图判定和带版本的事实数据。dui-a
 ## 5. 转换测试
 
 运行 `cargo test --locked -p dui-core state_machine`。Rust 纯函数 `dui_core::state_machine::project` 借用同一修订的执行记录。每个成功步骤都创建以回放标识和访问序号为键的访问记录，即使复用了同一观测。缺口保留在当前访问位置。引用的观测不存在时，拒绝整个转换。测试使用合成记录，无法验证工作线程执行、序列化模式、查看器或支持矩阵结果。
+
+## 6. 回放 Web 构建产物
+
+在仓库根目录运行 `npm ci` 后执行以下命令。[客户端](../../fixtures/state-replay/client.ts)读取标明来源的示例会话。[输入](../../fixtures/state-replay/inputs.json)聚焦搜索框，替换文本，点击两次，并在收到 503 后重试。第一次点击不改变标记，第二次显示失败，重试后显示 `Recovered`。
+
+```sh
+cargo build --locked -p dui
+app=$(mktemp -d)
+cp fixtures/state-replay/index.html fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/client.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --inputs fixtures/state-replay/inputs.json --execute --width 390 --height 844 --out "$run/search.json"
+jq '.executedDocument.replay.steps[] | [.kind, .targetId, .outcome]' "$run/search.json"
+```
+
+使用选定状态的 [execution.replay 计划](web-viewer.md#replay-example)。指定案例 `id` 和 1–16 个 `steps`。每一步都有 `kind` 和文档元素的字面 ID `targetId`。仅 `input` 接受 `sampleId` 和不超过 512 个 UTF-16 代码单元的合成 `value`。它替换文本并派发 `input` 和 `change`。应用可能在页面或日志中显示输入，因此只使用合成数据。
+
+每次操作后，在同一个受限工作进程中等待稳定，再查找下一个目标。[模型](source-model.md#action-replay)记录每条命令的结果。`disabled` 和 `readOnly` 只跳过当前命令。`missing`、`ambiguous` 和 `unsupported` 使剩余命令保持 `unvisited`。跳过的命令不产生转移边。仅凭 DOM 事件派发无法验证键盘、受信任的指针输入或命中测试行为。
+
+运行 `cargo test --locked -p dui --test browserless_expand_cli exploration::`，在 390×844 和 1440×920 下检查访客与示例会话，并检查请求变体、失败及恢复。
+
+## 7. 探索下一步操作
+
+接着使用 §6 的构建。在收到故障响应后结束显式计划，从该屏幕尝试两个选项。
+
+```sh
+jq '.states.default.execution.replay.steps |= .[:4]' fixtures/state-replay/inputs.json > "$app/outage.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs "$app/outage.json" \
+  --explore --explore-depth 1 --explore-runs 3 --out "$run/graph-replay.json"
+jq '.replays[] | [.id, .forkedAt, .trace.replay.steps[-1].targetId, .trace.pages[-1].requests]' "$run/graph-replay.json"
+```
+
+第一条路径（`r0`）在收到 503 响应后的第 4 次访问结束。两条子路径均重复此前的步骤。`r1` 再次点击 Search，`r2` 点击 Retry 并收到 200。省略 `execution.replay` 可从初始页面开始探索。要以访客身份运行，请移除示例会话存储及其来源。
+
+要随构建保存计划，在构建后的 `index.html` 和 `outage.json` 旁添加 `dui.json`，内容为 `{"sourceInputs":"outage.json"}`。重新运行 `dui map`，让 `--explore` 和 `--replay` 都使用新归档。两条命令均省略 `--inputs` 即可读取已保存的输入。修改已保存的样本会使记录的路径失效。
+
+`--explore` 将版本 1 的图写入 `--out`。每条路径如有回放记录，会将核验结果保存在 `trace.replay` 中。`trace.pages` 从初始观测开始，每个已派发的操作增加一次观测。配置 ID 由回放路径和访问序号组成。步骤及页面引用均相对于该轨迹。相同标记不会导致访问合并。源码槽位和各分支保留为候选项，并附有指向原始模型的指针。每个配置的 `regions` 同时记录观测到的控件状态和焦点。例如，已启用的文本框可以是可编辑或只读的。如果已记录的控件均未获得焦点，焦点路径保持未知。图不会从 DOM 嵌套推断应用的守卫条件、效果、层次或并行性。
+
+- 探索按文档顺序记录最多 128 个具有唯一 ID 的原生控件，包括按钮及 textarea 等文本输入控件。跳过 hidden 或 inert 子树。不支持、ID 重复或超出限额的控件计入遗漏数。CSS 可见性、影子树、子框架及运行中服务器的探索仍未验证。
+- 依次尝试激活按钮、聚焦或编辑文本框、聚焦按钮。每组按文档顺序进行。自动编辑使用合成文本 `sample`，图中只记录样本引用。每条同级路径都在新工作线程中开始，必须复现此前的全部观测。第二次执行也必须一致。
+- `--explore-depth` 默认为追加 4 步，最多 16 步。`--explore-runs` 默认为 12 次尝试，包括初始计划在内最多 64 次。每条路径共限 16 步，所有尝试连同前缀共限 256 个计划步骤，总时限 30 秒，保留的序列化轨迹限 8 MiB。工作线程原有的时间与内存限制仍生效。CLI 摘要分别报告耗时与工作线程测量值。
+- `gaps` 记录受阻步骤和尚未执行的后续步骤。`unvisited` 列出因策略或限制跳过的选择。`unresolved` 列出待处理的响应和省略的控件。`failed` 列出失败的尝试以及重复执行的不一致。搜索时间耗尽时，中断的尝试归入 `failed`，队列中的选择归入 `unvisited`。两者的原因均为 `time-limit`。报告不包含原始请求 URL 或响应正文。仅在观测到时记录 `httpStatus`。记录索引仅在当次执行中有效。
+- 替换报告前，检查模型、归档快照、所选输入和所有路径读取的文件。保存后重新映射并运行。运行中服务器的自动更新及查看器发布由 [#1931](https://github.com/de-novo/dui/issues/1931) 单独跟进。
+
+要将路径转换为展开的屏幕，请传入路径 ID 和原始输入。
+
+```sh
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs "$app/outage.json" \
+  --replay "$run/graph-replay.json" --replay-id r2 --out "$run/recovered.json"
+jq '.executedDocument.replay.steps[-1]' "$run/recovered.json"
+```
+
+CLI 重新执行构建，核对模型和输入摘要、选定路径读取的文件、环境及每一步后才替换输出。样本变化或构建脚本中仅有空白变化都会使路径失效。图中包含输入摘要。即使只分享图，也应使用合成数据。
+
+<a id="replay-cases"></a>
+
+## 8. 回放案例和证据
+
+[案例文件](../../fixtures/state-replay/cases.json)从[示例](../../fixtures/state-replay/inputs.json)中选取操作索引。[Rust 矩阵](../../rules/support-matrix.v1.json)的 `replayCases` 按 `web.catalog.<id>.<width>x<height>` 编排，包含夹具摘要、参考修订版和[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration.rs)。运行 `npm run support:matrix -- --check` 和 §6 的测试。11 个案例在 390×844 和 1440×920 下共有 22 项预期结果。它们都不能证明 Web 已通过认证。
+
+| ID | 会话 | 预期输出 |
+| --- | --- | --- |
+| `focus` | guest | `Ready`，搜索框已聚焦 |
+| `edit` | guest | `Ready`，值已改变 |
+| `disabled` | guest | `disabled` → `focus query` |
+| `armed` | sample | `Ready`，标记未变 |
+| `guest` | guest | `Guest` |
+| `loading` | sample | `Loading`，等待响应 |
+| `empty` | sample | `Empty`，200 |
+| `success` | sample | `Found`，200 |
+| `failure` | sample | `Failed`，请求被拒 |
+| `outage` | sample | `Failed`，503 |
+| `retry` | sample | `Recovered`，200 |
+
+[构建后的样式表](../../fixtures/state-replay/catalog.built.css)涵盖不对称圆角、继承文本、裁剪和禁用控件。`caret-animation: manual` 保留在 `unmodeledStyle` 中。[样式矩阵](support-matrix.md)单独统计样式证据。根字号、按钮文本度量、受信任输入、完整交互覆盖和其他平台仍未验证。

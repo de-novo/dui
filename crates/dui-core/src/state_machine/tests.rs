@@ -132,3 +132,35 @@ fn rejects_ambiguous_histories_stale_facts_and_missing_targets() {
         Err(ProjectionError::MixedRevision("b"))
     );
 }
+
+#[test]
+fn unknown_selections_are_valid_but_conflicting_or_empty_paths_are_not() {
+    let mut replay = trace("a", "ready");
+    let active = |r: &mut Replay, value| {
+        r.observations.get_mut("start").expect("start").regions[0].active_path = value;
+    };
+    active(&mut replay, None);
+    assert!(project("r1", &[], std::slice::from_ref(&replay)).is_ok());
+    for path in [vec![], vec!["ready".into(), " ".into()]] {
+        active(&mut replay, Some(path));
+        assert!(matches!(
+            project("r1", &[], std::slice::from_ref(&replay)),
+            Err(ProjectionError::InvalidSelection {
+                key: "start",
+                region: "page",
+                ..
+            })
+        ));
+    }
+    active(&mut replay, Some(vec!["idle".into()]));
+    let session = &mut replay.observations.get_mut("start").expect("start").regions[1];
+    session.region = "page".into();
+    assert!(matches!(
+        project("r1", &[], &[replay]),
+        Err(ProjectionError::InvalidSelection {
+            key: "start",
+            region: "page",
+            ..
+        })
+    ));
+}

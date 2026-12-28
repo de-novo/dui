@@ -8,13 +8,14 @@ import { beginReplayStep, observeReplayTime } from "../report/replay-time.mts";
 import { noteStyleInputChange } from "../time/clock.mjs";
 import { settleAgain } from "../time/time-states.mjs";
 import { dom, putUnits, rules } from "../worker-rules.mts";
+import { pageReader } from "./replay-observations.mts";
 import { settleDocument } from "./settle.mjs";
 
 type Command = { targetId: string } & (
   | { kind: "input"; value: string }
   | { kind: "focus" | "click" }
 );
-type Plan = { plan: { steps: Command[] } };
+type Plan = { plan?: { steps: Command[] }; observe?: boolean };
 const operations = { focus: dom.REPLAY_FOCUS, input: dom.REPLAY_INPUT, click: dom.REPLAY_CLICK };
 const blocked = new Map([
   [dom.REPLAY_DISABLED, "disabled"],
@@ -108,10 +109,12 @@ export function bindReplay() {
   const { InputEvent, Event } = window;
   const { focus, click } = window.HTMLElement.prototype;
   const controls = controlReader();
+  const page = binding.observe ? pageReader() : undefined;
   return async (progress: object) => {
     const facts: object[] = [];
+    const pages = page && [page.read()];
     let finish: (() => void) | undefined;
-    for (const [index, command] of binding.plan.steps.entries()) {
+    for (const [index, command] of (binding.plan?.steps ?? []).entries()) {
       // This target is resolved on the fully drained page. Even a timer
       // that changed only a closure may have advanced its clock. A blocked
       // target is also a new observation of that page.
@@ -129,6 +132,7 @@ export function bindReplay() {
         continue;
       }
       if (!(target instanceof window.HTMLElement)) throw new Error("replay target unavailable");
+      page?.advance();
       const before = snapshot(controls);
       if (action === dom.REPLAY_FOCUS) focus.call(target);
       else if (action === dom.REPLAY_CLICK) click.call(target);
@@ -160,23 +164,30 @@ export function bindReplay() {
         };
       };
       let selected: ReturnType<typeof read> | undefined;
+      let selectedPage: ReturnType<ReturnType<typeof pageReader>["read"]> | undefined;
       observeReplayTime(() => {
         selected = read();
+        selectedPage = page?.read();
       });
       await settleDocument(progress);
       await memoryCheckpoint("replay");
       const fact = { index, result: "dispatched", effects: read() };
       facts.push(fact);
+      if (pages && page) pages.push(page.read());
       // A later attempt keeps the effects that led to that attempt.
       // The final step follows the selection made by executionResult.
       finish = () => {
         if (selected) fact.effects = selected;
+        if (selectedPage && pages) pages[pages.length - 1] = selectedPage;
       };
     }
     return () => {
       observeReplayTime();
       finish?.();
-      return facts;
+      return {
+        replayFacts: binding.plan ? facts : undefined,
+        replayPages: pages,
+      };
     };
   };
 }

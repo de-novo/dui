@@ -37,6 +37,9 @@ impl ExecuteTimeSelection {
 
 #[derive(Clone, Debug, Default)]
 pub struct ExecuteOptions {
+    /// Generated suffix after the selected state's explicit plan. Even an empty
+    /// suffix requests an initial observation. Never mutate the bound input file.
+    pub exploration: Option<Vec<dui_core::state_machine::recorded::Action>>,
     /// The caller expands the executed model itself, so a stored expansion does not do.
     pub keep_model: bool,
     /// Preserve a default navigation as the result of its requested archive card.

@@ -3,6 +3,7 @@ import { statSync } from 'node:fs';
 import parseDataUrl from 'data-urls';
 import { corsDecision } from '../remote-rules.mjs';
 import { state } from '../host/artifacts.mjs';
+import { observingReplay } from './replay-requests.mts';
 import { servedMode } from '../host/options.mjs';
 import { define, window } from '../host/sandbox.mjs';
 import { isWrittenAnswer } from './declared-answer.mts';
@@ -90,7 +91,8 @@ function answerFetch(absolute, fact, input, init, redirects = 0) {
   if (absolute.startsWith('data:')) return inlineFetch(absolute, input, init, fact);
   const declared = answerDeclaredResource(absolute, fact);
   if (declared.response) {
-    network.answered.push({ url: absolute, type: 'fetch', source: 'declared', provenance: declared.provenance });
+    network.answered.push({ url: absolute, type: 'fetch', source: 'declared', provenance: declared.provenance,
+      ...(observingReplay ? { status: declared.response.status } : {}) });
     return declared.response;
   }
   if (declared.failed) {

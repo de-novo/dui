@@ -3,6 +3,7 @@ export type NetworkFact = {
   url: string;
   type: string;
   method?: string;
+  status?: number;
   source?: string;
   reason?: string;
   provenance?: string;

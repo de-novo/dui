@@ -1,9 +1,14 @@
-//! Pure projection of ordered replay facts. No wire format or runtime handles.
+//! Pure projection of ordered replay facts. No runtime handles.
+pub mod recorded;
+pub mod source;
+
+use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A selection supplied by the producer. A path runs from parent to child.
 /// Multiple regions record simultaneous activity without asserting independence.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Selection {
     pub region: String,
     pub active_path: Option<Vec<String>>,
@@ -19,7 +24,7 @@ pub struct Observation {
     pub origin: String,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Serialize)]
 pub struct Input {
     /// Reference to a controlled input, never raw credentials or session data.
     pub sample: String,
@@ -56,14 +61,14 @@ pub struct Replay {
     pub steps: Vec<Step>,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, Serialize)]
 pub struct Candidate {
     pub description: String,
     pub origin: String,
 }
 
 /// A visit is unique even when the same observation is reused.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 pub struct ConfigurationId<'a> {
     pub replay: &'a str,
     pub visit: usize,
@@ -96,7 +101,15 @@ pub struct Graph<'a> {
 pub enum ProjectionError<'a> {
     DuplicateReplay(&'a str),
     MixedRevision(&'a str),
-    MissingObservation { replay: &'a str, key: &'a str },
+    MissingObservation {
+        replay: &'a str,
+        key: &'a str,
+    },
+    InvalidSelection {
+        replay: &'a str,
+        key: &'a str,
+        region: &'a str,
+    },
 }
 
 pub fn project<'a>(
@@ -121,6 +134,25 @@ pub fn project<'a>(
             || replay.observations.values().any(|o| o.revision != revision)
         {
             return Err(ProjectionError::MixedRevision(id));
+        }
+        for (key, observation) in &replay.observations {
+            let mut regions = BTreeSet::new();
+            for selection in &observation.regions {
+                let region = selection.region.as_str();
+                if region.trim().is_empty()
+                    || selection.origin.trim().is_empty()
+                    || !regions.insert(region)
+                    || selection.active_path.as_ref().is_some_and(|path| {
+                        path.is_empty() || path.iter().any(|state| state.trim().is_empty())
+                    })
+                {
+                    return Err(ProjectionError::InvalidSelection {
+                        replay: id,
+                        key,
+                        region,
+                    });
+                }
+            }
         }
         let resolve = |key: &'a str| {
             let observation = replay

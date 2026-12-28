@@ -1,7 +1,6 @@
 // Errors of the executed application, as evidence.
 import { types } from 'node:util';
 import { applicationStack } from '../application-stack.mjs';
-import { routeWorkerRejection, workerRejectionHandled } from '../dedicated/rejections.mts';
 import { moduleLoadErrors } from './artifacts.mjs';
 import { exceptionDetails, isDealtWith, observeExceptions, tellException, tellRejection } from './error-events.mts';
 import { window } from './sandbox.mjs';
@@ -76,7 +75,7 @@ export function recordUncaughtError(type, error) {
   noteUncaught(record);
   if (isRuntimeFault(record)) runtimeFaults.push(record);
 }
-export function installHostErrorHandlers() {
+export function installHostErrorHandlers(routeWorkerRejection, workerRejectionHandled) {
   process.on('uncaughtException', (error) => {
     const type = 'uncaughtException';
     const record = serializeError(error, { type });

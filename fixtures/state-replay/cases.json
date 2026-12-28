@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "viewports": [[390, 844], [1440, 920]],
+  "cases": [
+    { "id": "focus", "session": "guest", "steps": [0], "result": "Ready", "focused": "query" },
+    { "id": "edit", "session": "guest", "steps": [0, 1], "result": "Ready", "valueChanged": true },
+    { "id": "disabled", "session": "guest", "steps": [2, 0], "result": "Ready", "gap": "disabled" },
+    { "id": "armed", "session": "sample", "steps": [0, 1, 2], "result": "Ready", "markupChanged": false },
+    { "id": "guest", "session": "guest", "steps": [0, 1, 2, 3], "result": "Guest" },
+    { "id": "loading", "session": "sample", "steps": [0, 1, 2, 3], "requests": "waiting", "result": "Loading", "outcome": "pending" },
+    { "id": "empty", "session": "sample", "steps": [0, 1, 2, 3], "items": [], "result": "Empty", "outcome": "answered", "httpStatus": 200 },
+    { "id": "success", "session": "sample", "steps": [0, 1, 2, 3], "items": ["Found"], "result": "Found", "outcome": "answered", "httpStatus": 200 },
+    { "id": "failure", "session": "sample", "steps": [0, 1, 2, 3], "requests": "failed", "result": "Failed", "outcome": "failed" },
+    { "id": "outage", "session": "sample", "steps": [0, 1, 2, 3], "result": "Failed", "outcome": "answered", "httpStatus": 503 },
+    { "id": "retry", "session": "sample", "steps": [0, 1, 2, 3, 4], "result": "Recovered", "outcome": "answered", "httpStatus": 200 }
+  ]
+}

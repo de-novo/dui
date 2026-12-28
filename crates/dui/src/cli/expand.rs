@@ -2,6 +2,7 @@
 
 mod all_screens;
 mod arguments;
+mod explore;
 mod follow;
 mod moments;
 mod output;
@@ -68,6 +69,12 @@ fn expand_command_with_os_language(
         options: &arguments.execute,
         expand_options: is_executed.then_some(&options),
     };
+    if arguments.explore {
+        return explore::run(&model, &request, &arguments);
+    }
+    if let (Some(path), Some(id)) = (arguments.replay, arguments.replay_id) {
+        return explore::restore::run(&model, &request, &arguments, path, id);
+    }
     if arguments.follow && page.is_some() {
         return follow::follow(&model, &request, &arguments);
     }

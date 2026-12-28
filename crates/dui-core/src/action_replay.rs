@@ -4,12 +4,12 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-const MAX_STEPS: usize = 16;
+pub const MAX_STEPS: usize = 16;
 const MAX_LABEL: usize = 128;
 const MAX_SAMPLE_UNITS: usize = 512;
 
 /// A target is a literal document ID. It is never interpreted as a selector.
-fn label(s: &str) -> bool {
+pub(crate) fn label(s: &str) -> bool {
     !s.is_empty()
         && s.chars().count() <= MAX_LABEL
         && !s.chars().any(|c| c.is_whitespace() || c.is_control())
@@ -213,7 +213,7 @@ pub enum ActionOutcome {
 }
 
 impl ActionOutcome {
-    fn stops(self) -> bool {
+    pub fn stops(self) -> bool {
         matches!(
             self,
             Self::Missing | Self::Ambiguous | Self::Unsupported | Self::Unvisited

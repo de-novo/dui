@@ -16,7 +16,7 @@ pub(super) fn merge_objects(base: &mut Map<String, Value>, overlay: &Map<String,
     }
 }
 
-pub(super) fn selected_state_name(
+pub(crate) fn selected_state_name(
     inputs: Option<&Value>,
     explicit: Option<&str>,
 ) -> Option<String> {

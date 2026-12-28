@@ -250,6 +250,7 @@ fn context_with_proven_answers(
     failure: &ProbeFailure,
 ) -> Option<ProbeContext> {
     if !failure.reason.starts_with(MOUNT_UNPROVEN)
+        || super::action_replay::exploring(&context.state)
         || !context.state["environment"]["requests"].is_null()
     {
         return None;
@@ -306,6 +307,12 @@ fn execute_resource_rounds(
             && active.base_url != context.base_url
             && hash_route_url(&context.base_url).as_ref() == Some(&active.base_url);
         rounds.push(runtime_round_evidence(&output, round, automatic_hash));
+        // Action paths use only the build and the selected answers. Never pass
+        // an address produced by typing to the shell's remote resource intake.
+        if super::action_replay::exploring(&active.state) {
+            attach_runtime_round_evidence(&mut output, &rounds);
+            return Ok((active, output, converted));
+        }
         // Server data is always a mocked state: every pending request this output leaves
         // behind is evaluated, answered with the proven mock in a following round when its
         // shape is proven, and otherwise labelled response-shape-unproven with its detail.
@@ -388,6 +395,9 @@ fn execute_context_with_session_recovery(
             Ok(behind_hash.unwrap_or_else(|| (context.clone(), output, converted)))
         }
         Err(mut probe_failure) => {
+            if super::action_replay::exploring(&context.state) {
+                return Err(probe_failure);
+            }
             if detect_hash_routing
                 && let Some(output) = probe_failure.output.as_ref()
                 && let Some(hash_context) = hash_retry_context(context, output)

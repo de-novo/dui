@@ -5,6 +5,7 @@ import { readArtifact, servedContentType } from "../host/artifacts.mjs";
 import { answerParts, type AnswerParts } from "./declared-answer.mts";
 import { localRequestFile } from "./fetch.mjs";
 import { network, type NetworkFact } from "./ledger.mjs";
+import { observingReplay } from "./replay-requests.mts";
 import {
   credentialedRequest,
   ineligibleRemoteRequestReason,
@@ -76,8 +77,15 @@ export function answerRequest(url: string, facts: RequestFacts): RequestAnswer {
   if (credentialedRequest(type, url)) return networkError;
   const declared = declaredResource(url, facts);
   if (declared.written) {
-    network.answered.push({ url, type, source: "declared", provenance: declared.provenance });
-    return { kind: "answer", parts: answerParts(declared.written, facts.method), url };
+    const parts = answerParts(declared.written, facts.method);
+    network.answered.push({
+      url,
+      type,
+      source: "declared",
+      provenance: declared.provenance,
+      ...(observingReplay ? { status: parts.status } : {}),
+    });
+    return { kind: "answer", parts, url };
   }
   if (declared.failed) {
     network.failed.push({ url, type, source: declared.failed });

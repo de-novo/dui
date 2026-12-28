@@ -1,0 +1,193 @@
+//! Checked boundaries of one execution. An action that was not dispatched
+//! does not produce a visit. Its reason remains in the original replay.
+use crate::action_replay::{ActionKind, ReplayEvidence, ReplayStep, label};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+
+pub const MAX_CONTROLS: usize = 128;
+pub const MAX_REQUESTS: usize = 1024;
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Action {
+    pub kind: ActionKind,
+    pub target_id: String,
+}
+
+impl From<&ReplayStep> for Action {
+    fn from(step: &ReplayStep) -> Self {
+        Self {
+            kind: step.kind,
+            target_id: step.target_id.clone(),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ControlKind {
+    Button,
+    Text,
+}
+
+/// Native controls with unique IDs. Discovery cannot prove pixel hit testing.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Control {
+    pub target_id: String,
+    pub kind: ControlKind,
+    pub focused: bool,
+    pub disabled: bool,
+    pub read_only: bool,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum RequestOutcome {
+    Answered,
+    Failed,
+    Pending,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum RequestSource {
+    Declared,
+    State,
+    LocalFile,
+    Other,
+}
+
+/// One request observed since the preceding boundary. No URL, headers or body.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Request {
+    pub outcome: RequestOutcome,
+    pub source: RequestSource,
+    /// Zero-based index in the worker report’s answered or failed ledger. Pending entries may be withdrawn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ledger_index: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub http_status: Option<u16>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Observation {
+    /// Change evidence only. Equal markup does not establish state equivalence.
+    pub markup_sha256: String,
+    pub time_ms: u64,
+    pub controls: Vec<Control>,
+    pub omitted_controls: usize,
+    pub requests: Vec<Request>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Trace {
+    /// No fabricated action is needed to inspect the starting page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replay: Option<ReplayEvidence>,
+    /// The initial page, then one per dispatched action, in order.
+    pub pages: Vec<Observation>,
+}
+
+impl Observation {
+    fn validate(&self) -> Result<(), &'static str> {
+        if self.markup_sha256.len() != 64
+            || !self
+                .markup_sha256
+                .bytes()
+                .all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f'))
+        {
+            return Err("expected a lowercase markup digest");
+        }
+        let mut ids = BTreeSet::new();
+        if self.controls.len() > MAX_CONTROLS
+            || self.controls.iter().any(|c| {
+                !label(&c.target_id)
+                    || !ids.insert(&c.target_id)
+                    || (c.read_only && c.kind != ControlKind::Text)
+            })
+            || self.controls.iter().filter(|c| c.focused).count() > 1
+        {
+            return Err("invalid control list");
+        }
+        if self.requests.len() > MAX_REQUESTS
+            || self.requests.iter().any(|r| {
+                r.ledger_index.is_none() != (r.outcome == RequestOutcome::Pending)
+                    || r.http_status.is_some_and(|s| {
+                        r.outcome != RequestOutcome::Answered || !(100..=599).contains(&s)
+                    })
+            })
+        {
+            return Err("inconsistent request ledger reference");
+        }
+        Ok(())
+    }
+}
+
+impl Trace {
+    pub fn steps(&self) -> &[ReplayStep] {
+        self.replay.as_ref().map_or(&[], |r| r.steps.as_slice())
+    }
+
+    pub fn validate(&self) -> Result<(), &'static str> {
+        if let Some(replay) = &self.replay {
+            replay.validate()?;
+        }
+        let dispatched = self
+            .steps()
+            .iter()
+            .filter(|step| step.effects.is_some())
+            .count();
+        if self.pages.len() != dispatched + 1 {
+            return Err("expected one initial page and one page per dispatched action");
+        }
+        let mut last = 0;
+        let (mut answered, mut failed) = (None, None);
+        for page in &self.pages {
+            page.validate()?;
+            if page.time_ms < last {
+                return Err("replay time moved backwards");
+            }
+            last = page.time_ms;
+            for request in &page.requests {
+                let prior = match request.outcome {
+                    RequestOutcome::Answered => &mut answered,
+                    RequestOutcome::Failed => &mut failed,
+                    RequestOutcome::Pending => continue,
+                };
+                let i = request.ledger_index.ok_or("missing ledger index")?;
+                if prior.replace(i).is_some_and(|p| p >= i) {
+                    return Err("replay ledger out of order");
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn can_continue(&self) -> bool {
+        self.steps().last().is_none_or(|s| !s.outcome.stops())
+    }
+
+    /// A fresh sibling run must reproduce the complete prefix, even when
+    /// repeated commands visit pages with identical markup.
+    pub fn extends(&self, parent: &Self, action: &Action) -> bool {
+        if let Some(previous) = &parent.replay
+            && !self
+                .replay
+                .as_ref()
+                .is_some_and(|r| r.id == previous.id && r.initial_state == previous.initial_state)
+        {
+            return false;
+        }
+        self.pages.starts_with(&parent.pages)
+            && self.steps().len() == parent.steps().len() + 1
+            && self.steps().starts_with(parent.steps())
+            && self
+                .steps()
+                .last()
+                .is_some_and(|step| step.kind == action.kind && step.target_id == action.target_id)
+    }
+}
