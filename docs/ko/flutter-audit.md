@@ -27,6 +27,7 @@
 | [스타일 후보](flutter-style-gaps.md) · [경로별 검토](flutter-missing-paths.md) | 선별 선언 1,672개. 공개 후보 1,666개 중 23개는 정확한 경로가 없다. | 이 선별 규칙 밖의 입력은 미결이다. `completeStyleCount`는 null로 둔다. |
 | [스타일 수신 경로](flutter-declarations.md) | 표기 3,740개는 소스 대상 3,678개로 해석된다. 905개에 미변환 근거가 있다. | 공유 식별자, 게터와 설정자 차이, 문맥과 단위를 보존한다. |
 | [사례 근거](flutter-fixtures.md) · [예외](flutter-fixture-joins.md) | 905개 중 393개는 같은 사례에 라벨과 입력 표기가 있다. 81개는 일부만 일치하고 431개는 다른 출발점이 필요하다. | 수신자와 최종값을 따라간다. 조건 하나를 바꾸고 대조군과 비교한다. |
+| [표본 값](flutter-sample-values.md) · [별칭 타입](flutter-alias-types.md) | 스타일 520행 중 아홉 행은 수치나 열거형 대조가 필요하다. 별칭 2,251개 중 172개는 널을 제외해도 양쪽 타입에 상하위 관계가 없다. | 실제 멤버 값을 해석하고 [원본 행](flutter-sample-index.md)을 확인한 뒤 재현한다. |
 | [모델 속성](flutter-model.md) | 목적지 200개. 기록된 Flutter 대조와 겹치는 속성은 30개이고 그중 27개에 긍정 근거가 있다. | 다른 픽스처와 렌더러 결과로 현재 CLI를 검증할 수 없다. |
 | [대조 계획](flutter-scenario-index.md) | 31개 분류에 서로 다른 ID 849개다. | [지원 검증](https://github.com/de-novo/dui/issues/2048)을 위해 적용 여부, 조합과 결과를 따로 확인해야 한다. |
 

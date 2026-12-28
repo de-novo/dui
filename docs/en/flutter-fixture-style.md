@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-fixture-style.md) | [한국어](../ko/
 
 # Flutter style samples, aliases and controls
 
+For SDK replay, check the [520 sample values](flutter-sample-values.md), [controls](flutter-sample-controls.md) and the [value types of all 2,251 aliases](flutter-alias-types.md).
+
 [Scope and counts](flutter-fixtures.md) · [Indirect matches](flutter-fixture-joins.md) · [474 paths](flutter-fixture-cases.md) · [431 follow-ups](flutter-fixture-followup.md)
 
 [dui `407ff46a8`](https://github.com/de-novo/dui/tree/407ff46a829cc8149581c5be4fab4f71f5559528) · [Flutter `3.50.4`](flutter-audit.md)

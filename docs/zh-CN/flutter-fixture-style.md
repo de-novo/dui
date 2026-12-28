@@ -2,6 +2,8 @@
 
 # Flutter 样式样本及别名对照
 
+要在 SDK 中重放，先查[520 行样本值](flutter-sample-values.md)、[对照步骤](flutter-sample-controls.md)和[全部 2,251 个别名的值类型](flutter-alias-types.md)。
+
 [范围与计数](flutter-fixtures.md) · [间接匹配](flutter-fixture-joins.md) · [474 条路径](flutter-fixture-cases.md) · [待查 431 项](flutter-fixture-followup.md)
 
 [dui `407ff46a8`](https://github.com/de-novo/dui/tree/407ff46a829cc8149581c5be4fab4f71f5559528) · [Flutter `3.50.4`](flutter-audit.md)
