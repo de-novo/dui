@@ -1,4 +1,5 @@
 // The one live layout that a resize delivery checkpoint may share between its registrations.
+import { hostObserver } from '../host/observers.mts';
 import { xpath } from '../host/paths.mts';
 import { sha256Hex } from '../host/digest.mjs';
 import { window } from '../host/sandbox.mjs';
@@ -102,7 +103,7 @@ export function deliverySize(ticket, found) {
       return null;
     }
     const targets = connectedTargets(doc);
-    const observer = new window.MutationObserver(invalidateBatch);
+    const observer = hostObserver(window, invalidateBatch);
     observer.observe(doc, { subtree: true, childList: true, attributes: true, characterData: true });
     batch = {
       targets, observer, revision: scrollStyleRevision, url: window.location.href,

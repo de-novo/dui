@@ -1,4 +1,5 @@
 // Classic scripts of the document, inline and external.
+import { hostObserver } from '../host/observers.mts';
 import { lstatSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -130,7 +131,7 @@ function insertModuleScript(script) {
   runInsertedScript(script, () => runInsertedModule(script));
 }
 export function installScriptObserver() {
-  const scriptObserver = new window.MutationObserver((records) => {
+  const scriptObserver = hostObserver(window, (records) => {
     const added = [];
     for (const record of records) {
       for (const node of record.addedNodes) {

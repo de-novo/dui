@@ -20,6 +20,7 @@ import { bindParameters } from './parameters.mts';
 import { bindRangeInput } from './range-input.mts';
 import { installFormData } from './form-data.mts';
 import { installReflection } from './reflection.mts';
+import { bindObserverRealm } from './observers.mts';
 import { discardFrameWorkers, installDedicatedWorkers } from '../dedicated/worker.mts';
 import { attachBlobFrame, disposeBlobURLs, installBlobURLs } from '../network/blob-urls.mts';
 import { installPlatformNames } from './platform-names.mjs';
@@ -71,6 +72,7 @@ function installElementAdditions(frame) {
 }
 
 function prepareFrame(frame) {
+  bindObserverRealm(frame);
   installIntersectionObserver(frame);
   bindParameters(frame);
   installTimers(frame, timerCode(frame));

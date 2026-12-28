@@ -174,6 +174,7 @@ export interface Rules {
   dui_multipart_len(header: boolean): number;
   dui_multipart_reset(): void;
   dui_numbers(): number;
+  dui_observer(op: number, a: number, b: number, present: number, flags: number): number;
   dui_opacity(length: number, time: number, previous: number): number;
   dui_params(state: number, fact: number, length: number): number;
   dui_parse(length: number): number;

@@ -1,4 +1,5 @@
 // When one live layout may answer more than one read.
+import { hostObserver } from '../host/observers.mts';
 import { isElement, isText } from '../host/node-type.mts';
 import { spaceSeparatedTokens } from '../dom/token-lists.mjs';
 import { window } from '../host/sandbox.mjs';
@@ -22,7 +23,7 @@ export function clearSweepLayout() {
 export const liveIntersections = { snapshots: 0, shared: 0, attemptLimit: 0, layoutLimit: 0 };
 export function saveSweepLayout(doc, digest, limited) {
   if (!checkingSweep) return;
-  const observer = new window.MutationObserver(clearSweepLayout);
+  const observer = hostObserver(window, clearSweepLayout);
   observer.observe(doc, { attributes: true, childList: true, subtree: true, characterData: true });
   sweepBatch = { observer, digest, limited, revision: scrollStyleRevision,
     url: window.location.href, x: viewportScroll.x, y: viewportScroll.y };
@@ -219,7 +220,7 @@ export function saveEquivalentLayout(doc, digest, reply) {
     url: window.location.href,
     observer: null,
   };
-  state.observer = new window.MutationObserver((records) => {
+  state.observer = hostObserver(window, (records) => {
     if (equivalentLayout !== state) return;
     if (!processEquivalentRecords(state, records)) clearEquivalentLayout();
   });
@@ -272,7 +273,7 @@ export function saveSiblingLayout(doc, parent, boxes) {
   const batch = {
     parent, elements: new WeakSet(parent.children), boxes, revision: scrollStyleRevision,
     url: window.location.href, x: viewportScroll.x, y: viewportScroll.y,
-    observer: new window.MutationObserver(clear),
+    observer: hostObserver(window, clear),
   };
   batch.observer.observe(doc, { attributes: true, childList: true, subtree: true, characterData: true });
   siblingBatch = batch;

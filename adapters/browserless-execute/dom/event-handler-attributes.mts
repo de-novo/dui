@@ -1,6 +1,7 @@
 // Compile the application's inline JavaScript in its own document context.
 // Rust selects the owner of each slot. Native slots also own removals.
 import path from "node:path";
+import { hostObserver } from "../host/observers.mts";
 import vm from "node:vm";
 import { recordThrown } from "../host/errors.mjs";
 import { isElement } from "../host/node-type.mts";
@@ -74,7 +75,7 @@ export function installEventHandlerAttributes() {
     if (isElement(this) && event?.type) update(this, `on${event.type}`, false);
     return dispatchEvent.call(this, event);
   };
-  const observer = new window.MutationObserver((records) => {
+  const observer = hostObserver(window, (records) => {
     for (const record of records) {
       for (const node of record.addedNodes) {
         if (!isElement(node)) continue;

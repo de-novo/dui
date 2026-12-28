@@ -23,6 +23,8 @@ pub mod image;
 pub mod intersection;
 #[path = "../../../adapters/browserless-execute/rules/messages.rs"]
 pub mod messages;
+#[path = "../../../adapters/browserless-execute/rules/observers.rs"]
+pub mod observers;
 #[path = "../../../adapters/browserless-execute/rules/params.rs"]
 pub mod params;
 #[path = "../../../adapters/browserless-execute/rules/protocol.rs"]
@@ -102,6 +104,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "messages": codes(messages::CODES),
         "blobs": codes(blob_urls::CODES),
         "requestMembers": blob_urls::request::FIELDS,
+        "observers": codes(observers::CODES),
     });
     let generated = format!("{}\n", serde_json::to_string_pretty(&encoded)?);
     let types = bindings::bindings(source)?;

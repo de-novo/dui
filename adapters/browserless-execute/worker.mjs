@@ -6,11 +6,13 @@
 // an earlier one installed, and mutation observers are notified in the order of creation.
 // The facts about the window come first: the DOM engine keeps what it finds when it loads.
 import './style/window-facts/environment.mts';
+import './host/observer-events.mts';
 import { state } from './host/artifacts.mjs';
 import { endWithCaller } from './host/caller.mts';
 import { hostTaskBoundary } from './host/task-boundary.mjs';
 import { memoryCheckpoint } from './host/memory.mjs';
 import { reportAbsentWindowApi, window } from './host/sandbox.mjs';
+import { installObservers } from './host/observers.mts';
 import { installHostErrorHandlers, installWindowErrorHandlers } from './host/errors.mjs';
 import { installMissingAccessorProbes, installMissingBrowserApiProbes } from './host/missing-apis.mjs';
 import { installCrypto, installPlatformGlobals } from './host/platform-globals.mjs';
@@ -73,6 +75,7 @@ import { driveRouteProbe, settleDocument, settlingProgress } from './run/settle.
 import { followMode, servedMode } from './host/options.mjs';
 
 endWithCaller();
+installObservers(window);
 installEventHandlerAttributes();
 installRoutingEvidence();
 installHostErrorHandlers();

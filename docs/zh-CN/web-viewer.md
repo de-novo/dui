@@ -100,6 +100,8 @@
 
 在 390×844 和 1440×920 下比较 [Window 用例](../../crates/dui-render-browserless/tests/range_input.rs)和[展开的模型](../../crates/dui/tests/browserless_expand_cli/range_input.rs)。对照 `valueAsNumber`、有效性和表单条目检查 `data-dui-control-value` 和 `data-dui-control-value-source`。设置 `step=any` 时，脚本调用 `stepUp()` 和 `stepDown()` 会抛出 `InvalidStateError`。可信方向键和指针输入需要单独验证。
 
+[变更通知](https://dom.spec.whatwg.org/#queue-a-mutation-record) 遵循页面自身的注册。写入不满足任何目标或筛选条件时，下一个 Promise 回调的顺序不变。[Rust 规则](../../adapters/browserless-execute/rules/observers.rs) 匹配祖先，在移除子树后保留临时观察，合并对旧值的请求，并按创建顺序安排通知。宿主监视器单独记录执行过程。[CLI 示例](../../crates/dui/tests/browserless_expand_cli/observer_delivery.rs) 检查模型中的 `before/first/after/nested`。[运行时测试](../../crates/dui-render-browserless/tests/observer_order.rs) 涵盖框架、待发通知、插槽和通知期间的写入。[回调测试](../../crates/dui-render-browserless/tests/observer_order/realms.rs) 检查更改函数原型后由哪个窗口接收错误。跨窗口代理和原型被更改的不可构造回调仍有缺口。
+
 [Rust 字体规则](../../adapters/browserless-execute/rules/font.rs)按宽度、样式和字重为每个请求的字体族选择字体，再检查样本文本。`FontFaceSet.check()` 检查加载状态，不会发起请求。`load()` 返回实际对象。[CLI 示例](../../crates/dui/tests/browserless_expand_cli/font_selection.rs)在两次请求之间修改描述符并移除一个字体。宿主读取 CSS 语法并保留 DOM 对象身份。工作线程和布局共用[描述符匹配规则](../../crates/dui-core/src/font_matching.rs)和 [Unicode 范围解析器](../../crates/dui-core/src/font_unicode.rs)。省略 oblique 角度时使用 `14deg`。工作线程按[默认大小写折叠规则](https://drafts.csswg.org/css-fonts-4/#localized-name-matching)比较字体族名称，无需正规化。`Straße` 和 `STRASSE` 匹配。
 
 对于 `u+4?, U+0041`，页面读取 `U+40-4F, U+41`，执行报告保留输入写法。设置失败时保留原值。构造失败的字体不参与匹配。后续解码失败的字体仍留在集合中，对其覆盖的文本，`check()` 返回 `false`，`load()` 被拒绝。[字体匹配过程](https://drafts.csswg.org/css-font-loading/#find-the-matching-font-faces)受字体族顺序影响。请分别比较返回的对象和顺序。各参考引擎对重复字体族、倾斜样式、含非 ASCII 字符的字体族名称和构造失败的处理存在差异。WebKit 在重复运行时的顺序也有差异。这些差异仍待解决。

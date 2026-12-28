@@ -1,5 +1,6 @@
 // Keeps the settled document of a running local server open: the page's own update client gets
 // what the server sends, applies it, and every settled change is written as a new result.
+import { hostObserver } from "../host/observers.mts";
 import { out } from "../host/options.mjs";
 import { window } from "../host/sandbox.mjs";
 import { wallClockNow } from "../host/wall-clock.mjs";
@@ -28,7 +29,7 @@ type Write = (file: string) => Promise<void>;
 export async function followServer(progress: object, write: Write) {
   let changed = false;
   let number = 0;
-  const observer = new window.MutationObserver(() => {
+  const observer = hostObserver(window, () => {
     changed = true;
   });
   observer.observe(window.document, {

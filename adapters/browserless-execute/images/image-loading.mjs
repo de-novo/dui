@@ -1,4 +1,5 @@
 // The load state of img elements, from the request to the load event.
+import { hostObserver } from '../host/observers.mts';
 import path from 'node:path';
 import { imageResponseDecision } from '../remote-rules.mjs';
 import { assetPrefix, readArtifact, rootReal, servedContentType } from '../host/artifacts.mjs';
@@ -385,7 +386,7 @@ function trackImageWrites(target) {
   }
 }
 function observeImages(target) {
-  const observer = new target.MutationObserver((records) => {
+  const observer = hostObserver(target, (records) => {
     for (const record of records) {
       if (record.type === 'attributes' && record.target?.localName === 'img') processImage(record.target);
       for (const node of record.addedNodes ?? []) {

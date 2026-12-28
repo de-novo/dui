@@ -1,4 +1,5 @@
 // Link relations: the supported tokens, and preload and prefetch links answered from the build.
+import { hostObserver } from '../host/observers.mts';
 import { statSync } from 'node:fs';
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
 import { asciiLowercase, spaceSeparatedTokens } from '../dom/token-lists.mjs';
@@ -45,7 +46,7 @@ const SERVED_DESTINATIONS = new Set(["script", "style", "image", "font", "worker
 // Stylesheet links are not handled here: jsdom fetches them through
 // `localResourceInterceptor` and fires `load` or `error` from that fetch's outcome.
 export function installLinkResources() {
-  const resourceObserver = new window.MutationObserver((records) => {
+  const resourceObserver = hostObserver(window, (records) => {
     for (const record of records) {
       for (const node of record.addedNodes) {
         if (!isElement(node) || node.localName !== "link") continue;

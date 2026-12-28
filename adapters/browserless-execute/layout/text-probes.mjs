@@ -1,4 +1,5 @@
 // Repeated measurements of one out-of-flow text leaf, shaped in batches.
+import { hostObserver } from '../host/observers.mts';
 import { isText } from '../host/node-type.mts';
 import { sha256Hex } from '../host/digest.mjs';
 import { liveResizeEnabled } from '../host/options.mjs';
@@ -87,7 +88,7 @@ export function textRectangle(element, key, text) {
       }
       const batch = { element, key, style: element.getAttribute('style'), revision: scrollStyleRevision, url: window.location.href,
         scrollX: viewportScroll.x, scrollY: viewportScroll.y, boxes: rectangleLayouts.get(digest) };
-      batch.observer = new window.MutationObserver(() => {
+      batch.observer = hostObserver(window, () => {
         batch.observer.disconnect();
         if (textBatch === batch) textBatch = undefined;
       });

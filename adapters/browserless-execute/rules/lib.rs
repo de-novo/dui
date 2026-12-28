@@ -18,6 +18,7 @@ mod media;
 pub mod messages;
 mod month;
 mod multipart;
+pub mod observers;
 mod opacity;
 pub mod params;
 mod protocol;
