@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-registry.md) | [한국어](../ko/flutt
 
 # Flutter registry in both directions
 
+[Trace theme and style inputs on screen](flutter-bundles.md) · [Scenarios](flutter-bundle-cases.md)
+
 [Trace values missing a constructor match](flutter-origins.md)
 
 [Table guide](flutter-registry-fields.md) · [Read and write](flutter-registry-access.md) · [Field paths](flutter-registry-storage.md) · [Type changes](flutter-registry-values.md) · [Model writes](flutter-registry-writes.md) · [Comparison plan](flutter-registry-cases.md)
