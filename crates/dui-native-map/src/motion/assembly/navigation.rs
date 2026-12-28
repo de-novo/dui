@@ -28,13 +28,20 @@ pub(super) fn movement(f: &F) -> Read<F> {
             .at("resources")
             .at("@android:anim/window_move_from_decor"),
     );
-    Ok(obj([
+    let arguments = obj([
         ("fromXDelta", n(x - a)),
         ("toXDelta", n(0.)),
         ("fromYDelta", n(y - b)),
         ("toYDelta", n(0.)),
         ("duration", g.at("duration").clone()),
         ("interpolator", g.at("interpolator").clone()),
+    ]);
+    Ok(obj([
+        ("motion", text("effect")),
+        ("type", text("translate")),
+        ("arguments", arguments),
+        ("unit", text("dp")),
+        ("trigger", obj([("kind", text("change"))])),
     ]))
 }
 fn popup(f: &F) -> Read<&str> {
@@ -251,7 +258,10 @@ pub(super) fn navigation(f: &F) -> Read<F> {
     if !exists(r) {
         return Ok(F::Null);
     }
-    let mut plan = obj([("phase", text(phase))]);
+    let mut plan = obj([(
+        "trigger",
+        obj([("kind", text("presence")), ("phase", text(phase))]),
+    )]);
     if animator(r) {
         let mut rows = vec![];
         vectors::visit(r, 0., false, &mut |g, start| {
@@ -264,7 +274,8 @@ pub(super) fn navigation(f: &F) -> Read<F> {
         plan.put("effect", within(r, fills, true)?);
         // Only report an unavailable corner after evaluating the effect.
         match around(f, r) {
-            Ok(extra) => plan.put("around", extra),
+            Ok(extra) if !extra.at("tracks").items().is_empty() => plan.put("around", extra),
+            Ok(_) => (),
             Err(e) => plan.put("error", text(&e)),
         }
     }

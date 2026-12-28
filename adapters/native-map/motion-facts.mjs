@@ -27,20 +27,21 @@
 //   with `asBackground` (motion-pictures.mjs);
 // - `symbol`: an `effect` of Apple's symbols (motion-symbols.mjs);
 // - `animatedVector`: the animators of an Android animated vector run on the nodes of its vector
-//   (motion-vectors.mjs), and `animatedSelector`: an Android animated selector runs the transition
-//   between the items its view changes between (motion-selectors.mjs);
+//   (motion-assembly.mts), and `animatedSelector`: an Android animated selector runs the transition
+//   between the items its view changes between (motion-assembly.mts);
 // - `route`: the page of a Flutter page route that is pushed, or the page below it, moves by the
 //   transition its route and theme choose (motion-routes.mjs);
 // - `bodies`: physics move the element among other items (motion-bodies.mjs);
 // - `navigation`: an Android window or fragment comes or goes by its window animation style
-//   (motion-navigation.mjs), `navigationBackdrop`: the screen under the windows of a navigation
-//   (motion-navigation.mjs), `windowMove`: a shown window whose frame moves (motion-navigation.mjs),
+//   (motion-assembly.mts), `navigationBackdrop`: the screen under the windows of a navigation
+//   (motion-assembly.mts), `windowMove`: a shown window whose frame moves (motion-assembly.mts),
 //   and `windowTransition`: its views do by the transition of a side of
-//   the navigation (motion-window-transitions.mjs);
+//   the navigation (motion-assembly.mts);
 // - `sceneTransition`: the views of an Android scene root change to those of another scene
-//   (motion-window-transitions.mjs), and `popupTransition`: an Android popup comes or goes by the
-//   transition of its style (motion-window-transitions.mjs).
+//   (motion-assembly.mts), and `popupTransition`: an Android popup comes or goes by the
+//   transition of its style (motion-assembly.mts).
 // `given` has the values that the source reads from the running application (motion-given.mjs).
+import { selectorMotion, vectorMotion, navigationMotion, backdropMotion, windowMoveMotion, windowTransitionMotion, popupTransitionMotion, sceneMotion } from "./motion-assembly.mts";
 import { widgetPlan, gap, isRecord, MotionGap, motion, motionTable, own, prepare, ruleOf } from "./motion-table.mts";
 import { bodyMotion } from "./motion-bodies.mjs";
 import { withFadeCuts } from "./drawing.mts";
@@ -54,11 +55,9 @@ import { bounceMotion } from "./motion-bounce.mjs";
 import { overscrollMotion } from "./motion-overscroll.mjs";
 import { flyingBarMotion } from "./motion-flying-bars.mjs";
 import { pulledBarMotion } from "./motion-pulled-bar.mjs";
-import { alongPath, scrolled, scrollToMotion, framesAlong, layoutDelay } from "./motion-solvers.mts";
+import { alongPath, scrolled, scrollToMotion, framesAlong, layoutStart } from "./motion-solvers.mts";
 import { pictureMotion, progressMotion } from "./motion-pictures.mjs";
-import { selectorMotion } from "./motion-selectors.mjs";
 import { routeMotion } from "./motion-routes.mjs";
-import { vectorMotion } from "./motion-vectors.mjs";
 import { phaseMotion } from "./motion-phases.mjs";
 import { startedMotion } from "./motion-started.mjs";
 import { builtEffects } from "./motion-builders.mjs";
@@ -67,8 +66,6 @@ import { sparkleMotion } from "./motion-sparkles.mjs";
 import { splashMotion } from "./motion-splashes.mjs";
 import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
-import { navigationMotion, backdropMotion, windowMoveMotion } from "./motion-navigation.mjs";
-import { windowTransitionMotion, popupTransitionMotion, sceneMotion } from "./motion-window-transitions.mjs";
 import { symbolMotion } from "./motion-symbols.mjs";
 import { takenOver } from "./motion-geometry.mts";
 import { changedProperties, partTrack, tracksOf } from "./motion-tracks.mjs";
@@ -330,8 +327,9 @@ function childrenOf(set) {
 /** A child of a group with a layout animation starts its animation later by its `place`
  * (motion-solvers.mts): the controller sets the start offset of the whole animation. */
 function laidOut({ layoutAnimation, place, ...fact }) {
-  const wait = layoutDelay(fact.platform, layoutAnimation, place, fact);
-  return { ...fact, arguments: { ...fact.arguments, startOffset: wait + (fact.arguments?.startOffset ?? 0) } };
+  const startOffset = layoutStart(fact.platform, layoutAnimation, place, fact);
+  fact.arguments = { ...fact.arguments, startOffset };
+  return fact;
 }
 
 function effect(fact, options) {

@@ -1,5 +1,6 @@
 //! Run a compiled client through map and expand. Nothing in the worker knows this application.
 mod archived;
+mod cached;
 mod choices;
 mod keyboard;
 mod live;
@@ -52,6 +53,10 @@ impl App {
         assert!(compile.status.success(), "{compile:?}");
         let mapped = Command::new(env!("CARGO_BIN_EXE_dui"))
             .env("HOME", root.path())
+            .env(
+                "DUI_REMOTE_CACHE",
+                root.path().join(".dui/cache/remote-resources/v1"),
+            )
             .args(["--offline", "map"])
             .arg(&project)
             .output()
@@ -73,6 +78,10 @@ impl App {
         fs::write(&given, inputs.to_string()).expect("inputs");
         let output = Command::new(env!("CARGO_BIN_EXE_dui"))
             .env("HOME", self.root.path())
+            .env(
+                "DUI_REMOTE_CACHE",
+                self.root.path().join(".dui/cache/remote-resources/v1"),
+            )
             .args(["--offline", "expand"])
             .arg(&self.model)
             .args([
@@ -123,6 +132,10 @@ impl App {
         fs::write(&given, inputs.to_string()).expect("inputs");
         let output = Command::new(env!("CARGO_BIN_EXE_dui"))
             .env("HOME", self.root.path())
+            .env(
+                "DUI_REMOTE_CACHE",
+                self.root.path().join(".dui/cache/remote-resources/v1"),
+            )
             .args(["--offline", "expand"])
             .arg(&self.model)
             .args([
@@ -161,6 +174,10 @@ impl App {
         let root = self.root.path();
         let output = Command::new(env!("CARGO_BIN_EXE_dui"))
             .env("HOME", root)
+            .env(
+                "DUI_REMOTE_CACHE",
+                root.join(".dui/cache/remote-resources/v1"),
+            )
             .args(["--offline", "expand"])
             .arg(&self.model)
             .args([

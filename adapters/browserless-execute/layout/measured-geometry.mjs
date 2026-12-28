@@ -185,7 +185,7 @@ function prewriteLookup(element, api, found) {
     setCapturingReadTime(false);
   }
 }
-function rectangleLookup(element, api) {
+export function rectangleLookup(element, api) {
   const previousLookup = layoutMeasurements.lookups[priorLookupIndex];
   const found = measurementBoxFor(element, false, api);
   if (found.disconnected) return found;
@@ -205,7 +205,7 @@ function rectangleLookup(element, api) {
 function measuredRect(element, api) {
   return measuredRectFrom(element, api, rectangleLookup(element, api));
 }
-function measuredRectFrom(element, api, found) {
+export function measuredRectFrom(element, api, found) {
   if (found.box?.hidden) {
     // No associated box. Chrome reports an empty rectangle at the origin.
     const rect = rectObject(0, 0, 0, 0);
@@ -217,7 +217,7 @@ function measuredRectFrom(element, api, found) {
   const box = !offset || (useVisual && found.box.visualStatus === 'unresolved') ? null : found.box;
   if (!box) {
     recordMeasurementRead(element, api, { ...found, box });
-    noteNonFiniteLayoutAnswer(element, api);
+    if (!found.probe) noteNonFiniteLayoutAnswer(element, api);
     const size = found.rectSize;
     if (size && !found.box && api === 'getBoundingClientRect' && !transformNeedsVisualRect(element) &&
         [size.width, size.height].every(value => Number.isFinite(value) && value >= 0)) {

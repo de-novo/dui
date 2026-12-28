@@ -21,7 +21,9 @@ use super::{
     worker_settings::{add_document_resources, bind_document, select_environment},
 };
 use crate::{
-    remote_resources::{RemoteDocumentResources, read_document_resources},
+    remote_resources::{
+        CacheReads, RemoteDocumentResources, read_cached_document, read_document_resources,
+    },
     source_inputs::ASKS_FOR_SAMPLE,
 };
 use dui_core::source_model::{self as sm, SourceModel};
@@ -34,6 +36,7 @@ use std::{
 
 pub(super) struct ExecutionPlan {
     pub(super) context: ProbeContext,
+    pub(super) cache_reads: CacheReads,
     /// The caller's options with the route this plan selected.
     pub(super) options: ExecuteOptions,
     pub(super) selected_state: String,
@@ -106,6 +109,7 @@ pub(super) fn plan_screen(
         || routed.execution.get(ASKS_FOR_SAMPLE) == Some(&Value::Bool(true));
     Ok(ExecutionPlan {
         context,
+        cache_reads: input.cache_reads,
         options: routed.options,
         selected_state,
         state_url: routed.state_url,
@@ -202,6 +206,7 @@ struct ServerDocument {
 
 struct WorkerInput {
     state: Value,
+    cache_reads: CacheReads,
     provenance: &'static str,
     color_scheme: sm::ColorScheme,
     remote: RemoteDocumentResources,
@@ -396,8 +401,16 @@ impl<'r> RoutedRequest<'r> {
         // Remote stylesheets the initial document loads are read here, in the shell, before the
         // confined executor runs (#935). Their bodies are executor input, so they are part of
         // the worker state and therefore of the executed-expansion cache key.
-        let remote = if asset_prefix.is_some() || self.options.exploration.is_some() {
+        let mut cache_reads = CacheReads::default();
+        let remote = if asset_prefix.is_some() {
             RemoteDocumentResources::default()
+        } else if self.options.exploration.is_some() {
+            read_cached_document(
+                &opened.document.html,
+                &opened.document.artifact,
+                &opened.entry.base_url,
+                &mut cache_reads,
+            )
         } else {
             read_document_resources(
                 &opened.document.html,
@@ -408,6 +421,7 @@ impl<'r> RoutedRequest<'r> {
         add_document_resources(&mut state, &remote, self.options.language.as_deref());
         Ok(WorkerInput {
             state,
+            cache_reads,
             provenance,
             color_scheme,
             remote,

@@ -385,6 +385,7 @@ impl<'a> ServedDocument<'a> {
         let served = ServedFacts::of(&run.output);
         let preparation = ExecutionPreparation {
             dependencies: Default::default(),
+            cache_reads: Default::default(),
             evidence: run.output.get("metrics").cloned(),
             failure: None,
             expanded: expanded.map(|expanded| PreparedExpansion::Expanded(Box::new(expanded))),
@@ -469,6 +470,7 @@ fn refused<'a>(
 ) -> ServedStep<'a> {
     let preparation = ExecutionPreparation {
         dependencies: Default::default(),
+        cache_reads: Default::default(),
         model: Cow::Borrowed(model),
         evidence,
         failure: Some(reason),

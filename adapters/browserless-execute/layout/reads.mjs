@@ -75,7 +75,7 @@ export function rectMeasurementAnswer(rect) {
 }
 
 export function sampleMeasurementRead(element, api, found, answer) {
-  if (!found.box) {
+  if (!found.box && !found.probe) {
     const prior = unresolvedMeasurementElements.get(element) ?? [];
     if (!prior.includes(api)) prior.push(api);
     unresolvedMeasurementElements.set(element, prior);

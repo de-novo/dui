@@ -99,6 +99,7 @@ fn prepare<'a>(
 ) -> Result<ExecutionPreparation<'a>, (u8, Value)> {
     let unexecuted = |failure: Option<String>, evidence: Option<Value>| ExecutionPreparation {
         dependencies: Default::default(),
+        cache_reads: Default::default(),
         model: Cow::Borrowed(model),
         evidence,
         failure,
@@ -245,6 +246,7 @@ fn prepare_executed<'a>(
     }
     Ok(ExecutionPreparation {
         dependencies,
+        cache_reads: plan.cache_reads,
         model: Cow::Owned(run.model),
         evidence: run.output.get("metrics").cloned(),
         failure: None,
@@ -270,6 +272,7 @@ fn cached_preparation<'a>(
     )?;
     Ok(ExecutionPreparation {
         dependencies,
+        cache_reads: plan.cache_reads.clone(),
         model: Cow::Borrowed(model),
         evidence: entry.execution_output.get("metrics").cloned(),
         failure: None,

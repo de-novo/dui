@@ -107,6 +107,20 @@ jq '.executedDocument.replay.steps[-1]' "$run/recovered.json"
 
 CLI 重新执行构建，核对模型和输入摘要、选定路径读取的文件、环境及每一步后才替换输出。样本变化或构建脚本中仅有空白变化都会使路径失效。图中包含输入摘要。即使只分享图，也应使用合成数据。
 
+<a id="cached-replay"></a>
+
+### 用缓存的样式表重放路径
+
+即使 DOM 不变，链接的样式表也能移动控件。探索和恢复时，外壳会从已有的资源缓存中查找初始文档的外部样式表、导入的样式表和字体源。URL、MIME、请求模式、完整性检查和字节限制与离线执行一致。它不会发送请求来填充缓存。显式资源前缀沿用本地解析规则。
+
+缓存命中、响应被拒和响应缺失是不同的输入。响应字节或标头发生变化，或先前缺失的导入变得可用时，保存的路径就会失效。图中保存合并后的摘要。实时会话在内部保留查找键以复查保存的路径。无法确定导入规则的位置时，层叠仍未解析。探测控件时无法确认几何信息，指针访问状态就保持未知。应用自身读取了未经证实的矩形时，模型还会记录 `layout-read-unknown`。
+
+[CLI 回归测试](../../crates/dui/tests/browserless_expand_cli/exploration/cached.rs)为[构建入口](../../fixtures/state-replay/cached.html)准备隔离缓存。在 390×844 和 1440×920 下检查 128×48 的按钮，并将恢复的模型和布局框与全新执行结果对比。[#2309](https://github.com/de-novo/dui/issues/2309) 跟踪这一边界。
+
+```sh
+cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
+```
+
 <a id="replay-cases"></a>
 
 ## 8. 回放案例和证据
@@ -116,6 +130,7 @@ CLI 重新执行构建，核对模型和输入摘要、选定路径读取的文�
 | ID | 会话 | 预期输出 |
 | --- | --- | --- |
 | `focus` | guest | `Ready`，搜索框已聚焦 |
+| `cached` | guest | `Focused`，从缓存样式计算的控件尺寸 |
 | `edit` | guest | `Ready`，值已改变 |
 | `disabled` | guest | `disabled` → `focus query` |
 | `armed` | sample | `Ready`，标记未变 |
