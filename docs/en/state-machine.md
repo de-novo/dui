@@ -78,8 +78,8 @@ To archive this plan with the build, put `{"sourceInputs":"outage.json"}` in `du
 
 `--explore` writes a version 1 graph to `--out`. Each path preserves its checked replay in `trace.replay` when present. `trace.pages` starts with the initial observation and adds one per dispatched action. Configuration IDs pair a replay with a visit number. Step and page references are relative to that trace. Markup equality never merges visits. Source slots and branch arms stay candidates with pointers into the original model. Each configuration’s `regions` records the observed control modes and focus together. For example, an enabled text field can be editable or read-only. The focus path stays unknown if none of the recorded controls has focus. The graph does not infer application guards, effects, hierarchy or parallelism from DOM nesting.
 
-- Discovery records up to 128 native controls with unique IDs in document order. It considers buttons and editable text controls including textareas. Hidden or inert subtrees are skipped. Unsupported, ambiguous or excess controls count as omissions. CSS visibility, shadow trees, and child frames remain unverified.
-- The explorer tries buttons, then text field focus or editing, then button focus in document order within each group. Generated edits use the synthetic text `sample`. The graph records a reference to the sample. Each sibling starts in a fresh worker and must reproduce every preceding observation. A second execution must also match.
+- Discovery records up to 128 native controls with unique IDs in document order. It considers buttons, editable text including textareas, checkboxes, radio buttons and selects. Hidden or inert subtrees are skipped. Unsupported, ambiguous or excess controls count as omissions. CSS visibility, shadow trees, and child frames remain unverified.
+- The explorer tries buttons and choices, then text field focus or editing, then focus on the other controls in document order within each group. Generated edits use the synthetic text `sample`. The graph records a reference to the sample. Each sibling starts in a fresh worker and must reproduce every preceding observation. A second execution must also match.
 - `--explore-depth` defaults to 4 additional steps, up to 16. `--explore-runs` defaults to 12 attempts including the initial plan, up to 64. The search permits 16 total steps per path, 256 planned steps across attempts including prefixes, 30 seconds and 8 MiB of retained serialized traces. Worker time and memory limits still apply. The CLI summary reports elapsed time and worker measurements separately.
 - `gaps` records blocked steps and their untouched suffixes. `unvisited` lists choices skipped by the policy or a limit. `unresolved` lists pending responses and omitted controls. `failed` lists failed attempts and divergent repeats. At the search deadline, an interrupted attempt is `failed` and each queued choice is `unvisited`. Both carry `time-limit`. The report contains no raw request URLs or response bodies. `httpStatus` is included when observed. Ledger references are local to that execution.
 - The search checks the model, archive snapshot, selected inputs and files consumed across all paths before replacing the report. Remap when the source model changes. Use §10 to follow the same archive and build. [#1931](https://github.com/de-novo/dui/issues/1931) tracks viewer publication.
@@ -99,7 +99,7 @@ The CLI reruns the build and checks the model and input digests, the files consu
 
 ## 8. Replay cases and evidence
 
-The [case file](../../fixtures/state-replay/cases.json) selects action indices from the [example](../../fixtures/state-replay/inputs.json). The [Rust matrix](../../rules/support-matrix.v1.json) indexes `web.catalog.<id>.<width>x<height>` under `replayCases` with the fixture digest, reference revision and [regression](../../crates/dui/tests/browserless_expand_cli/exploration.rs). Run `npm run support:matrix -- --check` and the test in §6. The 13 cases at 390×844 and 1440×920 give 26 expectations. None establishes Web qualification.
+The [case file](../../fixtures/state-replay/cases.json) selects action indices from the [example](../../fixtures/state-replay/inputs.json). The [Rust matrix](../../rules/support-matrix.v1.json) indexes `web.catalog.<id>.<width>x<height>` under `replayCases` with the fixture digest, reference revision and [regression](../../crates/dui/tests/browserless_expand_cli/exploration.rs). Run `npm run support:matrix -- --check` and the test in §6. The 14 cases at 390×844 and 1440×920 give 28 expectations. None establishes Web qualification.
 
 | ID | Session | Expected output |
 | --- | --- | --- |
@@ -116,6 +116,7 @@ The [case file](../../fixtures/state-replay/cases.json) selects action indices f
 | `retry` | sample | `Recovered`, 200 |
 | `live` | guest | `r1` → `Guest` |
 | `refresh` | guest | `r1` → `Details` → `Blue` |
+| `choices` | guest | `accept express plus green` |
 
 The [built sheet](../../fixtures/state-replay/catalog.built.css) exercises asymmetric corners, inherited text, clipping and disabled controls. `caret-animation: manual` stays in `unmodeledStyle`. The [style matrix](support-matrix.md) counts style evidence separately. Root font size, button text metrics, trusted input, complete interaction coverage and other platforms remain unverified.
 
@@ -165,3 +166,30 @@ mv "$app/details.new" "$app/details.js"
 The first line with `"status":"ok"` reports 3 executed paths. The next reports `refresh.executedPaths` of 1 and `refresh.reusedPaths` of 2. The entry and the summary path still match. Editing `refresh.js` invalidates all 3. Counts of unvisited choices are separate. Use §7 to restore `r1` from the latest graph. Stop the follower with Ctrl+C.
 
 The follower checks once per second after each pass. It checks the model, archive, selected inputs, environment and the files or served responses read along each prefix. Reuse stays in one process. Missing proof or more than 8 MiB of dependency evidence forces fresh work. A failed path, stale result or interrupted run leaves the previous file in place. A `waiting` line reports the problem. Changes to known local inputs can cancel a worker. The final checks include server answers before replacement. The [regression](../../crates/dui/tests/browserless_expand_cli/exploration/live/refresh.rs) compares complete graphs and restored models at 390×844 and 1440×920. This measures CLI publication. [#1931](https://github.com/de-novo/dui/issues/1931) tracks the final painted frame.
+
+<a id="native-choices"></a>
+
+## 11. Native choices
+
+After §6, build the [choice client](../../fixtures/state-replay/choices.ts) and use the [ordered plan](../../fixtures/state-replay/choices.json).
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/choices.html "$app/index.html"
+cp fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/choices.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/choices.json \
+  --explore --explore-runs 1 --out "$run/choices-graph.json"
+jq '.replays[0].trace.replay.steps[5], .transitions[5]' "$run/choices-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/choices.json \
+  --replay "$run/choices-graph.json" --replay-id r0 --out "$run/choices-model.json"
+```
+
+The plan accepts delivery, selects express twice, selects Plus twice, adds Green, removes Red and applies. The result is `accept express plus green`. The sixth step changes the active selection and the available action from `select tags green` to `deselect tags green`. The markup stays the same. A repeated click on the chosen radio still fires `click`. Repeating a selection with no change fires no `input` or `change`.
+
+Use `click` for checkboxes and radios. `select` sets one option in a single or multiple select. `deselect` clears one option only in a multiple select. Supply the select’s `targetId` and the option’s `optionId`. The worker resolves both again and checks ownership and disabled ancestors. A change dispatches `input` then `change`. The page observation covers up to 128 options across the controls. Missing, repeated, hidden, inert or excess option IDs count toward `omitted`. Disabled choices remain in the evidence. CSS hit testing and trusted input are separate checks.
+
+The [CLI regression](../../crates/dui/tests/browserless_expand_cli/exploration/choices.rs) checks discovery, restored paths and the [expected event sequence](../../fixtures/state-replay/choices-expected.json) at both sizes. To compare the compiled client independently on Linux, run `cargo test --locked -p dui --bin dui chromium::replay_reference::native_choices -- --ignored --nocapture`. Only the explicit reference test launches Chromium.

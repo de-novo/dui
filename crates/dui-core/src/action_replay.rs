@@ -1,6 +1,8 @@
 //! Ordered actions supplied with an execution. Values live only in the input.
 //! The model records references and the outcomes observed after each action.
 
+mod selection;
+pub use selection::{ChoiceChange, ChoiceOption, ChoiceState, MAX_OPTIONS};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -21,6 +23,8 @@ pub enum ActionKind {
     Focus,
     Input,
     Click,
+    Select,
+    Deselect,
 }
 
 // An optional key can be omitted. A supplied key must carry its declared
@@ -36,6 +40,12 @@ fn present<'de, T: Deserialize<'de>, D: serde::Deserializer<'de>>(
 struct Action {
     kind: ActionKind,
     target_id: String,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    option_id: Option<String>,
     #[serde(
         default,
         deserialize_with = "present",
@@ -73,6 +83,9 @@ impl ReplayPlan {
             if !label(&step.target_id) {
                 return Err("replay requires a literal target id");
             }
+            if !valid_option(step.kind, step.option_id.as_deref()) {
+                return Err("select requires a literal option id and only select accepts one");
+            }
             match step.kind {
                 ActionKind::Input => {
                     if !step.sample_id.as_deref().is_some_and(label)
@@ -84,7 +97,10 @@ impl ReplayPlan {
                         return Err("input requires a sample id and at most 512 UTF-16 units");
                     }
                 }
-                ActionKind::Focus | ActionKind::Click => {
+                ActionKind::Focus
+                | ActionKind::Click
+                | ActionKind::Select
+                | ActionKind::Deselect => {
                     if step.sample_id.is_some() || step.value.is_some() {
                         return Err("only input accepts a sample");
                     }
@@ -109,8 +125,8 @@ impl ReplayPlan {
         let mut steps = Vec::with_capacity(self.steps.len());
         let mut stopped = false;
         for (index, action) in self.steps.iter().enumerate() {
-            let (outcome, effects) = match (stopped, facts.get(index)) {
-                (true, None) => (ActionOutcome::Unvisited, None),
+            let (outcome, effects, selection) = match (stopped, facts.get(index)) {
+                (true, None) => (ActionOutcome::Unvisited, None, None),
                 (true, Some(_)) => return Err("observation after replay stopped"),
                 (false, None) => return Err("incomplete replay observations"),
                 (false, Some(fact)) => {
@@ -133,13 +149,15 @@ impl ReplayPlan {
                         HostResult::Ambiguous => ActionOutcome::Ambiguous,
                         HostResult::Unsupported => ActionOutcome::Unsupported,
                     };
-                    (outcome, fact.effects)
+                    (outcome, fact.effects, fact.selection)
                 }
             };
             stopped = outcome.stops();
             steps.push(ReplayStep {
                 kind: action.kind,
                 target_id: action.target_id.clone(),
+                option_id: action.option_id.clone(),
+                selection,
                 sample_id: action.sample_id.clone(),
                 outcome,
                 effects,
@@ -152,6 +170,13 @@ impl ReplayPlan {
         };
         trace.validate()?;
         Ok(trace)
+    }
+}
+
+fn valid_option(kind: ActionKind, id: Option<&str>) -> bool {
+    match kind {
+        ActionKind::Select | ActionKind::Deselect => id.is_some_and(label),
+        ActionKind::Input | ActionKind::Focus | ActionKind::Click => id.is_none(),
     }
 }
 
@@ -181,6 +206,8 @@ struct HostFact {
     result: HostResult,
     #[serde(default, deserialize_with = "present")]
     effects: Option<ActionEffects>,
+    #[serde(default, deserialize_with = "present")]
+    selection: Option<ChoiceChange>,
 }
 
 /// The observed differences are scoped to these reads in the live document.
@@ -231,6 +258,18 @@ pub struct ReplayStep {
         deserialize_with = "present",
         skip_serializing_if = "Option::is_none"
     )]
+    pub option_id: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub selection: Option<ChoiceChange>,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub sample_id: Option<String>,
     pub outcome: ActionOutcome,
     #[serde(
@@ -260,9 +299,13 @@ impl ReplayEvidence {
         let mut stopped = false;
         for step in &self.steps {
             if !label(&step.target_id)
+                || !valid_option(step.kind, step.option_id.as_deref())
                 || match step.kind {
                     ActionKind::Input => !step.sample_id.as_deref().is_some_and(label),
-                    ActionKind::Focus | ActionKind::Click => step.sample_id.is_some(),
+                    ActionKind::Focus
+                    | ActionKind::Click
+                    | ActionKind::Select
+                    | ActionKind::Deselect => step.sample_id.is_some(),
                 }
             {
                 return Err("invalid action or sample reference");
@@ -280,6 +323,21 @@ impl ReplayEvidence {
                 | ActionOutcome::Unsupported
                 | ActionOutcome::Unvisited => step.effects.is_none(),
             };
+            if step.selection.as_ref().is_some_and(|c| {
+                step.effects.is_none() || !c.valid(&step.target_id, step.option_id.as_deref())
+            }) || matches!(step.kind, ActionKind::Select | ActionKind::Deselect)
+                && step.effects.is_some()
+                && step.selection.is_none()
+            {
+                return Err("inconsistent native choice observation");
+            }
+            if step.kind == ActionKind::Deselect
+                && step.selection.as_ref().is_some_and(|s| {
+                    !matches!(s.before, ChoiceState::Select { multiple: true, .. })
+                })
+            {
+                return Err("deselect requires a multiple select");
+            }
             if !valid {
                 return Err("inconsistent replay outcome");
             }

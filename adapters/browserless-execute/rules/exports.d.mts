@@ -206,6 +206,16 @@ export interface Rules {
     text_control: boolean,
     read_only: boolean,
   ): number;
+  dui_replay_select(
+    request: number,
+    select: boolean,
+    matches: number,
+    owned: boolean,
+    available: boolean,
+    disabled: boolean,
+    multiple: boolean,
+    selected: boolean,
+  ): number;
   dui_replay_stops(action: number): number;
   dui_replay_text_control(): number;
   dui_request_member(index: number): number;

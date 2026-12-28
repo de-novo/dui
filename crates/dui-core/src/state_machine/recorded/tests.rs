@@ -1,5 +1,6 @@
 use super::*;
 use crate::action_replay::{ActionEffects, ReplayEvidence, ReplayStep};
+use serde_json::json;
 
 fn sample() -> Trace {
     let mut page = Facts {
@@ -7,6 +8,7 @@ fn sample() -> Trace {
         time_ms: 12,
         omitted_controls: 0,
         controls: vec![Control {
+            selection: None,
             target_id: "note".into(),
             kind: ControlKind::Text,
             focused: true,
@@ -23,6 +25,8 @@ fn sample() -> Trace {
     let first = page.clone();
     page.requests.clear();
     let step = ReplayStep {
+        selection: None,
+        option_id: None,
         kind: ActionKind::Focus,
         target_id: "note".into(),
         sample_id: None,
@@ -52,6 +56,7 @@ fn simultaneous_selections_reference_the_same_observation() {
     step.outcome = ActionOutcome::Changed;
     step.effects.as_mut().expect("dispatched").focus = true;
     trace.pages[1].controls.push(Control {
+        selection: None,
         target_id: "submit".into(),
         kind: ControlKind::Button,
         focused: false,
@@ -120,4 +125,41 @@ fn ambiguous_controls_and_invalid_request_references_do_not_reach_the_graph() {
     assert!(trace.validate().is_err());
     trace.pages[0].requests[0].ledger_index = None;
     assert!(trace.validate().is_ok());
+}
+
+#[test]
+fn an_option_is_part_of_the_path_and_selection_must_match_the_visit() {
+    let choice = |selected: bool| {
+        json!({"kind":"select","multiple":true,"omitted":0,
+        "options":[{"targetId":"red","disabled":false,"selected":selected}]})
+    };
+    let page = |selected| {
+        json!({"markupSha256":"c".repeat(64),"timeMs":0,"requests":[],"omittedControls":0,
+        "controls":[{"targetId":"tags","kind":"choice","disabled":false,"focused":false,"readOnly":false,
+            "selection":choice(selected)}]})
+    };
+    let mut trace: Trace = serde_json::from_value(json!({
+        "replay":{"id":"test","initialState":"start","steps":[{
+            "kind":"select","targetId":"tags","optionId":"red","outcome":"changed",
+            "effects":{"markup":false,"control":true,"focus":false,"requests":false},
+            "selection":{"before":choice(false),"after":choice(true)}
+        }]},
+        "pages":[page(false),page(true)]
+    }))
+    .expect("trace");
+    trace.validate().expect("checked");
+    let parent = Trace {
+        replay: None,
+        pages: vec![trace.pages[0].clone()],
+    };
+    let mut action = Action::from(&trace.steps()[0]);
+    assert!(trace.extends(&parent, &action));
+    action.option_id = Some("blue".into());
+    assert!(!trace.extends(&parent, &action));
+    assert_eq!(
+        choices(&trace.pages[1])[0].action.kind,
+        ActionKind::Deselect
+    );
+    trace.pages[1] = trace.pages[0].clone();
+    assert!(trace.validate().is_err());
 }

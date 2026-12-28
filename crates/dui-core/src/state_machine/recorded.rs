@@ -2,7 +2,7 @@
 //! This layer makes no inference about guards, effects or equivalence.
 use super::{Gap, Input, Observation, Replay, Selection, Step};
 mod trace;
-use crate::action_replay::{ActionKind, ActionOutcome};
+use crate::action_replay::{ActionKind, ActionOutcome, ChoiceState};
 use std::collections::BTreeMap;
 pub use trace::{
     Action, Control, ControlKind, MAX_CONTROLS, MAX_REQUESTS, Observation as Facts, Request,
@@ -14,7 +14,7 @@ pub struct Choice {
     pub blocked: Option<&'static str>,
 }
 
-/// Stable order: activate buttons, focus or edit text, then try button focus.
+/// Stable order: activate buttons and choices, focus or edit text, then try focus.
 /// Repeating an operation is meaningful even when the preceding markup did not change.
 pub fn choices(facts: &Facts) -> Vec<Choice> {
     let mut buttons = Vec::new();
@@ -32,6 +32,7 @@ pub fn choices(facts: &Facts) -> Vec<Choice> {
             Choice {
                 action: Action {
                     kind,
+                    option_id: None,
                     target_id: control.target_id.clone(),
                 },
                 blocked,
@@ -40,6 +41,33 @@ pub fn choices(facts: &Facts) -> Vec<Choice> {
         match control.kind {
             ControlKind::Button => {
                 buttons.push(choice(ActionKind::Click));
+                if !control.focused {
+                    focus.push(choice(ActionKind::Focus));
+                }
+            }
+            ControlKind::Choice => {
+                match &control.selection {
+                    Some(ChoiceState::Checkbox { .. } | ChoiceState::Radio { .. }) => {
+                        buttons.push(choice(ActionKind::Click))
+                    }
+                    Some(ChoiceState::Select {
+                        multiple, options, ..
+                    }) => {
+                        for option in options {
+                            let mut next = choice(if *multiple && option.selected {
+                                ActionKind::Deselect
+                            } else {
+                                ActionKind::Select
+                            });
+                            next.action.option_id = Some(option.target_id.clone());
+                            if option.disabled && next.blocked.is_none() {
+                                next.blocked = Some("disabled-option");
+                            }
+                            buttons.push(next);
+                        }
+                    }
+                    None => continue,
+                }
                 if !control.focused {
                     focus.push(choice(ActionKind::Focus));
                 }
@@ -61,6 +89,18 @@ fn label(action: &Action) -> String {
         ActionKind::Click => "click",
         ActionKind::Focus => "focus",
         ActionKind::Input => "input",
+        ActionKind::Select | ActionKind::Deselect => {
+            return format!(
+                "{} {} {}",
+                if action.kind == ActionKind::Select {
+                    "select"
+                } else {
+                    "deselect"
+                },
+                action.target_id,
+                action.option_id.as_deref().unwrap_or_default()
+            );
+        }
     };
     format!("{kind} {}", action.target_id)
 }
@@ -77,6 +117,15 @@ fn selections(facts: &Facts, origin: &str) -> Vec<Selection> {
         let kind = match control.kind {
             ControlKind::Button => "button",
             ControlKind::Text => "text",
+            ControlKind::Choice => match &control.selection {
+                Some(ChoiceState::Checkbox { .. }) => "checkbox",
+                Some(ChoiceState::Radio { .. }) => "radio",
+                Some(ChoiceState::Select { multiple: true, .. }) => "multiple",
+                Some(ChoiceState::Select {
+                    multiple: false, ..
+                }) => "select",
+                None => continue,
+            },
         };
         let mut path = vec![kind.into()];
         if control.disabled {
@@ -93,6 +142,43 @@ fn selections(facts: &Facts, origin: &str) -> Vec<Selection> {
                     .into(),
                 );
             }
+        }
+        match &control.selection {
+            Some(ChoiceState::Checkbox { checked, .. } | ChoiceState::Radio { checked }) => {
+                path.push(if *checked { "checked" } else { "unchecked" }.into());
+                if matches!(
+                    control.selection,
+                    Some(ChoiceState::Checkbox {
+                        indeterminate: true,
+                        ..
+                    })
+                ) {
+                    path.push("indeterminate".into());
+                }
+            }
+            Some(ChoiceState::Select { options, .. }) => {
+                for (n, option) in options.iter().enumerate() {
+                    regions.push(Selection {
+                        region: format!("option {} {}", control.target_id, option.target_id),
+                        active_path: Some(vec![
+                            if option.disabled {
+                                "disabled"
+                            } else {
+                                "enabled"
+                            }
+                            .into(),
+                            if option.selected {
+                                "selected"
+                            } else {
+                                "unselected"
+                            }
+                            .into(),
+                        ]),
+                        origin: format!("{origin}/controls/{index}/selection/options/{n}"),
+                    });
+                }
+            }
+            None => {}
         }
         regions.push(Selection {
             region: format!("control {}", control.target_id),

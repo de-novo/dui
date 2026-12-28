@@ -18,6 +18,8 @@ mod network;
 mod observation;
 mod overlays;
 mod render_back;
+#[cfg(test)]
+mod replay_reference;
 mod request_policy;
 mod responses;
 mod settling;

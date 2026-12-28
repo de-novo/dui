@@ -8,15 +8,22 @@ import { beginReplayStep, observeReplayTime } from "../report/replay-time.mts";
 import { noteStyleInputChange } from "../time/clock.mjs";
 import { settleAgain } from "../time/time-states.mjs";
 import { dom, putUnits, rules } from "../worker-rules.mts";
-import { pageReader } from "./replay-observations.mts";
+import { choiceReader, optionDisabled, pageReader } from "./replay-observations.mts";
 import { settleDocument } from "./settle.mjs";
 
 type Command = { targetId: string } & (
   | { kind: "input"; value: string }
   | { kind: "focus" | "click" }
+  | { kind: "select" | "deselect"; optionId: string }
 );
 type Plan = { plan?: { steps: Command[] }; observe?: boolean };
-const operations = { focus: dom.REPLAY_FOCUS, input: dom.REPLAY_INPUT, click: dom.REPLAY_CLICK };
+const operations = {
+  focus: dom.REPLAY_FOCUS,
+  input: dom.REPLAY_INPUT,
+  click: dom.REPLAY_CLICK,
+  select: dom.REPLAY_SELECT,
+  deselect: dom.REPLAY_DESELECT,
+};
 const blocked = new Map([
   [dom.REPLAY_DISABLED, "disabled"],
   [dom.REPLAY_READ_ONLY, "readOnly"],
@@ -74,12 +81,14 @@ function textField(target: Element | undefined) {
   return rules.dui_replay_text_control() ? target : undefined;
 }
 
-function resolve(command: Command) {
+function targets(id: string) {
+  return [...window.document.querySelectorAll("[id]")].filter((el) => el.id === id);
+}
+
+function resolve(command: Command, choice: ReturnType<typeof choiceReader>) {
   // Avoid interpolating an id in a selector. Query afresh after every
   // settlement because a framework may replace the original control.
-  const matches = [...window.document.querySelectorAll("[id]")].filter(
-    (el) => el.id === command.targetId,
-  );
+  const matches = targets(command.targetId);
   const target = matches[0];
   const field = textField(target);
   const action = rules.dui_replay_action(
@@ -92,7 +101,28 @@ function resolve(command: Command) {
     !!field,
     field?.readOnly ?? false,
   );
-  return { action, target, field };
+  if ((action !== dom.REPLAY_SELECT && action !== dom.REPLAY_DESELECT) || !("optionId" in command))
+    return { action, target, field };
+  const options = targets(command.optionId);
+  const option = options[0] instanceof window.HTMLOptionElement ? options[0] : undefined;
+  const select = target instanceof window.HTMLSelectElement ? target : undefined;
+  const state = choice(select);
+  const observed = state?.options?.find((o) => o.targetId === command.optionId);
+  return {
+    action: rules.dui_replay_select(
+      action,
+      !!select,
+      options.length,
+      !!option && option.closest("select") === select,
+      !!observed,
+      !!option && optionDisabled(option),
+      select?.multiple ?? false,
+      observed?.selected ?? false,
+    ),
+    target,
+    field,
+    option,
+  };
 }
 
 // Capture the installed platform setters before a framework adds a per-node
@@ -109,7 +139,12 @@ export function bindReplay() {
   const { InputEvent, Event } = window;
   const { focus, click } = window.HTMLElement.prototype;
   const controls = controlReader();
-  const page = binding.observe ? pageReader() : undefined;
+  const choice = choiceReader();
+  const setSelected = Object.getOwnPropertyDescriptor(
+    window.HTMLOptionElement.prototype,
+    "selected",
+  )?.set;
+  const page = binding.observe ? pageReader(choice) : undefined;
   return async (progress: object) => {
     const facts: object[] = [];
     const pages = page && [page.read()];
@@ -122,7 +157,7 @@ export function bindReplay() {
       finish = undefined;
       settleAgain();
       noteStyleInputChange();
-      const { action, target, field } = resolve(command);
+      const { action, target, field, option } = resolve(command, choice);
       const result = blocked.get(action);
       if (result !== undefined) {
         facts.push({ index, result });
@@ -134,9 +169,18 @@ export function bindReplay() {
       if (!(target instanceof window.HTMLElement)) throw new Error("replay target unavailable");
       page?.advance();
       const before = snapshot(controls);
+      const selection = choice(target);
       if (action === dom.REPLAY_FOCUS) focus.call(target);
       else if (action === dom.REPLAY_CLICK) click.call(target);
-      else if (action === dom.REPLAY_INPUT && command.kind === "input" && field) {
+      else if (
+        (action === dom.REPLAY_SELECT || action === dom.REPLAY_DESELECT) &&
+        option &&
+        setSelected
+      ) {
+        setSelected.call(option, action === dom.REPLAY_SELECT);
+        target.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+        target.dispatchEvent(new Event("change", { bubbles: true }));
+      } else if (action === dom.REPLAY_INPUT && command.kind === "input" && field) {
         const set = field instanceof window.HTMLInputElement ? input : textarea;
         if (!set) throw new Error("replay setter unavailable");
         set.call(field, command.value);
@@ -149,18 +193,25 @@ export function bindReplay() {
           }),
         );
         field.dispatchEvent(new Event("change", { bubbles: true }));
-      } else throw new Error("unrecognized replay operation");
+      } else if (action !== dom.REPLAY_KEEP) throw new Error("unrecognized replay operation");
       const read = () => {
         const after = snapshot(controls);
+        const current = selection && targets(command.targetId);
         return {
-          markup: before.markup !== after.markup,
-          focus: before.focus !== after.focus,
-          control:
-            before.control.length !== after.control.length ||
-            before.control.some((value, i) => value !== after.control[i]),
-          requests:
-            before.requests.length !== after.requests.length ||
-            before.requests.some((entry, i) => entry !== after.requests[i]),
+          selection: selection && {
+            before: selection,
+            after: current?.length === 1 ? choice(current[0]) : undefined,
+          },
+          effects: {
+            markup: before.markup !== after.markup,
+            focus: before.focus !== after.focus,
+            control:
+              before.control.length !== after.control.length ||
+              before.control.some((value, i) => value !== after.control[i]),
+            requests:
+              before.requests.length !== after.requests.length ||
+              before.requests.some((entry, i) => entry !== after.requests[i]),
+          },
         };
       };
       let selected: ReturnType<typeof read> | undefined;
@@ -171,13 +222,13 @@ export function bindReplay() {
       });
       await settleDocument(progress);
       await memoryCheckpoint("replay");
-      const fact = { index, result: "dispatched", effects: read() };
+      const fact = { index, result: "dispatched", ...read() };
       facts.push(fact);
       if (pages && page) pages.push(page.read());
       // A later attempt keeps the effects that led to that attempt.
       // The final step follows the selection made by executionResult.
       finish = () => {
-        if (selected) fact.effects = selected;
+        if (selected) Object.assign(fact, selected);
         if (selectedPage && pages) pages[pages.length - 1] = selectedPage;
       };
     }

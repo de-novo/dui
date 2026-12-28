@@ -97,3 +97,38 @@ fn loaded_evidence_must_match_its_effects_and_stop_reason() {
     raw["steps"][0]["value"] = json!("secret");
     assert!(serde_json::from_value::<ReplayEvidence>(raw).is_err());
 }
+
+#[test]
+fn choice_plans_require_literal_references_and_a_checked_boundary() {
+    let action = json!({"kind":"select","targetId":"plan","optionId":"basic"});
+    let checked = |step: &Value| ReplayPlan::parse(&json!({"id":"case","steps":[step]}));
+    for invalid in [
+        json!({"kind":"select","targetId":"plan"}),
+        json!({"kind":"deselect","targetId":"plan","optionId":null}),
+        json!({"kind":"click","targetId":"plan","optionId":"one"}),
+        json!({"kind":"select","targetId":"plan","optionId":"two ids"}),
+        json!({"kind":"select","targetId":"plan","optionId":"one","value":"hidden"}),
+    ] {
+        assert!(checked(&invalid).is_err());
+    }
+    let plan = checked(&action).expect("plan");
+    let mut fact = dispatch(0, false);
+    assert!(plan.observe("s", &json!([fact])).is_err());
+    let state = json!({"kind":"select","multiple":false,"omitted":0,
+        "options":[{"targetId":"basic","disabled":false,"selected":true}]});
+    fact["selection"] = json!({"before":state,"after":state});
+    let trace = plan.observe("s", &json!([fact])).expect("unchanged");
+    assert_eq!(trace.steps[0].option_id.as_deref(), Some("basic"));
+    for scenario in 0..4 {
+        let mut invalid = state.clone();
+        let opts = &mut invalid["options"];
+        match scenario {
+            0 => opts[0]["disabled"] = json!(true),
+            1 => opts[0]["targetId"] = json!("other"),
+            2 => opts[0]["value"] = json!("private value"),
+            _ => *opts = json!([opts[0],{"targetId":"second","disabled":false,"selected":true}]),
+        }
+        fact["selection"]["before"] = invalid;
+        assert!(plan.observe("s", &json!([fact])).is_err());
+    }
+}

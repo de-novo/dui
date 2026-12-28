@@ -78,8 +78,8 @@ jq '.replays[] | [.id, .forkedAt, .trace.replay.steps[-1].targetId, .trace.pages
 
 `--explore` 将版本 1 的图写入 `--out`。每条路径如有回放记录，会将核验结果保存在 `trace.replay` 中。`trace.pages` 从初始观测开始，每个已派发的操作增加一次观测。配置 ID 由回放路径和访问序号组成。步骤及页面引用均相对于该轨迹。相同标记不会导致访问合并。源码槽位和各分支保留为候选项，并附有指向原始模型的指针。每个配置的 `regions` 同时记录观测到的控件状态和焦点。例如，已启用的文本框可以是可编辑或只读的。如果已记录的控件均未获得焦点，焦点路径保持未知。图不会从 DOM 嵌套推断应用的守卫条件、效果、层次或并行性。
 
-- 探索按文档顺序记录最多 128 个具有唯一 ID 的原生控件，包括按钮及 textarea 等文本输入控件。跳过 hidden 或 inert 子树。不支持、ID 重复或超出限额的控件计入遗漏数。CSS 可见性、影子树、子框架仍未验证。
-- 依次尝试激活按钮、聚焦或编辑文本框、聚焦按钮。每组按文档顺序进行。自动编辑使用合成文本 `sample`，图中只记录样本引用。每条同级路径都在新工作线程中开始，必须复现此前的全部观测。第二次执行也必须一致。
+- 探索按文档顺序记录最多 128 个具有唯一 ID 的原生控件，包括按钮、textarea 等文本输入控件、复选框、单选按钮和选择列表。跳过 hidden 或 inert 子树。不支持、ID 重复或超出限额的控件计入遗漏数。CSS 可见性、影子树、子框架仍未验证。
+- 依次尝试激活按钮或选择选项、聚焦或编辑文本框、聚焦其他控件。每组按文档顺序进行。自动编辑使用合成文本 `sample`，图中只记录样本引用。每条同级路径都在新工作线程中开始，必须复现此前的全部观测。第二次执行也必须一致。
 - `--explore-depth` 默认为追加 4 步，最多 16 步。`--explore-runs` 默认为 12 次尝试，包括初始计划在内最多 64 次。每条路径共限 16 步，所有尝试连同前缀共限 256 个计划步骤，总时限 30 秒，保留的序列化轨迹限 8 MiB。工作线程原有的时间与内存限制仍生效。CLI 摘要分别报告耗时与工作线程测量值。
 - `gaps` 记录受阻步骤和尚未执行的后续步骤。`unvisited` 列出因策略或限制跳过的选择。`unresolved` 列出待处理的响应和省略的控件。`failed` 列出失败的尝试以及重复执行的不一致。搜索时间耗尽时，中断的尝试归入 `failed`，队列中的选择归入 `unvisited`。两者的原因均为 `time-limit`。报告不包含原始请求 URL 或响应正文。仅在观测到时记录 `httpStatus`。记录索引仅在当次执行中有效。
 - 替换报告前，检查模型、归档快照、所选输入和所有路径读取的文件。源模型改变时重新映射。按 §10 跟踪同一存档和构建的修改。查看器的发布由 [#1931](https://github.com/de-novo/dui/issues/1931) 跟踪。
@@ -99,7 +99,7 @@ CLI 重新执行构建，核对模型和输入摘要、选定路径读取的文�
 
 ## 8. 回放案例和证据
 
-[案例文件](../../fixtures/state-replay/cases.json)从[示例](../../fixtures/state-replay/inputs.json)中选取操作索引。[Rust 矩阵](../../rules/support-matrix.v1.json)的 `replayCases` 按 `web.catalog.<id>.<width>x<height>` 编排，包含夹具摘要、参考修订版和[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration.rs)。运行 `npm run support:matrix -- --check` 和 §6 的测试。13 个案例在 390×844 和 1440×920 下共有 26 项预期结果。它们都不能证明 Web 已通过认证。
+[案例文件](../../fixtures/state-replay/cases.json)从[示例](../../fixtures/state-replay/inputs.json)中选取操作索引。[Rust 矩阵](../../rules/support-matrix.v1.json)的 `replayCases` 按 `web.catalog.<id>.<width>x<height>` 编排，包含夹具摘要、参考修订版和[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration.rs)。运行 `npm run support:matrix -- --check` 和 §6 的测试。14 个案例在 390×844 和 1440×920 下共有 28 项预期结果。它们都不能证明 Web 已通过认证。
 
 | ID | 会话 | 预期输出 |
 | --- | --- | --- |
@@ -116,6 +116,7 @@ CLI 重新执行构建，核对模型和输入摘要、选定路径读取的文�
 | `retry` | sample | `Recovered`，200 |
 | `live` | guest | `r1` → `Guest` |
 | `refresh` | guest | `r1` → `Details` → `Blue` |
+| `choices` | guest | `accept express plus green` |
 
 [构建后的样式表](../../fixtures/state-replay/catalog.built.css)涵盖不对称圆角、继承文本、裁剪和禁用控件。`caret-animation: manual` 保留在 `unmodeledStyle` 中。[样式矩阵](support-matrix.md)单独统计样式证据。根字号、按钮文本度量、受信任输入、完整交互覆盖和其他平台仍未验证。
 
@@ -165,3 +166,30 @@ mv "$app/details.new" "$app/details.js"
 第一行 `"status":"ok"` 显示执行了 3 条路径。下一行的 `refresh.executedPaths` 为 1，`refresh.reusedPaths` 为 2。入口和摘要路径仍然匹配。修改 `refresh.js` 会使全部 3 条路径失效。未访问的选项单独计数。按 §7 从最新图中恢复 `r1`。按 Ctrl+C 停止跟踪。
 
 每轮结束后等待 1 秒再检查。检查模型、存档、所选输入、环境和各路径前缀读取的文件或服务器响应。复用仅限同一进程。缺少证据或依赖记录超过 8 MiB 时重新执行。路径失败、结果过期或执行中断时保留原文件，并通过 `waiting` 行报告问题。已知本地输入发生变化可以取消工作进程。替换文件前再次检查服务器响应。[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration/live/refresh.rs)在 390×844 和 1440×920 下比较完整的图和恢复的模型。这里测量 CLI 输出。[#1931](https://github.com/de-novo/dui/issues/1931) 跟踪最终绘制的画面。
+
+<a id="native-choices"></a>
+
+## 11. 原生选择控件
+
+完成 §6 后，构建[选择示例客户端](../../fixtures/state-replay/choices.ts)并使用[有序计划](../../fixtures/state-replay/choices.json)。
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/choices.html "$app/index.html"
+cp fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/choices.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/choices.json \
+  --explore --explore-runs 1 --out "$run/choices-graph.json"
+jq '.replays[0].trace.replay.steps[5], .transitions[5]' "$run/choices-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/choices.json \
+  --replay "$run/choices-graph.json" --replay-id r0 --out "$run/choices-model.json"
+```
+
+先接受配送，再分别选择两次快速配送和 Plus，添加 Green，取消 Red，最后应用。结果为 `accept express plus green`。第六步改变选中状态，可用操作从 `select tags green` 变成 `deselect tags green`，标记保持不变。再次点击选中的单选按钮仍触发 `click`。重复选择且状态不变时，不触发 `input` 或 `change`。
+
+对复选框和单选按钮使用 `click`。`select` 在单选或多选列表中选中一项。`deselect` 仅在多选列表中取消一项。提供列表的 `targetId` 和选项的 `optionId`。工作进程重新定位两者，核对所属关系和祖先的禁用状态。变化时依次触发 `input` 和 `change`。每页所有控件合计最多记录 128 个选项。ID 缺失或重复、位于 hidden 或 inert 子树中或超限的选项计入 `omitted`。禁用的选项仍保留在证据中。CSS 命中测试和受信任输入需单独检查。
+
+[CLI 回归测试](../../crates/dui/tests/browserless_expand_cli/exploration/choices.rs)在两种尺寸下核对自动探索、路径恢复与[预期事件顺序](../../fixtures/state-replay/choices-expected.json)。在 Linux 上执行 `cargo test --locked -p dui --bin dui chromium::replay_reference::native_choices -- --ignored --nocapture` 可独立比较编译后的客户端。仅显式执行该参考测试时启动 Chromium。

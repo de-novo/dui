@@ -1,5 +1,6 @@
 //! Run a compiled client through map and expand. Nothing in the worker knows this application.
 mod archived;
+mod choices;
 mod live;
 
 use crate::expanded::{expanded_text_by_id, report_json};
@@ -150,6 +151,10 @@ impl App {
     }
 
     fn replay(&self, id: &str, width: &str, flags: &[&str]) -> Value {
+        self.restore_at(id, width, "844", flags)
+    }
+
+    fn restore_at(&self, id: &str, width: &str, height: &str, flags: &[&str]) -> Value {
         let root = self.root.path();
         let output = Command::new(env!("CARGO_BIN_EXE_dui"))
             .env("HOME", root)
@@ -162,7 +167,7 @@ impl App {
                 "--width",
                 width,
                 "--height",
-                "844",
+                height,
                 "--inputs",
             ])
             .arg(root.join("inputs.json"))
@@ -319,26 +324,29 @@ fn replay_cases_match_the_matrix_at_both_sizes() {
     let mut checked = std::collections::BTreeSet::new();
     let mut histories = std::collections::BTreeMap::new();
     for case in catalog["cases"].as_array().expect("cases") {
-        let mut inputs = app.inputs.clone();
-        let execution = &mut inputs["states"]["default"]["execution"];
-        if case["session"] == "guest" {
-            execution["sessionStorage"] = json!({});
-        }
-        if !case["requests"].is_null() {
-            execution["requests"] = case["requests"].clone();
-        }
-        if let Some(items) = case["items"].as_array() {
-            execution["resources"]["/items"] = json!({"body":items,"provenance":"sample list"});
-        }
-        let steps: Vec<_> = case["steps"]
-            .as_array()
-            .expect("steps")
-            .iter()
-            .map(|n| {
-                execution["replay"]["steps"][n.as_u64().expect("action index") as usize].clone()
-            })
-            .collect();
-        execution["replay"]["steps"] = Value::Array(steps);
+        let inputs = (case["fixture"].is_null() && case["server"] != true).then(|| {
+            let mut inputs = app.inputs.clone();
+            let execution = &mut inputs["states"]["default"]["execution"];
+            if case["session"] == "guest" {
+                execution["sessionStorage"] = json!({});
+            }
+            if !case["requests"].is_null() {
+                execution["requests"] = case["requests"].clone();
+            }
+            if let Some(items) = case["items"].as_array() {
+                execution["resources"]["/items"] = json!({"body":items,"provenance":"sample list"});
+            }
+            let steps: Vec<_> = case["steps"]
+                .as_array()
+                .expect("steps")
+                .iter()
+                .map(|n| {
+                    execution["replay"]["steps"][n.as_u64().expect("action index") as usize].clone()
+                })
+                .collect();
+            execution["replay"]["steps"] = Value::Array(steps);
+            inputs
+        });
         for (width, height) in [(390, 844), (1440, 920)] {
             let id = format!(
                 "web.catalog.{}.{width}x{height}",
@@ -349,6 +357,17 @@ fn replay_cases_match_the_matrix_at_both_sizes() {
                 .find(|r| r["caseId"] == id)
                 .expect("case registered");
             assert!(checked.insert(id.clone()));
+            if case["fixture"].is_string() {
+                assert_eq!(case["result"], row["expectedText"]);
+                assert_eq!(
+                    row["test"],
+                    format!(
+                        "crates/dui/tests/browserless_expand_cli/exploration/{}.rs",
+                        case["fixture"].as_str().expect("fixture")
+                    )
+                );
+                continue;
+            }
             if case["server"] == true {
                 // The loopback test executes these rows using the served client.
                 assert_eq!(row["server"], true);
@@ -356,10 +375,11 @@ fn replay_cases_match_the_matrix_at_both_sizes() {
                 assert!(matches!(case["id"].as_str(), Some("live" | "refresh")));
                 continue;
             }
-            let (result, trace) = app.show(&inputs, (width, height));
+            let inputs = inputs.as_ref().expect("catalog case");
+            let (result, trace) = app.show(inputs, (width, height));
             assert_eq!(row["expectedText"], result, "{id}");
             assert_eq!(case["result"], result, "{id}");
-            let graph = app.explore_at(&inputs, 1, 1, (width, height));
+            let graph = app.explore_at(inputs, 1, 1, (width, height));
             let path = &graph["replays"][0]["trace"];
             assert_eq!(path["replay"], trace, "{id}");
             let steps = trace["steps"].as_array().expect("trace");

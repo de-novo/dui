@@ -84437,7 +84437,7 @@
   "replayCases": {
     "command": "cargo test --locked -p dui --test browserless_expand_cli exploration::",
     "fixture": "fixtures/state-replay",
-    "fixtureSha256": "40740c21abb6e9209195b1d5ec66accd61052e8bb3926e27cb524ac21594343d",
+    "fixtureSha256": "67bc0dc3b6dd5d949c380f9695106f75dd9179eece1d1db9e4fd07846024e4b9",
     "platform": "web",
     "rows": [
       {
@@ -84839,6 +84839,48 @@
         "session": "guest",
         "status": "unverified",
         "test": "crates/dui/tests/browserless_expand_cli/exploration/live/refresh.rs",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "click accept",
+          "click express",
+          "click express",
+          "select plan plus",
+          "select plan plus",
+          "select tags green",
+          "deselect tags red",
+          "click apply"
+        ],
+        "caseId": "web.catalog.choices.390x844",
+        "expectedText": "accept express plus green",
+        "session": "guest",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/choices.rs",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "click accept",
+          "click express",
+          "click express",
+          "select plan plus",
+          "select plan plus",
+          "select tags green",
+          "deselect tags red",
+          "click apply"
+        ],
+        "caseId": "web.catalog.choices.1440x920",
+        "expectedText": "accept express plus green",
+        "session": "guest",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/choices.rs",
         "viewport": [
           1440,
           920

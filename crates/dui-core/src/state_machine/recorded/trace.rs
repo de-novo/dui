@@ -1,6 +1,8 @@
 //! Checked boundaries of one execution. An action that was not dispatched
 //! does not produce a visit. Its reason remains in the original replay.
-use crate::action_replay::{ActionKind, ReplayEvidence, ReplayStep, label};
+use crate::action_replay::{
+    ActionKind, ChoiceState, MAX_OPTIONS, ReplayEvidence, ReplayStep, label,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -12,6 +14,8 @@ pub const MAX_REQUESTS: usize = 1024;
 pub struct Action {
     pub kind: ActionKind,
     pub target_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub option_id: Option<String>,
 }
 
 impl From<&ReplayStep> for Action {
@@ -19,6 +23,7 @@ impl From<&ReplayStep> for Action {
         Self {
             kind: step.kind,
             target_id: step.target_id.clone(),
+            option_id: step.option_id.clone(),
         }
     }
 }
@@ -28,6 +33,7 @@ impl From<&ReplayStep> for Action {
 pub enum ControlKind {
     Button,
     Text,
+    Choice,
 }
 
 /// Native controls with unique IDs. Discovery cannot prove pixel hit testing.
@@ -39,6 +45,8 @@ pub struct Control {
     pub focused: bool,
     pub disabled: bool,
     pub read_only: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selection: Option<ChoiceState>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -103,11 +111,28 @@ impl Observation {
             return Err("expected a lowercase markup digest");
         }
         let mut ids = BTreeSet::new();
+        let mut remaining = MAX_OPTIONS;
         if self.controls.len() > MAX_CONTROLS
             || self.controls.iter().any(|c| {
                 !label(&c.target_id)
                     || !ids.insert(&c.target_id)
                     || (c.read_only && c.kind != ControlKind::Text)
+                    || c.selection.is_some() != (c.kind == ControlKind::Choice)
+                    || c.selection.as_ref().is_some_and(|state| {
+                        if !state.valid(&c.target_id) {
+                            return true;
+                        }
+                        if let ChoiceState::Select { options, .. } = state {
+                            let Some(left) = remaining.checked_sub(options.len()) else {
+                                return true;
+                            };
+                            remaining = left;
+                            if options.iter().any(|o| !ids.insert(&o.target_id)) {
+                                return true;
+                            }
+                        }
+                        false
+                    })
             })
             || self.controls.iter().filter(|c| c.focused).count() > 1
         {
@@ -143,6 +168,29 @@ impl Trace {
             .count();
         if self.pages.len() != dispatched + 1 {
             return Err("expected one initial page and one page per dispatched action");
+        }
+        for (pair, step) in self
+            .pages
+            .windows(2)
+            .zip(self.steps().iter().filter(|s| s.effects.is_some()))
+        {
+            let Some(change) = &step.selection else {
+                continue;
+            };
+            for (page, state) in [
+                (&pair[0], Some(&change.before)),
+                (&pair[1], change.after.as_ref()),
+            ] {
+                if let Some(observed) = page.controls.iter().find(|c| c.target_id == step.target_id)
+                    && match (&observed.selection, state) {
+                        (Some(known), Some(value)) => !value.agrees_with(known),
+                        (None, None) => false,
+                        (None, Some(_)) | (Some(_), None) => true,
+                    }
+                {
+                    return Err("choice state disagrees with its replay page");
+                }
+            }
         }
         let mut last = 0;
         let (mut answered, mut failed) = (None, None);
@@ -185,9 +233,10 @@ impl Trace {
         self.pages.starts_with(&parent.pages)
             && self.steps().len() == parent.steps().len() + 1
             && self.steps().starts_with(parent.steps())
-            && self
-                .steps()
-                .last()
-                .is_some_and(|step| step.kind == action.kind && step.target_id == action.target_id)
+            && self.steps().last().is_some_and(|step| {
+                step.kind == action.kind
+                    && step.target_id == action.target_id
+                    && step.option_id == action.option_id
+            })
     }
 }
