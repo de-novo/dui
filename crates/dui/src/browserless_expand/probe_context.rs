@@ -46,6 +46,7 @@ pub(super) struct ProbeContext {
     pub(super) timeout: Duration,
     pub(super) memory_cap_bytes: u64,
     pub(super) opened_with: Option<PathBuf>,
+    pub(super) opening_watch: Option<dui_render_browserless::OpeningWatch>,
     pub(super) cancellation: Option<Arc<AtomicBool>>,
     pub(super) server_html_tempdir: Option<Arc<tempfile::TempDir>>,
     /// Provenance of the remote stylesheets and fonts read for this document (#935).
