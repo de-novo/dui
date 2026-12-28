@@ -84437,7 +84437,7 @@
   "replayCases": {
     "command": "cargo test --locked -p dui --test browserless_expand_cli exploration::",
     "fixture": "fixtures/state-replay",
-    "fixtureSha256": "3bb91a6dd0275d38751eef28c23166c6a63cc1153614dd0d451efa23c22766dc",
+    "fixtureSha256": "6fb16d0f64332d43d6159ba61bc68802cbd47e3adcfc68bbf474235a57c426ac",
     "platform": "web",
     "rows": [
       {
