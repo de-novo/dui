@@ -13,6 +13,7 @@ Start with a visible transition. [One button](react-native-entry.md#button) can 
 [Style fields, value boundaries and model paths](react-native-styles.md)
 [Value choices, defaults and boundaries](react-native-values.md)
 [Compound inputs, callbacks and payloads](react-native-events.md)
+[Style processors, transforms and paint](react-native-processing.md)
 
 <a id="layers"></a>
 
