@@ -11,6 +11,7 @@ mod independence;
 mod inventory;
 mod licenses;
 mod matrix;
+mod pages;
 mod review;
 mod rust_policy;
 mod schema;
@@ -85,6 +86,10 @@ fn run() -> Result {
             _ => Err("usage: dui-check review-inventory <file|->".into()),
         },
         Some("matrix") => matrix::run(args.iter().any(|s| s == "--check")),
+        Some("demo-routes") => match &args[1..] {
+            [site] => pages::check(Path::new(site)),
+            _ => Err("usage: dui-check demo-routes <site>".into()),
+        },
         Some("model") => schema::check(),
         Some("additive") => additive::check(),
         Some("catalog") => catalog::check(args.iter().any(|s| s == "--write")),
@@ -94,7 +99,7 @@ fn run() -> Result {
             independence::check()
         }
         Some("independence") => independence::check(),
-        _ => Err(format!("usage: dui-check borrowed-controls [--write] | icon-tables [--check] [DIR] | version [--published] | style | inventory <input> <output> | rust-policy <base> | {} | review-inventory <file|-> | matrix [--check] | model | additive | gpui-style [--record] | custom-arrows [--record] | shape-controls [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses", web_api::USAGE).into()),
+        _ => Err(format!("usage: dui-check borrowed-controls [--write] | icon-tables [--check] [DIR] | version [--published] | style | inventory <input> <output> | rust-policy <base> | {} | review-inventory <file|-> | matrix [--check] | model | demo-routes <site> | additive | gpui-style [--record] | custom-arrows [--record] | shape-controls [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses", web_api::USAGE).into()),
     }
 }
 

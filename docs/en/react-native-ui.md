@@ -25,6 +25,7 @@ Start with a visible transition. [One button](react-native-entry.md#button) can 
 [First app screen, switch and acceptance checks](react-native-screen.md)
 [Model conversion, recorded examples and limits](react-native-model.md)
 [Starter screen and Android popup menu](react-native-companions.md)
+[App views, tabs and nested roots](react-native-app-views.md)
 
 <a id="layers"></a>
 
