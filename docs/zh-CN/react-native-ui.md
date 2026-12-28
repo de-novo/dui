@@ -19,6 +19,7 @@
 [构建产物、Hermes 与源码标识](react-native-builds.md)
 [无界面观测与宿主案例](react-native-host.md)
 [主题、尺寸、无障碍和其余入口名称](react-native-environment.md)
+[手势、键盘、动画和系统界面](react-native-actions.md)
 
 <a id="layers"></a>
 
