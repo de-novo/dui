@@ -6,6 +6,38 @@ use super::{reference, rust_errors};
 use serde_json::{Value, json};
 
 #[test]
+fn image_urls_have_the_same_boundary_in_single_and_layered_paints() {
+    for (url, accepted) in [
+        ("data:image/svg+xml,%3Csvg%2F%3E", true),
+        ("https://example.org/image.png", true),
+        ("http://example.org/image.png", true),
+        ("data:text/plain,example", false),
+        ("file:///local", false),
+    ] {
+        let paint = json!({"kind":"image","reference":{"kind":"external","url":url}});
+        for (property, value) in [
+            ("listStyleImage", json!({"kind":"image","paint":paint})),
+            (
+                "fillLayers",
+                json!({"kind":"fillLayers","layers":[{"paint":paint}]}),
+            ),
+        ] {
+            let mut document = reference();
+            let style = &mut document["components"][0]["root"]["style"][0];
+            style["property"] = json!(property);
+            style["value"] = value;
+            let model = SourceModel::from_json(&document.to_string());
+            assert_eq!(
+                model.is_ok(),
+                accepted,
+                "{property} {url} {:?}",
+                model.err()
+            );
+        }
+    }
+}
+
+#[test]
 fn border_spacing_rejects_percentage_axes() {
     let mut document = reference();
     let location = document["components"][0]["root"]["location"].clone();

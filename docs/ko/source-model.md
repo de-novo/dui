@@ -240,6 +240,8 @@ CLI는 해당 문서에 빌드된 스타일과 공통 레이아웃 엔진을 적
 
 ## 2. 문서
 
+저장한 v1 화면은 실행이 끝난 경로를 `endsAt`에 기록할 수 있다. 경로는 `/`로 시작한다. Rust 판독기는 정규화한 경로가 화면 자체의 경로와 다른지도 확인한다. 스타일 선언의 `when.highlight`는 선택한 텍스트(`selection`)나 빈 입력란의 안내 문구(`placeholder`)를 가리킨다. 단일 페인트와 채우기 레이어의 외부 이미지 참조에는 `https://`, `http://`, `data:image/`를 쓸 수 있다. 참조를 저장해도 네트워크 요청은 허용되지 않는다.
+
 v1의 선택 필드 `builtCssCascade.keyframes[].unconditionalEndTranslation`은 조건 없는 컴파일된 정의에서 명시된 단일 `to` 또는 `100%` 끝점의 전체 변환을 기록한다. `x`와 `y`는 유한한 `px` 길이다. 이전 모델을 포함해 필드가 없으면 끝점을 증명할 수 없다. 추출기는 이동 하나와 transform 및 opacity 쓰기만 허용한다. 조건부 정의, 중복 끝점, 불완전한 정의에서는 필드를 생략한다. 선택 필드 `executionTimeState.quietMs`는 해당 캡처 시점까지 증명된 무변경 구간(밀리초)이다. 이전 측정 시점의 단계는 증명하지 않는다.
 
 v1 선택 필드 `builtCssCascade.keyframes[].unconditionalStartTranslation`은 끝점이 확인된 단일 명시적 `from` 또는 `0%` 이동을 `px` 또는 `rem` 단위로 기록한다. 지연이 없고 초기 이징이 연속적임이 확인된 경우에만 가상 문서 시간 0에서 실시간 교차 판독에 사용한다. 불투명도나 이후 시점의 위치는 제공하지 않는다.
