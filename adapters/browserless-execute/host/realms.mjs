@@ -2,7 +2,7 @@
 import vm from 'node:vm';
 import { fixPerformanceClock, fixRealmClock, fixedDate } from '../clock.mjs';
 import { seedHostRandomness } from '../host-randomness.mjs';
-import { clockInstant, readClockInstant, virtualNow } from '../time/clock.mjs';
+import { clockInstant, readClockInstant, virtualNow } from '../time/instant-host.mts';
 import { seededRandom, unseededOperations } from '../time/randomness.mjs';
 import { fixedNow, seed } from './options.mjs';
 
@@ -18,7 +18,7 @@ export const languageGlobals = new Set();
 // replaced as it is created.
 export function fixRealms() {
   globalThis.Date = fixedDate(globalThis.Date, clockInstant);
-  fixPerformanceClock(fixedNow, () => virtualNow);
+  fixPerformanceClock(fixedNow, () => virtualNow());
   seedHostRandomness(seed ^ HOST_SEED_MASK, (name) => unseededOperations.add(name));
   const { createContext } = vm;
   vm.createContext = (...args) => {

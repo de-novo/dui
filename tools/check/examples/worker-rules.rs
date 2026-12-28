@@ -19,6 +19,9 @@ pub mod font;
 pub mod form_data;
 #[path = "../../../adapters/browserless-execute/rules/image.rs"]
 pub mod image;
+#[cfg(test)]
+#[path = "../../../adapters/browserless-execute/rules/instants.rs"]
+mod instants;
 #[path = "../../../adapters/browserless-execute/rules/intersection.rs"]
 pub mod intersection;
 #[path = "../../../adapters/browserless-execute/rules/messages.rs"]
@@ -95,6 +98,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "reflection": codes(reflection::CODES), "hiddenKeyword": reflection::KEYWORD,
         "workers": codes(dedicated::CODES), "workerStatus": dedicated::STATUS,
         "document": codes(document::CODES),
+        "keyEvents": document::keyboard::key_descriptors().into_iter()
+            .map(|(name, (key, shifted, code, key_code))| (name, serde_json::json!({
+                "key": key, "shifted": shifted, "code": code, "keyCode": key_code,
+            }))).collect::<std::collections::BTreeMap<_, _>>(),
         "fontDescriptors": font::INITIAL,
         "formData": codes(form_data::CODES),
         "images": codes(image::CODES),

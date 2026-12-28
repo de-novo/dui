@@ -24,7 +24,7 @@ import { acquireBlobScript, installBlobURLs } from "../network/blob-urls.mts";
 import { define } from "../host/sandbox.mjs";
 import { installTimers } from "../time/virtual-tasks.mjs";
 import { fixedNow } from "../host/options.mjs";
-import { virtualNow } from "../time/clock.mjs";
+import { virtualNow } from "../time/instant-host.mts";
 import { attribute, clone, receiver, type Globals, type Transfer } from "./messages.mts";
 import { scripts, NoScript, Unavailable, importFailure } from "./scripts.mts";
 import { installWorkerRejections } from "./rejections.mts";
@@ -179,7 +179,7 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
       ? entry.origin !== "null" && trustworthyOrigin(new URL(entry.origin))
       : trustworthyOrigin(entry),
   );
-  expose(prototype, "performance", { timeOrigin: fixedNow, now: () => virtualNow }, true);
+  expose(prototype, "performance", { timeOrigin: fixedNow, now: () => virtualNow() }, true);
   installBlobURLs(g, job.page, job.id);
   for (const type of ["message", "messageerror"]) attribute(g, type, false, brand);
   for (const type of [

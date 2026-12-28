@@ -3,7 +3,7 @@ import { state } from '../host/artifacts.mjs';
 import { recordThrown } from '../host/errors.mjs';
 import { height, liveResizeEnabled, width } from '../host/options.mjs';
 import { define, recordMissingBrowserApi, window } from '../host/sandbox.mjs';
-import { virtualNow } from '../time/clock.mjs';
+import { virtualNow } from '../time/instant-host.mts';
 import { measurementBoxFor, nodeDocument, recordMeasurementRead } from './box-lookups.mjs';
 import { imageMargin, measuredIntersection, observerInterface } from './intersection-options.mts';
 import { currentRectangle } from './live-rectangles.mjs';
@@ -31,7 +31,7 @@ function intersectionRectFor(element, api, client) {
     const current = currentRectangle(element, found.key, 'intersection');
     let box = (viewportScroll.x || viewportScroll.y) && current?.viewportAnchored ? null : current;
     // Never promote a clock-origin sample into the shared rectangle cache.
-    if (box?.initialVisual && state.virtualClock === true && virtualNow === 0 &&
+    if (box?.initialVisual && state.virtualClock === true && virtualNow() === 0 &&
         box.initialVisual.length === 4 && box.initialVisual.every(Number.isFinite)) {
       const [visualX, visualY, visualWidth, visualHeight] = box.initialVisual;
       box = { ...box, visualStatus: 'known', visualRectRequired: true,
