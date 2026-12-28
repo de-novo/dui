@@ -50,6 +50,10 @@ impl Unread {
 }
 
 impl Archive {
+    pub(in crate::viewer) fn awaiting_preview(&self, index: usize) -> bool {
+        self.unread.has(index)
+    }
+
     /// Begins to read the file of a screen in view, or else of the first one of `near`. None
     /// while another file is read, while a screen in view can be drawn, and without memory.
     pub fn read_next(&mut self, near: &[usize]) -> Option<impl Future<Output = Reading> + use<>> {
@@ -201,7 +205,9 @@ mod tests {
         assert!(archive.cards.iter().all(|card| card.waits));
         assert_eq!(archive.cards[7].frame.as_ref().err().unwrap(), WAITING);
         archive.show(vec![7]);
+        assert!(archive.awaiting_preview(7));
         assert!(read(&mut archive, &[8]));
+        assert!(!archive.awaiting_preview(7));
         assert_eq!(*asked.borrow(), ["7.json"]);
         assert!(archive.cards[7].has_model());
         assert!(

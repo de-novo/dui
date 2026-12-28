@@ -12,6 +12,8 @@ use std::{fs, path::Path};
 
 type ArchiveInputs = (Option<Value>, Option<[u8; 32]>);
 
+pub(super) const CHANGED_INPUTS: &str = "execution-input-missing: archive changed while queued";
+
 pub(super) fn archive_inputs(work: &ExecutionWork) -> Result<ArchiveInputs, &'static str> {
     let path = work.archive_root.join(source_inputs::ARCHIVE_FILE);
     let bytes = match fs::read(&path) {
@@ -34,9 +36,11 @@ pub(super) fn expansion_request(
     work: &ExecutionWork,
 ) -> Result<(Option<Value>, dui_expand::ExpandOptions), &'static str> {
     use dui_core::source_model::LanguageSource;
-    let (inputs, hash) = archive_inputs(work)?;
+    // A queued request was already bound to readable inputs. A partial
+    // write must not turn a temporary read failure into a cached fallback.
+    let (inputs, hash) = archive_inputs(work).map_err(|_| CHANGED_INPUTS)?;
     if hash != work.inputs_hash {
-        return Err("execution-input-missing: archive changed while queued");
+        return Err(CHANGED_INPUTS);
     }
     let inputs = source_inputs::with_generated_state(inputs, work.state.as_deref());
     let mut values = source_inputs::selected_values(inputs.as_ref(), work.state.as_deref())

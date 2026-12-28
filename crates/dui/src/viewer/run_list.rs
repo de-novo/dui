@@ -102,7 +102,6 @@ fn project_record(projects: &Path, root: &Path, meta: Option<&Value>) -> Option<
 /// session and the artifact reader must agree on the same local app directory.
 pub(super) fn built_project(root: &Path, meta: &Value, home: Option<&Path>) -> Option<PathBuf> {
     use dui_core::model::ProjectId;
-    use std::os::unix::ffi::OsStrExt;
 
     let projects = home
         .map(Path::to_path_buf)
@@ -111,11 +110,12 @@ pub(super) fn built_project(root: &Path, meta: &Value, home: Option<&Path>) -> O
         .canonicalize()
         .ok()?;
     project_record(&projects, root, Some(meta))?;
-    let project = Path::new(meta["projectRoot"].as_str()?);
+    let project_root = meta["projectRoot"].as_str()?;
+    let project = Path::new(project_root);
     if !project.is_absolute() || project.canonicalize().ok()? != project {
         return None;
     }
-    let id = ProjectId::from_primary_root_bytes(project.as_os_str().as_bytes());
+    let id = ProjectId::from_primary_root_bytes(project_root.as_bytes());
     if meta["projectId"].as_str()? != id.as_str()
         || root.file_name()?.to_str()? != meta["id"].as_str()?
     {

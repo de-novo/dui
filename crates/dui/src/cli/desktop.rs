@@ -101,6 +101,7 @@ impl Followed {
         Ok(self
             .run_dir()
             .ok()
+            .and_then(|dir| dir.canonicalize().ok())
             .filter(|dir| viewer::built_run(dir, self.home.as_deref())))
     }
 
@@ -139,14 +140,32 @@ fn run_id(run_dir: &Path) -> String {
     name.to_string_lossy().into_owned()
 }
 
+/// The optional local executor may be unavailable. An explicit server
+/// request, on the other hand, cannot be satisfied by a static window.
+fn live_address(
+    requested: bool,
+    result: Result<String, String>,
+) -> Result<Option<String>, Failure> {
+    match result {
+        Ok(address) => Ok(Some(address)),
+        Err(reason) if requested => Err(failure(3, &reason)),
+        Err(reason) => {
+            eprintln!("Local execution unavailable. Showing the saved preview. {reason}");
+            Ok(None)
+        }
+    }
+}
+
 pub(super) fn launch_desktop(tail: &[OsString]) -> Reply {
     let (followed, mut arguments) = Followed::parse(tail)?;
     if let Some(run_dir) = followed.execution_run()? {
         let run = run_id(&run_dir);
-        let live = viewer::follow_beside(run_dir, followed.server, followed.home)
-            .map_err(|reason| failure(3, &reason))?;
-        // The last `--run` counts, and this is the whole id.
-        arguments.extend(["--run".into(), run.into(), "--live".into(), live.into()]);
+        let requested = followed.server.is_some();
+        let result = viewer::follow_beside(run_dir, followed.server, followed.home);
+        if let Some(live) = live_address(requested, result)? {
+            // The last `--run` counts, and this is the whole id.
+            arguments.extend(["--run".into(), run.into(), "--live".into(), live.into()]);
+        }
     }
     let mut cmd = if let Some(bin) = resolve_desktop_binary() {
         Command::new(bin)
@@ -227,14 +246,27 @@ mod tests {
     }
 
     #[test]
+    fn only_implicit_execution_can_fall_back_when_loopback_is_unavailable() {
+        let failed = || Err("no loopback listener".to_owned());
+        assert_eq!(live_address(false, failed()).expect("preview"), None);
+        assert_eq!(live_address(true, failed()).expect_err("requested").0, 3);
+        assert_eq!(
+            live_address(false, Ok("local".into()))
+                .expect("address")
+                .as_deref(),
+            Some("local")
+        );
+    }
+
+    #[test]
     fn the_desktop_uses_only_the_selected_archive_home_for_local_execution() {
         use dui_core::model::ProjectId;
-        use std::os::unix::ffi::OsStrExt;
         let temp = tempfile::tempdir().expect("home");
         let home = temp.path().canonicalize().expect("home");
         let project = home.join("app");
         fs::create_dir(&project).expect("project");
-        let id = ProjectId::from_primary_root_bytes(project.as_os_str().as_bytes());
+        let id =
+            ProjectId::from_primary_root_bytes(project.to_str().expect("project path").as_bytes());
         let folder = home.join("projects").join(id.as_str());
         let run = folder.join("runs/1-a");
         fs::create_dir_all(&run).expect("run directory");
@@ -252,6 +284,19 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(selected.execution_run().expect("local"), Some(run.clone()));
+        #[cfg(unix)]
+        {
+            let link = home.join("alias");
+            std::os::unix::fs::symlink(&home, &link).expect("link");
+            let through_link = Followed {
+                home: Some(link),
+                ..Default::default()
+            };
+            assert_eq!(
+                through_link.execution_run().expect("linked home"),
+                Some(run.clone())
+            );
+        }
         assert!(!viewer::built_run(&run, Some(&project)));
         let mismatched =
             json!({"id":"1-a", "projectId":id, "projectRoot":project, "worktree":home, "app":""});

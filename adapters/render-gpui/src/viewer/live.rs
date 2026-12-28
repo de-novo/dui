@@ -105,7 +105,10 @@ impl LiveView for Viewer {
         let index = self.selected.or_else(|| self.visible.first().copied())?;
         let card = self.archive.cards.get(index)?;
         let (state, selection) = if entry.built_execution {
-            if self.pending_state.is_some() || !card.accepts_built_picture() {
+            if self.pending_state.is_some()
+                || self.archive.awaiting_preview(index)
+                || !card.accepts_built_picture()
+            {
                 return None;
             }
             (

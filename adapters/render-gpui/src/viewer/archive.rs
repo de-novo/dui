@@ -177,20 +177,27 @@ impl Archive {
             });
         }
         self.cards[index].replace_picture(picture);
+        // Retain the saved input controls, even when the executed DOM no
+        // longer contains the declarations that the controls came from.
+        if let Some(saved) = self.previews.get(&index) {
+            self.cards[index].choices.clone_from(&saved.choices);
+            self.cards[index].lists.clone_from(&saved.lists);
+        }
         Ok(index)
     }
 
     pub(super) fn restore_preview(&mut self, index: usize) {
-        if let Some(saved) = self.previews.remove(&index) {
+        if let Some(mut saved) = self.previews.remove(&index) {
             self.frames.drop_begun(index);
+            // A lazily loaded variant can arrive after the first picture.
+            saved.variants = std::mem::take(&mut self.cards[index].variants);
             self.cards[index] = saved;
         }
     }
 
     pub(super) fn restore_previews(&mut self) {
-        for (index, saved) in std::mem::take(&mut self.previews) {
-            self.frames.drop_begun(index);
-            self.cards[index] = saved;
+        while let Some(&index) = self.previews.keys().next() {
+            self.restore_preview(index);
         }
     }
 

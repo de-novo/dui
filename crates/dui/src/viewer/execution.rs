@@ -285,7 +285,12 @@ impl ExecutionService {
                     }
                     let current = inner.generation.load(Ordering::SeqCst) == generation
                         && !cancel.load(Ordering::SeqCst);
-                    if current && let Some(job) = state.jobs.get_mut(&key) {
+                    // The service bound inputs A before queueing. If the worker
+                    // observed B, its failure is not evidence about A.
+                    if current
+                        && result["execution"]["reason"] != super::executed_card::CHANGED_INPUTS
+                        && let Some(job) = state.jobs.get_mut(&key)
+                    {
                         job.result = Some((Arc::new(result), Arc::new(files)));
                         job.running = false;
                     } else {
@@ -673,6 +678,12 @@ mod tests {
         fs::write(&asset, "1").expect("first");
         job.inputs_hash = archive_inputs(&job).expect("read").1;
         let key = job_key(&job);
+        fs::write(&asset, "{").expect("interrupted write");
+        let broken = execute_work(&job, &Arc::new(AtomicBool::new(false)), &mut Hashes::new());
+        assert_eq!(
+            broken["execution"]["reason"],
+            super::super::executed_card::CHANGED_INPUTS
+        );
         fs::write(&asset, "2").expect("second");
         let response = execute_work(&job, &Arc::new(AtomicBool::new(false)), &mut Hashes::new());
         assert_eq!(
@@ -800,6 +811,28 @@ mod tests {
             thread::sleep(std::time::Duration::from_millis(1));
         }
         panic!("execution result was not stored");
+    }
+
+    #[test]
+    fn changed_queued_inputs_do_not_poison_the_restored_state() {
+        let attempts = Arc::new(AtomicBool::new(false));
+        let service = ExecutionService::with_runner(Arc::new(move |work, _, _| {
+            if attempts.swap(true, Ordering::SeqCst) {
+                json!({"execution":{"status":"executed"}})
+            } else {
+                error_response(work, super::super::executed_card::CHANGED_INPUTS)
+            }
+        }));
+        for _ in 0..2 {
+            let before = service.completions().expect("clock");
+            let next = service.request(work(3, "same"));
+            assert_eq!(next["execution"]["status"], "pending");
+            service.wait_for_result(before, std::time::Duration::from_secs(3));
+        }
+        assert_eq!(
+            service.request(work(3, "same"))["execution"]["status"],
+            "executed"
+        );
     }
 
     #[test]

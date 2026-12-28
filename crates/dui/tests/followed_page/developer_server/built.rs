@@ -147,6 +147,28 @@ fn a_built_document_reports_a_failed_client_without_replacing_the_preview() {
 }
 
 #[test]
+fn a_newer_build_retires_the_old_picture_until_the_run_is_mapped_again() {
+    let viewer = built_document(&[], CLIENT);
+    let first = terminal(&viewer, MOBILE);
+    let old = first.picture.expect("first execution");
+    let client = viewer.directory.path().join("project/dist/assets/index.js");
+    for next in [
+        "throw new Error('incomplete client');",
+        &CLIENT.replace("Account ", "Restored "),
+    ] {
+        fs::write(&client, next).expect("replace the build");
+        let stale = terminal(&viewer, MOBILE);
+        assert_eq!(stale.condition, "unbuilt", "{stale:?}");
+        assert!(stale.picture.is_none());
+        assert!(stale.reason.contains("dui map"), "{stale:?}");
+        assert_eq!(
+            viewer.get(&format!("/api/live/model?number={old}"))["reason"],
+            "picture-replaced"
+        );
+    }
+}
+
+#[test]
 fn a_built_document_with_a_newer_source_retires_its_picture() {
     let viewer = built_document(&[], CLIENT);
     let shown = terminal(&viewer, MOBILE);
@@ -204,11 +226,21 @@ fn a_numbered_picture_expires_when_the_archived_inputs_change() {
     let input = viewer.folder.join("source-inputs.json");
     let mut inputs: Value =
         serde_json::from_slice(&fs::read(&input).expect("inputs")).expect("json");
+    fs::write(&input, "{").expect("interrupt an input write");
+    let broken = terminal(&viewer, MOBILE);
+    assert_eq!(broken.condition, "failed", "{broken:?}");
+    assert!(broken.picture.is_none());
+    assert!(broken.reason.contains("sourceInputs"), "{broken:?}");
+    assert_eq!(
+        viewer.get(&format!("/api/live/model?number={number}"))["reason"],
+        "picture-replaced"
+    );
     inputs["states"]["guest"]["execution"]["storage"]["account"] = json!("Updated");
     fs::write(input, inputs.to_string()).expect("update the fixture");
     let old = viewer.get(&format!("/api/live/model?number={number}"));
     assert_eq!(old["reason"], "picture-replaced");
     let updated = terminal(&viewer, MOBILE);
-    assert_ne!(updated.picture, Some(number));
+    assert!(is_current(&updated), "{updated:?}");
+    assert!(updated.picture.expect("new execution") > number);
     assert!(viewer.picture(&updated).contains("Account Updated"));
 }
