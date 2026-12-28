@@ -8,16 +8,19 @@ import { beginReplayStep, observeReplayTime } from "../report/replay-time.mts";
 import { noteStyleInputChange } from "../time/clock.mjs";
 import { settleAgain } from "../time/time-states.mjs";
 import { dom, putUnits, rules } from "../worker-rules.mts";
+import { bindKeyboard, type Stroke } from "./replay-keyboard.mts";
 import { choiceReader, optionDisabled, pageReader } from "./replay-observations.mts";
 import { settleDocument } from "./settle.mjs";
 
 type Command = { targetId: string } & (
+  | { kind: "key"; stroke: Stroke }
   | { kind: "input"; value: string }
   | { kind: "focus" | "click" }
   | { kind: "select" | "deselect"; optionId: string }
 );
 type Plan = { plan?: { steps: Command[] }; observe?: boolean };
 const operations = {
+  key: dom.REPLAY_KEY,
   focus: dom.REPLAY_FOCUS,
   input: dom.REPLAY_INPUT,
   click: dom.REPLAY_CLICK,
@@ -25,6 +28,7 @@ const operations = {
   deselect: dom.REPLAY_DESELECT,
 };
 const blocked = new Map([
+  [dom.REPLAY_NOT_FOCUSED, "notFocused"],
   [dom.REPLAY_DISABLED, "disabled"],
   [dom.REPLAY_READ_ONLY, "readOnly"],
   [dom.REPLAY_MISSING, "missing"],
@@ -101,6 +105,12 @@ function resolve(command: Command, choice: ReturnType<typeof choiceReader>) {
     !!field,
     field?.readOnly ?? false,
   );
+  if (action === dom.REPLAY_KEY)
+    return {
+      action: rules.dui_replay_keyboard_target(window.document.activeElement === target),
+      target,
+      field,
+    };
   if ((action !== dom.REPLAY_SELECT && action !== dom.REPLAY_DESELECT) || !("optionId" in command))
     return { action, target, field };
   const options = targets(command.optionId);
@@ -140,6 +150,7 @@ export function bindReplay() {
   const { focus, click } = window.HTMLElement.prototype;
   const controls = controlReader();
   const choice = choiceReader();
+  const key = binding.plan?.steps.some((step) => step.kind === "key") ? bindKeyboard() : undefined;
   const setSelected = Object.getOwnPropertyDescriptor(
     window.HTMLOptionElement.prototype,
     "selected",
@@ -170,7 +181,10 @@ export function bindReplay() {
       page?.advance();
       const before = snapshot(controls);
       const selection = choice(target);
-      if (action === dom.REPLAY_FOCUS) focus.call(target);
+      let keyboard;
+      if (action === dom.REPLAY_KEY && command.kind === "key" && key)
+        keyboard = key(target, command.stroke);
+      else if (action === dom.REPLAY_FOCUS) focus.call(target);
       else if (action === dom.REPLAY_CLICK) click.call(target);
       else if (
         (action === dom.REPLAY_SELECT || action === dom.REPLAY_DESELECT) &&
@@ -222,7 +236,7 @@ export function bindReplay() {
       });
       await settleDocument(progress);
       await memoryCheckpoint("replay");
-      const fact = { index, result: "dispatched", ...read() };
+      const fact = { index, result: "dispatched", keyboard, ...read() };
       facts.push(fact);
       if (pages && page) pages.push(page.read());
       // A later attempt keeps the effects that led to that attempt.

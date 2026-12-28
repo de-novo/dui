@@ -1,6 +1,7 @@
 //! Run a compiled client through map and expand. Nothing in the worker knows this application.
 mod archived;
 mod choices;
+mod keyboard;
 mod live;
 
 use crate::expanded::{expanded_text_by_id, report_json};

@@ -7,6 +7,8 @@ use super::protocol::protocol;
 
 #[path = "document/handlers.rs"]
 pub mod handlers;
+#[path = "document/keyboard.rs"]
+pub mod keyboard;
 #[path = "document/mount.rs"]
 pub mod mount;
 #[path = "document/mutations.rs"]
@@ -24,6 +26,12 @@ protocol! {
     REPLAY_DISABLED = 4, REPLAY_READ_ONLY = 5,
     REPLAY_MISSING = 6, REPLAY_AMBIGUOUS = 7, REPLAY_UNSUPPORTED = 8,
     REPLAY_SELECT = 9, REPLAY_DESELECT = 10, REPLAY_KEEP = 11, REPLAY_MAX_OPTIONS = 128,
+    REPLAY_KEY = 12, REPLAY_NOT_FOCUSED = 13, REPLAY_MAX_KEY_EVENTS = 64,
+    KEY_CANCELLED = 0, KEY_PRESS = 1, KEY_TRAVERSE = 2, KEY_ACTIVATE = 3,
+    KEY_ARM = 4, KEY_IMPLICIT = 5, KEY_NONE = 6, KEY_UNSUPPORTED = 7,
+    KEY_DOWN = 0, KEY_PRESSED = 1, KEY_UP = 2,
+    KEY_TEXT = 1, KEY_BUTTON = 2, KEY_TOGGLE = 3, KEY_OTHER = 4,
+    TAB_LIMIT = 4096,
     HANDLER_IGNORE = 0, HANDLER_COMPILE = 1, HANDLER_CLEAR = 2,
     MARKUP = 1, SHELL_CHILD = 2, DESCEND = 4,
     EMPTY = 1, SCRIPT_ONLY = 2,

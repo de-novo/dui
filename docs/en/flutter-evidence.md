@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-evidence.md) | [한국어](../ko/flutt
 
 # Flutter comparison record
 
+[Full journey](flutter-screen-replay.md) · [Module comparisons](flutter-replay-evidence.md) · [Source data](flutter-replay-results.md)
+
 [Assessment](flutter-audit.md) · [Priorities](flutter-next.md) · [Case IDs](flutter-scenario-index.md) · [Official project](flutter-search.md)
 
 **First question** · Can the shipped CLI produce a disabled button, enable it after one guest is added, handle a single submission and preserve the input across a theme or text change? Use the same button instance until the app replaces it. Compare each fact at its own stage. The example below is a proposed acceptance record for [#2038](https://github.com/de-novo/dui/issues/2038). No schema or behavior changes here.

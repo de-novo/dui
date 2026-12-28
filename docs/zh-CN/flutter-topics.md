@@ -9,7 +9,7 @@
 | 主题 | 文档 |
 | --- | --- |
 | 起点 | [移动端分析](flutter-audit.md) · [下一版本决策](flutter-next.md) · [对照记录](flutter-evidence.md) · [场景索引](flutter-scenario-index.md) |
-| 项目案例 | [项目案例 · Compass 搜索](flutter-search.md) · [项目案例 · 测试证据边界](flutter-search-tests.md) · [项目案例 · 搜索几何与颜色](flutter-search-layout.md) · [项目案例 · 追踪提交控件在 dui 中的路径](flutter-search-model.md) · [项目案例 · 搜索重放场景](flutter-search-scenarios.md) |
+| 项目案例 | [项目案例 · Compass 搜索](flutter-search.md) · [项目案例 · 测试证据边界](flutter-search-tests.md) · [项目案例 · 搜索几何与颜色](flutter-search-layout.md) · [项目案例 · 追踪提交控件在 dui 中的路径](flutter-search-model.md) · [项目案例 · 搜索重放场景](flutter-search-scenarios.md) · [· Compass · 从首屏到下一操作](flutter-screen-replay.md) · [· Compass · 单条路径的执行顺序](flutter-replay-order.md) · [· Compass · 区分外观相近的操作](flutter-replay-actions.md) · [· Compass · 记录、绘制的行与选择](flutter-replay-results.md) · [· Compass · 定位下一操作目标](flutter-replay-geometry.md) · [· Compass · 主题、字号与源码保存](flutter-replay-saves.md) · [· Compass · 判定所需证据](flutter-replay-evidence.md) |
 | 平台选择 | [移动端源码范围与平台选择](flutter-mobile-scope.md) · [在 Android 与 iOS 上的平台分支](flutter-platform-choices.md) · [分支选择式之外的平台读写](flutter-platform-reads.md) · [Android 与 iOS 上的 Flutter 自适应控件](flutter-adaptive.md) · [自适应输入与子项调用](flutter-adaptive-inputs.md) · [自适应行为场景](flutter-adaptive-scenarios.md) |
 | 官方宿主 | [移动构建证据](flutter-builds.md) · [无移动模拟器的 Flutter 执行](flutter-host.md) · [采样帧的可观测事实](flutter-observations.md) · [参照宿主与存档对照](flutter-host-evidence.md) · [宿主场景](flutter-host-scenarios.md) |
 | 路由 | [CLI 中的 Flutter 页面发现](flutter-routes.md) · [导航与页面状态](flutter-navigation.md) · [Compass 源码交叉核查](flutter-compass.md) · [路由场景](flutter-route-scenarios.md) |

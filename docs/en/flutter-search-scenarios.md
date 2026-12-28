@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-search-scenarios.md) | [한국어](../
 
 # Flutter project case · Search replay scenarios
 
+[Start at the app entry and follow the next action](flutter-screen-replay.md) · [Saves and recovery](flutter-replay-saves.md)
+
 [State](flutter-search.md) · [Test differences](flutter-search-tests.md) · [Expected dimensions](flutter-search-layout.md) · [Model and rendering](flutter-search-model.md)
 
 These are proposed experiments for [#2038](https://github.com/de-novo/dui/issues/2038). All lack an end-to-end run. Start with `PS01–PS05`, `PS13`, `PS15`, `PS18`, `PS21` and `PS24`. Keep the [official host decision](flutter-host.md) separate from observing a widget in a trusted experiment. No server, simulator or emulator belongs on the default path.

@@ -102,6 +102,7 @@ export function pageReader(choice: ReturnType<typeof choiceReader>) {
         selection,
         disabled: node.matches(":disabled") || node.getAttribute("aria-disabled") === "true",
         focused: doc.activeElement === node,
+        formMember: "form" in node && node.form ? true : undefined,
         readOnly: kind === "text" && field && node.readOnly,
       });
     }

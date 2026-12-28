@@ -438,7 +438,8 @@
             "input",
             "click",
             "select",
-            "deselect"
+            "deselect",
+            "key"
           ]
         },
         "targetId": {
@@ -456,7 +457,8 @@
             "missing",
             "ambiguous",
             "unsupported",
-            "unvisited"
+            "unvisited",
+            "notFocused"
           ]
         },
         "effects": {
@@ -467,6 +469,12 @@
         },
         "selection": {
           "$ref": "#/$defs/replayChoiceChange"
+        },
+        "stroke": {
+          "$ref": "#/$defs/replayStroke"
+        },
+        "keyboard": {
+          "$ref": "#/$defs/replayKeyboard"
         }
       },
       "allOf": [
@@ -627,8 +635,314 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "key"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "stroke"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "stroke"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "key"
+              }
+            },
+            "required": [
+              "effects"
+            ]
+          },
+          "then": {
+            "required": [
+              "keyboard"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "keyboard"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "notFocused"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "key"
+              }
+            }
+          }
         }
       ]
+    },
+    "replayStroke": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^(Tab|Space|Enter|[a-z])$"
+        },
+        "ctrl": {
+          "type": "boolean"
+        },
+        "alt": {
+          "type": "boolean"
+        },
+        "shift": {
+          "type": "boolean"
+        },
+        "meta": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": [
+                  "ctrl"
+                ],
+                "properties": {
+                  "ctrl": {
+                    "const": true
+                  }
+                }
+              },
+              {
+                "required": [
+                  "alt"
+                ],
+                "properties": {
+                  "alt": {
+                    "const": true
+                  }
+                }
+              },
+              {
+                "required": [
+                  "meta"
+                ],
+                "properties": {
+                  "meta": {
+                    "const": true
+                  }
+                }
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z]$"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "key": {
+                "enum": [
+                  "Tab",
+                  "Enter",
+                  "Space"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "shift"
+            ],
+            "properties": {
+              "shift": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "anyOf": [
+              {
+                "properties": {
+                  "key": {
+                    "const": "Tab"
+                  }
+                }
+              },
+              {
+                "required": [
+                  "ctrl"
+                ],
+                "properties": {
+                  "ctrl": {
+                    "const": true
+                  }
+                }
+              },
+              {
+                "required": [
+                  "alt"
+                ],
+                "properties": {
+                  "alt": {
+                    "const": true
+                  }
+                }
+              },
+              {
+                "required": [
+                  "meta"
+                ],
+                "properties": {
+                  "meta": {
+                    "const": true
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "replayKeyboard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trusted",
+        "focusBefore",
+        "defaultAction",
+        "events"
+      ],
+      "properties": {
+        "trusted": {
+          "const": false
+        },
+        "focusBefore": {
+          "$ref": "#/$defs/replayLabel"
+        },
+        "focusAfter": {
+          "$ref": "#/$defs/replayLabel"
+        },
+        "defaultAction": {
+          "enum": [
+            "cancelled",
+            "activate",
+            "focus",
+            "submit",
+            "none",
+            "unsupported"
+          ]
+        },
+        "events": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "prevented"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "keydown",
+                  "keypress",
+                  "keyup",
+                  "focus",
+                  "blur",
+                  "click",
+                  "input",
+                  "change",
+                  "invalid",
+                  "submit"
+                ]
+              },
+              "targetId": {
+                "$ref": "#/$defs/replayLabel"
+              },
+              "submitterId": {
+                "$ref": "#/$defs/replayLabel"
+              },
+              "prevented": {
+                "type": "boolean"
+              },
+              "submissionBlocked": {
+                "type": "boolean"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "required": [
+                    "submitterId"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "kind": {
+                      "const": "submit"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "submissionBlocked"
+                  ],
+                  "properties": {
+                    "submissionBlocked": {
+                      "const": true
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "kind": {
+                      "const": "submit"
+                    },
+                    "prevented": {
+                      "const": false
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
     },
     "replayChoice": {
       "oneOf": [

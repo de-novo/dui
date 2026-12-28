@@ -2,7 +2,7 @@
 //! This layer makes no inference about guards, effects or equivalence.
 use super::{Gap, Input, Observation, Replay, Selection, Step};
 mod trace;
-use crate::action_replay::{ActionKind, ActionOutcome, ChoiceState};
+use crate::action_replay::{ActionKind, ActionOutcome, ChoiceState, Stroke};
 use std::collections::BTreeMap;
 pub use trace::{
     Action, Control, ControlKind, MAX_CONTROLS, MAX_REQUESTS, Observation as Facts, Request,
@@ -20,6 +20,7 @@ pub fn choices(facts: &Facts) -> Vec<Choice> {
     let mut buttons = Vec::new();
     let mut fields = Vec::new();
     let mut focus = Vec::new();
+    let mut keys = Vec::new();
     for control in &facts.controls {
         let choice = |kind| {
             let blocked = if control.disabled {
@@ -33,11 +34,36 @@ pub fn choices(facts: &Facts) -> Vec<Choice> {
                 action: Action {
                     kind,
                     option_id: None,
+                    stroke: None,
                     target_id: control.target_id.clone(),
                 },
                 blocked,
             }
         };
+        if control.focused && control.form_member {
+            let mut push = |key: &str, shift: bool| {
+                let mut next = choice(ActionKind::Key);
+                next.action.stroke = Some(Stroke {
+                    key: key.into(),
+                    shift,
+                    ..Stroke::default()
+                });
+                keys.push(next);
+            };
+            push("Tab", false);
+            push("Tab", true);
+            if matches!(control.kind, ControlKind::Button | ControlKind::Text) {
+                push("Enter", false);
+            }
+            if control.kind == ControlKind::Button
+                || matches!(
+                    control.selection,
+                    Some(ChoiceState::Checkbox { .. } | ChoiceState::Radio { .. })
+                )
+            {
+                push("Space", false);
+            }
+        }
         match control.kind {
             ControlKind::Button => {
                 buttons.push(choice(ActionKind::Click));
@@ -81,6 +107,7 @@ pub fn choices(facts: &Facts) -> Vec<Choice> {
     }
     buttons.extend(fields);
     buttons.extend(focus);
+    buttons.extend(keys);
     buttons
 }
 
@@ -89,6 +116,13 @@ fn label(action: &Action) -> String {
         ActionKind::Click => "click",
         ActionKind::Focus => "focus",
         ActionKind::Input => "input",
+        ActionKind::Key => {
+            return format!(
+                "key {} {}",
+                action.target_id,
+                action.stroke.as_ref().map(Stroke::name).unwrap_or_default()
+            );
+        }
         ActionKind::Select | ActionKind::Deselect => {
             return format!(
                 "{} {} {}",
@@ -260,6 +294,7 @@ pub fn replay(
             }
             ActionOutcome::Disabled => Err(Gap::Disabled),
             ActionOutcome::Unvisited => Err(Gap::Unvisited),
+            ActionOutcome::NotFocused => Err(Gap::Failed("notFocused".into())),
             ActionOutcome::Missing => Err(Gap::Failed("missing".into())),
             ActionOutcome::Ambiguous => Err(Gap::Failed("ambiguous".into())),
             ActionOutcome::Unsupported => Err(Gap::Failed("unsupported".into())),
