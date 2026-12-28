@@ -74,6 +74,8 @@
 
 [IntersectionObserver 构造函数](https://w3c.github.io/IntersectionObserver/#initialize-new-intersection-observer)在注册目标之前校验选项。例如，`rootMargin: '1em'` 会抛出 `SyntaxError`，而 `'10% 2px'` 会展开成 `10% 2px 10% 2px`。[Rust 规则](../../adapters/browserless-execute/rules/intersection.rs)对阈值排序并保留重复值，以实测根区域的宽度为基准计算百分比。可滚动的根区域可以同时应用 `rootMargin` 和 `scrollMargin`。如果裁剪区域未经测量、缺少布局框，或请求了正数 `delay` 或 `trackVisibility`，对应的检查会保留为未知。[示例](../../crates/dui-render-browserless/tests/intersection_options.rs)覆盖转换、取消和跨越阈值。重复布局和可见性随时间的变化仍由 [#1203](https://github.com/de-novo/dui/issues/1203) 跟踪。
 
+当 [DOM 节点](https://dom.spec.whatwg.org/#node)自定义 `nodeType` 时，页面仍然读取该属性。宿主在比较挂载后的文档、记录路径、测量内容和序列化树时检查底层节点类型。例如，访问器返回 `"panel"` 的元素仍然是元素。如果回调隐藏了构建产物中的内容，却没有证明发生了新的挂载，查看器将保留带标记的静态结果。[构建页面测试](../../crates/dui/tests/browserless_expand_cli/dom_node_identity.rs)分别对比运行中的文档、序列化节点和转换后的模型。[工作线程测试](../../crates/dui-render-browserless/tests/dom_node_identity.rs)覆盖克隆、影子树内容、测量和效果。直接访问表单的具名属性仍需单独验证。
+
 页面可以通过所选构建中的同源 JavaScript 文件启动[专用工作线程](https://html.spec.whatwg.org/multipage/workers.html#dedicated-workers-and-the-worker-interface)。经典脚本可以调用 `importScripts`。模块脚本使用独立的模块映射。每个工作线程都有自己的全局对象，没有文档。宿主在同一受限任务内使用固定时钟、带种子的随机数和虚拟任务队列来执行应用，无需实时请求、浏览器或额外进程。[Rust 生命周期规则](../../adapters/browserless-execute/rules/dedicated.rs)将每次任务的工作线程数限制在 32 个以内，暂存提前到达的消息，并区分 `close()` 和 `terminate()`。[消息规则](../../adapters/browserless-execute/rules/messages.rs)决定转换和传输检查。绑定层保留运行中的 VM、DOM 对象、回调和缓冲区。
 
 在执行报告的 `network.workers` 中查看每个脚本的 URL、状态和消息投递次数。已就绪但未回复的脚本不能提供响应证据。脚本和导入文件的哈希标识实际加载的本地字节。文件缺失会报告加载错误。未提供的来源保持未解析状态。此处无法使用嵌套工作线程、`SharedWorker`、从对象 URL 加载工作线程或不受限的网络访问。[CLI 回归测试](../../crates/dui/tests/browserless_expand_cli/dedicated_workers.rs)仅更改一个导入文件，并检查模型中的新值。请独立比较[工作线程测试](platform-inventory.md#web-api)。

@@ -1,4 +1,5 @@
 // Repeated measurements of one out-of-flow text leaf, shaped in batches.
+import { nodeTypeOf } from '../host/node-type.mts';
 import { sha256Hex } from '../host/digest.mjs';
 import { liveResizeEnabled } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
@@ -23,7 +24,7 @@ let textBatch;
 export function probeText(element) {
   if (element.parentElement !== window.document.body || !['span', 'div', 'p'].includes(element.localName) ||
       element.namespaceURI !== 'http://www.w3.org/1999/xhtml' || element.childNodes.length > 1 ||
-      (element.firstChild && element.firstChild.nodeType !== 3) || element.style?.position !== 'absolute' ||
+      (element.firstChild && nodeTypeOf(element.firstChild) !== 3) || element.style?.position !== 'absolute' ||
       element.style.whiteSpace !== 'pre' || !element.style.left || !element.style.top) return null;
   return element.firstChild?.data ?? '';
 }
@@ -62,7 +63,7 @@ export function textRectangle(element, key, text) {
     !(row.target === element && row.type === 'attributes' && row.attributeName === 'style' &&
       textBatch.style === element.getAttribute('style')) &&
     !(row.target === element && row.type === 'childList' &&
-      [...row.addedNodes, ...row.removedNodes].every(node => node.nodeType === 3)) &&
+      [...row.addedNodes, ...row.removedNodes].every(node => nodeTypeOf(node) === 3)) &&
     !(row.type === 'characterData' && row.target === element.firstChild));
   if (!textBatch || changed || textBatch.element !== element || textBatch.key !== key ||
       textBatch.revision !== scrollStyleRevision || textBatch.url !== window.location.href ||

@@ -1,4 +1,5 @@
 // The recording 2D context.
+import { nodeTypeOf } from '../host/node-type.mts';
 import { CanvasFrame } from '../canvas-frame.mjs';
 import { xpath } from '../dom/xpath.mjs';
 import { state } from '../host/artifacts.mjs';
@@ -331,7 +332,7 @@ export function createRecordingContext2DClass(tagName) {
       const letterSpacingPx = fontSize === null ? null : parseCanvasLetterSpacing(internal.state.letterSpacing, fontSize);
       if (fontSize === null || letterSpacingPx === null) {
         internal.record.textMetrics.unresolved += 1;
-        if (internal.canvas?.nodeType === 1) {
+        if (nodeTypeOf(internal.canvas) === 1) {
           recordMeasurementRead(
             internal.canvas,
             'CanvasRenderingContext2D.measureText',
@@ -345,7 +346,7 @@ export function createRecordingContext2DClass(tagName) {
       internal.record.textMetrics.deterministic += 1;
       if (
         internal.record.textMetrics.deterministic === 1
-        && internal.canvas?.nodeType === 1
+        && nodeTypeOf(internal.canvas) === 1
         && internal.canvas.isConnected
       ) {
         recordDeterministicMeasurement(internal.canvas, 'CanvasRenderingContext2D.measureText',

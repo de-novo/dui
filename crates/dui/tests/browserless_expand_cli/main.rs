@@ -17,6 +17,7 @@ mod display_values;
 mod document_fixture;
 mod document_screens;
 mod document_scroll;
+mod dom_node_identity;
 mod dom_reads;
 mod element_scroll;
 mod execution_limits;

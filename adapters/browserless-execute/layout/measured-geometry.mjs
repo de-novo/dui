@@ -1,4 +1,5 @@
 // The geometry API of elements and ranges, answered from proven boxes.
+import { nodeTypeOf } from '../host/node-type.mts';
 import { xpath } from '../dom/xpath.mjs';
 import { sha256Hex } from '../host/digest.mjs';
 import { height, liveResizeEnabled, width } from '../host/options.mjs';
@@ -322,7 +323,7 @@ function measuredClientRects(element) {
 const rangeAncestor = Object.getOwnPropertyDescriptor(window.Range.prototype, 'commonAncestorContainer').get;
 function rangeGeometry(range, list) {
   const node = rangeAncestor.call(range);
-  const element = node.nodeType === 1 ? node : node.parentElement ?? node;
+  const element = nodeTypeOf(node) === 1 ? node : node.parentElement ?? node;
   const api = list ? 'Range.getClientRects' : 'Range.getBoundingClientRect';
   const detached = !nodeConnected.call(node) && nodeDocument.call(node) === window.document &&
     !(nodeRoot.call(node) instanceof window.ShadowRoot);

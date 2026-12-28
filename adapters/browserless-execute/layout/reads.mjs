@@ -1,4 +1,5 @@
 // Every layout answer handed to the application, and which of them were not proven.
+import { nodeTypeOf } from '../host/node-type.mts';
 import { xpath } from '../dom/xpath.mjs';
 
 const MAX_READ_SAMPLES = 1024;
@@ -45,7 +46,7 @@ export function noteNonFiniteLayoutAnswer(element, api) {
   nonFiniteLayoutAnswers.apis[api] = (nonFiniteLayoutAnswers.apis[api] ?? 0) + 1;
   if (!nonFiniteLayoutAnswers.first) {
     let readXpath = null;
-    try { readXpath = element?.nodeType === 1 ? xpath(element) : null; } catch { readXpath = null; }
+    try { readXpath = nodeTypeOf(element) === 1 ? xpath(element) : null; } catch { readXpath = null; }
     nonFiniteLayoutAnswers.first = { api, xpath: readXpath, readIndex: measurementReadCount };
   }
 }

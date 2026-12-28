@@ -96,6 +96,44 @@ setTimeout(() => {
 }
 
 #[test]
+fn internal_geometry_and_effects_never_evaluate_a_pages_node_type() {
+    let result = execute(
+        r#"<section><p>Invoice</p><canvas></canvas><div popover="manual">Details</div></section>"#,
+        r#"
+const section = document.querySelector("section");
+const paragraph = section.firstElementChild;
+const canvas = section.querySelector("canvas");
+const box = section.lastElementChild;
+let reads = 0;
+for (const node of [section, paragraph, canvas, box]) {
+  Object.defineProperty(node, "nodeType", {
+    get() { ++reads; throw new Error("unexpected page getter"); }
+  });
+}
+const range = document.createRange();
+range.selectNodeContents(paragraph);
+range.getBoundingClientRect();
+range.getClientRects();
+const context = canvas.getContext("2d");
+context.measureText("Invoice");
+const animation = paragraph.animate([{opacity:.25}, {opacity:.75}], {duration:1000});
+const included = section.getAnimations({subtree:true}).includes(animation);
+animation.cancel();
+box.showPopover();
+const selected = section.querySelector(":popover-open") === box;
+box.hidePopover();
+section.dataset.result = [reads, range.toString(), context.canvas === canvas,
+  included, selected, box.matches(":popover-open")].join("|");
+"#,
+    );
+    assert_eq!(
+        result["tree"]["children"][1]["children"][0]["attributes"]["data-result"],
+        "0|Invoice|true|true|true|false",
+        "{result}"
+    );
+}
+
+#[test]
 fn serialized_canvas_connection_requires_a_real_dom_node() {
     let result = execute(
         "<canvas></canvas>",
