@@ -167,6 +167,12 @@ export interface Rules {
   dui_message(state: number, kind: number): number;
   dui_month(value: number): number;
   dui_mounted_flags(hidden: number, inert: boolean, aria_length: number): number;
+  dui_multipart_buffer(length: number): number;
+  dui_multipart_bytes(header: boolean): number;
+  dui_multipart_entry(name: number, filename: number, mime: number, file: boolean): number;
+  dui_multipart_finish(): number;
+  dui_multipart_len(header: boolean): number;
+  dui_multipart_reset(): void;
   dui_numbers(): number;
   dui_opacity(length: number, time: number, previous: number): number;
   dui_params(state: number, fact: number, length: number): number;

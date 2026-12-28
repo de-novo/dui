@@ -4,7 +4,9 @@
 //! https://webidl.spec.whatwg.org/#es-dictionary
 //! https://fetch.spec.whatwg.org/#requestinit
 
-use super::{BODY_VALUE, FLAG_VALUE, HEADER_LIST, OBJECT_VALUE, SIGNAL_VALUE, TEXT_VALUE};
+use super::{
+    BODY_VALUE, FLAG_VALUE, HEADER_LIST, OBJECT_VALUE, REFERRER_VALUE, SIGNAL_VALUE, TEXT_VALUE,
+};
 
 pub const FIELDS: [(&str, u32); 15] = [
     ("body", BODY_VALUE),
@@ -18,7 +20,7 @@ pub const FIELDS: [(&str, u32); 15] = [
     ("mode", TEXT_VALUE),
     ("priority", TEXT_VALUE),
     ("redirect", TEXT_VALUE),
-    ("referrer", TEXT_VALUE),
+    ("referrer", REFERRER_VALUE),
     ("referrerPolicy", TEXT_VALUE),
     ("signal", SIGNAL_VALUE),
     ("window", OBJECT_VALUE),
@@ -54,7 +56,7 @@ pub fn valid(index: usize, value: &[u16]) -> bool {
             "unsafe-url",
         ],
         "method" => return value.iter().all(|&unit| u8::try_from(unit).is_ok()),
-        "integrity" | "referrer" => return true,
+        "integrity" => return true,
         _ => return false,
     };
     choices

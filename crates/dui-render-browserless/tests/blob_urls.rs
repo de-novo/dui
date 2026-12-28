@@ -508,6 +508,9 @@ fn budgets_cover_repeated_issuance_and_reads_after_revoke() {
     );
 }
 
+#[path = "blob_urls/requests.rs"]
+mod requests;
+
 #[path = "blob_urls/workers.rs"]
 mod workers;
 

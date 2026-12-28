@@ -56,7 +56,7 @@ export class Realm {
     if (workerId !== undefined && root) {
       this.register = () => this.job.call(op.WORKER, realm(root).id).code;
     } else {
-      const { origin, protocol, pathname } = scope.location;
+      const { origin, protocol, pathname } = new URL(scope.location.href);
       const location = origin + "\0" + (protocol === "about:" ? protocol + pathname : "");
       // jsdom links a new frame to its element after creating its global.
       const frame = Object.getOwnPropertyDescriptor(scope, "frameElement")?.get;

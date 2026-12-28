@@ -18,7 +18,7 @@ protocol! {
     DISPOSE = 6, FETCH = 7, SCRIPT = 8, CLASSIC_ENTRY = 9,
     BUILD_ORIGIN = 10, RANGE_GUARD = 11,
     BODY_VALUE = 12, FLAG_VALUE = 13, HEADER_LIST = 14, SIGNAL_VALUE = 15,
-    TEXT_VALUE = 16, OBJECT_VALUE = 17,
+    TEXT_VALUE = 16, OBJECT_VALUE = 17, REFERRER_VALUE = 18, REFERRER_ORIGIN = 19,
     FAILED = 0, UNAVAILABLE = 1, DISPOSED = 2, LIMITED = 3, OK = 200, PARTIAL = 206,
 }
 
@@ -243,6 +243,14 @@ impl Store {
                     {
                         OK
                     }
+                    _ => FAILED,
+                };
+            }
+            // Fetch §5.4. A cross-origin URL becomes the client sentinel.
+            // Opaque origins are distinct even when both serialize as null.
+            REFERRER_ORIGIN => {
+                return match (self.key(owner), input) {
+                    (Some(Key::Origin(key)), Some(origin)) if origin == key.as_ref() => OK,
                     _ => FAILED,
                 };
             }

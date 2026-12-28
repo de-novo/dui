@@ -110,6 +110,8 @@ SVG 이미지에서는 절대 길이에 후보 배율을 먼저 적용한 뒤 `v
 
 [객체 URL](https://w3c.github.io/FileAPI/#url)은 한 번의 제한된 실행에서만 유효하다. [Rust 등록부](../../adapters/browserless-execute/rules/blob_urls.rs)는 생성자의 저장소 키, 바이트 한도와 단일 범위를 확인한다. 호스트는 실제 Blob 바이트와 Request 핸들을 보관한다. `URL.revokeObjectURL()` 전에 항목을 확보한 요청은 완료할 수 있다. 새 조회는 실패한다. 프레임이나 워커를 닫으면 그 환경에서 만든 유효한 이름을 제거한다. [CLI 예제](../../crates/dui/tests/browserless_expand_cli/blob_urls.rs)는 모델과 보고서의 바이트, 미디어 유형, 실패 결과를 검증한다. [워커 테스트](../../crates/dui-render-browserless/tests/blob_urls/workers.rs)는 클래식 스크립트와 모듈 스크립트를 다룬다. 객체 URL을 사용하는 문서 스크립트, 이미지, XMLHttpRequest와 무결성 검사는 미해결로 남는다. 항목을 찾지 못하면 파일, 사전 제공 응답이나 네트워크로 대체하지 않는다.
 
+`new Request(url, { method: "POST", body: form })`과 `new Response(form)`에 쓰이는 [Rust 멀티파트 인코더](../../adapters/browserless-execute/rules/multipart.rs)는 같은 이름의 항목과 파일 바이트를 보존하고 텍스트의 줄바꿈을 정규화한다. 각 부분에 나타나지 않는 경계 문자열을 결정론적으로 고른다. [요청 테스트](../../crates/dui-render-browserless/tests/blob_urls/requests.rs)는 상대 경로로 지정한 리퍼러, 프레임 간 메서드 호출, 복제 후 응답 헤더의 변경 차단도 확인한다. 본문이 있는 Request를 생성해도 객체 URL에 대한 POST 요청은 허용되지 않는다.
+
 클래식 스크립트를 불러오거나 파싱하지 못하면 대기 중인 메시지를 받을 핸들러가 없다. 핸들러를 등록한 뒤 예외를 던진 스크립트는 여전히 응답할 수 있다. `status`, `errors`, `sent`와 페이지 출력을 함께 확인한다. 복제에 실패하면 전송할 버퍼가 원본에 연결된 채로 남는다. 프레임을 제거하면 해당 프레임과 모든 하위 프레임의 워커가 종료된다. [Promise 거부 테스트](../../crates/dui-render-browserless/tests/worker_rejections.rs)는 핸들러가 등록되는 시점과 마이크로태스크 사이에 실행되는 리스너를 확인한다. 메시지 순서가 같아도 예외 문구와 위치, 이벤트 취소 가능 여부와 신뢰 여부는 엔진별로 다를 수 있으므로 따로 비교한다.
 
 ```sh

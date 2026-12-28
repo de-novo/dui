@@ -32,47 +32,82 @@ function requestAddress(value: unknown): string | undefined {
   }
 }
 
-function responseBinding(scope: typeof globalThis, owner: Realm, main: boolean) {
-  const { TypeError: Type, Blob: LocalBlob, ArrayBuffer: Buffer, Uint8Array: Bytes } = scope;
+// Installed once per execution, before page code. Both a prototype call
+// and a borrowed method must select the receiver's native slots.
+const fetchers = new WeakMap<object, typeof fetch>();
+type ResponseBinding = {
+  url: string;
+  wrap: (response: Response, url: string) => Response;
+  Blob: typeof Blob;
+  Buffer: typeof ArrayBuffer;
+  Bytes: typeof Uint8Array;
+};
+const answers = new WeakMap<Response, ResponseBinding>();
+const responseHeaders = Object.getOwnPropertyDescriptor(NativeResponse.prototype, "headers")!.get!;
+
+function installResponseBindings(owner: Realm) {
   const { immutable, guarded } = owner.job;
-  if (main) {
-    // Guard the list itself, including calls through Headers.prototype.
-    for (const key of ["set", "append", "delete"] as const) {
-      const value = new Proxy(Headers.prototype[key], {
-        apply(original, target, args) {
-          const RealmType = immutable.get(target);
-          if (RealmType) throw new RealmType("Headers are immutable.");
-          const result = Reflect.apply(original, target, args);
-          if (guarded.has(target)) removeHeader.call(target, "range");
-          return result;
-        },
-      });
-      Object.defineProperty(Headers.prototype, key, { value });
-    }
-  }
-  function wrap(response: Response, url: string): Response {
-    immutable.set(response.headers, Type);
-    const methods = {
-      clone(this: Response) {
-        return wrap(cloneResponse.call(this), url);
+  for (const key of ["set", "append", "delete"] as const) {
+    const value = new Proxy(Headers.prototype[key], {
+      apply(original, target, args) {
+        const RealmType = immutable.get(target);
+        if (RealmType) throw new RealmType("Headers are immutable.");
+        const result = Reflect.apply(original, target, args);
+        if (guarded.has(target)) removeHeader.call(target, "range");
+        return result;
       },
-      async blob(this: Response) {
-        const blob = await nativeBlob.call(this);
-        return new LocalBlob([await blob.arrayBuffer()], { type: blob.type });
-      },
-      async arrayBuffer(this: Response) {
-        return Object.setPrototypeOf(await arrayBuffer.call(this), Buffer.prototype);
-      },
-      async bytes(this: Response) {
-        return new Bytes(await methods.arrayBuffer.call(this));
-      },
-    };
-    for (const [name, value] of Object.entries(methods))
-      Object.defineProperty(response, name, { value, configurable: true, writable: true });
-    Object.defineProperties(response, {
-      type: { value: "basic", configurable: true },
-      url: { value: url, configurable: true },
     });
+    Object.defineProperty(Headers.prototype, key, { value });
+  }
+  const proto = NativeResponse.prototype;
+  const { blob: documentBlob, bytes: documentBytes } = proto;
+  for (const key of ["type", "url"] as const) {
+    const get = Object.getOwnPropertyDescriptor(proto, key)!.get!;
+    Object.defineProperty(proto, key, {
+      get: new Proxy(get, {
+        apply(original, target, args) {
+          const fact = answers.get(target);
+          return fact
+            ? key === "url"
+              ? fact.url
+              : "basic"
+            : Reflect.apply(original, target, args);
+        },
+      }),
+    });
+  }
+  const methods = {
+    clone(this: Response) {
+      const copy = cloneResponse.call(this);
+      const fact = answers.get(this);
+      return fact ? fact.wrap(copy, fact.url) : copy;
+    },
+    async blob(this: Response) {
+      const fact = answers.get(this);
+      if (!fact) return documentBlob.call(this);
+      const blob = await nativeBlob.call(this);
+      return new fact.Blob([await blob.arrayBuffer()], { type: blob.type });
+    },
+    async arrayBuffer(this: Response) {
+      const fact = answers.get(this);
+      const content = await arrayBuffer.call(this);
+      return fact ? Object.setPrototypeOf(content, fact.Buffer.prototype) : content;
+    },
+    async bytes(this: Response) {
+      const fact = answers.get(this);
+      return fact ? new fact.Bytes(await arrayBuffer.call(this)) : documentBytes.call(this);
+    },
+  };
+  for (const [name, value] of Object.entries(methods))
+    Object.defineProperty(proto, name, { value });
+}
+
+function responseBinding(scope: typeof globalThis, owner: Realm, main: boolean) {
+  const { TypeError: Type, Blob, ArrayBuffer: Buffer, Uint8Array: Bytes } = scope;
+  if (main) installResponseBindings(owner);
+  function wrap(response: Response, url: string): Response {
+    owner.job.immutable.set(responseHeaders.call(response), Type);
+    answers.set(response, { url, wrap, Blob, Buffer, Bytes });
     return response;
   }
   return wrap;
@@ -84,30 +119,37 @@ export function bindRequests(scope: typeof globalThis, owner: Realm, main: boole
   const concat = scope.String.prototype.concat;
   const wrap = responseBinding(scope, owner, main);
   const fallback = workerId === undefined ? scope.fetch : undefined;
+  const baseURL = () => (workerId === undefined ? scope.document.baseURI : scope.location.href);
   function target(input: unknown) {
     const request = requestAddress(input);
     const text: string = request ?? Reflect.apply(concat, "", [input]);
-    const base = workerId === undefined ? scope.document.baseURI : scope.location.href;
+    const base = baseURL();
     const address = URL.parse(text, base);
     if (workerId !== undefined && !address) throw new Type("Invalid worker request URL.");
     const url =
       address && (address.protocol === "blob:" || workerId !== undefined) ? address.href : text;
-    return { input: request === undefined ? url : (input as Request), address };
+    return { input: request === undefined ? url : (input as Request), address, base };
   }
 
   function construct(
     input: Request | string,
-    address: URL,
+    address: URL | null,
+    base: string,
     init?: RequestInit,
     constructor: Function = NativeRequest,
   ): Request {
     let request: Request;
     try {
-      request = Reflect.construct(NativeRequest, [input, nativeInit(init, Type)], constructor);
+      request = Reflect.construct(
+        NativeRequest,
+        [input, nativeInit(init, Type, owner, base)],
+        constructor,
+      );
     } catch (error) {
       if (error instanceof TypeError) throw new Type(error.message);
       throw error;
     }
+    if (address?.protocol !== "blob:") return request;
     const read = typeof input === "string" ? owner.acquire(address) : job.acquired.get(input);
     job.acquired.set(request, read ?? null);
     if (job.call(op.RANGE_GUARD, owner.id, 0, 0, readMode.call(request)).code) {
@@ -122,9 +164,9 @@ export function bindRequests(scope: typeof globalThis, owner: Realm, main: boole
     construct(original, args, newTarget) {
       const next = newTarget === Request ? original : newTarget;
       if (!args.length) return Reflect.construct(original, args, next);
-      const { address, input } = target(args[0]);
-      if (address?.protocol === "blob:") return construct(input, address, args[1], next);
-      return Reflect.construct(original, [input, ...args.slice(1)], next);
+      const { address, input, base } = target(args[0]);
+      const source = typeof input === "string" && address ? address.href : input;
+      return construct(source, address, base, args[1], next);
     },
   });
   if (main) {
@@ -196,8 +238,13 @@ export function bindRequests(scope: typeof globalThis, owner: Realm, main: boole
 
   // A non-blob input to a worker can come from the same static build.
   // Reuse the page's checked local loader. No remote or server fallback.
-  async function workerInput(input: Request | string, address: URL, init?: RequestInit) {
-    const request = new NativeRequest(input, nativeInit(init, Type));
+  async function workerInput(
+    input: Request | string,
+    address: URL,
+    base: string,
+    init?: RequestInit,
+  ) {
+    const request = new NativeRequest(input, nativeInit(init, Type, owner, base));
     const signal = readSignal.call(request);
     if (signal.aborted) throw signal.reason;
     const origin = address.protocol + "\0" + address.origin;
@@ -207,7 +254,8 @@ export function bindRequests(scope: typeof globalThis, owner: Realm, main: boole
       if (signal.aborted) throw signal.reason;
       const file = localRequestFile(address.href, facts);
       if (file && insideRoot(file)) {
-        const response = responseFor(file);
+        const fileAnswer = responseFor(file);
+        const response = new NativeResponse(fileAnswer.body, { headers: fileAnswer.headers });
         network.answered.push({
           type: "fetch",
           url: address.href,
@@ -230,20 +278,30 @@ export function bindRequests(scope: typeof globalThis, owner: Realm, main: boole
   }
 
   const methods = {
-    fetch(value: RequestInfo | URL, init: RequestInit | undefined = undefined): Promise<Response> {
+    fetch(
+      this: unknown,
+      value: RequestInfo | URL,
+      init: RequestInit | undefined = undefined,
+    ): Promise<Response> {
       try {
+        const receiver = this ?? scope;
+        const handler = fetchers.get(receiver as object);
+        if (!handler) throw new Type("Illegal invocation");
         if (!arguments.length) throw new Type("A request is required.");
-        const { input, address } = target(value);
+        if (handler !== methods.fetch)
+          return LocalPromise.resolve(Reflect.apply(handler, receiver, [value, init]));
+        const { input, address, base } = target(value);
         if (address?.protocol === "blob:") {
-          return LocalPromise.resolve(reply(construct(input, address, init)));
+          return LocalPromise.resolve(reply(construct(input, address, base, init)));
         }
         if (fallback) return fallback(input, init);
         if (!address) throw new Type("Invalid request URL.");
-        return LocalPromise.resolve(workerInput(input, address, init));
+        return LocalPromise.resolve(workerInput(input, address, base, init));
       } catch (error) {
         return LocalPromise.reject(error);
       }
     },
   };
+  fetchers.set(scope, methods.fetch);
   define("fetch", methods.fetch, scope);
 }

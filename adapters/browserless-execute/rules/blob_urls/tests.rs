@@ -26,6 +26,15 @@ fn generated_codes_bind_header_guards_and_only_allow_same_origin_build_inputs() 
     assert_eq!(call("RANGE_GUARD", "cors", false), 0);
     let same = "https:\0https://dui.invalid";
     assert_eq!(call("BUILD_ORIGIN", same, false), codes["OK"]);
+    assert_eq!(
+        call("REFERRER_ORIGIN", "https://dui.invalid", false),
+        codes["OK"]
+    );
+    assert_eq!(
+        call("REFERRER_ORIGIN", "https://other.invalid", false),
+        codes["FAILED"]
+    );
+    assert_eq!(call("REFERRER_ORIGIN", "null", false), codes["FAILED"]);
     for (input, blocked) in [
         (same, true),
         ("https:\0https://other.invalid", false),

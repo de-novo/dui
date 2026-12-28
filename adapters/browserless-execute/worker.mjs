@@ -26,7 +26,7 @@ import { installScheduler } from './time/scheduler.mjs';
 import { installIdleCallbacks } from './time/idle-callbacks.mjs';
 import { installPerformance } from './time/performance.mjs';
 import { installLinkResources, installReferenceRelTokens } from './network/links.mjs';
-import { installRequestGlobals } from './network/request-globals.mjs';
+import { installRequestGlobals } from './network/request-globals.mts';
 import { disposeBlobURLs, installBlobURLs } from './network/blob-urls.mts';
 import { installFetch } from './network/fetch.mjs';
 import { installXhr } from './network/xhr.mts';
