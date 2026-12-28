@@ -12,6 +12,7 @@ Start with a visible transition. [One button](react-native-entry.md#button) can 
 [Screen props, required names and overrides](react-native-props.md)
 [Style fields, value boundaries and model paths](react-native-styles.md)
 [Value choices, defaults and boundaries](react-native-values.md)
+[Compound inputs, callbacks and payloads](react-native-events.md)
 
 <a id="layers"></a>
 
