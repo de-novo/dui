@@ -96,6 +96,8 @@ Check official host constraints [#1495](https://github.com/de-novo/dui/issues/14
 
 Reproduce a real build or local server screen, then verify the latest save and recovery. Follow the [implementation order](#web-implementation-order).
 
+[Rust state machine milestones](state-machine.md#visual-milestones) cover replay, restoring a selected path and checking the final screen after a save.
+
 <a id="web-implementation-order"></a>
 
 ### What to implement first

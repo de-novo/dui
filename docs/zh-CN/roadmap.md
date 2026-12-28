@@ -96,6 +96,8 @@
 
 复现真实构建产物或本地服务器的界面，再验证最后一次保存的内容和错误恢复。遵循[实现顺序](#web-implementation-order)。
 
+按 [Rust 状态机里程碑](state-machine.md#visual-milestones) 验证操作重放、所选路径恢复和保存后的最终画面。
+
 <a id="web-implementation-order"></a>
 
 ### 优先实现的功能
