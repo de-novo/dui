@@ -338,3 +338,69 @@ return rows;"#,
         ])
     );
 }
+
+#[test]
+fn sanitizing_a_list_does_not_count_as_a_script_write() {
+    let observed = observe(
+        r#"
+const rows = [];
+for (const p of [
+  "type=email value='a@b , c@d' multiple",
+  "type=email multiple value='a@b , c@d'",
+  "multiple value='a@b , c@d' type=email",
+  "value='a@b , c@d' type=email multiple",
+  "value='a@b , c@d' multiple type=email",
+  "multiple type=email value='a@b , c@d'",
+]) {
+  const form = document.createElement("form");
+  form.innerHTML = "<input " + p + ">";
+  const input = form.elements[0];
+  const copy = input.cloneNode(true);
+  const edited = copy.cloneNode(true);
+  edited.value = edited.value;
+  const before = input.value;
+  for (const item of [input, copy, edited]) item.defaultValue = "bad";
+  rows.push([before, input.value, input.validity.typeMismatch, copy.value, edited.value]);
+}
+return rows;
+"#,
+    );
+    assert_eq!(
+        observed,
+        json!(vec![json!(["a@b,c@d", "bad", true, "bad", "a@b,c@d"]); 6])
+    );
+}
+
+#[test]
+fn changing_modes_neither_reads_public_defaults_nor_writes_other_attributes() {
+    let observed = observe(
+        r#"
+const x = document.createElement("input");
+x.type = "email";
+x.defaultValue = " a@b , c@d ";
+const record = new MutationObserver(() => {});
+record.observe(x, { attributes: true });
+const validity = x.validity;
+const events = [];
+for (const type of ["input","change"]) x.addEventListener(type, () => events.push(type));
+Object.defineProperty(x, "defaultValue", {get(){ throw Error("default getter"); }});
+x.multiple = true;
+const first = [x.value, validity.typeMismatch];
+x.multiple = false;
+return [first, x.value, validity.typeMismatch, x.getAttribute("value"),
+  record.takeRecords().map(r => r.attributeName), events, x.validity === validity];
+"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            ["a@b,c@d", false],
+            "a@b,c@d",
+            true,
+            " a@b , c@d ",
+            ["multiple", "multiple"],
+            [],
+            true
+        ])
+    );
+}

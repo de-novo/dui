@@ -122,7 +122,7 @@ export interface Rules {
     initial_flags: number,
     flags: number,
   ): number;
-  dui_email_resanitize(was_multiple: boolean, multiple: boolean, changed: boolean): number;
+  dui_email_resanitize(was_multiple: boolean, multiple: boolean, email: boolean): number;
   dui_email_sanitize(multiple: boolean): number;
   dui_email_valid(multiple: boolean): number;
   dui_font_fields(count: number): number;

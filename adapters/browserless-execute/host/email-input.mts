@@ -7,7 +7,6 @@ import { putUnits, readUnits, rules } from "../worker-rules.mts";
 
 interface Input {
   readonly type: string;
-  value: string;
   hasAttributeNS(namespace: null, name: string): boolean;
   _attributeChangeSteps(
     name: string,
@@ -38,10 +37,12 @@ export function installEmailInput(prototype: Input) {
   const change = prototype._attributeChangeSteps;
   prototype._attributeChangeSteps = function (name, before, after, namespace) {
     change.call(this, name, before, after, namespace);
-    if (namespace !== null || name !== "multiple" || this.type !== "email") return;
-    const current = this.value;
-    const normalized = controls.sanitizeValueByType(this, current);
-    if (rules.dui_email_resanitize(before !== null, after !== null, current !== normalized))
-      this.value = normalized;
+    if (namespace !== null || name !== "multiple") return;
+    if (rules.dui_email_resanitize(before !== null, after !== null, this.type === "email")) {
+      // The host only exposes non-dirty sanitization inside its value-mode
+      // transition hook. Re-enter that private hook with the current type.
+      // No DOM attribute changes, public getters or IDL value writes.
+      change.call(this, "type", null, this.type, null);
+    }
   };
 }

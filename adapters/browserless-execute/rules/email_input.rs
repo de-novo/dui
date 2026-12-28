@@ -82,11 +82,11 @@ pub extern "C" fn dui_email_sanitize(multiple: bool) -> usize {
     utf16::edit(|value| sanitize(value, multiple))
 }
 
-// Only a change in presence switches modes. No-op writes during parsing
-// would turn a clean control into a script-edited value.
+// The HTML attribute change steps sanitize the live value without a value
+// setter. In particular, the dirty value flag stays false during parsing.
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_email_resanitize(was_multiple: bool, multiple: bool, changed: bool) -> bool {
-    was_multiple != multiple && changed
+pub extern "C" fn dui_email_resanitize(was_multiple: bool, multiple: bool, email: bool) -> bool {
+    email && was_multiple != multiple
 }
 
 #[cfg(test)]
@@ -160,7 +160,7 @@ mod tests {
     }
 
     #[test]
-    fn unchanged_values_and_repeated_boolean_attributes_need_no_write() {
+    fn only_email_mode_changes_require_a_sanitization_pass() {
         for before in [false, true] {
             assert!(dui_email_resanitize(before, !before, true));
             assert!(!dui_email_resanitize(before, !before, false));
