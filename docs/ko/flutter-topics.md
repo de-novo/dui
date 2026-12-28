@@ -43,28 +43,29 @@
 
 | 주제 | 문서 |
 | --- | --- |
+| 수신자 조회 | [수신자별 구현 찾기](flutter-implementations.md) · [수신자 표와 일관성 검사](flutter-implementation-fields.md) · [매개변수 식별, 기본값과 타입 축소](flutter-implementation-types.md) · [최초 참조 경로가 비어 있는 입력](flutter-implementation-unread.md) · [외부 재정의의 매개변수 근거](flutter-implementation-samples.md) · [본문에서 읽지 않는 인수의 검증 사례](flutter-implementation-effects.md) · [수신자와 호출 검증 사례](flutter-implementation-cases.md) |
 | 추가 근거 | [효과를 추가로 확인할 선언](flutter-effect-checks.md) · [선언을 사용하는 추가 공식 소스](flutter-extra-callers.md) · [게터, 설정자와 효과 측정](flutter-accessors.md) · [효과와 재조회 시나리오](flutter-effect-scenarios.md) |
 | 소스 영역별 | [효과 확인 · 엔진과 그리기](flutter-effect-engine.md) · [효과 확인 · 제스처와 시맨틱](flutter-effect-input.md) · [효과 확인 · Material과 Cupertino](flutter-effect-design.md) · [효과 확인 · 위젯 트리와 컨트롤](flutter-effect-widgets.md) · [효과 확인 · 페인팅과 렌더링](flutter-effect-render.md) · [효과 확인 · 기반 기능, 서비스와 도구](flutter-effect-services.md) · [효과 확인 · 모바일 진입점 밖](flutter-effect-other.md) |
 | 배치와 그리기 | [레이아웃 근거](flutter-layout.md) · [스크롤과 슬리버 기하](flutter-scroll.md) · [텍스트, 글꼴과 행 지표](flutter-text.md) · [그리기, 그림 기록과 리소스](flutter-paint.md) · [애니메이션과 프레임 근거](flutter-motion.md) |
 | 테마와 환경 | [테마 결정 과정](flutter-themes.md) · [테마 입력 색인](flutter-theme-index.md) · [색과 서체의 출처별 결정](flutter-palette.md) · [이름 있는 색상 비교](flutter-swatches.md) · [뷰와 화면 환경 입력](flutter-environment.md) · [글자 확대와 변경 알림 경계](flutter-scaling.md) · [환경 비교 시나리오](flutter-environment-scenarios.md) |
-| 상태와 수명 주기 | [요소 식별과 상태 소유권](flutter-identity.md) · [상태 소유자 색인](flutter-state-index.md) · [앱 생명주기, 프레임 전달과 리로드](flutter-lifecycle.md) · [상태 복원과 보존 경계](flutter-restoration.md) · [복원 선언 색인](flutter-restoration-index.md) · [식별, 생명주기와 복원 시나리오](flutter-lifecycle-scenarios.md) |
 
 ## 상호작용, 언어와 네이티브 연결
 
 | 주제 | 문서 |
 | --- | --- |
+| 상태와 수명 주기 | [요소 식별과 상태 소유권](flutter-identity.md) · [상태 소유자 색인](flutter-state-index.md) · [앱 생명주기, 프레임 전달과 리로드](flutter-lifecycle.md) · [상태 복원과 보존 경계](flutter-restoration.md) · [복원 선언 색인](flutter-restoration-index.md) · [식별, 생명주기와 복원 시나리오](flutter-lifecycle-scenarios.md) |
 | 리소스 | [모바일 자산 구성과 조회](flutter-assets.md) · [이미지 선택, 디코딩과 캐시 근거](flutter-images.md) · [글꼴 선택과 텍스트 배치 근거](flutter-fonts.md) · [아이콘 식별, 글꼴과 변형](flutter-icons.md) · [애니메이션 아이콘 경로](flutter-animated-icons.md) · [프래그먼트 프로그램과 필터 근거](flutter-shaders.md) · [Compass 자산과 반복 항목 식별](flutter-compass-assets.md) · [자산 시나리오](flutter-resource-scenarios.md) |
 | 접근성과 터치 | [접근성 계약](flutter-semantics.md) · [입력과 접근성 상호작용 검사](flutter-input.md) · [모바일 상호작용 추적](flutter-interaction.md) · [모바일 포인터 패킷](flutter-pointers.md) · [감지 위젯과 인식기 인벤토리](flutter-detectors.md) · [제스처 판정과 경계](flutter-recognition.md) · [탭·드래그·밀어내기·순서 변경](flutter-drag.md) · [모바일 상호작용 시나리오](flutter-interaction-scenarios.md) |
 | 물리 키보드와 포커스 | [하드웨어 키 이벤트](flutter-key-events.md) · [논리 키 식별자](flutter-logical-keys.md) · [물리 키 식별자](flutter-physical-keys.md) · [모바일 단축키](flutter-shortcuts.md) · [포커스와 순회](flutter-focus.md) |
 | 편집 | [모바일 텍스트 편집](flutter-editing.md) · [키보드 설정과 반환 액션](flutter-keyboard.md) · [텍스트 입력 연결과 델타](flutter-ime.md) · [편집 동작과 비동기 결과](flutter-edit-actions.md) · [자동 완성 힌트와 그룹](flutter-autofill.md) · [편집 단위·필터·길이 제한](flutter-formatting.md) · [폼 상태와 검증](flutter-forms.md) · [편집 증거](flutter-edit-evidence.md) · [편집 시나리오](flutter-edit-scenarios.md) |
 | 언어와 지역 | [로케일 결정과 변경](flutter-locales.md) · [번역 클래스](flutter-locale-index.md) · [메시지 키와 치환](flutter-messages.md) · [앱 메시지](flutter-app-locale.md) · [날짜·숫자·복수형 데이터](flutter-formats.md) · [날짜·시각 컨트롤](flutter-calendars.md) · [로케일·달력 시나리오](flutter-locale-scenarios.md) |
 | 패키지 변경 | [패키지와 로케일 차이](flutter-packages.md) · [호환 테마와 대리자](flutter-compatibility.md) · [독립 패키지의 대비와 표현형 버튼](flutter-expressive.md) · [패키지 선언 변경](flutter-package-deltas.md) · [변경된 Flutter 패키지 선언의 소비자](flutter-package-consumers.md) · [패키지가 컨트롤에 미치는 영향](flutter-package-effects.md) · [패키지 검증 시나리오](flutter-package-scenarios.md) |
-| 네이티브 호출 | [모바일 경계 인수 색인](flutter-native-arguments.md) · [시스템 채널 목록](flutter-channel-index.md) · [채널 메서드 대조](flutter-channel-methods.md) · [모바일 채널 근거](flutter-channels.md) · [모바일 플러그인 선택과 등록](flutter-plugins.md) · [Compass 플러그인 경로와 화면 효과](flutter-compass-plugins.md) |
 
 ## 선언 라이브러리별 인수 표
 
 | 주제 | 문서 |
 | --- | --- |
+| 네이티브 호출 | [모바일 경계 인수 색인](flutter-native-arguments.md) · [시스템 채널 목록](flutter-channel-index.md) · [채널 메서드 대조](flutter-channel-methods.md) · [모바일 채널 근거](flutter-channels.md) · [모바일 플러그인 선택과 등록](flutter-plugins.md) · [Compass 플러그인 경로와 화면 효과](flutter-compass-plugins.md) |
 | 내장 콘텐츠 | [플랫폼 뷰와 모델 경계](flutter-platform-views.md) · [Flutter의 Android 뷰 합성](flutter-android-views.md) · [안의 UIKit 뷰](flutter-uikit-views.md) · [외부 텍스처 근거](flutter-textures.md) · [네이티브 경계 시나리오](flutter-native-scenarios.md) |
 | `material` | [`material A–C`](flutter-args-material-a-c.md) · [`material D–I`](flutter-args-material-d-i.md) · [`material J–R`](flutter-args-material-j-r.md) · [`material S`](flutter-args-material-s.md) · [`material T–Z`](flutter-args-material-t-z.md) |
 | `widgets` | [`widgets A–D`](flutter-args-widgets-a-d.md) · [`widgets E–K`](flutter-args-widgets-e-k.md) · [`widgets L–P`](flutter-args-widgets-l-p.md) · [`widgets Q–S`](flutter-args-widgets-q-s.md) · [`widgets T–Z`](flutter-args-widgets-t-z.md) |

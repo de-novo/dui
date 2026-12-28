@@ -2,6 +2,8 @@
 
 # Flutter 재정의와 수신자 검사
 
+[구체 조회와 재정의 매개변수 대조](flutter-implementations.md).
+
 [프레임워크 집계](flutter-consumers.md) · [미확정 용례](flutter-use-gaps.md) · [독립 검사](flutter-use-scenarios.md)
 
 [`Text.build`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/text.dart#L722)는 프레임워크 대조에서 유입 참조가 직접 잡히지 않는다. [요소](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/framework.dart#L5907)는 [`StatelessWidget.build`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/framework.dart#L535)를 호출한다. 분석기는 그 수신자 타입에 `Text`를 허용한다. 실제 호출을 확정하려면 선택 프레임에서 해당 요소가 그 위젯으로 구성됨을 추가로 보여야 한다.
