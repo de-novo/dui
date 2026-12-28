@@ -1,7 +1,8 @@
 // canvas elements and OffscreenCanvas.
 import { observeCanvasCalls } from '../canvas-frame.mjs';
-import { xpath } from '../dom/xpath.mjs';
+import { xpath } from '../host/paths.mts';
 import { state } from '../host/artifacts.mjs';
+import { isElement } from '../host/node-type.mts';
 import { define, window } from '../host/sandbox.mjs';
 import { scheduleVirtual } from '../time/virtual-tasks.mjs';
 import {
@@ -209,7 +210,7 @@ function serializedCanvasEvidence(element) {
   }
   return {
     kind: record?.kind ?? 'html-canvas',
-    connected: element.nodeType === 1 ? Boolean(element.isConnected) : false,
+    connected: isElement(element) && Boolean(element.isConnected),
     status: 'unrenderable',
     ...(evidence?.frame ? {} : { reason: 'canvas drawing not rasterized' }),
     ...evidence,

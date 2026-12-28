@@ -2,6 +2,8 @@
 
 # Flutter 컨트롤 바인딩과 누락
 
+[이름으로 위젯 찾기](flutter-widget-lookup.md) · [입력 추적](flutter-widget-counts.md) · [조회 사례](flutter-widget-comparisons.md)
+
 [2f0e2f23c](https://github.com/de-novo/dui/tree/2f0e2f23ccaceaa63b939449b0e26f4a5f48961b)의 [바인딩](../../rules/controls/bindings.v1.json) 중 Flutter 항목을 Flutter 3.50.4 [선언](flutter-declarations.md)과 대조했다. 소유자와 생성자로 연결하고 이름 없는 생성자는 클래스 표기를 쓴다. 해석된 URI를 근거로 남긴다. 이 조사는 이름 조회 범위다. CLI의 호출 추출이나 상태별 그리기 정확도는 입증하지 않는다.
 
 ## 관측할 객체

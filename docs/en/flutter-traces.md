@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-traces.md) | [한국어](../ko/flutter
 
 # Flutter evidence traces
 
+For a complete project comparison plan see [the Compass control](flutter-search-model.md) and its [scenarios](flutter-search-scenarios.md).
+
 These four comparisons cover [#2033](https://github.com/de-novo/dui/issues/2033) on the [model baseline](flutter-model.md). They are proposed checks for [#2038](https://github.com/de-novo/dui/issues/2038). The [route discovery and converter paths](flutter-migration.md) remain separate. No result below qualifies a shipped Flutter runtime.
 
 Record the project and SDK revisions, host, build mode, selected screen, source span, declaration and occurrence IDs, part, state, ordered event, constraints, density, direction, locale, theme, text scaler, font files, clock, value and unit, side inputs, effective origin, model version and reference identity for every case. Keep the SDK reference independent from the facts fed to conversion. A comparison loses its claim when one of its controlling inputs changes.

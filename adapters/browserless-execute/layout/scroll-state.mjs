@@ -1,5 +1,5 @@
 // Where the viewport and the scrolled elements are, with the evidence for each offset.
-import { xpath } from '../dom/xpath.mjs';
+import { xpath } from '../host/paths.mts';
 import { window } from '../host/sandbox.mjs';
 import { scrollStyleRevision } from '../style/cssom-writes.mjs';
 import { boxLookupsAligned, layoutMeasurements } from './replay.mjs';

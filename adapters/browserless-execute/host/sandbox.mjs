@@ -15,8 +15,12 @@ import { fixEventTimes } from './event-times.mjs';
 import { fixHardware } from './hardware.mjs';
 import { nameInterface } from './interface-name.mts';
 import { fixRealms } from './realms.mjs';
+import { installRangeInput, bindRangeInput } from './range-input.mts';
+import { bindFormDataAttributes, installFormData } from './form-data.mts';
 import { installReflection } from './reflection.mts';
 
+bindFormDataAttributes();
+installRangeInput();
 installSvgFontSizes();
 parseStyleBlocksWhenRead();
 fixRealms();
@@ -100,7 +104,9 @@ export const dom = new JSDOM(html, {
 export const { window } = dom;
 // The initial mounted document snapshot reads hidden during module loading.
 // Use the same IDL values before and after the application's scripts run.
+installFormData(window);
 installReflection(window);
+bindRangeInput(window);
 bindWindowForResources(window);
 export const context = dom.getInternalVMContext();
 

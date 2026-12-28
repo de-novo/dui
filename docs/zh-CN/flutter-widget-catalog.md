@@ -2,6 +2,8 @@
 
 # Flutter 组件目录与 SDK 范围
 
+[按名称查找组件](flutter-widget-lookup.md) · [追踪输入](flutter-widget-counts.md) · [查询案例](flutter-widget-comparisons.md)
+
 在[控件用例](flutter-scenarios.md)中查找 173 个具体组件所属类，其余 371 个见[其他组件用例](flutter-widget-scenarios.md)。两组互斥并覆盖 Flutter 3.50.4 导出的 544 个具体组件类。[官方索引](https://docs.flutter.dev/reference/widgets)列出其中 203 个。这是静态核对。应用可达性、渲染和平台验证另计。
 
 ## 类型去重

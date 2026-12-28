@@ -1,7 +1,8 @@
 // The document lifecycle: script order, readiness and the load events.
 import path from 'node:path';
-import { classicScriptUrl, executableClassicScript, recordedScripts } from '../document-scripts.mjs';
-import { observeMount } from '../document/mount.mjs';
+import { classicScriptUrl, recordedScripts } from '../document-scripts.mjs';
+import { executableClassicScript } from './module-types.mts';
+import { observeMount } from '../document/mount-handles.mts';
 import { artifactReads, assetPrefix, state } from '../host/artifacts.mjs';
 import { moduleError, serializeError, setModuleError } from '../host/errors.mjs';
 import { tellException } from '../host/error-events.mts';
