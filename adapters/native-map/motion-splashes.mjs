@@ -2,10 +2,10 @@
 // content of the control, so it is a node of its own. A free circle is a round node around the
 // middle of the control. One that the control cuts off covers the control and is cut to the
 // circle. The place of the press counts in pixels from the middle.
-import { argumentsOf, gap } from "./motion-table.mjs";
+import { argumentsOf, gap } from "./motion-table.mts";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
 import { transform } from "./motion-tracks.mjs";
-import { COVERING } from "./motion-veils.mjs";
+import { COVERING } from "./motion-solvers.mts";
 
 const px = (value) => ({ value, unit: "px" });
 const length = (value, unit = "px") => ({ kind: "length", value, unit });

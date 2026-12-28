@@ -3,6 +3,6 @@
 // (Res_value in ResTable::stringToFloat, frameworks/base libs/androidfw/ResourceTypes.cpp:
 // https://android.googlesource.com/platform/frameworks/base/+/main/libs/androidfw/ResourceTypes.cpp).
 // So "110%" is read as 1.0999756. The code is dui's own.
-import { prepare } from "./motion-table.mjs";
+import { prepare } from "./motion-table.mts";
 
 export const complexOf = (value, scale = 1) => prepare("complex", { value, scale });

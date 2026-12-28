@@ -6,7 +6,7 @@
 // `velocity`, the `extents` of the scroll view, its `viewport`, and the `pixelRatio` and
 // `refreshRate` of the screen.
 // Measured with scripts/platforms/flutter-host/test/physics_test.dart.
-import { gap, isNode, numberOf, own } from "./motion-table.mjs";
+import { gap, isNode, numberOf, own } from "./motion-table.mts";
 import { simulated } from "./motion-simulations.mjs";
 import { timingOf } from "./motion-timing.mjs";
 

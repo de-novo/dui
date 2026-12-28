@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { nativeMotion } from "./motion-facts.mjs";
-import { ruleOf, widgetPlan } from "./motion-table.mjs";
+import { ruleOf, widgetPlan } from "./motion-table.mts";
 import { zoomEffects } from "./motion-zooms.mjs";
 
 const rule = ruleOf("ios", "transitions", "NavigationTransition.zoom");

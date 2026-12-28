@@ -1,6 +1,6 @@
 // Rust decides which view receives declarations. The host retains source
 // object identity, including opaque identifiers and unrelated arguments.
-import { motion } from "./motion-table.mjs";
+import { motion } from "./motion-table.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";

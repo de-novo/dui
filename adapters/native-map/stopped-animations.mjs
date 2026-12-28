@@ -8,8 +8,8 @@
 import { eased } from "./eased-shares.mjs";
 import { between } from "./flutter-choices.mjs";
 import { Missing } from "./missing-fact.mjs";
-import { curveOf } from "./motion-curves.mjs";
-import { MotionGap } from "./motion-table.mjs";
+import { curveOf } from "./motion-solvers.mts";
+import { MotionGap } from "./motion-table.mts";
 import { sixDecimals } from "./rust.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);

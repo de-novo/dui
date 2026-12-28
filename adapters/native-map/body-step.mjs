@@ -1,7 +1,7 @@
 // A step of 1/120 second of UIKit's physics: the speeds, the places, and the stops on the way
 // (docs/en/platform-inventory.md says how this was measured).
 import { moved } from "./body-impact.mjs";
-import { gap } from "./motion-table.mjs";
+import { gap } from "./motion-table.mts";
 
 export const STEP = 1 / 120;
 /** How often the pushes of all contacts and attachments are found again. */

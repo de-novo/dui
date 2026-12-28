@@ -1,6 +1,6 @@
 // The numeric zoom solver sees measured rectangles and material names.
 // Retain the SDK's original view and a single timing object for all parts.
-import { motion } from "./motion-table.mjs";
+import { motion } from "./motion-table.mts";
 
 const rectangle = (value) => value && ({
   x: value.x, y: value.y, width: value.width, height: value.height,

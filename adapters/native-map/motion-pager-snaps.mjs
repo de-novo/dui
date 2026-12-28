@@ -11,7 +11,7 @@
 // `pageSize` and `pageSpacing`, the `pageCount`,
 // the `bounds` of the scroll position, and `dragDelta`: how far the finger went from where it went down to where it went up,
 // along the pager, which is 0 for a fling the application starts.
-import { gap, numberOf } from "./motion-table.mjs";
+import { gap, numberOf } from "./motion-table.mts";
 
 /** The smallest drag, in dp, that leaves a page for the one before (DefaultPositionThreshold). */
 const POSITION_DP = 56;

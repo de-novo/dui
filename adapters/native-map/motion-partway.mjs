@@ -1,5 +1,5 @@
 // A transition that begins or ends partway (`CATransition.startProgress` and `endProgress`).
-import { isRecord } from "./motion-table.mjs";
+import { isRecord } from "./motion-table.mts";
 import { transform } from "./motion-tracks.mjs";
 
 /** The value of plain numbers and shares of two ends at a share of the way between them. */

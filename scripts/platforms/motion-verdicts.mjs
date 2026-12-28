@@ -6,7 +6,7 @@
 // The verdicts are `converted`, `same-as`, `needs-context`, `open` and `not-visual`.
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { motionTable, own, ruleOf } from "../../adapters/native-map/motion-table.mjs";
+import { motionTable, own, ruleOf } from "../../adapters/native-map/motion-table.mts";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const { gaps } = read("rules/input/motion.v1.json");

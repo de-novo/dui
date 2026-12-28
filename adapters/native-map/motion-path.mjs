@@ -1,6 +1,6 @@
 // The way a box takes from one laid-out place to another, where a platform bends it (source
 // model §9, `geometry.path`).
-import { argumentsOf, gap, isNode, motion, numberOf, ruleOf } from "./motion-table.mjs";
+import { argumentsOf, gap, isNode, motion, numberOf, ruleOf } from "./motion-table.mts";
 
 export const cubicOf = (segment, from) => motion({ solve: "cubic" }, { segment, from });
 

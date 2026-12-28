@@ -1,6 +1,6 @@
 // Keep the original children and knob objects out of the wire format.
 import { Missing } from "./missing-fact.mjs";
-import { motion, MotionGap } from "./motion-table.mjs";
+import { motion, MotionGap } from "./motion-table.mts";
 
 function view(scroll, facts) {
   try {

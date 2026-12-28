@@ -1,6 +1,6 @@
 // The content of a UIKit scroll view past its edge or its zoom limits (source model §9): how far
 // fingers move it there, and its way back. Measured with scripts/platforms/uikit-simulator-host.
-import { gap, motion } from "./motion-table.mjs";
+import { gap, motion } from "./motion-table.mts";
 import { partTrack } from "./motion-tracks.mjs";
 
 // Keep the application timing callback for the return from a pinch.

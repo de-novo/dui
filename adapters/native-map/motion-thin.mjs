@@ -1,7 +1,7 @@
 // Measured or computed places as few keyframes: straight lines between the kept rows stay close
 // to all the others.
 
-import { motion } from "./motion-table.mjs";
+import { motion } from "./motion-table.mts";
 
 /** The rows `[offset, ...values]` that straight lines need to miss none by more than `seen`.
  * `misses` says by how much, where not every value counts alike. */

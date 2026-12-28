@@ -1,6 +1,6 @@
 // The wave that `variableColor` sends through the layers of a symbol: each goes out and lights up
 // again in its turn. All times are frames of 1/60 second.
-import { gap } from "./motion-table.mjs";
+import { gap } from "./motion-table.mts";
 
 const SMOOTH = { kind: "cubicBezier", points: [0.33, 0, 0.67, 1] };
 
