@@ -8,6 +8,35 @@ fn job(seed: u32) -> Store {
 }
 
 #[test]
+fn generated_codes_bind_header_guards_and_only_allow_same_origin_build_inputs() {
+    let codes: BTreeMap<_, _> = CODES.iter().copied().collect();
+    assert_eq!(codes.len(), CODES.len());
+    let mut store = job(9);
+    let mut call = |action: &str, facts: &str, blocked: bool| {
+        let mut text = facts.as_bytes().to_owned();
+        store.step(
+            [codes[action], 1, 0],
+            f64::from(blocked),
+            text.len(),
+            &mut text,
+            &mut [0.; 3],
+        )
+    };
+    assert_eq!(call("RANGE_GUARD", "no-cors", false), 1);
+    assert_eq!(call("RANGE_GUARD", "cors", false), 0);
+    let same = "https:\0https://dui.invalid";
+    assert_eq!(call("BUILD_ORIGIN", same, false), codes["OK"]);
+    for (input, blocked) in [
+        (same, true),
+        ("https:\0https://other.invalid", false),
+        ("blob:\0https://dui.invalid", false),
+        ("file:\0null", false),
+    ] {
+        assert_eq!(call("BUILD_ORIGIN", input, blocked), codes["FAILED"]);
+    }
+}
+
+#[test]
 fn fresh_names_replay_from_the_job_seed_but_never_transfer_the_entry() {
     let mut first = job(17);
     let mut replay = job(17);
