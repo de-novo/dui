@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-scenario-index.md) | [한국어](../ko
 
 # Flutter scenario register
 
+[Constructor-specific scenarios and direct SDK calls](flutter-widget-runs.md)
+
 [Assessment](flutter-audit.md) · [Next decisions](flutter-next.md) · [Comparison record](flutter-evidence.md) · [Find a widget](flutter-widget-lookup.md)
 
 **`849` distinct case IDs in `31` groups across `33` documents.** Each ID is a question or proposed comparison. A case may cover many controls, branches, environments and negative inputs. These counts measure the plan. This review ran no Flutter app or widget tests.

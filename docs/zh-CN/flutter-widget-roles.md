@@ -2,6 +2,8 @@
 
 # Flutter 组件输入与对照表
 
+[逐构造函数场景与 SDK 直接调用](flutter-widget-runs.md)
+
 [输入映射](flutter-widget-roles.md) · [状态和事件](flutter-widget-state.md) · [样式和布局](flutter-widget-paint.md) · [内容和环境](flutter-widget-context.md) · [所属类型](flutter-widget-lookup.md)
 
 [dui `4030b7f3f`](https://github.com/de-novo/dui/tree/4030b7f3fc09b2b67aa53529f0a394f6e8d767af) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`

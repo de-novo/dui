@@ -2,6 +2,8 @@
 
 # 查询 Flutter 组件
 
+[逐构造函数场景与 SDK 直接调用](flutter-widget-runs.md)
+
 [逐项对照并跟踪接收字段](flutter-widget-roles.md)
 
 [组件查询](flutter-widget-lookup.md) · [统计与示例](flutter-widget-counts.md) · [转发输入](flutter-widget-paths.md) · [名称例外](flutter-widget-exceptions.md) · [对照](flutter-widget-comparisons.md)

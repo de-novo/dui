@@ -2,6 +2,8 @@
 
 # Flutter 시나리오 목록
 
+[생성자별 시나리오와 SDK 직접 호출](flutter-widget-runs.md)
+
 [종합 결과](flutter-audit.md) · [다음 판단](flutter-next.md) · [대조 기록](flutter-evidence.md) · [위젯 찾기](flutter-widget-lookup.md)
 
 **문서 `33`개, 분류 `31`개에 중복 없는 사례 ID `849`개가 있다.** 각 ID는 질문이나 대조 제안이다. 한 사례가 여러 컨트롤, 분기, 환경과 실패 입력을 다룰 수 있다. 이 수는 계획의 규모다. 이 조사에서는 Flutter 앱이나 위젯 테스트를 실행하지 않았다.

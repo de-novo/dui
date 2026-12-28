@@ -2,6 +2,8 @@
 
 # Flutter 场景索引
 
+[逐构造函数场景与 SDK 直接调用](flutter-widget-runs.md)
+
 [综合评估](flutter-audit.md) · [后续决策](flutter-next.md) · [对照记录](flutter-evidence.md) · [查询组件](flutter-widget-lookup.md)
 
 **`33` 份文档、`31` 组中有 `849` 个不同案例 ID。** 各 ID 对应问题或对照建议。一个案例可涵盖多个控件、分支、环境及反例。数量描述计划规模。本次未运行 Flutter 应用或组件测试。

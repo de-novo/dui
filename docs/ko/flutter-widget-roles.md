@@ -2,6 +2,8 @@
 
 # Flutter 위젯 입력과 검증 항목 대응표
 
+[생성자별 시나리오와 SDK 직접 호출](flutter-widget-runs.md)
+
 [입력 지도](flutter-widget-roles.md) · [상태와 이벤트](flutter-widget-state.md) · [스타일과 레이아웃](flutter-widget-paint.md) · [콘텐츠와 환경](flutter-widget-context.md) · [소유 타입](flutter-widget-lookup.md)
 
 [dui `4030b7f3f`](https://github.com/de-novo/dui/tree/4030b7f3fc09b2b67aa53529f0a394f6e8d767af) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`
