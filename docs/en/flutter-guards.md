@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-guards.md) | [한국어](../ko/flutter
 
 # Flutter checks across the SDK
 
+[All source decisions and value paths](flutter-branches.md)
+
 [Site lookup](flutter-guards.md) · [Columns and rules](flutter-guard-fields.md) · [Worked controls](flutter-guard-runs.md) · [Rethrows](flutter-rethrows.md) · [Constructor tests](flutter-predicates.md)
 
 [dui `1620d9deb`](https://github.com/de-novo/dui/tree/1620d9deb64b0aa56e2f20b23b3c8529b5359647) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`
