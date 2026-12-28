@@ -6,6 +6,8 @@ use std::fs;
 
 #[path = "dedicated_workers/event_tasks.rs"]
 mod event_tasks;
+#[path = "dedicated_workers/ownership.rs"]
+mod ownership;
 
 #[track_caller]
 fn assert_page(app: &str, scripts: &[(&str, &str)], expected: Value) -> Value {

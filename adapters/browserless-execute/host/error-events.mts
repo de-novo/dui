@@ -24,14 +24,8 @@ let telling: Told | null = null;
 // Its diagnostic was composed in the worker. Describing null here would
 // erase the message and incorrectly attribute it to the page.
 const forwarded = new WeakSet<object>();
-export function tellWorkerException(view: object, details: ErrorEventInit): boolean {
-  const receiver = idlUtils.implForWrapper(view);
-  const event = engineEvents.createAnEvent("error", receiver._globalObject, ErrorEvent, {
-    ...details,
-    error: null,
-  });
+export function markWorkerException(event: object) {
   forwarded.add(event);
-  return !receiver._dispatch(event);
 }
 
 /** Whether the page dealt with `error`, which `raise` tells it of. */
@@ -66,6 +60,25 @@ function wordsOf(error: unknown): string {
   } catch {
     return "exception";
   }
+}
+
+// Exception identity belongs to the application. Reading an accessor or
+// stringifying its value must never cancel the remaining listener calls.
+export function exceptionDetails(error: unknown): {
+  name?: string;
+  message: string;
+  stack?: string;
+} {
+  const read = (key: string) => {
+    if (error === null || typeof error !== "object") return;
+    try {
+      const value = Reflect.get(error, key);
+      if (typeof value === "string") return value;
+    } catch {
+      // The application supplied a throwing accessor.
+    }
+  };
+  return { name: read("name"), message: read("message") ?? wordsOf(error), stack: read("stack") };
 }
 
 /** The engine names the file of this computer, and leaves out what kind of error it is. */

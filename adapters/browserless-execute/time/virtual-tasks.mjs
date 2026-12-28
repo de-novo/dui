@@ -1,6 +1,7 @@
 // The virtual task queue: timers, frames, messages and idle work in one deterministic order.
 import { define, window } from '../host/sandbox.mjs';
 import { virtualNow } from './clock.mjs';
+import { timerArguments } from './timer-arguments.mts';
 import { TIME_STATE_HORIZON_MS, settleTime } from './time-states.mjs';
 
 // Virtual timers inside the application context. The host event loop stays real;
@@ -167,13 +168,9 @@ export function cancelVirtualTask(id, kinds, owner) {
   const task = virtualTimers.get(id);
   if (task && (owner === undefined || task.owner === owner) && kinds.includes(task.kind)) virtualTimers.delete(id);
 }
-// Window timer delays and handles are Web IDL signed longs. Convert once,
-// before computing the due time. Other task sources have their own clocks.
-function timerLong(value) {
-  return value | 0;
-}
 /** Puts the timers and the frames of one window on the virtual task queue. `handlerOf` turns text into a function. */
 export function installTimers(target, handlerOf) {
+  const { timerLong, frameHandle } = timerArguments(target);
   const schedule = (repeat) => (handler, delay, ...args) => {
     const callback = typeof handler === 'function' ? handler : handlerOf(handler);
     return scheduleVirtual(callback, timerLong(delay), args, repeat, false, target);
@@ -183,7 +180,7 @@ export function installTimers(target, handlerOf) {
   define('clearTimeout', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER], target), target);
   define('clearInterval', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER], target), target);
   define('requestAnimationFrame', (callback) => scheduleVirtual(callback, 16, [], false, true, target), target);
-  define('cancelAnimationFrame', (id) => cancelVirtualTask(id, [TASK_KIND_ANIMATION_FRAME], target), target);
+  define('cancelAnimationFrame', (id) => cancelVirtualTask(frameHandle(id), [TASK_KIND_ANIMATION_FRAME], target), target);
 }
 /** Drops what a window scheduled, when its document goes away. */
 export function dropTimers(owner) {

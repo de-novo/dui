@@ -5,6 +5,7 @@ import idl from "whatwg-url/webidl2js-wrapper.js";
 // @ts-expect-error The DOM host does not provide types for its Web IDL registry.
 import utils from "jsdom/lib/generated/idl/utils.js";
 import { params, rules } from "../worker-rules.mts";
+import { nameInterface } from "./platform-names.mjs";
 
 type Page = Pick<
   typeof globalThis,
@@ -47,6 +48,7 @@ export function bindParameters(page: Page) {
   }) as Page;
   idl.URLSearchParams.install(realm, ["Window", "Worker"]);
   const Original = realm.URLSearchParams;
+  nameInterface(Original, "URLSearchParams");
   function convert(input: unknown) {
     let state = rules.dui_params(params.INPUT, tag(input), 0);
     const rows = { source: input } as Frame;

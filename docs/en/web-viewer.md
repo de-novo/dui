@@ -28,8 +28,10 @@ A page can start a [dedicated worker](https://html.spec.whatwg.org/multipage/wor
 
 Check `network.workers` in the execution report for each script URL, state and delivery counts. A ready script with no reply gives no response evidence. Script and import hashes identify the local bytes. Missing files report a load error. An unsupplied source remains unresolved. Nested workers, `SharedWorker`, worker loads from object URLs and unrestricted network access are unavailable here. The [CLI regression](../../crates/dui/tests/browserless_expand_cli/dedicated_workers.rs) changes only an imported file and checks the new value in the model. Compare [worker tests](platform-inventory.md#web-api) independently.
 
+A classic script that cannot load or parse has no handler to receive a queued message. A script that throws after installing a handler can still reply. Inspect `status`, `errors`, `sent` and the page output together. A failed clone leaves transferred buffers attached. Removing a frame terminates its workers and its descendants’ workers. The [rejection tests](../../crates/dui-render-browserless/tests/worker_rejections.rs) check when a promise gains a handler and which listeners run between microtasks. Compare exception text, locations, cancelability and event trust separately across engines. They can differ even when the message sequence agrees.
+
 ```sh
-cargo test --locked -p dui-render-browserless --test dedicated_workers
+cargo test --locked -p dui-render-browserless --test dedicated_workers --test worker_graph --test worker_rejections
 cargo test --locked -p dui --test browserless_expand_cli dedicated_workers::
 ```
 

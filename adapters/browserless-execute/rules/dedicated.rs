@@ -23,6 +23,62 @@ protocol! {
     TRUST = 5, IMPORT_TYPE = 6,
 
     SKIP = 0, INVOKE = 1, REMOVE = 2, PASSIVE = 4,
+
+    REJECTED = 0, NOTIFY = 1, HANDLED = 2,
+}
+
+// HTML, "Notify about rejected promises". Rejections from one
+// checkpoint share a task.
+// A handler can arrive before delivery, during an earlier listener's
+// microtasks or after notification. Only the last case queues a second event.
+pub fn rejection(signal: u32, alive: bool, queued: bool, notified: bool) -> u32 {
+    if !alive {
+        return DISCARD;
+    }
+    match signal {
+        REJECTED if queued => BUFFER,
+        REJECTED => ENQUEUE,
+        NOTIFY if !notified => DISPATCH,
+        HANDLED if notified => ENQUEUE,
+        _ => DISCARD,
+    }
+}
+
+// Keep the same bounded allowance for exceptions and rejected promises.
+// The host slices VM strings in their native UTF-16 units before conversion.
+pub fn diagnostic_units(kept: u32) -> u32 {
+    if kept < 50 { 4096 } else { 0 }
+}
+
+// A VM trace also contains host frames. Only an exact URL in this worker's
+// loaded resource list may supply the public filename, line and column.
+// The host sends the URL list and the stack separated by one blank line.
+pub fn location(input: &[u8]) -> Option<[f64; 3]> {
+    let (urls, trace) = std::str::from_utf8(input).ok()?.split_once("\n\n")?;
+    trace.lines().find_map(|line| {
+        let frame = line.strip_prefix("    at ")?;
+        let place = frame.strip_suffix(')').unwrap_or(frame);
+        let (prefix, column) = place.rsplit_once(':')?;
+        let (address, row) = prefix.rsplit_once(':')?;
+        let row = coordinate(row)?;
+        let column = coordinate(column)?;
+        let index = urls.lines().position(|url| {
+            !url.is_empty()
+                && (address == url
+                    || address.strip_prefix("async ") == Some(url)
+                    || address
+                        .strip_suffix(url)
+                        .is_some_and(|prefix| prefix.ends_with(" (")))
+        })?;
+        Some([index as f64, f64::from(row), f64::from(column)])
+    })
+}
+
+fn coordinate(text: &str) -> Option<u32> {
+    if !text.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    text.parse::<u32>().ok().filter(|&n| n != 0)
 }
 
 // Dedicated workers in this runtime can only load supplied, same-origin
@@ -184,6 +240,48 @@ pub fn step(phase: u32, event: u32, created: u32) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_complete_frames_from_a_loaded_source_supply_a_location() {
+        let urls = "https://site.test/entry.js?case=1\nhttps://site.test:8100/(lib)/a.js\n\n";
+        let trace = "Error: bad\n    at file:///private/adapter:3:8\n    at f (https://site.test:8100/(lib)/a.js:2:17)\n    at https://site.test/entry.js?case=1:1:1";
+        let at = |stack: &str| location(format!("{urls}{stack}").as_bytes());
+        assert_eq!(at(trace), Some([1., 2., 17.]));
+        assert_eq!(
+            at("    at async https://site.test/entry.js?case=1:4:9"),
+            Some([0., 4., 9.])
+        );
+        for invalid in [
+            "https://site.test/entry.js?case=1:1:2",
+            "    at https://site.test/entry.js:1:2",
+            "    at https://other.test/https://site.test/entry.js?case=1:1:2",
+            "    at https://site.test/entry.js?case=1:0:6",
+            "    at https://site.test/entry.js?case=1:4:4294967296",
+            "    at f (https://site.test/entry.js?case=1:4:-1)",
+            "    at node:vm:20:10",
+        ] {
+            assert_eq!(at(invalid), None, "{invalid}");
+        }
+        assert_eq!(location(&[0xff]), None);
+    }
+
+    #[test]
+    fn each_checkpoint_notifies_once_and_only_outstanding_promises_report_handling() {
+        assert_eq!(rejection(REJECTED, true, false, false), ENQUEUE);
+        assert_eq!(rejection(REJECTED, true, true, false), BUFFER);
+        assert_eq!(rejection(NOTIFY, true, false, false), DISPATCH);
+        assert_eq!(rejection(NOTIFY, true, false, true), DISCARD);
+        assert_eq!(rejection(HANDLED, true, false, false), DISCARD);
+        assert_eq!(rejection(HANDLED, true, false, true), ENQUEUE);
+        for signal in [REJECTED, NOTIFY, HANDLED] {
+            for notified in [false, true] {
+                assert_eq!(rejection(signal, false, false, notified), DISCARD);
+            }
+        }
+        assert_eq!(diagnostic_units(49), 4096);
+        assert_eq!(diagnostic_units(50), 0);
+        assert_eq!(diagnostic_units(u32::MAX), 0);
+    }
 
     #[test]
     fn a_loopback_origin_is_trustworthy_even_without_tls() {

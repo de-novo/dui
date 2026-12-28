@@ -25,6 +25,23 @@ const codecs = [TextEncoder, TextDecoder].map((type) => ({
   encoding: Object.getOwnPropertyDescriptor(type.prototype, "encoding")!.get!,
 }));
 const stackGetters = new WeakMap<Function, { global: Globals; Error: ErrorConstructor }>();
+const token = {};
+
+// These weak collections have internal slots even after changing their
+// prototype. The fresh, private token can never match a registration.
+function hasWeakSlots(value: object) {
+  try {
+    Reflect.apply(WeakRef.prototype.deref, value, []);
+    return true;
+  } catch {
+    try {
+      Reflect.apply(FinalizationRegistry.prototype.unregister, value, [token]);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
 
 // Use the prototype to select a brand check. A subclass can own enumerable
 // properties and an ordinary object can inherit the same prototype.
@@ -104,7 +121,7 @@ function brand(value: object, listed: Set<object>): number {
     types.isBoxedPrimitive(value)
   )
     return op.NATIVE;
-  return hasPrivateSlots(value) ? op.UNCLONEABLE : op.RECORD;
+  return hasPrivateSlots(value) || hasWeakSlots(value) ? op.UNCLONEABLE : op.RECORD;
 }
 
 function passiveDescriptor(value: object, key: string) {
@@ -117,7 +134,7 @@ function passiveDescriptor(value: object, key: string) {
 
 // Formatting a lazy V8 stack may reread name and message or run a custom
 // formatter. Preserve ordinary traces without invoking application accessors.
-function errorStack(value: object) {
+function errorStack(value: object): string | undefined {
   const slot = Object.getOwnPropertyDescriptor(value, "stack");
   if (slot && "value" in slot) return typeof slot.value === "string" ? slot.value : undefined;
   const owner = slot?.get && stackGetters.get(slot.get);
@@ -131,7 +148,19 @@ function errorStack(value: object) {
     const property = passiveDescriptor(value, field);
     if (property !== undefined && typeof property?.value !== "string") return;
   }
-  return Reflect.apply(slot.get!, value, []);
+  const stack = Reflect.apply(slot.get!, value, []);
+  return typeof stack === "string" ? stack : undefined;
+}
+
+export function exceptionStack(value: unknown) {
+  if (!value || typeof value !== "object" || types.isProxy(value)) return;
+  if (!types.isNativeError(value) && !exception.is(value)) return;
+  try {
+    return errorStack(value);
+  } catch {
+    // Stack formatting is optional and cannot replace the original error.
+    return;
+  }
 }
 
 // Stage a genuine Error so V8 preserves its subclass. Rust requests each
@@ -315,7 +344,6 @@ export function bindSerialization(global: Globals) {
     const mirror = get(global, name);
     if (mirror) checks.set(mirror.prototype, encoding);
   }
-  checks.set(global.WeakRef.prototype, WeakRef.prototype.deref);
   for (const key of Object.getOwnPropertyNames(global.Intl)) {
     const proto = get(global.Intl, key)?.prototype;
     if (proto?.resolvedOptions) checks.set(proto, proto.resolvedOptions);

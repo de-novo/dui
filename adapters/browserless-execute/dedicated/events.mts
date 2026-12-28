@@ -6,11 +6,14 @@ import message from "jsdom/lib/generated/idl/MessageEvent.js";
 import event from "jsdom/lib/generated/idl/Event.js";
 // @ts-expect-error The DOM engine ships no typings for its event factory.
 import errorEvent from "jsdom/lib/generated/idl/ErrorEvent.js";
+// @ts-expect-error The same IDL package also owns the Promise and reason.
+import rejectionEvent from "jsdom/lib/generated/idl/PromiseRejectionEvent.js";
 // @ts-expect-error As above.
 import utils from "jsdom/lib/generated/idl/utils.js";
 // @ts-expect-error As above.
 import engine from "jsdom/lib/jsdom/living/helpers/events.js";
 import { hostTaskBoundary } from "../host/task-boundary.mjs";
+import { markWorkerException } from "../host/error-events.mts";
 import { rules, workers as op } from "../worker-rules.mts";
 
 type Listener = {
@@ -29,7 +32,37 @@ export function reportLocal(target: EventTarget, details: ErrorEventInit): boole
   return engine.fireAnEvent("error", utils.implForWrapper(target), errorEvent, details);
 }
 
-type Delivery = { type: "message"; data: unknown } | { type: "error"; details?: ErrorEventInit };
+type Delivery =
+  | { type: "message"; data: unknown }
+  | { type: "error"; details?: ErrorEventInit; forwarded?: boolean }
+  | { type: "unhandledrejection" | "rejectionhandled"; promise: Promise<unknown>; reason: unknown };
+
+function createEvent(realm: Target["_globalObject"], request: Delivery) {
+  const { type } = request;
+  switch (request.type) {
+    case "message": {
+      const value = engine.createAnEvent(type, realm, message, {});
+      // An explicit undefined is data, not an omitted MessageEventInit member.
+      value.data = request.data;
+      return value;
+    }
+    case "error":
+      return engine.createAnEvent(
+        type,
+        realm,
+        request.details ? errorEvent : event,
+        request.details ?? {},
+      );
+    case "unhandledrejection":
+    case "rejectionhandled":
+      return engine.createAnEvent(type, realm, rejectionEvent, {
+        cancelable: type === "unhandledrejection",
+        promise: request.promise,
+        reason: request.reason,
+      });
+  }
+}
+
 export async function dispatch(
   target: EventTarget,
   request: Delivery,
@@ -38,17 +71,8 @@ export async function dispatch(
   const receiver = utils.implForWrapper(target) as Target;
   const realm = receiver._globalObject;
   const { type } = request;
-  const value =
-    request.type === "message"
-      ? engine.createAnEvent(type, realm, message, {})
-      : engine.createAnEvent(
-          type,
-          realm,
-          request.details ? errorEvent : event,
-          request.details ?? { cancelable: true },
-        );
-  // An explicit undefined is data, not an omitted MessageEventInit member.
-  if (request.type === "message") value.data = request.data;
+  const value = createEvent(realm, request);
+  if (request.type === "error" && request.forwarded) markWorkerException(value);
   value._dispatchFlag = true;
   value.target = receiver;
   value.currentTarget = target;
@@ -73,7 +97,7 @@ export async function dispatch(
         if (action & op.REMOVE)
           receiver.removeEventListener(type, listener.callback, listener.capture);
         value._inPassiveListenerFlag = Boolean(action & op.PASSIVE);
-        const outside = target !== realm;
+        const outside = target !== realm || (request.type === "error" && request.forwarded);
         const previous = outside ? realm._currentEvent : undefined;
         try {
           if (outside) realm._currentEvent = value;

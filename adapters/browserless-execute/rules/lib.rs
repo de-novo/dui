@@ -25,6 +25,30 @@ pub extern "C" fn dui_worker(phase: u32, event: u32, created: u32) -> u32 {
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn dui_worker_rejection(
+    signal: u32,
+    alive: bool,
+    queued: bool,
+    notified: bool,
+) -> u32 {
+    dedicated::rejection(signal, alive, queued, notified)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_worker_diagnostic_units(kept: u32) -> u32 {
+    dedicated::diagnostic_units(kept)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_worker_location(length: usize) -> bool {
+    let Some(frame) = TEXT.with_borrow(|text| dedicated::location(text.get(..length)?)) else {
+        return false;
+    };
+    VALUES.with_borrow_mut(|values| values[..frame.len()].copy_from_slice(&frame));
+    true
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn dui_worker_listener(
     capturing: bool,
     capture: bool,

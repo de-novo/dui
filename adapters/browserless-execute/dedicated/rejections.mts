@@ -1,14 +1,13 @@
 // The host's async context follows worker continuations even if the
 // application removes a promise's prototype or rejects with a primitive.
 import { AsyncLocalStorage } from "node:async_hooks";
-import { types } from "node:util";
+import { toUSVString, types } from "node:util";
 import { promiseHooks } from "node:v8";
 // @ts-expect-error jsdom has no declarations for its internal event bindings.
 import rejectionEvent from "jsdom/lib/generated/idl/PromiseRejectionEvent.js";
-// @ts-expect-error As above.
-import idl from "jsdom/lib/generated/idl/utils.js";
-// @ts-expect-error As above.
-import events from "jsdom/lib/jsdom/living/helpers/events.js";
+import { dispatch } from "./events.mts";
+import { noteUncaught } from "../host/errors.mjs";
+import { rules, workers as op } from "../worker-rules.mts";
 import {
   enqueueVirtualTask,
   runningMessageTarget,
@@ -19,7 +18,8 @@ import type { Globals } from "./messages.mts";
 
 type WorkerRealm = {
   global: Globals;
-  target: object;
+  pending?: Promise<unknown>[];
+  error: (cause: unknown) => void;
   src: string;
   active: () => boolean;
 };
@@ -31,13 +31,18 @@ const rejections = new WeakMap<
   { realm: WorkerRealm; reason: unknown; notified: boolean }
 >();
 
-export function installWorkerRejections(global: Globals, src: string, active: () => boolean) {
+export function installWorkerRejections(
+  global: Globals,
+  src: string,
+  active: () => boolean,
+  error: (cause: unknown) => void,
+) {
   // jsdom lists this interface only under Window. Install just its binding
   // in the worker's own constructor registry (HTML exposes it everywhere).
   rejectionEvent.install(global, ["Window"]);
   // Bundling can append a numeric suffix to the class name.
   Object.defineProperty(global.PromiseRejectionEvent, "name", { value: "PromiseRejectionEvent" });
-  realms.set(global, { global, target: idl.implForWrapper(global), src, active });
+  realms.set(global, { global, error, src, active });
 }
 
 /** Enter a worker for its initial evaluation or one of its virtual tasks. */
@@ -47,11 +52,12 @@ export function runWithWorker<T>(owner: object | undefined, run: () => T): T {
   return current.getStore() ? current.exit(run) : run();
 }
 
-function queue(realm: WorkerRealm, dispatch: () => void) {
+function queue(realm: WorkerRealm, deliver: () => Promise<void>) {
   if (!realm.active()) return;
   const { global } = realm;
-  enqueueVirtualTask(dispatch, {
+  enqueueVirtualTask(deliver, {
     owner: global,
+    hostCompletion: true,
     messageTarget: global,
     recurring: runningMessageTarget === global,
     kind: TASK_KIND_MESSAGE,
@@ -74,38 +80,64 @@ function words(reason: unknown): string {
   return String(reason);
 }
 
-// https://html.spec.whatwg.org/multipage/webappapis.html#unhandled-promise-rejections
+let kept = 0;
+export function recordWorkerFailure(
+  type: "worker-error" | "worker-unhandled-rejection",
+  message: string,
+  src: string,
+) {
+  const units = rules.dui_worker_diagnostic_units(kept);
+  if (!units) return;
+  kept++;
+  noteUncaught({
+    type,
+    message: toUSVString(message.slice(0, units)),
+    src: toUSVString(src.slice(0, units)),
+  });
+}
+
+// https://html.spec.whatwg.org/multipage/webappapis.html#notify-about-rejected-promises
 // The process reports rejections at the microtask checkpoint. Notify the
 // responsible global in a task, which can still be canceled by its teardown.
-export function routeWorkerRejection(
-  promise: Promise<unknown>,
-  reason: unknown,
-  record: (message: string, src: string) => void,
-): boolean {
+export function routeWorkerRejection(promise: Promise<unknown>, reason: unknown): boolean {
   const realm = current.getStore();
   if (!realm) return false;
-  const entry = { realm, reason, notified: false };
-  rejections.set(promise, entry);
-  queue(realm, () => {
-    if (!realm.active() || !rejections.has(promise)) return;
-    // A handler attached during dispatch prevents the promise becoming
-    // outstanding. Node's rejectionHandled arrives after dispatch returns.
-    const stop = promiseHooks.onInit((_child, parent) => {
-      if (parent === promise) rejections.delete(promise);
-    });
-    try {
-      const uncanceled = events.fireAnEvent("unhandledrejection", realm.target, rejectionEvent, {
-        cancelable: true,
-        promise,
-        reason,
+  // A closed worker's rejection must never fall through to Window.
+  const action = rules.dui_worker_rejection(op.REJECTED, realm.active(), !!realm.pending, false);
+  if (action === op.DISCARD) return true;
+  rejections.set(promise, { realm, reason, notified: false });
+  const batch = (realm.pending ??= []);
+  batch.push(promise);
+  if (action === op.BUFFER) return true;
+  queue(realm, async () => {
+    // Rejections created by these listeners belong to the next checkpoint.
+    realm.pending = undefined;
+    for (const pending of batch) {
+      const entry = rejections.get(pending);
+      if (!entry) continue;
+      if (
+        rules.dui_worker_rejection(op.NOTIFY, realm.active(), false, entry.notified) !== op.DISPATCH
+      )
+        continue;
+      const { reason } = entry;
+      // A handler attached during dispatch prevents the promise becoming
+      // outstanding. Keep the hook through each callback's microtask checkpoint.
+      const stop = promiseHooks.onInit((_child, parent) => {
+        if (parent === pending) rejections.delete(pending);
       });
-      entry.notified = true;
-      if (uncanceled) record(words(reason), realm.src);
-    } finally {
-      stop();
+      try {
+        const uncanceled = await dispatch(
+          realm.global,
+          { type: "unhandledrejection", promise: pending, reason },
+          realm.error,
+        );
+        entry.notified = true;
+        if (uncanceled) recordWorkerFailure("worker-unhandled-rejection", words(reason), realm.src);
+      } finally {
+        stop();
+      }
     }
   });
-  // A closed worker's rejection must never fall through to Window.
   return true;
 }
 
@@ -113,10 +145,11 @@ export function workerRejectionHandled(promise: Promise<unknown>) {
   const entry = rejections.get(promise);
   if (!entry) return;
   rejections.delete(promise);
-  if (!entry.notified) return;
   const { realm, reason } = entry;
-  queue(realm, () => {
+  if (rules.dui_worker_rejection(op.HANDLED, realm.active(), false, entry.notified) !== op.ENQUEUE)
+    return;
+  queue(realm, async () => {
     if (realm.active())
-      events.fireAnEvent("rejectionhandled", realm.target, rejectionEvent, { promise, reason });
+      await dispatch(realm.global, { type: "rejectionhandled", promise, reason }, realm.error);
   });
 }

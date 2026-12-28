@@ -217,6 +217,90 @@ if (name === "live") {
 }
 
 #[test]
+fn rejection_listeners_checkpoint_before_dispatch_continues_or_reports_an_error() {
+    let result = observe(
+        "start();",
+        r#"
+const rejected = Promise.reject("first");
+const log = [];
+addEventListener("unhandledrejection", e => {
+  log.push(["listener", e.isTrusted, e.promise === rejected]);
+  queueMicrotask(() => Promise.resolve().then(() => {
+    log.push(["microtask", e.currentTarget === self, e.eventPhase]);
+    e.preventDefault();
+    rejected.catch(() => {});
+  }));
+});
+addEventListener("unhandledrejection", e => {
+  log.push(["later", e.defaultPrevented]);
+  postMessage(log);
+});
+onrejectionhandled = () => postMessage("unexpected handled");"#,
+        json!([[
+            ["listener", true, true],
+            ["microtask", true, 2],
+            ["later", true]
+        ]]),
+    );
+    assert_eq!(result["errors"], json!([]));
+}
+
+#[test]
+fn handling_a_promise_in_a_later_task_notifies_the_original_realm() {
+    let result = observe(
+        "start();",
+        r#"
+const p = Promise.reject("cause");
+onunhandledrejection = e => {
+  e.preventDefault();
+  setTimeout(() => p.catch(() => {}), 1);
+};
+const log = [];
+addEventListener("rejectionhandled", e => {
+  log.push(["listener", e.isTrusted, e.promise === p, e.reason, e.cancelable]);
+  queueMicrotask(() => log.push(["microtask", e.currentTarget === self, e.eventPhase]));
+});
+addEventListener("rejectionhandled", () => {
+  log.push("later");
+  postMessage(log);
+});"#,
+        json!([[
+            ["listener", true, true, "cause", false],
+            ["microtask", true, 2],
+            "later"
+        ]]),
+    );
+    assert_eq!(result["errors"], json!([]));
+}
+
+#[test]
+fn a_rejection_batch_skips_newly_handled_promises_and_defers_new_rejections() {
+    let result = observe(
+        "start();",
+        r#"
+const first = Promise.reject(1);
+const second = Promise.reject(2);
+const third = Promise.reject(3);
+onunhandledrejection = e => {
+  e.preventDefault();
+  if (e.promise === first) {
+    queueMicrotask(() => {
+      second.catch(() => {});
+      Promise.reject(4);
+      e.stopImmediatePropagation();
+    });
+  }
+  postMessage(e.reason);
+};
+addEventListener("unhandledrejection", e => postMessage("later:" + e.reason));
+onrejectionhandled = e => postMessage("unexpected:" + e.reason);"#,
+        json!([1, 3, "later:3", 4, "later:4"]),
+    );
+    assert_eq!(result["errors"], json!([]));
+    assert_eq!(result["timerDrain"]["remaining"], 0);
+}
+
+#[test]
 fn a_rejecting_worker_handler_uses_the_recurring_task_budget() {
     let result = observe(
         "start();",

@@ -26,7 +26,7 @@ import { installTimers } from "../time/virtual-tasks.mjs";
 import { fixedNow } from "../host/options.mjs";
 import { virtualNow } from "../time/clock.mjs";
 import { attribute, clone, receiver, type Globals, type Transfer } from "./messages.mts";
-import { scripts, NoScript, Unavailable } from "./scripts.mts";
+import { scripts, NoScript, Unavailable, importFailure } from "./scripts.mts";
 import { installWorkerRejections } from "./rejections.mts";
 import { globalBindings } from "./global.mts";
 import { trustworthyOrigin } from "../worker-rules.mts";
@@ -121,7 +121,7 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
   target.setup(g, g);
   const prototype = WorkerGlobalScope.prototype;
   const { expose, brand, installOperations } = globalBindings(g, prototype);
-  installWorkerRejections(g, entry.href, job.timer);
+  installWorkerRejections(g, entry.href, job.timer, job.error);
   const program = scripts(realm, entry, job.id, job.unavailable);
   const address = new g.URL(entry.href);
   class WorkerLocation extends g.Object {
@@ -235,7 +235,7 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
         } catch (reason) {
           if (reason instanceof Unavailable) job.unavailable(reason);
           if (reason instanceof NoScript || reason instanceof Unavailable)
-            throw new Exception(reason.message, "NetworkError");
+            throw importFailure(new Exception(reason.message, "NetworkError"));
           throw reason;
         }
       }
@@ -247,7 +247,7 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
     return () => {
       if (job.timer()) {
         try {
-          vm.runInContext(source, realm, { filename: entry.href });
+          program.timer(source);
         } catch (error) {
           job.error(error);
         }

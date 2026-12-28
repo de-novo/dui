@@ -10,6 +10,19 @@ import { classifyWorker, workers as op } from "../worker-rules.mts";
 export class NoScript extends Error {}
 export class Unavailable extends Error {}
 
+// The failed import produced no code to run. Keep the caller's trace for
+// the new DOMException without consulting an application stack formatter.
+const importFailures = new WeakMap<object, string>();
+export function importFailure(error: DOMException) {
+  const trace = new Error().stack;
+  if (trace) importFailures.set(error, trace);
+  return error;
+}
+
+export function importFailureTrace(error: unknown) {
+  if (error && typeof error === "object") return importFailures.get(error);
+}
+
 function source(url: URL, entry: boolean, workerId: number): string {
   const fact = { type: entry ? "Worker" : "worker-import", url: url.href, workerId };
   if (classifyWorker(op.SCHEME, url.protocol) === op.REJECT || url.origin !== executedOrigin()) {
@@ -108,23 +121,35 @@ export function scripts(
     evaluations.set(module, promise);
     return promise;
   }
-  function classic(url: URL, initial: boolean) {
-    // Compiling inside the context also gives a syntax error that realm's
-    // SyntaxError prototype, including when importScripts is caught.
-    vm.runInContext(source(url, initial, workerId), scope, {
+  function classicOptions(url: URL): vm.RunningScriptOptions & vm.ScriptOptions {
+    return {
       filename: url.href,
+      displayErrors: false,
       importModuleDynamically(request, _parent, attributes) {
         return dynamic(request, url.href, attributes?.type);
       },
-    });
+    };
   }
   return {
     start(module: boolean, started: () => void) {
       if (module) return evaluate(load(entry, true), started);
-      return classic(entry, true);
+      const code = source(entry, true, workerId);
+      // An entry parse failure aborts worker startup. A SyntaxError thrown
+      // by a running script is a runtime exception and can leave listeners.
+      let script: vm.Script;
+      try {
+        script = new vm.Script(code, classicOptions(entry));
+      } catch {
+        throw new NoScript("Worker entry script could not be parsed.");
+      }
+      script.runInContext(scope, { displayErrors: false });
     },
     importClassic(url: URL) {
-      classic(url, false);
+      // A caught import parse error must belong to the worker's realm.
+      vm.runInContext(source(url, false, workerId), scope, classicOptions(url));
+    },
+    timer(code: string) {
+      vm.runInContext(code, scope, classicOptions(entry));
     },
   };
 }

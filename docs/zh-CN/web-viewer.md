@@ -72,8 +72,10 @@
 
 在执行报告的 `network.workers` 中查看每个脚本的 URL、状态和消息投递次数。已就绪但未回复的脚本不能提供响应证据。脚本和导入文件的哈希标识实际加载的本地字节。文件缺失会报告加载错误。未提供的来源保持未解析状态。此处无法使用嵌套工作线程、`SharedWorker`、从对象 URL 加载工作线程或不受限的网络访问。[CLI 回归测试](../../crates/dui/tests/browserless_expand_cli/dedicated_workers.rs)仅更改一个导入文件，并检查模型中的新值。请独立比较[工作线程测试](platform-inventory.md#web-api)。
 
+经典脚本加载或解析失败时，没有处理器可以接收排队的消息。脚本在注册处理器后抛出异常，仍可能发送回复。请结合 `status`、`errors`、`sent` 和页面输出进行检查。克隆失败时，待转移的缓冲区仍与原对象关联。移除框架会终止该框架及其所有后代框架的工作线程。[Promise 拒绝测试](../../crates/dui-render-browserless/tests/worker_rejections.rs)检查处理器的注册时机和微任务之间运行的监听器。即使消息顺序相同，异常文本、位置、事件的可取消性和可信性也可能因引擎而异，需分别比较。
+
 ```sh
-cargo test --locked -p dui-render-browserless --test dedicated_workers
+cargo test --locked -p dui-render-browserless --test dedicated_workers --test worker_graph --test worker_rejections
 cargo test --locked -p dui --test browserless_expand_cli dedicated_workers::
 ```
 

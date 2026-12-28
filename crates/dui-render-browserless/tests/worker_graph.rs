@@ -55,6 +55,47 @@ w.onmessage = event => record(event.data);
 }
 
 #[test]
+fn hidden_weak_slots_reject_before_a_transfer_in_every_direction() {
+    let check = r#"
+function verify(send) {
+  const result = [];
+  for (const x of [new WeakRef({}), new FinalizationRegistry(() => {})]) {
+    Object.setPrototypeOf(x, null);
+    let read = false;
+    Object.defineProperty(x, "value", {enumerable: true, get(){ read = true; return 7; }});
+    const buffer = new ArrayBuffer(4);
+    const map = new Map();
+    map.set(map, new Error("outer", { cause: x }));
+    try { send(map, [buffer]); } catch(e) {
+      result.push([e.name, e instanceof DOMException, buffer.byteLength, read]);
+    }
+  }
+  return result;
+}
+"#;
+    let failed = json!([
+        ["DataCloneError", true, 4, false],
+        ["DataCloneError", true, 4, false]
+    ]);
+    exchange(
+        &format!(
+            r#"{check}
+record(verify((item, list) => w.postMessage(item, list)));
+w.postMessage(Object.assign(Object.create(null), {{value: 7}}));"#
+        ),
+        &format!(
+            r#"{check}
+onmessage = e => {{
+  postMessage([e.data.value,
+    verify((item, list) => postMessage(item, list)),
+    verify((item, list) => structuredClone(item, {{transfer: list}}))]);
+}};"#
+        ),
+        json!([failed, [7, failed, failed]]),
+    );
+}
+
+#[test]
 fn the_first_view_snapshots_its_entire_backing_store_before_later_getters() {
     exchange(
         r#"

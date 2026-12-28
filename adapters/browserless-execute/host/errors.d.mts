@@ -12,7 +12,7 @@ export declare const reportedErrors: ErrorEvidence[];
 export declare const loggedErrors: ErrorEvidence[];
 export declare const moduleError: ErrorEvidence | null;
 export declare function serializeError(error: unknown, extra?: { type?: string }): ErrorEvidence;
-export declare function recordWorkerError(message: string, src: string): void;
+export declare function noteUncaught(record: ErrorEvidence): void;
 export declare function recordThrown(
   error: unknown,
   extra: { type: string; src?: string; attribute?: string },

@@ -13,6 +13,9 @@ interface Rules {
   dui_reflect(operation: number, kind: number, number: number, length: number): number;
   dui_mounted_flags(hidden: number, inert: boolean, ariaLength: number): number;
   dui_worker(phase: number, event: number, created: number): number;
+  dui_worker_rejection(signal: number, alive: boolean, queued: boolean, notified: boolean): number;
+  dui_worker_diagnostic_units(kept: number): number;
+  dui_worker_location(length: number): boolean;
   dui_worker_listener(
     capturing: boolean,
     capture: boolean,
@@ -36,6 +39,12 @@ export const reflection = source.reflection;
 export const workers = source.workers;
 export const messages = source.messages;
 export const workerStatus = source.workerStatus;
+
+export function workerLocation(urls: string[], stack: string) {
+  if (!rules.dui_worker_location(putText(urls.join("\n") + "\n\n" + stack))) return;
+  const [index, lineno, colno] = new Float64Array(rules.memory.buffer, rules.dui_numbers(), 3);
+  return { filename: urls[index], lineno, colno };
+}
 export function classifyWorker(field: number, value: string) {
   return rules.dui_worker_classify(field, putText(value));
 }
