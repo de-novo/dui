@@ -179,3 +179,55 @@ fn a_delivered_save_loses_a_module_then_recovers_with_new_content() {
     assert!(picture.contains("recovered notes"));
     assert!(!picture.contains("unfinished notes"));
 }
+
+#[test]
+fn an_unchanged_save_keeps_the_previous_control_or_stylesheet_change() {
+    use super::developer_server::next;
+
+    let server = Server::default();
+    let viewer = Viewer::open(
+        &server,
+        r#"
+const style = document.createElement('style');
+style.textContent = 'main { display: block; }';
+document.head.appendChild(style);
+const field = document.createElement('input');
+document.querySelector('main').appendChild(field);
+new EventSource('/events').onmessage = ({data}) => import(data);
+"#,
+    );
+    let mut shown = viewer.until("the field is ready", is_current);
+    server.wait_for_the_open_page();
+    for (save, change, tail, expected) in [
+        (
+            "/field.js",
+            "document.querySelector('input').value = 'after typing';",
+            "/unchanged-field.js",
+            r#""value":"after typing""#,
+        ),
+        (
+            "/sheet.js",
+            "document.styleSheets[0].insertRule('main { color: #123456; }');",
+            "/unchanged-sheet.js",
+            r##""value":"#123456""##,
+        ),
+    ] {
+        assert!(!viewer.picture(&shown).contains(expected));
+        let applying = Held::new(&server, save);
+        server.update(save, change);
+        server.give(tail, Some(String::new()));
+        server.tell(tail);
+        drop(applying);
+        wait_until("the page reads the unchanged tail", || {
+            server.questions(tail) != 0
+        });
+        let newer = next(&viewer, "the changed picture", &shown);
+        let picture = viewer.picture(&newer);
+        assert!(picture.contains(expected), "lost {save}: {picture}");
+        assert!(
+            picture.contains(r#""value":"after typing""#),
+            "lost the field value"
+        );
+        shown = newer;
+    }
+}
