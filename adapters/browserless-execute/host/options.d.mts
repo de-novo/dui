@@ -8,5 +8,6 @@ export declare const servedAddress: string | undefined;
 export declare const followMode: boolean;
 export declare const openedWithPath: string | undefined;
 export declare const width: number;
+export declare const fixedNow: number;
 export declare const height: number;
 export declare const callerProcess: number;

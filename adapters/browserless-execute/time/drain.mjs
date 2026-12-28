@@ -1,5 +1,6 @@
 // Runs the virtual task queue until it is empty or reaches a bound.
 import { recordThrown } from '../host/errors.mjs';
+import { runWithWorker } from '../dedicated/rejections.mts';
 import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
 import { captureRequestedTimeSnapshot, captureRest } from '../report/time-snapshot.mjs';
@@ -63,7 +64,10 @@ export async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbac
     timeObserver.observe(window.document, timeObserverOptions);
     const { callback, args, owner, animationFrame } = chosen.timer;
     try {
-      Reflect.apply(callback, owner, animationFrame ? [virtualNow] : args);
+      const result = runWithWorker(owner, () => Reflect.apply(callback, owner, animationFrame ? [virtualNow] : args));
+      // A trusted dispatcher can span several listener checkpoints. A
+      // promise returned by application code never holds the task open.
+      if (chosen.timer.hostCompletion) await result;
     } catch (error) {
       recordThrown(error, { type: 'timer-error' }, owner);
     }

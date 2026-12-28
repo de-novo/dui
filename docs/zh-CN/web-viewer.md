@@ -68,6 +68,17 @@
 
 使用 `--execute-site-prefix` 运行文档时，分别比较每个原始元素在执行前后的 `hidden`、`inert` 和 `aria-hidden` 状态。将 `hidden` 替换为 `inert` 会使[文档绑定](../../crates/dui/tests/browserless_expand_cli/served_documents.rs)失效，即使另一个标志一直处于设置状态。
 
+页面可以通过所选构建中的同源 JavaScript 文件启动[专用工作线程](https://html.spec.whatwg.org/multipage/workers.html#dedicated-workers-and-the-worker-interface)。经典脚本可以调用 `importScripts`。模块脚本使用独立的模块映射。每个工作线程都有自己的全局对象，没有文档。宿主在同一受限任务内使用固定时钟、带种子的随机数和虚拟任务队列来执行应用，无需实时请求、浏览器或额外进程。[Rust 生命周期规则](../../adapters/browserless-execute/rules/dedicated.rs)将每次任务的工作线程数限制在 32 个以内，暂存提前到达的消息，并区分 `close()` 和 `terminate()`。[消息规则](../../adapters/browserless-execute/rules/messages.rs)决定转换和传输检查。绑定层保留运行中的 VM、DOM 对象、回调和缓冲区。
+
+在执行报告的 `network.workers` 中查看每个脚本的 URL、状态和消息投递次数。已就绪但未回复的脚本不能提供响应证据。脚本和导入文件的哈希标识实际加载的本地字节。文件缺失会报告加载错误。未提供的来源保持未解析状态。此处无法使用嵌套工作线程、`SharedWorker`、从对象 URL 加载工作线程或不受限的网络访问。[CLI 回归测试](../../crates/dui/tests/browserless_expand_cli/dedicated_workers.rs)仅更改一个导入文件，并检查模型中的新值。请独立比较[工作线程测试](platform-inventory.md#web-api)。
+
+经典脚本加载或解析失败时，没有处理器可以接收排队的消息。脚本在注册处理器后抛出异常，仍可能发送回复。请结合 `status`、`errors`、`sent` 和页面输出进行检查。克隆失败时，待转移的缓冲区仍与原对象关联。移除框架会终止该框架及其所有后代框架的工作线程。[Promise 拒绝测试](../../crates/dui-render-browserless/tests/worker_rejections.rs)检查处理器的注册时机和微任务之间运行的监听器。即使消息顺序相同，异常文本、位置、事件的可取消性和可信性也可能因引擎而异，需分别比较。
+
+```sh
+cargo test --locked -p dui-render-browserless --test dedicated_workers --test worker_graph --test worker_rejections
+cargo test --locked -p dui --test browserless_expand_cli dedicated_workers::
+```
+
 ```sh
 rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
 cargo run --locked -p dui-check --example worker-rules -- --write

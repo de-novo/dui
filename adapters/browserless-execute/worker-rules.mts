@@ -12,6 +12,19 @@ interface Rules {
   dui_params(state: number, fact: number, length: number): number;
   dui_reflect(operation: number, kind: number, number: number, length: number): number;
   dui_mounted_flags(hidden: number, inert: boolean, ariaLength: number): number;
+  dui_worker(phase: number, event: number, created: number): number;
+  dui_worker_rejection(signal: number, alive: boolean, queued: boolean, notified: boolean): number;
+  dui_worker_diagnostic_units(kept: number): number;
+  dui_worker_location(length: number): boolean;
+  dui_worker_listener(
+    capturing: boolean,
+    capture: boolean,
+    registered: boolean,
+    once: boolean,
+    passive: boolean,
+  ): number;
+  dui_message(state: number, kind: number): number;
+  dui_worker_classify(field: number, length: number): number;
   dui_canvas(length: number, count: number, tags: number): number;
   dui_complete(beyond: boolean, unfinished: number): number;
   dui_last(count: number, limit: number, beyond: boolean, unfinished: number): number;
@@ -23,6 +36,21 @@ const binary = new WebAssembly.Module(Buffer.from(source.wasm, "base64"));
 export const rules = new WebAssembly.Instance(binary).exports as unknown as Rules;
 export const params = source.params;
 export const reflection = source.reflection;
+export const workers = source.workers;
+export const messages = source.messages;
+export const workerStatus = source.workerStatus;
+
+export function workerLocation(urls: string[], stack: string) {
+  if (!rules.dui_worker_location(putText(urls.join("\n") + "\n\n" + stack))) return;
+  const [index, lineno, colno] = new Float64Array(rules.memory.buffer, rules.dui_numbers(), 3);
+  return { filename: urls[index], lineno, colno };
+}
+export function classifyWorker(field: number, value: string) {
+  return rules.dui_worker_classify(field, putText(value));
+}
+export function trustworthyOrigin(url: URL) {
+  return classifyWorker(workers.TRUST, url.protocol + "//" + url.hostname) === workers.SECURE;
+}
 export const hiddenKeyword = source.hiddenKeyword;
 const encoder = new TextEncoder();
 

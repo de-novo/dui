@@ -10,6 +10,7 @@ export declare const state: {
 /** Where the files of the build are served, when that is not the root of the address. */
 export declare const assetPrefix: string | undefined;
 export declare function readArtifact(file: string): Uint8Array;
+export declare function readArtifact(file: string, encoding: "utf8", kind: string): string;
 export declare function servedContentType(file: string): string | null | undefined;
 /** Whether `file` lies in the folder of the page. */
 export declare function insideRoot(file: string, base?: string): boolean;

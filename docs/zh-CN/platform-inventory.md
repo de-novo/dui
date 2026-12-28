@@ -251,7 +251,15 @@ cargo build --locked -p dui -p dui-check
 cargo run --locked --offline -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/wpt-window" --wpt "$base/manifest.json" --run-window "$base/wpt-input"
 ```
 
-在 `wpt-window.json` 中查看 CLI 版本和哈希值、输入、运行环境、视口和各子测试的结果。每个视口下测试框架都必须正常结束并报告预期的 98 个子测试。CLI 必须报告两次执行一致且没有验证警告。保存的执行报告、指标和 CLI 摘要必须一致。检查模型中的 URL、提供文件的目录和确定性输入是否相同。出现任何非预期执行诊断都会使本次结果无效。JSON 键重复的证据无效。执行树中的名称顺序、状态和诊断信息必须与生成的模型一致。任一子测试失败或运行结果无法确定时，工具以非零状态码退出。检查相应的产物目录，再使用新目录重试。元数据文件 `wpt-summary.json` 中的执行数仍为 0。11 条[专用工作线程路径](https://github.com/de-novo/dui/issues/2078)仍未测量。仅凭 Window 结果无法认定 API 已受支持。
+在 `wpt-window.json` 中查看 CLI 版本和哈希值、输入、运行环境、视口和各子测试的结果。每个视口下测试框架都必须正常结束并报告预期的 98 个子测试。CLI 必须报告两次执行一致且没有验证警告。保存的执行报告、指标和 CLI 摘要必须一致。检查模型中的 URL、提供文件的目录和确定性输入是否相同。出现任何非预期执行诊断都会使本次结果无效。JSON 键重复的证据无效。执行树中的名称顺序、状态和诊断信息必须与生成的模型一致。任一子测试失败或运行结果无法确定时，工具以非零状态码退出。检查相应的产物目录，再使用新目录重试。元数据文件 `wpt-summary.json` 中的执行数仍为 0。仅凭 Window 结果无法认定 API 已受支持。
+
+使用相同的固定输入单独运行 11 条[专用工作线程路径](https://github.com/de-novo/dui/issues/2078)。每个新页面启动一个本地经典工作线程，使用 `importScripts` 加载已验证的测试框架和测试脚本。页面等待 `fetch_tests_from_worker` 完成，并记录收到的消息。
+
+```sh
+cargo run --locked --offline -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/wpt-worker" --wpt "$base/manifest.json" --run-worker "$base/wpt-input"
+```
+
+在 `wpt-worker.json` 中检查每种视口尺寸预期的 98 个子测试。[Rust 验证器](../../tools/check/src/web_api/wpt/replay/worker.rs)核对暂存的应用、项目、脚本哈希和导入顺序。必须恰好有一个工作线程，且消息计数、按顺序记录的消息、执行树和生成的模型必须完全一致。如果消息缺失或延迟到达、路径未通过验证、测试失败或结果无法确定，退出码为非零。测试框架还会检查 `SharedWorker`。缺失时会在 `missingBrowserApis` 中保留记录。这组选定的测试只覆盖专用工作线程。请单独保存 Window 报告和其他全局环境的记录。
 
 `params.pair-realm` 检查内部序列长度为 0、1、2、3 的输入。长度无效时，对照页面的 `TypeError` 检查异常名称、构造函数、原型和 `instanceof` 结果。单独验证长度有效的序列。`url.opaque-query` 分别在有片段和无片段时记录移除最后一个查询项前后的路径和最终 URL。依据 [URL 标准](https://url.spec.whatwg.org/#urlsearchparams) 分析引擎差异。多数表决无法确定合规性。
 
