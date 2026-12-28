@@ -26,6 +26,7 @@ Start with a visible transition. [One button](react-native-entry.md#button) can 
 [Model conversion, recorded examples and limits](react-native-model.md)
 [Starter screen and Android popup menu](react-native-companions.md)
 [App views, tabs and nested roots](react-native-app-views.md)
+[Host fields and view configuration](react-native-host-inputs.md)
 
 <a id="layers"></a>
 
