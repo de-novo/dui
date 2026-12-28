@@ -235,17 +235,26 @@ fn a_page_that_logs_the_same_error_at_every_opening_is_opened_again_for_it_once(
 #[test]
 fn a_refused_update_recovers_on_the_next_version_of_the_module() {
     let server = Server::default();
-    server.give("/part.js", Some(part("<p>first notes</p>")));
-    let viewer = Viewer::open(&server, &script("", "import('/part.js')"));
-    let good = viewer.until("the page opens", is_current);
-    assert!(viewer.picture(&good).contains("first notes"));
-    server.wait_for_the_open_page();
+    let viewer = Viewer::open(&server, &script("", ""));
+    viewer.until("the page opens", is_current);
+    // A picture can precede the live connection. Confirm the page actually
+    // applied an update before sending the single refusal.
+    server.update(
+        "/part.js",
+        "document.querySelector('main').textContent = 'first notes';",
+    );
+    let good = viewer.until("the page takes updates", |card| {
+        is_current(card) && viewer.picture(card).contains("first notes")
+    });
     server.give("/part.js?t=1", None);
     server.tell("/part.js?t=1");
     let failed = viewer.until("the refusal shows", |card| card.condition == "failed");
     assert!(failed.reason.contains("/part.js"), "{failed:?}");
     assert_eq!(failed.picture, good.picture);
-    server.update("/part.js?t=2", &part("<p>latest notes</p>"));
+    server.update(
+        "/part.js?t=2",
+        "document.querySelector('main').textContent = 'latest notes';",
+    );
     let repaired = next(&viewer, "the repaired version shows", &good);
     assert!(viewer.picture(&repaired).contains("latest notes"));
 }
