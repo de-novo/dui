@@ -4,6 +4,18 @@ English | [简体中文](../zh-CN/state-machine.md) | [한국어](../ko/state-ma
 
 **Design decided 2026-12-28.** The target is a platform-independent extended finite state machine (EFSM) with hierarchy and parallel regions. Given a build revision and controlled inputs, explain how a screen was reached, which actions are available next and what remains unknown. This is a target contract. [Web implementation order](roadmap.md#web-implementation-order) and the [release gate](roadmap.md#release-gate) still apply.
 
+<a id="visual-milestones"></a>
+
+## Rust state machine milestones
+
+Use Rust 2024 for graph decisions in `dui-core`, exploration and cancellation in `dui-app`, platform integration and verification. Keep live objects in the adapter. Where a host cannot load Rust directly, limit TypeScript to the binding. Compare results, failures and resource limits before retiring each legacy implementation.
+
+- **v0.0.1 · Web.** Replay keyboard, pointer and touch actions on visible controls. Preserve navigation, controlled session and response variants and timed events that change the screen or next action ([#2219](https://github.com/de-novo/dui/issues/2219)–[#2224](https://github.com/de-novo/dui/issues/2224)). Distinguish candidate, observed, blocked and unvisited actions. Preserve distinct histories even when screens look identical.
+- **v0.0.1 · Verification.** Restore a selected path in both GPUI viewers ([#2228](https://github.com/de-novo/dui/issues/2228)). Compare a real project's actions, next choices and final paint against an independent trace at 390×844 and 1440×920 ([#2229](https://github.com/de-novo/dui/issues/2229)). After rapid saves and recovery, compare the latest revision with a clean run and reject stale results. Report unknowns and missed updates.
+- **v0.0.2–v0.0.5.** Add Flutter, React Native, iOS and Android adapters in order. Verify one real transition and its next action independently on each platform using the common model.
+- **v0.1.0.** Stabilize source conditions and effects ([#2225](https://github.com/de-novo/dui/issues/2225)), nested and parallel regions ([#2226](https://github.com/de-novo/dui/issues/2226)) and reuse of proven equivalent paths ([#2227](https://github.com/de-novo/dui/issues/2227)). Bring forward only the parts required by a concrete screen or next action. Missing evidence stays explicit in the viewer.
+- **v0.2.0.** Apply the same replay checks to desktop apps.
+
 ## 1. Model and semantics
 
 A **control state** names a mode of behavior. A **configuration** records the active states, known variable values and environment at one step. Finite control states can describe an unbounded set of configurations. Each run records a finite graph with explicit gaps.

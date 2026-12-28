@@ -96,6 +96,8 @@ Web → Flutter → React Native → iOS → Android 순으로 진행한다. Swi
 
 실제 빌드나 로컬 서버의 화면을 재현하고 마지막 저장 내용의 반영과 오류 복구를 검증한다. [구현 순서](#web-implementation-order)를 따른다.
 
+[Rust 상태 머신 마일스톤](state-machine.md#visual-milestones)에 따라 동작 재현, 선택 경로 복원, 저장 후 최종 화면을 검증한다.
+
 <a id="web-implementation-order"></a>
 
 ### 구현 우선순위
