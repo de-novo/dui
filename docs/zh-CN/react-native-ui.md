@@ -13,6 +13,7 @@
 [样式字段、值边界与模型路径](react-native-styles.md)
 [取值、默认值与边界](react-native-values.md)
 [复合输入、回调与事件载荷](react-native-events.md)
+[样式处理、变换与绘制](react-native-processing.md)
 
 <a id="layers"></a>
 
