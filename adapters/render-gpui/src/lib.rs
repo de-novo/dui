@@ -114,6 +114,7 @@ mod values;
 pub mod viewer;
 pub use card::{
     ArchiveFiles, Card, Pace, Unfinished, UnfinishedReport, begin_frame, card_env, screen_model,
+    screen_model_owned,
 };
 pub(crate) use colour::{hsla, parse_color, parse_fill_color};
 #[cfg(test)]

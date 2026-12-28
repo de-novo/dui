@@ -7,6 +7,7 @@ import { wallClockNow } from "../host/wall-clock.mjs";
 import { endOpening, forgetPastReads } from "../layout/past-reads.mts";
 import {
   connections,
+  hasQueuedMessage,
   serverLost,
   serverSpoke,
   takeServerEvents,
@@ -59,9 +60,12 @@ export async function followServer(progress: object, write: Write) {
   endOpening();
   // A page that worked first takes in the repair itself, and keeps its state, as an open tab does.
   const isRepaired = repairOfOpening();
+  let renewal: "memory" | "errors" | undefined;
   for (;;) {
-    // The caller keeps the picture: the new page shows the same.
-    if (await needsRenewal(serverSpoke)) return say({ follow: "reload", because: "memory" });
+    // A fresh document cannot replay a message this host already received.
+    // Check after the await, in the same turn as the decision to close.
+    if (!renewal && (await needsRenewal(serverSpoke))) renewal = "memory";
+    if (renewal && !hasQueuedMessage()) return say({ follow: "reload", because: renewal });
     await serverSpoke();
     // The caller makes room before the page takes the change in. From here to the next result the
     // page computes, and whoever reads this limits that.
@@ -106,6 +110,6 @@ export async function followServer(progress: object, write: Write) {
     if (isNews) await publish({ follow: "changed", ...facts });
     else say({ follow: "unchanged", ...facts });
     const isNewer = servedStatistics.scripts > scripts;
-    if (isNewer && isRepaired(isRedrawn)) return say({ follow: "reload", because: "errors" });
+    if (isNewer && isRepaired(isRedrawn)) renewal = "errors";
   }
 }

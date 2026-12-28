@@ -4,14 +4,17 @@
 use crate::client::{worker_command, worker_directory};
 use crate::running;
 use crate::stuck::{self, Found, Work};
-use dui_ports::{BrowserlessExecutionJob, BrowserlessExecutionOutput, FollowEnd, FollowStep};
+use dui_ports::{
+    BrowserlessExecutionJob, BrowserlessExecutionOutput, FollowEnd, FollowQueue, FollowRevision,
+    FollowStep,
+};
 use serde_json::Value;
 use std::{
     error::Error,
     fs,
-    io::{BufRead as _, BufReader},
+    io::{BufRead as _, BufReader, Read},
     path::{Path, PathBuf},
-    process::{Child, ChildStdout, Stdio},
+    process::{Child, Stdio},
     sync::{
         Arc, Mutex, MutexGuard, PoisonError, Weak,
         atomic::{AtomicBool, Ordering},
@@ -47,7 +50,7 @@ impl Worker {
         child: Child,
         budget: Duration,
         cancelled: Option<Arc<AtomicBool>>,
-        facts: Weak<mpsc::Sender<Fact>>,
+        facts: Weak<mpsc::Sender<Notice>>,
     ) -> Self {
         let watch = Arc::new(Watch {
             worker: child.id(),
@@ -83,7 +86,7 @@ impl Worker {
 
 impl Watch {
     /// Whether the page must end. Tells the follower of a long piece of work before that.
-    fn is_exceeded(&self, facts: &Weak<mpsc::Sender<Fact>>) -> bool {
+    fn is_exceeded(&self, facts: &Weak<mpsc::Sender<Notice>>) -> bool {
         let found = locked(&self.work).look(self.worker);
         match found {
             Some(Found::Excess(reason)) => {
@@ -92,7 +95,7 @@ impl Watch {
             }
             Some(Found::Long(over)) => {
                 if let Some(facts) = facts.upgrade() {
-                    let _ = facts.send(Fact::Computing(over));
+                    let _ = facts.send(Notice::Computing(over));
                 }
                 false
             }
@@ -111,8 +114,7 @@ impl Watch {
             | Fact::Broken { .. }
             | Fact::Unchanged
             | Fact::Reload
-            | Fact::Renewed
-            | Fact::Computing(_) => work.end(),
+            | Fact::Renewed => work.end(),
         }
     }
 }
@@ -163,26 +165,27 @@ pub(crate) fn follow(
     let folder = directory.path().to_owned();
     let watch = Arc::clone(&worker.watch);
     thread::spawn(move || read_facts(lines, &folder, &watch, &sender));
-    let mut renewed = false;
-    while let Ok(fact) = facts.recv() {
-        let mut said = Said::default();
-        said.add(fact);
-        // Whoever draws is slower than a developer who saves many times: only the last counts.
-        while let Ok(newer) = facts.try_recv() {
-            // The worker's last word. What it said before is still right.
-            if matches!(newer, Fact::Renewed) {
-                renewed = true;
-                break;
-            }
-            said.add(newer);
+    let mut deferred = None;
+    while let Ok(first) = facts.recv() {
+        let (said, renewed) = Said::drain(first, &facts, &mut deferred);
+        if job
+            .cancellation
+            .as_ref()
+            .is_some_and(|flag| flag.load(Ordering::SeqCst))
+        {
+            return Ok(FollowEnd::Stopped);
         }
         let last = match said.last {
-            Some(Fact::Unchanged) => Some(FollowStep::Unchanged),
-            Some(Fact::Reload) => return Ok(FollowEnd::Reload),
-            Some(Fact::Broken { reason }) => Some(FollowStep::Broken { reason }),
-            Some(Fact::Settled { file, fact }) => Some(FollowStep::Settled(settled(&file, fact)?)),
-            Some(Fact::Renewed) => return Ok(FollowEnd::Renewed),
-            Some(Fact::Heard | Fact::Listens | Fact::Computing(_)) | None => None,
+            Some((Fact::Unchanged, revision)) => Some(FollowStep::Unchanged(revision)),
+            Some((Fact::Reload, _)) => return Ok(FollowEnd::Reload),
+            Some((Fact::Broken { reason }, revision)) => {
+                Some(FollowStep::Broken { reason, revision })
+            }
+            Some((Fact::Settled { file, fact }, revision)) => {
+                Some(FollowStep::Settled(settled(&file, fact)?, revision))
+            }
+            Some((Fact::Renewed, _)) => return Ok(FollowEnd::Renewed),
+            Some((Fact::Heard | Fact::Listens, _)) | None => None,
         };
         let listens = said.listens.then_some(FollowStep::Listens);
         let heard = said.heard.then_some(FollowStep::Heard);
@@ -214,7 +217,7 @@ pub(crate) fn follow(
 /// What counts of the facts that came while somebody was drawing.
 #[derive(Default)]
 struct Said {
-    last: Option<Fact>,
+    last: Option<(Fact, FollowRevision)>,
     /// The page listens since then. Nothing that comes later makes that old.
     listens: bool,
     /// The page takes in something that came after it.
@@ -224,24 +227,69 @@ struct Said {
 }
 
 impl Said {
-    fn add(&mut self, fact: Fact) {
+    /// Leave a cancellation point even when the worker produces messages continuously.
+    fn drain(
+        first: Notice,
+        facts: &mpsc::Receiver<Notice>,
+        deferred: &mut Option<(Fact, FollowRevision)>,
+    ) -> (Self, bool) {
+        const LIMIT: usize = 64;
+        let mut said = Self {
+            last: deferred.take(),
+            ..Self::default()
+        };
+        said.add(first);
+        for newer in facts.try_iter().take(LIMIT - 1) {
+            // A renewal keeps the last real result. A reload discards it.
+            if matches!(newer, Notice::Worker(Fact::Renewed, _)) {
+                return (said, true);
+            }
+            said.add(newer);
+        }
+        // A later batch is already due. Leave the file unread until that batch
+        // either supersedes it or confirms it unchanged. The opening still has
+        // to establish who is listening and which page the worker opened.
+        if let Some((Fact::Settled { fact, .. }, revision)) = &said.last
+            && fact["follow"] == "changed"
+            && !revision.is_current()
+        {
+            *deferred = said.last.take();
+        }
+        (said, false)
+    }
+
+    fn add(&mut self, notice: Notice) {
+        let (fact, revision) = match notice {
+            Notice::Computing(over) => {
+                self.computing = Some(over);
+                return;
+            }
+            Notice::Worker(fact, revision) => (fact, revision),
+        };
         match fact {
             Fact::Listens => self.listens = true,
             Fact::Heard => self.heard = true,
-            Fact::Computing(over) => self.computing = Some(over),
             Fact::Settled { .. }
             | Fact::Broken { .. }
             | Fact::Unchanged
             | Fact::Reload
             | Fact::Renewed => {
                 self.heard = false;
-                self.last = Some(match self.last.take() {
-                    Some(older) => older.or_newer(fact),
+                // Unchanged keeps the earlier picture and confirms it through this batch.
+                let last = match self.last.take() {
+                    Some((older, _)) => older.or_newer(fact),
                     None => fact,
-                });
+                };
+                self.last = Some((last, revision));
             }
         }
     }
+}
+
+enum Notice {
+    Worker(Fact, FollowRevision),
+    /// Sent independently by the watchdog, even when the worker is blocked.
+    Computing(Arc<AtomicBool>),
 }
 
 /// What the worker says on a line of its own.
@@ -259,20 +307,22 @@ enum Fact {
     Unchanged,
     Reload,
     Renewed,
-    /// It computes for long already. The flag is set when that is over.
-    Computing(Arc<AtomicBool>),
 }
 
 impl Fact {
     /// The application writes to the same stream; only a JSON object that names a step of the
     /// follower, and a result in the worker's private folder, is a fact.
-    fn read(line: &str, folder: &Path) -> Option<Self> {
+    fn read(line: &str, folder: &Path, queue: &FollowQueue) -> Option<Self> {
         let fact: Value = serde_json::from_str(line).ok()?;
         match fact["follow"].as_str()? {
             "reload" if matches!(fact["because"].as_str(), Some("memory" | "errors")) => {
                 Some(Self::Renewed)
             }
             "reload" => Some(Self::Reload),
+            "queued" => {
+                queue.queued();
+                None
+            }
             "heard" => Some(Self::Heard),
             "listens" => Some(Self::Listens),
             "unchanged" => Some(Self::Unchanged),
@@ -294,7 +344,7 @@ impl Fact {
     /// What counts of this fact and the next one.
     fn or_newer(self, newer: Self) -> Self {
         match (&self, &newer) {
-            (_, Self::Heard | Self::Listens | Self::Unchanged | Self::Computing(_)) => self,
+            (_, Self::Heard | Self::Listens | Self::Unchanged) => self,
             (
                 Self::Settled { file, .. },
                 Self::Settled { .. } | Self::Broken { .. } | Self::Reload | Self::Renewed,
@@ -309,20 +359,31 @@ impl Fact {
                 | Self::Broken { .. }
                 | Self::Unchanged
                 | Self::Reload
-                | Self::Renewed
-                | Self::Computing(_),
+                | Self::Renewed,
                 _,
             ) => newer,
         }
     }
 }
 
-fn read_facts(lines: ChildStdout, folder: &Path, watch: &Watch, facts: &mpsc::Sender<Fact>) {
+fn read_facts(lines: impl Read, folder: &Path, watch: &Watch, facts: &mpsc::Sender<Notice>) {
     let lines = BufReader::new(lines).lines().map_while(Result::ok);
-    let mut heard = lines
-        .filter_map(|line| Fact::read(&line, folder))
-        .inspect(|fact| watch.hear(fact));
-    let _ = heard.try_for_each(|fact| facts.send(fact));
+    let queue = FollowQueue::default();
+    let mut revision = queue.batch();
+    for line in lines {
+        let Some(fact) = Fact::read(&line, folder, &queue) else {
+            continue;
+        };
+        // "heard" and removing the batch are synchronous on the host. Later arrivals
+        // supersede this batch even when the reader is ahead of the caller.
+        if matches!(fact, Fact::Heard) {
+            revision = queue.batch();
+        }
+        watch.hear(&fact);
+        if facts.send(Notice::Worker(fact, revision.clone())).is_err() {
+            break;
+        }
+    }
     // Nobody computes any more.
     locked(&watch.work).end();
 }
@@ -344,7 +405,8 @@ mod tests {
     #[test]
     fn only_the_worker_s_own_lines_are_facts() {
         let folder = Path::new("/private/worker");
-        let read = |line: &str| Fact::read(line, folder);
+        let queue = FollowQueue::default();
+        let read = |line: &str| Fact::read(line, folder, &queue);
         assert!(matches!(
             read(r#"{"follow":"changed","result":"/private/worker/out.1"}"#),
             Some(Fact::Settled { file, .. }) if file == Path::new("/private/worker/out.1")
@@ -381,10 +443,167 @@ mod tests {
     }
 
     #[test]
+    fn queued_supersedes_an_opening_before_the_document_hears_the_batch() {
+        let queue = FollowQueue::default();
+        let opening = queue.batch();
+        let folder = Path::new("/private/worker");
+        assert!(Fact::read(r#"{"follow":"queued"}"#, folder, &queue).is_none());
+        assert_eq!(opening.publish(1, |_| panic!("old opening")), Err(1));
+        assert!(matches!(
+            Fact::read(r#"{"follow":"heard"}"#, folder, &queue),
+            Some(Fact::Heard)
+        ));
+        assert_eq!(queue.batch().publish(2, |n| assert_eq!(n, 2)), Ok(()));
+    }
+
+    #[test]
+    fn a_receipt_during_a_change_defers_its_file_until_the_unchanged_reply() {
+        let dir = tempfile::tempdir().expect("worker folder");
+        let file = dir.path().join("out.1");
+        fs::write(&file, br#"{"marker":"last change"}"#).expect("worker result");
+        let changed = serde_json::json!({"follow":"changed","result":file});
+        // The worker acknowledges the second message before finishing the first.
+        // Feed the wire order directly so this does not depend on socket scheduling.
+        let lines = [
+            r#"{"follow":"queued"}"#,
+            r#"{"follow":"heard"}"#,
+            r#"{"follow":"queued"}"#,
+            &changed.to_string(),
+            r#"{"follow":"heard"}"#,
+            r#"{"follow":"unchanged"}"#,
+        ]
+        .join("\n");
+        let watch = Watch {
+            worker: std::process::id(),
+            work: Mutex::new(Work::opening(Duration::from_secs(10))),
+            excess: Mutex::default(),
+        };
+        let (tx, rx) = mpsc::channel();
+        read_facts(lines.as_bytes(), dir.path(), &watch, &tx);
+        // Let the consumer run between every pair of replies.
+        let (_, empty) = mpsc::channel();
+        let mut deferred = None;
+        let mut read =
+            || Said::drain(rx.try_recv().expect("worker reply"), &empty, &mut deferred).0;
+        assert!(read().heard);
+        assert!(read().last.is_none(), "published before the queued message");
+        let hearing = read();
+        assert!(hearing.heard && hearing.last.is_none());
+        assert!(file.is_file());
+        let Some((Fact::Settled { file, fact }, revision)) = read().last else {
+            panic!("unchanged lost the deferred result");
+        };
+        assert!(revision.is_current());
+        let result = settled(&file, fact).expect("read the confirmed file");
+        assert_eq!(result.output["marker"], "last change");
+        assert!(rx.try_recv().is_err());
+    }
+
+    #[test]
+    fn an_unchanged_tail_confirms_the_last_file_through_its_own_batch() {
+        let dir = tempfile::tempdir().expect("worker folder");
+        let queue = FollowQueue::default();
+        let (sender, facts) = mpsc::channel();
+        let result = |name: &str| {
+            let file = dir.path().join(name);
+            fs::write(&file, "{}").expect("worker result");
+            Notice::Worker(
+                Fact::Settled {
+                    file,
+                    fact: Value::Null,
+                },
+                queue.batch(),
+            )
+        };
+        let first = result("old");
+        queue.queued();
+        sender.send(result("new")).expect("second result");
+        queue.queued();
+        let consumed = queue.batch();
+        sender
+            .send(Notice::Worker(Fact::Unchanged, consumed.clone()))
+            .expect("unchanged");
+        let (said, renewed) = Said::drain(first, &facts, &mut None);
+        assert!(!renewed && !said.heard);
+        assert!(!dir.path().join("old").exists());
+        let Some((Fact::Settled { file, .. }, revision)) = said.last else {
+            panic!("missing result");
+        };
+        assert_eq!(file, dir.path().join("new"));
+        assert!(file.exists());
+        assert!(revision.covers(&consumed));
+        assert!(revision.publish((), |()| {}).is_ok());
+    }
+
+    #[test]
+    fn a_pending_change_waits_on_disk_until_the_newer_batch_reports() {
+        let dir = tempfile::tempdir().expect("worker folder");
+        let queue = FollowQueue::default();
+        let (_tx, facts) = mpsc::channel();
+        let mut deferred = None;
+        let result = |name: &str| {
+            let file = dir.path().join(name);
+            fs::write(&file, "{}").expect("worker result");
+            Notice::Worker(
+                Fact::Settled {
+                    file,
+                    fact: serde_json::json!({"follow":"changed"}),
+                },
+                queue.batch(),
+            )
+        };
+        let first = result("one");
+        queue.queued();
+        let (said, _) = Said::drain(first, &facts, &mut deferred);
+        assert!(said.last.is_none());
+        assert!(dir.path().join("one").is_file());
+        let heard = Notice::Worker(Fact::Heard, queue.batch());
+        let (said, _) = Said::drain(heard, &facts, &mut deferred);
+        assert!(said.heard && said.last.is_none());
+        let second = result("two");
+        queue.queued();
+        let (said, _) = Said::drain(second, &facts, &mut deferred);
+        assert!(said.last.is_none());
+        assert!(!dir.path().join("one").exists());
+        assert!(dir.path().join("two").is_file());
+        let same = Notice::Worker(Fact::Unchanged, queue.batch());
+        let (said, _) = Said::drain(same, &facts, &mut deferred);
+        assert!(deferred.is_none());
+        let Some((Fact::Settled { file, .. }, revision)) = said.last else {
+            panic!("missing change");
+        };
+        assert!(revision.is_current());
+        assert_eq!(file, dir.path().join("two"));
+        let _ = settled(&file, Value::Null).expect("read once");
+        assert!(!file.exists());
+    }
+
+    #[test]
+    fn a_busy_reader_revisits_cancellation_before_the_next_drain() {
+        let queue = FollowQueue::default();
+        let (sender, facts) = mpsc::channel();
+        let first = Notice::Worker(Fact::Heard, queue.batch());
+        for _ in 0..128 {
+            queue.queued();
+            sender
+                .send(Notice::Worker(Fact::Unchanged, queue.batch()))
+                .expect("event");
+        }
+        let (said, renewed) = Said::drain(first, &facts, &mut None);
+        assert!(!renewed);
+        let (_, receipt) = said.last.expect("processed some results");
+        assert_eq!(receipt.publish(1, |_| panic!("still behind")), Err(1));
+        assert_eq!(facts.try_iter().count(), 65);
+    }
+
+    #[test]
     fn a_page_that_hears_the_server_says_so_until_it_took_that_in() {
         let said = |facts: Vec<Fact>| {
             let mut said = Said::default();
-            facts.into_iter().for_each(|fact| said.add(fact));
+            let queue = FollowQueue::default();
+            facts
+                .into_iter()
+                .for_each(|fact| said.add(Notice::Worker(fact, queue.batch())));
             (said.last.is_some(), said.heard)
         };
         assert_eq!(said(vec![Fact::Heard]), (false, true));
@@ -396,7 +615,10 @@ mod tests {
     fn nothing_hides_that_the_page_listens() {
         let said = |facts: Vec<Fact>| {
             let mut said = Said::default();
-            facts.into_iter().for_each(|fact| said.add(fact));
+            let queue = FollowQueue::default();
+            facts
+                .into_iter()
+                .for_each(|fact| said.add(Notice::Worker(fact, queue.batch())));
             (said.last.is_some(), said.listens, said.heard)
         };
         assert_eq!(said(vec![Fact::Heard]), (false, false, true));

@@ -26,6 +26,9 @@ struct LiveScreen {
     now_ms: Option<fn() -> f64>,
     /// The picture that is on the window, complete.
     painted: Cell<Option<OnWindow>>,
+    /// Last completed number and its sequence, even while this screen is out of view.
+    /// A jump between reports reveals an intervening picture without retaining frames.
+    last_complete: Cell<Option<(u64, u64)>>,
     /// The picture that is being drawn.
     coming: Option<Coming>,
     /// Why the newest picture of the server is not the shown one, until another one comes.
@@ -289,6 +292,12 @@ impl LiveScreen {
             (Some(true), Some(number), Some(now_ms))
                 if before.is_none_or(|before| before.number != number) =>
             {
+                let sequence = match self.last_complete.get() {
+                    Some((last, sequence)) if last == number => sequence,
+                    Some((_, sequence)) => sequence.saturating_add(1),
+                    None => 1,
+                };
+                self.last_complete.set(Some((number, sequence)));
                 let since = now_ms();
                 Some(OnWindow { number, since })
             }
@@ -311,6 +320,7 @@ impl LiveScreen {
             "condition": condition.name(),
             "reason": reason,
             "number": self.number,
+            "paintSequence": self.last_complete.get().map_or(0, |(_, sequence)| sequence),
             "times": self.times,
         });
         if let Some(OnWindow { number, since }) = self.painted.get() {
@@ -571,10 +581,13 @@ mod tests {
         draw(&mut screens, 1, || 10.0);
         assert_eq!(frame(&screens, None), (None, None));
         assert_eq!(frame(&screens, Some(false)), (None, None));
+        assert_eq!(screens.report()[0]["paintSequence"], 0);
         assert_eq!(frame(&screens, Some(true)), (Some(1), Some(10.0)));
+        assert_eq!(screens.report()[0]["paintSequence"], 1);
         // The next one is laid out, and the map moves: the one before is still what shows.
         draw(&mut screens, 2, || 20.0);
         assert_eq!(frame(&screens, Some(false)), (Some(1), Some(10.0)));
+        assert_eq!(screens.report()[0]["paintSequence"], 1);
         assert_eq!(screens.notice("home"), Some(LiveNotice::Loading));
         assert_eq!(frame(&screens, Some(true)), (Some(2), Some(20.0)));
         assert_eq!(screens.notice("home"), None);
@@ -585,6 +598,17 @@ mod tests {
         assert_eq!(frame(&screens, Some(true)), (Some(2), Some(20.0)));
         assert_eq!(frame(&screens, None), (None, None));
         assert_eq!(frame(&screens, Some(true)), (Some(2), Some(30.0)));
+        assert_eq!(screens.report()[0]["paintSequence"], 2);
+        // Even if no report was sampled between two switches, both are visible in the count.
+        for number in [1, 2] {
+            draw(&mut screens, number, || 40.0);
+            screens.painted("home", Some(true));
+        }
+        assert_eq!(screens.report()[0]["paintSequence"], 4);
+        screens.clear();
+        draw(&mut screens, 2, || 50.0);
+        screens.painted("home", Some(true));
+        assert_eq!(screens.report()[0]["paintSequence"], 1);
     }
 
     #[test]

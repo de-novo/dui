@@ -52,6 +52,7 @@ test("the page says that it heard the server before it takes the change in", asy
   assert.equal((await page.word()).follow, "opened");
   while ((await page.word()).follow !== "unchanged");
   server.send("2");
+  assert.deepEqual(await page.word(), { follow: "queued" });
   assert.deepEqual(await page.word(), { follow: "heard" });
   assert.equal((await page.word()).follow, "changed");
 });
@@ -67,6 +68,7 @@ test("the page says when it listens, after what it loaded and before what it hea
     ["opened", "heard", "listens", "unchanged"],
   );
   server.send("2");
+  assert.equal((await page.word()).follow, "queued");
   assert.equal((await page.word()).follow, "heard");
   assert.equal((await page.word()).follow, "unchanged", "it listens already");
 });

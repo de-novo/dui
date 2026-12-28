@@ -215,6 +215,15 @@ impl Card {
     /// An element that fills its bounds with the screen, scaled to their width. The window
     /// that shows it calls [`begin_frame`] once at the start of each frame.
     pub fn element(self: Rc<Self>) -> gpui::AnyElement {
+        self.element_with_paint(|_| {})
+    }
+
+    /// Run `painted` after this card has painted into a visible part of the
+    /// window. An element built for layout or clipped out never acknowledges a frame.
+    pub fn element_with_paint(
+        self: Rc<Self>,
+        painted: impl FnOnce(&mut App) + 'static,
+    ) -> gpui::AnyElement {
         gpui::canvas(
             |_, _, _| (),
             move |bounds, _, window, cx| {
@@ -223,6 +232,9 @@ impl Card {
                     self.paint(bounds.origin, zoom, window, cx);
                 });
                 crate::raster::forward(cx);
+                if !bounds.intersect(&window.content_mask().bounds).is_empty() {
+                    painted(cx);
+                }
             },
         )
         .size_full()
@@ -239,6 +251,11 @@ pub fn begin_frame(window: &mut Window) {
 /// `document` with `component` as its only component: what a card lays out for one screen
 /// of a model with many.
 pub fn screen_model(document: &Value, component: &Value) -> Value {
+    screen_model_owned(document, component.clone())
+}
+
+/// As [`screen_model`], reusing the tree when a card has just read its component.
+pub fn screen_model_owned(document: &Value, component: Value) -> Value {
     let mut model = match document {
         Value::Object(fields) => Value::Object(
             fields
@@ -251,7 +268,7 @@ pub fn screen_model(document: &Value, component: &Value) -> Value {
             Value::Object(serde_json::Map::new())
         }
     };
-    model["components"] = Value::Array(vec![component.clone()]);
+    model["components"] = Value::Array(vec![component]);
     model["screens"] = Value::Array(Vec::new());
     model["edges"] = Value::Array(Vec::new());
     model

@@ -74,7 +74,7 @@ impl KeptDocument {
                 end
             }
             None => self.reopen(model, request, page, is_drawn, &mut |step| {
-                if let ServedStep::Settled(own, _) = &step {
+                if let ServedStep::Settled(own, ..) = &step {
                     is_outdated = request.state.is_none() && EmptyPage::of(own).is_some();
                 }
                 !is_outdated && take(step)
@@ -115,7 +115,7 @@ fn run_shown<T>(
     }
     let mut empty = None;
     let own = run(request, &mut |step| {
-        if let ServedStep::Settled(own, _) = &step {
+        if let ServedStep::Settled(own, ..) = &step {
             empty = EmptyPage::of(own);
         }
         empty.is_none() && take(step)
@@ -160,7 +160,7 @@ impl OtherState {
         take: Take<'_>,
     ) -> bool {
         let mut has_picture = false;
-        if let ServedStep::Settled(page, _) = &mut step {
+        if let ServedStep::Settled(page, ..) = &mut step {
             has_picture = page.failure.is_none();
             if !self.is_shown && !draws(page) {
                 return false;

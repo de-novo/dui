@@ -1,7 +1,7 @@
 // WebSocket and EventSource of a page of a running local server, to that one origin only. A
 // message waits in line until the document takes it: the page never runs in the middle of a drain.
 import http from "node:http";
-import { servedMode } from "../host/options.mjs";
+import { followMode, servedMode } from "../host/options.mjs";
 import { window } from "../host/sandbox.mjs";
 import { noteServerWords } from "../run/server-words.mts";
 import { noteUpdateClient } from "../run/update-client.mts";
@@ -33,7 +33,13 @@ function ended(byPage: boolean) {
 
 function deliver(delivery: Delivery, message = false) {
   waiting.push({ delivery, message });
+  // The host alone sees arrival. Rust pairs these receipts with the next batch's "heard".
+  if (message && followMode) process.stdout.write('{"follow":"queued"}\n');
   wake?.();
+}
+/** Only this host can tell whether a received message still awaits its handler. */
+export function hasQueuedMessage(): boolean {
+  return waiting.some(({ message }) => message);
 }
 /** Resolves when the server sent something. */
 export function serverSpoke(): Promise<void> {
