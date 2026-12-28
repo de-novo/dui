@@ -11,6 +11,7 @@ Start with a visible transition. [One button](react-native-entry.md#button) can 
 [Entry points and platform branches](react-native-entry.md) · [Root names](../evidence/react-native/0.89.1/entry/roots.tsv) · [First module per platform](../evidence/react-native/0.89.1/entry/modules.tsv)
 [Screen props, required names and overrides](react-native-props.md)
 [Style fields, value boundaries and model paths](react-native-styles.md)
+[Value choices, defaults and boundaries](react-native-values.md)
 
 <a id="layers"></a>
 
