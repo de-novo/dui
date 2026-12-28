@@ -87,6 +87,9 @@ pub(super) fn execute_probe_detailed(
 ) -> Result<(Value, SourceModel), ProbeFailure> {
     let job = execution_job(context, measurement_feedback);
     let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
+    if let Some(watch) = &context.opening_watch {
+        renderer.watch_opening(watch.clone());
+    }
     let output = dui_ports::Renderer::execute_browserless_with_resize(&mut renderer, &job, measure)
         .map_err(|error| {
             let reason = error.to_string();

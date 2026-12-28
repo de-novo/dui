@@ -56,7 +56,7 @@ pub(crate) struct Work {
 pub(crate) enum Found {
     /// It must end, for this reason.
     Excess(String),
-    /// A word of the server started more than a moment of work. The flag is set when it is over.
+    /// Opening or updating took long enough to check for a repair. The flag marks its end.
     Long(Arc<AtomicBool>),
 }
 
@@ -67,8 +67,7 @@ impl Work {
             budget: ProcessBudget::cpu(budget),
             began: Some(Duration::ZERO),
             over: Arc::default(),
-            // A page that opens has nothing to lose, and may take its time.
-            is_told: true,
+            is_told: false,
         }
     }
 
@@ -85,7 +84,10 @@ impl Work {
     }
 
     pub(crate) fn look(&mut self, worker: u32) -> Option<Found> {
-        let mut usage = tree_usage(worker)?;
+        self.sample(tree_usage(worker)?)
+    }
+
+    pub(crate) fn sample(&mut self, mut usage: crate::budget::Usage) -> Option<Found> {
         usage.cpu = usage.cpu.saturating_sub(self.began?);
         // Only what it computed counts, however long that took on a busy machine.
         if let Some(hit) = exceeded(&usage, self.budget, Duration::ZERO) {
@@ -136,6 +138,21 @@ mod tests {
         work.begin(own);
         assert!(work.began.is_some_and(|began| began > Duration::ZERO));
         assert!(work.look(own).is_none());
+    }
+
+    #[test]
+    fn a_slow_opening_can_finish_after_a_single_repair_check() {
+        let mut work = Work::opening(LONG * 3);
+        let sample = |cpu| crate::budget::Usage { cpu, rss: None };
+        assert!(work.sample(sample(LONG / 2)).is_none());
+        let Some(Found::Long(over)) = work.sample(sample(LONG)) else {
+            panic!("no repair check while opening");
+        };
+        assert!(!over.load(Ordering::SeqCst));
+        assert!(work.sample(sample(LONG * 2)).is_none());
+        work.end();
+        assert!(over.load(Ordering::SeqCst));
+        assert!(work.sample(sample(LONG * 4)).is_none());
     }
 
     #[test]

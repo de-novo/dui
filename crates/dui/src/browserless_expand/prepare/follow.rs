@@ -64,10 +64,13 @@ pub(super) fn follow_page(
     request: &PrepareModelRequest<'_>,
     take: Take<'_>,
 ) -> Result<FollowEnd, String> {
-    let plan = plan_execution(model, request).map_err(reason_of)?;
+    let mut plan = plan_execution(model, request).map_err(reason_of)?;
     let started = Instant::now();
     // This run also answers the page's own requests: remote styles, fonts and mocked data.
-    let chosen = match opening::open(model, request, &plan) {
+    let Some(result) = watched_opening(model, request, &mut plan, take) else {
+        return Ok(FollowEnd::Stopped);
+    };
+    let chosen = match result {
         Ok(chosen) => chosen,
         Err(failure) => {
             take(failed(model, request, failure));
@@ -98,6 +101,63 @@ pub(super) fn follow_page(
         return Ok(FollowEnd::Stopped);
     }
     document.follow(Some(output), take)
+}
+
+/// Keep the initial probe bounded while the follower checks its inputs for repairs.
+/// Only this attempt is cancelled when a newer save overtakes it.
+fn watched_opening(
+    model: &SourceModel,
+    request: &PrepareModelRequest<'_>,
+    plan: &mut ExecutionPlan,
+    take: Take<'_>,
+) -> Option<Result<super::session_search::Chosen, ProbeFailure>> {
+    use std::{
+        sync::{atomic::Ordering, mpsc},
+        thread,
+        time::Duration,
+    };
+    let Some(cancel) = plan.context.cancellation.clone() else {
+        return Some(opening::open(model, request, plan));
+    };
+    let attempt = Arc::new(AtomicBool::new(cancel.load(Ordering::SeqCst)));
+    let (send, receive) = mpsc::channel();
+    let send = Arc::new(send);
+    // Cloned probe contexts must not keep the receiver waiting after open returns.
+    plan.context.opening_watch = Some(Arc::downgrade(&send));
+    plan.context.cancellation = Some(attempt.clone());
+    let result = thread::scope(|scope| {
+        let plan = &*plan;
+        let running = scope.spawn(move || {
+            let _until_done = send;
+            opening::open(model, request, plan)
+        });
+        loop {
+            match receive.recv_timeout(Duration::from_millis(25)) {
+                Ok((output, over)) => {
+                    let inputs = ServedFacts::of(&output).inputs;
+                    if !take(ServedStep::Computing { inputs, over }) {
+                        attempt.store(true, Ordering::SeqCst);
+                        return None;
+                    }
+                }
+                Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                Err(mpsc::RecvTimeoutError::Timeout) => {}
+            }
+            if cancel.load(Ordering::SeqCst) {
+                attempt.store(true, Ordering::SeqCst);
+                return None;
+            }
+        }
+        Some(running.join().expect("opening worker"))
+    });
+    plan.context.opening_watch = None;
+    plan.context.cancellation = Some(cancel);
+    let mut result = result?;
+    if let Ok(chosen) = &mut result {
+        chosen.run.active.opening_watch = None;
+        chosen.run.active.cancellation = plan.context.cancellation.clone();
+    }
+    Some(result)
 }
 
 pub(super) struct ServedDocument<'a> {

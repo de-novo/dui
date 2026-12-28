@@ -71,6 +71,7 @@ pub(crate) fn run_bounded_process(
     budget: budget::ProcessBudget,
     cancellation: Option<&Arc<std::sync::atomic::AtomicBool>>,
     measure: Option<&mut dui_ports::ResizeMeasurement<'_>>,
+    sample: &mut (dyn FnMut(budget::Usage) + Send),
 ) -> Result<(Output, Duration), Box<dyn Error>> {
     let drain = |pipe: Option<Box<dyn std::io::Read + Send>>| {
         thread::spawn(move || {
@@ -94,13 +95,14 @@ pub(crate) fn run_bounded_process(
     let (waited, stdout) =
         if let (Some(measure), Some(input), Some(output)) = (measure, stdin, stdout.as_mut()) {
             thread::scope(|scope| {
-                let watch = scope.spawn(|| budget::wait_within(&mut child, budget, cancellation));
+                let watch = scope
+                    .spawn(|| budget::wait_observing(&mut child, budget, cancellation, sample));
                 let bytes = snapshot_exchange(output, input, measure).unwrap_or_default();
                 (watch.join().expect("worker watchdog"), bytes)
             })
         } else {
             let reader = drain(stdout.map(|pipe| Box::new(pipe) as Box<dyn std::io::Read + Send>));
-            let waited = budget::wait_within(&mut child, budget, cancellation);
+            let waited = budget::wait_observing(&mut child, budget, cancellation, sample);
             (waited, reader.join().unwrap_or_default())
         };
     let waited = waited?;
