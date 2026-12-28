@@ -2,6 +2,10 @@
 
 # Flutter 包与区域设置差异
 
+沿包切换依次检查[声明对](flutter-package-deltas.md)、[未变使用方](flutter-package-consumers.md)、[兼容传递](flutter-compatibility.md)、[对比与按钮表](flutter-expressive.md)、[影响路径](flutter-package-effects.md)与[验证场景](flutter-package-scenarios.md)。
+
+[区域设置分析](flutter-locales.md)将此版本细分为[类矩阵](flutter-locale-index.md)与[消息表](flutter-messages.md)。
+
 [Flutter 3.50.4](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/pubspec.lock) 仍导出已标记弃用的 [Material](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/material.dart) 与 [Cupertino](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/cupertino.dart)。[迁移指南](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui)说明了独立包。即使类名相同，也先核对应用实际解析的导入 URI 和锁文件。审计时不改导入。
 
 ## 对照范围
@@ -72,10 +76,10 @@
 
 | 用例 | 建议条件与判断依据 |
 |---|---|
-| L01 · C37 | `ko-KR` → `en-US`。更改支持顺序，将应用委托放在全局委托之前。检查日期标签、格式与验证消息的来源。 |
-| L02 · C13 | 首选 `zh-Hant-TW`，提供 `zh-Hans` 与 `zh-Hant`。先检查文字系统匹配，再检查仅按语言回退。显式指定输入框方向后复测。 |
-| L03 · C29 | 对比 `ar` 与 `ps`。Widgets 和 Material 均含两者，Cupertino 缺少 `ps`。无匹配委托时记录资源缺失和查询失败情况，不虚构英文标签。 |
-| L04 · C04 | 对比独立包父组件与旧版子组件使用 `MaterialUiCompatibilityBridge` 或 `CupertinoUiCompatibilityBridge` 前后。核对两边主题查询和委托类型。两个桥接组件均已弃用，只映射部分主题字段。 |
-| L05 · C19 | [Widgets 注释](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter_localizations/lib/src/widgets_localizations.dart)列出 `sd`，生成集合未包含。分别检查生成的 RTL 项 `ar / fa / he / ps / ur` 与应用显式提供的 `sd` 委托。 |
+| L01 · C37 | `ko-KR` → `en-US`。更改支持顺序，将应用委托放在全局委托之前。检查日期标签、格式与验证消息的来源。 <a id="case-l01"></a> |
+| L02 · C13 | 首选 `zh-Hant-TW`，提供 `zh-Hans` 与 `zh-Hant`。先检查文字系统匹配，再检查仅按语言回退。显式指定输入框方向后复测。 <a id="case-l02"></a> |
+| L03 · C29 | 对比 `ar` 与 `ps`。Widgets 和 Material 均含两者，Cupertino 缺少 `ps`。无匹配委托时记录资源缺失和查询失败情况，不虚构英文标签。 <a id="case-l03"></a> |
+| L04 · C04 | 对比独立包父组件与旧版子组件使用 `MaterialUiCompatibilityBridge` 或 `CupertinoUiCompatibilityBridge` 前后。核对两边主题查询和委托类型。两个桥接组件均已弃用，只映射部分主题字段。 <a id="case-l04"></a> |
+| L05 · C19 | [Widgets 注释](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter_localizations/lib/src/widgets_localizations.dart)列出 `sd`，生成集合未包含。分别检查生成的 RTL 项 `ar / fa / he / ps / ur` 与应用显式提供的 `sd` 委托。 <a id="case-l05"></a> |
 
 以上为源码对照及建议观察项。未进行迁移、宿主运行、语音输出或渲染测试。

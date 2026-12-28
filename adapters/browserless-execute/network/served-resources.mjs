@@ -66,6 +66,7 @@ export function remoteResourceEntry(urlText) {
   let href;
   try {
     const url = new URL(urlText, baseUrl);
+    if (url.protocol === 'blob:') return undefined;
     url.hash = '';
     href = url.href;
   } catch {
@@ -100,6 +101,7 @@ export function fetchLocal(urlText, exactRoot, destination) {
 export function resolveLocal(urlText, exactRoot = false, destination = undefined, served = servedFile) {
   let url;
   try { url = new URL(urlText, documentBaseUrl()); } catch { return null; }
+  if (url.protocol === 'blob:') return null;
   if (assetPrefix) return mountedAsset(url);
   if (url.protocol === "file:") {
     try {
@@ -158,6 +160,7 @@ export function resourceEntry(urlText, fact = null) {
   try {
     absolute = new URL(urlText, baseUrl).href;
     const parsed = new URL(absolute);
+    if (parsed.protocol === 'blob:') return undefined;
     pathname = parsed.pathname;
     pathWithQuery = `${parsed.pathname}${parsed.search}`;
     sameOrigin = parsed.origin === executedOrigin();

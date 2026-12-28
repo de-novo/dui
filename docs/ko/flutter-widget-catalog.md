@@ -2,6 +2,8 @@
 
 # Flutter 위젯 목록과 SDK 범위
 
+[이름으로 위젯 찾기](flutter-widget-lookup.md) · [입력 추적](flutter-widget-counts.md) · [조회 사례](flutter-widget-comparisons.md)
+
 구체 위젯 소유자 173개는 [컨트롤 사례](flutter-scenarios.md), 나머지 371개는 [기타 위젯 사례](flutter-widget-scenarios.md)에서 찾는다. 두 집합은 Flutter 3.50.4의 공개 구체 위젯 클래스 544개를 중복 없이 나눈다. 이 중 [공식 색인](https://docs.flutter.dev/reference/widgets)에 있는 클래스는 203개다. 여기서는 정적 대조를 수행했다. 앱 도달성, 렌더링과 플랫폼 검증은 별개다.
 
 ## 타입을 한 번만 세기

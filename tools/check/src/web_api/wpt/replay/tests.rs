@@ -1,5 +1,7 @@
 use super::*;
 
+mod dedicated;
+
 fn identities(names: &[&str]) -> inputs::Expected {
     inputs::Expected {
         subtests: names.len(),
@@ -23,9 +25,13 @@ fn node(tag: &str, attrs: &[(&str, &str)], children: Vec<Value>) -> Value {
 }
 
 fn table() -> Value {
+    table_with_second("Fail", "fail")
+}
+
+fn table_with_second(second: &str, second_class: &str) -> Value {
     let mut rows = vec![];
     let mut totals = vec![];
-    for (name, label, class) in [("alpha", "Pass", "pass"), ("beta", "Fail", "fail")] {
+    for (name, label, class) in [("alpha", "Pass", "pass"), ("beta", second, second_class)] {
         let span = node("span", &[("class", class)], vec![text(label)]);
         let label_node = node(
             "label",
@@ -141,47 +147,102 @@ fn reject_incomplete_inconsistent_or_nonliteral_results() {
     assert!(Tree::Execution.read(&root, &expected).is_ok());
 }
 
-#[test]
-fn successful_process_exit_cannot_hide_the_wrong_page_or_missing_resources() {
-    let source = Source {
+fn source() -> Source {
+    Source {
         source: "url/a.any.js".into(),
         kind: "testharness".into(),
         git_blob: "a".repeat(40),
         specs: Default::default(),
         excluded_by: Default::default(),
         urls: vec![],
-    };
-    let page = Page {
-        source: &source,
+    }
+}
+
+fn window(source: &Source) -> Page<'_> {
+    Page {
+        source,
         window: "/url/a.any.html".into(),
         worker: "/url/a.any.worker.html".into(),
-        expected: identities(&["example"]),
+        expected: identities(&["alpha", "beta"]),
         wrapper: "".into(),
-    };
+        entry: None,
+    }
+}
+
+fn document(log: Value) -> Value {
+    let harness = node("script", &[("src", &format!("/{HARNESS}"))], vec![]);
+    let test = node("script", &[("src", "/url/a.any.js")], vec![]);
+    node("html", &[], vec![log, harness, test])
+}
+
+#[test]
+fn window_rejects_worker_evidence_in_either_tree_even_with_identical_results() {
+    let source = source();
+    let page = window(&source);
+    let root = document(table());
+    for tree in [Tree::Execution, Tree::Model] {
+        tree.read_document(&root, &page).expect("Window");
+        for (pointer, value) in [
+            ("/kind", json!("placeholder")),
+            ("/children/0/kind", json!("text")),
+            ("/children/1/tag", json!("span")),
+            ("/children/2", node("script", &[], vec![text("worker")])),
+        ] {
+            let mut changed = root.clone();
+            *changed.pointer_mut(pointer).expect("document field") = value;
+            assert!(tree.read_document(&changed, &page).is_err(), "{pointer}");
+        }
+        for (key, value) in [
+            ("attributes", json!("[]")),
+            ("attributes", Value::Null),
+            ("props", json!({"kind":"literal","value":"[]"})),
+            ("props", json!({"kind":"unresolved"})),
+        ] {
+            let mut changed = root.clone();
+            changed["children"][0][key]["data-worker"] = value;
+            assert!(tree.read_document(&changed, &page).is_err(), "{key}");
+        }
+    }
+}
+
+#[test]
+fn successful_process_exit_cannot_hide_the_wrong_page_or_missing_resources() {
+    let source = source();
+    let page = window(&source);
     let href = format!("{ORIGIN}{}", page.window);
     let app = Path::new("wpt-app");
     let scripts = [HARNESS, &source.source]
         .map(|s| json!({"type":"script","url":format!("{ORIGIN}/{s}"),"source":"local-file","file":app.join(s)}));
     let valid = json!({
         "input":{"width":390,"height":844,"baseUrl":href,"isSecureContext":true,
-            "root":app,"html":app.join("url/a.any.html")},
+            "root":app,"projectRoot":app,"html":app.join("url/a.any.html")},
         "location":{"href":href},"settledUrl":href,"settled":true,"completedWithoutFatalError":true,
         "failure":null,"moduleError":null,"errors":[],"reportedErrors":[],"loggedErrors":[],"uncaughtErrors":[],
         "missingBrowserApis":[],
         "documentScripts":{"executedExternalScriptCount":2,"executedInlineScriptCount":0,"failures":[]},
         "network":{"answered":scripts,"pending":[],"failed":[]}
     });
-    check_run(&valid, app, &page, CELLS[0]).expect("complete");
-    assert!(check_run(&valid, app, &page, CELLS[1]).is_err());
+    let check = |execution: &Value| check_run(execution, app, app, &page, CELLS[0]);
+    check(&valid).expect("complete");
+    assert!(check_run(&valid, app, app, &page, CELLS[1]).is_err());
+    let mut nested = valid.clone();
+    let project = Path::new("project");
+    nested["input"]["projectRoot"] = json!(project);
+    check_run(&nested, app, project, &page, CELLS[0]).expect("mapped project");
     for (pointer, broken) in [
         ("/failure", json!("timeout")),
         ("/input/root", json!("wrong")),
+        ("/input/root", json!("wpt-app/.")),
+        ("/input/projectRoot", json!("other")),
+        ("/input/projectRoot", json!("wpt-app/")),
         ("/input/html", json!("wpt-app/other.html")),
+        ("/input/html", json!("wpt-app/url/./a.any.html")),
         ("/network/answered/0/file", json!("wrong")),
         ("/errors", json!(["page"])),
         ("/settled", json!(false)),
         ("/location/href", json!("about:blank")),
         ("/missingBrowserApis", json!(["Worker"])),
+        ("/missingBrowserApis", json!(["SharedWorker"])),
         ("/network/answered/0/type", json!("image")),
         ("/network/answered/1/source", json!("other")),
         ("/documentScripts/executedExternalScriptCount", json!(1)),
@@ -191,11 +252,22 @@ fn successful_process_exit_cannot_hide_the_wrong_page_or_missing_resources() {
     ] {
         let mut mutated = valid.clone();
         *mutated.pointer_mut(pointer).expect("test mutation") = broken;
-        assert!(
-            check_run(&mutated, app, &page, CELLS[0]).is_err(),
-            "{pointer}"
-        );
+        assert!(check(&mutated).is_err(), "{pointer}");
     }
+    for position in 0..2 {
+        for (field, value) in [
+            ("workerId", json!(1)),
+            ("workerId", Value::Null),
+            ("sha256", json!("stale")),
+        ] {
+            let mut mixed = valid.clone();
+            mixed["network"]["answered"][position][field] = value;
+            assert!(check(&mixed).is_err(), "{position} {field}");
+        }
+    }
+    let mut mixed = valid;
+    mixed["network"]["workers"] = json!([{"id":1}]);
+    assert!(check(&mixed).is_err());
 }
 
 #[test]
@@ -211,6 +283,7 @@ fn require_two_matching_executions_even_when_the_first_produced_a_table() {
     check_expansion(&valid, &report, "page", output).expect("repeat matched");
     for (pointer, broken) in [
         ("/output", json!("other.json")),
+        ("/output", json!("./model.json")),
         ("/component", json!("different")),
         ("/execution/status", json!("static-labelled")),
         (

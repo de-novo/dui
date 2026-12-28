@@ -2,6 +2,8 @@
 
 # Flutter API 색인 대조
 
+[소유자별 내보내기, 읽기, 쓰기와 상속 메서드 조회](flutter-access-paths.md)
+
 [선언 스냅샷](flutter-declarations.md), [DUI 기준](https://github.com/de-novo/dui/tree/b5051446b8247014b84a1c2dc8966b543a77f2dd), 독립된 [API 색인](https://api.flutter.dev/flutter/index.json)을 사용한다. 2026-12-28 (KST)에 받은 색인은 92,965개이고 SHA-256은 `ce831bac47dbd3719dc3691ebdb4daa7b38ca2fe72f32193718a47a4f61b3c6b`다. 가변 자료로 정확한 빌드 리비전은 미확인이다. 로컬 해시로 변경 여부를 판단하고 시그니처는 고정 SDK를 따른다.
 
 ## 조회 재현

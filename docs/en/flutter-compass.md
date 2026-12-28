@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-compass.md) | [한국어](../ko/flutte
 
 # Flutter Compass source cross-check
 
+Follow the search route through [form state](flutter-search.md), [test evidence](flutter-search-tests.md) and [replay](flutter-search-scenarios.md).
+
 The [optional CLI adapter test](https://github.com/de-novo/dui/blob/3a188eb840edd3159299aa6eff0036d3184ee8a9/adapters/native-map/flutter/test/discover_test.dart#L240) names [flutter/samples a5bccd247163b1017d2eb9320cf3b94a95ccfb5e](https://github.com/flutter/samples/tree/a5bccd247163b1017d2eb9320cf3b94a95ccfb5e/compass_app/app). At that revision all 111 Dart files under `lib/` plus the manifest and analysis options matched the Git tree. A separate syntax query with Dart 3.14.4 and analyzer 14.8.0 found no syntax diagnostics, 1 GoRouter construction site, 7 GoRoute sites and 15 direct navigation calls. The [CLI tool](flutter-routes.md) locks analyzer 14.7.0. No dependency installation, type-resolution claim, adapter run or app launch is included.
 
 [Manifest](https://github.com/flutter/samples/blob/a5bccd247163b1017d2eb9320cf3b94a95ccfb5e/compass_app/app/pubspec.yaml#L19) requests `go_router ^16.0.0` without a committed app lock at this revision. [16.3.0](https://pub.dev/packages/go_router/versions/16.3.0) is a source reference within the constraint. Its [initial route](https://github.com/flutter/packages/blob/9ec29b6d23e79e8cb83a29ad29311c903d7cd07d/packages/go_router/lib/src/router.dart#L630) and [branch handling](https://github.com/flutter/packages/blob/9ec29b6d23e79e8cb83a29ad29311c903d7cd07d/packages/go_router/lib/src/route.dart#L1493) are versioned separately from [18.2.1](flutter-navigation.md). The effective historical package graph is unconfirmed. No older-major support is claimed.

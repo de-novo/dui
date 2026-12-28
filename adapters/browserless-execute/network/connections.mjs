@@ -1,7 +1,8 @@
-// Connections this runtime never opens: sockets, event sources, workers and beacons.
+// Connections of the page. A dedicated worker uses only local script artifacts.
 import { define, window } from '../host/sandbox.mjs';
 import { network } from './ledger.mjs';
 import { liveConnections } from './live-connections.mts';
+import { installDedicatedWorkers } from '../dedicated/worker.mts';
 
 class PendingWebSocket extends window.EventTarget {
   constructor(url) {
@@ -30,15 +31,7 @@ export function installConnections() {
   const live = liveConnections(PendingWebSocket, PendingEventSource);
   define('WebSocket', live?.WebSocket ?? PendingWebSocket);
   define('EventSource', live?.EventSource ?? PendingEventSource);
-  if (!window.Worker) {
-    define('Worker', class InertWorker {
-      constructor(url) { network.pending.push({ url: String(url), type: 'Worker' }); }
-      postMessage() {}
-      terminate() {}
-      addEventListener() {}
-      removeEventListener() {}
-    });
-  }
+  installDedicatedWorkers(window);
   try {
     Object.defineProperty(window.navigator, 'sendBeacon', {
       configurable: true,

@@ -1,9 +1,7 @@
 // The state of every face and face set, and the promises and events that follow it.
 import { window } from '../host/sandbox.mjs';
 import { enqueueVirtualTask } from '../time/virtual-tasks.mjs';
-import {
-  cssParseUnicodeRanges, fontDomException, fontStyleCapabilities, fontWeightRange, fontWidthRange,
-} from './font-descriptors.mjs';
+import { fontDomException } from './font-descriptors.mjs';
 
 export const fontFaceInternals = new WeakMap();
 export const fontFaceSetInternals = new WeakMap();
@@ -13,15 +11,6 @@ export let fontEnvironmentReady = window.document.readyState !== 'loading';
 
 export function enqueueFontLoadingTask(callback) {
   enqueueVirtualTask(callback, { delay: 0, kind: 'font-loading' });
-}
-
-export function recomputeFontFaceMatching(internal) {
-  internal.matchWeight = fontWeightRange(internal.weight);
-  internal.matchWidth = fontWidthRange(internal.width);
-  internal.matchStyle = fontStyleCapabilities(internal.style);
-  const unicode = cssParseUnicodeRanges(internal.unicodeRange);
-  internal.unicodeRange = unicode.serialized;
-  internal.matchUnicodeRanges = unicode.ranges;
 }
 
 function updateFontSetAfterFace(setInternal, faceInternal, loaded) {

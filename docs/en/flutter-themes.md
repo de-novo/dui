@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-themes.md) | [한국어](../ko/flutter
 
 # Flutter theme resolution
 
+[Mobile platform selection and theme overrides](flutter-mobile-scope.md) · [Adaptive controls](flutter-adaptive.md)
+
 [Input index](flutter-theme-index.md) · [Roles and typography](flutter-palette.md) · [Named colors](flutter-swatches.md) · [Media](flutter-environment.md) · [Comparisons](flutter-environment-scenarios.md)
 
 Use the [pinned bundled SDK](flutter-declarations.md) and keep [separate package versions](flutter-packages.md) distinct. Reconstruct each decision from the original caller and the closest inherited data at that element. A theme fact can change layout, drawing, behavior and accessibility together. Preserve per-part state resolution from the [control review](flutter-state.md).
@@ -44,6 +46,7 @@ The [selection and cursor](https://github.com/flutter/flutter/blob/fd84ba6db81a7
 | Text and icons | 8 | `fontFamily`, `fontFamilyFallback`, `package`, `iconTheme`, `primaryIconTheme`, `primaryTextTheme`, `textTheme`, `typography` |
 | Component themes | 46 | `actionIconTheme`, `appBarTheme`, `badgeTheme`, `bannerTheme`, `bottomAppBarTheme`, `bottomNavigationBarTheme`, `bottomSheetTheme`, `buttonTheme`, `cardTheme`, `carouselViewTheme`, `checkboxTheme`, `chipTheme`, `dataTableTheme`, `datePickerTheme`, `dialogTheme`, `dividerTheme`, `drawerTheme`, `dropdownMenuTheme`, `elevatedButtonTheme`, `expansionTileTheme`, `filledButtonTheme`, `floatingActionButtonTheme`, `iconButtonTheme`, `listTileTheme`, `menuBarTheme`, `menuButtonTheme`, `menuTheme`, `navigationBarTheme`, `navigationDrawerTheme`, `navigationRailTheme`, `outlinedButtonTheme`, `popupMenuTheme`, `progressIndicatorTheme`, `radioTheme`, `searchBarTheme`, `searchViewTheme`, `segmentedButtonTheme`, `sliderTheme`, `snackBarTheme`, `switchTheme`, `tabBarTheme`, `textButtonTheme`, `textSelectionTheme`, `timePickerTheme`, `toggleButtonsTheme`, `tooltipTheme` |
 | Deprecated inputs | 3 | `buttonBarTheme`, `dialogBackgroundColor`, `indicatorColor` |
+
 | Source | Resolution and limits |
 | --- | --- |
 | [`platform`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/theme_data.dart#L398) · [`visualDensity`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/theme_data.dart#L3252) | Default target platform unless explicit. Android, iOS and Fuchsia default to padded targets and standard density. Linux, macOS and Windows default to shrink wrapping and compact density. Check each control for local overrides. |

@@ -17,12 +17,14 @@
 | [`assets/destinations.json`](https://github.com/flutter/samples/blob/a5bccd247163b1017d2eb9320cf3b94a95ccfb5e/compass_app/app/assets/destinations.json) | 81,231 | 137 × 7 | `f09ffb50df91bd0ba3fcb04b536a4e89739ee6794b1e700ffa926f3720b77fbe` |
 | [`assets/logo.svg`](https://github.com/flutter/samples/blob/a5bccd247163b1017d2eb9320cf3b94a95ccfb5e/compass_app/app/assets/logo.svg) | 10,174 | 179 × 41 · `viewBox` | `b295a2b0ffe5c84915b7fdd91314f65f30a0b172884020eeb94a5f508b3364cf` |
 | [`assets/user.jpg`](https://github.com/flutter/samples/blob/a5bccd247163b1017d2eb9320cf3b94a95ccfb5e/compass_app/app/assets/user.jpg) | 41,922 | 400 × 400 · JPEG | `580f72e5217cfdde749b197a84004a32779a8c447f081dee8e6f71a2d41a2f65` |
+
 | 集合 | 行 | 键 | 不同 `ref` | 不同 `name` | 不同 `imageUrl` | 缺少 URL |
 | --- | --- | --- | --- | --- | --- | --- |
 | `activities` | 2723 | 10 | 2578 | 2584 | 2721 | 0 |
 | `destinations` | 137 | 7 | 137 | 136 | 137 | 0 |
 
 每个集合各观测到一种键集合。全部 137 个目的地引用均出现在活动数据中，没有范围外引用。每个目的地有 18–20 条活动，每个目的地有 3 个标签。411 是出现次数。按原始字符串及从 0 开始的输入位置统计，保留大小写，避免从已观测极值推断模式规则。
+
 | 字段 | 观测输入及解释 |
 | --- | --- |
 | `ref` · `name` · `imageUrl` | 两个文件中均为字符串。两个目的地共用显示名称。94 个活动引用重复，每个最多出现 8 次。 |

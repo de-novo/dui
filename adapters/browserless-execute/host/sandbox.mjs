@@ -1,7 +1,10 @@
 // The document of this process and its global object. Creating it is the one import-time
 // effect: every other module only defines what `worker.mjs` installs later, in order.
+import { installEmailInput } from './email-input.mts';
 import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
+import InputImpl from 'jsdom/lib/jsdom/living/nodes/HTMLInputElement-impl.js';
 import { remoteStylesheetDecision } from '../remote-rules.mjs';
+import { network } from '../network/ledger.mjs';
 import {
   bindWindowForResources, fetchLocal, remoteResourceEntry, resourceEntry, stylesheetFetchOwner,
   stylesheetResponseDecision,
@@ -15,8 +18,13 @@ import { fixEventTimes } from './event-times.mjs';
 import { fixHardware } from './hardware.mjs';
 import { nameInterface } from './interface-name.mts';
 import { fixRealms } from './realms.mjs';
+import { installRangeInput, bindRangeInput } from './range-input.mts';
+import { bindFormDataAttributes, installFormData } from './form-data.mts';
 import { installReflection } from './reflection.mts';
 
+bindFormDataAttributes();
+installEmailInput(InputImpl.implementation.prototype);
+installRangeInput();
 installSvgFontSizes();
 parseStyleBlocksWhenRead();
 fixRealms();
@@ -46,6 +54,11 @@ function nestsWithoutEnd(element, url) {
 // a browser makes it, so a refused sheet never enters jsdom's CSSOM and its owner fires
 // `error` rather than `load`.
 const localResourceInterceptor = requestInterceptor(async (request, { element } = {}) => {
+  if (request.url.startsWith('blob:')) {
+    const type = element?.localName ?? 'resource';
+    network.pending.push({ url: 'blob:', type, source: 'unavailable', reason: 'blob URL unavailable for ' + type });
+    return new Response(null, { status: 404 });
+  }
   if (nestsWithoutEnd(element, request.url)) {
     return new Response('', { status: 200, headers: { 'content-type': 'text/html' } });
   }
@@ -100,7 +113,9 @@ export const dom = new JSDOM(html, {
 export const { window } = dom;
 // The initial mounted document snapshot reads hidden during module loading.
 // Use the same IDL values before and after the application's scripts run.
+installFormData(window);
 installReflection(window);
+bindRangeInput(window);
 bindWindowForResources(window);
 export const context = dom.getInternalVMContext();
 

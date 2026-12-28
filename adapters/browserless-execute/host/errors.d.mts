@@ -1,5 +1,6 @@
 export type ErrorEvidence = {
   type?: string;
+  src?: string;
   name?: string;
   message: string;
   stack?: string;
@@ -11,6 +12,7 @@ export declare const reportedErrors: ErrorEvidence[];
 export declare const loggedErrors: ErrorEvidence[];
 export declare const moduleError: ErrorEvidence | null;
 export declare function serializeError(error: unknown, extra?: { type?: string }): ErrorEvidence;
+export declare function noteUncaught(record: ErrorEvidence): void;
 export declare function recordThrown(
   error: unknown,
   extra: { type: string; src?: string; attribute?: string },

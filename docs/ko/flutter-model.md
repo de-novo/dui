@@ -2,6 +2,8 @@
 
 # Flutter 입력과 공통 모델
 
+등록된 목적지를 재현한 것으로 집계하기 전에 [사례 근거](flutter-fixtures.md)와 [스타일 표본 및 제거 대조](flutter-fixture-style.md)를 확인한다.
+
 [63b769c91](https://github.com/de-novo/dui/tree/63b769c91f46447a412049166a4da6426f56e856)의 [소스 모델](source-model.md)에는 스타일 속성 553개가 있다. Flutter에서 직접 도달 가능한 속성은 200개다. 이 중 모델 셀 하나 이상에 Flutter 호스트 비교 성공이 있는 속성은 27개다. 비교와 원본 입력 사이 연결 정보가 없으므로 이 27개도 선택한 앱과 상태에서 근거를 확보해야 한다.
 
 [선언 식별자](flutter-declarations.md), [후보 누락](flutter-style-gaps.md), [값 변환](flutter-conversion.md)과 [추적 사례](flutter-traces.md)를 함께 본다. 수치는 고정 파일을 읽어 대조했다. 이번 검토에서 앱, 렌더러와 비교 도구를 실행하지 않았다.
@@ -14,6 +16,7 @@
 | 성공한 구체 GPUI 예시 없음 | 5 | 아래 줄 높이 기준, 커서, 핸들 사례부터 검증한다. |
 | 성공과 미지원 예시 공존 | 38 | 정확한 값 형태와 상태로 배치와 그리기를 확인한다. |
 | 기록된 구체 예시는 모두 성공 | 157 | 생략값, 다른 상태와 생산 경로 연결을 확인한다. 다른 값의 지원은 미확인이다. |
+
 | 속성 | 정의 | 경로 | 미지원 셀 | 첫 검사 |
 | --- | --- | --- | --- | --- |
 | `lineStrutFontWeight` | `widgets.Text.strutStyle` | 9 | 4 | 고정 글꼴에서 줄 높이 기준 굵기만 변경 |
@@ -82,6 +85,7 @@ Flutter만 볼 때 [호스트 판정](../../adapters/render-gpui/fixtures/platfo
 | `lineStrutFontWeight` | `G-` | 1 | 9 | 0/4 | 0/0/1 |
 | `selectionHandleColor` | `-I` | 1 | 3 | 0/5 | — |
 | `selectionHandles` | `-I` | 1 | 1 | 0/5 | — |
+
 ### 지원과 미지원 혼재
 
 | 속성 | `G I` | 정의 | 경로 | GPUI | Flutter |
@@ -124,6 +128,7 @@ Flutter만 볼 때 [호스트 판정](../../adapters/render-gpui/fixtures/platfo
 | `tickMarks` | `--` | 2 | 2 | 2/2 | — |
 | `wheelCurvature` | `--` | 4 | 4 | 3/1 | 1/2/0 |
 | `wheelOffAxis` | `--` | 4 | 4 | 2/1 | 1/1/0 |
+
 ### 기록된 구체 예시 지원
 
 | 속성 | `G I` | 정의 | 경로 | GPUI | Flutter |

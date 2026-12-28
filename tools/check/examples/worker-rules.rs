@@ -4,12 +4,39 @@
 use base64::{Engine, engine::general_purpose::STANDARD};
 use std::{fs, path::Path, process::Command};
 
+#[path = "worker_rules/bindings.rs"]
+mod bindings;
+#[path = "../../../adapters/browserless-execute/rules/blob_urls.rs"]
+pub mod blob_urls;
+
+#[path = "../../../adapters/browserless-execute/rules/dedicated.rs"]
+pub mod dedicated;
+#[path = "../../../adapters/browserless-execute/rules/document.rs"]
+pub mod document;
+#[path = "../../../adapters/browserless-execute/rules/font.rs"]
+pub mod font;
+#[path = "../../../adapters/browserless-execute/rules/form_data.rs"]
+pub mod form_data;
+#[path = "../../../adapters/browserless-execute/rules/image.rs"]
+pub mod image;
+#[path = "../../../adapters/browserless-execute/rules/intersection.rs"]
+pub mod intersection;
+#[path = "../../../adapters/browserless-execute/rules/messages.rs"]
+pub mod messages;
 #[path = "../../../adapters/browserless-execute/rules/params.rs"]
 pub mod params;
 #[path = "../../../adapters/browserless-execute/rules/protocol.rs"]
 mod protocol;
+#[path = "../../../adapters/browserless-execute/rules/range_input.rs"]
+pub mod range_input;
+#[path = "../../../adapters/browserless-execute/rules/range_state.rs"]
+pub mod range_state;
 #[path = "../../../adapters/browserless-execute/rules/reflection.rs"]
 pub mod reflection;
+#[path = "../../../adapters/browserless-execute/rules/script.rs"]
+pub mod script;
+#[path = "../../../adapters/browserless-execute/rules/utf16.rs"]
+pub mod utf16;
 
 const COMPILER: &str = "1.100.1";
 const SOURCE: &str = "adapters/browserless-execute/rules";
@@ -52,22 +79,45 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let bytes = fs::read(&output)?;
     fs::remove_file(&output)?;
-    let codes: std::collections::BTreeMap<_, _> = params::CODES.iter().copied().collect();
-    let reflection: std::collections::BTreeMap<_, _> = reflection::CODES.iter().copied().collect();
+    let codes = |pairs: &[(&'static str, u32)]| {
+        pairs
+            .iter()
+            .copied()
+            .collect::<std::collections::BTreeMap<_, _>>()
+    };
     let encoded = serde_json::json!({
-        "rustc": COMPILER, "wasm": STANDARD.encode(&bytes), "params": codes,
-        "reflection": reflection, "hiddenKeyword": reflection::KEYWORD,
+        "rustc": COMPILER, "wasm": STANDARD.encode(&bytes),
+        "params": codes(params::CODES),
+        "rangeInput": codes(range_input::CODES),
+        "rangeState": codes(range_state::CODES),
+        "reflection": codes(reflection::CODES), "hiddenKeyword": reflection::KEYWORD,
+        "workers": codes(dedicated::CODES), "workerStatus": dedicated::STATUS,
+        "document": codes(document::CODES),
+        "fontDescriptors": font::INITIAL,
+        "formData": codes(form_data::CODES),
+        "images": codes(image::CODES),
+        "mutationFields": document::mutations::FIELDS,
+        "scriptTypes": script::MODULES,
+        "intersection": codes(intersection::CODES),
+        "messages": codes(messages::CODES),
+        "blobs": codes(blob_urls::CODES),
+        "requestMembers": blob_urls::request::FIELDS,
     });
     let generated = format!("{}\n", serde_json::to_string_pretty(&encoded)?);
-    let file = source.join("compiled.json");
-    if write {
-        fs::write(&file, generated)?;
-    } else if fs::read_to_string(&file)? != generated {
-        return Err(
-            "worker module changed. Run cargo run --locked -p dui-check --example worker-rules -- --write"
-                .into(),
-        );
+    let types = bindings::bindings(source)?;
+    for (name, content) in [("compiled.json", generated), ("exports.d.mts", types)] {
+        let file = source.join(name);
+        if write {
+            fs::write(&file, content)?;
+        } else if fs::read_to_string(&file)? != content {
+            return Err(format!(
+                "{name} changed. Run cargo run --locked -p dui-check --example worker-rules -- --write"
+            ).into());
+        }
     }
-    println!("{} ({} bytes of WebAssembly)", file.display(), bytes.len());
+    println!(
+        "{} bytes of WebAssembly and matching Rust exports",
+        bytes.len()
+    );
     Ok(())
 }

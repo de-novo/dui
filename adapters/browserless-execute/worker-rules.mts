@@ -1,35 +1,77 @@
 // The worker owns the JS objects. Only primitive observations cross into
 // this private Rust instance, which has no imports or access to the page.
 import source from "./rules/compiled.json" with { type: "json" };
-
-interface Rules {
-  memory: WebAssembly.Memory;
-  dui_numbers(): number;
-  dui_capacity(): number;
-  dui_bytes(): number;
-  dui_text_capacity(): number;
-  dui_parse(length: number): number;
-  dui_params(state: number, fact: number, length: number): number;
-  dui_reflect(operation: number, kind: number, number: number, length: number): number;
-  dui_mounted_flags(hidden: number, inert: boolean, ariaLength: number): number;
-  dui_canvas(length: number, count: number, tags: number): number;
-  dui_complete(beyond: boolean, unfinished: number): number;
-  dui_last(count: number, limit: number, beyond: boolean, unfinished: number): number;
-  dui_rest(count: number, settled: number, horizon: number): number;
-  dui_opacity(length: number, time: number, previous: number): number;
-}
+import type { Rules } from "./rules/exports.d.mts";
 
 const binary = new WebAssembly.Module(Buffer.from(source.wasm, "base64"));
-export const rules = new WebAssembly.Instance(binary).exports as unknown as Rules;
+export function createRules() {
+  return new WebAssembly.Instance(binary).exports as unknown as Rules;
+}
+export const rules = createRules();
+export const blobs = source.blobs;
+export const requestMembers = source.requestMembers as [string, number][];
 export const params = source.params;
+export const dom = source.document;
+export const fontDescriptors = source.fontDescriptors;
+export const formData = source.formData;
+export const images = source.images;
+export const intersection = source.intersection;
+export const rangeInput = source.rangeInput;
+export const rangeState = source.rangeState;
 export const reflection = source.reflection;
-export const hiddenKeyword = source.hiddenKeyword;
-const encoder = new TextEncoder();
+export const workers = source.workers;
+export const messages = source.messages;
+export const workerStatus = source.workerStatus;
 
-export function putText(value: string) {
-  const capacity = rules.dui_text_capacity();
-  const bytes = new Uint8Array(rules.memory.buffer, rules.dui_bytes(), capacity);
-  const { read, written } = encoder.encodeInto(value, bytes);
+export function putUnits(text: string) {
+  const address = rules.dui_utf16(text.length);
+  if (!address) throw new RangeError("Worker input buffer unavailable");
+  const input = new Uint16Array(rules.memory.buffer, address, text.length);
+  for (let i = 0; i < text.length; ++i) input[i] = text.charCodeAt(i);
+  return address;
+}
+
+// Obtain a fresh view after the rule runs. TextDecoder would replace
+// isolated surrogates, which DOMString must retain.
+export function readUnits(address: number, length: number) {
+  const output = new Uint16Array(rules.memory.buffer, address, length);
+  let value = "";
+  for (let i = 0; i < output.length; i += 8192) {
+    value += String.fromCharCode(...output.subarray(i, i + 8192));
+  }
+  return value;
+}
+
+export function scriptType(type: string, classic: boolean, noModule: boolean) {
+  putUnits(type);
+  return source.scriptTypes[rules.dui_script_mime(classic, noModule)];
+}
+
+export function mutationCounts(detached: number) {
+  const fields = source.mutationFields;
+  rules.dui_dom_counts(detached);
+  const data = new Float64Array(rules.memory.buffer, rules.dui_numbers(), fields.length);
+  return Object.fromEntries(fields.map((field, index) => [field, data[index]]));
+}
+
+export function workerLocation(urls: string[], stack: string) {
+  if (!rules.dui_worker_location(putText(urls.join("\n") + "\n\n" + stack))) return;
+  const [index, lineno, colno] = new Float64Array(rules.memory.buffer, rules.dui_numbers(), 3);
+  return { filename: urls[index], lineno, colno };
+}
+export function classifyWorker(field: number, value: string) {
+  return rules.dui_worker_classify(field, putText(value));
+}
+export function trustworthyOrigin(url: URL) {
+  return classifyWorker(workers.TRUST, url.protocol + "//" + url.hostname) === workers.SECURE;
+}
+export const hiddenKeyword = source.hiddenKeyword;
+const encodeInto = TextEncoder.prototype.encodeInto.bind(new TextEncoder());
+
+export function putText(value: string, target = rules) {
+  const capacity = target.dui_text_capacity();
+  const bytes = new Uint8Array(target.memory.buffer, target.dui_bytes(), capacity);
+  const { read, written } = encodeInto(value, bytes);
   // Never parse a truncated token as an independent CSS value.
   return read === value.length ? written : capacity + 1;
 }
