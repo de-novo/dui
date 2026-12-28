@@ -80,7 +80,7 @@ One issue = one task + done criteria.
 |---|---|
 | Body | Done criteria as a checklist, and links to the doc sections it implements |
 | Not issues | Ideas and open questions (→ Discussions), status notes (→ board), QA, meta, or epic issues without done criteria |
-| Required | Exactly 1 type, 1 priority, 1 area label; a milestone; on the board |
+| Required | Exactly 1 type, 1 priority, 1 area and 1 platform label; a milestone; on the board |
 | Parent / sub-issues | Only when one task needs several PRs. The parent has its own done criteria. One level deep. Parent and subs close within one milestone |
 | Language | English, so every contributor can read it |
 | Closing | Use GitHub close reasons (completed, not planned, duplicate) instead of `duplicate` / `wontfix` labels. "Not planned" leaves a reason or a link |
@@ -97,7 +97,10 @@ Labels classify only. State and releases are never labels.
 | type | `bug` `feature` `refactor` `chore` `docs` | 1 |
 | priority | `P0` `P1` `P2` | 1 |
 | area | 8 values below | 1 |
+| platform | `platform:web` `platform:flutter` `platform:react-native` `platform:ios` `platform:android` `platform:desktop` `platform:shared` | 1 |
 | helper | `needs-decision` `blocked` | 0–1, removed when resolved |
+
+Apply one platform label to each issue and PR. Use `platform:desktop` for desktop app inputs and `platform:shared` for common engines, viewers and tooling. Milestones indicate version scope.
 
 **type** — if several apply, pick the first in this order:
 

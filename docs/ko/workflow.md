@@ -82,7 +82,7 @@ flowchart LR
 |---|---|
 | 본문 | 체크리스트로 된 완료 기준, 구현하는 문서 절 링크 |
 | 이슈가 아닌 것 | 아이디어와 열린 질문(→ Discussions), 상태 메모(→ 보드), 완료 기준 없는 QA·메타·에픽 이슈 |
-| 필수 | type, priority, area 라벨 각 1개; 마일스톤; 보드에 올림 |
+| 필수 | type, priority, area, platform 라벨 각 1개; 마일스톤; 보드에 올림 |
 | 부모·서브 이슈 | 한 일에 PR이 여러 개 필요할 때만. 부모도 자기 완료 기준이 있다. 한 단계까지. 부모와 서브는 한 마일스톤 안에서 닫힌다 |
 | 언어 | 모든 기여자가 읽을 수 있게 영어 |
 | 닫기 | `duplicate`·`wontfix` 라벨 대신 GitHub 닫힘 사유(completed, not planned, duplicate)를 쓴다. "Not planned"는 이유나 링크를 남긴다 |
@@ -99,7 +99,10 @@ flowchart LR
 | type | `bug` `feature` `refactor` `chore` `docs` | 1 |
 | priority | `P0` `P1` `P2` | 1 |
 | area | 아래 8개 | 1 |
+| platform | `platform:web` `platform:flutter` `platform:react-native` `platform:ios` `platform:android` `platform:desktop` `platform:shared` | 1 |
 | 보조 | `needs-decision` `blocked` | 0~1, 풀리면 뗀다 |
+
+이슈와 PR마다 플랫폼 라벨을 하나씩 붙인다. 데스크톱 앱 입력은 `platform:desktop`, 공통 엔진·뷰어·도구는 `platform:shared`로 분류한다. 버전 범위는 마일스톤으로 표시한다.
 
 **type** — 여러 개에 해당하면 이 순서에서 앞선 것을 고른다:
 

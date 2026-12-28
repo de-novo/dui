@@ -82,7 +82,7 @@ flowchart LR
 |---|---|
 | 正文 | 以清单形式写完成标准，并链接所实现的文档章节 |
 | 不是 issue 的内容 | 想法和未决问题（→ Discussions）、状态笔记（→ 看板）、没有完成标准的 QA、元或史诗 issue |
-| 必需 | type、priority、area 标签各 1 个；milestone；加入看板 |
+| 必需 | type、priority、area、platform 标签各 1 个；milestone；加入看板 |
 | 父 / 子 issue | 仅当一项任务需要多个 PR 时使用。父 issue 有自己的完成标准。只有一层。父和子在同一个 milestone 内关闭 |
 | 语言 | 英文，让每位贡献者都能读懂 |
 | 关闭 | 用 GitHub 关闭原因（completed、not planned、duplicate）代替 `duplicate` / `wontfix` 标签。"Not planned" 要留下理由或链接 |
@@ -99,7 +99,10 @@ flowchart LR
 | type | `bug` `feature` `refactor` `chore` `docs` | 1 |
 | priority | `P0` `P1` `P2` | 1 |
 | area | 下列 8 个 | 1 |
+| platform | `platform:web` `platform:flutter` `platform:react-native` `platform:ios` `platform:android` `platform:desktop` `platform:shared` | 1 |
 | 辅助 | `needs-decision` `blocked` | 0~1，解决后移除 |
+
+每个 issue 和 PR 使用一个平台标签。桌面应用输入使用 `platform:desktop`，共享引擎、查看器和工具使用 `platform:shared`。版本范围由里程碑表示。
 
 **type** — 同时符合多个时，按此顺序取靠前的：
 
