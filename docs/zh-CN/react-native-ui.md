@@ -22,6 +22,7 @@
 [手势、键盘、动画和系统界面](react-native-actions.md)
 [官方示例界面与视觉检查目标](react-native-catalog.md)
 [已存文本与图像参考检查](react-native-reference.md)
+[首个应用界面、开关与验收检查](react-native-screen.md)
 
 <a id="layers"></a>
 
