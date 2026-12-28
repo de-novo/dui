@@ -2,6 +2,8 @@
 
 # Flutter 构造条件查询
 
+[SDK 全部检查及构造函数外的失败](flutter-guards.md)
+
 [范围及分类](flutter-checks.md) · [参数查询](flutter-input-paths.md) · [分析示例](flutter-guard-cases.md) · [抛出](flutter-throws.md) · [其他目标](flutter-predicate-targets.md)
 
 [dui `5a20e454c`](https://github.com/de-novo/dui/tree/5a20e454c22275e0b3a0af574a71961f485670fc) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`

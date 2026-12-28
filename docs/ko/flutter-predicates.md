@@ -2,6 +2,8 @@
 
 # Flutter 생성자 조건별 조회
 
+[SDK 전체 검사와 생성자 밖의 실패](flutter-guards.md)
+
 [범위와 분류](flutter-checks.md) · [인자 조회](flutter-input-paths.md) · [분석 예시](flutter-guard-cases.md) · [예외](flutter-throws.md) · [추가 대상](flutter-predicate-targets.md)
 
 [dui `5a20e454c`](https://github.com/de-novo/dui/tree/5a20e454c22275e0b3a0af574a71961f485670fc) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`

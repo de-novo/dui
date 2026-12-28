@@ -2,6 +2,8 @@
 
 # Flutter 입력 위치 조회
 
+[SDK 전체 검사와 생성자 밖의 실패](flutter-guards.md)
+
 [입력 위치에서 생성자 조건 추적](flutter-predicates.md)
 
 [생략과 널](flutter-input-defaults.md) · [값 확인](flutter-input-probes.md) · [호출 시그니처](flutter-arguments.md) · [SDK 선언](flutter-records.md)
