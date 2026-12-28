@@ -19,6 +19,7 @@ Start with a visible transition. [One button](react-native-entry.md#button) can 
 [Build artifacts, Hermes and source identity](react-native-builds.md)
 [Headless observation and host cases](react-native-host.md)
 [Appearance, dimensions, accessibility and remaining root names](react-native-environment.md)
+[Gestures, keyboard, animation and system surfaces](react-native-actions.md)
 
 <a id="layers"></a>
 
