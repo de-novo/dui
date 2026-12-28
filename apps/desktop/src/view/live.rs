@@ -429,6 +429,26 @@ mod tests {
     }
 
     #[test]
+    fn a_detached_build_loses_the_last_number_even_if_the_archive_is_current() {
+        let mut followed = follow_with_build(
+            [json!({"revision": 1, "screens": [{
+                "screen": "screen-home", "condition": "current",
+                "picture": {"number": 1, "modelRevision": 1, "times": {}}
+            }]})],
+            true,
+        );
+        assert_eq!(report(&mut followed)[0]["number"], 1);
+        assert!(has_home_card(&mut followed));
+        followed.hear(json!({"revision": 2, "screens": [{
+            "screen": "screen-home", "condition": "current"
+        }]}));
+        let status = report(&mut followed);
+        assert!(status[0]["number"].is_null(), "{status}");
+        assert_eq!(status[0]["condition"], "failed");
+        assert!(!has_home_card(&mut followed));
+    }
+
+    #[test]
     fn a_local_build_returns_to_the_saved_preview_until_the_next_picture() {
         let current = |revision: u64, number: u64| {
             json!({"revision": revision, "screens": [{

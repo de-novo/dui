@@ -11,6 +11,9 @@ impl Archive {
     /// A local build can run named environments even on screens without slots.
     pub(in crate::viewer) fn enable_local_build(&mut self) {
         if self.local_build {
+            // Reopening a cached project starts a new live session. No
+            // picture or first-paint marker belongs to the new selection.
+            self.restore_previews();
             return;
         }
         self.local_build = true;
@@ -152,6 +155,22 @@ mod tests {
     use super::*;
     use crate::RenderEnv;
     use serde_json::json;
+
+    #[test]
+    fn reopening_a_cached_project_never_starts_with_the_previous_execution() {
+        let text = include_str!("../../../fixtures/basic.json");
+        let mut archive = Archive::read(text).expect("saved");
+        archive.enable_local_build();
+        let id = archive.cards[0].id().to_owned();
+        let mut result = Archive::read(text).expect("executed");
+        result.cards[0].ends_at = Some("/previous".to_owned());
+        archive.replace_picture(&id, result).expect("swap");
+        assert_eq!(archive.cards[0].ends_at(), Some("/previous"));
+
+        // switch_project reactivates small archives without reloading them.
+        archive.enable_local_build();
+        assert_eq!(archive.cards[0].ends_at(), None);
+    }
 
     #[test]
     fn only_local_builds_offer_slotless_environments_and_restore_the_preview() {

@@ -48,6 +48,10 @@ impl Unread {
         }
     }
 
+    pub(super) fn reset_presented(&mut self) {
+        self.presented.get_mut().clear();
+    }
+
     fn has(&self, card: usize) -> bool {
         self.files.contains_key(&card)
     }
@@ -265,6 +269,8 @@ mod tests {
         assert!(!archive.awaiting_preview(0));
         archive.cards[0].wait_with_picture();
         assert!(!archive.awaiting_preview(0));
+        archive.enable_local_build();
+        assert!(archive.awaiting_preview(0), "new project selection");
     }
 
     #[test]

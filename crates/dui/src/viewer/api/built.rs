@@ -133,8 +133,10 @@ pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response,
     let (_, archive) = find_run(&mut *lock(state)?, request.given("run"))
         .ok_or_else(|| Response::error(404, "run-not-found"))?;
     let meta = read_optional_json(&archive.join("snapshot.json"));
-    let project = resolve_project_path(meta.as_ref())
-        .ok_or_else(|| Response::error(404, "project-unavailable"))?;
+    let project = resolve_project_path(meta.as_ref());
+    if project.is_none() && request.given("screen").is_none() {
+        return Err(Response::error(404, "project-unavailable"));
+    }
     let path = archive.join("source-model.json");
     let pictured = meta
         .as_ref()
@@ -153,7 +155,12 @@ pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response,
     let deadline = Instant::now() + LONG_POLL;
     let mut source = None;
     loop {
-        let reason = newer_than_pictures(&project, pictured);
+        // A disappeared checkout must retire the visible execution. An HTTP
+        // retry by itself leaves its old numbered picture on both viewers.
+        let reason = match &project {
+            Some(project) if project.is_dir() => newer_than_pictures(project, pictured),
+            _ => Some("Local project is unavailable".to_owned()),
+        };
         let mut waiter = None;
         let update = if let (None, Some(view)) = (&reason, &selection) {
             let source = source.get_or_insert_with(|| live::source(&view.frame, state));

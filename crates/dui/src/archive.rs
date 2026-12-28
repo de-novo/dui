@@ -97,13 +97,27 @@ pub(crate) fn snapshot_tree<'a>(primary: &'a Path, snapshot: &'a Value) -> Optio
 }
 
 fn registered_worktree(primary: &Path, tree: &Path) -> bool {
-    git(primary, &["worktree", "list", "--porcelain", "-z"]).is_some_and(|listing| {
-        let mut paths = listing
-            .split('\0')
-            .filter_map(|field| field.strip_prefix("worktree "))
-            .map(Path::new);
-        paths.next() == Some(primary) && paths.any(|path| path == tree)
-    })
+    // Ask the linked checkout, not just the primary. Its registration can
+    // outlive the .git file or the directory can now belong to another repo.
+    if !tree.join(".git").is_file() {
+        return false;
+    }
+    git(tree, &["worktree", "list", "--porcelain", "-z"])
+        .is_some_and(|listing| lists_checkout(&listing, primary, tree))
+}
+
+fn lists_checkout(listing: &str, primary: &Path, tree: &Path) -> bool {
+    let mut entries = listing.split("\0\0");
+    fn path(field: &str) -> Option<&Path> {
+        field.strip_prefix("worktree ").map(Path::new)
+    }
+    let first = entries.next().and_then(|entry| entry.split('\0').next());
+    first.and_then(path) == Some(primary)
+        && entries.any(|entry| {
+            let mut fields = entry.split('\0');
+            fields.next().and_then(path) == Some(tree)
+                && !fields.any(|field| field == "prunable" || field.starts_with("prunable "))
+        })
 }
 
 pub(crate) fn provenance(project: &Path) -> Result<Value, Error> {
@@ -618,6 +632,20 @@ mod tests {
             project_name(archive.path(), repo.path()).unwrap(),
             "@team/editor"
         );
+    }
+
+    #[test]
+    fn linked_builds_require_a_live_entry_in_the_same_repository() {
+        let listing = concat!(
+            "worktree /primary\0HEAD a\0\0",
+            "worktree /missing\0HEAD b\0prunable missing gitdir\0\0",
+            "worktree /linked name\0HEAD c\0detached\0\0",
+        );
+        let primary = Path::new("/primary");
+        let linked = Path::new("/linked name");
+        assert!(lists_checkout(listing, primary, linked));
+        assert!(!lists_checkout(listing, primary, Path::new("/missing")));
+        assert!(!lists_checkout(listing, Path::new("/other"), linked));
     }
 
     #[test]

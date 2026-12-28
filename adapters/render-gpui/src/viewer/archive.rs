@@ -196,6 +196,7 @@ impl Archive {
     }
 
     pub(super) fn restore_previews(&mut self) {
+        self.unread.reset_presented();
         while let Some(&index) = self.previews.keys().next() {
             self.restore_preview(index);
         }

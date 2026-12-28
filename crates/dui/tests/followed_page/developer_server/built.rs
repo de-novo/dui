@@ -189,6 +189,17 @@ fn a_linked_run_executes_its_own_build_instead_of_the_primary_checkout() {
         picture.contains("Primary")
     );
     assert!(!picture.contains("Primary"));
+
+    // Git retains the administrative entry until it prunes missing links.
+    // The detached directory, its files and the old model are still present.
+    let number = shown.picture.expect("linked result");
+    fs::remove_file(linked.join(".git")).expect("unlink the worktree");
+    assert_eq!(
+        viewer.get(&format!("/api/live/model?number={number}"))["reason"],
+        "picture-replaced"
+    );
+    assert_ne!(viewer.get("/archive/runs.json")[0]["builtExecution"], true);
+    assert!(card(root_screen(&poll(&viewer, MOBILE))).picture.is_none());
 }
 
 #[test]
@@ -229,6 +240,28 @@ fn a_newer_build_retires_the_old_picture_until_the_run_is_mapped_again() {
             "picture-replaced"
         );
     }
+}
+
+#[test]
+fn a_missing_checkout_retires_the_picture_and_a_restored_checkout_can_run() {
+    let viewer = built_document(&[], CLIENT);
+    let first = terminal(&viewer, MOBILE);
+    let number = first.picture.expect("initial result");
+    let project = viewer.directory.path().join("project");
+    let away = viewer.directory.path().join("elsewhere");
+    fs::rename(&project, &away).expect("move project");
+    assert_eq!(
+        viewer.get(&format!("/api/live/model?number={number}"))["reason"],
+        "picture-replaced"
+    );
+    let missing = card(root_screen(&poll(&viewer, MOBILE)));
+    assert_eq!(missing.condition, "unbuilt", "{missing:?}");
+    assert!(missing.picture.is_none());
+    assert!(missing.reason.contains("project"), "{missing:?}");
+    fs::rename(away, project).expect("restore project");
+    let restored = terminal(&viewer, MOBILE);
+    assert!(is_current(&restored), "{restored:?}");
+    assert!(viewer.picture(&restored).contains("Account Guest"));
 }
 
 #[test]
