@@ -107,6 +107,20 @@ jq '.executedDocument.replay.steps[-1]' "$run/recovered.json"
 
 CLI는 빌드를 다시 실행하고 모델과 입력의 해시, 선택한 경로에서 읽은 파일, 환경과 모든 단계를 확인한 뒤 출력을 교체한다. 예제 입력이 달라지거나 빌드 스크립트의 공백만 바뀌어도 그 경로는 유효하지 않다. 그래프에는 입력의 해시가 들어간다. 그래프만 공유해도 합성 데이터를 사용한다.
 
+<a id="cached-replay"></a>
+
+### 캐시된 스타일시트로 경로 복원
+
+연결된 스타일시트는 DOM이 그대로여도 컨트롤을 옮길 수 있다. 탐색과 복원 중에 셸은 기존 리소스 캐시에서 초기 문서의 외부 스타일시트와 그 안에서 가져온 시트, 글꼴 소스를 조회한다. 오프라인 실행과 같은 URL, MIME, 요청 모드, 무결성 검사와 바이트 한도를 적용한다. 캐시를 채우기 위한 요청은 보내지 않는다. 명시한 에셋 접두사에는 기존 로컬 해석 규칙이 적용된다.
+
+캐시 적중, 응답 거부, 응답 누락은 서로 다른 입력이다. 응답 바이트나 헤더가 바뀌거나 누락된 시트를 읽을 수 있게 되면 저장한 경로가 무효화된다. 그래프에는 결합한 다이제스트를 저장한다. 라이브 세션은 경로를 다시 검사할 조회 키를 내부에 보관한다. 가져온 규칙의 위치를 정할 수 없으면 캐스케이드가 미해결로 남는다. 컨트롤을 조사할 때 좌표를 확인할 수 없으면 포인터 접근 여부가 미확인으로 남는다. 앱 자체가 확인되지 않은 사각형을 읽으면 모델에 `layout-read-unknown`도 기록한다.
+
+[CLI 회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration/cached.rs)는 [빌드 진입점](../../fixtures/state-replay/cached.html)에 사용할 별도 캐시를 준비한다. 390×844와 1440×920에서 128×48 버튼을 확인하고 복원한 모델과 상자를 새 실행 결과와 대조한다. [#2309](https://github.com/de-novo/dui/issues/2309)에서 이 경계를 추적한다.
+
+```sh
+cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
+```
+
 <a id="replay-cases"></a>
 
 ## 8. 재현 사례와 근거
@@ -116,6 +130,7 @@ CLI는 빌드를 다시 실행하고 모델과 입력의 해시, 선택한 경�
 | ID | 세션 | 예상 결과 |
 | --- | --- | --- |
 | `focus` | guest | `Ready`, 검색창 포커스 |
+| `cached` | guest | `Focused`, 캐시된 스타일로 계산한 컨트롤 크기 |
 | `edit` | guest | `Ready`, 값 변경 |
 | `disabled` | guest | `disabled` → `focus query` |
 | `armed` | sample | `Ready`, 마크업 유지 |

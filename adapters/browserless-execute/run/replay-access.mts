@@ -1,6 +1,7 @@
 // The worker is the only owner of live computed styles and measured boxes.
 // Rust clips the probe and decides the outcome. No geometry is synthesized.
 import { window } from "../host/sandbox.mjs";
+import { measuredRectFrom, rectangleLookup } from "../layout/measured-geometry.mjs";
 import { dom, rules } from "../worker-rules.mts";
 import { composedParent, realm, type Survey } from "./replay-targets.mts";
 
@@ -48,7 +49,10 @@ export function accessReader(survey: Survey) {
   function box(node: Element) {
     let result = boxes.get(node);
     if (!result) {
-      result = node.getBoundingClientRect();
+      // Retain the lookup for layout feedback without attributing an
+      // unknown probe to the application or invoking its DOM overrides.
+      const api = "getBoundingClientRect";
+      result = measuredRectFrom(node, api, { ...rectangleLookup(node, api), probe: true });
       boxes.set(node, result);
     }
     return result;

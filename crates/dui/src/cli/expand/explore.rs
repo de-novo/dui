@@ -217,7 +217,7 @@ fn search(
             "exploration requires a reproducible starting page with a controlled clock and randomness"))?;
         metrics.record(&first);
         let consumed = revision
-            .include(first.dependencies, first.served.inputs)
+            .include(first.dependencies, first.served.inputs, first.cache_reads)
             .map_err(|s| failure(3, s))?;
         (seed, consumed, clock)
     };
@@ -264,6 +264,7 @@ fn search(
             let consumed = revision.include(
                 std::mem::take(&mut next.dependencies),
                 std::mem::take(&mut next.served.inputs),
+                std::mem::take(&mut next.cache_reads),
             )?;
             let result = if let Some(reason) = &next.failure {
                 failed(Some(reason))
