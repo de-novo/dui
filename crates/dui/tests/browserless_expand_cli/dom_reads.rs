@@ -419,7 +419,7 @@ main.appendChild(echo);
         .map(expanded_text)
         .expect("accessor echo element");
     assert_eq!(
-        echo, "inert=true/true/false expando=true root=true margin=0px len=1",
+        echo, "inert=true/true/false expando=true root=true margin=0px 0px 0px 0px len=1",
         "inert reflects its attribute and only the missing setter creates an own property"
     );
     for forbidden in [

@@ -119,7 +119,7 @@ test('runtime implementations establishing readonly state are undisturbed and un
     document.body.appendChild(out);
   `);
   assert.equal(output.settled, true);
-  assert.match(output.html, /<output id="io-result">true:0px:1<\/output>/);
+  assert.match(output.html, /<output id="io-result">true:0px 0px 0px 0px:1<\/output>/);
   for (const forbidden of ['IntersectionObserver.root', 'IntersectionObserver.rootMargin', 'IntersectionObserver.thresholds']) {
     assert.ok(!output.missingBrowserApis.includes(forbidden),
       `${forbidden} is the runtime's own implementation state: ${JSON.stringify(output.missingBrowserApis)}`);

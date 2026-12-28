@@ -5,6 +5,7 @@ import { installInnerOuterText } from '../dom/inner-text.mjs';
 import { installFramePopovers } from '../dom/popover-host.mjs';
 import { installImages } from '../images/image-loading.mjs';
 import { installFrameGeometry } from '../layout/frame-geometry.mjs';
+import { installIntersectionObserver } from '../layout/intersection-observer.mjs';
 import { installFrameScrolling } from '../layout/scrolling.mjs';
 import { timerCode } from '../scripts/timer-code.mjs';
 import { installFocusFixup } from '../time/focus-fixup.mjs';
@@ -65,6 +66,7 @@ function installElementAdditions(frame) {
 }
 
 function prepareFrame(frame) {
+  installIntersectionObserver(frame);
   bindParameters(frame);
   installTimers(frame, timerCode(frame));
   installFocusFixup(frame);
