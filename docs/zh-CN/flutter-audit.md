@@ -2,61 +2,32 @@
 
 # Flutter 移动端分析
 
-[按名称查找组件](flutter-widget-lookup.md) · [追踪输入](flutter-widget-counts.md) · [查询案例](flutter-widget-comparisons.md)
+**Flutter 默认保持静态发现。** 官方组件测试宿主无需移动设备即可挂载选定的 Dart 代码。标准进程的隔离与资源限制仍待核查。当前 CLI 发现声明的路由。真实应用从 Flutter 到 GPUI 的对照尚未验证。
 
-[剩余声明与新增引用核查](flutter-effect-checks.md) · [对照案例](flutter-effect-scenarios.md)
+[下一版决策](flutter-next.md) · [组件查询](flutter-widget-lookup.md) · [场景索引](flutter-scenario-index.md) · [全部主题](flutter-topics.md)
 
-[移动平台选择](flutter-mobile-scope.md) · [自适应控件](flutter-adaptive.md) · [移动对比](flutter-adaptive-scenarios.md)
+## 选择起点
 
-[项目案例](flutter-search.md) · [官方测试核查](flutter-search-tests.md) · [几何和颜色](flutter-search-layout.md) · [按钮映射](flutter-search-model.md) · [项目场景](flutter-search-scenarios.md)
+| 问题 | 从这里开始 |
+| --- | --- |
+| 组件实际使用哪个值？ | [名称与构造](flutter-widget-lookup.md) → [参数](flutter-arguments.md) → [条件](flutter-checks.md) → [使用者](flutter-consumers.md) → [回读](flutter-accessors.md) |
+| Android 与 iOS 有何差异？ | [平台选择](flutter-mobile-scope.md) · [自适应控件](flutter-adaptive.md) · [输入](flutter-interaction.md) · [语义](flutter-semantics.md) · [原生调用](flutter-channels.md) |
+| 能否观测原版？ | [构建产物](flutter-builds.md) · [官方宿主](flutter-host.md) · [帧事实](flutter-observations.md) · [既有证据](flutter-host-evidence.md) |
+| dui 能保留与绘制什么？ | [模型目标](flutter-model.md) · [转换](flutter-conversion.md) · [Rust 与 CLI](flutter-migration.md) · [四条追踪](flutter-traces.md) |
+| 先验证哪个页面？ | [Compass 搜索](flutter-search.md) · [预期布局与颜色](flutter-search-layout.md) · [重放](flutter-search-scenarios.md) · [对照记录](flutter-evidence.md) |
 
-[声明使用方](flutter-consumers.md) · [字段读取](flutter-field-uses.md) · [分派](flutter-dispatch.md) · [效果核查](flutter-use-gaps.md) · [使用方场景](flutter-use-scenarios.md)
+## 调查确认的范围
 
-[独立包变化](flutter-package-deltas.md) · [兼容主题](flutter-compatibility.md) · [表现型控件](flutter-expressive.md) · [控件影响](flutter-package-effects.md) · [包场景](flutter-package-scenarios.md)
+[综合基准](https://github.com/de-novo/dui/tree/3b73d728c11e19465c09014ff8276f44bfafede6)含已链接的各项分析。按每项记录的版本复核。区分源码分析、既有对照与建议场景。本次调查未运行 Flutter 应用、移动构建或组件测试。
 
-[区域设置解析](flutter-locales.md)、[消息键](flutter-messages.md)、[格式数据](flutter-formats.md)、[选择器](flutter-calendars.md)和[区域设置场景](flutter-locale-scenarios.md)连接语言选择、文本、布局、语义和输入。
-
-[交互跟踪](flutter-interaction.md)将移动指针、键盘和焦点判定关联到[场景](flutter-interaction-scenarios.md)。
-
-[移动编辑](flutter-editing.md)通过[编辑场景](flutter-edit-scenarios.md)跟踪控制器、IME 连接、表单、选择和撤销。
-
-[参数查询](flutter-arguments.md) · [枚举](flutter-enums.md) · [构造路径](flutter-construction.md) · [参数案例](flutter-argument-cases.md)
-
-[移动边界](flutter-native-arguments.md) · [通道](flutter-channels.md) · [插件](flutter-plugins.md) · [平台视图](flutter-platform-views.md) · [纹理](flutter-textures.md) · [原生场景](flutter-native-scenarios.md)
-
-[资源](flutter-assets.md) · [图片](flutter-images.md) · [字体](flutter-fonts.md) · [图标](flutter-icons.md) · [动画路径](flutter-animated-icons.md) · [着色器](flutter-shaders.md) · [Compass 数据](flutter-compass-assets.md) · [资源场景](flutter-resource-scenarios.md)
-
-[元素身份](flutter-identity.md) · [状态归属](flutter-state-index.md) · [应用生命周期](flutter-lifecycle.md) · [恢复](flutter-restoration.md) · [恢复索引](flutter-restoration-index.md) · [U01–U36](flutter-lifecycle-scenarios.md)
-
-[主题](flutter-themes.md) · [主题索引](flutter-theme-index.md) · [颜色与字体](flutter-palette.md) · [颜色名称](flutter-swatches.md) · [媒体](flutter-environment.md) · [文字缩放](flutter-scaling.md) · [环境场景](flutter-environment-scenarios.md)
-
-[构造检查](flutter-checks.md) · [边界和异常案例](flutter-guard-cases.md) · [回调分析](flutter-callables.md) · [签名索引](flutter-signatures.md) · [回调场景](flutter-callback-scenarios.md)
-
-[CLI 路由](flutter-routes.md) · [导航](flutter-navigation.md) · [Compass](flutter-compass.md) · [路由场景](flutter-route-scenarios.md)
-
-[构建](flutter-builds.md) · [宿主限制](flutter-host.md) · [帧事实](flutter-observations.md) · [存档证据](flutter-host-evidence.md) · [宿主场景](flutter-host-scenarios.md)
-
-[公共模型](flutter-model.md) · [转换](flutter-conversion.md) · [Rust 判定](flutter-migration.md) · [证据跟踪](flutter-traces.md)
-
-[声明角色](flutter-roles.md) · [源码范围](flutter-areas.md) · [样式候选与缺失路径](flutter-style-gaps.md)
-
-[绘制与资源](flutter-paint.md)和[动画](flutter-motion.md)覆盖 P01–P20 与 M01–M20。
-
-[布局](flutter-layout.md) · [滚动](flutter-scroll.md) · [文本指标](flutter-text.md)
-
-[无障碍契约](flutter-semantics.md) · [输入检查](flutter-input.md)
-
-[组件目录](flutter-widget-catalog.md) · [控件以外的 371 个组件](flutter-widget-scenarios.md)
-
-[绑定审计](flutter-bindings.md) · [状态与主题](flutter-state.md) · [转换检查](flutter-transitions.md)
-
-[值域](flutter-values.md)和[边界用例](flutter-boundaries.md)涵盖省略、参数流、条件与失败。
-
-[包与区域差异](flutter-packages.md)涵盖独立 UI 包和语言委托。
-
-[声明复核](flutter-declarations.md)解析了全部矩阵路径并校正下文按源码拼写计数的结果。按调用名称，8,416 个构造参数没有直接接收路径。
-
-[移动端场景](flutter-scenarios.md)是比对计划。本次分析未运行应用。[资格评估](roadmap.md#release-gate)尚未完成。
+| 单位 | 发现 | 限制 |
+| --- | --- | --- |
+| [SDK 标识](flutter-roles.md) | 共 47,664 条。[所选移动入口](flutter-mobile-scope.md)到达 699 个文件中的 47,463 条。 | 导入无法证明分支执行。清单仍有 20,698 条 `unclassified`。在[补充核查](flutter-effect-checks.md)中追踪未决问题。 |
+| [组件所有者](flutter-widget-counts.md) | 导出具体类型 544 个，公开构造 689 个，输入位置 7,468 个。 | 另计 7 个控件所有者。分别检查能否公开构造及移动支持。 |
+| [样式候选](flutter-style-gaps.md) | 选取 1,672 个声明。公开候选 1,666 个中有 23 个缺少精确路径。 | 此选择规则外的输入仍未决。`completeStyleCount` 保持为空。 |
+| [样式接收路径](flutter-declarations.md) | 3,740 种拼写解析到 3,678 个源码目标。905 条有未转换原因。 | 保留共同标识、取值与设值差异、上下文及单位。 |
+| [模型属性](flutter-model.md) | 共 200 个目标。既有 Flutter 对照与 30 个重合，其中 27 个有正向证据。 | 不同样本与渲染器结果无法证明当前 CLI 已验证。 |
+| [对照计划](flutter-scenario-index.md) | 31 组共 849 个不同 ID。 | [平台验证](https://github.com/de-novo/dui/issues/2048)仍需核实适用性、组合及结果。 |
 
 ## 复现快照
 
@@ -67,7 +38,7 @@
 - Dart 3.14.4 · analyzer 14.8.0 · [flutter.dart](../../scripts/platforms/reference/flutter.dart)
 - `flutter-sdk.jsonl` SHA-256 `7409e3fd3364680afad1df3777be4add59d7bb9a31996489d27ced0a05e4f926`
 
-摘要一致。先按源标识再按路径统计。字段和构造参数可以共用路径。为复现而保留了 80 条网页记录。其余 47,584 条含共享和桌面 API。移动端公共 API 的总范围尚未确认。
+摘要一致。保留原标识以复核此表。其中含 `web` 库的 80 条记录。仅减去这 80 条还剩 47,584 条，包括共用、桌面及未选中的替代项。移动源码对照使用[入口并集](flutter-mobile-scope.md)。两种数量均无法确定公开移动接口总数。
 
 | 库 | 声明 | 构造函数 | 参数 | 显式默认值 | 矩阵路径 |
 |---|---|---|---|---|---|
@@ -89,11 +60,11 @@
 
 全量快照的 47,664 个标识对应 37,785 条路径。2,132 个构造函数有 12,968 个参数，其中 570 个名称以下划线开头。其余 12,398 个已有参数记录，只计一次。
 
-23,623 个调用参数中有 10,130 个必填、3,130 个显式默认值、2,059 个无本地默认值的父类转发参数和 8,304 个其他可选参数。读取器记录了 1,734 个字面默认值，其余 1,396 个表达式需查看原文。224 个枚举及其 910 个值与常量分开统计。
+23,623 个可调用位置中，10,130 个必需，3,130 个声明默认值，2,059 个无本地默认式并转发给父类形参，其余 8,304 个可选。最初采集器记录了 1,734 个字面默认值。用[解析表](flutter-arguments.md)检查所有位置，包括其余 1,396 个表达式。[枚举表](flutter-enums.md)将 224 个所有者及 910 个公开拼写值与私有哨兵分开。
 
 ## 追踪路径
 
-取[矩阵](../../rules/support-matrix.v1.json)中 `modelProperties[].sourceInputs` 与 `inputConverters.native` 的 Flutter 键并集，去掉 `Flutter/` 后精确匹配。3,740 条路径中 3,660 条匹配参数以外的声明，51 条仅匹配参数，29 条需要检查其他所有者或扩展。继承须单独确认。
+合并[矩阵](../../rules/support-matrix.v1.json)中 `modelProperties[].sourceInputs` 与 `inputConverters.native` 的 Flutter 键。移除 `Flutter/` 后精确匹配。首次拼写对照得到参数以外的匹配 3,660 个、仅参数匹配 51 个、需要其他所有者或扩展的 29 个。[解析对照](flutter-declarations.md)已确认全部 3,740 个接收拼写对应的源码目标。
 
 同一批路径分为已连接 2,568 条、组合 218 条、无写入 49 条、未转换 905 条。2,251 个别名与这些类别重叠。单独追踪 200 个不同目标。
 
@@ -108,7 +79,7 @@
 
 比较 `TextField.cursorWidth` 省略及 6、10 逻辑像素。[宿主记录](../../.github/pr-evidence/flutter-caret-proof/README.md)中省略时为 2。追踪同部件同状态的 `caretWidth`。保留 `CircularProgressIndicator` 和 `LinearProgressIndicator` 的 `color`、`valueColor` 四条接收路径，两个字段均声明于 `ProgressIndicator`。动画当前值可优先于静态颜色。
 
-12,968 个构造参数中 3,016 个按所有者和名称匹配目标，886 个记录了原因，366 个有其他登记，8,700 个没有直接路径。`Semantics.new` 的 84 个参数均转发给父类。样式表未涵盖的行为和辅助功能另行检查。`completeStyleCount` 保持 null。
+按原源码拼写对照[构造参数 12,968 个位置](flutter-declarations.md)，有目标 3,016 个、未转换原因 886 个、其他登记 366 个、无路径 8,700 个。下次对照采用调用侧名称。修正 539 个具名形参后依次为 3,122、1,052、378 和 **8,416**。同名仍须核查[字段与使用者](flutter-field-uses.md)。`Semantics.new` 的 84 个参数都转发到父类。单独核查[操作与无障碍](flutter-semantics.md)。
 
 ## 移动端默认值和边界
 

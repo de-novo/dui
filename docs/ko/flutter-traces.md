@@ -9,6 +9,8 @@
 각 사례에 프로젝트와 SDK 판본, 호스트, 빌드 모드, 선택 화면, 소스 범위, 선언과 인스턴스 ID, 부분, 상태, 순서가 있는 이벤트, 제약, 밀도, 방향, 로캘, 테마, 글자 배율 함수, 글꼴 파일, 시계, 값과 단위, 보조 입력, 유효 출처, 모델 판본과 기준 식별자를 남긴다. SDK 비교 근거는 변환에 넣은 사실과 독립적으로 구한다. 결과를 좌우하는 조건이 바뀌면 기존 비교의 효력을 중단한다.
 
 
+<a id="case-t01"></a>
+
 ## T01 · 표현과 제거
 
 | 단계 | 근거와 거부 조건 |
@@ -20,6 +22,8 @@
 | 검증 | [기존 비교](../../.github/pr-evidence/flutter-caret-proof/README.md)는 390 × 844와 1440 × 920에서 1×와 2×의 일치 대조군을 기록했다. 위젯 모양을 유지하고 작성한 폭만 지워 반복한다. 일반 필드에서 폭을 지우면 다른 기본값을 시험한다. 반경과 레이어는 미검증으로 남긴다. |
 | 충돌 | 처음과 갱신 시 −2를 준다. [API 설명](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/editable_text.dart#L1690)은 음수로 방향을 뒤집을 수 있다고 한다. [생성자](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/editable.dart#L349)는 음수 아님을 단언하고 [쓰기 멤버](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/editable.dart#L1083)에는 그 단언이 없으며 `dp`는 음수를 거부한다. 디버그와 릴리스를 따로 시험한다. 절댓값으로 바꾸지 않는다. |
 
+<a id="case-t02"></a>
+
 ## T02 · 조회와 배치
 
 | 단계 | 근거와 거부 조건 |
@@ -29,6 +33,8 @@
 | 변환 | [캐러셀 처리기](../../adapters/native-map/carousel-items.mjs)는 뷰포트와 가중치 또는 크기를 요구한다. 초기 또는 선두 항목이 있으면 이동값 누락을 허용할 수 있다. 초기 선언, 관측된 인덱스와 측정 이동값을 나눈다. 양 끝 부분 항목과 각 인스턴스를 보존한다. |
 | 배치와 검증 | [스크롤 사례](flutter-scroll.md)와 C48을 독립적으로 얻은 항목 인덱스, 사각형, 가시 비율과 적중 대상과 대조한다. 스크롤 후 실제 이동값을 지운다. 그럴듯한 초기 그림으로 현재 위치를 검증할 수 없다. |
 
+<a id="case-t03"></a>
+
 ## T03 · 외부 상태로 제어되는 상호작용
 
 | 단계 | 근거와 거부 조건 |
@@ -37,6 +43,8 @@
 | 관측 | 드래그, 취소와 놓기를 분리한다. [변경 필터](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/slider.dart#L717), 시작·종료 콜백, 재빌드 전 값, 반영 후와 안정화 후 값을 본다. [_enabled 읽기](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/slider.dart#L666)는 콜백 유무를 본다. [Material 렌더 입력](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/slider.dart#L993)은 `max > min`도 필요하다. 모양과 실제 활성 동작을 따로 확인한다. |
 | 변환 | [바인딩](../../rules/controls/bindings.v1.json)은 null `onChanged`를 비활성과 연결한다. 해당 부분의 유효 범위와 상태를 보존한다. [K01](flutter-conversion.md) 기준 가능한 눈금은 5개다. `thumbColor`는 공유 정의로 `controlThumbColor`에 도달할 수 있다. 스타일 경로만으로 콜백 재현이 입증되지는 않는다. |
 | 검증 | 손잡이 중심, 눈금 가시성, [증감 동작](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/slider.dart#L1957)과 이벤트 기록을 본다. 같은 제스처 후 상위 상태 갱신을 보류한다. 일시적으로 그려진 위치와 지속된 값을 따로 확인한다. 좁은 폭과 RTL에서 반복한다. |
+
+<a id="case-t04"></a>
 
 ## T04 · 접근성 동작
 

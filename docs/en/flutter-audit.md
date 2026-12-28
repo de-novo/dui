@@ -2,61 +2,32 @@ English | [简体中文](../zh-CN/flutter-audit.md) | [한국어](../ko/flutter-
 
 # Flutter mobile audit
 
-[Find any widget by name](flutter-widget-lookup.md) · [Trace an input](flutter-widget-counts.md) · [Lookup cases](flutter-widget-comparisons.md)
+**Flutter stays on static discovery by default.** The official widget test host can mount selected Dart code without a mobile device. Process isolation and resource limits remain unverified for the standard runner. The shipped CLI discovers declared routes. The Flutter-to-GPUI comparison on a real app is still unverified.
 
-[Remaining declarations and extra reference checks](flutter-effect-checks.md) · [Comparison cases](flutter-effect-scenarios.md)
+[Next-version decisions](flutter-next.md) · [Widget lookup](flutter-widget-lookup.md) · [Scenario register](flutter-scenario-index.md) · [All topics](flutter-topics.md)
 
-[Mobile platform selection](flutter-mobile-scope.md) · [Adaptive controls](flutter-adaptive.md) · [Mobile comparisons](flutter-adaptive-scenarios.md)
+## Choose a starting point
 
-[Project case](flutter-search.md) · [Official test checks](flutter-search-tests.md) · [Geometry and colors](flutter-search-layout.md) · [Button mapping](flutter-search-model.md) · [Project scenarios](flutter-search-scenarios.md)
+| Question | Start here |
+| --- | --- |
+| Which value does a widget actually use? | [Name and constructor](flutter-widget-lookup.md) → [Arguments](flutter-arguments.md) → [Conditions](flutter-checks.md) → [Consumers](flutter-consumers.md) → [Readback](flutter-accessors.md) |
+| What changes across Android and iOS? | [Platform selection](flutter-mobile-scope.md) · [Adaptive controls](flutter-adaptive.md) · [Input](flutter-interaction.md) · [Semantics](flutter-semantics.md) · [Native calls](flutter-channels.md) |
+| Can the original be observed? | [Build artifacts](flutter-builds.md) · [Official host](flutter-host.md) · [Frame facts](flutter-observations.md) · [Previous evidence](flutter-host-evidence.md) |
+| What can dui preserve and draw? | [Model destinations](flutter-model.md) · [Conversion](flutter-conversion.md) · [Rust and CLI](flutter-migration.md) · [Four traces](flutter-traces.md) |
+| Which screen should be checked first? | [Compass search](flutter-search.md) · [Predicted layout and colors](flutter-search-layout.md) · [Replay](flutter-search-scenarios.md) · [Comparison record](flutter-evidence.md) |
 
-[Declaration consumers](flutter-consumers.md) · [Field reads](flutter-field-uses.md) · [Dispatch](flutter-dispatch.md) · [Effect checks](flutter-use-gaps.md) · [Consumer scenarios](flutter-use-scenarios.md)
+## What the review establishes
 
-[Standalone package changes](flutter-package-deltas.md) · [Compatibility themes](flutter-compatibility.md) · [Expressive controls](flutter-expressive.md) · [Control effects](flutter-package-effects.md) · [Package cases](flutter-package-scenarios.md)
+The [synthesis baseline](https://github.com/de-novo/dui/tree/3b73d728c11e19465c09014ff8276f44bfafede6) includes the linked analyses. Reproduce each result at its recorded revision. Separate source analysis, stored comparisons and proposed scenarios. No Flutter application, mobile build or widget test was run for this review.
 
-[Locale resolution](flutter-locales.md), [message keys](flutter-messages.md), [format data](flutter-formats.md), [pickers](flutter-calendars.md) and [locale cases](flutter-locale-scenarios.md) connect language choice to text, layout, semantics and input.
-
-[Interaction trace](flutter-interaction.md) links mobile pointer, keyboard and focus decisions to [scenarios](flutter-interaction-scenarios.md).
-
-[Mobile editing](flutter-editing.md) follows controllers, IME connections, forms, selection and undo through [editing scenarios](flutter-edit-scenarios.md).
-
-[Argument lookup](flutter-arguments.md) · [Enums](flutter-enums.md) · [Construction](flutter-construction.md) · [Argument cases](flutter-argument-cases.md)
-
-[Mobile boundaries](flutter-native-arguments.md) · [Channels](flutter-channels.md) · [Plugins](flutter-plugins.md) · [Platform views](flutter-platform-views.md) · [Textures](flutter-textures.md) · [Native scenarios](flutter-native-scenarios.md)
-
-[Assets](flutter-assets.md) · [Images](flutter-images.md) · [Fonts](flutter-fonts.md) · [Icons](flutter-icons.md) · [Animated paths](flutter-animated-icons.md) · [Shaders](flutter-shaders.md) · [Compass data](flutter-compass-assets.md) · [Resource scenarios](flutter-resource-scenarios.md)
-
-[Element identity](flutter-identity.md) · [State owners](flutter-state-index.md) · [App lifecycle](flutter-lifecycle.md) · [Restoration](flutter-restoration.md) · [Restoration index](flutter-restoration-index.md) · [U01–U36](flutter-lifecycle-scenarios.md)
-
-[Themes](flutter-themes.md) · [Theme index](flutter-theme-index.md) · [Color and type](flutter-palette.md) · [Named colors](flutter-swatches.md) · [Media](flutter-environment.md) · [Text scaling](flutter-scaling.md) · [Environment scenarios](flutter-environment-scenarios.md)
-
-[Constructor checks](flutter-checks.md) · [Boundary and exception cases](flutter-guard-cases.md) · [Callable analysis](flutter-callables.md) · [Signature lookup](flutter-signatures.md) · [Callback scenarios](flutter-callback-scenarios.md)
-
-[CLI routes](flutter-routes.md) · [Navigation](flutter-navigation.md) · [Compass](flutter-compass.md) · [Route scenarios](flutter-route-scenarios.md)
-
-[Builds](flutter-builds.md) · [Host limits](flutter-host.md) · [Frame facts](flutter-observations.md) · [Archived evidence](flutter-host-evidence.md) · [Host scenarios](flutter-host-scenarios.md)
-
-[Common model](flutter-model.md) · [Conversion](flutter-conversion.md) · [Rust decisions](flutter-migration.md) · [Evidence traces](flutter-traces.md)
-
-[Declaration roles](flutter-roles.md) · [Source areas](flutter-areas.md) · [Style candidates and missing paths](flutter-style-gaps.md)
-
-[Painting and resources](flutter-paint.md) and [motion](flutter-motion.md) cover P01–P20 and M01–M20.
-
-[Layout](flutter-layout.md) · [Scrolling](flutter-scroll.md) · [Text metrics](flutter-text.md)
-
-[Accessibility contracts](flutter-semantics.md) · [Input checks](flutter-input.md)
-
-[Widget catalog](flutter-widget-catalog.md) · [371 widgets beyond controls](flutter-widget-scenarios.md)
-
-[Binding audit](flutter-bindings.md) · [State and theme](flutter-state.md) · [Transition checks](flutter-transitions.md)
-
-[Value domains](flutter-values.md) and [boundary cases](flutter-boundaries.md) cover omission, argument flow, conditions and failures.
-
-[Package and locale differences](flutter-packages.md) cover the independent UI packages and language delegates.
-
-The [declaration review](flutter-declarations.md) resolves every matrix path and corrects the source-spelling counts below. Using caller names leaves 8,416 constructor arguments without a direct receiver path.
-
-The [mobile scenarios](flutter-scenarios.md) are proposed comparisons. No app ran in this audit. [Qualification](roadmap.md#release-gate) remains open.
+| Unit | Finding | Limit |
+| --- | --- | --- |
+| [SDK identities](flutter-roles.md) | 47,664 records. The [selected mobile roots](flutter-mobile-scope.md) reach 47,463 in 699 files. | Imports do not prove a branch runs. The inventory still has 20,698 `unclassified` records. [Additional checks](flutter-effect-checks.md) retain the open questions. |
+| [Widget owners](flutter-widget-counts.md) | 544 exported concrete types, 689 public constructors and 7,468 input positions. | Separate 7 other control owners. Public construction and mobile support each require their own check. |
+| [Style candidates](flutter-style-gaps.md) | 1,672 selected declarations. Of 1,666 public candidates, 23 lack an exact path. | This selector leaves other inputs open. Keep `completeStyleCount` null. |
+| [Style receiver paths](flutter-declarations.md) | 3,740 spellings resolve to 3,678 source targets. 905 carry an unconverted reason. | Preserve shared identities, getter and setter differences, context and unit. |
+| [Model properties](flutter-model.md) | 200 destinations. The recorded Flutter comparison overlaps 30, with positive evidence on 27. | Different fixtures and renderers cannot certify the current CLI. |
+| [Planned comparisons](flutter-scenario-index.md) | 849 distinct IDs in 31 groups. | Applicability, combinations and results remain to be verified for [qualification](https://github.com/de-novo/dui/issues/2048). |
 
 ## Reproduce the snapshot
 
@@ -67,7 +38,7 @@ At [6dd2b414b](https://github.com/de-novo/dui/tree/6dd2b414bf0272cd2ef32cde6dbe7
 - Dart 3.14.4 · analyzer 14.8.0 · [flutter.dart](../../scripts/platforms/reference/flutter.dart)
 - `flutter-sdk.jsonl` SHA-256 `7409e3fd3364680afad1df3777be4add59d7bb9a31996489d27ced0a05e4f926`
 
-The digest matched. Group by source identity, then by path. A field and its constructor parameter can share a path. The reader includes 80 web records for reproducibility. The remaining 47,584 include shared and desktop APIs. Public mobile coverage remains unknown.
+The digest matched. Keep the original identities to reproduce this table. It includes 80 records from the `web` library. Subtracting just those 80 leaves 47,584 records, including shared, desktop and unselected alternatives. Use the [entry union](flutter-mobile-scope.md) for the mobile source comparison. Neither count establishes a public mobile denominator.
 
 | Library | Declarations | Constructors | Arguments | Explicit-defaults | Matrix-paths |
 |---|---|---|---|---|---|
@@ -89,11 +60,11 @@ The digest matched. Group by source identity, then by path. A field and its cons
 
 Across the full snapshot, 47,664 identities give 37,785 paths. The 2,132 constructors carry 12,968 arguments. Of these, 570 names start with an underscore. The other 12,398 already have parameter records. Count them once.
 
-Of 23,623 callable arguments, 10,130 are required, 3,130 declare defaults, 2,059 forward to super without a local default and 8,304 are other optional arguments. Only 1,734 defaults have literal values recorded by the reader. Inspect the remaining 1,396 expressions at their source. Preserve 224 enums and 910 values separately from constants.
+Of 23,623 callable positions, 10,130 are required, 3,130 declare defaults, 2,059 forward to a super parameter without a local default and 8,304 are other optional arguments. The initial reader recorded 1,734 literal defaults. Use [the resolved tables](flutter-arguments.md) for all positions, including the other 1,396 expressions. [The enum lookup](flutter-enums.md) separates 224 owners and 910 public-spelling values from the private sentinel.
 
 ## Follow a path
 
-Union Flutter keys in [the matrix](../../rules/support-matrix.v1.json) across `modelProperties[].sourceInputs` and `inputConverters.native`. Strip `Flutter/` for exact matching. Of 3,740 paths, 3,660 match a declaration beyond parameters, 51 match only a parameter and 29 need another owner or an extension. Check inheritance independently.
+Union Flutter keys in [the matrix](../../rules/support-matrix.v1.json) across `modelProperties[].sourceInputs` and `inputConverters.native`. Strip `Flutter/` for exact matching. The initial spelling pass found 3,660 matches beyond parameters, 51 parameter-only matches and 29 requiring another owner or an extension. The [resolved check](flutter-declarations.md) finds a source target for each of the 3,740 receiver spellings.
 
 The same paths split into 2,568 linked, 218 bundles, 49 without writes and 905 unconverted. The 2,251 aliases overlap these groups. Trace the 200 distinct destinations independently.
 
@@ -108,7 +79,7 @@ The same paths split into 2,568 linked, 218 bundles, 49 without writes and 905 u
 
 For `TextField.cursorWidth`, compare omission with 6 and 10 logical pixels. The [recorded host](../../.github/pr-evidence/flutter-caret-proof/README.md) observed 2 on omission. Follow `caretWidth` on the same part and state. For `CircularProgressIndicator` and `LinearProgressIndicator`, keep four receiver paths for `color` and `valueColor` but trace both fields to `ProgressIndicator`. The current animation value can override the static color.
 
-Of 12,968 constructor arguments, 3,016 match a destination by owner and name, 886 have a reason, 366 have another registration and 8,700 lack a direct path. All 84 arguments of `Semantics.new` forward to super. Absence from the style table leaves behavior and accessibility open. Keep `completeStyleCount` null.
+For [the 12,968 constructor positions](flutter-declarations.md), the historical source spellings give 3,016 destinations, 886 unconverted reasons, 366 other registrations and 8,700 without a path. Use the caller-facing names for the next check. The 539 corrected named formals change those counts to 3,122, 1,052, 378 and **8,416**. A name match still requires the [field and consumer](flutter-field-uses.md). All 84 parameters of `Semantics.new` forward to super. Check [actions and accessibility](flutter-semantics.md) independently.
 
 ## Mobile defaults and boundaries
 

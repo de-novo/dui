@@ -76,10 +76,10 @@
 
 | 用例 | 建议条件与判断依据 |
 |---|---|
-| L01 · C37 | `ko-KR` → `en-US`。更改支持顺序，将应用委托放在全局委托之前。检查日期标签、格式与验证消息的来源。 |
-| L02 · C13 | 首选 `zh-Hant-TW`，提供 `zh-Hans` 与 `zh-Hant`。先检查文字系统匹配，再检查仅按语言回退。显式指定输入框方向后复测。 |
-| L03 · C29 | 对比 `ar` 与 `ps`。Widgets 和 Material 均含两者，Cupertino 缺少 `ps`。无匹配委托时记录资源缺失和查询失败情况，不虚构英文标签。 |
-| L04 · C04 | 对比独立包父组件与旧版子组件使用 `MaterialUiCompatibilityBridge` 或 `CupertinoUiCompatibilityBridge` 前后。核对两边主题查询和委托类型。两个桥接组件均已弃用，只映射部分主题字段。 |
-| L05 · C19 | [Widgets 注释](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter_localizations/lib/src/widgets_localizations.dart)列出 `sd`，生成集合未包含。分别检查生成的 RTL 项 `ar / fa / he / ps / ur` 与应用显式提供的 `sd` 委托。 |
+| L01 · C37 | `ko-KR` → `en-US`。更改支持顺序，将应用委托放在全局委托之前。检查日期标签、格式与验证消息的来源。 <a id="case-l01"></a> |
+| L02 · C13 | 首选 `zh-Hant-TW`，提供 `zh-Hans` 与 `zh-Hant`。先检查文字系统匹配，再检查仅按语言回退。显式指定输入框方向后复测。 <a id="case-l02"></a> |
+| L03 · C29 | 对比 `ar` 与 `ps`。Widgets 和 Material 均含两者，Cupertino 缺少 `ps`。无匹配委托时记录资源缺失和查询失败情况，不虚构英文标签。 <a id="case-l03"></a> |
+| L04 · C04 | 对比独立包父组件与旧版子组件使用 `MaterialUiCompatibilityBridge` 或 `CupertinoUiCompatibilityBridge` 前后。核对两边主题查询和委托类型。两个桥接组件均已弃用，只映射部分主题字段。 <a id="case-l04"></a> |
+| L05 · C19 | [Widgets 注释](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter_localizations/lib/src/widgets_localizations.dart)列出 `sd`，生成集合未包含。分别检查生成的 RTL 项 `ar / fa / he / ps / ur` 与应用显式提供的 `sd` 委托。 <a id="case-l05"></a> |
 
 以上为源码对照及建议观察项。未进行迁移、宿主运行、语音输出或渲染测试。

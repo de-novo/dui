@@ -23,6 +23,8 @@
 
 4. 按起始状态、动作、给定响应和结果状态记录转移。区分候选与观测到的边。仅凭像素相同不能合并状态。保存时更新受影响的状态和视口，丢弃迟到的旧结果。
 
+**Flutter 默认保持静态分析。** [官方组件测试宿主](flutter-host.md)无需模拟器即可挂载所选 Dart 入口。标准运行器使用回环套接字。项目整体的时钟与随机控制、进程隔离、实际耗时和内存限制尚未验证。[#1495](https://github.com/de-novo/dui/issues/1495) 所需的 M1 16 GB 测量数据尚缺。
+
 ## 实现基线 `33208a58f`
 
 网页工作进程仍使用 Node，客户端依赖 jsdom。内嵌 V8 是迁移目标。原生 Rust 转换器用于验证工具，CLI 依赖图中尚无此项。已有矩阵统计登记用例，实际应用支持需单独验证。更新基线时重新核实。
@@ -63,6 +65,8 @@
 最终判定见 [#2048](https://github.com/de-novo/dui/issues/2048)。要求同一提交的 Flutter 完整支持证据与 Web 回归结果。其他待办事项仅在影响已确定的平台要求时阻止发布。
 
 先确认官方宿主能提供的信息（[#1495](https://github.com/de-novo/dui/issues/1495)），首先把 Flutter 接入发布版 CLI（[#2038](https://github.com/de-novo/dui/issues/2038)）。对照原生输出验证初始状态、交互以及主题或文字缩放变化。须通过 Flutter 全量验证并复验 Web。后续里程碑在 Android Views、Compose、iOS、macOS、React Native、GPUI 复用这些用例。随后逐一验证 GTK、Qt 和 WinUI。发布需明确批准。
+
+从 [Flutter 综合评估](flutter-audit.md)与[待定问题](flutter-next.md)开始。[首次对照](flutter-evidence.md)追踪搜索表单从按钮禁用到提交的过程。[场景索引](flutter-scenario-index.md)将计划案例与观测结果分开。
 
 ## 每次变更的证据
 

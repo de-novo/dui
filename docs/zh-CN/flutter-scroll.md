@@ -10,8 +10,8 @@
 
 | ID | 滚动 | 前置范围 | 前项布局 | 剩余绘制 | Flutter 子项范围 | DUI 固定输入 |
 | --- | --- | --- | --- | --- | --- | --- |
-| G11 | 0 | 200 | 200 | 400 | 400 | 400 |
-| G12 | 100 | 200 | 100 | 500 | 500 | 400 |
+| G11 | 0 | 200 | 200 | 400 | 400 | 400 <a id="case-g11"></a> |
+| G12 | 100 | 200 | 100 | 500 | 500 | 400 <a id="case-g12"></a> |
 
 - [视口顺序](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/viewport.dart#L810)独立累计前置滚动与布局范围。[可滚动分支](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/sliver_fill.dart#L126)使用剩余绘制范围并补偿负重叠。范围为正且无重叠时即提供子项的紧主轴尺寸。屏幕外范围为零且缓存为正另有分支。
 - [规则](../../rules/input/native-surroundings.v1.json)指定 `viewportMainAxisExtent` 与 `precedingScrollExtent`。[验证适配器](../../adapters/native-map/scroll-facts.mjs)将两值交给 [Rust 计算](../../crates/dui-native-map/src/placement/viewport/slivers.rs)。可滚动结果采用 `max(0, viewport − before)`。G12 改变剩余绘制范围而两项输入不变。
@@ -61,14 +61,14 @@
 
 | ID | 输入与变化 | 对照标准 |
 | --- | --- | --- |
-| G13 | 固定项长 40，偏移 80，视口 100，无内边距或分隔符。 | 项数足够时索引 2、3 完全可见，4 可见 20。比较 80 两侧并记录实际缓存索引。 |
-| G14 | 分隔列表数量为 0、1 和 4。移动逻辑条目 2 到开头。 | 委托槽位应为 0、1、7。移动前条目 2 为子槽位 4。最后一个列表默认语义数仍为 4。 |
-| G15 | 网格宽 320，数量 3，交叉轴间距 10，比率 2，主间距 8。再给主轴长度 60。 | 单元宽 100、高 50、行步距 58。显式高度后步距 68。固定尺寸反转交叉轴顺序。 |
-| G16 | 最大长度 100，间距 10，尝试交叉长度 219、220 和 221。 | 固定版本按长度除以 110 向上取整且至少 1。预期 2、2、3。长度 220 时计算单元宽 105，与名义最大值核对。 |
-| G17 | 视口 400、比例 0.75 的 `SliverFillViewport` 切换端部内边距。 | 条目长度 300。有内边距时两端各 50，否则 0。检查小数页与[恢复](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/page_view.dart#L119)。 |
-| G18 | 标题最小 56、最大 152，局部偏移 0、48 和 120，无拉伸或吸附。 | 将简单收缩高度 152、104 和 56 与[实际标题几何](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/sliver_persistent_header.dart#L386)核对。吸顶与浮动复测，另记遮挡。 |
-| G19 | 绘制 40 时尝试布局 41，再给校正 0。另给有效非零校正。 | 逐一核对调试失败。真实校正需先验证[提前返回与新布局轮次](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/viewport.dart#L843)，再接受结果。 |
-| G20 | 从偏移 0 滚到 100，用相同存储键销毁并重建，再更换键。 | 记录[已存位置](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/scroll_controller.dart#L97)、保留策略、连接和范围限制。无保存状态并更换初始值后复测。 |
+| G13 | 固定项长 40，偏移 80，视口 100，无内边距或分隔符。 | 项数足够时索引 2、3 完全可见，4 可见 20。比较 80 两侧并记录实际缓存索引。 <a id="case-g13"></a> |
+| G14 | 分隔列表数量为 0、1 和 4。移动逻辑条目 2 到开头。 | 委托槽位应为 0、1、7。移动前条目 2 为子槽位 4。最后一个列表默认语义数仍为 4。 <a id="case-g14"></a> |
+| G15 | 网格宽 320，数量 3，交叉轴间距 10，比率 2，主间距 8。再给主轴长度 60。 | 单元宽 100、高 50、行步距 58。显式高度后步距 68。固定尺寸反转交叉轴顺序。 <a id="case-g15"></a> |
+| G16 | 最大长度 100，间距 10，尝试交叉长度 219、220 和 221。 | 固定版本按长度除以 110 向上取整且至少 1。预期 2、2、3。长度 220 时计算单元宽 105，与名义最大值核对。 <a id="case-g16"></a> |
+| G17 | 视口 400、比例 0.75 的 `SliverFillViewport` 切换端部内边距。 | 条目长度 300。有内边距时两端各 50，否则 0。检查小数页与[恢复](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/page_view.dart#L119)。 <a id="case-g17"></a> |
+| G18 | 标题最小 56、最大 152，局部偏移 0、48 和 120，无拉伸或吸附。 | 将简单收缩高度 152、104 和 56 与[实际标题几何](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/sliver_persistent_header.dart#L386)核对。吸顶与浮动复测，另记遮挡。 <a id="case-g18"></a> |
+| G19 | 绘制 40 时尝试布局 41，再给校正 0。另给有效非零校正。 | 逐一核对调试失败。真实校正需先验证[提前返回与新布局轮次](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/viewport.dart#L843)，再接受结果。 <a id="case-g19"></a> |
+| G20 | 从偏移 0 滚到 100，用相同存储键销毁并重建，再更换键。 | 记录[已存位置](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/scroll_controller.dart#L97)、保留策略、连接和范围限制。无保存状态并更换初始值后复测。 <a id="case-g20"></a> |
 
 G16 保留冲突证据。[API 说明](https://api.flutter.dev/flutter/rendering/SliverGridDelegateWithMaxCrossAxisExtent/maxCrossAxisExtent.html)标明上限，而[固定版本计算](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/sliver_grid.dart#L502)在非零间距下产生反例。记录两者并采集真实宿主单元，不强制截断比较值以符合说明。
 
