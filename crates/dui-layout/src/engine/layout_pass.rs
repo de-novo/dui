@@ -369,6 +369,11 @@ async fn settle_float_lines(
     root: NodeId,
     available: Size<AvailableSpace>,
 ) -> Result<(), LayoutError> {
+    // The line contexts start empty. Only a float can shorten a line, so
+    // without one there is no need to build a preliminary copy of the boxes.
+    if !builder.records.iter().any(|record| record.float.is_some()) {
+        return Ok(());
+    }
     let mut unconverged_float_lines = Vec::new();
     let wrap_inputs: BTreeMap<String, float_shape::WrapInput> = builder
         .records

@@ -4,7 +4,6 @@
 //! its own, and after it the parts are the fragments of one box again.
 
 use super::{
-    element_style::compute_element_style,
     inline::{
         display::{
             display_contents_flattens_tag, element_inline_display, inline_replaced_element,
@@ -114,7 +113,8 @@ pub(super) fn split(
     let mut root = root.clone();
     let mut splitter = Splitter { env, split: false };
     if let sm::Node::Element(element) = &mut root {
-        splitter.element(element, inherited, true);
+        let (style, display) = element_inline_display(element, inherited, env);
+        splitter.element(element, &style, &display, true);
     }
     splitter.split.then_some(root)
 }
@@ -130,11 +130,16 @@ struct Splitter {
 }
 
 impl Splitter {
-    fn element(&mut self, element: &mut sm::Element, inherited: &ComputedStyle, around: bool) {
-        let (style, display) = element_inline_display(element, inherited, self.env);
-        let around = flow(&display, around);
+    fn element(
+        &mut self,
+        element: &mut sm::Element,
+        style: &ComputedStyle,
+        display: &str,
+        around: bool,
+    ) {
+        let around = flow(display, around);
         let children = std::mem::take(&mut element.children);
-        element.children = self.children(children, &style, around);
+        element.children = self.children(children, style, around);
     }
 
     fn children(
@@ -147,16 +152,17 @@ impl Splitter {
         for mut child in children {
             match &mut child {
                 sm::Node::Element(element) => {
-                    if around && self.breaks(element, inherited, true) {
+                    let (style, display) = element_inline_display(element, inherited, self.env);
+                    if around && self.breaks(element, &style, &display, true) {
                         self.split = true;
-                        let pieces = self.pieces(element, inherited);
+                        let pieces = self.pieces(element, &style);
                         out.extend(pieces.into_iter().map(|piece| match piece {
                             Piece::Line(mut nodes) => nodes.remove(0),
                             Piece::Block(node) => *node,
                         }));
                         continue;
                     }
-                    self.element(element, inherited, around);
+                    self.element(element, &style, &display, around);
                 }
                 sm::Node::Fragment(fragment) => {
                     let inner = std::mem::take(&mut fragment.children);
@@ -170,8 +176,13 @@ impl Splitter {
     }
 
     /// Whether a block breaks this inline box, and `drawn` whether the parts would show.
-    fn breaks(&self, element: &sm::Element, inherited: &ComputedStyle, drawn: bool) -> bool {
-        let (style, display) = element_inline_display(element, inherited, self.env);
+    fn breaks(
+        &self,
+        element: &sm::Element,
+        style: &ComputedStyle,
+        display: &str,
+        drawn: bool,
+    ) -> bool {
         display == "inline"
             && !matches!(
                 keyword(&style.values, P::Position),
@@ -187,15 +198,14 @@ impl Splitter {
             && element
                 .visual_children()
                 .iter()
-                .any(|child| inline_subtree_node_has_block(child, &style, self.env))
+                .any(|child| inline_subtree_node_has_block(child, style, self.env))
     }
 
     /// The parts of a broken inline box: one node for each run of lines and one for each block.
-    fn pieces(&mut self, element: &mut sm::Element, inherited: &ComputedStyle) -> Vec<Piece> {
-        let style = compute_element_style(element, inherited, self.env);
+    fn pieces(&mut self, element: &mut sm::Element, style: &ComputedStyle) -> Vec<Piece> {
         let mut runs = vec![Piece::Line(Vec::new())];
         let children = std::mem::take(&mut element.children);
-        self.collect(children, &style, &mut runs);
+        self.collect(children, style, &mut runs);
         if let Some(Piece::Block(_)) = runs.last() {
             runs.push(Piece::Line(Vec::new()));
         }
@@ -241,13 +251,14 @@ impl Splitter {
             }
             let block = inline_subtree_node_has_block(&child, inherited, self.env);
             if let sm::Node::Element(element) = &mut child {
-                if block && self.breaks(element, inherited, false) {
-                    for piece in self.pieces(element, inherited) {
+                let (style, display) = element_inline_display(element, inherited, self.env);
+                if block && self.breaks(element, &style, &display, false) {
+                    for piece in self.pieces(element, &style) {
                         push(out, piece);
                     }
                     continue;
                 }
-                self.element(element, inherited, true);
+                self.element(element, &style, &display, true);
             }
             push(
                 out,
