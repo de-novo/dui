@@ -1,6 +1,6 @@
 // When the document settles and which later virtual times are offered as states.
 import { state } from '../host/artifacts.mjs';
-import { lastMutationTime } from './clock.mjs';
+import { lastMutationTime } from './instant-host.mts';
 import { boundedDeadlines } from './shown-time.mts';
 
 // The screen is settled once the document has been quiet for SETTLE_QUIET_MS of virtual
@@ -23,7 +23,7 @@ export function settleAgain() {
   timeStateBeyondHorizon = false;
 }
 export function settleAfterQuiet() {
-  settleTime = lastMutationTime + SETTLE_QUIET_MS;
+  settleTime = lastMutationTime() + SETTLE_QUIET_MS;
 }
 const requestedExecutionTime = state.executionTime && typeof state.executionTime === 'object' ? state.executionTime : { selection: 'combined' };
 export const requestedSettleState = requestedExecutionTime.selection === 'settle';

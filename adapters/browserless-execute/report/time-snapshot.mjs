@@ -27,7 +27,7 @@ import { network } from '../network/ledger.mjs';
 import { captureReplayTime, markRestCaptured, restCaptured, selectedTimeSnapshot } from './replay-time.mts';
 import { runtimeStorageReads } from '../storage/web-storage.mjs';
 import { collectStylesheets } from '../style/stylesheets.mjs';
-import { lastMutationTime } from '../time/clock.mjs';
+import { lastMutationTime } from '../time/instant-host.mts';
 import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
 import { restingChange } from '../time/shown-time.mts';
 import {
@@ -49,7 +49,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     // system reads changes: a document mutation, a form-control IDL state change
     // or a CSSOM write (or the initial parse). The quiet window ending at this
     // capture is the proven minimum age of every effect visible in it.
-    quietMs: Math.max(0, timeMs - lastMutationTime),
+    quietMs: Math.max(0, timeMs - lastMutationTime()),
     provenance: executionTimeProvenance(kind, timeMs),
     settledUrl: window.location?.href ?? baseUrl,
     location: pageAddress(),

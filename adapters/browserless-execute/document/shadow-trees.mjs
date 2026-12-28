@@ -14,7 +14,7 @@ import {
 } from './mutation-handles.mts';
 import { settleTime } from '../time/time-states.mjs';
 import { virtualTimers } from '../time/virtual-tasks.mjs';
-import { formControlState } from './form-controls.mjs';
+import { formControlState } from './control-handles.mts';
 
 // Snapshot the boundary together with the light tree. Never serialize closed
 // contents or expose shadow-local text, form state, selectors or CSS as document

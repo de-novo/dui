@@ -1,10 +1,12 @@
 // Native handles must stay in the worker realm. Rust chooses traversal and
 // each default action after the application finishes handling the last event.
 import { window } from "../host/sandbox.mjs";
-import { dom, putUnits, rules } from "../worker-rules.mts";
+import { invisible } from "./replay-access.mts";
+import { identifier } from "./replay-targets.mts";
+import { dom, keyEvents, putUnits, rules } from "../worker-rules.mts";
 
 export type Stroke = {
-  key: string;
+  key: keyof typeof keyEvents;
   ctrl?: boolean;
   shift?: boolean;
   alt?: boolean;
@@ -21,47 +23,36 @@ function control(node: Element) {
 
 function identity(target: EventTarget | null) {
   if (!(target instanceof window.Element)) return;
-  const id = target.id;
-  if (id && [...id].length <= 128 && !/[\p{White_Space}\p{Cc}]/u.test(id)) return id;
+  return identifier(target.id);
 }
 
+function token<T>(map: Map<T, number>, value: T) {
+  const id = map.get(value) ?? map.size + 1;
+  map.set(value, id);
+  return id;
+}
 function nextTarget(active: HTMLElement, reverse: boolean) {
   const nodes: HTMLElement[] = [];
-  const groups = new Map<HTMLFormElement | null, Map<string, number>>();
+  const forms = new Map<HTMLFormElement | null, number>();
+  const names = new Map<string, number>();
   rules.dui_replay_tab_begin();
   for (const node of window.document.querySelectorAll(
     "button,select,input,textarea,a[href],area[href],summary,[tabindex],[contenteditable]",
   )) {
     if (!(node instanceof window.HTMLElement)) continue;
     const field = node instanceof window.HTMLInputElement;
-    if (node !== active) {
-      if (
-        node.tabIndex < 0 ||
-        node.matches(":disabled") ||
-        node.closest("[hidden],[inert]") ||
-        (field && node.type === "hidden")
-      )
-        continue;
-      if (window.getComputedStyle(node).visibility !== "visible") continue;
-      let hidden = false;
-      for (let ancestor: Element | null = node; ancestor; ancestor = ancestor.parentElement) {
-        if (window.getComputedStyle(ancestor).display === "none") {
-          hidden = true;
-          break;
-        }
-      }
-      if (hidden) continue;
-    }
-    if (nodes.length === dom.TAB_LIMIT) return;
-    let group = 0;
-    if (field && node.type === "radio" && node.name) {
-      const form = node.form;
-      const names = groups.get(form) ?? new Map<string, number>();
-      groups.set(form, names);
-      group = names.get(node.name) ?? nodes.length + 1;
-      names.set(node.name, group);
-    }
-    rules.dui_replay_tab_add(node.tabIndex, group, field && node.checked);
+    const index = node.tabIndex;
+    const type = field ? node.type : "";
+    const disabled = node.matches(":disabled");
+    const hidden = !!node.closest("[hidden],[inert]");
+    putUnits(type);
+    const check = rules.dui_replay_tab_check(node === active, index, disabled, hidden);
+    if (check === dom.TAB_EXCLUDE || (check === dom.TAB_STYLE && invisible(node))) continue;
+    const owner = field ? token(forms, node.form) : 0;
+    const name = field && node.name ? token(names, node.name) : 0;
+    const checked = field && node.checked;
+    putUnits(type);
+    if (!rules.dui_replay_tab_add(index, owner, name, checked)) return;
     nodes.push(node);
   }
   const at = nodes.indexOf(active);
@@ -76,22 +67,16 @@ function implicit(
   if (!(target instanceof window.HTMLInputElement) || !target.form) return dom.KEY_NONE;
   const form = target.form;
   let first: HTMLInputElement | HTMLButtonElement | undefined;
-  let fields = 0;
+  rules.dui_submit_begin();
   for (const node of window.document.querySelectorAll("input,button")) {
-    if (
-      !(node instanceof window.HTMLInputElement || node instanceof window.HTMLButtonElement) ||
-      node.form !== form
-    )
+    if (!(node instanceof window.HTMLInputElement || node instanceof window.HTMLButtonElement))
       continue;
-    if (!first && (node.type === "submit" || node.type === "image")) first = node;
-    if (control(node) === dom.KEY_TEXT) fields++;
+    const owned = node.form === form;
+    const disabled = node.matches(":disabled");
+    putUnits(node.type);
+    if (rules.dui_submit_observe(owned, disabled)) first = node;
   }
-  const next = rules.dui_replay_implicit(
-    !!first,
-    first?.type === "image",
-    first?.matches(":disabled") ?? false,
-    fields,
-  );
+  const next = rules.dui_submit_action();
   if (next === dom.KEY_ACTIVATE && first) click.call(first);
   if (next === dom.KEY_IMPLICIT) request.call(form);
   return next === dom.KEY_ACTIVATE ? dom.KEY_IMPLICIT : next;
@@ -148,16 +133,11 @@ export function bindKeyboard() {
     };
     const before = identity(doc.activeElement);
     const focused = () => target.isConnected && doc.activeElement === target;
-    putUnits(stroke.key);
-    const code = rules.dui_replay_key_code();
+    const key = keyEvents[stroke.key];
+    const code = key.keyCode;
     const init = {
-      key:
-        stroke.key === "Space"
-          ? " "
-          : stroke.shift && stroke.key.length === 1
-            ? stroke.key.toUpperCase()
-            : stroke.key,
-      code: stroke.key.length === 1 ? "Key" + stroke.key.toUpperCase() : stroke.key,
+      key: stroke.shift ? key.shifted : key.key,
+      code: key.code,
       keyCode: code,
       which: code,
       ctrlKey: stroke.ctrl,

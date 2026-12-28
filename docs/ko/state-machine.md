@@ -236,6 +236,19 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 
 [CLI 회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration/keyboard.rs)는 두 크기에서 [이벤트 순서](../../fixtures/state-replay/keyboard-expected.json), 포커스, 가능한 동작과 복원한 폼을 확인한다. 독립 브라우저 검사는 `cargo test --locked -p dui --bin dui chromium::replay_reference::native_keyboard -- --ignored --nocapture`로 실행한다.
 
+### 실시간 폼 상태와 포커스
+
+[포커스 예제](../../fixtures/state-replay/focus.ts)는 키보드와 선택 사례가 사용하는 시계와 폼 필드를 확인한다. 포커스 검사가 대기 중인 프레임을 제거하고 포커스를 받은 입력란을 비활성화한다. 문서에서 관측한 순서는 `delivery@0 delivery@15 page@16`이다. 각 문서는 대기 중인 첫 검사를 유지한다. 이미 사라진 문서는 검사 대상에서 빠진다. 검사 자체는 시계를 진행시키거나 새 상태를 제시하지 않는다.
+
+Rust가 [시간 관리](../../adapters/browserless-execute/rules/instants.rs), [필드 선택과 출처](../../adapters/browserless-execute/rules/document/fields.rs), [탭 순서](../../adapters/browserless-execute/rules/document/traversal.rs), [제출 버튼 선택](../../adapters/browserless-execute/rules/document/keyboard.rs)을 담당한다. Node와 jsdom 호스트는 실제 객체의 참조를 유지하고 속성을 읽고 마크업을 파싱하며 문자열을 비교하고 이벤트를 전달한다. 수정한 `value` 속성은 현재 마크업과 비교한다. 예제에서는 `saved`의 출처가 `markup`, 바뀐 선택의 출처가 `property`이며 파일 값은 기록하지 않는다.
+
+[입력](../../fixtures/state-replay/focus.json)과 함께 390×844 및 1440×920에서 [CLI 회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration/choices.rs)를 실행한다. 기존 관측 내용을 확인하며 릴리스 판정은 추가하지 않는다.
+
+```sh
+cargo test --locked -p dui --test browserless_expand_cli deferred_focus_and_changed_markup
+cargo test --locked -p dui-check --example worker-rules
+```
+
 <a id="target-scope"></a>
 
 ## 13. DOM 트리별 대상 식별

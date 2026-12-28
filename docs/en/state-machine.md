@@ -236,6 +236,19 @@ Discovery lists Tab and Shift+Tab for focused form controls and attempts activat
 
 The [CLI regression](../../crates/dui/tests/browserless_expand_cli/exploration/keyboard.rs) checks [event order](../../fixtures/state-replay/keyboard-expected.json), focus, available actions and the restored form at both sizes. Run `cargo test --locked -p dui --bin dui chromium::replay_reference::native_keyboard -- --ignored --nocapture` for the independent browser check.
 
+### Live form state and focus
+
+The [focus fixture](../../fixtures/state-replay/focus.ts) checks the clock and form fields used by the keyboard and choice cases. It removes a frame while a focus check is pending and disables the focused input. Within the document the recorded sequence is `delivery@0 delivery@15 page@16`. Each document keeps the first pending check. A destroyed document cannot receive it. A check alone does not advance the clock or offer a new state.
+
+Rust owns the [timeline](../../adapters/browserless-execute/rules/instants.rs), [field selection and origin](../../adapters/browserless-execute/rules/document/fields.rs), [tab order](../../adapters/browserless-execute/rules/document/traversal.rs) and [submitter choice](../../adapters/browserless-execute/rules/document/keyboard.rs). The Node and jsdom host retains live handles, reads properties, parses markup, compares strings and dispatches events. An edited `value` attribute is compared with the current markup. The fixture reports `saved` from `markup`, the changed selection from `property`, and no file value.
+
+Run the [CLI regression](../../crates/dui/tests/browserless_expand_cli/exploration/choices.rs) at 390×844 and 1440×920 with the [input](../../fixtures/state-replay/focus.json). It checks the existing observations and adds no release verdict.
+
+```sh
+cargo test --locked -p dui --test browserless_expand_cli deferred_focus_and_changed_markup
+cargo test --locked -p dui-check --example worker-rules
+```
+
 <a id="target-scope"></a>
 
 ## 13. Targets across DOM trees

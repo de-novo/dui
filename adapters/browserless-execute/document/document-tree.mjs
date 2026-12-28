@@ -9,7 +9,7 @@ import { capturingReadTime, unresolvedMeasurementElements } from '../layout/read
 import { snapshotScroll } from '../layout/scroll-state.mjs';
 import { elementProvenance, provenanceFor, shippedPaths } from '../provenance/elements.mjs';
 import { scriptEffectNames } from '../time/script-animations.mjs';
-import { formControlState } from './form-controls.mjs';
+import { formControlState } from './control-handles.mts';
 import { resetShadowNodeBudget, serializationTimeState, shadowBoundary } from './shadow-trees.mjs';
 
 export function countDocumentElements() {

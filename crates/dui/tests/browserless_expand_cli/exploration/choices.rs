@@ -204,3 +204,32 @@ fn disabled_or_unresolved_choices_cannot_change_the_form() {
         );
     }
 }
+
+#[test]
+fn deferred_focus_and_changed_markup_use_the_current_document() {
+    use crate::expanded::{element_with_id, expanded_root, literal_prop};
+
+    let app = App::entry("focus.html", "focus.ts");
+    let inputs: Value = serde_json::from_str(include_str!(
+        "../../../../../fixtures/state-replay/focus.json"
+    ))
+    .expect("focus plan");
+    for size in [(390, 844), (1440, 920)] {
+        let (text, replay) = app.show(&inputs, size);
+        assert_eq!(text, "delivery@0 delivery@15 page@16");
+        assert_eq!(replay["steps"][0]["effects"]["control"], true);
+        let root = expanded_root(&app.root.path().join("model.json"), "index.html#document");
+        let prop = |id: &str, name: &str| {
+            let control = element_with_id(&root, id).expect("observed control");
+            literal_prop(control, &format!("data-dui-control-{name}")).map(str::to_owned)
+        };
+        assert_eq!(prop("revision", "value").as_deref(), Some("saved"));
+        assert_eq!(prop("revision", "value-source").as_deref(), Some("markup"));
+        assert_eq!(prop("attachment", "value"), None);
+        assert_eq!(prop("pickup", "selected-index").as_deref(), Some("1"));
+        for (id, value) in [("shop", "false"), ("counter", "true")] {
+            assert_eq!(prop(id, "selected").as_deref(), Some(value));
+            assert_eq!(prop(id, "selected-source").as_deref(), Some("property"));
+        }
+    }
+}

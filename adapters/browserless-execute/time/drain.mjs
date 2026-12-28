@@ -4,8 +4,8 @@ import { runWithWorker } from '../dedicated/rejections.mts';
 import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
 import { captureRequestedTimeSnapshot, captureRest } from '../report/time-snapshot.mjs';
-import { advanceVirtualTime, lastMutationTime, virtualNow } from './clock.mjs';
-import { runFocusFixups } from './focus-fixup.mjs';
+import { advanceVirtualTime, lastMutationTime, virtualNow } from './instant-host.mts';
+import { runFocusFixups } from './focus-host.mts';
 import { attributeTimeMutations, timeObserver, timeObserverOptions } from '../document/mutation-handles.mts';
 import {
   SETTLE_QUIET_MS, beyondHorizon, markTimeStateBeyondHorizon, notePostSettleTime, settleAfterQuiet, settleTime,
@@ -46,7 +46,7 @@ export async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbac
       continue;
     }
     virtualTimers.delete(chosen.id);
-    if (settleTime === null && chosen.timer.time - lastMutationTime >= SETTLE_QUIET_MS) {
+    if (settleTime === null && chosen.timer.time - lastMutationTime() >= SETTLE_QUIET_MS) {
       settleAfterQuiet();
       await captureRequestedTimeSnapshot('settle', settleTime);
     }
@@ -55,7 +55,7 @@ export async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbac
     if (chosen.timer.repeat) {
       // The active firing and any zero-delay continuations still own the
       // current deadline. clearInterval inside the callback cancels this copy.
-      const time = virtualNow + chosen.timer.interval;
+      const time = virtualNow() + chosen.timer.interval;
       virtualTimers.set(chosen.id, { ...chosen.timer, time, stateTime: time });
     }
     fired += 1;
@@ -64,7 +64,7 @@ export async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbac
     timeObserver.observe(window.document, timeObserverOptions);
     const { callback, args, owner, animationFrame } = chosen.timer;
     try {
-      const result = runWithWorker(owner, () => Reflect.apply(callback, owner, animationFrame ? [virtualNow] : args));
+      const result = runWithWorker(owner, () => Reflect.apply(callback, owner, animationFrame ? [virtualNow()] : args));
       // A trusted dispatcher can span several listener checkpoints. A
       // promise returned by application code never holds the task open.
       if (chosen.timer.hostCompletion) await result;
@@ -85,5 +85,5 @@ export async function drainVirtualTimers(maxRecurringCallbacks = 512, maxCallbac
     settleAfterQuiet();
     await captureRequestedTimeSnapshot('settle', settleTime);
   }
-  return { fired, recurringFired, remaining: virtualTimers.size, virtualNow };
+  return { fired, recurringFired, remaining: virtualTimers.size, virtualNow: virtualNow() };
 }
