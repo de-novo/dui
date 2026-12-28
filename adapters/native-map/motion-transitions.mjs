@@ -6,10 +6,9 @@ import { throughContainer, toContainerEdge, flipEffects } from "./motion-geometr
 import { glassEffects } from "./motion-glass.mjs";
 import { glyphEffects } from "./motion-glyphs.mjs";
 import { pointOf, veilEffect } from "./motion-solvers.mts";
-import { roundsEffect } from "./motion-rounds.mjs";
+import { roundsEffect, zoomEffects } from "./motion-outlines.mts";
 import { partTrack } from "./motion-tracks.mjs";
 import { partway } from "./motion-partway.mjs";
-import { zoomEffects } from "./motion-zooms.mjs";
 import { argumentsOf, gap, isNode, isRecord, motionTable, numberOf, own, prepare, ruleOf } from "./motion-table.mts";
 
 const CENTER = [0.5, 0.5];

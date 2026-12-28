@@ -2,7 +2,7 @@
 // them to those of the layer, builds one repetition on the one before, follows a path, and runs
 // several animations by the clock of a group (measured with scripts/platforms/uikit-motion-host).
 import { curveOf, flipped } from "./motion-solvers.mts";
-import { pacedFrames } from "./motion-splines.mjs";
+import { pacedFrames } from "./motion-outlines.mts";
 import { gap, prepare } from "./motion-table.mts";
 
 const amounts = (frames) => frames.map(({ value }) => ({ value }));

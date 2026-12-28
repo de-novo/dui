@@ -48,7 +48,7 @@ import { bodyMotion } from "./motion-bodies.mjs";
 import { withFadeCuts } from "./drawing.mts";
 import { removedAfter, withGiven } from "./motion-given.mjs";
 import { grouped, madeInput, piledUp } from "./motion-layers.mjs";
-import { smoothFrames } from "./motion-splines.mjs";
+import { smoothFrames } from "./motion-outlines.mts";
 import { levelMotion } from "./motion-level.mjs";
 import { markMotion } from "./motion-marks.mjs";
 import { bent, boxChange, changedBox, heldMotion, isShared, raisedMotion, sharedElement } from "./motion-shared.mjs";

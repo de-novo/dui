@@ -30,6 +30,8 @@ const wasm = load().exports as {
   six_decimals(n: number): number;
   window_time(time: number, delay: number, duration: number): number;
   window_edge(from: number, to: number, share: number): number;
+  pace_reserve(length: number): number;
+  pace_offsets(width: number): number;
   window_map(...values: number[]): number;
 };
 const encoder = new TextEncoder();
@@ -276,4 +278,26 @@ export function windowMap(width: number, height: number, corners: number[][], pr
   if (!projection || projection.buffer !== wasm.memory.buffer || projection.byteOffset !== address)
     projection = new Float64Array(wasm.memory.buffer, address, 6);
   for (let i = 0; i < 6; i++) previous[i] = projection[i];
+}
+
+// Capture numeric components before invoking Wasm. Copy offsets before a
+// frame getter can start another calculation and reuse the scratch space.
+export function pacedOffsets(points: number[][]) {
+  const width = points[0].length;
+  if (!width) return undefined;
+  if (points.length * width > 0xffffffff / Float64Array.BYTES_PER_ELEMENT)
+    throw new RangeError("Invalid array length");
+  const address = wasm.pace_reserve(points.length * width);
+  if (!address) throw new RangeError("Invalid array length");
+  const values = new Float64Array(wasm.memory.buffer, address, points.length * width);
+  let index = 0;
+  for (const point of points) {
+    if (point.length !== width) return undefined;
+    for (let j = 0; j < width; j++) {
+      const n = point[j];
+      if (!Number.isFinite(n) && j in point) return undefined;
+      values[index++] = n;
+    }
+  }
+  return wasm.pace_offsets(width) ? values.slice(0, points.length) : null;
 }

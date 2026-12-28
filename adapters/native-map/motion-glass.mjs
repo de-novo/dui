@@ -4,7 +4,7 @@
 // the container, else from its own place. One that goes takes the same way back to what is there
 // after it.
 import { gap, isRecord, numberOf } from "./motion-table.mts";
-import { thinned } from "./motion-thin.mjs";
+import { thinned } from "./motion-outlines.mts";
 import { transform } from "./motion-tracks.mjs";
 
 const SIDES = ["x", "y", "width", "height"];

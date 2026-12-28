@@ -4,7 +4,7 @@
 import { valueOf } from "./motion-running.mjs";
 import { springAt } from "./motion-solvers.mts";
 import { gap, listOf, ruleOf } from "./motion-table.mts";
-import { thinned } from "./motion-thin.mjs";
+import { thinned } from "./motion-outlines.mts";
 
 /** The steps in seconds in which SwiftUI moves a spring, and in which the way is looked at here. */
 const STEP = 1 / 300;

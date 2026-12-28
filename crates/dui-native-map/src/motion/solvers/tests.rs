@@ -88,3 +88,56 @@ fn rest_starts_at_zero_and_large_overdamped_times_remain_bounded() {
         "7.2430213122e-126"
     );
 }
+
+#[test]
+fn rounded_clip_releases_only_at_the_last_entering_frame() {
+    let mut v = input(
+        r#"{"rounds":{"device":{"share":0.9,"over":20},"to":12},"room":40,"width":390,"height":844,"phase":"enter"}"#,
+    );
+    for phase in ["enter", "exit"] {
+        v.put("phase", text(phase));
+        let result = Solver::Rounds.read(&v).expect("rounded transition");
+        let [track] = result.at("tracks").items() else {
+            panic!("one track")
+        };
+        let frames = track.at("keyframes").items();
+        assert!(frames.len() >= 2 && frames.len() <= 34);
+        assert_eq!(frames[0].at("offset"), &number(0.));
+        let end = frames.last().expect("last frame");
+        assert_eq!(end.at("offset"), &number(1.));
+        if phase == "enter" {
+            assert_eq!(end.at("value").string("value"), Some("none"));
+            assert_eq!(frames[frames.len() - 2].at("offset"), &number(1.));
+        } else {
+            assert_eq!(end.at("value").string("kind"), Some("clipShape"));
+        }
+    }
+}
+
+#[test]
+fn mismatched_outline_samples_report_the_missing_endpoint_to_the_host() {
+    let v = input(
+        r#"{"rounds":{"device":{"share":0.9,"over":20},"to":12},"room":40,"width":1440,"height":920,"phase":"enter"}"#,
+    );
+    assert_eq!(Solver::Rounds.read(&v), Ok(F::Null));
+}
+
+#[test]
+fn fixed_path_fields_and_selected_arguments_keep_declaration_order() {
+    let mut v = input(
+        r#"{"platform":"Android","rule":{"curve":{"kind":"limitedArc","minAcross":"$horizontal","max":70},"points":"corners"},"values":{"horizontal":15}}"#,
+    );
+    assert_eq!(
+        Solver::GeometryPath.read(&v),
+        Ok(input(
+            r#"{"curve":{"kind":"limitedArc","minAcross":15,"max":70},"points":"corners"}"#
+        ))
+    );
+    v.put("values", F::Null);
+    assert!(
+        Solver::GeometryPath
+            .read(&v)
+            .expect_err("missing angle")
+            .ends_with("horizontal")
+    );
+}
