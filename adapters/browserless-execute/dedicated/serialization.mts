@@ -9,6 +9,8 @@ import idl from "jsdom/lib/generated/idl/utils.js";
 import blob from "jsdom/lib/generated/idl/Blob.js";
 // @ts-expect-error jsdom does not publish declarations for File handles.
 import file from "jsdom/lib/generated/idl/File.js";
+// @ts-expect-error jsdom has no declarations for the FileList factory.
+import fileList from "jsdom/lib/generated/idl/FileList.js";
 import exception from "jsdom/lib/generated/idl/DOMException.js";
 import { messages as op, rules } from "../worker-rules.mts";
 import { checkStreams, moveHandles, streamBrand } from "./streams.mts";
@@ -16,7 +18,12 @@ import { transfers, type Intrinsics } from "./transfers.mts";
 import type { Globals, Transfer } from "./messages.mts";
 
 type Holder = { target: object; kind: number; args: unknown[] };
-export type Packet = { value: unknown; objects: Holder[]; moved?: Map<object, object> };
+export type Packet = {
+  value: unknown;
+  objects: Holder[];
+  moved?: Map<object, object>;
+  native?: { targets: object[]; values: object[] };
+};
 type Realm = Intrinsics & { concat: typeof String.prototype.concat };
 const realms = new WeakMap<Globals, Realm>();
 const platform = new WeakSet<object>();
@@ -64,6 +71,24 @@ function hasPrivateSlots(value: object) {
   return false;
 }
 
+// Test internal slots even after a prototype change. Reading an expando or
+// trusting a toStringTag would misclassify ordinary records and subclasses.
+const wasmExports = WebAssembly.Module.exports;
+const memoryBuffer = Object.getOwnPropertyDescriptor(WebAssembly.Memory.prototype, "buffer")!.get!;
+function wasmBrand(value: object) {
+  try {
+    const buffer = Reflect.apply(memoryBuffer, value, []);
+    return types.isSharedArrayBuffer(buffer) ? op.SHARED_STORE : op.UNCLONEABLE;
+  } catch {
+    try {
+      Reflect.apply(wasmExports, WebAssembly.Module, [value]);
+      return op.MODULE;
+    } catch {
+      return op.RECORD;
+    }
+  }
+}
+
 const typed = Object.getPrototypeOf(Uint8Array.prototype);
 const typedValues = Uint8Array.prototype.values;
 const typedBuffer = Object.getOwnPropertyDescriptor(typed, "buffer")!.get!;
@@ -77,7 +102,7 @@ function viewBrand(value: object, listed: Set<object>) {
   try {
     Reflect.apply(data ? dataLength : typedValues, value, []);
     const buffer = Reflect.apply(data ? dataBuffer : typedBuffer, value, []);
-    if (types.isSharedArrayBuffer(buffer)) return op.UNCLONEABLE;
+    if (types.isSharedArrayBuffer(buffer)) return op.SHARED_STORE;
     return listed.has(buffer) ? op.TRANSFERRED : op.NATIVE;
   } catch {
     return op.UNCLONEABLE;
@@ -86,6 +111,9 @@ function viewBrand(value: object, listed: Set<object>) {
 
 function brand(value: object, listed: Set<object>): number {
   if (listed.has(value)) return op.TRANSFERRED;
+  // A genuine FileList is itself a host proxy. The private brand check
+  // distinguishes it from an application proxy without running any traps.
+  if (fileList.is(value)) return op.FILE_LIST;
   if (
     types.isProxy(value) ||
     types.isPromise(value) ||
@@ -96,10 +124,10 @@ function brand(value: object, listed: Set<object>): number {
     types.isSetIterator(value) ||
     types.isModuleNamespaceObject(value) ||
     types.isGeneratorObject(value) ||
-    types.isArgumentsObject(value) ||
-    types.isSharedArrayBuffer(value)
+    types.isArgumentsObject(value)
   )
     return op.UNCLONEABLE;
+  if (types.isSharedArrayBuffer(value)) return op.SHARED_STORE;
   if (Array.isArray(value)) return op.ARRAY;
   if (types.isMap(value)) return op.MAP;
   if (types.isSet(value)) return op.SET;
@@ -124,7 +152,7 @@ function brand(value: object, listed: Set<object>): number {
     return op.NATIVE;
   const stream = streamBrand(value);
   if (stream !== op.PLATFORM) return stream;
-  return hasPrivateSlots(value) || hasWeakSlots(value) ? op.UNCLONEABLE : op.RECORD;
+  return hasPrivateSlots(value) || hasWeakSlots(value) ? op.UNCLONEABLE : wasmBrand(value);
 }
 
 function passiveDescriptor(value: object, key: string) {
@@ -229,6 +257,8 @@ export function clone(
     seen.set(handle, token);
     return token;
   });
+  const native: object[] = [];
+  const scope = validation === op.WINDOW_CLONE ? op.WINDOW_SERIALIZE : op.SERIALIZE;
   const objects: Holder[] = [];
   const fail = () => realm.dataError("Value cannot be cloned.");
   function visit(value: unknown): unknown {
@@ -237,8 +267,15 @@ export function clone(
     if (seen.has(value)) return seen.get(value);
     const kind = brand(value, listed);
     const keys = kind === op.RECORD ? Object.keys(value) : undefined;
-    const action = rules.dui_message(op.SERIALIZE, keys?.length === 0 ? op.EMPTY : kind);
+    const action = rules.dui_message(scope, keys?.length === 0 ? op.EMPTY : kind);
     switch (action) {
+      case op.KEEP_HANDLE: {
+        const token = {};
+        seen.set(value, token);
+        tokens.push(token);
+        native.push(value);
+        return token;
+      }
       case op.DEFER:
       case op.COPY: {
         // The base serializer retains view offsets, lengths and backing
@@ -291,6 +328,16 @@ export function clone(
         }
         return target;
       }
+      case op.FILE_ENTRIES: {
+        const target = {};
+        seen.set(value, target);
+        const args = [];
+        for (const entry of idl.implForWrapper(value)) {
+          args.push(visit(idl.wrapperForImpl(entry)));
+        }
+        objects.push({ target, kind: action, args });
+        return target;
+      }
       case op.BYTES:
       case op.NAMED_BYTES:
       case op.DOM_ERROR: {
@@ -333,7 +380,10 @@ export function clone(
     };
     const packet: Packet = { value: result, objects: copies };
     if (targets.length) {
-      packet.moved = new Map(targets.map((target, i) => [target, moved[transfer.length + i]]));
+      packet.moved = new Map();
+      for (let i = 0; i < streams.length; i++)
+        packet.moved.set(targets[i], moved[transfer.length + i]);
+      if (native.length) packet.native = { targets: targets.slice(streams.length), values: native };
     }
     return packet;
   } catch {
@@ -370,8 +420,17 @@ export function bindSerialization(global: Globals) {
     const proto = get(global.Intl, key)?.prototype;
     if (proto?.resolvedOptions) checks.set(proto, proto.resolvedOptions);
   }
-  return (objects: Holder[]) => {
+  return (objects: Holder[], moved?: Map<object, object>) => {
     for (const { target, kind, args } of objects) {
+      if (kind === op.FILE_ENTRIES) {
+        // Indexed access requires the receiving realm's live proxy. Its
+        // entries have already been installed earlier in this same graph.
+        const list = fileList.create(global);
+        const entries = idl.implForWrapper(list);
+        for (const item of args) entries.push(idl.implForWrapper(item));
+        (moved ??= new Map()).set(target, list);
+        continue;
+      }
       const [binding, proto] =
         kind === op.DOM_ERROR
           ? [exception, DOMException.prototype]
@@ -381,5 +440,6 @@ export function bindSerialization(global: Globals) {
       binding.setup(target, global, args);
       Object.setPrototypeOf(target, proto);
     }
+    return moved;
   };
 }

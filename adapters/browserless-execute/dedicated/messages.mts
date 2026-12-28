@@ -1,6 +1,11 @@
 // Give the deserialized graph, including cycles and shared backing stores,
 // the prototypes captured before the application's scripts run.
 import { types } from "node:util";
+import {
+  MessageChannel,
+  moveMessagePortToContext,
+  receiveMessageOnPort,
+} from "node:worker_threads";
 // @ts-expect-error The DOM host ships no declaration for its IDL brand.
 import errorEvent from "jsdom/lib/generated/idl/ErrorEvent.js";
 import { define } from "../host/sandbox.mjs";
@@ -45,6 +50,28 @@ const prototypes = [
 
 const receivers = new WeakMap<Globals, (packet: Packet) => unknown>();
 
+// Shared Wasm backing stores can be non-extensible. Use the destination
+// context's own native deserializer so its exact intrinsic prototypes are
+// installed at allocation. This private, synchronous channel has no listeners
+// and carries only the handles validated by the serialization instructions.
+function receiveHandles(
+  global: Globals,
+  native: NonNullable<Packet["native"]>,
+  moved: Map<object, object>,
+) {
+  const { port1, port2 } = new MessageChannel();
+  let receiver = port2;
+  try {
+    receiver = moveMessagePortToContext(port2, global);
+    port1.postMessage(native.values);
+    const copies = receiveMessageOnPort(receiver)!.message;
+    for (let i = 0; i < native.targets.length; i++) moved.set(native.targets[i], copies[i]);
+  } finally {
+    port1.close();
+    receiver.close();
+  }
+}
+
 export function receiver(global: Globals) {
   const existing = receivers.get(global);
   if (existing) return existing;
@@ -55,8 +82,9 @@ export function receiver(global: Globals) {
     if (mirror) pairs.set(type.prototype, mirror.prototype);
   }
   const install = bindSerialization(global);
-  const receive = ({ value: data, objects, moved }: Packet) => {
-    install(objects);
+  const receive = ({ value: data, objects, moved, native }: Packet) => {
+    moved = install(objects, moved);
+    if (native) receiveHandles(global, native, moved!);
     const seen = new Set<object>();
     const pending: object[] = [];
     // Native transfers already belong to the target. Only traverse data

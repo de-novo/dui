@@ -14,6 +14,8 @@ import abortSignal from "jsdom/lib/generated/idl/AbortSignal.js";
 import blob from "jsdom/lib/generated/idl/Blob.js";
 // @ts-expect-error As above.
 import file from "jsdom/lib/generated/idl/File.js";
+// @ts-expect-error jsdom has no declarations for the FileList factory.
+import fileList from "jsdom/lib/generated/idl/FileList.js";
 import formData from "jsdom/lib/generated/idl/FormData.js";
 // @ts-expect-error jsdom does not ship declarations for its internal registries.
 import utils from "jsdom/lib/generated/idl/utils.js";
@@ -95,6 +97,7 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
     urls.URLSearchParams,
     blob,
     file,
+    fileList,
     formData,
   ])
     binding.install(g, ["Worker", "DedicatedWorker"]);

@@ -414,3 +414,157 @@ return cases;"#,
         Value::Array(vec![json!(["DataCloneError", 1, 11, false]); 3])
     );
 }
+
+#[test]
+fn native_module_slots_survive_a_graph_with_file_keys_and_replaced_prototypes() {
+    let observed = observe(
+        r#"
+const child = frames[0];
+const Module = child.WebAssembly.Module;
+const bytes = Uint8Array.of(0,97,115,109,1,0,0,0);
+const original = new WebAssembly.Module(bytes);
+const file = new File(["A"], "index.wasm");
+let touched = 0;
+Object.defineProperty(original,"extra",{enumerable:true,get(){++touched;throw "read";}});
+Object.setPrototypeOf(original,null);
+child.WebAssembly.Module = function PageModule() {};
+const result = child.structuredClone(new Map([
+ [original,new Set([original,file])],
+ [file, {file, m:original, empty:new WebAssembly.Module(bytes)}],
+]));
+const [m,f] = result.keys();
+const record = result.get(f);
+const fake = Object.create(WebAssembly.Module.prototype);
+fake.value = "kept";
+const plain = structuredClone(fake);
+return [m !== original, m instanceof Module, record.m === m,
+  result.get(m).has(f), record.file === f, f instanceof child.File,
+  f.name, f.webkitRelativePath, Module.exports(m).length,
+  record.empty instanceof Module, Object.hasOwn(m, "extra"), touched,
+  plain.value, plain instanceof WebAssembly.Module];"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            "index.wasm",
+            "",
+            0,
+            true,
+            false,
+            0,
+            "kept",
+            false
+        ])
+    );
+}
+
+#[test]
+fn memory_and_views_keep_one_shared_store_when_the_host_exposes_it() {
+    let observed = observe(
+        r#"
+const child = frames[0];
+const mem = new WebAssembly.Memory({initial:1,maximum:1,shared:true});
+const source = new Uint8Array(mem.buffer,6,8);
+const d = new DataView(mem.buffer,4,12);
+const f = new File([], "offset");
+const [memory,view,buffer,again,data,same,file] =
+  child.structuredClone([mem,source,mem.buffer,source,d,mem,f]);
+view[0]=57;
+return [memory !== mem, buffer !== mem.buffer, buffer === memory.buffer, view === again,
+    view.buffer === data.buffer, data.buffer === buffer, memory === same,
+    view instanceof child.Uint8Array, data instanceof child.DataView,
+    memory instanceof child.WebAssembly.Memory, buffer instanceof child.SharedArrayBuffer,
+    data.getUint8(2), source[0], view.byteOffset, data.byteLength, file.name];"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            true, true, true, true, true, true, true, true, true, true, true, 57, 57, 6, 12,
+            "offset"
+        ])
+    );
+}
+
+#[test]
+fn nonshared_memory_is_rejected_before_detaching_transfers_or_reading_properties() {
+    let observed = observe(
+        r#"
+const ordinary = new WebAssembly.Memory({initial:1});
+const b = new ArrayBuffer(5);
+let touched=false;
+Object.defineProperty(ordinary,'extra',{enumerable:true,get(){touched=true;}});
+try { structuredClone([b,new File(["A"],"B"),ordinary],{transfer:[b]});return "unexpected success"; }
+catch(e) { return [e.name,e instanceof DOMException,b.byteLength,touched]; }"#,
+    );
+    assert_eq!(observed, json!(["DataCloneError", true, 5, false]));
+}
+
+#[test]
+fn a_frame_rebuilds_file_lists_from_internal_entries_and_rejects_user_proxies() {
+    let observed = observe(
+        r#"
+const i=document.createElement("input");
+i.type="file";
+const source=i.files;
+let read=0;
+function fail(){ read++; throw new Error("trap"); }
+for (const key of ["length","item","extra",Symbol.iterator])
+  Object.defineProperty(source,key,{enumerable:true,get:fail});
+const child=frames[0], List=child.FileList;
+delete child.FileList;
+const copy=child.structuredClone({source, m:new Map([[source,new Set([source])]])});
+const buf=new ArrayBuffer(3), proxy=new Proxy(source,{get:fail,ownKeys:fail,getPrototypeOf:fail});
+const errors=[];
+for (const fn of [()=>structuredClone(proxy),()=>structuredClone(source,{transfer:[buf,source]})]) {
+  try { fn(); errors.push("accepted"); } catch (e) { errors.push(e.name); }
+}
+return [copy.source instanceof List, copy.source instanceof FileList, copy.source.length,
+  copy.source.item(0),Array.from(copy.source).length,copy.m.get(copy.source).has(copy.source),
+  errors,buf.byteLength,read];"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            true,
+            false,
+            0,
+            null,
+            0,
+            true,
+            ["DataCloneError", "DataCloneError"],
+            3,
+            0
+        ])
+    );
+}
+
+#[test]
+fn file_lists_round_trip_through_a_worker_with_one_identity_per_graph() {
+    let observed = messages(
+        r#"
+const i=document.createElement("input");
+i.type="file";
+const w=new Worker("worker.js");
+w.onmessage=({data})=>record([data.proof,data.a instanceof FileList,
+  data.a!==i.files,data.a===data.b,data.a.length,data.a.item(0)]);
+w.postMessage({a:i.files,b:i.files});"#,
+        Some(
+            r#"
+onmessage=({data})=>{
+  const result=structuredClone(data);
+  postMessage({...result,proof:[data.a instanceof FileList,result.a!==data.a,
+    result.a===result.b,result.a.length,result.a.item(0)]});
+};"#,
+        ),
+    );
+    assert_eq!(
+        observed,
+        json!([[true, true, true, 0, null], true, true, true, 0, null])
+    );
+}

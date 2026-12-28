@@ -26,6 +26,8 @@ protocol! {
     WINDOW_CLONE = 41, READABLE = 42, WRITABLE = 43, TRANSFORM = 44,
     SAVE_STREAM = 45, CHECK_STREAM = 46, CHECK_READABLE = 47, CHECK_WRITABLE = 48,
     CHECK_TRANSFORM = 49, UNLOCKED = 50, LOCKED = 51,
+    WINDOW_SERIALIZE = 52, SHARED_STORE = 53, MODULE = 54, KEEP_HANDLE = 55,
+    FILE_LIST = 56, FILE_ENTRIES = 57,
 }
 
 pub fn step(state: u32, kind: u32) -> u32 {
@@ -58,6 +60,10 @@ pub fn step(state: u32, kind: u32) -> u32 {
         (CHECK_STREAM, TRANSFORM) => CHECK_TRANSFORM,
         (CHECK_READABLE | CHECK_WRITABLE, UNLOCKED) => FINISH,
         (CHECK_STREAM | CHECK_TRANSFORM | CHECK_READABLE | CHECK_WRITABLE, _) => DATA_ERROR,
+        // Native structured clone keeps backing stores and compiled code.
+        // Workers do not accept shared memory from a Window message.
+        (WINDOW_SERIALIZE, SHARED_STORE) | (SERIALIZE, MODULE) => KEEP_HANDLE,
+        (WINDOW_SERIALIZE, _) => step(SERIALIZE, kind),
         // Snapshot native values at first visit. Let the engine check empty
         // objects for hidden slots (e.g. WeakRef) without reading any fields.
         (SERIALIZE, NATIVE | EMPTY) => COPY,
@@ -74,6 +80,9 @@ pub fn step(state: u32, kind: u32) -> u32 {
         // Never fall back to an empty record for a platform object.
         (SERIALIZE, BLOB) => BYTES,
         (SERIALIZE, FILE) => NAMED_BYTES,
+        // Each entry is a sub-serialization in the original memory map.
+        // File API §5. Do not enumerate properties on the live wrapper.
+        (SERIALIZE, FILE_LIST) => FILE_ENTRIES,
         (SERIALIZE, EXCEPTION) => DOM_ERROR,
         (SERIALIZE, _) => DATA_ERROR,
         // Read name before converting the message. The engine normalizes
@@ -94,6 +103,23 @@ pub fn step(state: u32, kind: u32) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn live_handles_preserve_their_native_identity_without_becoming_transferable() {
+        assert_eq!(step(WINDOW_SERIALIZE, SHARED_STORE), KEEP_HANDLE);
+        assert_eq!(step(SERIALIZE, SHARED_STORE), DATA_ERROR);
+        for scope in [WINDOW_SERIALIZE, SERIALIZE] {
+            assert_eq!(step(scope, MODULE), KEEP_HANDLE);
+            assert_eq!(step(scope, FILE), NAMED_BYTES);
+            assert_eq!(step(scope, FILE_LIST), FILE_ENTRIES);
+            assert_eq!(step(scope, NATIVE), COPY);
+        }
+        for scope in [WINDOW_CLONE, VALIDATE] {
+            assert_eq!(step(scope, SHARED_STORE), DATA_ERROR);
+            assert_eq!(step(scope, MODULE), DATA_ERROR);
+            assert_eq!(step(scope, FILE_LIST), DATA_ERROR);
+        }
+    }
 
     #[test]
     fn post_message_resolves_the_iterable_before_the_options_dictionary() {

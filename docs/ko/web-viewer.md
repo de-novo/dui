@@ -86,6 +86,8 @@ SVG 이미지에서는 절대 길이에 후보 배율을 먼저 적용한 뒤 `v
 
 [File 항목](https://wicg.github.io/entries-api/#dom-file-webkitrelativepath)에서 선택한 디렉터리가 없는 파일에는 [Rust 생성기](../../tools/check/examples/worker-rules.rs)가 빈 상대 경로를 제공한다. 파일명은 별도로 유지한다. 실제 `File` 접근자는 프레임과 전용 워커에서도 수신 객체를 검사한다. 390×844와 1440×920에서 [`file.relative-path`](../../fixtures/web-api/cases.json), [실행 환경과 전송 테스트](../../crates/dui-render-browserless/tests/file_paths.rs), [실행한 폼](../../crates/dui/tests/browserless_expand_cli/file_paths.rs)을 확인한다. 수신 측에서 파일명, 유형, 바이트, 수정 시각, 반복 참조를 비교한다. 디렉터리 선택기, 사용자 권한, 실제 디렉터리를 선택해 얻은 경로는 별도로 검증해야 한다.
 
+복제한 `FileList`는 수신 환경의 인덱스 인터페이스를 사용합니다. 각 항목은 개별 파일과 같은 [파일 직렬화](https://w3c.github.io/FileAPI/#filelist-section) 과정을 거칩니다. 빈 목록과 컬렉션 안에서 반복되는 참조, 워커를 거친 왕복 결과를 확인합니다. 생성한 목록으로는 사용자의 파일 선택 여부를 확인할 수 없습니다.
+
 [HTML 이메일 입력](https://html.spec.whatwg.org/multipage/input.html#email-state-(type%3Demail))은 UTF-16 값을 Rust로 보내 줄바꿈을 제거하고, 양 끝의 ASCII 공백을 다듬고, 주소를 검증한다. `multiple`이 있으면 [Rust 규칙](../../adapters/browserless-execute/rules/email_input.rs)은 마지막 쉼표를 유지하고 뒤의 주소가 비어 있으면 `typeMismatch`를 표시한다. Chromium, Firefox, WebKit에서 관측한 동작을 따른다. [Infra의 쉼표 분리 알고리즘](https://infra.spec.whatwg.org/#split-on-commas)은 해당 구분자 뒤에 마지막 항목을 추가하지 않고 끝난다. 값 전체가 비어 있을 때는 `required`가 필수 여부를 결정한다.
 
 `multiple`을 바꾸면 현재 값을 다시 정리하되 스크립트로 값을 편집한 것으로 처리하지 않는다. 마크업의 `type`, `value`, `multiple` 순서에 관계없이 이후 `defaultValue` 쓰기는 편집하지 않은 컨트롤과 편집하지 않은 복제본에 반영된다. 이는 [HTML 입력 속성 변경 절차](https://html.spec.whatwg.org/multipage/input.html#the-input-element)와 Firefox 관측 결과를 따른다. Chromium과 WebKit은 같은 여섯 가지 순서에서 이전 값을 유지했다.
