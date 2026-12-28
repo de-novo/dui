@@ -45,6 +45,22 @@ for (const [id, value] of [
   line.textContent = value;
   main.append(line);
 }
+// Insertion queues an observer delivery. A later IDL write wins even if the
+// original content attribute remains on the newly inserted form.
+const box = document.createElement('div');
+box.innerHTML = `<form onformdata="event.formData.append('x','initial')"></form>
+  <form onformdata="event.formData.append('x','initial')"></form>`;
+main.append(box);
+const [changed, cleared] = box.querySelectorAll("form");
+changed.onformdata = event => event.formData.append("x","replacement");
+cleared.onformdata = null;
+Promise.resolve().then(() => {
+  const line = document.createElement("p");
+  line.id = "after-insertion";
+  const read = form => new FormData(form).get("x") ?? "cleared";
+  line.textContent = [read(changed), read(cleared)].join("/");
+  main.append(line);
+});
 "#,
     );
 
@@ -76,6 +92,7 @@ for (const [id, value] of [
                 ),
             ),
             ("event-list", "tag=late&action=publish"),
+            ("after-insertion", "replacement/cleared"),
             ("result-list", "tag=red&tag=blue&tag=green"),
         ] {
             let observed = expanded_text_by_id(&expanded, "src/routes/login.tsx#LoginCard", id);

@@ -480,6 +480,31 @@ return [cleared, one, two, three, read(), calls];"#,
 }
 
 #[test]
+fn attribute_scans_leave_the_current_formdata_slot_alone() {
+    let observed = observe(
+        r#"
+const box=document.createElement("div");
+box.innerHTML = `<form onformdata="event.formData.append('x','inline')"></form>`;
+const form=box.firstChild;
+const read=()=>new FormData(form).getAll("x");
+const initial=read();
+form.onformdata = event => event.formData.append("x","replacement");
+const data = new FormData();
+form.dispatchEvent(new FormDataEvent("formdata", {formData:data}));
+form.removeAttribute("onformdata");
+const cleared = read();
+form.onformdata = event => event.formData.append("x","retained");
+form.removeAttribute("onformdata");
+return [initial,data.getAll("x"),cleared,read()];
+"#,
+    );
+    assert_eq!(
+        observed,
+        json!([["inline"], ["replacement"], [], ["retained"]])
+    );
+}
+
+#[test]
 fn handler_deactivation_during_dispatch_and_cancelability() {
     let observed = observe(
         r#"

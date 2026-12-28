@@ -84,7 +84,7 @@
 
 对于 SVG 图像，dui 先根据候选图像的密度换算绝对长度，再按 `viewBox` 的宽高比推算缺失的边长。只有宽高比时，图像按比例适配 300×150 CSS 像素的区域。对于 `viewBox="0 0 48 32"`，dui、Chromium 和 WebKit 返回 225×150，Firefox 返回 300×200。字体大小未知时，`em` 长度保留 `loaded-dimensions-unknown` 状态。各引擎的舍入方式和 `preserveAspectRatio="none"` 处理仍有差异。
 
-在 `new FormData(form, submitter)` 中，[Rust 构造规则](../../adapters/browserless-execute/rules/form_data.rs)检查提交按钮，并防止同一表单在构造过程中重入。冒泡的 `formdata` 事件提供当前条目列表。返回的列表包含监听器的修改。返回后，任一列表的后续修改只影响自身。构造对象本身不会提交表单。
+在 `new FormData(form, submitter)` 中，[Rust 构造规则](../../adapters/browserless-execute/rules/form_data.rs)检查提交按钮，并防止同一表单在构造过程中重入。冒泡的 `formdata` 事件提供当前条目列表。返回的列表包含监听器的修改。返回后，任一列表的后续修改只影响自身。构造对象本身不会提交表单。[属性处理规则](../../adapters/browserless-execute/rules/document/handlers.rs)让原生处理器管理 `onformdata`。插入表单或派发合成事件时，应保留后续替换或移除处理器的结果。
 
 比较 [`formdata.construct-event`](../../fixtures/web-api/cases.json)、[Window 和框架用例](../../crates/dui-render-browserless/tests/form_data.rs)和[执行的组件](../../crates/dui/tests/browserless_expand_cli/form_data.rs)。在 390×844 和 1440×920 下检查重复字段、所选按钮、条目顺序和网络报告。原生提交或导航需要单独验证。
 

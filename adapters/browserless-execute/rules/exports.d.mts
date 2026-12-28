@@ -36,6 +36,7 @@ export interface Rules {
   ): number;
   dui_dom_content(kind: number, length: number, has_text: boolean): number;
   dui_dom_counts(detached: number): void;
+  dui_dom_handler(remove: boolean): number;
   dui_dom_heading(
     primary: number,
     count: number,

@@ -147,6 +147,14 @@ function installHandlers(page: Page) {
   install(page.SVGElement.prototype, svg.is);
   install(page.Document.prototype, documentIdl.is);
   install(page, (value) => prototypes.has(value as Page));
+  // The initial document was parsed before its Window could be installed.
+  // Bind those entries once. Future writes go through the same native hook.
+  for (const element of page.document.querySelectorAll("[onformdata]")) {
+    if (html.is(element) || svg.is(element)) {
+      const impl: HandlerElement = idl.implForWrapper(element);
+      impl._globalEventChanged("formdata");
+    }
+  }
 }
 
 export function installFormData(page: Page) {
