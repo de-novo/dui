@@ -78,7 +78,7 @@ dui는 관측 결과를 상태 식별, 렌더링, 저장 후 갱신과 연결하
 
 워커 동작을 Rust로 이전하기 전([#2037](https://github.com/de-novo/dui/issues/2037))에 각 사례의 입력을 고정한다. 클라이언트와 서버의 결과, 실패와 자원 한도를 대조한다. 동등성을 확인할 때까지 이전 구현을 유지한다. 이전이 끝난 경로는 외부 Node 없이 동작해야 한다. CLI 하위 프로세스 제거는 [#2044](https://github.com/de-novo/dui/issues/2044), 컴파일된 CSS 대조는 [#393](https://github.com/de-novo/dui/issues/393)에서 추적한다.
 
-Rust 매트릭스([#2040](https://github.com/de-novo/dui/issues/2040)), 실행 가능한 예제([#2041](https://github.com/de-novo/dui/issues/2041)), CI([#2042](https://github.com/de-novo/dui/issues/2042))에 같은 사례 식별자를 쓴다. 모서리 반경, 상속된 텍스트 스타일, 잘림, 비활성 컨트롤과 지원하지 않는 값 하나를 기록한다. 명령과 예상 결과를 세 언어로 제공한다. 전체 목록을 작성하는 동안에도 첫 사례를 진행할 수 있다.
+재현을 검증하기 전에 Rust 매트릭스([#2040](https://github.com/de-novo/dui/issues/2040))의 사례 식별자를 확정한다. 실행 가능한 예제([#2041](https://github.com/de-novo/dui/issues/2041))에도 같은 식별자를 쓴다. 예제와 매트릭스 행이 일치하지 않으면 CI([#2042](https://github.com/de-novo/dui/issues/2042))에서 실패로 처리한다. 모서리 반경, 상속된 텍스트 스타일, 잘림, 비활성 컨트롤과 지원하지 않는 값 하나를 기록한다. 명령과 예상 결과를 세 언어로 제공한다. 전체 목록을 작성하는 동안에도 첫 사례를 진행할 수 있다.
 
 <a id="v040"></a>
 

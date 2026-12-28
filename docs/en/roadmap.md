@@ -78,7 +78,7 @@ Use controlled inputs from [#1753](https://github.com/de-novo/dui/issues/1753) t
 
 Freeze each case’s inputs before migrating its worker behavior to Rust ([#2037](https://github.com/de-novo/dui/issues/2037)). Compare client and server results, failures and resource limits. Keep the previous implementation until parity is demonstrated. A migrated path must work without external Node. Track CLI subprocess removal in [#2044](https://github.com/de-novo/dui/issues/2044) and compiled CSS comparisons in [#393](https://github.com/de-novo/dui/issues/393).
 
-Use the same case identifiers in the Rust matrix ([#2040](https://github.com/de-novo/dui/issues/2040)), runnable examples ([#2041](https://github.com/de-novo/dui/issues/2041)) and CI ([#2042](https://github.com/de-novo/dui/issues/2042)). Record corner radii, inherited text styles, clipping, disabled controls and one unsupported value. Publish commands and expected results in all three languages. Work on the first case can proceed while the full inventory is being assembled.
+Stabilize the case identifiers in the Rust matrix ([#2040](https://github.com/de-novo/dui/issues/2040)) before verifying replay. Use those identifiers in runnable examples ([#2041](https://github.com/de-novo/dui/issues/2041)). Have CI ([#2042](https://github.com/de-novo/dui/issues/2042)) reject discrepancies between examples and matrix rows. Record corner radii, inherited text styles, clipping, disabled controls and one unsupported value. Publish commands and expected results in all three languages. Work on the first case can proceed while the full inventory is being assembled.
 
 <a id="v040"></a>
 

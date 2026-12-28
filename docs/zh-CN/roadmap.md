@@ -78,7 +78,7 @@ dui 负责把这些观测与状态标识、绘制和保存后的更新联系起�
 
 将工作线程行为迁移到 Rust（[#2037](https://github.com/de-novo/dui/issues/2037)）前固定每个案例的输入。对比客户端和服务器结果、失败和资源限制。确认行为一致前保留原实现。已迁移路径必须能在没有外部 Node 时运行。用 [#2044](https://github.com/de-novo/dui/issues/2044) 跟踪 CLI 子进程移除，用 [#393](https://github.com/de-novo/dui/issues/393) 跟踪编译后的 CSS 对比。
 
-在 Rust 矩阵（[#2040](https://github.com/de-novo/dui/issues/2040)）、可运行示例（[#2041](https://github.com/de-novo/dui/issues/2041)）和 CI（[#2042](https://github.com/de-novo/dui/issues/2042)）中使用相同的案例标识。记录圆角、继承的文本样式、裁剪、禁用的控件和一个不支持的值。用三种语言提供命令和预期结果。整理完整清单的同时即可进行首个案例的工作。
+验证回放前先固定 Rust 矩阵（[#2040](https://github.com/de-novo/dui/issues/2040)）中的案例标识。可运行示例（[#2041](https://github.com/de-novo/dui/issues/2041)）使用这些标识。示例与矩阵行不一致时，CI（[#2042](https://github.com/de-novo/dui/issues/2042)）必须拒绝通过。记录圆角、继承的文本样式、裁剪、禁用的控件和一个不支持的值。用三种语言提供命令和预期结果。整理完整清单的同时即可进行首个案例的工作。
 
 <a id="v040"></a>
 
