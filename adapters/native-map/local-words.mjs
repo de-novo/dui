@@ -4,7 +4,7 @@
 // Without a language the words are the platform's usual ones, and the screen says so.
 import { readFileSync } from "node:fs";
 import { prepareValue } from "./prepare-value.mjs";
-import { weekStartOf } from "./calendar-weeks.mjs";
+import { weekStartOf } from "./calendar-interop.mts";
 
 const { languages } = JSON.parse(readFileSync(new URL("../../rules/input/flutter-words.v1.json", import.meta.url), "utf8"));
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);

@@ -5,7 +5,7 @@ import { changeRules, contentRules } from "./content.mts";
 import { controlTree } from "./controls.mjs";
 import { ACTIONS } from "./content-actions.mjs";
 import { withSelected } from "./content-facts.mjs";
-import { calendarParts } from "./calendar-values.mjs";
+import { calendarParts } from "./calendar-values.mts";
 import { withStateBlocks } from "./state-blocks.mjs";
 import { withImpliedParts } from "./route-bars.mjs";
 import { directionRules } from "./own-direction.mjs";

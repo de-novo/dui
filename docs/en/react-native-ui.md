@@ -15,6 +15,9 @@ Start with a visible transition. [One button](react-native-entry.md#button) can 
 [Compound inputs, callbacks and payloads](react-native-events.md)
 [Style processors, transforms and paint](react-native-processing.md)
 [Mobile views, system effects and all component cases](react-native-views.md)
+[Saved Yoga and GPUI geometry, models and pixel bounds](react-native-layout-evidence.md)
+[Build artifacts, Hermes and source identity](react-native-builds.md)
+[Headless observation and host cases](react-native-host.md)
 
 <a id="layers"></a>
 

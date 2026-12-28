@@ -75,6 +75,7 @@ jobs:
       - name: Compare measured look tables through the Rust Wasm binding
         run: |
           cargo test --locked -p dui-native-map --example look-tools
+          cargo test --locked -p dui-native-map --example native-map-tools -- --test-threads=2
           for look in uikit appkit adwaita gtk android android-material android-material2 compose; do
             node "scripts/platforms/$look-look.mjs"
           done

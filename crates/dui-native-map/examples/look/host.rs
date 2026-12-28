@@ -172,3 +172,221 @@ operation!(changed, |_f, usual, own, noise| apple::changed(
 operation!(shades, |_f, colors, tints, options| apple::shades(
     colors, tints, options
 ));
+// Only the requested parts of a case cross the boundary. Registration
+// still targets the same JS objects as the other builders, including panel twins.
+use super::builders::{self, Measurements};
+use dui_native_map::foundation::fact::FactValue as F;
+#[link(wasm_import_module = "objects")]
+unsafe extern "C" {
+    fn stringify(value: Js) -> Js;
+    fn parse(value: Js) -> Js;
+}
+fn transfer(value: &F) -> Result<Js, String> {
+    let text = serde_json::to_string(value).map_err(|e| e.to_string())?;
+    Ok(unsafe { parse(Js::str(&text)) })
+}
+impl Measurements for Js {
+    fn glyph(&self, key: &str, shape: F) -> Result<(), String> {
+        let name = Js::str(key);
+        if !self.field("glyphs").at(name).yes() {
+            apple::glyph(*self, name, transfer(&shape)?)?;
+        }
+        Ok(())
+    }
+    fn system_tint(&self) -> Result<(F, String), String> {
+        let system = self.field("system");
+        let json = unsafe { stringify(system.field("tokens").field("tint")) }.text();
+        let tint = serde_json::from_str(&json).map_err(|e| e.to_string())?;
+        Ok((tint, system.field("window").field("light").text()))
+    }
+    fn decoration_color(&self) -> Result<String, String> {
+        let view = Js::object();
+        for name in ["tokens", "inactive", "cases"] {
+            view.write(name, self.field(name))
+        }
+        let key = Js::literal("calendarDecoration");
+        let none = Js::UNDEFINED;
+        let name = apple::color(
+            view,
+            key,
+            Js::literal("calendar.dots"),
+            Js::literal("dot.medium"),
+            Js::literal("color"),
+            none,
+            none,
+        )?;
+        let own = view.field("tokens").at(key);
+        let system = self.field("system");
+        let fill = system.field("tokens").field("systemFill");
+        for scheme in ["light", "dark"] {
+            let color = channels(&fill.field(scheme).text());
+            let window = channels(&system.field("window").field(scheme).text());
+            if !near(over(color, window), channels(&own.field(scheme).text())) {
+                return Err(format!(
+                    "calendarDecoration is not systemFill in the {scheme}"
+                ));
+            }
+        }
+        for k in ["light", "dark", "source"] {
+            own.write(k, fill.field(k))
+        }
+        own.write("author", Js::literal("color"));
+        Ok(name.text())
+    }
+    fn case(&self, id: &str, paths: &[&str]) -> Result<F, String> {
+        self.labeled_case(id, paths, &[])
+    }
+    fn labeled_case(&self, id: &str, paths: &[&str], labels: &[&str]) -> Result<F, String> {
+        let found = case(*self, Js::str(id))?;
+        let selected = Js::object();
+        for path in paths {
+            let mut source = found;
+            let mut destination = selected;
+            let mut keys = path.split('/').peekable();
+            while let Some(name) = keys.next() {
+                let key = Js::str(name);
+                source = source.at(key);
+                if keys.peek().is_none() {
+                    destination.set(key, source);
+                    break;
+                }
+                if destination.at(key) == Js::UNDEFINED {
+                    destination.set(key, Js::object())
+                }
+                destination = destination.at(key);
+            }
+        }
+        // A month has up to six rows of full labels. Copy only the words
+        // used by this measurement, preserving their original order.
+        if !labels.is_empty() {
+            let wanted = Js::object();
+            for name in labels {
+                wanted.set(Js::str(name), Js::num(1.));
+            }
+            let words = Js::array();
+            for word in found.field("parts").field("labels").items() {
+                if wanted.at(word.field("text")).yes() {
+                    words.set(words.field("length"), word);
+                }
+            }
+            let parts = Js::object();
+            parts.write("labels", words);
+            selected.write("parts", parts);
+        }
+        let json = unsafe { stringify(selected) }.text();
+        serde_json::from_str(&json).map_err(|e| e.to_string())
+    }
+    fn color(&self, token: &str, id: &str, probe: &str) -> Result<String, String> {
+        let none = Js::UNDEFINED;
+        apple::color(
+            *self,
+            Js::str(token),
+            Js::str(id),
+            Js::str(probe),
+            none,
+            none,
+            none,
+        )
+        .map(Js::text)
+    }
+    fn ink_of_mac(&self) -> Result<String, String> {
+        Ok(self.field("inkOfMac").text())
+    }
+    fn system_background(&self) -> Result<String, String> {
+        let tokens = self.field("system").field("tokens");
+        if !tokens.field("label").yes() {
+            return Err("the wheel's rows need the label color".to_owned());
+        }
+        Ok(tokens.field("systemBackground").field("light").text())
+    }
+    fn color_field(
+        &self,
+        token: &str,
+        id: &str,
+        name: &str,
+        field: &str,
+    ) -> Result<String, String> {
+        let none = Js::UNDEFINED;
+        apple::color(
+            *self,
+            Js::str(token),
+            Js::str(id),
+            Js::str(name),
+            Js::str(field),
+            none,
+            none,
+        )
+        .map(Js::text)
+    }
+    fn tint(&self, token: &str, id: &str, probe: &str) -> Result<String, String> {
+        let view = Js::object();
+        for name in ["tokens", "inactive", "cases"] {
+            view.write(name, self.field(name))
+        }
+        let key = Js::str(token);
+        let none = Js::UNDEFINED;
+        let color = apple::color(view, key, Js::str(id), Js::str(probe), none, none, none)?;
+        self.field("tokens")
+            .at(key)
+            .write("author", Js::literal("accentColor"));
+        Ok(color.text())
+    }
+    fn add(&self, token: &str, entry: F) -> Result<(), String> {
+        apple::add(*self, Js::str(token), transfer(&entry)?)?;
+        Ok(())
+    }
+    fn ink(&self, token: &str, color: &F) -> Result<String, String> {
+        let tokens = self.field("system").field("tokens");
+        let entry = transfer(color)?;
+        if let Some(key) = tokens.keys().find(|&key| tokens.at(key).same_colors(entry)) {
+            return Ok(format!("${}", key.text()));
+        }
+        entry.write("source", Js::literal("measured"));
+        apple::add(*self, Js::str(token), entry)?;
+        Ok(format!("${token}"))
+    }
+}
+operation!(build_control, |f, kind| builders::build(&f, &kind.text())
+    .and_then(|entry| transfer(&entry)));
+
+fn mac_reason(one: Js) -> Option<&'static str> {
+    super::selection::reason(&one.field("kind").text(), &one.field("variant").text())
+}
+
+// Keep both enumeration orders. An answer from the phone replaces the entire
+// Catalyst case, so do not traverse and recolor the discarded measurement.
+fn sources(mac: Js, phone: Js) -> Js {
+    let answered = Js::object();
+    for id in phone.keys() {
+        let one = phone.at(id);
+        if mac_reason(one).is_none() {
+            answered.set(id, one)
+        }
+    }
+    let inherited = Js::object();
+    for id in mac.keys() {
+        if answered.at(id) == Js::UNDEFINED {
+            inherited.set(id, mac.at(id))
+        }
+    }
+    let out = Js::object();
+    out.write("answered", answered);
+    out.write("inherited", inherited);
+    out
+}
+operation!(mac_reason_for, |_f, one| Ok(
+    mac_reason(one).map_or(Js::UNDEFINED, Js::literal)
+));
+operation!(case_sources, |_f, mac, phone| Ok(sources(mac, phone)));
+
+operation!(control_registry, |_f| {
+    let pairs = builders::CONTROLS
+        .iter()
+        .map(|&(kind, binding)| F::List(vec![F::Text(kind.into()), F::Text(binding.into())]))
+        .collect();
+    transfer(&F::List(pairs))
+});
+
+#[path = "scenes.rs"]
+mod scenes;
+operation!(phone_scenes, |_f, phone, mac| Ok(scenes::merge(phone, mac)));
