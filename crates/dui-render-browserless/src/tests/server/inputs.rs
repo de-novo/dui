@@ -1,14 +1,25 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
-import { defaultNow } from './clock.mjs';
-import { renderOnServer } from './test-support/run-worker.mjs';
+//! Server entries run through the bundled worker with the normal resource limits.
+use super::server_fixture;
+use crate::BrowserlessRenderer;
+use dui_ports::Renderer as _;
+use serde_json::{Value, json};
 
-const rendered = (report) => {
-  assert.equal(report.error, undefined, JSON.stringify(report.error));
-  return JSON.parse(report.html);
-};
-const render = () => {
-  const report = renderOnServer(`
+fn render(source: &str) -> Value {
+    let (_directory, job) = server_fixture(source);
+    BrowserlessRenderer::new()
+        .render_browserless_server(&job)
+        .expect("server render")
+        .output
+}
+
+fn body(report: &Value) -> Value {
+    assert!(report.get("error").is_none(), "{report}");
+    serde_json::from_str(report["html"].as_str().expect("html")).expect("JSON response")
+}
+
+#[test]
+fn the_clock_and_seed_are_fixed_before_the_entry_loads() {
+    let source = r#"
     const crypto = require('node:crypto');
     const loadedAt = performance.now();
     exports.handler = (_, res) => res.end(JSON.stringify({
@@ -17,21 +28,23 @@ const render = () => {
       hardware: navigator.hardwareConcurrency,
       elapsed: [process.hrtime(process.hrtime()), String(process.hrtime.bigint())],
       random: [Math.random(), crypto.randomUUID(), globalThis.crypto.randomUUID(), crypto.randomBytes(8).toString('hex')],
-    }));`);
-  assert.ok(report.metrics.wallMs > 0, 'the accounting keeps the real clock');
-  return rendered(report);
-};
+    }));"#;
+    let first = render(source);
+    assert!(first["metrics"]["wallMs"].as_f64().expect("wall time") > 0.);
+    let values = body(&first);
+    assert_eq!(
+        values["times"],
+        json!([1735689600000_u64, 1735689600000_u64, 0, 0, "1/1/2025", 0])
+    );
+    assert_eq!(values["hardware"], 8);
+    assert_eq!(values["elapsed"], json!([[0, 0], "0"]));
+    assert_eq!(body(&render(source)), values);
+}
 
-test('a server entry reads the fixed clock and seeded randomness', () => {
-  const first = render();
-  assert.deepEqual(first.times, [defaultNow, defaultNow, 0, 0, '1/1/2025', 0]);
-  assert.equal(first.hardware, 8);
-  assert.deepEqual(first.elapsed, [[0, 0], '0']);
-  assert.deepEqual(render(), first);
-});
-
-test('the timers of a server entry run in virtual time, after the work of the host', () => {
-  const report = renderOnServer(`
+#[test]
+fn host_io_precedes_timers_and_callbacks_keep_their_context() {
+    let report = render(
+        r#"
     const { setTimeout: wait } = require('node:timers/promises');
     const { promisify } = require('node:util');
     const { AsyncLocalStorage } = require('node:async_hooks');
@@ -58,17 +71,23 @@ test('the timers of a server entry run in virtual time, after the work of the ho
       const failed = await wait(5, null, { signal: AbortSignal.timeout(2) }).catch((error) => [error.name, error.cause.name]);
       res.end(JSON.stringify({ order: order.filter((name) => !/^(file|key)/.test(name)), host: order.filter((name) => /^(file|key)/.test(name)).sort(), failed,
         clocks: [Date.now(), process.hrtime([3_000, 5]), process.uptime()] }));
-    });`);
-  assert.deepEqual(rendered(report), {
-    order: ['none:request@1', 'interval@5', 'promisified@10', 'interval@10', 'value@20', 'second:request@1000', 'hour:request@3000000'],
-    host: ['file@0', 'key@0'],
-    failed: ['AbortError', 'TimeoutError'],
-    clocks: [defaultNow + 3_000_002, [0, 1_999_995], 3000.002],
-  });
-});
+    });"#,
+    );
+    assert_eq!(
+        body(&report),
+        json!({
+            "order":["none:request@1","interval@5","promisified@10","interval@10","value@20","second:request@1000","hour:request@3000000"],
+            "host":["file@0","key@0"],"failed":["AbortError","TimeoutError"],
+            "clocks":[1735692600002_u64,[0,1999995],3000.002]
+        })
+    );
+}
 
-test('every clock of a server entry follows its timers', () => {
-  const report = renderOnServer(`
+#[test]
+fn events_keep_the_time_of_creation() {
+    assert_eq!(
+        body(&render(
+            r#"
     const first = new Event('first');
     exports.handler = (_, res) => setTimeout(() => {
       const later = new Event('later');
@@ -77,12 +96,17 @@ test('every clock of a server entry follows its timers', () => {
         Date.now() - performance.timeOrigin, new Date().getTime() - performance.timeOrigin,
         later instanceof Event, Object.keys(Event.prototype).includes('timeStamp'),
       ])), 250);
-    }, 100);`);
-  assert.deepEqual(rendered(report), [0, 100, 100, 350, 350, 350, 350, true, true]);
-});
+    }, 100);"#
+        )),
+        json!([0, 100, 100, 350, 350, 350, 350, true, true])
+    );
+}
 
-test('time stands still while a server entry compresses with zlib', () => {
-  const report = renderOnServer(`
+#[test]
+fn compression_keeps_virtual_time_still() {
+    assert_eq!(
+        body(&render(
+            r#"
     const zlib = require('node:zlib');
     const { promisify } = require('node:util');
     const { pipeline } = require('node:stream/promises');
@@ -105,57 +129,73 @@ test('time stands still while a server entry compresses with zlib', () => {
       clearInterval(ticks);
       at.end = performance.now();
       res.end(JSON.stringify(at));
-    };`);
-  assert.deepEqual(rendered(report), { gzip: 0, gunzip: 0, brotli: 0, stream: 0, damaged: 0, end: 5 });
-});
+    };"#
+        )),
+        json!({"gzip":0,"gunzip":0,"brotli":0,"stream":0,"damaged":0,"end":5})
+    );
+}
 
-test('a server entry whose timers never end is stopped, unless something else is still due', () => {
-  const endless = (body) => renderOnServer(`exports.handler = async (_, res) => { ${body} };`);
-  for (const never of [
-    'setInterval(() => {}, 1_000); await new Promise(() => {});',
-    'const turn = () => setTimeout(turn, 1); turn(); await new Promise(() => {});',
-    'const turn = () => setTimeout(() => turn(), 1); turn(); await new Promise(() => {});',
-  ]) {
-    const report = endless(never);
-    assert.equal(report.status, 0);
-    assert.equal(report.error?.code, 'endless-timers', JSON.stringify(report.error));
-  }
-  const answered = endless(`
-    let ticks = 0;
-    setInterval(() => { ticks += 1; }, 5);
-    await new Promise((resolve) => setTimeout(resolve, 4_000));
-    res.end(JSON.stringify(ticks));`);
-  assert.equal(rendered(answered), 799);
-});
+#[test]
+fn endless_callbacks_stop_but_polling_can_wait_for_a_deadline() {
+    for schedule in [
+        "setInterval(() => {}, 1_000);",
+        "const turn = () => setTimeout(turn, 1); turn();",
+        "const turn = () => setTimeout(() => turn(), 1); turn();",
+    ] {
+        let report = render(&format!(
+            "exports.handler = async () => {{ {schedule} await new Promise(() => {{}}); }};"
+        ));
+        assert_eq!(report["status"], 0, "{report}");
+        assert_eq!(report["error"]["code"], "endless-timers", "{report}");
+    }
+    let report = render(
+        r#"exports.handler = async (_, res) => {
+        let ticks = 0;
+        setInterval(() => { ticks += 1; }, 5);
+        await new Promise((resolve) => setTimeout(resolve, 4_000));
+        res.end(JSON.stringify(ticks));
+    };"#,
+    );
+    assert_eq!(body(&report), 799);
+}
 
-test('a response that is still open when its handler returns is read to its end', () => {
-  const slow = renderOnServer(`exports.handler = (request, response) => {
+#[test]
+fn a_returned_handler_can_finish_the_response_later() {
+    for (entry, expected) in [
+        (
+            r#"exports.handler = (request, response) => {
     response.write('<p>first</p>');
     setTimeout(() => response.write('<p>second</p>'), 900);
     setTimeout(() => response.end('<p>last</p>'), 45_000);
-  };`);
-  assert.equal(slow.html, '<p>first</p><p>second</p><p>last</p>');
-  assert.equal(slow.diagnostics.unfinishedResponse, undefined);
-
-  const counted = renderOnServer(`exports.handler = (request, response) => {
+  };"#,
+            "<p>first</p><p>second</p><p>last</p>".to_owned(),
+        ),
+        (
+            r#"exports.handler = (request, response) => {
     let count = 0;
     const timer = setInterval(() => {
       response.write(String(count += 1));
       if (count === 30) { clearInterval(timer); response.end(); }
     }, 100);
-  };`);
-  assert.match(counted.html, /^123.*2930$/);
-  assert.equal(counted.diagnostics.unfinishedResponse, undefined);
-});
+  };"#,
+            (1..=30).map(|n| n.to_string()).collect(),
+        ),
+    ] {
+        let report = render(entry);
+        assert_eq!(report["html"], expected, "{report}");
+        assert!(report["diagnostics"].get("unfinishedResponse").is_none());
+    }
+}
 
-test('a response that never ends is told', () => {
-  for (const rest of ['', 'setInterval(() => {}, 50);']) {
-    const { html, status, error, diagnostics } = renderOnServer(`exports.handler = (request, response) => {
-      response.write('<p>first</p>');
-      ${rest}
-    };`);
-    assert.deepEqual({ html, status, error, unfinished: diagnostics.unfinishedResponse }, {
-      html: '<p>first</p>', status: 200, error: undefined, unfinished: true,
-    });
-  }
-});
+#[test]
+fn an_unfinished_response_is_explicit() {
+    for rest in ["", "setInterval(() => {}, 50);"] {
+        let report = render(&format!(
+            "exports.handler = (_, res) => {{ res.write('<p>first</p>'); {rest} }};"
+        ));
+        assert_eq!(report["html"], "<p>first</p>");
+        assert_eq!(report["status"], 200);
+        assert!(report.get("error").is_none());
+        assert_eq!(report["diagnostics"]["unfinishedResponse"], true);
+    }
+}

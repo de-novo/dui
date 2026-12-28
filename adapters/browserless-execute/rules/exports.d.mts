@@ -268,6 +268,18 @@ export interface Rules {
   dui_rest(count: number, settled: number, horizon: number): number;
   dui_script_mime(classic: boolean, no_module: boolean): number;
   dui_served_import(key_len: number, requested: number, cached: boolean): number;
+  dui_server_cancel(id: number): void;
+  dui_server_elapsed(seconds: number, nanos: number): number;
+  dui_server_idle(quiet: number): number;
+  dui_server_now(): number;
+  dui_server_promise(started: boolean): void;
+  dui_server_quiet(previous: number, immediate: boolean): number;
+  dui_server_reference(id: number, referenced: boolean): void;
+  dui_server_request(id: number, started: boolean): void;
+  dui_server_schedule(id: number, delay: number, recurring: boolean, referenced: boolean): void;
+  dui_server_step(immediate: boolean, host_time: number): number;
+  dui_server_stop(): void;
+  dui_server_time_at(host_time: number): number;
   dui_submit_action(): number;
   dui_submit_begin(): void;
   dui_submit_observe(same_form: boolean, disabled: boolean): number;
