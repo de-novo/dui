@@ -91,6 +91,21 @@ impl LiveNotice {
 }
 
 impl LiveScreens {
+    pub(in crate::viewer) fn forget(&mut self, screen: &str) {
+        self.0.remove(screen);
+    }
+
+    /// A failed first local execution leaves the saved preview on screen.
+    pub fn preview_only(&self, screen: &str) -> bool {
+        self.0.get(screen).is_some_and(|live| {
+            live.number.is_none()
+                && matches!(
+                    live.condition(),
+                    LiveCondition::Failed(_) | LiveCondition::Unbuilt(_)
+                )
+        })
+    }
+
     pub fn clear(&mut self) {
         self.0.clear();
     }
@@ -364,6 +379,27 @@ mod tests {
         );
         assert_eq!(picture(LiveCondition::Loading, None).notice(), None);
         assert_eq!(picture(LiveCondition::Current, Some(4)).notice(), None);
+    }
+
+    #[test]
+    fn a_failed_first_picture_settles_without_an_execution_number() {
+        let mut screens = LiveScreens::default();
+        for (condition, ready) in [
+            (LiveCondition::Loading, false),
+            (LiveCondition::Failed("Missing build".into()), true),
+            (LiveCondition::Unbuilt("New source".into()), true),
+        ] {
+            screens.hear(vec![LiveNews {
+                screen: "home".into(),
+                condition,
+                awaited: false,
+            }]);
+            assert_eq!(screens.preview_only("home"), ready);
+            assert_eq!(screens.settled("home"), None);
+        }
+        screens.forget("home");
+        assert!(!screens.preview_only("home"));
+        assert_eq!(screens.notice("home"), None);
     }
 
     #[test]

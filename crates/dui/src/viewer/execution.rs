@@ -12,7 +12,7 @@ use std::{
     collections::{BTreeMap, VecDeque},
     path::PathBuf,
     sync::{
-        Arc, Mutex, OnceLock,
+        Arc, Condvar, Mutex, OnceLock,
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
     thread,
@@ -30,12 +30,14 @@ type Runner = Arc<dyn Fn(&ExecutionWork, &Arc<AtomicBool>, &mut Hashes) -> Value
 
 struct ServiceInner {
     state: Mutex<ServiceState>,
+    changed: Condvar,
     generation: AtomicU64,
     runner: Runner,
 }
 
 #[derive(Default)]
 struct ServiceState {
+    completions: u64,
     jobs: BTreeMap<String, JobEntry>,
     queued: VecDeque<String>,
     background_running: bool,
@@ -49,7 +51,7 @@ struct JobEntry {
     generation: u64,
     sequence: u64,
     running: bool,
-    result: Option<(Value, Arc<Hashes>)>,
+    result: Option<(Arc<Value>, Arc<Hashes>)>,
 }
 
 /// The digest belongs to these immutable bytes, never to a path or a
@@ -121,6 +123,7 @@ impl ExecutionService {
         Self {
             inner: Arc::new(ServiceInner {
                 state: Mutex::new(ServiceState::default()),
+                changed: Condvar::new(),
                 generation: AtomicU64::new(0),
                 runner,
             }),
@@ -140,6 +143,23 @@ impl ExecutionService {
                 job.cancel.store(true, Ordering::SeqCst);
                 job.running
             });
+            self.inner.wake_viewers(&mut state);
+        }
+    }
+
+    pub(super) fn completions(&self) -> Option<u64> {
+        self.inner.state.lock().ok().map(|state| state.completions)
+    }
+
+    /// Long polls can wait for the worker instead of rehashing a whole
+    /// project repeatedly. A completion just before the wait also counts.
+    pub(super) fn wait_for_result(&self, before: u64, limit: std::time::Duration) {
+        if let Ok(state) = self.inner.state.lock() {
+            drop(
+                self.inner
+                    .changed
+                    .wait_timeout_while(state, limit, |state| state.completions == before),
+            );
         }
     }
 
@@ -147,13 +167,19 @@ impl ExecutionService {
         if let Err(reason) = work.fix_inputs() {
             return error_response(&work, reason);
         }
+        (*self.request_prepared(work)).clone()
+    }
+
+    /// ScreenSource already bound the archived inputs. Share the finished
+    /// model with the viewer without copying it on each poll.
+    pub(super) fn request_prepared(&self, work: ExecutionWork) -> Arc<Value> {
         let key = job_key(&work);
         // File reads must not hold the scheduler lock. Check the sequence again
         // before using the result in case a rebuild cancelled it meanwhile.
         let cached_generation = self.inner.generation.load(Ordering::SeqCst);
         let cached = {
             let Ok(state) = self.inner.state.lock() else {
-                return error_response(&work, "execution-state-poisoned");
+                return Arc::new(error_response(&work, "execution-state-poisoned"));
             };
             state.jobs.get(&key).and_then(|job| {
                 job.result
@@ -164,7 +190,7 @@ impl ExecutionService {
         let checked = cached.map(|(seq, files)| (seq, build_evidence::current(&files)));
         {
             let Ok(mut state) = self.inner.state.lock() else {
-                return error_response(&work, "execution-state-poisoned");
+                return Arc::new(error_response(&work, "execution-state-poisoned"));
             };
             if let Some(job) = state.jobs.get_mut(&key) {
                 if !work.background && job.work.background && !job.running && job.result.is_none() {
@@ -173,19 +199,22 @@ impl ExecutionService {
                     job.work.background = false;
                     drop(state);
                     self.pump();
-                    return pending_response(&work);
+                    return Arc::new(pending_response(&work));
                 }
                 match (&job.result, checked) {
                     (Some((value, _)), Some((seq, true))) if seq == job.sequence => {
-                        return value.clone();
+                        return Arc::clone(value);
                     }
                     (Some(_), Some((seq, false))) if seq == job.sequence => {
                         state.jobs.remove(&key);
                     }
-                    _ => return pending_response(&work),
+                    _ => return Arc::new(pending_response(&work)),
                 }
             } else if cached_generation != self.inner.generation.load(Ordering::SeqCst) {
-                return error_response(&work, "execution-cancelled: stale hot-reload generation");
+                return Arc::new(error_response(
+                    &work,
+                    "execution-cancelled: stale hot-reload generation",
+                ));
             }
             let generation = self.inner.generation.load(Ordering::SeqCst);
             state.next_sequence = state.next_sequence.saturating_add(1);
@@ -205,7 +234,33 @@ impl ExecutionService {
             state.queued.push_back(key);
         }
         self.pump();
-        pending_response(&work)
+        Arc::new(pending_response(&work))
+    }
+
+    /// A numbered result must still belong to the current generation and its
+    /// archived inputs and built files must still be the ones that were read.
+    /// Looking up an expired picture never schedules a replacement job.
+    pub(super) fn current_picture(&self, picture: &Arc<Value>) -> bool {
+        let job = self.inner.state.lock().ok().and_then(|state| {
+            state.jobs.values().find_map(|job| {
+                let (result, files) = job.result.as_ref()?;
+                Arc::ptr_eq(result, picture)
+                    .then(|| (job.work.clone(), Arc::clone(files), job.generation))
+            })
+        });
+        let Some((work, files, generation)) = job else {
+            return false;
+        };
+        build_evidence::current(&files)
+            && archive_inputs(&work).is_ok_and(|(_, hash)| hash == work.inputs_hash)
+            && self.inner.state.lock().is_ok_and(|state| {
+                generation == self.inner.generation.load(Ordering::SeqCst)
+                    && state.jobs.get(&job_key(&work)).is_some_and(|job| {
+                        job.result
+                            .as_ref()
+                            .is_some_and(|(current, _)| Arc::ptr_eq(current, picture))
+                    })
+            })
     }
 
     fn pump(&self) {
@@ -231,16 +286,24 @@ impl ExecutionService {
                     let current = inner.generation.load(Ordering::SeqCst) == generation
                         && !cancel.load(Ordering::SeqCst);
                     if current && let Some(job) = state.jobs.get_mut(&key) {
-                        job.result = Some((result, Arc::new(files)));
+                        job.result = Some((Arc::new(result), Arc::new(files)));
                         job.running = false;
                     } else {
                         state.jobs.remove(&key);
                     }
                     trim_completed(&mut state);
+                    inner.wake_viewers(&mut state);
                 }
                 ExecutionService { inner }.pump();
             });
         }
+    }
+}
+
+impl ServiceInner {
+    fn wake_viewers(&self, state: &mut ServiceState) {
+        state.completions = state.completions.wrapping_add(1);
+        self.changed.notify_all();
     }
 }
 
@@ -737,6 +800,25 @@ mod tests {
             thread::sleep(std::time::Duration::from_millis(1));
         }
         panic!("execution result was not stored");
+    }
+
+    #[test]
+    fn a_cancelled_generation_invalidates_a_shared_picture_and_wakes_its_viewer() {
+        let service = ExecutionService::with_runner(Arc::new(
+            |_, _, _| json!({"execution":{"status":"executed"},"model":{"schemaVersion":1}}),
+        ));
+        let mut selected = work(3, "executed");
+        selected.fix_inputs().expect("inputs");
+        let before = service.completions().expect("clock");
+        let _ = service.request_prepared(selected.clone());
+        service.wait_for_result(before, std::time::Duration::from_secs(3));
+        let picture = service.request_prepared(selected);
+        assert_eq!(picture["execution"]["status"], "executed");
+        assert!(service.current_picture(&picture));
+        let completed = service.completions().expect("clock");
+        service.cancel_stale();
+        assert_ne!(service.completions(), Some(completed));
+        assert!(!service.current_picture(&picture));
     }
 
     #[test]

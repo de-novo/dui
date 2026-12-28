@@ -98,6 +98,71 @@ fn project_record(projects: &Path, root: &Path, meta: Option<&Value>) -> Option<
         .then(|| read_optional_json(&project_dir.join("project.json")))?
 }
 
+/// Only a run saved by this home can supply executable inputs. The watch
+/// session and the artifact reader must agree on the same local app directory.
+pub(super) fn built_project(root: &Path, meta: &Value, home: Option<&Path>) -> Option<PathBuf> {
+    use dui_core::model::ProjectId;
+    use std::os::unix::ffi::OsStrExt;
+
+    let projects = home
+        .map(Path::to_path_buf)
+        .or_else(|| archive::home_dir().ok())?
+        .join("projects")
+        .canonicalize()
+        .ok()?;
+    project_record(&projects, root, Some(meta))?;
+    let project = Path::new(meta["projectRoot"].as_str()?);
+    if !project.is_absolute() || project.canonicalize().ok()? != project {
+        return None;
+    }
+    let id = ProjectId::from_primary_root_bytes(project.as_os_str().as_bytes());
+    if meta["projectId"].as_str()? != id.as_str()
+        || root.file_name()?.to_str()? != meta["id"].as_str()?
+    {
+        return None;
+    }
+    let app = Path::new(meta["app"].as_str().unwrap_or_default());
+    if app.components().any(|c| {
+        !matches!(
+            c,
+            std::path::Component::Normal(_) | std::path::Component::CurDir
+        )
+    }) {
+        return None;
+    }
+    let tree = meta["worktree"]
+        .as_str()
+        .filter(|path| !path.is_empty())
+        .map_or(project, Path::new);
+    if tree != project
+        && (tree.canonicalize().ok()? != tree || !archive::registered_worktree(project, tree))
+    {
+        return None;
+    }
+    let local = tree.join(app).canonicalize().ok()?;
+    (local.is_dir()
+        && local.starts_with(tree)
+        && resolve_project_path(Some(meta))?.canonicalize().ok()? == local)
+        .then_some(local)
+}
+
+/// The desktop viewer can still open a detached archive, without a local executor.
+pub(crate) fn built_run(root: &Path, home: Option<&Path>) -> bool {
+    let Some(meta) = read_optional_json(&root.join("snapshot.json")) else {
+        return false;
+    };
+    if built_project(root, &meta, home).is_none() {
+        return false;
+    }
+    let Some(model) = read_optional_json(&root.join("source-model.json")) else {
+        return false;
+    };
+    matches!(
+        model["extractor"]["name"].as_str(),
+        Some("dui-lang-html" | "dui-lang-typescript")
+    )
+}
+
 fn archive_entry(state: &ViewerState, projects: Option<&Path>, root: PathBuf) -> ArchiveEntry {
     let meta = read_optional_json(&root.join("snapshot.json"));
     let text = |key: &str| meta.as_ref().and_then(|m| m[key].as_str());
@@ -126,6 +191,15 @@ fn archive_entry(state: &ViewerState, projects: Option<&Path>, root: PathBuf) ->
         "glyphFonts": true,
         "responsiveAvailable": can_open_live(state, project_path.as_deref(), &root),
     });
+    if state.execution_enabled
+        && state.live.is_none()
+        && meta
+            .as_ref()
+            .and_then(|meta| built_project(&root, meta, state.archive_home.as_deref()))
+            .is_some()
+    {
+        run["builtExecution"] = json!(true);
+    }
     let mut report_time = None;
     if let Some(meta) = meta.filter(|m| m["projectId"].is_string()) {
         run["comments"] = json!(format!("{key}/comments.json"));
@@ -151,7 +225,11 @@ pub(super) fn list_archives(state: &ViewerState) -> Vec<ArchiveEntry> {
     {
         paths.extend(saved_run_dirs(&home));
     }
-    let projects = archive::home_dir().ok().map(|home| home.join("projects"));
+    let projects = state
+        .archive_home
+        .clone()
+        .or_else(|| archive::home_dir().ok())
+        .map(|home| home.join("projects"));
     let mut seen = BTreeSet::new();
     let mut entries: Vec<_> = paths
         .into_iter()

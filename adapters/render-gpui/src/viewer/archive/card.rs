@@ -44,6 +44,8 @@ pub struct Card {
     pub state_truncation: Option<SourceInputTruncation>,
     pub overlays: Vec<DeclaredOverlay>,
     pub active_overlay: Option<usize>,
+    /// Slot and list overrides are local to the preview. Execution cannot reproduce them.
+    pub(in crate::viewer) edited_inputs: bool,
     pub choices: Vec<Choice>,
     pub lists: Vec<ListControl>,
     pub frame: Result<Rc<Frame>, String>,
@@ -103,6 +105,7 @@ impl Card {
             state_truncation: None,
             overlays: Vec::new(),
             active_overlay: None,
+            edited_inputs: false,
             choices: Vec::new(),
             lists: Vec::new(),
             frame: Err(reason),
@@ -181,6 +184,7 @@ impl Card {
 
     pub fn select_state(&mut self, index: usize) {
         if index < self.states.len() {
+            self.edited_inputs = false;
             self.active_state = index;
             let state_slots = self.states[index].slots.clone();
             for choice in &mut self.choices {
@@ -192,6 +196,10 @@ impl Card {
                 list.restore_source(Some(&self.states[index]));
             }
         }
+    }
+
+    pub(in crate::viewer) fn accepts_built_picture(&self) -> bool {
+        !self.edited_inputs && self.active_overlay.is_none() && self.executed_state().is_none()
     }
 
     pub fn cycle_state(&mut self) {
@@ -283,6 +291,7 @@ impl Card {
                 list.restore_source(self.states.get(self.active_state));
             }
         }
+        self.edited_inputs = true;
     }
 
     pub fn matches_value_set(&self, set: &SavedValueSet) -> bool {

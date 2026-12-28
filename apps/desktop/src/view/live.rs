@@ -157,6 +157,18 @@ impl DuiDesktopView {
         let (live, name) = self.live_screen(run, screen, self.card_viewport_width(screen))?;
         live.screens.settled(&name)
     }
+
+    /// A local build can finish at a labelled static preview without ever
+    /// publishing a numbered picture.
+    pub fn built_preview_only(&self) -> bool {
+        let (Some(run), Some(screen)) = (self.active_run(), self.active_screen()) else {
+            return false;
+        };
+        self.live_screen(run, screen, self.card_viewport_width(screen))
+            .is_some_and(|(live, name)| {
+                live.entry.built_execution && live.screens.preview_only(&name)
+            })
+    }
 }
 
 impl LiveView for DuiDesktopView {
@@ -170,6 +182,8 @@ impl LiveView for DuiDesktopView {
         let width = self.card_viewport_width(screen);
         Some(LiveQuery {
             entry: live.entry.clone(),
+            state: None,
+            selection: 0,
             viewport: (width, viewport_height(width)),
             screen: model_name(self.run_models.get(&run.id)?, screen)?,
         })

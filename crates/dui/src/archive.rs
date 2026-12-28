@@ -80,6 +80,18 @@ fn git(dir: &Path, args: &[&str]) -> Option<String> {
     })
 }
 
+/// A saved linked checkout may still execute only while the primary project
+/// names that checkout. Never substitute the primary tree for a missing one.
+pub(crate) fn registered_worktree(primary: &Path, tree: &Path) -> bool {
+    git(primary, &["worktree", "list", "--porcelain", "-z"]).is_some_and(|listing| {
+        let mut paths = listing
+            .split('\0')
+            .filter_map(|field| field.strip_prefix("worktree "))
+            .map(Path::new);
+        paths.next() == Some(primary) && paths.any(|path| path == tree)
+    })
+}
+
 pub(crate) fn provenance(project: &Path) -> Result<Value, Error> {
     let app = project
         .canonicalize()

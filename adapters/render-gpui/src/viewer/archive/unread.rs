@@ -131,7 +131,7 @@ impl Archive {
         for &card in cards {
             let card = &mut self.cards[card];
             if let Some(inputs) = &inputs {
-                card.attach_source_inputs(inputs);
+                card.attach_source_inputs(inputs, self.local_build);
             }
             card.put_model_away();
         }

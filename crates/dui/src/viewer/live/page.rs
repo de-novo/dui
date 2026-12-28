@@ -378,7 +378,7 @@ fn leave_rules_out(prepared: &mut ExecutionPreparation<'_>) {
 }
 
 /// The model as the viewers get it and as it is kept here for each screen.
-fn sent_model(mut model: Value) -> Result<Vec<u8>, String> {
+pub(in crate::viewer) fn sent_model(mut model: Value) -> Result<Vec<u8>, String> {
     if let Some(fields) = model.as_object_mut() {
         // A model from the cache still has them.
         fields.remove("builtCssCascade");

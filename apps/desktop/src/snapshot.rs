@@ -165,7 +165,12 @@ fn next_picture(
         cx.update_window(handle, |_, window, cx| window.render_frame(cx))
             .map_err(|e| format!("render offscreen frame: {e}"))?;
         cx.run_until_parked();
-        let settled = cx.read_entity(view, |view, _| view.settled_picture());
+        let (settled, preview) = cx.read_entity(view, |view, _| {
+            (view.settled_picture(), view.built_preview_only())
+        });
+        if shown.is_none() && preview {
+            return Ok(None);
+        }
         if settled.is_some() && settled != shown {
             return Ok(settled);
         }
@@ -231,6 +236,9 @@ pub fn run_snapshot(opts: LaunchOptions, out: &Path) -> Result<Value, String> {
             let mut picture = draw_window(&mut cx, handle, &numbered(out, place))?;
             picture["live"] = cx.read_entity(&view, |view, _| view.live_report());
             pictures.push(picture);
+            if shown.is_none() {
+                break;
+            }
         }
     } else {
         pictures.push(draw_window(&mut cx, handle, out)?);

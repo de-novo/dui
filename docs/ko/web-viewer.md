@@ -139,6 +139,10 @@ cargo test --locked -p dui-render-browserless
 
 데스크톱에서는 `dui desktop`(`apps/desktop`)이 공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json`을 렌더링하며, 확장 모델이 없으면 `source-model.json`으로 폴백한다. 캡처 PNG는 선택적 검증 증거로만 남는다.
 
+**로컬 Web 빌드 열기.** 앱을 빌드한 뒤 `dui map "$PROJECT"`를 실행한다. `dui serve "$RUN_DIR"` 또는 `dui open "$RUN_DIR"`로 저장한 실행을 연다. 데스크톱에서 같은 실행을 열려면 `dui desktop --run "$RUN_ID"`를 사용한다. 먼저 저장된 미리보기가 나타난다. 원래 로컬 HTML 또는 TypeScript 프로젝트에 연결된 경우 뷰어가 선택한 화면을 현재 크기로 요청한다. 실행 서비스는 개발 서버를 시작하지 않고 빌드된 클라이언트를 오프라인으로 실행한다. WebAssembly 뷰어에서는 실행 입력만 있는 상태도 선택할 수 있다. 데스크톱은 저장된 기본 상태를 요청한다. GPUI는 공유 레이아웃이 계산한 위치에 결과 모델을 그린다.
+
+로컬 매니페스트는 연결된 실행에 `builtExecution`을 설정한다. `/api/live`는 로딩, 실패, 오래된 빌드 또는 번호가 있는 결과를 알려 준다. `/api/live/model`은 결과가 현재 세대에 속하고 입력과 빌드 파일이 그대로인지 검사한다. 상태나 뷰포트를 바꾸면 저장된 미리보기에서 다시 시작한다. 슬롯이나 목록 값을 직접 수정하면 그 미리보기를 유지한다. 빌드가 없거나 실행에 실패하면 사유를 표시한다. 빌드가 지도보다 최신이면 `dui map`을 다시 실행한다. 원래 프로젝트와 분리된 복사본은 로컬 실행을 시작할 수 없다. 세 뷰어 명령에서 `--no-execute`를 사용하면 정적 미리보기만 표시한다. `--server`와 함께 사용하면 종료 코드 2를 반환한다.
+
 오프라인 검증에는 `dui desktop --draw-cards LIST`를 사용한다. 각 줄은 실제 탭으로 구분한 `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT` 형식이다. 전체 모델을 먼저 검증하고 첫 번째 컴포넌트를 참조하는 첫 화면으로 해당 컴포넌트를 그린다. 참조하는 화면이 없으면 모델을 그대로 두고 데스크톱에서 임시 조회 항목을 사용한다. 명령이 성공해도 각 `OUT.png.json`에 `error`가 있는지 확인한다. 그리기에 성공하면 데스크톱 카드 경로가 검증된다. 저장된 실행과 WebAssembly 뷰어는 각각 별도로 검증한다.
 
 GPUI 클라이언트는 `/archive/runs.json` 배열을 읽는다. 각 항목은 안정적인 실행 키, 프로젝트, 버전, 상대 `archive` 경로(`<key>/graph.json`)를 갖는다. 그래프의 `expandedModel`, `sourceModel`, 선택적 `sourceInputs`는 `/archive/<key>/` 아래에서 해석된다. 기존 `?run=<key>`와 `/archive/r/<key>/` 아카이브 경로도 계속 사용할 수 있다.

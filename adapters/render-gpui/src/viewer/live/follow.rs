@@ -113,7 +113,7 @@ pub fn follow<V: LiveView, S: LiveSource<Picture = V::Picture>>(
 struct Run<V, S> {
     view: WeakEntity<V>,
     source: Rc<S>,
-    /// Any query of the run: what is loaded does not depend on the shown screen.
+    /// Server pages share a run. A built picture belongs to one selection.
     query: LiveQuery,
     heard: RefCell<Heard>,
 }
@@ -189,7 +189,7 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
     }
 
     fn shows(&self, query: &LiveQuery) -> bool {
-        self.query.entry == query.entry && self.query.viewport == query.viewport
+        self.query.same_run(query)
     }
 
     /// Asks for what is new, one long request after another.
@@ -213,6 +213,10 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
             };
             // The server says the same again when the run is back.
             if !self.is_shown(cx) {
+                continue;
+            }
+            if !agrees(query, &answer) {
+                cx.background_executor().timer(RETRY).await;
                 continue;
             }
             let news = self.heard.borrow_mut().take(&answer);
@@ -350,13 +354,34 @@ async fn load<S: LiveSource>(
     Ok((picture, times))
 }
 
+fn agrees(query: &LiveQuery, answer: &Value) -> bool {
+    !query.entry.built_execution
+        || answer["screens"].as_array().is_some_and(|screens| {
+            screens.iter().all(|screen| {
+                let picture = &screen["picture"];
+                picture.is_null()
+                    || (screen["screen"] == query.screen
+                        && screen["condition"] == "current"
+                        && picture["modelRevision"].is_u64()
+                        && picture["number"].is_u64()
+                        && picture["state"].as_str() == query.state.as_deref())
+            })
+        })
+}
+
 fn address(query: &LiveQuery, since: Option<u64>) -> String {
     let (width, height) = query.viewport;
     let since = since.map(|since| format!("&since={since}"));
+    let state = query
+        .state
+        .as_deref()
+        .filter(|_| query.entry.built_execution)
+        .map(|name| format!("&state={}", encoded(name)));
     format!(
-        "/api/live?run={}&screen={}&width={width}&height={height}{}",
+        "/api/live?run={}&screen={}&width={width}&height={height}{}{}",
         encoded(&query.entry.key),
         encoded(&query.screen),
+        state.unwrap_or_default(),
         since.unwrap_or_default()
     )
 }
@@ -376,6 +401,48 @@ fn encoded(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_built_picture_belongs_to_one_selected_state_and_viewport() {
+        let runs =
+            json!([{"key":"r", "version":"one", "followsServer":true, "builtExecution":true}]);
+        let mut query = LiveQuery {
+            entry: crate::viewer::ProjectManifest::from_value(&runs)
+                .expect("runs")
+                .projects
+                .remove(0),
+            screen: "route:/".into(),
+            viewport: (390, 844),
+            state: Some("guest & café".into()),
+            selection: 2,
+        };
+        assert_eq!(
+            address(&query, Some(8)),
+            "/api/live?run=r&screen=route%3A%2F&width=390&height=844&state=guest%20%26%20caf%C3%A9&since=8"
+        );
+        let reply = json!({"screens":[{"screen":"route:/", "condition":"current",
+            "picture":{"number":3, "modelRevision":7, "state":"guest & café"}}]});
+        assert!(agrees(&query, &reply));
+        assert!(agrees(&query, &json!({"screens":[]})));
+        let mut next = query.clone();
+        next.selection += 2;
+        assert!(!query.same_run(&next));
+        next = query.clone();
+        next.state = Some("member".into());
+        assert!(!agrees(&next, &reply));
+        assert!(!query.same_run(&next));
+        next = query.clone();
+        next.viewport = (1440, 920);
+        assert!(!query.same_run(&next));
+        next = query.clone();
+        next.screen = "other".into();
+        assert!(!agrees(&next, &reply));
+        assert!(!query.same_run(&next));
+        query.entry.built_execution = false;
+        next.entry.built_execution = false;
+        assert!(query.same_run(&next));
+        assert!(!address(&query, None).contains("&state="));
+    }
 
     fn answer(revision: u64, screens: &[(&str, &str, u64)]) -> Value {
         let screens: Vec<_> = screens

@@ -8,6 +8,17 @@ impl Viewer {
         if matches!(
             action,
             Action::Viewport
+                | Action::Overlay(_)
+                | Action::Slot(_)
+                | Action::SlotValue(..)
+                | Action::ListCount(..)
+                | Action::ApplyValueSet(_)
+        ) {
+            self.built_selection = self.built_selection.wrapping_add(1);
+        }
+        if matches!(
+            action,
+            Action::Viewport
                 | Action::Project(_)
                 | Action::SelectScreen(_)
                 | Action::Step(_)
@@ -60,6 +71,7 @@ impl Viewer {
                     && let Some(choice) = self.archive.cards[i].choices.get_mut(index)
                 {
                     choice.cycle();
+                    self.archive.cards[i].edited_inputs = true;
                     self.archive.layout(&self.env, window, Some(i));
                 }
             }
@@ -68,6 +80,7 @@ impl Viewer {
                     && let Some(choice) = self.archive.cards[i].choices.get_mut(slot_index)
                 {
                     choice.set_index(value_index);
+                    self.archive.cards[i].edited_inputs = true;
                     self.archive.layout(&self.env, window, Some(i));
                 }
             }
@@ -75,6 +88,7 @@ impl Viewer {
                 if let Some(i) = self.selected
                     && self.archive.cards[i].set_list_count(list_index, count)
                 {
+                    self.archive.cards[i].edited_inputs = true;
                     self.archive.layout(&self.env, window, Some(i));
                 }
             }
@@ -120,6 +134,10 @@ impl Viewer {
 
     /// Switches between the phone and the desktop viewport.
     fn change_viewport(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.projects[self.active_project].entry.built_execution {
+            self.live.clear();
+            self.archive.restore_previews();
+        }
         let target = if self.env.width == super::PHONE_VIEWPORT.0 as f32 {
             super::DESKTOP_VIEWPORT
         } else {
