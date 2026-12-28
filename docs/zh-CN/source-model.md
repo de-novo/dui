@@ -622,6 +622,8 @@ v1 可选字段 `builtCssCascade.keyframes[].unconditionalStartTranslation` 记�
 
 仅当文档时间轴上运行的单个动画具有唯一定义、方向为 normal、迭代 1 次、合成为 replace、延迟和时长均为 0、填充为 forwards 或 both 时，视觉测量才可将平移与祖先矩阵合成。此时结束后阶段始于时间 0。内联时长 0 可以覆盖已证实为普通优先级的样式表简写。变换冲突、时间或胜出声明不确定时，视觉几何仍未知。平移与原点无关。不透明度、滚动溢出和其他关键帧效果仍未经验证。
 
+如果根目录的 `index.html` 没有其他竞争入口，且 `dui.json` 只包含 `sourceInputs`，dui 仍按 HTML 发现页面。可以使用内联对象或相对于项目的 JSON 路径。`dui map PROJECT` 验证输入，将 `source-inputs.json` 保存在 `source-model.json` 旁边。`graph.json` 和 `report.json` 都指向保存的输入。将 `RUN` 换成映射的输出目录，运行 `dui expand RUN/source-model.json --screen route:/ --width 390 --height 844 --execute --out expanded.json` 即可重放。首次访问只补充缺少的槽位和表达式，保留项目提供的值、来源、环境、响应和重放步骤，包括在 `default` 中声明的内容。显式主机、其他发现设置、URL 或构建目标、`--capture` 和 `--html-dir` 各自沿用原有的发现规则。
+
 对于没有共同入口或可验证链接的本地文档集合，使用 `dui map PROJECT --html-dir DIR`。`DIR` 是项目相对目录或 `.`。此模式选择具有显式 HTML 根元素、标题和正文内容的独立 UTF-8 `.html` 和 `.htm` 文件。跳过隐藏路径、依赖目录、符号链接和带有元刷新指令的文档。路径段可包含字母、数字、点、下划线和连字符。上限为 16,384 个目录项、每个文档 1 MiB、全部 HTML 共 16 MiB。超出任一上限则生成失败。路由和资源路径均以 `PROJECT` 为根。显式链接可连接所选文档，但不会扩大选择范围。归档记录 `sourceEntries` 和 `screenDiscovery.htmlDirectory` 以便重新加载。文件路径不能证明公开 URL 或执行成功。此模式不会获取远程样式表或把任意页面的字体应用到全部文档。样式表序列不同时，共享级联保持未验证状态。使用 `--capture` 时应另选可运行的项目。
 
 使用 `dui map PROJECT --html-dir DIR --direct-only` 可仅选择该目录直属的独立文档。选择文档时跳过子目录，对所选层级应用相同的限制。链接的资源仍以原项目为基准解析。若未选中任何文档则操作失败，不会扩大搜索范围。归档将 `screenDiscovery.htmlDirectoryScope` 记录为 `direct`，重新加载时会纳入同一目录中新增的文档并排除子目录中的文档。未记录范围的旧目录归档保留递归选择。遇到未知范围时停止重新加载。选择范围外的文件仍未评估。

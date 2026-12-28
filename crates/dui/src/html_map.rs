@@ -388,14 +388,20 @@ pub(crate) fn integrate_extraction(
 }
 
 /// Publish a static HTML source model archive without starting a host or browser.
-pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
+pub(crate) fn publish(project: &Path, entry: &Path, with_inputs: bool) -> Reply {
     let extraction =
         dui_lang_html::extract_with_assets(project, entry).map_err(|e| failure(2, &e))?;
+    let inputs = if with_inputs {
+        crate::source_inputs::configured(project, &extraction.model)?
+    } else {
+        None
+    };
     publish_extraction(
         project,
         extraction,
         project_relative_entry(project, entry),
         None,
+        inputs.as_ref(),
     )
 }
 
@@ -424,6 +430,7 @@ pub(crate) fn publish_directory(
             path: directory,
             scope,
         }),
+        None,
     )
 }
 
@@ -447,6 +454,7 @@ fn publish_extraction(
     extraction: dui_lang_html::Extraction,
     source_entry: Option<String>,
     directory: Option<HtmlDirectory<'_>>,
+    inputs: Option<&Value>,
 ) -> Reply {
     let model = extraction.model;
     let projection = match directory {
@@ -476,7 +484,13 @@ fn publish_extraction(
         analysis::store_serialized(&out.join("source-model.json"), &model)?;
         copy_media_assets(project, out, &extraction.assets).map_err(|e| failure(2, &e))?;
         crate::tsx_map::copy_font_assets(project, out, &model).map_err(|e| failure(2, &e))?;
-        crate::expanded_archive::attach_to_archive(out, &model, None, &mut graph, &mut report)?;
+        if let Some(inputs) = inputs {
+            let file = crate::source_inputs::ARCHIVE_FILE;
+            crate::source_inputs::store_archive(&out.join(file), inputs)?;
+            graph["sourceInputs"] = json!(file);
+            report["sourceInputs"] = json!(file);
+        }
+        crate::expanded_archive::attach_to_archive(out, &model, inputs, &mut graph, &mut report)?;
         analysis::store(&out.join("graph.json"), &graph)?;
         analysis::store(&out.join("report.json"), &report)?;
         Ok(report)
