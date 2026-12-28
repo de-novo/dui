@@ -14,6 +14,14 @@ Start here. The goal is to reproduce a screen after a build or save, explain the
 2. **Reproduce the change.** Repeat a user action and compare the resulting screen, focus and available actions. Where live updates are available, verify the latest save, state retention and recovery after an error. Record differences and missing evidence per case.
 3. **Scope prerequisites to the case.** Bring work forward when it blocks execution, accessibility, the screen or the next action. For example, supply a controlled session value and check the signed-in screen. That case proves only the observed behavior. Keep the rest of the storage API in the backlog.
 
+<a id="framework-demos"></a>
+
+### Demos after each platform’s visual work
+
+After completing visual support for a platform, demonstrate 2 distinct, widely used open-source projects for each framework on that platform. Count projects per framework. For example, SwiftUI and UIKit each get 2 projects, for 4 iOS demos. Grafana and shadcn-admin are Web candidates. [#2247](https://github.com/de-novo/dui/issues/2247)
+
+Record the upstream revision, framework, reuse terms and attribution. Use sample data to show an initial screen and a visible change after an action. Report gaps and keep demo results out of qualification. Publication requires separate approval.
+
 ### Long term · Modular support for nonvisual APIs
 
 Defer standalone nonvisual behavior across platforms until after the visual work. Group capabilities such as storage, permissions and background messaging into independently testable [Rust modules](architecture.md#engine-boundaries) within the existing ports and binary. Give each module controlled inputs, observable results, errors and event ordering. Verify each against independent platform behavior under the existing isolation and resource limits. Pass visible effects through the versioned model. Keep unresolved cases in the inventory without assigning a delivery version.
@@ -112,9 +120,9 @@ Start with the [Flutter assessment](flutter-audit.md) and [open decisions](flutt
 
 <a id="v040"></a>
 
-## v0.4.0 · Improve the five platforms and extend to desktop apps [#2244](https://github.com/de-novo/dui/issues/2244)
+## v0.4.0 · Improve the five platforms and extend to desktop apps
 
-Fix observed gaps on the five platforms and apply the same checks to desktop apps. Verify macOS, GPUI, GTK, Qt and WinUI separately. The desktop viewer alone cannot prove desktop app support. Long-term P2 items carry no delivery commitment for this version. Full Flutter qualification and Web regression remain a separate decision ([#2048](https://github.com/de-novo/dui/issues/2048)).
+[#2244](https://github.com/de-novo/dui/issues/2244) Fix observed gaps on the five platforms and apply the same checks to desktop apps. Verify macOS, GPUI, GTK, Qt and WinUI separately. The desktop viewer alone cannot prove desktop app support. Long-term P2 items carry no delivery commitment for this version. Full Flutter qualification and Web regression remain a separate decision ([#2048](https://github.com/de-novo/dui/issues/2048)).
 
 ## Evidence for every change
 

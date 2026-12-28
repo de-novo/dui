@@ -41,7 +41,7 @@ Do not guess specs, terms, versions, or API names. Check the docs. If the docs d
 
 Product publication is paused. No nightly, release candidate, stable tag, package upload or tap update until one entire platform qualifies under the [release gate](docs/en/roadmap.md#release-gate). Web is first. No platform is certified at this baseline. Milestone closure and green CI alone cannot authorize release. Local packaging and CI dry runs may continue. Keep the approval rules below.
 
-Web requires [production behavior for every public API and feature](docs/en/roadmap.md#web-qualification), including nonvisual and indirect effects. Demos are for illustration only. Never derive scope, coverage, verification or release decisions from them. Track incomplete cases as work in progress. No partial Web support claim is allowed. An unavailable environment, missing test or sandbox limitation leaves a gap in the inventory.
+Web requires [production behavior for every public API and feature](docs/en/roadmap.md#web-qualification), including nonvisual and indirect effects. After each platform’s visual work, [demonstrate two distinct, widely used open-source projects per framework](docs/en/roadmap.md#framework-demos). Demos are for illustration only. Never derive scope, coverage, verification or release decisions from them. Track incomplete cases as work in progress. No partial Web support claim is allowed. An unavailable environment, missing test or sandbox limitation leaves a gap in the inventory.
 
 ## Repo settings
 
