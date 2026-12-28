@@ -629,3 +629,79 @@ fn native_key_copies_keep_one_opaque_handle_without_reading_properties() {
         json!([true, true, "secret", false, ["sign"], true, "", 0, 2])
     );
 }
+
+#[test]
+fn iterators_with_own_getters_are_rejected_without_advancing_or_detaching() {
+    let observed = observe(
+        r#"
+const it=[1,2].values();
+const outcomes=[];
+for(const original of [it, "ab"[Symbol.iterator](), "abc".matchAll(/./g),
+  new Intl.Segmenter("en").segment("ab")[Symbol.iterator](),new Intl.Locale("ko")]){
+  const copy=Object.create(Object.getPrototypeOf(original));
+  for (const value of [original,copy]){
+    let reads=0;
+    const buf=new ArrayBuffer(5);
+    Object.defineProperty(value,"field",{enumerable:true,get(){reads++;return 9}});
+    Object.freeze(value);
+    let result;
+    try{result=structuredClone([buf,value],{transfer:[buf]})[1].field}
+    catch(e){result=e.name}
+    outcomes.push([reads,buf.byteLength,result,Object.getOwnPropertyNames(value)]);
+  }
+}
+return [outcomes,it.next().value];"#,
+    );
+    let mut expected = Vec::new();
+    for _ in 0..5 {
+        expected.push(json!([0, 5, "DataCloneError", ["field"]]));
+        expected.push(json!([1, 0, 9, ["field"]]));
+    }
+    assert_eq!(observed, json!([expected, 1]));
+}
+
+#[test]
+fn a_cleared_prototype_does_not_make_a_host_handle_serializable() {
+    let observed = observe(
+        r#"
+const values=[new WebAssembly.Global({value:"i32"}),
+ new WebAssembly.Table({element:"externref",initial:0}),new Headers(),new Response(),
+ new Intl.Locale("ko"),[1,2].values(), "abc".matchAll(/./g)];
+const samples=[];
+for (const value of values) {
+  Object.setPrototypeOf(value,null);
+  let calls=0;
+  Object.defineProperty(value,"0",{value:321,enumerable:true});
+  Object.defineProperty(value,"marker",{enumerable:true,get(){calls++;return "read"}});
+  Object.preventExtensions(value);
+  const b=new ArrayBuffer(5);
+  let result;
+  try{structuredClone([b,value],{transfer:[b]});result="accepted";}
+  catch(e){result=e.name}
+  samples.push([calls,b.byteLength,result]);
+}
+return samples;"#,
+    );
+    assert_eq!(observed, json!(vec![json!([0, 5, "DataCloneError"]); 7]));
+}
+
+#[test]
+fn null_prototype_records_keep_file_aliases_and_observable_getter_order() {
+    let observed = observe(
+        r#"
+const data=Object.create(null), item=new File(["alpha"],"field");
+let observations=[];
+data.raw=item;
+Object.defineProperty(data,"extra",{enumerable:true,get(){
+  observations.push(Object.keys(this));return this.raw;
+}});
+data.alias=data;
+Object.freeze(data);
+const [copy, file]=structuredClone([data,item]);
+return [file===copy.raw, file===copy.extra, copy.alias===copy,file.name,file.webkitRelativePath,observations];"#,
+    );
+    assert_eq!(
+        observed,
+        json!([true, true, true, "field", "", [["raw", "extra", "alias"]]])
+    );
+}

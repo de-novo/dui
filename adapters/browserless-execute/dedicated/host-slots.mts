@@ -1,6 +1,7 @@
 // Only the engine can distinguish a branded host object from an ordinary
 // record inheriting its prototype. These calls use captured intrinsics and
 // never inspect an application's enumerable properties.
+import { types } from "node:util";
 import { suspendingSignature } from "../worker-rules.mts";
 
 type Checks = WeakMap<object, Function>;
@@ -65,4 +66,39 @@ export function registerWasmChecks(checks: Checks, realm: typeof WebAssembly) {
       signature ??= new wasm.Module(Uint8Array.from(suspendingSignature));
       return new wasm.Instance(signature, { "": { "": this as () => void } });
     });
+}
+
+// An iterator has no non-consuming public brand getter. These prototypes
+// identify candidates only. Native cloning distinguishes iterator state
+// from an ordinary record that happens to inherit the same prototype.
+const iterators = new WeakSet<object>();
+const localeName = Object.getOwnPropertyDescriptor(Intl.Locale.prototype, "baseName")!.get!;
+
+export function registerRecordChecks(checks: Checks, realm: typeof globalThis) {
+  const { Array, String, RegExp, Intl } = realm;
+  const samples = [
+    new Array().values(),
+    Reflect.apply(String.prototype[Symbol.iterator], "", []),
+    Reflect.apply(RegExp.prototype[Symbol.matchAll], new RegExp("a", "g"), [""]),
+  ];
+  if (Intl?.Locale) checks.set(Intl.Locale.prototype, localeName);
+  if (Intl?.Segmenter) {
+    const segments = new Intl.Segmenter("en").segment("");
+    iterators.add(Object.getPrototypeOf(segments));
+    iterators.add(Object.getPrototypeOf(segments[Symbol.iterator]()));
+  }
+  for (const sample of samples) {
+    iterators.add(Object.getPrototypeOf(sample));
+    iterators.add(Object.getPrototypeOf(Object.getPrototypeOf(sample)));
+  }
+}
+
+export function needsNativeRecordCheck(value: object) {
+  let proto = Object.getPrototypeOf(value);
+  if (!proto) return true;
+  while (proto && !types.isProxy(proto)) {
+    if (iterators.has(proto)) return true;
+    proto = Object.getPrototypeOf(proto);
+  }
+  return false;
 }

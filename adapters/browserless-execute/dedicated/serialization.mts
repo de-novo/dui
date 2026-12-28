@@ -13,7 +13,12 @@ import file from "jsdom/lib/generated/idl/File.js";
 import fileList from "jsdom/lib/generated/idl/FileList.js";
 import exception from "jsdom/lib/generated/idl/DOMException.js";
 import { messages as op, rules } from "../worker-rules.mts";
-import { registerHostChecks, registerWasmChecks } from "./host-slots.mts";
+import {
+  registerHostChecks,
+  registerWasmChecks,
+  registerRecordChecks,
+  needsNativeRecordCheck,
+} from "./host-slots.mts";
 import { checkStreams, moveHandles, streamBrand } from "./streams.mts";
 import { transfers, type Intrinsics } from "./transfers.mts";
 import type { Globals, Transfer } from "./messages.mts";
@@ -156,6 +161,35 @@ function brand(value: object, listed: Set<object>): number {
   const stream = streamBrand(value);
   if (stream !== op.PLATFORM) return stream;
   return hasPrivateSlots(value) || hasWeakSlots(value) ? op.UNCLONEABLE : wasmBrand(value);
+}
+
+// Only inspect potential host records whose brand cannot be proven by a
+// non-consuming accessor. A native rejection must precede every property
+// read. Never test an iterator by advancing it, even for a frozen receiver.
+const nativeClone = globalThis.structuredClone;
+const cloneErrorName = Object.getOwnPropertyDescriptor(DOMException.prototype, "name")!.get!;
+function recordSource(value: object, fail: () => DOMException) {
+  if (!needsNativeRecordCheck(value)) return value;
+  // Existing graph edges must stay in the original memory map. A separate
+  // native traversal of a nested value could invoke its getters twice or
+  // duplicate a File, a transferred handle or a self-reference.
+  for (const key of Object.keys(value)) {
+    const field = Object.getOwnPropertyDescriptor(value, key)?.value;
+    if (field !== null && typeof field === "object") return value;
+  }
+  try {
+    return nativeClone(value) as object;
+  } catch (error) {
+    // A getter on a genuine record may throw any application value.
+    let rejected = false;
+    try {
+      rejected = Reflect.apply(cloneErrorName, error, []) === "DataCloneError";
+    } catch {
+      // Only a native DOMException has this slot.
+    }
+    if (rejected) throw fail();
+    throw error;
+  }
 }
 
 function passiveDescriptor(value: object, key: string) {
@@ -333,13 +367,15 @@ export function clone(
         // Preserve holes, including an empty tail with no enumerable keys.
         if (action === op.INDEXED) target.length = (value as unknown[]).length;
         seen.set(value, target);
+        const source = action === op.PROPERTIES ? recordSource(value, fail) : value;
+        if (source !== value) seen.set(source, target);
         for (const key of keys ?? Object.keys(value)) {
-          if (!Object.hasOwn(value, key)) continue;
+          if (!Object.hasOwn(source, key)) continue;
           Object.defineProperty(target, key, {
             enumerable: true,
             configurable: true,
             writable: true,
-            value: visit(realm.get(value, key)),
+            value: visit(realm.get(source, key)),
           });
         }
         return target;
@@ -429,6 +465,7 @@ export function bindSerialization(global: Globals) {
   const stack = Object.getOwnPropertyDescriptor(new Error(), "stack")?.get;
   if (stack) stackGetters.set(stack, { global, Error });
   registerWasmChecks(checks, global.WebAssembly);
+  registerRecordChecks(checks, global);
   platform.add(global.location);
   platform.add(global.performance);
   for (const { name, encoding } of codecs) {
