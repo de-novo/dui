@@ -68,6 +68,16 @@ fn a_repeat_is_one_clock_even_with_a_large_count() {
 
 #[test]
 fn recorded_curve_fields_and_diagnostics_stay_in_source_order() {
+    // JS numbers do not retain whether a source literal was 1 or 1.0.
+    // Preserve every numeric value and the original record field order.
+    fn js_numbers(v: &mut F) {
+        match v {
+            F::Number(n) => n.whole = n.value.fract() == 0.,
+            F::List(values) => values.iter_mut().for_each(js_numbers),
+            F::Record(fields) => fields.iter_mut().for_each(|(_, value)| js_numbers(value)),
+            F::Null | F::Bool(_) | F::Text(_) => {}
+        }
+    }
     for line in include_str!("../../tests/motion_curves.jsonl").lines() {
         let row = input(line);
         let [_, args, expected] = row.items() else {
@@ -80,7 +90,9 @@ fn recorded_curve_fields_and_diagnostics_stay_in_source_order() {
         if let Some(reason) = expected.string("gap") {
             assert_eq!(actual.expect_err("gap"), reason, "{line}");
         } else {
-            assert_eq!(actual.expect("curve"), *expected.at("result"), "{line}");
+            let mut curve = actual.expect("curve");
+            js_numbers(&mut curve);
+            assert_eq!(curve, *expected.at("result"), "{line}");
         }
     }
 }
