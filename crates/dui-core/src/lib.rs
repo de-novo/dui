@@ -120,6 +120,7 @@ pub mod served_content;
 pub mod settle;
 pub mod source_model;
 pub mod state_domain;
+pub mod state_machine;
 pub mod storage;
 pub mod surface;
 pub mod transition;
