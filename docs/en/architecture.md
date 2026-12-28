@@ -37,6 +37,8 @@ The existing `Host` port represents the developer’s build or server. Runtime b
 
 Start with controlled inputs and their provenance ([#1753](https://github.com/de-novo/dui/issues/1753)). Convert execution observations into replayable transitions ([#2043](https://github.com/de-novo/dui/issues/2043)). Reject superseded results before publishing a revision ([#1931](https://github.com/de-novo/dui/issues/1931)). Compare incremental updates with a clean run of the same revision and inputs, including state identity, evidence, geometry and painted result. Test each boundary in isolation and in the shipped path. Record input size, elapsed time, peak memory and work repeated per update. Keep unmeasured stages explicit.
 
+[State extraction and replay](state-machine.md) defines the shared model, exploration rules and acceptance cases.
+
 ## 1. Style: Functional Core + Imperative Shell
 
 dui is one Rust binary. Finding, combining, and judging states is done by **pure functions over immutable data** (the functional core). Asking official compilers, starting dev builds, driving browsers, reading files, and talking to the AI over CLI / MCP is done by **thin code at the edges** (the imperative shell).
