@@ -56,16 +56,24 @@ function realmFor(callback: MutationCallback, fallback: Realm) {
   // Only Object runs. The callback (including a bound constructor) is
   // never called, and its mutable prototype chain need not be consulted.
   // https://tc39.es/ecma262/#sec-getprototypefromconstructor
-  const slot = Object.getOwnPropertyDescriptor(callback, "prototype");
-  if (!slot || slot.configurable || slot.writable) {
-    try {
-      const target = new Proxy(callback, { get: () => null });
-      const object = Reflect.construct(Object, [], target);
-      const realm = objectRealms.get(Object.getPrototypeOf(object));
-      if (realm) return realm;
-    } catch {
-      // Arrows and methods cannot be used as new targets.
+  try {
+    const slot = Object.getOwnPropertyDescriptor(callback, "prototype");
+    let source = callback;
+    if (slot && !slot.configurable && !slot.writable) {
+      // A proxy cannot hide a frozen data property. Binding gives us a
+      // constructor without its own prototype. Bind reads name and length,
+      // so supply only data values, never a getter or inherited property.
+      const guarded = new Proxy(callback, {
+        get: (fn, key) => Object.getOwnPropertyDescriptor(fn, key)?.value,
+      });
+      source = Reflect.apply(Function.prototype.bind, guarded, [null]);
     }
+    const target = new Proxy(source, { get: () => null });
+    const object = Reflect.construct(Object, [], target);
+    const realm = objectRealms.get(Object.getPrototypeOf(object));
+    if (realm) return realm;
+  } catch {
+    // Arrows and methods cannot be used as new targets.
   }
 
   let proto: object | null = callback;

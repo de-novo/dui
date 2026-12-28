@@ -10,10 +10,20 @@ frame.addEventListener("error", e => { log.push("frame"); e.preventDefault(); })
 window.addEventListener("error", e => { log.push("parent"); e.preventDefault(); });
 for (const fromFrame of [true, false]) {
   const [from, other] = fromFrame ? [frame, window] : [window, frame];
-  for (const mode of ["changed", "null", "bound"]) {
+  for (const mode of ["changed", "null", "bound", "frozen", "locked"]) {
     const original = from.Function("rows", body);
     const fn = mode === "bound" ? original.bind(null) : original;
     Object.setPrototypeOf(fn, mode === "null" ? null : other.Function.prototype);
+    if (mode === "frozen") {
+      Object.setPrototypeOf(fn, null);
+      Object.freeze(fn);
+    }
+    if (mode === "locked") {
+      const trap = () => { log.push("getter"); throw Error("getter"); };
+      Object.defineProperties(fn, {name:{get:trap}, length:{get:trap}});
+      Object.setPrototypeOf(fn, new Proxy({}, {get:trap, getPrototypeOf:trap}));
+      Object.freeze(fn);
+    }
     const observer = new other.MutationObserver(fn);
     const target = other.document.createElement("i");
     observer.observe(target, {attributes:true});
@@ -27,8 +37,8 @@ return log;"#,
     assert_eq!(
         result,
         json!([
-            true, "frame", true, "frame", true, "frame", true, "parent", true, "parent", true,
-            "parent"
+            true, "frame", true, "frame", true, "frame", true, "frame", true, "frame", true,
+            "parent", true, "parent", true, "parent", true, "parent", true, "parent"
         ])
     );
 }
