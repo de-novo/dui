@@ -2,6 +2,8 @@
 
 # Flutter 효과 확인이 남은 입력
 
+[전체 ID에 대한 후속 판정](flutter-decisions.md)은 이 초기 분류를 대조 기준으로 유지한다.
+
 [남은 선언별 점검](flutter-effect-checks.md) · [추가 호출자](flutter-extra-callers.md) · [게터와 설정자 근거](flutter-accessors.md)
 
 [역할](flutter-roles.md) · [참조 규칙](flutter-consumers.md) · [재정의](flutter-dispatch.md) · [공식 예제](flutter-sample-uses.md) · [필드 검토](flutter-field-review.md) · [제안 검사](flutter-use-scenarios.md)
