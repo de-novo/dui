@@ -43,7 +43,7 @@ export function secondsOf(value: unknown) {
 type Piece = string | { type: string; options: Intl.DateTimeFormatOptions };
 export function formatted(format: string, date: Date, locale = "en-US") {
   const parts: Piece[] | undefined = prepareValue("pattern", {
-    format, year: yearOf(date), month: date.getUTCMonth() + 1, day: date.getUTCDate(),
+    format, year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate(),
     hour: date.getUTCHours(), minute: date.getUTCMinutes(), second: date.getUTCSeconds(),
   });
   return parts?.map((part) => {
@@ -65,9 +65,10 @@ export function withClockText(rules: RecordValue, node: RecordValue, locale?: st
     ? prepareValue("elapsed", { seconds: secondsOf(args[names.elapsed] ?? 0), format: args[names.format] })
     : prepareValue("clock", { rule: names, args, instant: request.instant, valid: Boolean(date) });
   const language = locale?.replaceAll("_", "-") ?? "en-US";
-  const pattern = plan.format != null;
+  const { format } = plan;
+  const pattern = format != null;
   const text = date && !plan.reason
-    ? pattern ? formatted(plan.format, date, language)
+    ? pattern ? formatted(format, date, language)
       : zonedWriter(language, { timeZone: "UTC", hour: "numeric", minute: "2-digit", hourCycle: plan.long ? "h23" : "h12" }).format(date)
     : plan.text;
   const reply = prepare("clockText", { name: node.type, text, reason: plan.reason, pattern, plain: !request.elapsed && !pattern });

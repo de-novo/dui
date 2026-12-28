@@ -262,7 +262,7 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
 // Evaluate only the formatters selected by the rule, in their declared
 // order. An unavailable part still fails before any partial merge.
 function appendParts(found: Data, display: Data, rule: Data, values: Data, time: Data, locale: string) {
-  const readers: Record<string, () => Data> = {
+  const readers: Record<string, () => Data | undefined> = {
     years: () => yearsOf(rule.years, values, yearWriter(values.words?.dates, locale)) ?? {},
     clock() {
       const { separator, ...numbers } = display.marks;
