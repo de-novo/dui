@@ -1,5 +1,7 @@
 //! Run real built scripts against the bundled Window and its host monitors.
 //! The expected orders follow DOM §4.3 and the HTML microtask checkpoint.
+#[path = "observer_order/realms.rs"]
+mod realms;
 #[path = "observer_order/slots.rs"]
 mod slots;
 mod support;

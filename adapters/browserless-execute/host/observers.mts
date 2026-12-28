@@ -23,6 +23,7 @@ type Realm = {
 };
 type Callback = MutationCallback & { objectReference: MutationCallback };
 const realms = new WeakMap<object, Realm>();
+const objectRealms = new WeakMap<object, Realm>();
 const monitor = Symbol();
 const Native = observerImpl.implementation;
 function step(operation: number, a = 0, b = 0, present = 0, flags = 0) {
@@ -42,11 +43,31 @@ export function bindObserverRealm(page: Page) {
   };
   realms.set(page, realm);
   realms.set(page.Function.prototype, realm);
+  objectRealms.set(page.Object.prototype, realm);
 }
 
 function realmFor(callback: MutationCallback, fallback: Realm) {
-  // Never inspect a user proxy's prototype. An ordinary callback may
-  // originate in a different Window from the observer and its target.
+  // A proxy may run a descriptor trap even when hidden behind another
+  // proxy. Neither inspect it nor assume its target created the callback.
+  if (types.isProxy(callback)) return fallback;
+
+  // GetPrototypeFromConstructor falls back to the constructor's intrinsic
+  // Object.prototype when the new target supplies a non-object prototype.
+  // Only Object runs. The callback (including a bound constructor) is
+  // never called, and its mutable prototype chain need not be consulted.
+  // https://tc39.es/ecma262/#sec-getprototypefromconstructor
+  const slot = Object.getOwnPropertyDescriptor(callback, "prototype");
+  if (!slot || slot.configurable || slot.writable) {
+    try {
+      const target = new Proxy(callback, { get: () => null });
+      const object = Reflect.construct(Object, [], target);
+      const realm = objectRealms.get(Object.getPrototypeOf(object));
+      if (realm) return realm;
+    } catch {
+      // Arrows and methods cannot be used as new targets.
+    }
+  }
+
   let proto: object | null = callback;
   while (proto && !types.isProxy(proto)) {
     const realm = realms.get(proto);
