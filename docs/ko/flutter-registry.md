@@ -2,6 +2,8 @@
 
 # Flutter SDK와 DUI 등록표의 양방향 대조
 
+[생성자 대조 후 남은 값 추적](flutter-origins.md)
+
 [표 사용법](flutter-registry-fields.md) · [읽기와 쓰기](flutter-registry-access.md) · [필드 경로](flutter-registry-storage.md) · [타입 변경](flutter-registry-values.md) · [모델 쓰기](flutter-registry-writes.md) · [대조 절차](flutter-registry-cases.md)
 
 [dui `7571ef08d`](https://github.com/de-novo/dui/tree/7571ef08d0a305d44562ff317fcf12df502fea2f) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`

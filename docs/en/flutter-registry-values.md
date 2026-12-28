@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-registry-values.md) | [한국어](../k
 
 # Flutter input types at the receiver
 
+[Trace all spelling-only pairs](flutter-origin-spelling.md) · [Evidence](flutter-origin-fields.md)
+
 [Registered inputs](flutter-registry.md) · [Table guide](flutter-registry-fields.md) · [Read and write](flutter-registry-access.md) · [Field paths](flutter-registry-storage.md) · [Model writes](flutter-registry-writes.md) · [Comparison plan](flutter-registry-cases.md)
 
 [dui `7571ef08d`](https://github.com/de-novo/dui/tree/7571ef08d0a305d44562ff317fcf12df502fea2f) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`

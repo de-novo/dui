@@ -2,6 +2,8 @@
 
 # Flutter 输入类型和接收值的比较
 
+[追踪全部仅同名对](flutter-origin-spelling.md) · [证据](flutter-origin-fields.md)
+
 [登记输入](flutter-registry.md) · [数据表说明](flutter-registry-fields.md) · [读写](flutter-registry-access.md) · [字段路径](flutter-registry-storage.md) · [模型写入](flutter-registry-writes.md) · [对照步骤](flutter-registry-cases.md)
 
 [dui `7571ef08d`](https://github.com/de-novo/dui/tree/7571ef08d0a305d44562ff317fcf12df502fea2f) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`

@@ -2,6 +2,8 @@
 
 # Flutter 입력 타입과 수신 값 비교
 
+[이름만 일치한 모든 쌍 추적](flutter-origin-spelling.md) · [근거](flutter-origin-fields.md)
+
 [등록 입력](flutter-registry.md) · [표 사용법](flutter-registry-fields.md) · [읽기와 쓰기](flutter-registry-access.md) · [필드 경로](flutter-registry-storage.md) · [모델 쓰기](flutter-registry-writes.md) · [대조 절차](flutter-registry-cases.md)
 
 [dui `7571ef08d`](https://github.com/de-novo/dui/tree/7571ef08d0a305d44562ff317fcf12df502fea2f) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`
