@@ -90,7 +90,7 @@ jq '.replays[] | [.id, .forkedAt, .trace.replay.steps[-1].targetId, .trace.pages
 
 `--explore` 将版本 1 的图写入 `--out`。每条路径如有回放记录，会将核验结果保存在 `trace.replay` 中。`trace.pages` 从初始观测开始，每个已派发的操作增加一次观测。配置 ID 由回放路径和访问序号组成。步骤及页面引用均相对于该轨迹。相同标记不会导致访问合并。源码槽位和各分支保留为候选项，并附有指向原始模型的指针。每个配置的 `regions` 同时记录观测到的控件状态和焦点。例如，已启用的文本框可以是可编辑或只读的。如果已记录的控件均未获得焦点，焦点路径保持未知。图不会从 DOM 嵌套推断应用的守卫条件、效果、层次或并行性。
 
-- 探索按文档顺序记录最多 128 个具有唯一 ID 的原生控件，包括按钮、textarea 等文本输入控件、复选框、单选按钮和选择列表。跳过 hidden 或 inert 子树。不支持、ID 重复或超出限额的控件计入遗漏数。CSS 可见性、影子树、子框架仍未验证。
+- 探索按树顺序记录最多 128 个按钮、文本控件、复选框、单选按钮和选择列表，用字面 ID 或[树地址](#target-scope)标识。每次访问都保留遗漏及原因。
 - 依次尝试激活按钮或选择选项、聚焦或编辑文本框、聚焦其他控件。每组按文档顺序进行。自动编辑使用合成文本 `sample`，图中只记录样本引用。每条同级路径都在新工作线程中开始，必须复现此前的全部观测。第二次执行也必须一致。最后一组在有焦点的表单控件上尝试[键盘操作](#keyboard-replay)。
 - `--explore-depth` 默认为追加 4 步，最多 16 步。`--explore-runs` 默认为 12 次尝试，包括初始计划在内最多 64 次。每条路径共限 16 步，所有尝试连同前缀共限 256 个计划步骤，总时限 30 秒，保留的序列化轨迹限 8 MiB。工作线程原有的时间与内存限制仍生效。CLI 摘要分别报告耗时与工作线程测量值。
 - `gaps` 记录受阻步骤和尚未执行的后续步骤。`unvisited` 列出因策略或限制跳过的选择。`unresolved` 列出待处理的响应和省略的控件。`failed` 列出失败的尝试以及重复执行的不一致。搜索时间耗尽时，中断的尝试归入 `failed`，队列中的选择归入 `unvisited`。两者的原因均为 `time-limit`。报告不包含原始请求 URL 或响应正文。仅在观测到时记录 `httpStatus`。记录索引仅在当次执行中有效。
@@ -111,7 +111,7 @@ CLI 重新执行构建，核对模型和输入摘要、选定路径读取的文�
 
 ## 8. 回放案例和证据
 
-[案例文件](../../fixtures/state-replay/cases.json)从[示例](../../fixtures/state-replay/inputs.json)中选取操作索引。[Rust 矩阵](../../rules/support-matrix.v1.json)的 `replayCases` 按 `web.catalog.<id>.<width>x<height>` 编排，包含夹具摘要、参考修订版和[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration.rs)。运行 `npm run support:matrix -- --check` 和 §6 的测试。15 个案例在 390×844 和 1440×920 下共有 30 项预期结果。它们都不能证明 Web 已通过认证。
+[案例文件](../../fixtures/state-replay/cases.json)从[示例](../../fixtures/state-replay/inputs.json)中选取操作索引。[Rust 矩阵](../../rules/support-matrix.v1.json)的 `replayCases` 按 `web.catalog.<id>.<width>x<height>` 编排，包含夹具摘要、参考修订版和[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration.rs)。运行 `npm run support:matrix -- --check` 和 §6 的测试。16 个案例在 390×844 和 1440×920 下共有 32 项预期结果。它们都不能证明 Web 已通过认证。
 
 | ID | 会话 | 预期输出 |
 | --- | --- | --- |
@@ -130,6 +130,7 @@ CLI 重新执行构建，核对模型和输入摘要、选定路径读取的文�
 | `refresh` | guest | `r1` → `Details` → `Blue` |
 | `choices` | guest | `accept express plus green` |
 | `keyboard` | guest | `invalid shortcut go cancelled send` |
+| `targets` | guest | `first right shadow slot frame` |
 
 [构建后的样式表](../../fixtures/state-replay/catalog.built.css)涵盖不对称圆角、继承文本、裁剪和禁用控件。`caret-animation: manual` 保留在 `unmodeledStyle` 中。[样式矩阵](support-matrix.md)单独统计样式证据。根字号、按钮文本度量、受信任输入、完整交互覆盖和其他平台仍未验证。
 
@@ -233,3 +234,30 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 对获得焦点的表单控件，探索会列出 Tab 和 Shift+Tab 并在适用时尝试激活。快捷键需写入计划。按键为合成输入。受信任的输入、输入法组合、超出文档的焦点移动和原生图片提交仍待验证。用 `input` 填入样本。参见[证据字段](source-model.md#action-replay)。
 
 [CLI 回归测试](../../crates/dui/tests/browserless_expand_cli/exploration/keyboard.rs)在两种尺寸下检查[事件顺序](../../fixtures/state-replay/keyboard-expected.json)、焦点、可用操作和恢复的表单。运行 `cargo test --locked -p dui --bin dui chromium::replay_reference::native_keyboard -- --ignored --nocapture` 进行独立浏览器检查。
+
+<a id="target-scope"></a>
+
+## 13. 跨 DOM 树的目标
+
+完成 §6 后，构建[目标示例](../../fixtures/state-replay/targets.ts)并运行 [5 个命令](../../fixtures/state-replay/targets.json)。
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/targets.html "$app/index.html"
+cp fixtures/state-replay/targets.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/targets.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/targets.json \
+  --explore --explore-runs 1 --out "$run/targets-graph.json"
+jq '.replays[0].trace.pages[0] | {controls,omissions}' "$run/targets-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/targets.json \
+  --replay "$run/targets-graph.json" --replay-id r0 --out "$run/targets-model.json"
+```
+
+首个按钮会替换自己。地址从 `@1.2.1.1~1` 变为 `@1.2.1.1~2`。再次使用旧地址会返回 `missing`。计划选择两个 `clone` 按钮中的第二个，依次激活开放影子根内的按钮、分配给插槽的子元素和可访问子文档中的按钮，得到 `first right shadow slot frame`。文档监听器看到的影子按钮目标为 `panel`，浅层子元素目标为 `slotted`。
+
+每次访问区分 `access.focus` 和 `access.pointer`。坐标检查使用测量框经视口和矩形溢出裁剪后的中心。兄弟元素覆盖该点时，控件仍可能获得焦点。`off` 按钮在 390×844 视口外，在 1440×920 视口内。未知的框、不支持的堆叠顺序或未测量的子树都保留为明确的缺口。`click` 请求 DOM 激活，独立于指针命中。
+
+遍历上限为 4096 个元素、48 个地址段和 128 个控件。`omissions` 区分隐藏、惰性和未分配的内容、不可访问的框架、封闭根、不支持的控件、含糊的地址和超限。每个边界计一次，不枚举其内部。参见 [CLI 回归测试](../../crates/dui/tests/browserless_expand_cli/exploration/targets.rs)和[原生观察](../../fixtures/state-replay/targets-expected.json)。运行 `cargo test --locked -p dui --bin dui chromium::replay_reference::targets::native_targets -- --ignored --nocapture` 进行独立浏览器检查。移动焦点可能滚动裁剪祖先，因此先测命中。

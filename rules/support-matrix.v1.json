@@ -84437,7 +84437,7 @@
   "replayCases": {
     "command": "cargo test --locked -p dui --test browserless_expand_cli exploration::",
     "fixture": "fixtures/state-replay",
-    "fixtureSha256": "38d82e403be43c983b576669659e8638e3d679e17441984db1d962c31ba17e92",
+    "fixtureSha256": "3bb91a6dd0275d38751eef28c23166c6a63cc1153614dd0d451efa23c22766dc",
     "platform": "web",
     "rows": [
       {
@@ -84931,6 +84931,42 @@
         "session": "guest",
         "status": "unverified",
         "test": "crates/dui/tests/browserless_expand_cli/exploration/keyboard.rs",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "click @1.2.1.1~1",
+          "click @1.2.1.3~1",
+          "click @1.2.1.4.s.1~1",
+          "click slotted",
+          "click @1.2.1.5.f.1.2.1~1"
+        ],
+        "caseId": "web.catalog.targets.390x844",
+        "expectedText": "first right shadow slot frame",
+        "session": "guest",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/targets.rs",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "click @1.2.1.1~1",
+          "click @1.2.1.3~1",
+          "click @1.2.1.4.s.1~1",
+          "click slotted",
+          "click @1.2.1.5.f.1.2.1~1"
+        ],
+        "caseId": "web.catalog.targets.1440x920",
+        "expectedText": "first right shadow slot frame",
+        "session": "guest",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/targets.rs",
         "viewport": [
           1440,
           920

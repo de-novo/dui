@@ -6,8 +6,11 @@ fn sample() -> Trace {
     let mut page = Facts {
         markup_sha256: "a".repeat(64),
         time_ms: 12,
+        omissions: vec![],
         omitted_controls: 0,
         controls: vec![Control {
+            scoped: false,
+            access: None,
             form_member: false,
             selection: None,
             target_id: "note".into(),
@@ -26,7 +29,9 @@ fn sample() -> Trace {
     let first = page.clone();
     page.requests.clear();
     let step = ReplayStep {
+        click_target: None,
         keyboard: None,
+        scoped: false,
         stroke: None,
         selection: None,
         option_id: None,
@@ -59,6 +64,8 @@ fn simultaneous_selections_reference_the_same_observation() {
     step.outcome = ActionOutcome::Changed;
     step.effects.as_mut().expect("dispatched").focus = true;
     trace.pages[1].controls.push(Control {
+        scoped: false,
+        access: None,
         form_member: false,
         selection: None,
         target_id: "submit".into(),
@@ -166,4 +173,36 @@ fn an_option_is_part_of_the_path_and_selection_must_match_the_visit() {
     );
     trace.pages[1] = trace.pages[0].clone();
     assert!(trace.validate().is_err());
+}
+
+#[test]
+fn reject_impossible_hit_evidence_and_a_dispatch_in_another_tree() {
+    let mut trace = sample();
+    let target = TargetAccess {
+        focus: Access::Eligible,
+        pointer: Access::Occluded,
+        slotted: true,
+        point: Some([17, 28]),
+    };
+    trace.pages[0].controls[0].access = Some(target.clone());
+    trace.validate().expect("focus through an overlay");
+    let mut missing_point = target.clone();
+    missing_point.point = None;
+    trace.pages[0].controls[0].access = Some(missing_point);
+    assert!(trace.validate().is_err());
+    trace.pages[0].controls[0].access = Some(target);
+    trace.pages[0].omissions = vec![OmittedTarget {
+        reason: Omission::Hidden,
+        count: 1,
+    }];
+    assert!(trace.validate().is_err());
+    trace.pages[0].omitted_controls = 1;
+    let action = &mut trace.replay.as_mut().expect("case").steps[0];
+    action.scoped = true;
+    action.target_id = "@1.2.s.2~1".into();
+    assert!(trace.validate().is_err());
+    trace.pages[0].controls[0].target_id = "@1.2.s.2~1".into();
+    assert!(trace.validate().is_err());
+    trace.pages[0].controls[0].scoped = true;
+    trace.validate().expect("exact scoped action");
 }
