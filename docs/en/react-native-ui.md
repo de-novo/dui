@@ -14,6 +14,7 @@ Start with a visible transition. [One button](react-native-entry.md#button) can 
 [Value choices, defaults and boundaries](react-native-values.md)
 [Compound inputs, callbacks and payloads](react-native-events.md)
 [Style processors, transforms and paint](react-native-processing.md)
+[Mobile views, system effects and all component cases](react-native-views.md)
 
 <a id="layers"></a>
 
