@@ -1437,7 +1437,7 @@ A kind that is drawn can still miss a detail, such as the exact outline of an ic
 
 ## Icons and content
 
-An icon name becomes the [`symbol`](source-model.md#icons-and-particles) of an element. The tables in [`rules/icons`](../../rules/icons) hold the names and code points of the published sources, each with its URL, SHA-256 and license. `node scripts/platforms/icon-tables.mjs DIR` builds them from the pinned sources, which it caches in `DIR`. With `--check` it only compares.
+An icon name becomes the [`symbol`](source-model.md#icons-and-particles) of an element. The tables in [`rules/icons`](../../rules/icons) hold the names and code points of the published sources, each with its URL, SHA-256 and license. Run `cargo run --locked -p dui-check -- icon-tables --check DIR` to compare all six tables. Omit `--check` to regenerate them. Both modes download missing pinned sources into `DIR` (default `target/icon-sources`). The [six missing moves](flutter-animated-icons.md) remain a known gap.
 
 | Table | Used for |
 | --- | --- |
