@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-packages.md) | [한국어](../ko/flutt
 
 # Flutter package and locale differences
 
+Follow a package switch from [paired declarations](flutter-package-deltas.md) and [unchanged consumers](flutter-package-consumers.md) to [compatibility transfer](flutter-compatibility.md), [contrast and button tables](flutter-expressive.md), [affected paths](flutter-package-effects.md) and [verification scenarios](flutter-package-scenarios.md).
+
 The [locale analysis](flutter-locales.md) expands this edition into a [class matrix](flutter-locale-index.md) and [message table](flutter-messages.md).
 
 [Flutter 3.50.4](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/pubspec.lock) still exports [Material](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/material.dart) and [Cupertino](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/cupertino.dart) with deprecation notices. The [migration guide](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui) describes separate packages. Start with the app's resolved import URI and lock, even when both libraries expose the same class name. Do not change imports during an audit.

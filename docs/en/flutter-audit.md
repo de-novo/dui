@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-audit.md) | [한국어](../ko/flutter-
 
 # Flutter mobile audit
 
+[Standalone package changes](flutter-package-deltas.md) · [Compatibility themes](flutter-compatibility.md) · [Expressive controls](flutter-expressive.md) · [Control effects](flutter-package-effects.md) · [Package cases](flutter-package-scenarios.md)
+
 [Locale resolution](flutter-locales.md), [message keys](flutter-messages.md), [format data](flutter-formats.md), [pickers](flutter-calendars.md) and [locale cases](flutter-locale-scenarios.md) connect language choice to text, layout, semantics and input.
 
 [Interaction trace](flutter-interaction.md) links mobile pointer, keyboard and focus decisions to [scenarios](flutter-interaction-scenarios.md).
