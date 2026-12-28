@@ -141,6 +141,8 @@ flowchart LR
 
 ## 5. Milestones 与版本
 
+[模块边界与版本](modules.md)
+
 一个 milestone = 一个版本。名称只用 `vX.Y.Z`。描述写 1~3 行目标，并链接文档中的目标章节。
 
 | 规则 | 说明 |

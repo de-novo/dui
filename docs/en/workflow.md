@@ -139,6 +139,8 @@ Other labels are not used, including GitHub's defaults such as `documentation`, 
 
 ## 5. Milestones and versions
 
+[Module boundaries and versions](modules.md)
+
 One milestone = one version. Names are `vX.Y.Z` only. The description gives the goal in 1–3 lines and links the goal section in the docs.
 
 | Rule | Detail |

@@ -4,6 +4,8 @@
 
 Start here. The goal is to reproduce a screen after a build or save, explain the state and inputs behind it, and identify any missing evidence. English governs decisions. GitHub tracks work. A milestone sets acceptance criteria. It does not certify shipped support.
 
+[Module boundaries and versions](modules.md)
+
 <a id="visual-priority"></a>
 
 ## Visual reproduction across platforms comes first

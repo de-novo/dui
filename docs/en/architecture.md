@@ -20,6 +20,8 @@ Adopt a dependency only when its maintainers provide reliable support and integr
 
 When proposing a dependency, document the boundary and cost, measure performance and check [clean-room provenance](../../CONTRIBUTING.md#2-clean-room-rule) and [direct and transitive licenses](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation). Preserve fixed inputs, isolation, network blocking, resource limits, browserless defaults and the single-binary goal without external Node. Verify behavior through the shipped CLI and independent browsers. [Full Web acceptance](roadmap.md#web-qualification) still applies. A library or demo cannot establish support. These examples grant no approval or license exception.
 
+[Module boundaries and versions](modules.md)
+
 <a id="engine-boundaries"></a>
 
 **Reusable engine boundaries** ([implementation order](roadmap.md#web-implementation-order), [#2180](https://github.com/de-novo/dui/issues/2180)). Today, `dui-core` owns pure decisions and versioned data, `dui-ports` defines the integration interfaces, `dui-css` resolves style and `dui-layout` computes geometry. The Web worker still uses Node and jsdom alongside Rust rules compiled to Wasm. The following contracts guide migration. Extract a tested Rust module when a real screen needs it. Create a crate only when an independent consumer or dependency boundary warrants one.

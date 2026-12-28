@@ -1,0 +1,46 @@
+# 모듈 경계와 버전
+
+[English](../en/modules.md) | [简体中文](../zh-CN/modules.md) | 한국어
+
+각 행은 하나의 책임을 나타내며 한 크레이트가 여러 역할을 맡을 수 있다. [의존성 규칙](architecture.md#engine-boundaries)과 `dui-ports`의 세 인터페이스(`TypeOracle`, `Host`, `Renderer`)를 유지한다. 독립 소비자나 의존성 경계가 필요할 때만 크레이트를 분리한다.
+
+| 모듈 | 구현 위치 | 책임과 검사 |
+|---|---|---|
+| 공통 모델 | `dui-core`, `dui-expand` | 사실을 검증하고 모델을 결정적으로 확장한다. 잘못된 참조를 거부한다. |
+| 소스 분석 | `dui-lang-html`, `dui-lang-typescript` | 후보와 위치를 추출한다. 타입이 없을 때를 검사하고 관측과 후보를 구분한다. |
+| 실행 런타임 | `dui-render-browserless`, `adapters/browserless-execute` | DOM, 이벤트, 큐를 관리한다. 실행 한도, 실패, 취소를 검사한다. |
+| 상태 머신 | `dui-core::state_machine`, `dui-app::explorer` | 코어가 전이를 구성하고 앱이 탐색을 조율한다. 같은 화면에서 갈라지는 이력을 재현한다. |
+| 스타일 엔진 | `dui-built-css`, `dui-css` | 빌드된 선언을 해석한다. 캐스케이드 결과와 미해결 값을 검사한다. |
+| 레이아웃 엔진 | `dui-layout`, `dui-layout-reads` | 배치와 글자 위치를 계산한다. 측정값을 처음부터 실행한 결과와 비교한다. |
+| 렌더러 | `adapters/render-gpui` | 재배치 없이 모델 좌표에 그린다. 픽셀을 비교하고 그릴 수 없는 항목을 기록한다. |
+| 플랫폼 어댑터 | `dui-native-map`, `dui-loopback`, `adapters/native-map` | 네이티브 입력을 변환하거나 로컬 응답을 얻는다. 출처와 호스트 제한을 확인한다. |
+| 뷰어 | `apps/desktop`, `adapters/render-gpui/src/viewer`, `crates/dui/src/viewer` | 선택과 리비전을 관리한다. 데스크톱과 WebAssembly에서 최신 화면을 각각 검증한다. |
+| 저장소 | `dui-storage` | 실행 결과와 캐시를 저장한다. 업그레이드와 과거 실행 다시 열기를 검사한다. |
+| CLI / MCP | `dui`, `dui-app` | CLI가 어댑터를 연결하고 앱이 실행 절차를 조율한다. 명령과 도구 출력을 검사한다. |
+| 검증 | `tools/check`, `tools/live-check` | 독립 근거와 대조한다. 의도한 불일치와 오래된 결과를 탐지하는지 검사한다. |
+
+## 버전 결정
+
+제품 버전은 `dui` 하나로 관리한다. 루트 워크스페이스와 데스크톱 패키지는 [Cargo.toml](../../Cargo.toml)을 따른다. [GPUI](../../adapters/render-gpui/Cargo.toml) 등 별도 빌드 구성, 픽스처, 내부 도구의 버전은 제품 출시를 뜻하지 않는다. 외부 소비자가 생기고 별도 출시 주기가 필요할 때만 독립 SemVer를 검토한다. 먼저 공개 API, 관리 주체, 호환성 검사를 문서화한다.
+
+[소스 모델](source-model.md) v1과 [탐색 그래프](state-machine.md) v1은 따로 관리한다. 호환되는 추가는 현 형식을 유지한다. 호환성이 깨지면 해당 형식의 버전을 올리고 기존 픽스처를 보존해 이전 리더, 마이그레이션 또는 명시적 거부를 검사한다. 제품 버전만 바뀌면 형식은 유지한다.
+
+[DB 마이그레이션](../../crates/dui-storage/src/migrations.rs)은 순서를 따르고 [MCP 프로토콜](../../crates/dui/src/mcp.rs)은 날짜를 쓴다. 도구 데이터 호환성은 별도로 추적한다. 뷰어 메시지, 저장 아카이브, 독립 소비자가 있는 어댑터 API의 호환성을 깨기 전에 생산자와 리더 버전을 문서화하고 식별자가 없으면 추가한 뒤 버전 간 조합을 검사한다. 내부 Rust 포트는 함께 변경한다.
+
+## 모듈별 근거
+
+PR 근거에 모듈, 플랫폼, 사례, 리비전, 명령, 결과, 공백, 다음 단계를 기록한다. 아래 단계는 그 범위에만 적용한다. 작업 상태는 보드, 생성된 판정은 매트릭스, 출시는 [출시 조건](roadmap.md#release-gate)을 따른다.
+
+- **Planned** — 사례 정의
+- **Experimental** — 시제품
+- **Implemented** — 실제 제품 경로와 회귀 검사
+- **Verified** — 독립 비교
+- **Stable** — 지원 리비전과 복구 사례에서 반복 검증.
+
+Rust 2024로 구현한다. Rust 밖에는 필수 호스트 연결부만 둔다. 기존 구현을 제거하기 전에 결과, 실패 동작, 자원 제한, 성능을 대조한다. 아래에서 해당하는 검사와 변경한 크레이트의 테스트를 실행한다.
+
+```sh
+npm run check:version
+npm run check:deps
+npm run support:matrix -- --check
+```
