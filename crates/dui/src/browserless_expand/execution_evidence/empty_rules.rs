@@ -4,7 +4,7 @@
 use crate::browserless_expand::runtime_stylesheets::ReadCascade;
 use dui_core::source_model::{self as sm, StyleEvidenceKind as Kind};
 use serde_json::Value;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn record(
     model: &mut sm::SourceModel,
@@ -53,7 +53,11 @@ pub(super) fn record(
 
 /// A different readable sheet cannot account for an original link or style block.
 fn accounts_for(evidence: &sm::ScreenStyleEvidence, sheets: &[Value]) -> bool {
-    let mut links = BTreeSet::new();
+    let mut links = BTreeMap::<&str, usize>::new();
+    let initial = sheets
+        .iter()
+        .filter(|sheet| sheet["initial"] == true)
+        .count() as u64;
     let mut ranges = BTreeSet::new();
     let mut has_style = false;
     for sheet in sheets {
@@ -61,12 +65,19 @@ fn accounts_for(evidence: &sm::ScreenStyleEvidence, sheets: &[Value]) -> bool {
             return false;
         }
         match (sheet["kind"].as_str(), sheet["initial"].as_bool()) {
+            (Some("link" | "style"), Some(true))
+                if sheet["initialOwnerCount"].as_u64() != Some(initial) =>
+            {
+                return false;
+            }
             (Some("link"), Some(true)) => {
-                for key in ["href", "resolvedHref"] {
-                    if let Some(url) = sheet[key].as_str().filter(|url| !url.is_empty()) {
-                        links.insert(url);
-                    }
+                let Some(href) = sheet["href"].as_str().filter(|href| !href.is_empty()) else {
+                    return false;
+                };
+                if sheet["initialHref"] != href {
+                    return false;
                 }
+                *links.entry(href).or_default() += 1;
             }
             (Some("style"), Some(true)) => {
                 has_style = true;
@@ -87,7 +98,13 @@ fn accounts_for(evidence: &sm::ScreenStyleEvidence, sheets: &[Value]) -> bool {
             .readable_stylesheets
             .iter()
             .all(|sheet| match sheet.href.as_deref() {
-                Some(href) => links.contains(href),
+                Some(href) => links.get_mut(href).is_some_and(|count| {
+                    if *count == 0 {
+                        return false;
+                    }
+                    *count -= 1;
+                    true
+                }),
                 None => sheet
                     .source_start
                     .zip(sheet.source_end)
@@ -219,7 +236,7 @@ mod tests {
         }
         let block = |start, end| {
             json!({
-                "kind":"style", "status":"readable", "initial":true,
+                "kind":"style", "status":"readable", "initial":true, "initialOwnerCount":2,
                 "sourceStartByte":start, "sourceEndByte":end, "cssText":""
             })
         };
@@ -298,11 +315,13 @@ mod tests {
             },
         ];
         let complete = json!({"stylesheets":[
-            {"kind":"link","initial":true,"status":"readable","href":"/app.css","cssText":""},
-            {"kind":"style","initial":true,"status":"readable","sourceStartByte":8,"sourceEndByte":20,"cssText":"/* empty */"}
+            {"kind":"link","initial":true,"initialOwnerCount":2,"status":"readable","href":"/app.css","initialHref":"/app.css","cssText":""},
+            {"kind":"style","initial":true,"initialOwnerCount":2,"status":"readable","sourceStartByte":8,"sourceEndByte":20,"cssText":"/* empty */"}
         ]});
         for (index, key, other) in [
             (0, "href", json!("/other.css")),
+            (0, "initialHref", json!("/old.css")),
+            (0, "initialOwnerCount", json!(3)),
             (0, "initial", json!(false)),
             (1, "sourceStartByte", json!(7)),
             (1, "sourceEndByte", json!(21)),

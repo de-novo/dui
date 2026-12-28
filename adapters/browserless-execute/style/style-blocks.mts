@@ -8,6 +8,25 @@ import DocumentImpl from "jsdom/lib/jsdom/living/nodes/Document-impl.js";
 // @ts-expect-error jsdom has no types of its internal modules.
 import StyleElementImpl from "jsdom/lib/jsdom/living/nodes/HTMLStyleElement-impl.js";
 
+type SheetOwner = Element & { sheet?: CSSStyleSheet | null; disabled?: boolean };
+
+/** Capture the original DOM handles while aliases and duplicate links are still distinct. */
+export function initialSheetOwners(nodes: SheetOwner[]) {
+  return new WeakMap(
+    nodes.map(
+      (node) =>
+        [
+          node,
+          {
+            disabled: Boolean(node.sheet?.disabled ?? node.disabled),
+            initialHref: node.localName === "link" ? node.getAttribute("href") : undefined,
+            initialOwnerCount: nodes.length,
+          },
+        ] as const,
+    ),
+  );
+}
+
 /** Ask the DOM parser for source locations only when a style element is possible. */
 export function trackStyleLocations(html: string) {
   return /<style/i.test(html);

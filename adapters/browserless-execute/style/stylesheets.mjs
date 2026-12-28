@@ -5,15 +5,14 @@ import { html, readArtifact } from '../host/artifacts.mjs';
 import { isElement } from '../host/node-type.mts';
 import { baseUrl } from '../host/options.mjs';
 import { dom, window } from '../host/sandbox.mjs';
-import { styleSourceRanges } from './style-blocks.mts';
+import { initialSheetOwners, styleSourceRanges } from './style-blocks.mts';
 import {
   remoteResourceEntry, resolveLocal, resourceEntry, stylesheetResponseDecision,
 } from '../network/served-resources.mjs';
 import { cssomModifiedSheets, ruleText } from './cssom-writes.mjs';
 
-const initialStylesheetOwners = new WeakMap(
-  [...window.document.querySelectorAll('style, link')].filter(stylesheetOwner)
-    .map((node) => [node, Boolean(node.sheet?.disabled ?? node.disabled)]),
+const initialStylesheetOwners = initialSheetOwners(
+  [...window.document.querySelectorAll('style, link')].filter(stylesheetOwner),
 );
 
 export function stylesheetOwner(node) {
@@ -174,11 +173,12 @@ export function collectStylesheets() {
     const sheet = node.sheet ?? [...window.document.styleSheets].find((candidate) => candidate.ownerNode === node) ?? null;
     const evidence = kind === 'link' ? linkedStylesheetEvidence(node, sheet) : styleElementEvidence(node, sheet);
     const initialEvidence = initialStyleEvidence.get(node);
-    const initial = initialStylesheetOwners.has(node);
+    const original = initialStylesheetOwners.get(node);
+    const initial = original !== undefined;
     const disabled = Boolean(sheet?.disabled ?? node.disabled);
     const runtimeModified = Boolean(initial && (
       cssomModifiedSheets.has(sheet)
-      || initialStylesheetOwners.get(node) !== disabled
+      || original.disabled !== disabled
       || (kind === 'style' && initialEvidence && initialEvidence.cssText !== evidence.cssText)
     ));
     out.push({
@@ -190,6 +190,8 @@ export function collectStylesheets() {
       media: stylesheetMedia(sheet, node),
       disabled,
       initial,
+      initialHref: original?.initialHref,
+      initialOwnerCount: original?.initialOwnerCount,
       runtimeModified,
       initialCssText: initialEvidence?.cssText,
       initialText: initialEvidence?.textContent,

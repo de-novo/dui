@@ -24,6 +24,10 @@ fn declaration<'a>(node: &'a Value, name: &str) -> &'a Value {
 }
 
 fn check_page(head: &str, css: Option<&str>, expected: &str, empty: bool) {
+    check_update(head, css, "", expected, empty);
+}
+
+fn check_update(head: &str, css: Option<&str>, update: &str, expected: &str, empty: bool) {
     let site = tempfile::tempdir().expect("site");
     let root = site.path();
     let dist = root.join("dist");
@@ -43,14 +47,17 @@ fn check_page(head: &str, css: Option<&str>, expected: &str, empty: bool) {
     }
     fs::write(
         dist.join("main.js"),
-        r#"
+        format!(
+            r#"
+{update}
 const main = document.querySelector('main');
 const box = document.createElement('div');
 box.style.width = '160px';
 box.style.height = '24px';
 main.appendChild(box);
 main.setAttribute('data-size', String(box.getBoundingClientRect().width));
-"#,
+"#
+        ),
     )
     .expect("built client");
 
@@ -152,6 +159,41 @@ fn source_ranges_come_from_the_style_owner_before_dom_normalization() {
     ] {
         check_page(head, None, "160", true);
     }
+}
+
+#[test]
+fn one_link_cannot_stand_in_for_another_link_to_the_same_file() {
+    for second in ["/app.css?v=2", "/app.css?v=1", "./app.css?v=1"] {
+        let head = format!(
+            r#"<link rel="stylesheet" href="/app.css?v=1"><link id="second" rel="stylesheet" href="{second}">"#
+        );
+        check_page(&head, Some(""), "160", true);
+        check_update(
+            &head,
+            Some(""),
+            "document.getElementById('second').remove();",
+            "NaN",
+            false,
+        );
+    }
+}
+
+#[test]
+fn changing_the_owner_or_dropping_an_empty_block_leaves_a_gap() {
+    check_update(
+        r#"<link rel="stylesheet" href="/app.css?v=1"><link rel="stylesheet" href="/app.css?v=2">"#,
+        Some(""),
+        "const [a,b] = document.querySelectorAll('link'); [a.href,b.href] = [b.href,a.href];",
+        "NaN",
+        false,
+    );
+    check_update(
+        "<style></style><style>/* empty */</style>",
+        None,
+        "document.querySelector('style').remove();",
+        "NaN",
+        false,
+    );
 }
 
 #[test]

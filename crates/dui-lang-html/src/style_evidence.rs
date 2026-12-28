@@ -32,25 +32,6 @@ pub(super) fn document_files(dom: &Dom) -> Vec<String> {
     out
 }
 
-fn push_readable_stylesheet(
-    readable: &mut Vec<m::ReadableStylesheet>,
-    sheet: m::ReadableStylesheet,
-) {
-    if !readable
-        .iter()
-        .any(|existing| match (&existing.file, &sheet.file) {
-            (Some(left), Some(right)) => {
-                left == right
-                    && existing.source_start == sheet.source_start
-                    && existing.source_end == sheet.source_end
-            }
-            _ => existing.href == sheet.href && existing.cascade_file == sheet.cascade_file,
-        })
-    {
-        readable.push(sheet);
-    }
-}
-
 /// Linked files share an import key. Each inline block has its own byte range
 /// in the document, and can introduce a separate import closure.
 type SheetKey = (String, Option<u32>, Option<u32>);
@@ -58,7 +39,7 @@ type SheetKey = (String, Option<u32>, Option<u32>);
 struct StylesheetImportEvidence<'a> {
     site_root: &'a Path,
     site_prefix: &'a str,
-    seen: &'a mut BTreeSet<SheetKey>,
+    seen: &'a mut BTreeMap<SheetKey, bool>,
     observed: &'a mut BTreeSet<m::StyleEvidenceKind>,
     unreadable: &'a mut Vec<m::UnreadableStylesheet>,
     readable: &'a mut Vec<m::ReadableStylesheet>,
@@ -73,6 +54,19 @@ impl StylesheetImportEvidence<'_> {
         src: &str,
         depth: usize,
     ) {
+        let key = (
+            project_path.to_owned(),
+            sheet.source_start,
+            sheet.source_end,
+        );
+        if let Some(readable) = self.seen.get(&key) {
+            // A file needs only one import walk. Each link in the document
+            // still owns a sheet, even if another link used the same URL.
+            if depth == 0 && *readable {
+                self.readable.push(sheet);
+            }
+            return;
+        }
         if depth > 8 || self.seen.len() >= 32 {
             self.unreadable.push(m::UnreadableStylesheet {
                 href: project_path.to_owned(),
@@ -80,13 +74,8 @@ impl StylesheetImportEvidence<'_> {
             });
             return;
         }
-        if !self.seen.insert((
-            project_path.to_owned(),
-            sheet.source_start,
-            sheet.source_end,
-        )) {
-            return;
-        }
+        // Unreadable inputs spend the same bounded scan slot as readable ones.
+        let readable = self.seen.entry(key).or_insert(false);
         let file = match dui_css::StylesheetFile::parse(project_path.to_owned(), src.to_owned()) {
             Ok(file) => file,
             Err(_) => {
@@ -97,7 +86,8 @@ impl StylesheetImportEvidence<'_> {
                 return;
             }
         };
-        push_readable_stylesheet(self.readable, sheet);
+        *readable = true;
+        self.readable.push(sheet);
         for import in dui_css::fonts::scan_fonts(&file).imports {
             self.observed.insert(m::StyleEvidenceKind::StylesheetImport);
             let url = import.url;
@@ -166,7 +156,7 @@ struct DocumentEvidence<'a> {
     dom: &'a Dom,
     remotes: &'a BTreeMap<String, RemoteCssState>,
     diagnostics: &'a mut Vec<m::Diagnostic>,
-    seen_imports: BTreeSet<SheetKey>,
+    seen_imports: BTreeMap<SheetKey, bool>,
     observed: BTreeSet<m::StyleEvidenceKind>,
     unreadable: Vec<m::UnreadableStylesheet>,
     readable: Vec<m::ReadableStylesheet>,
@@ -233,16 +223,13 @@ impl DocumentEvidence<'_> {
         if remote.readable
             && let Some(path) = &remote.cascade_path
         {
-            push_readable_stylesheet(
-                &mut self.readable,
-                m::ReadableStylesheet {
-                    href: Some(href.to_owned()),
-                    file: Some(path.clone()),
-                    cascade_file: Some(path.clone()),
-                    source_start: None,
-                    source_end: None,
-                },
-            );
+            self.readable.push(m::ReadableStylesheet {
+                href: Some(href.to_owned()),
+                file: Some(path.clone()),
+                cascade_file: Some(path.clone()),
+                source_start: None,
+                source_end: None,
+            });
         }
         if let Some(reason) = &remote.unknown_reason {
             self.unreadable(href, reason.clone());
@@ -347,7 +334,7 @@ pub(super) fn document_style_evidence(
         dom,
         remotes,
         diagnostics,
-        seen_imports: BTreeSet::new(),
+        seen_imports: BTreeMap::new(),
         observed: BTreeSet::new(),
         unreadable: Vec::new(),
         readable: Vec::new(),
