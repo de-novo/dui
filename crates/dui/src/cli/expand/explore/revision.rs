@@ -1,6 +1,12 @@
 //! Bind all paths to the same archive and the union of files consumed by workers.
-//! Even an asset first needed by a later action must predate this search.
-use crate::browserless_expand::build_evidence::{self, Hashes};
+//! Disk inputs must predate the search. The local server's answers are
+//! checked across workers and requested once more before publication.
+use super::PrepareModelRequest;
+use crate::{
+    browserless_expand::build_evidence::{self, Hashes},
+    served_inputs::{ServedInput, ServedInputs, digest},
+    served_page::server_at,
+};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
@@ -9,6 +15,7 @@ use std::{
     time::SystemTime,
 };
 use tempfile::NamedTempFile;
+use url::{Position, Url};
 
 const STALE: &str = "exploration-stale: the model, build or inputs changed during replay";
 
@@ -17,9 +24,66 @@ pub(super) struct Revision {
     snapshot: PathBuf,
     project: PathBuf,
     files: Hashes,
+    server: Option<Server>,
+}
+
+/// The server writes into a new private directory on every invocation. Its
+/// identity is the requested document and the bytes at each (URL, destination).
+struct Server {
+    document: Url,
+    directory: PathBuf,
+    answers: ServedInputs,
+    timeout_ms: Option<u64>,
+}
+
+impl Server {
+    /// Never take a URL from a saved graph. Only verify resources observed
+    /// by this invocation, against the origin the developer selected.
+    fn verify(&self) -> Result<(), &'static str> {
+        let server = server_at(&self.document).ok_or(STALE)?;
+        let limits = super::server_limits(self.timeout_ms);
+        for (input, expected) in &self.answers {
+            let url = Url::parse(&input.url).map_err(|_| STALE)?;
+            let target = &url[Position::BeforePath..Position::AfterQuery];
+            let answer =
+                crate::loopback::get_with_limits(server, target, &input.destination, Some(limits))
+                    .map_err(|_| STALE)?;
+            if expected.as_deref() != Some(&digest(&answer.body)) {
+                return Err(STALE);
+            }
+        }
+        Ok(())
+    }
 }
 
 impl Revision {
+    pub(super) fn open(request: &PrepareModelRequest<'_>) -> Result<Self, &'static str> {
+        let mut revision = Self::new(request.model_path, request.model_sha256.ok_or(STALE)?)?;
+        if request.options.served {
+            let options = request.options;
+            let document =
+                Url::parse(options.base_url.as_deref().ok_or(STALE)?).map_err(|_| STALE)?;
+            let directory = options
+                .artifact_root
+                .as_ref()
+                .ok_or(STALE)?
+                .canonicalize()
+                .map_err(|_| STALE)?;
+            let html = fs::read(options.html.as_ref().ok_or(STALE)?).map_err(|_| STALE)?;
+            let input = ServedInput {
+                url: document.to_string(),
+                destination: "document".into(),
+            };
+            revision.server = Some(Server {
+                document,
+                directory,
+                timeout_ms: options.timeout_ms,
+                answers: ServedInputs::from([(input, Some(digest(&html)))]),
+            });
+        }
+        Ok(revision)
+    }
+
     pub(super) fn new(model: &Path, sha: &str) -> Result<Self, &'static str> {
         let started = SystemTime::now();
         let snapshot = model
@@ -42,6 +106,7 @@ impl Revision {
             snapshot,
             project,
             files,
+            server: None,
         };
         revision.verify()?;
         Ok(revision)
@@ -58,8 +123,29 @@ impl Revision {
         Ok(())
     }
 
-    pub(super) fn include(&mut self, deps: Hashes) -> Result<String, &'static str> {
-        let consumed = self.digest(&deps);
+    pub(super) fn include(
+        &mut self,
+        deps: Hashes,
+        answers: ServedInputs,
+    ) -> Result<String, &'static str> {
+        if let Some(server) = &mut self.server {
+            if answers.is_empty() {
+                return Err("exploration-stale: missing evidence for the served page");
+            }
+            for (input, answer) in &answers {
+                let url = Url::parse(&input.url).map_err(|_| STALE)?;
+                if url.origin() != server.document.origin()
+                    || answer.is_none()
+                    || server
+                        .answers
+                        .insert(input.clone(), answer.clone())
+                        .is_some_and(|old| old != *answer)
+                {
+                    return Err(STALE);
+                }
+            }
+        }
+        let consumed = self.digest(&deps, Some(&answers));
         for (name, digest) in deps {
             if let Some(previous) = self.files.get(&name) {
                 if *previous != digest {
@@ -70,7 +156,14 @@ impl Revision {
             let modified = fs::metadata(&name)
                 .and_then(|m| m.modified())
                 .map_err(|_| STALE)?;
-            if modified > self.started {
+            // Served bytes are materialized during execution. Their worker
+            // digest and the final request to the server prove freshness.
+            if modified > self.started
+                && !self
+                    .server
+                    .as_ref()
+                    .is_some_and(|s| Path::new(&name).starts_with(&s.directory))
+            {
                 return Err(STALE);
             }
             self.files.insert(name, digest);
@@ -87,19 +180,22 @@ impl Revision {
 
     /// Archive creation times and absolute working directories are not build inputs.
     pub(super) fn id(&self) -> String {
-        self.digest(&self.files)
+        self.digest(&self.files, self.server.as_ref().map(|s| &s.answers))
     }
 
-    fn digest(&self, files: &Hashes) -> String {
+    fn digest(&self, files: &Hashes, served: Option<&ServedInputs>) -> String {
         let mut members = Vec::new();
         for (file, digest) in files {
             let path = Path::new(file);
             if path == self.snapshot {
                 continue;
             }
-            let name = path
-                .strip_prefix(&self.project)
-                .unwrap_or_else(|_| path.file_name().map(Path::new).unwrap_or(path));
+            let name = self
+                .server
+                .as_ref()
+                .and_then(|server| path.strip_prefix(&server.directory).ok())
+                .or_else(|| path.strip_prefix(&self.project).ok())
+                .unwrap_or_else(|| path.file_name().map(Path::new).unwrap_or(path));
             members.push((name, digest));
         }
         members.sort_unstable();
@@ -108,6 +204,19 @@ impl Revision {
             hash.update(name.as_os_str().as_encoded_bytes());
             hash.update([0]);
             hash.update(digest.as_bytes());
+        }
+        if let Some(answers) = served.filter(|map| !map.is_empty()) {
+            hash.update(b"\0served\0");
+            for (input, answer) in answers {
+                for field in [
+                    &input.url,
+                    &input.destination,
+                    answer.as_deref().unwrap_or_default(),
+                ] {
+                    hash.update((field.len() as u64).to_be_bytes());
+                    hash.update(field.as_bytes());
+                }
+            }
         }
         format!("{:x}", hash.finalize())
     }
@@ -138,6 +247,9 @@ impl Revision {
             let mut writer = BufWriter::with_capacity(128 * 1024, temporary.as_file_mut());
             serde_json::to_writer_pretty(&mut writer, document).map_err(|_| io)?;
             writer.flush().map_err(|_| io)?;
+        }
+        if let Some(server) = &self.server {
+            server.verify()?;
         }
         if !check_inputs() {
             return Err(STALE);
@@ -170,10 +282,13 @@ mod tests {
         let mut guard =
             Revision::new(&model, &format!("{:x}", Sha256::digest(b"{}"))).expect("revision");
         guard
-            .include(Hashes::from([(
-                client.to_str().expect("path").into(),
-                format!("{:x}", Sha256::digest(b"before")),
-            )]))
+            .include(
+                Hashes::from([(
+                    client.to_str().expect("path").into(),
+                    format!("{:x}", Sha256::digest(b"before")),
+                )]),
+                ServedInputs::new(),
+            )
             .expect("include build");
         assert_eq!(
             guard.publish(&output, &json!({}), &model, || false),

@@ -143,7 +143,6 @@ impl<'a> ExpandArguments<'a> {
         if (self.explore || self.replay.is_some())
             && (!self.execute.enabled
                 || self.out.is_none()
-                || self.server.is_some()
                 || self.follow
                 || self.frame.is_set()
                 || self.cascade_report.is_some()
@@ -157,7 +156,21 @@ impl<'a> ExpandArguments<'a> {
         {
             return Err(failure(
                 2,
-                "--explore and --replay require a local build with --execute, --width, --height and --out, without time selection, other reports or fallback options",
+                "--explore and --replay require --execute, --width, --height and --out, without --follow, time selection, other reports or fallback options",
+            ));
+        }
+        if (self.explore || self.replay.is_some())
+            && self.server.is_some()
+            && (self.execute.html.is_some()
+                || self.execute.artifact_root.is_some()
+                || self.execute.asset_prefix.is_some()
+                || self.execute.base_url.is_some()
+                || self.execute.bootstrap_js.is_some()
+                || self.execute.module.is_some())
+        {
+            return Err(failure(
+                2,
+                "a served replay takes its entry and assets from --server only",
             ));
         }
         if self.omit_static_fallback

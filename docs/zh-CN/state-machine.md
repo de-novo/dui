@@ -78,7 +78,7 @@ jq '.replays[] | [.id, .forkedAt, .trace.replay.steps[-1].targetId, .trace.pages
 
 `--explore` 将版本 1 的图写入 `--out`。每条路径如有回放记录，会将核验结果保存在 `trace.replay` 中。`trace.pages` 从初始观测开始，每个已派发的操作增加一次观测。配置 ID 由回放路径和访问序号组成。步骤及页面引用均相对于该轨迹。相同标记不会导致访问合并。源码槽位和各分支保留为候选项，并附有指向原始模型的指针。每个配置的 `regions` 同时记录观测到的控件状态和焦点。例如，已启用的文本框可以是可编辑或只读的。如果已记录的控件均未获得焦点，焦点路径保持未知。图不会从 DOM 嵌套推断应用的守卫条件、效果、层次或并行性。
 
-- 探索按文档顺序记录最多 128 个具有唯一 ID 的原生控件，包括按钮及 textarea 等文本输入控件。跳过 hidden 或 inert 子树。不支持、ID 重复或超出限额的控件计入遗漏数。CSS 可见性、影子树、子框架及运行中服务器的探索仍未验证。
+- 探索按文档顺序记录最多 128 个具有唯一 ID 的原生控件，包括按钮及 textarea 等文本输入控件。跳过 hidden 或 inert 子树。不支持、ID 重复或超出限额的控件计入遗漏数。CSS 可见性、影子树、子框架仍未验证。
 - 依次尝试激活按钮、聚焦或编辑文本框、聚焦按钮。每组按文档顺序进行。自动编辑使用合成文本 `sample`，图中只记录样本引用。每条同级路径都在新工作线程中开始，必须复现此前的全部观测。第二次执行也必须一致。
 - `--explore-depth` 默认为追加 4 步，最多 16 步。`--explore-runs` 默认为 12 次尝试，包括初始计划在内最多 64 次。每条路径共限 16 步，所有尝试连同前缀共限 256 个计划步骤，总时限 30 秒，保留的序列化轨迹限 8 MiB。工作线程原有的时间与内存限制仍生效。CLI 摘要分别报告耗时与工作线程测量值。
 - `gaps` 记录受阻步骤和尚未执行的后续步骤。`unvisited` 列出因策略或限制跳过的选择。`unresolved` 列出待处理的响应和省略的控件。`failed` 列出失败的尝试以及重复执行的不一致。搜索时间耗尽时，中断的尝试归入 `failed`，队列中的选择归入 `unvisited`。两者的原因均为 `time-limit`。报告不包含原始请求 URL 或响应正文。仅在观测到时记录 `httpStatus`。记录索引仅在当次执行中有效。
@@ -99,7 +99,7 @@ CLI 重新执行构建，核对模型和输入摘要、选定路径读取的文�
 
 ## 8. 回放案例和证据
 
-[案例文件](../../fixtures/state-replay/cases.json)从[示例](../../fixtures/state-replay/inputs.json)中选取操作索引。[Rust 矩阵](../../rules/support-matrix.v1.json)的 `replayCases` 按 `web.catalog.<id>.<width>x<height>` 编排，包含夹具摘要、参考修订版和[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration.rs)。运行 `npm run support:matrix -- --check` 和 §6 的测试。11 个案例在 390×844 和 1440×920 下共有 22 项预期结果。它们都不能证明 Web 已通过认证。
+[案例文件](../../fixtures/state-replay/cases.json)从[示例](../../fixtures/state-replay/inputs.json)中选取操作索引。[Rust 矩阵](../../rules/support-matrix.v1.json)的 `replayCases` 按 `web.catalog.<id>.<width>x<height>` 编排，包含夹具摘要、参考修订版和[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration.rs)。运行 `npm run support:matrix -- --check` 和 §6 的测试。12 个案例在 390×844 和 1440×920 下共有 24 项预期结果。它们都不能证明 Web 已通过认证。
 
 | ID | 会话 | 预期输出 |
 | --- | --- | --- |
@@ -114,5 +114,26 @@ CLI 重新执行构建，核对模型和输入摘要、选定路径读取的文�
 | `failure` | sample | `Failed`，请求被拒 |
 | `outage` | sample | `Failed`，503 |
 | `retry` | sample | `Recovered`，200 |
+| `live` | guest | `r1` → `Guest` |
 
 [构建后的样式表](../../fixtures/state-replay/catalog.built.css)涵盖不对称圆角、继承文本、裁剪和禁用控件。`caret-animation: manual` 保留在 `unmodeledStyle` 中。[样式矩阵](support-matrix.md)单独统计样式证据。根字号、按钮文本度量、受信任输入、完整交互覆盖和其他平台仍未验证。
+
+## 9. 重放运行中服务器的页面
+
+使用 §6 中的构建和归档。让已有的本地 HTTP 服务器提供 `$app` 中的文件，将下方 `origin` 设为其回环源。重复读取时应返回相同的文件。访客计划以画面不变的点击结束。路径 `r1` 再次点击 Search 并显示 `Guest`。
+
+```sh
+origin=http://127.0.0.1:5173
+jq '.states.default.execution |= (del(.sessionStorage) | .replay.steps |= .[:3])' \
+  fixtures/state-replay/inputs.json > "$run/guest.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --server "$origin" --width 390 --height 844 --inputs "$run/guest.json" \
+  --explore --explore-depth 1 --explore-runs 2 --out "$run/live.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --server "$origin" --width 390 --height 844 --inputs "$run/guest.json" \
+  --replay "$run/live.json" --replay-id r1 --out "$run/guest-model.json"
+```
+
+两条命令使用同一源和路由（默认为 `/`，可用 `--execute-route` 指定）。每条路径都由新的工作进程执行。图使用字节摘要标识观测到的页面、脚本、样式和其他响应，省略原始地址和响应正文。替换输出前，dui 会再次检查这些资源。响应被拒绝、探索时内容发生变化或重放不匹配时，原文件保持不变。即使只改动了已加载脚本中未执行的事件处理函数，路径也会失效。
+
+单次执行时，首次读取文档和最终资源验证各有独立的 10 秒默认时限（`--execute-timeout-ms`，最长 30 秒）。每个 HTTP 响应（含标头）最多 32 MiB。保存后重新探索。对运行中的服务器分次取样无法保证请求间的原子快照。自动刷新由 [#2217](https://github.com/de-novo/dui/issues/2217) 跟踪。

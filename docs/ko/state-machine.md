@@ -78,7 +78,7 @@ jq '.replays[] | [.id, .forkedAt, .trace.replay.steps[-1].targetId, .trace.pages
 
 `--explore`는 버전 1 그래프를 `--out`에 쓴다. 각 경로는 재생 기록이 있으면 검증한 내용을 `trace.replay`에 보관한다. `trace.pages`는 초기 관찰에서 시작해 실제로 실행한 동작마다 관찰을 하나씩 추가한다. 구성 ID는 재생 경로와 방문 번호의 쌍이다. 단계와 페이지 참조는 해당 기록을 기준으로 한다. 마크업이 같아도 방문을 합치지 않는다. 소스 슬롯과 각 분기 경로는 원본 모델을 가리키는 포인터와 함께 후보로 남는다. 각 구성의 `regions`에는 관찰한 컨트롤 상태와 포커스가 함께 기록된다. 예를 들어 활성화된 텍스트 필드는 편집 가능하거나 읽기 전용일 수 있다. 기록된 컨트롤 중 포커스가 있는 항목이 없으면 포커스 경로는 미상으로 남는다. DOM 중첩에서 앱의 가드, 효과, 계층이나 병렬성을 추론하지 않는다.
 
-- 탐색은 고유한 ID가 있는 기본 컨트롤을 문서 순서로 최대 128개 기록한다. 버튼과 textarea를 포함한 텍스트 입력 컨트롤을 검사한다. hidden 또는 inert 하위 트리는 건너뛴다. 미지원, 중복 ID 또는 한도 초과 컨트롤은 누락 개수에 포함한다. CSS 가시성, 섀도 트리, 하위 프레임과 실행 중인 서버 탐색은 미검증이다.
+- 탐색은 고유한 ID가 있는 기본 컨트롤을 문서 순서로 최대 128개 기록한다. 버튼과 textarea를 포함한 텍스트 입력 컨트롤을 검사한다. hidden 또는 inert 하위 트리는 건너뛴다. 미지원, 중복 ID 또는 한도 초과 컨트롤은 누락 개수에 포함한다. CSS 가시성, 섀도 트리, 하위 프레임은 미검증이다.
 - 버튼 실행, 텍스트 필드 포커스 또는 편집, 버튼 포커스 순서로 시도한다. 각 그룹 안에서는 문서 순서를 따른다. 자동 편집에는 합성 문자열 `sample`을 사용한다. 그래프는 입력 참조를 기록한다. 각 형제 경로는 새 워커에서 시작하며 앞선 모든 관찰값을 재현해야 한다. 두 번째 실행도 일치해야 한다.
 - `--explore-depth`는 기본 4단계, 최대 16단계를 추가한다. `--explore-runs`는 초기 계획을 포함해 기본 12회, 최대 64회다. 경로당 총 16단계, 앞선 경로를 포함해 전체 시도에 계획된 256단계, 30초, 보관하는 직렬화 기록 8 MiB로 제한한다. 워커의 시간과 메모리 제한도 계속 적용된다. CLI 요약에 경과 시간과 워커 측정값을 별도로 표시한다.
 - `gaps`는 막힌 단계와 이후 실행하지 않은 단계를 기록한다. `unvisited`는 정책이나 제한으로 건너뛴 선택지, `unresolved`는 응답 대기와 누락 컨트롤, `failed`는 실패한 시도와 재현 불일치를 나열한다. 탐색 시간이 다 되면 도중에 중단된 시도는 `failed`, 대기 중인 선택지는 `unvisited`로 기록한다. 사유는 모두 `time-limit`이다. 보고서에 원본 요청 URL이나 응답 본문을 넣지 않는다. `httpStatus`는 관찰한 경우에만 기록한다. 원장 참조는 각 실행에 한정된다.
@@ -99,7 +99,7 @@ CLI는 빌드를 다시 실행하고 모델과 입력의 해시, 선택한 경�
 
 ## 8. 재현 사례와 근거
 
-[사례 파일](../../fixtures/state-replay/cases.json)은 [예제](../../fixtures/state-replay/inputs.json)에서 동작 인덱스를 선택한다. [Rust 매트릭스](../../rules/support-matrix.v1.json)의 `replayCases`에 `web.catalog.<id>.<width>x<height>`와 픽스처 해시, 참조 리비전, [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration.rs)를 기록한다. `npm run support:matrix -- --check`와 §6의 테스트를 실행한다. 11개 사례를 390×844 및 1440×920에서 검사해 예상 결과 22개를 확인한다. 이 결과만으로 웹 지원을 인증할 수 없다.
+[사례 파일](../../fixtures/state-replay/cases.json)은 [예제](../../fixtures/state-replay/inputs.json)에서 동작 인덱스를 선택한다. [Rust 매트릭스](../../rules/support-matrix.v1.json)의 `replayCases`에 `web.catalog.<id>.<width>x<height>`와 픽스처 해시, 참조 리비전, [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration.rs)를 기록한다. `npm run support:matrix -- --check`와 §6의 테스트를 실행한다. 12개 사례를 390×844 및 1440×920에서 검사해 예상 결과 24개를 확인한다. 이 결과만으로 웹 지원을 인증할 수 없다.
 
 | ID | 세션 | 예상 결과 |
 | --- | --- | --- |
@@ -114,5 +114,26 @@ CLI는 빌드를 다시 실행하고 모델과 입력의 해시, 선택한 경�
 | `failure` | sample | `Failed`, 요청 거부 |
 | `outage` | sample | `Failed`, 503 |
 | `retry` | sample | `Recovered`, 200 |
+| `live` | guest | `r1` → `Guest` |
 
 [빌드된 스타일시트](../../fixtures/state-replay/catalog.built.css)는 비대칭 모서리, 상속된 텍스트, 잘림과 비활성 컨트롤을 다룬다. `caret-animation: manual`은 `unmodeledStyle`에 남는다. [스타일 매트릭스](support-matrix.md)는 스타일 근거를 따로 집계한다. 루트 글꼴 크기, 버튼 텍스트 측정, 신뢰된 입력, 전체 상호작용 범위와 다른 플랫폼은 미검증 상태다.
+
+## 9. 실행 중인 서버의 페이지 재현
+
+§6의 빌드와 아카이브를 사용한다. 실행 중인 로컬 HTTP 서버가 `$app`을 제공하도록 설정하고 아래 `origin`에 해당 루프백 주소를 지정한다. 같은 요청에는 같은 파일을 반환해야 한다. 게스트 계획은 화면 변화가 없는 클릭에서 끝난다. `r1`은 Search를 다시 클릭해 `Guest`를 표시한다.
+
+```sh
+origin=http://127.0.0.1:5173
+jq '.states.default.execution |= (del(.sessionStorage) | .replay.steps |= .[:3])' \
+  fixtures/state-replay/inputs.json > "$run/guest.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --server "$origin" --width 390 --height 844 --inputs "$run/guest.json" \
+  --explore --explore-depth 1 --explore-runs 2 --out "$run/live.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --server "$origin" --width 390 --height 844 --inputs "$run/guest.json" \
+  --replay "$run/live.json" --replay-id r1 --out "$run/guest-model.json"
+```
+
+두 명령에 같은 출처와 경로를 사용한다. 경로는 기본 `/`이며 `--execute-route`로 지정할 수 있다. 각 경로는 새 워커에서 실행한다. 그래프는 관찰한 페이지, 스크립트, 스타일과 기타 응답을 바이트 해시로 식별한다. 원본 주소와 응답 본문은 저장하지 않는다. 출력 교체 직전에 리소스를 다시 검사한다. 응답 거부, 탐색 중 변경, 재현 불일치가 발생하면 기존 파일을 보존한다. 읽은 코드에서 실행하지 않은 이벤트 핸들러만 바뀌어도 경로가 무효가 된다.
+
+한 번 실행할 때 최초 문서 읽기와 최종 리소스 검증의 기본 제한 시간은 각각 10초다. `--execute-timeout-ms`로 최대 30초까지 지정하며 각 HTTP 응답은 헤더를 포함해 32 MiB로 제한한다. 저장 후 새로 탐색한다. 실행 중인 서버를 여러 차례 읽으므로 요청 사이의 원자적 스냅샷을 보장할 수 없다. 자동 갱신은 [#2217](https://github.com/de-novo/dui/issues/2217)에서 다룬다.

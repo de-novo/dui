@@ -78,7 +78,7 @@ To archive this plan with the build, put `{"sourceInputs":"outage.json"}` in `du
 
 `--explore` writes a version 1 graph to `--out`. Each path preserves its checked replay in `trace.replay` when present. `trace.pages` starts with the initial observation and adds one per dispatched action. Configuration IDs pair a replay with a visit number. Step and page references are relative to that trace. Markup equality never merges visits. Source slots and branch arms stay candidates with pointers into the original model. Each configuration’s `regions` records the observed control modes and focus together. For example, an enabled text field can be editable or read-only. The focus path stays unknown if none of the recorded controls has focus. The graph does not infer application guards, effects, hierarchy or parallelism from DOM nesting.
 
-- Discovery records up to 128 native controls with unique IDs in document order. It considers buttons and editable text controls including textareas. Hidden or inert subtrees are skipped. Unsupported, ambiguous or excess controls count as omissions. CSS visibility, shadow trees, child frames and live-server exploration remain unverified.
+- Discovery records up to 128 native controls with unique IDs in document order. It considers buttons and editable text controls including textareas. Hidden or inert subtrees are skipped. Unsupported, ambiguous or excess controls count as omissions. CSS visibility, shadow trees, and child frames remain unverified.
 - The explorer tries buttons, then text field focus or editing, then button focus in document order within each group. Generated edits use the synthetic text `sample`. The graph records a reference to the sample. Each sibling starts in a fresh worker and must reproduce every preceding observation. A second execution must also match.
 - `--explore-depth` defaults to 4 additional steps, up to 16. `--explore-runs` defaults to 12 attempts including the initial plan, up to 64. The search permits 16 total steps per path, 256 planned steps across attempts including prefixes, 30 seconds and 8 MiB of retained serialized traces. Worker time and memory limits still apply. The CLI summary reports elapsed time and worker measurements separately.
 - `gaps` records blocked steps and their untouched suffixes. `unvisited` lists choices skipped by the policy or a limit. `unresolved` lists pending responses and omitted controls. `failed` lists failed attempts and divergent repeats. At the search deadline, an interrupted attempt is `failed` and each queued choice is `unvisited`. Both carry `time-limit`. The report contains no raw request URLs or response bodies. `httpStatus` is included when observed. Ledger references are local to that execution.
@@ -99,7 +99,7 @@ The CLI reruns the build and checks the model and input digests, the files consu
 
 ## 8. Replay cases and evidence
 
-The [case file](../../fixtures/state-replay/cases.json) selects action indices from the [example](../../fixtures/state-replay/inputs.json). The [Rust matrix](../../rules/support-matrix.v1.json) indexes `web.catalog.<id>.<width>x<height>` under `replayCases` with the fixture digest, reference revision and [regression](../../crates/dui/tests/browserless_expand_cli/exploration.rs). Run `npm run support:matrix -- --check` and the test in §6. The 11 cases at 390×844 and 1440×920 give 22 expectations. None establishes Web qualification.
+The [case file](../../fixtures/state-replay/cases.json) selects action indices from the [example](../../fixtures/state-replay/inputs.json). The [Rust matrix](../../rules/support-matrix.v1.json) indexes `web.catalog.<id>.<width>x<height>` under `replayCases` with the fixture digest, reference revision and [regression](../../crates/dui/tests/browserless_expand_cli/exploration.rs). Run `npm run support:matrix -- --check` and the test in §6. The 12 cases at 390×844 and 1440×920 give 24 expectations. None establishes Web qualification.
 
 | ID | Session | Expected output |
 | --- | --- | --- |
@@ -114,5 +114,26 @@ The [case file](../../fixtures/state-replay/cases.json) selects action indices f
 | `failure` | sample | `Failed`, request rejected |
 | `outage` | sample | `Failed`, 503 |
 | `retry` | sample | `Recovered`, 200 |
+| `live` | guest | `r1` → `Guest` |
 
 The [built sheet](../../fixtures/state-replay/catalog.built.css) exercises asymmetric corners, inherited text, clipping and disabled controls. `caret-animation: manual` stays in `unmodeledStyle`. The [style matrix](support-matrix.md) counts style evidence separately. Root font size, button text metrics, trusted input, complete interaction coverage and other platforms remain unverified.
+
+## 9. Replay a served page
+
+Use the build and archive from §6. Point an existing local HTTP server at `$app` and set `origin` below to its loopback origin. The server must return the same files on repeated reads. The guest plan ends with the unchanged click. Path `r1` clicks Search again and shows `Guest`.
+
+```sh
+origin=http://127.0.0.1:5173
+jq '.states.default.execution |= (del(.sessionStorage) | .replay.steps |= .[:3])' \
+  fixtures/state-replay/inputs.json > "$run/guest.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --server "$origin" --width 390 --height 844 --inputs "$run/guest.json" \
+  --explore --explore-depth 1 --explore-runs 2 --out "$run/live.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --server "$origin" --width 390 --height 844 --inputs "$run/guest.json" \
+  --replay "$run/live.json" --replay-id r1 --out "$run/guest-model.json"
+```
+
+Both commands use the same origin and route (`/` by default, or `--execute-route`). Each path runs in fresh workers. The graph binds the page, scripts, styles and other observed responses to their byte digests. It omits raw addresses and response bodies. Before replacing the output, dui checks these resources again. A refused response, a change during search or a mismatch on replay preserves the previous file. Even a change to an unused handler in a loaded script invalidates the path.
+
+For this one-shot check, the initial document and final resource verification each have a separate deadline of 10 seconds by default (`--execute-timeout-ms`, at most 30 seconds) and a 32 MiB limit per HTTP response including headers. Use a new search after saving. The check samples a running server and cannot guarantee an atomic snapshot between requests. Live refresh is tracked in [#2217](https://github.com/de-novo/dui/issues/2217).
