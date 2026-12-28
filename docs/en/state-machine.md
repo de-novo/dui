@@ -90,7 +90,7 @@ To archive this plan with the build, put `{"sourceInputs":"outage.json"}` in `du
 
 `--explore` writes a version 1 graph to `--out`. Each path preserves its checked replay in `trace.replay` when present. `trace.pages` starts with the initial observation and adds one per dispatched action. Configuration IDs pair a replay with a visit number. Step and page references are relative to that trace. Markup equality never merges visits. Source slots and branch arms stay candidates with pointers into the original model. Each configuration’s `regions` records the observed control modes and focus together. For example, an enabled text field can be editable or read-only. The focus path stays unknown if none of the recorded controls has focus. The graph does not infer application guards, effects, hierarchy or parallelism from DOM nesting.
 
-- Discovery records up to 128 native controls with unique IDs in document order. It considers buttons, editable text including textareas, checkboxes, radio buttons and selects. Hidden or inert subtrees are skipped. Unsupported, ambiguous or excess controls count as omissions. CSS visibility, shadow trees, and child frames remain unverified.
+- Discovery records up to 128 buttons, text controls, checkboxes, radio buttons and selects in tree order. It uses literal IDs or [scoped addresses](#target-scope). Each visit keeps its omissions and the reasons for them.
 - The explorer tries buttons and choices, then text field focus or editing, then focus on the other controls in document order within each group. Generated edits use the synthetic text `sample`. The graph records a reference to the sample. Each sibling starts in a fresh worker and must reproduce every preceding observation. A second execution must also match. The last group tries [keyboard actions](#keyboard-replay) on the focused form control.
 - `--explore-depth` defaults to 4 additional steps, up to 16. `--explore-runs` defaults to 12 attempts including the initial plan, up to 64. The search permits 16 total steps per path, 256 planned steps across attempts including prefixes, 30 seconds and 8 MiB of retained serialized traces. Worker time and memory limits still apply. The CLI summary reports elapsed time and worker measurements separately.
 - `gaps` records blocked steps and their untouched suffixes. `unvisited` lists choices skipped by the policy or a limit. `unresolved` lists pending responses and omitted controls. `failed` lists failed attempts and divergent repeats. At the search deadline, an interrupted attempt is `failed` and each queued choice is `unvisited`. Both carry `time-limit`. The report contains no raw request URLs or response bodies. `httpStatus` is included when observed. Ledger references are local to that execution.
@@ -111,7 +111,7 @@ The CLI reruns the build and checks the model and input digests, the files consu
 
 ## 8. Replay cases and evidence
 
-The [case file](../../fixtures/state-replay/cases.json) selects action indices from the [example](../../fixtures/state-replay/inputs.json). The [Rust matrix](../../rules/support-matrix.v1.json) indexes `web.catalog.<id>.<width>x<height>` under `replayCases` with the fixture digest, reference revision and [regression](../../crates/dui/tests/browserless_expand_cli/exploration.rs). Run `npm run support:matrix -- --check` and the test in §6. The 15 cases at 390×844 and 1440×920 give 30 expectations. None establishes Web qualification.
+The [case file](../../fixtures/state-replay/cases.json) selects action indices from the [example](../../fixtures/state-replay/inputs.json). The [Rust matrix](../../rules/support-matrix.v1.json) indexes `web.catalog.<id>.<width>x<height>` under `replayCases` with the fixture digest, reference revision and [regression](../../crates/dui/tests/browserless_expand_cli/exploration.rs). Run `npm run support:matrix -- --check` and the test in §6. The 16 cases at 390×844 and 1440×920 give 32 expectations. None establishes Web qualification.
 
 | ID | Session | Expected output |
 | --- | --- | --- |
@@ -130,6 +130,7 @@ The [case file](../../fixtures/state-replay/cases.json) selects action indices f
 | `refresh` | guest | `r1` → `Details` → `Blue` |
 | `choices` | guest | `accept express plus green` |
 | `keyboard` | guest | `invalid shortcut go cancelled send` |
+| `targets` | guest | `first right shadow slot frame` |
 
 The [built sheet](../../fixtures/state-replay/catalog.built.css) exercises asymmetric corners, inherited text, clipping and disabled controls. `caret-animation: manual` stays in `unmodeledStyle`. The [style matrix](support-matrix.md) counts style evidence separately. Root font size, button text metrics, trusted input, complete interaction coverage and other platforms remain unverified.
 
@@ -233,3 +234,30 @@ The empty required field receives `invalid` after Enter. `Ctrl+k` invokes the ap
 Discovery lists Tab and Shift+Tab for focused form controls and attempts activation where applicable. Supply shortcuts in the plan. Keys are synthetic. Trusted input, text composition, traversal beyond the document and native image submission remain unverified. Use `input` for sample edits. See the [evidence fields](source-model.md#action-replay).
 
 The [CLI regression](../../crates/dui/tests/browserless_expand_cli/exploration/keyboard.rs) checks [event order](../../fixtures/state-replay/keyboard-expected.json), focus, available actions and the restored form at both sizes. Run `cargo test --locked -p dui --bin dui chromium::replay_reference::native_keyboard -- --ignored --nocapture` for the independent browser check.
+
+<a id="target-scope"></a>
+
+## 13. Targets across DOM trees
+
+After §6, build the [target client](../../fixtures/state-replay/targets.ts) and run the [five commands](../../fixtures/state-replay/targets.json).
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/targets.html "$app/index.html"
+cp fixtures/state-replay/targets.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/targets.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/targets.json \
+  --explore --explore-runs 1 --out "$run/targets-graph.json"
+jq '.replays[0].trace.pages[0] | {controls,omissions}' "$run/targets-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/targets.json \
+  --replay "$run/targets-graph.json" --replay-id r0 --out "$run/targets-model.json"
+```
+
+The first button replaces itself. Its address changes from `@1.2.1.1~1` to `@1.2.1.1~2`. Reusing the old address returns `missing`. The plan chooses the second of two `clone` buttons, activates a button in the open root, a slotted child and a button in an accessible child document. It yields `first right shadow slot frame`. The document listener sees `panel` for the shadow button and `slotted` for the light child.
+
+Each visit separates `access.focus` and `access.pointer`. The point probe tests the center of a measured box after viewport and rectangular overflow clipping. A sibling that covers the point can leave a control focusable. The `off` button lies outside 390×844 and inside 1440×920. An unknown box, unsupported stacking order or unmeasured child tree leaves an explicit gap. `click` requests DOM activation independently of a pointer hit.
+
+The walk visits at most 4096 elements, 48 address segments and 128 controls. `omissions` distinguishes hidden, inert and unassigned content, inaccessible frames, closed roots, unsupported controls, ambiguous addresses and exhausted bounds. A boundary counts once. Its contents are never enumerated. See the [CLI regression](../../crates/dui/tests/browserless_expand_cli/exploration/targets.rs) and [native observations](../../fixtures/state-replay/targets-expected.json). Run `cargo test --locked -p dui --bin dui chromium::replay_reference::targets::native_targets -- --ignored --nocapture` for the independent browser check. The browser checks point hits before moving focus because focus can scroll a clipped ancestor.

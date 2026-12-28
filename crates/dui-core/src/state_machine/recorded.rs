@@ -1,6 +1,8 @@
 //! Translate checked model observations into the common projection.
 //! This layer makes no inference about guards, effects or equivalence.
 use super::{Gap, Input, Observation, Replay, Selection, Step};
+mod target;
+pub use target::{Access, Omission, OmittedTarget, TargetAccess};
 mod trace;
 use crate::action_replay::{ActionKind, ActionOutcome, ChoiceState, Stroke};
 use std::collections::BTreeMap;
@@ -25,6 +27,12 @@ pub fn choices(facts: &Facts) -> Vec<Choice> {
         let choice = |kind| {
             let blocked = if control.disabled {
                 Some("disabled")
+            } else if control
+                .access
+                .as_ref()
+                .is_some_and(|access| access.focus == Access::Invisible)
+            {
+                Some("invisible")
             } else if kind == ActionKind::Input && control.read_only {
                 Some("read-only")
             } else {
@@ -36,11 +44,12 @@ pub fn choices(facts: &Facts) -> Vec<Choice> {
                     option_id: None,
                     stroke: None,
                     target_id: control.target_id.clone(),
+                    scoped: control.scoped,
                 },
                 blocked,
             }
         };
-        if control.focused && control.form_member {
+        if control.focused && control.form_member && !control.scoped {
             let mut push = |key: &str, shift: bool| {
                 let mut next = choice(ActionKind::Key);
                 next.action.stroke = Some(Stroke {

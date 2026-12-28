@@ -68,6 +68,9 @@ impl<'a> Reference<'a> {
         let point = |i: usize| rect[i].as_f64().ok_or("missing control geometry");
         let x = (point(0)? + point(4)?) * 0.5;
         let y = (point(1)? + point(5)?) * 0.5;
+        self.press(x, y, modifiers)
+    }
+    fn press(&mut self, x: f64, y: f64, modifiers: u32) -> Result<()> {
         for event in ["mousePressed", "mouseReleased"] {
             self.call("Input.dispatchMouseEvent",json!({"type":event,"button":"left","clickCount":1,"modifiers":modifiers,"x":x,"y":y}))?;
         }
@@ -108,10 +111,14 @@ fn client(name: &str) -> Result<Client> {
         return Err("could not build reference client".into());
     }
     let fixture = repo.join("fixtures/state-replay");
-    let css = fs::read_to_string(fixture.join("catalog.built.css"))?;
+    let mut sheet = format!("{name}.built.css");
+    if !fixture.join(&sheet).is_file() {
+        sheet = "catalog.built.css".to_owned();
+    }
+    let css = fs::read_to_string(fixture.join(&sheet))?;
     let html = fs::read_to_string(fixture.join(format!("{name}.html")))?
         .replace(
-            r#"<link rel="stylesheet" href="./catalog.built.css">"#,
+            &format!(r#"<link rel="stylesheet" href="./{sheet}">"#),
             &format!("<style>{css}</style>"),
         )
         .replace(
@@ -237,3 +244,5 @@ fn native_keyboard() -> Result<()> {
     assert_eq!(samples[0], expected);
     Ok(())
 }
+
+mod targets;

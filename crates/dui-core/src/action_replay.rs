@@ -1,6 +1,8 @@
 //! Ordered actions supplied with an execution. Values live only in the input.
 //! The model records references and the outcomes observed after each action.
 
+mod address;
+pub(crate) use address::valid_target;
 mod keyboard;
 pub use keyboard::{KeyDefault, KeyEvent, KeyEventKind, KeyboardEvidence, Stroke};
 mod selection;
@@ -12,7 +14,7 @@ pub const MAX_STEPS: usize = 16;
 const MAX_LABEL: usize = 128;
 const MAX_SAMPLE_UNITS: usize = 512;
 
-/// A target is a literal document ID. It is never interpreted as a selector.
+/// A label has a bounded, whitespace-free representation in a trace.
 pub(crate) fn label(s: &str) -> bool {
     !s.is_empty()
         && s.chars().count() <= MAX_LABEL
@@ -43,6 +45,8 @@ fn present<'de, T: Deserialize<'de>, D: serde::Deserializer<'de>>(
 struct Action {
     kind: ActionKind,
     target_id: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    scoped: bool,
     #[serde(
         default,
         deserialize_with = "present",
@@ -89,8 +93,8 @@ impl ReplayPlan {
             return Err("replay requires a case id");
         }
         for step in &plan.steps {
-            if !label(&step.target_id) {
-                return Err("replay requires a literal target id");
+            if !valid_target(&step.target_id, step.scoped) {
+                return Err("replay requires a valid document ID or scoped address");
             }
             if !Stroke::valid(step.kind, step.stroke.as_ref()) {
                 return Err("key requires Tab, Shift+Tab, Enter, Space or a modified shortcut");
@@ -138,37 +142,46 @@ impl ReplayPlan {
         let mut steps = Vec::with_capacity(self.steps.len());
         let mut stopped = false;
         for (index, action) in self.steps.iter().enumerate() {
-            let (outcome, effects, selection, keyboard) = match (stopped, facts.get(index)) {
-                (true, None) => (ActionOutcome::Unvisited, None, None, None),
-                (true, Some(_)) => return Err("observation after replay stopped"),
-                (false, None) => return Err("incomplete replay observations"),
-                (false, Some(fact)) => {
-                    let fact =
-                        HostFact::deserialize(fact).map_err(|_| "invalid replay observation")?;
-                    if fact.index != index {
-                        return Err("replay order mismatch");
-                    }
-                    let outcome = match fact.result {
-                        HostResult::Dispatched => {
-                            if fact.effects.ok_or("missing replay effects")?.changed() {
-                                ActionOutcome::Changed
-                            } else {
-                                ActionOutcome::Unchanged
-                            }
+            let (outcome, effects, selection, keyboard, click_target) =
+                match (stopped, facts.get(index)) {
+                    (true, None) => (ActionOutcome::Unvisited, None, None, None, None),
+                    (true, Some(_)) => return Err("observation after replay stopped"),
+                    (false, None) => return Err("incomplete replay observations"),
+                    (false, Some(fact)) => {
+                        let fact = HostFact::deserialize(fact)
+                            .map_err(|_| "invalid replay observation")?;
+                        if fact.index != index {
+                            return Err("replay order mismatch");
                         }
-                        HostResult::Disabled => ActionOutcome::Disabled,
-                        HostResult::ReadOnly => ActionOutcome::ReadOnly,
-                        HostResult::Missing => ActionOutcome::Missing,
-                        HostResult::Ambiguous => ActionOutcome::Ambiguous,
-                        HostResult::NotFocused => ActionOutcome::NotFocused,
-                        HostResult::Unsupported => ActionOutcome::Unsupported,
-                    };
-                    (outcome, fact.effects, fact.selection, fact.keyboard)
-                }
-            };
+                        let outcome = match fact.result {
+                            HostResult::Dispatched => {
+                                if fact.effects.ok_or("missing replay effects")?.changed() {
+                                    ActionOutcome::Changed
+                                } else {
+                                    ActionOutcome::Unchanged
+                                }
+                            }
+                            HostResult::Disabled => ActionOutcome::Disabled,
+                            HostResult::ReadOnly => ActionOutcome::ReadOnly,
+                            HostResult::Missing => ActionOutcome::Missing,
+                            HostResult::Ambiguous => ActionOutcome::Ambiguous,
+                            HostResult::NotFocused => ActionOutcome::NotFocused,
+                            HostResult::Unsupported => ActionOutcome::Unsupported,
+                        };
+                        (
+                            outcome,
+                            fact.effects,
+                            fact.selection,
+                            fact.keyboard,
+                            fact.click_target,
+                        )
+                    }
+                };
             stopped = outcome.stops();
             steps.push(ReplayStep {
                 kind: action.kind,
+                scoped: action.scoped,
+                click_target,
                 target_id: action.target_id.clone(),
                 option_id: action.option_id.clone(),
                 stroke: action.stroke.clone(),
@@ -227,6 +240,8 @@ struct HostFact {
     selection: Option<ChoiceChange>,
     #[serde(default, deserialize_with = "present")]
     keyboard: Option<KeyboardEvidence>,
+    #[serde(default, rename = "clickTarget", deserialize_with = "present")]
+    click_target: Option<String>,
 }
 
 /// The observed differences are scoped to these reads in the live document.
@@ -277,6 +292,14 @@ impl ActionOutcome {
 pub struct ReplayStep {
     pub kind: ActionKind,
     pub target_id: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub scoped: bool,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub click_target: Option<String>,
     #[serde(
         default,
         deserialize_with = "present",
@@ -334,7 +357,10 @@ impl ReplayEvidence {
         }
         let mut stopped = false;
         for step in &self.steps {
-            if !label(&step.target_id)
+            if !valid_target(&step.target_id, step.scoped)
+                || step.click_target.as_ref().is_some_and(|id| {
+                    step.kind != ActionKind::Click || step.effects.is_none() || !label(id)
+                })
                 || !Stroke::valid(step.kind, step.stroke.as_ref())
                 || !valid_option(step.kind, step.option_id.as_deref())
                 || match step.kind {

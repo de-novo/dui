@@ -11,6 +11,7 @@ const SERVED_TEST: &str = "crates/dui/tests/browserless_expand_cli/exploration/l
 const REFRESH_TEST: &str = "crates/dui/tests/browserless_expand_cli/exploration/live/refresh.rs";
 
 pub(super) fn catalog() -> Result<Value> {
+    const CLIENTS: [&str; 3] = ["choices", "keyboard", "targets"];
     let mut digest = Sha256::new();
     for member in [
         "index.html",
@@ -19,17 +20,19 @@ pub(super) fn catalog() -> Result<Value> {
         "refresh.html",
         "refresh.ts",
         "details.ts",
-        "choices.html",
-        "choices.ts",
-        "choices.json",
-        "choices-expected.json",
-        "keyboard.html",
-        "keyboard.ts",
-        "keyboard.json",
-        "keyboard-expected.json",
         "inputs.json",
         "cases.json",
-    ] {
+    ]
+    .into_iter()
+    .map(String::from)
+    .chain(CLIENTS.into_iter().flat_map(|name| {
+        [".html", ".ts", ".json", "-expected.json", ".built.css"]
+            .into_iter()
+            .map(move |suffix| format!("{name}{suffix}"))
+            .filter(|file| {
+                !file.ends_with(".built.css") || std::path::Path::new(FIXTURE).join(file).is_file()
+            })
+    })) {
         let bytes = fs::read(format!("{FIXTURE}/{member}"))?;
         digest.update(member.as_bytes());
         digest.update((bytes.len() as u64).to_be_bytes());
@@ -45,7 +48,7 @@ pub(super) fn catalog() -> Result<Value> {
     if !fs::read_to_string(TEST)?.contains("fn replay_cases_match_the_matrix_at_both_sizes()") {
         return Err("missing replay regression".into());
     }
-    let examples = ["choices", "keyboard"]
+    let examples = CLIENTS
         .into_iter()
         .map(|name| -> Result<_> {
             let plan: Value = serde_json::from_slice(&fs::read(format!("{FIXTURE}/{name}.json"))?)?;

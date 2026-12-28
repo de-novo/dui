@@ -19,6 +19,8 @@ pub mod paths;
 pub mod replay;
 #[path = "document/routing.rs"]
 pub mod routing;
+#[path = "document/targets.rs"]
+pub mod targets;
 
 protocol! {
     ABSENT = 0, ELEMENT = 1, TEXT = 2, DOCUMENT = 3, FRAGMENT = 4, OTHER = 5,
@@ -32,6 +34,10 @@ protocol! {
     KEY_DOWN = 0, KEY_PRESSED = 1, KEY_UP = 2,
     KEY_TEXT = 1, KEY_BUTTON = 2, KEY_TOGGLE = 3, KEY_OTHER = 4,
     TAB_LIMIT = 4096,
+    TARGET_LIMIT = 4096, TARGET_DEPTH = 48, TARGET_SHADOW = 0, TARGET_FRAME = 65535,
+    TARGET_ELIGIBLE = 1, TARGET_DISABLED = 2, TARGET_INVISIBLE = 3,
+    TARGET_POINTER_EVENTS = 4, TARGET_CLIPPED = 5, TARGET_OUTSIDE = 6,
+    TARGET_OCCLUDED = 7, TARGET_UNKNOWN = 8,
     HANDLER_IGNORE = 0, HANDLER_COMPILE = 1, HANDLER_CLEAR = 2,
     MARKUP = 1, SHELL_CHILD = 2, DESCEND = 4,
     EMPTY = 1, SCRIPT_ONLY = 2,

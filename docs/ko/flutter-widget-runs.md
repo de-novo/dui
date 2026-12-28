@@ -29,6 +29,30 @@
 
 `SearchDelegate`는 추상 타입이다. 구체 하위 클래스와 상위 인수를 별도로 따라간다. `selectable`, `targetsRootOverlay`와 슬리버 변형은 비슷한 필드에 닿아도 생성자 ID를 유지한다. 범위는 `SelectableRegion`에서 시작한다. 직접 표현식이 없다는 사실로 런타임 지원 여부를 정할 수 없다.
 
+<a id="no-supply"></a>
+
+## 공급 누락과 명시한 null의 대조
+
+[dui `5c0f16d45`](https://github.com/de-novo/dui/tree/5c0f16d450b5668a46a3187ec2321cdb0edb21a3) [인수 조회](flutter-widget-roles.md#lookup)에서 직접 공급이 하나라도 빠진 생성자는 535개다. 위 10개에 60곳이 있고 나머지 1,990곳에는 생략한 실제 호출이 있다. 누락 2,050곳 중 필수 20곳, 식별된 기본값 557곳, 암묵적이거나 전달된 null 1,473곳이다. 프로젝트의 유효한 전체 호출로 시작한다. 선택한 인수만 바꾼 뒤 해당 `check`와 수신자 상태를 따라간다.
+
+| 항목 | 최소 화면 비교 |
+| --- | --- |
+| [`WC02406`](flutter-widget-cupertino-runs.md#wc02406) · [`WC08281`](flutter-widget-material-a-c-runs.md#wc08281) | 유효한 [선택 배치](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/selectable_region.dart#L308), 복사와 전체 선택 콜백, 주 기준점을 주고 기준점을 옮긴다. 접힘, 범위 선택, 빈 내용을 비교한다. [Cupertino](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/cupertino/adaptive_text_selection_toolbar.dart#L147)는 공유 콜백을 주지 않는다. [Material](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/adaptive_text_selection_toolbar.dart#L157)은 null과 콜백을 차례로 준다. 이 판본의 해당 경로는 Android 범위 선택에서만 공유가 추가될 수 있다. 공유 실행 없이 [순서](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/selectable_region.dart#L333)를 본다. |
+| [`WC25094`](flutter-widget-material-s-runs.md#wc25094) | 구체 대리자에 질의를 넣고 제안과 결과를 연다. [필드 스타일과 장식 테마](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/search.dart#L154)를 각각 바꾼다. 동시 지정은 디버그 거부 조건이다. |
+| [`WC42736`](flutter-widget-widgets-l-p-runs.md#wc42736) | 중첩 오버레이 안에서 컨트롤러와 구별되는 자식을 주는 빌더를 쓴다. 표시, 숨김, 소유자 제거 후 [최상위 오버레이](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/overlay.dart#L1902)의 그림, 적중, 접근성 소유를 확인한다. 폐기 예정 변형은 따로 둔다. |
+| [`WC45704`](flutter-widget-widgets-slivers-runs.md#wc45704) | [최대 폭 100](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/sliver.dart#L823), 가로 간격 10, 충분한 자식으로 폭을 220에서 221로 바꾼다. [열 수](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/sliver_grid.dart#L502)가 2에서 3이 된다. [`sdk45704.2`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/sliver.dart#L825) 위치의 `fr2963`과 `fr3617`을 따로 추적한다. 최대 폭 0의 디버그 거부는 분리한다. |
+| [`WC45924`](flutter-widget-widgets-slivers-runs.md#wc45924) | 목록을 유지하고 [원형 높이](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/sliver_prototype_extent_list.dart#L143)만 32에서 48로 바꾼다. 항목 길이, 스크롤 끝, 첫 잘린 행과 다음 접근 가능 항목을 본다. |
+| [`WC38428`](flutter-widget-widgets-slivers-runs.md#wc38428) | [접근성 속성](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/basic.dart#L4515)과 보이는 슬리버를 준다. 이름 변경 뒤 사용자 동작을 막는다. 노출 노드, 접근성 전달, 포인터 입력을 따로 본다. |
+| [`WC45663`](flutter-widget-widgets-slivers-runs.md#wc45663) · [`WC45672`](flutter-widget-widgets-slivers-runs.md#wc45672) | 같은 세 레코드를 유한 개수 [빌더](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/sliver.dart#L625)와 [목록](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/sliver.dart#L654)으로 준다. 순서대로 32, 48, 64를 반환한다. 여백 없는 세로 목록에서 시작은 0, 32, 80이다. 80을 지나 스크롤한 뒤 가운데 길이를 바꾼다. 가시 식별자, 캐시와 적중을 본다. |
+| [`WC41560`](flutter-widget-widgets-slivers-runs.md#wc41560) | 상태와 동작이 있는 슬리버의 노출을 전환한다. [유지 변형](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/indexed_stack.dart#L588)은 상태, 애니메이션, 크기, 접근성, 상호작용 유지를 요청한다. 숨김과 복원 뒤 다섯 항목과 그림을 본다. |
+
+위치별로 리터럴 null 없이 식이 있는 5,390곳(`expression`), 둘 다 있는 84곳(`both`), 리터럴 null만 있는 2곳(`onlyNull`), 공급 없는 2,050곳(`absent`)을 나눈다. 식도 null로 평가될 수 있다. 공급이 있는 위치 중 4,446곳에는 생략도 있다. 리터럴 null만 있는 대조는 아래와 같다.
+
+| 입력 | 비교 제안 |
+| --- | --- |
+| [`sdk26851.27`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/text_form_field.dart#L139) · `TextFormField.maxLines` | 생략 147회, null 2회다. 고정 폭과 긴 글로 기본 1, 명시 1, 2, null을 본다. 0, 최소 줄, 확장과 가림은 [디버그 조건](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/text_form_field.dart#L196)을 나눠 본다. `fr2270`을 따라 높이, 잘림, 커서 이동을 확인한다. |
+| [`sdk39258.10`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/dismissible.dart#L112) · `Dismissible.resizeDuration` | 생략 8회, null 3회다. 제거를 확정하고 기본 300 ms와 null, 150 ms를 비교한다. [크기 변경 시작 여부](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/dismissible.dart#L576), 수직 방향 길이, 콜백 시각, 다음 항목의 적중 대상을 본다. 일치한 스타일 수신자는 없다. |
+
 ## 부록의 수록 범위
 
 | 그룹 | 타입 | `WC` | 입력 | `T` | `E` | `U` | 블록 | `testWidgets` | 전달 |
