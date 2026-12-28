@@ -5,4 +5,8 @@ interface Lookup {
   readonly probe?: boolean;
 }
 export function rectangleLookup(element: Element, api: "getBoundingClientRect"): Lookup;
-export function measuredRectFrom(element: Element, api: "getBoundingClientRect", found: Lookup): DOMRect;
+export function measuredRectFrom(
+  element: Element,
+  api: "getBoundingClientRect",
+  found: Lookup,
+): DOMRect;
