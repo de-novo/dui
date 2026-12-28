@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-branches.md) | [한국어](../ko/flutt
 
 # Flutter source decisions and their inputs
 
+[Follow an input across calls](flutter-handoffs.md) and [compare the previous receiver](flutter-handoff-cases.md).
+
 [Decisions](flutter-branches.md) · [Field guide](flutter-branch-fields.md) · [Selector values](flutter-switches.md) · [Finite cases](flutter-branch-finite.md) · [Other patterns](flutter-branch-open.md) · [Replay plan](flutter-branch-runs.md) · [Checks](flutter-guards.md)
 
 [dui `096a34a4b`](https://github.com/de-novo/dui/tree/096a34a4b8012a86056bde36c13030c4a744c2d3) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`
