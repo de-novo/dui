@@ -1,10 +1,10 @@
 // The report of one exact virtual time, captured while its nodes are connected.
 import { collectCanvases } from '../canvas/canvas-elements.mjs';
-import { documentMutationEvidence } from '../document/document-mutations.mjs';
+import { documentMutationEvidence } from '../document/mutation-handles.mts';
 import { countDocumentElements, serializeDocumentTree } from '../document/document-tree.mjs';
 import { serializeMediaEvidence } from '../document/media-evidence.mjs';
-import { mountEvidence } from '../document/mount.mjs';
-import { documentRouting } from '../document/routing.mjs';
+import { mountEvidence } from '../document/mount-handles.mts';
+import { documentRouting } from '../document/address-handles.mts';
 import { pageAddress } from '../document/address-reads.mts';
 import { fontFaceEvidence } from '../fonts/font-evidence.mjs';
 import { baseUrl } from '../host/options.mjs';
@@ -70,6 +70,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
       answered: network.answered.slice(),
       failed: network.failed.slice(),
       pending: network.pending.slice(),
+      ...(network.workers ? { workers: network.workers.map(worker => ({ ...worker })) } : {}),
     },
     storageReads: runtimeStorageReads.map(entry => ({ ...entry })),
     stylesheets: collectStylesheets(),

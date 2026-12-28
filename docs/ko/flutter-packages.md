@@ -2,6 +2,10 @@
 
 # Flutter 패키지와 로케일 차이
 
+패키지 전환은 [선언 쌍](flutter-package-deltas.md)과 [바뀌지 않은 소비자](flutter-package-consumers.md)에서 시작해 [호환 전달](flutter-compatibility.md), [대비와 버튼 표](flutter-expressive.md), [영향 경로](flutter-package-effects.md), [검증 시나리오](flutter-package-scenarios.md) 순으로 확인한다.
+
+[로케일 분석](flutter-locales.md)은 이 판본을 [클래스 행렬](flutter-locale-index.md)과 [메시지 표](flutter-messages.md)로 풀어낸다.
+
 [Flutter 3.50.4](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/pubspec.lock)는 [Material](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/material.dart)과 [Cupertino](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/cupertino.dart)를 계속 내보내며 폐기 예정임을 표시한다. [이전 안내](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui)에 독립 패키지가 설명돼 있다. 클래스 이름이 같아도 앱에서 해석한 import URI와 잠금 파일부터 확인한다. 감사 중에는 import를 변경하지 않는다.
 
 ## 비교 범위
@@ -72,10 +76,10 @@
 
 | 사례 | 제안 조건과 판정할 관측값 |
 |---|---|
-| L01 · C37 | `ko-KR` → `en-US`. 지원 순서를 바꾸고 전역 델리게이트보다 앱 델리게이트를 앞에 둔다. 날짜 레이블, 형식, 검증 메시지의 출처를 확인한다. |
-| L02 · C13 | `zh-Hant-TW`를 선호하고 `zh-Hans`와 `zh-Hant`를 지원한다. 언어만으로 대체하기 전에 문자 체계 선택을 확인한다. 필드 방향을 명시해 반복한다. |
-| L03 · C29 | `ar`과 `ps`를 비교한다. Widgets와 Material에는 둘 다 있고 Cupertino에는 `ps`가 없다. 응답하는 델리게이트가 없으면 리소스 부재와 조회 실패 여부를 기록한다. 영어 레이블을 지어내지 않는다. |
-| L04 · C04 | 독립 패키지 부모와 SDK 자식을 `MaterialUiCompatibilityBridge` 또는 `CupertinoUiCompatibilityBridge`의 적용 전후로 비교한다. 양쪽 테마 조회와 델리게이트 타입을 확인한다. 두 연결 위젯은 폐기 예정이며 일부 테마 필드를 대응시킨다. |
-| L05 · C19 | [Widgets 주석](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter_localizations/lib/src/widgets_localizations.dart)에는 `sd`가 있지만 생성 집합에는 없다. 생성된 RTL 항목 `ar / fa / he / ps / ur`과 앱에서 직접 제공한 `sd` 델리게이트를 별도로 확인한다. |
+| L01 · C37 | `ko-KR` → `en-US`. 지원 순서를 바꾸고 전역 델리게이트보다 앱 델리게이트를 앞에 둔다. 날짜 레이블, 형식, 검증 메시지의 출처를 확인한다. <a id="case-l01"></a> |
+| L02 · C13 | `zh-Hant-TW`를 선호하고 `zh-Hans`와 `zh-Hant`를 지원한다. 언어만으로 대체하기 전에 문자 체계 선택을 확인한다. 필드 방향을 명시해 반복한다. <a id="case-l02"></a> |
+| L03 · C29 | `ar`과 `ps`를 비교한다. Widgets와 Material에는 둘 다 있고 Cupertino에는 `ps`가 없다. 응답하는 델리게이트가 없으면 리소스 부재와 조회 실패 여부를 기록한다. 영어 레이블을 지어내지 않는다. <a id="case-l03"></a> |
+| L04 · C04 | 독립 패키지 부모와 SDK 자식을 `MaterialUiCompatibilityBridge` 또는 `CupertinoUiCompatibilityBridge`의 적용 전후로 비교한다. 양쪽 테마 조회와 델리게이트 타입을 확인한다. 두 연결 위젯은 폐기 예정이며 일부 테마 필드를 대응시킨다. <a id="case-l04"></a> |
+| L05 · C19 | [Widgets 주석](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter_localizations/lib/src/widgets_localizations.dart)에는 `sd`가 있지만 생성 집합에는 없다. 생성된 RTL 항목 `ar / fa / he / ps / ur`과 앱에서 직접 제공한 `sd` 델리게이트를 별도로 확인한다. <a id="case-l05"></a> |
 
 소스 비교와 제안한 관측 사례다. 이전 작업, 호스트 실행, 음성 출력, 렌더링 시험은 하지 않았다.

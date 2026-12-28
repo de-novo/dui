@@ -1,15 +1,28 @@
 //! Compare the harness's actual results table in the execution tree and the
 //! materialized model. Nested assertion tables are not additional subtests.
-use super::{Result, Value, inputs};
+use super::{HARNESS, Page, Result, Value, inputs};
 use crate::web_api::Map;
 use serde::Serialize;
 
 #[derive(PartialEq, Debug, Serialize)]
 pub(super) struct Test {
-    name: String,
+    pub name: String,
     pub status: String,
     #[serde(skip_serializing_if = "String::is_empty")]
-    message: String,
+    pub message: String,
+}
+
+// In numeric status order in the pinned harness. Its class names omit spaces.
+pub(super) const STATUSES: [&str; 5] = [
+    "Pass",
+    "Fail",
+    "Timeout",
+    "Not Run",
+    "Optional Feature Unsupported",
+];
+
+fn status_class(label: &str) -> String {
+    label.to_ascii_lowercase().replace(' ', "")
 }
 
 #[derive(Clone, Copy)]
@@ -18,14 +31,14 @@ pub(super) enum Tree {
     Model,
 }
 
-fn children(node: &Value) -> impl Iterator<Item = &Value> {
+fn children(node: &Value) -> impl DoubleEndedIterator<Item = &Value> {
     node["children"].as_array().into_iter().flatten()
 }
 
 fn only<'a>(node: &'a Value, tag: &str) -> Result<&'a Value> {
     let mut nodes = children(node).filter(|c| c["tag"] == tag);
     match (nodes.next(), nodes.next()) {
-        (Some(one), None) => Ok(one),
+        (Some(one), None) if one["kind"] == "element" => Ok(one),
         _ => Err(format!("expected one direct {tag} child").into()),
     }
 }
@@ -78,7 +91,7 @@ impl Tree {
             let span = only(label, "span")?;
             let status = self.text(span)?;
             let count = self.direct_text(label)?.trim().parse::<usize>()?;
-            if self.attr(span, "class") != Some(&status.to_ascii_lowercase().replace(' ', "-"))
+            if self.attr(span, "class") != Some(&status_class(&status))
                 || counts.remove(status.as_str()) != Some(count)
             {
                 return Err("WPT summary and individual statuses disagree".into());
@@ -90,12 +103,19 @@ impl Tree {
         Ok(())
     }
 
+    pub(super) fn worker_messages(self, root: &Value) -> Result<&str> {
+        self.attr(self.get(root, "log", "div")?, "data-worker")
+            .ok_or_else(|| "missing WPT worker collection result".into())
+    }
+
     fn get<'a>(self, root: &'a Value, id: &str, tag: &str) -> Result<&'a Value> {
         let mut pending = vec![root];
         let mut found = None;
         while let Some(node) = pending.pop() {
             if self.attr(node, "id") == Some(id)
-                && (node["tag"] != tag || found.replace(node).is_some())
+                && (node["kind"] != "element"
+                    || node["tag"] != tag
+                    || found.replace(node).is_some())
             {
                 return Err(format!("unexpected or duplicate WPT #{id}").into());
             }
@@ -128,6 +148,49 @@ impl Tree {
         }
     }
 
+    fn check_scripts(self, root: &Value, page: &Page<'_>) -> Result {
+        // Worker tables can have exactly the same results as Window tables.
+        // Require the staged scripts in order in each representation.
+        let test = match &page.entry {
+            Some(entry) => (None, entry.observer.as_str()),
+            None => (Some(format!("/{}", page.source.source)), ""),
+        };
+        let mut scripts = [(Some(format!("/{HARNESS}")), ""), test].into_iter();
+        let mut pending = vec![root];
+        while let Some(node) = pending.pop() {
+            let has = |key: &str| {
+                node["attributes"].get(key).is_some() || node["props"].get(key).is_some()
+            };
+            if has("data-worker") && (page.entry.is_none() || self.attr(node, "id") != Some("log"))
+            {
+                return Err("unexpected worker collection in WPT document".into());
+            }
+            if node["tag"] == "script" {
+                let (src, text) = scripts.next().ok_or("extra WPT script")?;
+                if node["kind"] != "element"
+                    || has("src") != src.is_some()
+                    || self.attr(node, "src") != src.as_deref()
+                    || self.text(node)? != text
+                {
+                    return Err("unexpected WPT script".into());
+                }
+            }
+            pending.extend(children(node).rev());
+        }
+        if scripts.next().is_some() {
+            return Err("missing WPT script".into());
+        }
+        Ok(())
+    }
+
+    pub(super) fn read_document(self, root: &Value, page: &Page<'_>) -> Result<Vec<Test>> {
+        if root["kind"] != "element" || root["tag"] != "html" {
+            return Err("missing WPT document element".into());
+        }
+        self.check_scripts(root, page)?;
+        self.read(root, &page.expected)
+    }
+
     pub(super) fn read(self, root: &Value, expected: &inputs::Expected) -> Result<Vec<Test>> {
         let log = self.get(root, "log", "div")?;
         let summary = self.get(log, "summary", "section")?;
@@ -146,8 +209,8 @@ impl Tree {
             let class = self
                 .attr(status, "class")
                 .ok_or("missing WPT result class")?;
-            if label.is_empty()
-                || label.to_ascii_lowercase().replace(' ', "-") != class
+            if !STATUSES.contains(&label.as_str())
+                || status_class(&label) != class
                 || self.attr(row, "class") != Some(&format!("overall-{class}"))
             {
                 return Err("inconsistent WPT status".into());

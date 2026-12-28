@@ -36,5 +36,5 @@ export function installPlatformNames(target = window) {
       nameOperations(value);
     }
   }
-  nameOperations(target.document);
+  if (target.document) nameOperations(target.document);
 }

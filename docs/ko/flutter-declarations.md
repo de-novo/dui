@@ -2,6 +2,8 @@
 
 # Flutter 선언과 실제 소유자
 
+905개 경로를 [사례 근거](flutter-fixtures.md)로 따라간다. [라벨이나 입력이 있는 474개](flutter-fixture-cases.md)와 [SDK 추가 검토가 필요한 431개](flutter-fixture-followup.md)로 나뉜다.
+
 [색인 대조](flutter-index.md)에서 API 페이지, 상속 읽기, 쓰기와 생성된 이름을 추적한다.
 
 [값 검토](flutter-values.md)에서 다른 생성자로 연결되는 팩터리와 본문 없는 선언을 구분한다. 기타 선택 인자 8,304개 중 142개는 대상 생성자를 따라가며 127개는 구현을 확인해야 한다.

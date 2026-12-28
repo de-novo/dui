@@ -89,15 +89,20 @@ fn write_lines(path: &Path, values: impl IntoIterator<Item = impl serde::Seriali
     Ok(())
 }
 
+enum Replay<'a> {
+    Window(&'a Path),
+    Worker(&'a Path),
+}
+
 enum Mode<'a> {
     Index,
     Fixture,
     Capture,
     Reference(&'a Path),
-    Wpt(&'a Path, Option<&'a Path>),
+    Wpt(&'a Path, Option<Replay<'a>>),
 }
 
-pub(super) const USAGE: &str = "web-api <webref-ed> <bcd-data.json> <output> [--fixture | --capture | --reference <file> | --wpt <manifest.json> [--run-window <wpt-root>]]";
+pub(super) const USAGE: &str = "web-api <webref-ed> <bcd-data.json> <output> [--fixture | --capture | --reference <file> | --wpt <manifest.json> [--run-window <wpt-root> | --run-worker <wpt-root>]]";
 
 pub fn run(args: &[String]) -> Result {
     let usage = format!("usage: dui-check {USAGE}");
@@ -110,7 +115,10 @@ pub fn run(args: &[String]) -> Result {
         [flag] if flag == "--capture" => Mode::Capture,
         [flag, file] if flag == "--wpt" => Mode::Wpt(Path::new(file), None),
         [flag, file, run, checkout] if flag == "--wpt" && run == "--run-window" => {
-            Mode::Wpt(Path::new(file), Some(Path::new(checkout)))
+            Mode::Wpt(Path::new(file), Some(Replay::Window(Path::new(checkout))))
+        }
+        [flag, file, run, checkout] if flag == "--wpt" && run == "--run-worker" => {
+            Mode::Wpt(Path::new(file), Some(Replay::Worker(Path::new(checkout))))
         }
         [flag, file] if flag == "--reference" => Mode::Reference(Path::new(file)),
         _ => return Err(usage.into()),
@@ -197,7 +205,8 @@ pub fn run(args: &[String]) -> Result {
                 serde_json::to_vec_pretty(&report)?,
             )?;
             match checkout {
-                Some(root) => wpt::run(&sources, root, output)?,
+                Some(Replay::Window(root)) => wpt::run(&sources, root, output)?,
+                Some(Replay::Worker(root)) => wpt::run_worker(&sources, root, output)?,
                 None => report,
             }
         }

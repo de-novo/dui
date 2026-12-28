@@ -2,6 +2,8 @@
 
 # Flutter 声明及其实际所有者
 
+按[样例证据](flutter-fixtures.md)追踪 905 条路径。先查[有标签或输入的 474 条](flutter-fixture-cases.md)或[需追查 SDK 的 431 条](flutter-fixture-followup.md)。
+
 [索引核对](flutter-index.md)追踪 API 页面、继承读取、写入和生成名称。
 
 [值复核](flutter-values.md)区分重定向工厂和无方法体声明。其余 8,304 个可选参数中，142 个需追踪目标构造函数，127 个需查找实现。

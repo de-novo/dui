@@ -1,35 +1,16 @@
 // Editing command probes, the secure context flag and the asynchronous clipboard.
 import { baseUrl } from '../host/options.mjs';
 import { define, recordMissingBrowserApi, window } from '../host/sandbox.mjs';
+import { trustworthyOrigin } from '../worker-rules.mts';
 
 export const clipboard = { writes: [], reads: [] };
 
 function isPotentiallyTrustworthyUrl(urlText) {
-  let url;
   try {
-    url = new URL(urlText);
+    return trustworthyOrigin(new URL(urlText));
   } catch {
     return false;
   }
-  if (url.protocol === 'https:' || url.protocol === 'wss:' || url.protocol === 'file:') {
-    return true;
-  }
-  if (url.protocol !== 'http:' && url.protocol !== 'ws:') {
-    return false;
-  }
-  const host = url.hostname.toLowerCase();
-  const bare = host.endsWith('.') ? host.slice(0, -1) : host;
-  if (bare === 'localhost' || bare.endsWith('.localhost')) {
-    return true;
-  }
-  if (host === '[::1]') {
-    return true;
-  }
-  const ipv4 = /^127\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
-  if (ipv4) {
-    return ipv4.slice(1).every((part) => Number(part) <= 255);
-  }
-  return false;
 }
 // Legacy editing commands and the asynchronous Clipboard API are distinct.
 // This DOM has no editing backend. A capability check must not advertise a

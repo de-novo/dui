@@ -12,11 +12,11 @@
 
 | 用例 | 对照 | 判断 |
 |---|---|---|
-| S01 | `{pressed, selected}` | 交换两个匹配条件的顺序。把 `WidgetState.any` 分别置首和置尾。保存胜出条目。 |
-| S02 | `{disabled, selected}` | 从选中开始，移除所有启用条件。检查选中值、语义操作、禁用样式和回调抑制。 |
-| S03 | `{focused, error}` | 保持焦点触发校验失败。失焦前比较边框、辅助文字、标签与语义描述。 |
-| S04 | `{hovered, pressed}` → `{}` | 按下，移出并取消。即便动作未提交也可能出现按压效果。单测无悬停触摸。 |
-| S05 | `dragged`, `scrolledUnder` | 分别拖动滑块与滚动栏下内容。先观察所属部位，再判断父级是否有此状态。 |
+| S01 | `{pressed, selected}` | 交换两个匹配条件的顺序。把 `WidgetState.any` 分别置首和置尾。保存胜出条目。 <a id="case-s01"></a> |
+| S02 | `{disabled, selected}` | 从选中开始，移除所有启用条件。检查选中值、语义操作、禁用样式和回调抑制。 <a id="case-s02"></a> |
+| S03 | `{focused, error}` | 保持焦点触发校验失败。失焦前比较边框、辅助文字、标签与语义描述。 <a id="case-s03"></a> |
+| S04 | `{hovered, pressed}` → `{}` | 按下，移出并取消。即便动作未提交也可能出现按压效果。单测无悬停触摸。 <a id="case-s04"></a> |
+| S05 | `dragged`, `scrolledUnder` | 分别拖动滑块与滚动栏下内容。先观察所属部位，再判断父级是否有此状态。 <a id="case-s05"></a> |
 
 ## 启用条件和选择
 
@@ -26,7 +26,7 @@
 | --- | --- |
 | C01 · [ButtonStyleButton](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/button_style_button.dart#L242), [CupertinoButton](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/cupertino/button.dart#L296) | `onPressed` 或 `onLongPress` 可启用按钮。测试全部 4 种组合，尤其是仅长按。 |
 | C02 · [IconButton](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/icon_button.dart#L814) | 长按受 `onPressed` 限制。即使图标可见也检查语义与焦点。 |
-| C07 · [Checkbox](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/checkbox.dart#L615), [ToggleableStateMixin](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/toggleable.dart#L241) | 三态提议按 `false → true → null → false` 循环。样式把 true 与 null 都视为选中。null 时复选语义为未勾选且混合。拒绝应保留原值。 |
+| C07 · [Checkbox](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/checkbox.dart#L615), [ToggleableStateMixin](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/toggleable.dart#L242) | 三态提议按 `false → true → null → false` 循环。样式把 true 与 null 都视为选中。null 时复选语义为未勾选且混合。拒绝应保留原值。 |
 | C08 · [Switch](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/switch.dart#L1075) | 分开读取切换语义与滑块动画。拖动时禁用，记录取消、回调次数及后续父级值。 |
 | C09 · [Radio](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/radio.dart#L475) | 显式启用优先。否则回调、组注册表或继承的类型化组都可启用项目。检查组选择、局部启用与显式 true 的调试前提。 |
 | C13 · [TextField](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/text_field.dart#L1182) | `enabled` 依次取组件、装饰、true。按选择、复制、编辑与焦点比较只读和禁用。 |
@@ -46,10 +46,10 @@
 
 | 用例 | 受控变化 | 对照 |
 |---|---|---|
-| S06 | `12 / 16 / 32` × `1.0 / 1.3 / 2.0` | 线性缩放作对照。按原字号记录缩放后尺寸、换行、基线、截断和卡片高度。 |
-| S07 | `SystemTextScaler` | 对同样的 3 个字号保留实际平台样本。单一倍数无法确定非线性曲线。缺少平台样本时保持未确认。 |
-| S08 | `ko / ar / en` | 固定宽度，独立改变方向、粗体、行高、字距和词距。记录双向文本片段、光标和后备字体标识。 |
-| S09 | `light → dark → light` | 在聚焦并合成输入时切换主题。比较初始、中间及稳定样式。应用未重置时检查选择、合成及滚动位置是否保留。 |
-| S10 | `LTR → RTL` | 比较方向边距与绝对边距、图标镜像、遍历及命中位置。独立切换区域。仅改变方向未必翻译文本。 |
+| S06 | `12 / 16 / 32` × `1.0 / 1.3 / 2.0` | 线性缩放作对照。按原字号记录缩放后尺寸、换行、基线、截断和卡片高度。 <a id="case-s06"></a> |
+| S07 | `SystemTextScaler` | 对同样的 3 个字号保留实际平台样本。单一倍数无法确定非线性曲线。缺少平台样本时保持未确认。 <a id="case-s07"></a> |
+| S08 | `ko / ar / en` | 固定宽度，独立改变方向、粗体、行高、字距和词距。记录双向文本片段、光标和后备字体标识。 <a id="case-s08"></a> |
+| S09 | `light → dark → light` | 在聚焦并合成输入时切换主题。比较初始、中间及稳定样式。应用未重置时检查选择、合成及滚动位置是否保留。 <a id="case-s09"></a> |
+| S10 | `LTR → RTL` | 比较方向边距与绝对边距、图标镜像、遍历及命中位置。独立切换区域。仅改变方向未必翻译文本。 <a id="case-s10"></a> |
 
 把这些检查应用到[转换用例](flutter-transitions.md)。记录每个输入来源、有效值、胜出层、受影响部位与观测缺失原因。设备语音、原生键盘和平台文字缩放单独记录。

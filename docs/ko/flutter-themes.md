@@ -2,6 +2,8 @@
 
 # Flutter 테마 결정 과정
 
+[모바일 플랫폼 선택과 테마 재정의](flutter-mobile-scope.md) · [적응형 컨트롤](flutter-adaptive.md)
+
 [입력 색인](flutter-theme-index.md) · [색상 역할과 서체](flutter-palette.md) · [색상 이름](flutter-swatches.md) · [화면 환경](flutter-environment.md) · [대조 사례](flutter-environment-scenarios.md)
 
 [고정 내장 SDK](flutter-declarations.md)를 사용하고 [별도 패키지 판본](flutter-packages.md)을 구분한다. 원래 호출부와 해당 요소에서 가장 가까운 상속 데이터로부터 각 결정을 추적한다. 테마 하나로 배치, 그리기, 동작과 접근성이 함께 바뀔 수 있다. [컨트롤 검토](flutter-state.md)의 부분별 상태 결정을 보존한다.
@@ -44,6 +46,7 @@
 | 텍스트와 아이콘 | 8 | `fontFamily`, `fontFamilyFallback`, `package`, `iconTheme`, `primaryIconTheme`, `primaryTextTheme`, `textTheme`, `typography` |
 | 구성 요소 테마 | 46 | `actionIconTheme`, `appBarTheme`, `badgeTheme`, `bannerTheme`, `bottomAppBarTheme`, `bottomNavigationBarTheme`, `bottomSheetTheme`, `buttonTheme`, `cardTheme`, `carouselViewTheme`, `checkboxTheme`, `chipTheme`, `dataTableTheme`, `datePickerTheme`, `dialogTheme`, `dividerTheme`, `drawerTheme`, `dropdownMenuTheme`, `elevatedButtonTheme`, `expansionTileTheme`, `filledButtonTheme`, `floatingActionButtonTheme`, `iconButtonTheme`, `listTileTheme`, `menuBarTheme`, `menuButtonTheme`, `menuTheme`, `navigationBarTheme`, `navigationDrawerTheme`, `navigationRailTheme`, `outlinedButtonTheme`, `popupMenuTheme`, `progressIndicatorTheme`, `radioTheme`, `searchBarTheme`, `searchViewTheme`, `segmentedButtonTheme`, `sliderTheme`, `snackBarTheme`, `switchTheme`, `tabBarTheme`, `textButtonTheme`, `textSelectionTheme`, `timePickerTheme`, `toggleButtonsTheme`, `tooltipTheme` |
 | 사용 중단 입력 | 3 | `buttonBarTheme`, `dialogBackgroundColor`, `indicatorColor` |
+
 | 출처 | 결정 및 한계 |
 | --- | --- |
 | [`platform`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/theme_data.dart#L398) · [`visualDensity`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/theme_data.dart#L3252) | 명시하지 않으면 기본 대상 플랫폼이다. Android, iOS, Fuchsia는 여백 있는 적중 영역과 표준 밀도, Linux, macOS, Windows는 내용 크기에 맞춘 적중 영역과 조밀한 밀도다. 각 컨트롤의 재지정을 확인한다. |

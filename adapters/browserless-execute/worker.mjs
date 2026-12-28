@@ -20,7 +20,6 @@ import { installStandardInterfaces } from './host/standard-interfaces.mts';
 import { installFrames } from './host/frames.mjs';
 import { installTimers } from './time/virtual-tasks.mjs';
 import { installFocusFixup } from './time/focus-fixup.mjs';
-import { installTimeObserver } from './time/time-mutations.mjs';
 import { installBroadcastChannel } from './time/broadcast-channel.mts';
 import { installMessaging } from './time/messages.mjs';
 import { installScheduler } from './time/scheduler.mjs';
@@ -34,7 +33,7 @@ import { installConnections } from './network/connections.mjs';
 import { installStorageReads, seedStorage } from './storage/web-storage.mjs';
 import { installIndexedDb } from './storage/indexed-db.mjs';
 import { installExternalResources } from './images/svg-image-resources.mjs';
-import { installEventHandlerAttributes } from './dom/event-handler-attributes.mjs';
+import { installEventHandlerAttributes } from './dom/event-handler-attributes.mts';
 import { installDialogClose, mappedDialogActivation } from './dom/dialog.mjs';
 import { installBlobStreams } from './dom/blob-streams.mjs';
 import { installClipboard, installEditingCommandProbe, installSecureContext } from './dom/clipboard.mjs';
@@ -45,12 +44,12 @@ import { installGeometryInterfaces } from './canvas/geometry-interfaces.mjs';
 import { installCanvasInterfaces } from './canvas/canvas-objects.mjs';
 import { installScriptObserver } from './scripts/classic-scripts.mjs';
 import { timerCode } from './scripts/timer-code.mjs';
-import { indexInitialChildren } from './document/shell-content.mjs';
-import { installRoutingEvidence } from './document/routing.mjs';
+import { indexInitialChildren } from './document/observations.mts';
+import { installRoutingEvidence } from './document/address-handles.mts';
 import {
-  documentScriptObserver, installDocumentMutationObserver, installShadowRootObservation,
-} from './document/document-mutations.mjs';
-import { installMountObserver } from './document/mount.mjs';
+  documentScriptObserver, installDocumentMutationObserver, installShadowRootObservation, installTimeObserver,
+} from './document/mutation-handles.mts';
+import { installMountObserver } from './document/mount-handles.mts';
 import { runDocument } from './run/document-run.mjs';
 import { installViewportGlobals } from './style/viewport.mjs';
 import { installControlStateTracking, installCssomWriteTracking } from './style/cssom-writes.mjs';

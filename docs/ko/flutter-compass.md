@@ -2,6 +2,8 @@
 
 # Flutter Compass 소스 대조
 
+검색 라우트를 [양식 상태](flutter-search.md), [테스트 근거](flutter-search-tests.md), [재현](flutter-search-scenarios.md)까지 추적한다.
+
 [CLI 어댑터의 선택 테스트](https://github.com/de-novo/dui/blob/3a188eb840edd3159299aa6eff0036d3184ee8a9/adapters/native-map/flutter/test/discover_test.dart#L240)는 [flutter/samples a5bccd247163b1017d2eb9320cf3b94a95ccfb5e](https://github.com/flutter/samples/tree/a5bccd247163b1017d2eb9320cf3b94a95ccfb5e/compass_app/app)를 지정한다. 해당 판본의 `lib/` 아래 Dart 파일 111개와 명세, 분석 설정을 Git 트리와 모두 대조했다. Dart 3.14.4와 analyzer 14.8.0의 별도 구문 조회에서 구문 진단 없이 GoRouter 생성 위치 1곳, GoRoute 7곳, 직접 이동 호출 15곳을 확인했다. [CLI 도구](flutter-routes.md)는 analyzer 14.7.0을 고정한다. 의존성 설치, 타입 해석 입증, 어댑터나 앱 실행은 하지 않았다.
 
 [명세](https://github.com/flutter/samples/blob/a5bccd247163b1017d2eb9320cf3b94a95ccfb5e/compass_app/app/pubspec.yaml#L19)는 `go_router ^16.0.0`을 요구하며 이 판본의 앱 잠금 파일은 저장소에 없다. [16.3.0](https://pub.dev/packages/go_router/versions/16.3.0)은 제약 안의 참조 소스다. [초기 경로](https://github.com/flutter/packages/blob/9ec29b6d23e79e8cb83a29ad29311c903d7cd07d/packages/go_router/lib/src/router.dart#L630)와 [분기 처리](https://github.com/flutter/packages/blob/9ec29b6d23e79e8cb83a29ad29311c903d7cd07d/packages/go_router/lib/src/route.dart#L1493)는 [18.2.1](flutter-navigation.md)과 분리한다. 과거 실제 패키지 구성은 미확인이다. 이전 메이저 지원을 주장하지 않는다.

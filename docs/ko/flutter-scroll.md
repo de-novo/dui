@@ -10,8 +10,8 @@
 
 | ID | 스크롤 | 선행 길이 | 앞 배치 길이 | 남은 그리기 | Flutter 자식 길이 | DUI 고정 입력 |
 | --- | --- | --- | --- | --- | --- | --- |
-| G11 | 0 | 200 | 200 | 400 | 400 | 400 |
-| G12 | 100 | 200 | 100 | 500 | 500 | 400 |
+| G11 | 0 | 200 | 200 | 400 | 400 | 400 <a id="case-g11"></a> |
+| G12 | 100 | 200 | 100 | 500 | 500 | 400 <a id="case-g12"></a> |
 
 - [뷰포트 순서](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/viewport.dart#L810)에서 앞 스크롤 길이와 배치 길이는 독립적으로 누적된다. [스크롤 가능 분기](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/sliver_fill.dart#L126)는 남은 그림 길이를 쓰고 음의 겹침을 보정한다. 길이가 양수이고 겹침이 없으면 자식에게 주는 주축 고정 길이가 된다. 화면 밖 길이 영·양의 캐시는 별도 분기다.
 - [규칙](../../rules/input/native-surroundings.v1.json)은 `viewportMainAxisExtent`와 `precedingScrollExtent`를 지정한다. [검증용 어댑터](../../adapters/native-map/scroll-facts.mjs)가 두 값을 [Rust 계산](../../crates/dui-native-map/src/placement/viewport/slivers.rs)으로 전달한다. 스크롤 가능 결과는 `max(0, viewport − before)`다. G12에서는 두 입력이 그대로인데 남은 그리기 길이가 달라진다.
@@ -61,14 +61,14 @@
 
 | ID | 입력과 변경 | 비교 기준 |
 | --- | --- | --- |
-| G13 | 항목 길이 40, 오프셋 80, 뷰포트 100이며 패딩과 구분선은 없다. | 항목이 충분하면 인덱스 2와 3은 모두 보이고 4는 20만 보인다. 80 전후를 비교하고 실제 캐시 인덱스를 기록한다. |
-| G14 | 구분선 목록 개수 0, 1, 4를 비교한다. 논리 항목 2를 맨 앞으로 옮긴다. | 위임 슬롯은 0, 1, 7개다. 이동 전 항목 2는 자식 슬롯 4다. 마지막 목록의 기본 의미 수는 4다. |
-| G15 | 격자 폭 320, 수 3, 교차 간격 10, 비율 2, 주 간격 8이다. 이후 주축 길이 60을 준다. | 타일 폭 100, 높이 50, 행 간격 포함 이동량 58이다. 높이 지정 후 이동량은 68이다. 타일 크기 고정으로 교차축 순서를 뒤집는다. |
-| G16 | 최대 길이 100, 간격 10으로 교차 길이 219, 220, 221을 시도한다. | 고정 판본은 길이를 110으로 나눈 올림과 최소 1을 쓴다. 2, 2, 3을 기대한다. 220에서는 실제 계산 폭 105와 명목 최대값을 대조한다. |
-| G17 | 뷰포트 400과 비율 0.75인 `SliverFillViewport`에서 양 끝 패딩을 켜고 끈다. | 항목 길이는 300이다. 패딩이 있으면 양끝 50씩, 없으면 0이다. 소수 페이지와 [복원](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/page_view.dart#L119)을 본다. |
-| G18 | 헤더 최소 56, 최대 152, 로컬 오프셋 0, 48, 120이며 늘림과 스냅이 없다. | 단순 축소 높이 152, 104, 56과 [실제 헤더 기하](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/sliver_persistent_header.dart#L386)를 비교한다. 고정·부동으로 반복하고 가림은 따로 본다. |
-| G19 | 그림 40에 배치 41을 시도한 뒤 보정 0을 준다. 유효한 영 이외의 보정도 따로 준다. | 각 디버그 실패를 본다. 실제 보정이면 [조기 반환과 새 배치](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/viewport.dart#L843)를 확인하고 결과를 수용한다. |
-| G20 | 위치 0에서 100으로 옮기고 같은 저장 키로 제거·재생성한 뒤 키를 바꾼다. | [저장 위치](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/scroll_controller.dart#L97), 유지 정책, 연결과 범위 제한을 남긴다. 저장 상태 없이 초기값을 바꿔 반복한다. |
+| G13 | 항목 길이 40, 오프셋 80, 뷰포트 100이며 패딩과 구분선은 없다. | 항목이 충분하면 인덱스 2와 3은 모두 보이고 4는 20만 보인다. 80 전후를 비교하고 실제 캐시 인덱스를 기록한다. <a id="case-g13"></a> |
+| G14 | 구분선 목록 개수 0, 1, 4를 비교한다. 논리 항목 2를 맨 앞으로 옮긴다. | 위임 슬롯은 0, 1, 7개다. 이동 전 항목 2는 자식 슬롯 4다. 마지막 목록의 기본 의미 수는 4다. <a id="case-g14"></a> |
+| G15 | 격자 폭 320, 수 3, 교차 간격 10, 비율 2, 주 간격 8이다. 이후 주축 길이 60을 준다. | 타일 폭 100, 높이 50, 행 간격 포함 이동량 58이다. 높이 지정 후 이동량은 68이다. 타일 크기 고정으로 교차축 순서를 뒤집는다. <a id="case-g15"></a> |
+| G16 | 최대 길이 100, 간격 10으로 교차 길이 219, 220, 221을 시도한다. | 고정 판본은 길이를 110으로 나눈 올림과 최소 1을 쓴다. 2, 2, 3을 기대한다. 220에서는 실제 계산 폭 105와 명목 최대값을 대조한다. <a id="case-g16"></a> |
+| G17 | 뷰포트 400과 비율 0.75인 `SliverFillViewport`에서 양 끝 패딩을 켜고 끈다. | 항목 길이는 300이다. 패딩이 있으면 양끝 50씩, 없으면 0이다. 소수 페이지와 [복원](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/page_view.dart#L119)을 본다. <a id="case-g17"></a> |
+| G18 | 헤더 최소 56, 최대 152, 로컬 오프셋 0, 48, 120이며 늘림과 스냅이 없다. | 단순 축소 높이 152, 104, 56과 [실제 헤더 기하](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/sliver_persistent_header.dart#L386)를 비교한다. 고정·부동으로 반복하고 가림은 따로 본다. <a id="case-g18"></a> |
+| G19 | 그림 40에 배치 41을 시도한 뒤 보정 0을 준다. 유효한 영 이외의 보정도 따로 준다. | 각 디버그 실패를 본다. 실제 보정이면 [조기 반환과 새 배치](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/viewport.dart#L843)를 확인하고 결과를 수용한다. <a id="case-g19"></a> |
+| G20 | 위치 0에서 100으로 옮기고 같은 저장 키로 제거·재생성한 뒤 키를 바꾼다. | [저장 위치](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/scroll_controller.dart#L97), 유지 정책, 연결과 범위 제한을 남긴다. 저장 상태 없이 초기값을 바꿔 반복한다. <a id="case-g20"></a> |
 
 G16은 상충 근거를 보존한다. [API 설명](https://api.flutter.dev/flutter/rendering/SliverGridDelegateWithMaxCrossAxisExtent/maxCrossAxisExtent.html)은 상한을 명시한다. 간격이 영이 아닌 [고정 판본 계산](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/sliver_grid.dart#L502)은 반례를 준다. 둘 다 기록하고 호스트 타일을 실제 확인한다. 설명에 맞추려고 비교값을 제한하지 않는다.
 
