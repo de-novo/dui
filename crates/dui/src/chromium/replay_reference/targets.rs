@@ -3,10 +3,12 @@ use super::{Browser, Reference, Result, Value, client, executable, json};
 use std::collections::BTreeMap;
 
 fn by_id<'a>(root: &'a Value, id: &str) -> Option<&'a Value> {
-    if root["attributes"]
-        .as_array()
-        .is_some_and(|a| a.chunks_exact(2).any(|p| p[0] == "id" && p[1] == id))
-    {
+    if root["attributes"].as_array().is_some_and(|a| {
+        a.as_chunks::<2>()
+            .0
+            .iter()
+            .any(|[name, value]| name == "id" && value == id)
+    }) {
         return Some(root);
     }
     root["children"]
