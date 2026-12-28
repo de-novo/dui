@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-audit.md) | [한국어](../ko/flutter-
 
 # Flutter mobile audit
 
+[Declaration consumers](flutter-consumers.md) · [Field reads](flutter-field-uses.md) · [Dispatch](flutter-dispatch.md) · [Effect checks](flutter-use-gaps.md) · [Consumer scenarios](flutter-use-scenarios.md)
+
 [Standalone package changes](flutter-package-deltas.md) · [Compatibility themes](flutter-compatibility.md) · [Expressive controls](flutter-expressive.md) · [Control effects](flutter-package-effects.md) · [Package cases](flutter-package-scenarios.md)
 
 [Locale resolution](flutter-locales.md), [message keys](flutter-messages.md), [format data](flutter-formats.md), [pickers](flutter-calendars.md) and [locale cases](flutter-locale-scenarios.md) connect language choice to text, layout, semantics and input.
