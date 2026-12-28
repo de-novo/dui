@@ -1,0 +1,27 @@
+[English](../en/react-native-ui.md) | 简体中文 | [한국어](../ko/react-native-ui.md)
+
+# React Native 移动端 UI 分析
+
+从一个可见变化开始。[同一个按钮](react-native-entry.md#button)的标题、颜色所在的图层和可按条件都可能改变。比较前固定项目版本、依赖锁文件、平台、构建变体、数据、方向、视口和字体缩放。
+
+<a id="map"></a>
+
+## 查阅入口
+
+[入口和平台分支](react-native-entry.md) · [顶层名称](../evidence/react-native/0.89.1/entry/roots.tsv) · [各平台首个模块](../evidence/react-native/0.89.1/entry/modules.tsv)
+
+<a id="layers"></a>
+
+## 每类结果的证明范围
+
+| 阶段 | 每例保留的资料 | 停止判断的条件 |
+| --- | --- | --- |
+| 声明 | 选中的导出、文件、归属、输入、显式值或省略、来源范围 | 仅凭类型名称无法选择实际分支。 |
+| 观测 | 选定状态和操作、已挂载宿主标识、边界、行、无障碍树、时钟和事件顺序 | 单凭解析后的样式或 JSX 标签无法确定挂载结果。 |
+| 转换 | 生效值与单位、条件、目标和损失原因 | 缺少生效值时保持未解析。将模型无法表示的已知样式保留在 `unmodeledStyle`。 |
+| 渲染 | 带版本的模型、共享布局、两端查看器的绘制、裁剪和缺失资源 | 确定无法绘制时记录无法渲染（`unrenderable`）及原因。 |
+| 验证 | 分开记录同一状态的 iOS 和 Android 观测。两端查看器均记录 390 × 844 与 1440 × 920。 | 缺少对照时标为未验证（`unverified`），来源无法确认的事实标为未确认（`unconfirmed`）。 |
+
+[已有 Yoga 对照](https://github.com/de-novo/dui/blob/e4dcf1f0724aed833ee3f2b32b38e95dbcced070/.github/pr-evidence/react-native-layout/README.md)涵盖 136 棵树、548 个框及 41 个键的移除。[宿主](https://github.com/de-novo/dui/blob/e4dcf1f0724aed833ee3f2b32b38e95dbcced070/scripts/platforms/react-native-host/README.md)使用已解析的视图并保留小数位置。原生文本、设备取整、输入和绘制需要单独的证据。本分析未运行应用或查看器。
+
+[路线图](roadmap.md#visual-priority) · [平台清单](platform-inventory.md) · [实际画面](https://github.com/de-novo/dui/issues/2241) · [宿主](https://github.com/de-novo/dui/issues/1495) · [查看器验证](https://github.com/de-novo/dui/issues/2039)
