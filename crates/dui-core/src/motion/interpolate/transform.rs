@@ -254,7 +254,7 @@ fn blend_turns(a: &Op, b: &Op, p: f64) -> Option<Op> {
 fn blend_depth(a: &PerspectiveDepth, b: &PerspectiveDepth, p: f64) -> Option<PerspectiveDepth> {
     let blended = |inverses: [f64; 2]| {
         let value = mix(inverses[0], inverses[1], p);
-        (value > 0.0).then(|| 1.0 / value)
+        if value > 0.0 { Some(1.0 / value) } else { None }
     };
     let sides = [a.longer_sides, b.longer_sides];
     if sides.iter().any(Option::is_some) {
