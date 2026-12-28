@@ -26,6 +26,7 @@
 [模型转换、已有示例及边界](react-native-model.md)
 [起始界面和 Android 弹出菜单](react-native-companions.md)
 [应用专有视图、标签与嵌套根视图](react-native-app-views.md)
+[宿主字段与视图配置](react-native-host-inputs.md)
 
 <a id="layers"></a>
 
