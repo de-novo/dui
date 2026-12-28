@@ -582,6 +582,8 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 当高度和包含块的内容宽度均已确定时，正常流中的行内替换元素即使没有固有宽度也可以使用百分比宽度。例如，在 220px 的内容区域内使用 `width: 100%; height: 32px; box-sizing: border-box`，若内边距和边框能放入该区域，边框盒为 220px × 32px。最终排行时仍按百分比计算。基准宽度未知、高度为自动且没有独立尺寸证据或约束不受支持时，尺寸仍未确定。
 
+当单行文本、搜索或数字输入框设置了 `min-width: 0` 且高度确定时，即使常规流中的块宽度为 `auto` 或百分比，也可以使用最终的行宽。初始测量时内容宽度可以为零，排版时再按可用内容宽度计算百分比。[可运行的用例](../../crates/dui/tests/browserless_expand_cli/control_reads.rs)同时检查运行中的测量值和重新打开模型后的布局。在 390px 的视口中，两侧各留 20px 内边距时，占满宽度的输入框为 350px，位于半宽块中的输入框为 175px。运行 `cargo test -p dui --test browserless_expand_cli percentage_fields_take_their_final_block_width_during_execution` 即可验证。
+
 当内联 `font-weight`、`font-family` 或 `color` 的值是单独的 `var()` 时，展开阶段先在继承的自定义属性环境中解析它，再比较声明的重要性。支持 1 到 1000 的数字字重、`normal`、`bold`、支持的字体列表及不依赖上下文的颜色。替换不会将独立的词元拼成新的数字或标识符。保留源文本。如果存在未知样式表、动画可能影响该值或结果不受支持，该值保持未解析。已解析的字体名称不能证明字体文件可用。
 
 交叉观察器回调尚未触发时，布局反馈会使用回调前的当前属性。实际匹配的动画仍会阻止相关属性的判定。最终发布的展开结果保留执行稳定后的保守判定。内联尺寸与偏移量可使用已证明的继承自定义属性长度。[深度为 0 的平移](https://drafts.csswg.org/css-transforms-2/)仍保留包含块。[滚动锚定](https://drafts.csswg.org/css-scroll-anchoring-1/)不决定盒子尺寸。只有证明没有贡献时，才从[可滚动溢出区域](https://drafts.csswg.org/css-overflow-3/#scrollable)排除被裁剪的内容和固定定位的后代。外露文本和不确定的[包含块](https://drafts.csswg.org/css-position-3/#def-cb)仍可能阻止得出数值。

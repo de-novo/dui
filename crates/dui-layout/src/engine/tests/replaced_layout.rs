@@ -903,10 +903,79 @@ fn inline_percent_width_uses_the_definite_content_box_without_a_natural_size() {
 }
 
 #[test]
+fn inline_percent_control_fits_the_used_content_width_with_a_zero_minimum() {
+    use sm::StyleProperty as P;
+    for basis in [
+        None,
+        Some(length(80., sm::LengthUnit::Percent)),
+        Some(px(240.)),
+    ] {
+        for (sizing, extra_width, height) in [("border-box", 0., 32.), ("content-box", 18., 36.)] {
+            let tree = inline_percent_control(
+                basis.clone(),
+                Some(px(32.)),
+                sizing,
+                vec![declaration(P::MinWidth, px(0.))],
+            );
+            let host = box_by_id(&tree, "host");
+            let field = box_by_id(&tree, "field");
+            assert!(host.width > 20.);
+            let expected = (host.width - 20.) * 0.5 + extra_width;
+            assert!((field.width - expected).abs() < 0.01, "{field:?}");
+            assert!((field.x - host.x - 12.).abs() < 0.01, "{field:?}");
+            assert!((field.height - height).abs() < 0.01, "{field:?}");
+            assert!(field.unresolved.is_empty(), "{field:?}");
+        }
+    }
+}
+
+#[test]
+fn inline_percent_zero_minimum_does_not_choose_a_shrink_to_fit_parent_width() {
+    use sm::StyleProperty as P;
+    let mut input = displayed(element("field", "input", vec![]), "inline-block");
+    input.style.extend([
+        declaration(P::Width, length(100., sm::LengthUnit::Percent)),
+        declaration(P::MinWidth, px(0.)),
+        declaration(P::Height, px(32.)),
+    ]);
+    let host = displayed(
+        element("host", "span", vec![sm::Node::Element(input)]),
+        "inline-block",
+    );
+    let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(host)]));
+    let field = box_by_id(&tree, "field");
+    assert!(
+        field
+            .unresolved
+            .iter()
+            .any(|s| s.starts_with(REPLACED_SIZE_UNKNOWN)),
+        "{field:?}"
+    );
+}
+
+#[test]
 fn inline_percent_width_keeps_unproven_bases_and_constraints_unknown() {
     use sm::StyleProperty as P;
     for (basis, height, extra) in [
         (None, Some(px(32.)), vec![]),
+        (None, None, vec![declaration(P::MinWidth, px(0.))]),
+        (None, Some(px(32.)), vec![declaration(P::MinWidth, px(1.))]),
+        (
+            None,
+            Some(px(32.)),
+            vec![
+                declaration(P::MinWidth, px(0.)),
+                declaration(P::MaxWidth, px(120.)),
+            ],
+        ),
+        (
+            None,
+            Some(px(32.)),
+            vec![
+                declaration(P::MinWidth, px(0.)),
+                declaration(P::PaddingStart, length(3., sm::LengthUnit::Percent)),
+            ],
+        ),
         (
             Some(length(80., sm::LengthUnit::Percent)),
             Some(px(32.)),

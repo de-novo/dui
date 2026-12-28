@@ -8,9 +8,10 @@ use super::{
     natural_size::{image_natural_sides, replaced_intrinsic, svg_default_object_size},
 };
 use crate::{
+    controls::InputKind,
     engine::{
         atomic_baseline,
-        controls::ControlIntrinsic,
+        controls::{ControlIntrinsic, kind_of},
         inline::{
             edges::inline_box_extras,
             items::{InlineItem, PixelLimits, ReplacedInline},
@@ -25,21 +26,40 @@ use crate::{
 };
 use dui_core::source_model as sm;
 
-// When a replaced element lacks a natural width, a percentage can still
-// be resolved in a definite block. Reject a circular basis and any padding
-// or border we cannot subtract before the line's used width is available.
-fn definite_block_content_width(
+// Initial measurement for a percentage without a natural width. Line
+// fitting keeps the percentage and replaces this basis with the used width.
+fn block_measurement_basis(
+    element: &sm::Element,
     parent: &ComputedStyle,
     child: &ComputedStyle,
     env: LayoutEnvironment,
     child_font: f64,
 ) -> Option<f64> {
     use sm::StyleProperty as P;
+    // An atomic subtree can supply a provisional pixel width during
+    // shrink-to-fit layout. Do not treat that probe as an independent basis.
+    let zero_min_field = keyword(&parent.values, P::Display) == Some("block")
+        && physical_float_side(parent).is_none()
+        && !matches!(
+            keyword(&parent.values, P::Position),
+            Some("absolute" | "fixed")
+        )
+        && matches!(
+            kind_of(element),
+            Some(InputKind::Text | InputKind::Search | InputKind::Number)
+        )
+        && matches!(
+            replaced_length(child.values.get(&P::MinWidth), env, child_font),
+            ReplacedLength::Px(0.0)
+        )
+        && ![P::MinHeight, P::MaxHeight, P::MaxWidth]
+            .iter()
+            .any(|p| child.values.contains_key(p));
     if !matches!(
         keyword(&parent.values, P::Display),
         Some("block" | "inline-block")
     ) || definite_extreme_size_constraint(parent)
-        || definite_extreme_size_constraint(child)
+        || (!zero_min_field && definite_extreme_size_constraint(child))
         || matches!(
             keyword(&child.values, P::Position),
             Some("absolute" | "fixed")
@@ -49,7 +69,6 @@ fn definite_block_content_width(
         return None;
     }
     let parent_font = specified_font_size_of(parent, env, env.root_font_size);
-    let mut width = non_percent_style_length_px(parent.values.get(&P::Width), env, parent_font)?;
     for (style, font) in [(parent, parent_font), (child, child_font)] {
         if style.unresolved.iter().any(|reason| {
             crate::unresolved_entry_property(reason).is_none_or(crate::property_affects_geometry)
@@ -71,6 +90,17 @@ fn definite_block_content_width(
             }
         }
     }
+    // A field with an explicit zero minimum can contribute zero content
+    // during measurement (CSS Sizing §5.2.2).
+    if zero_min_field
+        && matches!(
+            replaced_length(parent.values.get(&P::Width), env, parent_font),
+            ReplacedLength::Auto | ReplacedLength::Percent(_)
+        )
+    {
+        return Some(0.0);
+    }
+    let mut width = non_percent_style_length_px(parent.values.get(&P::Width), env, parent_font)?;
     if keyword(&parent.values, P::BoxSizing) == Some("border-box") {
         let (start, end, _, _) = inline_box_extras(parent, env, parent_font);
         width -= start + end;
@@ -370,8 +400,13 @@ impl Sizing<'_> {
         if sides.width.is_none()
             && !sides.height_auto
             && let (Some(fraction), Some(parent)) = (sides.percent_width, self.query.block_parent)
-            && let Some(basis) =
-                definite_block_content_width(parent, self.style, self.env, self.query.font_size)
+            && let Some(basis) = block_measurement_basis(
+                self.element,
+                parent,
+                self.style,
+                self.env,
+                self.query.font_size,
+            )
         {
             sides.width = Some(self.content(fraction * basis, self.query.extras.0));
         }

@@ -268,6 +268,80 @@ window.__duiTarget = group;
 }
 
 #[test]
+fn percentage_fields_take_their_final_block_width_during_execution() {
+    use dui_layout::{BoxNode, DeterministicTextMeasurer, LayoutInput, layout_model};
+
+    fn fields(node: &BoxNode, sizes: &mut Vec<(f64, f64)>) {
+        if node.tag.as_deref() == Some("input") {
+            sizes.push((node.width, node.height));
+        }
+        for child in &node.children {
+            fields(child, sizes);
+        }
+    }
+
+    let html = r#"<!doctype html><html><head><style>
+body { margin: 0; color: #172736; font: 16px/24px sans-serif }
+main { display: block; padding: 20px }
+label { display: block; margin: 16px 0 4px }
+div { display: block; width: 50% }
+input { display: inline-block; box-sizing: border-box; width: 100%; min-width: 0;
+        height: 32px; border: 1px solid #60758a; border-radius: 5px; padding: 0 8px; margin: 0 }
+</style></head><body><main></main>
+<script type="module" src="/assets/index.js"></script></body></html>"#;
+    let client = r#"
+const main = document.querySelector('main');
+main.innerHTML = '<h1>Sign in</h1><label for="email">Email</label><input id="email" type="email">'
+    + '<label for="password">Password</label><div><input id="password" type="password"></div>';
+const fields = Array.from(document.querySelectorAll('input'));
+const sizes = fields.map(field => {
+    const box = field.getBoundingClientRect();
+    return [box.width, box.height].join('x');
+});
+main.dataset.sizes = sizes.join(',');
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, client, &[]);
+    for (width, height, expected) in [
+        (390., 844., "350x32,175x32"),
+        (1440., 920., "1400x32,700x32"),
+    ] {
+        let out = root.join(format!("fields-{width}.json"));
+        let (reply, stderr) = crate::document_fixture::run_document_app_expand_size(
+            root,
+            "index.html#document",
+            width,
+            height,
+            &out,
+            &[],
+        );
+        assert_eq!(reply["execution"]["status"], "executed", "{stderr} {reply}");
+        let expanded = expanded_root(&out, "index.html#document");
+        let main = find_element_by_tag(&expanded, "main").expect("form");
+        assert_eq!(main["props"]["data-sizes"]["value"], expected, "{width}");
+        // A host with font metrics can answer the live read even if the same
+        // fields collapse when the saved model is opened without those metrics.
+        let model =
+            serde_json::from_slice(&std::fs::read(&out).expect("model")).expect("read model");
+        let input = LayoutInput {
+            component: "index.html#document".into(),
+            width,
+            height,
+            root_font_size: None,
+            font_scale: None,
+            zoom: None,
+            color_scheme: None,
+        };
+        let tree = layout_model(&model, &input, &mut DeterministicTextMeasurer::default())
+            .expect("layout");
+        let mut sizes = Vec::new();
+        fields(&tree.root, &mut sizes);
+        assert_eq!(sizes, [(width - 40., 32.), ((width - 40.) / 2., 32.)]);
+    }
+}
+
+#[test]
 fn fit_minimum_takes_the_measured_width_of_the_label() {
     let mut letter_width = None;
     // The widths in letters of the monospace font, as Chrome gives them. `None` fills the row.
