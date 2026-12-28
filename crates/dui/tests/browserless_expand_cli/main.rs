@@ -62,6 +62,7 @@ mod remote_images;
 mod remote_resources;
 mod remote_stylesheets;
 mod request_mocks;
+mod request_recovery;
 mod request_states;
 mod resize_feedback;
 mod route_fixture;

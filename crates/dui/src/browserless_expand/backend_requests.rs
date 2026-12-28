@@ -1,7 +1,8 @@
 //! Owns what an execution tells about the requests that only a backend can answer: which generated
 //! states the screen has, and which answers it drew that no backend gave.
 
-use crate::source_inputs::{emptied, request_state_names};
+use crate::source_inputs::request_state_names;
+use dui_core::page_requests::has_list_answer;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -90,7 +91,7 @@ pub(super) fn offered_states(
     written_state: &Value,
     output: &Value,
 ) -> Option<Value> {
-    let lists = used_resources(written_state, output).any(|(_, entry, _)| emptied(entry).is_some());
+    let lists = used_resources(written_state, output).any(|(_, entry, _)| has_list_answer(entry));
     asks_a_backend(output).then(|| json!(request_state_names(state.unwrap_or("default"), lists)))
 }
 
