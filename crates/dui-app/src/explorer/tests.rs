@@ -105,6 +105,29 @@ fn reject_changed_prefix_and_do_not_follow_unverified_runs() {
 }
 
 #[test]
+fn a_deadline_during_execution_distinguishes_the_attempt_from_the_remaining_choices() {
+    let search = explore((seed(), ()), Limits::default(), ready, |_, _, _| {
+        Ok(Attempt::TimeLimit)
+    })
+    .expect("bounded search");
+    assert_eq!(search.attempts, 2);
+    assert_eq!(search.runs.len(), 1);
+    assert_eq!(search.failed.len(), 1);
+    assert_eq!(search.failed[0].reason, "time-limit");
+    let pending: Vec<_> = search
+        .unvisited
+        .iter()
+        .filter(|item| item.reason == "time-limit")
+        .collect();
+    assert_eq!(pending.len(), 3);
+    assert!(
+        pending
+            .iter()
+            .all(|item| item.action != search.failed[0].action)
+    );
+}
+
+#[test]
 fn expiration_records_work_left_and_cancellation_publishes_nothing() {
     let expired = explore(
         (seed(), ()),

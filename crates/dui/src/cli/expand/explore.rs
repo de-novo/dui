@@ -13,6 +13,7 @@ use dui_core::{
     source_model::{ExecutionDeterminismEvidence, SourceModel},
     state_machine::recorded::{Action, Trace},
 };
+use dui_render_browserless::budget::resource_limit_of;
 use revision::Revision;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -129,17 +130,12 @@ fn search(
     let mut revision = Revision::new(request.model_path, request.model_sha256.unwrap_or_default())
         .map_err(|s| failure(3, s))?;
     let mut metrics = Metrics::default();
+    let worker_ms = request.options.timeout_ms.unwrap_or(10_000).max(1);
     let execute = |suffix: Vec<Action>, left: Duration| {
         let mut options = request.options.clone();
         options.keep_model = true;
         options.exploration = Some(suffix);
-        options.timeout_ms = Some(
-            options
-                .timeout_ms
-                .unwrap_or(10_000)
-                .min(left.as_millis() as u64)
-                .max(1),
-        );
+        options.timeout_ms = Some(worker_ms.min(left.as_millis() as u64).max(1));
         browserless_expand::prepare_model(
             model,
             &PrepareModelRequest {
@@ -167,18 +163,36 @@ fn search(
             revision.verify()?;
             let mut suffix: Vec<_> = parent.steps()[prefix..].iter().map(Action::from).collect();
             suffix.push(action.clone());
-            let Ok(mut next) = execute(suffix, left) else {
-                return Ok(Attempt::Failed);
+            // A worker's CPU allowance can expire just ahead of the search
+            // timer when it has been shortened to the last few milliseconds.
+            let failed = |reason: Option<&str>| {
+                if started.elapsed() >= BUDGET
+                    || (left < Duration::from_millis(worker_ms)
+                        && matches!(
+                            reason.and_then(resource_limit_of),
+                            Some("cpu-time" | "wall-clock")
+                        ))
+                {
+                    Attempt::TimeLimit
+                } else {
+                    Attempt::Failed
+                }
+            };
+            let mut next = match execute(suffix, left) {
+                Ok(run) => run,
+                Err((_, error)) => return Ok(failed(error["reason"].as_str())),
             };
             metrics.record(&next);
             let consumed = revision.include(std::mem::take(&mut next.dependencies))?;
-            let result = if next.failure.is_some() {
-                Attempt::Failed
+            let result = if let Some(reason) = &next.failure {
+                failed(Some(reason))
             } else if let Some((trace, settings)) = observed(&next)
                 && settings == clock
                 && repeated(&next)
             {
                 Attempt::Observed(trace, consumed)
+            } else if started.elapsed() >= BUDGET {
+                Attempt::TimeLimit
             } else {
                 Attempt::Unverified
             };

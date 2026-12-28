@@ -61,6 +61,8 @@ pub enum Attempt<T> {
     Observed(Trace, T),
     Failed,
     Unverified,
+    /// The search deadline interrupted this attempt, including its repeat.
+    TimeLimit,
 }
 
 fn size(trace: &Trace) -> Result<usize, &'static str> {
@@ -155,6 +157,10 @@ pub fn explore<T>(
         result.attempts += 1;
         result.steps += cost;
         let reason = match execute(parent, &action, left)? {
+            Attempt::TimeLimit => {
+                stopped = Some("time-limit");
+                "time-limit"
+            }
             Attempt::Failed => "execution-failed",
             Attempt::Unverified => "unverified-repeat",
             Attempt::Observed(trace, _) if !trace.extends(parent, &action) => "prefix-mismatch",
