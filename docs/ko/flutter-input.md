@@ -2,6 +2,8 @@
 
 # Flutter 입력과 접근성 상호작용 검사
 
+[상호작용 추적](flutter-interaction.md)에서 모바일 포인터, 키보드와 포커스 판정을 [시나리오](flutter-interaction-scenarios.md)에 연결한다.
+
 [모바일 편집](flutter-editing.md)은 컨트롤러, IME 연결, 폼, 선택과 실행 취소를 [편집 시나리오](flutter-edit-scenarios.md)로 추적한다.
 
 각 사례에 [Flutter 3.50.4](flutter-audit.md)와 [시나리오 기록](flutter-scenarios.md)을 쓴다. 아래는 제안한 검사다. 최초 프레임, 입력 원본, 대상, 인식 승자나 의도, 콜백, 수락한 모델 변경, 다음 프레임과 [의미 정보](flutter-semantics.md)를 구분한다. 제공한 동작에 처리기가 없거나, 처리기가 변경을 거부하거나, 반영한 변화가 보이지 않을 수도 있다.
