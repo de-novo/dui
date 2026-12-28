@@ -30,15 +30,13 @@ impl Agent {
 
 #[test]
 fn misses_never_reserve_a_position_and_duplicate_matches_merge_old_value() {
-    let mut a = Agent {
-        text: "accepted".encode_utf16().collect(),
-        ..Agent::default()
-    };
+    let mut a = Agent::default();
+    utf16::write("accepted");
     a.command(FILTER_NAME, 0);
     a.watch(1, 10, SUBTREE | ATTRIBUTE_FILTER | ATTRIBUTE_OLD);
-    a.text = "other".encode_utf16().collect();
+    utf16::write("other");
     assert_eq!(a.event(ATTRIBUTES, &[20, 10], &[]), (false, vec![]));
-    a.text = "accepted".encode_utf16().collect();
+    utf16::write("accepted");
     assert_eq!(a.event(NAMESPACED, &[20, 10], &[]), (false, vec![]));
     assert_eq!(a.event(CHILD_LIST, &[20, 10], &[]), (false, vec![]));
     a.watch(1, 20, ATTRIBUTES);

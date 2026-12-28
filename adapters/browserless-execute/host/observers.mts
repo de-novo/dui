@@ -11,7 +11,7 @@ import observerImpl from "jsdom/lib/jsdom/living/mutation-observer/MutationObser
 import events from "jsdom/lib/jsdom/living/helpers/events.js";
 // @ts-expect-error As above.
 import reportException from "jsdom/lib/jsdom/living/helpers/runtime-script-errors.js";
-import { observers as code, rules } from "../worker-rules.mts";
+import { observers as code, putUnits, rules } from "../worker-rules.mts";
 import { bindObserverEvents, type NodeHandle } from "./observer-events.mts";
 
 type Page = Window & typeof globalThis;
@@ -25,7 +25,9 @@ type Callback = MutationCallback & { objectReference: MutationCallback };
 const realms = new WeakMap<object, Realm>();
 const monitor = Symbol();
 const Native = observerImpl.implementation;
-const step = rules.dui_observer;
+function step(operation: number, a = 0, b = 0, present = 0, flags = 0) {
+  return rules.dui_observer(operation, a, b, present, flags);
+}
 const enqueue = queueMicrotask;
 
 // Register every Window before the first script can replace its intrinsics.
@@ -79,12 +81,6 @@ function identify(node: NodeHandle) {
   return id;
 }
 
-function name(value: string) {
-  const pointer = rules.dui_observer_name(value.length);
-  const text = new Uint16Array(rules.memory.buffer, pointer, value.length);
-  for (let i = 0; i < value.length; ++i) text[i] = value.charCodeAt(i);
-}
-
 const members = {
   attributes: code.ATTRIBUTES,
   characterData: code.CHARACTER_DATA,
@@ -122,7 +118,7 @@ class PageObserver {
       if (options[key]) flags |= members[key];
     }
     for (const entry of options.attributeFilter ?? []) {
-      name(entry);
+      putUnits(entry);
       step(code.FILTER_NAME);
     }
     const id = identify(target);
@@ -221,7 +217,7 @@ export function installObservers(page: Page) {
         if (id) step(code.ANCESTOR, id);
       }
       for (const node of input.removedNodes) step(code.REMOVED, identify(node));
-      if (input.attributeName !== null) name(input.attributeName);
+      if (input.attributeName !== null) putUnits(input.attributeName);
       const type = input.attributeNamespace !== null ? code.NAMESPACED : members[input.type];
       const schedule = step(code.MUTATE, type, nodeIds.get(input.target));
       for (let id = step(code.RECIPIENT); id; id = step(code.RECIPIENT)) {

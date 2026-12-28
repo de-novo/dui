@@ -10,6 +10,7 @@ export function createRules() {
 export const rules = createRules();
 export const blobs = source.blobs;
 export const requestMembers = source.requestMembers as [string, number][];
+export const observers = source.observers;
 export const params = source.params;
 export const dom = source.document;
 export const fontDescriptors = source.fontDescriptors;

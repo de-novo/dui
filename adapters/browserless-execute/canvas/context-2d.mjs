@@ -1,4 +1,5 @@
 // The recording 2D context.
+import { hostObserver } from '../host/observers.mts';
 import { isElement } from '../host/node-type.mts';
 import { CanvasFrame } from '../canvas-frame.mjs';
 import { xpath } from '../host/paths.mts';
@@ -46,7 +47,7 @@ export function createRecordingContext2DClass(tagName) {
         internal.frame = new CanvasFrame(defaultCanvasState(), gradientStops, canvasSourceFrame);
         if (record.kind !== 'html-canvas') return;
         // Attribute writes bypass the IDL reset hook. Fail closed even on a same-size write.
-        internal.dimensions = new window.MutationObserver(() => internal.frame.reject('attribute-resize'));
+        internal.dimensions = hostObserver(window, () => internal.frame.reject('attribute-resize'));
         internal.dimensions.observe(canvas, { attributes: true, attributeFilter: ['width', 'height'] });
       }
     }

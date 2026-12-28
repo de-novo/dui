@@ -1,4 +1,5 @@
 // Where the viewport and the scrolled elements are, with the evidence for each offset.
+import { hostObserver } from '../host/observers.mts';
 import { xpath } from '../host/paths.mts';
 import { window } from '../host/sandbox.mjs';
 import { scrollStyleRevision } from '../style/cssom-writes.mjs';
@@ -45,7 +46,7 @@ export function rememberScroll(element, found, left, top, bounds) {
     return;
   }
   if (!scrollObserver) {
-    scrollObserver = new window.MutationObserver(invalidateScrollEvidence);
+    scrollObserver = hostObserver(window, invalidateScrollEvidence);
     scrollObserver.observe(window.document, {
       subtree: true, attributes: true, childList: true, characterData: true,
     });

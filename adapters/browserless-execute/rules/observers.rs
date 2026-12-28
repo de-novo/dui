@@ -3,7 +3,7 @@
 //! notification boundary shared by page observers and slotchange.
 //! https://dom.spec.whatwg.org/#mutation-observers
 
-use super::protocol::protocol;
+use super::{protocol::protocol, utf16};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -63,7 +63,6 @@ struct Agent {
     // Staging is private to a single synchronous engine call. The host
     // drains all effects before it can invoke any application callback.
     options: Options,
-    text: Vec<u16>,
     ancestors: Vec<Id>,
     removed: Vec<Id>,
     unlink: BTreeSet<Id>,
@@ -73,14 +72,16 @@ struct Agent {
 
 impl Agent {
     fn mutate(&mut self, kind: u32, target: Id) -> bool {
-        self.registrations.collect(
-            target,
-            &self.ancestors,
-            kind,
-            &self.text,
-            &self.removed,
-            &mut self.recipients,
-        );
+        utf16::read(|name| {
+            self.registrations.collect(
+                target,
+                &self.ancestors,
+                kind,
+                name,
+                &self.removed,
+                &mut self.recipients,
+            )
+        });
         self.ancestors.clear();
         self.removed.clear();
         // DOM §4.3.2 step 4. No earlier job for an unobserved write.
@@ -95,7 +96,7 @@ impl Agent {
     fn step(&mut self, operation: u32, a: Id, b: Id, present: u32, flags: u32) -> u32 {
         match operation {
             FILTER_NAME => {
-                self.options.filter.insert(std::mem::take(&mut self.text));
+                self.options.filter.insert(utf16::read(<[u16]>::to_vec));
             }
             OBSERVE => {
                 let mut options = std::mem::take(&mut self.options);
@@ -148,18 +149,8 @@ thread_local! {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_observer(op: u32, a: Id, b: Id, present: u32, flags: u32) -> u32 {
+pub extern "C" fn dui_observer(op: u32, a: u32, b: u32, present: u32, flags: u32) -> u32 {
     AGENT.with_borrow_mut(|agent| agent.step(op, a, b, present, flags))
-}
-
-// DOMString names are exact UTF-16 sequences. Resize only between calls
-// and do not retain the host memory view across a Wasm call.
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_observer_name(length: usize) -> *mut u16 {
-    AGENT.with_borrow_mut(|agent| {
-        agent.text.resize(length, 0);
-        agent.text.as_mut_ptr()
-    })
 }
 
 #[cfg(test)]
