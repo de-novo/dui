@@ -12,6 +12,7 @@
 [画面属性、必填名称和覆盖](react-native-props.md)
 [样式字段、值边界与模型路径](react-native-styles.md)
 [取值、默认值与边界](react-native-values.md)
+[复合输入、回调与事件载荷](react-native-events.md)
 
 <a id="layers"></a>
 
