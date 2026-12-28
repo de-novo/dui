@@ -12,9 +12,9 @@ use serde_json::Value;
 use std::{
     error::Error,
     fs,
-    io::{BufRead as _, BufReader},
+    io::{BufRead as _, BufReader, Read},
     path::{Path, PathBuf},
-    process::{Child, ChildStdout, Stdio},
+    process::{Child, Stdio},
     sync::{
         Arc, Mutex, MutexGuard, PoisonError, Weak,
         atomic::{AtomicBool, Ordering},
@@ -366,7 +366,7 @@ impl Fact {
     }
 }
 
-fn read_facts(lines: ChildStdout, folder: &Path, watch: &Watch, facts: &mpsc::Sender<Notice>) {
+fn read_facts(lines: impl Read, folder: &Path, watch: &Watch, facts: &mpsc::Sender<Notice>) {
     let lines = BufReader::new(lines).lines().map_while(Result::ok);
     let queue = FollowQueue::default();
     let mut revision = queue.batch();
@@ -454,6 +454,49 @@ mod tests {
             Some(Fact::Heard)
         ));
         assert_eq!(queue.batch().publish(2, |n| assert_eq!(n, 2)), Ok(()));
+    }
+
+    #[test]
+    fn a_receipt_during_a_change_defers_its_file_until_the_unchanged_reply() {
+        let dir = tempfile::tempdir().expect("worker folder");
+        let file = dir.path().join("out.1");
+        fs::write(&file, br#"{"marker":"last change"}"#).expect("worker result");
+        let changed = serde_json::json!({"follow":"changed","result":file});
+        // The worker acknowledges the second message before finishing the first.
+        // Feed the wire order directly so this does not depend on socket scheduling.
+        let lines = [
+            r#"{"follow":"queued"}"#,
+            r#"{"follow":"heard"}"#,
+            r#"{"follow":"queued"}"#,
+            &changed.to_string(),
+            r#"{"follow":"heard"}"#,
+            r#"{"follow":"unchanged"}"#,
+        ]
+        .join("\n");
+        let watch = Watch {
+            worker: std::process::id(),
+            work: Mutex::new(Work::opening(Duration::from_secs(10))),
+            excess: Mutex::default(),
+        };
+        let (tx, rx) = mpsc::channel();
+        read_facts(lines.as_bytes(), dir.path(), &watch, &tx);
+        // Let the consumer run between every pair of replies.
+        let (_, empty) = mpsc::channel();
+        let mut deferred = None;
+        let mut read =
+            || Said::drain(rx.try_recv().expect("worker reply"), &empty, &mut deferred).0;
+        assert!(read().heard);
+        assert!(read().last.is_none(), "published before the queued message");
+        let hearing = read();
+        assert!(hearing.heard && hearing.last.is_none());
+        assert!(file.is_file());
+        let Some((Fact::Settled { file, fact }, revision)) = read().last else {
+            panic!("unchanged lost the deferred result");
+        };
+        assert!(revision.is_current());
+        let result = settled(&file, fact).expect("read the confirmed file");
+        assert_eq!(result.output["marker"], "last change");
+        assert!(rx.try_recv().is_err());
     }
 
     #[test]
