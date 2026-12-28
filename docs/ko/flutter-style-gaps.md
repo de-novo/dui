@@ -2,6 +2,8 @@
 
 # Flutter 스타일 후보와 빠진 경로
 
+[키별 읽기와 쓰기 확인](flutter-registry-access.md) · [전체 후보 조회](flutter-registry-fields.md)
+
 [소스 경로 23개와 테스트 참조](flutter-missing-paths.md) · [효과, 조건과 모델 판단](flutter-missing-effects.md)
 
 [e3d68e46b](https://github.com/de-novo/dui/tree/e3d68e46b60524d0e8c4a924b296f3079bc37d5f)의 [선언 검토](flutter-roles.md)에서 스타일 후보 1,672개를 찾았다. 공개 선언 중 23개는 정확히 일치하는 [매트릭스](../../rules/support-matrix.v1.json) 경로가 없다. 이름과 소스 대상을 비교한 결과다. 적용 조건, 변환과 화면 출력은 따로 판정한다.

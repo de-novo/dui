@@ -2,6 +2,8 @@
 
 # 다른 경로에 도달하는 Flutter 위젯 입력
 
+[필드 경로와 후속 클로저 분석을 대조한다](flutter-registry-storage.md).
+
 [위젯 찾기](flutter-widget-lookup.md) · [집계와 예시](flutter-widget-counts.md) · [전달 입력](flutter-widget-paths.md) · [이름 예외](flutter-widget-exceptions.md) · [비교](flutter-widget-comparisons.md)
 
 위젯 자체의 스타일 수신 경로에 공개 생성자 인자 이름이 없을 때 이 표를 쓴다. [소스 그래프](flutter-values.md)에서 위젯 `51`개의 입력 `337`자리가 다른 등록 필드에 도달한다. 생성자를 누르면 소스, 경로를 누르면 [필드와 모델 대조](flutter-widget-fields.md)로 이동한다.
