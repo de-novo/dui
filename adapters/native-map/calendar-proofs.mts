@@ -3,17 +3,39 @@
 import { readFileSync } from "node:fs";
 import { calendarFacts, calendarOf, isCalendarValue } from "./calendar-values.mts";
 import { closedDays, dateIn, dateOf, secondsOf, yearsOf } from "./calendar-host.mts";
-import { daysAround, daysOf, decorationsOf, following, weekOf, weekStartOf, weekdayNames } from "./calendar-interop.mts";
+import {
+  daysAround,
+  daysOf,
+  decorationsOf,
+  following,
+  weekOf,
+  weekStartOf,
+  weekdayNames,
+} from "./calendar-interop.mts";
 import { numbersAround, wheelsOf } from "./wheel-rows.mts";
 import { controlTree } from "./controls.mjs";
 import { convertWidget } from "../../scripts/platforms/input-proofs.mjs";
 
 const api = {
-  calendarFacts, calendarOf, isCalendarValue,
-  closedDays, dateIn, dateOf, secondsOf, yearsOf,
-  daysAround, daysOf, decorationsOf, following, weekOf, weekStartOf, weekdayNames,
-  numbersAround, wheelsOf,
-  controlTree, convertWidget,
+  calendarFacts,
+  calendarOf,
+  isCalendarValue,
+  closedDays,
+  dateIn,
+  dateOf,
+  secondsOf,
+  yearsOf,
+  daysAround,
+  daysOf,
+  decorationsOf,
+  following,
+  weekOf,
+  weekStartOf,
+  weekdayNames,
+  numbersAround,
+  wheelsOf,
+  controlTree,
+  convertWidget,
 };
 type Query = [keyof typeof api, unknown[]];
 const batch: Query[] = JSON.parse(readFileSync(0, "utf8"), (_, v) => {
