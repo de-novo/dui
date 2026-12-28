@@ -143,13 +143,27 @@ fn run_next_expand(root: &Path, component: &str, out: &Path) -> Value {
 #[cfg(unix)]
 #[test]
 fn killing_expand_ends_a_busy_server_renderer() {
+    let directory = tempfile::tempdir().expect("fixture");
+    check_busy_renderer_exit(directory.path(), directory.path());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_busy_server_renderer_can_use_home_through_a_symlinked_tmpdir() {
+    let directory = tempfile::tempdir().expect("fixture");
+    let links = tempfile::tempdir().expect("temporary directory aliases");
+    let alias = links.path().join("tmp");
+    std::os::unix::fs::symlink(directory.path(), &alias).expect("link temporary directory");
+    check_busy_renderer_exit(directory.path(), &alias);
+}
+
+#[cfg(unix)]
+fn check_busy_renderer_exit(root: &Path, tmpdir: &Path) {
     use std::{
         thread,
         time::{Duration, Instant},
     };
 
-    let directory = tempfile::tempdir().expect("fixture");
-    let root = directory.path();
     write_next_shell_fixture(root);
     fs::write(
         root.join("next-project/server-entry.cjs"),
@@ -164,7 +178,7 @@ fn killing_expand_ends_a_busy_server_renderer() {
         "src/routes/login.tsx#LoginPage",
         &root.join("out.json"),
     )
-    .env("TMPDIR", root)
+    .env("TMPDIR", tmpdir)
     .spawn()
     .expect("expand");
     let start = Instant::now();

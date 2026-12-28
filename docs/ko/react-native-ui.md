@@ -21,6 +21,7 @@
 [테마, 크기, 접근성과 나머지 진입 이름](react-native-environment.md)
 [제스처·키보드·애니메이션·시스템 UI](react-native-actions.md)
 [공식 예제 화면과 시각 검사 대상](react-native-catalog.md)
+[저장된 텍스트·이미지 기준 검사](react-native-reference.md)
 
 <a id="layers"></a>
 
