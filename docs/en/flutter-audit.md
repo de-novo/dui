@@ -6,6 +6,8 @@ English | [简体中文](../zh-CN/flutter-audit.md) | [한국어](../ko/flutter-
 
 [Next-version decisions](flutter-next.md) · [Widget lookup](flutter-widget-lookup.md) · [Scenario register](flutter-scenario-index.md) · [All topics](flutter-topics.md)
 
+[First screen and next action](flutter-next.md#first-screen) · [Argument lookup](flutter-widget-roles.md#lookup) · [Other property sources](flutter-paint-evidence.md#other-starts) · [Save and recovery](flutter-replay-saves.md)
+
 ## Choose a starting point
 
 | Question | Start here |
@@ -18,7 +20,7 @@ English | [简体中文](../zh-CN/flutter-audit.md) | [한국어](../ko/flutter-
 
 ## What the review establishes
 
-The [synthesis baseline](https://github.com/de-novo/dui/tree/3b73d728c11e19465c09014ff8276f44bfafede6) includes the linked analyses. Reproduce each result at its recorded revision. Separate source analysis, stored comparisons and proposed scenarios. No Flutter application, mobile build or widget test was run for this review.
+At [dui `5c0f16d45`](https://github.com/de-novo/dui/tree/5c0f16d450b5668a46a3187ec2321cdb0edb21a3) the [UI index](flutter-widget-roles.md#lookup) reconciles all 697 entries and 7,526 positions in the reviewed widget and companion set. See the [supplemental comparisons](flutter-scenario-index.md#supplements) separately. Exact project applicability, unregistered inputs, runtime values, independent frames and the [full platform decision](https://github.com/de-novo/dui/issues/2048) remain open. No Flutter application, mobile build or widget test ran for this review.
 
 | Unit | Finding | Limit |
 | --- | --- | --- |

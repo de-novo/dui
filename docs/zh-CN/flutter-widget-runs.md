@@ -29,6 +29,30 @@
 
 `SearchDelegate` 是抽象类型。使用具体子类并单独追踪父类参数。`selectable`、`targetsRootOverlay` 和分片变体即使触达相近字段也保留构造函数 ID。作用域从 `SelectableRegion` 开始。缺少直接表达式无法判定运行时支持。
 
+<a id="no-supply"></a>
+
+## 无传参与显式 null 的不同对照
+
+[dui `5c0f16d45`](https://github.com/de-novo/dui/tree/5c0f16d450b5668a46a3187ec2321cdb0edb21a3) 的[参数查询](flutter-widget-roles.md#lookup)显示有 535 个构造入口至少缺一处直接传参。上述 10 个入口涉及 60 处，其余 1,990 处有实际省略调用。缺失的 2,050 处中必需 20 处，已识别默认值 557 处，隐式或转发 null 有 1,473 处。从与项目相符的完整合法调用开始，只改目标参数，再跟踪其 `check` 和接收者状态。
+
+| 入口 | 最小界面对照 |
+| --- | --- |
+| [`WC02406`](flutter-widget-cupertino-runs.md#wc02406) · [`WC08281`](flutter-widget-material-a-c-runs.md#wc08281) | 提供有效[选择几何](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/selectable_region.dart#L308)、复制与全选回调、主锚点，再移动锚点。比较折叠、范围选择和空内容。[Cupertino](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/cupertino/adaptive_text_selection_toolbar.dart#L147)未传分享回调。[Material](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/adaptive_text_selection_toolbar.dart#L157)先传 null 再传回调。此版本在这条路径上仅 Android 非折叠选择可增加分享。不实际分享，检查[顺序](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/selectable_region.dart#L333)。 |
+| [`WC25094`](flutter-widget-material-s-runs.md#wc25094) | 使用具体委托。输入查询，打开建议并显示结果。分开比较[字段样式与装饰主题](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/search.dart#L154)。同时提供时检查调试拒绝。 |
+| [`WC42736`](flutter-widget-widgets-l-p-runs.md#wc42736) | 在嵌套浮层中使用控制器及构造可识别子项的构建器。显示、隐藏、移除所属节点。核对[根浮层](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/overlay.dart#L1902)绘制、命中和语义归属。已弃用变体单列。 |
+| [`WC45704`](flutter-widget-widgets-slivers-runs.md#wc45704) | [最大宽 100](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/sliver.dart#L823)、横间距 10、足够子项下将宽从 220 改为 221。[列数](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/sliver_grid.dart#L502)由 2 变为 3。分别跟踪 [`sdk45704.2`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/sliver.dart#L825) 的 `fr2963` 和 `fr3617`。最大宽 0 的调试拒绝单列。 |
+| [`WC45924`](flutter-widget-widgets-slivers-runs.md#wc45924) | 保持列表不变，只将[原型高度](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/sliver_prototype_extent_list.dart#L143)从 32 改为 48。比较子项长度、滚动界限、首个裁剪行及下个可访问项。 |
+| [`WC38428`](flutter-widget-widgets-slivers-runs.md#wc38428) | 提供[语义属性](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/basic.dart#L4515)和可见分片。改变标签再阻止用户操作。分别核对暴露节点、语义传递和指针访问。 |
+| [`WC45663`](flutter-widget-widgets-slivers-runs.md#wc45663) · [`WC45672`](flutter-widget-widgets-slivers-runs.md#wc45672) | 对相同三条记录使用有限数量[构建器](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/sliver.dart#L625)与[列表](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/sliver.dart#L654)。按索引返回 32、48、64。无内边距纵向列表预期起点为 0、32、80。滚过 80，再改中间长度。比较可见标识、缓存及命中。 |
+| [`WC41560`](flutter-widget-widgets-slivers-runs.md#wc41560) | 切换有状态可交互分片的可见性。[保留变体](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/indexed_stack.dart#L588)要求保留状态、动画、大小、语义及交互。隐藏和恢复后核对五项及绘制。 |
+
+按位置分为有表达式但无 null 字面值的 5,390 处（`expression`）、两者都有的 84 处（`both`）、仅有 null 字面值的 2 处（`onlyNull`）、无传参的 2,050 处（`absent`）。表达式仍可能求值为 null。有传参的位置中 4,446 处也有省略。仅有 null 字面值的对照如下。
+
+| 输入 | 提议对照 |
+| --- | --- |
+| [`sdk26851.27`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/text_form_field.dart#L139) · `TextFormField.maxLines` | 省略 147 次，null 2 次。在固定宽度用折行文本比较默认 1、显式 1、2 和 null。分别检查 0、最小行数、扩展及遮蔽文本的[调试条件](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/text_form_field.dart#L196)。沿 `fr2270` 检查高度、裁剪和光标移动。 |
+| [`sdk39258.10`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/dismissible.dart#L112) · `Dismissible.resizeDuration` | 省略 8 次，null 3 次。确认移除后比较默认 300 ms、null 和 150 ms。检查[是否开始缩放](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/dismissible.dart#L576)、垂直于滑动方向的长度、回调时刻及下一项命中目标。该输入无匹配样式接收者。 |
+
 ## 附录范围
 
 | 分组 | 类型 | `WC` | 输入 | `T` | `E` | `U` | 代码块 | `testWidgets` | 传入 |

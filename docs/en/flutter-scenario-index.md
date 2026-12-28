@@ -8,6 +8,21 @@ English | [简体中文](../zh-CN/flutter-scenario-index.md) | [한국어](../ko
 
 **`849` distinct case IDs in `31` groups across `33` documents.** Each ID is a question or proposed comparison. A case may cover many controls, branches, environments and negative inputs. These counts measure the plan. This review ran no Flutter app or widget tests.
 
+<a id="supplements"></a>
+
+## Overlapping comparisons
+
+The 849 IDs use the counting rule below. The other units answer different questions. Match them by occurrence, state and revision. Do not add these counts or turn them into a coverage percentage.
+
+| Unit | Choose the appropriate evidence |
+| --- | --- |
+| [`WC`](flutter-widget-runs.md) · 697 | Constructor entry or framework scope. Select one [position](flutter-widget-roles.md#lookup) out of 7,526 and its comparison protocol from 75 choices. |
+| [`FX01–74` · `FI01–65`](flutter-screen-effects.md) | Follow a context operation or affected part. 216 and 689 respectively partition 905 registry inputs. Only 62 context operations participate in this partition. |
+| [`FP01–17`](flutter-paint-cases.md) | Check the [actual value form](flutter-paint-values.md) and compare active text, selection, effects and clipping independently. |
+| [`FR01–23`](flutter-replay-order.md) · [`RA01–13`](flutter-replay-actions.md) | Start at the actual entry and repeat the prefix for alternate input, route, timing or error conditions. |
+| [`RB01–04`](flutter-replay-results.md) · [`RG01–05`](flutter-replay-geometry.md) | Control row identity, counts, clipping, paint and actual target. |
+| [`RE01–04` · `R0–4`](flutter-replay-saves.md) | Distinguish app data, environment changes and code saves. Together the [journey](flutter-screen-replay.md) has 54 checkpoints and controls. They include observations and failure probes. |
+
 ## Where to start
 
 | Question | Cases | Decision |

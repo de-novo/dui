@@ -8,6 +8,21 @@
 
 **`33` 份文档、`31` 组中有 `849` 个不同案例 ID。** 各 ID 对应问题或对照建议。一个案例可涵盖多个控件、分支、环境及反例。数量描述计划规模。本次未运行 Flutter 应用或组件测试。
 
+<a id="supplements"></a>
+
+## 有交集的对照
+
+849 个 ID 按下文规则统计。其他单位回答不同问题。按出现、状态与版本匹配。不可累加或当作覆盖率。
+
+| 单位 | 选择对应证据 |
+| --- | --- |
+| [`WC`](flutter-widget-runs.md) · 697 | 构造入口或框架作用域。从 7,526 个[位置](flutter-widget-roles.md#lookup)选取一项，再从 75 个对照方法中取对应项。 |
+| [`FX01–74` · `FI01–65`](flutter-screen-effects.md) | 跟踪上下文操作或受影响部分。登记输入 905 个分别分成 216 与 689 个。只有 62 个上下文操作参与此划分。 |
+| [`FP01–17`](flutter-paint-cases.md) | 检查[实际值形式](flutter-paint-values.md)，再分别比较输入中文字、选择、效果与裁剪。 |
+| [`FR01–23`](flutter-replay-order.md) · [`RA01–13`](flutter-replay-actions.md) | 从真实入口开始。改变输入、路由、时序或错误时先重放前序步骤。 |
+| [`RB01–04`](flutter-replay-results.md) · [`RG01–05`](flutter-replay-geometry.md) | 核查行标识、计数、裁剪、绘制及实际目标。 |
+| [`RE01–04` · `R0–4`](flutter-replay-saves.md) | 区分应用数据、环境变化与代码保存。[完整路径](flutter-screen-replay.md)共 54 个检查点与对照，含观测及失败探针。 |
+
 ## 建议起点
 
 | 问题 | 案例 | 判定 |
