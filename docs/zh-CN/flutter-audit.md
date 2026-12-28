@@ -2,6 +2,8 @@
 
 # Flutter 移动端分析
 
+[移动边界](flutter-native-arguments.md) · [通道](flutter-channels.md) · [插件](flutter-plugins.md) · [平台视图](flutter-platform-views.md) · [纹理](flutter-textures.md) · [原生场景](flutter-native-scenarios.md)
+
 [资源](flutter-assets.md) · [图片](flutter-images.md) · [字体](flutter-fonts.md) · [图标](flutter-icons.md) · [动画路径](flutter-animated-icons.md) · [着色器](flutter-shaders.md) · [Compass 数据](flutter-compass-assets.md) · [资源场景](flutter-resource-scenarios.md)
 
 [元素身份](flutter-identity.md) · [状态归属](flutter-state-index.md) · [应用生命周期](flutter-lifecycle.md) · [恢复](flutter-restoration.md) · [恢复索引](flutter-restoration-index.md) · [U01–U36](flutter-lifecycle-scenarios.md)
