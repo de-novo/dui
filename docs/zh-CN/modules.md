@@ -8,7 +8,7 @@
 |---|---|---|
 | 核心模型 | `dui-core`, `dui-expand` | 校验事实并确定性展开模型。拒绝无效引用。 |
 | 源码分析 | `dui-lang-html`, `dui-lang-typescript` | 提取候选项和位置。测试缺少类型的情况，区分候选与观察结果。 |
-| 执行环境 | `dui-render-browserless`, `adapters/browserless-execute` | 管理运行中的 DOM、事件和队列。测试执行限制、失败和取消。 |
+| 执行环境 | `dui-render-browserless`, `adapters/browserless-execute` | 管理运行中的 DOM、事件和队列。测试执行限制、失败和取消。 导入被拒绝后，检查同一模块的新版本能否恢复最新结果。保留其他脚本的错误。Rust 检查响应类型并跟踪尚未解决的导入。宿主将每个异常与对应的代次关联。 |
 | 状态机 | `dui-core::state_machine`, `dui-app::explorer` | 核心构建转换，应用层协调探索。重放相同画面下出现分歧的历史。 |
 | 样式引擎 | `dui-built-css`, `dui-css` | 解析编译后的声明。测试层叠结果和未解析值。 |
 | 布局引擎 | `dui-layout`, `dui-layout-reads` | 计算几何和文本位置。将测量值与全新运行结果对比。 |
@@ -20,6 +20,14 @@
 | 验证 | `tools/check`, `tools/live-check` | 对照独立证据。测试能否发现刻意引入的差异和过期结果。 |
 
 运行 `cargo run --locked -p dui-check -- borrowed-controls` 列出从父级外观继承的控件。添加 `--write` 可更新 `scripts/platforms/borrowed-controls.json`。若出现新的未验证控件，工具会拒绝写入。CI 将完整清单与记录文件进行比对。
+
+在仓库根目录比对原生渲染器的元素边界。Android 和 iOS 的 HTML 导出及 GTK 的模型导出会显式启动 Chrome 参考宿主。请先运行 `npm --prefix adapters/render-web run build`。SwiftUI 比较仅读取文件并报告超过 2 像素的差异。这些诊断无法单独证明像素一致。
+
+```sh
+cargo run --locked -p dui-check --example platform-bounds -- html --html PAGE.html --width 390 --height 844 --color-scheme light --out web.json
+cargo run --locked -p dui-check --example platform-bounds -- model MODEL.json 390 844 light gtk-reference.json
+cargo run --locked -p dui-check --example platform-bounds -- compare web.json SwiftUI.json --out report.json
+```
 
 ## 版本决策
 

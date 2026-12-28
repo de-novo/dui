@@ -8,6 +8,7 @@ export function createRules() {
   return new WebAssembly.Instance(binary).exports as unknown as Rules;
 }
 export const rules = createRules();
+export const scriptTypes = source.scriptTypes;
 export const blobs = source.blobs;
 export const requestMembers = source.requestMembers as [string, number][];
 export const observers = source.observers;

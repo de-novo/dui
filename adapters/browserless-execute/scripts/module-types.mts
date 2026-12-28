@@ -22,10 +22,6 @@ export function executableClassicScript(script: Element): boolean {
   return scriptType(type, true, noModule) === "javascript";
 }
 
-export function answersModule(type: ModuleType, contentType: string | null): boolean {
-  return scriptType(contentType ?? "", false, false) === type;
-}
-
 /** The module that a JSON or CSS text is: its value or its style sheet as the default export. */
 export function dataModule(
   type: "json" | "css",

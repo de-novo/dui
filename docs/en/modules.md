@@ -8,7 +8,7 @@ Each row names a responsibility. A crate can serve several rows. Follow the [dep
 |---|---|---|
 | Core | `dui-core`, `dui-expand` | Validate facts and expand models deterministically. Reject invalid references. |
 | Source analysis | `dui-lang-html`, `dui-lang-typescript` | Extract candidates and locations. Test missing types and keep candidates distinct from observations. |
-| Execution runtime | `dui-render-browserless`, `adapters/browserless-execute` | Own live DOM, events and queues. Test bounded execution, failure and cancellation. |
+| Execution runtime | `dui-render-browserless`, `adapters/browserless-execute` | Own live DOM, events and queues. Test bounded execution, failure and cancellation. After a refused import, check that a new version of the same module restores the latest result. Other scripts retain their errors. Rust checks the response type and tracks unresolved imports. The host binds each exception to its generation. |
 | State machine | `dui-core::state_machine`, `dui-app::explorer` | Project transitions in core and schedule exploration in app. Replay divergent histories with identical screens. |
 | Style engine | `dui-built-css`, `dui-css` | Resolve compiled declarations. Test cascade winners and unresolved values. |
 | Layout engine | `dui-layout`, `dui-layout-reads` | Compute geometry and text positions. Compare layout reads with a clean run. |
@@ -20,6 +20,14 @@ Each row names a responsibility. A crate can serve several rows. Follow the [dep
 | Verification | `tools/check`, `tools/live-check` | Compare independent evidence. Test deliberate mismatches and stale results. |
 
 Run `cargo run --locked -p dui-check -- borrowed-controls` to list controls inherited from a parent look. Add `--write` to refresh `scripts/platforms/borrowed-controls.json`. A newly unchecked control blocks the write. CI compares the entire inventory with the recorded file.
+
+Compare native renderer bounds from the repository root. The Android and iOS HTML export and the GTK model export explicitly launch the Chrome reference host. Build it first with `npm --prefix adapters/render-web run build`. The SwiftUI comparison reads files only and reports differences over 2 pixels. These diagnostics do not establish pixel fidelity.
+
+```sh
+cargo run --locked -p dui-check --example platform-bounds -- html --html PAGE.html --width 390 --height 844 --color-scheme light --out web.json
+cargo run --locked -p dui-check --example platform-bounds -- model MODEL.json 390 844 light gtk-reference.json
+cargo run --locked -p dui-check --example platform-bounds -- compare web.json SwiftUI.json --out report.json
+```
 
 ## Version decisions
 

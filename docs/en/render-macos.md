@@ -49,10 +49,11 @@ cd adapters/render-macos/validator
 cargo build --locked
 ```
 
-Regenerate derived cell fixtures:
+Generate derived cell fixtures from the repository root in a fresh directory. Manifest paths retain their repository-relative names. At `b9e984e8f`, the generator produces 1,133 cases and the recorded manifest lists 743. The 390 additional cases have no new verification or support credit. The command leaves recorded evidence intact.
 
 ```sh
-node adapters/render-macos/scripts/generate-cell-fixtures.mjs
+out=$(mktemp -d)
+cargo run --locked -p dui-check --example macos-cells -- "$out"
 ```
 
 Validate all fixture models:

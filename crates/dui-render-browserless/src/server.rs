@@ -92,6 +92,7 @@ pub(crate) fn render(
         ProcessBudget::cpu(job.timeout).with_memory_cap(rss_safety_cap_bytes(job.memory_cap_bytes)),
         job.cancellation.as_ref(),
         None,
+        &mut |_| {},
     )?;
     let (value, stderr) = worker_output(
         &output,

@@ -8,7 +8,7 @@
 |---|---|---|
 | 공통 모델 | `dui-core`, `dui-expand` | 사실을 검증하고 모델을 결정적으로 확장한다. 잘못된 참조를 거부한다. |
 | 소스 분석 | `dui-lang-html`, `dui-lang-typescript` | 후보와 위치를 추출한다. 타입이 없을 때를 검사하고 관측과 후보를 구분한다. |
-| 실행 런타임 | `dui-render-browserless`, `adapters/browserless-execute` | DOM, 이벤트, 큐를 관리한다. 실행 한도, 실패, 취소를 검사한다. |
+| 실행 런타임 | `dui-render-browserless`, `adapters/browserless-execute` | DOM, 이벤트, 큐를 관리한다. 실행 한도, 실패, 취소를 검사한다. 가져오기가 거부된 뒤 같은 모듈의 새 버전으로 최신 결과가 복구되는지 검사한다. 다른 스크립트의 오류는 유지한다. Rust는 응답 유형을 검사하고 해결되지 않은 가져오기를 추적한다. 호스트는 각 예외를 해당 세대와 연결한다. |
 | 상태 머신 | `dui-core::state_machine`, `dui-app::explorer` | 코어가 전이를 구성하고 앱이 탐색을 조율한다. 같은 화면에서 갈라지는 이력을 재현한다. |
 | 스타일 엔진 | `dui-built-css`, `dui-css` | 빌드된 선언을 해석한다. 캐스케이드 결과와 미해결 값을 검사한다. |
 | 레이아웃 엔진 | `dui-layout`, `dui-layout-reads` | 배치와 글자 위치를 계산한다. 측정값을 처음부터 실행한 결과와 비교한다. |
@@ -20,6 +20,14 @@
 | 검증 | `tools/check`, `tools/live-check` | 독립 근거와 대조한다. 의도한 불일치와 오래된 결과를 탐지하는지 검사한다. |
 
 `cargo run --locked -p dui-check -- borrowed-controls`로 상위 룩에서 상속한 컨트롤을 확인한다. `--write`를 추가하면 `scripts/platforms/borrowed-controls.json`을 갱신한다. 새로 미검증 상태가 된 컨트롤이 있으면 갱신을 거부한다. CI는 전체 목록을 기록된 파일과 대조한다.
+
+저장소 루트에서 네이티브 렌더러의 요소 경계를 대조한다. Android와 iOS의 HTML 내보내기 및 GTK의 모델 내보내기는 Chrome 참조 호스트를 명시적으로 실행한다. 먼저 `npm --prefix adapters/render-web run build`로 빌드한다. SwiftUI 비교는 파일만 읽고 2픽셀을 초과하는 차이를 보고한다. 이 진단만으로 픽셀 일치를 입증할 수 없다.
+
+```sh
+cargo run --locked -p dui-check --example platform-bounds -- html --html PAGE.html --width 390 --height 844 --color-scheme light --out web.json
+cargo run --locked -p dui-check --example platform-bounds -- model MODEL.json 390 844 light gtk-reference.json
+cargo run --locked -p dui-check --example platform-bounds -- compare web.json SwiftUI.json --out report.json
+```
 
 ## 버전 결정
 

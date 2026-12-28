@@ -145,6 +145,7 @@ export interface Rules {
     top_view: boolean,
     preceding_source: boolean,
   ): number;
+  dui_import_repaired(generation: number): number;
   dui_input_number(mode: number, value: number): number;
   dui_intersection_clip(): number;
   dui_intersection_init(split: number, ms: number, track: boolean): number;
@@ -240,6 +241,7 @@ export interface Rules {
   dui_request_member(index: number): number;
   dui_rest(count: number, settled: number, horizon: number): number;
   dui_script_mime(classic: boolean, no_module: boolean): number;
+  dui_served_import(key_len: number, requested: number, cached: boolean): number;
   dui_target_access(
     disabled: boolean,
     invisible: boolean,

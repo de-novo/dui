@@ -50,10 +50,11 @@ cd adapters/render-macos/validator
 cargo build --locked
 ```
 
-파생 셀 fixture 재생성:
+저장소 루트에서 새 디렉터리에 파생 셀 픽스처를 생성한다. 매니페스트에는 저장소 기준 상대 경로를 유지한다. `b9e984e8f`에서 생성 결과는 1,133건이고 저장된 매니페스트는 743건이다. 추가 390건은 검증 또는 지원 실적에 포함하지 않는다. 이 명령은 기존 근거를 변경하지 않는다.
 
 ```sh
-node adapters/render-macos/scripts/generate-cell-fixtures.mjs
+out=$(mktemp -d)
+cargo run --locked -p dui-check --example macos-cells -- "$out"
 ```
 
 모든 fixture 모델 검증:

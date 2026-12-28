@@ -50,10 +50,11 @@ cd adapters/render-macos/validator
 cargo build --locked
 ```
 
-重新生成派生单元 fixture：
+在仓库根目录运行命令，将派生单元夹具生成到新目录中。清单保留相对于仓库的路径。在 `b9e984e8f` 上，生成器输出 1,133 个用例，已记录的清单包含 743 个。新增的 390 个用例不计入验证或支持成果。此命令保留现有证据。
 
 ```sh
-node adapters/render-macos/scripts/generate-cell-fixtures.mjs
+out=$(mktemp -d)
+cargo run --locked -p dui-check --example macos-cells -- "$out"
 ```
 
 验证所有 fixture 模型：
