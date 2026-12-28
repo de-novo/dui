@@ -8,6 +8,7 @@ import { dom, putUnits, rules } from "../worker-rules.mts";
 
 import { type bindGestures, gestureListener } from "./replay-gesture.mts";
 import { accessReader } from "./replay-access.mts";
+import { historyBinding } from "./replay-history.mts";
 import {
   activeElement,
   type bindTargets,
@@ -85,6 +86,7 @@ export function choiceReader() {
 function kindOf(node: Element) {
   const view = realm(node);
   if (node instanceof view.HTMLButtonElement) return "button";
+  if (node instanceof view.HTMLAnchorElement && node.hasAttribute("href")) return "link";
   if (node instanceof view.HTMLInputElement || node instanceof view.HTMLTextAreaElement) {
     putUnits(node.type);
     if (rules.dui_replay_text_control()) return "text";
@@ -136,6 +138,7 @@ export function pageReader(
     return {
       markupSha256: sha256Hex(treeMarkup(survey.trees)),
       timeMs: Math.floor(virtualNow()),
+      history: historyBinding().read(controls.some((control) => control.kind === "link")),
       controls,
       omittedControls: omissions.reduce((sum, item) => sum + item.count, 0),
       omissions: omissions.length ? omissions : undefined,

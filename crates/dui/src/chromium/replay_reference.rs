@@ -12,7 +12,7 @@ struct Reference<'a> {
 }
 
 impl<'a> Reference<'a> {
-    fn open(browser: &'a mut Browser, client: &Client, width: u32, height: u32) -> Result<Self> {
+    fn attach(browser: &'a mut Browser, width: u32, height: u32) -> Result<Self> {
         let target = browser.call(None, "Target.createTarget", json!({"url":"about:blank"}))?;
         let attached = browser.call(
             None,
@@ -28,6 +28,11 @@ impl<'a> Reference<'a> {
             "Emulation.setDeviceMetricsOverride",
             json!({"width":width,"height":height,"deviceScaleFactor":1,"mobile":false}),
         )?;
+        Ok(page)
+    }
+
+    fn open(browser: &'a mut Browser, client: &Client, width: u32, height: u32) -> Result<Self> {
+        let mut page = Self::attach(browser, width, height)?;
         let tree = page.call("Page.getFrameTree", json!({}))?;
         page.call(
             "Page.setDocumentContent",
@@ -248,5 +253,6 @@ fn native_keyboard() -> Result<()> {
     Ok(())
 }
 
+mod history;
 mod pointer;
 mod targets;

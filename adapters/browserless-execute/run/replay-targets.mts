@@ -119,7 +119,7 @@ export function bindTargets(gestureListener: (node: HTMLElement) => boolean) {
         }
         if (
           node instanceof view.HTMLElement &&
-          (node.matches("button,input,textarea,select") || gestureListener(node))
+          (node.matches("button,input,textarea,select,a[href]") || gestureListener(node))
         ) {
           const reason = hiddenReason(node);
           if (reason) omit(reason);

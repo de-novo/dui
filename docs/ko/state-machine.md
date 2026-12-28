@@ -125,7 +125,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 
 ## 8. 재현 사례와 근거
 
-[사례 파일](../../fixtures/state-replay/cases.json)은 [예제](../../fixtures/state-replay/inputs.json)에서 동작 인덱스를 선택한다. [Rust 매트릭스](../../rules/support-matrix.v1.json)의 `replayCases`에 `web.catalog.<id>.<width>x<height>`와 픽스처 해시, 참조 리비전, [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration.rs)를 기록한다. `npm run support:matrix -- --check`와 §6의 테스트를 실행한다. 17개 사례를 390×844 및 1440×920에서 검사해 예상 결과 34개를 확인한다. 이 결과만으로 웹 지원을 인증할 수 없다.
+[사례 파일](../../fixtures/state-replay/cases.json)은 [예제](../../fixtures/state-replay/inputs.json)에서 동작 인덱스를 선택한다. [Rust 매트릭스](../../rules/support-matrix.v1.json)의 `replayCases`에 `web.catalog.<id>.<width>x<height>`와 픽스처 해시, 참조 리비전, [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration.rs)를 기록한다. `npm run support:matrix -- --check`와 §6의 테스트를 실행한다. 18개 사례를 390×844 및 1440×920에서 검사해 예상 결과 36개를 확인한다. 이 결과만으로 웹 지원을 인증할 수 없다.
 
 | ID | 세션 | 예상 결과 |
 | --- | --- | --- |
@@ -147,6 +147,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 | `keyboard` | guest | `invalid shortcut go cancelled send` |
 | `targets` | guest | `first right shadow slot frame` |
 | `pointer` | guest | `open close grab release grab cancel drop touch scroll resize done` |
+| `history` | guest | `Cart` |
 
 [빌드된 스타일시트](../../fixtures/state-replay/catalog.built.css)는 비대칭 모서리, 상속된 텍스트, 잘림과 비활성 컨트롤을 다룬다. `caret-animation: manual`은 `unmodeledStyle`에 남는다. [스타일 매트릭스](support-matrix.md)는 스타일 근거를 따로 집계한다. 루트 글꼴 크기, 버튼 텍스트 측정, 신뢰된 입력, 전체 상호작용 범위와 다른 플랫폼은 미검증 상태다.
 
@@ -315,3 +316,30 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 390×844와 1440×920에서 목록은 모두 0에서 48 CSS 픽셀로 이동한다. 최종 640×720 창에 `open close grab release grab cancel drop touch scroll resize done`이 표시된다. [CLI 회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration/pointer.rs)는 새 실행에서 좌표 6개, 앱 이벤트 20개와 가능한 동작을 확인한다. `cargo test --locked -p dui --bin dui chromium::replay_reference::pointer::native_pointer -- --ignored --nocapture`를 실행해 [실제 브라우저 관측값](../../fixtures/state-replay/pointer-expected.json)과 대조한다.
 
 탐색기는 직접 등록된 리스너와 현재 포인터 상태를 근거로 `hover`, `leave`, `press`, `release`, `cancel`, `touch`를 제안할 수 있다. 드래그 목적지, 휠 이동량과 새 창 크기는 입력 계획에 지정한다. 워커는 합성 이벤트를 보낸다. 이 사례는 데이터 없는 드롭의 수락 여부를 확인한다. 파일 전송(#2152), CSS 호버 그리기, 연속적인 장치 움직임, 페이지 확대와 모든 스크롤 위치 복원(#315)은 미검증이다. 창 크기를 바꾸면 클라이언트와 미디어 쿼리가 읽는 크기를 기록한다. 변경 후 레이아웃은 별도 검증이 필요하다.
+
+<a id="history-replay"></a>
+
+## 15. 한 문서 안에서의 방문 기록
+
+§6을 마친 후 [라우터](../../fixtures/state-replay/history.ts)를 빌드하고 [동작 11개](../../fixtures/state-replay/history.json)를 재생합니다. 앱이 상품 링크를 `pushState`로 처리하고 상세 링크는 프래그먼트로 이동합니다. `back`과 `forward`의 `targetId`는 `history`입니다.
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/history.html "$app/index.html"
+cp fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/history.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/history.json \
+  --explore --explore-runs 1 --out "$run/history-graph.json"
+jq '.replays[0].trace.replay.steps[] | [.targetId,.kind,.outcome,(.navigation|map(.kind))]' "$run/history-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/history.json \
+  --replay "$run/history-graph.json" --replay-id r0 --out "$run/history-model.json"
+```
+
+세 번째 동작은 쿼리를 바꾸고 항목 3을 유지합니다. 네 번째 동작은 같은 주소를 추가해 항목 4를 만듭니다. 화면 문구가 `Catalog`로 같아도 앞뒤로 이동하면 가능한 동작이 달라집니다. `Details`에서 돌아와 `cart`를 한 번 누르면 항목을 추가한 뒤 교체합니다. 이전의 앞으로 가기 항목은 사라지고 `Cart`가 표시됩니다.
+
+[CLI 테스트](../../crates/dui/tests/browserless_expand_cli/exploration/history.rs)는 두 화면 크기에서 동일 빌드와 명시적으로 지정한 루프백 서버를 각각 실행해 복원한 모델과 새로 실행한 모델을 비교합니다. [독립 대조](../../crates/dui/src/chromium/replay_reference/history.rs)는 브라우저 방문 기록을 읽고 [항목 순서와 문구](../../fixtures/state-replay/history-expected.json)를 확인합니다. §11에 따라 브라우저를 설정하고 `cargo test --locked -p dui --bin dui chromium::replay_reference::history:: -- --ignored --nocapture`를 실행합니다.
+
+한 문서 안의 방문 기록만 관측합니다. 차단된 목적지, 열 수 없는 문서, 확인한 목록 범위 밖의 이동은 경로를 멈추고 이후 동작을 미방문으로 남깁니다. 서버는 링크를 대신해 다른 문서를 가져오지 않습니다. [방문 기록 근거](source-model.md#action-replay)를 참고하세요.

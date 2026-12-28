@@ -4,6 +4,7 @@ use serde_json::json;
 
 fn sample() -> Trace {
     let mut page = Facts {
+        history: None,
         markup_sha256: "a".repeat(64),
         time_ms: 12,
         omissions: vec![],
@@ -32,6 +33,7 @@ fn sample() -> Trace {
     let step = ReplayStep {
         click_target: None,
         keyboard: None,
+        navigation: Vec::new(),
         motion: None,
         scoped: false,
         stroke: None,

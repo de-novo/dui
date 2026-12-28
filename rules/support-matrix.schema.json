@@ -42,7 +42,7 @@
                 "type": "array",
                 "minItems": 1,
                 "maxItems": 32,
-                "items": { "type": "string", "pattern": "^((hover|leave|press|release|cancel|touch) [a-zA-Z0-9_.:-]{1,128}|drag [a-zA-Z0-9_.:-]{1,128} [a-zA-Z0-9_.:-]{1,128} [1-8]|scroll [a-zA-Z0-9_.:-]{1,128} -?[1-9][0-9]{0,3}|resize [a-zA-Z0-9_.:-]{1,128} [1-9][0-9]{0,3}x[1-9][0-9]{0,3}|key [a-zA-Z0-9_.:-]{1,128} (Tab|Shift[+]Tab|Enter|Space|((Ctrl|Alt|Shift|Meta)[+]){1,4}[a-z])|(focus|input|click) ([a-zA-Z0-9_.:-]{1,128}|@[1-9][0-9]{0,4}([.](?:[sf][.])?[1-9][0-9]{0,4})*~[1-9][0-9]{0,4})|(select|deselect) [a-zA-Z0-9_.:-]{1,128} [a-zA-Z0-9_.:-]{1,128})$" }
+                "items": { "type": "string", "pattern": "^(back|forward|(hover|leave|press|release|cancel|touch) [a-zA-Z0-9_.:-]{1,128}|drag [a-zA-Z0-9_.:-]{1,128} [a-zA-Z0-9_.:-]{1,128} [1-8]|scroll [a-zA-Z0-9_.:-]{1,128} -?[1-9][0-9]{0,3}|resize [a-zA-Z0-9_.:-]{1,128} [1-9][0-9]{0,3}x[1-9][0-9]{0,3}|key [a-zA-Z0-9_.:-]{1,128} (Tab|Shift[+]Tab|Enter|Space|((Ctrl|Alt|Shift|Meta)[+]){1,4}[a-z])|(focus|input|click) ([a-zA-Z0-9_.:-]{1,128}|@[1-9][0-9]{0,4}([.](?:[sf][.])?[1-9][0-9]{0,4})*~[1-9][0-9]{0,4})|(select|deselect) [a-zA-Z0-9_.:-]{1,128} [a-zA-Z0-9_.:-]{1,128})$" }
               },
               "expectedText": { "type": "string" },
               "server": { "const": true },

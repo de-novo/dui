@@ -5,6 +5,8 @@ mod address;
 pub(crate) use address::valid_target;
 mod gesture;
 pub use gesture::{Gesture, GestureEvent, GestureEventKind, GestureEvidence};
+mod history;
+pub use history::{HistoryPosition, Navigation, NavigationKind};
 mod keyboard;
 pub use keyboard::{KeyDefault, KeyEvent, KeyEventKind, KeyboardEvidence, Stroke};
 mod selection;
@@ -33,6 +35,8 @@ pub enum ActionKind {
     Deselect,
     Key,
     Gesture,
+    Back,
+    Forward,
 }
 
 // An optional key can be omitted. A supplied key must carry its declared
@@ -102,7 +106,9 @@ impl ReplayPlan {
             return Err("replay requires a case id");
         }
         for step in &plan.steps {
-            if !valid_target(&step.target_id, step.scoped) {
+            if !valid_target(&step.target_id, step.scoped)
+                || !history::target(step.kind, &step.target_id, step.scoped)
+            {
                 return Err("replay requires a valid document ID or scoped address");
             }
             if !Gesture::valid(step.kind, step.gesture.as_ref(), &step.target_id) {
@@ -130,6 +136,8 @@ impl ReplayPlan {
                 | ActionKind::Select
                 | ActionKind::Deselect
                 | ActionKind::Key
+                | ActionKind::Back
+                | ActionKind::Forward
                 | ActionKind::Gesture => {
                     if step.sample_id.is_some() || step.value.is_some() {
                         return Err("only input accepts a sample");
@@ -155,9 +163,17 @@ impl ReplayPlan {
         let mut steps = Vec::with_capacity(self.steps.len());
         let mut stopped = false;
         for (index, action) in self.steps.iter().enumerate() {
-            let (outcome, effects, selection, keyboard, click_target, motion) =
+            let (outcome, effects, selection, keyboard, click_target, motion, navigation) =
                 match (stopped, facts.get(index)) {
-                    (true, None) => (ActionOutcome::Unvisited, None, None, None, None, None),
+                    (true, None) => (
+                        ActionOutcome::Unvisited,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        Vec::new(),
+                    ),
                     (true, Some(_)) => return Err("observation after replay stopped"),
                     (false, None) => return Err("incomplete replay observations"),
                     (false, Some(fact)) => {
@@ -169,6 +185,7 @@ impl ReplayPlan {
                         let outcome = match fact.result {
                             HostResult::Dispatched => {
                                 if fact.effects.ok_or("missing replay effects")?.changed()
+                                    || !fact.navigation.is_empty()
                                     || fact.motion.as_ref().is_some_and(GestureEvidence::changed)
                                 {
                                     ActionOutcome::Changed
@@ -182,6 +199,9 @@ impl ReplayPlan {
                             HostResult::Ambiguous => ActionOutcome::Ambiguous,
                             HostResult::NotFocused => ActionOutcome::NotFocused,
                             HostResult::Missed => ActionOutcome::Missed,
+                            HostResult::BlockedNavigation => ActionOutcome::BlockedNavigation,
+                            HostResult::DocumentUnavailable => ActionOutcome::DocumentUnavailable,
+                            HostResult::HistoryUnavailable => ActionOutcome::HistoryUnavailable,
                             HostResult::Unsupported => ActionOutcome::Unsupported,
                         };
                         (
@@ -191,6 +211,7 @@ impl ReplayPlan {
                             fact.keyboard,
                             fact.click_target,
                             fact.motion,
+                            fact.navigation,
                         )
                     }
                 };
@@ -199,6 +220,7 @@ impl ReplayPlan {
                 kind: action.kind,
                 scoped: action.scoped,
                 click_target,
+                navigation,
                 motion,
                 gesture: action.gesture.clone(),
                 target_id: action.target_id.clone(),
@@ -228,6 +250,8 @@ fn valid_option(kind: ActionKind, id: Option<&str>) -> bool {
         | ActionKind::Focus
         | ActionKind::Click
         | ActionKind::Key
+        | ActionKind::Back
+        | ActionKind::Forward
         | ActionKind::Gesture => id.is_none(),
     }
 }
@@ -250,6 +274,9 @@ enum HostResult {
     Ambiguous,
     NotFocused,
     Missed,
+    BlockedNavigation,
+    DocumentUnavailable,
+    HistoryUnavailable,
     Unsupported,
 }
 
@@ -266,6 +293,8 @@ struct HostFact {
     keyboard: Option<KeyboardEvidence>,
     #[serde(default, deserialize_with = "present")]
     motion: Option<GestureEvidence>,
+    #[serde(default)]
+    navigation: Vec<Navigation>,
     #[serde(default, rename = "clickTarget", deserialize_with = "present")]
     click_target: Option<String>,
 }
@@ -297,6 +326,9 @@ pub enum ActionOutcome {
     Ambiguous,
     NotFocused,
     Missed,
+    BlockedNavigation,
+    DocumentUnavailable,
+    HistoryUnavailable,
     Unsupported,
     Unvisited,
 }
@@ -309,6 +341,9 @@ impl ActionOutcome {
                 | Self::Ambiguous
                 | Self::NotFocused
                 | Self::Missed
+                | Self::BlockedNavigation
+                | Self::DocumentUnavailable
+                | Self::HistoryUnavailable
                 | Self::Unsupported
                 | Self::Unvisited
         )
@@ -352,6 +387,8 @@ pub struct ReplayStep {
         skip_serializing_if = "Option::is_none"
     )]
     pub motion: Option<GestureEvidence>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub navigation: Vec<Navigation>,
     #[serde(
         default,
         deserialize_with = "present",
@@ -398,6 +435,7 @@ impl ReplayEvidence {
         let mut stopped = false;
         for step in &self.steps {
             if !valid_target(&step.target_id, step.scoped)
+                || !history::target(step.kind, &step.target_id, step.scoped)
                 || step.click_target.as_ref().is_some_and(|id| {
                     step.kind != ActionKind::Click || step.effects.is_none() || !label(id)
                 })
@@ -411,6 +449,8 @@ impl ReplayEvidence {
                     | ActionKind::Select
                     | ActionKind::Deselect
                     | ActionKind::Key
+                    | ActionKind::Back
+                    | ActionKind::Forward
                     | ActionKind::Gesture => step.sample_id.is_some(),
                 }
             {
@@ -427,7 +467,8 @@ impl ReplayEvidence {
             {
                 return Err("inconsistent gesture observation");
             }
-            let moved = step.motion.as_ref().is_some_and(GestureEvidence::changed);
+            let moved = !step.navigation.is_empty()
+                || step.motion.as_ref().is_some_and(GestureEvidence::changed);
             let valid = match step.outcome {
                 ActionOutcome::Missed => step.kind == ActionKind::Gesture && step.effects.is_none(),
                 ActionOutcome::Changed => step.effects.is_some_and(|e| moved || e.changed()),
@@ -435,6 +476,9 @@ impl ReplayEvidence {
                 ActionOutcome::ReadOnly => step.effects.is_none() && step.kind == ActionKind::Input,
                 ActionOutcome::NotFocused => step.kind == ActionKind::Key && step.effects.is_none(),
                 ActionOutcome::Disabled
+                | ActionOutcome::BlockedNavigation
+                | ActionOutcome::DocumentUnavailable
+                | ActionOutcome::HistoryUnavailable
                 | ActionOutcome::Missing
                 | ActionOutcome::Ambiguous
                 | ActionOutcome::Unsupported
@@ -468,6 +512,7 @@ impl ReplayEvidence {
             }
             stopped = step.outcome.stops();
         }
+        history::validate_sequence(&self.steps)?;
         gesture::validate_sequence(&self.steps)
     }
 }

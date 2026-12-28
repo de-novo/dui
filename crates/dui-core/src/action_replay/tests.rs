@@ -309,3 +309,49 @@ fn scroll_and_resize_can_change_the_observation_without_changing_markup() {
     resize["motion"]["finalViewport"] = json!([301, 400]);
     assert!(plan.observe("initial", &json!([scroll, resize])).is_err());
 }
+
+#[test]
+fn reject_fabricated_traversals_and_keep_state_values_out_of_history() {
+    let back = json!({"kind":"back","targetId":"history"});
+    for action in [
+        json!({"kind":"forward","targetId":"other"}),
+        json!({"kind":"back","targetId":"history","value":"extra"}),
+        json!({"kind":"back","targetId":"history","scoped":true}),
+    ] {
+        assert!(ReplayPlan::parse(&json!({"id":"navigate","steps":[action]})).is_err());
+    }
+    let plan = ReplayPlan::parse(&json!({"id":"navigate","steps":[click(),back]})).expect("plan");
+    let root = json!({"document":1,"entry":1,"index":0,"length":1});
+    let next = json!({"document":1,"entry":2,"index":1,"length":2});
+    let prior = json!({"document":1,"entry":1,"index":0,"length":2});
+    let mut facts = json!([dispatch(0, false), dispatch(1, false)]);
+    let event = |kind: &str, from: Value, to: Value| {
+        json!({"kind":kind,"from":from,"to":to,
+        "pathChanged":false,"queryChanged":true,"fragmentChanged":false})
+    };
+    facts[0]["navigation"] = json!([event("push", root, next.clone())]);
+    facts[1]["navigation"] = json!([event("back", next, prior)]);
+    let trace = plan.observe("default", &facts).expect("observed");
+    trace.validate().expect("valid traversal");
+    let raw = json!(trace);
+    assert_eq!(raw["steps"][1]["outcome"], "changed");
+    for (path, bad) in [
+        ("/steps/1/navigation", json!([])),
+        ("/steps/1/navigation/0/kind", json!("forward")),
+        ("/steps/1/navigation/0/from/index", json!(2)),
+        ("/steps/1/navigation/0/to/entry", json!(3)),
+        ("/steps/0/navigation/0/to/length", json!(257)),
+        ("/steps/0/navigation/0/to/document", json!(2)),
+        ("/steps/0/outcome", json!("unchanged")),
+    ] {
+        let mut copy = raw.clone();
+        *copy.pointer_mut(path).expect("field") = bad;
+        let invalid: ReplayEvidence = serde_json::from_value(copy).expect("structure");
+        assert!(invalid.validate().is_err(), "{path}");
+    }
+    for name in ["url", "state", "query"] {
+        let mut copy = raw.clone();
+        copy["steps"][0]["navigation"][0][name] = json!("unexpected");
+        assert!(serde_json::from_value::<ReplayEvidence>(copy).is_err());
+    }
+}

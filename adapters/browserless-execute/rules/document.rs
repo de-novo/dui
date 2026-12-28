@@ -11,6 +11,8 @@ pub mod fields;
 pub mod gesture;
 #[path = "document/handlers.rs"]
 pub mod handlers;
+#[path = "document/history.rs"]
+pub mod history;
 #[path = "document/keyboard.rs"]
 pub mod keyboard;
 #[path = "document/mount.rs"]
@@ -36,6 +38,9 @@ protocol! {
     REPLAY_SELECT = 9, REPLAY_DESELECT = 10, REPLAY_KEEP = 11, REPLAY_MAX_OPTIONS = 128,
     REPLAY_KEY = 12, REPLAY_NOT_FOCUSED = 13, REPLAY_MAX_KEY_EVENTS = 64,
     REPLAY_GESTURE = 14, REPLAY_MISSED = 15,
+    REPLAY_BACK = 16, REPLAY_FORWARD = 17,
+    REPLAY_BLOCKED_NAVIGATION = 18, REPLAY_DOCUMENT_UNAVAILABLE = 19, REPLAY_HISTORY_UNAVAILABLE = 20,
+    HISTORY_OBSERVE = 21, HISTORY_PUSH = 22, HISTORY_REPLACE = 23, HISTORY_FRAGMENT = 24,
     GESTURE_HOVER = 1, GESTURE_LEAVE = 2, GESTURE_PRESS = 3, GESTURE_RELEASE = 4,
     GESTURE_CANCEL = 5, GESTURE_DRAG = 6, GESTURE_TOUCH = 7, GESTURE_SCROLL = 8,
     GESTURE_RESIZE = 9, GESTURE_EVENTS = 32,
