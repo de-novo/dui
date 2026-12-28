@@ -69,7 +69,8 @@ function readFontFaceDescriptors(internal, values, syntax) {
 function rejectFontFaceSyntax(internal, syntaxFailure) {
   internal.status = 'error';
   internal.loadEvidence.state = 'error';
-  internal.loadEvidence.errorName = 'SyntaxError';
+  internal.constructorErrorName = 'SyntaxError';
+  internal.loadEvidence.errorName = internal.constructorErrorName;
   internal.loadEvidence.reason = syntaxFailure instanceof Error ? syntaxFailure.message : String(syntaxFailure);
   const rejection = syntaxFailure && syntaxFailure.name === 'SyntaxError'
     ? syntaxFailure

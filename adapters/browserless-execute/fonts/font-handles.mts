@@ -36,7 +36,7 @@ interface Request extends Descriptors {
 interface Entry extends Descriptors {
   family: string;
   unicodeRange: string;
-  loadEvidence: { errorName?: string };
+  constructorErrorName?: string;
 }
 
 export function bindFontMatching<T extends object>(
@@ -57,7 +57,7 @@ export function bindFontMatching<T extends object>(
         face.style,
         face.weight,
         face.unicodeRange,
-        face.loadEvidence.errorName ?? "",
+        face.constructorErrorName ?? "",
       ];
       fields.push(...values.map((s) => s.length));
       strings.push(...values);

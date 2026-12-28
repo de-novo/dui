@@ -193,3 +193,35 @@ window.__duiTarget=result;
         );
     }
 }
+
+#[test]
+fn a_binary_decode_error_keeps_the_face_in_matching_until_removed() {
+    let root = project(
+        r#"
+const face = new FontFace('Broken', new Uint8Array([0]), {unicodeRange: 'U+42'});
+const invalid = new FontFace('Invalid', new Uint8Array([0]), {weight:'wrong'});
+const set = document.fonts;
+set.add(invalid);
+set.add(face);
+const output = document.createElement('p');
+window.__duiTarget = output;
+const observed = promise => promise.then(list => list.length, error => error.name);
+(async () => {
+  const failed = await Promise.all([observed(invalid.loaded), observed(face.loaded)]);
+  const font = '16px Invalid, Broken';
+  const results = [set.check(font, 'A'), set.check(font, 'B'),
+                   await observed(set.load(font, 'A')), await observed(set.load(font, 'B'))];
+  set.delete(face);
+  output.textContent = [...failed, ...results, set.check(font, 'B'), await observed(set.load(font, 'B'))].join('|');
+})().catch(error => {output.textContent = error.name;});
+"#,
+    );
+    for (w, h) in [(390, 844), (1440, 920)] {
+        let (text, report) = observe(&root, w, h);
+        assert_eq!(
+            text,
+            "SyntaxError|SyntaxError|true|false|0|SyntaxError|true|0"
+        );
+        assert_eq!(report["completedWithoutFatalError"], true);
+    }
+}

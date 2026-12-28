@@ -104,10 +104,11 @@ fn read_face(
     let style = data.string()?;
     let weight = data.string()?;
     let range = data.string()?;
-    let failure = data.string()?;
-    // Syntax errors retain initial values for getters but cannot contribute
-    // a face. Keep the slot so later indexes refer to the original objects.
-    let ranges = if failure == "SyntaxError" || !requested.contains(key.as_str()) {
+    let constructor_error = data.string()?;
+    // Only a failed constructor invalidates the descriptor set. A binary
+    // decode may also reject with SyntaxError and still match check/load.
+    // Keep the slot so later indexes refer to the original objects.
+    let ranges = if constructor_error == "SyntaxError" || !requested.contains(key.as_str()) {
         None
     } else {
         Some(
@@ -225,7 +226,7 @@ mod tests {
             ],
             ["A", "normal", "normal", "400", "U+1f600", ""],
             ["A", "normal", "normal", "normal", "U+41", ""],
-            ["B", "normal", "normal", "normal", "U+42", "NetworkError"],
+            ["B", "normal", "normal", "normal", "U+42", ""],
             ["Other", "normal", "unresolved", "normal", "U+0-10FFFF", ""],
         ];
         assert_eq!(
