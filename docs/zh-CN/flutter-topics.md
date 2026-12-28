@@ -1,0 +1,66 @@
+[English](../en/flutter-topics.md) | 简体中文 | [한국어](../ko/flutter-topics.md)
+
+# Flutter 分主题分析资料
+
+查类从[组件查询](flutter-widget-lookup.md)开始。方法、构造、设值与全局函数从[参数查询](flutter-arguments.md)开始。通过声明库与包锁定文件区分相似名称。遇到观测差异时，通过[对照记录](flutter-evidence.md)找到首次偏离的阶段。
+
+## 决策、项目与执行
+
+| 主题 | 文档 |
+| --- | --- |
+| 起点 | [移动端分析](flutter-audit.md) · [下一版本决策](flutter-next.md) · [对照记录](flutter-evidence.md) · [场景索引](flutter-scenario-index.md) |
+| 项目案例 | [项目案例 · Compass 搜索](flutter-search.md) · [项目案例 · 测试证据边界](flutter-search-tests.md) · [项目案例 · 搜索几何与颜色](flutter-search-layout.md) · [项目案例 · 追踪提交控件在 dui 中的路径](flutter-search-model.md) · [项目案例 · 搜索重放场景](flutter-search-scenarios.md) |
+| 平台选择 | [移动端源码范围与平台选择](flutter-mobile-scope.md) · [在 Android 与 iOS 上的平台分支](flutter-platform-choices.md) · [分支选择式之外的平台读写](flutter-platform-reads.md) · [Android 与 iOS 上的 Flutter 自适应控件](flutter-adaptive.md) · [自适应输入与子项调用](flutter-adaptive-inputs.md) · [自适应行为场景](flutter-adaptive-scenarios.md) |
+| 官方宿主 | [移动构建证据](flutter-builds.md) · [无移动模拟器的 Flutter 执行](flutter-host.md) · [采样帧的可观测事实](flutter-observations.md) · [参照宿主与存档对照](flutter-host-evidence.md) · [宿主场景](flutter-host-scenarios.md) |
+| 路由 | [CLI 中的 Flutter 页面发现](flutter-routes.md) · [导航与页面状态](flutter-navigation.md) · [Compass 源码交叉核查](flutter-compass.md) · [路由场景](flutter-route-scenarios.md) |
+| 通用模型 | [输入与公共模型](flutter-model.md) · [取值转换与 Rust 判定](flutter-conversion.md) · [转换路径与产品可达范围](flutter-migration.md) · [证据跟踪实例](flutter-traces.md) |
+
+## 组件与声明
+
+| 主题 | 文档 |
+| --- | --- |
+| 组件 | [查询 Flutter 组件](flutter-widget-lookup.md) · [组件统计与查询示例](flutter-widget-counts.md) · [到达其他路径的 Flutter 组件输入](flutter-widget-paths.md) · [组件输入到达的已登记字段](flutter-widget-fields.md) · [组件输入和接收路径不一致时](flutter-widget-exceptions.md) · [组件查询场景](flutter-widget-comparisons.md) |
+| 控件 | [组件目录与 SDK 范围](flutter-widget-catalog.md) · [控件绑定与遗漏](flutter-bindings.md) · [移动端场景](flutter-scenarios.md) · [转换检查](flutter-transitions.md) · [状态、主题和文本解析](flutter-state.md) · [控件之外的组件用例](flutter-widget-scenarios.md) |
+| SDK 范围 | [声明及其实际所有者](flutter-declarations.md) · [API 索引核对](flutter-index.md) · [声明角色](flutter-roles.md) · [按观测划分的源码范围](flutter-areas.md) · [样式候选与缺失路径](flutter-style-gaps.md) |
+| 参数规则 | [声明与参数查询](flutter-arguments.md) · [成员写入和带检查的读取](flutter-argument-access.md) · [声明场景](flutter-argument-cases.md) · [枚举取值域与默认值](flutter-enums.md) · [构造函数缺口](flutter-construction.md) |
+| 值域 | [值、转发及校验](flutter-values.md) · [边界用例](flutter-boundaries.md) · [回调参数及结果](flutter-callables.md) · [回调签名索引](flutter-signatures.md) · [回调场景](flutter-callback-scenarios.md) |
+| 条件 | [构造函数约束](flutter-checks.md) · [组件层构造函数检查](flutter-widget-checks.md) · [引擎与框架构造函数检查](flutter-sdk-checks.md) · [边界与异常场景](flutter-guard-cases.md) |
+
+## 从声明到效果
+
+| 主题 | 文档 |
+| --- | --- |
+| 使用路径 | [声明的使用方](flutter-consumers.md) · [构造输入与字段读取](flutter-field-uses.md) · [重写与接收者检查](flutter-dispatch.md) · [官方示例和测试的输入使用](flutter-sample-uses.md) · [间接读取与未找到读取的字段](flutter-field-review.md) · [仍需验证效果的输入](flutter-use-gaps.md) · [使用方验证场景](flutter-use-scenarios.md) |
+| 补充证据 | [需要进一步核查效果的声明](flutter-effect-checks.md) · [调用 Flutter 声明的其他官方源码](flutter-extra-callers.md) · [取值、设值与效果测量](flutter-accessors.md) · [效果与回读场景](flutter-effect-scenarios.md) |
+| 按源码领域 | [效果核查 · 引擎与绘制](flutter-effect-engine.md) · [效果核查 · 手势与语义](flutter-effect-input.md) · [效果核查 · Material 与 Cupertino](flutter-effect-design.md) · [效果核查 · 组件树与控件](flutter-effect-widgets.md) · [效果核查 · 绘制与渲染](flutter-effect-render.md) · [效果核查 · 基础、服务与工具](flutter-effect-services.md) · [效果核查 · 移动入口之外](flutter-effect-other.md) |
+
+## 绘制与状态
+
+| 主题 | 文档 |
+| --- | --- |
+| 布局与绘制 | [布局证据](flutter-layout.md) · [滚动与 Sliver 几何](flutter-scroll.md) · [文本、字体与行指标](flutter-text.md) · [绘制、绘图记录与资源](flutter-paint.md) · [动画与帧证据](flutter-motion.md) |
+| 主题与环境 | [主题解析](flutter-themes.md) · [主题输入索引](flutter-theme-index.md) · [颜色和字体的来源](flutter-palette.md) · [命名颜色对照](flutter-swatches.md) · [视图和媒体输入](flutter-environment.md) · [文字缩放和更新通知边界](flutter-scaling.md) · [环境对照场景](flutter-environment-scenarios.md) |
+| 状态与生命周期 | [元素身份与状态归属](flutter-identity.md) · [状态归属索引](flutter-state-index.md) · [应用生命周期、帧传递与重载](flutter-lifecycle.md) · [状态恢复与保留边界](flutter-restoration.md) · [恢复声明索引](flutter-restoration-index.md) · [身份、生命周期与恢复场景](flutter-lifecycle-scenarios.md) |
+| 资源 | [移动资源组装与查找](flutter-assets.md) · [图片选择、解码与缓存证据](flutter-images.md) · [字体选择与文字布局依据](flutter-fonts.md) · [图标标识、字体与变体](flutter-icons.md) · [动画图标路径](flutter-animated-icons.md) · [片元程序和滤镜证据](flutter-shaders.md) · [Compass 资源与重复项身份](flutter-compass-assets.md) · [资源场景](flutter-resource-scenarios.md) |
+
+## 交互、语言与原生集成
+
+| 主题 | 文档 |
+| --- | --- |
+| 无障碍与触控 | [无障碍契约](flutter-semantics.md) · [输入与辅助交互检查](flutter-input.md) · [移动交互跟踪](flutter-interaction.md) · [移动端指针数据包](flutter-pointers.md) · [检测组件与识别器清单](flutter-detectors.md) · [手势判定与边界](flutter-recognition.md) · [点按、拖动、滑动移除与排序](flutter-drag.md) · [移动交互场景](flutter-interaction-scenarios.md) |
+| 物理键盘与焦点 | [硬件按键事件](flutter-key-events.md) · [逻辑键标识](flutter-logical-keys.md) · [物理键标识](flutter-physical-keys.md) · [移动端快捷键](flutter-shortcuts.md) · [焦点与遍历](flutter-focus.md) |
+| 编辑 | [移动端文本编辑](flutter-editing.md) · [键盘配置与返回操作](flutter-keyboard.md) · [文本输入连接与增量](flutter-ime.md) · [编辑操作与异步结果](flutter-edit-actions.md) · [自动填充提示与分组](flutter-autofill.md) · [编辑单位、过滤与长度限制](flutter-formatting.md) · [表单状态与校验](flutter-forms.md) · [编辑证据](flutter-edit-evidence.md) · [编辑场景](flutter-edit-scenarios.md) |
+| 语言与区域 | [区域设置解析与变化](flutter-locales.md) · [翻译类](flutter-locale-index.md) · [消息键与替换](flutter-messages.md) · [应用消息](flutter-app-locale.md) · [日期、数字和复数数据](flutter-formats.md) · [日期和时间控件](flutter-calendars.md) · [区域与日历场景](flutter-locale-scenarios.md) |
+| 包变更 | [包与区域设置差异](flutter-packages.md) · [兼容主题与委托](flutter-compatibility.md) · [独立包对比度与表现型按钮](flutter-expressive.md) · [包声明变化](flutter-package-deltas.md) · [包变化声明的使用方](flutter-package-consumers.md) · [包对控件的影响](flutter-package-effects.md) · [包验证场景](flutter-package-scenarios.md) |
+| 原生调用 | [移动边界参数索引](flutter-native-arguments.md) · [系统通道清单](flutter-channel-index.md) · [通道方法对照](flutter-channel-methods.md) · [移动通道证据](flutter-channels.md) · [移动插件选择与注册](flutter-plugins.md) · [Compass 插件路径及画面效果](flutter-compass-plugins.md) |
+| 嵌入内容 | [平台视图及模型边界](flutter-platform-views.md) · [在 Android 的视图合成](flutter-android-views.md) · [中的 UIKit 视图](flutter-uikit-views.md) · [外部纹理证据](flutter-textures.md) · [原生边界场景](flutter-native-scenarios.md) |
+
+## 按声明库查参数表
+
+| 主题 | 文档 |
+| --- | --- |
+| `material` | [`material A–C`](flutter-args-material-a-c.md) · [`material D–I`](flutter-args-material-d-i.md) · [`material J–R`](flutter-args-material-j-r.md) · [`material S`](flutter-args-material-s.md) · [`material T–Z`](flutter-args-material-t-z.md) |
+| `widgets` | [`widgets A–D`](flutter-args-widgets-a-d.md) · [`widgets E–K`](flutter-args-widgets-e-k.md) · [`widgets L–P`](flutter-args-widgets-l-p.md) · [`widgets Q–S`](flutter-args-widgets-q-s.md) · [`widgets T–Z`](flutter-args-widgets-t-z.md) |
+| `cupertino` · `dart:ui` | [`cupertino`](flutter-args-cupertino.md) · [`dart:ui`](flutter-args-dart-ui.md) |
+| `painting` · `rendering` | [`painting`](flutter-args-painting.md) · [`rendering 1`](flutter-args-rendering-1.md) · [`rendering 2`](flutter-args-rendering-2.md) |
+| 其他参数表 | [`foundation`](flutter-args-foundation.md) · [`gestures`](flutter-args-gestures.md) · [`services`](flutter-args-services.md) · [`animation · physics · scheduler · semantics · web · widget_previews`](flutter-args-others.md) |

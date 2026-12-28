@@ -76,10 +76,10 @@ Compare the [generated language sets and resources](https://github.com/flutter/f
 
 | Case | Proposed setup and decisive observation |
 |---|---|
-| L01 · C37 | `ko-KR` → `en-US`. Change supported order and supply an app delegate before the global delegate. Check which date label, format and validation message survive. |
-| L02 · C13 | Prefer `zh-Hant-TW`, offer `zh-Hans` and `zh-Hant`. Check script selection before a language-only fallback. Repeat with an explicit field direction. |
-| L03 · C29 | Compare `ar` and `ps`. Widgets and Material include both. Cupertino lacks `ps`. With no matching delegate record the missing resource and any lookup failure. Never invent an English label. |
-| L04 · C04 | Compare a package parent with a legacy child before and after `MaterialUiCompatibilityBridge` or `CupertinoUiCompatibilityBridge`. Check both theme lookups and delegate types. The bridges are deprecated and map selected theme fields. |
-| L05 · C19 | The [Widgets comment](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter_localizations/lib/src/widgets_localizations.dart) lists `sd`. The generated set excludes it. Check the generated RTL entries `ar / fa / he / ps / ur` and an explicit app delegate for `sd` separately. |
+| L01 · C37 | `ko-KR` → `en-US`. Change supported order and supply an app delegate before the global delegate. Check which date label, format and validation message survive. <a id="case-l01"></a> |
+| L02 · C13 | Prefer `zh-Hant-TW`, offer `zh-Hans` and `zh-Hant`. Check script selection before a language-only fallback. Repeat with an explicit field direction. <a id="case-l02"></a> |
+| L03 · C29 | Compare `ar` and `ps`. Widgets and Material include both. Cupertino lacks `ps`. With no matching delegate record the missing resource and any lookup failure. Never invent an English label. <a id="case-l03"></a> |
+| L04 · C04 | Compare a package parent with a legacy child before and after `MaterialUiCompatibilityBridge` or `CupertinoUiCompatibilityBridge`. Check both theme lookups and delegate types. The bridges are deprecated and map selected theme fields. <a id="case-l04"></a> |
+| L05 · C19 | The [Widgets comment](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter_localizations/lib/src/widgets_localizations.dart) lists `sd`. The generated set excludes it. Check the generated RTL entries `ar / fa / he / ps / ur` and an explicit app delegate for `sd` separately. <a id="case-l05"></a> |
 
 These are source comparisons and proposed observations. No migration, host execution, spoken output or rendering was tested.

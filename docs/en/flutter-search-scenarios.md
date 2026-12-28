@@ -16,45 +16,45 @@ Run `PS01–PS05` in order. Branch from `PS04` before submitting unless a case s
 
 | ID | Input and change | Expected comparison |
 | --- | --- | --- |
-| PS01 | Open search and let the local load finish. | Capture construction, first and settled frames. Verify the empty form, button identity, disabled state and no submit tap action. Record exposed nodes separately. |
-| PS02 | Tap the disabled button, then select the visible continent used by the sample. | Zero saves or navigation from the tap. Record selected name and sibling tint after selection. The form is still invalid. |
-| PS03 | Choose the next two dates and confirm. | Verify both dates, formatted text and closed picker. With zero guests compare the disabled reference immediately before the next event. |
-| PS04 | Add one guest. | Compare with `PS03`. Require count 1, same submit lifetime, enabled state, action eligibility and new colors. At the proposed baseline check `(20, 768, 350, 52)`. |
-| PS05 | Press the center, hold briefly and release inside. | Separate press, ink, release, write, result clear, route request, redirect and first frame of results. Check the saved fields and one write. |
-| PS06 | Remove the last guest. Repeat at zero. | Return to disabled. The second tap may notify while the visible count stays zero. Count notifications and frames separately. |
-| PS07 | Tap the same continent again. | Selection clears. Preserve dates and guests. Check the opacity transition and disabled action. |
-| PS08 | Open dates then cancel. | The previous range clears when the picker returns null. Check button, hint and [focus return](flutter-focus.md). |
+| PS01 | Open search and let the local load finish. | Capture construction, first and settled frames. Verify the empty form, button identity, disabled state and no submit tap action. Record exposed nodes separately. <a id="case-ps01"></a> |
+| PS02 | Tap the disabled button, then select the visible continent used by the sample. | Zero saves or navigation from the tap. Record selected name and sibling tint after selection. The form is still invalid. <a id="case-ps02"></a> |
+| PS03 | Choose the next two dates and confirm. | Verify both dates, formatted text and closed picker. With zero guests compare the disabled reference immediately before the next event. <a id="case-ps03"></a> |
+| PS04 | Add one guest. | Compare with `PS03`. Require count 1, same submit lifetime, enabled state, action eligibility and new colors. At the proposed baseline check `(20, 768, 350, 52)`. <a id="case-ps04"></a> |
+| PS05 | Press the center, hold briefly and release inside. | Separate press, ink, release, write, result clear, route request, redirect and first frame of results. Check the saved fields and one write. <a id="case-ps05"></a> |
+| PS06 | Remove the last guest. Repeat at zero. | Return to disabled. The second tap may notify while the visible count stays zero. Count notifications and frames separately. <a id="case-ps06"></a> |
+| PS07 | Tap the same continent again. | Selection clears. Preserve dates and guests. Check the opacity transition and disabled action. <a id="case-ps07"></a> |
+| PS08 | Open dates then cancel. | The previous range clears when the picker returns null. Check button, hint and [focus return](flutter-focus.md). <a id="case-ps08"></a> |
 
 ## Result timing and changes in ownership
 
 | ID | Input and change | Expected comparison |
 | --- | --- | --- |
-| PS09 | Delay the first save and tap again while running. | Check the visible button and the command guard independently. Expect one write during overlap. A later tap after completion is a different case. |
-| PS10 | Return an error from a controlled repository, then retry once. | Record the test substitution, cleared result, feedback and current input on retry. Only successful completion requests results. |
-| PS11 | After that error clear the range before retry. Separately throw during save. | Compare invalid-submit rejection with a failed future. Inspect debug and release modes independently. Do not synthesize a successful save or an error action. |
-| PS12 | Replace the view model, then finish an older pending save. Repeat after leaving the screen. | Require listener ownership and an occurrence ID. No stale navigation or feedback from the detached listener. Retain the actual repository write. |
+| PS09 | Delay the first save and tap again while running. | Check the visible button and the command guard independently. Expect one write during overlap. A later tap after completion is a different case. <a id="case-ps09"></a> |
+| PS10 | Return an error from a controlled repository, then retry once. | Record the test substitution, cleared result, feedback and current input on retry. Only successful completion requests results. <a id="case-ps10"></a> |
+| PS11 | After that error clear the range before retry. Separately throw during save. | Compare invalid-submit rejection with a failed future. Inspect debug and release modes independently. Do not synthesize a successful save or an error action. <a id="case-ps11"></a> |
+| PS12 | Replace the view model, then finish an older pending save. Repeat after leaving the screen. | Require listener ownership and an occurrence ID. No stale navigation or feedback from the detached listener. Retain the actual repository write. <a id="case-ps12"></a> |
 
 ## Environment and access
 
 | ID | Input and change | Expected comparison |
 | --- | --- | --- |
-| PS13 | Change system brightness, then restore it. Repeat from `PS03`. | Compare both endpoints with the [color table](flutter-search-layout.md). Sample a transition frame separately. Preserve user data, action and button occurrence. |
-| PS14 | Recreate the app cold in dark mode. | Replay the same inputs and compare with the settled dark update. Separate theme cache, font changes and route resets. |
-| PS15 | Change the scaler and restore it. | Use 18, 28, 36 and 42 as outputs for the declared 18. Compare resolved padding, available width, actual line boxes and clipped ink. Reject double scaling. |
-| PS16 | Test either side of both width thresholds, then reduce body height. | Use the [dimension rows](flutter-search-layout.md). Include nonzero top inset and a 1 pixel overflow. Compare the whole column, hit targets and warning area. |
-| PS17 | Change DPR only. Separately change navigation mode. | Keep logical size fixed. Check snapped outlines. Compare [traditional and directional focus](https://github.com/flutter/packages/blob/9a6ac32143338b383e64ba8b77a4111b466ba08a/packages/material_ui/lib/src/ink_well.dart#L1327) on the disabled button. Record actual focus and enabled separately. |
-| PS18 | Dispatch a tap through the current semantic node. Repeat from `PS03`. | Check [button flags](https://github.com/flutter/packages/blob/9a6ac32143338b383e64ba8b77a4111b466ba08a/packages/material_ui/lib/src/button_style_button.dart#L597) and [action binding](https://github.com/flutter/packages/blob/9a6ac32143338b383e64ba8b77a4111b466ba08a/packages/material_ui/lib/src/ink_well.dart#L1395). Reacquire node IDs after each frame. Compare label, bounds, action count and resulting write to the pointer case. Leave OS speech for device verification. |
+| PS13 | Change system brightness, then restore it. Repeat from `PS03`. | Compare both endpoints with the [color table](flutter-search-layout.md). Sample a transition frame separately. Preserve user data, action and button occurrence. <a id="case-ps13"></a> |
+| PS14 | Recreate the app cold in dark mode. | Replay the same inputs and compare with the settled dark update. Separate theme cache, font changes and route resets. <a id="case-ps14"></a> |
+| PS15 | Change the scaler and restore it. | Use 18, 28, 36 and 42 as outputs for the declared 18. Compare resolved padding, available width, actual line boxes and clipped ink. Reject double scaling. <a id="case-ps15"></a> |
+| PS16 | Test either side of both width thresholds, then reduce body height. | Use the [dimension rows](flutter-search-layout.md). Include nonzero top inset and a 1 pixel overflow. Compare the whole column, hit targets and warning area. <a id="case-ps16"></a> |
+| PS17 | Change DPR only. Separately change navigation mode. | Keep logical size fixed. Check snapped outlines. Compare [traditional and directional focus](https://github.com/flutter/packages/blob/9a6ac32143338b383e64ba8b77a4111b466ba08a/packages/material_ui/lib/src/ink_well.dart#L1327) on the disabled button. Record actual focus and enabled separately. <a id="case-ps17"></a> |
+| PS18 | Dispatch a tap through the current semantic node. Repeat from `PS03`. | Check [button flags](https://github.com/flutter/packages/blob/9a6ac32143338b383e64ba8b77a4111b466ba08a/packages/material_ui/lib/src/button_style_button.dart#L597) and [action binding](https://github.com/flutter/packages/blob/9a6ac32143338b383e64ba8b77a4111b466ba08a/packages/material_ui/lib/src/ink_well.dart#L1395). Reacquire node IDs after each frame. Compare label, bounds, action count and resulting write to the pointer case. Leave OS speech for device verification. <a id="case-ps18"></a> |
 
 ## Failure controls
 
 | ID | Input and change | Expected comparison |
 | --- | --- | --- |
-| PS19 | Complete loading after the user edits dates. Supply a stored start without an end. | Compare with a fresh instance. An existing range can survive. Check late continent and guest changes and source ownership. |
-| PS20 | Store a negative count, then change it through the setter. | Compare direct load with setter clamping. Verify displayed count, validity and notification even when both states are disabled. |
-| PS21 | Repeat an active press under the other mobile target. | Apply the [splash rejection](flutter-search-model.md). If only an overlay survives, retain the unavailable dynamic effect, source and frame. Reject a full match based on the resting image. |
-| PS22 | Remove the child height fact only. Separately withhold its unit. | Distinguish missing evidence, a changed app input and unresolved conversion. The generic button fixture cannot supply the missing geometry. |
-| PS23 | Select the two mismatched [server keys](flutter-search-tests.md) as offline lookup controls. | Fail the target join if there is no unique matching key. Retain the attempted spelling. Never retry by silently changing separators or starting a server. |
-| PS24 | Change the package lock, font hash or state sequence on one side. | Reject stale evidence before scoring. Repeat with unchanged inputs and a clean process. A consistent failure is a reproducible gap. |
+| PS19 | Complete loading after the user edits dates. Supply a stored start without an end. | Compare with a fresh instance. An existing range can survive. Check late continent and guest changes and source ownership. <a id="case-ps19"></a> |
+| PS20 | Store a negative count, then change it through the setter. | Compare direct load with setter clamping. Verify displayed count, validity and notification even when both states are disabled. <a id="case-ps20"></a> |
+| PS21 | Repeat an active press under the other mobile target. | Apply the [splash rejection](flutter-search-model.md). If only an overlay survives, retain the unavailable dynamic effect, source and frame. Reject a full match based on the resting image. <a id="case-ps21"></a> |
+| PS22 | Remove the child height fact only. Separately withhold its unit. | Distinguish missing evidence, a changed app input and unresolved conversion. The generic button fixture cannot supply the missing geometry. <a id="case-ps22"></a> |
+| PS23 | Select the two mismatched [server keys](flutter-search-tests.md) as offline lookup controls. | Fail the target join if there is no unique matching key. Retain the attempted spelling. Never retry by silently changing separators or starting a server. <a id="case-ps23"></a> |
+| PS24 | Change the package lock, font hash or state sequence on one side. | Reject stale evidence before scoring. Repeat with unchanged inputs and a clean process. A consistent failure is a reproducible gap. <a id="case-ps24"></a> |
 
 ## Independent comparison
 

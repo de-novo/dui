@@ -158,25 +158,25 @@
 
 | ID | 输入与变化 | 对照标准 |
 | --- | --- | --- |
-| P01 | 同一画笔先画红色再画蓝色矩形，绘制后修改路径。 | 早期快照应保留原颜色与几何。交换绘制器和子项顺序作反例。 |
-| P02 | 保存两次，平移后缩放，恢复到 1 并读取变换。 | 比较入口变换和目标裁剪。缺少保存时报告轨迹无效。 |
-| P03 | 裁剪圆角矩形，与路径求交，再减去矩形。 | 开关抗锯齿比较孔洞与边缘。仅凭边界无法识别孔洞。 |
-| P04 | 透明底上重叠不透明图形，比较整组 0.5 与逐个 0.5 的不透明度。 | 量化前源覆盖重叠区的理论值分别为 0.5 和 0.75。检查图层边界。 |
-| P05 | 共享画布对已有内容用 `dstOut`，再用 `saveLayer` 隔离。 | 逐次恢复检查擦除了哪个目标。以半透明色分别核对 `modulate` 和 `multiply`。 |
-| P06 | 依次用 `Color(0x00FF0000)`、`Color.fromARGB(256, 255, 0, 0)` 和透明通道 0.5。 | 前两项均为透明红。最后打包的透明通道为 128。使用 `rawExtendedRgba128` 与源色彩空间记录扩展色。 |
-| P07 | 用 3 个颜色，先省略色标，再只给 2 个位置。 | 框架省略得到 [0, 0.5, 1]。直接引擎省略和长度不匹配触发 `ArgumentError`。 |
-| P08 | 200 × 80 区域放半径 0.5 的径向渐变，反转方向并增加局部旋转。 | 初始半径 40。比较中心、焦点、接缝和变换顺序。调试下测试起止角相等。 |
-| P09 | 像素比 1 和 3 下画宽 0 的线，再用 `BorderStyle.none`。 | 区分设备发丝线、无边框、线帽与连接。加入斜接限制 0 和急转。 |
-| P10 | 线模式中放 3 对坐标，再给 5 个原始标量。 | 一个线段，余一个点。[奇数标量](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L8248)在转换前抛错。 |
-| P11 | [原始图集](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L8347)使用 8 个变换值、8 个矩形值、2 个颜色和模式。 | 比较 2 个精灵。缩短任一列表或增加颜色，检查长度错误。提供颜色而省略模式有调试断言。 |
-| P12 | 以条带、扇形、索引三角形绘制[顶点](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L6592)。 | 比较三角形顺序、纹理坐标、顶点颜色与着色器及最终目标混合。拒绝不完整几何。 |
-| P13 | 仅给 1× 和 3× 资源，像素比设为 1.2、2 和 2.1。 | [选择](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/painting/image_resolution.dart#L364)依次为 3×、1×、3×。另查指定比例与清单缺失。 |
-| P14 | 中心切片先省略适配，再给 `cover` 和 `none`。 | 对照九个区域与[调试约束](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/painting/decoration_image.dart#L627)。后两项违反中心切片断言。 |
-| P15 | 依次等待资源、放占位、切换提供者、失败、恢复、推进一帧动画。 | 跟踪图像流键、旧像素、语义标签、帧索引和错误构建器。每个状态均需证据。 |
-| P16 | 裁剪内放子项滤镜与交叠的背景滤镜，切换分组共享。 | 比较输入表面、顺序、边缘与层数。模糊参数为零时也记录启用标志。 |
-| P17 | 调用间改变统一变量，再移除采样器并切换后端。 | 区分有效帧、无效滤镜状态、能力缺失与未加载资源。不用纯色代替。 |
-| P18 | `shouldRepaint` 返回假时调整尺寸，下一委托仅改变语义。 | 独立检查实际绘制调用与 `shouldRebuildSemantics`。比较自定义命中区前后差异。 |
-| P19 | 非均匀缩放下绘制嵌套图像和布局完成的段落。 | 检查命令来源、基线、图像比例与裁剪。仅有像素时内部调用仍未知。 |
-| P20 | 带透明度的平台视图叠加纹理与浮层，再移除视图。 | 比较标识、分配、层级、焦点、命中和销毁。目标像素缺失标为 `unverified`。 |
+| P01 | 同一画笔先画红色再画蓝色矩形，绘制后修改路径。 | 早期快照应保留原颜色与几何。交换绘制器和子项顺序作反例。 <a id="case-p01"></a> |
+| P02 | 保存两次，平移后缩放，恢复到 1 并读取变换。 | 比较入口变换和目标裁剪。缺少保存时报告轨迹无效。 <a id="case-p02"></a> |
+| P03 | 裁剪圆角矩形，与路径求交，再减去矩形。 | 开关抗锯齿比较孔洞与边缘。仅凭边界无法识别孔洞。 <a id="case-p03"></a> |
+| P04 | 透明底上重叠不透明图形，比较整组 0.5 与逐个 0.5 的不透明度。 | 量化前源覆盖重叠区的理论值分别为 0.5 和 0.75。检查图层边界。 <a id="case-p04"></a> |
+| P05 | 共享画布对已有内容用 `dstOut`，再用 `saveLayer` 隔离。 | 逐次恢复检查擦除了哪个目标。以半透明色分别核对 `modulate` 和 `multiply`。 <a id="case-p05"></a> |
+| P06 | 依次用 `Color(0x00FF0000)`、`Color.fromARGB(256, 255, 0, 0)` 和透明通道 0.5。 | 前两项均为透明红。最后打包的透明通道为 128。使用 `rawExtendedRgba128` 与源色彩空间记录扩展色。 <a id="case-p06"></a> |
+| P07 | 用 3 个颜色，先省略色标，再只给 2 个位置。 | 框架省略得到 [0, 0.5, 1]。直接引擎省略和长度不匹配触发 `ArgumentError`。 <a id="case-p07"></a> |
+| P08 | 200 × 80 区域放半径 0.5 的径向渐变，反转方向并增加局部旋转。 | 初始半径 40。比较中心、焦点、接缝和变换顺序。调试下测试起止角相等。 <a id="case-p08"></a> |
+| P09 | 像素比 1 和 3 下画宽 0 的线，再用 `BorderStyle.none`。 | 区分设备发丝线、无边框、线帽与连接。加入斜接限制 0 和急转。 <a id="case-p09"></a> |
+| P10 | 线模式中放 3 对坐标，再给 5 个原始标量。 | 一个线段，余一个点。[奇数标量](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L8248)在转换前抛错。 <a id="case-p10"></a> |
+| P11 | [原始图集](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L8347)使用 8 个变换值、8 个矩形值、2 个颜色和模式。 | 比较 2 个精灵。缩短任一列表或增加颜色，检查长度错误。提供颜色而省略模式有调试断言。 <a id="case-p11"></a> |
+| P12 | 以条带、扇形、索引三角形绘制[顶点](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L6592)。 | 比较三角形顺序、纹理坐标、顶点颜色与着色器及最终目标混合。拒绝不完整几何。 <a id="case-p12"></a> |
+| P13 | 仅给 1× 和 3× 资源，像素比设为 1.2、2 和 2.1。 | [选择](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/painting/image_resolution.dart#L364)依次为 3×、1×、3×。另查指定比例与清单缺失。 <a id="case-p13"></a> |
+| P14 | 中心切片先省略适配，再给 `cover` 和 `none`。 | 对照九个区域与[调试约束](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/painting/decoration_image.dart#L627)。后两项违反中心切片断言。 <a id="case-p14"></a> |
+| P15 | 依次等待资源、放占位、切换提供者、失败、恢复、推进一帧动画。 | 跟踪图像流键、旧像素、语义标签、帧索引和错误构建器。每个状态均需证据。 <a id="case-p15"></a> |
+| P16 | 裁剪内放子项滤镜与交叠的背景滤镜，切换分组共享。 | 比较输入表面、顺序、边缘与层数。模糊参数为零时也记录启用标志。 <a id="case-p16"></a> |
+| P17 | 调用间改变统一变量，再移除采样器并切换后端。 | 区分有效帧、无效滤镜状态、能力缺失与未加载资源。不用纯色代替。 <a id="case-p17"></a> |
+| P18 | `shouldRepaint` 返回假时调整尺寸，下一委托仅改变语义。 | 独立检查实际绘制调用与 `shouldRebuildSemantics`。比较自定义命中区前后差异。 <a id="case-p18"></a> |
+| P19 | 非均匀缩放下绘制嵌套图像和布局完成的段落。 | 检查命令来源、基线、图像比例与裁剪。仅有像素时内部调用仍未知。 <a id="case-p19"></a> |
+| P20 | 带透明度的平台视图叠加纹理与浮层，再移除视图。 | 比较标识、分配、层级、焦点、命中和销毁。目标像素缺失标为 `unverified`。 <a id="case-p20"></a> |
 
 逐例记录原始操作、[绘制模型](source-model.md)、[GPUI 问题或结果](../../adapters/render-gpui/src/shared/drawing.rs)以及字体、比例、后端和帧相同的独立参照。无法支持的调用记录名称与原因。缺少记录时命令未解析。已知图形无法绘制时标 `unrenderable` 并注明原因。术语参照 [SDK API](https://api.flutter.dev/flutter/dart-ui/Canvas-class.html) 和[着色器指南](https://docs.flutter.dev/ui/design/graphics/fragment-shaders)。
