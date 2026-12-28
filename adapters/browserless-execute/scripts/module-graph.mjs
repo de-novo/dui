@@ -9,10 +9,11 @@ import {
 import { baseUrl, htmlPath, root } from '../host/options.mjs';
 import { context } from '../host/sandbox.mjs';
 import { network } from '../network/ledger.mjs';
-import { requestServed, scriptAddresses, servedAt, servedFile, servedOrigin } from '../network/served-origin.mts';
+import { requestServed, scriptAddresses, servedAt, servedOrigin } from '../network/served-origin.mts';
 import { documentBaseUrl } from '../network/served-resources.mjs';
 import { hasImportMap, moduleAddress } from './document-import-map.mts';
-import { answersModule, dataModule, moduleDestination, moduleType } from './module-types.mts';
+import { dataModule, moduleDestination, moduleType } from './module-types.mts';
+import { servedImport } from './served-imports.mts';
 
 export const moduleCache = new Map();
 export const moduleRecords = new WeakMap();
@@ -38,12 +39,7 @@ function servedModuleFile(specifier, referrerFile, type) {
   if (url.protocol === 'blob:') return url.href;
   url.hash = '';
   if (url.origin !== servedOrigin) throw moduleLoadError(`unsupported module address ${url.href}`);
-  const served = servedFile(url.href, moduleDestination(type));
-  if (!served) throw moduleLoadError(`the local server has no module ${url.href}`);
-  if (!answersModule(type, served.type)) {
-    throw moduleLoadError(`${url.href} is ${served.type ?? 'of no type'}, not a ${type} module`);
-  }
-  return served.file;
+  return servedImport(url, type);
 }
 // What the import map of a build makes of a specifier; without a rule for it, itself.
 function mappedSpecifier(specifier, referrerFile) {

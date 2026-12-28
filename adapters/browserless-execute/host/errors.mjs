@@ -2,6 +2,7 @@
 import { types } from 'node:util';
 import { applicationStack } from '../application-stack.mjs';
 import { moduleLoadErrors } from './artifacts.mjs';
+import { withImportEvidence } from '../scripts/served-imports.mts';
 import { exceptionDetails, isDealtWith, observeExceptions, tellException, tellRejection } from './error-events.mts';
 import { window } from './sandbox.mjs';
 
@@ -34,13 +35,13 @@ export function serializeError(error, extra = {}) {
   const isObject = error !== null && typeof error === 'object';
   const { name, message, stack: trace } = exceptionDetails(error);
   const stack = trace && applicationStack(trace);
-  return {
+  return withImportEvidence(error, {
     ...extra,
     ...(isObject && moduleLoadErrors.has(error) ? { phase: 'module-load' } : {}),
     ...(name ? { name } : {}),
     message,
     ...(stack ? { stack } : {}),
-  };
+  });
 }
 const isKnown = new WeakSet();
 /** Lists an error that the page caught, once. */

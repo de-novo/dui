@@ -231,3 +231,21 @@ fn a_page_that_logs_the_same_error_at_every_opening_is_opened_again_for_it_once(
     assert!(openings[1] > openings[0], "{openings:?}");
     assert_eq!(openings[1..], [openings[1]; 3], "{openings:?}");
 }
+
+#[test]
+fn a_refused_update_recovers_on_the_next_version_of_the_module() {
+    let server = Server::default();
+    server.give("/part.js", Some(super::routes::part("first notes")));
+    let viewer = super::routes::open(&server);
+    let good = viewer.until("the page opens", is_current);
+    assert!(viewer.picture(&good).contains("first notes"));
+    server.wait_for_the_open_page();
+    server.give("/part.js?t=1", None);
+    server.tell("/part.js?t=1");
+    let failed = viewer.until("the refusal shows", |card| card.condition == "failed");
+    assert!(failed.reason.contains("/part.js"), "{failed:?}");
+    assert_eq!(failed.picture, good.picture);
+    server.update("/part.js?t=2", &super::routes::part("latest notes"));
+    let repaired = next(&viewer, "the repaired version shows", &good);
+    assert!(viewer.picture(&repaired).contains("latest notes"));
+}
