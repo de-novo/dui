@@ -15,7 +15,10 @@ pub(super) fn project_snapshot(model_path: &Path) -> Option<(PathBuf, PathBuf, S
     if root.is_empty() {
         return None;
     }
-    Some((PathBuf::from(root), path, sha256_hex(&bytes), value))
+    // The primary directory identifies a project shared by several Git
+    // worktrees. Each worktree has its own build and relative input paths.
+    let tree = crate::archive::snapshot_tree(Path::new(root), &value)?;
+    Some((tree.to_owned(), path, sha256_hex(&bytes), value))
 }
 
 pub(super) fn project_app_root_near_model(

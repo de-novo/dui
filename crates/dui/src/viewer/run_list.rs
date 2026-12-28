@@ -130,15 +130,7 @@ pub(super) fn built_project(root: &Path, meta: &Value, home: Option<&Path>) -> O
     }) {
         return None;
     }
-    let tree = meta["worktree"]
-        .as_str()
-        .filter(|path| !path.is_empty())
-        .map_or(project, Path::new);
-    if tree != project
-        && (tree.canonicalize().ok()? != tree || !archive::registered_worktree(project, tree))
-    {
-        return None;
-    }
+    let tree = archive::snapshot_tree(project, meta)?;
     let local = tree.join(app).canonicalize().ok()?;
     (local.is_dir()
         && local.starts_with(tree)

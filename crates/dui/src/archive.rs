@@ -82,7 +82,21 @@ fn git(dir: &Path, args: &[&str]) -> Option<String> {
 
 /// A saved linked checkout may still execute only while the primary project
 /// names that checkout. Never substitute the primary tree for a missing one.
-pub(crate) fn registered_worktree(primary: &Path, tree: &Path) -> bool {
+pub(crate) fn snapshot_tree<'a>(primary: &'a Path, snapshot: &'a Value) -> Option<&'a Path> {
+    let tree = match snapshot.get("worktree") {
+        None | Some(Value::Null) => return Some(primary),
+        Some(value) => Path::new(value.as_str()?),
+    };
+    if tree.as_os_str().is_empty() || tree == primary {
+        return Some(primary);
+    }
+    if !tree.is_absolute() || tree.canonicalize().ok()? != tree || !tree.is_dir() {
+        return None;
+    }
+    registered_worktree(primary, tree).then_some(tree)
+}
+
+fn registered_worktree(primary: &Path, tree: &Path) -> bool {
     git(primary, &["worktree", "list", "--porcelain", "-z"]).is_some_and(|listing| {
         let mut paths = listing
             .split('\0')

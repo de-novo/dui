@@ -129,6 +129,69 @@ fn a_built_document_keeps_viewports_and_states_separate() {
 }
 
 #[test]
+fn a_linked_run_executes_its_own_build_instead_of_the_primary_checkout() {
+    use std::process::Command;
+    let directory = tempfile::tempdir().expect("home");
+    let primary = directory.path().join("primary");
+    let linked = directory.path().join("project");
+    fs::create_dir(&primary).expect("primary");
+    let git = |args: &[&str]| {
+        let result = Command::new("git")
+            .current_dir(&primary)
+            .args([
+                "-c",
+                "user.name=Fixture",
+                "-c",
+                "user.email=fixture@example.org",
+            ])
+            .args(args)
+            .output()
+            .expect("run git");
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+    };
+    git(&["init", "--quiet"]);
+    git(&[
+        "commit",
+        "--allow-empty",
+        "--no-gpg-sign",
+        "-s",
+        "-m",
+        "test: create fixture",
+    ]);
+    git(&[
+        "worktree",
+        "add",
+        "--detach",
+        linked.to_str().expect("path"),
+        "HEAD",
+    ]);
+    for (root, marker) in [(&primary, "Primary"), (&linked, "Linked")] {
+        fs::create_dir_all(root.join("dist/assets")).expect("assets");
+        fs::write(root.join("index.html"), HTML).expect("source");
+        fs::write(root.join("dist/index.html"), HTML).expect("shell");
+        fs::write(
+            root.join("dist/assets/index.js"),
+            CLIENT.replace("Account", marker),
+        )
+        .expect("distinct client");
+    }
+    let viewer = Viewer::from_project(directory, None, &[], false);
+    let shown = terminal(&viewer, MOBILE);
+    assert!(is_current(&shown), "{shown:?}");
+    let picture = viewer.picture(&shown);
+    assert!(
+        picture.contains("Linked"),
+        "wrong build, primary = {}",
+        picture.contains("Primary")
+    );
+    assert!(!picture.contains("Primary"));
+}
+
+#[test]
 fn a_built_document_stays_static_with_no_execute() {
     let viewer = built_document(&["--no-execute"], CLIENT);
     let shown = card(root_screen(&poll(&viewer, MOBILE)));

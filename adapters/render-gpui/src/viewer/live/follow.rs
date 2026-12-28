@@ -139,13 +139,18 @@ struct Awaited {
 
 impl Heard {
     /// Takes an answer in and gives what there is to say about it.
-    fn take(&mut self, answer: &Value) -> Vec<LiveNews> {
+    fn take(&mut self, answer: &Value, built: bool) -> Vec<LiveNews> {
         self.revision = answer["revision"].as_u64();
         let screens = answer["screens"].as_array().into_iter().flatten();
         let news = screens.filter_map(|screen| {
             let name = screen["screen"].as_str()?.to_owned();
             let condition = LiveCondition::parse(screen)?;
             let number = screen["picture"]["number"].as_u64();
+            // Restoring the same files may revive the same execution number.
+            // A preview displayed in between retired the old picture.
+            if built && number.is_none() {
+                self.drawn.remove(&name);
+            }
             let new = number.filter(|new| self.drawn.get(&name) != Some(new));
             match new {
                 Some(number) => {
@@ -219,7 +224,10 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
                 cx.background_executor().timer(RETRY).await;
                 continue;
             }
-            let news = self.heard.borrow_mut().take(&answer);
+            let news = self
+                .heard
+                .borrow_mut()
+                .take(&answer, query.entry.built_execution);
             let _ = self.view.update(cx, |view, cx| view.hear_live(news, cx));
             self.load_next(cx);
         }
@@ -240,6 +248,10 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
         let next = self.next(cx);
         if self.heard.borrow().loading == next {
             return;
+        }
+        if next.is_none() {
+            // A revoked picture can cancel a loader in mid-layout.
+            self.tell_whether_awaited(None, cx);
         }
         // The loader must not keep the run that owns it.
         let run = Rc::downgrade(self);
@@ -463,7 +475,7 @@ mod tests {
             ("b", "current", 2),
             ("c", "current", 3),
         ];
-        let news = heard.take(&answer(3, &all));
+        let news = heard.take(&answer(3, &all), false);
         assert!(news.iter().all(|news| news.awaited));
         let in_view = ["c", "other", "b"].map(str::to_owned);
         let mut order = Vec::new();
@@ -476,17 +488,31 @@ mod tests {
     }
 
     #[test]
+    fn a_cached_build_can_replace_the_preview_again_after_an_interrupted_write() {
+        let mut heard = Heard::default();
+        heard.drawn.insert("a".into(), 3);
+        let failed = json!({"revision": 7, "screens": [
+            {"screen":"a", "condition":"failed", "reason":"invalid inputs"}
+        ]});
+        heard.take(&failed, true);
+        assert!(heard.next(&[]).is_none());
+        let news = heard.take(&answer(8, &[("a", "current", 3)]), true);
+        assert!(news[0].awaited);
+        assert_eq!(heard.next(&[]), Some(("a".into(), 3)));
+    }
+
+    #[test]
     fn a_newer_picture_takes_the_place_of_the_awaited_one() {
         let mut heard = Heard::default();
-        heard.take(&answer(1, &[("a", "current", 1)]));
-        heard.take(&answer(2, &[("a", "current", 2)]));
+        heard.take(&answer(1, &[("a", "current", 1)]), false);
+        heard.take(&answer(2, &[("a", "current", 2)]), false);
         assert_eq!(heard.revision, Some(2));
         let picture = |number| ("a".to_owned(), number);
         assert!(!heard.awaits(&picture(1)) && heard.awaits(&picture(2)));
         heard.awaited.clear();
         heard.drawn.insert("a".to_owned(), 2);
         // An error names the last good picture, which is drawn already.
-        let news = heard.take(&answer(3, &[("a", "failed", 2)]));
+        let news = heard.take(&answer(3, &[("a", "failed", 2)]), false);
         assert!(!news[0].awaited && heard.next(&[]).is_none());
         assert_eq!(
             news[0].condition,

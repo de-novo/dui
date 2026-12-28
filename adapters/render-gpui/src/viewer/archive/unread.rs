@@ -5,7 +5,8 @@
 use super::{Archive, frames::NO_ROOM, run::RunIndex, source_inputs::SourceInputs};
 use serde_json::Value;
 use std::{
-    collections::BTreeMap,
+    cell::RefCell,
+    collections::{BTreeMap, BTreeSet},
     future::Future,
     pin::Pin,
     rc::{Rc, Weak},
@@ -21,6 +22,9 @@ pub(super) struct Unread {
     /// The files that may have the model of a card, the one to try first at the front.
     files: BTreeMap<usize, Vec<String>>,
     reader: Option<Reader>,
+    /// A loaded preview still needs its first frame before a cached build
+    /// can replace it. Each index belongs to this archive alone.
+    presented: RefCell<BTreeSet<usize>>,
     /// Alive while a file is being read.
     turn: Weak<()>,
     /// What cards get that are read later.
@@ -51,7 +55,32 @@ impl Unread {
 
 impl Archive {
     pub(in crate::viewer) fn awaiting_preview(&self, index: usize) -> bool {
-        self.unread.has(index)
+        let Some(card) = self.cards.get(index) else {
+            return false;
+        };
+        if self.unread.reader.is_none()
+            || self.unread.presented.borrow().contains(&index)
+            || card.frame.as_ref().is_err_and(|reason| reason == NO_ROOM)
+        {
+            return false;
+        }
+        if self.unread.has(index) {
+            return true;
+        }
+        self.in_view().contains(&index)
+            && (card.frame.is_ok()
+                || (card.waits
+                    && card.has_model()
+                    && card
+                        .frame
+                        .as_ref()
+                        .is_err_and(|reason| reason == super::WAITING)))
+    }
+
+    pub(in crate::viewer) fn preview_presented(&self, index: usize) {
+        if self.local_build && self.unread.reader.is_some() {
+            self.unread.presented.borrow_mut().insert(index);
+        }
     }
 
     /// Begins to read the file of a screen in view, or else of the first one of `near`. None
@@ -207,7 +236,7 @@ mod tests {
         archive.show(vec![7]);
         assert!(archive.awaiting_preview(7));
         assert!(read(&mut archive, &[8]));
-        assert!(!archive.awaiting_preview(7));
+        assert!(archive.awaiting_preview(7), "read but not yet drawn");
         assert_eq!(*asked.borrow(), ["7.json"]);
         assert!(archive.cards[7].has_model());
         assert!(
@@ -219,6 +248,38 @@ mod tests {
         assert!(!read(&mut archive, &[8]), "nothing near is left");
         assert_eq!(*asked.borrow(), ["7.json", "8.json"]);
         assert_eq!(archive.cards.iter().filter(|c| c.has_model()).count(), 2);
+    }
+
+    #[test]
+    fn a_visible_build_waits_for_its_first_preview_frame_only() {
+        let (mut archive, _) = run(2);
+        archive.enable_local_build();
+        archive.show(vec![0]);
+        assert!(read(&mut archive, &[]));
+        assert!(archive.awaiting_preview(0));
+        archive.show(vec![1]);
+        assert!(!archive.awaiting_preview(0));
+        archive.show(vec![0]);
+        assert!(archive.awaiting_preview(0));
+        archive.preview_presented(0);
+        assert!(!archive.awaiting_preview(0));
+        archive.cards[0].wait_with_picture();
+        assert!(!archive.awaiting_preview(0));
+    }
+
+    #[test]
+    fn a_placeholder_does_not_block_a_local_build() {
+        let (mut archive, _) = run(1);
+        archive.enable_local_build();
+        archive.show(vec![0]);
+        archive.cards[0].wait(NO_ROOM);
+        assert!(!archive.awaiting_preview(0));
+        archive.cards[0].wait(WAITING);
+        archive.unread.files.remove(&0);
+        assert!(!archive.awaiting_preview(0));
+        archive.cards[0].frame = Err("Unrenderable".into());
+        archive.cards[0].waits = false;
+        assert!(!archive.awaiting_preview(0));
     }
 
     #[test]

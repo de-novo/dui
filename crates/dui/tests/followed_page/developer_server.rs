@@ -232,6 +232,17 @@ impl Viewer {
             .args(["init", "--quiet"])
             .status();
         assert!(repository.expect("git").success());
+        Self::from_project(directory, server, options, detached)
+    }
+
+    fn from_project(
+        directory: tempfile::TempDir,
+        server: Option<&Server>,
+        options: &[&str],
+        detached: bool,
+    ) -> Self {
+        let root = directory.path();
+        let project = root.join("project");
         let web = root.join("web");
         fs::create_dir_all(&web).expect("viewer");
         fs::write(web.join("index.html"), "viewer").expect("viewer");

@@ -134,7 +134,16 @@ impl LiveView for Viewer {
     }
 
     fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>) {
-        self.live.hear(news);
+        if self.projects[self.active_project].entry.built_execution {
+            let archive = &mut self.archive;
+            self.live.hear_built(news, |screen| {
+                if let Some(index) = archive.cards.iter().position(|card| card.id() == screen) {
+                    archive.restore_preview(index);
+                }
+            });
+        } else {
+            self.live.hear(news);
+        }
         cx.notify();
     }
 
