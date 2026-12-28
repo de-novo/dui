@@ -72,9 +72,21 @@ struct Materializer {
     remote: RemoteImages,
 }
 
+/// The loaded candidate's CSS size already includes density and orientation.
+/// Copying or reopening the same file must not replace it with encoded pixels.
+fn has_responsive_size(props: &serde_json::Map<String, Value>) -> bool {
+    (props.contains_key("srcset") || props.contains_key("srcSet"))
+        && props.contains_key("data-dui-execution-xpath")
+        && props.get("data-dui-image-status").and_then(literal_string) == Some("loaded")
+        && props.get("data-dui-image-reason").and_then(literal_string) == Some("loaded")
+}
+
 /// Put the natural size of an image on its element. The orientation goes with it, because
 /// `imageOrientation: none` lays out the stored size while the natural size stays turned.
 fn set_natural_size(props: &mut serde_json::Map<String, Value>, size: NaturalSize) {
+    if has_responsive_size(props) {
+        return;
+    }
     for (name, value) in [
         ("intrinsicWidth", size.width),
         ("intrinsicHeight", size.height),

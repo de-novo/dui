@@ -137,29 +137,23 @@ pub fn dimensions(bytes: &[u8]) -> Option<(f64, f64)> {
     let mut rest = root(&text)?;
     let (mut width, mut height, mut bounds) = (None, None, None);
     let mut svg_namespace = false;
-    let mut inline_style = false;
     while let Some((name, value, tail)) = attribute(rest) {
         match name {
             "width" => width = Some(value),
             "height" => height = Some(value),
             "viewBox" => bounds = Some(value),
             "xmlns" => svg_namespace = value == "http://www.w3.org/2000/svg",
-            "style" => inline_style = true,
             _ => {}
         }
         rest = tail;
     }
-    // The default object size applies to an unsized SVG. Leave partial,
-    // malformed and CSS-dependent dimension hints unresolved.
+    // Without a viewBox a missing axis uses the default object size.
+    // Author styles inside the image are not root dimension attributes.
+    // An unresolved value or a truncated opening tag proves no default.
     let end = rest.trim_start_matches(space);
-    if svg_namespace
-        && !inline_style
-        && width.is_none()
-        && height.is_none()
-        && bounds.is_none()
-        && (end.starts_with('>') || end.starts_with("/>"))
-    {
-        return Some((300.0, 150.0));
+    if svg_namespace && bounds.is_none() && (end.starts_with('>') || end.starts_with("/>")) {
+        let side = |value: Option<&str>, default| value.map_or(Some(default), length);
+        return side(width, 300.).zip(side(height, 150.));
     }
     width
         .and_then(length)
@@ -256,11 +250,13 @@ mod tests {
     }
 
     #[test]
-    fn default_only_for_an_unsized_svg_root() {
+    fn only_missing_attributes_use_the_default_object_size() {
         for (attributes, expected) in [
             ("", Some((300., 150.))),
             (" width='50%'", None),
-            (" style='width:50%'", None),
+            (" style='width:50%'", Some((300., 150.))),
+            (" width='34'", Some((34., 150.))),
+            (" height='16px'", Some((300., 16.))),
             (" viewBox='0 0 1'", None),
         ] {
             assert_eq!(
@@ -270,6 +266,17 @@ mod tests {
                 expected
             );
         }
+    }
+
+    #[test]
+    fn embedded_style_and_an_incomplete_root_are_not_dimension_attributes() {
+        assert_eq!(
+            size(
+                r#"<svg xmlns="http://www.w3.org/2000/svg"><style>svg{width:24px;height:16px}</style></svg>"#
+            ),
+            Some((300., 150.))
+        );
+        assert_eq!(size("<svg xmlns='http://www.w3.org/2000/svg'/"), None);
     }
 
     #[test]

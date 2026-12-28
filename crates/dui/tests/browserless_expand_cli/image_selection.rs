@@ -104,8 +104,14 @@ fn loaded(root: &Path, tree: &Value, report: &Value, path: &str, width: u32, hei
     let node = find_element_by_tag(tree, "img").expect("executed image");
     assert_eq!(literal_prop(node, "data-dui-image-status"), Some("loaded"));
     assert_eq!(literal_prop(node, "data-dui-image-path"), Some(path));
-    assert_eq!(node["props"]["intrinsicWidth"]["value"], width);
-    assert_eq!(node["props"]["intrinsicHeight"]["value"], height);
+    // Model literals can round-trip as integers or floating-point numbers.
+    for (prop, expected) in [("intrinsicWidth", width), ("intrinsicHeight", height)] {
+        assert_eq!(
+            node["props"][prop]["value"].as_f64(),
+            Some(f64::from(expected)),
+            "{node}"
+        );
+    }
     let asset = literal_prop(node, "assetSrc").expect("materialized image");
     assert_eq!(
         fs::read(root.join(asset)).expect("expanded asset"),
@@ -209,4 +215,47 @@ image.src='/small.webp';
     );
     let (tree, report) = execute(directory.path(), 390, 844);
     loaded(directory.path(), &tree, &report, "/small.webp", 19, 11);
+}
+
+#[test]
+fn a_single_double_density_candidate_preserves_css_pixels_when_the_file_is_copied() {
+    let directory = project("image.srcset = '/large.webp 2x';");
+    for (width, height) in [(390, 844), (1440, 920)] {
+        let (tree, report) = execute(directory.path(), width, height);
+        loaded(directory.path(), &tree, &report, "/large.webp", 18, 11);
+    }
+}
+
+#[test]
+fn a_pending_choice_cannot_materialize_the_unused_fallback() {
+    let directory = project(&format!(
+        "image.src = '/small.webp'; image.sizes = '10ch'; image.srcset = '{WIDTHS}';"
+    ));
+    let (tree, report) = execute(directory.path(), 390, 844);
+    assert_eq!(report["images"][0]["reason"], "srcset-selection-unknown");
+    let node = find_element_by_tag(&tree, "img").expect("pending image");
+    for name in [
+        "assetSrc",
+        "intrinsicWidth",
+        "intrinsicHeight",
+        "data-dui-image-path",
+    ] {
+        assert!(node["props"].get(name).is_none(), "{name}: {node}");
+    }
+    for kind in ["pending", "answered", "failed"] {
+        assert!(image_requests(&report, kind).is_empty(), "{report}");
+    }
+}
+
+#[test]
+fn page_attributes_cannot_substitute_a_different_file_or_status_for_the_chosen_candidate() {
+    let directory = project(
+        r#"
+image.setAttribute("data-dui-image-status","pending");
+image.setAttribute("data-dui-image-path","/small.webp");
+image.src="/large.webp";
+"#,
+    );
+    let (tree, report) = execute(directory.path(), 390, 844);
+    loaded(directory.path(), &tree, &report, "/large.webp", 37, 23);
 }

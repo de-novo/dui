@@ -80,7 +80,7 @@
 
 [Rust 图像规则](../../adapters/browserless-execute/rules/image.rs)根据观测到的视口、密度和 `sizes` 选择 `srcset` 候选项。宿主持有实时元素和响应字节。[CLI 示例](../../crates/dui/tests/browserless_expand_cli/image_selection.rs)检查所选 URL、加载和错误事件、展开后的资源及按密度校正的尺寸。无法确定源尺寸、框架内的宽度候选项或前面带 `srcset` 的 `picture` 源都会使状态保持为 `srcset-selection-unknown`。此时不会请求任何候选项。
 
-`network.answered` 中的响应仍可能触发图像错误。Rust 读取 PNG、JPEG、GIF 和 WebP 文件头，并在有限范围内读取 SVG 根元素属性。损坏的光栅图像文件头会使 `decode()` 以 `EncodingError` 拒绝。可读取文件头无法证明像素解码成功。在[响应式图像](https://html.spec.whatwg.org/multipage/images.html#selecting-an-image-source)检查中，Chromium 有时选择了与 Firefox、WebKit 和 dui 不同的数据 URL。请分别检查 `currentSrc`、`naturalWidth` 和 `naturalHeight`。
+`network.answered` 中的响应仍可能触发图像错误。Rust 读取 PNG、JPEG、GIF 和 WebP 文件头，并在有限范围内读取 SVG 根元素属性。损坏的光栅图像文件头会使 `decode()` 以 `EncodingError` 拒绝。可读取文件头无法证明像素解码成功。在[响应式图像](https://html.spec.whatwg.org/multipage/images.html#selecting-an-image-source)检查中，Chromium 有时选择了与 Firefox、WebKit 和 dui 不同的数据 URL。请分别检查 `currentSrc`、`naturalWidth` 和 `naturalHeight`。复制所选图像的字节时，模型保留测得的 CSS 尺寸。以 2 倍密度选择 37×23 的图像时，dui、Chromium 和 WebKit 报告了 18×11，Firefox 报告了 19×12。
 
 页面可以通过所选构建中的同源 JavaScript 文件启动[专用工作线程](https://html.spec.whatwg.org/multipage/workers.html#dedicated-workers-and-the-worker-interface)。经典脚本可以调用 `importScripts`。模块脚本使用独立的模块映射。每个工作线程都有自己的全局对象，没有文档。宿主在同一受限任务内使用固定时钟、带种子的随机数和虚拟任务队列来执行应用，无需实时请求、浏览器或额外进程。[Rust 生命周期规则](../../adapters/browserless-execute/rules/dedicated.rs)将每次任务的工作线程数限制在 32 个以内，暂存提前到达的消息，并区分 `close()` 和 `terminate()`。[消息规则](../../adapters/browserless-execute/rules/messages.rs)决定转换和传输检查。绑定层保留运行中的 VM、DOM 对象、回调和缓冲区。
 

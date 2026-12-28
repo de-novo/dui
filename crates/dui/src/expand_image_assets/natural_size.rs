@@ -66,6 +66,9 @@ fn svg_size(bytes: &[u8]) -> Option<(f64, f64)> {
 
 /// Puts the size of an SVG image on its element.
 pub(super) fn set_svg_size(props: &mut Map<String, Value>, bytes: &[u8]) {
+    if super::has_responsive_size(props) {
+        return;
+    }
     let Some((width, height)) = svg_size(bytes) else {
         return;
     };
