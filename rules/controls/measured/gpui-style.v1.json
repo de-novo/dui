@@ -84,7 +84,7 @@
     "adapters/render-gpui/src/paint_order.rs": "751bf3e165d59e882c9251cc73fe20591071f224bfcd7d34eac8940882ab62b4",
     "adapters/render-gpui/src/shared/box_paint.rs": "411f700f3ab77c90fd6ff9f2eaed5cbc81d7e3059de77fdaf37e59423ca4e2aa",
     "adapters/render-gpui/src/shared/foreground.rs": "1a7a4ea3f79b6c29943ef011d925e1b39c3c409117ed00898a48973fa7aa8533",
-    "adapters/render-gpui/tools/draw-models/Cargo.lock": "315854d5b18d8d742bf88d82b9fd846c799dca7e4880f6d7c7b2eab2b1b46b71",
+    "adapters/render-gpui/tools/draw-models/Cargo.lock": "a6e4074b334db00db1b7c4083d5bf5d68deb6fe3125fa0fbd4531e258bec8b52",
     "adapters/render-gpui/tools/draw-models/examples/gpui-style/main.rs": "e449ec032289500d8df6afdb0d98709610c139566a12083814e2a5d1b59d553c",
     "adapters/render-gpui/tools/draw-models/examples/gpui-style/model.rs": "6dd9918fe9a7375a01b4df7ed5cf8e3d94637b0f26be3f12f18289a8b53ffbf5",
     "adapters/render-gpui/tools/draw-models/examples/gpui-style/native.rs": "46c5de2421f111218df9d9f2869ac34c1973c18b3ce725160df46f4a63858445",
