@@ -2,6 +2,8 @@
 
 # Flutter 输入位置查询
 
+[从输入位置跟踪构造条件](flutter-predicates.md)
+
 [省略与空值](flutter-input-defaults.md) · [取值核查](flutter-input-probes.md) · [调用签名](flutter-arguments.md) · [SDK 声明](flutter-records.md)
 
 [dui `756beee0e`](https://github.com/de-novo/dui/tree/756beee0ef1d747d103c7885ea95736e0f1b4133) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`

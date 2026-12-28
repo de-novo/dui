@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-input-paths.md) | [한국어](../ko/fl
 
 # Flutter input position lookup
 
+[Follow a position to its constructor conditions](flutter-predicates.md)
+
 [Omission and null](flutter-input-defaults.md) · [Value checks](flutter-input-probes.md) · [Call signatures](flutter-arguments.md) · [SDK declarations](flutter-records.md)
 
 [dui `756beee0e`](https://github.com/de-novo/dui/tree/756beee0ef1d747d103c7885ea95736e0f1b4133) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`
