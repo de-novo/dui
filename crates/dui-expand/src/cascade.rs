@@ -103,7 +103,7 @@ mod writing_proof;
 
 pub(crate) use animation_override::shorthand_or_logical_overlap;
 pub(crate) use css_wide::css_initial_value;
-pub(crate) use document_font::executed_root_font_size;
+pub(crate) use document_font::DocumentFont;
 pub(crate) use evidence::Tri;
 pub(crate) use font_shaping::resolve::font_shaping_model_properties_for_css_property;
 pub(crate) use generated::detach_boxes as detach_generated_boxes;
@@ -150,7 +150,7 @@ pub(crate) fn decide_built_css_cascade(
     root: &mut sm::Node,
     source_model: &sm::SourceModel,
     options: CascadeOptions<'_>,
-) -> BuiltCssCascadeReport {
+) -> (BuiltCssCascadeReport, Option<DocumentFont>) {
     let CascadeOptions {
         component,
         viewport,
@@ -166,7 +166,7 @@ pub(crate) fn decide_built_css_cascade(
     let web_input = web_document_input(source_model);
     if source_model.built_css_cascade.is_none() && !web_input {
         inline::settle_without_sheets(root);
-        return BuiltCssCascadeReport::default();
+        return (BuiltCssCascadeReport::default(), None);
     }
     let mut merged_table =
         source_model
@@ -197,7 +197,7 @@ pub(crate) fn decide_built_css_cascade(
         web_input && screen_style_evidence_missing(root, source_model, component);
     let unknown_sheet_count = (!missing_evidence)
         .then(|| applicable_unknown_sheets(&merged_table, viewport, color_scheme).len());
-    let mut report = decide_with_merged_table(
+    let (mut report, document_font) = decide_with_merged_table(
         root,
         source_model,
         merged_table,
@@ -223,7 +223,7 @@ pub(crate) fn decide_built_css_cascade(
     if settled_execution {
         report.time_dependent = mark_time_dependent(root);
     }
-    report
+    (report, document_font)
 }
 
 #[cfg(test)]

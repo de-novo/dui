@@ -67,7 +67,7 @@ pub(super) fn decide_with_merged_table(
     source_model: &sm::SourceModel,
     mut table: sm::BuiltCssCascade,
     options: MergedTableCascadeOptions<'_>,
-) -> BuiltCssCascadeReport {
+) -> (BuiltCssCascadeReport, Option<super::DocumentFont>) {
     let MergedTableCascadeOptions {
         complete_web_input,
         viewport,
@@ -95,7 +95,11 @@ pub(super) fn decide_with_merged_table(
     if let Some(inputs) = counter_inputs {
         inputs.settle(&tree, &mut unmodeled);
     }
+    let declared = (settled_execution && complete_web_input)
+        .then(|| super::DocumentFont::declaration(root))
+        .flatten();
     apply_inheritance(root, source_model, pass, &options, &mut unmodeled);
+    let document_font = declared.and_then(|value| super::DocumentFont::measured(root, value));
     let mut report = BuiltCssCascadeReport::default();
     apply_unmodeled_decisions(
         root,
@@ -105,7 +109,7 @@ pub(super) fn decide_with_merged_table(
         &mut report.elements_degraded_by_unmodeled,
     );
     if web_document_input(source_model) {
-        shape_fonts(root, source_model, pass, &options);
+        shape_fonts(root, pass, &options);
     }
     // CSS Overflow 4 §webkit-line-clamp: a proven vertical legacy clamp becomes a
     // block container with `maxLines`; every other legacy box stays unresolved.
@@ -153,7 +157,7 @@ pub(super) fn decide_with_merged_table(
     }
     // Only cross-round proof and what holds for the same tree can be reused after this pass.
     clear_custom_value_cache(tree.table_identity, true, Some(tree.evaluation_scope));
-    report
+    (report, document_font)
 }
 
 /// The tree every decision of the pass reads, with the boxes `::before` and `::after` rules
@@ -326,7 +330,6 @@ fn apply_inheritance(
 
 fn shape_fonts(
     root: &mut sm::Node,
-    source_model: &sm::SourceModel,
     pass: CascadePass<'_>,
     options: &MergedTableCascadeOptions<'_>,
 ) {
@@ -351,7 +354,7 @@ fn shape_fonts(
     );
     let initial_scalars = initial_font_scalars(
         tree,
-        initial_root_font_size(source_model, viewport, options.base_initial_font_size),
+        initial_root_font_size(viewport, options.base_initial_font_size),
     );
     apply_font_shaping_resolution_node(
         root,

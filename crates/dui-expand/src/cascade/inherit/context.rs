@@ -25,55 +25,13 @@ use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 use std::collections::BTreeMap;
 
+/// A recorded document root size belongs to a previous expansion.
+/// Only the current request can supply the starting size for inheritance.
 pub(in crate::cascade) fn initial_root_font_size(
-    source_model: &sm::SourceModel,
     viewport: Option<Viewport>,
     base_initial_font_size: f64,
 ) -> f64 {
-    if let Some(viewport) = viewport {
-        return viewport.initial_font_size;
-    }
-    if let Some(root_font_size) = source_model
-        .document_style
-        .as_ref()
-        .and_then(|document| document.root_font_size.as_ref())
-    {
-        match root_font_size.unit {
-            sm::LengthUnit::Px | sm::LengthUnit::Dp => return root_font_size.value,
-            sm::LengthUnit::Pt => return root_font_size.value * 96.0 / 72.0,
-            sm::LengthUnit::Vw
-            | sm::LengthUnit::Vh
-            | sm::LengthUnit::Svw
-            | sm::LengthUnit::Svh
-            | sm::LengthUnit::Lvw
-            | sm::LengthUnit::Lvh
-            | sm::LengthUnit::Dvw
-            | sm::LengthUnit::Dvh
-            | sm::LengthUnit::Vmin
-            | sm::LengthUnit::Vmax
-            | sm::LengthUnit::Cqw
-            | sm::LengthUnit::Cqh
-            | sm::LengthUnit::Cqi
-            | sm::LengthUnit::Cqb
-            | sm::LengthUnit::Cqmin
-            | sm::LengthUnit::Cqmax
-            | sm::LengthUnit::Rem
-            | sm::LengthUnit::Em
-            | sm::LengthUnit::Ch
-            | sm::LengthUnit::Ex
-            | sm::LengthUnit::Cap
-            | sm::LengthUnit::Ic
-            | sm::LengthUnit::Lh
-            | sm::LengthUnit::Rlh
-            | sm::LengthUnit::Rex
-            | sm::LengthUnit::Rch
-            | sm::LengthUnit::Rcap
-            | sm::LengthUnit::Ric
-            | sm::LengthUnit::Percent
-            | sm::LengthUnit::Sp => {}
-        }
-    }
-    base_initial_font_size
+    viewport.map_or(base_initial_font_size, |view| view.initial_font_size)
 }
 
 /// The default font sizes of the user agent.
@@ -95,7 +53,7 @@ pub(in crate::cascade) fn inherited_context(
         base_initial_font_size,
         font_minimums,
     } = user_agent;
-    let root_size = initial_root_font_size(source_model, pass.viewport, base_initial_font_size);
+    let root_size = initial_root_font_size(pass.viewport, base_initial_font_size);
     let root_font_size =
         FontSizeState::new(root_size, false, font_minimums).map(|state| FontSizeState {
             keyword: ((state.specified - 16.0).abs() <= 1e-9)

@@ -260,7 +260,7 @@ pub(crate) fn expand_model_inner(
     marks.put(&mut root);
     html_content::complete(&mut root);
     html_content::mark_focus(&mut root);
-    expander.report.built_css_cascade = cascade::decide_built_css_cascade(
+    let (report, document_font) = cascade::decide_built_css_cascade(
         &mut root,
         model,
         cascade::CascadeOptions {
@@ -276,6 +276,7 @@ pub(crate) fn expand_model_inner(
             proven_container_inline_sizes: &options.proven_container_inline_sizes,
         },
     );
+    expander.report.built_css_cascade = report;
     simplify_proven_equality_conditions(&mut root);
     drop_empty_unresolved_values(&mut root);
     cascade::detach_generated_boxes(&mut root);
@@ -302,10 +303,8 @@ pub(crate) fn expand_model_inner(
     // The selected document may now prove a size the earlier pass could not.
     // Never feed it back into the root's own relative font calculation.
     let root_font_size = defaults.root_font_size.or_else(|| {
-        if !options.settled_execution || before_observer_delivery {
-            return None;
-        }
-        cascade::executed_root_font_size(&output, &expander.report.built_css_cascade)
+        document_font?
+            .verified_size(&output, &expander.report.built_css_cascade)
             .map(RootFontSize::Executed)
     });
     published::record_document_defaults(
@@ -318,6 +317,7 @@ pub(crate) fn expand_model_inner(
     viewport::resolve_viewport_lengths(
         &mut output,
         options.viewport,
+        root_font_size.map(RootFontSize::px),
         options.values.environment.safe_area.unwrap_or_default(),
     );
     for component in &mut output.components {

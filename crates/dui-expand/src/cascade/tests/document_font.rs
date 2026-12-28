@@ -4,6 +4,19 @@ use super::support::{elem, find_by_id, floor6, model_with_css};
 use crate::options::{ExpandOptions, ExpandedModel, InputValues, MediaEnvironment, Viewport};
 use dui_core::source_model as sm;
 
+// Keep a measurement from the unchanged single-rule input while testing
+// whether a later rewrite can pass publication.
+fn measurement(model: &sm::SourceModel) -> super::super::DocumentFont {
+    let rule = &model
+        .built_css_cascade
+        .as_ref()
+        .expect("compiled sheet")
+        .rules[0];
+    let value = &rule.declarations[0].longhands[0].value;
+    super::super::DocumentFont::measured(&model.components[0].root, value.clone())
+        .expect("measured root size")
+}
+
 fn source(css: &str) -> sm::SourceModel {
     model_with_css(
         elem(
@@ -146,7 +159,10 @@ fn a_number_alone_cannot_be_published_from_a_different_or_ambiguous_source() {
         .iter()
         .position(|row| row.node_id == root.id && row.property == sm::StyleProperty::FontSize)
         .expect("root decision");
-    let prove = super::super::executed_root_font_size;
+    let font = measurement(model);
+    let prove = |model: &sm::SourceModel, report: &super::super::BuiltCssCascadeReport| {
+        font.verified_size(model, report)
+    };
     assert_eq!(prove(model, report), Some(19.0));
     let mut other = report.clone();
     other.rows[index].node_id = find_by_id(&model.components[0].root, "child").id.clone();
@@ -210,9 +226,9 @@ fn a_valid_earlier_document_size_and_the_explicit_override_take_priority() {
 #[test]
 fn no_mismatched_or_incomplete_declaration_can_supply_the_size() {
     let result = run("html { font-size: 19px }", true, None);
-    let prove = |model: &sm::SourceModel| {
-        super::super::executed_root_font_size(model, &result.report.built_css_cascade)
-    };
+    let font = measurement(&result.model);
+    let prove =
+        |model: &sm::SourceModel| font.verified_size(model, &result.report.built_css_cascade);
     for adjust in [
         (|style: &mut sm::StyleDeclaration| style.from.syntax = sm::StyleSyntax::UserAgent)
             as fn(&mut sm::StyleDeclaration),
@@ -259,6 +275,7 @@ fn conditional_and_competing_declarations_require_a_final_winner() {
         Some(21.0)
     );
     let result = run("html { font-size: 19px }", true, None);
+    let font = measurement(&result.model);
     let mut model = result.model;
     let sm::Node::Element(root) = &mut model.components[0].root else {
         panic!("expected the document element")
@@ -275,7 +292,7 @@ fn conditional_and_competing_declarations_require_a_final_winner() {
     );
     root.style.push(other);
     assert_eq!(
-        super::super::executed_root_font_size(&model, &result.report.built_css_cascade),
+        font.verified_size(&model, &result.report.built_css_cascade),
         None
     );
 }
@@ -320,4 +337,126 @@ fn an_old_expansion_does_not_prove_the_current_root_size() {
             .and_then(|style| style.color_scheme),
         Some(sm::ColorScheme::Dark)
     );
+}
+
+#[test]
+fn a_relative_root_without_a_viewport_cannot_read_an_old_expansion() {
+    let mut model = source("html { font-size: 1.25rem }");
+    model.document_style = Some(sm::DocumentStyle {
+        root_font_size: Some(sm::Length {
+            value: 31.0,
+            unit: sm::LengthUnit::Px,
+        }),
+        ..Default::default()
+    });
+    let mut opts = options(true, None, 390.0);
+    opts.viewport = None;
+    let result = crate::expand_model(&model, &opts).expect("expand without viewport");
+    assert_eq!(basis(&result), Some(20.0));
+}
+
+#[test]
+fn the_final_viewport_pass_uses_the_published_size_for_document_spacing() {
+    let mut model = source("html { font-size: 19px }");
+    let declaration = super::support::style_decl(
+        "paddingStart",
+        serde_json::json!({"kind":"unresolved","text":"calc(1rem + 1vw)","reason":"needs viewport"}),
+        "padding-left: calc(1rem + 1vw)",
+    );
+    let font = super::support::style_decl(
+        "fontSize",
+        serde_json::json!({"kind":"unresolved","text":"calc(1rem + 1vw)","reason":"needs viewport"}),
+        "font-size: calc(1rem + 1vw)",
+    );
+    model.document_style = Some(sm::DocumentStyle {
+        root: Some(sm::DocumentElementStyle {
+            style: vec![serde_json::from_value(font).expect("definition-local calculation")],
+        }),
+        body: Some(sm::DocumentElementStyle {
+            style: vec![serde_json::from_value(declaration).expect("unresolved document spacing")],
+        }),
+        ..Default::default()
+    });
+    for (width, expected, original) in [(390.0, 22.9, 19.9), (1440.0, 33.4, 30.4)] {
+        let result = expand(&model, true, None, width);
+        assert_eq!(basis(&result), Some(19.0));
+        let document = result.model.document_style.expect("document");
+        let body = document.body.expect("body");
+        assert_eq!(
+            document.root.expect("document root").style[0].value,
+            sm::StyleValue::Length {
+                value: original,
+                unit: sm::LengthUnit::Px
+            }
+        );
+        assert_eq!(
+            body.style[0].value,
+            sm::StyleValue::Length {
+                value: expected,
+                unit: sm::LengthUnit::Px
+            }
+        );
+    }
+}
+
+#[test]
+fn changed_relative_metrics_cannot_replace_the_size_computed_during_inheritance() {
+    let result = run("html { font-size: 25% }", true, None);
+    let font = measurement(&result.model);
+    let mut model = result.model;
+    let sm::Node::Element(html) = &mut model.components[0].root else {
+        panic!("expected html")
+    };
+    let style = html
+        .style
+        .iter_mut()
+        .find(|s| s.property == sm::StyleProperty::FontSize)
+        .expect("root declaration");
+    style
+        .font_size_evidence
+        .as_mut()
+        .expect("computed size")
+        .specified_px = 5.0;
+    assert_eq!(
+        font.verified_size(&model, &result.report.built_css_cascade),
+        None
+    );
+}
+
+#[test]
+fn a_rewritten_keyword_or_calculation_must_match_the_measured_result() {
+    for value in ["medium", "calc(1rem + 3px)"] {
+        let result = run(&format!("html {{ font-size: {value} }}"), true, None);
+        let font = measurement(&result.model);
+        let report = &result.report.built_css_cascade;
+        assert_eq!(font.verified_size(&result.model, report), basis(&result));
+        let mut model = result.model;
+        let sm::Node::Element(html) = &mut model.components[0].root else {
+            panic!("expected html")
+        };
+        let style = html
+            .style
+            .iter_mut()
+            .find(|s| s.property == sm::StyleProperty::FontSize)
+            .expect("computed font");
+        style.value = sm::StyleValue::Length {
+            value: 29.0,
+            unit: sm::LengthUnit::Px,
+        };
+        let evidence = style.font_size_evidence.as_mut().expect("computed size");
+        evidence.specified_px = 29.0;
+        evidence.computed_px = 29.0;
+        assert_eq!(font.verified_size(&model, report), None);
+    }
+}
+
+#[test]
+fn a_moving_document_font_is_not_a_settled_measurement() {
+    let result = run(
+        "@keyframes grow { from { font-size: 17px } to { font-size: 25px } }
+        html { font-size: 19px; animation: grow 1s linear infinite }",
+        true,
+        None,
+    );
+    assert_eq!(basis(&result), None);
 }
