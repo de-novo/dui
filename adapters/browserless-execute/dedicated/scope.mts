@@ -129,7 +129,7 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
   Object.setPrototypeOf(g, DedicatedWorkerGlobalScope.prototype);
   target.setup(g, g);
   const prototype = WorkerGlobalScope.prototype;
-  installWorkerNavigator(g, prototype);
+  installWorkerNavigator(g, prototype, trustworthyOrigin(entry));
   const { expose, brand, installOperations } = globalBindings(g, prototype);
   installWorkerRejections(g, entry.href, job.timer, job.error);
   const program = scripts(realm, entry, job.id, job.unavailable);
@@ -172,7 +172,6 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
   expose(g, "name", name, true);
   expose(prototype, "location", location);
   expose(prototype, "origin", entry.origin, true);
-  expose(prototype, "isSecureContext", trustworthyOrigin(entry));
   expose(prototype, "performance", { timeOrigin: fixedNow, now: () => virtualNow }, true);
   for (const type of ["message", "messageerror"]) attribute(g, type, false, brand);
   for (const type of [

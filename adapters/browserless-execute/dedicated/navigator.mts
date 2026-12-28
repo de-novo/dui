@@ -67,7 +67,11 @@ export function installWindowNavigator(page: Window & typeof globalThis, isSecur
   });
 }
 
-export function installWorkerNavigator(g: Globals, scopePrototype: object) {
+export function installWorkerNavigator(
+  g: Globals,
+  scopePrototype: object,
+  isSecureContext: boolean,
+) {
   const Type = g.TypeError;
   // A class would throw a host TypeError before entering the constructor
   // when called without new. Both forms must throw in the worker realm.
@@ -82,6 +86,7 @@ export function installWorkerNavigator(g: Globals, scopePrototype: object) {
   bind(g, WorkerNavigator.prototype, workerNavigators, navigator, facts(g));
   bind(g, scopePrototype, workers, g, {
     navigator,
+    isSecureContext,
     crossOriginIsolated: profile.crossOriginIsolated,
   });
 }

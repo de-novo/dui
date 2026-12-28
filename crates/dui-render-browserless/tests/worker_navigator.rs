@@ -100,8 +100,11 @@ postMessage({
     Object.getPrototypeOf(proto) === Object.prototype && Object.prototype.toString.call(nav) === "[object WorkerNavigator]",
   tag: [tag.value, tag.writable, tag.enumerable, tag.configurable],
   constructor: rejects(() => WorkerNavigator()) && rejects(() => new WorkerNavigator()),
-  global: ["navigator","crossOriginIsolated"].every(key => readonly(scope, self, key)) &&
-    read() === nav && read.call(null) === nav && rejects(() => read.call(nav)),
+  global: ["navigator","crossOriginIsolated","isSecureContext"].every(key => {
+    const get = desc(scope, key).get;
+    return readonly(scope, self, key) && get() === self[key] &&
+      get.call(null) === self[key] && rejects(() => get.call(nav));
+  }) && read() === nav,
   members: keys.every(key => readonly(proto, nav, key)) &&
     rejects(() => lang()) && rejects(() => lang.call(null)) && rejects(() => lang.call(self)),
   absent: !("Navigator" in self) && !("Window" in self) && !("document" in self) &&
