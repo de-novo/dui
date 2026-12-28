@@ -164,6 +164,7 @@ export interface Rules {
   ): number;
   dui_media_range(length: number, index: number, end: boolean): number;
   dui_message(state: number, kind: number): number;
+  dui_month(value: number): number;
   dui_mounted_flags(hidden: number, inert: boolean, aria_length: number): number;
   dui_numbers(): number;
   dui_opacity(length: number, time: number, previous: number): number;
