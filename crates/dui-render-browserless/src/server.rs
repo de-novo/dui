@@ -70,7 +70,7 @@ fn worker_command(node: &Path, job: &BrowserlessServerRenderJob, directory: &Pat
         .stderr(Stdio::piped())
         .env_clear()
         .env("TZ", "UTC")
-        .env("HOME", directory)
+        .env("HOME", &temp_root)
         .env("NODE_ENV", "production");
     command
 }
