@@ -2,32 +2,9 @@
 // Catalyst (uikit-controls.mjs) for the rest: a case that the runtime of the iPhone cannot draw,
 // and the window of a Mac that is not the active one. Every device has its own values for the colors
 // of the system, so a case of the Mac takes those of the iPhone.
-import { over, round } from "../../../target/look-tools/look-facts.cjs";
+import { caseSources, over, phoneScenes } from "../../../target/look-tools/look-facts.cjs";
 
-const always = () => true;
-/// The cases that stay those of Mac Catalyst, by the reason.
-const OF_MAC = {
-  "glass, which the bare runtime of an iPhone leaves out of its pictures": {
-    button: ({ variant }) => ["glass", "prominent-glass", "touch"].includes(variant),
-    "find-bar": always,
-    "navigation-bar": always,
-    "page-indicator": ({ variant }) => variant === "prominent",
-    "search-field": always,
-    "tab-bar": always,
-    toolbar: always,
-  },
-  "layers that turn in space, which do not draw themselves": {
-    "date-picker": ({ variant }) => variant === "wheels",
-    "picker-wheel": always,
-  },
-  "a control of a wide window, which an iPhone shows in another form": {
-    "split-view": always,
-    "tab-sidebar": always,
-    table: always,
-  },
-};
-/// Why the look takes a case from Mac Catalyst, or nothing when the iPhone answers for it.
-export const reasonOfMac = (one) => Object.keys(OF_MAC).find((reason) => OF_MAC[reason][one.kind]?.(one));
+export { reasonOfMac } from "../../../target/look-tools/look-facts.cjs";
 
 /// The knobs of glass that the same runtime leaves out, by the probe that reads them: their place is
 /// the Mac's, and their color that of the control on the page of a started iPhone (`stands` in
@@ -61,44 +38,6 @@ export function limitOfMac(id, one) {
 
 const SCHEMES = ["light", "dark"];
 const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
-const same = (one, other) => JSON.stringify(one) === JSON.stringify(other);
-
-/// What a probe of the iPhone would show in an inactive window: its own value, in the color that
-/// the Mac changes there.
-function dimmed(phone, active, inactive) {
-  if (active === undefined || inactive === undefined || same(active, inactive)) return phone;
-  if (!isObject(phone)) return inactive;
-  return inactive.color === undefined || inactive.color === active.color ? phone : { ...phone, color: inactive.color };
-}
-
-function inactiveScene(scheme, phone, mac) {
-  const [own, active, inactive] = [phone.scenes[scheme], mac?.scenes[scheme], mac?.scenes[`${scheme}-inactive`]];
-  if (!inactive?.measured) return own;
-  const probes = Object.entries(own.measured ?? {}).map(([name, value]) => [name, dimmed(value, active.measured?.[name], inactive.measured[name])]);
-  return { ...own, measured: Object.fromEntries(probes) };
-}
-
-/// How much further from the letters of a picture the best font may be before the other host tells
-/// the font: both idioms set a control in the same one.
-const SURE = 0.05;
-
-/// The words of an iPhone's picture in the font that the letters of the Mac's show, where the bare
-/// runtime draws them too thin to tell one: their place stays that of the iPhone.
-function inSurerFont(phone, mac) {
-  if (!isObject(phone) || !isObject(mac) || phone.distance === undefined || mac.distance === undefined || phone.distance - mac.distance < SURE) return phone;
-  const { fontSize, weight, top, bearing, distance } = mac;
-  if (fontSize === phone.fontSize && weight === phone.weight) return phone;
-  return { ...phone, fontSize, weight, top, bearing, distance, lineHeight: round((phone.lineHeight / phone.fontSize) * fontSize) };
-}
-
-function withSurerFonts(phone, mac) {
-  const scenes = SCHEMES.map((scheme) => {
-    const [own, other] = [phone.scenes[scheme], mac?.scenes[scheme]?.measured];
-    if (!own?.measured || !other) return [scheme, own];
-    return [scheme, { ...own, measured: Object.fromEntries(Object.entries(own.measured).map(([name, probe]) => [name, inSurerFont(probe, other[name])])) }];
-  });
-  return { ...phone, scenes: Object.fromEntries(scenes) };
-}
 
 /// The color of a knob on the page of a started iPhone.
 const colorOn = (page, scheme, name) => page?.scenes[scheme]?.measured[name];
@@ -120,8 +59,8 @@ function withKnobs(phone, mac, page) {
 }
 
 function merged(answered, mac, page) {
-  const phone = withSurerFonts(withKnobs(answered, mac, page), mac);
-  const scenes = Object.fromEntries(["light", "dark"].flatMap((scheme) => [[scheme, phone.scenes[scheme]], [`${scheme}-inactive`, inactiveScene(scheme, phone, mac)]]));
+  const phone = withKnobs(answered, mac, page);
+  const scenes = phoneScenes(phone, mac);
   return { ...phone, scenes };
 }
 
@@ -174,8 +113,8 @@ function recolored(one, pairs) {
 export function onPhone(mac, phone, panels) {
   const pages = new Map(Object.values(panels.cases).filter(({ stands }) => stands).map((one) => [one.stands, one]));
   const pairs = systemPairs(mac, phone);
-  const ofMac = Object.entries(mac.cases).map(([id, one]) => [id, recolored(one, pairs)]);
-  const answered = Object.entries(phone.cases).filter(([, one]) => !reasonOfMac(one));
-  const cases = Object.fromEntries(answered.map(([id, one]) => [id, merged(one, mac.cases[id], pages.get(id))]));
-  return { ...mac, system: phone.system, colors: phone.colors, colorsOfMac: mac.colors, cases: { ...Object.fromEntries(ofMac), ...cases } };
+  const { inherited, answered } = caseSources(mac.cases, phone.cases);
+  const ofMac = Object.entries(inherited).map(([id, one]) => [id, recolored(one, pairs)]);
+  const cases = Object.fromEntries(Object.entries(answered).map(([id, one]) => [id, merged(one, mac.cases[id], pages.get(id))]));
+  return { ...mac, system: phone.system, colors: phone.colors, colorsOfMac: mac.colors, cases: { ...mac.cases, ...Object.fromEntries(ofMac), ...cases } };
 }

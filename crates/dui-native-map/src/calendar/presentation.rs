@@ -125,7 +125,10 @@ pub(super) fn skeleton(s: &str) -> Option<F> {
 }
 
 pub(super) fn fields(v: &F) -> Option<F> {
-    let parts = v.field("parts")?.items();
+    let parts = locale::normalized(
+        v.field("parts")?.items(),
+        v.string("language").unwrap_or_default(),
+    );
     let mut rows = Vec::new();
     for (at, part) in parts.iter().enumerate() {
         let variant = match part.string("type")? {

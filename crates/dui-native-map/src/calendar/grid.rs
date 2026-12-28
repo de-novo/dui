@@ -90,11 +90,12 @@ pub(super) fn around(v: &F) -> Option<F> {
 
 pub(super) fn week(v: &F) -> Option<F> {
     let before = (n(v, "weekday")? - n(v, "weekStart")? + 7.) % 7.;
-    let offset = if 7. - before < n(v, "minimalDays")? {
-        7.
-    } else {
-        0.
-    };
+    let offset =
+        if 7. - before < n(v, "minimalDays").or_else(|| v.string("region").map(locale::minimum))? {
+            7.
+        } else {
+            0.
+        };
     let first = n(v, "newYear")? - before * DAY + offset * DAY;
     let selected = first + (n(v, "weekOfYear")? - 1.) * 7. * DAY;
     Some(F::object([
@@ -171,4 +172,12 @@ pub(super) fn years(v: &F) -> Option<F> {
         ("length", num(length)),
         ("numbers", numbers),
     ]))
+}
+
+pub(super) fn following(v: &F) -> Option<F> {
+    let mut out = F::object([]);
+    for (key, entry) in days(v)?.pairs() {
+        out.put(&format!("next-{key}"), entry.clone());
+    }
+    Some(out)
 }

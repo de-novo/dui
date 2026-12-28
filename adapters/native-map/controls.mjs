@@ -6,7 +6,7 @@ import { bindingFor, changeRules, contentRules, lookOf, nameIn, themeRules } fro
 import { plan } from "./control-resolution.mjs";
 import { tintAt } from "./app-tint.mjs";
 import { withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
-import { calendarOf, calendarParts } from "./calendar-values.mjs";
+import { calendarOf, calendarParts } from "./calendar-values.mts";
 import { asCall, withContentColors } from "./content-colors.mjs";
 import { withDeviceParts } from "./device-parts.mjs";
 import { iconsInside, usualIcons, withIcons } from "./icon-theme.mjs";
