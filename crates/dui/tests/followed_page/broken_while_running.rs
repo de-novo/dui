@@ -50,9 +50,22 @@ fn an_error_before_anything_is_drawn_stands_over_the_last_picture_until_the_repa
     assert!(broken.reason.contains("main.ts:5"), "{broken:?}");
     assert_eq!(broken.picture, good.picture, "the last good picture stays");
     // Nothing changes while the error lasts, and the open page hears of the repair by itself.
-    thread::sleep(Duration::from_secs(1));
+    // The error can be published before the first check for missed saves
+    // finishes. Its replies can trigger one more comparison of the scripts.
+    let started = Instant::now();
+    let before = loop {
+        assert!(
+            started.elapsed() < PATIENCE,
+            "opening checks did not settle"
+        );
+        let before = asked(&server);
+        let busy = server.replying();
+        thread::sleep(Duration::from_secs(1));
+        if !busy && !server.replying() && before == asked(&server) {
+            break before;
+        }
+    };
     let openings = server.openings();
-    let before = asked(&server);
     thread::sleep(Duration::from_millis(2500));
     assert_eq!(viewer.card(), broken);
     assert_eq!(server.openings(), openings, "the same would fail again");

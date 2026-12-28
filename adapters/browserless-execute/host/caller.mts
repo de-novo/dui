@@ -3,6 +3,10 @@
 import { Worker } from "node:worker_threads";
 import { callerProcess, servedMode } from "./options.mjs";
 
+// The CLI supervises its private worker group outside the page. Standalone
+// workers still need the pipe or parent check below.
+export const ownedByDui = process.argv.includes("--owned-by-dui");
+
 /** For the code of a thread: `endProcess()`, and `watchCaller(number)` where nothing tells of it. */
 export const CALLER_WATCH = `
 const endProcess = () => process.kill(process.pid, 'SIGKILL');
@@ -11,7 +15,7 @@ const watchCaller = (caller) => setInterval(() => process.ppid === caller || end
 
 /** Watches the caller of a page that has no thread of its own for a server. */
 export function endWithCaller() {
-  if (servedMode) return;
+  if (servedMode || ownedByDui) return;
   const code = `${CALLER_WATCH}watchCaller(require("node:worker_threads").workerData);`;
   const watch = new Worker(code, { eval: true, workerData: callerProcess });
   // A page goes on without it.
