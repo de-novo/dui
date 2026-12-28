@@ -1,6 +1,7 @@
 //! Repository checks. Run from the repository root.
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 mod additive;
+mod borrowed_controls;
 mod catalog;
 mod column;
 mod deps;
@@ -37,6 +38,11 @@ fn main() -> ExitCode {
 fn run() -> Result {
     let args: Vec<_> = env::args().skip(1).collect();
     match args.first().map(String::as_str) {
+        Some("borrowed-controls") => match &args[1..] {
+            [] => borrowed_controls::run(false),
+            [flag] if flag == "--write" => borrowed_controls::run(true),
+            _ => Err("usage: dui-check borrowed-controls [--write]".into()),
+        },
         Some("version") => version::check(args.iter().any(|s| s == "--published")),
         Some("deps") => deps::check(),
         Some("gpui-style") => match &args[1..] {
@@ -86,7 +92,7 @@ fn run() -> Result {
             independence::check()
         }
         Some("independence") => independence::check(),
-        _ => Err(format!("usage: dui-check version [--published] | style | inventory <input> <output> | rust-policy <base> | {} | review-inventory <file|-> | matrix [--check] | model | additive | gpui-style [--record] | custom-arrows [--record] | shape-controls [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses", web_api::USAGE).into()),
+        _ => Err(format!("usage: dui-check borrowed-controls [--write] | version [--published] | style | inventory <input> <output> | rust-policy <base> | {} | review-inventory <file|-> | matrix [--check] | model | additive | gpui-style [--record] | custom-arrows [--record] | shape-controls [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses", web_api::USAGE).into()),
     }
 }
 
