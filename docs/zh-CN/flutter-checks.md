@@ -2,6 +2,8 @@
 
 # Flutter 构造函数约束
 
+[局部对照值、源码路径与异常触发条件](flutter-predicates.md)
+
 在[组件索引](flutter-widget-checks.md)或[引擎与框架索引](flutter-sdk-checks.md)查找构造函数，再使用下列类别及[边界与异常案例](flutter-guard-cases.md)。另行追踪[参数转发](flutter-values.md)及[回调签名](flutter-callables.md)。这是 [#2033](https://github.com/de-novo/dui/issues/2033) 的验证设计结果。行为运行均未验证。
 
 ## 范围与独立复核

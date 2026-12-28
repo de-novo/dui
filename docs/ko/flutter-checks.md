@@ -2,6 +2,8 @@
 
 # Flutter 생성자 조건과 검사
 
+[위치별 대조값, 소스 경로와 예외 조건](flutter-predicates.md)
+
 [위젯 색인](flutter-widget-checks.md) 또는 [엔진과 프레임워크 색인](flutter-sdk-checks.md)에서 생성자를 찾고 아래 범주와 [경계 및 예외 사례](flutter-guard-cases.md)를 적용한다. [인수 전달](flutter-values.md)과 [콜백 시그니처](flutter-callables.md)는 따로 추적한다. [#2033](https://github.com/de-novo/dui/issues/2033)의 검증 설계 결과이며 동작 실행은 모두 미검증이다.
 
 ## 범위와 독립 재집계
