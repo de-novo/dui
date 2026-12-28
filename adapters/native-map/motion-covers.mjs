@@ -2,7 +2,7 @@
 // the one above may have a shadow, pages in a row push each other, and a row slides out from under
 // its own edge.
 import { gap, numberOf, own } from "./motion-table.mts";
-import { partTrack } from "./motion-tracks.mjs";
+import { partTrack } from "./motion-tracks.mts";
 
 const percent = (value) => ({ value: value * 100, unit: "percent" });
 const lastName = (value) => String(value).replace(/^.*\./, "");

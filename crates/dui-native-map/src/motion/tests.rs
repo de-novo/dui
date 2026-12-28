@@ -65,3 +65,22 @@ fn a_repeat_is_one_clock_even_with_a_large_count() {
     assert_eq!(result.at("iterations"), value.at("count"));
     assert!(!result.has("delayMs"))
 }
+
+#[test]
+fn recorded_curve_fields_and_diagnostics_stay_in_source_order() {
+    for line in include_str!("../../tests/motion_curves.jsonl").lines() {
+        let row = input(line);
+        let [_, args, expected] = row.items() else {
+            panic!("invalid case {line}")
+        };
+        let [platform, spec] = args.items() else {
+            panic!("missing curve {line}")
+        };
+        let actual = curves::read(platform.text().expect("platform"), spec, 0);
+        if let Some(reason) = expected.string("gap") {
+            assert_eq!(actual.expect_err("gap"), reason, "{line}");
+        } else {
+            assert_eq!(actual.expect("curve"), *expected.at("result"), "{line}");
+        }
+    }
+}

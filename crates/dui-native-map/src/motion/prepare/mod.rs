@@ -9,6 +9,7 @@ pub(in crate::motion) mod effects;
 mod geometry;
 mod layers;
 mod overlay;
+mod sequence;
 mod tracks;
 
 const INVALID: &str = "The movement needs finite numbers";
@@ -43,6 +44,8 @@ fn list(v: &F) -> Read<&[F]> {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Action {
+    Previous,
+    Mark,
     Steps,
     Flip,
     Fade,
@@ -77,6 +80,8 @@ pub enum Action {
 impl Action {
     pub(super) fn read(self, v: &F) -> Read<F> {
         match self {
+            Self::Previous => sequence::previous(v),
+            Self::Mark => sequence::mark(v),
             Self::Steps => bodies::steps(v),
             Self::Flip => Ok(effects::flip(v)),
             Self::Fade => effects::fade(v),

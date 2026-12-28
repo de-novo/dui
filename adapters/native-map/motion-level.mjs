@@ -2,7 +2,7 @@
 // again and again: turned, or cut so that only a part of them shows (source model §9).
 import { rotateTracks } from "./motion-transitions.mjs";
 import { argumentsOf, gap, isNode, numberOf, own, ruleOf } from "./motion-table.mts";
-import { timingOf } from "./motion-timing.mjs";
+import { timingOf } from "./motion-timing.mts";
 
 const percent = (share) => ({ value: share * 100, unit: "percent" });
 

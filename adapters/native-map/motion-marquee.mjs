@@ -3,7 +3,7 @@
 // once more, and both move together. The widths decide how far and how long it runs.
 import { extentOf } from "./motion-geometry.mts";
 import { argumentsOf, isRecord, numberOf } from "./motion-table.mts";
-import { transform } from "./motion-tracks.mjs";
+import { transform } from "./motion-tracks.mts";
 
 const px = (value) => ({ kind: "length", value, unit: "px" });
 const constant = (property, value) => ({ property, discrete: true, keyframes: [0, 1].map((offset) => ({ offset, value })) });

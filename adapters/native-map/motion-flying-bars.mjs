@@ -3,8 +3,8 @@
 // label of the back button. The ways are those of Flutter's public source.
 import { curveOf, flipped } from "./motion-solvers.mts";
 import { argumentsOf, gap, isRecord, own } from "./motion-table.mts";
-import { curved } from "./motion-timing.mjs";
-import { transform } from "./motion-tracks.mjs";
+import { curved } from "./motion-timing.mts";
+import { transform } from "./motion-tracks.mts";
 
 const number = (value) => ({ kind: "number", value });
 const length = (value) => ({ kind: "length", value, unit: "px" });

@@ -3,10 +3,10 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { convertMotion } from "../../scripts/platforms/convert-motion.mjs";
 import { throughContainer, toContainerEdge } from "./motion-geometry.mts";
-import { added, grouped, piledUp } from "./motion-layers.mjs";
+import { added, grouped, piledUp } from "./motion-layers.mts";
 import { pointOf } from "./motion-solvers.mts";
 import { MotionGap } from "./motion-table.mts";
-import { partTrack, partValue } from "./motion-tracks.mjs";
+import { partTrack, partValue } from "./motion-tracks.mts";
 import { rotateTracks, scaleTracks } from "./motion-transitions.mjs";
 import { colorOf } from "./motion-assembly.mts";
 

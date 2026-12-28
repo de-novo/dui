@@ -2,7 +2,7 @@
 // take another place, and containers that take the size of their new content.
 import { argumentsOf, gap, isNode, motionTable, own, ruleOf } from "./motion-table.mts";
 import { pathOf } from "./motion-outlines.mts";
-import { changeTiming } from "./motion-timing.mjs";
+import { changeTiming } from "./motion-timing.mts";
 import { pointOf } from "./motion-solvers.mts";
 import { overlayCut, raised } from "./motion-geometry.mts";
 

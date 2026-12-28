@@ -4,8 +4,8 @@
 // of them are at rest. The old text goes at once.
 import { restingAfter } from "./motion-solvers.mts";
 import { gap, isRecord } from "./motion-table.mts";
-import { timingOf } from "./motion-timing.mjs";
-import { transform } from "./motion-tracks.mjs";
+import { timingOf } from "./motion-timing.mts";
+import { transform } from "./motion-tracks.mts";
 
 const SIDES = ["x", "y", "width", "height"];
 /** A glyph that keeps its character but not its size, in points, has another font. */
