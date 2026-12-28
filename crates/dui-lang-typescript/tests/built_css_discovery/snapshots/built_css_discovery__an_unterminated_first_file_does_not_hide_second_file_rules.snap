@@ -6,7 +6,7 @@ expression: model
   "schemaVersion": 1,
   "extractor": {
     "name": "dui-lang-typescript",
-    "version": "0.2.1"
+    "version": "0.0.1"
   },
   "files": [
     {
