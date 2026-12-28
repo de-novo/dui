@@ -568,3 +568,64 @@ onmessage=({data})=>{
         json!([[true, true, true, 0, null], true, true, true, 0, null])
     );
 }
+
+#[test]
+fn rejected_handles_never_consume_other_buffers_or_visit_expando_getters() {
+    let observed = observe(
+        r#"
+const W = WebAssembly, child = frames[0];
+const tag = new W.Tag({parameters:[]});
+const empty = new W.Module(Uint8Array.of(0,97,115,109,1,0,0,0));
+const blocked = [new child.WebAssembly.Global({value:"i32"}), new W.Instance(empty),
+ new W.Table({element:"externref",initial:0}), tag, new W.Exception(tag,[]),
+ new Response(), new Request(location.href), new Headers()];
+if (W.Suspending) blocked.push(new W.Suspending(()=>{}));
+const results = [];
+for (const value of blocked) {
+  let n=0;
+  const proto=Object.getPrototypeOf(value);
+  const record=Object.create(proto);
+  for(const target of [value,record]) Object.defineProperty(target,"extra",{
+    enumerable:true, get(){ ++n; return "extra"; }
+  });
+  const b=new ArrayBuffer(5);
+  let error="";
+  try { structuredClone([b,new File([],"A"),value],{transfer:[b]}); }
+  catch(e){error=e.name;}
+  const copy=structuredClone(record);
+  results.push([error,b.byteLength,n,copy.extra,Object.getPrototypeOf(copy)===Object.prototype]);
+}
+return results;"#,
+    );
+    let rows = observed.as_array().expect("one result per live handle");
+    assert!(matches!(rows.len(), 8 | 9));
+    for row in rows {
+        assert_eq!(*row, json!(["DataCloneError", 5, 1, "extra", true]));
+    }
+}
+
+#[test]
+fn native_key_copies_keep_one_opaque_handle_without_reading_properties() {
+    let observed = messages(
+        r#"
+(async()=>{
+  const key=await crypto.subtle.importKey("raw",Uint8Array.of(1,2,3,4),
+    {name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const file=new File([],"opaque");
+  let reads=0;
+  Object.defineProperty(key,"extra",{enumerable:true,get(){++reads;throw "read";}});
+  const copy=frames[0].structuredClone([key,key,new Map([[key,file]]),file]);
+  const plain=Object.create(Object.getPrototypeOf(key));
+  plain.field=2;
+  const fake=structuredClone(plain);
+  record([copy[0]===copy[1],copy[0]!==key,copy[0].type,copy[0].extractable,
+    copy[0].usages,copy[2].get(copy[0])===copy[3],copy[3].webkitRelativePath,
+    reads,fake.field]);
+})();"#,
+        None,
+    );
+    assert_eq!(
+        observed,
+        json!([true, true, "secret", false, ["sign"], true, "", 0, 2])
+    );
+}

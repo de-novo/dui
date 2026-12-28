@@ -100,6 +100,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "messages": codes(messages::CODES),
         // File and Directory Entries API §4. A constructed File has no selected directory.
         "unspecifiedFilePath": "",
+        // JSPI has no public brand getter for WebAssembly.Suspending.
+        // An empty module declaration checks one function import. There are
+        // no definitions, exports, executable instructions or start function.
+        "suspendingSignature": [
+            0, 97, 115, 109, 1, 0, 0, 0, // Wasm version 1
+            1, 4, 1, 96, 0, 0,          // one type, () -> ()
+            2, 5, 1, 0, 0, 0, 0,         // one function import, type 0
+        ],
     });
     let generated = format!("{}\n", serde_json::to_string_pretty(&encoded)?);
     let types = bindings::bindings(source)?;

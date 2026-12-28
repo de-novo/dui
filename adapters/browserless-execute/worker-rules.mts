@@ -18,6 +18,7 @@ export const workers = source.workers;
 export const messages = source.messages;
 export const workerStatus = source.workerStatus;
 export const unspecifiedFilePath = source.unspecifiedFilePath;
+export const suspendingSignature = source.suspendingSignature;
 
 export function putUnits(text: string) {
   const address = rules.dui_utf16(text.length);

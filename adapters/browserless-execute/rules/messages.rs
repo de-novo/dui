@@ -28,6 +28,7 @@ protocol! {
     CHECK_TRANSFORM = 49, UNLOCKED = 50, LOCKED = 51,
     WINDOW_SERIALIZE = 52, SHARED_STORE = 53, MODULE = 54, KEEP_HANDLE = 55,
     FILE_LIST = 56, FILE_ENTRIES = 57,
+    KEY = 58, COPY_HOST = 59,
 }
 
 pub fn step(state: u32, kind: u32) -> u32 {
@@ -63,6 +64,8 @@ pub fn step(state: u32, kind: u32) -> u32 {
         // Native structured clone keeps backing stores and compiled code.
         // Workers do not accept shared memory from a Window message.
         (WINDOW_SERIALIZE, SHARED_STORE) | (SERIALIZE, MODULE) => KEEP_HANDLE,
+        // The host owns opaque key handles. They are copied, never transferred.
+        (SERIALIZE, KEY) => COPY_HOST,
         (WINDOW_SERIALIZE, _) => step(SERIALIZE, kind),
         // Snapshot native values at first visit. Let the engine check empty
         // objects for hidden slots (e.g. WeakRef) without reading any fields.
@@ -112,12 +115,14 @@ mod tests {
             assert_eq!(step(scope, MODULE), KEEP_HANDLE);
             assert_eq!(step(scope, FILE), NAMED_BYTES);
             assert_eq!(step(scope, FILE_LIST), FILE_ENTRIES);
+            assert_eq!(step(scope, KEY), COPY_HOST);
             assert_eq!(step(scope, NATIVE), COPY);
         }
         for scope in [WINDOW_CLONE, VALIDATE] {
             assert_eq!(step(scope, SHARED_STORE), DATA_ERROR);
             assert_eq!(step(scope, MODULE), DATA_ERROR);
             assert_eq!(step(scope, FILE_LIST), DATA_ERROR);
+            assert_eq!(step(scope, KEY), DATA_ERROR);
         }
     }
 

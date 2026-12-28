@@ -13,6 +13,7 @@ import file from "jsdom/lib/generated/idl/File.js";
 import fileList from "jsdom/lib/generated/idl/FileList.js";
 import exception from "jsdom/lib/generated/idl/DOMException.js";
 import { messages as op, rules } from "../worker-rules.mts";
+import { registerHostChecks, registerWasmChecks } from "./host-slots.mts";
 import { checkStreams, moveHandles, streamBrand } from "./streams.mts";
 import { transfers, type Intrinsics } from "./transfers.mts";
 import type { Globals, Transfer } from "./messages.mts";
@@ -28,6 +29,7 @@ type Realm = Intrinsics & { concat: typeof String.prototype.concat };
 const realms = new WeakMap<Globals, Realm>();
 const platform = new WeakSet<object>();
 const checks = new WeakMap<object, Function>();
+registerHostChecks(checks);
 const codecs = [TextEncoder, TextDecoder].map((type) => ({
   name: type.name,
   encoding: Object.getOwnPropertyDescriptor(type.prototype, "encoding")!.get!,
@@ -128,6 +130,7 @@ function brand(value: object, listed: Set<object>): number {
   )
     return op.UNCLONEABLE;
   if (types.isSharedArrayBuffer(value)) return op.SHARED_STORE;
+  if (types.isCryptoKey(value)) return op.KEY;
   if (Array.isArray(value)) return op.ARRAY;
   if (types.isMap(value)) return op.MAP;
   if (types.isSet(value)) return op.SET;
@@ -258,6 +261,8 @@ export function clone(
     return token;
   });
   const native: object[] = [];
+  const copied: object[] = [];
+  const handles: object[] = [];
   const scope = validation === op.WINDOW_CLONE ? op.WINDOW_SERIALIZE : op.SERIALIZE;
   const objects: Holder[] = [];
   const fail = () => realm.dataError("Value cannot be cloned.");
@@ -269,6 +274,17 @@ export function clone(
     const keys = kind === op.RECORD ? Object.keys(value) : undefined;
     const action = rules.dui_message(scope, keys?.length === 0 ? op.EMPTY : kind);
     switch (action) {
+      case op.COPY_HOST: {
+        const token = {};
+        seen.set(value, token);
+        handles.push(token);
+        try {
+          copied.push(structuredClone(value));
+        } catch {
+          throw fail();
+        }
+        return token;
+      }
       case op.KEEP_HANDLE: {
         const token = {};
         seen.set(value, token);
@@ -360,7 +376,7 @@ export function clone(
   const value = visit(input);
   if (streams.length) checkStreams(realm, streams);
   try {
-    writer.writeValue({ value, objects, tokens });
+    writer.writeValue({ value, objects, tokens, handles });
     const reader = new Deserializer(writer.releaseBuffer());
     reader.readHeader();
     // Populate the reader's identity table and check that later views
@@ -375,12 +391,14 @@ export function clone(
       value: result,
       objects: copies,
       tokens: targets,
+      handles: wrappers,
     } = reader.readValue() as Packet & {
       tokens: object[];
+      handles: object[];
     };
     const packet: Packet = { value: result, objects: copies };
-    if (targets.length) {
-      packet.moved = new Map();
+    if (targets.length || wrappers.length) {
+      packet.moved = new Map(wrappers.map((target, i) => [target, copied[i]]));
       for (let i = 0; i < streams.length; i++)
         packet.moved.set(targets[i], moved[transfer.length + i]);
       if (native.length) packet.native = { targets: targets.slice(streams.length), values: native };
@@ -410,6 +428,7 @@ export function bindSerialization(global: Globals) {
   });
   const stack = Object.getOwnPropertyDescriptor(new Error(), "stack")?.get;
   if (stack) stackGetters.set(stack, { global, Error });
+  registerWasmChecks(checks, global.WebAssembly);
   platform.add(global.location);
   platform.add(global.performance);
   for (const { name, encoding } of codecs) {
