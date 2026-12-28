@@ -2,6 +2,8 @@
 
 # Flutter 프로젝트 사례 · 검색 재현 시나리오
 
+[앱 진입부터 다음 동작까지](flutter-screen-replay.md) · [저장과 복구](flutter-replay-saves.md)
+
 [상태](flutter-search.md) · [테스트 차이](flutter-search-tests.md) · [예상 치수](flutter-search-layout.md) · [모델과 렌더링](flutter-search-model.md)
 
 [#2038](https://github.com/de-novo/dui/issues/2038)을 위한 제안 실험이다. 모두 종단 간 실행 근거가 없다. `PS01–PS05`, `PS13`, `PS15`, `PS18`, `PS21`, `PS24`부터 본다. [공식 호스트 채택 판단](flutter-host.md)과 신뢰된 실험에서의 위젯 관측을 구분한다. 기본 경로에는 서버·시뮬레이터·에뮬레이터가 들어가지 않는다.

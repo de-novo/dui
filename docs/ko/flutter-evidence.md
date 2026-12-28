@@ -2,6 +2,8 @@
 
 # Flutter 대조 기록
 
+[전체 경로](flutter-screen-replay.md) · [모듈별 비교](flutter-replay-evidence.md) · [원본 데이터](flutter-replay-results.md)
+
 [종합 결과](flutter-audit.md) · [우선순위](flutter-next.md) · [사례 ID](flutter-scenario-index.md) · [공식 프로젝트](flutter-search.md)
 
 **첫 질문** · 배포 CLI가 비활성 버튼을 나타내고, 손님을 한 명 추가하면 활성화하고, 한 번만 제출하며 테마나 글자 변경 뒤에도 입력을 유지할 수 있는가? 앱이 교체할 때까지 같은 버튼 인스턴스를 따라간다. 각 사실은 해당 단계에서 대조한다. 아래는 [#2038](https://github.com/de-novo/dui/issues/2038)을 위한 검증 기록 제안이다. 스키마나 동작을 변경하지 않는다.
