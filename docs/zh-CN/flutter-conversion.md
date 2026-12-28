@@ -2,6 +2,8 @@
 
 # Flutter 取值转换与 Rust 判定
 
+[按接收者、规则、分支或属性查询](flutter-registry.md) · [核对案例](flutter-registry-cases.md)
+
 采用[同一版本](flutter-model.md)和 [SDK 基准](flutter-audit.md)。[#2033](https://github.com/de-novo/dui/issues/2033) 的核查单位取决于问题。共享读取器只计一次，规则应用按各自定义处计一次，别名条件分别计算。[SDK 取值域](flutter-values.md)、规则接受、版本化模型、几何、绘制与原始证据分开记录。
 
 

@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-conversion.md) | [한국어](../ko/flu
 
 # Flutter value conversion and Rust decisions
 
+[Lookup by receiver, rule, branch or destination](flutter-registry.md) · [Worked cases](flutter-registry-cases.md)
+
 Use [the same revision](flutter-model.md) and [SDK baseline](flutter-audit.md). The review unit for [#2033](https://github.com/de-novo/dui/issues/2033) depends on the question. Count a shared reader once, each rule application once at its defining site, and every alias condition separately. Keep [SDK value domains](flutter-values.md), rule acceptance, the versioned model, geometry, rendering and original evidence independent.
 
 

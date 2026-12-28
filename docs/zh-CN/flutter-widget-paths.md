@@ -2,6 +2,8 @@
 
 # 到达其他路径的 Flutter 组件输入
 
+[对照字段路径与后续闭包分析](flutter-registry-storage.md)。
+
 [组件查询](flutter-widget-lookup.md) · [统计与示例](flutter-widget-counts.md) · [转发输入](flutter-widget-paths.md) · [名称例外](flutter-widget-exceptions.md) · [对照](flutter-widget-comparisons.md)
 
 当公开构造参数在组件自身没有同名样式接收路径时查此表。[源码图](flutter-values.md)发现 `51` 个组件的 `337` 个位置到达其他已登记字段。点击构造查看源码，点击路径查看[字段与模型对照](flutter-widget-fields.md)。

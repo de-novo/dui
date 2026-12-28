@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-widget-paths.md) | [한국어](../ko/f
 
 # Flutter widget inputs that reach a different path
 
+[Compare the field paths and later closure analysis](flutter-registry-storage.md).
+
 [Widget lookup](flutter-widget-lookup.md) · [Counts and examples](flutter-widget-counts.md) · [Forwarded inputs](flutter-widget-paths.md) · [Name exceptions](flutter-widget-exceptions.md) · [Comparisons](flutter-widget-comparisons.md)
 
 Use this table when a public constructor label lacks a matching style receiver on its own widget. The [source graph](flutter-values.md) finds another registered field for `337` positions on `51` widgets. Click a constructor for its source and a path for the [field and model comparison](flutter-widget-fields.md).
