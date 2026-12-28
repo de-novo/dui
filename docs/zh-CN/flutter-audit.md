@@ -24,7 +24,7 @@
 | --- | --- | --- |
 | [SDK 标识](flutter-roles.md) | 共 47,664 条。[所选移动入口](flutter-mobile-scope.md)到达 699 个文件中的 47,463 条。 | 导入无法证明分支执行。清单仍有 20,698 条 `unclassified`。在[补充核查](flutter-effect-checks.md)中追踪未决问题。 |
 | [组件所有者](flutter-widget-counts.md) | 导出具体类型 544 个，公开构造 689 个，输入位置 7,468 个。 | 另计 7 个控件所有者。分别检查能否公开构造及移动支持。 |
-| [样式候选](flutter-style-gaps.md) | 选取 1,672 个声明。公开候选 1,666 个中有 23 个缺少精确路径。 | 此选择规则外的输入仍未决。`completeStyleCount` 保持为空。 |
+| [样式候选](flutter-style-gaps.md) · [路径审查](flutter-missing-paths.md) | 选取 1,672 个声明。公开候选 1,666 个中有 23 个缺少精确路径。 | 此选择规则外的输入仍未决。`completeStyleCount` 保持为空。 |
 | [样式接收路径](flutter-declarations.md) | 3,740 种拼写解析到 3,678 个源码目标。905 条有未转换原因。 | 保留共同标识、取值与设值差异、上下文及单位。 |
 | [模型属性](flutter-model.md) | 共 200 个目标。既有 Flutter 对照与 30 个重合，其中 27 个有正向证据。 | 不同样本与渲染器结果无法证明当前 CLI 已验证。 |
 | [对照计划](flutter-scenario-index.md) | 31 组共 849 个不同 ID。 | [平台验证](https://github.com/de-novo/dui/issues/2048)仍需核实适用性、组合及结果。 |

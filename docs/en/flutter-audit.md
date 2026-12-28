@@ -24,7 +24,7 @@ The [synthesis baseline](https://github.com/de-novo/dui/tree/3b73d728c11e19465c0
 | --- | --- | --- |
 | [SDK identities](flutter-roles.md) | 47,664 records. The [selected mobile roots](flutter-mobile-scope.md) reach 47,463 in 699 files. | Imports do not prove a branch runs. The inventory still has 20,698 `unclassified` records. [Additional checks](flutter-effect-checks.md) retain the open questions. |
 | [Widget owners](flutter-widget-counts.md) | 544 exported concrete types, 689 public constructors and 7,468 input positions. | Separate 7 other control owners. Public construction and mobile support each require their own check. |
-| [Style candidates](flutter-style-gaps.md) | 1,672 selected declarations. Of 1,666 public candidates, 23 lack an exact path. | This selector leaves other inputs open. Keep `completeStyleCount` null. |
+| [Style candidates](flutter-style-gaps.md) · [Path review](flutter-missing-paths.md) | 1,672 selected declarations. Of 1,666 public candidates, 23 lack an exact path. | This selector leaves other inputs open. Keep `completeStyleCount` null. |
 | [Style receiver paths](flutter-declarations.md) | 3,740 spellings resolve to 3,678 source targets. 905 carry an unconverted reason. | Preserve shared identities, getter and setter differences, context and unit. |
 | [Model properties](flutter-model.md) | 200 destinations. The recorded Flutter comparison overlaps 30, with positive evidence on 27. | Different fixtures and renderers cannot certify the current CLI. |
 | [Planned comparisons](flutter-scenario-index.md) | 849 distinct IDs in 31 groups. | Applicability, combinations and results remain to be verified for [qualification](https://github.com/de-novo/dui/issues/2048). |
