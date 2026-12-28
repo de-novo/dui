@@ -7,6 +7,89 @@ use crate::{
 };
 
 #[test]
+fn inline_sheets_in_one_file_keep_each_source_range_and_its_imports() {
+    let dir = tempfile::tempdir().expect("temp");
+    let head = "<style>/* empty */</style><style>div { display:none }</style><style>@import 'missing.css';</style>";
+    let html = format!("<!doctype html><html><head>{head}</head><body><main></main></body></html>");
+    fs::write(dir.path().join("index.html"), &html).expect("html");
+    let model = extract_with_assets(dir.path(), Path::new("index.html"))
+        .expect("extract")
+        .model;
+    let document = model.document_style.expect("document style");
+    let evidence = document
+        .style_evidence
+        .iter()
+        .find(|entry| entry.screen == "route:/")
+        .expect("home");
+    let sheets: Vec<_> = evidence
+        .readable_stylesheets
+        .iter()
+        .map(|sheet| {
+            let start = sheet.source_start.expect("source start") as usize;
+            let end = sheet.source_end.expect("source end") as usize;
+            &html[start..end]
+        })
+        .collect();
+    assert_eq!(
+        sheets,
+        [
+            "/* empty */",
+            "div { display:none }",
+            "@import 'missing.css';"
+        ]
+    );
+    assert!(
+        evidence
+            .observed
+            .contains(&m::StyleEvidenceKind::StylesheetImport)
+    );
+    assert!(
+        evidence
+            .unreadable_stylesheets
+            .iter()
+            .any(|entry| entry.href.ends_with("missing.css"))
+    );
+}
+
+#[test]
+fn links_to_one_resource_keep_their_individual_owners() {
+    let dir = tempfile::tempdir().expect("temp");
+    let hrefs = [
+        "/app.css?v=1",
+        "/app.css?v=2",
+        "/app.css?v=1",
+        "./app.css?v=1",
+    ];
+    let links: String = hrefs
+        .iter()
+        .map(|href| format!(r#"<link rel="stylesheet" href="{href}">"#))
+        .collect();
+    let html =
+        format!("<!doctype html><html><head>{links}</head><body><main></main></body></html>");
+    fs::write(dir.path().join("index.html"), html).expect("html");
+    fs::write(dir.path().join("app.css"), "/* empty */").expect("sheet");
+    let model = extract_with_assets(dir.path(), Path::new("index.html"))
+        .expect("extract")
+        .model;
+    let document = model.document_style.expect("document style");
+    let evidence = document
+        .style_evidence
+        .iter()
+        .find(|entry| entry.screen == "route:/")
+        .expect("home");
+    assert!(evidence.unreadable_stylesheets.is_empty());
+    let actual: Vec<_> = evidence
+        .readable_stylesheets
+        .iter()
+        .map(|sheet| {
+            assert_eq!(sheet.file.as_deref(), Some("app.css"));
+            sheet.href.as_deref().expect("original link")
+        })
+        .collect();
+    assert_eq!(actual, hrefs);
+}
+
+#[test]
 fn static_elements_keep_facts_without_materializing_stylesheet_declarations() {
     let dir = tempfile::tempdir().expect("temp");
     fs::write(

@@ -128,7 +128,6 @@ use merged::{MergedTableCascadeOptions, decide_with_merged_table};
 use std::collections::BTreeMap;
 use style_evidence::{
     mark_style_evidence_missing, mark_time_dependent, screen_style_evidence_missing,
-    screen_stylesheet_evidence_missing,
 };
 use unknown_sheets::applicable_unknown_sheets;
 
@@ -192,9 +191,8 @@ pub(crate) fn decide_built_css_cascade(
         );
     }
     canonicalize_axis_gap_declarations(root);
-    let missing_evidence = web_input
-        && (screen_style_evidence_missing(root, source_model, component)
-            || screen_stylesheet_evidence_missing(source_model, component));
+    let missing_evidence =
+        web_input && screen_style_evidence_missing(root, source_model, component);
     let unknown_sheet_count = (!missing_evidence)
         .then(|| applicable_unknown_sheets(&merged_table, viewport, color_scheme).len());
     let mut report = decide_with_merged_table(

@@ -128,13 +128,22 @@ impl<'a> ServedDocument<'a> {
         let job = execution_job(self.active, given);
         let end = dui_render_browserless::BrowserlessRenderer::new()
             .follow_browserless(&job, &mut |step| {
+                let opening = is_opening;
                 let mut settled = |result: BrowserlessExecutionOutput| {
                     // A page that failed takes in the repair only while it stays open. What it
                     // draws until then has other sizes.
                     let waits_for_repair = opened_well && has_failed(&result.output);
-                    let goes_on = take(self.changed(result));
+                    let step = self.changed(result);
                     refuted = self.known().refuted.is_some() && !waits_for_repair;
-                    goes_on && !refuted
+                    // A save can reach the opening page before it listens. If the sizes it
+                    // reused no longer fit, only the fresh execution can confirm the picture.
+                    if opening
+                        && refuted
+                        && matches!(&step, ServedStep::Settled(page, _) if page.failure.is_none())
+                    {
+                        return false;
+                    }
+                    take(step) && !refuted
                 };
                 match step {
                     FollowStep::Settled(result)

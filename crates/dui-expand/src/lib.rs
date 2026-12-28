@@ -12,6 +12,7 @@ mod class_expr;
 mod controls;
 mod document_ancestry;
 mod document_defaults;
+pub mod document_route;
 mod dom_facts;
 mod drawability;
 mod embedded;

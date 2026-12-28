@@ -4806,7 +4806,8 @@
         "style-element",
         "stylesheet-import",
         "incomplete-document",
-        "unproven-script"
+        "unproven-script",
+        "no-author-style-rules"
       ]
     },
     "readableStylesheet": {
