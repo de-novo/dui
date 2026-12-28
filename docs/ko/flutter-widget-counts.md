@@ -2,6 +2,8 @@
 
 # Flutter 위젯 집계와 조회 예시
 
+[입력별 비교와 수신 필드 추적](flutter-widget-roles.md)
+
 [위젯 찾기](flutter-widget-lookup.md) · [집계와 예시](flutter-widget-counts.md) · [전달 입력](flutter-widget-paths.md) · [이름 예외](flutter-widget-exceptions.md) · [비교](flutter-widget-comparisons.md)
 
 [dui `c30958aa1`](https://github.com/de-novo/dui/tree/c30958aa1a0b253dc868b5c3e009c7767ab17cb0)의 [공개 위젯 목록](flutter-widget-catalog.md)과 [기존 컨트롤 키](flutter-bindings.md)를 쓴다. [SDK 기준](flutter-declarations.md)에서 선언을 식별한다. 내보낸 구체 위젯 클래스 `544`개가 조회표에 한 번씩 있다. [독립 패키지](flutter-packages.md), [모바일 적용 여부](flutter-mobile-scope.md)와 프로젝트의 하위 클래스는 따로 확인한다.

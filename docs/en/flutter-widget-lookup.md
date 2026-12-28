@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-widget-lookup.md) | [한국어](../ko/
 
 # Find a Flutter widget
 
+[Compare one input and trace its receiving fields](flutter-widget-roles.md)
+
 [Widget lookup](flutter-widget-lookup.md) · [Counts and examples](flutter-widget-counts.md) · [Forwarded inputs](flutter-widget-paths.md) · [Name exceptions](flutter-widget-exceptions.md) · [Comparisons](flutter-widget-comparisons.md)
 
 Find a class in the [Flutter 3.50.4 snapshot](flutter-mobile-scope.md). Start with a case for the initial and changed states. Follow the input count to the [argument table](flutter-arguments.md). For a stateful widget follow the state name to the [lifecycle record](flutter-state-index.md). For example, [`TextField`](#textfield) links to the declaration, `C13`, `_TextFieldState` and the `72` arguments.

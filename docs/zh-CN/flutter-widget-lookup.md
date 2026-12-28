@@ -2,6 +2,8 @@
 
 # 查询 Flutter 组件
 
+[逐项对照并跟踪接收字段](flutter-widget-roles.md)
+
 [组件查询](flutter-widget-lookup.md) · [统计与示例](flutter-widget-counts.md) · [转发输入](flutter-widget-paths.md) · [名称例外](flutter-widget-exceptions.md) · [对照](flutter-widget-comparisons.md)
 
 在 [Flutter 3.50.4 基准](flutter-mobile-scope.md)中查找类名。从案例查看初始状态与变更状态。点击输入数量可到达[参数表](flutter-arguments.md)。有状态组件可点击状态名查看[生命周期记录](flutter-state-index.md)。例如 [`TextField`](#textfield) 链接声明、`C13`、`_TextFieldState` 和 `72` 个参数。

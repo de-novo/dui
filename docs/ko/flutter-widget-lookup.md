@@ -2,6 +2,8 @@
 
 # Flutter 위젯 찾기
 
+[입력별 비교와 수신 필드 추적](flutter-widget-roles.md)
+
 [위젯 찾기](flutter-widget-lookup.md) · [집계와 예시](flutter-widget-counts.md) · [전달 입력](flutter-widget-paths.md) · [이름 예외](flutter-widget-exceptions.md) · [비교](flutter-widget-comparisons.md)
 
 [Flutter 3.50.4 기준](flutter-mobile-scope.md)에서 클래스 이름을 찾는다. 사례에서 초기 상태와 변경 상태를 확인하고 입력 수를 누르면 [인수 표](flutter-arguments.md)로 이동한다. 상태가 있는 위젯은 상태 이름에서 [수명 주기 기록](flutter-state-index.md)으로 이어진다. 예를 들어 [`TextField`](#textfield)는 선언, `C13`, `_TextFieldState`와 인수 `72`개를 연결한다.
