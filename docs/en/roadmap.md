@@ -23,6 +23,8 @@ Start here. The goal is to reproduce a screen after a build or save, explain the
 
 4. Record transitions by initial state, action, supplied responses and resulting state. Keep candidates separate from observed edges. Identical pixels alone cannot prove state identity. On save, invalidate affected states and viewports and reject stale completions.
 
+**Flutter stays static by default.** The [official widget test host](flutter-host.md) can mount a selected Dart entry without a simulator or emulator. Its standard runner uses loopback sockets. Project-wide clock and random controls, process isolation, elapsed time and memory limits remain unverified. There are no M1 measurements with 16 GB for [#1495](https://github.com/de-novo/dui/issues/1495).
+
 ## Implementation baseline at `33208a58f`
 
 The web workers still use Node and the client uses jsdom. Embedded V8 is a migration target. The Rust native converter runs in proof tools and is absent from the CLI dependency graph. The existing matrix counts registered cases. It cannot establish application coverage. Recheck these facts when changing the baseline.
@@ -63,6 +65,8 @@ Use [#1745](https://github.com/de-novo/dui/issues/1745) for the server protocol.
 Use [#2048](https://github.com/de-novo/dui/issues/2048) for the final decision. Require Flutter qualification and Web regression results on the same commit. Other backlog items become release blockers only when they affect the agreed platform requirements.
 
 Prove what an official host exposes ([#1495](https://github.com/de-novo/dui/issues/1495)). Connect Flutter through the shipped CLI first ([#2038](https://github.com/de-novo/dui/issues/2038)). Verify initial state, interaction and a theme or text-scale change against independent output. Require the complete Flutter gate and recheck Web. For later milestones reuse the same cases on Android Views, Compose, iOS, macOS, React Native and GPUI. Qualify GTK, Qt and WinUI individually afterward. A release requires explicit approval.
+
+Start with the [Flutter assessment](flutter-audit.md) and [open decisions](flutter-next.md). The [first comparison](flutter-evidence.md) follows a search form from disabled to submitted. The [scenario register](flutter-scenario-index.md) separates planned cases from observed results.
 
 ## Evidence for every change
 

@@ -74,13 +74,50 @@ fn check_scripts_ran(execution: &Value, scripts: &Map<String, Value>) -> Result<
     if execution
         .get("errors")
         .and_then(Value::as_array)
-        .is_some_and(|errors| !errors.is_empty())
+        .is_some_and(|errors| {
+            errors
+                .iter()
+                .any(|error| !worker_diagnostic(execution, error))
+        })
     {
         return Err(
             "execution-failed: a static document script reported a runtime error".to_owned(),
         );
     }
     Ok(())
+}
+
+// A failure inside a loaded, separate worker does not undo a successful
+// document script. Keep it in page-errors. A tag alone cannot establish
+// what ran, and a second error in the document must still stop this proof.
+fn worker_diagnostic(execution: &Value, error: &Value) -> bool {
+    if !execution_completed_without_fatal_error(execution)
+        || !matches!(
+            error["type"].as_str(),
+            Some("worker-error" | "worker-unhandled-rejection")
+        )
+    {
+        return false;
+    }
+    let Some(url) = error["src"].as_str().filter(|url| !url.is_empty()) else {
+        return false;
+    };
+    let network = &execution["network"];
+    let (Some(jobs), Some(loads)) = (
+        network["workers"].as_array(),
+        network["answered"].as_array(),
+    ) else {
+        return false;
+    };
+    jobs.iter().any(|job| {
+        job["url"] == url
+            && job["id"].as_u64().is_some_and(|id| {
+                id > 0
+                    && loads.iter().any(|load| {
+                        load["type"] == "Worker" && load["url"] == url && load["workerId"] == id
+                    })
+            })
+    })
 }
 
 fn check_lifecycle(execution: &Value) -> Result<(), String> {
@@ -307,4 +344,39 @@ pub(super) fn static_document_root_proof(node: &Value, tag: Option<&str>) -> boo
                 provenance.get("label").and_then(Value::as_str) == Some("static-html-document")
                     && provenance.get("confidence").and_then(Value::as_str) == Some("high")
             })
+}
+
+#[cfg(test)]
+mod worker_diagnostics {
+    use super::check_scripts_ran;
+    use serde_json::{Map, json};
+
+    #[test]
+    fn only_an_observed_worker_diagnostic_can_leave_the_document_intact() {
+        let scripts = Map::new();
+        let url = "https://dui.invalid/build/job.js";
+        let execution = json!({
+            "completedWithoutFatalError":true,
+            "errors":[{"type":"worker-error","src":url}, {"type":"worker-unhandled-rejection","src":url}],
+            "network":{"workers":[{"id":3,"url":url}],"answered":[{"type":"Worker","workerId":3,"url":url}]}
+        });
+        assert!(check_scripts_ran(&execution, &scripts).is_ok());
+        for (location, bad) in [
+            ("/completedWithoutFatalError", json!(false)),
+            ("/errors/0/type", json!("script-error")),
+            ("/errors/1/type", json!("unknown")),
+            ("/errors/1/src", json!("https://dui.invalid/other.js")),
+            ("/network/workers/0/id", json!(2)),
+            ("/network/answered/0/type", json!("worker-import")),
+            ("/network/answered/0/workerId", json!(1)),
+            ("/network/answered", json!([])),
+        ] {
+            let mut broken = execution.clone();
+            *broken.pointer_mut(location).expect("control field") = bad;
+            assert!(check_scripts_ran(&broken, &scripts).is_err(), "{location}");
+        }
+        let mut failed = Map::new();
+        failed.insert("failures".into(), json!([{"source":"script"}]));
+        assert!(check_scripts_ran(&execution, &failed).is_err());
+    }
 }

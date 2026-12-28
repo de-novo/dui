@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-model.md) | [한국어](../ko/flutter-
 
 # Flutter inputs and the common model
 
+Check the [fixture evidence](flutter-fixtures.md) and the [style samples and removal controls](flutter-fixture-style.md) before counting a registered destination as reproduced.
+
 At [63b769c91](https://github.com/de-novo/dui/tree/63b769c91f46447a412049166a4da6426f56e856), the [source model](source-model.md) has 553 style properties. Flutter has possible direct paths to 200. Only 27 of these have a positive Flutter host comparison on at least one model cell. The comparisons have no join to the originating input, so even these 27 need evidence from the selected app and state.
 
 Use [declaration identity](flutter-declarations.md), [candidate gaps](flutter-style-gaps.md), [value conversion](flutter-conversion.md) and [worked traces](flutter-traces.md) together. All counts come from reading the pinned files. This review executed no application, renderer or comparison.
@@ -14,6 +16,7 @@ Use [declaration identity](flutter-declarations.md), [candidate gaps](flutter-st
 | No supported concrete GPUI example | 5 | Test the strut, caret and handle cases below first. |
 | Mixed examples | 38 | Take the exact value form and state through layout and drawing. |
 | Only supported concrete examples | 157 | Check omitted value, alternate state and producer linkage. Coverage of other values remains unknown. |
+
 | Property | Definition | Paths | Negative cells | First check |
 | --- | --- | --- | --- | --- |
 | `lineStrutFontWeight` | `widgets.Text.strutStyle` | 9 | 4 | Vary strut weight alone under a fixed font |
@@ -82,6 +85,7 @@ Look up the property in the [matrix](support-matrix.md) for all spellings. Here 
 | `lineStrutFontWeight` | `G-` | 1 | 9 | 0/4 | 0/0/1 |
 | `selectionHandleColor` | `-I` | 1 | 3 | 0/5 | — |
 | `selectionHandles` | `-I` | 1 | 1 | 0/5 | — |
+
 ### Mixed examples
 
 | Property | `G I` | Definitions | Paths | GPUI | Flutter |
@@ -124,6 +128,7 @@ Look up the property in the [matrix](support-matrix.md) for all spellings. Here 
 | `tickMarks` | `--` | 2 | 2 | 2/2 | — |
 | `wheelCurvature` | `--` | 4 | 4 | 3/1 | 1/2/0 |
 | `wheelOffAxis` | `--` | 4 | 4 | 2/1 | 1/1/0 |
+
 ### Recorded examples supported
 
 | Property | `G I` | Definitions | Paths | GPUI | Flutter |

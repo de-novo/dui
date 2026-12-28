@@ -1,6 +1,6 @@
 //! Worker message boundaries. The ECMAScript engine owns the actual graph,
-//! iterator and backing stores. Decide Web IDL overloads and non-native
-//! serialization here, before transferring an ArrayBuffer can detach it.
+//! iterator and backing stores. Decide Web IDL overloads, serialization and
+//! Error fields here, before transferring an ArrayBuffer can detach it.
 //! https://html.spec.whatwg.org/multipage/structured-data.html
 //! https://webidl.spec.whatwg.org/#es-overloads
 
@@ -19,6 +19,10 @@ protocol! {
 
     COPY = 18, PROPERTIES = 19, INDEXED = 20, ENTRIES = 21, VALUES = 22,
     BYTES = 23, NAMED_BYTES = 24, DOM_ERROR = 25,
+    ERROR = 26, READ_NAME = 27, EMPTY = 28,
+    MESSAGE = 29, CAUSE = 30, DATA = 31, ACCESSOR = 32,
+    STRINGIFY = 33, SUBGRAPH = 34, STACK = 35,
+    TRANSFERRED = 36, DEFER = 37, STRING = 38, SET_NAME = 39, OTHER = 40,
 }
 
 pub fn step(state: u32, kind: u32) -> u32 {
@@ -41,17 +45,35 @@ pub fn step(state: u32, kind: u32) -> u32 {
         // the observable conversion of sequence<object>.
         (VALIDATE, BUFFER) => FINISH,
         (VALIDATE, _) => DATA_ERROR,
-        // The native serializer cannot see the private data of DOM wrappers.
-        // Never fall back to an empty record for a platform object.
-        (SERIALIZE, NATIVE) => COPY,
+        // Snapshot native values at first visit. Let the engine check empty
+        // objects for hidden slots (e.g. WeakRef) without reading any fields.
+        (SERIALIZE, NATIVE | EMPTY) => COPY,
+        // Defer transferred buffers and their views until the final graph.
+        // The engine can then validate earlier copies and any intervening
+        // resize before detaching even one buffer.
+        (SERIALIZE, TRANSFERRED) => DEFER,
+        (SERIALIZE, ERROR) => READ_NAME,
         (SERIALIZE, RECORD) => PROPERTIES,
         (SERIALIZE, ARRAY) => INDEXED,
         (SERIALIZE, MAP) => ENTRIES,
         (SERIALIZE, SET) => VALUES,
+        // The native serializer cannot see the private data of DOM wrappers.
+        // Never fall back to an empty record for a platform object.
         (SERIALIZE, BLOB) => BYTES,
         (SERIALIZE, FILE) => NAMED_BYTES,
         (SERIALIZE, EXCEPTION) => DOM_ERROR,
         (SERIALIZE, _) => DATA_ERROR,
+        // Read name before converting the message. The engine normalizes
+        // standard Error names. Never coerce an object supplied as name.
+        (READ_NAME, STRING) => SET_NAME,
+        (READ_NAME, OTHER) | (SET_NAME, UNDEFINED) => MESSAGE,
+        // Only own data descriptors participate. A cause must be visited
+        // through the same memory map after capturing the stack.
+        (MESSAGE, DATA) => STRINGIFY,
+        (MESSAGE, ACCESSOR | UNDEFINED) | (STRINGIFY, UNDEFINED) => STACK,
+        (STACK, UNDEFINED) => CAUSE,
+        (CAUSE, DATA) => SUBGRAPH,
+        (CAUSE, ACCESSOR | UNDEFINED) | (SUBGRAPH, UNDEFINED) => FINISH,
         _ => TYPE_ERROR,
     }
 }
@@ -109,6 +131,9 @@ mod tests {
     fn distinguish_platform_data_from_ordinary_enumerable_properties() {
         for (kind, expected) in [
             (NATIVE, COPY),
+            (EMPTY, COPY),
+            (TRANSFERRED, DEFER),
+            (ERROR, READ_NAME),
             (RECORD, PROPERTIES),
             (ARRAY, INDEXED),
             (MAP, ENTRIES),
@@ -123,5 +148,33 @@ mod tests {
             assert_eq!(step(SERIALIZE, kind), expected);
         }
         assert_eq!(step(u32::MAX, OBJECT), TYPE_ERROR);
+    }
+
+    #[test]
+    fn error_fields_are_read_in_order_and_only_own_data_is_converted_or_visited() {
+        let mut state = SERIALIZE;
+        for (fact, action) in [
+            (ERROR, READ_NAME),
+            (STRING, SET_NAME),
+            (UNDEFINED, MESSAGE),
+            (DATA, STRINGIFY),
+            (UNDEFINED, STACK),
+            (UNDEFINED, CAUSE),
+            (DATA, SUBGRAPH),
+            (UNDEFINED, FINISH),
+        ] {
+            state = step(state, fact);
+            assert_eq!(state, action);
+        }
+        assert_eq!(step(READ_NAME, OTHER), MESSAGE);
+        for descriptor in [ACCESSOR, UNDEFINED] {
+            assert_eq!(step(MESSAGE, descriptor), STACK);
+            assert_eq!(step(CAUSE, descriptor), FINISH);
+        }
+        for field in [
+            READ_NAME, SET_NAME, MESSAGE, STRINGIFY, STACK, CAUSE, SUBGRAPH,
+        ] {
+            assert_eq!(step(field, u32::MAX), TYPE_ERROR);
+        }
     }
 }

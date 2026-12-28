@@ -2,6 +2,8 @@
 
 # Flutter 输入与公共模型
 
+将登记目标计为已复现前，先核对[样例证据](flutter-fixtures.md)及[样式样本与移除对照](flutter-fixture-style.md)。
+
 [63b769c91](https://github.com/de-novo/dui/tree/63b769c91f46447a412049166a4da6426f56e856) 的[源码模型](source-model.md)含 553 个样式属性。Flutter 可直接到达 200 个。其中仅 27 个至少有一个模型单元具备正向 Flutter 宿主对比。对比缺少与来源输入的关联，这 27 个仍需所选应用和状态的证据。
 
 结合[声明标识](flutter-declarations.md)、[候选缺失](flutter-style-gaps.md)、[值转换](flutter-conversion.md)和[跟踪实例](flutter-traces.md)阅读。计数来自固定文件静态核对。本次未执行应用、渲染器或对比工具。
@@ -14,6 +16,7 @@
 | 无已支持的具体 GPUI 示例 | 5 | 先核实下方行撑、光标和手柄场景。 |
 | 有支持与不支持示例 | 38 | 按具体值形式与状态核查布局和绘制。 |
 | 所录具体示例均支持 | 157 | 核查省略、其他状态与生产路径关联。其他取值支持未知。 |
+
 | 属性 | 定义 | 路径 | 未支持单元 | 首项核查 |
 | --- | --- | --- | --- | --- |
 | `lineStrutFontWeight` | `widgets.Text.strutStyle` | 9 | 4 | 固定字体仅改行撑字重 |
@@ -82,6 +85,7 @@
 | `lineStrutFontWeight` | `G-` | 1 | 9 | 0/4 | 0/0/1 |
 | `selectionHandleColor` | `-I` | 1 | 3 | 0/5 | — |
 | `selectionHandles` | `-I` | 1 | 1 | 0/5 | — |
+
 ### 混合示例
 
 | 属性 | `G I` | 定义 | 路径 | GPUI | Flutter |
@@ -124,6 +128,7 @@
 | `tickMarks` | `--` | 2 | 2 | 2/2 | — |
 | `wheelCurvature` | `--` | 4 | 4 | 3/1 | 1/2/0 |
 | `wheelOffAxis` | `--` | 4 | 4 | 2/1 | 1/1/0 |
+
 ### 所录具体示例均支持
 
 | 属性 | `G I` | 定义 | 路径 | GPUI | Flutter |

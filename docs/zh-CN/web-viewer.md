@@ -68,12 +68,50 @@
 
 使用 `--execute-site-prefix` 运行文档时，分别比较每个原始元素在执行前后的 `hidden`、`inert` 和 `aria-hidden` 状态。将 `hidden` 替换为 `inert` 会使[文档绑定](../../crates/dui/tests/browserless_expand_cli/served_documents.rs)失效，即使另一个标志一直处于设置状态。
 
+对于没有来源或媒体提供者且已确认处于初始状态的音频和视频，每次读取 `buffered`、`played` 或 `seekable` 都会创建新的空 [TimeRanges](https://html.spec.whatwg.org/multipage/media.html#time-ranges) 快照。例如，`video.buffered.start(0)` 会抛出 `IndexSizeError`。[Rust 规则](../../adapters/browserless-execute/rules/media.rs)检查媒体状态，将数值索引转换为 unsigned long 并检查每个区间的边界。[Window 测试](../../crates/dui-render-browserless/tests/media_ranges.rs)涵盖参数转换和借用其他窗口的方法。
+
+如果时间范围未知，请在 `missingBrowserApis` 中查看对应的 `HTMLMediaElement` 访问器。读取该快照的长度或端点会抛出 `NotSupportedError`。之前取得的空快照仍然为空。将 [`media.empty-buffered-start`](../../fixtures/web-api/cases.json) 与 [CLI 示例](../../crates/dui/tests/browserless_expand_cli/media_ranges.rs)进行比较。解码、播放和非空区间仍需运行时证据。
+
+[IntersectionObserver 构造函数](https://w3c.github.io/IntersectionObserver/#initialize-new-intersection-observer)在注册目标之前校验选项。例如，`rootMargin: '1em'` 会抛出 `SyntaxError`，而 `'10% 2px'` 会展开成 `10% 2px 10% 2px`。[Rust 规则](../../adapters/browserless-execute/rules/intersection.rs)对阈值排序并保留重复值，以实测根区域的宽度为基准计算百分比。可滚动的根区域可以同时应用 `rootMargin` 和 `scrollMargin`。如果裁剪区域未经测量、缺少布局框，或请求了正数 `delay` 或 `trackVisibility`，对应的检查会保留为未知。[示例](../../crates/dui-render-browserless/tests/intersection_options.rs)覆盖转换、取消和跨越阈值。重复布局和可见性随时间的变化仍由 [#1203](https://github.com/de-novo/dui/issues/1203) 跟踪。
+
+当 [DOM 节点](https://dom.spec.whatwg.org/#node)自定义 `nodeType` 时，页面仍然读取该属性。工作线程比较挂载后的文档、记录路径、测量内容和序列化树时，宿主将底层节点类型传给 [Rust](../../adapters/browserless-execute/rules/document.rs)。例如，访问器返回 `"panel"` 的元素仍然是元素。如果回调隐藏了构建产物中的内容，却没有证明发生了新的挂载，查看器将保留带标记的静态结果。[构建页面测试](../../crates/dui/tests/browserless_expand_cli/dom_node_identity.rs)分别对比运行中的文档、序列化节点和转换后的模型。[工作线程测试](../../crates/dui-render-browserless/tests/dom_node_identity.rs)覆盖克隆、影子树内容、测量和效果。直接访问表单的具名属性仍需单独验证。
+
+原生测试和工作线程中的 WebAssembly 使用[同一套 Rust 规则](../../adapters/browserless-execute/rules/document)。它们检查原始节点的顺序，比较文本与可见性，计算同级节点序号和变更次数，并判断页面如何选择路由。例如，检查链接时使用已记录的地址，不会改变 `addressReads.pathname`。只有页面直接读取时才记录该项。[生成器](../../tools/check/examples/worker-rules.rs)同时生成模块和 TypeScript 类型声明。Node 和 jsdom 仍负责运行构建后的应用并管理运行中的对象。移除该依赖的工作见 [#2037](https://github.com/de-novo/dui/issues/2037)。
+
+[Rust 图像规则](../../adapters/browserless-execute/rules/image.rs)根据观测到的视口、密度和 `sizes` 选择 `srcset` 候选项。宿主持有实时元素和响应字节。[CLI 示例](../../crates/dui/tests/browserless_expand_cli/image_selection.rs)检查所选 URL、加载和错误事件、展开后的资源及按密度校正的尺寸。无法确定源尺寸、框架内的宽度候选项或前面带 `srcset` 的 `picture` 源都会使状态保持为 `srcset-selection-unknown`。此时不会请求任何候选项。
+
+`network.answered` 中的响应仍可能触发图像错误。Rust 读取 PNG、JPEG、GIF 和 WebP 文件头，并在有限范围内读取 SVG 根元素属性。损坏的光栅图像文件头会使 `decode()` 以 `EncodingError` 拒绝。可读取文件头无法证明像素解码成功。在[响应式图像](https://html.spec.whatwg.org/multipage/images.html#selecting-an-image-source)检查中，Chromium 有时选择了与 Firefox、WebKit 和 dui 不同的数据 URL。请分别检查 `currentSrc`、`naturalWidth` 和 `naturalHeight`。复制所选图像的字节时，模型保留测得的 CSS 尺寸。以 2 倍密度选择 37×23 的图像时，dui、Chromium 和 WebKit 报告了 18×11，Firefox 报告了 19×12。
+
+对于 SVG 图像，dui 先根据候选图像的密度换算绝对长度，再按 `viewBox` 的宽高比推算缺失的边长。只有宽高比时，图像按比例适配 300×150 CSS 像素的区域。对于 `viewBox="0 0 48 32"`，dui、Chromium 和 WebKit 返回 225×150，Firefox 返回 300×200。字体大小未知时，`em` 长度保留 `loaded-dimensions-unknown` 状态。各引擎的舍入方式和 `preserveAspectRatio="none"` 处理仍有差异。
+
+[月份输入框](https://html.spec.whatwg.org/multipage/input.html#month-state-(type=month))以 1970 年 1 月为零点。[Rust](../../adapters/browserless-execute/rules/month.rs)将带符号的月份偏移量转换为跨年份的月份。向 `valueAsNumber` 写入 `-1` 会选中 `1969-12`。后续步进和提交值应以该月为准。在 390×844 和 1440×920 下比较[窗口和框架测试](../../crates/dui-render-browserless/tests/month_value.rs)与[构建的表单](../../crates/dui/tests/browserless_expand_cli/month_value.rs)。分别检查小数偏移、年份上下限和整数偏移。
+
+[HTML 邮件输入框](https://html.spec.whatwg.org/multipage/input.html#email-state-(type%3Demail))将 UTF-16 值传给 Rust，移除换行符、去除两端的 ASCII 空白并校验地址。开启 `multiple` 时，[Rust 规则](../../adapters/browserless-execute/rules/email_input.rs)保留末尾的逗号，并将缺失的地址标记为 `typeMismatch`。这与 Chromium、Firefox 和 WebKit 的观察结果一致。[Infra 的逗号拆分算法](https://infra.spec.whatwg.org/#split-on-commas)在该分隔符后结束，不会追加最后一个词元。整个值为空时，仍由 `required` 决定是否必填。
+
+切换 `multiple` 时会重新清理当前值，同时保留控件的编辑状态。无论标记中 `type`、`value` 和 `multiple` 的顺序如何，之后写入 `defaultValue` 仍会更新未经编辑的控件及其未经编辑的副本。这符合 [HTML 输入框的属性变更步骤](https://html.spec.whatwg.org/multipage/input.html#the-input-element)和 Firefox 的观察结果。对于相同的六种顺序，Chromium 和 WebKit 都保留了之前的值。
+
+在 390×844 和 1440×920 下比较 [`input.email-trailing-comma`](../../fixtures/web-api/cases.json)、[实时控件测试](../../crates/dui-render-browserless/tests/email_input.rs)和[执行后的表单](../../crates/dui/tests/browserless_expand_cli/email_input.rs)。检查已存储的值、同一个 `ValidityState` 对象、表单有效性和条目列表。可信编辑和导航需要单独验证。
+
+在 `new FormData(form, submitter)` 中，[Rust 构造规则](../../adapters/browserless-execute/rules/form_data.rs)检查提交按钮，并防止同一表单在构造过程中重入。冒泡的 `formdata` 事件提供当前条目列表。返回的列表包含监听器的修改。返回后，任一列表的后续修改只影响自身。构造对象本身不会提交表单。[属性处理规则](../../adapters/browserless-execute/rules/document/handlers.rs)让原生处理器管理 `onformdata`。插入表单或派发合成事件时，应保留后续替换或移除处理器的结果。
+
+比较 [`formdata.construct-event`](../../fixtures/web-api/cases.json)、[Window 和框架用例](../../crates/dui-render-browserless/tests/form_data.rs)和[执行的组件](../../crates/dui/tests/browserless_expand_cli/form_data.rs)。在 390×844 和 1440×920 下检查重复字段、所选按钮、条目顺序和网络报告。原生提交或导航需要单独验证。
+
+[Rust 范围规则](../../adapters/browserless-execute/rules/range_input.rs)根据边界、步长和步长基准选择当前值。在 [`input.range-step`](../../fixtures/web-api/cases.json) 中，`min=0`、`max=10`、`step=2` 和 `value=3` 得到 `4`。距离相同时取较大的值。`value` 属性保留 `3`。脚本写入当前值后，后续约束更改以当前值为准，直至表单重置。
+
+在 390×844 和 1440×920 下比较 [Window 用例](../../crates/dui-render-browserless/tests/range_input.rs)和[展开的模型](../../crates/dui/tests/browserless_expand_cli/range_input.rs)。对照 `valueAsNumber`、有效性和表单条目检查 `data-dui-control-value` 和 `data-dui-control-value-source`。设置 `step=any` 时，脚本调用 `stepUp()` 和 `stepDown()` 会抛出 `InvalidStateError`。可信方向键和指针输入需要单独验证。
+
+[Rust 字体规则](../../adapters/browserless-execute/rules/font.rs)按宽度、样式和字重为每个请求的字体族选择字体，再检查样本文本。`FontFaceSet.check()` 检查加载状态，不会发起请求。`load()` 返回实际对象。[CLI 示例](../../crates/dui/tests/browserless_expand_cli/font_selection.rs)在两次请求之间修改描述符并移除一个字体。宿主读取 CSS 语法并保留 DOM 对象身份。工作线程和布局共用[描述符匹配规则](../../crates/dui-core/src/font_matching.rs)和 [Unicode 范围解析器](../../crates/dui-core/src/font_unicode.rs)。省略 oblique 角度时使用 `14deg`。工作线程按[默认大小写折叠规则](https://drafts.csswg.org/css-fonts-4/#localized-name-matching)比较字体族名称，无需正规化。`Straße` 和 `STRASSE` 匹配。
+
+对于 `u+4?, U+0041`，页面读取 `U+40-4F, U+41`，执行报告保留输入写法。设置失败时保留原值。构造失败的字体不参与匹配。后续解码失败的字体仍留在集合中，对其覆盖的文本，`check()` 返回 `false`，`load()` 被拒绝。[字体匹配过程](https://drafts.csswg.org/css-font-loading/#find-the-matching-font-faces)受字体族顺序影响。请分别比较返回的对象和顺序。各参考引擎对重复字体族、倾斜样式、含非 ASCII 字符的字体族名称和构造失败的处理存在差异。WebKit 在重复运行时的顺序也有差异。这些差异仍待解决。
+
 页面可以通过所选构建中的同源 JavaScript 文件启动[专用工作线程](https://html.spec.whatwg.org/multipage/workers.html#dedicated-workers-and-the-worker-interface)。经典脚本可以调用 `importScripts`。模块脚本使用独立的模块映射。每个工作线程都有自己的全局对象，没有文档。宿主在同一受限任务内使用固定时钟、带种子的随机数和虚拟任务队列来执行应用，无需实时请求、浏览器或额外进程。[Rust 生命周期规则](../../adapters/browserless-execute/rules/dedicated.rs)将每次任务的工作线程数限制在 32 个以内，暂存提前到达的消息，并区分 `close()` 和 `terminate()`。[消息规则](../../adapters/browserless-execute/rules/messages.rs)决定转换和传输检查。绑定层保留运行中的 VM、DOM 对象、回调和缓冲区。
 
 在执行报告的 `network.workers` 中查看每个脚本的 URL、状态和消息投递次数。已就绪但未回复的脚本不能提供响应证据。脚本和导入文件的哈希标识实际加载的本地字节。文件缺失会报告加载错误。未提供的来源保持未解析状态。此处无法使用嵌套工作线程、`SharedWorker`、从对象 URL 加载工作线程或不受限的网络访问。[CLI 回归测试](../../crates/dui/tests/browserless_expand_cli/dedicated_workers.rs)仅更改一个导入文件，并检查模型中的新值。请独立比较[工作线程测试](platform-inventory.md#web-api)。
 
+经典脚本加载或解析失败时，没有处理器可以接收排队的消息。脚本在注册处理器后抛出异常，仍可能发送回复。请结合 `status`、`errors`、`sent` 和页面输出进行检查。克隆失败时，待转移的缓冲区仍与原对象关联。移除框架会终止该框架及其所有后代框架的工作线程。[Promise 拒绝测试](../../crates/dui-render-browserless/tests/worker_rejections.rs)检查处理器的注册时机和微任务之间运行的监听器。即使消息顺序相同，异常文本、位置、事件的可取消性和可信性也可能因引擎而异，需分别比较。
+
 ```sh
-cargo test --locked -p dui-render-browserless --test dedicated_workers
+cargo test --locked -p dui-render-browserless --test dedicated_workers --test worker_graph --test worker_rejections
 cargo test --locked -p dui --test browserless_expand_cli dedicated_workers::
 ```
 

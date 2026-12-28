@@ -1,3 +1,5 @@
+export declare const entryOverride: string | undefined;
+export declare const documentScriptsMode: boolean;
 export declare const htmlPath: string | undefined;
 export declare const root: string;
 export declare const projectRoot: string | null;
