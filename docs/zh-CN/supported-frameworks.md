@@ -9,7 +9,7 @@
 
 # dui 可以分析和渲染什么
 
-本页说明各项工作流程。框架演示用于展示操作，不计入 [Web 支持判定](roadmap.md#v030)。所有公共 Web API 和功能都需要独立的[行为验证证据](platform-inventory.md#web-api)。目前尚无平台满足发布条件。
+本页说明各项工作流程。框架演示用于展示操作，不计入 [Web 支持判定](roadmap.md#web-qualification)。所有公共 Web API 和功能都需要独立的[行为验证证据](platform-inventory.md#web-api)。目前尚无平台满足发布条件。
 
 此表描述 `main` 开发版。默认安装请先运行[经过验证的首次捕获](../../README.zh-CN.md#first-run)，并在选择开发版命令前确认显示的版本。
 
