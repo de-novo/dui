@@ -2,7 +2,7 @@
 // the grid and the places; the pipette is our own drawing.
 import { FULL, layers, line, percent } from "../appkit-look/colors.mjs";
 import { DRAWN } from "../appkit-look/marks.mjs";
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { cross, plus } from "../shapes.mjs";
 import { CELLS } from "../ios-panels-places.mjs";
 import { placed } from "./shared.mjs";

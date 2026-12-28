@@ -19,6 +19,8 @@ Each row names a responsibility. A crate can serve several rows. Follow the [dep
 | CLI / MCP | `dui`, `dui-app` | Wire adapters in the CLI and coordinate use cases in app. Check command and tool outputs. |
 | Verification | `tools/check`, `tools/live-check` | Compare independent evidence. Test deliberate mismatches and stale results. |
 
+Before running the measured look generators, run `npm run build:native-map` with the Rust `wasm32-unknown-unknown` target installed. The Rust `look-tools` example reads Apple probes, checks color tokens and infers tints. Its TypeScript binding gives Wasm access to the live objects shared by the Node builders. Run `node scripts/platforms/uikit-look.mjs` to compare the generated table with the recorded one without writing it.
+
 Run `cargo run --locked -p dui-check -- borrowed-controls` to list controls inherited from a parent look. Add `--write` to refresh `scripts/platforms/borrowed-controls.json`. A newly unchecked control blocks the write. CI compares the entire inventory with the recorded file.
 
 Compare native renderer bounds from the repository root. The Android and iOS HTML export and the GTK model export explicitly launch the Chrome reference host. Build it first with `npm --prefix adapters/render-web run build`. The SwiftUI comparison reads files only and reports differences over 2 pixels. These diagnostics do not establish pixel fidelity.

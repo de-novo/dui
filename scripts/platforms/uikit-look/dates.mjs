@@ -1,6 +1,6 @@
 // UIDatePicker: a month with the time under it, the time alone, a set of wheels, and the
 // compact capsules. The texts and rows are UIKit's answers, the fills come from the pictures.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { day, header, rowHeight, weekdays } from "./calendar.mjs";
 import { evenDigits, ink, label, text, type, unmeasured } from "./shared.mjs";
 import { SIDE, place, wheelsOf } from "./wheels.mjs";

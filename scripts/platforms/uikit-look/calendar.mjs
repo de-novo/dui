@@ -1,6 +1,6 @@
 // The month of UICalendarView, which UIDatePicker shows too. The texts, their fonts, colors and places are the labels'
 // answers; the discs and the chevrons come from the host's pictures.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { sideChevron } from "../shapes.mjs";
 import { around, decorated, decorationOf, discOf, weekGround, weekNumber } from "./calendar-marks.mjs";
 import { font, ink, label, placed, text, type, unmeasured } from "./shared.mjs";

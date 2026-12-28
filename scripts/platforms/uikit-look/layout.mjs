@@ -1,7 +1,7 @@
 // SwiftUI containers of a few parts: the labeled value, the icon label, the menu picker, the
 // control group and the split view. Their gaps and sizes come from where the host's pictures
 // show ink: `segments` are the runs of ink along one row.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { chevron } from "../shapes.mjs";
 import { IN_BAR, sharedGlass } from "./bars.mjs";
 import { roomInRow } from "./in-row.mjs";

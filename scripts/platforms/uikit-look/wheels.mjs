@@ -1,6 +1,6 @@
 // The rolling wheel of UIPickerView, of which UIDatePicker sets several side by side. UIKit
 // answers where it projects the corners of every row; four corners name one projection.
-import { over, round } from "../look-facts.mjs";
+import { over, round } from "../../../target/look-tools/look-facts.cjs";
 import { evenDigits, opacity } from "./shared.mjs";
 
 /// How many rows show on each side of the chosen one.

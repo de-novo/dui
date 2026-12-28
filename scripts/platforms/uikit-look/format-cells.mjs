@@ -1,7 +1,7 @@
 // The components of the sheet of text formats (UITextFormattingViewController): groups of buttons
 // on one capsule. A row is divided into equal units with 14 points between them, and a component
 // takes 1 to 5 of them. The marks stand where the pictures show them.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { chevron, minus, plus } from "../shapes.mjs";
 import { italic, lines, listMarks, pencil, pointer, struck, underlined, upDown } from "./format-icons.mjs";
 

@@ -1,6 +1,6 @@
 // Helpers the UIKit control builders share.
 import { edgeLight } from "../glass-edge.mjs";
-import { near, over, round } from "../look-facts.mjs";
+import { near, over, round } from "../../../target/look-tools/look-facts.cjs";
 
 /// A part that shows the text of one slot on one line.
 export const text = (name, slot, style = {}) => ({ name, style: { whiteSpace: "nowrap", ...style }, slot });

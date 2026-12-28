@@ -1,6 +1,6 @@
 // UIActivityIndicatorView: eight capsules around the middle, in the color UIKit answers for the
 // view, each at the opacity its picture shows. SwiftUI puts the words of a ring under it.
-import { over, round } from "../look-facts.mjs";
+import { over, round } from "../../../target/look-tools/look-facts.cjs";
 import { opacity, seen, text, unmeasured, WEIGHTS } from "./shared.mjs";
 
 /// The width of a capsule from its area and height: area = height·width − (1 − π/4)·width².

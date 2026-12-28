@@ -1,7 +1,7 @@
 // The field that hides what a person writes: a text field whose characters are discs. UIKit draws
 // a disc of its own; the bullet of the system font has the same shape, so the text is written in the
 // size whose bullet is as large, where the host's pictures show the discs.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { field } from "./fields.mjs";
 
 const PLAIN = "password-field";

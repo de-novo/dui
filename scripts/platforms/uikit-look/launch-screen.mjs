@@ -3,7 +3,7 @@
 import { FULL } from "../appkit-look/colors.mjs";
 import { DRAWN } from "../appkit-look/marks.mjs";
 import { SHRINK } from "../ios-panels-places.mjs";
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { magnifier } from "../shapes.mjs";
 import { more } from "./file-panel.mjs";
 import { FILES_OPEN, filesPage } from "./files-page.mjs";

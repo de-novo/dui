@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { buildHost, compact, joined, record } from "./appkit-controls.mjs";
 import { table } from "./appkit-look.mjs";
-import { changed } from "./look-tints.mjs";
+import { changed } from "../../target/look-tools/look-facts.cjs";
 import { toolchain } from "./uikit-controls.mjs";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));

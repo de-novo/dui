@@ -1,5 +1,5 @@
 // A group box: a filled box with its label over the content, which stands in the middle.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { cornerAt, text, unmeasured, WEIGHTS } from "./shared.mjs";
 
 export function groupBox(facts) {
