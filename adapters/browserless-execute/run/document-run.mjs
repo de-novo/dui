@@ -1,7 +1,7 @@
 // Runs the bootstrap, the document scripts and the module graph of one execution.
 import path from 'node:path';
-import { observeMount } from '../document/mount.mjs';
-import { archivedClassicBoot } from '../document/shell-content.mjs';
+import { observeMount } from '../document/mount-handles.mts';
+import { archivedClassicBoot } from '../document/observations.mts';
 import { assetPrefix, moduleLoadError, readArtifact, state } from '../host/artifacts.mjs';
 import { serializeError, setModuleError } from '../host/errors.mjs';
 import { memoryCheckpoint } from '../host/memory.mjs';

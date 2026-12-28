@@ -1,4 +1,5 @@
 // Script animations on the virtual clock, recorded as data for the sampler.
+import { isDocument } from '../host/node-type.mts';
 import Element from 'jsdom/lib/generated/idl/Element.js';
 import { keyframesOf, keyframesRule, timingOf } from '../script-effects.mjs';
 import { nameInterface } from '../host/platform-names.mjs';
@@ -136,7 +137,7 @@ export function installScriptAnimations(target = window) {
       value: function getAnimations(options) {
         const result = [];
         for (const [animation, target] of activeEffects) {
-          if (target === this || ((this.nodeType === 9 || options?.subtree) && this.contains(target))) {
+          if (target === this || ((isDocument(this) || options?.subtree) && this.contains(target))) {
             result.push(animation);
           }
         }

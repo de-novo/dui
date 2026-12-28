@@ -56,6 +56,20 @@ cargo run --locked -p dui-check -- web-api "$base/ed" "$base/package/data.json" 
 
 Use `realms.jsonl` to trace a declaration through partial definitions and mixins to its host and [global interface](https://webidl.spec.whatwg.org/#Global). Inspect the [exposure set](https://webidl.spec.whatwg.org/#Exposed), `SecureContext` and `CrossOriginIsolated` separately for each path. A null global, missing receiver or conflicting condition remains unresolved. The `realms` section of `summary.json` lists conflicts and reconciles the source links in `window.json`. Only Window has runtime observations in this fixture.
 
+Read `globals.jsonl` for the property checks each environment still needs. A row identifies a global, receiver, placement and property. Follow `paths` back to `realms.jsonl` and the source records for each declaration, overload and inclusion. Keep their exposure and context conditions separate. `windowProbe` links a matching Window location to its existing index. A null index supplies no Window observation. See `realms.byGlobal` in `summary.json` for the counts, including unresolved paths.
+
+The pinned command above produces 31,065 locations in 10 environments, including 11,167 on Window. Of 19,898 checks outside Window, 607 have no matching Window location. They represent 388 distinct locations when grouped across globals. Check individual members even on shared interfaces. For example, `FileSystemFileHandle.createSyncAccessHandle` and `MediaSource.handle` need a dedicated worker.
+
+Inspect `derivedReceivers` on instance rows for inherited [unforgeable properties](https://webidl.spec.whatwg.org/#LegacyUnforgeable). These 206 additional checks need a specific instance, including 100 outside Window and 52 requiring a secure context. `originWindowProbe` identifies the declaring location only. Acquiring the derived instance and checking its own descriptor remain separate work. These counts do not establish runtime behavior or a support denominator.
+
+Run this check on the pinned index to find the two worker members on shared interfaces. The last column gives the zero-based row in `realms.jsonl`. Expect `FileSystemFileHandle` at 8417 and `MediaSource` at 13245, both on the prototype. Review the 18 conflicting paths in `realms.constraints` separately.
+
+```sh
+jq -r 'select(.global == "DedicatedWorkerGlobalScope" and .windowProbe == null and
+  (.name == "createSyncAccessHandle" or .name == "handle")) |
+  [.receiver, .name, .place, .paths[0].realmRow] | @tsv' "$base/index/globals.jsonl"
+```
+
 To compare specification directories with Web Platform Tests, obtain the [pinned manifest](../../scripts/platforms/reference/web-platform-tests.v1.json). The offline command verifies the decoded JSON digest and reads metadata only.
 
 ```sh
@@ -80,7 +94,15 @@ cargo build --locked -p dui -p dui-check
 cargo run --locked --offline -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/wpt-window" --wpt "$base/manifest.json" --run-window "$base/wpt-input"
 ```
 
-Read `wpt-window.json` for the CLI version and hash, inputs, host, viewports and subtest results. The harness must finish and report the 98 expected subtests at each size. The CLI must report an agreeing second execution with no verification warning. The saved report, its metrics and the CLI summary must agree. Check the model for the same URL, served directory and deterministic inputs. Any unexpected execution diagnostic invalidates the run. Duplicate JSON keys invalidate the evidence. The ordered names, statuses and diagnostics in the execution tree must match the materialized model. A failing subtest or inconclusive run returns a nonzero exit code. Inspect the corresponding artifact directory before retrying in a fresh directory. The metadata count in `wpt-summary.json` stays at zero executions. The 11 [dedicated worker routes](https://github.com/de-novo/dui/issues/2078) remain unmeasured. Window results alone cannot qualify an API.
+Read `wpt-window.json` for the CLI version and hash, inputs, host, viewports and subtest results. The harness must finish and report the 98 expected subtests at each size. The CLI must report an agreeing second execution with no verification warning. The saved report, its metrics and the CLI summary must agree. Check the model for the same URL, served directory and deterministic inputs. Any unexpected execution diagnostic invalidates the run. Duplicate JSON keys invalidate the evidence. The ordered names, statuses and diagnostics in the execution tree must match the materialized model. A failing subtest or inconclusive run returns a nonzero exit code. Inspect the corresponding artifact directory before retrying in a fresh directory. The metadata count in `wpt-summary.json` stays at zero executions. Window results alone cannot qualify an API.
+
+Run the 11 [dedicated worker routes](https://github.com/de-novo/dui/issues/2078) separately with the same pinned input. Each fresh page starts a local classic worker. It loads the verified harness and test script with `importScripts`. The page waits for `fetch_tests_from_worker` and records the messages it receives.
+
+```sh
+cargo run --locked --offline -p dui-check -- web-api "$base/ed" "$base/package/data.json" "$base/wpt-worker" --wpt "$base/manifest.json" --run-worker "$base/wpt-input"
+```
+
+Inspect `wpt-worker.json` for the 98 expected subtests at each size. The [Rust verifier](../../tools/check/src/web_api/wpt/replay/worker.rs) checks the staged application, project, script hashes and import order. It requires one worker and an exact match between message counts, the ordered transcript, the execution tree and the materialized model. A missing or late message, unverified route, failure or inconclusive run prevents a clean exit. The harness also checks for `SharedWorker`. Its absence remains in `missingBrowserApis`. This selection exercises dedicated workers only. Keep the Window report and other globals separate.
 
 `params.pair-realm` exercises inner sequences of lengths 0, 1, 2 and 3. For invalid lengths, compare the exception name, constructor, prototype and `instanceof` result against the page's `TypeError`. Check the valid sequence independently. `url.opaque-query` records the path before and after deleting the last query entry and the resulting URL, with and without a fragment. Use the [URL Standard](https://url.spec.whatwg.org/#urlsearchparams) to investigate engine differences. A majority vote cannot decide conformance.
 

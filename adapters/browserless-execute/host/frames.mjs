@@ -5,6 +5,7 @@ import { installInnerOuterText } from '../dom/inner-text.mjs';
 import { installFramePopovers } from '../dom/popover-host.mjs';
 import { installImages } from '../images/image-loading.mjs';
 import { installFrameGeometry } from '../layout/frame-geometry.mjs';
+import { installIntersectionObserver } from '../layout/intersection-observer.mjs';
 import { installFrameScrolling } from '../layout/scrolling.mjs';
 import { timerCode } from '../scripts/timer-code.mjs';
 import { installFocusFixup } from '../time/focus-fixup.mjs';
@@ -13,8 +14,11 @@ import { installPostMessage } from '../time/messages.mjs';
 import { installScriptAnimations } from '../time/script-animations.mjs';
 import { dropTimers, installTimers } from '../time/virtual-tasks.mjs';
 import { fixFrameEventTimes } from './event-times.mjs';
+import { observeFrameDisposal } from './frame-lifetime.mts';
+import { installMediaRanges } from './media-ranges.mts';
 import { bindParameters } from './parameters.mts';
 import { installReflection } from './reflection.mts';
+import { discardFrameWorkers, installDedicatedWorkers } from '../dedicated/worker.mts';
 import { installPlatformNames } from './platform-names.mjs';
 import { languageGlobals } from './realms.mjs';
 import { define, window } from './sandbox.mjs';
@@ -36,6 +40,7 @@ function installAdditions(frame) {
 }
 // The requests of a frame. Their addresses are relative to its own document.
 function installRequests(frame) {
+  installDedicatedWorkers(frame);
   const absolute = (address) => {
     try { return new URL(`${address}`, frame.document.baseURI).href; } catch { return address; }
   };
@@ -50,6 +55,7 @@ function installRequests(frame) {
 
 // What this runtime adds to the interfaces of elements. Each window has interfaces of its own.
 function installElementAdditions(frame) {
+  installMediaRanges(frame);
   installReflection(frame);
   installInnerOuterText(frame);
   installFramePopovers(frame);
@@ -60,6 +66,7 @@ function installElementAdditions(frame) {
 }
 
 function prepareFrame(frame) {
+  installIntersectionObserver(frame);
   bindParameters(frame);
   installTimers(frame, timerCode(frame));
   installFocusFixup(frame);
@@ -71,6 +78,7 @@ function prepareFrame(frame) {
   installBlobStreams(frame);
   const { close } = frame;
   frame.close = () => {
+    discardFrameWorkers(frame);
     close();
     dropTimers(frame);
   };
@@ -86,6 +94,7 @@ function prepareFramesOf(parent) {
 
 /** Gives every frame of the document, now and later, the timers, the names and the additions of its window. */
 export function installFrames() {
+  observeFrameDisposal(discardFrameWorkers);
   bindParameters(window);
   collectAdditions();
   prepareFramesOf(window);

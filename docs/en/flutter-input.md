@@ -2,6 +2,10 @@ English | [简体中文](../zh-CN/flutter-input.md) | [한국어](../ko/flutter-
 
 # Flutter input and assistive interaction tests
 
+[Interaction trace](flutter-interaction.md) links mobile pointer, keyboard and focus decisions to [scenarios](flutter-interaction-scenarios.md).
+
+[Mobile editing](flutter-editing.md) follows controllers, IME connections, forms, selection and undo through [editing scenarios](flutter-edit-scenarios.md).
+
 Use [Flutter 3.50.4](flutter-audit.md) and the [scenario record](flutter-scenarios.md) for each case. These are proposed checks. Keep the original frame, raw event, selected target, winning recognizer or intent, callback, accepted model change, next frame and [semantics](flutter-semantics.md) as distinct observations. An offered action can have no handler, a handler can reject a change and an accepted change can be invisible.
 
 ## What to vary

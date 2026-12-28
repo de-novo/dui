@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-roles.md) | [한국어](../ko/flutter-
 
 # Flutter declaration roles
 
+[Framework consumers](flutter-consumers.md) · [Other callers](flutter-sample-uses.md) · [Open input checks](flutter-use-gaps.md)
+
 At [e3d68e46b](https://github.com/de-novo/dui/tree/e3d68e46b60524d0e8c4a924b296f3079bc37d5f), each of the [47,664 source identities](flutter-audit.md) gets a [source area](flutter-areas.md), an inventory decision, a primary review question, secondary questions and a separate [availability check](flutter-index.md). The review questions identify evidence to collect. They leave current support, applicability and runtime results open.
 
 ## Inventory decisions

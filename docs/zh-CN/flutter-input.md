@@ -2,6 +2,10 @@
 
 # Flutter 输入与辅助交互检查
 
+[交互跟踪](flutter-interaction.md)将移动指针、键盘和焦点判定关联到[场景](flutter-interaction-scenarios.md)。
+
+[移动编辑](flutter-editing.md)通过[编辑场景](flutter-edit-scenarios.md)跟踪控制器、IME 连接、表单、选择和撤销。
+
 各用例采用 [Flutter 3.50.4](flutter-audit.md) 与[场景记录](flutter-scenarios.md)。以下均为拟议检查。分别观察初始帧、原始事件、目标、获胜识别器或意图、回调、接受的模型变化、下一帧与[语义](flutter-semantics.md)。提供的操作可能没有处理器，处理器可以拒绝变化，已接受的变化也可能不可见。
 
 ## 输入变量

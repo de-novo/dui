@@ -2,6 +2,8 @@
 
 # Flutter 근거 추적 사례
 
+전체 프로젝트 대조 계획은 [Compass 컨트롤](flutter-search-model.md)과 [시나리오](flutter-search-scenarios.md)를 본다.
+
 [모델 기준](flutter-model.md)에서 [#2033](https://github.com/de-novo/dui/issues/2033)의 네 비교 유형을 다룬다. [#2038](https://github.com/de-novo/dui/issues/2038)을 위한 검사 제안이다. [경로 탐색과 변환](flutter-migration.md)은 현재 분리돼 있다. 아래 결과로 배포된 Flutter 런타임이 검증됐다고 볼 수 없다.
 
 각 사례에 프로젝트와 SDK 판본, 호스트, 빌드 모드, 선택 화면, 소스 범위, 선언과 인스턴스 ID, 부분, 상태, 순서가 있는 이벤트, 제약, 밀도, 방향, 로캘, 테마, 글자 배율 함수, 글꼴 파일, 시계, 값과 단위, 보조 입력, 유효 출처, 모델 판본과 기준 식별자를 남긴다. SDK 비교 근거는 변환에 넣은 사실과 독립적으로 구한다. 결과를 좌우하는 조건이 바뀌면 기존 비교의 효력을 중단한다.

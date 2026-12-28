@@ -2,6 +2,8 @@
 
 # Flutter 主题解析
 
+[移动平台选择与主题覆盖](flutter-mobile-scope.md) · [自适应控件](flutter-adaptive.md)
+
 [输入索引](flutter-theme-index.md) · [颜色角色及字体](flutter-palette.md) · [颜色名称](flutter-swatches.md) · [媒体](flutter-environment.md) · [对照案例](flutter-environment-scenarios.md)
 
 采用[固定内置 SDK](flutter-declarations.md)，区分[独立包版本](flutter-packages.md)。从原调用方和该元素最近的继承数据追踪各项决定。主题可能同时改变布局、绘制、行为和无障碍。保留[控件审查](flutter-state.md)的部件状态解析。
