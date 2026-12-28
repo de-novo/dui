@@ -41,6 +41,7 @@
 //   (motion-assembly.mts), and `popupTransition`: an Android popup comes or goes by the
 //   transition of its style (motion-assembly.mts).
 // `given` has the values that the source reads from the running application (motion-given.mjs).
+import { bounceMotion, overscrollMotion, pulledBarMotion, isSimulation, simulated } from "./motion-release.mts";
 import { selectorMotion, vectorMotion, navigationMotion, backdropMotion, windowMoveMotion, windowTransitionMotion, popupTransitionMotion, sceneMotion } from "./motion-assembly.mts";
 import { widgetPlan, gap, isRecord, MotionGap, motion, motionTable, own, prepare, ruleOf } from "./motion-table.mts";
 import { bodyMotion } from "./motion-bodies.mjs";
@@ -51,10 +52,7 @@ import { smoothFrames } from "./motion-splines.mjs";
 import { levelMotion } from "./motion-level.mjs";
 import { markMotion } from "./motion-marks.mjs";
 import { bent, boxChange, changedBox, heldMotion, isShared, raisedMotion, sharedElement } from "./motion-shared.mjs";
-import { bounceMotion } from "./motion-bounce.mjs";
-import { overscrollMotion } from "./motion-overscroll.mjs";
 import { flyingBarMotion } from "./motion-flying-bars.mjs";
-import { pulledBarMotion } from "./motion-pulled-bar.mjs";
 import { alongPath, scrolled, scrollToMotion, framesAlong, layoutStart } from "./motion-solvers.mts";
 import { pictureMotion, progressMotion } from "./motion-pictures.mjs";
 import { routeMotion } from "./motion-routes.mjs";
@@ -64,7 +62,6 @@ import { builtEffects } from "./motion-builders.mjs";
 import { marqueeMotion } from "./motion-marquee.mjs";
 import { sparkleMotion } from "./motion-sparkles.mjs";
 import { splashMotion } from "./motion-splashes.mjs";
-import { isSimulation, simulated } from "./motion-simulations.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mjs";
 import { symbolMotion } from "./motion-symbols.mjs";
 import { takenOver } from "./motion-geometry.mts";

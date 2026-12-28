@@ -205,3 +205,133 @@ fn shared_momentum_validates_both_fields_before_resolving_constants() {
         run(Action::Momentum, &facts(r#"{"speed":0,"frameMs":16}"#))
     );
 }
+
+#[test]
+fn anchors_use_the_last_tie_and_read_custom_thresholds_only_on_slow_releases() {
+    let mut v = facts(
+        r#"{"from":50,"velocity":0,"density":1,"minFlingDp":125,"half":0.5,"anchors":[0,100],"custom":true}"#,
+    );
+    for (speed, expected) in [
+        (0., number(100.)),
+        (124.999, text("custom")),
+        (125., number(100.)),
+        (-125., number(0.)),
+    ] {
+        v.put("velocity", number(speed));
+        assert_eq!(run(Action::Anchor, &v), Ok(expected));
+    }
+    v.put("velocity", text("infinite"));
+    assert_eq!(run(Action::Anchor, &v), Ok(number(100.)));
+    v.put("from", number(150.));
+    assert_eq!(run(Action::Anchor, &v), Ok(number(100.)));
+}
+
+#[test]
+fn a_fast_pager_ignores_the_threshold_and_a_slow_one_accounts_for_direction() {
+    let mut v = facts(r#"{"platform":"Compose","minFlingDp":400,"density":1}"#);
+    let mut pages = facts(
+        r#"{"pageSize":100,"spacing":0,"count":5,"drag":-60,"bounds":[0,400],"name":"threshold","threshold":"bad"}"#,
+    );
+    v.put("pages", pages.clone());
+    assert_eq!(destinations::bound(&v, 120., 400.), Ok(80.));
+    assert!(
+        destinations::bound(&v, 120., 399.)
+            .expect_err("threshold")
+            .ends_with("threshold")
+    );
+    pages.put("threshold", number(0.5));
+    v.put("pages", pages.clone());
+    assert_eq!(destinations::bound(&v, 120., 0.), Ok(80.));
+    pages.put("rtl", F::Bool(true));
+    v.put("pages", pages.clone());
+    assert_eq!(destinations::bound(&v, 120., 0.), Ok(-20.));
+    pages.put("positions", numbers([0., 10., 20., 30., 40.]));
+    v.put("pages", pages);
+    assert_eq!(destinations::bound(&v, 120., 0.), Ok(-30.));
+}
+
+#[test]
+fn simulation_clock_preserves_infinite_inputs_until_the_selected_leg() {
+    let mut v = facts(
+        r#"{"kind":"page","place":150,"viewport":100,"velocity":0,"low":0,"high":500,"ratio":1,"refreshRate":0}"#,
+    );
+    let page = run(Action::Release, &v).expect("page");
+    assert_eq!(page.at("end"), &number(200.));
+    assert_eq!(page.at("tolerance").string("frame"), Some("infinite"));
+    v.put("kind", text("clamping"));
+    v.put("refreshRate", text("infinite"));
+    v.put("velocity", number(10.));
+    assert_eq!(
+        run(Action::Release, &v).expect("still").string("kind"),
+        Some("still")
+    );
+    v.put("place", number(-30.));
+    v.put("velocity", number(-250.));
+    let spring = run(Action::Release, &v).expect("return");
+    assert_eq!(spring.at("velocity"), &number(0.));
+    assert_eq!(spring.at("end"), &number(0.));
+}
+
+#[test]
+fn an_edge_only_requires_a_known_curve_when_reached() {
+    let mut v = facts(r#"{"distance":100,"place":0,"bound":100,"easing":{"kind":"unknown"}}"#);
+    assert_eq!(run(Action::ClampedEnd, &v), Ok(F::Null));
+    v.put("bound", number(25.));
+    assert!(
+        run(Action::ClampedEnd, &v)
+            .expect_err("curve")
+            .ends_with("unknown")
+    );
+    v.put("easing", facts(r#"{"kind":"power","exponent":2}"#));
+    assert_eq!(run(Action::ClampedEnd, &v), Ok(number(0.5)));
+}
+
+#[test]
+fn a_missing_page_width_and_an_infinite_width_keep_distinct_endpoints() {
+    let mut v = facts(
+        r#"{"kind":"page","place":100,"velocity":2000,"low":0,"high":1000,"ratio":1,"refreshRate":60}"#,
+    );
+    let missing = run(Action::Release, &v).expect("unresolved end");
+    assert_eq!(
+        serde_json::to_value(missing.at("end")).expect("wire"),
+        serde_json::Value::Null
+    );
+    v.put("viewport", text("infinite"));
+    assert_eq!(
+        run(Action::Release, &v)
+            .expect("infinite end")
+            .string("end"),
+        Some("infinite")
+    );
+}
+
+#[test]
+fn the_host_power_callback_controls_the_edge_search() {
+    let input =
+        facts(r#"{"distance":100,"place":0,"bound":25,"easing":{"kind":"power","exponent":2}}"#);
+    let selected = Action::ClampedEnd.run_with_power(
+        &input,
+        f64::sin_cos,
+        f64::exp,
+        f64::ln,
+        |share, exponent| {
+            assert_eq!(exponent, 2.);
+            share
+        },
+    );
+    assert_eq!(selected, Ok(number(0.25)));
+}
+
+#[test]
+fn the_same_snap_finishes_with_or_without_a_separate_host_round_trip() {
+    let mut input = facts(
+        r#"{"ms":32,"place":20,"speed":1,"distance":30,"frameMs":16,"threshold":0.01,"spring":{"kind":"spring","mass":1,"stiffness":100,"damping":20}}"#,
+    );
+    let tail = run(Action::Snap, &input).expect("spring rows");
+    let mut frames = vec![numbers([0., 0.]), numbers([16., 12.]), numbers([32., 20.])];
+    input.put("frames", F::List(frames.clone()));
+    frames.extend_from_slice(tail.items());
+    let separate =
+        run(Action::Framed, &obj([("frames", F::List(frames))])).expect("separate timeline");
+    assert_eq!(run(Action::Snap, &input), Ok(separate));
+}

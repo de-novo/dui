@@ -1,6 +1,6 @@
 //! Synchronous WebAssembly entry for development tools only. Node copies the
 //! request into a buffer owned by this instance, then reads the reply before
-//! the next call. Two scalar math imports, no WASI or foreign pointers.
+//! the next call. Scalar math imports, no WASI or foreign pointers.
 mod bridge;
 #[path = "bridge/inputs.rs"]
 mod inputs;
@@ -132,16 +132,28 @@ fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
                 unsafe extern "C" {
                     safe fn platform_exp(x: f64) -> f64;
                     safe fn platform_log(x: f64) -> f64;
+                    safe fn platform_pow(x: f64, y: f64) -> f64;
                 }
                 // The solver takes Rust function pointers. Keep the imported
-                // C ABI behind a pair of adapters, just as for host_sin_cos.
+                // C ABI behind adapters, just as for host_sin_cos.
                 fn host_exp(x: f64) -> f64 {
                     platform_exp(x)
                 }
                 fn host_log(x: f64) -> f64 {
                     platform_log(x)
                 }
-                return serde_json::to_vec(&action.run(value, host_sin_cos, host_exp, host_log));
+                // A one-bit difference in power can select the opposite half
+                // of a bisection interval at the edge of a scroll view.
+                fn host_pow(x: f64, y: f64) -> f64 {
+                    platform_pow(x, y)
+                }
+                return serde_json::to_vec(&action.run_with_power(
+                    value,
+                    host_sin_cos,
+                    host_exp,
+                    host_log,
+                    host_pow,
+                ));
             }
             return serde_json::to_vec(&solver.solve(value, host_sin_cos));
         }

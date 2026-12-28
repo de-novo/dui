@@ -7,9 +7,11 @@ use super::{
 use serde::Deserialize;
 use spring::Spring;
 mod bars;
+mod destinations;
 mod edges;
 mod fling;
 mod glow;
+mod release;
 mod simulation;
 #[cfg(test)]
 mod tests;
@@ -31,6 +33,10 @@ pub enum Action {
     Pinch,
     Momentum,
     SharedMomentum,
+    Anchor,
+    Release,
+    ClampedEnd,
+    PlatformPhysics,
     Approach,
     Snap,
     Framed,
@@ -46,6 +52,17 @@ struct Math {
 
 impl Action {
     pub fn run(self, v: &F, trig: SinCos, exp: fn(f64) -> f64, log: fn(f64) -> f64) -> Read<F> {
+        self.run_with_power(v, trig, exp, log, f64::powf)
+    }
+
+    pub fn run_with_power(
+        self,
+        v: &F,
+        trig: SinCos,
+        exp: fn(f64) -> f64,
+        log: fn(f64) -> f64,
+        pow: fn(f64, f64) -> f64,
+    ) -> Read<F> {
         let math = Math { trig, exp, log };
         match self {
             Self::Simulate => simulation::run(v, math),
@@ -58,6 +75,10 @@ impl Action {
             Self::Momentum => fling::momentum(v, trig),
             Self::SharedMomentum => fling::shared_momentum(v, trig),
             Self::Bounce => edges::bounce(v, exp),
+            Self::Anchor => destinations::anchor(v),
+            Self::Release => release::plan(v),
+            Self::ClampedEnd => release::end(v, pow),
+            Self::PlatformPhysics => release::platform(v),
             Self::Approach => fling::approach(v, exp),
             Self::Snap => fling::snap(v, trig),
             Self::Framed => fling::framed(v),
@@ -188,4 +209,14 @@ fn custom(v: &F) -> Read<F> {
         "timing",
         obj([("durationMs", number(ms)), ("easing", curve)]),
     )]))
+}
+
+// SDK constants may denote positive infinity. Keep that distinction until
+// the chosen solver checks whether its own inputs have to be finite.
+fn observation(v: &F, name: &str) -> Read<f64> {
+    if v.string(name) == Some("infinite") {
+        Ok(f64::INFINITY)
+    } else {
+        get(v, name)
+    }
 }
