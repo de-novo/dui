@@ -24,7 +24,8 @@ import { define } from "../host/sandbox.mjs";
 import { installTimers } from "../time/virtual-tasks.mjs";
 import { fixedNow } from "../host/options.mjs";
 import { virtualNow } from "../time/clock.mjs";
-import { attribute, clone, receiver, type Globals, type Transfer } from "./messages.mts";
+import { installFilePath } from "../host/file-path.mts";
+import { attribute, installStructuredClone, type Globals, type Transfer } from "./messages.mts";
 import { scripts, NoScript, Unavailable, importFailure } from "./scripts.mts";
 import { installWorkerRejections } from "./rejections.mts";
 import { globalBindings } from "./global.mts";
@@ -98,6 +99,8 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
   ])
     binding.install(g, ["Worker", "DedicatedWorker"]);
   bindParameters(g);
+  Object.defineProperty(g.File, "name", { value: "File", configurable: true });
+  installFilePath(g);
   const Type = g.TypeError;
   const Exception = g.DOMException;
   // The standalone Web IDL installer does not connect DOMException to
@@ -182,18 +185,7 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
     "rejectionhandled",
   ])
     attribute(prototype, type, type === "error", brand);
-  const receive = receiver(g);
-  define(
-    "structuredClone",
-    function structuredClone(
-      value: unknown,
-      options: StructuredSerializeOptions | undefined = undefined,
-    ) {
-      if (arguments.length === 0) throw new Type("A value is required.");
-      return receive(clone(g, value, options, true));
-    },
-    g,
-  );
+  installStructuredClone(g);
   define(
     "postMessage",
     function postMessage(value: unknown, options: Transfer | undefined = undefined) {

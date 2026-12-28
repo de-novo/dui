@@ -11,11 +11,12 @@ import blob from "jsdom/lib/generated/idl/Blob.js";
 import file from "jsdom/lib/generated/idl/File.js";
 import exception from "jsdom/lib/generated/idl/DOMException.js";
 import { messages as op, rules } from "../worker-rules.mts";
+import { checkStreams, moveHandles, streamBrand } from "./streams.mts";
 import { transfers, type Intrinsics } from "./transfers.mts";
 import type { Globals, Transfer } from "./messages.mts";
 
 type Holder = { target: object; kind: number; args: unknown[] };
-export type Packet = { value: unknown; objects: Holder[] };
+export type Packet = { value: unknown; objects: Holder[]; moved?: Map<object, object> };
 type Realm = Intrinsics & { concat: typeof String.prototype.concat };
 const realms = new WeakMap<Globals, Realm>();
 const platform = new WeakSet<object>();
@@ -121,6 +122,8 @@ function brand(value: object, listed: Set<object>): number {
     types.isBoxedPrimitive(value)
   )
     return op.NATIVE;
+  const stream = streamBrand(value);
+  if (stream !== op.PLATFORM) return stream;
   return hasPrivateSlots(value) || hasWeakSlots(value) ? op.UNCLONEABLE : op.RECORD;
 }
 
@@ -210,14 +213,22 @@ export function clone(
   input: unknown,
   options?: Transfer,
   dictionary = false,
+  validation: number = op.VALIDATE,
 ): Packet {
   const realm = realms.get(sender)!;
-  const { buffers: transfer, listed } = transfers(realm, options, dictionary);
+  const { buffers: transfer, streams, listed } = transfers(realm, options, dictionary, validation);
   const writer = new Serializer();
   writer.writeHeader();
   transfer.forEach((buffer, id) => writer.transferArrayBuffer(id, buffer));
   let snapshots = 0;
   const seen = new Map<object, object>();
+  // V8 has transfer slots for buffers only. Give each live stream one
+  // identity in the staged graph, including as a key, value or root.
+  const tokens = streams.map(({ handle }) => {
+    const token = {};
+    seen.set(handle, token);
+    return token;
+  });
   const objects: Holder[] = [];
   const fail = () => realm.dataError("Value cannot be cloned.");
   function visit(value: unknown): unknown {
@@ -300,8 +311,9 @@ export function clone(
     }
   }
   const value = visit(input);
+  if (streams.length) checkStreams(realm, streams);
   try {
-    writer.writeValue({ value, objects });
+    writer.writeValue({ value, objects, tokens });
     const reader = new Deserializer(writer.releaseBuffer());
     reader.readHeader();
     // Populate the reader's identity table and check that later views
@@ -309,11 +321,21 @@ export function clone(
     for (let i = 0; i < snapshots; ++i) reader.readValue();
     // Transfer only after the entire graph succeeded, including all
     // observable getters. Move even buffers absent from the message.
-    if (transfer.length) {
-      const moved = structuredClone(transfer, { transfer });
-      moved.forEach((buffer, id) => reader.transferArrayBuffer(id, buffer));
+    const moved = moveHandles(transfer, streams);
+    for (let i = 0; i < transfer.length; ++i)
+      reader.transferArrayBuffer(i, moved[i] as ArrayBuffer);
+    const {
+      value: result,
+      objects: copies,
+      tokens: targets,
+    } = reader.readValue() as Packet & {
+      tokens: object[];
+    };
+    const packet: Packet = { value: result, objects: copies };
+    if (targets.length) {
+      packet.moved = new Map(targets.map((target, i) => [target, moved[transfer.length + i]]));
     }
-    return reader.readValue() as Packet;
+    return packet;
   } catch {
     throw fail();
   }

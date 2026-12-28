@@ -84,6 +84,8 @@
 
 对于 SVG 图像，dui 先根据候选图像的密度换算绝对长度，再按 `viewBox` 的宽高比推算缺失的边长。只有宽高比时，图像按比例适配 300×150 CSS 像素的区域。对于 `viewBox="0 0 48 32"`，dui、Chromium 和 WebKit 返回 225×150，Firefox 返回 300×200。字体大小未知时，`em` 长度保留 `loaded-dimensions-unknown` 状态。各引擎的舍入方式和 `preserveAspectRatio="none"` 处理仍有差异。
 
+对于 [File 条目](https://wicg.github.io/entries-api/#dom-file-webkitrelativepath)，[Rust 生成器](../../tools/check/examples/worker-rules.rs)为没有选定目录的文件提供空相对路径。文件名独立保存。实时 `File` 访问器会检查接收者，包括框架和专用工作线程中的接收者。在 390×844 和 1440×920 下验证 [`file.relative-path`](../../fixtures/web-api/cases.json)、[执行环境与传输测试](../../crates/dui-render-browserless/tests/file_paths.rs)和[执行后的表单](../../crates/dui/tests/browserless_expand_cli/file_paths.rs)。在接收端比较文件名、类型、字节、修改时间和重复引用。目录选择器、用户权限及实际目录选择产生的路径需要单独的证据。
+
 [HTML 邮件输入框](https://html.spec.whatwg.org/multipage/input.html#email-state-(type%3Demail))将 UTF-16 值传给 Rust，移除换行符、去除两端的 ASCII 空白并校验地址。开启 `multiple` 时，[Rust 规则](../../adapters/browserless-execute/rules/email_input.rs)保留末尾的逗号，并将缺失的地址标记为 `typeMismatch`。这与 Chromium、Firefox 和 WebKit 的观察结果一致。[Infra 的逗号拆分算法](https://infra.spec.whatwg.org/#split-on-commas)在该分隔符后结束，不会追加最后一个词元。整个值为空时，仍由 `required` 决定是否必填。
 
 切换 `multiple` 时会重新清理当前值，同时保留控件的编辑状态。无论标记中 `type`、`value` 和 `multiple` 的顺序如何，之后写入 `defaultValue` 仍会更新未经编辑的控件及其未经编辑的副本。这符合 [HTML 输入框的属性变更步骤](https://html.spec.whatwg.org/multipage/input.html#the-input-element)和 Firefox 的观察结果。对于相同的六种顺序，Chromium 和 WebKit 都保留了之前的值。

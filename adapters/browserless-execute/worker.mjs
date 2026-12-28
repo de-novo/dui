@@ -22,6 +22,7 @@ import { installTimers } from './time/virtual-tasks.mjs';
 import { installFocusFixup } from './time/focus-fixup.mjs';
 import { installBroadcastChannel } from './time/broadcast-channel.mts';
 import { installMessaging } from './time/messages.mjs';
+import { finishHostTransfers } from './dedicated/streams.mts';
 import { installScheduler } from './time/scheduler.mjs';
 import { installIdleCallbacks } from './time/idle-callbacks.mjs';
 import { installPerformance } from './time/performance.mjs';
@@ -156,5 +157,4 @@ if (followMode) {
   documentScriptObserver?.disconnect();
   await writeResult(result());
 }
-// An open connection to the server keeps the process alive.
-if (servedMode) process.exit(0);
+finishHostTransfers(servedMode);

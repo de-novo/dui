@@ -98,6 +98,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "scriptTypes": script::MODULES,
         "intersection": codes(intersection::CODES),
         "messages": codes(messages::CODES),
+        // File and Directory Entries API §4. A constructed File has no selected directory.
+        "unspecifiedFilePath": "",
     });
     let generated = format!("{}\n", serde_json::to_string_pretty(&encoded)?);
     let types = bindings::bindings(source)?;

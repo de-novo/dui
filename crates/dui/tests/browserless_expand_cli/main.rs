@@ -25,6 +25,7 @@ mod execution_limits;
 mod expanded;
 mod expansion_output;
 mod fetch;
+mod file_paths;
 mod fixture;
 mod flow_reads;
 mod font_selection;

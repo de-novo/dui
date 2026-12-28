@@ -271,3 +271,146 @@ fn messages(app: &str, worker: Option<&str>) -> Value {
         .0;
     serde_json::from_str(text).expect("received messages")
 }
+
+#[test]
+fn window_transfers_native_streams_and_preserves_their_identity() {
+    let observed = observe(
+        r#"
+const r = new ReadableStream();
+const w = new WritableStream();
+const t = new TransformStream();
+const copy = structuredClone([r, w, t, r, w, t], {transfer:[r, w, t]});
+return [
+  [r.locked, w.locked, t.readable.locked, t.writable.locked],
+  [copy[0] instanceof ReadableStream, copy[1] instanceof WritableStream,
+    copy[2] instanceof TransformStream],
+  [copy[0].locked, copy[1].locked, copy[2].readable.locked, copy[2].writable.locked],
+  [r, w, t].map((source, i) => copy[i] !== source && copy[i] === copy[i + 3])
+];"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            [true, true, true, true],
+            [true, true, true],
+            [false, false, false, false],
+            [true, true, true]
+        ])
+    );
+}
+
+#[test]
+fn mixed_transfers_keep_file_stream_and_buffer_aliases_across_windows() {
+    let observed = messages(
+        r#"
+const frame = frames[0];
+const file = new File(["abc"], "part");
+const stream = new ReadableStream();
+const view = new Uint8Array([23, 42]);
+const buffer = view.buffer;
+const graph = {file, stream, view, buffer, aliases:[file, stream, buffer]};
+const summarize = (d, realm) => [
+  d.file instanceof realm.File, d.file.name, d.file.webkitRelativePath,
+  d.stream instanceof realm.ReadableStream, d.stream.locked,
+  d.view.buffer === d.buffer, d.view[1],
+  d.aliases[0] === d.file, d.aliases[1] === d.stream, d.aliases[2] === d.buffer
+];
+const copy = structuredClone(graph, {transfer:[stream, buffer]});
+const first = summarize(copy, window);
+frame.onmessage = ({data}) => record([
+  first, summarize(data, frame),
+  stream.locked, buffer.byteLength, copy.stream.locked, copy.buffer.byteLength,
+  data.file !== copy.file, data.stream !== copy.stream
+]);
+frame.postMessage(copy, "*", [copy.buffer, copy.stream]);"#,
+        None,
+    );
+    let copy = json!([true, "part", "", true, false, true, 42, true, true, true]);
+    assert_eq!(observed, json!([copy, copy, true, 0, true, 0, true, true]));
+}
+
+#[test]
+fn invalid_transfers_leave_other_streams_and_buffers_usable() {
+    let observed = observe(
+        r#"
+const locked = new ReadableStream();
+const reader = locked.getReader();
+const file = new File([], "part");
+const invalid = [
+  stream => stream,
+  () => file,
+  () => Object.create(ReadableStream.prototype),
+  () => locked
+];
+return invalid.map(makeInvalid => {
+  const stream = new ReadableStream();
+  const bytes = new Uint8Array([37]);
+  const buffer = bytes.buffer;
+  try {
+    structuredClone({file, stream, buffer}, {transfer:[buffer, stream, makeInvalid(stream)]});
+    return "accepted";
+  } catch (error) {
+    return [error.name, stream.locked, buffer.byteLength, bytes[0]];
+  }
+});"#,
+    );
+    assert_eq!(
+        observed,
+        Value::Array(vec![json!(["DataCloneError", false, 1, 37]); 4])
+    );
+}
+
+#[test]
+fn transferred_streams_share_one_receiver_through_keys_cycles_and_causes() {
+    let observed = observe(
+        r#"
+const stream = new ReadableStream();
+const file = new File(["hello"], "z");
+const m = new Map([[stream, file], [file, stream]]);
+const s = new Set([file, stream, m]);
+const source = {s,m,file,stream,err:new Error("details",{cause:stream})};
+source.cycle=source;
+const copy=structuredClone(source, {transfer:[stream]});
+const top=new ReadableStream();
+const target=structuredClone(top, {transfer:[top]});
+return [copy.cycle===copy,copy.s.has(copy.stream),copy.s.has(copy.file),
+  copy.m.get(copy.stream)===copy.file,copy.m.get(copy.file)===copy.stream,
+  copy.err.cause===copy.stream,copy.file.webkitRelativePath,copy.stream.locked,
+  top.locked,target===top,target instanceof ReadableStream,target.locked];"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            true, true, true, true, true, true, "", false, true, false, true, false
+        ])
+    );
+}
+
+#[test]
+fn a_getter_can_lock_a_stream_before_commit_but_cannot_detach_other_handles() {
+    let observed = observe(
+        r#"
+const cases = [0,1,2].map(which=>{
+  const bytes=new Uint8Array([11]);
+  const t=new TransformStream();
+  const s=new ReadableStream();
+  const file=new File(["x"],"z");
+  let count=0;
+  const graph={file,t,s,get last(){
+    ++count;
+    if(which===0)t.readable.getReader();
+    if(which===1)t.writable.getWriter();
+    return 0;
+  }};
+  const list=[s, bytes.buffer, t];
+  if(which===2)list.push(t.readable);
+  try{structuredClone(graph,{transfer:list});return "accepted";}
+  catch(error){return [error.name,count,bytes[0],s.locked];}
+});
+return cases;"#,
+    );
+    assert_eq!(
+        observed,
+        Value::Array(vec![json!(["DataCloneError", 1, 11, false]); 3])
+    );
+}

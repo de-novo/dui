@@ -1,6 +1,7 @@
 // Web IDL overload resolution can call application getters. Let Rust
 // request each operation while the iterator and values stay in this realm.
 import { types } from "node:util";
+import { streamBrand, type Stream } from "./streams.mts";
 import { messages as op, rules } from "../worker-rules.mts";
 
 export type Intrinsics = {
@@ -17,14 +18,19 @@ function tag(value: unknown) {
   return typeof value === "object" ? op.OBJECT : op.PRIMITIVE;
 }
 
-export function transfers(sender: Intrinsics, options: unknown, dictionary: boolean) {
+export function transfers(
+  sender: Intrinsics,
+  options: unknown,
+  dictionary: boolean,
+  validation: number,
+) {
   const { get, apply } = sender;
-  const buffers: ArrayBuffer[] = [];
+  const handles: Transferable[] = [];
   let object = options as object;
   let method: Function;
   let iterator: object;
   let next: Function;
-  let result: IteratorResult<ArrayBuffer>;
+  let result: IteratorResult<Transferable>;
   let value = options;
   let action = rules.dui_message(dictionary ? op.CLONE : op.POST, tag(value));
   for (;;) {
@@ -52,21 +58,31 @@ export function transfers(sender: Intrinsics, options: unknown, dictionary: bool
         value = get(result!, "value");
         break;
       case op.SAVE:
-        buffers.push(value as ArrayBuffer);
+        handles.push(value as Transferable);
         break;
       case op.FINISH: {
         const listed = new Set<object>();
-        for (const handle of buffers) {
+        const buffers: ArrayBuffer[] = [];
+        const streams: Stream[] = [];
+        for (const handle of handles) {
           const kind = listed.has(handle)
             ? op.DUPLICATE
             : types.isArrayBuffer(handle)
               ? op.BUFFER
-              : op.PLATFORM;
-          if (rules.dui_message(op.VALIDATE, kind) !== op.FINISH)
-            throw sender.dataError("Invalid message transfer.");
+              : streamBrand(handle);
+          switch (rules.dui_message(validation, kind)) {
+            case op.FINISH:
+              buffers.push(handle as ArrayBuffer);
+              break;
+            case op.SAVE_STREAM:
+              streams.push({ handle, kind });
+              break;
+            default:
+              throw sender.dataError("Invalid message transfer.");
+          }
           listed.add(handle);
         }
-        return { buffers, listed };
+        return { buffers, streams, listed };
       }
       default:
         throw new sender.TypeError("Expected a transfer list of objects.");

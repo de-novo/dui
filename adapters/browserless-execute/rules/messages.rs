@@ -23,6 +23,9 @@ protocol! {
     MESSAGE = 29, CAUSE = 30, DATA = 31, ACCESSOR = 32,
     STRINGIFY = 33, SUBGRAPH = 34, STACK = 35,
     TRANSFERRED = 36, DEFER = 37, STRING = 38, SET_NAME = 39, OTHER = 40,
+    WINDOW_CLONE = 41, READABLE = 42, WRITABLE = 43, TRANSFORM = 44,
+    SAVE_STREAM = 45, CHECK_STREAM = 46, CHECK_READABLE = 47, CHECK_WRITABLE = 48,
+    CHECK_TRANSFORM = 49, UNLOCKED = 50, LOCKED = 51,
 }
 
 pub fn step(state: u32, kind: u32) -> u32 {
@@ -43,8 +46,18 @@ pub fn step(state: u32, kind: u32) -> u32 {
         (SAVE, _) if object => NEXT,
         // Check duplicate or nontransferable entries only after completing
         // the observable conversion of sequence<object>.
-        (VALIDATE, BUFFER) => FINISH,
-        (VALIDATE, _) => DATA_ERROR,
+        (VALIDATE | WINDOW_CLONE, BUFFER) => FINISH,
+        // Window has the live stream implementation at both ends. Worker
+        // messages must not consume an object the receiver cannot restore.
+        (WINDOW_CLONE, READABLE | WRITABLE | TRANSFORM) => SAVE_STREAM,
+        (VALIDATE | WINDOW_CLONE, _) => DATA_ERROR,
+        // Getter evaluation can lock a stream after list conversion.
+        // Check both ends of a transform before committing the whole list.
+        (CHECK_STREAM, READABLE) => CHECK_READABLE,
+        (CHECK_STREAM, WRITABLE) | (CHECK_TRANSFORM, UNLOCKED) => CHECK_WRITABLE,
+        (CHECK_STREAM, TRANSFORM) => CHECK_TRANSFORM,
+        (CHECK_READABLE | CHECK_WRITABLE, UNLOCKED) => FINISH,
+        (CHECK_STREAM | CHECK_TRANSFORM | CHECK_READABLE | CHECK_WRITABLE, _) => DATA_ERROR,
         // Snapshot native values at first visit. Let the engine check empty
         // objects for hidden slots (e.g. WeakRef) without reading any fields.
         (SERIALIZE, NATIVE | EMPTY) => COPY,
@@ -125,6 +138,30 @@ mod tests {
         for input in [DUPLICATE, PLATFORM, NATIVE, OBJECT, u32::MAX] {
             assert_eq!(step(VALIDATE, input), DATA_ERROR);
         }
+    }
+
+    #[test]
+    fn validate_window_transfers_again_after_getters() {
+        for invalid in [DUPLICATE, PLATFORM, FILE, NATIVE, OBJECT, u32::MAX] {
+            assert_eq!(step(WINDOW_CLONE, invalid), DATA_ERROR);
+        }
+        assert_eq!(step(WINDOW_CLONE, BUFFER), FINISH);
+        for (kind, check) in [
+            (READABLE, CHECK_READABLE),
+            (WRITABLE, CHECK_WRITABLE),
+            (TRANSFORM, CHECK_TRANSFORM),
+        ] {
+            assert_eq!(step(WINDOW_CLONE, kind), SAVE_STREAM);
+            assert_eq!(step(VALIDATE, kind), DATA_ERROR);
+            assert_eq!(step(SERIALIZE, kind), DATA_ERROR);
+            assert_eq!(step(CHECK_STREAM, kind), check);
+            for invalid in [DUPLICATE, LOCKED, PLATFORM, u32::MAX] {
+                assert_eq!(step(check, invalid), DATA_ERROR);
+            }
+        }
+        assert_eq!(step(CHECK_READABLE, UNLOCKED), FINISH);
+        assert_eq!(step(CHECK_TRANSFORM, UNLOCKED), CHECK_WRITABLE);
+        assert_eq!(step(CHECK_WRITABLE, UNLOCKED), FINISH);
     }
 
     #[test]

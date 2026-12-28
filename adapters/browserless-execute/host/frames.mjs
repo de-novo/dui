@@ -17,6 +17,7 @@ import { fixFrameEventTimes } from './event-times.mjs';
 import { observeFrameDisposal } from './frame-lifetime.mts';
 import { installMediaRanges } from './media-ranges.mts';
 import { bindParameters } from './parameters.mts';
+import { installFilePath } from './file-path.mts';
 import { bindRangeInput } from './range-input.mts';
 import { installFormData } from './form-data.mts';
 import { installReflection } from './reflection.mts';
@@ -58,6 +59,7 @@ function installRequests(frame) {
 // What this runtime adds to the interfaces of elements. Each window has interfaces of its own.
 function installElementAdditions(frame) {
   installMediaRanges(frame);
+  installFilePath(frame);
   installFormData(frame);
   installReflection(frame);
   bindRangeInput(frame);
@@ -98,6 +100,7 @@ function prepareFramesOf(parent) {
 
 /** Gives every frame of the document, now and later, the timers, the names and the additions of its window. */
 export function installFrames() {
+  installFilePath(window);
   observeFrameDisposal(discardFrameWorkers);
   bindParameters(window);
   collectAdditions();

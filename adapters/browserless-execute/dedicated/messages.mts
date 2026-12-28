@@ -3,8 +3,9 @@
 import { types } from "node:util";
 // @ts-expect-error The DOM host ships no declaration for its IDL brand.
 import errorEvent from "jsdom/lib/generated/idl/ErrorEvent.js";
-import { bindSerialization, type Packet } from "./serialization.mts";
-export { clone, type Packet } from "./serialization.mts";
+import { define } from "../host/sandbox.mjs";
+import { bindSerialization, clone, type Packet } from "./serialization.mts";
+export { clone, type Packet };
 export type Globals = typeof globalThis & EventTarget;
 export type Transfer = Transferable[] | StructuredSerializeOptions;
 
@@ -54,32 +55,84 @@ export function receiver(global: Globals) {
     if (mirror) pairs.set(type.prototype, mirror.prototype);
   }
   const install = bindSerialization(global);
-  const receive = ({ value: data, objects }: Packet) => {
+  const receive = ({ value: data, objects, moved }: Packet) => {
     install(objects);
     const seen = new Set<object>();
-    const pending: unknown[] = [data];
+    const pending: object[] = [];
+    // Native transfers already belong to the target. Only traverse data
+    // properties of the private, deserialized graph. No page getters run.
+    function link(value: unknown): unknown {
+      if (value && typeof value === "object") {
+        const replacement = moved?.get(value);
+        if (replacement) return replacement;
+        if (!seen.has(value)) {
+          seen.add(value);
+          pending.push(value);
+        }
+      }
+      return value;
+    }
+    const root = link(data);
     while (pending.length) {
-      const item = pending.pop();
-      if (!item || typeof item !== "object" || seen.has(item)) continue;
-      seen.add(item);
+      const item = pending.pop()!;
       const proto = pairs.get(Object.getPrototypeOf(item));
-      if (ArrayBuffer.isView(item)) pending.push(item.buffer);
+      if (ArrayBuffer.isView(item)) link(item.buffer);
       else if (types.isMap(item)) {
-        for (const [key, value] of item) pending.push(key, value);
+        if (moved) {
+          const entries = [...item];
+          item.clear();
+          for (const [key, value] of entries) item.set(link(key), link(value));
+        } else {
+          for (const [key, value] of item) {
+            link(key);
+            link(value);
+          }
+        }
       } else if (types.isSet(item)) {
-        for (const value of item) pending.push(value);
+        if (moved) {
+          const values = [...item];
+          item.clear();
+          for (const value of values) item.add(link(value));
+        } else {
+          for (const value of item) link(value);
+        }
       } else {
         for (const name of Object.getOwnPropertyNames(item)) {
           const slot = Object.getOwnPropertyDescriptor(item, name);
-          if (slot && "value" in slot) pending.push(slot.value);
+          if (slot && "value" in slot) {
+            const value = link(slot.value);
+            if (!Object.is(value, slot.value))
+              Object.defineProperty(item, name, { ...slot, value });
+          }
         }
       }
       if (proto) Object.setPrototypeOf(item, proto);
     }
-    return data;
+    return root;
   };
   receivers.set(global, receive);
   return receive;
+}
+
+// A borrowed method deserializes in its receiver's realm. Capture the
+// intrinsics before application code can replace any of the constructors.
+export function installStructuredClone(g: Globals, validation?: number) {
+  const Type = g.TypeError;
+  receiver(g);
+  const { structuredClone } = {
+    structuredClone(
+      this: Globals | null | undefined,
+      value: unknown,
+      options: StructuredSerializeOptions | undefined = undefined,
+    ) {
+      const receive = receivers.get(this ?? g);
+      if (!receive) throw new Type("Illegal invocation");
+      if (arguments.length === 0) throw new Type("A value is required.");
+      return receive(clone(g, value, options, true, validation));
+    },
+  };
+  Object.setPrototypeOf(structuredClone, g.Function.prototype);
+  define("structuredClone", structuredClone, g);
 }
 
 export function attribute(

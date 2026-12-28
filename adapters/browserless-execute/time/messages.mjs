@@ -1,5 +1,7 @@
 // Posted messages and message ports on the virtual task queue.
 import { define, window } from '../host/sandbox.mjs';
+import { clone, installStructuredClone, receiver } from '../dedicated/messages.mts';
+import { messages as op } from '../worker-rules.mts';
 import {
   TASK_KIND_MESSAGE, TASK_PRIORITY_USER_VISIBLE, enqueueVirtualTask, runningMessageTarget,
 } from './virtual-tasks.mjs';
@@ -13,8 +15,8 @@ function normalizeTransferList(value) {
   if (typeof value === 'object' && value.transfer !== undefined) return normalizeTransferList(value.transfer);
   return [];
 }
-export function cloneMessagePayload(message, transfer = []) {
-  return globalThis.structuredClone(message, transfer.length ? { transfer } : undefined);
+export function cloneMessagePayload(message, transfer = [], target = window) {
+  return receiver(target)(clone(window, message, transfer, false, op.WINDOW_CLONE));
 }
 export function enqueuePostedMessage(target, event, { owner, isCancelled = () => false } = {}) {
   enqueueVirtualTask(() => {
@@ -164,7 +166,7 @@ function postMessageTo(target, message, targetOriginOrOptions, transfer) {
   if (targetOrigin !== '*' && acceptedOrigin(targetOrigin) !== originOf(target)) return;
   const transferList = normalizeTransferList(transferInput);
   const event = new target.MessageEvent('message', {
-    data: cloneMessagePayload(message, transferList),
+    data: cloneMessagePayload(message, transferList, target),
     origin: window.location.origin,
     source: window,
     ports: [],
@@ -174,6 +176,7 @@ function postMessageTo(target, message, targetOriginOrOptions, transfer) {
 }
 /** Puts the messages to one window on the virtual task queue. */
 export function installPostMessage(target) {
+  installStructuredClone(target, op.WINDOW_CLONE);
   define('postMessage', (message, targetOriginOrOptions, transfer) => {
     postMessageTo(target, message, targetOriginOrOptions, transfer);
   }, target);
