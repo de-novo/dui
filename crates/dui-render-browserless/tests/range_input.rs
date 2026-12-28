@@ -367,3 +367,27 @@ return [window, frames[0], fresh.contentWindow].map(page => {
     ]);
     assert_eq!(observed, json!([expected, expected, expected]));
 }
+
+#[test]
+fn infinite_number_is_rejected_before_type_applicability_in_the_inputs_realm() {
+    let observed = observe(
+        r#"
+return [window, frames[0]].map(page => {
+  const input = page.document.createElement("input");
+  const failures = [];
+  for (const type of ["range", "number", "text", "checkbox"]) {
+    input.type = type;
+    input.value = "42";
+    for (const value of [Infinity, -Infinity]) {
+      try { input.valueAsNumber = value; }
+      catch (error) { failures.push(error.constructor === page.TypeError && input.value === "42"); }
+    }
+  }
+  input.type = "text";
+  try { input.valueAsNumber = NaN; }
+  catch (error) { failures.push(error.name === "InvalidStateError" && error instanceof page.DOMException); }
+  return failures;
+});"#,
+    );
+    assert_eq!(observed, json!(vec![vec![true; 9]; 2]));
+}

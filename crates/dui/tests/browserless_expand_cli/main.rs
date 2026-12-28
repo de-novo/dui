@@ -49,6 +49,7 @@ mod own_pictures;
 mod own_sign_in;
 mod percentage_heights;
 mod platform_values;
+mod range_input;
 mod redirect_edges;
 mod refused_stylesheets;
 mod remote_fixture;

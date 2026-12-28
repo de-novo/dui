@@ -2,7 +2,7 @@
 // clone and reset steps. Web IDL still checks receivers, converts arguments
 // and queues custom element reactions before entering these hooks.
 import input from "jsdom/lib/jsdom/living/nodes/HTMLInputElement-impl.js";
-import { putText, rangeInput as code, rules } from "../worker-rules.mts";
+import { putText, rangeInput as code, rangeState as state, rules } from "../worker-rules.mts";
 
 type Input = typeof input.implementation.prototype;
 type Page = Input["_globalObject"];
@@ -41,19 +41,29 @@ export function installRangeInput() {
   // left the value unchanged. Keep the engine's own flag in sync by using
   // its string setter for edits and its non-dirty numeric setter for defaults.
   const dirty = new WeakSet<Input>();
-  const reflected = new Set([
-    "button",
-    "checkbox",
-    "file",
-    "hidden",
-    "image",
-    "radio",
-    "reset",
-    "submit",
-  ]);
+  function action(
+    node: Input,
+    op: number,
+    name = "",
+    namespace: string | null = null,
+    remembered = false,
+  ) {
+    const mode = rules.dui_range_mode(putText(node.type));
+    return rules.dui_range_action(
+      op,
+      mode,
+      putText(name),
+      namespace !== null,
+      dirty.has(node),
+      remembered,
+    );
+  }
+  function assigned(node: Input) {
+    if (action(node, state.WRITE) === state.MARK_DIRTY) dirty.add(node);
+  }
   function write(node: Input, value: number) {
     original.value.set!.call(node, String(value));
-    dirty.add(node);
+    assigned(node);
   }
   function restore(node: Input) {
     original.valueAsNumber.set!.call(node, select(node, code.DEFAULT));
@@ -67,21 +77,22 @@ export function installRangeInput() {
           write(this, select(this, code.SANITIZE, parse(value)));
         } else {
           original.value.set!.call(this, value);
-          if (!reflected.has(this.type)) dirty.add(this);
+          assigned(this);
         }
       },
     },
     valueAsNumber: {
       ...original.valueAsNumber,
       set(this: Input, value: number) {
-        if (this.type !== "range") {
-          original.valueAsNumber.set!.call(this, value);
-          dirty.add(this);
-          return;
-        }
-        if (!Number.isFinite(value) && !Number.isNaN(value)) {
+        const next = rules.dui_input_number(rules.dui_range_mode(putText(this.type)), value);
+        if (next === state.REJECT_NUMBER) {
           const { TypeError } = errors.get(this._globalObject) ?? this._globalObject;
-          throw new TypeError("Cannot set an infinite range value.");
+          throw new TypeError("Cannot set an infinite input value.");
+        }
+        if (next === state.NATIVE) {
+          original.valueAsNumber.set!.call(this, value);
+          assigned(this);
+          return;
         }
         write(this, select(this, code.SANITIZE, value));
       },
@@ -105,24 +116,35 @@ export function installRangeInput() {
   });
 
   prototype._attributeChangeSteps = function (name, old, value, namespace) {
-    const entering = namespace === null && name === "type" && this.type === "range";
-    const previous = entering && dirty.has(this) ? this._getValue() : null;
+    const previous =
+      action(this, state.BEFORE_CHANGE, name, namespace) === state.REMEMBER
+        ? this._getValue()
+        : null;
     _attributeChangeSteps.call(this, name, old, value, namespace);
-    if (namespace !== null) return;
-    if (name === "type" && reflected.has(this.type)) dirty.delete(this);
-    if (this.type !== "range" || !["type", "value", "min", "max", "step"].includes(name)) return;
-    if (!dirty.has(this)) return restore(this);
-    const current = parse(previous ?? this._getValue());
-    original.valueAsNumber.set!.call(this, select(this, code.SANITIZE, current));
+    const next = action(this, state.AFTER_CHANGE, name, namespace, previous !== null);
+    switch (next) {
+      case state.CLEAR_DIRTY:
+        dirty.delete(this);
+        return;
+      case state.RESTORE:
+        restore(this);
+        return;
+      case state.CURRENT:
+      case state.PREVIOUS: {
+        const current = next === state.PREVIOUS ? previous : this._getValue();
+        original.valueAsNumber.set!.call(this, select(this, code.SANITIZE, parse(current)));
+        return;
+      }
+    }
   };
   prototype._formReset = function () {
     _formReset.call(this);
     dirty.delete(this);
-    if (this.type === "range") restore(this);
+    if (action(this, state.RESET) === state.RESTORE) restore(this);
   };
   prototype._cloningSteps = function (copy) {
     _cloningSteps.call(this, copy);
-    if (dirty.has(this)) dirty.add(copy);
+    if (action(this, state.CLONE) === state.MARK_DIRTY) dirty.add(copy);
   };
   prototype._isStepAligned = function (value) {
     return this.type === "range"

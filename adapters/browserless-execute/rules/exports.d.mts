@@ -139,6 +139,7 @@ export interface Rules {
     top_view: boolean,
     preceding_source: boolean,
   ): number;
+  dui_input_number(mode: number, value: number): number;
   dui_intersection_clip(): number;
   dui_intersection_init(split: number, ms: number, track: boolean): number;
   dui_intersection_measure(hidden: boolean, kind: number): number;
@@ -163,6 +164,25 @@ export interface Rules {
   dui_opacity(length: number, time: number, previous: number): number;
   dui_params(state: number, fact: number, length: number): number;
   dui_parse(length: number): number;
+  dui_range(
+    operation: number,
+    min: number,
+    max: number,
+    step: number,
+    default_value: number,
+    value: number,
+    count: number,
+  ): number;
+  dui_range_action(
+    operation: number,
+    mode: number,
+    length: number,
+    namespaced: boolean,
+    dirty: boolean,
+    remembered: boolean,
+  ): number;
+  dui_range_mode(length: number): number;
+  dui_range_parse(length: number, step: boolean): number;
   dui_reflect(operation: number, kind: number, number: number, length: number): number;
   dui_rest(count: number, settled: number, horizon: number): number;
   dui_script_mime(classic: boolean, no_module: boolean): number;

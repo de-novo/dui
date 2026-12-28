@@ -5,6 +5,7 @@
 
 mod canvas;
 mod clock;
+mod controls;
 pub mod dedicated;
 pub mod document;
 pub mod font;
@@ -15,6 +16,8 @@ pub mod messages;
 mod opacity;
 pub mod params;
 mod protocol;
+pub mod range_input;
+pub mod range_state;
 pub mod reflection;
 pub mod script;
 pub mod utf16;
