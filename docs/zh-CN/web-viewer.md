@@ -84,6 +84,10 @@
 
 对于 SVG 图像，dui 先根据候选图像的密度换算绝对长度，再按 `viewBox` 的宽高比推算缺失的边长。只有宽高比时，图像按比例适配 300×150 CSS 像素的区域。对于 `viewBox="0 0 48 32"`，dui、Chromium 和 WebKit 返回 225×150，Firefox 返回 300×200。字体大小未知时，`em` 长度保留 `loaded-dimensions-unknown` 状态。各引擎的舍入方式和 `preserveAspectRatio="none"` 处理仍有差异。
 
+[Rust 范围规则](../../adapters/browserless-execute/rules/range_input.rs)根据边界、步长和步长基准选择当前值。在 [`input.range-step`](../../fixtures/web-api/cases.json) 中，`min=0`、`max=10`、`step=2` 和 `value=3` 得到 `4`。距离相同时取较大的值。`value` 属性保留 `3`。脚本写入当前值后，后续约束更改以当前值为准，直至表单重置。
+
+在 390×844 和 1440×920 下比较 [Window 用例](../../crates/dui-render-browserless/tests/range_input.rs)和[展开的模型](../../crates/dui/tests/browserless_expand_cli/range_input.rs)。对照 `valueAsNumber`、有效性和表单条目检查 `data-dui-control-value` 和 `data-dui-control-value-source`。设置 `step=any` 时，脚本调用 `stepUp()` 和 `stepDown()` 会抛出 `InvalidStateError`。可信方向键和指针输入需要单独验证。
+
 [Rust 字体规则](../../adapters/browserless-execute/rules/font.rs)按宽度、样式和字重为每个请求的字体族选择字体，再检查样本文本。`FontFaceSet.check()` 检查加载状态，不会发起请求。`load()` 返回实际对象。[CLI 示例](../../crates/dui/tests/browserless_expand_cli/font_selection.rs)在两次请求之间修改描述符并移除一个字体。宿主读取 CSS 语法并保留 DOM 对象身份。工作线程和布局共用[描述符匹配规则](../../crates/dui-core/src/font_matching.rs)和 [Unicode 范围解析器](../../crates/dui-core/src/font_unicode.rs)。省略 oblique 角度时使用 `14deg`。工作线程按[默认大小写折叠规则](https://drafts.csswg.org/css-fonts-4/#localized-name-matching)比较字体族名称，无需正规化。`Straße` 和 `STRASSE` 匹配。
 
 对于 `u+4?, U+0041`，页面读取 `U+40-4F, U+41`，执行报告保留输入写法。设置失败时保留原值。构造失败的字体不参与匹配。后续解码失败的字体仍留在集合中，对其覆盖的文本，`check()` 返回 `false`，`load()` 被拒绝。[字体匹配过程](https://drafts.csswg.org/css-font-loading/#find-the-matching-font-faces)受字体族顺序影响。请分别比较返回的对象和顺序。各参考引擎对重复字体族、倾斜样式、含非 ASCII 字符的字体族名称和构造失败的处理存在差异。WebKit 在重复运行时的顺序也有差异。这些差异仍待解决。
