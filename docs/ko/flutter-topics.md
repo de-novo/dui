@@ -16,6 +16,7 @@
 | 공통 모델 | [입력과 공통 모델](flutter-model.md) · [값 변환과 Rust 판단 기준](flutter-conversion.md) · [변환 경로와 제품 연결 범위](flutter-migration.md) · [근거 추적 사례](flutter-traces.md) |
 | 사례 근거 | [입력별 검증 자료](flutter-fixtures.md) · [간접 일치와 반례](flutter-fixture-joins.md) · [스타일 표본과 별칭 대조](flutter-fixture-style.md) · [사례가 있는 경로 474개](flutter-fixture-cases.md) · [431개 경로의 SDK 추가 확인](flutter-fixture-followup.md) |
 | SDK 값 대조 | [표본 입력과 SDK 값](flutter-sample-values.md) · [스타일 표본별 SDK 조회](flutter-sample-index.md) · [스타일 입력 재현 대조군](flutter-sample-controls.md) · [별칭 타입과 값 결정](flutter-alias-types.md) · [타입 관계별 별칭 조회](flutter-alias-index.md) |
+| 소스 근거 | [SDK 선언별 조회](flutter-records.md) · [소스 기록의 열](flutter-record-fields.md) |
 
 ## 위젯과 선언
 
