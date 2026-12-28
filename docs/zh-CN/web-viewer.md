@@ -82,6 +82,8 @@
 
 `network.answered` 中的响应仍可能触发图像错误。Rust 读取 PNG、JPEG、GIF 和 WebP 文件头，并在有限范围内读取 SVG 根元素属性。损坏的光栅图像文件头会使 `decode()` 以 `EncodingError` 拒绝。可读取文件头无法证明像素解码成功。在[响应式图像](https://html.spec.whatwg.org/multipage/images.html#selecting-an-image-source)检查中，Chromium 有时选择了与 Firefox、WebKit 和 dui 不同的数据 URL。请分别检查 `currentSrc`、`naturalWidth` 和 `naturalHeight`。复制所选图像的字节时，模型保留测得的 CSS 尺寸。以 2 倍密度选择 37×23 的图像时，dui、Chromium 和 WebKit 报告了 18×11，Firefox 报告了 19×12。
 
+对于 SVG 图像，dui 先根据候选图像的密度换算绝对长度，再按 `viewBox` 的宽高比推算缺失的边长。只有宽高比时，图像按比例适配 300×150 CSS 像素的区域。对于 `viewBox="0 0 48 32"`，dui、Chromium 和 WebKit 返回 225×150，Firefox 返回 300×200。字体大小未知时，`em` 长度保留 `loaded-dimensions-unknown` 状态。各引擎的舍入方式和 `preserveAspectRatio="none"` 处理仍有差异。
+
 页面可以通过所选构建中的同源 JavaScript 文件启动[专用工作线程](https://html.spec.whatwg.org/multipage/workers.html#dedicated-workers-and-the-worker-interface)。经典脚本可以调用 `importScripts`。模块脚本使用独立的模块映射。每个工作线程都有自己的全局对象，没有文档。宿主在同一受限任务内使用固定时钟、带种子的随机数和虚拟任务队列来执行应用，无需实时请求、浏览器或额外进程。[Rust 生命周期规则](../../adapters/browserless-execute/rules/dedicated.rs)将每次任务的工作线程数限制在 32 个以内，暂存提前到达的消息，并区分 `close()` 和 `terminate()`。[消息规则](../../adapters/browserless-execute/rules/messages.rs)决定转换和传输检查。绑定层保留运行中的 VM、DOM 对象、回调和缓冲区。
 
 在执行报告的 `network.workers` 中查看每个脚本的 URL、状态和消息投递次数。已就绪但未回复的脚本不能提供响应证据。脚本和导入文件的哈希标识实际加载的本地字节。文件缺失会报告加载错误。未提供的来源保持未解析状态。此处无法使用嵌套工作线程、`SharedWorker`、从对象 URL 加载工作线程或不受限的网络访问。[CLI 回归测试](../../crates/dui/tests/browserless_expand_cli/dedicated_workers.rs)仅更改一个导入文件，并检查模型中的新值。请独立比较[工作线程测试](platform-inventory.md#web-api)。

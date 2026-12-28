@@ -259,3 +259,42 @@ image.src="/large.webp";
     let (tree, report) = execute(directory.path(), 390, 844);
     loaded(directory.path(), &tree, &report, "/large.webp", 37, 23);
 }
+
+#[test]
+fn svg_axis_and_view_box_survive_density_correction_and_materialization() {
+    let directory = project("image.srcset = '/aspect.svg 2x';");
+    fs::write(
+        directory.path().join("project/dist/aspect.svg"),
+        br#"<svg xmlns="http://www.w3.org/2000/svg" width="200" viewBox="0 0 100 50"/>"#,
+    )
+    .expect("sized SVG");
+    for (width, height) in [(390, 844), (1440, 920)] {
+        let (tree, report) = execute(directory.path(), width, height);
+        loaded(directory.path(), &tree, &report, "/aspect.svg", 100, 50);
+    }
+}
+
+#[test]
+fn ratio_only_svg_uses_a_css_viewport_and_zero_is_a_measured_side() {
+    for (attributes, width, height) in [
+        ("viewBox='0 0 48 32'", 225, 150),
+        ("width='0' height='80'", 0, 40),
+        ("height='60'", 300, 30),
+    ] {
+        let directory = project("image.srcset = '/viewport.svg 2x';");
+        fs::write(
+            directory.path().join("project/dist/viewport.svg"),
+            format!("<svg xmlns='http://www.w3.org/2000/svg' {attributes}/>"),
+        )
+        .expect("SVG");
+        let (tree, report) = execute(directory.path(), 390, 844);
+        loaded(
+            directory.path(),
+            &tree,
+            &report,
+            "/viewport.svg",
+            width,
+            height,
+        );
+    }
+}

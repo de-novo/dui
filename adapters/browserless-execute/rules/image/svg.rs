@@ -1,5 +1,7 @@
 //! Bounded SVG header evidence from the first element only.
 
+use super::common::svg as sizing;
+
 const LIMIT: usize = 65_536;
 
 // ECMAScript whitespace includes the BOM and excludes NEXT LINE.
@@ -28,7 +30,7 @@ fn after_doctype(text: &str) -> Option<&str> {
     None
 }
 
-fn root(mut text: &str) -> Option<&str> {
+fn root(mut text: &str) -> Option<(&str, &str)> {
     loop {
         text = text.trim_start_matches(space);
         if let Some(rest) = text.strip_prefix("<?") {
@@ -54,7 +56,7 @@ fn root(mut text: &str) -> Option<&str> {
             return None;
         }
     }
-    Some(&name[end..])
+    Some((tag, &name[end..]))
 }
 
 fn attribute(text: &str) -> Option<(&str, &str, &str)> {
@@ -130,11 +132,28 @@ fn view_box(value: &str) -> Option<(f64, f64)> {
     (width > 0.0 && height > 0.0).then_some((width, height))
 }
 
-/// Use a pair of positive absolute lengths, then the root viewBox.
-/// A complete quoted attribute counts even if the header ends before '>'.
-pub fn dimensions(bytes: &[u8]) -> Option<(f64, f64)> {
+/// A percentage or auto has no intrinsic length. Leave relative lengths
+/// unresolved when their environment is not available.
+fn axis(raw: Option<&str>, density: f64) -> Option<Option<f64>> {
+    let Some(raw) = raw.map(str::trim) else {
+        return Some(None);
+    };
+    if raw.eq_ignore_ascii_case("auto")
+        || raw
+            .strip_suffix('%')
+            .is_some_and(|n| n.parse::<f64>().is_ok_and(|v| v.is_finite() && v >= 0.))
+    {
+        return Some(None);
+    }
+    let length = sizing::absolute_length_px(raw)? / density;
+    length.is_finite().then_some(Some(length))
+}
+
+/// Read the first SVG element. Density corrects its natural lengths before
+/// resolving a missing side. The default containing rectangle stays in CSS px.
+pub fn dimensions(bytes: &[u8], density: f64) -> Option<(f64, f64)> {
     let text = String::from_utf8_lossy(&bytes[..bytes.len().min(LIMIT)]);
-    let mut rest = root(&text)?;
+    let (tag, mut rest) = root(&text)?;
     let (mut width, mut height, mut bounds) = (None, None, None);
     let mut svg_namespace = false;
     while let Some((name, value, tail)) = attribute(rest) {
@@ -142,23 +161,42 @@ pub fn dimensions(bytes: &[u8]) -> Option<(f64, f64)> {
             "width" => width = Some(value),
             "height" => height = Some(value),
             "viewBox" => bounds = Some(value),
-            "xmlns" => svg_namespace = value == "http://www.w3.org/2000/svg",
+            "xmlns" if tag == "svg" => svg_namespace = value == "http://www.w3.org/2000/svg",
+            _ if name
+                .strip_prefix("xmlns:")
+                .is_some_and(|p| Some(p) == tag.strip_suffix(":svg")) =>
+            {
+                svg_namespace = value == "http://www.w3.org/2000/svg";
+            }
             _ => {}
         }
         rest = tail;
     }
-    // Without a viewBox a missing axis uses the default object size.
-    // Author styles inside the image are not root dimension attributes.
-    // An unresolved value or a truncated opening tag proves no default.
     let end = rest.trim_start_matches(space);
-    if svg_namespace && bounds.is_none() && (end.starts_with('>') || end.starts_with("/>")) {
-        let side = |value: Option<&str>, default| value.map_or(Some(default), length);
-        return side(width, 300.).zip(side(height, 150.));
+    if svg_namespace && (end.starts_with('>') || end.starts_with("/>")) {
+        let w = axis(width, density)?;
+        let h = axis(height, density)?;
+        let ratio = match bounds {
+            Some(v) if w.is_none() || h.is_none() => {
+                let (x, y) = view_box(v)?;
+                Some(x / y)
+            }
+            _ => None,
+        };
+        let (w, h) = if let (None, None, Some(r)) = (w, h, ratio) {
+            sizing::fit_default(r)?
+        } else {
+            sizing::intrinsic_size(w, h, ratio)?
+        };
+        return Some((w.round(), h.round()));
     }
+    // Header fragments can provide an explicit pair but cannot establish
+    // the default viewport of a complete image.
     width
         .and_then(length)
         .zip(height.and_then(length))
         .or_else(|| bounds.and_then(view_box))
+        .map(|(w, h)| (w / density, h / density))
 }
 
 #[cfg(test)]
@@ -166,7 +204,7 @@ mod tests {
     use super::*;
 
     fn size(text: &str) -> Option<(f64, f64)> {
-        dimensions(text.as_bytes())
+        dimensions(text.as_bytes(), 1.)
     }
 
     #[test]
@@ -253,7 +291,7 @@ mod tests {
     fn only_missing_attributes_use_the_default_object_size() {
         for (attributes, expected) in [
             ("", Some((300., 150.))),
-            (" width='50%'", None),
+            (" width='50%'", Some((300., 150.))),
             (" style='width:50%'", Some((300., 150.))),
             (" width='34'", Some((34., 150.))),
             (" height='16px'", Some((300., 16.))),
@@ -280,13 +318,39 @@ mod tests {
     }
 
     #[test]
+    fn rendered_svg_uses_the_ratio_without_scaling_the_default_viewport() {
+        for (attr, density, expected) in [
+            ("width='200' viewBox='0 0 100 50'", 1., Some((200., 100.))),
+            ("width='200' viewBox='0 0 100 50'", 2., Some((100., 50.))),
+            ("height='1in' viewBox='0 0 2 1'", 2., Some((96., 48.))),
+            (
+                "width='192' height='100%' viewBox='0 0 100 50'",
+                1.,
+                Some((192., 96.)),
+            ),
+            ("viewBox='0 0 48 32'", 2., Some((225., 150.))),
+            (
+                "width='100%' height='100%' viewBox='0 0 20 20'",
+                1.,
+                Some((150., 150.)),
+            ),
+            ("width='80'", 2., Some((40., 150.))),
+            ("width='0' height='20'", 1., Some((0., 20.))),
+            ("width='1em' height='2em'", 1., None),
+        ] {
+            let xml = format!("<svg xmlns='http://www.w3.org/2000/svg' {attr}/>");
+            assert_eq!(dimensions(xml.as_bytes(), density), expected, "{attr}");
+        }
+    }
+
+    #[test]
     fn byte_limit() {
         let tag = "<svg title='é' width='1' height='2'";
         let text = " ".repeat(LIMIT - tag.len()) + tag;
         assert_eq!(size(&text), Some((1.0, 2.0)));
         assert_eq!(size(&format!(" {text}/>")), None);
         assert_eq!(
-            dimensions(b"<svg title='\xff' width='1' height='2'>"),
+            dimensions(b"<svg title='\xff' width='1' height='2'>", 1.),
             Some((1.0, 2.0))
         );
     }

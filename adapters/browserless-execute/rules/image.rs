@@ -59,16 +59,11 @@ pub extern "C" fn dui_image_header(local: bool, density: f64) -> u32 {
     utf16::read(|units| {
         BYTES.with_borrow(|bytes| {
             let media = String::from_utf16_lossy(units);
-            match headers::inspect(bytes, &media, local) {
+            match headers::inspect(bytes, &media, local, density) {
                 Err(()) => result(REJECTED, [0.; 3]),
-                Ok(Some(s)) if density > 0. => result(
-                    DIMENSIONS,
-                    [
-                        (s.width / density).floor(),
-                        (s.height / density).floor(),
-                        f64::from(s.orientation),
-                    ],
-                ),
+                Ok(Some(s)) if density > 0. => {
+                    result(DIMENSIONS, [s.width, s.height, f64::from(s.orientation)])
+                }
                 Ok(_) => result(UNKNOWN, [0.; 3]),
             }
         })

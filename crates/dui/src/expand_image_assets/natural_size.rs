@@ -55,13 +55,7 @@ fn svg_size(bytes: &[u8]) -> Option<(f64, f64)> {
     }
     let side = |name| root.attribute(name).and_then(svg_absolute_length_px);
     let ratio = root.attribute("viewBox").and_then(svg_viewbox_ratio);
-    match (side("width"), side("height"), ratio) {
-        (Some(width), Some(height), _) => Some((width, height)),
-        (Some(width), None, Some(ratio)) => Some((width, width / ratio)),
-        (None, Some(height), Some(ratio)) => Some((height * ratio, height)),
-        (None, None, Some(_)) => None,
-        (width, height, None) => Some((width.unwrap_or(300.0), height.unwrap_or(150.0))),
-    }
+    dui_core::image_header::svg::intrinsic_size(side("width"), side("height"), ratio)
 }
 
 /// Puts the size of an SVG image on its element.

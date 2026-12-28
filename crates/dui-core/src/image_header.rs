@@ -2,6 +2,8 @@
 
 #[path = "image_header/raster.rs"]
 pub mod raster;
+#[path = "image_header/svg.rs"]
+pub mod svg;
 
 /// The natural size of a raster image as it is shown, and the Exif orientation that led to it.
 #[derive(Clone, Copy, Debug, PartialEq)]

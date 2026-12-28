@@ -71,30 +71,7 @@ pub(super) struct CssImageEvidence {
     pub(super) ratio: Option<f64>,
 }
 
-// SVG Tiny 1.2/CSS lengths used as intrinsic dimensions. Percentages are not
-// intrinsic lengths, so they deliberately yield no evidence (SVG 2 §8.3 and
-// CSS Images 3 §5.2).
-pub(super) fn svg_absolute_length_px(raw: &str) -> Option<f64> {
-    let raw = raw.trim();
-    let split = raw
-        .find(|c: char| c.is_ascii_alphabetic() || c == '%')
-        .unwrap_or(raw.len());
-    let (number, unit) = raw.split_at(split);
-    let value = number.trim().parse::<f64>().ok()?;
-    if !value.is_finite() || value < 0.0 {
-        return None;
-    }
-    Some(match unit.trim().to_ascii_lowercase().as_str() {
-        "" | "px" => value,
-        "pt" => value * 96.0 / 72.0,
-        "pc" => value * 16.0,
-        "in" => value * 96.0,
-        "cm" => value * 96.0 / 2.54,
-        "mm" => value * 96.0 / 25.4,
-        "q" => value * 96.0 / 101.6,
-        _ => return None,
-    })
-}
+pub(super) use dui_core::image_header::svg::absolute_length_px as svg_absolute_length_px;
 
 pub(super) fn svg_viewbox_ratio(raw: &str) -> Option<f64> {
     let parts = raw

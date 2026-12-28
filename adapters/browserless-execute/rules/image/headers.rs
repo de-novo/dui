@@ -10,6 +10,13 @@ pub(super) struct Dimensions {
 }
 
 impl Dimensions {
+    fn at_density(self, density: f64) -> Self {
+        Self {
+            width: (self.width / density).floor(),
+            height: (self.height / density).floor(),
+            ..self
+        }
+    }
     fn raster((width, height): (u32, u32)) -> Self {
         Self {
             width: f64::from(width),
@@ -21,21 +28,29 @@ impl Dimensions {
 
 /// Detect a raster by its encoded signature, including mislabeled responses.
 /// A valid header supplies size evidence, not proof of pixel decoding.
-pub(super) fn inspect(bytes: &[u8], media: &str, local: bool) -> Result<Option<Dimensions>, ()> {
+pub(super) fn inspect(
+    bytes: &[u8],
+    media: &str,
+    local: bool,
+    density: f64,
+) -> Result<Option<Dimensions>, ()> {
     if bytes.is_empty() {
         return Err(());
     }
     if let Some(s) = common::natural_size(bytes) {
-        return Ok(Some(Dimensions {
-            width: f64::from(s.width),
-            height: f64::from(s.height),
-            orientation: s.orientation,
-        }));
+        return Ok(Some(
+            Dimensions {
+                width: f64::from(s.width),
+                height: f64::from(s.height),
+                orientation: s.orientation,
+            }
+            .at_density(density),
+        ));
     }
     if let Some(size) =
         common::raster::gif_dimensions(bytes).or_else(|| common::raster::webp_dimensions(bytes))
     {
-        return Ok(Some(Dimensions::raster(size)));
+        return Ok(Some(Dimensions::raster(size).at_density(density)));
     }
 
     // These formats can be recognized but have no dimension reader here.
@@ -72,11 +87,13 @@ pub(super) fn inspect(bytes: &[u8], media: &str, local: bool) -> Result<Option<D
     if local && !essence.is_empty() && !image_type {
         return Err(());
     }
-    Ok(svg::dimensions(bytes).map(|(width, height)| Dimensions {
-        width,
-        height,
-        orientation: 1,
-    }))
+    Ok(
+        svg::dimensions(bytes, density).map(|(width, height)| Dimensions {
+            width,
+            height,
+            orientation: 1,
+        }),
+    )
 }
 
 #[cfg(test)]
@@ -112,11 +129,11 @@ mod tests {
     fn dimensions_and_orientation_only_use_pre_image_exif() {
         for media in ["image/png", "", "application/octet-stream"] {
             assert_eq!(
-                inspect(&png(1, false), media, true).expect("recognized PNG"),
+                inspect(&png(1, false), media, true, 1.).expect("recognized PNG"),
                 Some(Dimensions::raster((30, 20)))
             );
             assert_eq!(
-                inspect(&png(6, false), media, true).expect("recognized PNG"),
+                inspect(&png(6, false), media, true, 1.).expect("recognized PNG"),
                 Some(Dimensions {
                     width: 20.,
                     height: 30.,
@@ -124,11 +141,11 @@ mod tests {
                 })
             );
             assert_eq!(
-                inspect(&png(6, true), media, true).expect("recognized PNG"),
+                inspect(&png(6, true), media, true, 1.).expect("recognized PNG"),
                 Some(Dimensions::raster((30, 20)))
             );
             assert_eq!(
-                inspect(&png(9, false), media, true).expect("recognized PNG"),
+                inspect(&png(9, false), media, true, 1.).expect("recognized PNG"),
                 Some(Dimensions::raster((30, 20)))
             );
         }
@@ -145,11 +162,11 @@ mod tests {
             "text/plain",
         ] {
             assert_eq!(
-                inspect(&png(1, false), media, true),
+                inspect(&png(1, false), media, true, 1.),
                 Ok(Some(Dimensions::raster((30, 20))))
             );
             assert_eq!(
-                inspect(b"GIF89a\x1e\0\x14\0", media, true),
+                inspect(b"GIF89a\x1e\0\x14\0", media, true, 1.),
                 Ok(Some(Dimensions::raster((30, 20))))
             );
         }
@@ -169,7 +186,7 @@ mod tests {
             (b"<!doctype html>", "image/png"),
         ] {
             for local in [false, true] {
-                assert_eq!(inspect(bytes, media, local), Err(()), "{media}");
+                assert_eq!(inspect(bytes, media, local, 1.), Err(()), "{media}");
             }
         }
     }
@@ -177,10 +194,10 @@ mod tests {
     #[test]
     fn unmeasured_formats_and_local_non_images_are_distinct() {
         for bytes in [b"BM".as_slice(), b"....ftyp", b"\0\0\x01\0", b"\0\0\x02\0"] {
-            assert_eq!(inspect(bytes, "text/plain", true), Ok(None));
+            assert_eq!(inspect(bytes, "text/plain", true, 1.), Ok(None));
         }
-        assert_eq!(inspect(b"not an image", "text/plain", true), Err(()));
-        assert_eq!(inspect(b"?", "image/avif", true), Ok(None));
-        assert_eq!(inspect(b"?", "", false), Ok(None));
+        assert_eq!(inspect(b"not an image", "text/plain", true, 1.), Err(()));
+        assert_eq!(inspect(b"?", "image/avif", true, 1.), Ok(None));
+        assert_eq!(inspect(b"?", "", false, 1.), Ok(None));
     }
 }

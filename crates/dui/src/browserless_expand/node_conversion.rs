@@ -275,8 +275,10 @@ fn insert_image_props(props: &mut Map<String, Value>, image: &Value, base_url: &
             // Only an image that is not stored upright states it.
             ("orientation", "intrinsicOrientation"),
         ] {
+            // A measured zero is distinct from an unavailable dimension.
             if let Some(value) = image.get(source).and_then(Value::as_f64)
-                && value > 0.0
+                && (value > 0.0
+                    || (source != "orientation" && value == 0. && text("reason") == Some("loaded")))
             {
                 props.insert(prop.into(), literal(Value::Number(whole_or_float(value))));
             }
