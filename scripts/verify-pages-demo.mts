@@ -510,6 +510,8 @@ async function evaluate<T>(page: ChromiumPage, expression: string): Promise<T> {
 }
 
 async function navigate(page: ChromiumPage, url: string, width: number, height: number) {
+  // Hidden targets can receive input while animation frames stay suspended.
+  await page.call("Emulation.setFocusEmulationEnabled", { enabled: true });
   await page.call("Emulation.setDeviceMetricsOverride", {
     width,
     height,
@@ -662,8 +664,6 @@ async function verifyDemo(port: number, width: number, height: number, siteCards
       }, {once:true});
     `,
     });
-    // A hidden headless target can receive input while GPUI waits for its next frame.
-    await page.call("Emulation.setFocusEmulationEnabled", { enabled: true });
     await navigate(page, "http://127.0.0.1:" + port + "/demo/", width, height);
     async function waitFor(check: (s: State) => boolean, timeout = 60000, label = "") {
       const end = Date.now() + timeout;
