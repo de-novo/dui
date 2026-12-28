@@ -2,6 +2,8 @@
 
 # Flutter 위젯 찾기
 
+[생성자별 시나리오와 SDK 직접 호출](flutter-widget-runs.md)
+
 [입력별 비교와 수신 필드 추적](flutter-widget-roles.md)
 
 [위젯 찾기](flutter-widget-lookup.md) · [집계와 예시](flutter-widget-counts.md) · [전달 입력](flutter-widget-paths.md) · [이름 예외](flutter-widget-exceptions.md) · [비교](flutter-widget-comparisons.md)

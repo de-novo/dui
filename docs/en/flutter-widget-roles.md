@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-widget-roles.md) | [한국어](../ko/f
 
 # Flutter widget inputs and comparison map
 
+[Constructor-specific scenarios and direct SDK calls](flutter-widget-runs.md)
+
 [Input map](flutter-widget-roles.md) · [State and events](flutter-widget-state.md) · [Style and layout](flutter-widget-paint.md) · [Content and context](flutter-widget-context.md) · [Owners](flutter-widget-lookup.md)
 
 [dui `4030b7f3f`](https://github.com/de-novo/dui/tree/4030b7f3fc09b2b67aa53529f0a394f6e8d767af) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`

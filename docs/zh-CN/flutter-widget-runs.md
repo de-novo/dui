@@ -1,0 +1,62 @@
+[English](../en/flutter-widget-runs.md) | 简体中文 | [한국어](../ko/flutter-widget-runs.md)
+
+# Flutter 按构造函数划分的组件场景
+
+[原有用例](flutter-scenario-index.md) · [位置与对照](flutter-widget-roles.md) · [所属类型](flutter-widget-lookup.md) · [证据](flutter-evidence.md)
+
+[dui `8e27b005d`](https://github.com/de-novo/dui/tree/8e27b005d28a239c000e6ca681d19f0e11a5ed3b) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`
+
+`WC` 加[原始 ID](flutter-records.md)的五位数字标识本附录中的公开调用。从场景按对应 ID 查找构造函数及实际参数位置。同一类的不同构造函数共用问题并分别测试。与原有 `849` 个用例分开管理。
+
+## 附录范围
+
+| 分组 | 类型 | `WC` | 输入 | `T` | `E` | `U` | 代码块 | `testWidgets` | 传入 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [`cupertino`](flutter-widget-cupertino-runs.md) | 58 | 81 | 904 | 3489 | 323 | 92 | 1426 | 3383 | 636 |
+| `cupertino` · 辅助类型 | 1 | 1 | 6 | 23 | 4 | 2 | 18 | 23 | 6 |
+
+`T`、`E`、`U` 为测试文件、API 示例或 SDK 库中已解析的直接构造表达式数。`Blocks` 统计不同的外层 `testWidgets` 和 `test` 注册。`testWidgets` 统计该注册类型内部的表达式。`Supplied` 统计三类来源中至少一处直接传入的不同参数位置数。一个注册可以包含多个调用或组。
+
+| `TEU` | `100` | `010` | `001` | `110` | `101` | `011` | `111` | `000` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| cupertino · `WC` | 9 | 1 | 6 | 30 | 16 | 0 | 19 | 1 |
+| cupertino · `input` | 265 | 13 | 111 | 109 | 83 | 11 | 50 | 268 |
+
+`TEU` 的三位按顺序表示是否存在。`010` 仅见于示例，`011` 在示例与库中均有。包含辅助类型，每个构造函数或位置只计入八组之一。`000` 表示直接证据空缺。辅助函数、间接工厂路径、构造函数引用、父类转发与外部应用仍可能使用该 API。
+
+## 每个用例的对照条件
+
+1. 固定应用版本、SDK、目标、宿主、字体、资源、时间、种子、区域、方向与像素比。先用逻辑尺寸 `390×844`，适用时再试 `1440×920`。触发动作前保留初始快照。
+2. 采用必填列表与[参数默认值](flutter-input-paths.md)。逐位置按[输入映射](flutter-widget-roles.md)测试一个合法替代值。区分省略、允许的空值及显式取值。逐项满足其他要求后检查局部条件的通过与拒绝对照。记录断言模式。类型错误、构造拒绝与平台不可用的停止阶段不同。
+3. 固定输入并实施所属类型的变化。保存请求、接受值、首个变化帧、稳定结果与同键重建。换新键重复。对照前后的语义角色、名称、值、边界、动作及顺序。非交互对象检查最近使用者，缺失则记录。
+4. 每次变化前恢复基准。由浅色切换至深色。对比文字倍率 `1.0` 与 `2.0`，再以两个参考字号测试非线性配置。另查书写方向。核查前景与背景、对比度、换行、命中区域及裁剪。无依赖时核实稳定性。无法观测的项目保留 `unverified`。
+5. 以独立[官方宿主证据](flutter-host.md)对照准确声明与事件轨迹。分别跟踪[模型转换](flutter-conversion.md)、共享 `dui-layout` 几何及 GPUI 绘制。将来源、部件、顺序、单位、模型缺口及绘制限制写入[对照记录](flutter-evidence.md)。重载后重复并比较全新启动。无证据的原生表面不计成功。
+
+| 准备 | 重复条件 |
+| --- | --- |
+| <a id="setup-control"></a> `control` | 绑定父级值与记录器。分别接受和保留请求前的值，再通过实际条件禁用。 |
+| <a id="setup-input"></a> `input` | 另设焦点目标。分开尝试指针、键盘和语义激活，包括取消。 |
+| <a id="setup-overlay"></a> `overlay` | 提供导航器、浮层与已标识锚点。分别跟踪插入、焦点、遮挡、关闭及返回。 |
+| <a id="setup-edit"></a> `edit` | 使用合成文档、焦点、选择及动作记录器。区分框架编辑与系统服务。 |
+| <a id="setup-clock"></a> `clock` | 控制每个动画或时钟。固定起点、中点和终点取样，再反向一次。不要等待无限动画稳定。 |
+| <a id="setup-route"></a> `route` | 使用已知的初始栈和结果记录器。记录成功与取消的过渡，另查恢复。 |
+| <a id="setup-box"></a> `box` | 设置有界父级和已测量子项。比较严格与宽松约束，再试窄空间。先读布局后检查绘制。 |
+| <a id="setup-scroll"></a> `scroll` | 使用有限视口、稳定键并记录偏移。区分用户拖动、程序移动、越界与静止。 |
+| <a id="setup-scope"></a> `scope` | 放置监听子项与未监听的同级项。将祖先替换为相等值、不同值后再移除。 |
+| <a id="setup-view"></a> `view` | 固定视图、安全区域及设备指标。一次只改一个指标，记录根与后代值。 |
+| <a id="setup-desktop"></a> `desktop` | 保留桌面目标。仅在对应宿主核查桌面专用表面。手机资格评估排除该项。 |
+
+## 解读两份证据文件
+
+在[源文件](../evidence/flutter/3.50.4/sources.tsv)查找位置。[记录方法](flutter-record-fields.md)固定文件、位置及散列。对照快照中 `998` 份 SDK 测试源码、`581` 份 API 示例源码与 `714` 个库单元中解析出的 AST 调用。只计直接构造目标。按解析后的形参标识匹配每个传入表达式，再与既有引用位置独立核对。仅读取源码，未运行应用或测试。这里所有用例均为 `unverified`。
+
+| 文件与列 | 解释 |
+| --- | --- |
+| `calls` · `case`, `id`, `path`, `class`, `group` | 连接[调用表](../evidence/flutter/3.50.4/widget-forms.tsv)。`group` 指原有 `C` 或 `W` 用例。`inputs`、`required` 和 `conditions` 表示参数总数、必填名与局部构造条件。 |
+| `test`, `example`, `sdk`, `widgetCalls` | 构造行计调用位置，参数行计实际传入。`widgetCalls` 限于最近一层已确认的 `testWidgets` 注册。 |
+| `shapes`, `registrations`, `externalArgs`, `allArgs` | 分别为传入位置组合数、外围测试注册数、测试或示例传入的位置数及任一来源传入的位置数。集合比较不含取值。 |
+| `testAt`, `exampleAt`, `sdkAt`, `testGiven`, `exampleGiven`, `sdkGiven` | 每类来源的一个调用位置和按书写顺序排列的形参序号。优先 `testWidgets`、`test`、断言与准备名称、较多直接传入及较早位置。短横线表示缺失或空列表。 |
+| `context`, `block`, `blockWords` | `file` 表示在已识别注册之外。`blockWords` 给出此词法块内部分已解析 `flutter_test` 操作首次出现的位置，包括嵌套代码。附近的点击或断言不能单独证明目标或执行。 |
+| `inputs` · `input`, `name`, `check`, `omission`, `literalNull` | 用 `input` 连接[对照表](flutter-widget-roles.md)。测试缺失前检查省略和空值许可。 |
+| `omitted`, `omittedAt`, `nulls`, `nullAt`, `expressions` | 记录省略和显式空字面量的次数及各一个位置。`expressions` 统计传入表达式的外层语法形式。变量或调用仍可能得到空值。没有调用时省略与传入均为 0。 |
+| `testValue`, `exampleValue`, `sdkValue` | 对应 `At` 列所选传入调用中的参数起点。命名参数从标签开始。每个参数可选用与构造行不同的示例。 |

@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-widget-lookup.md) | [한국어](../ko/
 
 # Find a Flutter widget
 
+[Constructor-specific scenarios and direct SDK calls](flutter-widget-runs.md)
+
 [Compare one input and trace its receiving fields](flutter-widget-roles.md)
 
 [Widget lookup](flutter-widget-lookup.md) · [Counts and examples](flutter-widget-counts.md) · [Forwarded inputs](flutter-widget-paths.md) · [Name exceptions](flutter-widget-exceptions.md) · [Comparisons](flutter-widget-comparisons.md)
