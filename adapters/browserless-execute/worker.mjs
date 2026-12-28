@@ -33,7 +33,7 @@ import { installConnections } from './network/connections.mjs';
 import { installStorageReads, seedStorage } from './storage/web-storage.mjs';
 import { installIndexedDb } from './storage/indexed-db.mjs';
 import { installExternalResources } from './images/svg-image-resources.mjs';
-import { installEventHandlerAttributes } from './dom/event-handler-attributes.mjs';
+import { installEventHandlerAttributes } from './dom/event-handler-attributes.mts';
 import { installDialogClose, mappedDialogActivation } from './dom/dialog.mjs';
 import { installBlobStreams } from './dom/blob-streams.mjs';
 import { installClipboard, installEditingCommandProbe, installSecureContext } from './dom/clipboard.mjs';

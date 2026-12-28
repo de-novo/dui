@@ -15,10 +15,6 @@ declare module "jsdom/lib/generated/idl/EventTarget.js" {
   };
   export default binding;
 }
-declare module "jsdom/lib/generated/idl/Event.js" {
-  const binding: { install(global: object, names: string[]): void };
-  export default binding;
-}
 declare module "jsdom/lib/generated/idl/MessageEvent.js" {
   const binding: { install(global: object, names: string[]): void };
   export default binding;

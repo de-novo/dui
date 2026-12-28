@@ -14,7 +14,6 @@ import abortSignal from "jsdom/lib/generated/idl/AbortSignal.js";
 import blob from "jsdom/lib/generated/idl/Blob.js";
 // @ts-expect-error As above.
 import file from "jsdom/lib/generated/idl/File.js";
-// @ts-expect-error As above.
 import formData from "jsdom/lib/generated/idl/FormData.js";
 // @ts-expect-error jsdom does not ship declarations for its internal registries.
 import utils from "jsdom/lib/generated/idl/utils.js";

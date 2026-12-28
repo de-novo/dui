@@ -5,6 +5,8 @@
 
 use super::protocol::protocol;
 
+#[path = "document/handlers.rs"]
+pub mod handlers;
 #[path = "document/mount.rs"]
 pub mod mount;
 #[path = "document/mutations.rs"]
@@ -16,6 +18,7 @@ pub mod routing;
 
 protocol! {
     ABSENT = 0, ELEMENT = 1, TEXT = 2, DOCUMENT = 3, FRAGMENT = 4, OTHER = 5,
+    HANDLER_IGNORE = 0, HANDLER_COMPILE = 1, HANDLER_CLEAR = 2,
     MARKUP = 1, SHELL_CHILD = 2, DESCEND = 4,
     EMPTY = 1, SCRIPT_ONLY = 2,
     MAPPED = 1, ARCHIVED_CLASSIC = 2, CAPTURE_BODY = 4,
