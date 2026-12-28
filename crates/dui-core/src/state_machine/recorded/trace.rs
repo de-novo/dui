@@ -1,7 +1,7 @@
 //! Checked boundaries of one execution. An action that was not dispatched
 //! does not produce a visit. Its reason remains in the original replay.
 use crate::action_replay::{
-    ActionKind, ChoiceState, MAX_OPTIONS, ReplayEvidence, ReplayStep, label,
+    ActionKind, ChoiceState, MAX_OPTIONS, ReplayEvidence, ReplayStep, Stroke, label,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -16,6 +16,8 @@ pub struct Action {
     pub target_id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub option_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stroke: Option<Stroke>,
 }
 
 impl From<&ReplayStep> for Action {
@@ -24,6 +26,7 @@ impl From<&ReplayStep> for Action {
             kind: step.kind,
             target_id: step.target_id.clone(),
             option_id: step.option_id.clone(),
+            stroke: step.stroke.clone(),
         }
     }
 }
@@ -45,6 +48,8 @@ pub struct Control {
     pub focused: bool,
     pub disabled: bool,
     pub read_only: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub form_member: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub selection: Option<ChoiceState>,
 }
@@ -237,6 +242,7 @@ impl Trace {
                 step.kind == action.kind
                     && step.target_id == action.target_id
                     && step.option_id == action.option_id
+                    && step.stroke == action.stroke
             })
     }
 }

@@ -91,7 +91,7 @@ jq '.replays[] | [.id, .forkedAt, .trace.replay.steps[-1].targetId, .trace.pages
 `--explore`는 버전 1 그래프를 `--out`에 쓴다. 각 경로는 재생 기록이 있으면 검증한 내용을 `trace.replay`에 보관한다. `trace.pages`는 초기 관찰에서 시작해 실제로 실행한 동작마다 관찰을 하나씩 추가한다. 구성 ID는 재생 경로와 방문 번호의 쌍이다. 단계와 페이지 참조는 해당 기록을 기준으로 한다. 마크업이 같아도 방문을 합치지 않는다. 소스 슬롯과 각 분기 경로는 원본 모델을 가리키는 포인터와 함께 후보로 남는다. 각 구성의 `regions`에는 관찰한 컨트롤 상태와 포커스가 함께 기록된다. 예를 들어 활성화된 텍스트 필드는 편집 가능하거나 읽기 전용일 수 있다. 기록된 컨트롤 중 포커스가 있는 항목이 없으면 포커스 경로는 미상으로 남는다. DOM 중첩에서 앱의 가드, 효과, 계층이나 병렬성을 추론하지 않는다.
 
 - 탐색은 고유한 ID가 있는 기본 컨트롤을 문서 순서로 최대 128개 기록한다. 버튼, textarea를 포함한 텍스트 입력, 체크박스, 라디오 버튼, 선택 목록을 검사한다. hidden 또는 inert 하위 트리는 건너뛴다. 미지원, 중복 ID 또는 한도 초과 컨트롤은 누락 개수에 포함한다. CSS 가시성, 섀도 트리, 하위 프레임은 미검증이다.
-- 버튼 실행과 항목 선택, 텍스트 필드 포커스 또는 편집, 다른 컨트롤 포커스 순서로 시도한다. 각 그룹 안에서는 문서 순서를 따른다. 자동 편집에는 합성 문자열 `sample`을 사용한다. 그래프는 입력 참조를 기록한다. 각 형제 경로는 새 워커에서 시작하며 앞선 모든 관찰값을 재현해야 한다. 두 번째 실행도 일치해야 한다.
+- 버튼 실행과 항목 선택, 텍스트 필드 포커스 또는 편집, 다른 컨트롤 포커스 순서로 시도한다. 각 그룹 안에서는 문서 순서를 따른다. 자동 편집에는 합성 문자열 `sample`을 사용한다. 그래프는 입력 참조를 기록한다. 각 형제 경로는 새 워커에서 시작하며 앞선 모든 관찰값을 재현해야 한다. 두 번째 실행도 일치해야 한다. 마지막 그룹에서는 포커스가 있는 폼 컨트롤에 [키보드 동작](#keyboard-replay)을 시도한다.
 - `--explore-depth`는 기본 4단계, 최대 16단계를 추가한다. `--explore-runs`는 초기 계획을 포함해 기본 12회, 최대 64회다. 경로당 총 16단계, 앞선 경로를 포함해 전체 시도에 계획된 256단계, 30초, 보관하는 직렬화 기록 8 MiB로 제한한다. 워커의 시간과 메모리 제한도 계속 적용된다. CLI 요약에 경과 시간과 워커 측정값을 별도로 표시한다.
 - `gaps`는 막힌 단계와 이후 실행하지 않은 단계를 기록한다. `unvisited`는 정책이나 제한으로 건너뛴 선택지, `unresolved`는 응답 대기와 누락 컨트롤, `failed`는 실패한 시도와 재현 불일치를 나열한다. 탐색 시간이 다 되면 도중에 중단된 시도는 `failed`, 대기 중인 선택지는 `unvisited`로 기록한다. 사유는 모두 `time-limit`이다. 보고서에 원본 요청 URL이나 응답 본문을 넣지 않는다. `httpStatus`는 관찰한 경우에만 기록한다. 원장 참조는 각 실행에 한정된다.
 - 보고서를 교체하기 전에 모델, 아카이브 스냅샷, 선택한 입력과 모든 경로에서 읽은 파일을 검사한다. 소스 모델이 바뀌면 다시 매핑한다. 같은 아카이브와 빌드의 변경 추적은 §10에서 설명한다. 뷰어 반영은 [#1931](https://github.com/de-novo/dui/issues/1931)에서 추적한다.
@@ -111,7 +111,7 @@ CLI는 빌드를 다시 실행하고 모델과 입력의 해시, 선택한 경�
 
 ## 8. 재현 사례와 근거
 
-[사례 파일](../../fixtures/state-replay/cases.json)은 [예제](../../fixtures/state-replay/inputs.json)에서 동작 인덱스를 선택한다. [Rust 매트릭스](../../rules/support-matrix.v1.json)의 `replayCases`에 `web.catalog.<id>.<width>x<height>`와 픽스처 해시, 참조 리비전, [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration.rs)를 기록한다. `npm run support:matrix -- --check`와 §6의 테스트를 실행한다. 14개 사례를 390×844 및 1440×920에서 검사해 예상 결과 28개를 확인한다. 이 결과만으로 웹 지원을 인증할 수 없다.
+[사례 파일](../../fixtures/state-replay/cases.json)은 [예제](../../fixtures/state-replay/inputs.json)에서 동작 인덱스를 선택한다. [Rust 매트릭스](../../rules/support-matrix.v1.json)의 `replayCases`에 `web.catalog.<id>.<width>x<height>`와 픽스처 해시, 참조 리비전, [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration.rs)를 기록한다. `npm run support:matrix -- --check`와 §6의 테스트를 실행한다. 15개 사례를 390×844 및 1440×920에서 검사해 예상 결과 30개를 확인한다. 이 결과만으로 웹 지원을 인증할 수 없다.
 
 | ID | 세션 | 예상 결과 |
 | --- | --- | --- |
@@ -129,6 +129,7 @@ CLI는 빌드를 다시 실행하고 모델과 입력의 해시, 선택한 경�
 | `live` | guest | `r1` → `Guest` |
 | `refresh` | guest | `r1` → `Details` → `Blue` |
 | `choices` | guest | `accept express plus green` |
+| `keyboard` | guest | `invalid shortcut go cancelled send` |
 
 [빌드된 스타일시트](../../fixtures/state-replay/catalog.built.css)는 비대칭 모서리, 상속된 텍스트, 잘림과 비활성 컨트롤을 다룬다. `caret-animation: manual`은 `unmodeledStyle`에 남는다. [스타일 매트릭스](support-matrix.md)는 스타일 근거를 따로 집계한다. 루트 글꼴 크기, 버튼 텍스트 측정, 신뢰된 입력, 전체 상호작용 범위와 다른 플랫폼은 미검증 상태다.
 
@@ -205,3 +206,30 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 체크박스와 라디오 버튼에는 `click`을 사용한다. `select`는 단일 또는 다중 선택 목록에서 항목 하나를 선택한다. `deselect`는 다중 선택 목록에서만 항목 하나를 해제한다. 목록의 `targetId`와 항목의 `optionId`를 지정한다. 워커는 두 대상을 다시 찾아 소속 관계와 상위 요소의 비활성 여부를 확인한다. 변경 시 `input`과 `change`가 차례로 발생한다. 페이지 전체에서 항목을 최대 128개 기록한다. ID가 없거나 중복된 항목, 숨김·비활성 트리(hidden 또는 inert) 안의 항목, 한도를 넘은 항목은 `omitted`에 집계한다. disabled 상태인 항목은 근거에 남긴다. CSS 적중 판정과 신뢰된 입력은 별도로 검사한다.
 
 [CLI 회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration/choices.rs)는 두 크기에서 자동 탐색, 경로 복원과 [예상 이벤트 순서](../../fixtures/state-replay/choices-expected.json)를 확인한다. Linux에서 빌드된 클라이언트를 독립적으로 비교하려면 `cargo test --locked -p dui --bin dui chromium::replay_reference::native_choices -- --ignored --nocapture`를 실행한다. 이 비교 테스트를 명시적으로 실행할 때만 Chromium을 연다.
+
+<a id="keyboard-replay"></a>
+
+## 12. 키보드와 제출 버튼
+
+§6에 이어 [키보드 예제](../../fixtures/state-replay/keyboard.ts)를 빌드하고 [12개 명령](../../fixtures/state-replay/keyboard.json)을 실행한다.
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/keyboard.html "$app/index.html"
+cp fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/keyboard.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/keyboard.json \
+  --explore --explore-runs 1 --out "$run/keyboard-graph.json"
+jq '.replays[0].trace.replay.steps[1].keyboard, .replays[0].trace.replay.steps[11].keyboard' "$run/keyboard-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/keyboard.json \
+  --replay "$run/keyboard-graph.json" --replay-id r0 --out "$run/keyboard-model.json"
+```
+
+빈 필수 입력란에서 Enter를 누르면 `invalid`가 발생한다. `Ctrl+k`는 앱의 단축키를 실행한다. 샘플 값을 넣고 Tab을 누르면 비활성 컨트롤을 건너뛴다. Shift+Tab으로 입력란에 돌아와 Enter를 누르면 `go`로 제출한다. 앱은 `cancel`에서 Space 기본 동작을 취소한다. `send`에서는 Space의 `keyup` 뒤에 버튼이 작동한다. 최종 문구는 `invalid shortcut go cancelled send`다.
+
+탐색기는 포커스가 있는 폼 컨트롤에서 Tab과 Shift+Tab을 제시하고 가능한 경우 활성화를 시도한다. 단축키는 계획에 명시한다. 키는 합성 입력이다. 신뢰된 입력, 문자 조합, 문서 밖으로의 이동, 이미지 제출은 미검증 상태다. 샘플 편집에는 `input`을 사용한다. [증거 필드](source-model.md#action-replay)를 참고한다.
+
+[CLI 회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration/keyboard.rs)는 두 크기에서 [이벤트 순서](../../fixtures/state-replay/keyboard-expected.json), 포커스, 가능한 동작과 복원한 폼을 확인한다. 독립 브라우저 검사는 `cargo test --locked -p dui --bin dui chromium::replay_reference::native_keyboard -- --ignored --nocapture`로 실행한다.

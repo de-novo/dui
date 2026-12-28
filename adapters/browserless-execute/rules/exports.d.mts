@@ -206,6 +206,22 @@ export interface Rules {
     text_control: boolean,
     read_only: boolean,
   ): number;
+  dui_replay_implicit(
+    has_button: boolean,
+    image: boolean,
+    disabled: boolean,
+    fields: number,
+  ): number;
+  dui_replay_key_code(): number;
+  dui_replay_key_control(): number;
+  dui_replay_key_default(
+    phase: number,
+    code: number,
+    cancelled: boolean,
+    focused: boolean,
+    control: number,
+  ): number;
+  dui_replay_keyboard_target(focused: boolean): number;
   dui_replay_select(
     request: number,
     select: boolean,
@@ -217,6 +233,9 @@ export interface Rules {
     selected: boolean,
   ): number;
   dui_replay_stops(action: number): number;
+  dui_replay_tab_add(index: number, group: number, checked: boolean): void;
+  dui_replay_tab_begin(): void;
+  dui_replay_tab_target(position: number, reverse: boolean): number;
   dui_replay_text_control(): number;
   dui_request_member(index: number): number;
   dui_rest(count: number, settled: number, horizon: number): number;

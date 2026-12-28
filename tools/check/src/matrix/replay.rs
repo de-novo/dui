@@ -23,6 +23,10 @@ pub(super) fn catalog() -> Result<Value> {
         "choices.ts",
         "choices.json",
         "choices-expected.json",
+        "keyboard.html",
+        "keyboard.ts",
+        "keyboard.json",
+        "keyboard-expected.json",
         "inputs.json",
         "cases.json",
     ] {
@@ -41,7 +45,7 @@ pub(super) fn catalog() -> Result<Value> {
     if !fs::read_to_string(TEST)?.contains("fn replay_cases_match_the_matrix_at_both_sizes()") {
         return Err("missing replay regression".into());
     }
-    let examples = ["choices"]
+    let examples = ["choices", "keyboard"]
         .into_iter()
         .map(|name| -> Result<_> {
             let plan: Value = serde_json::from_slice(&fs::read(format!("{FIXTURE}/{name}.json"))?)?;
@@ -134,6 +138,22 @@ fn rows(manifest: &Value, actions: &[Value], examples: &[Example]) -> Result<Vec
                     "{kind} {target} {}",
                     action["optionId"].as_str().ok_or("missing option ID")?
                 ),
+                "key" => {
+                    let stroke = &action["stroke"];
+                    let mut label = format!("key {target} ");
+                    for (flag, prefix) in [
+                        ("ctrl", "Ctrl+"),
+                        ("alt", "Alt+"),
+                        ("shift", "Shift+"),
+                        ("meta", "Meta+"),
+                    ] {
+                        if stroke[flag] == true {
+                            label.push_str(prefix);
+                        }
+                    }
+                    label.push_str(stroke["key"].as_str().ok_or("missing key")?);
+                    label
+                }
                 _ => format!("{kind} {target}"),
             });
         }
