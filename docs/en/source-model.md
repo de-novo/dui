@@ -193,6 +193,8 @@ A relative emitted `.js` specifier selects a same-stem authored `.ts`, then `.ts
 
 ## 2. Document
 
+A saved v1 screen can name the route where it settled in `endsAt`. The route begins with `/`. The Rust reader also checks that it differs from the screen’s own normalized route. In a style declaration, `when.highlight` targets selected text (`selection`) or the text of an empty field (`placeholder`). An external image reference in a single paint or a fill layer accepts `https://`, `http://` and `data:image/`. Storing a reference never authorizes a network request.
+
 ```mermaid
 flowchart LR
   F[files] -.-> L((locations))

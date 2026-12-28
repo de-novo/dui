@@ -1732,6 +1732,9 @@
         "routeTemplate": {
           "$ref": "#/$defs/route"
         },
+        "endsAt": {
+          "$ref": "#/$defs/route"
+        },
         "component": {
           "$ref": "#/$defs/id"
         },
@@ -6161,7 +6164,8 @@
         "equals": true,
         "highlight": {
           "enum": [
-            "selection"
+            "selection",
+            "placeholder"
           ]
         }
       }
@@ -9907,7 +9911,7 @@
                     },
                     "url": {
                       "type": "string",
-                      "pattern": "^https?://"
+                      "pattern": "^(?:https?://|data:image/)"
                     }
                   }
                 }
@@ -10501,7 +10505,7 @@
                               },
                               "url": {
                                 "type": "string",
-                                "pattern": "^https?://"
+                                "pattern": "^(?:https?://|data:image/)"
                               }
                             }
                           }

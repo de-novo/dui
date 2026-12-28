@@ -240,6 +240,8 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 ## 2. 文档
 
+保存的 v1 屏幕可以在 `endsAt` 中记录执行结束时的路由。路由以 `/` 开头。Rust 读取器还会检查规范化后的路由是否与屏幕自身的路由不同。样式声明中的 `when.highlight` 指向选中的文字（`selection`）或空输入框的占位文字（`placeholder`）。单个绘制项和填充图层的外部图像引用均接受 `https://`、`http://` 和 `data:image/`。保存引用并不授权发起网络请求。
+
 v1 可选字段 `builtCssCascade.keyframes[].unconditionalEndTranslation` 记录编译后无条件定义中唯一显式 `to` 或 `100%` 端点的完整变换。`x` 和 `y` 均为有限的 `px` 长度。旧模型等缺少该字段时，端点仍未证实。提取器仅接受单个平移，且只允许写入 transform 和 opacity。条件定义、重复端点或不完整定义均省略此字段。 可选字段 `executionTimeState.quietMs` 表示截至该次捕获的已证实静默时长（毫秒），不能证明更早读取时的动画阶段。
 
 v1 可选字段 `builtCssCascade.keyframes[].unconditionalStartTranslation` 记录具有已证实终点的单个显式 `from` 或 `0%` 位移，单位为 `px` 或 `rem`。仅当延迟为零且初始缓动连续时，虚拟文档时间零点的实时相交读取才能使用它。它不提供不透明度或之后的几何信息。
