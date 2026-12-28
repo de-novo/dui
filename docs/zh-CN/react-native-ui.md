@@ -23,6 +23,7 @@
 [官方示例界面与视觉检查目标](react-native-catalog.md)
 [已存文本与图像参考检查](react-native-reference.md)
 [首个应用界面、开关与验收检查](react-native-screen.md)
+[模型转换、已有示例及边界](react-native-model.md)
 
 <a id="layers"></a>
 
