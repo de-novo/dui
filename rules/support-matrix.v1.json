@@ -84437,7 +84437,7 @@
   "replayCases": {
     "command": "cargo test --locked -p dui --test browserless_expand_cli exploration::",
     "fixture": "fixtures/state-replay",
-    "fixtureSha256": "05efb7165f9dee2cdfe094277b3799635cc6290d0b8316d8948d815cc6e82a4b",
+    "fixtureSha256": "40740c21abb6e9209195b1d5ec66accd61052e8bb3926e27cb524ac21594343d",
     "platform": "web",
     "rows": [
       {
@@ -84809,6 +84809,36 @@
         "session": "guest",
         "status": "unverified",
         "test": "crates/dui/tests/browserless_expand_cli/exploration/live.rs",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "click submit"
+        ],
+        "caseId": "web.catalog.refresh.390x844",
+        "expectedText": "Details",
+        "server": true,
+        "session": "guest",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/live/refresh.rs",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "click submit"
+        ],
+        "caseId": "web.catalog.refresh.1440x920",
+        "expectedText": "Details",
+        "server": true,
+        "session": "guest",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/live/refresh.rs",
         "viewport": [
           1440,
           920

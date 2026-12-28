@@ -150,7 +150,7 @@ pub(in crate::cli::expand) fn run(
         .include(run.dependencies, run.served.inputs)
         .map_err(|s| failure(3, s))?;
     if trace != record.trace
-        || record.artifacts_sha256 != consumed
+        || record.artifacts_sha256 != consumed.digest
         || report::environment(request, &clock) != environment
     {
         return Err(failure(3, MISMATCH));
