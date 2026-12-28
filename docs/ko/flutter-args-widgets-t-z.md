@@ -467,7 +467,7 @@ Flutter 3.50.4. 묶음의 첫 선언에서 연결한 파일 기준으로 행과 
 | `WidgetStatePropertyAll.==` | `M L1097C3` | `P other Object` | — |
 | [`WidgetStatesConstraint.isSatisfiedBy`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/widget_state.dart#L28) | `Ma L28C3` | `P states Set<WidgetState>` | — |
 | `WidgetStatesConstraint.&` | `M L48C3` | `P other WidgetStatesConstraint` | — |
-| `WidgetStatesConstraint.|` | `M L51C3` | `P other WidgetStatesConstraint` | — |
+| <code>WidgetStatesConstraint.&#124;</code> | `M L51C3` | `P other WidgetStatesConstraint` | — |
 | `WidgetStatesConstraint.~` | `M L54C3` | — | — |
 | [`WidgetStatesController.new`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/widget_state.dart#L1141) | `C L1141C3` | `p value Set<WidgetState>?` | — |
 | `WidgetStatesController.update` | `M L1144C3` | `P state WidgetState` · `P add bool` | — |

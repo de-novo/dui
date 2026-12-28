@@ -35,6 +35,7 @@
 | `trackpad` | 8 | 8 | 16 | 18 | 8 |
 | `unknown` | — | 18 | 36 | 18 | 18 |
 | `unknown` | 8 | 8 | 16 | 18 | 8 |
+
 | 手势 | 待查条件 |
 | --- | --- |
 | [点按](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/gestures/tap.dart#L343) | 按下可在接受时或 100 ms 时触发。跟踪按下后拒绝。[主指针移动](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/gestures/recognizer.dart#L723)超出容差才拒绝，接受前后分别检查。空值关闭对应距离测试。 |

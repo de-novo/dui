@@ -69,6 +69,7 @@ These are 22 fields and 1 setter. Each row links the declaration and the compari
 | H10 | [`widgets.MediaQueryData.systemGestureInsets`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/media_query.dart#L578) | `EdgeInsets` | `environment`, `geometry`, `appearance` |
 | H11 | [`widgets.MediaQueryData.displayCornerRadii`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/media_query.dart#L850) | `BorderRadius?` | `environment`, `appearance` |
 | H12 | [`widgets.SemanticsDebugger.labelStyle`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/semantics_debugger.dart#L38) | `TextStyle` | `semantics`, `appearance` |
+
 | ID | Input and change | Expected comparison |
 | --- | --- | --- |
 | H01 | [Mask](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L1589) absent, blur, clear to null | Read back style and sigma with float precision, then compare mask edges apart from image filtering. <a id="case-h01"></a> |
@@ -77,6 +78,7 @@ These are 22 fields and 1 setter. Each row links the declaration and the compari
 | H04 | [Four foreground roles](https://github.com/de-novo/dui/blob/e3d68e46b60524d0e8c4a924b296f3079bc37d5f/rules/controls/flutter.v1.json#L69), light, dark and explicit scheme overriding one field per trial | Trace the selected consumer and final paint. Existing control tokens can supply defaults. Verify custom values and disabled-state resolution separately. <a id="case-h04"></a> |
 | H05 | [Back gesture](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/predictive_back_page_transitions_builder.dart#L95) versus programmatic pop with a distinctive fallback color | Check fallback background on fade forwards and [fullscreen zoom](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/predictive_back_page_transitions_builder.dart#L171), then compare gesture in progress. Keep Android gesture delivery unconfirmed. <a id="case-h05"></a> |
 | H06 | [Scaffold](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/scaffold.dart#L3217) with bottom view padding 24, bottom view inset 0 then 300, resizing on and off | With resizing expect `minInsets.bottom` and `minViewPadding.bottom` pairs (0,24) then (300,0). Without it expect (0,24) both times. Check actual floating action placement. <a id="case-h06"></a> |
+
 | ID | Input and change | Expected comparison |
 | --- | --- | --- |
 | H07 | [Floating cursor](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/editable.dart#L2456), move past each edge with default LTRB (4,4,4,5), then 0 | Check clamping against the smaller of text and box extents, subtract preferred line height at bottom. Compare editing behavior separately. <a id="case-h07"></a> |

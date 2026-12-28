@@ -65,6 +65,7 @@ All cases are proposed. Start each with clean pointer, key, focus and animation 
 | I38 | Switch focus during a key press and resume. | Compare initial synchronization, synthesized release and native state. <a id="case-i38"></a> |
 | I39 | Send synthesized events before and after queued data. | Observe immediate versus buffered dispatch and raw pairing. <a id="case-i39"></a> |
 | I40 | Register conflicting single, set and character activators. | Vary extra keys, repeats, lock and null trigger order. <a id="case-i40"></a> |
+
 | ID | Input and change | Expected comparison |
 | --- | --- | --- |
 | I41 | Press Enter on a button and in an editor. | Compare activation, text stop, native response and actual text insertion. <a id="case-i41"></a> |

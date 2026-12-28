@@ -17,12 +17,14 @@
 | [`assets/destinations.json`](https://github.com/flutter/samples/blob/a5bccd247163b1017d2eb9320cf3b94a95ccfb5e/compass_app/app/assets/destinations.json) | 81,231 | 137 × 7 | `f09ffb50df91bd0ba3fcb04b536a4e89739ee6794b1e700ffa926f3720b77fbe` |
 | [`assets/logo.svg`](https://github.com/flutter/samples/blob/a5bccd247163b1017d2eb9320cf3b94a95ccfb5e/compass_app/app/assets/logo.svg) | 10,174 | 179 × 41 · `viewBox` | `b295a2b0ffe5c84915b7fdd91314f65f30a0b172884020eeb94a5f508b3364cf` |
 | [`assets/user.jpg`](https://github.com/flutter/samples/blob/a5bccd247163b1017d2eb9320cf3b94a95ccfb5e/compass_app/app/assets/user.jpg) | 41,922 | 400 × 400 · JPEG | `580f72e5217cfdde749b197a84004a32779a8c447f081dee8e6f71a2d41a2f65` |
+
 | 집합 | 행 | 키 | 서로 다른 `ref` | 서로 다른 `name` | 서로 다른 `imageUrl` | URL 누락 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `activities` | 2723 | 10 | 2578 | 2584 | 2721 | 0 |
 | `destinations` | 137 | 7 | 137 | 136 | 137 | 0 |
 
 각 집합에서 관측한 키 구성은 한 가지다. 목적지 참조 137개가 모두 활동 데이터에 있고 범위 밖의 참조는 없다. 목적지마다 활동 행 18–20개가 있다. 목적지마다 태그가 3개다. 411개는 출현 횟수다. 원문 문자열과 0부터 시작하는 입력 위치를 기준으로 세고 대소문자를 보존한다. 관측한 최솟값·최댓값으로 스키마 규칙을 추론하지 않는다.
+
 | 필드 | 관측 입력과 해석 |
 | --- | --- |
 | `ref` · `name` · `imageUrl` | 두 파일에서 문자열이다. 목적지 두 곳이 표시 이름을 공유한다. 활동 참조 94개가 중복되며 최대 8번씩 등장한다. |

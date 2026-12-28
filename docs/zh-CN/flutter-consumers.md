@@ -35,6 +35,7 @@
 | G | 11,537 | 657 | 断言，含内部函数。 |
 | D | 52,031 | 688 | 含签名和默认参数的其他声明上下文。 |
 | N | 0 | 21,168 | 无匹配入向引用。核查字段传递、继承分派和外部使用。 |
+
 21,142 个标识只有一组引用，4,703 个有两组，650 个有三组，一个有四组。最后一项需将 [`Color` 参数](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L132)与取值器分开。重复生成数据能显著增加次数。[`Offset` 的两个参数](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/geometry.dart#L118)各有 29,524 个位置引用。
 
 ## 原判定
@@ -47,6 +48,7 @@
 | `unclassified` | 20698 | 12526 | 1100 | 0 | 196 | 9 | 6867 | 164207 |
 | `value` | 12694 | 2264 | 0 | 0 | 22 | 28 | 10380 | 20123 |
 | Σ | 47664 | 18153 | 4980 | 2018 | 657 | 688 | 21168 | 437382 |
+
 | 原因 | 声明 | B | S | T | G | D | N | 引用 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `constructor-field-initializer` | 7763 | 98 | 3880 | 0 | 421 | 0 | 3364 | 43442 |

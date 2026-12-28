@@ -20,6 +20,7 @@
 | E08 | `CupertinoDynamicColor` · `2 × 2 × 2` | 서로 다른 표지 여덟 개, 전부 같은 값, 시스템 배경과 라벨 순으로 쓴다. 선택한 변형과 값이 반복돼도 의존성이 있는지 확인한다. <a id="case-e08"></a> |
 | E09 | `MaterialBasedCupertinoThemeData` · `CupertinoBasedMaterialThemeData` | 중첩 순서를 바꾸고 어두운 환경에서 밝기를 생략한다. 상속 범위, 시드, 주색, 대비색과 선택 핸들을 비교한다. <a id="case-e09"></a> |
 | E10 | `Switch.adaptive` · `CupertinoSwitch.applyTheme` | Android와 iOS에서 요청값과 색을 고정한다. 적응을 교체하고 테마 적용과 명시한 활성 트랙을 따로 바꾼다. 크기와 그리기를 분리해 기록한다. <a id="case-e10"></a> |
+
 | ID | 입력과 변경 | 비교 기준 |
 | --- | --- | --- |
 | E11 | `ThemeExtension` · `Adaptation` | 같은 키의 두 항목을 순서를 바꿔 공급한다. 보간 중 공통, 누락과 신규 키의 조회와 적용을 비교한다. 사용자 정의 결과는 관측까지 미확인이다. <a id="case-e11"></a> |

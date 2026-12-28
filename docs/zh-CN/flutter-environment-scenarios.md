@@ -20,6 +20,7 @@
 | E08 | `CupertinoDynamicColor` · `2 × 2 × 2` | 依次采用八个不同标记、全部相同值、系统背景和标签。即使所选值重复，也检查选中变体及依赖。 <a id="case-e08"></a> |
 | E09 | `MaterialBasedCupertinoThemeData` · `CupertinoBasedMaterialThemeData` | 交换嵌套顺序，在深色媒体中省略亮度。比较继承范围、种子、主色、对比色及选择手柄。 <a id="case-e09"></a> |
 | E10 | `Switch.adaptive` · `CupertinoSwitch.applyTheme` | 在 Android 和 iOS 固定请求值和颜色。替换适配后分别改变主题启用及显式激活轨道。分开记录尺寸与绘制。 <a id="case-e10"></a> |
+
 | ID | 输入与变化 | 对照标准 |
 | --- | --- | --- |
 | E11 | `ThemeExtension` · `Adaptation` | 以相反顺序提供同键项。比较插值时共用、缺失及新增键的查找与应用。自定义结果在观测前未知。 <a id="case-e11"></a> |

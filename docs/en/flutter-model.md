@@ -16,6 +16,7 @@ Use [declaration identity](flutter-declarations.md), [candidate gaps](flutter-st
 | No supported concrete GPUI example | 5 | Test the strut, caret and handle cases below first. |
 | Mixed examples | 38 | Take the exact value form and state through layout and drawing. |
 | Only supported concrete examples | 157 | Check omitted value, alternate state and producer linkage. Coverage of other values remains unknown. |
+
 | Property | Definition | Paths | Negative cells | First check |
 | --- | --- | --- | --- | --- |
 | `lineStrutFontWeight` | `widgets.Text.strutStyle` | 9 | 4 | Vary strut weight alone under a fixed font |
@@ -84,6 +85,7 @@ Look up the property in the [matrix](support-matrix.md) for all spellings. Here 
 | `lineStrutFontWeight` | `G-` | 1 | 9 | 0/4 | 0/0/1 |
 | `selectionHandleColor` | `-I` | 1 | 3 | 0/5 | — |
 | `selectionHandles` | `-I` | 1 | 1 | 0/5 | — |
+
 ### Mixed examples
 
 | Property | `G I` | Definitions | Paths | GPUI | Flutter |
@@ -126,6 +128,7 @@ Look up the property in the [matrix](support-matrix.md) for all spellings. Here 
 | `tickMarks` | `--` | 2 | 2 | 2/2 | — |
 | `wheelCurvature` | `--` | 4 | 4 | 3/1 | 1/2/0 |
 | `wheelOffAxis` | `--` | 4 | 4 | 2/1 | 1/1/0 |
+
 ### Recorded examples supported
 
 | Property | `G I` | Definitions | Paths | GPUI | Flutter |

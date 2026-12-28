@@ -27,6 +27,7 @@
 | WL08 | 对 `DataTable` 先设相同再设不同的高度上下限。在 `PaginatedDataTable` 重复。 | 上下限不等时[旧高度](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/data_table.dart#L624)为空。保留两个限制、实际行高和换行。 <a id="case-wl08"></a> |
 | WL09 | 设 `AppBarTheme.toolbarHeight` 为 `64`，省略栏自身高度，底部高度为 `24`。 | [使用高度](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/app_bar.dart#L237)在安全区影响前预期为 `88`。显式栏高度 `48` 时为 `72`。保留存储与使用尺寸。 <a id="case-wl09"></a> |
 | WL10 | 使用普通 `Tab` 及文字与图标并存的另一页签，指示器粗细为 `2`。 | [页签默认值](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/tabs.dart#L30)为 `46` 和 `72`。[栏](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/tabs.dart#L1508)首选 `74`。移除第二项后为 `48`。在更大倍率下检查实际标签边界。 <a id="case-wl10"></a> |
+
 | ID | 输入与变化 | 对照标准 |
 | --- | --- | --- |
 | WL11 | 为 `CupertinoNavigationBar` 设置 `20` 的底部高度。对照普通与大标题变体。 | [基准](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/cupertino/constants.dart#L29)为 `44`，[增量](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/cupertino/nav_bar.dart#L50)为 `52`。[首选高度](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/cupertino/nav_bar.dart#L645)为 `64` 与 `116`。另查内边距。 <a id="case-wl11"></a> |

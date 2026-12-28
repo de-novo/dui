@@ -16,6 +16,7 @@ Flutter 3.50.4에서 포커스 노드, 연결, 위젯, 상위 범위, 포커스 
 | `widgets.FocusHighlightStrategy` | `automatic`, `alwaysTouch`, `alwaysTraditional` |
 | `widgets.TraversalDirection` | `up`, `right`, `down`, `left` |
 | `widgets.TraversalEdgeBehavior` | `closedLoop`, `leaveFlutterView`, `parentScope`, `stop` |
+
 | 출처 | 검증할 예측 |
 | --- | --- |
 | [`Focus`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/focus_scope.dart#L567) | 외부 제공 노드도 위젯 설정을 받을 수 있다. 외부 노드 전용 생성자, [갱신](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/focus_scope.dart#L655), [부모 변경](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/focus_manager.dart#L273), [분리](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/focus_manager.dart#L223), [내부 해제](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/focus_scope.dart#L610)를 대조한다. 키가 있는 하위 트리를 옮길 때 정체성을 보존한다. |

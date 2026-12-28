@@ -69,6 +69,7 @@
 | H10 | [`widgets.MediaQueryData.systemGestureInsets`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/media_query.dart#L578) | `EdgeInsets` | `environment`, `geometry`, `appearance` |
 | H11 | [`widgets.MediaQueryData.displayCornerRadii`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/media_query.dart#L850) | `BorderRadius?` | `environment`, `appearance` |
 | H12 | [`widgets.SemanticsDebugger.labelStyle`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/semantics_debugger.dart#L38) | `TextStyle` | `semantics`, `appearance` |
+
 | ID | 输入与变化 | 对照标准 |
 | --- | --- | --- |
 | H01 | [遮罩](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L1589)省略、模糊、置空 | 考虑浮点精度回读样式及标准差，与图像滤镜分开比较遮罩边缘。 <a id="case-h01"></a> |
@@ -77,6 +78,7 @@
 | H04 | [四个前景角色](https://github.com/de-novo/dui/blob/e3d68e46b60524d0e8c4a924b296f3079bc37d5f/rules/controls/flutter.v1.json#L69)，浅色、深色与每次只覆盖一个字段的显式配色 | 跟踪消费处及最终绘制。已有控件令牌可提供默认值。分别核实自定义值和禁用态解析。 <a id="case-h04"></a> |
 | H05 | [返回手势](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/predictive_back_page_transitions_builder.dart#L95)与代码返回，使用易区分的回退颜色 | 检查前进淡入及[全屏缩放](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/predictive_back_page_transitions_builder.dart#L171)回退背景，再对照手势进行中。Android 手势传递未确认。 <a id="case-h05"></a> |
 | H06 | [Scaffold](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/scaffold.dart#L3217)底部视图内边距 24，底部遮挡 0 转 300，开启与关闭调整 | 开启时 `minInsets.bottom` 和 `minViewPadding.bottom` 从 (0,24) 变为 (300,0)。关闭时均为 (0,24)。检查悬浮按钮实际位置。 <a id="case-h06"></a> |
+
 | ID | 输入与变化 | 对照标准 |
 | --- | --- | --- |
 | H07 | [浮动光标](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/editable.dart#L2456)用默认 LTRB (4,4,4,5) 与 0 越过各边缘 | 按文本与框较小的范围限制，底部减去首选行高。另行比较编辑行为。 <a id="case-h07"></a> |

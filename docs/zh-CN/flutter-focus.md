@@ -16,6 +16,7 @@ Flutter 3.50.4 中区分焦点节点、附着、组件、所属范围、获焦�
 | `widgets.FocusHighlightStrategy` | `automatic`, `alwaysTouch`, `alwaysTraditional` |
 | `widgets.TraversalDirection` | `up`, `right`, `down`, `left` |
 | `widgets.TraversalEdgeBehavior` | `closedLoop`, `leaveFlutterView`, `parentScope`, `stop` |
+
 | 来源 | 待查预测 |
 | --- | --- |
 | [`Focus`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/focus_scope.dart#L567) | 外部提供的节点仍可能收到组件设置。比较专用外部节点构造函数、[更新](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/focus_scope.dart#L655)、[换父](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/focus_manager.dart#L273)、[分离](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/focus_manager.dart#L223)与[内部释放](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/focus_scope.dart#L610)。移动有键子树时保留标识。 |
