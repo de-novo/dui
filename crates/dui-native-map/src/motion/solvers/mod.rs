@@ -3,6 +3,7 @@
 use super::{F, Read, gap, number, numbers, numeric, text};
 use serde::Deserialize;
 mod clocks;
+mod flip;
 mod path;
 mod rows;
 mod sample;
@@ -47,6 +48,7 @@ fn frame(offset: f64, value: f64) -> F {
 pub enum Solver {
     Sample(sample::Action),
     Zoom,
+    Flip,
     Frequency,
     Settle,
     Spring,
@@ -78,6 +80,7 @@ impl Solver {
         match self {
             Self::Sample(action) => action.run(v, sin_cos, f64::exp, f64::ln),
             Self::Zoom => zoom::run(v, sin_cos),
+            Self::Flip => flip::run(v, sin_cos),
             Self::Frequency => clocks::frequency(v).map(number),
             Self::Settle => clocks::settle(v),
             Self::Spring => clocks::spring(v),

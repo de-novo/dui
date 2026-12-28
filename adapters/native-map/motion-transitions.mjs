@@ -2,8 +2,7 @@
 // The result is a list of effects `{ phase, tracks?, geometry?, timing }`; one of a node that the
 // platform adds has that node as `part`.
 import { coverEffect } from "./motion-covers.mjs";
-import { flipEffects } from "./motion-flips.mjs";
-import { throughContainer, toContainerEdge } from "./motion-container.mjs";
+import { throughContainer, toContainerEdge, flipEffects } from "./motion-geometry.mts";
 import { glassEffects } from "./motion-glass.mjs";
 import { glyphEffects } from "./motion-glyphs.mjs";
 import { pointOf, veilEffect } from "./motion-solvers.mts";

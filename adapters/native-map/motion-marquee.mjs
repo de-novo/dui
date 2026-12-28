@@ -1,7 +1,7 @@
 // Content too long for its box that runs past it, followed by a copy of itself. The target is
 // the node around the content, inside the box that cuts it: `repeatedCopies` draws its children
 // once more, and both move together. The widths decide how far and how long it runs.
-import { extentOf } from "./motion-container.mjs";
+import { extentOf } from "./motion-geometry.mts";
 import { argumentsOf, isRecord, numberOf } from "./motion-table.mts";
 import { transform } from "./motion-tracks.mjs";
 

@@ -5,7 +5,7 @@
 // - `change`: values of `inputs`, or the `box` (`position`, `size` or `both`), move by
 //   `spec` when the application changes them; the box may take a `path`;
 // - `animate`: `input` runs through `values` (`from`, `by`, `to`) or the keyframes of `spec`; one
-//   that takes over from an animation under way has what is `shown` then (motion-takeover.mjs), and
+//   that takes over from an animation under way has what is `shown` then (motion-geometry.mts), and
 //   one of a layer may be `removedAfter` some seconds;
 // - `phases`: `input` goes through `phases` with one of `animations` on the way to each, without end or
 //   `once` (motion-phases.mjs);
@@ -70,7 +70,7 @@ import { changeTiming, timingOf } from "./motion-timing.mjs";
 import { navigationMotion, backdropMotion, windowMoveMotion } from "./motion-navigation.mjs";
 import { windowTransitionMotion, popupTransitionMotion, sceneMotion } from "./motion-window-transitions.mjs";
 import { symbolMotion } from "./motion-symbols.mjs";
-import { takenOver } from "./motion-takeover.mjs";
+import { takenOver } from "./motion-geometry.mts";
 import { changedProperties, partTrack, tracksOf } from "./motion-tracks.mjs";
 import { rotateTracks, scaleTracks, transitionEffects } from "./motion-transitions.mjs";
 
