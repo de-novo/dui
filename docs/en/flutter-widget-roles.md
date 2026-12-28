@@ -10,6 +10,48 @@ English | [简体中文](../zh-CN/flutter-widget-roles.md) | [한국어](../ko/f
 
 Start with the constructor, including the named variant. Choose one argument, find an example under `check`, then follow the receiver to the SDK and the current model. Every [public concrete widget](flutter-widget-counts.md) has a lookup. The [framework-created scope](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/selectable_region.dart#L1965) needs a separate path.
 
+<a id="lookup"></a>
+
+## Look up a real input in one step
+
+At [dui `5c0f16d45`](https://github.com/de-novo/dui/tree/5c0f16d450b5668a46a3187ec2321cdb0edb21a3), find the exact constructor in [`entries`](../evidence/flutter/3.50.4/ui/entries.tsv), then the argument by `owner` and `name` in the indicated table. Retain the `input` ID. Start with the [app sequence](flutter-replay-order.md) when there is no argument yet. These are source joins and proposed comparisons. They carry no support verdict.
+
+| File | Inputs | Required | Defaults | Enum | Guards | No supply | Join | Property | Nested |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [`cupertino`](../evidence/flutter/3.50.4/ui/cupertino.tsv) | 904 | 112 | 283 | 72 | 125 | 268 | 330 | 272 | 13 |
+| [`material`](../evidence/flutter/3.50.4/ui/material.tsv) | 3657 | 316 | 607 | 265 | 434 | 1035 | 1808 | 1468 | 262 |
+| [`widgets`](../evidence/flutter/3.50.4/ui/widgets.tsv) | 2907 | 463 | 838 | 363 | 386 | 738 | 901 | 643 | 50 |
+| [`companions`](../evidence/flutter/3.50.4/ui/companions.tsv) | 58 | 10 | 18 | 7 | 5 | 9 | 27 | 22 | 2 |
+
+Record 7,526 positions once across 696 constructors. The [framework scope](flutter-widget-runs.md) is the extra entry with 0 positions. Inputs of companion types, including the abstract delegate, are in their own file. Of 901 required positions 114 accept a null literal. Of all positions 5,065 permit a null literal, 2,454 reject it and 7 require a generic argument check. The 1,746 defaults have an identified constant. The 707 outer enum positions refer to 109 enum owners. The 950 guarded positions have one or more recorded constructor conditions. Nested checks and implicit runtime constraints may still matter.
+
+| Lookup | Read together |
+| --- | --- |
+| [`entries`](../evidence/flutter/3.50.4/ui/entries.tsv) | `case` and `page` locate the [constructor scenario](flutter-widget-runs.md). `file` selects positions. `prior` keeps earlier IDs. Look at `entry`, `deprecated` and `state` before comparing. The missing names include required ones. |
+| `input` | Use `site` with [source units](../evidence/flutter/3.50.4/sources.tsv). Follow `table` to [formal arguments](flutter-input-paths.md), `value` and `defaultID` to [defaults](flutter-input-defaults.md), `enum` to [variants](../evidence/flutter/3.50.4/variants.tsv) by owner, `signature` to [callbacks](flutter-signatures.md) and `conditions` to [predicates](flutter-predicates.md). |
+| [`checks`](../evidence/flutter/3.50.4/ui/checks.tsv) | Use `check` for the [comparison protocol](flutter-widget-state.md), `axis` and `also` for affected parts and `limit` for a platform or constructor restriction. `sample` and `absent` are representative positions. Compare the actual selected state. |
+| `supply` | Choose the first available group in example, test and library order. `valueSite` selects one source reference. `times` and `nulls` count all groups. `omitted` counts calls omitting that position, with a witness under `omitSite`. A dash means no witness here. See [missing cases](flutter-widget-runs.md#no-supply). |
+| `goal` | For `use`, `action`, `grade` and `invocation` follow the [argument path](flutter-handoffs.md) by `input`. A possible read or call can be deferred or never taken. Inspect the [28 positions without a use](flutter-implementation-unread.md) independently. |
+| [`receivers`](../evidence/flutter/3.50.4/ui/receivers.tsv) | Join `fs` to the [comparison rows](flutter-registry-fields.md) and `fr` to the receiver. Preserve all matches. `spelling` alone contributes nothing. `family` opens an [effect](flutter-screen-effects.md). A `noWrites` record needs another source of evidence. |
+| [`properties`](../evidence/flutter/3.50.4/ui/properties.tsv) | Join each name in `properties` directly. For `bundles` inspect the [member paths](flutter-bundles.md), root, concrete type, nullability, state and conditions. `paths` counts candidate paths, `leafCount` unique property names at their ends. Check [other starting points](flutter-paint-evidence.md#other-starts). |
+
+`firstMatch` selects the first available kind in this order. [Plain storage](flutter-registry-storage.md) exists for 2,806 positions. A further 118 have selected, nested or computed storage, and 142 more have only a getter input. For 4,460 there is no field or getter match to this registry. Across 3,066 connected positions retain 3,025 storage pairs and 450 read pairs. The 3 additional name-only pairs stay separate. A computed or nested dependency can change a different type and a plain path can still be conditional.
+
+## Choose the next observation by effect
+
+| Axis | Inputs | No supply | Join | Property | Nested | Effect | Compare |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Behavior | 1683 | 407 | 107 | 81 | 6 | 31 | [Callback and accepted change](flutter-handoffs.md) |
+| Layout | 1440 | 411 | 1321 | 1061 | 68 | 203 | [Parent, position and clip](flutter-replay-geometry.md) |
+| Style | 1357 | 385 | 1317 | 1108 | 228 | 66 | [Selected value and drawn pixels](flutter-paint-evidence.md) |
+| Content | 1098 | 92 | 93 | 17 | 2 | 81 | [Count, slot and source record](flutter-replay-results.md) |
+| Structure | 841 | 503 | 9 | 0 | 0 | 9 | [Identity through reorder and replacement](flutter-identity.md) |
+| State | 549 | 85 | 104 | 73 | 0 | 33 | [Initial, changed and restored](flutter-replay-saves.md) |
+| Accessibility | 347 | 116 | 0 | 0 | 0 | 0 | [Role, reading order and delivered action](flutter-semantics.md) |
+| Platform | 211 | 51 | 115 | 65 | 23 | 28 | [Actual selector and host](flutter-mobile-scope.md) |
+
+Count primary axes once. The last four counts overlap. A join can name a property directly (`outerTarget`), pass through a bundle (`innerTarget`) or need surrounding facts, content or an action (`effect`). For example, [`Semantics.checked`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/basic.dart#L7824) has 40 direct supplies and 802 omissions. Inspect the actual exposed node, checked value and available actions. None of the 347 primary accessibility positions has a storage or getter match to the style registry here. This leaves accessibility evidence independent of that table.
+
 ## From a call to a test
 
 | File | Use |

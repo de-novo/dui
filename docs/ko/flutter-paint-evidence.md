@@ -30,6 +30,32 @@
 
 Flutter가 채택된 430개는 속성 24개에 걸쳐 있다. `caretColor=color`, `caretWidth=length:dp`, `scrollbarPlacement=left`는 Flutter 직접 근거가 있어도 먼저 조건을 만족한 다른 호스트가 채택됐다. `blendMode=plus`는 직접 비교(`ph001`)와 앞 단계 판정 실패(`pv2589`)가 공존해 종합 상태가 미지원이다. [`host`](../evidence/flutter/3.50.4/paint/host.tsv)에는 키 509개의 기록 520개를 모두 남겼다. 483개 키는 속성 200개에 속한다. 나머지 26개는 `pixelSnapping`과 `scrollbarThickness`다. 출처 경로가 확인될 때까지 Flutter 스타일 입력 집계에서 분리한다.
 
+<a id="other-starts"></a>
+
+## 어떤 입력이 이 속성으로 이어지는가
+
+[dui `5c0f16d45`](https://github.com/de-novo/dui/tree/5c0f16d450b5668a46a3187ec2321cdb0edb21a3) 기준으로 [`properties`](../evidence/flutter/3.50.4/ui/properties.tsv)와 [`receivers`](../evidence/flutter/3.50.4/ui/receivers.tsv) 또는 [생성자 조회](flutter-widget-roles.md#lookup)에서 시작한다. 7,526곳 중 필드나 게터 경유 속성 후보가 있는 곳은 2,405곳, 중첩 멤버 경유는 327곳이다. 129곳이 겹쳐 합집합은 2,603곳이다. 나머지 4,923곳은 키, 이벤트, 콘텐츠, 접근성과 다른 의존성을 포함한다. 먼저 [화면 영향](flutter-screen-effects.md)을 확인한다.
+
+| `link` | 속성 | `positive` | `mixed` | `onlyNeg` |
+| --- | --- | --- | --- | --- |
+| receiver | 73 | 53 | 16 | 4 |
+| member | 8 | 3 | 4 | 1 |
+| both | 110 | 94 | 16 | 0 |
+| separate | 9 | 7 | 2 | 0 |
+| Σ | 200 | 157 | 38 | 5 |
+
+등록 키별 `joins`는 필드와 게터 일치 쌍이다. `plain`은 `storage`의 일부다. `ignored`의 이름 쌍은 제외한다. 묶음은 `expanded`로 경로 수를 찾고 [각 멤버를 확인](flutter-bundle-fields.md)한다. `leaves`는 들어오는 경로 수, `parents`는 그 루트 목록이다. 첫 연결의 수신 키는 2,034개다. 묶음 루트 120개에서 후보 경로 8,712개가 멤버 키 703개로 이어진다. 두 집합은 키 22개를 공유한다. 전체 키 3,740개 중 1,025개는 두 검색 밖에 있다. 다른 출처를 찾도록 남긴다.
+
+속성별 `inputs`와 `viaMember`는 경로마다 고유 위치를 센다. `overlap`을 빼면 `either`다. `missing`은 그 합집합에서 직접 인수 공급이 없는 수다. [그리기 열](flutter-paint-fields.md)은 독립된 보관 사례다. 다른 생산자의 성공 사례도 있다. 개별 값을 확인하려면 실제 상태, 단위, 층, 기록 주체, 보이는 결과를 요구한다.
+
+| 별도 출발점 | 속성 | 개별 대조 |
+| --- | --- | --- |
+| [`fr2595`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/painting/text_painter.dart#L106) · [`fr2598`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/painting/placeholder_span.dart#L45) | `verticalAlign` | 기준선과 높이를 아는 인라인 자식을 넣는다. 기본 하단, 가운데, 텍스트 기준선을 제공한 기준선 정렬을 비교한다. [필요한 기준선](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/widget_span.dart#L82)을 생략해 디버그 조건도 본다. 줄과 자식 원점을 확인한다. |
+| [`fr0295`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L1505) · [`fr0296`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L1545) | `strokeLineJoin` · `strokeMiterlimit` | 0이 아닌 고정 선 폭으로 예각 하나를 그린다. 각진 이음, 모따기, 둥근 이음을 비교한다. 각진 이음의 기본 제한 4를 0으로 바꿔 끝을 본다. 선 영역을 먼저 확인한다. |
+| [`fr0302`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L2920) | `fillRule` | 같은 방향의 중첩 윤곽 두 개를 쓴다. 기본 비영 감기와 홀짝 채움의 중앙 픽셀을 보고 안쪽 방향을 뒤집는다. 잘림은 따로 확인한다. |
+| [`fr2666`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/painting/text_style.dart#L710) | `textFillColor` · `textStrokeColor` · `textStrokeWidth` | 같은 글리프의 전경을 채움과 선으로 바꾼다. 폭 1과 3을 쓴다. 내부, 가장자리와 기준선을 기록한다. [색 충돌](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/painting/text_style.dart#L511)은 별도로 본다. 이 수신자는 다른 형식으로 `color`에도 연결된다. |
+| [`fr3537`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/scroll_controller.dart#L75) · [`fr3695`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/scroll_controller.dart#L419) | `initialScrollOffsetX` · `initialScrollOffsetY` | 축마다 범위 안에서 기본 0, 초기 40, 이전 저장 80을 비교한다. [위치 유지](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/scroll_controller.dart#L100)를 바꾸고 컨트롤러를 교체한다. 추적형은 실제 마지막으로 갱신한 연결 위치를 본다. 축마다 보이는 항목과 첫 적중을 남긴다. |
+
 ## 우선 조사할 항목
 
 미지원 예시가 있는 속성 43개에서 [등록 규칙이 기록할 수 있는 값 형태](flutter-paint-values.md)를 대조했다. 미지원 예시 164개 중 31개가 속성 15개의 직접 기록 형태와 일치한다. 지원된 구체 예시가 전혀 없는 속성 5개의 형태 7개를 우선 본다. 대상 화면에서 해당 값에 도달할 수 있는지 먼저 확인한다. 나머지 133개는 간접 경로, 상속, 토큰, 단위 또는 다른 출처 점검에 남긴다.

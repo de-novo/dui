@@ -10,6 +10,48 @@
 
 从具体构造函数开始，区分命名变体。选择一个参数，查看 `check` 对照，再沿接收字段核对 SDK 与当前模型。所有[公开具体组件](flutter-widget-counts.md)均可查询。[框架创建的作用域](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/selectable_region.dart#L1965)另行跟踪。
 
+<a id="lookup"></a>
+
+## 直接查询实际输入
+
+在 [dui `5c0f16d45`](https://github.com/de-novo/dui/tree/5c0f16d450b5668a46a3187ec2321cdb0edb21a3) 的 [`entries`](../evidence/flutter/3.50.4/ui/entries.tsv) 中查确切构造函数，再到指定表中按 `owner` 和 `name` 查参数。保留 `input` ID。尚未知参数时从[应用顺序](flutter-replay-order.md)开始。此处仅有关联和提议对照，未作支持判定。
+
+| 文件 | 输入 | 必需 | 默认值 | 枚举 | 条件 | 无传参 | 关联 | 属性 | 嵌套 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [`cupertino`](../evidence/flutter/3.50.4/ui/cupertino.tsv) | 904 | 112 | 283 | 72 | 125 | 268 | 330 | 272 | 13 |
+| [`material`](../evidence/flutter/3.50.4/ui/material.tsv) | 3657 | 316 | 607 | 265 | 434 | 1035 | 1808 | 1468 | 262 |
+| [`widgets`](../evidence/flutter/3.50.4/ui/widgets.tsv) | 2907 | 463 | 838 | 363 | 386 | 738 | 901 | 643 | 50 |
+| [`companions`](../evidence/flutter/3.50.4/ui/companions.tsv) | 58 | 10 | 18 | 7 | 5 | 9 | 27 | 22 | 2 |
+
+对 696 个构造函数的 7,526 个位置各计一次。[框架作用域](flutter-widget-runs.md)是位置数 0 的额外项。含抽象委托在内的辅助类型单列文件。901 个必需位置中 114 个允许 null 字面值。全部位置中 5,065 个允许 null 字面值，2,454 个拒绝，7 个需检查泛型实参。已识别 1,746 个默认常量。707 个外层枚举位置指向 109 个枚举类型。950 个位置至少有一个已记录的构造条件。仍需检查嵌套条件和隐式运行约束。
+
+| 查询 | 一起查看 |
+| --- | --- |
+| [`entries`](../evidence/flutter/3.50.4/ui/entries.tsv) | `case` 和 `page` 定位[构造场景](flutter-widget-runs.md)。`file` 选择位置文件，`prior` 保留已有 ID。先看 `entry`、`deprecated` 和 `state`。缺失名含必需项。 |
+| `input` | `site` 配合[源码单元](../evidence/flutter/3.50.4/sources.tsv)。由 `table` 查[形参](flutter-input-paths.md)，`value` 与 `defaultID` 查[默认值](flutter-input-defaults.md)，`enum` 按所有者查[枚举项](../evidence/flutter/3.50.4/variants.tsv)，`signature` 查[回调](flutter-signatures.md)，`conditions` 查[条件式](flutter-predicates.md)。 |
+| [`checks`](../evidence/flutter/3.50.4/ui/checks.tsv) | `check` 标识[对照方法](flutter-widget-state.md)，`axis` 和 `also` 是影响范围，`limit` 是平台或构造限制。`sample` 与 `absent` 为代表位置。按实际选择状态对照。 |
+| `supply` | 按示例、测试、库顺序取首个可用组。`valueSite` 选一处源码。`times` 和 `nulls` 计全部组。`omitted` 统计省略该位置的调用，例见 `omitSite`。横杠表示此处未找到。参见[缺失样例](flutter-widget-runs.md#no-supply)。 |
+| `goal` | `use`、`action`、`grade` 和 `invocation` 按 `input` 跟踪[参数路径](flutter-handoffs.md)。读取或调用候选可能延迟或未发生。另查[未找到使用的 28 个位置](flutter-implementation-unread.md)。 |
+| [`receivers`](../evidence/flutter/3.50.4/ui/receivers.tsv) | `fs` 关联[对照行](flutter-registry-fields.md)，`fr` 关联接收者。保留全部匹配。单凭 `spelling` 不计。`family` 打开[影响](flutter-screen-effects.md)。`noWrites` 需另找证据。 |
+| [`properties`](../evidence/flutter/3.50.4/ui/properties.tsv) | 直接查 `properties` 中各名称。`bundles` 需查[成员路径](flutter-bundles.md)、根、实际类型、可空性、状态与条件。`paths` 计候选路径，`leafCount` 计末端不同属性名。另查[其他起点](flutter-paint-evidence.md#other-starts)。 |
+
+`firstMatch` 按下列顺序选择首个种类。[直接存储](flutter-registry-storage.md)有 2,806 处，另有 118 处选择、嵌套或计算存储，还有 142 处仅匹配读取器输入。4,460 处没有与此登记表匹配的字段或读取器。在关联的 3,066 处保留 3,025 个存储对与 450 个读取对。另将 3 个仅同名的配对隔开。计算和嵌套依赖可影响不同类型，直接路径也可能有条件。
+
+## 按影响选择下一观测
+
+| 维度 | 输入 | 无传参 | 关联 | 属性 | 嵌套 | 影响 | 对照 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 行为 | 1683 | 407 | 107 | 81 | 6 | 31 | [回调与接受的改变](flutter-handoffs.md) |
+| 布局 | 1440 | 411 | 1321 | 1061 | 68 | 203 | [父级、位置与裁剪](flutter-replay-geometry.md) |
+| 样式 | 1357 | 385 | 1317 | 1108 | 228 | 66 | [选中值与绘制像素](flutter-paint-evidence.md) |
+| 内容 | 1098 | 92 | 93 | 17 | 2 | 81 | [数量、槽和源记录](flutter-replay-results.md) |
+| 结构 | 841 | 503 | 9 | 0 | 0 | 9 | [重排与替换时的标识](flutter-identity.md) |
+| 状态 | 549 | 85 | 104 | 73 | 0 | 33 | [初始、改变与恢复](flutter-replay-saves.md) |
+| 无障碍 | 347 | 116 | 0 | 0 | 0 | 0 | [角色、阅读顺序和实际操作](flutter-semantics.md) |
+| 平台 | 211 | 51 | 115 | 65 | 23 | 28 | [实际选择条件与宿主](flutter-mobile-scope.md) |
+
+主维度只计一次。后四项计数有交集。关联可直接指向属性候选（`outerTarget`）、经由组合对象（`innerTarget`）或需周边事实、内容及操作（`effect`）。例如 [`Semantics.checked`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/basic.dart#L7824) 有 40 次直接传入、802 次省略。检查实际暴露节点、勾选值与可用操作。以无障碍为主的 347 个位置均无此样式登记表的存储或读取器匹配。应独立核查无障碍证据。
+
 ## 从调用到测试
 
 | 文件 | 用途 |

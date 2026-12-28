@@ -10,6 +10,48 @@
 
 이름 있는 변형까지 구분해 생성자부터 찾는다. 인자 하나를 선택하고 `check`의 예를 확인한 뒤 수신 필드를 따라 SDK와 현 모델을 대조한다. [공개 구체 위젯](flutter-widget-counts.md) 모두를 조회할 수 있다. [프레임워크가 만드는 범위](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/selectable_region.dart#L1965)는 별도로 찾는다.
 
+<a id="lookup"></a>
+
+## 실제 입력을 한 번에 찾기
+
+[dui `5c0f16d45`](https://github.com/de-novo/dui/tree/5c0f16d450b5668a46a3187ec2321cdb0edb21a3) 기준으로 [`entries`](../evidence/flutter/3.50.4/ui/entries.tsv)에서 정확한 생성자를 찾고 지정 표에서 `owner`와 `name`으로 인수를 찾는다. `input` ID를 유지한다. 아직 인수를 모르면 [앱 순서](flutter-replay-order.md)에서 시작한다. 소스 연결과 비교 제안이며 지원 판정은 없다.
+
+| 파일 | 입력 | 필수 | 기본값 | 열거 | 조건 | 공급 없음 | 연결 | 속성 | 중첩 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [`cupertino`](../evidence/flutter/3.50.4/ui/cupertino.tsv) | 904 | 112 | 283 | 72 | 125 | 268 | 330 | 272 | 13 |
+| [`material`](../evidence/flutter/3.50.4/ui/material.tsv) | 3657 | 316 | 607 | 265 | 434 | 1035 | 1808 | 1468 | 262 |
+| [`widgets`](../evidence/flutter/3.50.4/ui/widgets.tsv) | 2907 | 463 | 838 | 363 | 386 | 738 | 901 | 643 | 50 |
+| [`companions`](../evidence/flutter/3.50.4/ui/companions.tsv) | 58 | 10 | 18 | 7 | 5 | 9 | 27 | 22 | 2 |
+
+생성자 696개의 위치 7,526개를 한 번씩 센다. [프레임워크 범위](flutter-widget-runs.md)는 위치가 0인 별도 항목이다. 추상 대리자를 포함한 보조 타입은 별도 파일에 있다. 필수 위치 901개 중 114개는 null 리터럴을 허용한다. 전체 중 5,065개는 null 리터럴 허용, 2,454개는 거부, 7개는 제네릭 인수 확인이 필요하다. 기본값 1,746개는 상수를 식별했다. 바깥 열거 타입 위치 707개는 소유 타입 109개를 가리킨다. 생성자 조건을 하나 이상 찾은 위치는 950곳이다. 중첩 검사와 암묵적 실행 조건도 확인한다.
+
+| 조회 | 함께 볼 항목 |
+| --- | --- |
+| [`entries`](../evidence/flutter/3.50.4/ui/entries.tsv) | `case`와 `page`로 [생성자 시나리오](flutter-widget-runs.md)를 찾는다. `file`은 위치 파일, `prior`는 이전 ID다. 먼저 `entry`, `deprecated`, `state`를 본다. 누락 이름은 필수 이름도 포함한다. |
+| `input` | `site`는 [소스 단위](../evidence/flutter/3.50.4/sources.tsv)와 함께 쓴다. `table`은 [인수](flutter-input-paths.md), `value`와 `defaultID`는 [기본값](flutter-input-defaults.md), `enum`은 소유 타입별 [항목](../evidence/flutter/3.50.4/variants.tsv), `signature`는 [콜백](flutter-signatures.md), `conditions`는 [조건식](flutter-predicates.md)으로 연결한다. |
+| [`checks`](../evidence/flutter/3.50.4/ui/checks.tsv) | `check`는 [대조 방법](flutter-widget-state.md), `axis`와 `also`는 영향 영역, `limit`는 플랫폼이나 생성자 제약이다. `sample`과 `absent`는 대표 위치다. 실제 선택 상태로 대조한다. |
+| `supply` | 예제, 테스트, 라이브러리 순으로 첫 그룹을 고른다. `valueSite`는 소스 예 하나다. `times`와 `nulls`는 전체 그룹을 센다. `omitted`는 해당 위치를 생략한 호출 수이며 `omitSite`에 예가 있다. 대시는 여기서 찾지 못한 경우다. [빠진 사례](flutter-widget-runs.md#no-supply)를 본다. |
+| `goal` | `use`, `action`, `grade`, `invocation`은 `input`별 [인수 경로](flutter-handoffs.md)를 따른다. 읽기와 호출 후보는 지연되거나 실행되지 않을 수 있다. [사용을 찾지 못한 위치 28개](flutter-implementation-unread.md)는 따로 본다. |
+| [`receivers`](../evidence/flutter/3.50.4/ui/receivers.tsv) | `fs`는 [대조 행](flutter-registry-fields.md), `fr`는 수신자에 연결한다. 일치 행을 모두 남긴다. `spelling`만으로 연결하지 않는다. `family`는 [영향](flutter-screen-effects.md)으로 연결한다. `noWrites`는 다른 근거가 필요하다. |
+| [`properties`](../evidence/flutter/3.50.4/ui/properties.tsv) | `properties`의 이름은 바로 찾는다. `bundles`는 [멤버 경로](flutter-bundles.md), 루트, 실제 타입, null 가능 여부, 상태와 조건을 본다. `paths`는 후보 경로 수, `leafCount`는 끝의 고유 속성 수다. [다른 출발점](flutter-paint-evidence.md#other-starts)도 확인한다. |
+
+`firstMatch`는 다음 순서로 첫 유형을 고른다. [직접 저장](flutter-registry-storage.md)이 2,806곳, 그 밖의 선택·중첩·계산 저장이 118곳, 그 외 게터 입력만 있는 곳이 142곳이다. 4,460곳은 이 등록표에 필드나 게터가 연결되지 않는다. 연결된 3,066곳에서 저장 3,025쌍, 읽기 450쌍을 유지한다. 이름만 같은 3쌍은 따로 둔다. 계산과 중첩은 다른 타입에 영향을 줄 수 있고 직접 경로도 조건부일 수 있다.
+
+## 영향별 다음 관측 선택
+
+| 축 | 입력 | 공급 없음 | 연결 | 속성 | 중첩 | 영향 | 대조 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 동작 | 1683 | 407 | 107 | 81 | 6 | 31 | [콜백과 수락된 변경](flutter-handoffs.md) |
+| 배치 | 1440 | 411 | 1321 | 1061 | 68 | 203 | [부모, 좌표와 잘림](flutter-replay-geometry.md) |
+| 스타일 | 1357 | 385 | 1317 | 1108 | 228 | 66 | [선택값과 그려진 픽셀](flutter-paint-evidence.md) |
+| 콘텐츠 | 1098 | 92 | 93 | 17 | 2 | 81 | [수, 슬롯과 소스 레코드](flutter-replay-results.md) |
+| 구조 | 841 | 503 | 9 | 0 | 0 | 9 | [재정렬과 교체 시 식별자](flutter-identity.md) |
+| 상태 | 549 | 85 | 104 | 73 | 0 | 33 | [초기, 변경과 복원](flutter-replay-saves.md) |
+| 접근성 | 347 | 116 | 0 | 0 | 0 | 0 | [역할, 읽기 순서와 전달 동작](flutter-semantics.md) |
+| 플랫폼 | 211 | 51 | 115 | 65 | 23 | 28 | [실제 선택 조건과 호스트](flutter-mobile-scope.md) |
+
+주축은 한 번 센다. 뒤 네 수는 겹친다. 연결은 직접 속성 후보(`outerTarget`), 묶음 경유(`innerTarget`), 주변 사실·콘텐츠·동작 필요(`effect`)로 이어질 수 있다. 예를 들어 [`Semantics.checked`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/basic.dart#L7824)는 직접 공급 40회와 생략 802회다. 실제 노출 노드, 체크 값, 가능한 동작을 확인한다. 접근성 주축 347곳은 이 스타일 등록표와 저장 또는 게터로 연결되지 않는다. 접근성 근거는 이 표와 독립적으로 확인한다.
+
 ## 호출에서 시험까지
 
 | 파일 | 용도 |
