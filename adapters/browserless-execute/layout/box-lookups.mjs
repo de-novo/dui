@@ -1,5 +1,5 @@
 // Which box answers a read of an element, in replay order.
-import { xpath } from '../dom/xpath.mjs';
+import { xpath } from '../host/paths.mts';
 import { liveResizeEnabled } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
 import { scrollStyleRevision } from '../style/cssom-writes.mjs';

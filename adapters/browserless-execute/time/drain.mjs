@@ -6,7 +6,7 @@ import { hostTaskBoundary } from '../host/task-boundary.mjs';
 import { captureRequestedTimeSnapshot, captureRest } from '../report/time-snapshot.mjs';
 import { advanceVirtualTime, lastMutationTime, virtualNow } from './clock.mjs';
 import { runFocusFixups } from './focus-fixup.mjs';
-import { attributeTimeMutations, timeObserver, timeObserverOptions } from './time-mutations.mjs';
+import { attributeTimeMutations, timeObserver, timeObserverOptions } from '../document/mutation-handles.mts';
 import {
   SETTLE_QUIET_MS, beyondHorizon, markTimeStateBeyondHorizon, notePostSettleTime, settleAfterQuiet, settleTime,
 } from './time-states.mjs';
