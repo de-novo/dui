@@ -84,6 +84,12 @@
 
 对于 SVG 图像，dui 先根据候选图像的密度换算绝对长度，再按 `viewBox` 的宽高比推算缺失的边长。只有宽高比时，图像按比例适配 300×150 CSS 像素的区域。对于 `viewBox="0 0 48 32"`，dui、Chromium 和 WebKit 返回 225×150，Firefox 返回 300×200。字体大小未知时，`em` 长度保留 `loaded-dimensions-unknown` 状态。各引擎的舍入方式和 `preserveAspectRatio="none"` 处理仍有差异。
 
+[HTML 邮件输入框](https://html.spec.whatwg.org/multipage/input.html#email-state-(type%3Demail))将 UTF-16 值传给 Rust，移除换行符、去除两端的 ASCII 空白并校验地址。开启 `multiple` 时，[Rust 规则](../../adapters/browserless-execute/rules/email_input.rs)保留末尾的逗号，并将缺失的地址标记为 `typeMismatch`。这与 Chromium、Firefox 和 WebKit 的观察结果一致。[Infra 的逗号拆分算法](https://infra.spec.whatwg.org/#split-on-commas)在该分隔符后结束，不会追加最后一个词元。整个值为空时，仍由 `required` 决定是否必填。
+
+切换 `multiple` 时会重新清理当前值，同时保留控件的编辑状态。无论标记中 `type`、`value` 和 `multiple` 的顺序如何，之后写入 `defaultValue` 仍会更新未经编辑的控件及其未经编辑的副本。这符合 [HTML 输入框的属性变更步骤](https://html.spec.whatwg.org/multipage/input.html#the-input-element)和 Firefox 的观察结果。对于相同的六种顺序，Chromium 和 WebKit 都保留了之前的值。
+
+在 390×844 和 1440×920 下比较 [`input.email-trailing-comma`](../../fixtures/web-api/cases.json)、[实时控件测试](../../crates/dui-render-browserless/tests/email_input.rs)和[执行后的表单](../../crates/dui/tests/browserless_expand_cli/email_input.rs)。检查已存储的值、同一个 `ValidityState` 对象、表单有效性和条目列表。可信编辑和导航需要单独验证。
+
 在 `new FormData(form, submitter)` 中，[Rust 构造规则](../../adapters/browserless-execute/rules/form_data.rs)检查提交按钮，并防止同一表单在构造过程中重入。冒泡的 `formdata` 事件提供当前条目列表。返回的列表包含监听器的修改。返回后，任一列表的后续修改只影响自身。构造对象本身不会提交表单。[属性处理规则](../../adapters/browserless-execute/rules/document/handlers.rs)让原生处理器管理 `onformdata`。插入表单或派发合成事件时，应保留后续替换或移除处理器的结果。
 
 比较 [`formdata.construct-event`](../../fixtures/web-api/cases.json)、[Window 和框架用例](../../crates/dui-render-browserless/tests/form_data.rs)和[执行的组件](../../crates/dui/tests/browserless_expand_cli/form_data.rs)。在 390×844 和 1440×920 下检查重复字段、所选按钮、条目顺序和网络报告。原生提交或导航需要单独验证。

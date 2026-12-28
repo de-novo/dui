@@ -23,6 +23,18 @@ export function putUnits(text: string) {
   if (!address) throw new RangeError("Worker input buffer unavailable");
   const input = new Uint16Array(rules.memory.buffer, address, text.length);
   for (let i = 0; i < text.length; ++i) input[i] = text.charCodeAt(i);
+  return address;
+}
+
+// Obtain a fresh view after the rule runs. TextDecoder would replace
+// isolated surrogates, which DOMString must retain.
+export function readUnits(address: number, length: number) {
+  const output = new Uint16Array(rules.memory.buffer, address, length);
+  let value = "";
+  for (let i = 0; i < output.length; i += 8192) {
+    value += String.fromCharCode(...output.subarray(i, i + 8192));
+  }
+  return value;
 }
 
 export function scriptType(type: string, classic: boolean, noModule: boolean) {

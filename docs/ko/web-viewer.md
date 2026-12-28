@@ -84,6 +84,12 @@
 
 SVG 이미지에서는 절대 길이에 후보 배율을 먼저 적용한 뒤 `viewBox` 비율로 누락된 변의 길이를 구한다. 비율만 있으면 300×150 CSS 픽셀 안에 맞춘다. `viewBox="0 0 48 32"`에서 dui, Chromium, WebKit은 225×150을, Firefox는 300×200을 반환했다. 글꼴 크기를 알 수 없는 `em` 길이는 `loaded-dimensions-unknown`으로 남긴다. 반올림과 `preserveAspectRatio="none"` 처리는 엔진마다 다를 수 있다.
 
+[HTML 이메일 입력](https://html.spec.whatwg.org/multipage/input.html#email-state-(type%3Demail))은 UTF-16 값을 Rust로 보내 줄바꿈을 제거하고, 양 끝의 ASCII 공백을 다듬고, 주소를 검증한다. `multiple`이 있으면 [Rust 규칙](../../adapters/browserless-execute/rules/email_input.rs)은 마지막 쉼표를 유지하고 뒤의 주소가 비어 있으면 `typeMismatch`를 표시한다. Chromium, Firefox, WebKit에서 관측한 동작을 따른다. [Infra의 쉼표 분리 알고리즘](https://infra.spec.whatwg.org/#split-on-commas)은 해당 구분자 뒤에 마지막 항목을 추가하지 않고 끝난다. 값 전체가 비어 있을 때는 `required`가 필수 여부를 결정한다.
+
+`multiple`을 바꾸면 현재 값을 다시 정리하되 스크립트로 값을 편집한 것으로 처리하지 않는다. 마크업의 `type`, `value`, `multiple` 순서에 관계없이 이후 `defaultValue` 쓰기는 편집하지 않은 컨트롤과 편집하지 않은 복제본에 반영된다. 이는 [HTML 입력 속성 변경 절차](https://html.spec.whatwg.org/multipage/input.html#the-input-element)와 Firefox 관측 결과를 따른다. Chromium과 WebKit은 같은 여섯 가지 순서에서 이전 값을 유지했다.
+
+390×844와 1440×920에서 [`input.email-trailing-comma`](../../fixtures/web-api/cases.json), [실제 컨트롤 테스트](../../crates/dui-render-browserless/tests/email_input.rs), [실행한 폼](../../crates/dui/tests/browserless_expand_cli/email_input.rs)을 비교한다. 저장한 값, 동일한 `ValidityState` 객체, 폼의 유효성, 항목 목록을 확인한다. 신뢰된 편집 이벤트와 탐색은 별도로 검증해야 한다.
+
 `new FormData(form, submitter)`에서 [Rust 생성 규칙](../../adapters/browserless-execute/rules/form_data.rs)은 제출 버튼을 확인하고 같은 폼에서 생성 절차에 다시 진입하는 것을 막는다. 버블링하는 `formdata` 이벤트는 현재 항목 목록을 노출한다. 리스너가 수정한 내용은 반환된 목록에 반영된다. 반환 후에는 두 목록 중 하나를 바꿔도 다른 목록에 영향을 주지 않는다. 객체 생성만으로 폼을 제출하지 않는다. [속성 처리 규칙](../../adapters/browserless-execute/rules/document/handlers.rs)은 `onformdata`를 네이티브 이벤트 핸들러에 맡긴다. 폼을 삽입하거나 합성 이벤트를 전달할 때 이후에 교체하거나 제거한 핸들러가 원래대로 돌아가면 안 된다.
 
 [`formdata.construct-event`](../../fixtures/web-api/cases.json), [Window와 프레임 사례](../../crates/dui-render-browserless/tests/form_data.rs), [실행한 컴포넌트](../../crates/dui/tests/browserless_expand_cli/form_data.rs)를 비교한다. 390×844와 1440×920에서 중복 필드, 선택한 버튼, 항목 순서와 네트워크 보고서를 확인한다. 실제 제출과 탐색은 별도로 검증해야 한다.

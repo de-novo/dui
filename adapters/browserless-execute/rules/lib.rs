@@ -8,6 +8,7 @@ mod clock;
 mod controls;
 pub mod dedicated;
 pub mod document;
+mod email_input;
 pub mod font;
 pub mod form_data;
 pub mod image;

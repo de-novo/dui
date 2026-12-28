@@ -20,6 +20,7 @@ mod document_scroll;
 mod dom_node_identity;
 mod dom_reads;
 mod element_scroll;
+mod email_input;
 mod execution_limits;
 mod expanded;
 mod expansion_output;
