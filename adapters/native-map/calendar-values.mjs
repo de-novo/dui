@@ -13,7 +13,7 @@ import {
   weekStartOf,
 } from "./calendar-interop.mts";
 import { allowedDays, closedDays, dateOf, enteredFacts, enteredTexts, ofFields, secondsOf, yearsOf } from "./calendar-host.mts";
-import { dateWheels, numbersAround, placesOf, wheelsOf, writerFor } from "./wheel-rows.mjs";
+import { dateWheels, numbersAround, placesOf, wheelsOf, yearWriter } from "./wheel-rows.mts";
 import { prepareValue } from "./prepare-value.mjs";
 
 export { dateOf, secondsOf };
@@ -272,7 +272,7 @@ export function calendarFacts({ platform, look, kind, variant, locale = LOCALE }
 // order. An unavailable part still fails before any partial merge.
 function appendParts(found, display, rule, values, time, locale) {
   const readers = {
-    years: () => yearsOf(rule.years, values, writerFor({ forms: values.words?.dates }, locale).year) ?? {},
+    years: () => yearsOf(rule.years, values, yearWriter(values.words?.dates, locale)) ?? {},
     clock() {
       const { separator, ...numbers } = display.marks;
       if (separator) found.slots.separator = separator;

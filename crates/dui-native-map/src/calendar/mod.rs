@@ -9,6 +9,7 @@ mod locale;
 mod presentation;
 mod source;
 mod values;
+mod wheel_text;
 mod wheels;
 
 const DAY: f64 = 86_400_000.0;
@@ -28,6 +29,9 @@ pub enum Action {
     EntryRequest,
 
     WheelRules,
+    WheelText,
+    YearText,
+    Places,
     Following,
     Scalar,
     End,
@@ -66,6 +70,9 @@ impl Action {
             Self::EntryRequest => source::entry_request(v),
 
             Self::WheelRules => wheels::rules(v),
+            Self::WheelText => wheel_text::present(v),
+            Self::YearText => wheel_text::year(v),
+            Self::Places => wheel_text::places(v),
             Self::Following => grid::following(v),
             Self::Scalar => values::read(v),
             Self::End => values::end(v),

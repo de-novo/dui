@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { calendarFacts, calendarOf, isCalendarValue } from "./calendar-values.mjs";
 import { closedDays, dateIn, dateOf, secondsOf, yearsOf } from "./calendar-host.mts";
 import { daysAround, daysOf, decorationsOf, following, weekOf, weekStartOf, weekdayNames } from "./calendar-interop.mts";
-import { numbersAround, wheelsOf } from "./wheel-rows.mjs";
+import { numbersAround, wheelsOf } from "./wheel-rows.mts";
 import { controlTree } from "./controls.mjs";
 import { convertWidget } from "../../scripts/platforms/input-proofs.mjs";
 
