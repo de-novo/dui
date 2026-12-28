@@ -2,6 +2,8 @@
 
 # Flutter 包与区域设置差异
 
+[区域设置分析](flutter-locales.md)将此版本细分为[类矩阵](flutter-locale-index.md)与[消息表](flutter-messages.md)。
+
 [Flutter 3.50.4](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/pubspec.lock) 仍导出已标记弃用的 [Material](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/material.dart) 与 [Cupertino](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/cupertino.dart)。[迁移指南](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui)说明了独立包。即使类名相同，也先核对应用实际解析的导入 URI 和锁文件。审计时不改导入。
 
 ## 对照范围

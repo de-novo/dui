@@ -2,6 +2,8 @@
 
 # Flutter 패키지와 로케일 차이
 
+[로케일 분석](flutter-locales.md)은 이 판본을 [클래스 행렬](flutter-locale-index.md)과 [메시지 표](flutter-messages.md)로 풀어낸다.
+
 [Flutter 3.50.4](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/pubspec.lock)는 [Material](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/material.dart)과 [Cupertino](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/cupertino.dart)를 계속 내보내며 폐기 예정임을 표시한다. [이전 안내](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui)에 독립 패키지가 설명돼 있다. 클래스 이름이 같아도 앱에서 해석한 import URI와 잠금 파일부터 확인한다. 감사 중에는 import를 변경하지 않는다.
 
 ## 비교 범위
