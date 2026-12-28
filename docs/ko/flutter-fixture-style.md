@@ -2,6 +2,8 @@
 
 # Flutter 스타일 표본과 별칭 대조
 
+SDK에서 재현하려면 [표본 520행의 값](flutter-sample-values.md), [대조 절차](flutter-sample-controls.md)와 [별칭 2,251개 전체의 값 타입](flutter-alias-types.md)을 확인한다.
+
 [범위와 집계](flutter-fixtures.md) · [간접 일치](flutter-fixture-joins.md) · [경로 474개](flutter-fixture-cases.md) · [추가 확인 431개](flutter-fixture-followup.md)
 
 [dui `407ff46a8`](https://github.com/de-novo/dui/tree/407ff46a829cc8149581c5be4fab4f71f5559528) · [Flutter `3.50.4`](flutter-audit.md)

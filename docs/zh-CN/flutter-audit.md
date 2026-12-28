@@ -27,6 +27,7 @@
 | [样式候选](flutter-style-gaps.md) · [路径审查](flutter-missing-paths.md) | 选取 1,672 个声明。公开候选 1,666 个中有 23 个缺少精确路径。 | 此选择规则外的输入仍未决。`completeStyleCount` 保持为空。 |
 | [样式接收路径](flutter-declarations.md) | 3,740 种拼写解析到 3,678 个源码目标。905 条有未转换原因。 | 保留共同标识、取值与设值差异、上下文及单位。 |
 | [样例证据](flutter-fixtures.md) · [例外](flutter-fixture-joins.md) | 905 条中有 393 条在同一案例中同时有标签和输入写法，81 条部分匹配，431 条需要另寻起点。 | 跟踪接收者和最终值。只改一个条件，与对照组比较。 |
+| [样本值](flutter-sample-values.md) · [别名类型](flutter-alias-types.md) | 520 个样式行中有九行需要明确的数值或枚举对照。2,251 个别名中有 172 个移除空值后仍无子类型关系。 | 先解析实际成员值，检查[原始行](flutter-sample-index.md)后再重放。 |
 | [模型属性](flutter-model.md) | 共 200 个目标。既有 Flutter 对照与 30 个重合，其中 27 个有正向证据。 | 不同样本与渲染器结果无法证明当前 CLI 已验证。 |
 | [对照计划](flutter-scenario-index.md) | 31 组共 849 个不同 ID。 | [平台验证](https://github.com/de-novo/dui/issues/2048)仍需核实适用性、组合及结果。 |
 
