@@ -13,9 +13,11 @@ fn run(command: &mut Command) -> Result {
 }
 
 pub(super) fn capture() -> Result {
-    if !cfg!(target_os = "macos") {
-        return Err("record GPUI Style on macOS".into());
-    }
+    let platform = match std::env::consts::OS {
+        "linux" => super::Platform::Linux,
+        "macos" => super::Platform::MacOS,
+        _ => return Err("record GPUI Style on Linux or macOS".into()),
+    };
     run(Command::new("npm").args(["run", "build:native-map"]))?;
     run(Command::new("cargo").args([
         "build",
@@ -38,7 +40,7 @@ pub(super) fn capture() -> Result {
     )?;
     let root = Path::new(&output);
     removals(root)?;
-    let measured = measure(root)?;
+    let measured = measure(root, platform)?;
     for name in measured["files"]
         .as_object()
         .ok_or("no captured files")?

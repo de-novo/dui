@@ -22,6 +22,8 @@ node --test scripts/platforms/*.test.mjs
 cargo test -p dui-core --test native_style_fixtures
 ```
 
+Linux(WGPU) 또는 macOS(Metal)에서 호환 GPU로 `cargo run --locked --quiet -p dui-check -- gpui-style --record`를 실행하면 GPUI Style 비교 결과를 새로 기록한다. 이전 결과를 교체하며 실제 기록한 플랫폼만 근거로 인정한다. `--record`를 빼면 GPU 없이 저장된 결과를 검증한다. [비교 절차](../en/platform-inventory.md#compare-gpui-style-with-native-gpui)
+
 오프라인 단계에서 Webref·Chromium 자료와 SDK 스냅샷을 합쳐 출처별 해시, 후보 목록, [변환 규칙](../../rules/input/native.v1.json) 보고서를 생성한다. 후보에는 메서드, 오버로드, 화면 표시와 무관한 API도 포함된다. 수집 범위는 제한적이다. Apple은 플랫폼별 모듈 4개를 대상으로 iOS 공개 심볼 그래프와 macOS 선언을 읽는다. Compose는 모듈 9개, Qt와 WinUI는 타입 색인과 일부 기본 타입 멤버를 수집한다. 이름이 누락돼도 미지원이라고 단정할 수 없다. 마크업, 어노테이션과 SDK 변경이 추출에 영향을 줄 수 있다.
 
 `unchecked`는 미판정, `unmapped`는 측정된 CSS 중 대응이 없는 항목이다. 네이티브 규칙에는 허용하는 값 형식이 지정돼 있다. 렌더러별 분수는 해당 개념의 [기존 모델 테스트](support-matrix.md) 중 지원하는 항목의 비율이다. 빈칸은 기록된 테스트가 없다는 뜻이다. 이 수치로 앱 실행 여부나 픽셀 일치도를 판단할 수 없다.

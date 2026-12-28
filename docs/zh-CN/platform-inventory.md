@@ -22,6 +22,8 @@ node --test scripts/platforms/*.test.mjs
 cargo test -p dui-core --test native_style_fixtures
 ```
 
+在配有兼容 GPU 的 Linux（WGPU）或 macOS（Metal）上运行 `cargo run --locked --quiet -p dui-check -- gpui-style --record` 可重新记录 GPUI Style 比较结果。新记录会替换旧记录，仅作为实际录制平台的证据。省略 `--record` 即可在没有 GPU 的环境下验证存档。[比较步骤](../en/platform-inventory.md#compare-gpui-style-with-native-gpui)
+
 离线步骤合并 Webref、Chromium 和 SDK 快照，输出来源哈希、候选清单和[映射](../../rules/input/native.v1.json)报告。候选项包括方法、重载和非视觉 API。覆盖范围有限。Apple 的两个平台各采集 4 个模块，iOS 使用公开符号图，macOS 扫描声明。Compose 覆盖 9 个模块。Qt 和 WinUI 包含类型索引及部分基类成员。名称缺失不能判定为不支持。标记、注解及 SDK 变更均可能影响提取。
 
 `unchecked` 表示尚未评估，`unmapped` 表示已测 CSS 缺少映射。原生映射仅接受指定形式的值。渲染器分数统计每个概念的[既有模型测试项](support-matrix.md)，空白表示没有测试记录。这些数据不能衡量应用执行情况或像素保真度。
