@@ -2,6 +2,8 @@
 
 # Flutter 移动端分析
 
+[交互跟踪](flutter-interaction.md)将移动指针、键盘和焦点判定关联到[场景](flutter-interaction-scenarios.md)。
+
 [移动编辑](flutter-editing.md)通过[编辑场景](flutter-edit-scenarios.md)跟踪控制器、IME 连接、表单、选择和撤销。
 
 [参数查询](flutter-arguments.md) · [枚举](flutter-enums.md) · [构造路径](flutter-construction.md) · [参数案例](flutter-argument-cases.md)

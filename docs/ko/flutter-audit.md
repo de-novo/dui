@@ -2,6 +2,8 @@
 
 # Flutter 모바일 분석
 
+[상호작용 추적](flutter-interaction.md)에서 모바일 포인터, 키보드와 포커스 판정을 [시나리오](flutter-interaction-scenarios.md)에 연결한다.
+
 [모바일 편집](flutter-editing.md)은 컨트롤러, IME 연결, 폼, 선택과 실행 취소를 [편집 시나리오](flutter-edit-scenarios.md)로 추적한다.
 
 [인수 조회](flutter-arguments.md) · [열거형](flutter-enums.md) · [생성 경로](flutter-construction.md) · [인수 사례](flutter-argument-cases.md)

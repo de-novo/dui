@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-audit.md) | [한국어](../ko/flutter-
 
 # Flutter mobile audit
 
+[Interaction trace](flutter-interaction.md) links mobile pointer, keyboard and focus decisions to [scenarios](flutter-interaction-scenarios.md).
+
 [Mobile editing](flutter-editing.md) follows controllers, IME connections, forms, selection and undo through [editing scenarios](flutter-edit-scenarios.md).
 
 [Argument lookup](flutter-arguments.md) · [Enums](flutter-enums.md) · [Construction](flutter-construction.md) · [Argument cases](flutter-argument-cases.md)
