@@ -22,6 +22,8 @@ function handle(value: unknown) {
 // Only Rust string literals have stable addresses across calls.
 const literals = new Map<number, string>();
 const objects = {
+  stringify: (value: number) => handle(JSON.stringify(values[value])),
+  parse: (value: number) => handle(JSON.parse(values[value])),
   equal: (a: number, b: number) => values[a] === values[b],
   literal(ptr: number, len: number) {
     const key = len * 4294967296 + ptr;
@@ -69,6 +71,9 @@ function load() {
   }
 }
 type Operation =
+  | "mac_reason_for"
+  | "case_sources"
+  | "build_control"
   | "lookup"
   | "read_channels"
   | "is_near"
@@ -171,3 +176,8 @@ export class Facts extends Cases {
     return call("system_token", this, seen, under);
   }
 }
+export const controlBuilder = (kind: string) => (facts: Facts) =>
+  call("build_control", facts, kind);
+
+export const reasonOfMac = (one: object) => call("mac_reason_for", null, one);
+export const caseSources = (mac: object, phone: object) => call("case_sources", null, mac, phone);

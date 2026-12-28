@@ -1,9 +1,13 @@
 //! Measured look builders. Only the developer tools load this synchronous Wasm module.
 #![cfg(any(test, target_arch = "wasm32"))]
 
+#[path = "look/builders/mod.rs"]
+mod builders;
 #[cfg(target_arch = "wasm32")]
 #[path = "look/host.rs"]
 mod host;
+#[path = "look/selection.rs"]
+mod selection;
 #[path = "look/tint.rs"]
 mod tint;
 
