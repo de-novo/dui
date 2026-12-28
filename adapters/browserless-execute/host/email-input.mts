@@ -3,9 +3,7 @@
 // and each input's live ValidityState intact.
 // @ts-expect-error jsdom has no declarations for its internal form helpers.
 import controls from "jsdom/lib/jsdom/living/helpers/form-controls.js";
-// @ts-expect-error jsdom has no declarations for its internal string helpers.
-import strings from "jsdom/lib/jsdom/living/helpers/strings.js";
-import { rules } from "../worker-rules.mts";
+import { putUnits, readUnits, rules } from "../worker-rules.mts";
 
 interface Input {
   readonly type: string;
@@ -19,20 +17,19 @@ interface Input {
   ): void;
 }
 
-const { isValidEmailAddress, sanitizeValueByType } = controls;
-controls.isValidEmailAddress = (value: string, multiple: boolean) =>
-  rules.dui_email_valid(
-    isValidEmailAddress(value, multiple),
-    multiple,
-    value.charCodeAt(value.length - 1),
-  ) !== 0;
+const { sanitizeValueByType } = controls;
+controls.isValidEmailAddress = (value: string, multiple = false) => {
+  putUnits(value);
+  return rules.dui_email_valid(multiple) !== 0;
+};
 
 controls.sanitizeValueByType = (input: Input, value: string) => {
-  if (
-    rules.dui_email_strip_newlines(input.type === "email", input.hasAttributeNS(null, "multiple"))
-  )
-    value = strings.stripNewlines(value);
-  return sanitizeValueByType(input, value);
+  if (input.type !== "email") return sanitizeValueByType(input, value);
+  const multiple = input.hasAttributeNS(null, "multiple");
+  const address = putUnits(value);
+  const length = rules.dui_email_sanitize(multiple);
+  // Sanitization can only remove code units.
+  return length === value.length ? value : readUnits(address, length);
 };
 
 // Observe both attribute and IDL writes on the implementation, before

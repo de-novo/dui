@@ -1,17 +1,12 @@
 // Transfer the names before calling Rust. Traversal needs the live DOM,
 // while ordinal assignment and path serialization share one Rust rule.
 import { isElement, localName } from "./node-type.mts";
-import { putUnits, rules } from "../worker-rules.mts";
+import { putUnits, readUnits, rules } from "../worker-rules.mts";
 
 function paths(names: string, single: boolean) {
   putUnits(names);
   const length = rules.dui_dom_paths(single);
-  const output = new Uint16Array(rules.memory.buffer, rules.dui_dom_result(), length);
-  let value = "";
-  for (let i = 0; i < output.length; i += 8192) {
-    value += String.fromCharCode(...output.subarray(i, i + 8192));
-  }
-  return value;
+  return readUnits(rules.dui_dom_result(), length);
 }
 
 export function xpath(node: Node | null) {

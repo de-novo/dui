@@ -24,6 +24,11 @@ pub fn read<T>(f: impl FnOnce(&[u16]) -> T) -> T {
     UNITS.with_borrow(|units| f(units))
 }
 
+/// Transform the current units without moving their backing allocation.
+pub fn edit<T>(f: impl FnOnce(&mut [u16]) -> T) -> T {
+    UNITS.with_borrow_mut(|units| f(units))
+}
+
 #[cfg(test)]
 pub fn write(name: &str) {
     assert!(!dui_utf16(name.encode_utf16().count()).is_null());

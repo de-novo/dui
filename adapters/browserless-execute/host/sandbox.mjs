@@ -1,6 +1,8 @@
 // The document of this process and its global object. Creating it is the one import-time
 // effect: every other module only defines what `worker.mjs` installs later, in order.
+import { installEmailInput } from './email-input.mts';
 import { JSDOM, VirtualConsole, requestInterceptor } from 'jsdom';
+import InputImpl from 'jsdom/lib/jsdom/living/nodes/HTMLInputElement-impl.js';
 import { remoteStylesheetDecision } from '../remote-rules.mjs';
 import {
   bindWindowForResources, fetchLocal, remoteResourceEntry, resourceEntry, stylesheetFetchOwner,
@@ -20,6 +22,7 @@ import { bindFormDataAttributes, installFormData } from './form-data.mts';
 import { installReflection } from './reflection.mts';
 
 bindFormDataAttributes();
+installEmailInput(InputImpl.implementation.prototype);
 installRangeInput();
 installSvgFontSizes();
 parseStyleBlocksWhenRead();
