@@ -75,6 +75,15 @@ pub(super) fn screen_style_evidence_missing(
         .filter(|screen| screen.component == component)
         .map(|screen| screen.id.as_str())
         .collect();
+    let empty_runtime_table = source_model.executed_document.is_some()
+        && source_model
+            .built_css_cascade
+            .as_ref()
+            .is_some_and(|table| {
+                table.rules.is_empty()
+                    && table.unknown_sheets.is_empty()
+                    && table.match_limits.is_empty()
+            });
     let mut observed_any = false;
     let mut observed_incomplete_document = false;
     let mut observed_stylesheet = false;
@@ -83,6 +92,22 @@ pub(super) fn screen_style_evidence_missing(
     let mut has_unreadable_sheet = false;
     for evidence in &document.style_evidence {
         if !target_screens.contains(evidence.screen.as_str()) {
+            continue;
+        }
+        // A complete runtime inventory can account for script and class hints even
+        // when it yielded no style rules. Readable files are checked independently.
+        if empty_runtime_table
+            && evidence
+                .observed
+                .contains(&sm::StyleEvidenceKind::NoAuthorStyleRules)
+            && !evidence
+                .observed
+                .contains(&sm::StyleEvidenceKind::IncompleteDocument)
+            && !evidence
+                .observed
+                .contains(&sm::StyleEvidenceKind::StylesheetImport)
+            && evidence.unreadable_stylesheets.is_empty()
+        {
             continue;
         }
         has_unreadable_sheet |= !evidence.unreadable_stylesheets.is_empty();
@@ -95,7 +120,8 @@ pub(super) fn screen_style_evidence_missing(
                 | sm::StyleEvidenceKind::StylesheetImport => observed_stylesheet = true,
                 sm::StyleEvidenceKind::UnprovenScript => observed_unproven_script = true,
                 sm::StyleEvidenceKind::ClassAttribute => observed_class = true,
-                sm::StyleEvidenceKind::StyleAttribute => {}
+                sm::StyleEvidenceKind::StyleAttribute
+                | sm::StyleEvidenceKind::NoAuthorStyleRules => {}
             }
         }
     }

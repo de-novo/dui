@@ -1,5 +1,7 @@
 //! Owns the time, determinism and style evidence recorded for an executed document.
 
+mod empty_rules;
+
 use super::{
     probe_context::ProbeContext,
     remote_fonts, runtime_fonts,
@@ -68,6 +70,7 @@ fn execution_time_evidence(execution: &Value) -> Option<sm::ExecutionTimeEvidenc
 // stylesheet ownership and recorded responses for their respective snapshots.
 pub(super) fn bind_executed_styles(
     converted: &mut SourceModel,
+    component: &str,
     output: &Value,
     context: &ProbeContext,
 ) {
@@ -79,6 +82,13 @@ pub(super) fn bind_executed_styles(
         Some(known) => known.read(output, remote),
         None => runtime_stylesheet_cascade(output, remote),
     };
+    empty_rules::record(
+        converted,
+        component,
+        context.asked_route().as_deref(),
+        output,
+        cascade.as_ref(),
+    );
     apply_runtime_stylesheet_cascade(
         converted,
         output,

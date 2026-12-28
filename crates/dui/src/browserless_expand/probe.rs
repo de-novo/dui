@@ -248,7 +248,7 @@ fn model_of_output(
             }
         }
     }
-    bind_executed_styles(&mut converted, output, context);
+    bind_executed_styles(&mut converted, component, output, context);
     report_unavailable_resources(&mut converted, &context.remote_unavailable);
     let notes = page_errors_diagnostics(output).chain(unproven_message_diagnostic(output));
     converted.diagnostics.extend(notes);

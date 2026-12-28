@@ -68,6 +68,75 @@ fn missing_style_evidence_degrades_user_agent_values() {
     );
 }
 
+#[test]
+fn an_empty_rules_observation_requires_an_executed_document_and_sheet_evidence() {
+    let root = element("root@0", "section", "shell", vec![], vec![]);
+    let mut source = style_evidence_model(
+        root,
+        vec![],
+        json!({"href":"/assets/app.css","file":"dist/assets/app.css","cascadeFile":"dist/assets/app.css"}),
+    );
+    source
+        .built_css_cascade
+        .as_mut()
+        .expect("table")
+        .candidate_sets
+        .clear();
+    let missing = |model: &sm::SourceModel| {
+        expand(model, Some(800.0))
+            .report
+            .built_css_cascade
+            .style_evidence_missing
+            > 0
+    };
+    let evidence = &mut source
+        .document_style
+        .as_mut()
+        .expect("document")
+        .style_evidence[0];
+    evidence.observed.extend([
+        sm::StyleEvidenceKind::UnprovenScript,
+        sm::StyleEvidenceKind::NoAuthorStyleRules,
+    ]);
+    assert!(
+        missing(&source),
+        "a static document cannot prove an empty live table"
+    );
+
+    source.executed_document = serde_json::from_value(json!({
+        "url":"https://dui.local/", "servedRoot":"file:///dist/"
+    }))
+    .expect("execution");
+    assert!(
+        !missing(&source),
+        "the empty file is present in this execution"
+    );
+    for kind in [
+        sm::StyleEvidenceKind::IncompleteDocument,
+        sm::StyleEvidenceKind::StylesheetImport,
+    ] {
+        let mut partial = source.clone();
+        partial
+            .document_style
+            .as_mut()
+            .expect("document")
+            .style_evidence[0]
+            .observed
+            .push(kind);
+        assert!(missing(&partial), "{kind:?}");
+    }
+    let mut missing_table = source.clone();
+    missing_table.built_css_cascade = None;
+    assert!(missing(&missing_table));
+    source
+        .files
+        .retain(|file| file.path != "dist/assets/app.css");
+    assert!(
+        missing(&source),
+        "a positive observation cannot replace the recorded file"
+    );
+}
+
 fn stylesheet_rule_with_file(id: &str, order: u32, file: &str) -> Value {
     let mut rule = width_rule(id, json!({"compounds":[class(&["card"])]}), order, 42.0);
     rule["declarations"][0]["from"]["location"]["file"] = json!(file);
