@@ -98,12 +98,9 @@ fn explore_native_choices_and_recheck_the_prefix_at_both_sizes() {
     let app = App::entry("choices.html", "choices.ts");
     for (width, height) in [(390, 844), (1440, 920)] {
         let size = (width, height);
-        let mut prefix = plan();
-        let explicit = prefix["states"]["default"]["execution"]["replay"]["steps"]
-            .as_array_mut()
-            .expect("plan");
-        explicit.pop();
-        let graph = app.explore_at(&prefix, 10, 1, size);
+        // Apply locks the delivery fields. The remaining immediate choices
+        // fit in a small search even when the rest of the suite runs in parallel.
+        let graph = app.explore_at(&plan(), 5, 1, size);
         let paths = graph["replays"].as_array().expect("paths");
         let last = |path: &Value| {
             path["trace"]["replay"]["steps"]
@@ -112,8 +109,10 @@ fn explore_native_choices_and_recheck_the_prefix_at_both_sizes() {
                 .cloned()
                 .expect("last")
         };
+        assert_eq!(paths.len(), 5);
         let apply = paths
             .iter()
+            .skip(1)
             .find(|path| last(path)["targetId"] == "apply")
             .expect("apply");
         let id = apply["id"].as_str().expect("path");
@@ -156,7 +155,13 @@ fn explore_native_choices_and_recheck_the_prefix_at_both_sizes() {
                 .iter()
                 .any(|gap| gap["reason"] == "disabled-option")
         );
-        let first = &paths[0]["trace"]["pages"][0];
+        let pages = paths[0]["trace"]["pages"].as_array().expect("prefix");
+        let locked = &pages.last().expect("delivery fixed")["controls"];
+        for index in 0..4 {
+            assert_eq!(locked[index]["disabled"], true);
+        }
+        assert_eq!(locked[4]["disabled"], false);
+        let first = &pages[0];
         let last_control = first["controls"]
             .as_array()
             .expect("controls")

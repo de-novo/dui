@@ -3,22 +3,26 @@
 const main = document.querySelector("main")!;
 main.innerHTML = `
 <form>
-  <label><input id="accept" type="checkbox">Accept delivery</label>
-  <fieldset>
-    <legend>Speed</legend>
-    <label><input id="standard" name="delivery" type="radio" checked>Standard</label>
-    <label><input id="express" name="delivery" type="radio">Express</label>
+  <fieldset id="delivery">
+    <legend>Delivery</legend>
+    <label><input id="accept" type="checkbox">Accept delivery</label>
+    <fieldset>
+      <legend>Speed</legend>
+      <label><input id="standard" name="delivery" type="radio" checked>Standard</label>
+      <label><input id="express" name="delivery" type="radio">Express</label>
+    </fieldset>
+    <label>Plan<select id="plan">
+      <option id="basic">Basic</option>
+      <option id="plus" value="private-choice-marker">Plus</option>
+      <optgroup disabled label="Closed"><option id="closed">Closed</option></optgroup>
+      <option id="sold" disabled>Sold out</option>
+    </select></label>
   </fieldset>
-  <label>Plan<select id="plan">
-    <option id="basic">Basic</option>
-    <option id="plus" value="private-choice-marker">Plus</option>
-    <optgroup disabled label="Closed"><option id="closed">Closed</option></optgroup>
-    <option id="sold" disabled>Sold out</option>
-  </select></label>
-  <label>Tags<select id="tags" multiple size="3">
+  <label>Tags<select id="tags" multiple size="4">
     <option id="red" selected>Red</option>
     <option id="green">Green</option>
     <option id="blue">Blue</option>
+    <option id="unavailable" disabled>Unavailable</option>
   </select></label>
   <button type="button" id="apply">Apply</button>
   <fieldset disabled><input id="blocked" type="checkbox"></fieldset>
@@ -49,6 +53,8 @@ document.getElementById("remove")!.addEventListener("click", () => {
   document.getElementById("green")?.remove();
 });
 document.getElementById("apply")!.addEventListener("click", () => {
+  // The delivery details are fixed once applied. Tags can still be edited.
+  document.querySelector<HTMLFieldSetElement>("#delivery")!.disabled = true;
   const selected = [...main.querySelectorAll("input:checked,option:checked")].filter(
     (node) => node.id !== "duplicate",
   );
