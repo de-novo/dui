@@ -3,6 +3,7 @@
 mod action_replay;
 mod broken_while_running;
 mod build;
+mod burst;
 mod developer_server;
 mod echoes;
 mod ended;

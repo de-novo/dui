@@ -144,7 +144,8 @@ export function open(
     async next(): Promise<Fact> {
       for (;;) {
         const fact = await word();
-        if (fact.follow !== "heard" && fact.follow !== "listens") return fact;
+        if (fact.follow !== "queued" && fact.follow !== "heard" && fact.follow !== "listens")
+          return fact;
       }
     },
   };

@@ -24,7 +24,7 @@ use super::{
 use crate::served_inputs::{ServedFacts, ServedInputs, lost, refusal};
 use dui_core::source_model::SourceModel;
 use dui_expand::ExpandedModel;
-use dui_ports::{BrowserlessExecutionOutput, FollowEnd, FollowStep, Renderer as _};
+use dui_ports::{BrowserlessExecutionOutput, FollowEnd, FollowRevision, FollowStep, Renderer as _};
 use serde_json::{Value, json};
 use std::{
     borrow::Cow,
@@ -39,12 +39,12 @@ pub enum ServedStep<'a> {
     /// The server said something, which the page takes in now.
     Heard,
     /// A settled document, or why it has none, and how long its steps took.
-    Settled(Box<ExecutionPreparation<'a>>, Value),
+    Settled(Box<ExecutionPreparation<'a>>, Value, Option<FollowRevision>),
     /// The server said something that changed nothing in the document.
-    Unchanged,
+    Unchanged(FollowRevision),
     /// The page that stays open is open, and what it loaded, when it says so. What it came to is
     /// the last settled document.
-    Opened(Option<Box<ServedFacts>>),
+    Opened(Option<Box<ServedFacts>>, FollowRevision),
     /// The open page hears the server from now on. What the server said before is lost.
     Listens,
     /// The page has loaded `inputs`, computes for long already and takes in nothing more until
@@ -53,6 +53,16 @@ pub enum ServedStep<'a> {
         inputs: ServedInputs,
         over: Arc<AtomicBool>,
     },
+}
+
+impl ServedStep<'_> {
+    /// Only the live worker has a queue. A one-shot opening has no receipt.
+    fn through(mut self, revision: FollowRevision) -> Self {
+        if let Self::Settled(_, _, stamp) = &mut self {
+            *stamp = Some(revision);
+        }
+        self
+    }
 }
 
 pub(super) type Take<'t> = &'t mut dyn FnMut(ServedStep<'_>) -> bool;
@@ -189,30 +199,27 @@ impl<'a> ServedDocument<'a> {
         let end = dui_render_browserless::BrowserlessRenderer::new()
             .follow_browserless(&job, &mut |step| {
                 let opening = is_opening;
-                let mut settled = |result: BrowserlessExecutionOutput| {
+                let mut settled = |result: BrowserlessExecutionOutput, revision: FollowRevision| {
                     // A page that failed takes in the repair only while it stays open. What it
                     // draws until then has other sizes.
                     let waits_for_repair = opened_well && has_failed(&result.output);
-                    let step = self.changed(result);
+                    let step = self.changed(result).through(revision);
                     refuted = self.known().refuted.is_some() && !waits_for_repair;
                     // A save can reach the opening page before it listens. If the sizes it
                     // reused no longer fit, only the fresh execution can confirm the picture.
-                    if opening
-                        && refuted
-                        && matches!(&step, ServedStep::Settled(page, _) if page.failure.is_none())
-                    {
+                    if opening && refuted && matches!(&step, ServedStep::Settled(page, _, _) if page.failure.is_none()) {
                         return false;
                     }
                     take(step) && !refuted
                 };
                 match step {
-                    FollowStep::Settled(result)
+                    FollowStep::Settled(result, _)
                         if action_replay::needs_fresh_page(&self.active.state, &result.output) =>
                     {
                         replay_again = true;
                         false
                     }
-                    FollowStep::Settled(result) if std::mem::take(&mut is_opening) => {
+                    FollowStep::Settled(result, revision) if std::mem::take(&mut is_opening) => {
                         if replaying {
                             observation = replay_observation(&result.output);
                         }
@@ -223,13 +230,13 @@ impl<'a> ServedDocument<'a> {
                                 &result.output,
                             );
                         let facts = ServedFacts::of(&result.output);
-                        (is_drawn || settled(result))
-                            && take(ServedStep::Opened(Some(Box::new(facts))))
+                        (is_drawn || settled(result, revision.clone()))
+                            && take(ServedStep::Opened(Some(Box::new(facts)), revision))
                     }
-                    FollowStep::Settled(result) => settled(result),
+                    FollowStep::Settled(result, revision) => settled(result, revision),
                     FollowStep::Heard => take(ServedStep::Heard),
                     FollowStep::Listens => take(ServedStep::Listens),
-                    FollowStep::Unchanged => {
+                    FollowStep::Unchanged(revision) => {
                         if replaying
                             && !confirms_replay(observation.as_ref(), || {
                                 dui_render_browserless::BrowserlessRenderer::new()
@@ -241,11 +248,14 @@ impl<'a> ServedDocument<'a> {
                             replay_again = true;
                             return false;
                         }
-                        take(ServedStep::Unchanged)
+                        take(ServedStep::Unchanged(revision))
                     }
-                    FollowStep::Broken { reason } => {
-                        take(refused(self.model, reason, None, &Value::Null))
-                            && (!std::mem::take(&mut is_opening) || take(ServedStep::Opened(None)))
+                    FollowStep::Broken { reason, revision } => {
+                        take(
+                            refused(self.model, reason, None, &Value::Null)
+                                .through(revision.clone()),
+                        ) && (!std::mem::take(&mut is_opening)
+                            || take(ServedStep::Opened(None, revision)))
                     }
                     FollowStep::Computing { output, over } => {
                         let inputs = ServedFacts::of(&output).inputs;
@@ -382,7 +392,7 @@ impl<'a> ServedDocument<'a> {
             model: Cow::Owned(run.model),
             served,
         };
-        let step = ServedStep::Settled(Box::new(preparation), times);
+        let step = ServedStep::Settled(Box::new(preparation), times, None);
         (step, run.output)
     }
 
@@ -466,7 +476,7 @@ fn refused<'a>(
         runtime_fonts: Default::default(),
         served: ServedFacts::of(output),
     };
-    ServedStep::Settled(Box::new(preparation), Value::Null)
+    ServedStep::Settled(Box::new(preparation), Value::Null, None)
 }
 
 pub(super) fn reason_of(stop: Stop) -> String {

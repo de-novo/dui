@@ -215,6 +215,15 @@ impl Card {
     /// An element that fills its bounds with the screen, scaled to their width. The window
     /// that shows it calls [`begin_frame`] once at the start of each frame.
     pub fn element(self: Rc<Self>) -> gpui::AnyElement {
+        self.element_with_paint(|_| {})
+    }
+
+    /// Run `painted` after this card has painted into a visible part of the
+    /// window. An element built for layout or clipped out never acknowledges a frame.
+    pub fn element_with_paint(
+        self: Rc<Self>,
+        painted: impl FnOnce(&mut App) + 'static,
+    ) -> gpui::AnyElement {
         gpui::canvas(
             |_, _, _| (),
             move |bounds, _, window, cx| {
@@ -223,6 +232,9 @@ impl Card {
                     self.paint(bounds.origin, zoom, window, cx);
                 });
                 crate::raster::forward(cx);
+                if !bounds.intersect(&window.content_mask().bounds).is_empty() {
+                    painted(cx);
+                }
             },
         )
         .size_full()

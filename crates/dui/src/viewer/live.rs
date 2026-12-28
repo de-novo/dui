@@ -388,9 +388,14 @@ impl Inner {
         if ended(cancel) {
             return false;
         }
-        state.revision = self.common.next_revision();
-        change(&mut state);
-        self.changed.notify_all();
+        self.commit(&mut state, change);
         true
+    }
+
+    /// The caller holds the viewer lock and has checked cancellation and any worker receipt.
+    fn commit(&self, state: &mut LiveState, change: impl FnOnce(&mut LiveState)) {
+        state.revision = self.common.next_revision();
+        change(state);
+        self.changed.notify_all();
     }
 }

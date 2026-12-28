@@ -3,14 +3,15 @@ use super::DuiDesktopView;
 use crate::layout::viewport_height;
 use crate::{
     live::Desk,
-    model_card::{self, CardModel, ModelLoad, RunModel},
+    model_card::{self, CardModel, ModelLoad, PaintedCard, RunModel},
+    options::ViewMode,
     store::{RunItem, ScreenItem},
 };
 use dui_render_gpui::viewer::{
     ProjectEntry,
     live::{self, Drawing, LiveNews, LiveNotice, LivePicture, LiveQuery, LiveScreens, LiveView},
 };
-use gpui_kit::{Context, TaskExt, Window};
+use gpui_kit::{AnyElement, Context, TaskExt, WeakEntity, Window};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -25,6 +26,7 @@ pub(super) struct Live {
 
 /// A model of the server's page, and its cards by height, laid out once.
 struct Picture {
+    owner: WeakEntity<DuiDesktopView>,
     model: RunModel,
     cards: BTreeMap<u32, CardModel>,
 }
@@ -112,11 +114,54 @@ impl DuiDesktopView {
     ) -> Option<CardModel> {
         let (_, name) = self.live_screen(run, screen, width)?;
         let (scale, text) = (self.card_scale, self.card_text.clone());
-        let Picture { model, cards } = self.live.as_mut()?.pictures.get_mut(&name)?;
+        let Picture { model, cards, .. } = self.live.as_mut()?.pictures.get_mut(&name)?;
         let card = cards.entry(height).or_insert_with(|| {
             model_card::card_for_screen(model, &name, "", (width, height), scale, text)
         });
         Some(card.clone())
+    }
+
+    /// The card must still belong to this window's selected execution at paint
+    /// time. A later run or a rebuilt card can reuse a screen name and number.
+    fn selected_picture(
+        &self,
+        card: &std::rc::Rc<PaintedCard>,
+    ) -> Option<(&Live, &Picture, String)> {
+        if self.show_capture_evidence
+            || self.canvas_diff_enabled
+            || self.view_mode == ViewMode::Diff
+        {
+            return None;
+        }
+        let live = self.live.as_ref()?;
+        let query = self.live_query()?;
+        if query.viewport.0 != live.width || !live.screens.settled(&query.screen)?.1 {
+            return None;
+        }
+        let picture = live.pictures.get(&query.screen)?;
+        let CardModel::Painted(installed) = picture.cards.get(&query.viewport.1)? else {
+            return None;
+        };
+        std::rc::Rc::ptr_eq(installed, card).then_some((live, picture, query.screen))
+    }
+
+    pub(super) fn visible_picture(&self, card: &std::rc::Rc<PaintedCard>) -> AnyElement {
+        let Some((_, picture, _)) = self.selected_picture(card) else {
+            return card.card.clone().element();
+        };
+        let owner = picture.owner.clone();
+        let drawn = card.clone();
+        card.card.clone().element_with_paint(move |cx| {
+            let Some(view) = owner.upgrade() else { return };
+            let Some((live, _, name)) = view.read(cx).selected_picture(&drawn) else {
+                return;
+            };
+            let loading = live.screens.notice(&name) == Some(LiveNotice::Loading);
+            live.screens.painted(&name, Some(true));
+            if loading {
+                cx.notify(view.entity_id());
+            }
+        })
     }
 
     pub(super) fn live_notice(
@@ -227,7 +272,14 @@ impl LiveView for DuiDesktopView {
                 return Err(lang.unpainted(reason));
             }
             let cards = BTreeMap::from([(height, card)]);
-            pictures.insert(name.to_owned(), Picture { model, cards });
+            pictures.insert(
+                name.to_owned(),
+                Picture {
+                    owner: cx.weak_entity(),
+                    model,
+                    cards,
+                },
+            );
             Ok(())
         });
         cx.notify();
@@ -481,7 +533,7 @@ mod tests {
                         element
                             .value()
                             .or(element.label())
-                            .is_some_and(|s| s.to_string() == "missing bracket")
+                            .is_some_and(|s| s == "missing bracket")
                     }));
                 })
                 .expect("preview frame");
@@ -493,6 +545,73 @@ mod tests {
             assert_eq!(recovered[0]["number"], 2);
             assert!(has_home_card(&mut followed));
         }
+    }
+
+    #[test]
+    fn a_retired_card_cannot_claim_a_newer_picture() {
+        let current = |n| json!({"revision": n, "screens": [screen("screen-home", "current", n)]});
+        let mut followed = follow([current(1)]);
+        let old = followed.cx.read_entity(&followed.view, |view, _| {
+            let live = view.live.as_ref().expect("live");
+            let CardModel::Painted(card) = &live.pictures["screen-home"].cards[&800] else {
+                panic!("paintable model");
+            };
+            assert!(view.selected_picture(card).is_some());
+            card.clone()
+        });
+        followed.hear(current(2));
+        followed.cx.read_entity(&followed.view, |view, _| {
+            assert!(view.selected_picture(&old).is_none());
+            let live = view.live.as_ref().expect("live");
+            let CardModel::Painted(new) = &live.pictures["screen-home"].cards[&800] else {
+                panic!("new card");
+            };
+            assert!(!Rc::ptr_eq(&old, new));
+            assert!(view.selected_picture(new).is_some());
+        });
+        followed
+            .cx
+            .update_window(followed.handle, |_, _, cx| {
+                followed.view.update(cx, |view, _| {
+                    let live = view.live.as_mut().expect("live");
+                    let CardModel::Painted(new) = live.pictures["screen-home"].cards[&800].clone()
+                    else {
+                        panic!("new card");
+                    };
+                    // Clearing the card cache may retain the same execution number.
+                    live.forget_cards();
+                    assert!(view.selected_picture(&new).is_none());
+                });
+            })
+            .expect("reset cache");
+    }
+
+    #[test]
+    fn a_desktop_picture_is_numbered_as_painted_only_by_its_visible_card() {
+        let current = |n| json!({"revision": n, "screens": [screen("screen-home", "current", n)]});
+        let mut followed = follow([current(1)]);
+        let frame = |followed: &mut Followed| {
+            followed
+                .cx
+                .update_window(followed.handle, |_, window, cx| {
+                    window.render_frame(cx);
+                })
+                .expect("draw native card");
+            report(followed)
+        };
+        assert_eq!(report(&mut followed)[0]["number"], 1);
+        let first = frame(&mut followed);
+        assert_eq!(first[0]["painted"], 1, "{first}");
+        assert_eq!(first[0]["paintedAtMs"], 0.0);
+        followed.hear(current(2));
+        followed.hear(current(3));
+        let third = frame(&mut followed);
+        assert_eq!(third[0]["number"], 3);
+        assert_eq!(third[0]["painted"], 3, "{third}");
+        assert_eq!(
+            frame(&mut followed)[0]["paintedAtMs"],
+            third[0]["paintedAtMs"]
+        );
     }
 
     #[test]

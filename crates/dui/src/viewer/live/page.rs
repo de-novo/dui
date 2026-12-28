@@ -21,7 +21,7 @@ use crate::{
 };
 use dui_core::source_model::{SourceModel, share_styles};
 use dui_expand::ExpandOptions;
-use dui_ports::FollowEnd;
+use dui_ports::{FollowEnd, FollowRevision};
 use serde_json::{Value, json};
 use std::{
     path::{Path, PathBuf},
@@ -35,10 +35,10 @@ const RETRY: Duration = Duration::from_secs(1);
 /// What the page of a screen says while it is opened and stays open.
 pub(super) enum PageStep {
     Heard,
-    Unchanged,
+    Unchanged(FollowRevision),
     /// The end of an execution and the stylesheets of the document.
-    Settled(Outcome, Vec<Arc<str>>),
-    Opened(Option<Box<ServedFacts>>),
+    Settled(Outcome, Vec<Arc<str>>, Option<FollowRevision>),
+    Opened(Option<Box<ServedFacts>>, FollowRevision),
     Listens,
     /// It has loaded `inputs`, computes for long already and takes in nothing more until `over` is
     /// set. It has come to nothing yet.
@@ -202,7 +202,9 @@ pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Out
         let page = Page::open(&inner.common.origin, work, cancel)?;
         let request = page.request();
         let document = browserless_expand::load_served_model(page.model(), &request, |step| {
-            end = page.outcome(step);
+            if let ServedStep::Settled(prepared, times, _) = step {
+                end = Some(page.outcome(prepared, times));
+            }
         })?;
         Ok(document.map(|document| KeptPage { page, document }))
     });
@@ -254,7 +256,10 @@ impl Restylable for KeptPage {
     fn restyled(&self, swaps: &SheetSwaps) -> Result<(Arc<[u8]>, Value), String> {
         let request = self.page.request();
         let step = self.document.restyled(self.page.model(), &request, swaps)?;
-        let (outcome, _) = self.page.outcome(step).ok_or("no picture")?;
+        let ServedStep::Settled(prepared, times, _) = step else {
+            return Err("no picture".to_owned());
+        };
+        let (outcome, _) = self.page.outcome(prepared, times);
         outcome.picture
     }
 }
@@ -321,23 +326,22 @@ impl Page {
         match step {
             ServedStep::Heard => PageStep::Heard,
             ServedStep::Listens => PageStep::Listens,
-            ServedStep::Opened(facts) => PageStep::Opened(facts),
-            ServedStep::Unchanged => PageStep::Unchanged,
+            ServedStep::Opened(facts, revision) => PageStep::Opened(facts, revision),
+            ServedStep::Unchanged(revision) => PageStep::Unchanged(revision),
             ServedStep::Computing { inputs, over } => PageStep::Computing { inputs, over },
-            step @ ServedStep::Settled(..) => self
-                .outcome(step)
-                .map_or(PageStep::Unchanged, |(outcome, sheets)| {
-                    PageStep::Settled(outcome, sheets)
-                }),
+            ServedStep::Settled(prepared, times, revision) => {
+                let (outcome, sheets) = self.outcome(prepared, times);
+                PageStep::Settled(outcome, sheets, revision)
+            }
         }
     }
 
-    /// The end of a step and the stylesheets of the document; nothing for a step that ends no
-    /// execution.
-    fn outcome(&self, step: ServedStep<'_>) -> Option<(Outcome, Vec<Arc<str>>)> {
-        let ServedStep::Settled(mut prepared, mut times) = step else {
-            return None;
-        };
+    /// Finish conversion and serialization before checking whether this result is current.
+    fn outcome(
+        &self,
+        mut prepared: Box<ExecutionPreparation<'_>>,
+        mut times: Value,
+    ) -> (Outcome, Vec<Arc<str>>) {
         let served = std::mem::take(&mut prepared.served);
         let picture = match prepared.failure.take() {
             Some(reason) => Err(reason),
@@ -366,7 +370,7 @@ impl Page {
             failed: served.failed,
             kept: None,
         };
-        Some((outcome, served.sheets))
+        (outcome, served.sheets)
     }
 }
 
