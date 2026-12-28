@@ -11,18 +11,85 @@
 //   node scripts/platforms/uikit-look.mjs --write    write the table
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { Facts, shadesOfTint } from "../../target/look-tools/look-facts.cjs";
+import { controlRegistry, Facts, shadesOfTint } from "../../target/look-tools/look-facts.cjs";
 import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
 import { withInactive } from "./appkit-look/shared.mjs";
-import { CONTROLS } from "./uikit-look/controls.mjs";
+import { backButton, navigationBar, sharedGlass, toolbar, toolbarButton } from "./uikit-look/bars.mjs";
+import { button, buttonToggle } from "./uikit-look/buttons.mjs";
+import { findBar } from "./uikit-look/find.mjs";
+import { controlGroup, iconLabel, labeledValue, menuPicker } from "./uikit-look/layout.mjs";
+import { listRow } from "./uikit-look/list.mjs";
+import { colorButton } from "./uikit-look/color-well.mjs";
+import { loadingRing, scrollIndicator, textCursor } from "./uikit-look/live.mjs";
+import { gauge } from "./uikit-look/meters.mjs";
+import { expander } from "./uikit-look/outline.mjs";
+import { pageDot, pageIndicator } from "./uikit-look/page-dots.mjs";
+import { plainButton } from "./uikit-look/plain-buttons.mjs";
+import { progressRing } from "./uikit-look/ring.mjs";
+import { search, token } from "./uikit-look/search.mjs";
+import { listSection } from "./uikit-look/sections.mjs";
+import { segment, segmentedControl } from "./uikit-look/segments.mjs";
+import { slider } from "./uikit-look/sliders.mjs";
+import { rowCheck, rowHandle } from "./uikit-look/row-marks.mjs";
+import { splitView } from "./uikit-look/split.mjs";
+import { stepper } from "./uikit-look/steppers.mjs";
+import { tabSidebar, tabSidebarItem } from "./uikit-look/sidebar.mjs";
+import { tabBar, tabBarItem } from "./uikit-look/tabs.mjs";
+import { table as tableControl, tableRow } from "./uikit-look/table.mjs";
+import { list, sectionHeader } from "./uikit-look/tables.mjs";
+import { progress, toggle } from "./uikit-look/values.mjs";
 import { onGround } from "./uikit-look/bar-ground.mjs";
 import { withItemStyles } from "./uikit-look/tab-item-styles.mjs";
 import { PANELS } from "./uikit-look/panels.mjs";
 import { withTopTabs } from "./uikit-look/top-tabs.mjs";
-import { sharedGlass } from "./uikit-look/bars.mjs";
 import { wideColumns } from "./uikit-look/columns.mjs";
 import { phoneBars, phoneGlass } from "./uikit-look/phone-bars.mjs";
 import { SHAPED_BY_PHONE, onPhone } from "./uikit-look/phone.mjs";
+
+const bindings = {
+  backButton,
+  button,
+  controlGroup,
+  token,
+  colorButton,
+  menuPicker,
+  expander,
+  findBar,
+  gauge,
+  iconLabel,
+  labeledValue,
+  list,
+  listRow,
+  listSection,
+  sectionHeader,
+  navigationBar,
+  pageDot,
+  pageIndicator,
+  plainButton,
+  progress,
+  progressRing,
+  loadingRing,
+  rowCheck,
+  rowHandle,
+  scrollIndicator,
+  search,
+  segment,
+  segmentedControl,
+  slider,
+  splitView,
+  stepper,
+  toggle,
+  tabBar,
+  tabBarItem,
+  tabSidebar,
+  tabSidebarItem,
+  table: tableControl,
+  tableRow,
+  textCursor,
+  toolbar,
+  buttonToggle,
+  toolbarButton,
+};
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
 /// The measured files: the UIKit host under Mac Catalyst and in the runtime of an iPhone, the panels
@@ -168,7 +235,7 @@ export function table({ mac, phone, panels: measuredPanels, pad, tints }) {
   // Mac Catalyst drew its pictures with its own ink, also where the look has the colors of an iPhone.
   facts.inkOfMac = (measured.colorsOfMac ?? measured.colors).label.light;
   const controls = {};
-  for (const [kind, build] of Object.entries(CONTROLS)) if (phone || !SHAPED_BY_PHONE.includes(kind)) controls[kind] = build(facts);
+  for (const [kind, build] of controlRegistry(bindings)) if (phone || !SHAPED_BY_PHONE.includes(kind)) controls[kind] = build(facts);
   const panels = panelFacts(facts, measuredPanels);
   for (const [kind, build] of Object.entries(PANELS)) controls[kind] = build(panels);
   if (phone) Object.assign(controls, phoneBars(panels, controls), { "split-view": wideColumns(panelFacts(facts, pad), sharedGlass(facts), controls["split-view"]) });

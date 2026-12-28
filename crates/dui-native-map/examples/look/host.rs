@@ -186,7 +186,57 @@ fn transfer(value: &F) -> Result<Js, String> {
     Ok(unsafe { parse(Js::str(&text)) })
 }
 impl Measurements for Js {
+    fn glyph(&self, key: &str, shape: F) -> Result<(), String> {
+        let name = Js::str(key);
+        if !self.field("glyphs").at(name).yes() {
+            apple::glyph(*self, name, transfer(&shape)?)?;
+        }
+        Ok(())
+    }
+    fn system_tint(&self) -> Result<(F, String), String> {
+        let system = self.field("system");
+        let json = unsafe { stringify(system.field("tokens").field("tint")) }.text();
+        let tint = serde_json::from_str(&json).map_err(|e| e.to_string())?;
+        Ok((tint, system.field("window").field("light").text()))
+    }
+    fn decoration_color(&self) -> Result<String, String> {
+        let view = Js::object();
+        for name in ["tokens", "inactive", "cases"] {
+            view.write(name, self.field(name))
+        }
+        let key = Js::literal("calendarDecoration");
+        let none = Js::UNDEFINED;
+        let name = apple::color(
+            view,
+            key,
+            Js::literal("calendar.dots"),
+            Js::literal("dot.medium"),
+            Js::literal("color"),
+            none,
+            none,
+        )?;
+        let own = view.field("tokens").at(key);
+        let system = self.field("system");
+        let fill = system.field("tokens").field("systemFill");
+        for scheme in ["light", "dark"] {
+            let color = channels(&fill.field(scheme).text());
+            let window = channels(&system.field("window").field(scheme).text());
+            if !near(over(color, window), channels(&own.field(scheme).text())) {
+                return Err(format!(
+                    "calendarDecoration is not systemFill in the {scheme}"
+                ));
+            }
+        }
+        for k in ["light", "dark", "source"] {
+            own.write(k, fill.field(k))
+        }
+        own.write("author", Js::literal("color"));
+        Ok(name.text())
+    }
     fn case(&self, id: &str, paths: &[&str]) -> Result<F, String> {
+        self.labeled_case(id, paths, &[])
+    }
+    fn labeled_case(&self, id: &str, paths: &[&str], labels: &[&str]) -> Result<F, String> {
         let found = case(*self, Js::str(id))?;
         let selected = Js::object();
         for path in paths {
@@ -205,6 +255,23 @@ impl Measurements for Js {
                 }
                 destination = destination.at(key);
             }
+        }
+        // A month has up to six rows of full labels. Copy only the words
+        // used by this measurement, preserving their original order.
+        if !labels.is_empty() {
+            let wanted = Js::object();
+            for name in labels {
+                wanted.set(Js::str(name), Js::num(1.));
+            }
+            let words = Js::array();
+            for word in found.field("parts").field("labels").items() {
+                if wanted.at(word.field("text")).yes() {
+                    words.set(words.field("length"), word);
+                }
+            }
+            let parts = Js::object();
+            parts.write("labels", words);
+            selected.write("parts", parts);
         }
         let json = unsafe { stringify(selected) }.text();
         serde_json::from_str(&json).map_err(|e| e.to_string())
@@ -311,3 +378,15 @@ operation!(mac_reason_for, |_f, one| Ok(
     mac_reason(one).map_or(Js::UNDEFINED, Js::literal)
 ));
 operation!(case_sources, |_f, mac, phone| Ok(sources(mac, phone)));
+
+operation!(control_registry, |_f| {
+    let pairs = builders::CONTROLS
+        .iter()
+        .map(|&(kind, binding)| F::List(vec![F::Text(kind.into()), F::Text(binding.into())]))
+        .collect();
+    transfer(&F::List(pairs))
+});
+
+#[path = "scenes.rs"]
+mod scenes;
+operation!(phone_scenes, |_f, phone, mac| Ok(scenes::merge(phone, mac)));

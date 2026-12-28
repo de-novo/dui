@@ -73,7 +73,9 @@ function load() {
 type Operation =
   | "mac_reason_for"
   | "case_sources"
+  | "phone_scenes"
   | "build_control"
+  | "control_registry"
   | "lookup"
   | "read_channels"
   | "is_near"
@@ -181,3 +183,12 @@ export const controlBuilder = (kind: string) => (facts: Facts) =>
 
 export const reasonOfMac = (one: object) => call("mac_reason_for", null, one);
 export const caseSources = (mac: object, phone: object) => call("case_sources", null, mac, phone);
+
+// Bind live module exports only after the first generator invocation.
+type Builder = (facts: Facts) => unknown;
+export function controlRegistry(bindings: Record<string, Builder>): [string, Builder][] {
+  const rows: [string, string][] = call("control_registry", null);
+  return rows.map(([kind, name]) => [kind, name ? bindings[name] : controlBuilder(kind)]);
+}
+
+export const phoneScenes = (phone: object, mac?: object) => call("phone_scenes", null, phone, mac);
