@@ -2,6 +2,8 @@
 
 # Flutter 그리기, 그림 기록과 리소스
 
+표를 보기 전에 [마이터 한계](flutter-accessors.md)를 확인한다. 이 SDK 판본에서는 외곽선의 기본 한계와 게터가 반환하는 값이 다르다.
+
 [W45–W48과 W53](flutter-widget-scenarios.md)의 [고정 SDK](flutter-audit.md)와 [DUI 기준](https://github.com/de-novo/dui/tree/2533adf13b631aad0ce9aeac82ed48e347987050)이다. P01–P20은 제안한 비교다. 페인터·프로그램·기기는 실행하지 않았다.
 
 ## 위젯에서 호출까지
@@ -77,7 +79,7 @@
 | `strokeWidth` | `0.0` | `strokeWidth` |
 | `strokeCap` | `butt` | `strokeLineCap` |
 | `strokeJoin` | `miter` | `strokeLineJoin` |
-| `strokeMiterLimit` | `4.0` | `strokeMiterlimit` |
+| `strokeMiterLimit` | [외곽선 `4.0`, 게터 `0.0`](flutter-accessors.md) | `strokeMiterlimit` |
 | `maskFilter` | `null` | — |
 | `filterQuality` | `none` | `imageSampling` |
 | `shader` | `null` | — |

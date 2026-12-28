@@ -2,6 +2,8 @@
 
 # Flutter 효과 확인이 남은 입력
 
+[남은 선언별 점검](flutter-effect-checks.md) · [추가 호출자](flutter-extra-callers.md) · [게터와 설정자 근거](flutter-accessors.md)
+
 [역할](flutter-roles.md) · [참조 규칙](flutter-consumers.md) · [재정의](flutter-dispatch.md) · [공식 예제](flutter-sample-uses.md) · [필드 검토](flutter-field-review.md) · [제안 검사](flutter-use-scenarios.md)
 
 [dui eb08fe8ef](https://github.com/de-novo/dui/tree/eb08fe8ef0aa5f0e572075dff79a73ed46b2039c)의 입력 분류는 그대로 둔다. 아래 근거로 다음 확인 질문을 정한다. 타입이 맞아도 도달할 수 없거나 다른 인스턴스에 적용될 수 있다. 일치를 찾지 못한 경우에도 앱 코드, 암묵 연산, 플러그인이나 네이티브 콜백이 사용할 수 있다.

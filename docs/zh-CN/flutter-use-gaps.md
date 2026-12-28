@@ -2,6 +2,8 @@
 
 # Flutter 仍需验证效果的输入
 
+[逐项核查剩余声明](flutter-effect-checks.md) · [其他调用者](flutter-extra-callers.md) · [访问器证据](flutter-accessors.md)
+
 [角色](flutter-roles.md) · [引用规则](flutter-consumers.md) · [重写](flutter-dispatch.md) · [官方示例](flutter-sample-uses.md) · [字段复核](flutter-field-review.md) · [建议检查](flutter-use-scenarios.md)
 
 保留 [dui eb08fe8ef](https://github.com/de-novo/dui/tree/eb08fe8ef0aa5f0e572075dff79a73ed46b2039c) 时的输入分类，用以下证据决定下一步要查什么。类型匹配仍可能不可达或作用于其他实例。未匹配的项也可能由应用代码、隐式操作、插件或原生回调使用。
