@@ -24,5 +24,6 @@ mod state;
 mod test_support;
 
 pub use assets::Preference;
+pub(crate) use run_list::built_run;
 pub use run_list::saved_run_dirs;
 pub use server::{ViewerOptions, follow_beside, serve};

@@ -151,23 +151,38 @@ const PATIENCE: Duration = Duration::from_secs(120);
 /// How often the window is asked for a new picture.
 const LOOK: Duration = Duration::from_millis(20);
 
+#[derive(Clone, Copy, PartialEq)]
+enum SnapshotFrame {
+    Preview,
+    Picture(u64, bool),
+}
+
 /// Runs the window until the server said something newer than `shown` about its screen: a
 /// picture, or why the last one does not show. The headless clock stands still by itself, so it goes on with the real one.
 fn next_picture(
     cx: &mut HeadlessAppContext,
     handle: AnyWindowHandle,
     view: &Entity<DuiDesktopView>,
-    shown: Option<(u64, bool)>,
-) -> Result<Option<(u64, bool)>, String> {
+    shown: Option<SnapshotFrame>,
+) -> Result<SnapshotFrame, String> {
     let deadline = Instant::now() + PATIENCE;
     while Instant::now() < deadline {
         // A frame loads the models that say which screen to ask for.
         cx.update_window(handle, |_, window, cx| window.render_frame(cx))
             .map_err(|e| format!("render offscreen frame: {e}"))?;
         cx.run_until_parked();
-        let settled = cx.read_entity(view, |view, _| view.settled_picture());
-        if settled.is_some() && settled != shown {
-            return Ok(settled);
+        let (settled, preview) = cx.read_entity(view, |view, _| {
+            (view.settled_picture(), view.built_preview_only())
+        });
+        let next = if preview {
+            Some(SnapshotFrame::Preview)
+        } else {
+            settled.map(|(number, current)| SnapshotFrame::Picture(number, current))
+        };
+        if let Some(frame) = next
+            && next != shown
+        {
+            return Ok(frame);
         }
         thread::sleep(LOOK);
         cx.advance_clock(LOOK);
@@ -227,7 +242,7 @@ pub fn run_snapshot(opts: LaunchOptions, out: &Path) -> Result<Value, String> {
     let mut pictures = Vec::new();
     if live {
         for place in 1..=wanted {
-            shown = next_picture(&mut cx, handle, &view, shown)?;
+            shown = Some(next_picture(&mut cx, handle, &view, shown)?);
             let mut picture = draw_window(&mut cx, handle, &numbered(out, place))?;
             picture["live"] = cx.read_entity(&view, |view, _| view.live_report());
             pictures.push(picture);

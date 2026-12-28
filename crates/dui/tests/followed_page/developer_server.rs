@@ -204,6 +204,19 @@ impl Viewer {
 
     /// Follows `server` over a run of a project with these `files`.
     pub fn over(server: &Server, files: &[(&str, &str)]) -> Self {
+        Self::mapped(Some(server), files, &[])
+    }
+
+    fn mapped(server: Option<&Server>, files: &[(&str, &str)], options: &[&str]) -> Self {
+        Self::mapped_at(server, files, options, false)
+    }
+
+    fn mapped_at(
+        server: Option<&Server>,
+        files: &[(&str, &str)],
+        options: &[&str],
+        detached: bool,
+    ) -> Self {
         let directory = tempfile::tempdir().expect("directory");
         let root = directory.path();
         let project = root.join("project");
@@ -219,6 +232,17 @@ impl Viewer {
             .args(["init", "--quiet"])
             .status();
         assert!(repository.expect("git").success());
+        Self::from_project(directory, server, options, detached)
+    }
+
+    fn from_project(
+        directory: tempfile::TempDir,
+        server: Option<&Server>,
+        options: &[&str],
+        detached: bool,
+    ) -> Self {
+        let root = directory.path();
+        let project = root.join("project");
         let web = root.join("web");
         fs::create_dir_all(&web).expect("viewer");
         fs::write(web.join("index.html"), "viewer").expect("viewer");
@@ -229,14 +253,22 @@ impl Viewer {
             .output()
             .expect("dui map");
         let mapped: Value = serde_json::from_slice(&mapped.stdout).expect("report of dui map");
-        let run = mapped["output"].as_str().expect("run").to_owned();
+        let mut run = mapped["output"].as_str().expect("run").to_owned();
+        if detached {
+            let path = root.join("removed-from-the-archive");
+            fs::rename(&run, &path).expect("detach the saved run");
+            run = path.to_str().expect("path").to_owned();
+        }
 
-        let mut process = dui(root)
+        let mut command = dui(root);
+        command
             .env("DUI_GPUI_WEB_DIR", &web)
-            .args(["serve", &run, "--port", "0", "--server", &server.start()])
-            .stdout(Stdio::piped())
-            .spawn()
-            .expect("dui serve");
+            .args(["serve", &run, "--port", "0"])
+            .args(options);
+        if let Some(server) = server {
+            command.args(["--server", &server.start()]);
+        }
+        let mut process = command.stdout(Stdio::piped()).spawn().expect("dui serve");
         let mut address = String::new();
         BufReader::new(process.stdout.take().expect("stdout"))
             .read_line(&mut address)
@@ -404,3 +436,5 @@ pub fn next(viewer: &Viewer, what: &str, last: &Card) -> Card {
 pub fn is_current(card: &Card) -> bool {
     card.condition == "current"
 }
+
+mod built;

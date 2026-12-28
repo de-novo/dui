@@ -18,6 +18,8 @@ pub struct ProjectEntry {
     /// `dui open` marks the runs of which it answers `/api/live`: with `--server` the one whose
     /// screens come from the developer's own server, else those whose sources it can see.
     pub follows_server: bool,
+    /// A saved run with an attached local project can execute the selected screen.
+    pub built_execution: bool,
     /// `dui open` can give a font of the computer for a character the viewer's fonts lack.
     pub glyph_fonts: bool,
 }
@@ -146,6 +148,7 @@ impl ProjectManifest {
                 glyph_fonts: item["glyphFonts"] == true,
                 comments,
                 follows_server: item["followsServer"] == true,
+                built_execution: item["builtExecution"] == true && item["followsServer"] == true,
             });
         }
         Ok(Self { projects })

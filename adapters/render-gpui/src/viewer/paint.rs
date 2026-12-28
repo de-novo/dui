@@ -498,6 +498,9 @@ impl Viewer {
         let (inexact, blank) = (pace.inexact(), pace.blank());
         let failures = frame.paint_on_map(rect.origin, zoom, pace, window, cx);
         let shows = pace.blank() == blank;
+        if shows {
+            self.archive.preview_presented(i);
+        }
         let complete = shows.then_some(pace.inexact() == inexact);
         self.live.painted(self.archive.cards[i].id(), complete);
         // Paint the static report cannot know about, such as an effect

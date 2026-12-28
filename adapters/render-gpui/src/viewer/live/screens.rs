@@ -14,6 +14,8 @@ pub struct LiveScreens(BTreeMap<String, LiveScreen>);
 /// Which picture of a screen is shown, and whether it is what the server has now.
 #[derive(Default)]
 struct LiveScreen {
+    /// The producer is the saved build, so a failure leaves the saved preview.
+    built: bool,
     /// What the server said last.
     said: LiveCondition,
     /// The server has a picture that is not drawn yet.
@@ -58,6 +60,8 @@ pub enum LiveNotice {
     Silent(Vec<String>),
     /// The last change does not show.
     Old(Vec<String>),
+    /// The saved preview stands in for a local execution that is unavailable.
+    Preview(Vec<String>),
     /// The server never showed this screen.
     NotShown(Vec<String>),
     /// Nothing runs the app, and something of it is newer than the picture.
@@ -73,6 +77,7 @@ impl LiveNotice {
             Self::Computing => "Still computing, maybe old",
             Self::Silent(_) => "Maybe old: server silent",
             Self::Old(_) => "Old: last change not shown",
+            Self::Preview(_) => "Saved preview",
             Self::NotShown(_) => "Not shown by the server",
             Self::Unbuilt(_) => "Maybe old: source is newer",
         }
@@ -84,6 +89,7 @@ impl LiveNotice {
             Self::Opening(reason)
             | Self::Silent(reason)
             | Self::Old(reason)
+            | Self::Preview(reason)
             | Self::NotShown(reason)
             | Self::Unbuilt(reason) => reason,
         }
@@ -91,6 +97,36 @@ impl LiveNotice {
 }
 
 impl LiveScreens {
+    pub(in crate::viewer) fn forget(&mut self, screen: &str) {
+        self.0.remove(screen);
+    }
+
+    /// A saved build loses its picture as soon as its inputs no longer match.
+    /// A running development server can instead keep its last good frame.
+    pub fn hear_built(&mut self, news: Vec<LiveNews>, mut restore: impl FnMut(&str)) {
+        for update in news {
+            if matches!(
+                update.condition,
+                LiveCondition::Loading | LiveCondition::Failed(_) | LiveCondition::Unbuilt(_)
+            ) && self.0.remove(&update.screen).is_some()
+            {
+                restore(&update.screen);
+            }
+            self.record(update, true);
+        }
+    }
+
+    /// A failed local execution leaves the saved preview on screen.
+    pub fn preview_only(&self, screen: &str) -> bool {
+        self.0.get(screen).is_some_and(|live| {
+            live.number.is_none()
+                && matches!(
+                    live.condition(),
+                    LiveCondition::Failed(_) | LiveCondition::Unbuilt(_)
+                )
+        })
+    }
+
     pub fn clear(&mut self) {
         self.0.clear();
     }
@@ -98,10 +134,15 @@ impl LiveScreens {
     /// Takes in what the server said, before the pictures that go with it are there.
     pub fn hear(&mut self, news: Vec<LiveNews>) {
         for news in news {
-            let live = self.0.entry(news.screen).or_default();
-            live.said = news.condition;
-            live.awaited = news.awaited;
+            self.record(news, false);
         }
+    }
+
+    fn record(&mut self, news: LiveNews, built: bool) {
+        let live = self.0.entry(news.screen).or_default();
+        live.built = built;
+        live.said = news.condition;
+        live.awaited = news.awaited;
     }
 
     /// Takes a picture in, which goes to `draw`; one that cannot be read or drawn leaves the
@@ -288,6 +329,11 @@ impl LiveScreen {
             LiveCondition::Opening(reason) => Some(LiveNotice::Opening(lines(&reason))),
             LiveCondition::Computing => Some(LiveNotice::Computing),
             LiveCondition::Silent(reason) => Some(LiveNotice::Silent(lines(&reason))),
+            LiveCondition::Failed(reason) | LiveCondition::Unbuilt(reason)
+                if self.built && self.number.is_none() =>
+            {
+                Some(LiveNotice::Preview(lines(&reason)))
+            }
             LiveCondition::Failed(reason) if any => Some(LiveNotice::Old(lines(&reason))),
             LiveCondition::Failed(reason) => Some(LiveNotice::NotShown(lines(&reason))),
             LiveCondition::Unbuilt(reason) => Some(LiveNotice::Unbuilt(lines(&reason))),
@@ -314,6 +360,7 @@ mod tests {
             LiveNotice::Computing,
             LiveNotice::Silent(Vec::new()),
             LiveNotice::Old(Vec::new()),
+            LiveNotice::Preview(Vec::new()),
             LiveNotice::NotShown(Vec::new()),
             LiveNotice::Unbuilt(Vec::new()),
         ];
@@ -364,6 +411,54 @@ mod tests {
         );
         assert_eq!(picture(LiveCondition::Loading, None).notice(), None);
         assert_eq!(picture(LiveCondition::Current, Some(4)).notice(), None);
+    }
+
+    #[test]
+    fn a_local_failure_labels_the_saved_preview_and_keeps_the_reason() {
+        let mut screens = LiveScreens::default();
+        for (condition, reason) in [
+            (
+                LiveCondition::Failed("Script failed".into()),
+                "Script failed",
+            ),
+            (
+                LiveCondition::Unbuilt("Build changed".into()),
+                "Build changed",
+            ),
+        ] {
+            screens.hear_built(
+                vec![LiveNews {
+                    screen: "home".into(),
+                    condition,
+                    awaited: false,
+                }],
+                |_| {},
+            );
+            let notice = screens.notice("home").expect("preview notice");
+            assert_eq!(notice.title(), "Saved preview");
+            assert_eq!(notice.reason(), &[reason]);
+        }
+    }
+
+    #[test]
+    fn a_failed_first_picture_settles_without_an_execution_number() {
+        let mut screens = LiveScreens::default();
+        for (condition, ready) in [
+            (LiveCondition::Loading, false),
+            (LiveCondition::Failed("Missing build".into()), true),
+            (LiveCondition::Unbuilt("New source".into()), true),
+        ] {
+            screens.hear(vec![LiveNews {
+                screen: "home".into(),
+                condition,
+                awaited: false,
+            }]);
+            assert_eq!(screens.preview_only("home"), ready);
+            assert_eq!(screens.settled("home"), None);
+        }
+        screens.forget("home");
+        assert!(!screens.preview_only("home"));
+        assert_eq!(screens.notice("home"), None);
     }
 
     #[test]

@@ -120,10 +120,14 @@ pub fn serve(options: ViewerOptions) -> Reply {
     Ok(json!({ "url": url }))
 }
 
-/// Answers for one run as `server` has it until this process ends, for a viewer that brings its
-/// own files; the address.
-pub fn follow_beside(run_dir: PathBuf, server: Url) -> Result<String, String> {
-    let state = state_for(vec![run_dir], true, Some(server))?;
+/// Serves the selected run to the desktop viewer, with the developer's server when supplied.
+pub fn follow_beside(
+    run_dir: PathBuf,
+    server: Option<Url>,
+    home: Option<PathBuf>,
+) -> Result<String, String> {
+    let mut state = state_for(vec![run_dir], true, server)?;
+    state.archive_home = home;
     let viewer = Listening::open(ViewerAssets::EmbeddedGpui, 0, state)?;
     let url = viewer.url.clone();
     thread::spawn(move || viewer.run());
