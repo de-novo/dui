@@ -9,6 +9,7 @@
 //! renderer receives every body as a content-addressed asset beside the expanded model.
 //! Nothing is guessed: a resource that cannot be read is passed on with its reason.
 mod document;
+mod document_cache;
 mod held;
 mod intake;
 mod runtime;
@@ -22,7 +23,9 @@ use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+pub(crate) use document::read_cached_document;
 pub use document::read_document_resources;
+pub(crate) use document_cache::CacheReads;
 pub use held::{OutsideFile, held_outside_files, outside_files_read};
 pub use intake::exceeds_bounds;
 pub use runtime::{read_runtime_resources, records_read_by_execution};

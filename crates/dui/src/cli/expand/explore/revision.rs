@@ -29,6 +29,7 @@ pub(super) struct Revision {
     files: Hashes,
     copies: Hashes,
     server: Option<Server>,
+    cache_reads: crate::remote_resources::CacheReads,
 }
 
 /// The server writes into a new private directory on every invocation. Its
@@ -105,6 +106,7 @@ impl Revision {
             project,
             files,
             server: None,
+            cache_reads: Default::default(),
             copies: Hashes::new(),
         };
         revision.verify()?;
@@ -175,13 +177,18 @@ impl Revision {
                     hash.clone(),
                 )
             }));
-            self.digest(&files, Some(&server.answers))
+            self.digest(&files, Some(&server.answers), &self.cache_reads)
         } else {
-            self.digest(&self.files, None)
+            self.digest(&self.files, None, &self.cache_reads)
         }
     }
 
-    fn digest(&self, files: &Hashes, served: Option<&ServedInputs>) -> String {
+    fn digest(
+        &self,
+        files: &Hashes,
+        served: Option<&ServedInputs>,
+        cache_reads: &crate::remote_resources::CacheReads,
+    ) -> String {
         let mut members = Vec::new();
         for (file, digest) in files {
             let path = Path::new(file);
@@ -216,6 +223,7 @@ impl Revision {
                 }
             }
         }
+        cache_reads.update(&mut hash);
         format!("{:x}", hash.finalize())
     }
 
@@ -249,7 +257,7 @@ impl Revision {
         if let Some(server) = &self.server {
             server.verify()?;
         }
-        if !check_inputs() {
+        if !check_inputs() || !self.cache_reads.current() {
             return Err(STALE);
         }
         self.verify()?;
@@ -286,6 +294,7 @@ mod tests {
                     format!("{:x}", Sha256::digest(b"before")),
                 )]),
                 ServedInputs::new(),
+                Default::default(),
             )
             .expect("include build");
         assert_eq!(

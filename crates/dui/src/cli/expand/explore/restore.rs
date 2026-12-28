@@ -147,7 +147,7 @@ pub(in crate::cli::expand) fn run(
         .filter(|_| repeated(&run))
         .ok_or_else(|| failure(3, MISMATCH))?;
     let consumed = revision
-        .include(run.dependencies, run.served.inputs)
+        .include(run.dependencies, run.served.inputs, run.cache_reads)
         .map_err(|s| failure(3, s))?;
     if trace != record.trace
         || record.artifacts_sha256 != consumed.digest
