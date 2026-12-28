@@ -1,5 +1,8 @@
 //! The facts the header of a raster image states: its pixel size and its Exif orientation.
 
+#[path = "image_header/raster.rs"]
+pub mod raster;
+
 /// The natural size of a raster image as it is shown, and the Exif orientation that led to it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct NaturalSize {
@@ -73,11 +76,12 @@ pub fn jpeg_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
             offset += 1;
             continue;
         }
-        let marker = bytes[offset + 1];
-        offset += 2;
-        while marker == 0xff && offset < bytes.len() {
+        // A marker may be preceded by any number of 0xff fill bytes.
+        while bytes.get(offset + 1) == Some(&0xff) {
             offset += 1;
         }
+        let marker = *bytes.get(offset + 1)?;
+        offset += 2;
         if matches!(marker, 0xd8 | 0x01) || (0xd0..=0xd7).contains(&marker) {
             continue;
         }
@@ -143,19 +147,16 @@ fn jpeg_exif(bytes: &[u8]) -> Option<&[u8]> {
 
 /// The Exif block of a PNG image (PNG 3 §11.3.4.5), which is known before the picture data.
 fn png_exif(bytes: &[u8]) -> Option<&[u8]> {
-    let mut at = 8usize;
+    let mut chunks = bytes.get(8..)?;
     loop {
-        let length = u32::from_be_bytes(bytes.get(at..at + 4)?.try_into().ok()?) as usize;
-        let kind = bytes.get(at + 4..at + 8)?;
-        if kind == b"IDAT" {
-            return None;
+        let (header, data) = chunks.split_first_chunk::<8>()?;
+        let length = u32::from_be_bytes(header[..4].try_into().ok()?) as usize;
+        match &header[4..] {
+            b"IDAT" => return None,
+            b"eXIf" => return data.get(..length),
+            // Four bytes of checksum follow the data.
+            _ => chunks = data.get(length.checked_add(4)?..)?,
         }
-        let end = at.checked_add(8)?.checked_add(length)?;
-        if kind == b"eXIf" {
-            return bytes.get(at + 8..end);
-        }
-        // Four bytes of checksum follow the data.
-        at = end.checked_add(4)?;
     }
 }
 
@@ -205,6 +206,20 @@ mod tests {
             0xff, 0xc0, 0, 11, 8, 0, 20, 0, 40, 1, 1, 0x11, 0, 0xff, 0xda, 0, 2,
         ]);
         bytes
+    }
+
+    #[test]
+    fn marker_fill_and_incomplete_chunks_do_not_imply_missing_exif() {
+        let mut data = jpeg(6);
+        data.splice(2..2, [0xff, 0xff]);
+        assert_eq!(natural_size(&data), Some(NaturalSize::shown(40, 20, 6)));
+        assert_eq!(
+            jpeg_dimensions(&[
+                0xff, 0xd8, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
+            ]),
+            None
+        );
+        assert_eq!(png_orientation(b"........\xff\xff\xff\xf2JUNK"), 1);
     }
 
     #[test]

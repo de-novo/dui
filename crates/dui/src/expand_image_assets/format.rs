@@ -2,6 +2,7 @@
 
 use dui_core::image_header::{
     NaturalSize, jpeg_dimensions, jpeg_orientation, png_dimensions, png_orientation,
+    raster::{gif_dimensions, webp_prefix_dimensions},
 };
 
 pub(super) fn image_extension(path: &str) -> Option<&'static str> {
@@ -45,52 +46,12 @@ pub(super) fn image_magic_matches(extension: &str, bytes: &[u8]) -> bool {
     }
 }
 
-fn gif_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
-    if bytes.len() < 10 || !(bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a")) {
-        return None;
-    }
-    Some((
-        u16::from_le_bytes(bytes[6..8].try_into().ok()?) as u32,
-        u16::from_le_bytes(bytes[8..10].try_into().ok()?) as u32,
-    ))
-}
-
-/// Canvas size from the first chunk of a WebP container (RFC 9649 §2.5–§2.7).
-fn webp_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
-    if bytes.len() < 30 || !bytes.starts_with(b"RIFF") || bytes.get(8..12) != Some(b"WEBP") {
-        return None;
-    }
-    let le24 = |at: usize| -> Option<u32> {
-        let part = bytes.get(at..at + 3)?;
-        Some(u32::from(part[0]) | u32::from(part[1]) << 8 | u32::from(part[2]) << 16)
-    };
-    match bytes.get(12..16)? {
-        b"VP8X" => Some((le24(24)? + 1, le24(27)? + 1)),
-        b"VP8L" => {
-            if bytes.get(20) != Some(&0x2f) {
-                return None;
-            }
-            let bits = u32::from_le_bytes(bytes.get(21..25)?.try_into().ok()?);
-            Some(((bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1))
-        }
-        b"VP8 " => {
-            if bytes.get(23..26) != Some(&[0x9d, 0x01, 0x2a]) {
-                return None;
-            }
-            let width = u16::from_le_bytes(bytes.get(26..28)?.try_into().ok()?) & 0x3fff;
-            let height = u16::from_le_bytes(bytes.get(28..30)?.try_into().ok()?) & 0x3fff;
-            Some((u32::from(width), u32::from(height)))
-        }
-        _ => None,
-    }
-}
-
 pub(super) fn intrinsic_dimensions(extension: &str, bytes: &[u8]) -> Option<NaturalSize> {
     let (width, height) = match extension {
         "png" => png_dimensions(bytes),
         "jpg" => jpeg_dimensions(bytes),
         "gif" => gif_dimensions(bytes),
-        "webp" => webp_dimensions(bytes),
+        "webp" => webp_prefix_dimensions(bytes),
         _ => None,
     }
     .filter(|(width, height)| *width > 0 && *height > 0)?;

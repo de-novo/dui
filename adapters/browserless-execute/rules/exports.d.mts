@@ -121,6 +121,19 @@ export interface Rules {
     initial_flags: number,
     flags: number,
   ): number;
+  dui_image_bytes(length: number): number;
+  dui_image_header(local: boolean, density: number): number;
+  dui_image_result(): number;
+  dui_image_select(
+    src_len: number,
+    srcset_len: number,
+    dpr: number,
+    width: number,
+    height: number,
+    connected: boolean,
+    top_view: boolean,
+    preceding_source: boolean,
+  ): number;
   dui_intersection_clip(): number;
   dui_intersection_init(split: number, ms: number, track: boolean): number;
   dui_intersection_measure(hidden: boolean, kind: number): number;
