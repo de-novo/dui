@@ -20,6 +20,7 @@ Start with a visible transition. [One button](react-native-entry.md#button) can 
 [Headless observation and host cases](react-native-host.md)
 [Appearance, dimensions, accessibility and remaining root names](react-native-environment.md)
 [Gestures, keyboard, animation and system surfaces](react-native-actions.md)
+[Official example screens and visual test targets](react-native-catalog.md)
 
 <a id="layers"></a>
 
