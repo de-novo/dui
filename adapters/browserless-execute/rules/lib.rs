@@ -9,6 +9,7 @@ mod controls;
 pub mod dedicated;
 pub mod document;
 pub mod font;
+pub mod form_data;
 pub mod image;
 pub mod intersection;
 mod media;

@@ -16,6 +16,7 @@ import { fixHardware } from './hardware.mjs';
 import { nameInterface } from './interface-name.mts';
 import { fixRealms } from './realms.mjs';
 import { installRangeInput, bindRangeInput } from './range-input.mts';
+import { installFormData } from './form-data.mts';
 import { installReflection } from './reflection.mts';
 
 installRangeInput();
@@ -102,6 +103,7 @@ export const dom = new JSDOM(html, {
 export const { window } = dom;
 // The initial mounted document snapshot reads hidden during module loading.
 // Use the same IDL values before and after the application's scripts run.
+installFormData(window);
 installReflection(window);
 bindRangeInput(window);
 bindWindowForResources(window);

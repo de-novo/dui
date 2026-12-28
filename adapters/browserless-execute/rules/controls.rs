@@ -1,5 +1,10 @@
 //! Primitive control facts cross the worker boundary one call at a time.
-use super::{TEXT, range_input, range_state};
+use super::{TEXT, form_data, range_input, range_state};
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_form_data(operation: u32, fact: u32, length: usize) -> u32 {
+    TEXT.with_borrow(|bytes| form_data::step(operation, fact, bytes.get(..length)))
+}
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_range_mode(length: usize) -> u32 {

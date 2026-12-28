@@ -1,5 +1,6 @@
 declare module "jsdom/lib/generated/idl/FormData.js" {
   const data: {
+    install(global: object, names: string[]): void;
     is(value: unknown): value is FormData;
     create(page: Window, args: [object, object | null]): FormData;
     setup(wrapper: object, page: Window): FormData;
@@ -9,6 +10,7 @@ declare module "jsdom/lib/generated/idl/FormData.js" {
 
 declare module "jsdom/lib/generated/idl/Event.js" {
   const event: {
+    install(global: object, names: string[]): void;
     setup(
       wrapper: object,
       page: Window,
@@ -32,11 +34,6 @@ declare module "jsdom/lib/generated/idl/HTMLSelectElement.js" {
 declare module "jsdom/lib/generated/idl/SVGElement.js" {
   const svg: { is(value: unknown): boolean };
   export default svg;
-}
-
-declare module "jsdom/lib/generated/idl/Document.js" {
-  const document: { is(value: unknown): boolean };
-  export default document;
 }
 
 declare module "jsdom/lib/jsdom/living/helpers/create-event-accessor.js" {

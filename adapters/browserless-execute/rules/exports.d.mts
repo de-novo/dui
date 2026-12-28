@@ -126,6 +126,7 @@ export interface Rules {
   dui_font_match(family_count: number): number;
   dui_font_text(): number;
   dui_font_urange(cssom: boolean): number;
+  dui_form_data(operation: number, fact: number, length: number): number;
   dui_image_bytes(length: number): number;
   dui_image_header(local: boolean, density: number): number;
   dui_image_result(): number;

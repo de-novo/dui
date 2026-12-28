@@ -13,6 +13,8 @@ pub mod dedicated;
 pub mod document;
 #[path = "../../../adapters/browserless-execute/rules/font.rs"]
 pub mod font;
+#[path = "../../../adapters/browserless-execute/rules/form_data.rs"]
+pub mod form_data;
 #[path = "../../../adapters/browserless-execute/rules/image.rs"]
 pub mod image;
 #[path = "../../../adapters/browserless-execute/rules/intersection.rs"]
@@ -90,6 +92,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "workers": codes(dedicated::CODES), "workerStatus": dedicated::STATUS,
         "document": codes(document::CODES),
         "fontDescriptors": font::INITIAL,
+        "formData": codes(form_data::CODES),
         "images": codes(image::CODES),
         "mutationFields": document::mutations::FIELDS,
         "scriptTypes": script::MODULES,

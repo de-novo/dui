@@ -8,6 +8,7 @@ export const rules = new WebAssembly.Instance(binary).exports as unknown as Rule
 export const params = source.params;
 export const dom = source.document;
 export const fontDescriptors = source.fontDescriptors;
+export const formData = source.formData;
 export const images = source.images;
 export const intersection = source.intersection;
 export const rangeInput = source.rangeInput;

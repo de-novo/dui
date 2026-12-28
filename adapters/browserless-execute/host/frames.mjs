@@ -18,6 +18,7 @@ import { observeFrameDisposal } from './frame-lifetime.mts';
 import { installMediaRanges } from './media-ranges.mts';
 import { bindParameters } from './parameters.mts';
 import { bindRangeInput } from './range-input.mts';
+import { installFormData } from './form-data.mts';
 import { installReflection } from './reflection.mts';
 import { discardFrameWorkers, installDedicatedWorkers } from '../dedicated/worker.mts';
 import { installPlatformNames } from './platform-names.mjs';
@@ -57,6 +58,7 @@ function installRequests(frame) {
 // What this runtime adds to the interfaces of elements. Each window has interfaces of its own.
 function installElementAdditions(frame) {
   installMediaRanges(frame);
+  installFormData(frame);
   installReflection(frame);
   bindRangeInput(frame);
   installInnerOuterText(frame);

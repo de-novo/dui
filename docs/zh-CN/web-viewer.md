@@ -84,6 +84,10 @@
 
 对于 SVG 图像，dui 先根据候选图像的密度换算绝对长度，再按 `viewBox` 的宽高比推算缺失的边长。只有宽高比时，图像按比例适配 300×150 CSS 像素的区域。对于 `viewBox="0 0 48 32"`，dui、Chromium 和 WebKit 返回 225×150，Firefox 返回 300×200。字体大小未知时，`em` 长度保留 `loaded-dimensions-unknown` 状态。各引擎的舍入方式和 `preserveAspectRatio="none"` 处理仍有差异。
 
+在 `new FormData(form, submitter)` 中，[Rust 构造规则](../../adapters/browserless-execute/rules/form_data.rs)检查提交按钮，并防止同一表单在构造过程中重入。冒泡的 `formdata` 事件提供当前条目列表。返回的列表包含监听器的修改。返回后，任一列表的后续修改只影响自身。构造对象本身不会提交表单。
+
+比较 [`formdata.construct-event`](../../fixtures/web-api/cases.json)、[Window 和框架用例](../../crates/dui-render-browserless/tests/form_data.rs)和[执行的组件](../../crates/dui/tests/browserless_expand_cli/form_data.rs)。在 390×844 和 1440×920 下检查重复字段、所选按钮、条目顺序和网络报告。原生提交或导航需要单独验证。
+
 [Rust 范围规则](../../adapters/browserless-execute/rules/range_input.rs)根据边界、步长和步长基准选择当前值。在 [`input.range-step`](../../fixtures/web-api/cases.json) 中，`min=0`、`max=10`、`step=2` 和 `value=3` 得到 `4`。距离相同时取较大的值。`value` 属性保留 `3`。脚本写入当前值后，后续约束更改以当前值为准，直至表单重置。
 
 在 390×844 和 1440×920 下比较 [Window 用例](../../crates/dui-render-browserless/tests/range_input.rs)和[展开的模型](../../crates/dui/tests/browserless_expand_cli/range_input.rs)。对照 `valueAsNumber`、有效性和表单条目检查 `data-dui-control-value` 和 `data-dui-control-value-source`。设置 `step=any` 时，脚本调用 `stepUp()` 和 `stepDown()` 会抛出 `InvalidStateError`。可信方向键和指针输入需要单独验证。
