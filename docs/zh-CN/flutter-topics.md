@@ -13,7 +13,7 @@
 | 平台选择 | [移动端源码范围与平台选择](flutter-mobile-scope.md) · [在 Android 与 iOS 上的平台分支](flutter-platform-choices.md) · [分支选择式之外的平台读写](flutter-platform-reads.md) · [Android 与 iOS 上的 Flutter 自适应控件](flutter-adaptive.md) · [自适应输入与子项调用](flutter-adaptive-inputs.md) · [自适应行为场景](flutter-adaptive-scenarios.md) |
 | 官方宿主 | [移动构建证据](flutter-builds.md) · [无移动模拟器的 Flutter 执行](flutter-host.md) · [采样帧的可观测事实](flutter-observations.md) · [参照宿主与存档对照](flutter-host-evidence.md) · [宿主场景](flutter-host-scenarios.md) |
 | 路由 | [CLI 中的 Flutter 页面发现](flutter-routes.md) · [导航与页面状态](flutter-navigation.md) · [Compass 源码交叉核查](flutter-compass.md) · [路由场景](flutter-route-scenarios.md) |
-| 通用模型 | [输入与公共模型](flutter-model.md) · [取值转换与 Rust 判定](flutter-conversion.md) · [转换路径与产品可达范围](flutter-migration.md) · [证据跟踪实例](flutter-traces.md) |
+| 通用模型 | [输入与公共模型](flutter-model.md) · [取值转换与 Rust 判定](flutter-conversion.md) · [转换路径与产品可达范围](flutter-migration.md) · [证据跟踪实例](flutter-traces.md) · [输入的样例证据](flutter-fixtures.md) · [间接匹配与反例](flutter-fixture-joins.md) · [样式样本及别名对照](flutter-fixture-style.md) · [474 条路径的案例索引](flutter-fixture-cases.md) · [431 条路径的 SDK 追查](flutter-fixture-followup.md) |
 
 ## 组件与声明
 

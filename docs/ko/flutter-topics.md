@@ -13,7 +13,7 @@
 | 플랫폼 선택 | [모바일 소스 범위와 플랫폼 선택](flutter-mobile-scope.md) · [Flutter의 Android·iOS 플랫폼 분기](flutter-platform-choices.md) · [분기 선택식 외부의 플랫폼 읽기와 쓰기](flutter-platform-reads.md) · [Android와 iOS의 Flutter 적응형 컨트롤](flutter-adaptive.md) · [적응형 입력과 자식 호출](flutter-adaptive-inputs.md) · [적응형 동작 시나리오](flutter-adaptive-scenarios.md) |
 | 공식 호스트 | [모바일 빌드 근거](flutter-builds.md) · [모바일 시뮬레이터 없는 Flutter 실행](flutter-host.md) · [프레임별 관측 사실](flutter-observations.md) · [참조 호스트와 보존된 비교 자료](flutter-host-evidence.md) · [호스트 시나리오](flutter-host-scenarios.md) |
 | 경로 | [CLI의 Flutter 화면 발견](flutter-routes.md) · [탐색과 화면 상태](flutter-navigation.md) · [Compass 소스 대조](flutter-compass.md) · [경로 시나리오](flutter-route-scenarios.md) |
-| 공통 모델 | [입력과 공통 모델](flutter-model.md) · [값 변환과 Rust 판단 기준](flutter-conversion.md) · [변환 경로와 제품 연결 범위](flutter-migration.md) · [근거 추적 사례](flutter-traces.md) |
+| 공통 모델 | [입력과 공통 모델](flutter-model.md) · [값 변환과 Rust 판단 기준](flutter-conversion.md) · [변환 경로와 제품 연결 범위](flutter-migration.md) · [근거 추적 사례](flutter-traces.md) · [입력별 검증 자료](flutter-fixtures.md) · [간접 일치와 반례](flutter-fixture-joins.md) · [스타일 표본과 별칭 대조](flutter-fixture-style.md) · [사례가 있는 경로 474개](flutter-fixture-cases.md) · [431개 경로의 SDK 추가 확인](flutter-fixture-followup.md) |
 
 ## 위젯과 선언
 
