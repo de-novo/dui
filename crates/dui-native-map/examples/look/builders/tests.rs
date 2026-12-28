@@ -7,11 +7,23 @@ struct Recorded {
 }
 
 impl Measurements for Recorded {
+    fn glyph(&self, _: &str, _: F) -> Read<()> {
+        Ok(())
+    }
+    fn system_tint(&self) -> Read<(F, String)> {
+        Ok((F::object([("light", text("#007aff"))]), "#ffffff".into()))
+    }
+    fn decoration_color(&self) -> Read<String> {
+        Ok("$calendarDecoration".into())
+    }
     fn case(&self, id: &str, _paths: &[&str]) -> Read<F> {
         self.cases
             .field(id)
             .cloned()
             .ok_or_else(|| format!("no measured case {id}"))
+    }
+    fn labeled_case(&self, id: &str, paths: &[&str], _: &[&str]) -> Read<F> {
+        self.case(id, paths)
     }
     fn color(&self, token: &str, _: &str, _: &str) -> Read<String> {
         Ok(format!("${token}"))
@@ -116,7 +128,10 @@ fn measured_catalyst_geometry_colors_and_text() {
     let picker = root("picker-wheel");
     let rows = &picker.at("parts").items()[1].at("parts").items()[0];
     assert_eq!(rows.at("when").items().len(), 14);
-    let columns = build(&f, "date-picker.wheels").expect("date columns");
+    let date = root("date-picker");
+    let columns = &date.at("parts").items()[3];
+    assert_eq!(root("calendar").at("parts").items().len(), 3);
+    assert_eq!(root("calendar-decoration").at("parts").items().len(), 3);
     assert_eq!(columns.at("parts").items().len(), 8);
     assert_eq!(columns.at("parts").items()[4].at("parts").items().len(), 5);
     let state = root("empty-state");

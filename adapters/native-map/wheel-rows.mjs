@@ -1,12 +1,12 @@
 // The rows a wheel of a date or time picker shows: the chosen value between those around it,
 // as rules/input/calendar-formats.v1.json says for the platform (`wheels`).
 
-import { instant, prepare, yearOf } from "./calendar-rust.mjs";
+import { instant, prepare, utcWriter, yearOf } from "./calendar-interop.mts";
 
 const written = (number, digits = 1) => String(number).padStart(digits, "0");
 
 function textIn({ format, join }, locale) {
-  const writer = new Intl.DateTimeFormat(locale, { ...format, timeZone: "UTC" });
+  const writer = utcWriter(locale, { ...format, timeZone: "UTC" });
   if (join === undefined) return (time) => writer.format(time);
   return (time) => writer.formatToParts(time).filter(({ type }) => type !== "literal").map(({ value }) => value).join(join);
 }
@@ -43,7 +43,7 @@ export function numbersAround({ side, digits }, { count, chosen = 0 }) {
 /** Where each wheel stands among the others, as `NAME-place`, in the order in which the language
  * writes a date in `format`. */
 export function placesOf(format, locale) {
-  const written = new Intl.DateTimeFormat(locale, format).formatToParts(new Date(0));
+  const written = utcWriter(locale, format).formatToParts(new Date(0));
   const names = written.map(({ type }) => type).filter((type) => Object.hasOwn(format, type));
   return Object.fromEntries(names.map((name, at) => [`${name}-place`, at]));
 }
@@ -99,21 +99,7 @@ export function wheelsOf(columns, values, locale) {
   return { slots, numbers };
 }
 
-const isDayLong = (locale) => ["h23", "h24"].includes(new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle);
-
-// The column of rows that each wheel shows.
-const WHEELS = {
-  month: { of: "month", format: { month: "long" } },
-  day: { of: "day" },
-  year: { of: "year" },
-  weekday: { of: "date", format: { weekday: "short" } },
-  date: { of: "date", format: { month: "short", day: "numeric" } },
-  hour: { of: "hour", digits: 2 },
-  minute: { of: "minute", digits: 2 },
-  // The parts of a length of time, which starts at zero on the first day of 1970.
-  hours: { of: "hour" },
-  minutes: { of: "minute" },
-};
+const isDayLong = (locale) => ["h23", "h24"].includes(utcWriter(locale, { hour: "numeric" }).resolvedOptions().hourCycle);
 
 /** The slots and numbers of the wheels `columns` names, by their slot: `side` entries on each
  * side of the chosen one. The half of the day has two entries, and a day of 24 hours none.
@@ -122,9 +108,7 @@ export function dateWheels({ side, columns, units }, { selected, seconds, is24Ho
   const date = units ? seconds !== undefined && new Date(seconds * 1000) : selected;
   if (!date) return { slots: {}, numbers: {} };
   const isLong = Boolean(units) || (is24Hour ?? isDayLong(locale));
-  const rules = Object.fromEntries(Object.values(columns)
-    .filter((name) => name !== "period")
-    .map((name) => [name, { ...WHEELS[name], rows: side }]));
+  const rules = prepare("wheelRules", { columns, side });
   const { slots } = wheelsOf(rules, { selected: date, is24Hour: isLong }, locale);
   return prepare("named", { columns, side, units, slots, hour: date.getUTCHours(), is24Hour: isLong });
 }

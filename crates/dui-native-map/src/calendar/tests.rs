@@ -94,3 +94,52 @@ fn entered_time_failure_takes_precedence_over_selection() {
     assert!(!plan.at("header").has("selected"));
     assert_eq!(plan.at("states").items(), [text("invalid")]);
 }
+
+#[test]
+fn entered_days_keep_the_hosts_order_and_separators() {
+    let parts:F=serde_json::from_str(r#"[{"type":"day"},{"type":"literal","value":". "},{"type":"month"},{"type":"literal","value":". "},{"type":"year"}]"#).expect("parts");
+    let entered = |value| {
+        Action::EnteredDate.read(&F::object([
+            ("text", text(value)),
+            ("parts", parts.clone()),
+        ]))
+    };
+    assert_eq!(
+        entered(" 29. 2. 2000 ").and_then(|v| n(&v, "day")),
+        Some(29.)
+    );
+    assert_eq!(
+        entered("01. 01. 0001").and_then(|v| n(&v, "year")),
+        Some(1.)
+    );
+    for value in [
+        "29. 2. 1900",
+        "1.1.2026",
+        "31. 4. 2025",
+        "0. 1. 1",
+        "14. 9. 275760",
+        "1. 1. 2026x",
+    ] {
+        assert_eq!(entered(value), None, "{value}");
+    }
+}
+
+#[test]
+fn weekday_plan_and_wheels_keep_the_host_formats() {
+    let plan = read(
+        Action::Weekdays,
+        r#"{"language":"en","letters":{"en":2},"start":0}"#,
+    )
+    .expect("week");
+    assert_eq!(plan.string("weekday"), Some("short"));
+    assert_eq!(plan.at("dates").items()[0], num(3. * DAY));
+    assert_eq!(plan.at("dates").items().len(), 7);
+    let rules = read(
+        Action::WheelRules,
+        r#"{"side":4,"columns":{"a":"weekday","b":"hour","c":"period"}}"#,
+    )
+    .expect("rules");
+    assert_eq!(rules.at("weekday").string("of"), Some("date"));
+    assert_eq!(rules.at("hour").at("digits"), &num(2.));
+    assert!(rules.field("period").is_none());
+}

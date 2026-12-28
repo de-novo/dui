@@ -23,7 +23,11 @@ fn words(items: &[&str]) -> F {
 }
 
 pub(super) trait Measurements {
+    fn glyph(&self, key: &str, shape: F) -> Read<()>;
+    fn system_tint(&self) -> Read<(F, String)>;
+    fn decoration_color(&self) -> Read<String>;
     fn case(&self, id: &str, paths: &[&str]) -> Read<F>;
+    fn labeled_case(&self, id: &str, paths: &[&str], labels: &[&str]) -> Read<F>;
     fn color(&self, token: &str, id: &str, probe: &str) -> Read<String>;
     fn color_field(&self, token: &str, id: &str, name: &str, field: &str) -> Read<String>;
     fn border(&self, token: &str, id: &str) -> Read<String> {
@@ -73,6 +77,10 @@ fn weight(s: &str) -> Read<F> {
 }
 
 mod area;
+mod calendar;
+mod registry;
+#[cfg(target_arch = "wasm32")]
+pub(super) use registry::CONTROLS;
 mod containers;
 mod empty;
 mod fields;
@@ -84,7 +92,9 @@ pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
         "link" => Ok(plain::line("swiftLink", "$tint", "label")),
         "divider" => plain::divider(f),
         "picker-wheel" => wheels::picker(f),
-        "date-picker.wheels" => wheels::columns(f),
+        "calendar" => calendar::calendar(f),
+        "calendar-decoration" => calendar::decoration(f),
+        "date-picker" => calendar::picker(f),
         "page" => containers::page(f),
         "group-box" => containers::group(f),
         "password-field" | "text-field" => fields::field(f, kind == "password-field"),
