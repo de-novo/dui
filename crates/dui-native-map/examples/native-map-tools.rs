@@ -131,12 +131,15 @@ fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
                     safe fn platform_exp(x: f64) -> f64;
                     safe fn platform_log(x: f64) -> f64;
                 }
-                return serde_json::to_vec(&action.run(
-                    value,
-                    host_sin_cos,
-                    |x| platform_exp(x),
-                    |x| platform_log(x),
-                ));
+                // The solver takes Rust function pointers. Keep the imported
+                // C ABI behind a pair of adapters, just as for host_sin_cos.
+                fn host_exp(x: f64) -> f64 {
+                    platform_exp(x)
+                }
+                fn host_log(x: f64) -> f64 {
+                    platform_log(x)
+                }
+                return serde_json::to_vec(&action.run(value, host_sin_cos, host_exp, host_log));
             }
             return serde_json::to_vec(&solver.solve(value, host_sin_cos));
         }
