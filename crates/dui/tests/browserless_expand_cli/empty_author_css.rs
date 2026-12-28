@@ -28,6 +28,17 @@ fn check_page(head: &str, css: Option<&str>, expected: &str, empty: bool) {
 }
 
 fn check_update(head: &str, css: Option<&str>, update: &str, expected: &str, empty: bool) {
+    check_files(head, css, None, update, expected, empty);
+}
+
+fn check_files(
+    head: &str,
+    css: Option<&str>,
+    other: Option<&str>,
+    update: &str,
+    expected: &str,
+    empty: bool,
+) {
     let site = tempfile::tempdir().expect("site");
     let root = site.path();
     let dist = root.join("dist");
@@ -44,6 +55,10 @@ fn check_update(head: &str, css: Option<&str>, update: &str, expected: &str, emp
     .expect("page");
     if let Some(css) = css {
         fs::write(dist.join("app.css"), css).expect("local sheet");
+    }
+    if let Some(other) = other {
+        fs::create_dir(dist.join("other")).expect("other directory");
+        fs::write(dist.join("other/app.css"), other).expect("other sheet");
     }
     fs::write(
         dist.join("main.js"),
@@ -194,6 +209,24 @@ fn changing_the_owner_or_dropping_an_empty_block_leaves_a_gap() {
         "NaN",
         false,
     );
+}
+
+#[test]
+fn a_relative_link_must_still_address_the_original_sheet() {
+    const RELATIVE: &str = r#"<link rel="stylesheet" href="app.css">"#;
+    let add_base = "const base = document.createElement('base'); base.href = '/other/'; document.head.prepend(base);";
+    let hidden = "div { display: none }";
+    check_files(RELATIVE, Some(hidden), Some(""), add_base, "NaN", false);
+    check_files(
+        &format!(r#"<base href="/other/">{RELATIVE}"#),
+        Some(""),
+        Some(hidden),
+        "document.querySelector('base').remove();",
+        "NaN",
+        false,
+    );
+    check_files(LINK, Some(""), Some(hidden), add_base, "160", true);
+    check_files(RELATIVE, Some(""), Some(hidden), "", "160", true);
 }
 
 #[test]

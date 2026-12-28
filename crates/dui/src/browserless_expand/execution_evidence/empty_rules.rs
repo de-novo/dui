@@ -10,6 +10,7 @@ pub(super) fn record(
     model: &mut sm::SourceModel,
     component: &str,
     url: Option<&str>,
+    base_url: &str,
     output: &Value,
     cascade: Option<&ReadCascade>,
 ) {
@@ -44,15 +45,27 @@ pub(super) fn record(
         }) && output
             .get("stylesheets")
             .and_then(Value::as_array)
-            .is_some_and(|sheets| accounts_for(evidence, sheets))
+            .is_some_and(|sheets| accounts_for(evidence, sheets, base_url))
         {
             evidence.observed.push(Kind::NoAuthorStyleRules);
         }
     }
 }
 
+/// Adding or removing a base element can retarget a link without rewriting its
+/// attribute. Match the inventory, the original owner and the actual lookup.
+fn same_link(sheet: &Value, href: &str, base_url: &str) -> bool {
+    let resolve = |base: &str| url::Url::parse(base).ok()?.join(href).ok();
+    let Some(expected) = resolve(base_url) else {
+        return false;
+    };
+    sheet["initialHref"] == href
+        && sheet["initialBaseURI"].as_str().and_then(resolve).as_ref() == Some(&expected)
+        && sheet["resolvedHref"] == expected.as_str()
+}
+
 /// A different readable sheet cannot account for an original link or style block.
-fn accounts_for(evidence: &sm::ScreenStyleEvidence, sheets: &[Value]) -> bool {
+fn accounts_for(evidence: &sm::ScreenStyleEvidence, sheets: &[Value], base_url: &str) -> bool {
     let mut links = BTreeMap::<&str, usize>::new();
     let initial = sheets
         .iter()
@@ -74,7 +87,7 @@ fn accounts_for(evidence: &sm::ScreenStyleEvidence, sheets: &[Value]) -> bool {
                 let Some(href) = sheet["href"].as_str().filter(|href| !href.is_empty()) else {
                     return false;
                 };
-                if sheet["initialHref"] != href {
+                if !same_link(sheet, href, base_url) {
                     return false;
                 }
                 *links.entry(href).or_default() += 1;
@@ -141,6 +154,7 @@ mod tests {
             model,
             "page",
             Some("https://dui.local/"),
+            "https://dui.local/",
             &output,
             cascade.as_ref(),
         );
@@ -200,19 +214,47 @@ mod tests {
             "https://dui.local/orders/",
             "https://dui.local/#/orders?show=1",
         ] {
-            record(&mut model, "page", Some(url), &output, cascade.as_ref());
+            record(
+                &mut model,
+                "page",
+                Some(url),
+                "https://dui.local/",
+                &output,
+                cascade.as_ref(),
+            );
             assert_eq!(selected(&model), ["s1"]);
         }
         model.screens[1].route_template = Some("/products/:id".into());
         let product = Some("https://dui.local/products/1");
-        record(&mut model, "page", product, &output, cascade.as_ref());
+        record(
+            &mut model,
+            "page",
+            product,
+            "https://dui.local/",
+            &output,
+            cascade.as_ref(),
+        );
         assert_eq!(selected(&model), ["s1"]);
         model.screens[0].route_template = Some("/products/[id]".into());
-        record(&mut model, "page", product, &output, cascade.as_ref());
+        record(
+            &mut model,
+            "page",
+            product,
+            "https://dui.local/",
+            &output,
+            cascade.as_ref(),
+        );
         assert!(selected(&model).is_empty());
         for url in [None, Some("bad URL"), Some("https://dui.local/other")] {
             observe(&mut model, output.clone());
-            record(&mut model, "page", url, &output, cascade.as_ref());
+            record(
+                &mut model,
+                "page",
+                url,
+                "https://dui.local/",
+                &output,
+                cascade.as_ref(),
+            );
             assert!(selected(&model).is_empty());
         }
     }
@@ -293,6 +335,21 @@ mod tests {
     }
 
     #[test]
+    fn a_settled_route_cannot_redefine_the_original_sheet() {
+        let sheet = json!({
+            "initialHref":"app.css",
+            "initialBaseURI":"https://dui.local/other/",
+            "resolvedHref":"https://dui.local/other/app.css"
+        });
+        assert!(same_link(
+            &sheet,
+            "app.css",
+            "https://dui.local/other/index.html"
+        ));
+        assert!(!same_link(&sheet, "app.css", "https://dui.local/"));
+    }
+
+    #[test]
     fn every_initial_stylesheet_needs_its_own_match() {
         let mut model = model();
         let input = &mut model
@@ -315,12 +372,14 @@ mod tests {
             },
         ];
         let complete = json!({"stylesheets":[
-            {"kind":"link","initial":true,"initialOwnerCount":2,"status":"readable","href":"/app.css","initialHref":"/app.css","cssText":""},
+            {"kind":"link","initial":true,"initialOwnerCount":2,"status":"readable","href":"/app.css","initialHref":"/app.css","initialBaseURI":"https://dui.local/","resolvedHref":"https://dui.local/app.css","cssText":""},
             {"kind":"style","initial":true,"initialOwnerCount":2,"status":"readable","sourceStartByte":8,"sourceEndByte":20,"cssText":"/* empty */"}
         ]});
         for (index, key, other) in [
             (0, "href", json!("/other.css")),
             (0, "initialHref", json!("/old.css")),
+            (0, "initialBaseURI", json!("https://other.invalid/")),
+            (0, "resolvedHref", json!("https://dui.local/other/app.css")),
             (0, "initialOwnerCount", json!(3)),
             (0, "initial", json!(false)),
             (1, "sourceStartByte", json!(7)),

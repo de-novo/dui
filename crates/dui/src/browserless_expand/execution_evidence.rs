@@ -87,6 +87,7 @@ pub(super) fn bind_executed_styles(
         converted,
         component,
         document.as_ref().map(|document| document.url.as_str()),
+        &context.base_url,
         output,
         cascade.as_ref(),
     );

@@ -7,7 +7,7 @@ import { baseUrl } from '../host/options.mjs';
 import { dom, window } from '../host/sandbox.mjs';
 import { initialSheetOwners, styleSourceRanges } from './style-blocks.mts';
 import {
-  remoteResourceEntry, resolveLocal, resourceEntry, stylesheetResponseDecision,
+  documentBaseUrl, remoteResourceEntry, resolveLocal, resourceEntry, stylesheetResponseDecision,
 } from '../network/served-resources.mjs';
 import { cssomModifiedSheets, ruleText } from './cssom-writes.mjs';
 
@@ -109,7 +109,7 @@ export function linkedStylesheetEvidence(node, sheet) {
   const href = node.getAttribute('href') ?? '';
   const file = href ? resolveLocal(href, false, 'style') : null;
   if (file) {
-    const decision = stylesheetResponseDecision(file, new URL(href, baseUrl).href, node.ownerDocument);
+    const decision = stylesheetResponseDecision(file, new URL(href, documentBaseUrl()).href, node.ownerDocument);
     if (decision.outcome === 'refused') {
       return { status: 'failed', source: 'local-file', file, contentType: decision.contentType, reason: decision.reason };
     }
@@ -185,12 +185,13 @@ export function collectStylesheets() {
       order: index,
       kind,
       href: kind === 'link' ? (node.getAttribute('href') ?? '') : undefined,
-      resolvedHref: kind === 'link' && node.getAttribute('href') ? new URL(node.getAttribute('href'), baseUrl).href : undefined,
+      resolvedHref: kind === 'link' && node.getAttribute('href') ? new URL(node.getAttribute('href'), documentBaseUrl()).href : undefined,
       ownerXpath: xpath(node),
       media: stylesheetMedia(sheet, node),
       disabled,
       initial,
       initialHref: original?.initialHref,
+      initialBaseURI: original?.initialBaseURI,
       initialOwnerCount: original?.initialOwnerCount,
       runtimeModified,
       initialCssText: initialEvidence?.cssText,

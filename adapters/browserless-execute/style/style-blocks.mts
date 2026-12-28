@@ -20,6 +20,7 @@ export function initialSheetOwners(nodes: SheetOwner[]) {
           {
             disabled: Boolean(node.sheet?.disabled ?? node.disabled),
             initialHref: node.localName === "link" ? node.getAttribute("href") : undefined,
+            initialBaseURI: node.localName === "link" ? node.baseURI : undefined,
             initialOwnerCount: nodes.length,
           },
         ] as const,
