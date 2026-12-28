@@ -1,0 +1,102 @@
+//! Index the first bounded replay fixture separately from measured CSS support.
+//! Registering an expectation cannot change a support verdict.
+use super::{Result, Set, Value, fs, json};
+use sha2::{Digest, Sha256};
+
+const FIXTURE: &str = "fixtures/state-replay";
+const COMMAND: &str = "cargo test --locked -p dui --test browserless_expand_cli exploration::";
+const TEST: &str = "crates/dui/tests/browserless_expand_cli/exploration.rs";
+
+pub(super) fn catalog() -> Result<Value> {
+    let mut digest = Sha256::new();
+    for member in [
+        "index.html",
+        "catalog.built.css",
+        "client.ts",
+        "inputs.json",
+        "cases.json",
+    ] {
+        let bytes = fs::read(format!("{FIXTURE}/{member}"))?;
+        digest.update(member.as_bytes());
+        digest.update((bytes.len() as u64).to_be_bytes());
+        digest.update(bytes);
+    }
+    let reference: Value =
+        serde_json::from_slice(&fs::read("scripts/platforms/reference/web-inputs.v1.json")?)?;
+    let manifest: Value = serde_json::from_slice(&fs::read(format!("{FIXTURE}/cases.json"))?)?;
+    let inputs: Value = serde_json::from_slice(&fs::read(format!("{FIXTURE}/inputs.json"))?)?;
+    let actions = inputs["states"]["default"]["execution"]["replay"]["steps"]
+        .as_array()
+        .ok_or("missing plan")?;
+    if !fs::read_to_string(TEST)?.contains("fn replay_cases_match_the_matrix_at_both_sizes()") {
+        return Err("missing replay regression".into());
+    }
+    let rows = rows(&manifest, actions)?;
+    Ok(json!({
+        "platform":"web", "webref":reference["webref"]["commit"],
+        "fixture":FIXTURE, "fixtureSha256":format!("{:x}",digest.finalize()),
+        "test":TEST,"command":COMMAND,"rows":rows,
+    }))
+}
+
+fn rows(manifest: &Value, actions: &[Value]) -> Result<Vec<Value>> {
+    if manifest["version"] != 1 || manifest["viewports"] != json!([[390, 844], [1440, 920]]) {
+        return Err("expected both replay viewports and version 1".into());
+    }
+    let mut rows = vec![];
+    let mut ids = Set::new();
+    for case in manifest["cases"].as_array().ok_or("missing replay cases")? {
+        let name = case["id"].as_str().ok_or("missing replay name")?;
+        if name.is_empty()
+            || !name.bytes().all(|c| c.is_ascii_lowercase() || c == b'-')
+            || !ids.insert(name)
+        {
+            return Err(format!("invalid or duplicate replay name {name}").into());
+        }
+        let mut plan = vec![];
+        for step in case["steps"]
+            .as_array()
+            .ok_or("missing action references")?
+        {
+            let action = step
+                .as_u64()
+                .and_then(|n| usize::try_from(n).ok())
+                .and_then(|n| actions.get(n))
+                .ok_or("dangling action reference")?;
+            let kind = action["kind"].as_str().ok_or("missing action kind")?;
+            let target = action["targetId"].as_str().ok_or("missing control")?;
+            plan.push(format!("{kind} {target}"));
+        }
+        for viewport in manifest["viewports"]
+            .as_array()
+            .ok_or("missing viewports")?
+        {
+            let id = format!("web.catalog.{name}.{}x{}", viewport[0], viewport[1]);
+            rows.push(json!({
+                "caseId": id, "session":case["session"], "viewport":viewport,
+                "actions":plan, "expectedText":case["result"], "status":"unverified",
+            }));
+        }
+    }
+    Ok(rows)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn duplicate_ids_and_dangling_actions_are_errors() {
+        let plan = [json!({"kind":"input","targetId":"query","sampleId":"term","value":"omit"})];
+        let case = json!({"id":"edit","session":"guest","steps":[0],"result":"Ready"});
+        let mut manifest = json!({"version":1,"viewports":[[390,844],[1440,920]],"cases":[case]});
+        let registered = rows(&manifest, &plan).expect("rows");
+        assert_eq!(registered.len(), 2);
+        assert!(!json!(registered).to_string().contains("omit"));
+        manifest["cases"] = json!([case, case]);
+        assert!(rows(&manifest, &plan).is_err());
+        manifest["cases"] = json!([case]);
+        manifest["cases"][0]["steps"] = json!([1]);
+        assert!(rows(&manifest, &plan).is_err());
+    }
+}

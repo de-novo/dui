@@ -38,3 +38,79 @@ Explore shortest paths first with a stable action order. Bound depth, steps, tim
 ## 5. Testing the projection
 
 Run `cargo test --locked -p dui-core state_machine`. The pure Rust function `dui_core::state_machine::project` borrows recorded traces for one revision. Each successful step creates a visit keyed by replay and visit number, even when it reuses an observation. A gap stays at the current visit. A missing observation reference invalidates the projection. The tests use synthetic traces and establish no worker execution, serialized schema, viewer or support matrix result.
+
+## 6. Replay a Web build
+
+Run from the repository root after `npm ci`. The [client](../../fixtures/state-replay/client.ts) reads a labelled sample session. The [inputs](../../fixtures/state-replay/inputs.json) focus the search field, replace its text, click twice and retry after a 503. The first click leaves the markup unchanged. The second displays a failure. Retry displays `Recovered`.
+
+```sh
+cargo build --locked -p dui
+app=$(mktemp -d)
+cp fixtures/state-replay/index.html fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/client.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --inputs fixtures/state-replay/inputs.json --execute --width 390 --height 844 --out "$run/search.json"
+jq '.executedDocument.replay.steps[] | [.kind, .targetId, .outcome]' "$run/search.json"
+```
+
+Use the selected state's [execution.replay plan](web-viewer.md#replay-example). Supply a case `id` and 1–16 `steps`. Each step has a `kind` and a literal document `targetId`. Only `input` accepts a `sampleId` and a synthetic `value` of at most 512 UTF-16 code units. It replaces the text and dispatches `input` and `change`. Use synthetic data only. The application can echo its inputs into the page or logs.
+
+Each operation settles in the same bounded worker before the next target lookup. The [model](source-model.md#action-replay) records an outcome for every command. `disabled` and `readOnly` skip that command. `missing`, `ambiguous` and `unsupported` leave the remaining commands `unvisited`. A skipped command creates no edge. DOM dispatch alone cannot establish keyboard, trusted pointer or hit-test behavior.
+
+Run `cargo test --locked -p dui --test browserless_expand_cli exploration::` for guest and sample sessions at 390×844 and 1440×920, request variants, failure and recovery.
+
+## 7. Explore the next actions
+
+Continue from the build in §6. Stop the explicit plan after the outage and try two choices from that screen.
+
+```sh
+jq '.states.default.execution.replay.steps |= .[:4]' fixtures/state-replay/inputs.json > "$app/outage.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs "$app/outage.json" \
+  --explore --explore-depth 1 --explore-runs 3 --out "$run/graph-replay.json"
+jq '.replays[] | [.id, .forkedAt, .trace.replay.steps[-1].targetId, .trace.pages[-1].requests]' "$run/graph-replay.json"
+```
+
+The first path (`r0`) ends at visit 4 after the 503 response. Both children repeat the prefix. `r1` clicks Search again and `r2` clicks Retry, which receives 200. Omit `execution.replay` to start discovery at the initial page. To run as a guest, remove the sample session storage and its provenance.
+
+`--explore` writes a version 1 graph to `--out`. Each path preserves its checked replay in `trace.replay` when present. `trace.pages` starts with the initial observation and adds one per dispatched action. Configuration IDs pair a replay with a visit number. Step and page references are relative to that trace. Markup equality never merges visits. Source slots and branch arms stay candidates with pointers into the original model. Each configuration’s `regions` records the observed control modes and focus together. For example, an enabled text field can be editable or read-only. The focus path stays unknown if none of the recorded controls has focus. The graph does not infer application guards, effects, hierarchy or parallelism from DOM nesting.
+
+- Discovery records up to 128 native controls with unique IDs in document order. It considers buttons and editable text controls including textareas. Hidden or inert subtrees are skipped. Unsupported, ambiguous or excess controls count as omissions. CSS visibility, shadow trees, child frames and live-server exploration remain unverified.
+- The explorer tries buttons, then text field focus or editing, then button focus in document order within each group. Generated edits use the synthetic text `sample`. The graph records a reference to the sample. Each sibling starts in a fresh worker and must reproduce every preceding observation. A second execution must also match.
+- `--explore-depth` defaults to 4 additional steps, up to 16. `--explore-runs` defaults to 12 attempts including the initial plan, up to 64. The search permits 16 total steps per path, 256 planned steps across attempts including prefixes, 30 seconds and 8 MiB of retained serialized traces. Worker time and memory limits still apply. The CLI summary reports elapsed time and worker measurements separately.
+- `gaps` records blocked steps and their untouched suffixes. `unvisited` lists choices skipped by the policy or a limit. `unresolved` lists pending responses and omitted controls. `failed` lists failed attempts and divergent repeats. The report contains no raw request URLs or response bodies. `httpStatus` is included when observed. Ledger references are local to that execution.
+- The search checks the model, archive snapshot, selected inputs and files consumed across all paths before replacing the report. On a save, remap and run again. Automatic live-server updates and viewer publication remain separate work in [#1931](https://github.com/de-novo/dui/issues/1931).
+
+To turn a path into an expanded screen, pass its ID with the original inputs.
+
+```sh
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs "$app/outage.json" \
+  --replay "$run/graph-replay.json" --replay-id r2 --out "$run/recovered.json"
+jq '.executedDocument.replay.steps[-1]' "$run/recovered.json"
+```
+
+The CLI reruns the build and checks the model and input digests, the files consumed by the selected path, the environment and every step before replacing the output. A changed sample or even a whitespace-only change to the built script invalidates the path. The graph contains digests of the inputs. Use synthetic data even when sharing only the graph.
+
+<a id="replay-cases"></a>
+
+## 8. Replay cases and evidence
+
+The [case file](../../fixtures/state-replay/cases.json) selects action indices from the [example](../../fixtures/state-replay/inputs.json). The [Rust matrix](../../rules/support-matrix.v1.json) indexes `web.catalog.<id>.<width>x<height>` under `replayCases` with the fixture digest, reference revision and [regression](../../crates/dui/tests/browserless_expand_cli/exploration.rs). Run `npm run support:matrix -- --check` and the test in §6. The 11 cases at 390×844 and 1440×920 give 22 expectations. None establishes Web qualification.
+
+| ID | Session | Expected output |
+| --- | --- | --- |
+| `focus` | guest | `Ready`, query focused |
+| `edit` | guest | `Ready`, value changed |
+| `disabled` | guest | `disabled` → `focus query` |
+| `armed` | sample | `Ready`, unchanged markup |
+| `guest` | guest | `Guest` |
+| `loading` | sample | `Loading`, pending |
+| `empty` | sample | `Empty`, 200 |
+| `success` | sample | `Found`, 200 |
+| `failure` | sample | `Failed`, request rejected |
+| `outage` | sample | `Failed`, 503 |
+| `retry` | sample | `Recovered`, 200 |
+
+The [built sheet](../../fixtures/state-replay/catalog.built.css) exercises asymmetric corners, inherited text, clipping and disabled controls. `caret-animation: manual` stays in `unmodeledStyle`. The [style matrix](support-matrix.md) counts style evidence separately. Root font size, button text metrics, trusted input, complete interaction coverage and other platforms remain unverified.

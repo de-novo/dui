@@ -16,6 +16,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - GPUI viewer: `rules/render/gpui.json` (platform `gpui`) plus `dui-layout` geometry consumption (`affectsGeometry`, already queried by `crates/dui-layout/examples/support_facts.rs`). A Table 1 GPUI viewer cell is `layout <supported>/<total>` when the property affects geometry and that matrix has style cells for it, `layout` when it affects geometry and the matrix has no style cells, `<supported>/<total>` when it does not affect geometry and the matrix has style cells, and `—` when neither source records the property. The fraction counts `style.<property>=` cells. No cell in this column is handwritten. The machine-readable inputs are `affectsGeometry` and `renderers.gpui`.
 - Canvas viewer: removed with `apps/canvas` ([#1611](https://github.com/de-novo/dui/issues/1611)). The v1 schema keeps `viewerCssProperty`, and every value is null.
 - Slice boundary: runtime-input answers, silent fallback rows, source-preview primitive coverage, and real-app aggregate counts are outside this generated page.
+- [Bounded Web replay cases](state-machine.md#replay-cases) are indexed separately in `replayCases`. Their fixture expectations do not contribute to style counts or establish platform support.
 {registry}
 
 ## Summary

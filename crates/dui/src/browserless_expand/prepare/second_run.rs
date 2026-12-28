@@ -12,7 +12,8 @@ use dui_core::source_model::{Diagnostic, SourceModel};
 use serde_json::{Value, json};
 
 pub(super) fn is_needed(output: &Value) -> bool {
-    output.get("replay").is_some()
+    output.get("replayPages").is_some()
+        || output.get("replay").is_some()
         || json_u64(output.pointer("/documentScripts/connectedGeneratedCount")) > 0
 }
 
@@ -57,7 +58,10 @@ fn difference(first: &Value, second: &Value) -> Option<String> {
     if first.get("replay") != second.get("replay") {
         return Some("the ordered action outcomes differ".to_owned());
     }
-    if first.get("replay").is_some() {
+    if first.get("replayPages") != second.get("replayPages") {
+        return Some("the replay observations differ".to_owned());
+    }
+    if first.get("replay").is_some() || first.get("replayPages").is_some() {
         // A boolean request effect cannot distinguish two calls that
         // reached different endpoints or used different recorded answers.
         if first.get("network") != second.get("network") {

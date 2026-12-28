@@ -46,6 +46,8 @@ dui — real UI state capture, screen map, and diff
   dui message-source PROJECT MODEL NODE --locale LOCALE [--preview TEXT]  Trace a mapped JSX message without writing
   dui model PROJECT ENTRY.tsx [--built-css FILE [--viewport-width PX] [--root-attribute NAME=VALUE]]  Print the TSX source model as JSON
   dui expand --all-screens MODEL --width PX --height PX --out FILE [--scrollbar overlay|classic] [--execute | --no-execute] [--execute-timeout-ms N]  Web screens execute offline by default, with labelled static fallback
+  dui expand MODEL --component ID --execute --explore --width PX --height PX --out GRAPH [--inputs FILE] [--state NAME] [--explore-depth N] [--explore-runs N]  Explore a local build
+  dui expand MODEL --component ID --execute --replay GRAPH --replay-id ID --width PX --height PX --out FILE [--inputs FILE] [--state NAME]  Reproduce a verified path
   dui show FILE | RUN_DIR FILE            Print a stored JSON artifact in human-readable form
   dui scan [PROJECT] [MANIFEST]           Print compiler facts, controls, and auto-mocks (no browser)
   dui transitions PROJECT MANIFEST [RUN]  Replay actions and verify screen transitions

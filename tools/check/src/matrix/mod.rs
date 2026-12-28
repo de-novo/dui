@@ -2,6 +2,7 @@
 mod consumers;
 mod evidence;
 mod markdown;
+mod replay;
 mod sources;
 use crate::{Result, output};
 use serde::{Deserialize, Serialize};
@@ -351,6 +352,7 @@ pub fn run(check: bool) -> Result {
         entries,
     )?;
     sources::Catalog::read()?.attach(&mut matrix, evidence)?;
+    matrix["replayCases"] = replay::catalog()?;
     crate::schema::validate("rules/support-matrix.schema.json", &matrix)?;
     let paths = ["rules/support-matrix.v1.json", "docs/en/support-matrix.md"];
     let mut diffs = vec![];

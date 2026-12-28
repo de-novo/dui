@@ -28,7 +28,7 @@ export async function runDocument(dialog: unknown) {
     // A follow write after a server edit did not execute these actions.
     // Leave its facts absent so Rust opens a fresh page for the new build.
     if (observations) {
-      output.replayFacts = observations();
+      Object.assign(output, observations());
       observations = undefined;
     }
     return output;

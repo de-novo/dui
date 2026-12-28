@@ -1,8 +1,10 @@
 //! Isolate live action commands from boot data. Only the verified observation
 //! of the ordered prefix is attached to the execution and to the model.
 
+mod observations;
 use super::evidence_values::record_evidence;
 use dui_core::action_replay::ReplayPlan;
+use dui_core::{action_replay::ActionKind, state_machine::recorded::Action};
 use serde_json::{Value, json};
 
 pub(super) const BINDING: &str = "_duiReplay";
@@ -20,6 +22,43 @@ pub(super) fn bind(
         let plan = ReplayPlan::parse(raw)?;
         fields.insert(BINDING.into(), json!({"initialState":selected,"plan":plan}));
     }
+    Ok(())
+}
+
+pub(super) fn exploring(state: &Value) -> bool {
+    state[BINDING]["observe"] == true
+}
+
+/// Bind a synthetic suffix to a private copy of the checked user plan.
+/// Without either, the observer sees only the initial page.
+pub(super) fn bind_path(
+    state: &mut Value,
+    selected: &str,
+    raw: Option<&Value>,
+    suffix: Option<&[Action]>,
+) -> Result<(), &'static str> {
+    let Some(suffix) = suffix else {
+        return bind(state, selected, raw);
+    };
+    bind(state, selected, raw)?;
+    let binding = &mut state[BINDING];
+    if !suffix.is_empty() {
+        if raw.is_none() {
+            *binding = json!({"initialState":selected,"plan":{"id":"explore","steps":[]}});
+        }
+        let plan = &mut binding["plan"];
+        let steps = plan["steps"].as_array_mut().ok_or("invalid replay steps")?;
+        for action in suffix {
+            let mut next = json!(action);
+            if action.kind == ActionKind::Input {
+                next["sampleId"] = json!("synthetic");
+                next["value"] = json!("sample");
+            }
+            steps.push(next);
+        }
+        ReplayPlan::parse(plan)?;
+    }
+    binding["observe"] = json!(true);
     Ok(())
 }
 
@@ -49,7 +88,14 @@ pub(super) fn record(state: &Value, output: &mut Value) -> Result<(), &'static s
         }
         return Ok(());
     };
-    record_evidence(output, "replay", observe(binding, facts.as_ref())?);
+    if binding.get("plan").is_some() {
+        record_evidence(output, "replay", observe(binding, facts.as_ref())?);
+    } else if !exploring(state) || facts.is_some() {
+        return Err("unexpected replay observations");
+    }
+    if exploring(state) {
+        observations::record(output)?;
+    }
     Ok(())
 }
 

@@ -1,0 +1,202 @@
+//! Translate checked model observations into the common projection.
+//! This layer makes no inference about guards, effects or equivalence.
+use super::{Gap, Input, Observation, Replay, Selection, Step};
+mod trace;
+use crate::action_replay::{ActionKind, ActionOutcome};
+use std::collections::BTreeMap;
+pub use trace::{
+    Action, Control, ControlKind, MAX_CONTROLS, MAX_REQUESTS, Observation as Facts, Request,
+    RequestOutcome, RequestSource, Trace,
+};
+
+pub struct Choice {
+    pub action: Action,
+    pub blocked: Option<&'static str>,
+}
+
+/// Stable order: activate buttons, focus or edit text, then try button focus.
+/// Repeating an operation is meaningful even when the preceding markup did not change.
+pub fn choices(facts: &Facts) -> Vec<Choice> {
+    let mut buttons = Vec::new();
+    let mut fields = Vec::new();
+    let mut focus = Vec::new();
+    for control in &facts.controls {
+        let choice = |kind| {
+            let blocked = if control.disabled {
+                Some("disabled")
+            } else if kind == ActionKind::Input && control.read_only {
+                Some("read-only")
+            } else {
+                None
+            };
+            Choice {
+                action: Action {
+                    kind,
+                    target_id: control.target_id.clone(),
+                },
+                blocked,
+            }
+        };
+        match control.kind {
+            ControlKind::Button => {
+                buttons.push(choice(ActionKind::Click));
+                if !control.focused {
+                    focus.push(choice(ActionKind::Focus));
+                }
+            }
+            ControlKind::Text => fields.push(choice(if control.focused {
+                ActionKind::Input
+            } else {
+                ActionKind::Focus
+            })),
+        }
+    }
+    buttons.extend(fields);
+    buttons.extend(focus);
+    buttons
+}
+
+fn label(action: &Action) -> String {
+    let kind = match action.kind {
+        ActionKind::Click => "click",
+        ActionKind::Focus => "focus",
+        ActionKind::Input => "input",
+    };
+    format!("{kind} {}", action.target_id)
+}
+
+/// These paths describe the native control's own mode. They say nothing
+/// about the app's internal hierarchy or independence of two controls.
+fn selections(facts: &Facts, origin: &str) -> Vec<Selection> {
+    let mut regions = Vec::with_capacity(facts.controls.len() + 1);
+    let mut focus = None;
+    for (index, control) in facts.controls.iter().enumerate() {
+        if control.focused {
+            focus = Some(vec![control.target_id.clone()]);
+        }
+        let kind = match control.kind {
+            ControlKind::Button => "button",
+            ControlKind::Text => "text",
+        };
+        let mut path = vec![kind.into()];
+        if control.disabled {
+            path.push("disabled".into());
+        } else {
+            path.push("enabled".into());
+            if control.kind == ControlKind::Text {
+                path.push(
+                    if control.read_only {
+                        "readOnly"
+                    } else {
+                        "editable"
+                    }
+                    .into(),
+                );
+            }
+        }
+        regions.push(Selection {
+            region: format!("control {}", control.target_id),
+            active_path: Some(path),
+            origin: format!("{origin}/controls/{index}"),
+        });
+    }
+    // The actual focus may be outside the observed set. Do not guess a target.
+    regions.push(Selection {
+        region: "focus".into(),
+        active_path: focus,
+        origin: format!("{origin}/controls"),
+    });
+    regions
+}
+
+fn page(revision: &str, facts: &Facts, origin: String) -> Observation {
+    let available_actions = choices(facts)
+        .into_iter()
+        .filter(|choice| choice.blocked.is_none())
+        .map(|choice| label(&choice.action))
+        .collect();
+    Observation {
+        revision: revision.to_owned(),
+        regions: selections(facts, &origin),
+        variables: BTreeMap::new(),
+        available_actions,
+        origin,
+    }
+}
+
+fn inputs(facts: &Facts, origin: &str) -> Vec<Input> {
+    facts
+        .requests
+        .iter()
+        .enumerate()
+        .map(|(position, request)| {
+            let ledger = match request.outcome {
+                RequestOutcome::Answered => "answered",
+                RequestOutcome::Failed => "failed",
+                RequestOutcome::Pending => "pending",
+            };
+            Input {
+                sample: format!("{origin}/requests/{position}"),
+                origin: request
+                    .ledger_index
+                    .map_or_else(|| ledger.to_owned(), |i| format!("network/{ledger}/{i}")),
+            }
+        })
+        .collect()
+}
+
+/// The common edge references the step. The model retains the typed action,
+/// the response details and the observation at each end.
+pub fn replay(
+    id: String,
+    revision: &str,
+    environment: &str,
+    trace: &Trace,
+) -> Result<Replay, &'static str> {
+    trace.validate()?;
+    let mut observations = BTreeMap::new();
+    for (index, facts) in trace.pages.iter().enumerate() {
+        let key = format!("pages/{index}");
+        observations.insert(key.clone(), page(revision, facts, key));
+    }
+    let initial = "pages/0".to_owned();
+    let mut steps = Vec::with_capacity(trace.steps().len());
+    let mut visit = 0;
+    for (index, step) in trace.steps().iter().enumerate() {
+        let origin = format!("replay/steps/{index}");
+        let mut external = Vec::new();
+        let outcome = match step.outcome {
+            ActionOutcome::Changed | ActionOutcome::Unchanged => {
+                visit += 1;
+                let key = format!("pages/{visit}");
+                external = inputs(&trace.pages[visit], &key);
+                Ok(key)
+            }
+            ActionOutcome::Disabled => Err(Gap::Disabled),
+            ActionOutcome::Unvisited => Err(Gap::Unvisited),
+            ActionOutcome::Missing => Err(Gap::Failed("missing".into())),
+            ActionOutcome::Ambiguous => Err(Gap::Failed("ambiguous".into())),
+            ActionOutcome::Unsupported => Err(Gap::Failed("unsupported".into())),
+            ActionOutcome::ReadOnly => Err(Gap::Failed("readOnly".into())),
+        };
+        steps.push(Step {
+            action: label(&step.into()),
+            inputs: external,
+            origin,
+            outcome,
+            guard: None,
+            effects: None,
+        });
+    }
+    Ok(Replay {
+        id,
+        revision: revision.to_owned(),
+        environment: environment.to_owned(),
+        observations,
+        initial,
+        steps,
+    })
+}
+
+#[cfg(test)]
+mod tests;

@@ -84434,6 +84434,354 @@
       }
     }
   ],
+  "replayCases": {
+    "command": "cargo test --locked -p dui --test browserless_expand_cli exploration::",
+    "fixture": "fixtures/state-replay",
+    "fixtureSha256": "28febc8048578a9772adc1fb42cf5d0867f6dba8353a87b8b8c4682ffd897a8e",
+    "platform": "web",
+    "rows": [
+      {
+        "actions": [
+          "focus query"
+        ],
+        "caseId": "web.catalog.focus.390x844",
+        "expectedText": "Ready",
+        "session": "guest",
+        "status": "unverified",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "focus query"
+        ],
+        "caseId": "web.catalog.focus.1440x920",
+        "expectedText": "Ready",
+        "session": "guest",
+        "status": "unverified",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query"
+        ],
+        "caseId": "web.catalog.edit.390x844",
+        "expectedText": "Ready",
+        "session": "guest",
+        "status": "unverified",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query"
+        ],
+        "caseId": "web.catalog.edit.1440x920",
+        "expectedText": "Ready",
+        "session": "guest",
+        "status": "unverified",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "click submit",
+          "focus query"
+        ],
+        "caseId": "web.catalog.disabled.390x844",
+        "expectedText": "Ready",
+        "session": "guest",
+        "status": "unverified",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "click submit",
+          "focus query"
+        ],
+        "caseId": "web.catalog.disabled.1440x920",
+        "expectedText": "Ready",
+        "session": "guest",
+        "status": "unverified",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "click submit"
+        ],
+        "caseId": "web.catalog.armed.390x844",
+        "expectedText": "Ready",
+        "session": "sample",
+        "status": "unverified",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "click submit"
+        ],
+        "caseId": "web.catalog.armed.1440x920",
+        "expectedText": "Ready",
+        "session": "sample",
+        "status": "unverified",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "click submit",
+          "click submit"
+        ],
+        "caseId": "web.catalog.guest.390x844",
+        "expectedText": "Guest",
+        "session": "guest",
+        "status": "unverified",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "click submit",
+          "click submit"
+        ],
+        "caseId": "web.catalog.guest.1440x920",
+        "expectedText": "Guest",
+        "session": "guest",
+        "status": "unverified",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "click submit",
+          "click submit"
+        ],
+        "caseId": "web.catalog.loading.390x844",
+        "expectedText": "Loading",
+        "session": "sample",
+        "status": "unverified",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "click submit",
+          "click submit"
+        ],
+        "caseId": "web.catalog.loading.1440x920",
+        "expectedText": "Loading",
+        "session": "sample",
+        "status": "unverified",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "click submit",
+          "click submit"
+        ],
+        "caseId": "web.catalog.empty.390x844",
+        "expectedText": "Empty",
+        "session": "sample",
+        "status": "unverified",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "click submit",
+          "click submit"
+        ],
+        "caseId": "web.catalog.empty.1440x920",
+        "expectedText": "Empty",
+        "session": "sample",
+        "status": "unverified",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "click submit",
+          "click submit"
+        ],
+        "caseId": "web.catalog.success.390x844",
+        "expectedText": "Found",
+        "session": "sample",
+        "status": "unverified",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "click submit",
+          "click submit"
+        ],
+        "caseId": "web.catalog.success.1440x920",
+        "expectedText": "Found",
+        "session": "sample",
+        "status": "unverified",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "click submit",
+          "click submit"
+        ],
+        "caseId": "web.catalog.failure.390x844",
+        "expectedText": "Failed",
+        "session": "sample",
+        "status": "unverified",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "click submit",
+          "click submit"
+        ],
+        "caseId": "web.catalog.failure.1440x920",
+        "expectedText": "Failed",
+        "session": "sample",
+        "status": "unverified",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "click submit",
+          "click submit"
+        ],
+        "caseId": "web.catalog.outage.390x844",
+        "expectedText": "Failed",
+        "session": "sample",
+        "status": "unverified",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "click submit",
+          "click submit"
+        ],
+        "caseId": "web.catalog.outage.1440x920",
+        "expectedText": "Failed",
+        "session": "sample",
+        "status": "unverified",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "click submit",
+          "click submit",
+          "click retry"
+        ],
+        "caseId": "web.catalog.retry.390x844",
+        "expectedText": "Recovered",
+        "session": "sample",
+        "status": "unverified",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "focus query",
+          "input query",
+          "click submit",
+          "click submit",
+          "click retry"
+        ],
+        "caseId": "web.catalog.retry.1440x920",
+        "expectedText": "Recovered",
+        "session": "sample",
+        "status": "unverified",
+        "viewport": [
+          1440,
+          920
+        ]
+      }
+    ],
+    "test": "crates/dui/tests/browserless_expand_cli/exploration.rs",
+    "webref": "d6710620eff8d1e783500c0592c596caefe93d44"
+  },
   "schemaVersion": 1,
   "styleGaps": [
     {

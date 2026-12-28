@@ -34,6 +34,11 @@ pub(super) struct ExpandArguments<'a> {
     pub(super) scrollbar: Option<ScrollbarEnvironment>,
     pub(super) resources: Vec<(String, ResourceAvailability)>,
     pub(super) execute: ExecuteOptions,
+    pub(super) explore: bool,
+    pub(super) replay: Option<&'a Path>,
+    pub(super) replay_id: Option<&'a str>,
+    pub(super) depth: Option<usize>,
+    pub(super) runs: Option<usize>,
     /// The origin of a running local server that serves the application.
     pub(super) server: Option<String>,
     /// Keep the served page open and write each change as `OUT.N`.
@@ -77,6 +82,11 @@ impl<'a> ExpandArguments<'a> {
         arguments: &mut Arguments<'a>,
     ) -> Result<bool, Failure> {
         match option {
+            "--explore" => self.explore = true,
+            "--replay" => self.replay = Some(arguments.path(option)?),
+            "--replay-id" => self.replay_id = Some(arguments.text(option)?),
+            "--explore-depth" => self.depth = Some(arguments.number(option)?),
+            "--explore-runs" => self.runs = Some(arguments.number(option)?),
             "--component" => self.component = Some(arguments.text(option)?.to_owned()),
             "--screen" => self.screen = Some(arguments.text(option)?.to_owned()),
             "--inputs" => self.inputs = Some(arguments.path(option)?),
@@ -116,6 +126,40 @@ impl<'a> ExpandArguments<'a> {
     }
 
     fn reject_conflicts(&self) -> Result<(), Failure> {
+        if !self.explore && (self.depth.is_some() || self.runs.is_some()) {
+            return Err(failure(
+                2,
+                "--explore-depth and --explore-runs require --explore",
+            ));
+        }
+        if self.replay.is_some() != self.replay_id.is_some()
+            || (self.explore && self.replay.is_some())
+        {
+            return Err(failure(
+                2,
+                "use --replay GRAPH and --replay-id ID together, without --explore",
+            ));
+        }
+        if (self.explore || self.replay.is_some())
+            && (!self.execute.enabled
+                || self.out.is_none()
+                || self.server.is_some()
+                || self.follow
+                || self.frame.is_set()
+                || self.cascade_report.is_some()
+                || self.execute.report_path.is_some()
+                || self.omit_expansion_report
+                || self.omit_static_fallback
+                || self.execute.execute_time != ExecuteTimeSelection::Shown
+                || ![self.width, self.height]
+                    .into_iter()
+                    .all(|n| n.is_some_and(|v| v.is_finite() && v > 0.0)))
+        {
+            return Err(failure(
+                2,
+                "--explore and --replay require a local build with --execute, --width, --height and --out, without time selection, other reports or fallback options",
+            ));
+        }
         if self.omit_static_fallback
             && (!self.execute.enabled
                 || !self.omit_expansion_report

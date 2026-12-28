@@ -368,10 +368,11 @@ impl<'r> RoutedRequest<'r> {
             asset_prefix,
             static_files,
         )?;
-        super::super::action_replay::bind(
+        super::super::action_replay::bind_path(
             &mut state,
             state_name.as_deref().unwrap_or("default"),
             self.execution.get("replay"),
+            self.options.exploration.as_deref(),
         )
         .map_err(|reason| Stop::fallback(format!("execution-input-missing: {reason}")))?;
         let media = expand_options
@@ -395,7 +396,7 @@ impl<'r> RoutedRequest<'r> {
         // Remote stylesheets the initial document loads are read here, in the shell, before the
         // confined executor runs (#935). Their bodies are executor input, so they are part of
         // the worker state and therefore of the executed-expansion cache key.
-        let remote = if asset_prefix.is_some() {
+        let remote = if asset_prefix.is_some() || self.options.exploration.is_some() {
             RemoteDocumentResources::default()
         } else {
             read_document_resources(
