@@ -5,6 +5,7 @@ use serde::Deserialize;
 pub(super) mod android;
 mod bodies;
 mod clocks;
+mod effects;
 mod geometry;
 mod layers;
 mod tracks;
@@ -42,6 +43,11 @@ fn list(v: &F) -> Read<&[F]> {
 #[serde(rename_all = "camelCase")]
 pub enum Action {
     Steps,
+    Flip,
+    Fade,
+    Covering,
+    Veil,
+    Gap,
     Trace,
     Part,
     Track,
@@ -66,6 +72,14 @@ impl Action {
     pub(super) fn read(self, v: &F) -> Read<F> {
         match self {
             Self::Steps => bodies::steps(v),
+            Self::Flip => Ok(effects::flip(v)),
+            Self::Fade => effects::fade(v),
+            Self::Covering => Ok(effects::covering()),
+            Self::Veil => effects::veil(v),
+            Self::Gap => Ok(text(&gap(
+                v.string("key").unwrap_or_default(),
+                v.string("detail").unwrap_or_default(),
+            ))),
             Self::Trace => bodies::trace(v),
             Self::Part => tracks::part(v),
             Self::Track => tracks::track(v),
