@@ -21,6 +21,7 @@ Dart 分析器 14.8.0 在所选声明中识别出 146 个映射条目。将布�
 | AE | Android · [编辑](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/default_text_editing_shortcuts.dart#L345) | 56 |
 | IE | iOS · [编辑](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/default_text_editing_shortcuts.dart#L765) | 59 |
 | ID | iOS · [内层](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/default_text_editing_shortcuts.dart#L995) | 8 |
+
 | 组合 | AA | IA | AE | IE | ID |
 | --- | --- | --- | --- | --- | --- |
 | `arrowDown` | [`DirectionalFocusIntent`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/app.dart#L1284) `down` | [`DirectionalFocusIntent`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/app.dart#L1363) `down` | [`ExtendSelectionVerticallyToAdjacentLineIntent`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/default_text_editing_shortcuts.dart#L205) `forward=true`, `collapseSelection=true` | [`ExtendSelectionVerticallyToAdjacentLineIntent`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/default_text_editing_shortcuts.dart#L622) `forward=true`, `collapseSelection=true` | — |

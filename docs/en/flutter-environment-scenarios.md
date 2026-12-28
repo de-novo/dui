@@ -20,6 +20,7 @@ These cases are predictions grounded in the linked source reviews. All execution
 | E08 | `CupertinoDynamicColor` · `2 × 2 × 2` | Use eight distinct markers, then all equal, then system background and label. Verify selected variant and observe dependencies even if the resolved value repeats. <a id="case-e08"></a> |
 | E09 | `MaterialBasedCupertinoThemeData` · `CupertinoBasedMaterialThemeData` | Swap nesting order. Leave brightness unset in dark media. Compare the selected inherited scope, seed, primary, contrasting color and selection handle. <a id="case-e09"></a> |
 | E10 | `Switch.adaptive` · `CupertinoSwitch.applyTheme` | Hold the requested value and colors constant across Android and iOS. Replace the adaptation, then vary theme opt-in and explicit active track independently. Capture size and painting separately. <a id="case-e10"></a> |
+
 | ID | Input and change | Expected comparison |
 | --- | --- | --- |
 | E11 | `ThemeExtension` · `Adaptation` | Supply two same-key entries in reverse orders. Compare lookup and application with shared, missing and new keys during interpolation. Preserve custom results as unknown until observed. <a id="case-e11"></a> |

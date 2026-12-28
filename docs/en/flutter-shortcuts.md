@@ -21,6 +21,7 @@ Dart analyzer 14.8.0 identified 146 map entries in the selected declarations. Ex
 | AE | Android · [Edit](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/default_text_editing_shortcuts.dart#L345) | 56 |
 | IE | iOS · [Edit](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/default_text_editing_shortcuts.dart#L765) | 59 |
 | ID | iOS · [Inner](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/default_text_editing_shortcuts.dart#L995) | 8 |
+
 | Chord | AA | IA | AE | IE | ID |
 | --- | --- | --- | --- | --- | --- |
 | `arrowDown` | [`DirectionalFocusIntent`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/app.dart#L1284) `down` | [`DirectionalFocusIntent`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/app.dart#L1363) `down` | [`ExtendSelectionVerticallyToAdjacentLineIntent`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/default_text_editing_shortcuts.dart#L205) `forward=true`, `collapseSelection=true` | [`ExtendSelectionVerticallyToAdjacentLineIntent`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/default_text_editing_shortcuts.dart#L622) `forward=true`, `collapseSelection=true` | — |

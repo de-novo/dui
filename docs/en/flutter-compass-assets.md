@@ -17,12 +17,14 @@ Revision `a5bccd247163b1017d2eb9320cf3b94a95ccfb5e`. Matched all 4 paths from [t
 | [`assets/destinations.json`](https://github.com/flutter/samples/blob/a5bccd247163b1017d2eb9320cf3b94a95ccfb5e/compass_app/app/assets/destinations.json) | 81,231 | 137 × 7 | `f09ffb50df91bd0ba3fcb04b536a4e89739ee6794b1e700ffa926f3720b77fbe` |
 | [`assets/logo.svg`](https://github.com/flutter/samples/blob/a5bccd247163b1017d2eb9320cf3b94a95ccfb5e/compass_app/app/assets/logo.svg) | 10,174 | 179 × 41 · `viewBox` | `b295a2b0ffe5c84915b7fdd91314f65f30a0b172884020eeb94a5f508b3364cf` |
 | [`assets/user.jpg`](https://github.com/flutter/samples/blob/a5bccd247163b1017d2eb9320cf3b94a95ccfb5e/compass_app/app/assets/user.jpg) | 41,922 | 400 × 400 · JPEG | `580f72e5217cfdde749b197a84004a32779a8c447f081dee8e6f71a2d41a2f65` |
+
 | Collection | Rows | Keys | Distinct `ref` | Distinct `name` | Distinct `imageUrl` | Missing URL |
 | --- | --- | --- | --- | --- | --- | --- |
 | `activities` | 2723 | 10 | 2578 | 2584 | 2721 | 0 |
 | `destinations` | 137 | 7 | 137 | 136 | 137 | 0 |
 
 Each collection has one observed key set. All 137 destination references appear in the activity data. No activity points outside that set. There are 18–20 activity rows per destination. Each destination has 3 tags. The 411 entries are occurrences. For counts use exact strings and 0-based input positions, preserve case, and avoid inferring schema rules from observed extrema.
+
 | Fields | Observed inputs and interpretation |
 | --- | --- |
 | `ref` · `name` · `imageUrl` | Strings in both files. Two destinations share a display name. 94 activity references occur more than once, at most 8 times each. |

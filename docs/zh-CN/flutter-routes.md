@@ -36,6 +36,7 @@
 | [路径](https://github.com/de-novo/dui/blob/3a188eb840edd3159299aa6eff0036d3184ee8a9/adapters/native-map/flutter/bin/discover.dart#L521) | 映射键须为以 `/` 开头的常量字符串。GoRoute 在父路径下拼接常量段，删除空段，以 `:` 开头的段标为动态。仅普通或页面构建器产生页面。外壳贡献后代。纯重定向路由可能消失且不生成边。 |
 | [构建器](https://github.com/de-novo/dui/blob/3a188eb840edd3159299aa6eff0036d3184ee8a9/adapters/native-map/flutter/bin/discover.dart#L602) | 追踪函数返回、标识符与项目类构造。遍历[子类引用](https://github.com/de-novo/dui/blob/3a188eb840edd3159299aa6eff0036d3184ee8a9/adapters/native-map/flutter/bin/discover.dart#L651)与直接 [State 关联](https://github.com/de-novo/dui/blob/3a188eb840edd3159299aa6eff0036d3184ee8a9/adapters/native-map/flutter/bin/discover.dart#L162)。无法普遍证明组件继承、实际回调可达性、虚调用或实例创建。 |
 | [调用位置](https://github.com/de-novo/dui/blob/3a188eb840edd3159299aa6eff0036d3184ee8a9/adapters/native-map/flutter/bin/discover.dart#L998) | 扫描构建器及可达类声明。每个页面每个类访问一次。路径汇合时可能只保留一条 `via`。[接收者检查](https://github.com/de-novo/dui/blob/3a188eb840edd3159299aa6eff0036d3184ee8a9/adapters/native-map/flutter/bin/discover.dart#L680)依赖导入、`context` 等名称、类型和特定语法。其他文件的辅助函数、接收者别名、再导出或同名方法可能导致归因错误。 |
+
 | 目标 | 规则与影响 |
 | --- | --- |
 | [值](https://github.com/de-novo/dui/blob/3a188eb840edd3159299aa6eff0036d3184ee8a9/adapters/native-map/flutter/bin/discover.dart#L743) | 路径目标可追踪条件表达式、求值字符串、简单拼接或插值、已索引初始值及单一返回表达式的辅助函数。无通用实参替换。[名称目标](https://github.com/de-novo/dui/blob/3a188eb840edd3159299aa6eff0036d3184ee8a9/adapters/native-map/flutter/bin/discover.dart#L825)求值较窄，缺少辅助函数步骤。 |

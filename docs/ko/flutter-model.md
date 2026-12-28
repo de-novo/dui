@@ -16,6 +16,7 @@
 | 성공한 구체 GPUI 예시 없음 | 5 | 아래 줄 높이 기준, 커서, 핸들 사례부터 검증한다. |
 | 성공과 미지원 예시 공존 | 38 | 정확한 값 형태와 상태로 배치와 그리기를 확인한다. |
 | 기록된 구체 예시는 모두 성공 | 157 | 생략값, 다른 상태와 생산 경로 연결을 확인한다. 다른 값의 지원은 미확인이다. |
+
 | 속성 | 정의 | 경로 | 미지원 셀 | 첫 검사 |
 | --- | --- | --- | --- | --- |
 | `lineStrutFontWeight` | `widgets.Text.strutStyle` | 9 | 4 | 고정 글꼴에서 줄 높이 기준 굵기만 변경 |
@@ -84,6 +85,7 @@ Flutter만 볼 때 [호스트 판정](../../adapters/render-gpui/fixtures/platfo
 | `lineStrutFontWeight` | `G-` | 1 | 9 | 0/4 | 0/0/1 |
 | `selectionHandleColor` | `-I` | 1 | 3 | 0/5 | — |
 | `selectionHandles` | `-I` | 1 | 1 | 0/5 | — |
+
 ### 지원과 미지원 혼재
 
 | 속성 | `G I` | 정의 | 경로 | GPUI | Flutter |
@@ -126,6 +128,7 @@ Flutter만 볼 때 [호스트 판정](../../adapters/render-gpui/fixtures/platfo
 | `tickMarks` | `--` | 2 | 2 | 2/2 | — |
 | `wheelCurvature` | `--` | 4 | 4 | 3/1 | 1/2/0 |
 | `wheelOffAxis` | `--` | 4 | 4 | 2/1 | 1/1/0 |
+
 ### 기록된 구체 예시 지원
 
 | 속성 | `G I` | 정의 | 경로 | GPUI | Flutter |

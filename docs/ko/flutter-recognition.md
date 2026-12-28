@@ -35,6 +35,7 @@
 | `trackpad` | 8 | 8 | 16 | 18 | 8 |
 | `unknown` | — | 18 | 36 | 18 | 18 |
 | `unknown` | 8 | 8 | 16 | 18 | 8 |
+
 | 제스처 | 검증할 조건 |
 | --- | --- |
 | [탭](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/gestures/tap.dart#L343) | 누름은 수락 시 또는 100 ms에 발생할 수 있다. 누름 뒤 거부도 추적한다. [주 포인터 이동](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/gestures/recognizer.dart#L723)은 허용치를 초과할 때 거부하며 수락 전후를 따로 검사한다. null은 해당 거리 검사를 끈다. |

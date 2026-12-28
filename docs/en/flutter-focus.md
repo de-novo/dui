@@ -16,6 +16,7 @@ At Flutter 3.50.4, identify the focus node, attachment, widget, enclosing scope,
 | `widgets.FocusHighlightStrategy` | `automatic`, `alwaysTouch`, `alwaysTraditional` |
 | `widgets.TraversalDirection` | `up`, `right`, `down`, `left` |
 | `widgets.TraversalEdgeBehavior` | `closedLoop`, `leaveFlutterView`, `parentScope`, `stop` |
+
 | Source | Prediction to verify |
 | --- | --- |
 | [`Focus`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/focus_scope.dart#L567) | An externally supplied node can still receive widget settings. Compare the external-node constructor, [update](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/focus_scope.dart#L655), [reparent](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/focus_manager.dart#L273), [detach](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/focus_manager.dart#L223) and [internal disposal](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/focus_scope.dart#L610). Preserve identity when moving a keyed subtree. |

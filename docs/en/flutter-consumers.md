@@ -35,6 +35,7 @@ First classify each reference by context. An enclosing assertion wins over body 
 | G | 11,537 | 657 | Assertion, including a function inside it. |
 | D | 52,031 | 688 | Other declaration context, including signature and default argument. |
 | N | 0 | 21,168 | No matched incoming reference. Check field forwarding, inherited dispatch and outside use. |
+
 There are 21,142 identities with one reference group, 4,703 with two, 650 with three and one with four. For the last, inspect the [`Color` argument](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L132) separately from its getter. Repeated generated data can dominate volume. The two [`Offset` arguments](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/geometry.dart#L118) each receive 29,524 positional references.
 
 ## Original decisions
@@ -47,6 +48,7 @@ There are 21,142 identities with one reference group, 4,703 with two, 650 with t
 | `unclassified` | 20698 | 12526 | 1100 | 0 | 196 | 9 | 6867 | 164207 |
 | `value` | 12694 | 2264 | 0 | 0 | 22 | 28 | 10380 | 20123 |
 | Σ | 47664 | 18153 | 4980 | 2018 | 657 | 688 | 21168 | 437382 |
+
 | Reason | Declarations | B | S | T | G | D | N | References |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `constructor-field-initializer` | 7763 | 98 | 3880 | 0 | 421 | 0 | 3364 | 43442 |

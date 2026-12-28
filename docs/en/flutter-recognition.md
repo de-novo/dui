@@ -35,6 +35,7 @@ Read the [gesture guide](https://docs.flutter.dev/ui/interactivity/gestures) alo
 | `trackpad` | 8 | 8 | 16 | 18 | 8 |
 | `unknown` | — | 18 | 36 | 18 | 18 |
 | `unknown` | 8 | 8 | 16 | 18 | 8 |
+
 | Gesture | Predicates to exercise |
 | --- | --- |
 | [Tap](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/gestures/tap.dart#L343) | Down can fire on acceptance or at 100 ms. Trace later rejection after down. [Primary movement](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/gestures/recognizer.dart#L723) rejects beyond tolerance, with separate pre- and post-accept tests. Null disables the respective distance test. |

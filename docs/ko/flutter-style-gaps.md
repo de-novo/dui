@@ -69,6 +69,7 @@
 | H10 | [`widgets.MediaQueryData.systemGestureInsets`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/media_query.dart#L578) | `EdgeInsets` | `environment`, `geometry`, `appearance` |
 | H11 | [`widgets.MediaQueryData.displayCornerRadii`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/media_query.dart#L850) | `BorderRadius?` | `environment`, `appearance` |
 | H12 | [`widgets.SemanticsDebugger.labelStyle`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/semantics_debugger.dart#L38) | `TextStyle` | `semantics`, `appearance` |
+
 | ID | 입력과 변경 | 비교 기준 |
 | --- | --- | --- |
 | H01 | [마스크](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/engine/src/flutter/lib/ui/painting.dart#L1589) 생략, 흐림, null로 해제 | 부동소수점 정밀도를 고려해 스타일과 시그마를 읽고 이미지 필터와 분리해 마스크 경계를 비교한다. <a id="case-h01"></a> |
@@ -77,6 +78,7 @@
 | H04 | [전경 역할 네 가지](https://github.com/de-novo/dui/blob/e3d68e46b60524d0e8c4a924b296f3079bc37d5f/rules/controls/flutter.v1.json#L69), 밝게·어둡게와 회차마다 한 필드를 바꾼 명시적 색 구성 | 소비자와 최종 색칠을 추적한다. 기존 컨트롤 토큰이 기본값을 제공할 수 있다. 사용자 값과 비활성 상태 해석을 따로 확인한다. <a id="case-h04"></a> |
 | H05 | [뒤로 가기 제스처](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/predictive_back_page_transitions_builder.dart#L95)와 코드로 돌아가기, 구분되는 대체 색상 | 전진 페이드와 [전체 화면 확대](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/predictive_back_page_transitions_builder.dart#L171)의 대체 배경을 확인하고 진행 중인 제스처와 비교한다. Android 제스처 전달은 미확인으로 둔다. <a id="case-h05"></a> |
 | H06 | [Scaffold](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/scaffold.dart#L3217)에서 하단 뷰 패딩 24, 하단 뷰 인셋 0에서 300, 크기 조정 켜기·끄기 | 조정 시 `minInsets.bottom`과 `minViewPadding.bottom`은 (0,24)에서 (300,0)으로 바뀐다. 끄면 두 번 다 (0,24)다. 실제 플로팅 버튼 배치를 확인한다. <a id="case-h06"></a> |
+
 | ID | 입력과 변경 | 비교 기준 |
 | --- | --- | --- |
 | H07 | [플로팅 커서](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/editable.dart#L2456)를 기본 LTRB (4,4,4,5)와 0으로 각 경계 밖까지 이동 | 텍스트와 상자 중 작은 크기를 기준으로 제한한다. 아래쪽은 선호 줄 높이를 뺀다. 편집 동작은 따로 비교한다. <a id="case-h07"></a> |
