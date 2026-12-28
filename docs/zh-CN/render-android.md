@@ -6,7 +6,7 @@
 
 # Android 渲染适配器
 
-`adapters/render-android/` 是平台 id `android` 的 dui 0.4 G3 适配器脚手架。它读取带版本的 source model，并用 Jetpack Compose 绘制。它不会从 Android 源代码提取模型。
+`adapters/render-android/` 是平台 id `android` 的 适配器脚手架。它读取带版本的 source model，并用 Jetpack Compose 绘制。它不会从 Android 源代码提取模型。
 
 ## 状态
 

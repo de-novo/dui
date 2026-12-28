@@ -1,50 +1,8 @@
-# Web 查看器架构
-> 2026-12-25：英文版新增说明：查看器按显示需要读取各屏幕的模型文件。本译文尚未同步。
-> 2026-12-25：英文版说明了 `--server` 与 `--no-execute` 不能同时使用。本译文尚未同步。
-> 2026-12-25：英文版新增规则：如何区分覆盖页面的文字是开发服务器的消息还是应用自己的对话框，以及 `unverified` 标记。本译文尚未同步。
-> 2026-12-25：英文版新增说明：保存后计算不会结束的画面（已打开页面的计算时间上限、只重新打开一次的规则）。本译文尚未同步。
-> 2026-12-25：英文版新增规则：最后一个窗口关闭五分钟后，跟随服务器的工作全部结束；dui 被中断时先删除自己的临时文件。本译文尚未同步。
-> 2026-12-25：英文版新增规则：服务器在每次被请求无法编译的文件时都会通知页面，dui 会先暂停（最长一秒）再重新查询。本译文尚未同步。
-> 2026-12-25：英文版新增规则：服务器不向页面发送任何消息时（例如只提供构建监视所写文件的服务器），如何重新打开画面。本译文尚未同步。
-> 2026-12-25：英文版新增 `dui desktop --server ORIGIN`（在桌面窗口中显示正在运行的本地服务器的更改）说明。本译文尚未同步。
-> 2026-12-25：英文版新增正在运行的服务器的屏幕传输格式（`sharedStyles`）和查看器内存上限（1 GB）说明。本译文尚未同步。
-> 2026-12-25：英文版新增说明：没有运行中的服务器时，若源代码比构建更新，界面上会显示"可能是旧画面：有更新的源码"标签。本译文尚未同步。
-> 2026-12-25：英文版新增了在其他地址结束的画面（`endsAt`）的规则和显示方式。本译文尚未同步。
-> 2026-12-25：英文版新增卡片下方的 `mock data` 标记和 Inspect 标签页中 **Mock data** 列表的说明。本译文尚未同步。
-> 2026-12-25：英文版新增说明：默认状态不绘制任何内容时，卡片显示另一状态及其名称。本译文尚未同步。
-> 2026-12-25：英文版新增说明：保存的代码在运行时使画面出错的情况（`page error` 标记、Inspect 标签页中的 **Page errors** 列表、修复后重新打开页面的规则）。本译文尚未同步。
-> 2026-12-25：英文版新增 `/api/glyph-fonts` 说明：查看器缺少的字符用本机已安装的字体绘制，以及其限制（只接受字符、仅限回环与同源、不写入归档、导出或静态站点）。本译文尚未同步。
-> 2026-12-23：英文版说明可选 Chrome 参考捕获还会将 `navigator.hardwareConcurrency` 固定为 8。本译文尚未同步。
-> 2026-12-23：英文版新增说明：桌面端标题栏只显示窗口放得下的控件，其余放在 **Map options** 中；并说明窄窗口中的侧栏与卡片布局，以及检查这些内容的 `layout_tests.rs`。本译文尚未同步。
-> 2026-12-23：英文版改为说明 `dui desktop` 的卡片与地图查看器使用同一个 GPUI 卡片绘制，且只构建窗口内的卡片。本译文尚未同步。
-> 2026-12-21：英文版新增 GPUI 查看器交互式画布切换说明（声明状态、槽位值、列表数量 `0`/`1`/`many` 及基于 schema 的确定性 mock 项生成、未证明类型保留占位符）与已保存值集合（Web 端 `localStorage`、桌面端本地 JSON 持久化及 `data-dui-gpui` 状态暴露，#359）。本译文尚未同步。
-> 2026-12-21：英文版新增 SvelteKit/Angular 框架路由清单与显式 `--capture`/`--url`/`--build-dir`/`dui.json` Web 配置集成说明（`screenDiscovery.mode: "route-inventory+links"`）：复用具体路由而非仅从根页爬取链接，将可证明的静态导航（`<a href="/...">`、静态 `routerLink`/`[routerLink]`、声明重定向）提取为带源位置证据的 `linksTo`/`redirectsTo` 边（包含 `layoutChain`），并将动态、参数化或仅脚本导航（`goto(...)`、`router.navigate(...)` 等）明确保留在 `unresolvedRelations` 中（#877）。本译文尚未同步。
-> 2026-12-21：英文版 Reference comparison provenance 小节新增可选 Chrome 参考捕获的确定性环境注入（`fixedNow`、`seed`、`locale`、`timezone`、`Accept-Language` 以及浏览器 `uiLanguage`/`fontMinimums` 记录并传递给 `dui expand`）、旧版未播种参考中时钟或随机数依赖行的 `unverified`（`legacy-unseeded-reference`）排除计数与重新捕获命令（#998）。本译文尚未同步。
-> 2026-12-20：英文版新增说明：保存的 `dui map` 归档会使用 `dui-expand` 在 `source-model.json` 旁附加经 schema-v1 校验的 `expanded-model.json`，并写入 `graph.expandedModel`、`report.expandedModel` 及屏幕节点引用（#1611、#1494）。本译文尚未同步。
-> 2026-12-20：英文版更新静态文档 shadow tree 行为：light DOM 永不充当 shadow 内容证据；只有精确 default-slot 或 empty-live-region projection 可保守使用，represented/closed/truncated 等未知内容保持 unverified，malformed execution evidence 保留 static fallback（#1350）。本译文尚未同步。
-> 2026-12-19：英文版新增说明：框架路由清单运行只扫描项目根 `tsconfig.json` 的官方 TypeScript 程序所选择的 TypeScript 源文件，不解析组件标记，并把缺失或不可用的配置/安装记录为 `compiler-oracle-unavailable` 诊断（#1562）。本译文尚未同步。
-> 2026-12-19：英文版新增规则：没有绘制输出的 recorded Canvas 2D frame 是透明证据；查看器预览（包括空命令列表）按透明画布位图重放并保留下层内容，frame 不可用的画布仍显示带标签占位符及 `data-dui-canvas-frame-unavailable` 机器原因（#1571）。本译文尚未同步。
-> 2026-12-19：英文版更新 `sitePrefix` 静态路由绑定规则：比较原始元素与文本节点的对象身份、原始文档顺序、文本和隐藏标记；生成节点不参与该比较，但必须独立满足静态文档 mutation proof，因此生成 wrapper 可包住原始标记，而重排或替换原始节点仍使绑定无效（#1551）。本译文尚未同步。
-> 2026-12-18：英文版新增决定：渲染器与整个查看器（地图、卡片、侧边栏、检查器）是同一个 GPUI 应用，桌面端原生运行，浏览器中以 WebAssembly 运行；GPUI 只在 `dui-layout` 计算的位置绘制。另新增决定：原生技术栈也以无需模拟器的官方工具链执行为目标（#1493、#1494、#1495）。本译文尚未同步。
-> 2026-12-11：英文版新增说明：position-uncertain subtree 内部布局会相对于最近的 uncertain root 以单独的 relative geometry row 测量（#1030）。本译文尚未同步。
-
-> 2026-12-11：英文版新增规则说明：unresolved position/inset 不得当作初始值 `static`/`auto` 已证明；scheme 未证明时以 normal-flow 近似标明，scheme 已证明但 inset unresolved 时以 proven-scheme 近似标明，并记录 geometry exclusion reason（#1017）。本译文尚未同步。
+[English](../en/web-viewer.md) | 简体中文 | [한국어](../ko/web-viewer.md)
 
 > ⚠️ 本译文可能已过时，请以[英文原文](../en/web-viewer.md)为准。
-> 2026-12-10：英文版新增声明的重定向不再显示为空卡片、而在目标屏幕卡片上显示“声明的重定向来源”的说明（#915）。
-> 2026-12-08：英文版新增 React Router 运行时注册路由、确定性参数输入和不受支持动态路由生成器说明。
-> 2026-12-04：英文版新增执行决定（#762）相关说明。
-> 2026-12-05：英文版新增 `dui expand --execute`、执行沙箱契约和回退标记说明。
-> 2026-12-05：英文版新增默认静态先显示、后台执行成功后替换及 `--no-execute` 说明。
-> 2026-12-05：英文版新增 Pages 演示验证也在 PR 上运行的说明（#800）。
-> 2026-12-05：英文版新增查看器不显示覆盖率百分比和目标的决定（#811）。
-> 2026-12-05：英文版新增源模型派生屏幕断言、重定向和原生录制分母说明。
-> 2026-12-06：英文版新增模型渲染卡片上的链接边锚点测量说明（#824）。
 
-> 2026-12-07：英文版新增屏幕级样式证据 incomplete 在现有 unresolved 标记中的显示说明。
-> 2026-12-07：英文版新增 SvelteKit 与 Angular 框架路由清单说明。
-> 2026-12-08：英文版新增执行结果 `unverified (layout-read-unknown)` 的卡片标签与整屏标记说明（#922）。
-[English](../en/web-viewer.md) | 简体中文 | [한국어](../ko/web-viewer.md)
+# Web 查看器架构
 
 ## 1. 范围与入口
 
@@ -161,9 +119,7 @@ cargo test --locked -p dui-render-browserless
 
 Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedModel` 和 `sha256` 的 `stateModels` 条目。选择已声明的非默认状态时，查看器按需加载单屏模型，验证文件摘要、DOM 执行证据、屏幕 ID、路由和组件后仅更新对应卡片。返回默认状态时复用原始展开模型。切换视口会将这些卡片重置为默认状态。
 
-**已发布运行时（2026-12-18 决定；2026-12-20 发布，[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。** 查看器是同一个 GPUI 应用：桌面端原生运行（`apps/desktop` 中的 `dui desktop`），浏览器中以单线程 WebAssembly 运行（`adapters/render-gpui`）。`dui.sh/demo/` 运行单线程 GPUI WebAssembly 查看器，静态落地页（`site/src/pages/index.astro`）展示真实 GPUI 截图。`dui open` 提供 GPUI WebAssembly，发行构建（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器。旧版 React 查看器 `apps/canvas` 已于 2026-12-21 从仓库中删除，任何构建都不再嵌入它。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪。
-
-**应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）。** 只有静态的 `dui.sh` 落地页和文档页（`site/src/pages/index.astro`、`site/public/architecture.html`、`site/public/cli.html`、`site/public/examples.html`、`site/public/showcase.html`）保持为静态 HTML。所有交互功能都运行在同一个 GPUI 应用上，桌面端原生运行，浏览器中以单线程 WebAssembly 运行，并按 `dui-layout` 几何位置直接绘制带版本的源模型：范围包括 `dui.sh/demo/` 展示、`dui open`、`dui desktop` 卡片（使用共享 `dui-layout` 多根几何和 GPUI 绘制器渲染 `expanded-model.json`）、2D 屏幕地图、状态、槽位和宽度切换、元素检查器、diff 与对比、评论和搜索。`apps/canvas` 中的旧 HTML 近似渲染器（`ApproximateModelFrame.tsx`、`directCss.ts`）以及默认的捕获 PNG 卡片（`CaptureCard.tsx`、早期 `dui desktop` 的 PNG `RenderImage` 卡片）已被替换，`apps/canvas` 已删除。`--capture` PNG 仅作为可选的像素验证证据保留。参见[路线图](roadmap.md#gpui-app-boundary)。
+桌面端和 WebAssembly 中的 [GPUI 查看器](../en/render-gpui.md#one-card-for-every-viewer) 按 `dui-layout` 计算的几何信息绘制带版本的模型。捕获的 PNG 用作可选验证证据。
 
 <a id="github-pages-demo"></a>
 ### GitHub Pages 演示
@@ -190,8 +146,6 @@ GPUI 客户端读取 `/archive/runs.json` 数组。每个条目包含稳定的�
 为保持初始归档加载轻量化，`dui open` 会在所提供的 `graph.json` 的 `cells[]` 中省略体积较大的内联 `renderTree` 数组，将链接锚点几何信息（`href` 与 `rect`）以内联 `linkAnchors` 保留，并在包含渲染树的每个格子上记录 `renderTreePath`（`render-trees/<index>.json`）和 `renderTreeCount`。服务器通过 `/archive/<key>/render-trees/<index>.json`, `/archive/r/<key>/render-trees/<index>.json`, `/archive/render-trees/<index>.json` 提供每个格子的渲染树。显式指定运行键时可使用不可变缓存。默认运行可能改变，因此其别名使用 `Cache-Control: no-store`。GPUI 尚未获取这些渲染树，首张卡片的显示时间也尚未测量。当客户端在 `Accept-Encoding` 中声明支持 `gzip`（且未以 `q=0` 拒绝）时，查看器会对至少 512 字节的 JSON、HTML、JavaScript、CSS、WebAssembly 和 SVG 响应启用压缩，并返回 `Content-Encoding: gzip` 与 `Vary: Accept-Encoding`。仍保留内联 `renderTree` 的静态 Pages 归档继续保持兼容。
 
 对于已保存的项目，清单中的 `comments` 成员解析为 `<key>/comments.json`。当按时间戳保存的多份报告属于同一项目时，`diffWith` 指向前一份报告的键。服务器将这些相对评审成员重定向到 `/api/comments?run=<key>` 和 `/api/diff?before=<before>&after=<key>&pixels=0`。检查器将两者作为可选证据读取。静态 Pages 直接读取导出的文件，不需要回环 API。相同条目带有 `"writableComments": true`。仅对这些运行，GPUI 的 Comments 标签页提供原生评论框，并通过 `POST /api/comments` 支持解决和重新打开。标签页可见时，查看器轮询 `/archive/runs.json` 和当前运行的评论，运行列表变化时提供 `Archive updated · Reload`。`?compare=<beforeKey>` 会请求 `/api/diff?before=<beforeKey>&after=<activeKey>&pixels=0` 并打开 Diff 标签页（[约定](render-gpui.md#deep-links-and-live-comments)）。
-
-**商业分发。** 发行二进制（`DUI_EMBED_GPUI_WASM=1`）仅嵌入 GPUI WebAssembly 查看器。`apps/canvas` 及其 `@de-novo/canvas` 依赖已删除，因此任何 dui 构建都不再包含 `@de-novo/canvas`。从仍嵌入 Canvas 查看器的旧标签构建的二进制，须附上实际使用版本的版权 NOTICE 和 Apache-2.0 许可证。[Apache-2.0](https://github.com/de-novo/canvas/blob/main/LICENSE)
 
 ### 共享屏幕地图
 
@@ -512,7 +466,7 @@ Web 截图会在 PNG 旁保存 `HASH-WIDTH.html`，并记录在 `observation.htm
 
 ### Canvas 验证
 
-`apps/canvas` 及其开发预览（`preview:archive`）和 Vite 构建已于 2026-12-21 删除（[#1611](https://github.com/de-novo/dui/issues/1611)）。请使用 [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml) 中的 GPUI WebAssembly 验证套件验证查看器；参见[GPUI 构建说明](render-gpui.md#serve-a-saved-run)。
+用[本地资源包](render-gpui.md#serve-a-saved-run)运行 [GPUI 查看器检查](../../.github/workflows/gpui-viewer.yml)。
 
 使用 npmgraph 归档确认了两个界面节点、一条附带来源与选择器依据的发现链接（标注未回放验证），以及 375 和 1280 像素的四张截图。Chrome 检查覆盖展开状态与宽度、从所选界面打开实时会话、在双控件夹具中编辑 `boolean` 与 `enum` 值并保存已验证修订、返回总览时保留所选界面、键盘焦点恢复、刷新和后退。已安装的 CLI 仍打开独立图库。
 
@@ -562,20 +516,9 @@ GitHub 的 **Compare base and head captures** 检查在 PR 打开或更新时运
 
 ### 查看器设计系统
 
-预览使用 Tailwind CSS 4.3.5 和 shadcn/ui 的 Base UI 预设（`base-nova`）。通用按钮与对话框由 shadcn CLI 4.23.0 生成，运行时使用 `@base-ui/react` 1.9.0。Tailwind 与屏幕地图共用主题变量。
-
 查看器在首次绘制前应用已保存的主题。选择系统主题时，即使归档仍在加载，也会跟随设备的外观变化。
 
-[tokens.rs](../../apps/desktop/src/tokens.rs) 保存调色板。本节最初描述的 React 源文件（`apps/canvas` 中的 `tokens.css`、`Button`、`Dialog` 和 `CaptureCard`）已在 [#1611](https://github.com/de-novo/dui/issues/1611) 中删除。
-
-- **色彩与材质** — 两种主题的画布底色均使用不透明黑白表面。橙色 `--primary` (#EF803F) 用于 dui 标记和主要操作。侧栏与状态/详情面板均悬浮在地图上方，使用更通透的磨砂玻璃表面（浅色主题为半透明白，深色主题为半透明炭灰），与截图卡片共用 `--blur` (16 px)。
-- **字体与间距** — 控件使用系统无衬线字体，路径使用系统等宽字体。默认字号下，元信息、正文和面板标题分别为 12 / 14 / 20 px，间距使用 4 / 8 / 12 / 16 / 24 px。控件圆角为 6 px，面板为 12 px。
-- **控件** — 面板操作复用 `Button` 的默认、主要或图标样式。纯图标控件需提供无障碍名称。轮廓线用于键盘焦点，位置和字重表示选中状态。
-- **截图与判定** — 两种地图视图均使用 `CaptureCard`。保持原始宽高比，路径名称位于截图下方。卡片显示待检查的格子数，详情面板显示记录的判定和原因。
-- **导航** — 侧栏顺序固定为工作区、主题、折叠。界面查找位于地图中。选择界面可放大截图，每页显示两个观测到的相邻界面。关闭详情可返回原地图视口。
-- **地图控件** — 导航按钮和地图选项在地图底边处底边对齐。在手机上，缩放控件和地图选项排成一行，每个按钮的触摸区域至少为 44 × 44 CSS 像素，按钮间距至少为 8 CSS 像素。查找屏幕位于卡片/二维地图切换按钮旁。卡片视图的控件可按需换行。自动适配的全图会随视口和侧栏尺寸调整。手动平移或缩放后，视图会保持原位，直到再次选择适配全图。
-
-在实际查看器中检查 375 和 1280 px 下两种主题的总览和选中界面。确认可以访问所有相邻界面，箭头方向与归档相符，截图保留原色，关闭详情后键盘焦点复原。
+使用[共享调色板](../../apps/desktop/src/tokens.rs)和 GPUI 控件。为图标按钮提供无障碍名称，关闭详情时恢复键盘焦点。在 390×844 和 1440×920 下检查两种主题的导航和界面间连线，确保标签清晰，控件无遮挡。
 
 <a id="portable-source-map"></a>
 

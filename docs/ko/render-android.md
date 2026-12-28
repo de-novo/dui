@@ -6,7 +6,7 @@
 
 # Android 렌더 어댑터
 
-`adapters/render-android/`는 플랫폼 id `android`를 위한 dui 0.4 G3 어댑터 스캐폴드다. 버전 관리된 소스 모델을 읽어 Jetpack Compose로 그린다. Android 소스 코드에서 모델을 추출하지는 않는다.
+`adapters/render-android/`는 플랫폼 id `android`를 위한 어댑터 스캐폴드다. 버전 관리된 소스 모델을 읽어 Jetpack Compose로 그린다. Android 소스 코드에서 모델을 추출하지는 않는다.
 
 ## 상태
 

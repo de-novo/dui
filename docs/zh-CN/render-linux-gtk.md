@@ -1,13 +1,13 @@
 > 仅用于可选参考验证。默认查看器使用 GPUI。参见[运行约定](roadmap.md)。
 
-# Linux GTK 渲染器（dui 0.4）
+# Linux GTK 渲染器
 
 [English](../en/render-linux-gtk.md) | 简体中文 | [한국어](../ko/render-linux-gtk.md)
 
 
 > **过期翻译提示**：英文原文已更新共享布局模式说明和表单控件 `appearance` 规则；请以[英文原文](../en/render-linux-gtk.md)为准。
 
-`adapters/render-gtk` 是 Linux GTK 的 dui 0.4 G3 适配器。它读取 schema-v1 源模型，并用 GTK 4 渲染技术绘制。平台支持只记录在 [`rules/render/gtk.json`](../../rules/render/gtk.json) 数据中，不修改共享 crate。
+`adapters/render-gtk` 是 Linux GTK 的 适配器。它读取 schema-v1 源模型，并用 GTK 4 渲染技术绘制。平台支持只记录在 [`rules/render/gtk.json`](../../rules/render/gtk.json) 数据中，不修改共享 crate。
 
 ## 渲染器环境
 
@@ -40,7 +40,7 @@ python3 adapters/render-gtk/tools/check.py --cell 'style.width=length:px'
 
 ## 架构
 
-- `tools/cells.py` 从合并后的 schema 和 `dui-core` 验证探测生成完整的 1382 个格子清单。当前验证器拒绝 `tracks`/`transforms` 的三个 `inherit` 格子，但 0.4 格子契约要求保留，因此记录为不支持而不是隐藏。
+- `tools/cells.py` 从合并后的 schema 和 `dui-core` 验证探测生成完整的 1382 个格子清单。当前验证器拒绝 `tracks`/`transforms` 的三个 `inherit` 格子，但 格子契约要求保留，因此记录为不支持而不是隐藏。
 - `tools/model-validator` 是有独立 workspace 和 lock 文件的 Rust crate，通过路径链接 `dui-core`。
 - `tools/gtk_native.py` 构建真实的 GTK widget 树。`Gtk.Widget` 尺寸请求、margin、对齐、visibility、expansion、opacity，以及 `Gtk.Box`、`Gtk.Grid`、`Gtk.Overlay` 和通过 `Gtk.CssProvider` 应用的 GTK CSS 共同产生布局与绘制。GTK/GSK 在官方 Linux 环境中光栅化已 realize 的窗口。
 - `tools/generate_fixtures.py` 写入符合 schema 的模型 JSON 和单独的 `.assert.json` 像素断言。
@@ -57,4 +57,4 @@ python3 adapters/render-gtk/tools/check.py --cell 'style.width=length:px'
 
 当前支持集中唯一的 custom-layout 例外是 `max-width` 和 `max-height`。GTK 4 没有对应的 native API，因此这些格子使用文档化的 custom `Gtk.LayoutManager`，其 mapping 也按要求明确写出这一点。positive `wrap` 和加权 flex `shrink` 仍不支持，因为证明截图表明 `Gtk.FlowBox`/`Gtk.Box` 不能复现所需的 CSS-flex 几何；不会把它们虚假标记为支持。
 
-这还不是完整的 dui 0.4 完美支持。除 foreground color 以外的文本布局、通用 grid track sizing、transform、motion、role、`when`、阴影、overflow、表格布局、书写方向、isolation、positive wrapping、weighted shrink 以及大多数关键字和值类型格子仍需要实现和官方渲染器证明。
+除 foreground color 以外的文本布局、通用 grid track sizing、transform、motion、role、`when`、阴影、overflow、表格布局、书写方向、isolation、positive wrapping、weighted shrink 以及大多数关键字和值类型格子仍需要实现和官方渲染器证明。

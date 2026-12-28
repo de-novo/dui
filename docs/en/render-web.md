@@ -2,9 +2,9 @@
 
 English | [简体中文](../zh-CN/render-web.md) | [한국어](../ko/render-web.md)
 
-# Web render adapter (dui 0.4)
+# Web render adapter
 
-`adapters/render-web` is the dui 0.4 G3 adapter for the `web` platform. It reads a schema-v1 source model and draws that model as DOM and CSS. It does not extract a model from web source code and does not use the v0.3 approximate renderer, `--built-css`, `apps/canvas`, or the #502 measurement path.
+`adapters/render-web` draws a schema-v1 source model as DOM and CSS for the `web` platform.
 
 `color: inherit` is preserved as a real CSS inheritance declaration when the model has no proven parent colour. The rendered child therefore uses the parent element's used fallback colour rather than a UA override such as a link or button colour; the child remains marked unresolved because the missing parent declaration is still unknown. Proven document `color` declarations initialize that inheritance chain.
 
@@ -54,4 +54,4 @@ The adapter implements platform semantics itself where the web has no single nat
 
 Before a capture (`render-model`, its geometry boxes, and `check`), render-web brings stylesheet CSS transitions and finite CSS animations to their end state through Web Animations (`document.getAnimations()`, `finish()` on each `CSSTransition` and `CSSAnimation`), so the capture shows the settled page that Chrome references and the model describe, and identical models measure identically ([#942](https://github.com/de-novo/dui/issues/942)). Stylesheet text is never rewritten. An animation the stylesheet holds paused stays where it is. An infinite CSS animation has no end state: it is held at its start time and reported unresolved with a reason in the `render-model` output and on its geometry box (`styleAnimation`). dui's own motion records are plain Web Animations with fixture-controlled time and are not touched.
 
-Image fitting/declared aspect ratio and hit testing remain outside the 0.4 cell list pending the maintainer decision recorded in the design notes.
+Image fitting/declared aspect ratio and hit testing remain outside the cell list pending the maintainer decision recorded in the design notes.
