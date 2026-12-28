@@ -8,7 +8,7 @@
 |---|---|---|
 | 공통 모델 | `dui-core`, `dui-expand` | 사실을 검증하고 모델을 결정적으로 확장한다. 잘못된 참조를 거부한다. |
 | 소스 분석 | `dui-lang-html`, `dui-lang-typescript` | 후보와 위치를 추출한다. 타입이 없을 때를 검사하고 관측과 후보를 구분한다. |
-| 실행 런타임 | `dui-render-browserless`, `adapters/browserless-execute` | DOM, 이벤트, 큐를 관리한다. 실행 한도, 실패, 취소를 검사한다. |
+| 실행 런타임 | `dui-render-browserless`, `adapters/browserless-execute` | DOM, 이벤트, 큐를 관리한다. 실행 한도, 실패, 취소를 검사한다. 가져오기가 거부된 뒤 같은 모듈의 새 버전으로 최신 결과가 복구되는지 검사한다. 다른 스크립트의 오류는 유지한다. |
 | 상태 머신 | `dui-core::state_machine`, `dui-app::explorer` | 코어가 전이를 구성하고 앱이 탐색을 조율한다. 같은 화면에서 갈라지는 이력을 재현한다. |
 | 스타일 엔진 | `dui-built-css`, `dui-css` | 빌드된 선언을 해석한다. 캐스케이드 결과와 미해결 값을 검사한다. |
 | 레이아웃 엔진 | `dui-layout`, `dui-layout-reads` | 배치와 글자 위치를 계산한다. 측정값을 처음부터 실행한 결과와 비교한다. |
