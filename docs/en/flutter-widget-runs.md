@@ -4,16 +4,53 @@ English | [简体中文](../zh-CN/flutter-widget-runs.md) | [한국어](../ko/fl
 
 [Original cases](flutter-scenario-index.md) · [Positions and controls](flutter-widget-roles.md) · [Owners](flutter-widget-lookup.md) · [Evidence](flutter-evidence.md)
 
-[dui `8e27b005d`](https://github.com/de-novo/dui/tree/8e27b005d28a239c000e6ca681d19f0e11a5ed3b) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`
+[dui `f1aecd399`](https://github.com/de-novo/dui/tree/f1aecd399f296d194e25daf5c8d3be574d48ecd4) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`
 
-`WC` and the five digits of a [source ID](flutter-records.md) identify one public call in this supplement. Start at its scenario, follow the matching ID to the constructor and inspect its actual input positions. Different constructors of one class share a question. Run them independently. This register is separate from the original `849` cases.
+`WC` and the five digits of a [source ID](flutter-records.md) identify one entry in this supplement. Follow each public constructor to its actual input positions. `WC45295` identifies the [framework-created scope](flutter-widget-widgets-q-s-runs.md#wc45295) by class. Exclude it from the `TEU` table. Different constructors of one class share a question. Run them independently. This register is separate from the original `849` cases.
+
+## Reconciliation and remaining direct evidence
+
+The `551` types include `544` concrete widgets and `7` companions. The `697` entries include `689` widget constructors, `7` companion constructors and one scope without a public constructor. Across the `696` constructors, `651` have a direct expression in test or example source, `35` only in the library and `10` in none of these. The scenarios are proposed. No widget, test or application ran for this analysis.
+
+Direct expressions total `74072`, split between `62782` in tests, `8033` in examples and `3257` in the SDK. They contain `127784` argument supplies including `542` literal nulls. Across `7526` formal positions, `4808` have a test or example supply and `668` more have only library supplies. The remaining `2050` positions include `20` required and `2030` optional. All `20` required gaps belong to the following constructors. Use a legal call for each before probing the individual omissions.
+
+| Case | No direct expression | Required | All inputs |
+| --- | --- | --- | --- |
+| [`WC02406`](flutter-widget-cupertino-runs.md#wc02406) | `cupertino.CupertinoAdaptiveTextSelectionToolbar.selectable` | `onCopy,onSelectAll,selectionGeometry,anchors` | 5 |
+| [`WC08281`](flutter-widget-material-a-c-runs.md#wc08281) | `material.AdaptiveTextSelectionToolbar.selectable` | `onCopy,onSelectAll,onShare,selectionGeometry,anchors` | 6 |
+| [`WC25094`](flutter-widget-material-s-runs.md#wc25094) | `material.SearchDelegate.new` | `-` | 7 |
+| [`WC42736`](flutter-widget-widgets-l-p-runs.md#wc42736) | `widgets.OverlayPortal.targetsRootOverlay` | `controller,overlayChildBuilder` | 4 |
+| [`WC45704`](flutter-widget-widgets-slivers-runs.md#wc45704) | `widgets.SliverGrid.extent` | `maxCrossAxisExtent` | 6 |
+| [`WC45924`](flutter-widget-widgets-slivers-runs.md#wc45924) | `widgets.SliverPrototypeExtentList.list` | `children,prototypeItem` | 6 |
+| [`WC38428`](flutter-widget-widgets-slivers-runs.md#wc38428) | `widgets.SliverSemantics.fromProperties` | `properties` | 8 |
+| [`WC45663`](flutter-widget-widgets-slivers-runs.md#wc45663) | `widgets.SliverVariedExtentList.builder` | `itemBuilder,itemExtentBuilder` | 8 |
+| [`WC45672`](flutter-widget-widgets-slivers-runs.md#wc45672) | `widgets.SliverVariedExtentList.list` | `children,itemExtentBuilder` | 6 |
+| [`WC41560`](flutter-widget-widgets-slivers-runs.md#wc41560) | `widgets.SliverVisibility.maintain` | `sliver` | 4 |
+
+`SearchDelegate` is abstract. Use a concrete subclass and track its superclass arguments separately. For `selectable`, `targetsRootOverlay` and sliver variants keep the exact constructor ID even when another constructor reaches similar fields. For the scope, start from `SelectableRegion`. A missing direct expression says nothing about runtime support.
 
 ## Coverage in this supplement
 
 | Group | Types | `WC` | Inputs | `T` | `E` | `U` | Blocks | `testWidgets` | Supplied |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [`cupertino`](flutter-widget-cupertino-runs.md) | 58 | 81 | 904 | 3489 | 323 | 92 | 1426 | 3383 | 636 |
+| [`material-a-c`](flutter-widget-material-a-c-runs.md) | 40 | 59 | 794 | 1238 | 526 | 52 | 941 | 1186 | 489 |
+| [`material-d-i`](flutter-widget-material-d-i-runs.md) | 51 | 66 | 978 | 1991 | 325 | 117 | 1404 | 1902 | 719 |
+| [`material-j-r`](flutter-widget-material-j-r-runs.md) | 46 | 53 | 814 | 8561 | 827 | 96 | 4614 | 8325 | 622 |
+| [`material-s`](flutter-widget-material-s-runs.md) | 26 | 34 | 655 | 3144 | 644 | 23 | 2413 | 3018 | 449 |
+| [`material-t-z`](flutter-widget-material-t-z-runs.md) | 26 | 28 | 416 | 2036 | 254 | 69 | 1309 | 1951 | 343 |
+| [`widgets-a-b`](flutter-widget-widgets-a-b-runs.md) | 39 | 42 | 295 | 1875 | 109 | 256 | 1389 | 1777 | 220 |
+| [`widgets-c-d`](flutter-widget-widgets-c-d-runs.md) | 40 | 42 | 232 | 12012 | 1203 | 494 | 6655 | 11331 | 193 |
+| [`widgets-e-k`](flutter-widget-widgets-e-k-runs.md) | 48 | 66 | 762 | 3991 | 663 | 470 | 2403 | 3761 | 507 |
+| [`widgets-l-p`](flutter-widget-widgets-l-p-runs.md) | 49 | 67 | 504 | 4061 | 394 | 577 | 2399 | 3805 | 380 |
+| [`widgets-q-s`](flutter-widget-widgets-q-s-runs.md) | 59 | 68 | 476 | 8971 | 705 | 743 | 4635 | 8516 | 408 |
+| [`widgets-slivers`](flutter-widget-widgets-slivers-runs.md) | 33 | 48 | 320 | 1273 | 112 | 37 | 523 | 1197 | 203 |
+| [`widgets-t-z`](flutter-widget-widgets-t-z-runs.md) | 29 | 36 | 318 | 9886 | 1929 | 226 | 4842 | 9296 | 258 |
 | `cupertino` · companions | 1 | 1 | 6 | 23 | 4 | 2 | 18 | 23 | 6 |
+| `material-j-r` · companions | 2 | 2 | 28 | 117 | 7 | 1 | 44 | 111 | 26 |
+| `material-s` · companions | 2 | 2 | 14 | 96 | 8 | 0 | 50 | 96 | 7 |
+| `widgets-a-b` · companions | 1 | 1 | 7 | 9 | 0 | 1 | 9 | 0 | 7 |
+| `widgets-e-k` · companions | 1 | 1 | 3 | 9 | 0 | 1 | 3 | 1 | 3 |
 
 The unit of `T`, `E` and `U` is a resolved direct constructor expression in a test file, API example or SDK library. `Blocks` counts distinct enclosing `testWidgets` and `test` registrations. `testWidgets` counts expressions inside that registration type. `Supplied` counts distinct argument positions with a direct supply from any of the three sources. A single registration can include multiple calls or groups.
 
@@ -21,6 +58,30 @@ The unit of `T`, `E` and `U` is a resolved direct constructor expression in a te
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | cupertino · `WC` | 9 | 1 | 6 | 30 | 16 | 0 | 19 | 1 |
 | cupertino · `input` | 265 | 13 | 111 | 109 | 83 | 11 | 50 | 268 |
+| material-a-c · `WC` | 12 | 0 | 4 | 20 | 12 | 0 | 10 | 1 |
+| material-a-c · `input` | 252 | 6 | 62 | 70 | 61 | 1 | 37 | 305 |
+| material-d-i · `WC` | 3 | 1 | 6 | 25 | 17 | 0 | 14 | 0 |
+| material-d-i · `input` | 287 | 15 | 116 | 102 | 142 | 3 | 54 | 259 |
+| material-j-r · `WC` | 3 | 0 | 4 | 25 | 15 | 0 | 8 | 0 |
+| material-j-r · `input` | 273 | 12 | 79 | 103 | 123 | 3 | 55 | 194 |
+| material-s · `WC` | 8 | 0 | 1 | 13 | 6 | 0 | 7 | 1 |
+| material-s · `input` | 259 | 5 | 21 | 79 | 55 | 1 | 36 | 213 |
+| material-t-z · `WC` | 2 | 0 | 1 | 7 | 12 | 0 | 6 | 0 |
+| material-t-z · `input` | 122 | 0 | 50 | 48 | 81 | 4 | 38 | 73 |
+| widgets-a-b · `WC` | 9 | 0 | 1 | 9 | 9 | 0 | 15 | 0 |
+| widgets-a-b · `input` | 84 | 3 | 23 | 34 | 39 | 1 | 43 | 75 |
+| widgets-c-d · `WC` | 4 | 0 | 1 | 6 | 15 | 0 | 16 | 0 |
+| widgets-c-d · `input` | 52 | 0 | 13 | 19 | 58 | 0 | 51 | 39 |
+| widgets-e-k · `WC` | 13 | 0 | 3 | 11 | 13 | 1 | 26 | 0 |
+| widgets-e-k · `input` | 199 | 10 | 43 | 32 | 140 | 4 | 82 | 255 |
+| widgets-l-p · `WC` | 3 | 0 | 5 | 6 | 23 | 0 | 29 | 1 |
+| widgets-l-p · `input` | 115 | 3 | 55 | 22 | 104 | 0 | 81 | 124 |
+| widgets-q-s · `WC` | 3 | 0 | 2 | 8 | 22 | 0 | 32 | 0 |
+| widgets-q-s · `input` | 85 | 2 | 29 | 32 | 169 | 2 | 89 | 68 |
+| widgets-slivers · `WC` | 9 | 0 | 1 | 16 | 7 | 0 | 9 | 6 |
+| widgets-slivers · `input` | 120 | 2 | 6 | 31 | 25 | 0 | 19 | 117 |
+| widgets-t-z · `WC` | 5 | 0 | 0 | 2 | 16 | 1 | 12 | 0 |
+| widgets-t-z · `input` | 62 | 0 | 60 | 19 | 78 | 4 | 35 | 60 |
 
 The three bits in `TEU` mean presence in that order. `010` is an example only, `011` includes the library as well. Count each constructor or position once across the eight groups. Include companions here. `000` leaves a direct evidence gap. Helpers, indirect factory paths, tear-offs, superclass forwarding and external apps can still use the API.
 
@@ -44,7 +105,13 @@ The three bits in `TEU` mean presence in that order. `010` is an example only, `
 | <a id="setup-scroll"></a> `scroll` | Use a finite viewport, stable keys and logged offsets. Separate user drag, programmatic movement, overscroll and idle. |
 | <a id="setup-scope"></a> `scope` | Add a listening child and a non-listening sibling. Replace an ancestor with equal and unequal values, then remove it. |
 | <a id="setup-view"></a> `view` | Fix the view, safe areas and device metrics. Change one metric at a time and record both the root and descendant values. |
+| <a id="setup-sem"></a> `sem` | Capture separate semantics snapshots with identical bounds and pointer input. Compare node IDs only within the same tree lifetime. Treat platform announcements separately. |
+| <a id="setup-debug"></a> `debug` | Pin assertions, build mode and inspector settings. Use a paired mode as a control. Record diagnostics by source location. |
+| <a id="setup-asset"></a> `asset` | Use named local test bytes only. Separate key lookup, delivery, decoding, caching, layout and painting. Keep external requests unavailable. |
+| <a id="setup-target"></a> `target` | Pin the target branch and host. Separate framework requests, test doubles and responses from independent platform output. Stop on an unsupported branch. |
 | <a id="setup-desktop"></a> `desktop` | Keep the desktop target in the inventory. Check a desktop-specific surface only under its matching host. Exclude it from phone qualification. |
+
+A theme example links a selected field and a resolved read in the SDK. The read may belong to a descendant or an inherited helper. Vary one field with all neighboring inputs fixed. Recheck a local override and an unaffected sibling. A read alone cannot establish precedence or a converted value.
 
 ## Reading the two evidence files
 

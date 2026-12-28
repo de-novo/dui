@@ -37,6 +37,8 @@
 
 제어된 입력과 그 출처([#1753](https://github.com/de-novo/dui/issues/1753))부터 시작한다. 실행 관측을 재현 가능한 상태 전이([#2043](https://github.com/de-novo/dui/issues/2043))로 변환한다. 리비전의 결과를 내보내기 전에 이전 작업의 결과를 거부한다([#1931](https://github.com/de-novo/dui/issues/1931)). 같은 리비전과 입력으로 부분 갱신과 전체 재계산을 비교한다. 상태 식별 정보, 근거, 배치와 그려진 결과까지 대조한다. 각 경계를 독립적으로 검사하고 제공하는 실행 경로에서도 검증한다. 입력 크기, 경과 시간, 최대 메모리와 갱신마다 반복한 작업량을 기록한다. 측정하지 않은 단계는 명시한다.
 
+[상태 추출과 재현](state-machine.md)에서 공통 모델, 탐색 규칙과 검증 사례를 정의한다.
+
 [실행 계약](roadmap.md)은 현재 동작과 전환 목표를 구분한다. `dui-core`는 입출력 없이 같은 입력에 같은 결과를 낸다. `dui-ports`가 경계를 정의하고 CLI가 어댑터를 연결한다. `dui-layout`이 좌표와 텍스트 위치를 결정하고 GPUI는 모델을 그린다.
 
 [결정 사항](../en/architecture.md#4-finalized-decisions-2026-11-20) · [의존성과 검사](../en/architecture.md#6-dependency-direction-and-enforcement) · [작업 절차](workflow.md)

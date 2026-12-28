@@ -4,16 +4,53 @@
 
 [原有用例](flutter-scenario-index.md) · [位置与对照](flutter-widget-roles.md) · [所属类型](flutter-widget-lookup.md) · [证据](flutter-evidence.md)
 
-[dui `8e27b005d`](https://github.com/de-novo/dui/tree/8e27b005d28a239c000e6ca681d19f0e11a5ed3b) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`
+[dui `f1aecd399`](https://github.com/de-novo/dui/tree/f1aecd399f296d194e25daf5c8d3be574d48ecd4) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`
 
-`WC` 加[原始 ID](flutter-records.md)的五位数字标识本附录中的公开调用。从场景按对应 ID 查找构造函数及实际参数位置。同一类的不同构造函数共用问题并分别测试。与原有 `849` 个用例分开管理。
+`WC` 加[原始 ID](flutter-records.md)的五位数字标识本附录中的条目。按公开构造函数确认实际输入位置。`WC45295` 用类标识[框架创建的作用域](flutter-widget-widgets-q-s-runs.md#wc45295)。`TEU` 表中排除此项。同一类的不同构造函数共用问题并分别测试。与原有 `849` 个用例分开管理。
+
+## 核对汇总及尚缺直接证据
+
+`551` 个类型含 `544` 个具体组件和 `7` 个辅助类型。`697` 项包括 `689` 个组件构造函数、`7` 个辅助构造函数和一个无公开构造函数的作用域。`696` 个构造函数中，`651` 个在测试或示例源码中有直接表达式，`35` 个仅在库中有，`10` 个均无。这些场景是建议。本分析未运行组件、测试或应用。
+
+直接表达式共 `74072` 个，测试 `62782`、示例 `8033`、SDK `3257`。`127784` 次参数传入中有 `542` 次显式空值。`7526` 个输入位置中 `4808` 个由测试或示例直接传入，另有 `668` 个仅由库传入。其余 `2050` 个含 `20` 个必需与 `2030` 个可选位置。所有 `20` 个必需空缺均属以下构造函数。先建立有效调用，再分别检查省略。
+
+| 用例 | 无直接表达式 | 必需 | 全部输入 |
+| --- | --- | --- | --- |
+| [`WC02406`](flutter-widget-cupertino-runs.md#wc02406) | `cupertino.CupertinoAdaptiveTextSelectionToolbar.selectable` | `onCopy,onSelectAll,selectionGeometry,anchors` | 5 |
+| [`WC08281`](flutter-widget-material-a-c-runs.md#wc08281) | `material.AdaptiveTextSelectionToolbar.selectable` | `onCopy,onSelectAll,onShare,selectionGeometry,anchors` | 6 |
+| [`WC25094`](flutter-widget-material-s-runs.md#wc25094) | `material.SearchDelegate.new` | `-` | 7 |
+| [`WC42736`](flutter-widget-widgets-l-p-runs.md#wc42736) | `widgets.OverlayPortal.targetsRootOverlay` | `controller,overlayChildBuilder` | 4 |
+| [`WC45704`](flutter-widget-widgets-slivers-runs.md#wc45704) | `widgets.SliverGrid.extent` | `maxCrossAxisExtent` | 6 |
+| [`WC45924`](flutter-widget-widgets-slivers-runs.md#wc45924) | `widgets.SliverPrototypeExtentList.list` | `children,prototypeItem` | 6 |
+| [`WC38428`](flutter-widget-widgets-slivers-runs.md#wc38428) | `widgets.SliverSemantics.fromProperties` | `properties` | 8 |
+| [`WC45663`](flutter-widget-widgets-slivers-runs.md#wc45663) | `widgets.SliverVariedExtentList.builder` | `itemBuilder,itemExtentBuilder` | 8 |
+| [`WC45672`](flutter-widget-widgets-slivers-runs.md#wc45672) | `widgets.SliverVariedExtentList.list` | `children,itemExtentBuilder` | 6 |
+| [`WC41560`](flutter-widget-widgets-slivers-runs.md#wc41560) | `widgets.SliverVisibility.maintain` | `sliver` | 4 |
+
+`SearchDelegate` 是抽象类型。使用具体子类并单独追踪父类参数。`selectable`、`targetsRootOverlay` 和分片变体即使触达相近字段也保留构造函数 ID。作用域从 `SelectableRegion` 开始。缺少直接表达式无法判定运行时支持。
 
 ## 附录范围
 
 | 分组 | 类型 | `WC` | 输入 | `T` | `E` | `U` | 代码块 | `testWidgets` | 传入 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [`cupertino`](flutter-widget-cupertino-runs.md) | 58 | 81 | 904 | 3489 | 323 | 92 | 1426 | 3383 | 636 |
+| [`material-a-c`](flutter-widget-material-a-c-runs.md) | 40 | 59 | 794 | 1238 | 526 | 52 | 941 | 1186 | 489 |
+| [`material-d-i`](flutter-widget-material-d-i-runs.md) | 51 | 66 | 978 | 1991 | 325 | 117 | 1404 | 1902 | 719 |
+| [`material-j-r`](flutter-widget-material-j-r-runs.md) | 46 | 53 | 814 | 8561 | 827 | 96 | 4614 | 8325 | 622 |
+| [`material-s`](flutter-widget-material-s-runs.md) | 26 | 34 | 655 | 3144 | 644 | 23 | 2413 | 3018 | 449 |
+| [`material-t-z`](flutter-widget-material-t-z-runs.md) | 26 | 28 | 416 | 2036 | 254 | 69 | 1309 | 1951 | 343 |
+| [`widgets-a-b`](flutter-widget-widgets-a-b-runs.md) | 39 | 42 | 295 | 1875 | 109 | 256 | 1389 | 1777 | 220 |
+| [`widgets-c-d`](flutter-widget-widgets-c-d-runs.md) | 40 | 42 | 232 | 12012 | 1203 | 494 | 6655 | 11331 | 193 |
+| [`widgets-e-k`](flutter-widget-widgets-e-k-runs.md) | 48 | 66 | 762 | 3991 | 663 | 470 | 2403 | 3761 | 507 |
+| [`widgets-l-p`](flutter-widget-widgets-l-p-runs.md) | 49 | 67 | 504 | 4061 | 394 | 577 | 2399 | 3805 | 380 |
+| [`widgets-q-s`](flutter-widget-widgets-q-s-runs.md) | 59 | 68 | 476 | 8971 | 705 | 743 | 4635 | 8516 | 408 |
+| [`widgets-slivers`](flutter-widget-widgets-slivers-runs.md) | 33 | 48 | 320 | 1273 | 112 | 37 | 523 | 1197 | 203 |
+| [`widgets-t-z`](flutter-widget-widgets-t-z-runs.md) | 29 | 36 | 318 | 9886 | 1929 | 226 | 4842 | 9296 | 258 |
 | `cupertino` · 辅助类型 | 1 | 1 | 6 | 23 | 4 | 2 | 18 | 23 | 6 |
+| `material-j-r` · 辅助类型 | 2 | 2 | 28 | 117 | 7 | 1 | 44 | 111 | 26 |
+| `material-s` · 辅助类型 | 2 | 2 | 14 | 96 | 8 | 0 | 50 | 96 | 7 |
+| `widgets-a-b` · 辅助类型 | 1 | 1 | 7 | 9 | 0 | 1 | 9 | 0 | 7 |
+| `widgets-e-k` · 辅助类型 | 1 | 1 | 3 | 9 | 0 | 1 | 3 | 1 | 3 |
 
 `T`、`E`、`U` 为测试文件、API 示例或 SDK 库中已解析的直接构造表达式数。`Blocks` 统计不同的外层 `testWidgets` 和 `test` 注册。`testWidgets` 统计该注册类型内部的表达式。`Supplied` 统计三类来源中至少一处直接传入的不同参数位置数。一个注册可以包含多个调用或组。
 
@@ -21,6 +58,30 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | cupertino · `WC` | 9 | 1 | 6 | 30 | 16 | 0 | 19 | 1 |
 | cupertino · `input` | 265 | 13 | 111 | 109 | 83 | 11 | 50 | 268 |
+| material-a-c · `WC` | 12 | 0 | 4 | 20 | 12 | 0 | 10 | 1 |
+| material-a-c · `input` | 252 | 6 | 62 | 70 | 61 | 1 | 37 | 305 |
+| material-d-i · `WC` | 3 | 1 | 6 | 25 | 17 | 0 | 14 | 0 |
+| material-d-i · `input` | 287 | 15 | 116 | 102 | 142 | 3 | 54 | 259 |
+| material-j-r · `WC` | 3 | 0 | 4 | 25 | 15 | 0 | 8 | 0 |
+| material-j-r · `input` | 273 | 12 | 79 | 103 | 123 | 3 | 55 | 194 |
+| material-s · `WC` | 8 | 0 | 1 | 13 | 6 | 0 | 7 | 1 |
+| material-s · `input` | 259 | 5 | 21 | 79 | 55 | 1 | 36 | 213 |
+| material-t-z · `WC` | 2 | 0 | 1 | 7 | 12 | 0 | 6 | 0 |
+| material-t-z · `input` | 122 | 0 | 50 | 48 | 81 | 4 | 38 | 73 |
+| widgets-a-b · `WC` | 9 | 0 | 1 | 9 | 9 | 0 | 15 | 0 |
+| widgets-a-b · `input` | 84 | 3 | 23 | 34 | 39 | 1 | 43 | 75 |
+| widgets-c-d · `WC` | 4 | 0 | 1 | 6 | 15 | 0 | 16 | 0 |
+| widgets-c-d · `input` | 52 | 0 | 13 | 19 | 58 | 0 | 51 | 39 |
+| widgets-e-k · `WC` | 13 | 0 | 3 | 11 | 13 | 1 | 26 | 0 |
+| widgets-e-k · `input` | 199 | 10 | 43 | 32 | 140 | 4 | 82 | 255 |
+| widgets-l-p · `WC` | 3 | 0 | 5 | 6 | 23 | 0 | 29 | 1 |
+| widgets-l-p · `input` | 115 | 3 | 55 | 22 | 104 | 0 | 81 | 124 |
+| widgets-q-s · `WC` | 3 | 0 | 2 | 8 | 22 | 0 | 32 | 0 |
+| widgets-q-s · `input` | 85 | 2 | 29 | 32 | 169 | 2 | 89 | 68 |
+| widgets-slivers · `WC` | 9 | 0 | 1 | 16 | 7 | 0 | 9 | 6 |
+| widgets-slivers · `input` | 120 | 2 | 6 | 31 | 25 | 0 | 19 | 117 |
+| widgets-t-z · `WC` | 5 | 0 | 0 | 2 | 16 | 1 | 12 | 0 |
+| widgets-t-z · `input` | 62 | 0 | 60 | 19 | 78 | 4 | 35 | 60 |
 
 `TEU` 的三位按顺序表示是否存在。`010` 仅见于示例，`011` 在示例与库中均有。包含辅助类型，每个构造函数或位置只计入八组之一。`000` 表示直接证据空缺。辅助函数、间接工厂路径、构造函数引用、父类转发与外部应用仍可能使用该 API。
 
@@ -44,7 +105,13 @@
 | <a id="setup-scroll"></a> `scroll` | 使用有限视口、稳定键并记录偏移。区分用户拖动、程序移动、越界与静止。 |
 | <a id="setup-scope"></a> `scope` | 放置监听子项与未监听的同级项。将祖先替换为相等值、不同值后再移除。 |
 | <a id="setup-view"></a> `view` | 固定视图、安全区域及设备指标。一次只改一个指标，记录根与后代值。 |
+| <a id="setup-sem"></a> `sem` | 固定边界与指针输入，分别记录语义树。仅在同一树生命周期内比较节点 ID。单列平台播报。 |
+| <a id="setup-debug"></a> `debug` | 固定断言、构建模式与检查设置。以另一模式作对照，按源位置记录诊断。 |
+| <a id="setup-asset"></a> `asset` | 仅使用指定本地测试数据。区分键查找、传递、解码、缓存、布局及绘制。禁用外部请求。 |
+| <a id="setup-target"></a> `target` | 固定目标分支及宿主。将框架请求、测试替身与响应同独立平台输出分开。到不支持分支即停止。 |
 | <a id="setup-desktop"></a> `desktop` | 保留桌面目标。仅在对应宿主核查桌面专用表面。手机资格评估排除该项。 |
+
+主题示例链接所选字段与 SDK 中解析到的读取位置。使用者可能是后代节点或继承辅助对象。固定其他输入并只改一个字段。再查局部覆盖和不受影响的同级项。读取本身不能证明优先级或转换结果。
 
 ## 解读两份证据文件
 

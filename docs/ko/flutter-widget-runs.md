@@ -4,16 +4,53 @@
 
 [원래 사례](flutter-scenario-index.md) · [위치와 대조](flutter-widget-roles.md) · [소유자](flutter-widget-lookup.md) · [근거](flutter-evidence.md)
 
-[dui `8e27b005d`](https://github.com/de-novo/dui/tree/8e27b005d28a239c000e6ca681d19f0e11a5ed3b) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`
+[dui `f1aecd399`](https://github.com/de-novo/dui/tree/f1aecd399f296d194e25daf5c8d3be574d48ecd4) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`
 
-`WC`와 [원본 ID](flutter-records.md)의 다섯 자리 숫자로 이 부록의 공개 호출을 지정한다. 시나리오에서 같은 ID의 생성자로 가서 실제 입력 위치를 확인한다. 같은 클래스의 여러 생성자는 질문을 공유하며 각각 독립적으로 시험한다. 원래 `849`개 사례와 별도로 관리한다.
+`WC`와 [원본 ID](flutter-records.md)의 다섯 자리 숫자로 이 부록의 항목을 지정한다. 공개 생성자별로 실제 입력 위치를 확인한다. `WC45295`는 [프레임워크가 만든 범위](flutter-widget-widgets-q-s-runs.md#wc45295)의 클래스 ID다. `TEU` 표에서는 뺀다. 같은 클래스의 여러 생성자는 질문을 공유하며 각각 독립적으로 시험한다. 원래 `849`개 사례와 별도로 관리한다.
+
+## 대조 합계와 남은 직접 근거
+
+`551`개 타입은 구체 위젯 `544`개와 보조 타입 `7`개다. `697`개 항목은 위젯 생성자 `689`개, 보조 생성자 `7`개와 공개 생성자가 없는 범위 하나다. 생성자 `696`개 중 `651`개는 테스트나 예제 소스에, `35`개는 라이브러리에만 직접 호출이 있다. `10`개는 세 출처 모두에 없다. 시나리오는 제안이며 이번 분석에서 위젯, 테스트 또는 앱을 실행하지 않았다.
+
+직접 표현식 `74072`개는 테스트 `62782`개, 예제 `8033`개, SDK `3257`개다. 인수 전달 `127784`건 중 명시적 널은 `542`건이다. 입력 위치 `7526`개 중 테스트 또는 예제가 직접 전달한 위치는 `4808`개, 라이브러리만 전달한 위치는 `668`개다. 나머지 `2050`개는 필수 `20`개와 선택 `2030`개다. 필수 공백 `20`개가 모두 아래 생성자에 속한다. 각 생성자에서 유효한 호출부터 맞추고 생략 여부를 따로 시험한다.
+
+| 사례 | 직접 표현식 없음 | 필수 | 전체 입력 |
+| --- | --- | --- | --- |
+| [`WC02406`](flutter-widget-cupertino-runs.md#wc02406) | `cupertino.CupertinoAdaptiveTextSelectionToolbar.selectable` | `onCopy,onSelectAll,selectionGeometry,anchors` | 5 |
+| [`WC08281`](flutter-widget-material-a-c-runs.md#wc08281) | `material.AdaptiveTextSelectionToolbar.selectable` | `onCopy,onSelectAll,onShare,selectionGeometry,anchors` | 6 |
+| [`WC25094`](flutter-widget-material-s-runs.md#wc25094) | `material.SearchDelegate.new` | `-` | 7 |
+| [`WC42736`](flutter-widget-widgets-l-p-runs.md#wc42736) | `widgets.OverlayPortal.targetsRootOverlay` | `controller,overlayChildBuilder` | 4 |
+| [`WC45704`](flutter-widget-widgets-slivers-runs.md#wc45704) | `widgets.SliverGrid.extent` | `maxCrossAxisExtent` | 6 |
+| [`WC45924`](flutter-widget-widgets-slivers-runs.md#wc45924) | `widgets.SliverPrototypeExtentList.list` | `children,prototypeItem` | 6 |
+| [`WC38428`](flutter-widget-widgets-slivers-runs.md#wc38428) | `widgets.SliverSemantics.fromProperties` | `properties` | 8 |
+| [`WC45663`](flutter-widget-widgets-slivers-runs.md#wc45663) | `widgets.SliverVariedExtentList.builder` | `itemBuilder,itemExtentBuilder` | 8 |
+| [`WC45672`](flutter-widget-widgets-slivers-runs.md#wc45672) | `widgets.SliverVariedExtentList.list` | `children,itemExtentBuilder` | 6 |
+| [`WC41560`](flutter-widget-widgets-slivers-runs.md#wc41560) | `widgets.SliverVisibility.maintain` | `sliver` | 4 |
+
+`SearchDelegate`는 추상 타입이다. 구체 하위 클래스와 상위 인수를 별도로 따라간다. `selectable`, `targetsRootOverlay`와 슬리버 변형은 비슷한 필드에 닿아도 생성자 ID를 유지한다. 범위는 `SelectableRegion`에서 시작한다. 직접 표현식이 없다는 사실로 런타임 지원 여부를 정할 수 없다.
 
 ## 부록의 수록 범위
 
 | 그룹 | 타입 | `WC` | 입력 | `T` | `E` | `U` | 블록 | `testWidgets` | 전달 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [`cupertino`](flutter-widget-cupertino-runs.md) | 58 | 81 | 904 | 3489 | 323 | 92 | 1426 | 3383 | 636 |
+| [`material-a-c`](flutter-widget-material-a-c-runs.md) | 40 | 59 | 794 | 1238 | 526 | 52 | 941 | 1186 | 489 |
+| [`material-d-i`](flutter-widget-material-d-i-runs.md) | 51 | 66 | 978 | 1991 | 325 | 117 | 1404 | 1902 | 719 |
+| [`material-j-r`](flutter-widget-material-j-r-runs.md) | 46 | 53 | 814 | 8561 | 827 | 96 | 4614 | 8325 | 622 |
+| [`material-s`](flutter-widget-material-s-runs.md) | 26 | 34 | 655 | 3144 | 644 | 23 | 2413 | 3018 | 449 |
+| [`material-t-z`](flutter-widget-material-t-z-runs.md) | 26 | 28 | 416 | 2036 | 254 | 69 | 1309 | 1951 | 343 |
+| [`widgets-a-b`](flutter-widget-widgets-a-b-runs.md) | 39 | 42 | 295 | 1875 | 109 | 256 | 1389 | 1777 | 220 |
+| [`widgets-c-d`](flutter-widget-widgets-c-d-runs.md) | 40 | 42 | 232 | 12012 | 1203 | 494 | 6655 | 11331 | 193 |
+| [`widgets-e-k`](flutter-widget-widgets-e-k-runs.md) | 48 | 66 | 762 | 3991 | 663 | 470 | 2403 | 3761 | 507 |
+| [`widgets-l-p`](flutter-widget-widgets-l-p-runs.md) | 49 | 67 | 504 | 4061 | 394 | 577 | 2399 | 3805 | 380 |
+| [`widgets-q-s`](flutter-widget-widgets-q-s-runs.md) | 59 | 68 | 476 | 8971 | 705 | 743 | 4635 | 8516 | 408 |
+| [`widgets-slivers`](flutter-widget-widgets-slivers-runs.md) | 33 | 48 | 320 | 1273 | 112 | 37 | 523 | 1197 | 203 |
+| [`widgets-t-z`](flutter-widget-widgets-t-z-runs.md) | 29 | 36 | 318 | 9886 | 1929 | 226 | 4842 | 9296 | 258 |
 | `cupertino` · 보조 타입 | 1 | 1 | 6 | 23 | 4 | 2 | 18 | 23 | 6 |
+| `material-j-r` · 보조 타입 | 2 | 2 | 28 | 117 | 7 | 1 | 44 | 111 | 26 |
+| `material-s` · 보조 타입 | 2 | 2 | 14 | 96 | 8 | 0 | 50 | 96 | 7 |
+| `widgets-a-b` · 보조 타입 | 1 | 1 | 7 | 9 | 0 | 1 | 9 | 0 | 7 |
+| `widgets-e-k` · 보조 타입 | 1 | 1 | 3 | 9 | 0 | 1 | 3 | 1 | 3 |
 
 `T`, `E`, `U`는 테스트 파일, API 예제, SDK 라이브러리에서 해석한 직접 생성 표현식 수다. `Blocks`는 표현식을 감싼 서로 다른 `testWidgets`와 `test` 등록 수다. `testWidgets`는 이 등록 안의 생성 표현식 수다. `Supplied`는 세 출처 중 한 곳 이상에서 직접 전달된 서로 다른 입력 위치 수다. 등록 하나가 여러 호출이나 그룹을 포함할 수 있다.
 
@@ -21,6 +58,30 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | cupertino · `WC` | 9 | 1 | 6 | 30 | 16 | 0 | 19 | 1 |
 | cupertino · `input` | 265 | 13 | 111 | 109 | 83 | 11 | 50 | 268 |
+| material-a-c · `WC` | 12 | 0 | 4 | 20 | 12 | 0 | 10 | 1 |
+| material-a-c · `input` | 252 | 6 | 62 | 70 | 61 | 1 | 37 | 305 |
+| material-d-i · `WC` | 3 | 1 | 6 | 25 | 17 | 0 | 14 | 0 |
+| material-d-i · `input` | 287 | 15 | 116 | 102 | 142 | 3 | 54 | 259 |
+| material-j-r · `WC` | 3 | 0 | 4 | 25 | 15 | 0 | 8 | 0 |
+| material-j-r · `input` | 273 | 12 | 79 | 103 | 123 | 3 | 55 | 194 |
+| material-s · `WC` | 8 | 0 | 1 | 13 | 6 | 0 | 7 | 1 |
+| material-s · `input` | 259 | 5 | 21 | 79 | 55 | 1 | 36 | 213 |
+| material-t-z · `WC` | 2 | 0 | 1 | 7 | 12 | 0 | 6 | 0 |
+| material-t-z · `input` | 122 | 0 | 50 | 48 | 81 | 4 | 38 | 73 |
+| widgets-a-b · `WC` | 9 | 0 | 1 | 9 | 9 | 0 | 15 | 0 |
+| widgets-a-b · `input` | 84 | 3 | 23 | 34 | 39 | 1 | 43 | 75 |
+| widgets-c-d · `WC` | 4 | 0 | 1 | 6 | 15 | 0 | 16 | 0 |
+| widgets-c-d · `input` | 52 | 0 | 13 | 19 | 58 | 0 | 51 | 39 |
+| widgets-e-k · `WC` | 13 | 0 | 3 | 11 | 13 | 1 | 26 | 0 |
+| widgets-e-k · `input` | 199 | 10 | 43 | 32 | 140 | 4 | 82 | 255 |
+| widgets-l-p · `WC` | 3 | 0 | 5 | 6 | 23 | 0 | 29 | 1 |
+| widgets-l-p · `input` | 115 | 3 | 55 | 22 | 104 | 0 | 81 | 124 |
+| widgets-q-s · `WC` | 3 | 0 | 2 | 8 | 22 | 0 | 32 | 0 |
+| widgets-q-s · `input` | 85 | 2 | 29 | 32 | 169 | 2 | 89 | 68 |
+| widgets-slivers · `WC` | 9 | 0 | 1 | 16 | 7 | 0 | 9 | 6 |
+| widgets-slivers · `input` | 120 | 2 | 6 | 31 | 25 | 0 | 19 | 117 |
+| widgets-t-z · `WC` | 5 | 0 | 0 | 2 | 16 | 1 | 12 | 0 |
+| widgets-t-z · `input` | 62 | 0 | 60 | 19 | 78 | 4 | 35 | 60 |
 
 `TEU`의 세 자리는 해당 순서의 출처에서 발견했는지 나타낸다. `010`은 예제에만, `011`은 예제와 라이브러리에 있다. 보조 타입을 포함하여 생성자 또는 위치를 여덟 그룹 중 한 곳에서만 센다. `000`은 직접 근거가 없는 경우다. 도우미, 간접 팩터리 경로, 생성자 참조, 상위 생성자 전달이나 외부 앱에서 API를 쓸 가능성은 남는다.
 
@@ -44,7 +105,13 @@
 | <a id="setup-scroll"></a> `scroll` | 유한 뷰포트와 고정 키를 두고 위치를 기록한다. 사용자 드래그, 프로그램 이동, 초과 스크롤과 정지를 구분한다. |
 | <a id="setup-scope"></a> `scope` | 구독 자식과 구독하지 않는 형제를 둔다. 상위를 같은 값, 다른 값으로 바꾸고 제거한다. |
 | <a id="setup-view"></a> `view` | 뷰, 안전 영역과 장치 수치를 고정한다. 한 번에 하나만 바꾸고 루트와 하위 값을 함께 기록한다. |
+| <a id="setup-sem"></a> `sem` | 경계와 포인터 입력을 고정하고 접근성 트리를 따로 기록한다. 같은 트리가 유지되는 동안에만 노드 ID를 대조한다. 플랫폼 읽기는 분리한다. |
+| <a id="setup-debug"></a> `debug` | 단언, 빌드 모드와 검사 설정을 고정하고 다른 모드와 대조한다. 소스 위치별 진단을 남긴다. |
+| <a id="setup-asset"></a> `asset` | 지정한 로컬 시험 데이터만 쓴다. 키 조회, 전달, 디코딩, 캐시, 배치와 그리기를 나눈다. 외부 요청을 허용하지 않는다. |
+| <a id="setup-target"></a> `target` | 대상 분기와 호스트를 고정한다. 프레임워크 요청, 시험 대역과 응답을 독립 플랫폼 출력과 분리한다. 미지원 분기에서 멈춘다. |
 | <a id="setup-desktop"></a> `desktop` | 데스크톱 대상도 목록에 둔다. 해당 호스트에서만 전용 표면을 확인한다. 휴대전화 판정에서는 제외한다. |
+
+테마 사례는 선택한 필드와 SDK에서 해석한 읽기 위치를 연결한다. 읽는 곳은 하위 노드나 상속 도우미일 수 있다. 주변 입력을 고정하고 필드 하나를 바꾼다. 지역 재정의와 영향받지 않는 형제를 다시 확인한다. 읽기만으로 우선순위나 변환값이 확정되지 않는다.
 
 ## 두 근거 파일 읽기
 
