@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-checks.md) | [한국어](../ko/flutter
 
 # Flutter constructor contracts
 
+[All SDK checks and non-constructor failures](flutter-guards.md)
+
 [Local controls, source paths and exception triggers](flutter-predicates.md)
 
 Use the [widget index](flutter-widget-checks.md) or [engine and framework index](flutter-sdk-checks.md) to find an exact constructor, then use the family below and [boundary and exception cases](flutter-guard-cases.md). Follow [argument forwarding](flutter-values.md) and [callback signatures](flutter-callables.md) separately. These are test design results for [#2033](https://github.com/de-novo/dui/issues/2033). All behavioral runs remain unverified.
