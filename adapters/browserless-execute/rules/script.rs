@@ -72,9 +72,71 @@ pub extern "C" fn dui_script_mime(classic: bool, no_module: bool) -> usize {
     })
 }
 
+/// The URL pathname and requested type identify a served module across saves.
+/// A cached import cannot repair a later refusal. A second failure after a
+/// repair gets a fresh generation so old evidence stays retired.
+#[derive(Default)]
+struct Imports {
+    next: u32,
+    pending: std::collections::BTreeMap<Vec<u16>, u32>,
+}
+
+thread_local! {
+    static IMPORTS: std::cell::RefCell<Imports> = Default::default();
+}
+
+/// The transfer buffer holds the module key followed by the response MIME type.
+/// Zero means accepted. A refusal returns the generation bound to the exception.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_served_import(key_len: usize, requested: usize, cached: bool) -> u32 {
+    utf16::read(|units| {
+        let (key, mime) = units.split_at(key_len);
+        let actual = media_type(&String::from_utf16_lossy(mime), false, false);
+        IMPORTS.with_borrow_mut(|imports| {
+            if actual != 0 && actual == requested {
+                if !cached {
+                    imports.pending.remove(key);
+                }
+                return 0;
+            }
+            if let Some(id) = imports.pending.get(key) {
+                return *id;
+            }
+            imports.next = imports.next.wrapping_add(1).max(1);
+            imports.pending.insert(key.to_vec(), imports.next);
+            imports.next
+        })
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_import_repaired(generation: u32) -> bool {
+    utf16::read(|key| IMPORTS.with_borrow(|imports| imports.pending.get(key) != Some(&generation)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_fresh_matching_module_retires_a_refusal() {
+        let key = "javascript /part.js";
+        utf16::write(key);
+        let first = dui_served_import(key.len(), 1, false);
+        assert_ne!(first, 0);
+        utf16::write(&format!("{key}text/html"));
+        assert_eq!(dui_served_import(key.len(), 1, false), first);
+        for (name, cached) in [("javascript /other.js", false), (key, true), (key, false)] {
+            utf16::write(&format!("{name}text/javascript; charset=utf-8"));
+            assert_eq!(dui_served_import(name.len(), 1, cached), 0);
+            utf16::write(key);
+            assert_eq!(dui_import_repaired(first), name == key && !cached);
+        }
+        let second = dui_served_import(key.len(), 1, false);
+        assert_ne!(first, second);
+        assert!(dui_import_repaired(first));
+        assert!(!dui_import_repaired(second));
+    }
 
     #[test]
     fn classic_defaults_do_not_relax_the_module_type_check() {
