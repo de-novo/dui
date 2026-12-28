@@ -4,7 +4,7 @@ import { argumentsOf, gap, isNode, motionTable, own, ruleOf } from "./motion-tab
 import { pathOf } from "./motion-path.mjs";
 import { changeTiming } from "./motion-timing.mjs";
 import { pointOf } from "./motion-solvers.mts";
-import { overlayCut, raised } from "./motion-overlay.mjs";
+import { overlayCut, raised } from "./motion-geometry.mts";
 
 /** The timing and the box change along the way that the spec or the change itself names. A
  * box that only changes its size stays where it is. */

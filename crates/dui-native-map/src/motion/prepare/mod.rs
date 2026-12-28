@@ -5,9 +5,10 @@ use serde::Deserialize;
 pub(super) mod android;
 mod bodies;
 mod clocks;
-mod effects;
+pub(in crate::motion) mod effects;
 mod geometry;
 mod layers;
+mod overlay;
 mod tracks;
 
 const INVALID: &str = "The movement needs finite numbers";
@@ -46,6 +47,11 @@ pub enum Action {
     Flip,
     Fade,
     Covering,
+    OverlayCut,
+    Raised,
+    Extent,
+    Takeover,
+    Current,
     Veil,
     Gap,
     Trace,
@@ -75,6 +81,11 @@ impl Action {
             Self::Flip => Ok(effects::flip(v)),
             Self::Fade => effects::fade(v),
             Self::Covering => Ok(effects::covering()),
+            Self::OverlayCut => overlay::cut(v),
+            Self::Raised => Ok(overlay::raised(v)),
+            Self::Extent => overlay::extent(v),
+            Self::Takeover => overlay::takeover(v),
+            Self::Current => Ok(overlay::current(v)),
             Self::Veil => effects::veil(v),
             Self::Gap => Ok(text(&gap(
                 v.string("key").unwrap_or_default(),
