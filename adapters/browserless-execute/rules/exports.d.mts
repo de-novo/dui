@@ -242,6 +242,43 @@ export interface Rules {
   dui_rest(count: number, settled: number, horizon: number): number;
   dui_script_mime(classic: boolean, no_module: boolean): number;
   dui_served_import(key_len: number, requested: number, cached: boolean): number;
+  dui_target_access(
+    disabled: boolean,
+    invisible: boolean,
+    pointer_none: boolean,
+    measured: boolean,
+  ): number;
+  dui_target_address(instance: number): number;
+  dui_target_address_units(): number;
+  dui_target_clip(
+    left: number,
+    top: number,
+    right: number,
+    bottom: number,
+    x: boolean,
+    y: boolean,
+  ): void;
+  dui_target_cover(
+    left: number,
+    top: number,
+    right: number,
+    bottom: number,
+    stack: number,
+    other_stack: number,
+    later: boolean,
+    comparable: boolean,
+  ): void;
+  dui_target_start(
+    left: number,
+    top: number,
+    right: number,
+    bottom: number,
+    width: number,
+    height: number,
+  ): void;
+  dui_target_status(): number;
+  dui_target_x(): number;
+  dui_target_y(): number;
   dui_text_capacity(): number;
   dui_utf16(length: number): number;
   dui_worker(phase: number, event: number, created: number): number;

@@ -19,6 +19,8 @@
 | CLI / MCP | `dui`, `dui-app` | CLI 连接适配器，应用层协调用例。检查命令和工具输出。 |
 | 验证 | `tools/check`, `tools/live-check` | 对照独立证据。测试能否发现刻意引入的差异和过期结果。 |
 
+运行 `cargo run --locked -p dui-check -- borrowed-controls` 列出从父级外观继承的控件。添加 `--write` 可更新 `scripts/platforms/borrowed-controls.json`。若出现新的未验证控件，工具会拒绝写入。CI 将完整清单与记录文件进行比对。
+
 ## 版本决策
 
 产品统一使用一个 `dui` 版本。根工作区和桌面包与 [Cargo.toml](../../Cargo.toml) 保持一致。[GPUI](../../adapters/render-gpui/Cargo.toml) 等独立构建清单、样例和内部工具的版本不代表产品发布。只有出现外部使用方且需要独立发布周期时才考虑独立 SemVer。先记录公开 API、维护方和兼容性测试。

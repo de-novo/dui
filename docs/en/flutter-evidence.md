@@ -8,6 +8,18 @@ English | [简体中文](../zh-CN/flutter-evidence.md) | [한국어](../ko/flutt
 
 **First question** · Can the shipped CLI produce a disabled button, enable it after one guest is added, handle a single submission and preserve the input across a theme or text change? Use the same button instance until the app replaces it. Compare each fact at its own stage. The example below is a proposed acceptance record for [#2038](https://github.com/de-novo/dui/issues/2038). No schema or behavior changes here.
 
+<a id="three-checks"></a>
+
+## One action across three modules
+
+At [dui `5c0f16d45`](https://github.com/de-novo/dui/tree/5c0f16d450b5668a46a3187ec2321cdb0edb21a3), select [`FR10–17`](flutter-replay-order.md#fr10) and the [save sequence](flutter-replay-saves.md#r0). These are controls for a future host. Preserve the input revision, attempt, active route, occurrence, environment and ordered event IDs. Follow [all module checks](flutter-replay-evidence.md) for conversion, layout, rendering and independent verification.
+
+| Module | Keep | Negative control |
+| --- | --- | --- |
+| Execution runtime | Actual hit, callback acceptance, write and route outcome with separate event and frame times. | Delay the write, then deliver it to a replaced owner. Reject attributing its result to the active form without an observed effect. |
+| State machine | Ordered attempts, accepted changes, unchanged visits, gaps, available actions and selected history. | Compare an ignored submit with a handled decrement at 0. Identical final pixels can hide a distinct future path. |
+| Viewer | Selected path, model revision, visible frame and next hit target in each viewer at both sizes. | Release `R1` after `R2`, fail `R3`, restore `R4`. Verify latest paint, explicit stale state, recovery and a second interaction in the restored frame. |
+
 ## Freeze one comparison
 
 Use the [Compass search screen](flutter-search.md), [source tests](flutter-search-tests.md) and [geometry derivation](flutter-search-layout.md). Record each side's actual revision and hashes. A mismatched package lock, font or input sequence invalidates this comparison. Recompute the prediction when a premise changes.

@@ -6,6 +6,8 @@
 
 [다음 버전 결정 사항](flutter-next.md) · [위젯 찾기](flutter-widget-lookup.md) · [시나리오 목록](flutter-scenario-index.md) · [주제별 전체 자료](flutter-topics.md)
 
+[첫 화면과 다음 동작](flutter-next.md#first-screen) · [인수 조회](flutter-widget-roles.md#lookup) · [기타 속성 출처](flutter-paint-evidence.md#other-starts) · [저장과 복구](flutter-replay-saves.md)
+
 ## 시작점 선택
 
 | 질문 | 바로가기 |
@@ -18,7 +20,7 @@
 
 ## 조사로 확인한 범위
 
-[종합 기준점](https://github.com/de-novo/dui/tree/3b73d728c11e19465c09014ff8276f44bfafede6)에는 연결된 개별 분석이 들어 있다. 각 결과는 해당 문서에 기록한 판본으로 재현한다. 소스 분석, 저장된 대조와 제안 시나리오를 구분한다. 이 조사에서는 Flutter 앱, 모바일 빌드와 위젯 테스트를 실행하지 않았다.
+[dui `5c0f16d45`](https://github.com/de-novo/dui/tree/5c0f16d450b5668a46a3187ec2321cdb0edb21a3) [UI 색인](flutter-widget-roles.md#lookup)은 검토한 위젯과 보조 타입의 항목 697개와 위치 7,526개 전체를 대조한다. [보충 비교](flutter-scenario-index.md#supplements)는 별도로 본다. 실제 프로젝트 적용 여부, 미등록 입력, 실행값, 독립 프레임과 [플랫폼 전체 판단](https://github.com/de-novo/dui/issues/2048)은 남아 있다. 이 검토에서 Flutter 앱, 모바일 빌드나 위젯 테스트는 실행하지 않았다.
 
 | 단위 | 결과 | 한계 |
 | --- | --- | --- |

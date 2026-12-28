@@ -19,6 +19,8 @@
 | CLI / MCP | `dui`, `dui-app` | CLI가 어댑터를 연결하고 앱이 실행 절차를 조율한다. 명령과 도구 출력을 검사한다. |
 | 검증 | `tools/check`, `tools/live-check` | 독립 근거와 대조한다. 의도한 불일치와 오래된 결과를 탐지하는지 검사한다. |
 
+`cargo run --locked -p dui-check -- borrowed-controls`로 상위 룩에서 상속한 컨트롤을 확인한다. `--write`를 추가하면 `scripts/platforms/borrowed-controls.json`을 갱신한다. 새로 미검증 상태가 된 컨트롤이 있으면 갱신을 거부한다. CI는 전체 목록을 기록된 파일과 대조한다.
+
 ## 버전 결정
 
 제품 버전은 `dui` 하나로 관리한다. 루트 워크스페이스와 데스크톱 패키지는 [Cargo.toml](../../Cargo.toml)을 따른다. [GPUI](../../adapters/render-gpui/Cargo.toml) 등 별도 빌드 구성, 픽스처, 내부 도구의 버전은 제품 출시를 뜻하지 않는다. 외부 소비자가 생기고 별도 출시 주기가 필요할 때만 독립 SemVer를 검토한다. 먼저 공개 API, 관리 주체, 호환성 검사를 문서화한다.

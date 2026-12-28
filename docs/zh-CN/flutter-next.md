@@ -6,7 +6,22 @@
 
 **Flutter 默认路径保持静态分析。** 遵循[路线图](roadmap.md)的顺序，先 Web 再 Flutter。集成前先确定官方宿主边界。继续暂缓发布。SDK 审查提供源码证据与测试设计。执行、集成和平台验收仍待决策。
 
-本综合依据 [dui `3b73d728c`](https://github.com/de-novo/dui/tree/3b73d728c11e19465c09014ff8276f44bfafede6) 和[固定清单](flutter-audit.md)。各项测量保留自己的版本。[模型对照](flutter-model.md)后共享[字体选择](https://github.com/de-novo/dui/blob/3b73d728c11e19465c09014ff8276f44bfafede6/crates/dui-core/src/font_matching.rs)与[图像元数据](https://github.com/de-novo/dui/blob/3b73d728c11e19465c09014ff8276f44bfafede6/crates/dui-core/src/image_header.rs)有变化，应在目标版本重查。
+保留原有结果各自的来源版本。使用旧结果前核查候选版本的[清单](flutter-audit.md)、[字体选择](https://github.com/de-novo/dui/blob/5c0f16d450b5668a46a3187ec2321cdb0edb21a3/crates/dui-core/src/font_matching.rs)与[图像元数据](https://github.com/de-novo/dui/blob/5c0f16d450b5668a46a3187ec2321cdb0edb21a3/crates/dui-core/src/image_header.rs)。
+
+<a id="first-screen"></a>
+
+## 先看一次界面变化
+
+本次更新基于 [dui `5c0f16d45`](https://github.com/de-novo/dui/tree/5c0f16d450b5668a46a3187ec2321cdb0edb21a3)。遵循[视觉优先级](roadmap.md#visual-priority)与[模块边界](modules.md)。从[真实入口](flutter-screen-replay.md)记录首个有效画面，再核对下一操作后扩展。仅处理该界面、无障碍或下一操作所需前提。独立非视觉行为推迟。
+
+| 问题 | 起点 | 出现以下分歧时停止 |
+| --- | --- | --- |
+| 哪个参数？ | 在 697 个入口中查[准确调用](flutter-widget-roles.md#lookup)。核对包解析、省略、null、条件、直接示例和[传参缺失](flutter-widget-runs.md#no-supply)。 | 其他构造、仅同名、继承值缺少胜出来源或 SDK 不同。 |
+| 能继续操作吗？ | [`FR10–17`](flutter-replay-order.md#fr10) · 在同一表单添加旅客，提交并到达指定卡片。确认执行的处理器、变化和可接受下一输入的元素。 | 回调未提交改变、目标不可见、处理器过期或无障碍操作未证实。 |
+| 从哪一步偏离？ | 跟踪[接收者与模型](flutter-paint-evidence.md#other-starts)，再独立比较[共享布局](flutter-replay-geometry.md)与每个 GPUI 显示帧。 | 单位缺失、不支持的值、基线变化、错误裁剪、隐藏替代或二次布局。 |
+| 改变后结果可信吗？ | 对照[主题、字号与恢复](flutter-replay-saves.md)和相同输入的[全新重放](flutter-evidence.md#three-checks)。 | 任一查看器显示旧画面、状态丢失未解释或成功无法复现。 |
+
+此处仅提供源码关联及对照提议。应用比较仍为 **Planned**。在[登记表](flutter-scenario-index.md#supplements)区分案例、对照与执行。视觉支持后用[每个框架 2 个项目](https://github.com/de-novo/dui/issues/2247)单独演示。此研究不决定演示选项、平台达标或发布。
 
 ## 工作顺序与完成条件
 
@@ -14,8 +29,8 @@
 | --- | --- | --- |
 | 1 · [#1495](https://github.com/de-novo/dui/issues/1495) | 官方宿主能否安全执行所选 UI？ | 确定隔离与许可范围。在实际限制下测量进程树的可重复性。任何条件失败都保留静态发现标记并记录原因。 |
 | 2 · [#2033](https://github.com/de-novo/dui/issues/2033) | 哪些事实与操作可以对照？ | 固定项目输入、实例与决策标识、适用分支、来源、未知项及单位。源码工作可独立进行。适用集合确定前不计算支持率。 |
-| 3 · [#2038](https://github.com/de-novo/dui/issues/2038) | 实际项目能否经交付 CLI 到达 GPUI？ | 对照 [Compass 搜索](flutter-evidence.md)或条件相当的固定案例。要求官方入口、当前状态、带版本 Rust 模型、共享布局、GPUI 与独立原版。保留一项可见的故意转换失败。 |
-| 4 · [#2048](https://github.com/de-novo/dui/issues/2048) | 候选版本是否支持所有适用案例？ | 要求可运行示例、矩阵条目、含重载、反例与无障碍的最新独立结果、各语言指南及路线图规定的同提交回归。所需证据中有任何不支持、未知、缺失或过期项即阻止验收。 |
+| 3 · [#2038](https://github.com/de-novo/dui/issues/2038) | 实际项目是否到达两个查看器？ | 通过交付的 CLI 保留[应用顺序](flutter-screen-replay.md)、版本化模型、共享布局、可见的不支持案例和独立参考。 |
+| 之后 · [#2048](https://github.com/de-novo/dui/issues/2048) | Flutter 是否全面达标？ | 另需全部适用案例、示例、指南、支持矩阵和当前独立结果。在同一候选版本重跑达标 Web 证据。必需证据未解决将阻止全面认可。 |
 
 ## 执行受阻条件
 
@@ -41,13 +56,21 @@
 | 5 | 哪些缺口影响对照？ | 分别保留[缺失的水波效果](flutter-search-model.md)、缺失单位和平台所有的表面。来源或状态变化时停止评分。保留独立反例证据。 | [PS21](flutter-search-scenarios.md#case-ps21) · [PS22](flutter-search-scenarios.md#case-ps22) · [PS24](flutter-search-scenarios.md#case-ps24) · [O19](flutter-host-scenarios.md#case-o19) · [X48](flutter-native-scenarios.md#case-x48) |
 | 6 | 余下效果优先核查什么？ | 在[移动端选择条件](flutter-platform-choices.md)与[编辑](flutter-editing.md)中检查光标露出、选择、文字几何及视图边距。原生输入法与无障碍在实际平台另行验证。拒绝以模拟响应证明系统行为。 | [H03](flutter-style-gaps.md#case-h03) · [H06](flutter-style-gaps.md#case-h06) · [H07](flutter-style-gaps.md#case-h07) · [O04](flutter-host-scenarios.md#case-o04) · [AP31](flutter-adaptive-scenarios.md#case-ap31) · [Y41](flutter-edit-scenarios.md#case-y41) |
 
+<a id="shared-conversion"></a>
+
+## 已有界面的一项迁移对照
+
+[#2272](https://github.com/de-novo/dui/issues/2272) 可在[`FX16`](flutter-context-scrolling.md#fx16)及[操作表](../evidence/flutter/3.50.4/effects/operations.tsv)定位。[归档示例 `SC101`](https://github.com/de-novo/dui/blob/5c0f16d450b5668a46a3187ec2321cdb0edb21a3/fixtures/native-surroundings/flutter.json#L104) 可用宽 400、最大宽 150、间距 10，预期 3 条轨道和 7 个样式项。[输入读取器](https://github.com/de-novo/dui/blob/5c0f16d450b5668a46a3187ec2321cdb0edb21a3/adapters/native-map/scroll-facts.mjs#L131)选择宽度和间距，[Rust 计算](https://github.com/de-novo/dui/blob/5c0f16d450b5668a46a3187ec2321cdb0edb21a3/crates/dui-native-map/src/placement/viewport/mod.rs#L112)返回列数。[220 和 221 对照](flutter-widget-runs.md#no-supply)为最大宽 100 的另一项边界提议。
+
+此版本的[74 个操作](flutter-screen-fields.md)有 40 个 Rust 直接入口、25 个委托计算的脚本入口和 9 个适配器内计算。逐个操作只计一次。认可调用方迁移前需以相同输入比较完整结果及顺序、单位、缺少宽度、省略间距、非法值、耗时、内存峰值及取消。视觉认可另需独立画面与下一操作。此处没有迁移、执行或性能对照。
+
 ## 待定问题
 
 | 未决问题 | 建议与理由 |
 | --- | --- |
 | 哪些计入 Flutter 适用输入？ | 固定 [SDK 入口](flutter-mobile-scope.md)、依赖锁、生成文件、插件、目标、模式、功能及界面分支。排除需有证据。旧合计 3,269 在恢复行 ID 前单列，当时缺少的条目仍未知。 |
 | 无法表达的原生胜出值如何记录？ | 为 [`unmodeledStyle`](flutter-traces.md) 确定带版本的来源标识。当前 `cssProperty` 要求妨碍如实记录原生值。保留输入、来源、原因和所选状态。不得虚构 CSS 或绘制原文。 |
-| 共享 Rust 决策如何计数？ | 每个表与操作使用一个[分派标识](flutter-migration.md)。路径、选项、实现、产品接入和对照分别跟踪。仅上下文就有 427 条路径和 74 项操作。Rust 入口 40 项、脚本入口 34 项无法证明 74 项迁移已完成。 |
+| 如何统计共享 Rust 决策？ | 区分[分派标识](flutter-migration.md)、[调用方与计算](#shared-conversion)、产品可达性与可见对照。 |
 | 何种宿主结果可视为独立证据？ | 用实际应用入口和相同输入获取原版，避开候选转换器。标注模拟响应、缺失的原生表面、字体与语义。真实设备行为须显式独立验证。[历史存档对](flutter-host-evidence.md)用作对照。 |
 | 场景验收前哪些必须一致？ | 运行前确定[分阶段标准](flutter-evidence.md)。结构、单位、状态、几何、像素、操作传递、焦点、朗读顺序及错误恢复分别判定。缺少必需维度则阻止该案例通过。 |
 
@@ -55,8 +78,8 @@
 
 | 层级 | 待补证据 |
 | --- | --- |
-| [声明](flutter-roles.md) | 保留清单中 20,698 条未决角色。通过[字段消费方](flutter-use-gaps.md)和[其他读取](flutter-effect-checks.md)选择下一具体分支。单一版本未使用某名称不足以排除。 |
-| [来源路径](flutter-style-gaps.md) · [效果](flutter-missing-effects.md) | 对缺少精确公开路径的 22 个字段和 1 个设置器确定消费方、条件、单位、值形式和最终值。分开追踪有未转换原因的 905 个已登记写法。按声明核查重叠。 |
+| [声明](flutter-roles.md) | 保留原有 20,698 个未分类角色。[决策核查](flutter-decisions.md)找到 18,634 个主体路径及 2,064 个其他证据。确认所选分支后再断言效果。 |
+| [来源路径](flutter-missing-paths.md) · [影响](flutter-screen-effects.md) | 保留无精确公开样式键的 22 个字段与 1 个设置器。905 个未转换项均已指定核查方式，其中 14 项推迟。复查实际胜出值、分支与单位。 |
 | [模型与渲染器](flutter-model.md) | 200 个目标中 5 个没有受支持的具体 GPUI 案例。先查 `lineStrutFontWeight`、`lineStrutFontStyle`、`caretCornerRadius`、`selectionHandles` 和 `selectionHandleColor`。对混合的 38 个和仅有正例的 157 个也须核查具体值、状态与生成方。 |
 | [产品接入](flutter-migration.md) | 发现报告的 `cells` 为空。验证桥接到独立 Rust 路径。需要同一实例的最新 CLI 结果和仅用模型的 GPUI 重放。检查关闭执行与宿主不可用时的处理。 |
 | [独立结果](flutter-host-evidence.md) | 存档的 316 个路径对包含重复图像。像素相符时仍可能目标错误或操作缺失。从 [849 个案例 ID](flutter-scenario-index.md)中选择具体变体。分别统计建议、适用、执行、验证与阻塞数量。 |

@@ -360,11 +360,13 @@ flowchart LR
 **위치**는 `file`, 1부터 세는 `line`과 `column`(column은 유니코드 스칼라 값 단위), 0부터 세는 UTF-8 바이트 오프셋 `start`와 `end`(`end`는 포함하지 않음)다.
 
 <a id="action-replay"></a>
-**동작 재현.** 선택 항목 `executedDocument.replay`의 사례 `id`와 `initialState`로 실행을 구별합니다. `steps`에는 반복을 포함한 1–16개 명령을 순서대로 보존합니다. 각 단계는 `kind`(`focus`, `input`, `click`, `select`, `deselect`, `key`), 문자 그대로 비교하는 `targetId`, `outcome`을 기록합니다. `input`에만 `sampleId`가 있습니다. [입력 계획](web-viewer.md#replay-example)에서 최대 512 UTF-16 코드 단위의 예제 값을 지정합니다. 재현 기록에는 이 값과 쿠키, 저장소 내용을 넣지 않습니다. 사례·대상·예제 ID는 각각 공백과 제어 문자가 없는 유니코드 스칼라 값 1–128개로 구성합니다.
+**동작 재현.** 선택 항목 `executedDocument.replay`의 사례 `id`와 `initialState`로 실행을 구별합니다. `steps`에는 반복을 포함한 1–16개 명령을 순서대로 보존합니다. 각 단계는 `kind`(`focus`, `input`, `click`, `select`, `deselect`, `key`), `targetId`, `outcome`을 기록합니다. `input`에만 `sampleId`가 있습니다. [입력 계획](web-viewer.md#replay-example)에서 최대 512 UTF-16 코드 단위의 예제 값을 지정합니다. 재현 기록에는 이 값과 쿠키, 저장소 내용을 넣지 않습니다. 사례·대상·예제 ID는 각각 공백과 제어 문자가 없는 유니코드 스칼라 값 1–128개로 구성합니다.
 
 `select`와 `deselect`에는 `targetId`와 같은 제한을 적용하는 `optionId`가 필요합니다. 지원하는 선택 컨트롤에서 동작을 실행하면 `selection.before`를 기록할 수 있으며, 해당 컨트롤을 다시 찾으면 `selection.after`도 기록합니다. 체크박스는 `checked`와 `indeterminate`, 라디오 버튼은 `checked`를 제공합니다. 선택 목록은 `multiple`, 각 항목의 `targetId`, `disabled`, `selected`를 순서대로 담은 `options`, 누락 개수 `omitted`를 제공합니다. 단일 선택 목록에서는 최대 한 항목만 선택합니다. 선택 근거에 항목 레이블, 필드 값, 그룹 이름은 포함하지 않습니다. [기본 선택 컨트롤](state-machine.md#native-choices)을 참고하세요.
 
 `key` 동작에만 `stroke`가 있습니다. `key`는 `Tab`(선택적으로 `shift`), `Enter`, `Space` 또는 `ctrl`, `alt`, `meta` 중 하나 이상과 조합한 ASCII 소문자입니다. 소문자에는 `shift`도 붙일 수 있습니다. `notFocused`이면 이벤트를 보내지 않고 중단합니다. 키를 보내면 `keyboard`에 `trusted: false`, `focusBefore`, 선택 항목 `focusAfter`, `defaultAction`과 순서대로 최대 64개의 `events`를 기록합니다. 이벤트는 `kind`, 선택 항목 `targetId`, 앱의 취소 여부인 `prevented`, 제출 시 관측 가능한 `submitterId`를 담습니다. `submissionBlocked`는 앱이 취소하지 않은 제출을 호스트가 막았음을 나타냅니다. 실제 결과는 `invalid`와 `submit`으로 기록합니다. 키 이벤트가 발생해도 지원하지 않는 기본 동작은 따로 표시합니다. [키보드 재현](state-machine.md#keyboard-replay)을 참고하세요.
+
+기본 `targetId`는 최상위 문서에서 그대로 비교하는 ID입니다. `scoped: true`이면 `@1.2.1.4.s.1~1` 같은 [트리 주소](state-machine.md#target-scope)입니다. `@` 뒤의 양의 정수는 1부터 세는 요소 순번입니다. `s`는 열린 섀도 루트, `f`는 접근 가능한 자식 문서로 진입합니다. `~` 뒤는 해당 위치의 실제 인스턴스 번호입니다. 주소는 최대 48개 구간으로 구성하며 전체 128자 제한을 따릅니다. 같은 리비전에서 앞선 동작을 동일하게 실행해 관측한 주소를 사용합니다. `click`의 선택 항목 `clickTarget`은 소유 문서에서 이벤트 대상이 재지정된 뒤 관측한 대상을 나타냅니다.
 
 실행한 단계는 직렬화한 `markup`, 현재 `focus`, 폼 `control`의 실제 값이나 선택 항목, 네트워크 기록의 `requests`가 달라졌는지 `effects`에 불리언 네 개로 기록합니다. 하나라도 달라지면 `changed`입니다. 모두 거짓일 때의 `unchanged`만으로는 숨은 상태나 픽셀까지 같은지 알 수 없습니다. `disabled`인 컨트롤이나 `readOnly`인 입력란을 수정하려 하면 그 단계만 건너뜁니다. 대상이 `missing`, `ambiguous`, `unsupported`이면 재현을 멈추고 남은 단계는 모두 `unvisited`로 기록합니다. 실제 실행한 단계에만 불리언을 붙입니다. 기록이 없으면 상호작용을 확인할 근거가 없습니다.
 

@@ -8,11 +8,13 @@ import { beginReplayStep, observeReplayTime } from "../report/replay-time.mts";
 import { noteStyleInputChange } from "../time/clock.mjs";
 import { settleAgain } from "../time/time-states.mjs";
 import { dom, putUnits, rules } from "../worker-rules.mts";
+import { activeElement, bindTargets, hiddenReason, realm, treeMarkup } from "./replay-targets.mts";
+import { invisible } from "./replay-access.mts";
 import { bindKeyboard, type Stroke } from "./replay-keyboard.mts";
 import { choiceReader, optionDisabled, pageReader } from "./replay-observations.mts";
 import { settleDocument } from "./settle.mjs";
 
-type Command = { targetId: string } & (
+type Command = { targetId: string; scoped?: boolean } & (
   | { kind: "key"; stroke: Stroke }
   | { kind: "input"; value: string }
   | { kind: "focus" | "click" }
@@ -53,33 +55,44 @@ function controlReader() {
   const mixed = getter(input, "indeterminate");
   const text = getter(textarea, "value");
   const selected = getter(option, "selected");
-  return () => {
+  return (trees: (Document | ShadowRoot)[]) => {
     const values: (string | boolean)[] = [];
-    for (const el of window.document.querySelectorAll("input,textarea,option")) {
-      if (el instanceof window.HTMLInputElement) {
-        values.push(inputValue.call(el), checked.call(el), mixed.call(el));
-      } else if (el instanceof window.HTMLTextAreaElement) {
-        values.push(text.call(el));
-      } else if (el instanceof window.HTMLOptionElement) {
-        values.push(selected.call(el));
+    for (const tree of trees)
+      for (const el of tree.querySelectorAll("input,textarea,option")) {
+        const view = realm(el);
+        if (el instanceof view.HTMLInputElement) {
+          values.push(inputValue.call(el), checked.call(el), mixed.call(el));
+        } else if (el instanceof view.HTMLTextAreaElement) {
+          values.push(text.call(el));
+        } else if (el instanceof view.HTMLOptionElement) {
+          values.push(selected.call(el));
+        }
       }
-    }
     return values;
   };
 }
 
-function snapshot(controls: ReturnType<typeof controlReader>) {
-  const doc = window.document;
+function snapshot(
+  controls: ReturnType<typeof controlReader>,
+  registry: ReturnType<typeof bindTargets>,
+) {
+  const { trees } = registry.scan();
   return {
-    markup: doc.documentElement?.outerHTML,
-    focus: doc.activeElement,
-    control: controls(),
+    markup: treeMarkup(trees),
+    focus: activeElement(),
+    control: controls(trees),
     requests: [...network.answered, ...network.failed, ...network.pending],
   };
 }
 
 function textField(target: Element | undefined) {
-  if (!(target instanceof window.HTMLInputElement || target instanceof window.HTMLTextAreaElement))
+  if (
+    !target ||
+    !(
+      target instanceof realm(target).HTMLInputElement ||
+      target instanceof realm(target).HTMLTextAreaElement
+    )
+  )
     return;
   putUnits(target.type);
   return rules.dui_replay_text_control() ? target : undefined;
@@ -89,18 +102,25 @@ function targets(id: string) {
   return [...window.document.querySelectorAll("[id]")].filter((el) => el.id === id);
 }
 
-function resolve(command: Command, choice: ReturnType<typeof choiceReader>) {
+function resolve(
+  command: Command,
+  choice: ReturnType<typeof choiceReader>,
+  registry: ReturnType<typeof bindTargets>,
+) {
   // Avoid interpolating an id in a selector. Query afresh after every
   // settlement because a framework may replace the original control.
-  const matches = targets(command.targetId);
+  const matches = command.scoped ? registry.resolve(command.targetId) : targets(command.targetId);
   const target = matches[0];
   const field = textField(target);
   const action = rules.dui_replay_action(
     operations[command.kind],
     matches.length,
-    target instanceof window.HTMLElement &&
+    !!target &&
+      target instanceof realm(target).HTMLElement &&
       target.isConnected &&
-      !target.closest("[inert],[hidden]"),
+      !hiddenReason(target) &&
+      !invisible(target) &&
+      !(command.scoped && command.kind === "key"),
     target?.matches(":disabled") ?? false,
     !!field,
     field?.readOnly ?? false,
@@ -113,9 +133,15 @@ function resolve(command: Command, choice: ReturnType<typeof choiceReader>) {
     };
   if ((action !== dom.REPLAY_SELECT && action !== dom.REPLAY_DESELECT) || !("optionId" in command))
     return { action, target, field };
-  const options = targets(command.optionId);
-  const option = options[0] instanceof window.HTMLOptionElement ? options[0] : undefined;
-  const select = target instanceof window.HTMLSelectElement ? target : undefined;
+  const tree = target?.getRootNode() as Document | ShadowRoot | undefined;
+  const options = tree
+    ? [...tree.querySelectorAll("[id]")].filter((node) => node.id === command.optionId)
+    : [];
+  const option =
+    options[0] && options[0] instanceof realm(options[0]).HTMLOptionElement
+      ? options[0]
+      : undefined;
+  const select = target && target instanceof realm(target).HTMLSelectElement ? target : undefined;
   const state = choice(select);
   const observed = state?.options?.find((o) => o.targetId === command.optionId);
   return {
@@ -155,7 +181,8 @@ export function bindReplay() {
     window.HTMLOptionElement.prototype,
     "selected",
   )?.set;
-  const page = binding.observe ? pageReader(choice) : undefined;
+  const registry = bindTargets();
+  const page = binding.observe ? pageReader(choice, registry) : undefined;
   return async (progress: object) => {
     const facts: object[] = [];
     const pages = page && [page.read()];
@@ -168,7 +195,7 @@ export function bindReplay() {
       finish = undefined;
       settleAgain();
       noteStyleInputChange();
-      const { action, target, field, option } = resolve(command, choice);
+      const { action, target, field, option } = resolve(command, choice, registry);
       const result = blocked.get(action);
       if (result !== undefined) {
         facts.push({ index, result });
@@ -177,16 +204,34 @@ export function bindReplay() {
         if (rules.dui_replay_stops(action)) break;
         continue;
       }
-      if (!(target instanceof window.HTMLElement)) throw new Error("replay target unavailable");
+      if (!target || !(target instanceof realm(target).HTMLElement))
+        throw new Error("replay target unavailable");
       page?.advance();
-      const before = snapshot(controls);
+      const before = snapshot(controls, registry);
       const selection = choice(target);
       let keyboard;
+      let clickTarget: string | undefined;
       if (action === dom.REPLAY_KEY && command.kind === "key" && key)
         keyboard = key(target, command.stroke);
       else if (action === dom.REPLAY_FOCUS) focus.call(target);
-      else if (action === dom.REPLAY_CLICK) click.call(target);
-      else if (
+      else if (action === dom.REPLAY_CLICK) {
+        const doc = target.ownerDocument;
+        const record = (event: Event) => {
+          if (event.composedPath()[0] !== target) return;
+          if (event.target === target) clickTarget = command.targetId;
+          else if (event.target instanceof realm(target).Element) {
+            const id = event.target.id;
+            if (id && [...id].length <= 128 && !/[\p{White_Space}\p{Cc}]/u.test(id))
+              clickTarget = id;
+          }
+        };
+        doc.addEventListener("click", record, true);
+        try {
+          click.call(target);
+        } finally {
+          doc.removeEventListener("click", record, true);
+        }
+      } else if (
         (action === dom.REPLAY_SELECT || action === dom.REPLAY_DESELECT) &&
         option &&
         setSelected
@@ -195,7 +240,7 @@ export function bindReplay() {
         target.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
         target.dispatchEvent(new Event("change", { bubbles: true }));
       } else if (action === dom.REPLAY_INPUT && command.kind === "input" && field) {
-        const set = field instanceof window.HTMLInputElement ? input : textarea;
+        const set = field instanceof realm(field).HTMLInputElement ? input : textarea;
         if (!set) throw new Error("replay setter unavailable");
         set.call(field, command.value);
         field.dispatchEvent(
@@ -209,8 +254,10 @@ export function bindReplay() {
         field.dispatchEvent(new Event("change", { bubbles: true }));
       } else if (action !== dom.REPLAY_KEEP) throw new Error("unrecognized replay operation");
       const read = () => {
-        const after = snapshot(controls);
-        const current = selection && targets(command.targetId);
+        const after = snapshot(controls, registry);
+        const current =
+          selection &&
+          (command.scoped ? registry.resolve(command.targetId) : targets(command.targetId));
         return {
           selection: selection && {
             before: selection,
@@ -230,15 +277,19 @@ export function bindReplay() {
       };
       let selected: ReturnType<typeof read> | undefined;
       let selectedPage: ReturnType<ReturnType<typeof pageReader>["read"]> | undefined;
-      observeReplayTime(() => {
-        selected = read();
-        selectedPage = page?.read();
-      });
+      // Only the last step can use a selected instant. Earlier observations
+      // follow the drained page on which the next command actually runs.
+      if (index + 1 === binding.plan?.steps.length) {
+        observeReplayTime(() => {
+          selected = read();
+          selectedPage = page?.read();
+        });
+      }
       await settleDocument(progress);
       await memoryCheckpoint("replay");
-      const fact = { index, result: "dispatched", keyboard, ...read() };
+      const fact = { index, result: "dispatched", keyboard, clickTarget, ...(selected ?? read()) };
       facts.push(fact);
-      if (pages && page) pages.push(page.read());
+      if (pages && page) pages.push(selectedPage ?? page.read());
       // A later attempt keeps the effects that led to that attempt.
       // The final step follows the selection made by executionResult.
       finish = () => {

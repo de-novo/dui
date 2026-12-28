@@ -19,6 +19,8 @@ Each row names a responsibility. A crate can serve several rows. Follow the [dep
 | CLI / MCP | `dui`, `dui-app` | Wire adapters in the CLI and coordinate use cases in app. Check command and tool outputs. |
 | Verification | `tools/check`, `tools/live-check` | Compare independent evidence. Test deliberate mismatches and stale results. |
 
+Run `cargo run --locked -p dui-check -- borrowed-controls` to list controls inherited from a parent look. Add `--write` to refresh `scripts/platforms/borrowed-controls.json`. A newly unchecked control blocks the write. CI compares the entire inventory with the recorded file.
+
 ## Version decisions
 
 Ship one `dui` product version. The root workspace and desktop package align with [Cargo.toml](../../Cargo.toml). Separate build manifests such as [GPUI](../../adapters/render-gpui/Cargo.toml), fixtures and internal tools do not define product releases. Consider independent SemVer only when a component gains an external consumer and needs a separate release cycle. Document its public API, owner and compatibility tests first.

@@ -6,6 +6,8 @@
 
 [下一版决策](flutter-next.md) · [组件查询](flutter-widget-lookup.md) · [场景索引](flutter-scenario-index.md) · [全部主题](flutter-topics.md)
 
+[首屏与下一操作](flutter-next.md#first-screen) · [参数查询](flutter-widget-roles.md#lookup) · [其他属性来源](flutter-paint-evidence.md#other-starts) · [保存与恢复](flutter-replay-saves.md)
+
 ## 选择起点
 
 | 问题 | 从这里开始 |
@@ -18,7 +20,7 @@
 
 ## 调查确认的范围
 
-[综合基准](https://github.com/de-novo/dui/tree/3b73d728c11e19465c09014ff8276f44bfafede6)含已链接的各项分析。按每项记录的版本复核。区分源码分析、既有对照与建议场景。本次调查未运行 Flutter 应用、移动构建或组件测试。
+[dui `5c0f16d45`](https://github.com/de-novo/dui/tree/5c0f16d450b5668a46a3187ec2321cdb0edb21a3) 的 [UI 索引](flutter-widget-roles.md#lookup)核对了所查组件和辅助类型的全部 697 个入口与 7,526 个位置。另见[补充对照](flutter-scenario-index.md#supplements)。实际项目适用性、未登记输入、运行值、独立帧及[整个平台判定](https://github.com/de-novo/dui/issues/2048)仍待确认。本次核查未运行 Flutter 应用、移动构建或组件测试。
 
 | 单位 | 发现 | 限制 |
 | --- | --- | --- |

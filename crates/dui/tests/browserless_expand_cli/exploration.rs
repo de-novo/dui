@@ -3,6 +3,7 @@ mod archived;
 mod choices;
 mod keyboard;
 mod live;
+mod targets;
 
 use crate::expanded::{expanded_text_by_id, report_json};
 use dui_core::source_model::SourceModel;
@@ -21,17 +22,17 @@ impl App {
     }
 
     fn entry(html: &str, client: &str) -> Self {
+        Self::styled(html, client, "catalog.built.css")
+    }
+
+    fn styled(html: &str, client: &str, sheet: &str) -> Self {
         let root = tempfile::tempdir().expect("fixture");
         let project = root.path().join("dist");
         let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
         let fixture = workspace.join("fixtures/state-replay");
         fs::create_dir(&project).expect("build directory");
         fs::copy(fixture.join(html), project.join("index.html")).expect("entry");
-        fs::copy(
-            fixture.join("catalog.built.css"),
-            project.join("catalog.built.css"),
-        )
-        .expect("built styles");
+        fs::copy(fixture.join(sheet), project.join(sheet)).expect("built styles");
         let compile = Command::new("node")
             .arg(workspace.join("node_modules/typescript/bin/tsc"))
             .args([
