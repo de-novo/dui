@@ -1,0 +1,46 @@
+# Module boundaries and versions
+
+English | [简体中文](../zh-CN/modules.md) | [한국어](../ko/modules.md)
+
+Each row names a responsibility. A crate can serve several rows. Follow the [dependency rules](architecture.md#engine-boundaries) and keep the three interfaces in `dui-ports` (`TypeOracle`, `Host`, `Renderer`). Create a crate only for an independent consumer or dependency boundary.
+
+| Module | Implementation | Responsibility and test |
+|---|---|---|
+| Core | `dui-core`, `dui-expand` | Validate facts and expand models deterministically. Reject invalid references. |
+| Source analysis | `dui-lang-html`, `dui-lang-typescript` | Extract candidates and locations. Test missing types and keep candidates distinct from observations. |
+| Execution runtime | `dui-render-browserless`, `adapters/browserless-execute` | Own live DOM, events and queues. Test bounded execution, failure and cancellation. |
+| State machine | `dui-core::state_machine`, `dui-app::explorer` | Project transitions in core and schedule exploration in app. Replay divergent histories with identical screens. |
+| Style engine | `dui-built-css`, `dui-css` | Resolve compiled declarations. Test cascade winners and unresolved values. |
+| Layout engine | `dui-layout`, `dui-layout-reads` | Compute geometry and text positions. Compare layout reads with a clean run. |
+| Renderer | `adapters/render-gpui` | Paint model geometry without relayout. Compare pixels and report unsupported drawing. |
+| Platform adapters | `dui-native-map`, `dui-loopback`, `adapters/native-map` | Translate native inputs or obtain local responses. Check provenance and host restrictions. |
+| Viewer | `apps/desktop`, `adapters/render-gpui/src/viewer`, `crates/dui/src/viewer` | Manage selection and revisions. Verify latest paint on desktop and WebAssembly independently. |
+| Storage | `dui-storage` | Persist runs and cache entries. Test upgrades and reopening old runs. |
+| CLI / MCP | `dui`, `dui-app` | Wire adapters in the CLI and coordinate use cases in app. Check command and tool outputs. |
+| Verification | `tools/check`, `tools/live-check` | Compare independent evidence. Test deliberate mismatches and stale results. |
+
+## Version decisions
+
+Ship one `dui` product version. The root workspace and desktop package align with [Cargo.toml](../../Cargo.toml). Separate build manifests such as [GPUI](../../adapters/render-gpui/Cargo.toml), fixtures and internal tools do not define product releases. Consider independent SemVer only when a component gains an external consumer and needs a separate release cycle. Document its public API, owner and compatibility tests first.
+
+[Source model](source-model.md) v1 and the [exploration graph](state-machine.md) v1 evolve separately. Keep compatible additions in the current format. For breaking changes, version the affected format, retain old fixtures and test old readers, migration or explicit rejection. A product bump alone leaves these formats unchanged.
+
+Use ordered [database migrations](../../crates/dui-storage/src/migrations.rs) and the [MCP protocol date](../../crates/dui/src/mcp.rs). Track tool payload compatibility separately. Before changing viewer messages, saved archives or independently consumed adapter APIs incompatibly, document producer and reader versions, introduce an explicit discriminator where missing and test mixed versions. Internal Rust ports evolve together.
+
+## Evidence per module
+
+Record the module, platform, case, revision, command, result, gaps and next step in PR evidence. Use the following levels only for that scope. Keep task status on the board, generated verdicts in the matrix and publication under the [release gate](roadmap.md#release-gate).
+
+- **Planned** — Defined case
+- **Experimental** — prototype
+- **Implemented** — shipped path with regression test
+- **Verified** — independent comparison
+- **Stable** — repeated verification across supported revisions and recovery cases.
+
+Implement in Rust 2024. Keep only necessary host bindings outside Rust. Before removing legacy implementations compare outputs, failures, resource limits and performance. Run the applicable checks below and tests for the touched crates.
+
+```sh
+npm run check:version
+npm run check:deps
+npm run support:matrix -- --check
+```

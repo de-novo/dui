@@ -20,6 +20,8 @@
 
 提议新增依赖时，说明边界与成本，测量性能，核查[净室合规与来源](../../CONTRIBUTING.md#2-clean-room-rule)和[直接及传递依赖的许可证](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation)。保留固定输入、隔离、网络阻断、资源限制、默认无浏览器执行以及无需外部 Node 的单一二进制目标。使用交付的 CLI 和独立浏览器验证行为。仍须满足 [Web 全面验收标准](roadmap.md#web-qualification)。库或演示都不能证明支持。这些示例不代表批准引入任何库或授予许可例外。
 
+[模块边界与版本](modules.md)
+
 <a id="engine-boundaries"></a>
 
 **可复用的引擎边界**（[实现顺序](roadmap.md#web-implementation-order)，[#2180](https://github.com/de-novo/dui/issues/2180)）。目前 `dui-core` 负责纯逻辑和带版本的数据，`dui-ports` 定义集成接口，`dui-css` 解析样式，`dui-layout` 计算几何信息。Web 工作线程仍使用 Node、jsdom 和编译为 Wasm 的 Rust 规则。以下契约指导迁移。实际画面需要时再提取可独立测试的 Rust 模块。只有独立使用方或依赖边界需要时才创建 crate。

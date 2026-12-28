@@ -20,6 +20,8 @@
 
 의존성을 추가로 제안할 때는 경계와 비용을 설명하고 성능을 측정하며 [클린룸 규칙과 출처](../../CONTRIBUTING.md#2-clean-room-rule), [직접·전이 의존성의 라이선스](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation)를 확인한다. 고정 입력, 격리, 네트워크 차단, 자원 한도, 브라우저 없는 기본 실행과 외부 Node가 필요 없는 단일 바이너리 목표를 유지한다. 제품 CLI와 독립 브라우저로 동작을 검증한다. [Web 전체 승인 기준](roadmap.md#web-qualification)은 그대로 적용한다. 라이브러리나 데모로 지원을 판정할 수 없다. 위 예시는 도입 승인이나 라이선스 예외를 뜻하지 않는다.
 
+[모듈 경계와 버전](modules.md)
+
 <a id="engine-boundaries"></a>
 
 **재사용 가능한 엔진 경계**([구현 순서](roadmap.md#web-implementation-order), [#2180](https://github.com/de-novo/dui/issues/2180)). 현재 `dui-core`는 순수한 판단과 버전 데이터를 담당하고 `dui-ports`는 통합 인터페이스를 정의한다. `dui-css`는 스타일을 해석하고 `dui-layout`은 배치를 계산한다. Web 워커에는 Wasm으로 컴파일한 Rust 규칙과 함께 Node와 jsdom이 남아 있다. 아래 계약에 따라 실제 화면에 필요한 부분부터 독립적으로 테스트할 수 있는 Rust 모듈로 분리한다. 독립된 사용처나 의존성 경계 때문에 필요할 때만 크레이트를 만든다.

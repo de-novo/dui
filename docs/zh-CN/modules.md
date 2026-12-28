@@ -1,0 +1,46 @@
+# 模块边界与版本
+
+[English](../en/modules.md) | 简体中文 | [한국어](../ko/modules.md)
+
+每行定义一项职责，同一 crate 可承担多项职责。遵守[依赖规则](architecture.md#engine-boundaries)，保留 `dui-ports` 中的三个接口（`TypeOracle`、`Host`、`Renderer`）。仅在存在独立使用方或依赖边界时拆分 crate。
+
+| 模块 | 实现位置 | 职责与测试 |
+|---|---|---|
+| 核心模型 | `dui-core`, `dui-expand` | 校验事实并确定性展开模型。拒绝无效引用。 |
+| 源码分析 | `dui-lang-html`, `dui-lang-typescript` | 提取候选项和位置。测试缺少类型的情况，区分候选与观察结果。 |
+| 执行环境 | `dui-render-browserless`, `adapters/browserless-execute` | 管理运行中的 DOM、事件和队列。测试执行限制、失败和取消。 |
+| 状态机 | `dui-core::state_machine`, `dui-app::explorer` | 核心构建转换，应用层协调探索。重放相同画面下出现分歧的历史。 |
+| 样式引擎 | `dui-built-css`, `dui-css` | 解析编译后的声明。测试层叠结果和未解析值。 |
+| 布局引擎 | `dui-layout`, `dui-layout-reads` | 计算几何和文本位置。将测量值与全新运行结果对比。 |
+| 渲染器 | `adapters/render-gpui` | 按模型坐标绘制，不重新布局。比较像素并记录不支持的绘制操作。 |
+| 平台适配器 | `dui-native-map`, `dui-loopback`, `adapters/native-map` | 转换原生输入或获取本地响应。检查来源与主机限制。 |
+| 查看器 | `apps/desktop`, `adapters/render-gpui/src/viewer`, `crates/dui/src/viewer` | 管理选择和版本。在桌面和 WebAssembly 中分别验证最新画面。 |
+| 存储 | `dui-storage` | 持久化运行结果与缓存。测试升级和重新打开旧记录。 |
+| CLI / MCP | `dui`, `dui-app` | CLI 连接适配器，应用层协调用例。检查命令和工具输出。 |
+| 验证 | `tools/check`, `tools/live-check` | 对照独立证据。测试能否发现刻意引入的差异和过期结果。 |
+
+## 版本决策
+
+产品统一使用一个 `dui` 版本。根工作区和桌面包与 [Cargo.toml](../../Cargo.toml) 保持一致。[GPUI](../../adapters/render-gpui/Cargo.toml) 等独立构建清单、样例和内部工具的版本不代表产品发布。只有出现外部使用方且需要独立发布周期时才考虑独立 SemVer。先记录公开 API、维护方和兼容性测试。
+
+[源码模型](source-model.md) v1 和[探索图](state-machine.md) v1 分开演进。兼容扩展沿用当前格式。破坏兼容性时升级相应格式，保留旧样例并测试旧读取器、迁移或明确拒绝。仅升级产品版本不会改变格式。
+
+使用有序的[数据库迁移](../../crates/dui-storage/src/migrations.rs)和 [MCP 协议日期](../../crates/dui/src/mcp.rs)。单独跟踪工具数据兼容性。在不兼容地修改查看器消息、存档或独立使用的适配器 API 前，记录生产方和读取方版本，补齐版本标识并测试混合版本。内部 Rust 接口同步演进。
+
+## 各模块的证据
+
+在 PR 证据中记录模块、平台、案例、修订、命令、结果、缺口和下一步。以下等级只适用于该范围。任务状态由看板管理，生成的判定保留在矩阵中，发布遵循[发布条件](roadmap.md#release-gate)。
+
+- **Planned** — 案例定义
+- **Experimental** — 原型
+- **Implemented** — 产品路径和回归测试
+- **Verified** — 独立对比
+- **Stable** — 跨支持版本和恢复案例重复验证。
+
+使用 Rust 2024 实现。仅在 Rust 之外保留必要的宿主绑定。移除旧实现前比较输出、失败行为、资源限制和性能。运行下列适用检查以及所改 crate 的测试。
+
+```sh
+npm run check:version
+npm run check:deps
+npm run support:matrix -- --check
+```
