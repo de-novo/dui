@@ -20,6 +20,7 @@
 [헤드리스 관측과 호스트 사례](react-native-host.md)
 [테마, 크기, 접근성과 나머지 진입 이름](react-native-environment.md)
 [제스처·키보드·애니메이션·시스템 UI](react-native-actions.md)
+[공식 예제 화면과 시각 검사 대상](react-native-catalog.md)
 
 <a id="layers"></a>
 
