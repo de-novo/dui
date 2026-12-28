@@ -7,6 +7,8 @@ import { installImages } from '../images/image-loading.mjs';
 import { installFrameGeometry } from '../layout/frame-geometry.mjs';
 import { installIntersectionObserver } from '../layout/intersection-observer.mjs';
 import { installFrameScrolling } from '../layout/scrolling.mjs';
+import { installWindowNavigator } from '../dedicated/navigator.mts';
+import { secureContext } from '../dom/clipboard.mjs';
 import { timerCode } from '../scripts/timer-code.mjs';
 import { installFocusFixup } from '../time/focus-fixup.mjs';
 import { installFrameViewport } from '../style/viewport.mjs';
@@ -72,6 +74,7 @@ function installElementAdditions(frame) {
 function prepareFrame(frame) {
   installIntersectionObserver(frame);
   bindParameters(frame);
+  installWindowNavigator(frame, secureContext);
   installTimers(frame, timerCode(frame));
   installFocusFixup(frame);
   installPostMessage(frame);

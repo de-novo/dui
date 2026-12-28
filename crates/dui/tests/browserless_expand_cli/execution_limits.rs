@@ -38,7 +38,7 @@ fn timeout_marks_execution_failed_and_static_fallback_is_labelled() {
 /// move.
 fn stalled(milliseconds: u32, script: &str) -> String {
     format!(
-        "{script}\nAtomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, {milliseconds});\n"
+        "{script}\nAtomics.wait(new Int32Array(new WebAssembly.Memory({{initial:1, maximum:1, shared:true}}).buffer), 0, 0, {milliseconds});\n"
     )
 }
 

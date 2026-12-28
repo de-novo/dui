@@ -37,17 +37,6 @@ export function installEditingCommandProbe() {
 }
 
 export const secureContext = isPotentiallyTrustworthyUrl(window.location?.href ?? baseUrl);
-export function installSecureContext() {
-  try {
-    Object.defineProperty(window, 'isSecureContext', {
-      value: secureContext,
-      enumerable: true,
-      configurable: true,
-    });
-  } catch {
-    define('isSecureContext', secureContext);
-  }
-}
 
 const clipboardToken = Symbol('dui.clipboard');
 const ClipboardBase = window.EventTarget ?? class {};

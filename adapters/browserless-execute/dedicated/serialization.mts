@@ -11,6 +11,7 @@ import blob from "jsdom/lib/generated/idl/Blob.js";
 import file from "jsdom/lib/generated/idl/File.js";
 import exception from "jsdom/lib/generated/idl/DOMException.js";
 import { messages as op, rules } from "../worker-rules.mts";
+import { isWorkerNavigator } from "./navigator.mts";
 import { transfers, type Intrinsics } from "./transfers.mts";
 import type { Globals, Transfer } from "./messages.mts";
 
@@ -107,6 +108,7 @@ function brand(value: object, listed: Set<object>): number {
   if (exception.is(value)) return op.EXCEPTION;
   if (
     platform.has(value) ||
+    isWorkerNavigator(value) ||
     idl.implForWrapper(value) ||
     urls.URL.is(value) ||
     urls.URLSearchParams.is(value)

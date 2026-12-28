@@ -24,6 +24,7 @@ import { define } from "../host/sandbox.mjs";
 import { installTimers } from "../time/virtual-tasks.mjs";
 import { fixedNow } from "../host/options.mjs";
 import { virtualNow } from "../time/clock.mjs";
+import { installWorkerNavigator } from "./navigator.mts";
 import { attribute, clone, receiver, type Globals, type Transfer } from "./messages.mts";
 import { scripts, NoScript, Unavailable, importFailure } from "./scripts.mts";
 import { installWorkerRejections } from "./rejections.mts";
@@ -128,6 +129,7 @@ export function createScope(entry: URL, name: string, module: boolean, job: Call
   Object.setPrototypeOf(g, DedicatedWorkerGlobalScope.prototype);
   target.setup(g, g);
   const prototype = WorkerGlobalScope.prototype;
+  installWorkerNavigator(g, prototype);
   const { expose, brand, installOperations } = globalBindings(g, prototype);
   installWorkerRejections(g, entry.href, job.timer, job.error);
   const program = scripts(realm, entry, job.id, job.unavailable);

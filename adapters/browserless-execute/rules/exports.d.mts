@@ -166,6 +166,8 @@ export interface Rules {
   dui_message(state: number, kind: number): number;
   dui_month(value: number): number;
   dui_mounted_flags(hidden: number, inert: boolean, aria_length: number): number;
+  dui_navigator_language(units: number): number;
+  dui_navigator_online(supplied: boolean, value: boolean): number;
   dui_numbers(): number;
   dui_opacity(length: number, time: number, previous: number): number;
   dui_params(state: number, fact: number, length: number): number;

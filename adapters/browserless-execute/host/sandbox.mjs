@@ -14,7 +14,6 @@ import { fixStyleFacts } from '../style/window-facts/style-facts.mts';
 import { html, readArtifact, servedContentType, state } from './artifacts.mjs';
 import { baseUrl, documentScriptsMode } from './options.mjs';
 import { fixEventTimes } from './event-times.mjs';
-import { fixHardware } from './hardware.mjs';
 import { nameInterface } from './interface-name.mts';
 import { fixRealms } from './realms.mjs';
 import { installRangeInput, bindRangeInput } from './range-input.mts';
@@ -28,7 +27,6 @@ installSvgFontSizes();
 parseStyleBlocksWhenRead();
 fixRealms();
 fixEventTimes();
-fixHardware();
 fixStyleFacts();
 
 /**

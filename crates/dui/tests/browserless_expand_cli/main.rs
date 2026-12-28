@@ -86,3 +86,4 @@ mod transform_reads;
 mod transient_text;
 mod unknown_reads;
 mod virtualized_ranges;
+mod worker_navigator;

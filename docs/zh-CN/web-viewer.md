@@ -84,6 +84,8 @@
 
 对于 SVG 图像，dui 先根据候选图像的密度换算绝对长度，再按 `viewBox` 的宽高比推算缺失的边长。只有宽高比时，图像按比例适配 300×150 CSS 像素的区域。对于 `viewBox="0 0 48 32"`，dui、Chromium 和 WebKit 返回 225×150，Firefox 返回 300×200。字体大小未知时，`em` 长度保留 `loaded-dimensions-unknown` 状态。各引擎的舍入方式和 `preserveAspectRatio="none"` 处理仍有差异。
 
+[WorkerNavigator](https://html.spec.whatwg.org/multipage/workers.html#workernavigator) 读取任务的语言和在线设置。[Rust](../../adapters/browserless-execute/rules/navigator.rs) 从声明的值和确定性默认值中选择。窗口、同源框架、经典工作线程和模块工作线程各自具有独立的 navigator 和冻结的语言列表。例如，设置 `language: "ko-KR"` 和 `navigatorOnLine: false` 后，每个环境都返回 `ko-KR` 和 `false`。此标志不授予网络访问权限。安全来源本身无法证明跨源隔离。没有隔离证据的任务返回 `crossOriginIsolated === false`，且不提供 `SharedArrayBuffer` 全局变量。在 390×844 和 1440×920 下比较[环境检查](../../crates/dui-render-browserless/tests/worker_navigator.rs)与[构建的工作线程](../../crates/dui/tests/browserless_expand_cli/worker_navigator.rs)。
+
 [月份输入框](https://html.spec.whatwg.org/multipage/input.html#month-state-(type=month))以 1970 年 1 月为零点。[Rust](../../adapters/browserless-execute/rules/month.rs)将带符号的月份偏移量转换为跨年份的月份。向 `valueAsNumber` 写入 `-1` 会选中 `1969-12`。后续步进和提交值应以该月为准。在 390×844 和 1440×920 下比较[窗口和框架测试](../../crates/dui-render-browserless/tests/month_value.rs)与[构建的表单](../../crates/dui/tests/browserless_expand_cli/month_value.rs)。分别检查小数偏移、年份上下限和整数偏移。
 
 [HTML 邮件输入框](https://html.spec.whatwg.org/multipage/input.html#email-state-(type%3Demail))将 UTF-16 值传给 Rust，移除换行符、去除两端的 ASCII 空白并校验地址。开启 `multiple` 时，[Rust 规则](../../adapters/browserless-execute/rules/email_input.rs)保留末尾的逗号，并将缺失的地址标记为 `typeMismatch`。这与 Chromium、Firefox 和 WebKit 的观察结果一致。[Infra 的逗号拆分算法](https://infra.spec.whatwg.org/#split-on-commas)在该分隔符后结束，不会追加最后一个词元。整个值为空时，仍由 `required` 决定是否必填。

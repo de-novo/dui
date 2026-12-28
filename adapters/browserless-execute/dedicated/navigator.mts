@@ -3,18 +3,20 @@
 import { defaultLocale, hardwareConcurrency } from "../determinism.mjs";
 import { state } from "../host/artifacts.mjs";
 import { define } from "../host/sandbox.mjs";
-import { navigatorProfile as profile } from "../worker-rules.mts";
+import { navigatorProfile as profile, rules } from "../worker-rules.mts";
 import type { Globals } from "./messages.mts";
 
 const environment = state.environment as
   | { language?: unknown; navigatorOnLine?: unknown }
   | undefined;
-const language =
-  typeof environment?.language === "string" && environment.language
-    ? environment.language
-    : defaultLocale;
-const onLine =
-  typeof environment?.navigatorOnLine === "boolean" ? environment.navigatorOnLine : profile.onLine;
+const declaredLanguage = environment?.language;
+const declaredOnline = environment?.navigatorOnLine;
+const language = [defaultLocale, declaredLanguage][
+  rules.dui_navigator_language(typeof declaredLanguage === "string" ? declaredLanguage.length : 0)
+];
+const onLine = Boolean(
+  rules.dui_navigator_online(typeof declaredOnline === "boolean", declaredOnline === true),
+);
 
 type Attributes = Record<string, unknown>;
 type Receivers = WeakMap<object, Attributes>;

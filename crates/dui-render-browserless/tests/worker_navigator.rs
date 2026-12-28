@@ -265,3 +265,48 @@ postMessage([errors, copy, copy instanceof Array, Object.isFrozen(copy), copy !=
         ])
     );
 }
+
+#[test]
+fn navigator_preserves_declared_types_and_singleton_languages() {
+    for (environment, language, online) in [
+        (json!({}), "en-US", true),
+        (json!({"language":"","navigatorOnLine":null}), "en-US", true),
+        (
+            json!({"language":42,"navigatorOnLine":"false"}),
+            "en-US",
+            true,
+        ),
+        (
+            json!({"language":["ko"],"navigatorOnLine":0}),
+            "en-US",
+            true,
+        ),
+        (json!({"language":" ","navigatorOnLine":false}), " ", false),
+        (
+            json!({"language":"fr","languages":["de"],"navigatorOnLine":true}),
+            "fr",
+            true,
+        ),
+    ] {
+        let result = observe(
+            HTTPS,
+            environment,
+            r#"
+function read(view) {
+  const n = view.navigator;
+  return [n.language, n.languages, n.onLine, n.hardwareConcurrency];
+}
+result.page = read(window);
+result.frame = read(frames[0]);
+start(window, "classic");
+start(frames[0], "module");"#,
+            r#"
+const n = navigator;
+postMessage([n.language, n.languages, n.onLine, n.hardwareConcurrency]);"#,
+        );
+        let expected = json!([language, [language], online, 8]);
+        for key in ["page", "frame", "classic", "module"] {
+            assert_eq!(result[key], expected, "{key}");
+        }
+    }
+}

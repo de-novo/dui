@@ -16,6 +16,7 @@ export const rangeState = source.rangeState;
 export const reflection = source.reflection;
 export const workers = source.workers;
 export const messages = source.messages;
+export const navigatorProfile = source.navigatorProfile;
 export const workerStatus = source.workerStatus;
 
 export function putUnits(text: string) {

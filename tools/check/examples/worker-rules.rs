@@ -21,6 +21,8 @@ pub mod image;
 pub mod intersection;
 #[path = "../../../adapters/browserless-execute/rules/messages.rs"]
 pub mod messages;
+#[path = "../../../adapters/browserless-execute/rules/navigator.rs"]
+pub mod navigator;
 #[path = "../../../adapters/browserless-execute/rules/params.rs"]
 pub mod params;
 #[path = "../../../adapters/browserless-execute/rules/protocol.rs"]
@@ -93,6 +95,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "document": codes(document::CODES),
         "fontDescriptors": font::INITIAL,
         "formData": codes(form_data::CODES),
+        "navigatorProfile": {
+            "identity": navigator::identity(),
+            "crossOriginIsolated": navigator::CROSS_ORIGIN_ISOLATED,
+            "unexposedGlobals": navigator::UNEXPOSED_GLOBALS,
+        },
         "images": codes(image::CODES),
         "mutationFields": document::mutations::FIELDS,
         "scriptTypes": script::MODULES,

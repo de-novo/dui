@@ -16,6 +16,7 @@ pub mod intersection;
 mod media;
 pub mod messages;
 mod month;
+pub mod navigator;
 mod opacity;
 pub mod params;
 mod protocol;
@@ -26,6 +27,16 @@ pub mod script;
 pub mod utf16;
 
 use std::cell::RefCell;
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_navigator_language(units: usize) -> u32 {
+    navigator::language_source(units)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_navigator_online(supplied: bool, value: bool) -> bool {
+    navigator::online(supplied, value)
+}
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_message(state: u32, kind: u32) -> u32 {

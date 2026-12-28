@@ -44,7 +44,7 @@ test("a page that is busy at its start keeps its connection to localhost", async
       socket.onerror = () => show('error');
     });
     // The name is looked up during the first part, and the connection starts right before the next.
-    const work = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 300);
+    const work = () => Atomics.wait(new Int32Array(new WebAssembly.Memory({initial:1, maximum:1, shared:true}).buffer), 0, 0, 300);
     for (let part = 0; part < 4; part += 1) setTimeout(work, part);`;
   const port = await serve(context, addresses[0].address, script);
   const at = ["--served-address", addresses[0].address];

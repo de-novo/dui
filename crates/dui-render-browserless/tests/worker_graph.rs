@@ -327,7 +327,7 @@ fn unsupported_handles_are_not_silently_converted_to_empty_records() {
         "",
         r#"
 const results = [];
-const bad = new SharedArrayBuffer(1);
+const bad = new WebAssembly.Memory({initial:1, maximum:1, shared:true}).buffer;
 class Encoder extends TextEncoder {}
 for (const value of [location, new Encoder(), new TextDecoder(), new WeakRef({}),
   new Intl.Collator(), new URL(location.href), new URLSearchParams(), new Uint8Array(bad),
