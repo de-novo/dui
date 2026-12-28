@@ -138,3 +138,15 @@ pub(super) fn delay(f: &F) -> Read<F> {
     };
     Ok(n(f64::from((value as f32 * total).trunc())))
 }
+
+/// A layout controller delays the complete set once. An opaque offset must
+/// still undergo JavaScript addition in the host, after delay validation.
+pub(super) fn start(f: &F) -> Read<F> {
+    let wait = delay(f)?;
+    if let (Some(value), Some(offset)) = (wait.number(), f.at("offset").number())
+        && (value + offset).is_finite()
+    {
+        return Ok(obj([("start", n(value + offset))]));
+    }
+    Ok(obj([("wait", wait)]))
+}

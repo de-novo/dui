@@ -27,6 +27,9 @@ const wasm = load().exports as {
   result(): number;
   radians(angle: number, degrees: boolean): number;
   six_decimals(n: number): number;
+  window_time(time: number, delay: number, duration: number): number;
+  window_edge(from: number, to: number, share: number): number;
+  window_map(...values: number[]): number;
 };
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -244,4 +247,32 @@ export function withGeometry<T>(
   } finally {
     prepared = saved;
   }
+}
+
+// The next projection reuses the same six Wasm doubles. Copy the coefficients
+// before invoking another sampler, including one that might grow the memory.
+export const windowTime = wasm.window_time;
+export const windowEdge = wasm.window_edge;
+let projection: Float64Array | undefined;
+export function windowMap(width: number, height: number, corners: number[][], previous: number[]) {
+  const [[x0, y0], [x1, y1], , [x3, y3]] = corners;
+  const address = wasm.window_map(
+    width,
+    height,
+    x0,
+    y0,
+    x1,
+    y1,
+    x3,
+    y3,
+    previous[0],
+    previous[1],
+    previous[2],
+    previous[3],
+    previous[4],
+    previous[5],
+  );
+  if (!projection || projection.buffer !== wasm.memory.buffer || projection.byteOffset !== address)
+    projection = new Float64Array(wasm.memory.buffer, address, 6);
+  for (let i = 0; i < 6; i++) previous[i] = projection[i];
 }
