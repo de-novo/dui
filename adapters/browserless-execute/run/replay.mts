@@ -4,7 +4,8 @@ import { state } from "../host/artifacts.mjs";
 import { memoryCheckpoint } from "../host/memory.mjs";
 import { window } from "../host/sandbox.mjs";
 import { network } from "../network/ledger.mjs";
-import { observeReplayTime } from "../report/replay-time.mts";
+import { beginReplayStep, observeReplayTime } from "../report/replay-time.mts";
+import { noteStyleInputChange } from "../time/clock.mjs";
 import { settleAgain } from "../time/time-states.mjs";
 import { dom, putUnits, rules } from "../worker-rules.mts";
 import { settleDocument } from "./settle.mjs";
@@ -111,16 +112,24 @@ export function bindReplay() {
     const facts: object[] = [];
     let finish: (() => void) | undefined;
     for (const [index, command] of binding.plan.steps.entries()) {
+      // This target is resolved on the fully drained page. Even a timer
+      // that changed only a closure may have advanced its clock. A blocked
+      // target is also a new observation of that page.
+      beginReplayStep();
+      finish = undefined;
+      settleAgain();
+      noteStyleInputChange();
       const { action, target, field } = resolve(command);
       const result = blocked.get(action);
       if (result !== undefined) {
         facts.push({ index, result });
+        await settleDocument(progress);
+        await memoryCheckpoint("replay");
         if (rules.dui_replay_stops(action)) break;
         continue;
       }
       if (!(target instanceof window.HTMLElement)) throw new Error("replay target unavailable");
       const before = snapshot(controls);
-      settleAgain();
       if (action === dom.REPLAY_FOCUS) focus.call(target);
       else if (action === dom.REPLAY_CLICK) click.call(target);
       else if (action === dom.REPLAY_INPUT && command.kind === "input" && field) {
@@ -158,9 +167,8 @@ export function bindReplay() {
       await memoryCheckpoint("replay");
       const fact = { index, result: "dispatched", effects: read() };
       facts.push(fact);
-      // Earlier steps end at the state that accepted the next action. Only
-      // the last dispatch ends at the report's chosen time, possibly before
-      // a delayed task. executionResult can choose a final snapshot itself.
+      // A later attempt keeps the effects that led to that attempt.
+      // The final step follows the selection made by executionResult.
       finish = () => {
         if (selected) fact.effects = selected;
       };

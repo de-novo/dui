@@ -324,6 +324,82 @@ fn replay_effects_end_at_the_selected_time_instead_of_a_later_timer() {
     }
 }
 
+fn delayed_controls(root: &Path, timer: &str) {
+    let plan = json!({"id":"deferred","steps":[
+        {"kind":"click","targetId":"arm"}, {"kind":"click","targetId":"accept"}
+    ]});
+    stage(root, Some(plan), false);
+    let extra = r#"
+main.insertAdjacentHTML('beforeend', '<button id="arm">Arm</button><button id="accept">Wait</button>');
+const arm = document.getElementById('arm');
+const accept = document.getElementById('accept');
+let permitted = false;
+arm.onclick = () => setTimeout(() => { DELAYED }, 1000);
+accept.onclick = () => { if (permitted) answer.textContent = 'Done'; };
+"#;
+    fs::write(
+        root.join("project/dist/assets/index.js"),
+        format!("{CLIENT}\n{}", extra.replace("DELAYED", timer)),
+    )
+    .expect("delayed controls");
+}
+
+#[test]
+fn a_later_action_cannot_be_selected_before_its_invisible_prerequisite() {
+    let dir = tempfile::tempdir().expect("build");
+    let root = dir.path();
+    delayed_controls(root, "permitted = true;");
+    let (reply, stderr) = run_expand_screen_at(
+        &root.join("model/source-model.json"),
+        "route:/demo",
+        &root.join("early.json"),
+        (390, 844),
+        &[
+            "--inputs",
+            root.join("inputs.json").to_str().expect("inputs"),
+            "--state",
+            "default",
+            "--execute",
+            "--execute-time-ms",
+            "500",
+        ],
+    );
+    assert_eq!(reply["execution"]["status"], "execution-failed", "{stderr}");
+    assert!(reply.to_string().contains("time-before-settle"), "{reply}");
+    let (model, _, report) = run_at(root, (390, 844), &["--execute-time-ms", "settle"]);
+    assert_eq!(
+        expanded_text_by_id(&model.to_string(), CARD, "answer").as_deref(),
+        Some("Done")
+    );
+    assert_eq!(report["timeStates"]["selection"]["timeMs"], 1500);
+    assert_eq!(report["replay"]["steps"][0]["outcome"], "unchanged");
+    assert_eq!(report["replay"]["steps"][1]["effects"]["markup"], true);
+}
+
+#[test]
+fn a_blocked_final_action_and_its_report_refer_to_the_same_document() {
+    for (timer, reason) in [
+        ("accept.disabled = true;", "disabled"),
+        ("accept.remove();", "missing"),
+    ] {
+        let dir = tempfile::tempdir().expect("build");
+        let root = dir.path();
+        delayed_controls(root, timer);
+        let (model, _, report) = run_at(root, (1440, 920), &["--execute-time-ms", "settle"]);
+        let trace = &model["executedDocument"]["replay"]["steps"];
+        assert_eq!(trace[1]["outcome"], reason);
+        let html = report["html"].as_str().expect("selected html");
+        if reason == "missing" {
+            assert!(!html.contains(r#"id="accept""#), "{html}");
+        } else {
+            assert!(html.contains(r#"id="accept" disabled"#), "{html}");
+        }
+        assert_eq!(report["timeStates"]["selection"]["timeMs"], 1500);
+        assert_eq!(trace[0]["effects"]["markup"], true);
+        assert_eq!(report["secondRun"]["same"], true);
+    }
+}
+
 #[test]
 fn observe_property_changes_even_when_the_markup_and_clicked_button_are_unchanged() {
     let dir = tempfile::tempdir().expect("build");

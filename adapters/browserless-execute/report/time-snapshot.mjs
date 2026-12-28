@@ -24,7 +24,7 @@ import { hasElementScroll } from '../layout/scroll-state.mjs';
 import { unresolvedScrolls } from '../layout/scrolling.mjs';
 import { deliverySnapshot } from '../layout/snapshot-exchange.mjs';
 import { network } from '../network/ledger.mjs';
-import { captureReplayTime } from './replay-time.mts';
+import { captureReplayTime, markRestCaptured, restCaptured, selectedTimeSnapshot } from './replay-time.mts';
 import { runtimeStorageReads } from '../storage/web-storage.mjs';
 import { collectStylesheets } from '../style/stylesheets.mjs';
 import { lastMutationTime } from '../time/clock.mjs';
@@ -35,9 +35,7 @@ import {
   offeredStateTimes, requestedShownState, requestedTimeMs, settleTime, TIME_STATE_HORIZON_MS,
 } from '../time/time-states.mjs';
 
-export let selectedTimeSnapshot = null;
-/** The selected snapshot is of a page that rests although later work is due. */
-export let restCaptured = false;
+export { restCaptured, selectedTimeSnapshot };
 
 function captureExecutionTimeSnapshot(kind, timeMs) {
   forgetPastReads();
@@ -91,8 +89,7 @@ function captureExecutionTimeSnapshot(kind, timeMs) {
     boxLookupCount: reportedLookupCount(),
     boxLookups: settledBoxLookups(),
   };
-  selectedTimeSnapshot = snapshot;
-  captureReplayTime();
+  captureReplayTime(snapshot);
 }
 export async function captureRequestedTimeSnapshot(kind, timeMs) {
   const selected = kind === 'settle'
@@ -113,7 +110,7 @@ export async function captureRest() {
   await hostTaskBoundary();
   captureExecutionTimeSnapshot('time', timeMs);
   selectedTimeSnapshot.quietMs = SETTLE_QUIET_MS;
-  restCaptured = true;
+  markRestCaptured();
 }
 /**
  * Replaces the settled state by the document after its last change, at `timeMs`. The viewport has

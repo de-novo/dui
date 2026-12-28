@@ -57,6 +57,16 @@ fn difference(first: &Value, second: &Value) -> Option<String> {
     if first.get("replay") != second.get("replay") {
         return Some("the ordered action outcomes differ".to_owned());
     }
+    if first.get("replay").is_some() {
+        // A boolean request effect cannot distinguish two calls that
+        // reached different endpoints or used different recorded answers.
+        if first.get("network") != second.get("network") {
+            return Some("the replay request histories differ".to_owned());
+        }
+        if first.pointer("/timeStates/selection") != second.pointer("/timeStates/selection") {
+            return Some("the selected replay times differ".to_owned());
+        }
+    }
     difference_in(&first["tree"], &second["tree"])
 }
 
@@ -128,6 +138,36 @@ mod tests {
         let mismatch = compare(&mut first, Ok(second)).expect("different actions");
         assert!(mismatch.message.contains("ordered action outcomes"));
         assert_eq!(first["secondRun"]["same"], false);
+    }
+
+    #[test]
+    fn matching_request_flags_need_the_same_recorded_answers_and_time() {
+        let mut first = page("same", "same", 1);
+        first["network"] = json!({"answered":[{"url":"/start"},{"url":"/next","status":200}]});
+        first["timeStates"] = json!({"selection":{"timeMs":500}});
+        let mut other = first.clone();
+        other["network"]["answered"][1]["url"] = json!("/unrelated");
+        assert!(
+            compare(&mut first, Ok(other)).is_none(),
+            "ordinary runs keep their contract"
+        );
+        first["replay"] = json!({"steps":[{"effects":{"requests":true}}]});
+        for field in ["url", "status", "order", "time"] {
+            let mut other = first.clone();
+            match field {
+                "url" => other["network"]["answered"][1]["url"] = json!("/private-location"),
+                "status" => other["network"]["answered"][1]["status"] = json!(404),
+                "order" => other["network"]["answered"]
+                    .as_array_mut()
+                    .expect("calls")
+                    .reverse(),
+                "time" => other["timeStates"]["selection"]["timeMs"] = json!(1500),
+                _ => unreachable!(),
+            }
+            let gap = compare(&mut first, Ok(other)).expect("different observations");
+            assert!(!gap.message.contains("/private-location"));
+            assert_eq!(first["secondRun"]["same"], false);
+        }
     }
 
     #[test]
