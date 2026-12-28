@@ -350,3 +350,7 @@ fn batch_matches_single_requests_in_order() {
     };
     assert_eq!(run(json!(requests)), json!(requests.map(run)));
 }
+
+#[cfg(test)]
+#[path = "calendar/mod.rs"]
+mod calendar_proofs;
