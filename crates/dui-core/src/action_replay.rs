@@ -3,6 +3,8 @@
 
 mod address;
 pub(crate) use address::valid_target;
+mod gesture;
+pub use gesture::{Gesture, GestureEvent, GestureEventKind, GestureEvidence};
 mod keyboard;
 pub use keyboard::{KeyDefault, KeyEvent, KeyEventKind, KeyboardEvidence, Stroke};
 mod selection;
@@ -30,6 +32,7 @@ pub enum ActionKind {
     Select,
     Deselect,
     Key,
+    Gesture,
 }
 
 // An optional key can be omitted. A supplied key must carry its declared
@@ -53,6 +56,12 @@ struct Action {
         skip_serializing_if = "Option::is_none"
     )]
     stroke: Option<Stroke>,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    gesture: Option<Gesture>,
     #[serde(
         default,
         deserialize_with = "present",
@@ -96,6 +105,9 @@ impl ReplayPlan {
             if !valid_target(&step.target_id, step.scoped) {
                 return Err("replay requires a valid document ID or scoped address");
             }
+            if !Gesture::valid(step.kind, step.gesture.as_ref(), &step.target_id) {
+                return Err("gesture requires a bounded command and valid target");
+            }
             if !Stroke::valid(step.kind, step.stroke.as_ref()) {
                 return Err("key requires Tab, Shift+Tab, Enter, Space or a modified shortcut");
             }
@@ -117,7 +129,8 @@ impl ReplayPlan {
                 | ActionKind::Click
                 | ActionKind::Select
                 | ActionKind::Deselect
-                | ActionKind::Key => {
+                | ActionKind::Key
+                | ActionKind::Gesture => {
                     if step.sample_id.is_some() || step.value.is_some() {
                         return Err("only input accepts a sample");
                     }
@@ -142,9 +155,9 @@ impl ReplayPlan {
         let mut steps = Vec::with_capacity(self.steps.len());
         let mut stopped = false;
         for (index, action) in self.steps.iter().enumerate() {
-            let (outcome, effects, selection, keyboard, click_target) =
+            let (outcome, effects, selection, keyboard, click_target, motion) =
                 match (stopped, facts.get(index)) {
-                    (true, None) => (ActionOutcome::Unvisited, None, None, None, None),
+                    (true, None) => (ActionOutcome::Unvisited, None, None, None, None, None),
                     (true, Some(_)) => return Err("observation after replay stopped"),
                     (false, None) => return Err("incomplete replay observations"),
                     (false, Some(fact)) => {
@@ -155,7 +168,9 @@ impl ReplayPlan {
                         }
                         let outcome = match fact.result {
                             HostResult::Dispatched => {
-                                if fact.effects.ok_or("missing replay effects")?.changed() {
+                                if fact.effects.ok_or("missing replay effects")?.changed()
+                                    || fact.motion.as_ref().is_some_and(GestureEvidence::changed)
+                                {
                                     ActionOutcome::Changed
                                 } else {
                                     ActionOutcome::Unchanged
@@ -166,6 +181,7 @@ impl ReplayPlan {
                             HostResult::Missing => ActionOutcome::Missing,
                             HostResult::Ambiguous => ActionOutcome::Ambiguous,
                             HostResult::NotFocused => ActionOutcome::NotFocused,
+                            HostResult::Missed => ActionOutcome::Missed,
                             HostResult::Unsupported => ActionOutcome::Unsupported,
                         };
                         (
@@ -174,6 +190,7 @@ impl ReplayPlan {
                             fact.selection,
                             fact.keyboard,
                             fact.click_target,
+                            fact.motion,
                         )
                     }
                 };
@@ -182,6 +199,8 @@ impl ReplayPlan {
                 kind: action.kind,
                 scoped: action.scoped,
                 click_target,
+                motion,
+                gesture: action.gesture.clone(),
                 target_id: action.target_id.clone(),
                 option_id: action.option_id.clone(),
                 stroke: action.stroke.clone(),
@@ -205,7 +224,11 @@ impl ReplayPlan {
 fn valid_option(kind: ActionKind, id: Option<&str>) -> bool {
     match kind {
         ActionKind::Select | ActionKind::Deselect => id.is_some_and(label),
-        ActionKind::Input | ActionKind::Focus | ActionKind::Click | ActionKind::Key => id.is_none(),
+        ActionKind::Input
+        | ActionKind::Focus
+        | ActionKind::Click
+        | ActionKind::Key
+        | ActionKind::Gesture => id.is_none(),
     }
 }
 
@@ -226,6 +249,7 @@ enum HostResult {
     Missing,
     Ambiguous,
     NotFocused,
+    Missed,
     Unsupported,
 }
 
@@ -240,6 +264,8 @@ struct HostFact {
     selection: Option<ChoiceChange>,
     #[serde(default, deserialize_with = "present")]
     keyboard: Option<KeyboardEvidence>,
+    #[serde(default, deserialize_with = "present")]
+    motion: Option<GestureEvidence>,
     #[serde(default, rename = "clickTarget", deserialize_with = "present")]
     click_target: Option<String>,
 }
@@ -270,6 +296,7 @@ pub enum ActionOutcome {
     Missing,
     Ambiguous,
     NotFocused,
+    Missed,
     Unsupported,
     Unvisited,
 }
@@ -281,6 +308,7 @@ impl ActionOutcome {
             Self::Missing
                 | Self::Ambiguous
                 | Self::NotFocused
+                | Self::Missed
                 | Self::Unsupported
                 | Self::Unvisited
         )
@@ -312,6 +340,18 @@ pub struct ReplayStep {
         skip_serializing_if = "Option::is_none"
     )]
     pub keyboard: Option<KeyboardEvidence>,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub gesture: Option<Gesture>,
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub motion: Option<GestureEvidence>,
     #[serde(
         default,
         deserialize_with = "present",
@@ -361,6 +401,7 @@ impl ReplayEvidence {
                 || step.click_target.as_ref().is_some_and(|id| {
                     step.kind != ActionKind::Click || step.effects.is_none() || !label(id)
                 })
+                || !Gesture::valid(step.kind, step.gesture.as_ref(), &step.target_id)
                 || !Stroke::valid(step.kind, step.stroke.as_ref())
                 || !valid_option(step.kind, step.option_id.as_deref())
                 || match step.kind {
@@ -369,7 +410,8 @@ impl ReplayEvidence {
                     | ActionKind::Click
                     | ActionKind::Select
                     | ActionKind::Deselect
-                    | ActionKind::Key => step.sample_id.is_some(),
+                    | ActionKind::Key
+                    | ActionKind::Gesture => step.sample_id.is_some(),
                 }
             {
                 return Err("invalid action or sample reference");
@@ -377,9 +419,19 @@ impl ReplayEvidence {
             if stopped != (step.outcome == ActionOutcome::Unvisited) {
                 return Err("invalid unvisited action");
             }
+            if step.motion.is_some() != (step.kind == ActionKind::Gesture && step.effects.is_some())
+                || step
+                    .motion
+                    .as_ref()
+                    .is_some_and(|motion| !motion.valid(step))
+            {
+                return Err("inconsistent gesture observation");
+            }
+            let moved = step.motion.as_ref().is_some_and(GestureEvidence::changed);
             let valid = match step.outcome {
-                ActionOutcome::Changed => step.effects.is_some_and(ActionEffects::changed),
-                ActionOutcome::Unchanged => step.effects.is_some_and(|e| !e.changed()),
+                ActionOutcome::Missed => step.kind == ActionKind::Gesture && step.effects.is_none(),
+                ActionOutcome::Changed => step.effects.is_some_and(|e| moved || e.changed()),
+                ActionOutcome::Unchanged => step.effects.is_some_and(|e| !moved && !e.changed()),
                 ActionOutcome::ReadOnly => step.effects.is_none() && step.kind == ActionKind::Input,
                 ActionOutcome::NotFocused => step.kind == ActionKind::Key && step.effects.is_none(),
                 ActionOutcome::Disabled
@@ -416,7 +468,7 @@ impl ReplayEvidence {
             }
             stopped = step.outcome.stops();
         }
-        Ok(())
+        gesture::validate_sequence(&self.steps)
     }
 }
 

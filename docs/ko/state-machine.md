@@ -66,7 +66,7 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 jq '.executedDocument.replay.steps[] | [.kind, .targetId, .outcome]' "$run/search.json"
 ```
 
-선택한 상태의 [execution.replay 계획](web-viewer.md#replay-example)에 사례 `id`와 1–16개의 `steps`를 지정한다. 각 단계에는 `kind`와 문서 요소의 ID인 `targetId`가 있다. `input`에만 `sampleId`와 UTF-16 코드 단위 512개 이내의 합성 `value`를 지정한다. 텍스트를 교체하고 `input`과 `change` 이벤트를 보낸다. 앱이 입력을 화면이나 로그에 표시할 수 있으므로 합성 데이터만 사용한다.
+선택한 상태의 [execution.replay 계획](web-viewer.md#replay-example)에 사례 `id`와 1–16개의 `steps`를 지정한다. 각 단계에는 `kind`와 문서 ID나 [트리 주소](#target-scope)로 요소를 가리키는 `targetId`가 있다. `input`에만 `sampleId`와 UTF-16 코드 단위 512개 이내의 합성 `value`를 지정한다. 텍스트를 교체하고 `input`과 `change` 이벤트를 보낸다. 앱이 입력을 화면이나 로그에 표시할 수 있으므로 합성 데이터만 사용한다.
 
 각 동작 후 같은 제한 워커에서 안정화를 기다린 뒤 다음 대상을 찾는다. [모델](source-model.md#action-replay)은 모든 명령의 결과를 기록한다. `disabled`와 `readOnly`는 해당 명령만 건너뛴다. `missing`, `ambiguous`, `unsupported`는 남은 명령을 `unvisited`로 남긴다. 건너뛴 명령에는 전이 간선이 생기지 않는다. DOM 이벤트 전달만으로는 키보드, 신뢰된 포인터 입력이나 히트 테스트 동작을 검증할 수 없다.
 
@@ -90,7 +90,7 @@ jq '.replays[] | [.id, .forkedAt, .trace.replay.steps[-1].targetId, .trace.pages
 
 `--explore`는 버전 1 그래프를 `--out`에 쓴다. 각 경로는 재생 기록이 있으면 검증한 내용을 `trace.replay`에 보관한다. `trace.pages`는 초기 관찰에서 시작해 실제로 실행한 동작마다 관찰을 하나씩 추가한다. 구성 ID는 재생 경로와 방문 번호의 쌍이다. 단계와 페이지 참조는 해당 기록을 기준으로 한다. 마크업이 같아도 방문을 합치지 않는다. 소스 슬롯과 각 분기 경로는 원본 모델을 가리키는 포인터와 함께 후보로 남는다. 각 구성의 `regions`에는 관찰한 컨트롤 상태와 포커스가 함께 기록된다. 예를 들어 활성화된 텍스트 필드는 편집 가능하거나 읽기 전용일 수 있다. 기록된 컨트롤 중 포커스가 있는 항목이 없으면 포커스 경로는 미상으로 남는다. DOM 중첩에서 앱의 가드, 효과, 계층이나 병렬성을 추론하지 않는다.
 
-- 탐색은 트리 순서대로 버튼, 텍스트 컨트롤, 체크박스, 라디오 버튼과 선택 목록을 최대 128개 기록한다. ID 또는 [트리 주소](#target-scope)를 사용하며 방문할 때마다 누락 항목과 사유를 남긴다.
+- 탐색은 트리 순서대로 버튼, 텍스트 컨트롤, 체크박스, 라디오 버튼, 선택 목록과 [제스처 리스너](#pointer-replay)가 있는 영역을 최대 128개 기록한다. ID 또는 [트리 주소](#target-scope)를 사용하며 방문할 때마다 누락 항목과 사유를 남긴다.
 - 버튼 실행과 항목 선택, 텍스트 필드 포커스 또는 편집, 다른 컨트롤 포커스 순서로 시도한다. 각 그룹 안에서는 문서 순서를 따른다. 자동 편집에는 합성 문자열 `sample`을 사용한다. 그래프는 입력 참조를 기록한다. 각 형제 경로는 새 워커에서 시작하며 앞선 모든 관찰값을 재현해야 한다. 두 번째 실행도 일치해야 한다. 마지막 그룹에서는 포커스가 있는 폼 컨트롤에 [키보드 동작](#keyboard-replay)을 시도한다.
 - `--explore-depth`는 기본 4단계, 최대 16단계를 추가한다. `--explore-runs`는 초기 계획을 포함해 기본 12회, 최대 64회다. 경로당 총 16단계, 앞선 경로를 포함해 전체 시도에 계획된 256단계, 30초, 보관하는 직렬화 기록 8 MiB로 제한한다. 워커의 시간과 메모리 제한도 계속 적용된다. CLI 요약에 경과 시간과 워커 측정값을 별도로 표시한다.
 - `gaps`는 막힌 단계와 이후 실행하지 않은 단계를 기록한다. `unvisited`는 정책이나 제한으로 건너뛴 선택지, `unresolved`는 응답 대기와 누락 컨트롤, `failed`는 실패한 시도와 재현 불일치를 나열한다. 탐색 시간이 다 되면 도중에 중단된 시도는 `failed`, 대기 중인 선택지는 `unvisited`로 기록한다. 사유는 모두 `time-limit`이다. 보고서에 원본 요청 URL이나 응답 본문을 넣지 않는다. `httpStatus`는 관찰한 경우에만 기록한다. 원장 참조는 각 실행에 한정된다.
@@ -111,7 +111,7 @@ CLI는 빌드를 다시 실행하고 모델과 입력의 해시, 선택한 경�
 
 ## 8. 재현 사례와 근거
 
-[사례 파일](../../fixtures/state-replay/cases.json)은 [예제](../../fixtures/state-replay/inputs.json)에서 동작 인덱스를 선택한다. [Rust 매트릭스](../../rules/support-matrix.v1.json)의 `replayCases`에 `web.catalog.<id>.<width>x<height>`와 픽스처 해시, 참조 리비전, [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration.rs)를 기록한다. `npm run support:matrix -- --check`와 §6의 테스트를 실행한다. 16개 사례를 390×844 및 1440×920에서 검사해 예상 결과 32개를 확인한다. 이 결과만으로 웹 지원을 인증할 수 없다.
+[사례 파일](../../fixtures/state-replay/cases.json)은 [예제](../../fixtures/state-replay/inputs.json)에서 동작 인덱스를 선택한다. [Rust 매트릭스](../../rules/support-matrix.v1.json)의 `replayCases`에 `web.catalog.<id>.<width>x<height>`와 픽스처 해시, 참조 리비전, [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration.rs)를 기록한다. `npm run support:matrix -- --check`와 §6의 테스트를 실행한다. 17개 사례를 390×844 및 1440×920에서 검사해 예상 결과 34개를 확인한다. 이 결과만으로 웹 지원을 인증할 수 없다.
 
 | ID | 세션 | 예상 결과 |
 | --- | --- | --- |
@@ -131,6 +131,7 @@ CLI는 빌드를 다시 실행하고 모델과 입력의 해시, 선택한 경�
 | `choices` | guest | `accept express plus green` |
 | `keyboard` | guest | `invalid shortcut go cancelled send` |
 | `targets` | guest | `first right shadow slot frame` |
+| `pointer` | guest | `open close grab release grab cancel drop touch scroll resize done` |
 
 [빌드된 스타일시트](../../fixtures/state-replay/catalog.built.css)는 비대칭 모서리, 상속된 텍스트, 잘림과 비활성 컨트롤을 다룬다. `caret-animation: manual`은 `unmodeledStyle`에 남는다. [스타일 매트릭스](support-matrix.md)는 스타일 근거를 따로 집계한다. 루트 글꼴 크기, 버튼 텍스트 측정, 신뢰된 입력, 전체 상호작용 범위와 다른 플랫폼은 미검증 상태다.
 
@@ -261,3 +262,28 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 각 방문 기록은 `access.focus`와 `access.pointer`를 구분한다. 측정한 상자를 뷰포트와 직사각형 오버플로 영역으로 잘라낸 뒤 남은 영역의 중심점을 검사한다. 형제 요소가 그 점을 가려도 포커스는 가능할 수 있다. `off` 버튼은 390×844에서는 화면 밖에, 1440×920에서는 안에 있다. 상자가 불명확하거나 쌓임 순서를 판단할 수 없거나 자식 트리를 측정하지 못하면 공백을 기록한다. `click`은 포인터 적중 여부와 별개로 DOM 활성화를 요청한다.
 
 탐색 한도는 요소 4096개, 주소 구간 48개, 컨트롤 128개다. `omissions`는 숨김, 비활성 영역, 미배정 자식, 접근 불가 프레임, 닫힌 루트, 미지원 컨트롤, 모호한 주소와 한도 초과를 구분한다. 접근할 수 없는 경계는 한 번만 세며 내부를 열거하지 않는다. [CLI 회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration/targets.rs)와 [브라우저 관측값](../../fixtures/state-replay/targets-expected.json)을 참고한다. 독립 브라우저 검사는 `cargo test --locked -p dui --bin dui chromium::replay_reference::targets::native_targets -- --ignored --nocapture`로 실행한다. 포커스를 옮기면 상위 요소가 스크롤될 수 있어 좌표부터 확인한다.
+
+<a id="pointer-replay"></a>
+
+## 14. 포인터 캡처, 드래그, 터치와 뷰포트 변경
+
+§6을 마친 뒤 [제스처 예제](../../fixtures/state-replay/pointer.ts)를 빌드한다. [11개 명령](../../fixtures/state-replay/pointer.json)으로 선택지를 열고 닫은 다음 다른 요소 위에서 캡처한 포인터를 놓는다. 다시 누른 동작을 취소하고, 항목을 끌어 놓고, 컨트롤을 터치한 다음 목록을 스크롤한다. 창 크기를 바꾸면 마지막 버튼이 활성화된다.
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/pointer.html "$app/index.html"
+cp fixtures/state-replay/pointer.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/pointer.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/pointer.json \
+  --explore --explore-runs 1 --out "$run/pointer-graph.json"
+jq '.replays[0].trace.replay.steps[] | [.targetId,.gesture,.outcome,.motion]' "$run/pointer-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/pointer.json \
+  --replay "$run/pointer-graph.json" --replay-id r0 --out "$run/pointer-model.json"
+```
+
+390×844와 1440×920에서 목록은 모두 0에서 48 CSS 픽셀로 이동한다. 최종 640×720 창에 `open close grab release grab cancel drop touch scroll resize done`이 표시된다. [CLI 회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration/pointer.rs)는 새 실행에서 좌표 6개, 앱 이벤트 20개와 가능한 동작을 확인한다. `cargo test --locked -p dui --bin dui chromium::replay_reference::pointer::native_pointer -- --ignored --nocapture`를 실행해 [실제 브라우저 관측값](../../fixtures/state-replay/pointer-expected.json)과 대조한다.
+
+탐색기는 직접 등록된 리스너와 현재 포인터 상태를 근거로 `hover`, `leave`, `press`, `release`, `cancel`, `touch`를 제안할 수 있다. 드래그 목적지, 휠 이동량과 새 창 크기는 입력 계획에 지정한다. 워커는 합성 이벤트를 보낸다. 이 사례는 데이터 없는 드롭의 수락 여부를 확인한다. 파일 전송(#2152), CSS 호버 그리기, 연속적인 장치 움직임, 페이지 확대와 모든 스크롤 위치 복원(#315)은 미검증이다. 창 크기를 바꾸면 클라이언트와 미디어 쿼리가 읽는 크기를 기록한다. 변경 후 레이아웃은 별도 검증이 필요하다.

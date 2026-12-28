@@ -84437,7 +84437,7 @@
   "replayCases": {
     "command": "cargo test --locked -p dui --test browserless_expand_cli exploration::",
     "fixture": "fixtures/state-replay",
-    "fixtureSha256": "6fb16d0f64332d43d6159ba61bc68802cbd47e3adcfc68bbf474235a57c426ac",
+    "fixtureSha256": "9447e32c2b12561b59f6e59a81ab5c68b0e9969e81488ebfce7c7ea5fa2918b1",
     "platform": "web",
     "rows": [
       {
@@ -84967,6 +84967,54 @@
         "session": "guest",
         "status": "unverified",
         "test": "crates/dui/tests/browserless_expand_cli/exploration/targets.rs",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "hover menu",
+          "leave menu",
+          "press handle",
+          "release drop",
+          "press handle",
+          "cancel handle",
+          "drag drag drop 4",
+          "touch tap",
+          "scroll scroll 48",
+          "resize viewport 640x720",
+          "click next"
+        ],
+        "caseId": "web.catalog.pointer.390x844",
+        "expectedText": "open close grab release grab cancel drop touch scroll resize done",
+        "session": "guest",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/pointer.rs",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "hover menu",
+          "leave menu",
+          "press handle",
+          "release drop",
+          "press handle",
+          "cancel handle",
+          "drag drag drop 4",
+          "touch tap",
+          "scroll scroll 48",
+          "resize viewport 640x720",
+          "click next"
+        ],
+        "caseId": "web.catalog.pointer.1440x920",
+        "expectedText": "open close grab release grab cancel drop touch scroll resize done",
+        "session": "guest",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/pointer.rs",
         "viewport": [
           1440,
           920

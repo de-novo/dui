@@ -359,7 +359,7 @@ flowchart LR
 **位置**由 `file`、从 1 开始的 `line` 和 `column`（column 按 Unicode 标量值计数），以及从 0 开始的 UTF-8 字节偏移 `start` 和 `end`（不含 `end`）组成。
 
 <a id="action-replay"></a>
-**操作重放。** 可选的 `executedDocument.replay` 用用例 `id` 和 `initialState` 标识一次执行。`steps` 按序保留全部 1–16 个操作，包括重复的操作。每步记录 `kind`（`focus`、`input`、`click`、`select`、`deselect` 或 `key`）、`targetId` 和 `outcome`。只有 `input` 记录 `sampleId`。[输入计划](web-viewer.md#replay-example)提供样本值，最多 512 个 UTF-16 代码单元。轨迹省略该值、Cookie 和存储内容。用例、目标和样本 ID 各包含 1–128 个 Unicode 标量值，不含空白或控制字符。
+**操作重放。** 可选的 `executedDocument.replay` 用用例 `id` 和 `initialState` 标识一次执行。`steps` 按序保留全部 1–16 个操作，包括重复的操作。每步记录 `kind`（`focus`、`input`、`click`、`select`、`deselect`、`key` 或 `gesture`）、`targetId` 和 `outcome`。只有 `input` 记录 `sampleId`。[输入计划](web-viewer.md#replay-example)提供样本值，最多 512 个 UTF-16 代码单元。轨迹省略该值、Cookie 和存储内容。用例、目标和样本 ID 各包含 1–128 个 Unicode 标量值，不含空白或控制字符。
 
 `select` 和 `deselect` 要求提供 `optionId`，限制与 `targetId` 相同。在支持的选择控件上执行操作时，可以记录 `selection.before`。若还能定位到相应的选择控件，也记录 `selection.after`。复选框提供 `checked` 和 `indeterminate`，单选按钮提供 `checked`。选择列表提供 `multiple`、按顺序记录各项 `targetId`、`disabled` 和 `selected` 的 `options` 以及遗漏数 `omitted`。单选列表最多选中一项。选择证据不含选项标签、字段值或组名。参见[原生选择控件](state-machine.md#native-choices)。
 
@@ -367,7 +367,9 @@ flowchart LR
 
 默认情况下 `targetId` 为顶层文档内的字面 ID。设置 `scoped: true` 时，它是有界的[树地址](state-machine.md#target-scope)，如 `@1.2.1.4.s.1~1`。`@` 后各正整数表示从 1 起计的元素序号。`s` 进入开放影子根，`f` 进入可访问的子文档。`~` 后是该位置的实时实例编号。每条路径最多 48 段，整个地址遵守 128 字符的标识上限。须使用同一修订版和前缀中观察到的确切地址。`click` 的可选 `clickTarget` 标识所属文档在重定向后观察到的事件目标。
 
-已执行的步骤在 `effects` 中用四个布尔值分别记录序列化的 `markup`、当前 `focus`、表单 `control` 的实时值或选项、网络记录中的 `requests` 是否变化。任一变化记为 `changed`。四项都为假时记为 `unchanged`，隐藏状态和像素是否相同仍然未知。控件为 `disabled` 或修改时为 `readOnly` 只跳过该步。目标为 `missing`、`ambiguous` 或 `unsupported` 时停止，剩余步骤均为 `unvisited`。只有已执行的步骤才附带布尔值。没有轨迹时无法证明发生过交互。
+当 `kind: gesture` 时，[命令](state-machine.md#pointer-replay)给出 `gesture.kind`。`drag` 指定目标 ID `to` 和 1–8 次 `moves`。`scroll` 指定非零的垂直 `delta`，任一方向最多 4096 CSS 像素。`resize` 以文档元素为目标，`width` 和 `height` 范围均为 1–8192。已派发的步骤用 `motion` 记录 `trusted: false`、`viewport`、`finalViewport`、可选的一对 `scroll` 偏移量，以及最多 32 个有序 `events`。每个事件记录接收者、取消情况和指针输入时测得或插值得到的坐标点。命中失败 `missed` 时停止，未知的盒子记为 `unsupported`。
+
+已执行的步骤在 `effects` 中用四个布尔值分别记录序列化的 `markup`、当前 `focus`、表单 `control` 的实时值或选项、网络记录中的 `requests` 是否变化。任一项、窗口大小或观测到的滚动位置变化时记为 `changed`。其余情况记为 `unchanged`，隐藏状态和像素是否相同仍然未知。控件为 `disabled` 或修改时为 `readOnly` 只跳过该步。目标为 `missing`、`ambiguous` 或 `unsupported` 时停止，剩余步骤均为 `unvisited`。只有已执行的步骤才附带布尔值。没有轨迹时无法证明发生过交互。
 
 ## 3. 标识符
 

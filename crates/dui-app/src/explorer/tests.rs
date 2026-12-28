@@ -11,6 +11,7 @@ fn seed() -> Trace {
     let controls = ["left", "right", "blocked"].map(|target| Control {
         scoped: false,
         access: None,
+        gestures: Default::default(),
         form_member: false,
         selection: None,
         target_id: target.into(),
@@ -45,8 +46,10 @@ fn next(parent: &Trace, action: &Action) -> Trace {
         .push(ReplayStep {
             click_target: None,
             keyboard: None,
+            motion: None,
             scoped: false,
             stroke: None,
+            gesture: None,
             selection: None,
             option_id: None,
             kind: action.kind,
@@ -175,6 +178,7 @@ fn steps_charge_the_replayed_prefix_and_never_exceed_the_total_limit() {
     let click = Action {
         scoped: false,
         stroke: None,
+        gesture: None,
         option_id: None,
         kind: ActionKind::Click,
         target_id: "left".into(),
@@ -210,6 +214,7 @@ fn a_large_trace_stops_growth_without_losing_the_frontier() {
         .map(|i| Control {
             scoped: false,
             access: None,
+            gestures: Default::default(),
             form_member: false,
             selection: None,
             target_id: format!("{i:0128}"),
@@ -253,6 +258,7 @@ fn reusing_a_path_requires_its_own_inputs_and_an_unbroken_chain_of_parents() {
     let left = Action {
         scoped: false,
         stroke: None,
+        gesture: None,
         option_id: None,
         kind: ActionKind::Click,
         target_id: "left".into(),
@@ -260,6 +266,7 @@ fn reusing_a_path_requires_its_own_inputs_and_an_unbroken_chain_of_parents() {
     let right = Action {
         scoped: false,
         stroke: None,
+        gesture: None,
         option_id: None,
         kind: ActionKind::Click,
         target_id: "right".into(),

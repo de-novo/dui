@@ -10,18 +10,21 @@ import { settleAgain } from "../time/time-states.mjs";
 import { dom, putUnits, rules } from "../worker-rules.mts";
 import { activeElement, bindTargets, hiddenReason, realm, treeMarkup } from "./replay-targets.mts";
 import { invisible } from "./replay-access.mts";
+import { bindGestures, type Gesture } from "./replay-gesture.mts";
 import { bindKeyboard, type Stroke } from "./replay-keyboard.mts";
 import { choiceReader, optionDisabled, pageReader } from "./replay-observations.mts";
 import { settleDocument } from "./settle.mjs";
 
 type Command = { targetId: string; scoped?: boolean } & (
   | { kind: "key"; stroke: Stroke }
+  | { kind: "gesture"; gesture: Gesture }
   | { kind: "input"; value: string }
   | { kind: "focus" | "click" }
   | { kind: "select" | "deselect"; optionId: string }
 );
 type Plan = { plan?: { steps: Command[] }; observe?: boolean };
 const operations = {
+  gesture: dom.REPLAY_GESTURE,
   key: dom.REPLAY_KEY,
   focus: dom.REPLAY_FOCUS,
   input: dom.REPLAY_INPUT,
@@ -30,6 +33,7 @@ const operations = {
   deselect: dom.REPLAY_DESELECT,
 };
 const blocked = new Map([
+  [dom.REPLAY_MISSED, "missed"],
   [dom.REPLAY_NOT_FOCUSED, "notFocused"],
   [dom.REPLAY_DISABLED, "disabled"],
   [dom.REPLAY_READ_ONLY, "readOnly"],
@@ -182,7 +186,8 @@ export function bindReplay() {
     "selected",
   )?.set;
   const registry = bindTargets();
-  const page = binding.observe ? pageReader(choice, registry) : undefined;
+  const gestures = bindGestures(registry);
+  const page = binding.observe ? pageReader(choice, registry, gestures) : undefined;
   return async (progress: object) => {
     const facts: object[] = [];
     const pages = page && [page.read()];
@@ -195,7 +200,17 @@ export function bindReplay() {
       finish = undefined;
       settleAgain();
       noteStyleInputChange();
-      const { action, target, field, option } = resolve(command, choice, registry);
+      const resolved = resolve(command, choice, registry);
+      const { target, field, option } = resolved;
+      const pending =
+        resolved.action === dom.REPLAY_GESTURE &&
+        command.kind === "gesture" &&
+        target instanceof window.HTMLElement
+          ? gestures.prepare(target, command.targetId, command.gesture)
+          : undefined;
+      const action =
+        pending?.action ??
+        (resolved.action === dom.REPLAY_GESTURE ? dom.REPLAY_UNSUPPORTED : resolved.action);
       const result = blocked.get(action);
       if (result !== undefined) {
         facts.push({ index, result });
@@ -211,7 +226,10 @@ export function bindReplay() {
       const selection = choice(target);
       let keyboard;
       let clickTarget: string | undefined;
-      if (action === dom.REPLAY_KEY && command.kind === "key" && key)
+      const motion = pending?.dispatch?.();
+      if (action === dom.REPLAY_GESTURE) {
+        if (!motion) throw new Error("gesture dispatch unavailable");
+      } else if (action === dom.REPLAY_KEY && command.kind === "key" && key)
         keyboard = key(target, command.stroke);
       else if (action === dom.REPLAY_FOCUS) focus.call(target);
       else if (action === dom.REPLAY_CLICK) {
@@ -259,6 +277,7 @@ export function bindReplay() {
           selection &&
           (command.scoped ? registry.resolve(command.targetId) : targets(command.targetId));
         return {
+          motion: motion?.(),
           selection: selection && {
             before: selection,
             after: current?.length === 1 ? choice(current[0]) : undefined,

@@ -3,6 +3,7 @@ mod archived;
 mod choices;
 mod keyboard;
 mod live;
+mod pointer;
 mod targets;
 
 use crate::expanded::{expanded_text_by_id, report_json};
