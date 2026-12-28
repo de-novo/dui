@@ -144,6 +144,17 @@ fn inline_box_width_needs_no_matching_author_rule() {
 }
 
 #[test]
+fn source_ranges_come_from_the_style_owner_before_dom_normalization() {
+    for head in [
+        "<title>/* empty */</title><style>/* empty */</style>",
+        "<title>/* empty */</title><style>/* empty */</style><style>/* empty */</style>",
+        "<title>폭🌤</title><STYLE data-label='폭🌤'>\r\n/* empty */\r\n</STYLE>",
+    ] {
+        check_page(head, None, "160", true);
+    }
+}
+
+#[test]
 fn missing_sheet_could_hide_the_box() {
     for css in [None, Some("@import 'missing.css';"), Some("/* unfinished")] {
         check_page(LINK, css, "NaN", false);

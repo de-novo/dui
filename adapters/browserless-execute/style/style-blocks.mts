@@ -8,6 +8,38 @@ import DocumentImpl from "jsdom/lib/jsdom/living/nodes/Document-impl.js";
 // @ts-expect-error jsdom has no types of its internal modules.
 import StyleElementImpl from "jsdom/lib/jsdom/living/nodes/HTMLStyleElement-impl.js";
 
+/** Ask the DOM parser for source locations only when a style element is possible. */
+export function trackStyleLocations(html: string) {
+  return /<style/i.test(html);
+}
+
+type OwnerDocument = {
+  nodeLocation(node: Element): {
+    startTag?: { endOffset: number };
+    endTag?: { startOffset: number };
+  } | null;
+};
+
+/** The host reports UTF-16 positions. Preserve the original UTF-8 bytes, including
+ * CRLF, even when the DOM has normalized the text or the same text occurs elsewhere. */
+export function styleSourceRanges(dom: OwnerDocument, html: string) {
+  let offset = 0;
+  let bytes = 0;
+  return (node: Element) => {
+    const location = dom.nodeLocation(node);
+    const start = location?.startTag?.endOffset;
+    const end = location?.endTag?.startOffset;
+    if (start === undefined || end === undefined || end <= start) return {};
+    const sourceStartByte =
+      start < offset
+        ? Buffer.byteLength(html.slice(0, start))
+        : bytes + Buffer.byteLength(html.slice(offset, start));
+    offset = end;
+    bytes = sourceStartByte + Buffer.byteLength(html.slice(start, end));
+    return { sourceStartByte, sourceEndByte: bytes };
+  };
+}
+
 interface StyleElement {
   _isOnStackOfOpenElements: boolean;
   _ownerDocument: { _defaultView: object | null; _clearStyleCache(): void };

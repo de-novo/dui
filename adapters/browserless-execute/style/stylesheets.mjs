@@ -4,7 +4,8 @@ import { xpath } from '../host/paths.mts';
 import { html, readArtifact } from '../host/artifacts.mjs';
 import { isElement } from '../host/node-type.mts';
 import { baseUrl } from '../host/options.mjs';
-import { window } from '../host/sandbox.mjs';
+import { dom, window } from '../host/sandbox.mjs';
+import { styleSourceRanges } from './style-blocks.mts';
 import {
   remoteResourceEntry, resolveLocal, resourceEntry, stylesheetResponseDecision,
 } from '../network/served-resources.mjs';
@@ -24,34 +25,21 @@ export function stylesheetOwner(node) {
 }
 
 // Initial inline-sheet evidence is captured before application code runs. CSSOM
-// serialization is compared with the settled serialization so runtime mutations are
-// evidence rather than guesses. The raw source range is best-effort provenance used
-// only to replace the corresponding map-time rules when the sheet changed.
+// serialization is compared with the settled serialization. The parser ties
+// each initial owner to its original byte range independently of its text.
 const initialStyleEvidence = new WeakMap();
 export function captureInitialStyles() {
-  let initialStyleSearchIndex = 0;
+  const sourceRange = styleSourceRanges(dom, html);
   for (const node of window.document.querySelectorAll('style')) {
     if (!stylesheetOwner(node)) continue;
     const textContent = node.textContent ?? '';
-    let sourceStartByte;
-    let sourceEndByte;
-    if (textContent) {
-      const start = html.indexOf(textContent, initialStyleSearchIndex);
-      if (start >= 0) {
-        const end = start + textContent.length;
-        initialStyleSearchIndex = end;
-        sourceStartByte = Buffer.byteLength(html.slice(0, start), 'utf8');
-        sourceEndByte = Buffer.byteLength(html.slice(0, end), 'utf8');
-      }
-    }
     const initialSheet = node.sheet ?? null;
     const evidence = styleElementEvidence(node, initialSheet);
     initialStyleEvidence.set(node, {
       cssText: evidence.status === 'readable' ? evidence.cssText : undefined,
       textContent,
       baseURI: node.baseURI,
-      sourceStartByte,
-      sourceEndByte,
+      ...sourceRange(node),
     });
   }
 }
