@@ -134,6 +134,71 @@ section.dataset.result = [reads, range.toString(), context.canvas === canvas,
 }
 
 #[test]
+fn comparing_candidate_links_never_counts_as_an_application_address_read() {
+    for (links, expected_mode, hash_links) in [
+        (r##"<a href="/more">More</a>"##, "path", false),
+        (r##"<a href="#/item">Item</a>"##, "hash", true),
+        (
+            r##"<a href="#/item">Item</a><a href="/more">More</a>"##,
+            "path",
+            false,
+        ),
+    ] {
+        let result = execute(links, r#"window.addEventListener("popstate", () => {});"#);
+        let route = &result["routing"];
+        assert_eq!(route["popstateListeners"], 1);
+        assert_eq!(route["observedMode"], expected_mode, "{route}");
+        assert_eq!(route["hashLinks"] == true, hash_links);
+        assert_eq!(
+            route["addressReads"],
+            json!({"hash":false, "pathname":false}),
+            "{route}"
+        );
+    }
+    let result = execute(
+        "<main>Page</main>",
+        "document.body.append(location.pathname)",
+    );
+    assert_eq!(result["routing"]["addressReads"]["pathname"], true);
+}
+
+#[test]
+fn independent_insertions_and_moves_survive_a_shadow_mutation_and_a_later_timer() {
+    let result = execute(
+        "<main><b>Original</b></main>",
+        r#"
+const main = document.querySelector("main");
+const shipped = main.firstElementChild;
+const group = document.createElement("section");
+const item = document.createElement("em");
+main.append(group);
+group.append(shipped, item);
+main.append(item, shipped);
+const shadow = group.attachShadow({mode:"open"});
+shadow.innerHTML = "<b>Separate</b>";
+setTimeout(() => {item.remove(); group.append(item);}, 10);
+"#,
+    );
+    let totals = &result["documentScripts"];
+    assert_eq!(totals["addedElementCount"], 4, "{totals}");
+    assert_eq!(totals["reinsertedElementCount"], 2);
+    assert_eq!(totals["shadowHostCount"], 1);
+    assert_eq!(totals["connectedGeneratedCount"], 2);
+    assert_eq!(totals["detachedGeneratedCount"], 0);
+    assert_eq!(totals["detachedShippedElementCount"], 0);
+    let children = &result["tree"]["children"][1]["children"][0]["children"];
+    assert_eq!(
+        children[0]["children"][0]["xpath"],
+        "/html[1]/body[1]/main[1]/section[1]/em[1]"
+    );
+    assert_eq!(children[1]["shippedXpath"], "/html[1]/body[1]/main[1]/b[1]");
+    assert_eq!(
+        children[0]["shadowBoundary"]["children"][0]["shadowPath"],
+        "/b[1]"
+    );
+}
+
+#[test]
 fn serialized_canvas_connection_requires_a_real_dom_node() {
     let result = execute(
         "<canvas></canvas>",

@@ -1,5 +1,5 @@
 // The one live layout that a resize delivery checkpoint may share between its registrations.
-import { xpath } from '../dom/xpath.mjs';
+import { xpath } from '../host/paths.mts';
 import { sha256Hex } from '../host/digest.mjs';
 import { window } from '../host/sandbox.mjs';
 import { scrollStyleRevision } from '../style/cssom-writes.mjs';

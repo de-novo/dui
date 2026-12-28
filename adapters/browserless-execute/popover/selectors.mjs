@@ -1,5 +1,5 @@
 // `:popover-open` in selectors. jsdom's own matcher does all that contains no such condition.
-import { nodeTypeOf } from '../host/node-type.mts';
+import { isElement } from '../host/node-type.mts';
 import cssSelectorMatcher from 'jsdom/lib/jsdom/living/css/match/selector.js';
 import { asWrapper, popoverOpen } from './state.mjs';
 import { elementChildren } from './tree.mjs';
@@ -134,7 +134,7 @@ function matchSelectorAt(element, units, index, context, options) {
   }
   for (let parent = element.parentNode; parent; parent = parent.parentNode) {
     let candidate = parent;
-    if (nodeTypeOf(asWrapper(parent)) !== 1) candidate = parent === context.root ? hostOfRoot(parent) : null;
+    if (!isElement(asWrapper(parent))) candidate = parent === context.root ? hostOfRoot(parent) : null;
     if (!candidate) break;
     if (matchSelectorAt(candidate, units, index - 1, context, options)) return true;
     if (relation === '>' || candidate === host) break;
@@ -227,7 +227,7 @@ function insideScopingLimit(node, limits) {
   return (limits ?? []).some((limit) => limit === node || limit.contains?.(node));
 }
 function collectCandidates(root, context, options, output = []) {
-  if (nodeTypeOf(asWrapper(root)) === 1 && options.inclusive && !insideScopingLimit(root, options.limits)) output.push(root);
+  if (isElement(asWrapper(root)) && options.inclusive && !insideScopingLimit(root, options.limits)) output.push(root);
   const visitChildren = (node) => {
     for (const child of elementChildren(node)) {
       if (!insideScopingLimit(child, options.limits)) {
@@ -268,7 +268,7 @@ function matchPseudoElementWithPopover(element, selectors, context, options) {
   if (!selectors.some((selector) => containsPopoverPseudo(selector))) {
     return originalMatchPseudoElementAgainstSelectors(element, selectors, context, options);
   }
-  const realElement = nodeTypeOf(asWrapper(element)) === 1 ? element : element.element;
+  const realElement = isElement(asWrapper(element)) ? element : element.element;
   const normalizedContext = normalizeContext(realElement, context);
   const normalizedOptions = normalizeOptions(normalizedContext, options);
   const matches = (selector) => {
@@ -299,7 +299,7 @@ function matchSlottedElementWithPopover(element, selectors, context, options) {
   if (!selectors.some((selector) => containsPopoverPseudo(selector))) {
     return originalMatchSlottedElementAgainstSelectors(element, selectors, context, options);
   }
-  const origin = nodeTypeOf(asWrapper(element)) === 1 ? element : element.element;
+  const origin = isElement(asWrapper(element)) ? element : element.element;
   const baseContext = normalizeContext(origin, context);
   const normalizedOptions = normalizeOptions(baseContext, options);
   let slot = origin._assignedSlot ?? origin.assignedSlot;
@@ -330,7 +330,7 @@ function matchPartElementWithPopover(element, selectors, context, options) {
   if (!selectors.some((selector) => containsPopoverPseudo(selector))) {
     return originalMatchPartElementAgainstSelectors(element, selectors, context, options);
   }
-  const origin = nodeTypeOf(asWrapper(element)) === 1 ? element : element.element;
+  const origin = isElement(asWrapper(element)) ? element : element.element;
   const baseContext = normalizeContext(origin, context);
   const normalizedOptions = normalizeOptions(baseContext, options);
   const elementContext = { ...baseContext, root: origin.getRootNode(), elementBacked: true };

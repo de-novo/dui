@@ -6,6 +6,7 @@
 mod canvas;
 mod clock;
 pub mod dedicated;
+pub mod document;
 pub mod intersection;
 mod media;
 pub mod messages;
@@ -13,6 +14,8 @@ mod opacity;
 pub mod params;
 mod protocol;
 pub mod reflection;
+pub mod script;
+pub mod utf16;
 
 use std::cell::RefCell;
 
@@ -207,6 +210,26 @@ pub extern "C" fn dui_opacity(length: usize, time: f64, previous: f64) -> f64 {
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_params(state: u32, fact: u32, length: u32) -> u32 {
     params::step(state, fact, length)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_dom_mutation(length: usize, shadow: bool) -> bool {
+    TEXT.with_borrow(|bytes| {
+        bytes
+            .get(..length)
+            .is_some_and(|name| document::mutations::observe(name, shadow))
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_dom_counts(detached: u32) {
+    let counts = document::mutations::values(detached);
+    VALUES.with_borrow_mut(|values| values[..counts.len()].copy_from_slice(&counts));
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_dom_content(kind: u32, length: usize, has_text: bool) -> u32 {
+    TEXT.with_borrow(|bytes| document::content(kind, bytes.get(..length), has_text))
 }
 
 #[unsafe(no_mangle)]

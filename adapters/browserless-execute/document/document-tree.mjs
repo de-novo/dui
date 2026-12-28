@@ -1,7 +1,7 @@
 // The serialized document tree with the evidence of each node.
 import { popoverSupport } from '../dom/popover-host.mjs';
-import { xpath } from '../dom/xpath.mjs';
-import { nodeTypeOf } from '../host/node-type.mts';
+import { childPaths, xpath } from '../host/paths.mts';
+import { dom, includeIndex, localName, nodeKind, nodeValue } from '../host/node-type.mts';
 import { documentScriptsMode } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
 import { dimensionWrites, writesByStyle } from '../layout/dimension-writes.mjs';
@@ -23,11 +23,11 @@ export function countDocumentElements() {
 }
 
 export function serializeNode(node, insertedByTimer = false, exactTimeState = false, nodePath = xpath(node)) {
-  const type = nodeTypeOf(node);
-  if (type === 3) {
-    return { kind: 'text', value: node.nodeValue ?? '' };
+  const type = nodeKind(node);
+  if (type === dom.TEXT) {
+    return { kind: 'text', value: nodeValue(node) ?? '' };
   }
-  if (type !== 1) return null;
+  if (type !== dom.ELEMENT) return null;
   const { inserted, timeDependent } = serializationTimeState(node, insertedByTimer, exactTimeState);
   const attrs = {};
   for (const attr of node.attributes) attrs[attr.name] = attr.value;
@@ -38,14 +38,11 @@ export function serializeNode(node, insertedByTimer = false, exactTimeState = fa
     const writes = writesByStyle.get(node.style);
     if (writes) for (const row of writes) row.snapshotXpath = nodePath;
   }
-  // Index each sibling list once. Rewalking all previous siblings for
-  // every child makes wide tables quadratic. Only elements consume ordinals.
-  const ordinals = new Map();
   const boundary = shadowBoundary(node, inserted, exactTimeState);
   let emitted = 0;
   return {
     kind: 'element',
-    tag: node.localName,
+    tag: localName(node),
     attributes: attrs,
     control: formControlState(node),
     popover: popoverSupport.serializableState(node),
@@ -57,20 +54,12 @@ export function serializeNode(node, insertedByTimer = false, exactTimeState = fa
     provenance: documentElementProvenance(node),
     timeDependent: timeDependent || undefined,
     scriptEffects: scriptEffectNames(node),
-    children: [...node.childNodes].map((child, childIndex) => {
-      let serialized;
-      if (nodeTypeOf(child) !== 1) {
-        serialized = serializeNode(child, inserted, exactTimeState, '');
-      } else {
-        const tag = child.localName;
-        const index = (ordinals.get(tag) ?? 0) + 1;
-        ordinals.set(tag, index);
-        serialized = serializeNode(child, inserted, exactTimeState, `${nodePath}/${tag}[${index}]`);
-      }
+    children: childPaths(node, nodePath).map(({ child, path }, childIndex) => {
+      const serialized = serializeNode(child, inserted, exactTimeState, path);
       // Ordinary live layout already carries the child order in the array.
       // Preserve gaps, all shadow projection indices and all published evidence.
       if (serialized) {
-        if (!capturingReadTime || boundary || childIndex !== emitted) serialized.childIndex = childIndex;
+        if (includeIndex(capturingReadTime, boundary, childIndex, emitted)) serialized.childIndex = childIndex;
         emitted++;
       }
       return serialized;

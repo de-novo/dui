@@ -2,7 +2,7 @@
 import path from 'node:path';
 import vm from 'node:vm';
 import { recordThrown } from '../host/errors.mjs';
-import { nodeTypeOf } from '../host/node-type.mts';
+import { isElement } from '../host/node-type.mts';
 import { htmlPath } from '../host/options.mjs';
 import { context, window } from '../host/sandbox.mjs';
 
@@ -22,7 +22,7 @@ function eventHandlerRecord(element) {
   return record;
 }
 function compileEventHandlerAttribute(element, attributeName) {
-  if (nodeTypeOf(element) !== 1) return;
+  if (!isElement(element)) return;
   const name = String(attributeName).toLowerCase();
   if (!name.startsWith('on') || name.length <= 2) return;
   const source = element.getAttribute(name);
@@ -52,7 +52,7 @@ function compileEventHandlerAttributes(element) {
   for (const attribute of element.attributes) compileEventHandlerAttribute(element, attribute.name);
 }
 function compileEventHandlerTree(rootNode) {
-  if (nodeTypeOf(rootNode) !== 1) return;
+  if (!isElement(rootNode)) return;
   compileEventHandlerAttributes(rootNode);
   if (rootNode.querySelectorAll) {
     for (const element of rootNode.querySelectorAll('*')) compileEventHandlerAttributes(element);
@@ -81,7 +81,7 @@ export function installEventHandlerAttributes() {
   if (window.EventTarget?.prototype?.dispatchEvent) {
     const originalDispatchEvent = window.EventTarget.prototype.dispatchEvent;
     window.EventTarget.prototype.dispatchEvent = function dispatchEvent(event) {
-      if (nodeTypeOf(this) === 1 && event?.type) compileEventHandlerAttribute(this, `on${event.type}`);
+      if (isElement(this) && event?.type) compileEventHandlerAttribute(this, `on${event.type}`);
       return originalDispatchEvent.call(this, event);
     };
   }

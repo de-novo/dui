@@ -1,4 +1,5 @@
 import type vm from "node:vm";
+export declare const moduleCache: ReadonlyMap<string, vm.Module>;
 import type { ModuleType } from "./module-types.mts";
 export declare function asFileUrl(file: string): string;
 export declare function asWebUrl(file: string): string;

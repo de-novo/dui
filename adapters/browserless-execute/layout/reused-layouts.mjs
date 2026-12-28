@@ -1,5 +1,5 @@
 // When one live layout may answer more than one read.
-import { nodeTypeOf } from '../host/node-type.mts';
+import { isElement, isText } from '../host/node-type.mts';
 import { spaceSeparatedTokens } from '../dom/token-lists.mjs';
 import { window } from '../host/sandbox.mjs';
 import { controlStateRevision, scrollStyleRevision } from '../style/cssom-writes.mjs';
@@ -49,7 +49,7 @@ function isSafeNonPresentationalAttribute(name) {
 function indexDocumentElements(root, containedPaths) {
   const elements = new WeakMap();
   const containedRoots = new Set();
-  if (!root || nodeTypeOf(root) !== 1) return { elements, containedRoots };
+  if (!root || !isElement(root)) return { elements, containedRoots };
   const visit = (el, path) => {
     elements.set(el, path);
     if (containedPaths.has(path)) containedRoots.add(el);
@@ -66,7 +66,7 @@ function indexDocumentElements(root, containedPaths) {
 }
 function containedAncestor(node, containedRoots) {
   if (!containedRoots.size) return null;
-  let cur = nodeTypeOf(node) === 1 ? node : node?.parentElement;
+  let cur = isElement(node) ? node : node?.parentElement;
   while (cur) {
     if (containedRoots.has(cur)) return cur;
     cur = cur.parentElement;
@@ -114,7 +114,7 @@ function processEquivalentRecords(state, records) {
       const added = [...record.addedNodes];
       const removed = [...record.removedNodes];
       if (!added.length || !removed.length) return false;
-      if (!added.every(n => nodeTypeOf(n) === 3) || !removed.every(n => nodeTypeOf(n) === 3)) return false;
+      if (!added.every(n => isText(n)) || !removed.every(n => isText(n))) return false;
       const oldText = removed.map(n => n.data ?? '').join('');
       const newText = added.map(n => n.data ?? '').join('');
       if (!isNonEmptyText(oldText) || !isNonEmptyText(newText)) return false;

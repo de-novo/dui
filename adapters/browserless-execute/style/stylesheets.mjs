@@ -1,8 +1,8 @@
 // The style sheets of the document as evidence: text, media, source and refusals.
 import { remoteStylesheetDecision } from '../remote-rules.mjs';
-import { xpath } from '../dom/xpath.mjs';
+import { xpath } from '../host/paths.mts';
 import { html, readArtifact } from '../host/artifacts.mjs';
-import { nodeTypeOf } from '../host/node-type.mts';
+import { isElement } from '../host/node-type.mts';
 import { baseUrl } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
 import {
@@ -16,7 +16,7 @@ const initialStylesheetOwners = new WeakMap(
 );
 
 export function stylesheetOwner(node) {
-  if (nodeTypeOf(node) !== 1) return false;
+  if (!isElement(node)) return false;
   if (node.closest?.('noscript')) return false;
   if (node.localName === 'style') return true;
   if (node.localName !== 'link') return false;

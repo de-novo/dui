@@ -1,62 +1,36 @@
 // The worker owns the JS objects. Only primitive observations cross into
 // this private Rust instance, which has no imports or access to the page.
 import source from "./rules/compiled.json" with { type: "json" };
-
-interface Rules {
-  memory: WebAssembly.Memory;
-  dui_numbers(): number;
-  dui_capacity(): number;
-  dui_bytes(): number;
-  dui_text_capacity(): number;
-  dui_parse(length: number): number;
-  dui_params(state: number, fact: number, length: number): number;
-  dui_intersection_step(action: number, fact: number, value: number): number;
-  dui_intersection_text(length: number): number;
-  dui_intersection_numbers(count: number): number;
-  dui_intersection_init(split: number, delay: number, trackVisibility: boolean): number;
-  dui_intersection_clip(): number;
-  dui_intersection_measure(hidden: boolean, kind: number): number;
-  dui_media_empty(
-    src: boolean,
-    sourceChild: boolean,
-    provider: boolean,
-    currentSrc: boolean,
-    networkState: number,
-    readyState: number,
-    duration: number,
-    paused: boolean,
-  ): number;
-  dui_media_range(length: number, index: number, end: boolean): number;
-  dui_reflect(operation: number, kind: number, number: number, length: number): number;
-  dui_mounted_flags(hidden: number, inert: boolean, ariaLength: number): number;
-  dui_worker(phase: number, event: number, created: number): number;
-  dui_worker_rejection(signal: number, alive: boolean, queued: boolean, notified: boolean): number;
-  dui_worker_diagnostic_units(kept: number): number;
-  dui_worker_location(length: number): boolean;
-  dui_worker_listener(
-    capturing: boolean,
-    capture: boolean,
-    registered: boolean,
-    once: boolean,
-    passive: boolean,
-  ): number;
-  dui_message(state: number, kind: number): number;
-  dui_worker_classify(field: number, length: number): number;
-  dui_canvas(length: number, count: number, tags: number): number;
-  dui_complete(beyond: boolean, unfinished: number): number;
-  dui_last(count: number, limit: number, beyond: boolean, unfinished: number): number;
-  dui_rest(count: number, settled: number, horizon: number): number;
-  dui_opacity(length: number, time: number, previous: number): number;
-}
+import type { Rules } from "./rules/exports.d.mts";
 
 const binary = new WebAssembly.Module(Buffer.from(source.wasm, "base64"));
 export const rules = new WebAssembly.Instance(binary).exports as unknown as Rules;
 export const params = source.params;
+export const dom = source.document;
 export const intersection = source.intersection;
 export const reflection = source.reflection;
 export const workers = source.workers;
 export const messages = source.messages;
 export const workerStatus = source.workerStatus;
+
+export function putUnits(text: string) {
+  const address = rules.dui_utf16(text.length);
+  if (!address) throw new RangeError("Worker input buffer unavailable");
+  const input = new Uint16Array(rules.memory.buffer, address, text.length);
+  for (let i = 0; i < text.length; ++i) input[i] = text.charCodeAt(i);
+}
+
+export function scriptType(type: string, classic: boolean, noModule: boolean) {
+  putUnits(type);
+  return source.scriptTypes[rules.dui_script_mime(classic, noModule)];
+}
+
+export function mutationCounts(detached: number) {
+  const fields = source.mutationFields;
+  rules.dui_dom_counts(detached);
+  const data = new Float64Array(rules.memory.buffer, rules.dui_numbers(), fields.length);
+  return Object.fromEntries(fields.map((field, index) => [field, data[index]]));
+}
 
 export function workerLocation(urls: string[], stack: string) {
   if (!rules.dui_worker_location(putText(urls.join("\n") + "\n\n" + stack))) return;

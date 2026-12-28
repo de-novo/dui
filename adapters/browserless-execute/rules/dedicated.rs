@@ -140,7 +140,7 @@ pub fn classify(field: u32, text: Option<&[u8]>) -> u32 {
         // formats need an explicit unavailable outcome until we load them.
         (IMPORT_TYPE, b"json" | b"text") => BLOCK,
         (SPECIFIER, spec) if url_like(spec) => ACCEPT,
-        (SCRIPT_MIME, value) if javascript(value) => ACCEPT,
+        (SCRIPT_MIME, value) if super::script::javascript(value) => ACCEPT,
         _ => REJECT,
     }
 }
@@ -157,34 +157,6 @@ fn url_like(request: &[u8]) -> bool {
         && request[1..colon]
             .iter()
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'-' | b'.'))
-}
-
-// https://mimesniff.spec.whatwg.org/#javascript-mime-type
-fn javascript(input: &[u8]) -> bool {
-    const TYPES: &[&[u8]] = &[
-        b"application/ecmascript",
-        b"application/javascript",
-        b"application/x-ecmascript",
-        b"application/x-javascript",
-        b"text/ecmascript",
-        b"text/javascript",
-        b"text/javascript1.0",
-        b"text/javascript1.1",
-        b"text/javascript1.2",
-        b"text/javascript1.3",
-        b"text/javascript1.4",
-        b"text/javascript1.5",
-        b"text/jscript",
-        b"text/livescript",
-        b"text/x-ecmascript",
-        b"text/x-javascript",
-    ];
-    let Some(essence) = input.split(|&b| b == b';').next() else {
-        return false;
-    };
-    TYPES
-        .iter()
-        .any(|expected| expected.eq_ignore_ascii_case(essence.trim_ascii()))
 }
 
 // The VM, script bytes, timer queue and callback budget belong to the same
