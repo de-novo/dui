@@ -2,6 +2,8 @@
 
 # Flutter 输入与公共模型
 
+[追踪界面差异及依据](flutter-paint-evidence.md) · [界面场景](flutter-paint-cases.md)
+
 将登记目标计为已复现前，先核对[样例证据](flutter-fixtures.md)及[样式样本与移除对照](flutter-fixture-style.md)。
 
 [63b769c91](https://github.com/de-novo/dui/tree/63b769c91f46447a412049166a4da6426f56e856) 的[源码模型](source-model.md)含 553 个样式属性。Flutter 可直接到达 200 个。其中仅 27 个至少有一个模型单元具备正向 Flutter 宿主对比。对比缺少与来源输入的关联，这 27 个仍需所选应用和状态的证据。
