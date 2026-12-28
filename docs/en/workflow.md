@@ -145,7 +145,7 @@ One milestone = one version. Names are `vX.Y.Z` only. The description gives the 
 |---|---|
 | Open milestones | At most 2: current and next |
 | Due dates | Only when the maintainer sets one. If a due date passes, move the remaining issues to the next milestone and close it |
-| Versioning | The initial M0–M5 milestones use `v0.0.1` through `v0.0.6`. After this series, significant changes in scope, usage or compatibility increment the minor version during `0.x`. Other changes increment the patch version. |
+| Versioning | Open only the current and next milestones. Keep later work as P2 in the next backlog until its version opens. Use the [platform sequence](roadmap.md#visual-priority) for assignments. Preserve closed milestones under an archive prefix when reusing a number. |
 | Channels | nightly `vX.Y.Z-nightly.YYYYMMDD.N` → release candidate `vX.Y.Z-rc.N` → release `vX.Y.Z` |
 | Tags | All product channels are paused under the [platform gate](roadmap.md#release-gate). Existing approval requirements still apply. |
 | Release notes | Built from the PRs merged in that milestone. Past CHANGELOG entries and Releases are never edited |

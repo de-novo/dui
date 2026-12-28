@@ -101,6 +101,19 @@ fn check_notes(
     latest: Option<&str>,
     stable: &Regex,
 ) -> Result {
+    let pending = format!("## [Unreleased] — v{version}");
+    if headings == [pending.as_str()] {
+        if latest.is_some_and(|tag| tag != "main") {
+            return Err(format!("{file}: expected no published stable tag").into());
+        }
+        if !contents
+            .lines()
+            .any(|line| line == "[Unreleased]: https://github.com/de-novo/dui/commits/main")
+        {
+            return Err(format!("{file}: missing initial Unreleased history").into());
+        }
+        return Ok(());
+    }
     let dated = Regex::new(r"^## \[(v[^\]]+)\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$")?;
     let release = headings
         .get(1)
@@ -109,7 +122,7 @@ fn check_notes(
         .map(|m| m.as_str())
         .filter(|s| stable.is_match(&s[1..]))
         .ok_or_else(|| format!("{file}: missing latest dated release"))?;
-    let pending = headings[0] == format!("## [Unreleased] — v{version}");
+    let pending = headings[0] == pending;
     if !pending && (headings[0] != "## [Unreleased]" || release[1..] != *version) {
         return Err(format!(
             "{file}: workspace version must match the pending or released version"
@@ -130,6 +143,27 @@ fn check_notes(
         return Err(format!("{file}: latest install ref {tag} disagrees with {release}").into());
     }
     Ok(())
+}
+
+#[test]
+fn first_pending_version_requires_an_unreleased_history_and_no_stable_tag() {
+    let stable = Regex::new(".*").expect("valid");
+    let notes = "[Unreleased]: https://github.com/de-novo/dui/commits/main";
+    let check = |version: &str, body: &str, latest: Option<&str>| {
+        check_notes(
+            "CHANGELOG.md",
+            version,
+            body,
+            &["## [Unreleased] — v0.0.1"],
+            latest,
+            &stable,
+        )
+    };
+    assert!(check("0.0.1", notes, Some("main")).is_ok());
+    assert!(check("0.0.1", notes, None).is_ok());
+    assert!(check("0.0.1", "", Some("main")).is_err());
+    assert!(check("0.0.2", notes, Some("main")).is_err());
+    assert!(check("0.0.1", notes, Some("v0.2.1")).is_err());
 }
 
 #[test]

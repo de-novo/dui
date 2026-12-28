@@ -7,7 +7,7 @@ Start with [the runtime contract and acceptance plan](docs/en/roadmap.md). It di
 
 dui maps screens and states from the developer’s build or running local server. A source pass identifies routes, possible states and locations and can show a labelled preview. Successful bounded execution supplies the concrete web tree. Convert observed facts to the versioned model. Use shared layout and GPUI to draw it. Keep missing evidence explicit.
 
-Prioritize [visual reproduction across all platforms](docs/en/roadmap.md#visual-priority). Implement v0.3.0 in order, one platform at a time. Start with Web, then Flutter, React Native, iOS and Android. Verify real screens and visible changes on each before advancing. In v0.4.0 improve those five and extend to desktop apps. Implement only the nonvisual prerequisites a concrete case needs for execution, accessibility, display or the next action. Defer broader nonvisual API support to independently testable Rust modules in the long term.
+Prioritize [visual reproduction across all platforms](docs/en/roadmap.md#visual-priority). Implement one platform at a time in order. Web v0.0.1 → Flutter v0.0.2 → React Native v0.0.3 → iOS v0.0.4 → Android v0.0.5. Verify real screens and visible changes on each before advancing. Stabilize all five in v0.1.0 and extend to desktop apps in v0.2.0. Implement only the nonvisual prerequisites a concrete case needs for execution, accessibility, display or the next action. Defer broader nonvisual API support to independently testable Rust modules in the long term.
 
 Follow the [Web implementation order](docs/en/roadmap.md#web-implementation-order). First reproduce a real build’s screen, available actions and latest saved revision. Resolve execution blockers, then style and layout, then states and interactions. Bring any prerequisite forward if it changes execution, the screen, accessibility or the next action. Track the first replay in [#2043](https://github.com/de-novo/dui/issues/2043). Keep candidate states, observed transitions and unvisited branches distinct.
 
@@ -116,7 +116,7 @@ Full rules: [docs/en/workflow.md](docs/en/workflow.md).
 1. **Flow**: Discussion (`Ideas` or `RFC`) → conclusion written into the English doc → Issue → milestone + board → branch → PR (`Closes #N`, evidence) → merge. Small changes: Issue → PR.
 2. **Issues**: one task + done criteria (checklist) + doc links. Labels: exactly 1 type (`bug` `feature` `refactor` `chore` `docs`), 1 priority (`P0` `P1` `P2`), 1 area. Apply one [platform label](docs/en/workflow.md#42-labels) to every issue and PR. Helpers: `needs-decision`, `blocked` only. Every open issue has a milestone and is on the board.
 3. **State lives on the board**, never in labels or issue bodies. Decisions live in docs, never only in Discussions or chat.
-4. **Milestones** are `vX.Y.Z` (M0 = `v0.0.1`, M1 = `v0.0.2`, …), at most 2 open.
+4. **Milestones** are `vX.Y.Z`, at most 2 open.
 5. **Three-language docs**: change English first; in the same PR update zh-CN and ko or add the "outdated" banner. Keep numbers, links, code, tables, and diagrams identical; keep headings and tables aligned.
 6. **PR body**: summary, `Closes #N` + doc links, checks run and results, evidence, docs changed (or why not), approval quote for irreversible steps.
 

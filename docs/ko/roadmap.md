@@ -8,7 +8,7 @@
 
 ## 모든 플랫폼에서 화면 재현을 최우선으로 한다
 
-**2026-12-28 · [#2238](https://github.com/de-novo/dui/issues/2238) · [#2240](https://github.com/de-novo/dui/issues/2240)**. 아래 순서에 따라 플랫폼을 하나씩 구현한다. CLI로 실제 화면과 눈에 보이는 변화를 재현하고 두 뷰어를 독립적으로 대조한 뒤 회귀 사례를 기록하고 다음 플랫폼으로 넘어간다. 실패한 사례는 미해결로 남긴다. Web API 전체 지원 판정과 내장 V8 전환은 이 순서와 별개다.
+**2026-12-28 · [#2238](https://github.com/de-novo/dui/issues/2238) · [#2240](https://github.com/de-novo/dui/issues/2240) · [#2250](https://github.com/de-novo/dui/issues/2250)**. 아래 순서에 따라 플랫폼을 하나씩 구현한다. CLI로 실제 화면과 눈에 보이는 변화를 재현하고 두 뷰어를 독립적으로 대조한 뒤 회귀 사례를 기록하고 다음 플랫폼으로 넘어간다. 실패한 사례는 미해결로 남긴다. Web API 전체 지원 판정과 내장 V8 전환은 이 순서와 별개다.
 
 1. **화면을 재현한다.** 프로젝트 리비전, 입력, 뷰포트를 기록한다. 두 뷰어의 배치, 글자, 이미지, 색상, 잘림을 해당 플랫폼에서 독립적으로 얻은 결과와 비교한다.
 2. **변화를 재현한다.** 같은 사용자 동작을 반복하고 이후 화면, 포커스, 가능한 다음 동작을 비교한다. 실시간 갱신이 가능하면 마지막 저장 내용의 반영, 상태 유지, 오류 수정 후 복구를 확인한다. 차이와 부족한 근거를 사례별로 기록한다.
@@ -76,13 +76,23 @@
 
 <a id="v030"></a>
 
-## v0.3.0 · 다섯 플랫폼의 화면 재현
+## 플랫폼별 마일스톤
 
 Web → Flutter → React Native → iOS → Android 순으로 진행한다. SwiftUI와 UIKit, Android Views와 Compose는 각각 구분해 검증한다. 플랫폼마다 초기 화면, 사용자 동작 후 화면, 테마 또는 글자 크기 변경 결과를 비교한다. 공통 동작이 바뀌면 앞선 플랫폼의 사례도 다시 검사한다.
 
-Web [#1745](https://github.com/de-novo/dui/issues/1745) → Flutter [#2038](https://github.com/de-novo/dui/issues/2038) → React Native [#2241](https://github.com/de-novo/dui/issues/2241) → iOS [#2242](https://github.com/de-novo/dui/issues/2242) → Android [#2243](https://github.com/de-novo/dui/issues/2243)
+| 버전 | 목표 |
+|---|---|
+| v0.0.1 | Web [#1745](https://github.com/de-novo/dui/issues/1745) |
+| v0.0.2 | Flutter [#2038](https://github.com/de-novo/dui/issues/2038) |
+| v0.0.3 | React Native [#2241](https://github.com/de-novo/dui/issues/2241) |
+| v0.0.4 | iOS [#2242](https://github.com/de-novo/dui/issues/2242) |
+| v0.0.5 | Android [#2243](https://github.com/de-novo/dui/issues/2243) |
+| v0.1.0 | 다섯 플랫폼 통합 안정화 |
+| v0.2.0 | 데스크톱 앱 지원 확대 |
 
 공식 호스트 제약 확인 [#1495](https://github.com/de-novo/dui/issues/1495)
+
+### v0.0.1 · Web
 
 실제 빌드나 로컬 서버의 화면을 재현하고 마지막 저장 내용의 반영과 오류 복구를 검증한다. [구현 순서](#web-implementation-order)를 따른다.
 
@@ -114,13 +124,17 @@ dui는 관측 결과를 상태 식별, 렌더링, 저장 후 갱신과 연결하
 
 재현을 검증하기 전에 Rust 매트릭스([#2040](https://github.com/de-novo/dui/issues/2040))의 사례 식별자를 확정한다. 실행 가능한 예제([#2041](https://github.com/de-novo/dui/issues/2041))에도 같은 식별자를 쓴다. 예제와 매트릭스 행이 일치하지 않으면 CI([#2042](https://github.com/de-novo/dui/issues/2042))에서 실패로 처리한다. 모서리 반경, 상속된 텍스트 스타일, 잘림, 비활성 컨트롤과 지원하지 않는 값 하나를 기록한다. 명령과 예상 결과를 세 언어로 제공한다. 전체 목록을 작성하는 동안에도 첫 사례를 진행할 수 있다.
 
-### Flutter 검증 자료
+### v0.0.2 · Flutter
 
 [Flutter 종합 결과](flutter-audit.md)와 [미결 질문](flutter-next.md)부터 본다. [첫 대조](flutter-evidence.md)는 검색 폼의 제출 버튼이 비활성인 상태부터 제출까지 추적한다. [시나리오 목록](flutter-scenario-index.md)은 검증 계획과 관측 결과를 구분한다.
 
 <a id="v040"></a>
 
-## v0.4.0 · 다섯 플랫폼 개선과 데스크톱 앱 지원 확대
+## v0.1.0 · 다섯 플랫폼 통합 안정화
+
+다섯 플랫폼에서 같은 화면·상태 전이·테마 비교를 반복한다. 데스크톱 앱으로 확장하기 전에 공통 기능의 회귀를 해결한다.
+
+## v0.2.0 · 데스크톱 앱 지원 확대
 
 [#2244](https://github.com/de-novo/dui/issues/2244) 다섯 플랫폼에서 확인된 차이를 줄이고 같은 검증을 데스크톱 앱으로 확대한다. macOS, GPUI, GTK, Qt, WinUI를 각각 검증한다. 데스크톱 뷰어 자체만으로 데스크톱 앱 지원을 입증할 수 없다. 장기 P2 과제는 이 버전의 구현 약속에 포함하지 않는다. Flutter 전체 지원과 Web 회귀 검증은 별도로 판정한다 ([#2048](https://github.com/de-novo/dui/issues/2048)).
 
