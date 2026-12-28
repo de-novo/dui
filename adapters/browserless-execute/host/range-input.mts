@@ -41,6 +41,7 @@ export function installRangeInput() {
   // left the value unchanged. Keep the engine's own flag in sync by using
   // its string setter for edits and its non-dirty numeric setter for defaults.
   const dirty = new WeakSet<Input>();
+  const nativeSteps = new WeakMap<Input, { converted: boolean }>();
   function action(
     node: Input,
     op: number,
@@ -61,7 +62,7 @@ export function installRangeInput() {
   function assigned(node: Input) {
     if (action(node, state.WRITE) === state.MARK_DIRTY) dirty.add(node);
   }
-  function write(node: Input, value: number) {
+  function write(node: Input, value: number | string) {
     original.value.set!.call(node, String(value));
     assigned(node);
   }
@@ -91,10 +92,27 @@ export function installRangeInput() {
         }
         if (next === state.NATIVE) {
           original.valueAsNumber.set!.call(this, value);
-          assigned(this);
+          write(this, this._getValue());
           return;
         }
         write(this, select(this, code.SANITIZE, value));
+      },
+    },
+    valueAsDate: {
+      ...original.valueAsDate,
+      set(this: Input, value: Date | null) {
+        original.valueAsDate.set!.call(this, value);
+        write(this, this._getValue());
+      },
+    },
+    // Native steps only request serialization when they commit a value.
+    // Comparing the strings would miss a successful same-value write.
+    _convertNumberToString: {
+      ...original._convertNumberToString,
+      get(this: Input) {
+        const step = nativeSteps.get(this);
+        if (step) step.converted = true;
+        return original._convertNumberToString.get!.call(this);
       },
     },
     _minimum: {
@@ -152,7 +170,17 @@ export function installRangeInput() {
       : _isStepAligned.call(this, value);
   };
   prototype._stepUpdate = function (count, up) {
-    if (this.type !== "range") return _stepUpdate.call(this, count, up);
+    if (this.type !== "range") {
+      const step = { converted: false };
+      nativeSteps.set(this, step);
+      try {
+        _stepUpdate.call(this, count, up);
+      } finally {
+        nativeSteps.delete(this);
+      }
+      if (step.converted) write(this, this._getValue());
+      return;
+    }
     const next = select(this, up ? code.STEP_UP : code.STEP_DOWN, this.valueAsNumber, count);
     if (next === Infinity) {
       const { DOMException } = errors.get(this._globalObject) ?? this._globalObject;

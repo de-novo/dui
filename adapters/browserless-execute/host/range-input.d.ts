@@ -6,6 +6,8 @@ declare module "jsdom/lib/jsdom/living/nodes/HTMLInputElement-impl.js" {
     readonly _maximum: number | null;
     value: string;
     valueAsNumber: number;
+    valueAsDate: Date | null;
+    readonly _convertNumberToString: (value: number) => string;
     getAttributeNS(namespace: null, name: string): string | null;
     _getValue(): string;
     _attributeChangeSteps(

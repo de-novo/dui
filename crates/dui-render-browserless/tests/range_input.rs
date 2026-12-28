@@ -391,3 +391,48 @@ return [window, frames[0]].map(page => {
     );
     assert_eq!(observed, json!(vec![vec![true; 9]; 2]));
 }
+
+#[test]
+fn entering_range_preserves_successful_native_writes_until_form_reset() {
+    let observed = observe(
+        r#"
+const form = document.createElement("form");
+form.innerHTML = '<input name=n type=number min=0 max=10 value=3>';
+const n = form.elements.n;
+const run = (edit) => {
+  n.type = "number";
+  n.step = "1";
+  n.defaultValue = "3";
+  form.reset();
+  edit(n);
+  const copy = n.cloneNode();
+  n.defaultValue = "8";
+  const before = n.value;
+  n.type = copy.type = "range";
+  const submitted = new FormData(form).get("n");
+  form.reset();
+  return [before, copy.value, submitted, n.value];
+};
+return [
+  run(i => i.stepUp()),
+  run(i => i.stepDown()),
+  run(i => i.stepUp(0)),
+  run(i => { i.step = "any"; try { i.stepUp(); } catch {} }),
+  run(i => { i.valueAsNumber = 6; }),
+  run(i => { i.type = "date"; i.valueAsDate = new Date(0); }),
+  run(i => { i.type = "time"; i.valueAsDate = null; })
+];"#,
+    );
+    assert_eq!(
+        observed,
+        json!([
+            ["4", "4", "4", "8"],
+            ["2", "2", "2", "8"],
+            ["3", "3", "3", "8"],
+            ["8", "3", "8", "8"],
+            ["6", "6", "6", "8"],
+            ["1970-01-01", "5", "5", "8"],
+            ["", "5", "5", "8"]
+        ])
+    );
+}
