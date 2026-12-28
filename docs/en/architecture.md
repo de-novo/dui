@@ -20,6 +20,23 @@ Adopt a dependency only when its maintainers provide reliable support and integr
 
 When proposing a dependency, document the boundary and cost, measure performance and check [clean-room provenance](../../CONTRIBUTING.md#2-clean-room-rule) and [direct and transitive licenses](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation). Preserve fixed inputs, isolation, network blocking, resource limits, browserless defaults and the single-binary goal without external Node. Verify behavior through the shipped CLI and independent browsers. [Full Web acceptance](roadmap.md#v030) still applies. A library or demo cannot establish support. These examples grant no approval or license exception.
 
+<a id="engine-boundaries"></a>
+
+**Reusable engine boundaries** ([implementation order](roadmap.md#web-implementation-order), [#2180](https://github.com/de-novo/dui/issues/2180)). Today, `dui-core` owns pure decisions and versioned data, `dui-ports` defines the integration interfaces, `dui-css` resolves style and `dui-layout` computes geometry. The Web worker still uses Node and jsdom alongside Rust rules compiled to Wasm. The following contracts guide migration. Extract a tested Rust module when a real screen needs it. Create a crate only when an independent consumer or dependency boundary warrants one.
+
+| Responsibility | Contract |
+|---|---|
+| JS execution | Run the supplied build under a budget. Report completion, failure or cancellation for that revision. |
+| DOM and events | Retain live nodes, callback identity, focus and event queues in the runtime. Expose observations and their origins as values. |
+| Resources and state | Supply time, random seed, input actions, recorded responses and scoped storage through replaceable runtime bindings. Keep defaults deterministic, network blocked and resources bounded. |
+| CSS | Resolve compiled declarations against observed facts. Carry missing values and provenance forward. |
+| Layout and text | Produce shared box geometry, line breaks and text positions from model inputs and explicit metrics. |
+| Rendering | Paint the versioned model at the supplied positions. Report unsupported drawing separately. |
+
+The existing `Host` port represents the developer’s build or server. Runtime bindings stay inside the adapter. Keep `TypeOracle`, `Host` and `Renderer`, the one-way dependencies in §6 and one `dui` binary. Keep candidate extraction, exploration policy, cards and reports outside the live engine. A future browser or editor could reuse the same contracts. This decision adds no new runtime mode.
+
+Start with controlled inputs and their provenance ([#1753](https://github.com/de-novo/dui/issues/1753)). Convert execution observations into replayable transitions ([#2043](https://github.com/de-novo/dui/issues/2043)). Reject superseded results before publishing a revision ([#1931](https://github.com/de-novo/dui/issues/1931)). Compare incremental updates with a clean run of the same revision and inputs, including state identity, evidence, geometry and painted result. Test each boundary in isolation and in the shipped path. Record input size, elapsed time, peak memory and work repeated per update. Keep unmeasured stages explicit.
+
 ## 1. Style: Functional Core + Imperative Shell
 
 dui is one Rust binary. Finding, combining, and judging states is done by **pure functions over immutable data** (the functional core). Asking official compilers, starting dev builds, driving browsers, reading files, and talking to the AI over CLI / MCP is done by **thin code at the edges** (the imperative shell).

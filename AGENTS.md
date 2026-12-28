@@ -7,6 +7,12 @@ Start with [the runtime contract and acceptance plan](docs/en/roadmap.md). It di
 
 dui maps screens and states from the developer’s build or running local server. A source pass identifies routes, possible states and locations and can show a labelled preview. Successful bounded execution supplies the concrete web tree. Convert observed facts to the versioned model. Use shared layout and GPUI to draw it. Keep missing evidence explicit.
 
+Follow the [Web implementation order](docs/en/roadmap.md#web-implementation-order). First reproduce a real build’s screen, available actions and latest saved revision. Resolve execution blockers, then style and layout, then states and interactions. Bring any prerequisite forward if it changes execution, the screen, accessibility or the next action. Track the first replay in [#2043](https://github.com/de-novo/dui/issues/2043). Keep candidate states, observed transitions and unvisited branches distinct.
+
+Separate [reusable Rust engine modules](docs/en/architecture.md#engine-boundaries) as each case needs them. Keep live JS, DOM and event state in the runtime, versioned facts and provenance in the model, and exploration and reports outside the runtime. Keep the existing ports and one binary. Test each boundary independently, compare incremental results with clean runs and measure both.
+
+Specialized content and device behavior remain in the full Web inventory. Implement their effects when needed. Apply the [dependency rule](docs/en/architecture.md#web-dependencies) to independent components. An inventory row alone does not justify building a subsystem. Work order changes neither tracker priorities nor the release gate.
+
 ## Source-of-truth docs (English is canonical)
 
 | Topic | Doc |

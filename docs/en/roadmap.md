@@ -52,11 +52,33 @@ For each signature and exposure context, verify reads, writes, calls, return val
 
 The release decision ([#2046](https://github.com/de-novo/dui/issues/2046)) requires an independent review of every applicable case and an offline install test of the same candidate ([#176](https://github.com/de-novo/dui/issues/176)). Missing, stale, skipped, inconclusive or failing evidence blocks the decision. A new specification, engine, environment or dependency revision invalidates the affected results until retested.
 
-Start [#2037](https://github.com/de-novo/dui/issues/2037) and [#2040](https://github.com/de-novo/dui/issues/2040) independently. Freeze inputs before moving worker behavior into Rust. Compare client and server results, failures and resource limits. Verify state transitions ([#1753](https://github.com/de-novo/dui/issues/1753)), rapid saves ([#1931](https://github.com/de-novo/dui/issues/1931)) and desktop and web output ([#2039](https://github.com/de-novo/dui/issues/2039)) at 390×844 and 1440×920. Report median, p95 and missed updates from save to painted frame. A migrated path must work without external Node. Keep the previous implementation until parity is demonstrated.
+<a id="web-implementation-order"></a>
 
-Extend the Rust matrix ([#2040](https://github.com/de-novo/dui/issues/2040)) with stable case IDs, then link runnable examples ([#2041](https://github.com/de-novo/dui/issues/2041)) and enforce consistency in CI ([#2042](https://github.com/de-novo/dui/issues/2042)). Start with corner radii, inherited text, clipping, disabled controls and one unsupported value. Publish exact commands and expected results in all three languages.
+### What to implement first
 
-Use [#1745](https://github.com/de-novo/dui/issues/1745) for the server protocol. After case identities are stable, verify replay and state identity in [#2043](https://github.com/de-novo/dui/issues/2043). Track CLI subprocess removal separately in [#2044](https://github.com/de-novo/dui/issues/2044). Compare compiled CSS using [#393](https://github.com/de-novo/dui/issues/393).
+Finish the path from a developer’s build or running local server to a reproducible screen and its next action after a save ([#2180](https://github.com/de-novo/dui/issues/2180)). Choose work by the first missing link in that path. API counts and comparison totals measure inventory work only. Use the [engine boundaries](architecture.md#engine-boundaries) below the CLI to keep these steps independently testable.
+
+1. Remove blockers to loading the current build and running its client within the execution limits.
+2. Reproduce the visible result from compiled CSS, resources, the versioned model, shared layout and both GPUI viewers.
+3. Reproduce states and transitions, including keyboard input, focus, clicks and the actions available next.
+4. Add specialized content and device behavior when a real case needs it.
+
+Move any prerequisite forward as soon as it affects execution, the screen, accessibility or the next action. This includes requests, session and storage reads, workers, and indirect effects such as a service worker response or a button disabled after permission denial. Missing observations stay unverified. These steps do not change [issue priorities](workflow.md). Only the maintainer sets `P0`.
+
+dui owns the connection between these observations, state identity, rendering and updates after a save. WebGL/WebGPU, WebRTC, Web Audio, Bluetooth/USB/NFC, WebXR, service workers and media codecs stay in the full verification inventory. Build no underlying engine, transport or device stack solely to fill that inventory. When needed, assess independent components under the [Web dependency rule](architecture.md#web-dependencies) ([#2172](https://github.com/de-novo/dui/issues/2172)). dui remains responsible for the observed effect even when a dependency supplies the mechanism.
+
+### First replay case
+
+Use controlled inputs from [#1753](https://github.com/de-novo/dui/issues/1753) to track the same built screen in [#2043](https://github.com/de-novo/dui/issues/2043). Qualification still requires the full review in [#2046](https://github.com/de-novo/dui/issues/2046).
+
+- Start signed out. Supply an explicitly labelled sample session and exercise loading, empty results, success, error and retry. Never import a real session. Record the selected response and its source.
+- Replay focus, input and click with a fixed clock, seed and environment. Record the starting state, control, action and result. Keep a disabled or unchanged action distinct from one never attempted. Two identical pictures must remain distinct when their next action differs. Label candidates, observed outcomes and unvisited branches separately.
+- Repeat the case through the shipped CLI. Trace the same inputs through compiled styles and resources to the model, box and text positions and desktop and WebAssembly output ([#2039](https://github.com/de-novo/dui/issues/2039)) at 390×844 and 1440×920. Compare against independent observations. Record missing links separately.
+- Exercise the running server ([#1745](https://github.com/de-novo/dui/issues/1745)) and bursts of saves ([#1931](https://github.com/de-novo/dui/issues/1931)). Once the latest revision is known, reject older completions. Check the final painted frame and report median, p95 and missed updates from save to paint.
+
+Freeze each case’s inputs before migrating its worker behavior to Rust ([#2037](https://github.com/de-novo/dui/issues/2037)). Compare client and server results, failures and resource limits. Keep the previous implementation until parity is demonstrated. A migrated path must work without external Node. Track CLI subprocess removal in [#2044](https://github.com/de-novo/dui/issues/2044) and compiled CSS comparisons in [#393](https://github.com/de-novo/dui/issues/393).
+
+Use the same case identifiers in the Rust matrix ([#2040](https://github.com/de-novo/dui/issues/2040)), runnable examples ([#2041](https://github.com/de-novo/dui/issues/2041)) and CI ([#2042](https://github.com/de-novo/dui/issues/2042)). Record corner radii, inherited text styles, clipping, disabled controls and one unsupported value. Publish commands and expected results in all three languages. Work on the first case can proceed while the full inventory is being assembled.
 
 <a id="v040"></a>
 
