@@ -62,6 +62,23 @@
 
 [회귀 테스트](../../crates/dui-render-browserless/tests/url_parameters.rs)를 실행하고 [`params.pair-realm`](platform-inventory.md#web-api)을 독립적으로 비교한다. 바인딩은 Chromium과 Firefox에서 관측한 대로 인수 변환 전에 사용자 정의 생성자의 프로토타입을 한 번 읽는다. WebKit은 더 늦게 읽기도 한다. 이터레이터 메서드가 null인 경우와 변환 실패 후 정리 동작도 브라우저마다 다르다. Window 결과만으로 전용 워커나 다른 API의 동작을 확인할 수 없다.
 
+각 Window에서 HTML 요소의 [`hidden`](https://html.spec.whatwg.org/multipage/interaction.html#dom-hidden)은 속성이 없으면 `false`를 반환한다. 값이 ASCII 대소문자를 구분하지 않고 키워드 전체와 일치하면 `"until-found"`를 반환한다. 빈 속성을 포함해 그 밖의 값이 있으면 `true`를 반환한다. 프로퍼티에 빈 문자열을 대입하면 속성을 제거한다. [`inert`](https://html.spec.whatwg.org/multipage/interaction.html#the-inert-attribute)는 해당 요소 자체의 속성만 반영한다. 예를 들어 `inert`에 `"false"`를 대입하면 문자열이 비어 있지 않으므로 값이 빈 속성이 설정된다. [Rust 규칙](../../adapters/browserless-execute/rules/reflection.rs)이 변환 방식과 속성 변경을 결정한다. 호스트는 호출 대상을 확인하고 실제 예외, 문자열 변환, 사용자 정의 요소의 반응을 처리한다.
+
+[`html.hidden-until-found`와 `html.inert-reflection`](../../fixtures/web-api/cases.json)을 비교하고 [Window 테스트](../../crates/dui-render-browserless/tests/html_reflection.rs)를 실행한다. 이 관측만으로는 조상에 따른 비활성화, 포커스, 적중 검사, 접근성, 페이지 내 검색, 조상 요소 표시, 그리기 동작을 확인할 수 없다. 해당 효과는 [#2047](https://github.com/de-novo/dui/issues/2047)에서 별도로 추적한다.
+
+`--execute-site-prefix`로 문서를 실행할 때는 원본 요소의 `hidden`, `inert`, `aria-hidden` 상태를 실행 전후에 각각 비교한다. `hidden`을 지우고 `inert`로 바꾸면 다른 상태가 그대로여도 [문서 연결 검사](../../crates/dui/tests/browserless_expand_cli/served_documents.rs)를 통과하지 못한다.
+
+페이지는 선택한 빌드의 동일 출처 JavaScript 파일로 [전용 워커](https://html.spec.whatwg.org/multipage/workers.html#dedicated-workers-and-the-worker-interface)를 시작할 수 있다. 클래식 스크립트는 `importScripts`를 호출할 수 있고 모듈 스크립트는 별도의 모듈 맵을 사용한다. 워커마다 자체 전역 객체가 있으며 문서는 없다. 호스트는 같은 실행 한도 안에서 고정 시각과 시드 기반 난수, 가상 작업 큐로 앱을 실행한다. 실시간 요청이나 브라우저, 별도 프로세스가 필요 없다. [Rust 생명 주기 규칙](../../adapters/browserless-execute/rules/dedicated.rs)은 실행당 워커를 최대 32개까지 허용하고, 일찍 도착한 메시지를 큐에 보관하며, `close()`와 `terminate()`를 구분한다. [메시지 규칙](../../adapters/browserless-execute/rules/messages.rs)은 변환 방법과 전송 검사를 결정한다. 바인딩은 실행 중인 VM, DOM 객체, 콜백과 버퍼를 보관한다.
+
+실행 보고서의 `network.workers`에서 각 스크립트의 URL, 상태, 메시지 전달 횟수를 확인한다. 준비된 스크립트에 회신이 없으면 응답 근거도 없다. 스크립트와 가져온 파일의 해시로 로컬 바이트를 확인한다. 파일이 없으면 불러오기 오류를 보고한다. 제공되지 않은 출처는 미해결로 남긴다. 중첩 워커와 `SharedWorker`, 객체 URL을 통한 워커 불러오기, 제한 없는 네트워크 접근은 여기서 사용할 수 없다. [CLI 회귀 테스트](../../crates/dui/tests/browserless_expand_cli/dedicated_workers.rs)는 가져온 파일 하나만 변경하고 모델에서 새 값을 확인한다. [워커 테스트](platform-inventory.md#web-api)는 별도로 비교한다.
+
+클래식 스크립트를 불러오거나 파싱하지 못하면 대기 중인 메시지를 받을 핸들러가 없다. 핸들러를 등록한 뒤 예외를 던진 스크립트는 여전히 응답할 수 있다. `status`, `errors`, `sent`와 페이지 출력을 함께 확인한다. 복제에 실패하면 전송할 버퍼가 원본에 연결된 채로 남는다. 프레임을 제거하면 해당 프레임과 모든 하위 프레임의 워커가 종료된다. [Promise 거부 테스트](../../crates/dui-render-browserless/tests/worker_rejections.rs)는 핸들러가 등록되는 시점과 마이크로태스크 사이에 실행되는 리스너를 확인한다. 메시지 순서가 같아도 예외 문구와 위치, 이벤트 취소 가능 여부와 신뢰 여부는 엔진별로 다를 수 있으므로 따로 비교한다.
+
+```sh
+cargo test --locked -p dui-render-browserless --test dedicated_workers --test worker_graph --test worker_rejections
+cargo test --locked -p dui --test browserless_expand_cli dedicated_workers::
+```
+
 ```sh
 rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
 cargo run --locked -p dui-check --example worker-rules -- --write

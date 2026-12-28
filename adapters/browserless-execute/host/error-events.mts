@@ -20,6 +20,14 @@ type Told = { error: unknown; isUnhandled: boolean };
 /** The exception that `isDealtWith` tells the page of right now. */
 let telling: Told | null = null;
 
+// The owning Window receives the report, never the worker's live value.
+// Its diagnostic was composed in the worker. Describing null here would
+// erase the message and incorrectly attribute it to the page.
+const forwarded = new WeakSet<object>();
+export function markWorkerException(event: object) {
+  forwarded.add(event);
+}
+
 /** Whether the page dealt with `error`, which `raise` tells it of. */
 export function isDealtWith(error: unknown, raise: () => void): boolean {
   const outer = telling;
@@ -54,6 +62,25 @@ function wordsOf(error: unknown): string {
   }
 }
 
+// Exception identity belongs to the application. Reading an accessor or
+// stringifying its value must never cancel the remaining listener calls.
+export function exceptionDetails(error: unknown): {
+  name?: string;
+  message: string;
+  stack?: string;
+} {
+  const read = (key: string) => {
+    if (error === null || typeof error !== "object") return;
+    try {
+      const value = Reflect.get(error, key);
+      if (typeof value === "string") return value;
+    } catch {
+      // The application supplied a throwing accessor.
+    }
+  };
+  return { name: read("name"), message: read("message") ?? wordsOf(error), stack: read("stack") };
+}
+
 /** The engine names the file of this computer, and leaves out what kind of error it is. */
 function describe(event: Event) {
   const inner = idlUtils.implForWrapper(event);
@@ -81,6 +108,7 @@ export function observeExceptions(raised: (error: unknown) => () => void) {
   window.addEventListener("error", (event) => {
     // One that the page made itself is no exception.
     if (!event.isTrusted || !ErrorEvent.is(event)) return;
+    if (forwarded.has(idlUtils.implForWrapper(event))) return;
     describe(event);
     if (!telling) last = { error: event.error, unhandled: raised(event.error) };
   });

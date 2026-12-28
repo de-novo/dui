@@ -42,11 +42,11 @@ test('an assignment to a standard accessor the runtime lacks is recorded', () =>
   const output = runWorker(`
     const span = document.createElement('span');
     document.body.appendChild(span);
-    span.inert = true;
+    span.spellcheck = true;
   `);
   assert.equal(output.settled, true);
-  assert.ok(output.missingBrowserApis.includes('HTMLElement.inert'),
-    `expected HTMLElement.inert evidence: ${JSON.stringify(output.missingBrowserApis)}`);
+  assert.ok(output.missingBrowserApis.includes('HTMLElement.spellcheck'),
+    `expected HTMLElement.spellcheck evidence: ${JSON.stringify(output.missingBrowserApis)}`);
 });
 
 test('assignments to implemented standard accessors are not recorded', () => {
@@ -59,8 +59,9 @@ test('assignments to implemented standard accessors are not recorded', () => {
     span.offsetWidth;
     span.offsetWidth = 5;
     span.hidden = true;
+    span.inert = true;
   `);
-  for (const forbidden of ['HTMLElement.innerText', 'HTMLElement.accessKey', 'HTMLElement.title', 'HTMLElement.offsetWidth', 'HTMLElement.hidden']) {
+  for (const forbidden of ['HTMLElement.innerText', 'HTMLElement.accessKey', 'HTMLElement.title', 'HTMLElement.offsetWidth', 'HTMLElement.hidden', 'HTMLElement.inert']) {
     assert.ok(!output.missingBrowserApis.includes(forbidden),
       `${forbidden} must not be recorded: ${JSON.stringify(output.missingBrowserApis)}`);
   }
@@ -82,10 +83,10 @@ test('reading a missing accessor stays undefined and unrecorded', () => {
     document.body.appendChild(span);
     const out = document.createElement('output');
     out.id = 'read-result';
-    out.textContent = String(span.inert) + ':' + ('inert' in span);
+    out.textContent = String(span.spellcheck) + ':' + ('spellcheck' in span);
     document.body.appendChild(out);
   `);
-  assert.ok(!output.missingBrowserApis.includes('HTMLElement.inert'),
+  assert.ok(!output.missingBrowserApis.includes('HTMLElement.spellcheck'),
     `a read must not record: ${JSON.stringify(output.missingBrowserApis)}`);
   // Reads keep the pre-probe undefined result. Presence answers true because a
   // recording setter is the only way to intercept writes at all, so the probe
@@ -98,11 +99,11 @@ test('a missing accessor write records once even across interfaces sharing it', 
     const span = document.createElement('span');
     const div = document.createElement('div');
     document.body.append(span, div);
-    span.inert = true;
-    div.inert = false;
-    span.inert = true;
+    span.spellcheck = true;
+    div.spellcheck = false;
+    span.spellcheck = true;
   `);
-  const count = output.missingBrowserApis.filter((name) => name === 'HTMLElement.inert').length;
+  const count = output.missingBrowserApis.filter((name) => name === 'HTMLElement.spellcheck').length;
   assert.equal(count, 1, JSON.stringify(output.missingBrowserApis));
 });
 
@@ -129,14 +130,14 @@ test('a recorded write keeps the expando semantics it had before the probe', () 
   const output = runWorker(`
     const span = document.createElement('span');
     document.body.appendChild(span);
-    span.inert = true;
-    span.inert = false;
+    span.spellcheck = true;
+    span.spellcheck = false;
     const out = document.createElement('output');
     out.id = 'write-result';
-    out.textContent = String(span.inert) + ':' + Object.prototype.hasOwnProperty.call(span, 'inert');
+    out.textContent = String(span.spellcheck) + ':' + Object.prototype.hasOwnProperty.call(span, 'spellcheck');
     document.body.appendChild(out);
   `);
   assert.match(output.html, /<output id="write-result">false:true<\/output>/);
-  const count = output.missingBrowserApis.filter((name) => name === 'HTMLElement.inert').length;
+  const count = output.missingBrowserApis.filter((name) => name === 'HTMLElement.spellcheck').length;
   assert.equal(count, 1, JSON.stringify(output.missingBrowserApis));
 });
