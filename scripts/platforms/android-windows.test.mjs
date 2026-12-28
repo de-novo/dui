@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { approximated } from "../../adapters/native-map/motion-approximated.mjs";
+import { approximated } from "../../adapters/native-map/motion-solvers.mts";
 import { convertMotion } from "./convert-motion.mjs";
 import { windowAt } from "./window-values.mjs";
 

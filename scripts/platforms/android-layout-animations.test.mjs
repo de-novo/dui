@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { layoutDelay } from "../../adapters/native-map/motion-layout-delays.mjs";
+import { layoutDelay } from "../../adapters/native-map/motion-solvers.mts";
 import { convertMotion } from "./convert-motion.mjs";
 
 const { takes } = JSON.parse(readFileSync(new URL("../../fixtures/native-motion/android.json", import.meta.url), "utf8"));

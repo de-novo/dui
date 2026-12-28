@@ -11,7 +11,7 @@
 // the target in `values.to` for animateToWithDecay), the speed in `velocity`, the `anchors` in
 // order, and the `density` and `frameMs` of the screen.
 import { framed, specOf, springFrames } from "./motion-snap-flings.mjs";
-import { gap, motion, numberOf } from "./motion-table.mjs";
+import { gap, motion, numberOf } from "./motion-table.mts";
 import { timingOf } from "./motion-timing.mjs";
 
 /** The index of the anchor nearest `place`, the last one of equal distance; or only those the way

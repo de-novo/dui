@@ -5,8 +5,7 @@ import test from "node:test";
 import { convertMotion } from "../../scripts/platforms/convert-motion.mjs";
 import { controlTree } from "./controls.mjs";
 import { Missing } from "./missing-fact.mjs";
-import { scrollToMotion } from "./motion-scroll-places.mjs";
-import { scrolled as phases } from "./motion-scrolls.mjs";
+import { scrollToMotion, scrolled as phases } from "./motion-solvers.mts";
 import { scrolled } from "./scroll-position.mjs";
 import { scrollViewActions } from "./scroll-views.mjs";
 

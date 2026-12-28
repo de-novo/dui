@@ -283,3 +283,19 @@ pub(super) fn momentum(v: &F, trig: SinCos) -> Read<F> {
     }
     Err(LIMIT.into())
 }
+
+// SharedContentState checks both observations before resolving either
+// constant. Keep that error order when reading them in a single request.
+pub(super) fn shared_momentum(v: &F, trig: SinCos) -> Read<F> {
+    let velocity = v.field("velocity").ok_or_else(|| gap("flingSpeed", ""))?;
+    let tick = v
+        .field("frameMs")
+        .ok_or_else(|| gap("The frames of the screen are not given as `frameMs`", ""))?;
+    let platform = v.string("platform").unwrap_or_default();
+    let speed = numeric(platform, velocity, "velocity")?;
+    let ms = numeric(platform, tick, "frameMs")?;
+    let mut inputs = v.clone();
+    inputs.put("speed", number(finite(speed)?));
+    inputs.put("frameMs", number(finite(ms)?));
+    momentum(&inputs, trig)
+}

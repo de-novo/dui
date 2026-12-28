@@ -1,7 +1,7 @@
 // Slides whose length is that of the container, not only of the node that moves. They are
 // shares of both, so one model is right at every size of the screen. A distance that the
 // platform itself counts in pixels takes the sizes of the fact.
-import { gap, isRecord, prepare } from "./motion-table.mjs";
+import { gap, isRecord, prepare } from "./motion-table.mts";
 
 const AXES = { x: "width", y: "height" };
 

@@ -2,8 +2,8 @@
 // a finger drives (source model §9). UIKit then starts the way anew, `shown` of it being done: a
 // curve goes on from where it has that value, and a spring takes the rest of the way. The laws
 // were measured with scripts/platforms/uikit-motion-host/Running.swift.
-import { curveOf } from "./motion-curves.mjs";
-import { gap, isNode, motion, numberOf, own, ruleOf } from "./motion-table.mjs";
+import { curveOf } from "./motion-solvers.mts";
+import { gap, isNode, motion, numberOf, own, ruleOf } from "./motion-table.mts";
 
 const clean = (record) => Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined));
 

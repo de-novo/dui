@@ -1,8 +1,8 @@
 // The navigation bars of two iOS screens while one comes over the other. The bars do not move with
 // their screens: each part of both flies above them on its own way, and a title turns into the
 // label of the back button. The ways are those of Flutter's public source.
-import { curveOf, flipped } from "./motion-curves.mjs";
-import { argumentsOf, gap, isRecord, own } from "./motion-table.mjs";
+import { curveOf, flipped } from "./motion-solvers.mts";
+import { argumentsOf, gap, isRecord, own } from "./motion-table.mts";
 import { curved } from "./motion-timing.mjs";
 import { transform } from "./motion-tracks.mjs";
 

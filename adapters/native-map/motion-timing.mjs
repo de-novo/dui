@@ -1,14 +1,11 @@
 // Animation specs of the platforms as the `timing` of a model animation (source model §9).
 // A result is `{ timing, frames }`: `frames` holds the values and curves a spec writes
 // between the two ends.
-import { curveOf, flipped } from "./motion-curves.mjs";
-import { decayOf, flingOf } from "./motion-decay.mjs";
+import { curveOf, flipped, decayOf, flingOf, sampledTiming, settlingSpring, springOf } from "./motion-solvers.mts";
 import { trackFrames } from "./motion-keys.mjs";
 import { layerFrames } from "./motion-layers.mjs";
 import { animatorState, besideTiming, drivenTiming, stillTiming, zoomTiming } from "./motion-running.mjs";
-import { sampledTiming } from "./motion-samples.mjs";
-import { settlingSpring, springOf } from "./motion-springs.mjs";
-import { argumentsOf, gap, isNode, isRecord, listOf, motion, motionTable, numberOf, own, prepare, ruleOf } from "./motion-table.mjs";
+import { argumentsOf, gap, isNode, isRecord, listOf, motion, motionTable, numberOf, own, prepare, ruleOf } from "./motion-table.mts";
 
 const UNITS = { ms: 1, s: 1000 };
 

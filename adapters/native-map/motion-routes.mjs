@@ -13,7 +13,7 @@
 // the route under the one in `next`), the `targetPlatform` and the theme's `pageTransitionsTheme`
 // with its `builders` by platform when the application gives one. A route that overrides its
 // lengths gives them as `arguments.transitionDuration` and `arguments.reverseTransitionDuration`.
-import { gap, own, ruleOf } from "./motion-table.mjs";
+import { gap, own, ruleOf } from "./motion-table.mts";
 
 /** The kind of a route and what it moves by. */
 function routeRule(platform, route) {

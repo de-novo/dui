@@ -3,7 +3,7 @@
 // was there before: from the one it covers by half, else out of the nearest within the spacing of
 // the container, else from its own place. One that goes takes the same way back to what is there
 // after it.
-import { gap, isRecord, numberOf } from "./motion-table.mjs";
+import { gap, isRecord, numberOf } from "./motion-table.mts";
 import { thinned } from "./motion-thin.mjs";
 import { transform } from "./motion-tracks.mjs";
 

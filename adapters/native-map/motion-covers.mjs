@@ -1,7 +1,7 @@
 // Pages that lie over each other while one comes, and rows that open: a page below gets darker,
 // the one above may have a shadow, pages in a row push each other, and a row slides out from under
 // its own edge.
-import { gap, numberOf, own } from "./motion-table.mjs";
+import { gap, numberOf, own } from "./motion-table.mts";
 import { partTrack } from "./motion-tracks.mjs";
 
 const percent = (value) => ({ value: value * 100, unit: "percent" });

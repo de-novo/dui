@@ -1,7 +1,7 @@
 // A screen that is cut by round corners while another one lies over it, such as the page below a
 // sheet of iOS. The corners start at those of the device and end at those of the transition.
 import { superellipseSegments } from "./rust.mts";
-import { gap, numberOf } from "./motion-table.mjs";
+import { gap, numberOf } from "./motion-table.mts";
 import { thinned } from "./motion-thin.mjs";
 
 /** Straight lines between the keyframes miss no point of the outline by more than this. */

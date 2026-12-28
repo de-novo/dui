@@ -1,6 +1,6 @@
 // Resolve the SDK's named arguments here. Only the observations relevant
 // to a trajectory are sent to the numeric solver, never the application.
-import { argumentsOf, gap, isNode, isRecord, motion, MotionGap, numberOf, ruleOf } from "./motion-table.mjs";
+import { argumentsOf, gap, isNode, isRecord, motion, MotionGap, numberOf, ruleOf } from "./motion-table.mts";
 import { timingOf } from "./motion-timing.mjs";
 
 export const isSimulation = (platform, call) => isNode(call) && !!ruleOf(platform, "simulations", call.type);

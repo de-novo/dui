@@ -10,7 +10,7 @@
 import { groupShape, shapeOf } from "./body-shapes.mjs";
 import { step, STEP } from "./body-step.mjs";
 import { attachment, contactsOf } from "./motion-contacts.mjs";
-import { gap, numberOf, own, prepare, ruleOf } from "./motion-table.mjs";
+import { gap, numberOf, own, prepare, ruleOf } from "./motion-table.mts";
 import { partTrack } from "./motion-tracks.mjs";
 
 /** What a force of 1 does to an item of 100 × 100 points in a second. */

@@ -1,9 +1,8 @@
 // A flip: the content turns over around the middle of its box and shows its other side. The new
 // content is on the back of the old one (measured with scripts/platforms/uikit-motion-host).
 import { transform } from "./motion-tracks.mjs";
-import { COVERING } from "./motion-veils.mjs";
-import { faded } from "./motion-colors.mjs";
-import { gap, own } from "./motion-table.mjs";
+import { COVERING, faded } from "./motion-solvers.mts";
+import { gap, own } from "./motion-table.mts";
 
 /** The axis it turns around and the way, by the side it comes from. */
 const SIDES = { left: ["y", 1], right: ["y", -1], top: ["x", 1], bottom: ["x", -1] };

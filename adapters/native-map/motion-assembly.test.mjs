@@ -1,7 +1,7 @@
 // Small independent clocks for comparison with the full resource traversal.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { layoutDelay } from "./motion-layout-delays.mjs";
+import { layoutDelay } from "./motion-solvers.mts";
 import { windowMoveMotion } from "./motion-navigation.mjs";
 import { chosen } from "./motion-selectors.mjs";
 import { vectorMotion } from "./motion-vectors.mjs";

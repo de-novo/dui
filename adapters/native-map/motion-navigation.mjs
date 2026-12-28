@@ -1,6 +1,6 @@
 // Android resource plans. Only callbacks attach the source, animate a
 // property or convert a view animation with the original layout context.
-import { gap, isRecord, motion } from "./motion-table.mjs";
+import { gap, isRecord, motion } from "./motion-table.mts";
 
 function style({ attribute, popup, popupAnimationStyle, isDropDown, aboveAnchor, windowAnimationStyle, styles, resources }) {
   return { attribute, popup, popupAnimationStyle, isDropDown, aboveAnchor, windowAnimationStyle, styles, resources };

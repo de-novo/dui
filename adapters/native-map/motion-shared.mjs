@@ -1,9 +1,9 @@
 // Elements whose laid-out box moves or resizes: shared elements of two screens, items that
 // take another place, and containers that take the size of their new content.
-import { argumentsOf, gap, isNode, motionTable, own, ruleOf } from "./motion-table.mjs";
+import { argumentsOf, gap, isNode, motionTable, own, ruleOf } from "./motion-table.mts";
 import { pathOf } from "./motion-path.mjs";
 import { changeTiming } from "./motion-timing.mjs";
-import { pointOf } from "./motion-places.mjs";
+import { pointOf } from "./motion-solvers.mts";
 import { overlayCut, raised } from "./motion-overlay.mjs";
 
 /** The timing and the box change along the way that the spec or the change itself names. A

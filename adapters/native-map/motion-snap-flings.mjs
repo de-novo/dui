@@ -11,7 +11,7 @@
 // of the items in view in `itemSize`, the places of the content at which an item sits at the snap
 // position in `snapPoints`, and the `density` and `frameMs` of the screen.
 import { pagePoints, pagerBound, pagerOf, pagerShort } from "./motion-pager-snaps.mjs";
-import { gap, motion, numberOf } from "./motion-table.mjs";
+import { gap, motion, numberOf } from "./motion-table.mts";
 import { timingOf } from "./motion-timing.mjs";
 
 const sample = (sample, values) => motion({ solve: { sample } }, values);

@@ -188,3 +188,20 @@ fn zero_speed_and_a_released_pull_are_distinct_on_both_edges() {
         }
     }
 }
+
+#[test]
+fn shared_momentum_validates_both_fields_before_resolving_constants() {
+    let shared = |raw| run(Action::SharedMomentum, &facts(raw));
+    assert_eq!(shared("{}"), Err(gap("flingSpeed", "")));
+    assert_eq!(
+        shared(r#"{"velocity":"unknown"}"#),
+        Err(gap(
+            "The frames of the screen are not given as `frameMs`",
+            ""
+        ))
+    );
+    assert_eq!(
+        shared(r#"{"platform":"Compose","velocity":0,"frameMs":16}"#),
+        run(Action::Momentum, &facts(r#"{"speed":0,"frameMs":16}"#))
+    );
+}

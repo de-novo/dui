@@ -4,7 +4,7 @@
 import { contactOf, limitsOf } from "./body-impact.mjs";
 import { roundContact } from "./body-rounds.mjs";
 import { SAME, sideOf } from "./body-shapes.mjs";
-import { gap } from "./motion-table.mjs";
+import { gap } from "./motion-table.mts";
 
 const SLOP = 0.5;
 const BOUNDARY_FRICTION = 0.2;
