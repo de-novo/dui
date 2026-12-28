@@ -10,7 +10,7 @@ import { settleAgain } from "../time/time-states.mjs";
 import { dom, putUnits, rules } from "../worker-rules.mts";
 import { activeElement, bindTargets, hiddenReason, realm, treeMarkup } from "./replay-targets.mts";
 import { invisible } from "./replay-access.mts";
-import { bindGestures, type Gesture } from "./replay-gesture.mts";
+import { bindGestures, gestureListener, type Gesture } from "./replay-gesture.mts";
 import { bindKeyboard, type Stroke } from "./replay-keyboard.mts";
 import { choiceReader, optionDisabled, pageReader } from "./replay-observations.mts";
 import { settleDocument } from "./settle.mjs";
@@ -185,7 +185,7 @@ export function bindReplay() {
     window.HTMLOptionElement.prototype,
     "selected",
   )?.set;
-  const registry = bindTargets();
+  const registry = bindTargets(gestureListener);
   const gestures = bindGestures(registry);
   const page = binding.observe ? pageReader(choice, registry, gestures) : undefined;
   return async (progress: object) => {
