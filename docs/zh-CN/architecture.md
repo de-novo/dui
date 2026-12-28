@@ -37,6 +37,8 @@
 
 从受控输入及其来源（[#1753](https://github.com/de-novo/dui/issues/1753)）开始。把执行观测转换为可回放的状态转移（[#2043](https://github.com/de-novo/dui/issues/2043)）。发布修订结果前拒绝已过期的结果（[#1931](https://github.com/de-novo/dui/issues/1931)）。比较同一修订和输入的增量更新与完整重算，包括状态标识、证据、几何信息和绘制结果。对每个边界单独测试，并在交付路径中验证。记录输入规模、耗时、峰值内存和每次更新重复的工作量。明确标出未测量的阶段。
 
+[状态提取与回放](state-machine.md)定义通用模型、探索规则和验收案例。
+
 [运行约定](roadmap.md)区分当前行为和迁移目标。`dui-core` 不执行 I/O，相同输入产生相同结果。`dui-ports` 定义边界，CLI 连接适配器。`dui-layout` 计算几何与文字位置，GPUI 绘制模型。
 
 [决策](../en/architecture.md#4-finalized-decisions-2026-11-20) · [依赖与检查](../en/architecture.md#6-dependency-direction-and-enforcement) · [工作流程](workflow.md)
