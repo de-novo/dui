@@ -5,6 +5,7 @@ use serde::Deserialize;
 mod clocks;
 mod flip;
 mod path;
+mod rounds;
 mod rows;
 mod sample;
 mod splines;
@@ -64,6 +65,8 @@ pub enum Solver {
     Cubic,
     Along,
     Layer,
+    Rounds,
+    GeometryPath,
     Thin,
     Smooth,
     Segment,
@@ -96,6 +99,8 @@ impl Solver {
             Self::Cubic => path::cubic(v),
             Self::Along => path::along(v),
             Self::Layer => path::layer(v),
+            Self::Rounds => rounds::cut(v),
+            Self::GeometryPath => path::geometry(v),
             Self::Thin => rows::indices(v),
             Self::Smooth => splines::smooth(v),
             Self::Segment => splines::segment(v),

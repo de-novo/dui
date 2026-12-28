@@ -264,3 +264,27 @@ pub(super) fn layer(v: &F) -> Read<F> {
     }
     Ok(result)
 }
+
+// Source path parsing runs on the host. Resolve named angles and all fixed
+// curve fields here, using only the arguments selected by the declaration.
+pub(super) fn geometry(v: &F) -> Read<F> {
+    let rule = v.at("rule");
+    let mut curve = rule.at("curve").clone();
+    if rule.has("data") {
+        curve.put("segments", pattern(v.at("segments"))?);
+    } else {
+        for (key, value) in rule.at("curve").pairs() {
+            if let Some(name) = value.text().and_then(|s| s.strip_prefix('$')) {
+                let angle = numeric(
+                    v.string("platform").unwrap_or_default(),
+                    v.at("values").at(name),
+                    name,
+                )?;
+                curve.put(key, crate::motion::timing::amount(angle));
+            }
+        }
+    }
+    let mut result = F::object([("curve", curve)]);
+    result.assign("points", rule.field("points"));
+    Ok(result)
+}

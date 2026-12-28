@@ -4,10 +4,8 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { convertMotion } from "../../scripts/platforms/convert-motion.mjs";
 import { framesAlong, decayOf, flingOf, creeps, restSeconds, restingAfter, springAt, springOf, settlingSpring, alongPath } from "./motion-solvers.mts";
-import { pathOf } from "./motion-path.mjs";
-import { smoothFrames } from "./motion-splines.mjs";
+import { pathOf, smoothFrames, thinned } from "./motion-outlines.mts";
 import { MotionGap } from "./motion-table.mts";
-import { thinned } from "./motion-thin.mjs";
 
 test("recorded solver endpoints, retained rows, and unsupported inputs", () => {
   const file = new URL("../../crates/dui-native-map/tests/motion_solvers.jsonl", import.meta.url);

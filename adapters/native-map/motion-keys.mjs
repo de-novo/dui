@@ -1,7 +1,7 @@
 // Keyframe tracks of SwiftUI, whose keyframes depend on their neighbours: a cubic keyframe takes
 // its speed from both sides, and a spring goes on at the speed it finds. The rules were read
 // from `KeyframeTimeline` (scripts/platforms/uikit-motion-host). Times here are in seconds.
-import { cubicSegment } from "./motion-splines.mjs";
+import { cubicSegment } from "./motion-outlines.mts";
 import { creeps, restingAfter, springAt, curveOf } from "./motion-solvers.mts";
 import { gap, own } from "./motion-table.mts";
 
