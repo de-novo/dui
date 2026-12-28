@@ -105,10 +105,11 @@ pub(super) fn present(v: &F) -> Option<F> {
                         F::object([("digits", num(digits))])
                     };
                     style.put("number", format);
+                } else if digits > 255. {
+                    // Keep oversized strings out of the Wasm transfer buffer.
+                    // V8 enforces its own maximum string length at padStart.
+                    style.put("pad", num(digits));
                 } else {
-                    if !(0. ..=255.).contains(&digits) {
-                        return None;
-                    }
                     rows = F::List(
                         values
                             .items()

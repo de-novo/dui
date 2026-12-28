@@ -7,6 +7,7 @@ mod display;
 mod grid;
 mod locale;
 mod presentation;
+mod requests;
 mod source;
 mod values;
 mod wheel_text;
@@ -23,6 +24,11 @@ pub enum Action {
     WeekStart,
     EnteredDate,
     DateInput,
+    Readers,
+    Start,
+    TimerRequests,
+    ClosedMonths,
+    WeekNames,
     EnteredTexts,
     ClockRequest,
     ClockText,
@@ -64,6 +70,11 @@ impl Action {
             Self::WeekStart => Some(num(v.number()? % 7.)),
             Self::EnteredDate => locale::entered(v),
             Self::DateInput => source::input(v),
+            Self::Readers => Some(requests::readers()),
+            Self::Start => requests::start(v),
+            Self::TimerRequests => requests::timer(v),
+            Self::ClosedMonths => requests::closed(v),
+            Self::WeekNames => requests::names(v),
             Self::EnteredTexts => source::entered_texts(v),
             Self::ClockRequest => source::clock_request(v),
             Self::ClockText => source::clock_text(v),

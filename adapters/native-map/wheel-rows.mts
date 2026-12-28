@@ -73,6 +73,7 @@ export function wheelsOf(columns: Columns, values: Data, locale: string) {
     const style = styles[name];
     const column = rows[name];
     if (style.number) slots[name] = column.map(numberWriter(style.number, locale));
+    else if (style.pad) slots[name] = column.map((n: number) => String(n).padStart(style.pad, "0"));
     else if (style.format || style.months) {
       const write = dateWriter(style, locale);
       slots[name] = column.map((value: number | "today") => value === "today" ? words.today : write(value));

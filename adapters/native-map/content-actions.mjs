@@ -10,7 +10,7 @@ import { annotatedTextActions } from "./annotated-texts.mjs";
 import { flutterActions } from "./flutter.mts";
 import { browse } from "./browser-columns.mjs";
 import { accessories } from "./cell-accessories.mjs";
-import { calendarParts, isCalendarValue } from "./calendar-values.mjs";
+import { calendarParts, isCalendarValue } from "./calendar-values.mts";
 import { preparedActions } from "./prepared-widgets.mjs";
 import { contentValue } from "./content-values.mts";
 import { iconSymbol } from "./icon-names.mjs";
@@ -280,7 +280,7 @@ export const ACTIONS = {
   // entry that carries the value. A `callback` counts when there is one. `times` names another
   // argument that it is multiplied by, with the usual value of that one; none is no number then.
   amount: contentValue("amount"),
-  // A date or a time. What it shows depends on the other ones (calendar-values.mjs).
+  // A date or a time. What it shows depends on the other ones (calendar-values.mts).
   calendar(found, value, { rule }) {
     if (!isCalendarValue(rule.calendar, value)) return false;
     Object.assign(found.calendar, calendarParts(rule.calendar, value));
