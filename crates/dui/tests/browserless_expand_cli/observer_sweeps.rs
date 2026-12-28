@@ -154,9 +154,12 @@ new IntersectionObserver(entries=>{
     events.push(`${e.target.id}:${e.isIntersecting ? 1 : 0}:${Math.round(e.intersectionRatio*100)}`);
   }
 },{root:absScroller}).observe(abs);
-// Unsupported root & unsupported rootMargin must remain explicitly unknown.
+// Invalid units fail at construction. A valid margin through the unmeasured
+// intermediate scroll clip must still produce unknown geometry.
 new IntersectionObserver(()=>{},{root:host.querySelector('.bad-root')}).observe(host.querySelector('#bad-target'));
-new IntersectionObserver(()=>{},{root:scroller,rootMargin:'2em'}).observe(r3);
+try { new IntersectionObserver(()=>{},{root:scroller,rootMargin:'2em'}); }
+catch (error) { if (error instanceof DOMException) host.dataset.invalid=error.name; }
+new IntersectionObserver(()=>{},{rootMargin:'2px'}).observe(r3);
 setTimeout(()=>{ scroller.scrollTo(0, 60); absScroller.scrollTo(0, 40); }, 10);
 setTimeout(()=>{ scroller.scrollTo(0, 120); }, 20);
 setTimeout(()=>{ scroller.scrollTo(0, 150); }, 30);
@@ -169,6 +172,7 @@ setTimeout(()=>{ host.dataset.events=events.join(','); }, 40);
     let report = report_json(&path);
     let html = report["html"].as_str().expect("document");
     // r3 starts at y=140 inside a 120px scroller:
+    assert!(html.contains("data-invalid=\"SyntaxError\""), "{html}");
     // scrollTop=0 -> not intersecting; scrollTop=60 -> 40/60=67%; scrollTop=120 -> 100%.
     assert!(
         html.contains("r3:0:0") && html.contains("r3:1:67") && html.contains("r3:1:100"),
@@ -195,7 +199,7 @@ setTimeout(()=>{ host.dataset.events=events.join(','); }, 40);
         checks["unknownByReason"]["margin"]
             .as_u64()
             .is_some_and(|n| n >= 1),
-        "expected unknown margin reason for em rootMargin: {checks}"
+        "expected unknown margin reason for an intermediate clip: {checks}"
     );
     assert_eq!(
         report["layoutBridge"]["converged"], true,

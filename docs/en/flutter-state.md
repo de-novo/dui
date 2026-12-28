@@ -12,11 +12,11 @@ Of 205 direct `WidgetStateProperty` parameters, distinguish an omitted property,
 
 | Case | Comparison | Decision |
 |---|---|---|
-| S01 | `{pressed, selected}` | Reverse two matching constraints. Also place `WidgetState.any` first and last. Preserve the winning entry. |
-| S02 | `{disabled, selected}` | Start selected, then remove all enabling inputs. Check committed selection, actionable semantics, disabled style and suppressed callbacks. |
-| S03 | `{focused, error}` | Inject a validation failure without losing focus. Compare border, supporting text, label and semantic description before blur. |
-| S04 | `{hovered, pressed}` → `{}` | Pointer down, move outside and cancel. A press effect may appear without an accepted action. Test touch without hover separately. |
-| S05 | `dragged`, `scrolledUnder` | Drive a thumb and scroll content beneath a bar separately. Observe each owning part before assuming either state exists on its parent. |
+| S01 | `{pressed, selected}` | Reverse two matching constraints. Also place `WidgetState.any` first and last. Preserve the winning entry. <a id="case-s01"></a> |
+| S02 | `{disabled, selected}` | Start selected, then remove all enabling inputs. Check committed selection, actionable semantics, disabled style and suppressed callbacks. <a id="case-s02"></a> |
+| S03 | `{focused, error}` | Inject a validation failure without losing focus. Compare border, supporting text, label and semantic description before blur. <a id="case-s03"></a> |
+| S04 | `{hovered, pressed}` → `{}` | Pointer down, move outside and cancel. A press effect may appear without an accepted action. Test touch without hover separately. <a id="case-s04"></a> |
+| S05 | `dragged`, `scrolledUnder` | Drive a thumb and scroll content beneath a bar separately. Observe each owning part before assuming either state exists on its parent. <a id="case-s05"></a> |
 
 ## Enabledness and selection
 
@@ -26,7 +26,7 @@ The [shared binding](../../rules/controls/bindings.v1.json) has rules for null `
 | --- | --- |
 | C01 · [ButtonStyleButton](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/button_style_button.dart#L242), [CupertinoButton](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/cupertino/button.dart#L296) | `onPressed` or `onLongPress` enables the button. Test all 4 pairs, especially long press alone. |
 | C02 · [IconButton](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/icon_button.dart#L814) | Long press is gated by `onPressed`. Check semantics and focus even when the icon stays visible. |
-| C07 · [Checkbox](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/checkbox.dart#L615), [ToggleableStateMixin](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/toggleable.dart#L241) | Tri-state proposals cycle `false → true → null → false`. The style set marks true and null selected. At null the checkbox emits checked false and mixed true. Rejection must preserve the prior value. |
+| C07 · [Checkbox](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/checkbox.dart#L615), [ToggleableStateMixin](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/toggleable.dart#L242) | Tri-state proposals cycle `false → true → null → false`. The style set marks true and null selected. At null the checkbox emits checked false and mixed true. Rejection must preserve the prior value. |
 | C08 · [Switch](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/switch.dart#L1075) | Read the semantic toggle separately from the thumb animation. Disable mid-drag and capture cancellation, callback count and next parent value. |
 | C09 · [Radio](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/radio.dart#L475) | Explicit enabledness takes priority. Otherwise a callback, a group registry or an inherited typed group can enable the item. Check group selection, local enabledness and the debug precondition for explicit true. |
 | C13 · [TextField](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/text_field.dart#L1182) | Resolve `enabled` on the widget, then decoration, then true. Compare read-only and disabled under selection, copy, edit and focus. |
@@ -46,10 +46,10 @@ The [shared binding](../../rules/controls/bindings.v1.json) has rules for null `
 
 | Case | Controlled change | Compare |
 |---|---|---|
-| S06 | `12 / 16 / 32` × `1.0 / 1.3 / 2.0` | Supply linear scalers as controls. Record the scaled size per original font size, line breaks, baseline, truncation and card height. |
-| S07 | `SystemTextScaler` | Keep actual platform samples for the same 3 sizes. A single multiplier cannot establish a nonlinear curve. Missing platform samples remain unconfirmed. |
-| S08 | `ko / ar / en` | Keep width fixed. Toggle direction, bold, line height, letter spacing and word spacing independently. Record bidi runs, caret and fallback font identity. |
-| S09 | `light → dark → light` | Change theme while focused and composing. Compare the initial, intermediate and settled styles. Preserve selection, composition and scroll position unless the app resets them. |
-| S10 | `LTR → RTL` | Compare directional and absolute padding, icon mirroring, traversal and hit positions. Toggle locale independently. A direction change alone need not translate text. |
+| S06 | `12 / 16 / 32` × `1.0 / 1.3 / 2.0` | Supply linear scalers as controls. Record the scaled size per original font size, line breaks, baseline, truncation and card height. <a id="case-s06"></a> |
+| S07 | `SystemTextScaler` | Keep actual platform samples for the same 3 sizes. A single multiplier cannot establish a nonlinear curve. Missing platform samples remain unconfirmed. <a id="case-s07"></a> |
+| S08 | `ko / ar / en` | Keep width fixed. Toggle direction, bold, line height, letter spacing and word spacing independently. Record bidi runs, caret and fallback font identity. <a id="case-s08"></a> |
+| S09 | `light → dark → light` | Change theme while focused and composing. Compare the initial, intermediate and settled styles. Preserve selection, composition and scroll position unless the app resets them. <a id="case-s09"></a> |
+| S10 | `LTR → RTL` | Compare directional and absolute padding, icon mirroring, traversal and hit positions. Toggle locale independently. A direction change alone need not translate text. <a id="case-s10"></a> |
 
 Apply these checks to the [transition cases](flutter-transitions.md). Record each input source, effective value, winning layer, affected part and reason for any missing observation. Keep a separate record for device speech, native keyboard and platform text scaling.

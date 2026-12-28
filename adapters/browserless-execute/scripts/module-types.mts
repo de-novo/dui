@@ -1,6 +1,7 @@
 // Modules that are no JavaScript, and what a server must say about each kind (HTML, "fetch a single
 // module script"): JSON modules and CSS module scripts, chosen by the import's `type` attribute.
 import vm from "node:vm";
+import { scriptType } from "../worker-rules.mts";
 import { context, window } from "../host/sandbox.mjs";
 
 export type ModuleType = "javascript" | "json" | "css";
@@ -15,16 +16,14 @@ export function moduleType(attributes: NodeJS.Dict<string> | undefined): ModuleT
 export const moduleDestination = (type: ModuleType) =>
   ({ javascript: "script", json: "json", css: "style" })[type];
 
-const JAVASCRIPT =
-  /^(?:application|text)\/(?:x-)?(?:java|ecma)script$|^text\/(?:javascript1\.[0-5]|jscript|livescript)$/;
-const MIME: Record<ModuleType, RegExp> = {
-  javascript: JAVASCRIPT,
-  json: /^(?:application|text)\/json$|^[^/]+\/[^/]+\+json$/,
-  css: /^text\/css$/,
-};
-/** Whether an answer with this content type is a module of the type. */
+export function executableClassicScript(script: Element): boolean {
+  const noModule = script.hasAttribute("nomodule");
+  const type = noModule ? "" : (script.getAttribute("type") ?? "");
+  return scriptType(type, true, noModule) === "javascript";
+}
+
 export function answersModule(type: ModuleType, contentType: string | null): boolean {
-  return MIME[type].test((contentType ?? "").split(";")[0].trim().toLowerCase());
+  return scriptType(contentType ?? "", false, false) === type;
 }
 
 /** The module that a JSON or CSS text is: its value or its style sheet as the default export. */

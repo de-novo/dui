@@ -2,6 +2,8 @@
 
 # Flutter 선언 역할
 
+[프레임워크 사용처](flutter-consumers.md) · [외부 호출자](flutter-sample-uses.md) · [남은 입력 검사](flutter-use-gaps.md)
+
 [e3d68e46b](https://github.com/de-novo/dui/tree/e3d68e46b60524d0e8c4a924b296f3079bc37d5f)에서 [원본 식별자 47,664개](flutter-audit.md)마다 [소스 영역](flutter-areas.md), 인벤토리 판정, 우선 검토 질문, 보조 질문과 별도의 [가용성 검사](flutter-index.md)를 둔다. 검토 질문은 수집할 근거를 가리킨다. 현재 지원, 적용 가능성, 실행 결과는 별도 확인 대상이다.
 
 ## 인벤토리 판정

@@ -2,7 +2,7 @@
 import { readSync, writeSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { serializeNode } from '../document/document-tree.mjs';
-import { connectedAdditions } from '../document/document-mutations.mjs';
+import { connectedAdditions } from '../document/mutation-handles.mts';
 import { documentScriptsMode } from '../host/options.mjs';
 import { window } from '../host/sandbox.mjs';
 import { collectStylesheets } from '../style/stylesheets.mjs';

@@ -2,6 +2,8 @@
 
 # Flutter 控件绑定与遗漏
 
+[按名称查找组件](flutter-widget-lookup.md) · [追踪输入](flutter-widget-counts.md) · [查询案例](flutter-widget-comparisons.md)
+
 将 [2f0e2f23c](https://github.com/de-novo/dui/tree/2f0e2f23ccaceaa63b939449b0e26f4a5f48961b) 的[绑定](../../rules/controls/bindings.v1.json)中 Flutter 条目与 Flutter 3.50.4 [声明](flutter-declarations.md)对照。按所有者和构造函数关联，无名构造函数使用类名。保留解析 URI 作为证据。这是名称查找审计。不能证明 CLI 已提取调用或正确绘制任何状态。
 
 ## 应观察的对象

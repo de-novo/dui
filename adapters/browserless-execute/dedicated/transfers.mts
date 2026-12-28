@@ -2,7 +2,13 @@
 // request each operation while the iterator and values stay in this realm.
 import { types } from "node:util";
 import { messages as op, rules } from "../worker-rules.mts";
-import type { Globals } from "./messages.mts";
+
+export type Intrinsics = {
+  TypeError: TypeErrorConstructor;
+  get: typeof Reflect.get;
+  apply: typeof Reflect.apply;
+  dataError(message: string): DOMException;
+};
 
 function tag(value: unknown) {
   if (value === undefined) return op.UNDEFINED;
@@ -11,7 +17,8 @@ function tag(value: unknown) {
   return typeof value === "object" ? op.OBJECT : op.PRIMITIVE;
 }
 
-export function transfers(sender: Globals, options: unknown, dictionary: boolean) {
+export function transfers(sender: Intrinsics, options: unknown, dictionary: boolean) {
+  const { get, apply } = sender;
   const buffers: ArrayBuffer[] = [];
   let object = options as object;
   let method: Function;
@@ -23,43 +30,43 @@ export function transfers(sender: Globals, options: unknown, dictionary: boolean
   for (;;) {
     switch (action) {
       case op.MEMBER:
-        value = object = Reflect.get(object, "transfer");
+        value = object = get(object, "transfer");
         break;
       case op.METHOD:
       case op.SEQUENCE:
-        value = method = Reflect.get(object, Symbol.iterator);
+        value = method = get(object, Symbol.iterator);
         break;
       case op.OPEN:
-        value = iterator = Reflect.apply(method!, object, []);
+        value = iterator = apply(method!, object, []);
         break;
       case op.READ_NEXT:
-        value = next = Reflect.get(iterator!, "next");
+        value = next = get(iterator!, "next");
         break;
       case op.NEXT:
-        value = result = Reflect.apply(next!, iterator!, []);
+        value = result = apply(next!, iterator!, []);
         break;
       case op.DONE:
-        action = rules.dui_message(action, result!.done ? op.TRUE : op.PRIMITIVE);
+        action = rules.dui_message(action, get(result!, "done") ? op.TRUE : op.PRIMITIVE);
         continue;
       case op.ITEM:
-        value = result!.value;
+        value = get(result!, "value");
         break;
       case op.SAVE:
         buffers.push(value as ArrayBuffer);
         break;
       case op.FINISH: {
-        const seen = new Set<object>();
+        const listed = new Set<object>();
         for (const handle of buffers) {
-          const kind = seen.has(handle)
+          const kind = listed.has(handle)
             ? op.DUPLICATE
             : types.isArrayBuffer(handle)
               ? op.BUFFER
               : op.PLATFORM;
           if (rules.dui_message(op.VALIDATE, kind) !== op.FINISH)
-            throw new sender.DOMException("Invalid message transfer.", "DataCloneError");
-          seen.add(handle);
+            throw sender.dataError("Invalid message transfer.");
+          listed.add(handle);
         }
-        return buffers;
+        return { buffers, listed };
       }
       default:
         throw new sender.TypeError("Expected a transfer list of objects.");
