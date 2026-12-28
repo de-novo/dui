@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/flutter-declarations.md) | [한국어](../ko/f
 
 # Flutter declarations and their owners
 
+Follow the 905 paths by [fixture evidence](flutter-fixtures.md). Start with [474 paths with a label or input](flutter-fixture-cases.md) or [431 paths for SDK follow-up](flutter-fixture-followup.md).
+
 [Index reconciliation](flutter-index.md) traces API pages, inherited reads, writes and generated names.
 
 The [value review](flutter-values.md) follows redirecting factories and separates declarations without bodies. Of 8,304 other optional arguments, 142 redirect and 127 require an implementation lookup.
