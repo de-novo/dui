@@ -56,8 +56,14 @@ impl Owner {
         // A stalled helper must not block other spawns or interrupt cleanup forever.
         let (mut reply, output) = UnixStream::pair()?;
         reply.set_read_timeout(Some(Duration::from_secs(2)))?;
+        // A build may replace the binary while the viewer is still running.
+        // Linux reports the removed path with a " (deleted)" suffix.
+        #[cfg(target_os = "linux")]
+        let executable = "/proc/self/exe";
+        #[cfg(not(target_os = "linux"))]
+        let executable = env::current_exe()?;
         let mut owner = Self(
-            Command::new(env::current_exe()?)
+            Command::new(executable)
                 .arg(WATCH)
                 .process_group(0)
                 .stdin(Stdio::piped())

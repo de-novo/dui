@@ -129,14 +129,19 @@ fn a_page_whose_process_ends_while_it_takes_a_change_in_is_opened_again() {
     let viewer = Viewer::open(&server, SCRIPT);
     let good = viewer.until("the page opens", is_current);
     server.wait_for_the_open_page();
-    // Only this address has the loop: a page that opens afresh has none.
-    server.give("/part.js?2", Some(LOOP.to_owned()));
-    server.tell("/part.js?2");
+    // Wait for the worker to request the loop. A single message can arrive
+    // before the new stream listens. A page that opens afresh has no loop.
+    server.update("/part.js?2", LOOP);
     viewer.until("the card says it computes", |card| {
         card.condition == "computing"
     });
     server.give("/part.js", Some(text("five notes")));
-    for process in workers_in(&viewer.temporary()) {
+    let workers = workers_in(&viewer.temporary());
+    assert!(
+        !workers.is_empty(),
+        "the computing worker must still be alive"
+    );
+    for process in workers {
         let number = process.split_whitespace().next().expect("a number");
         let ended = Command::new("kill").args(["-9", number]).status();
         assert!(ended.expect("kill").success(), "{process}");

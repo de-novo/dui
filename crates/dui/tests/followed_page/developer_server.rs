@@ -217,9 +217,14 @@ pub struct Card {
 impl Viewer {
     /// Opens the page whose script is `script`.
     pub fn open(server: &Server, script: &str) -> Self {
+        Self::open_using(server, script, Path::new(env!("CARGO_BIN_EXE_dui")))
+    }
+
+    pub fn open_using(server: &Server, script: &str, executable: &Path) -> Self {
         server.give("/", Some(PAGE.to_owned()));
         server.save(Some(script.to_owned()));
-        Self::over(
+        Self::over_using(
+            executable,
             server,
             &[("index.html", PAGE), ("main.js", script), ("main.ts", "")],
         )
@@ -227,6 +232,10 @@ impl Viewer {
 
     /// Follows `server` over a run of a project with these `files`.
     pub fn over(server: &Server, files: &[(&str, &str)]) -> Self {
+        Self::over_using(Path::new(env!("CARGO_BIN_EXE_dui")), server, files)
+    }
+
+    fn over_using(executable: &Path, server: &Server, files: &[(&str, &str)]) -> Self {
         let directory = tempfile::tempdir().expect("directory");
         let root = directory.path();
         let project = root.join("project");
@@ -254,7 +263,7 @@ impl Viewer {
         let mapped: Value = serde_json::from_slice(&mapped.stdout).expect("report of dui map");
         let run = mapped["output"].as_str().expect("run").to_owned();
 
-        let mut process = dui(root)
+        let mut process = dui_from(root, executable)
             .env("DUI_GPUI_WEB_DIR", &web)
             .args(["serve", &run, "--port", "0", "--server", &server.start()])
             .stdout(Stdio::piped())
@@ -398,9 +407,13 @@ impl Viewer {
 }
 
 fn dui(root: &Path) -> Command {
+    dui_from(root, Path::new(env!("CARGO_BIN_EXE_dui")))
+}
+
+fn dui_from(root: &Path, executable: &Path) -> Command {
     let temporary = root.join("temporary");
     fs::create_dir_all(&temporary).expect("temporary folder");
-    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    let mut command = Command::new(executable);
     command
         .env("HOME", root.join("home"))
         .env("TMPDIR", temporary)

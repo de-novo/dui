@@ -165,3 +165,31 @@ fn server_and_viewer_end_together_as_the_follow_worker_starts() {
         assert_all_end(&temporary, &format!("server stopped at {delay} ms"));
     }
 }
+
+// Relinking the CLI must not prevent an already open viewer from starting its next worker.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_viewer_can_start_another_worker_after_its_executable_is_replaced() {
+    let binary = Path::new(env!("CARGO_BIN_EXE_dui"));
+    let dir = tempfile::tempdir_in(binary.parent().expect("build")).expect("private link");
+    let link = dir.path().join("dui");
+    std::fs::hard_link(binary, &link).expect("link");
+    let server = Server::default();
+    let viewer = Viewer::open_using(
+        &server,
+        "new EventSource('/events').onmessage = () => location.reload();
+         document.querySelector('main').textContent = 'Here';",
+        &link,
+    );
+    let first = viewer.until("the page opens", is_current);
+    server.wait_for_the_open_page();
+    std::fs::remove_file(link).expect("unlink the private executable");
+    server.save(Some(
+        "document.querySelector('main').textContent = 'Next';".to_owned(),
+    ));
+    let card = viewer.until("the next worker opens", |card| {
+        (is_current(card) && card.picture != first.picture) || card.condition == "failed"
+    });
+    assert!(is_current(&card), "{card:?}");
+    assert!(viewer.picture(&card).contains("Next"));
+}
