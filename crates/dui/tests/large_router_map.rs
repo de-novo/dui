@@ -32,10 +32,34 @@ fn large_router_fixture_maps_without_browser_and_degrades_mutated_locals() {
         report["browser"].is_null(),
         "default dui map must not launch a browser: {report}"
     );
+    // CI installs this fixture. A labelled static fallback is valid without
+    // Vite, but must not conceal a failed scanner launch in a real CLI build.
+    let installed = fixture_dir()
+        .join("node_modules/vite/package.json")
+        .is_file();
+    if installed {
+        let discovery = &report["screenDiscovery"]["routeExecution"];
+        assert_eq!(discovery["executed"], true, "{discovery}");
+        assert_eq!(discovery["screens"], 36, "{discovery}");
+        assert_eq!(discovery["redirects"], 4, "{discovery}");
+        assert_eq!(discovery["unresolved"], 0, "{discovery}");
+    }
     let artifact_dir = PathBuf::from(report["output"].as_str().expect("output directory"));
     let model_bytes = fs::read(artifact_dir.join("source-model.json")).expect("source-model.json");
     let model: m::SourceModel = serde_json::from_slice(&model_bytes).expect("parse source model");
     m::validate(&model).expect("extracted source model validates");
+    if installed {
+        let catalog = model
+            .screens
+            .iter()
+            .find(|screen| screen.id == "route:/workspace/catalog")
+            .expect("registered catalog");
+        assert_eq!(
+            catalog.component,
+            "src/pages/CatalogPages.tsx#CatalogIndexPage"
+        );
+        assert_eq!(catalog.location.file, "src/pages/CatalogPages.tsx");
+    }
 
     assert!(
         !model.screens.is_empty(),
