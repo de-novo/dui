@@ -222,3 +222,132 @@ fn what_the_document_keeps_counts_toward_the_memory_cap() {
     let html = large["html"].as_str().expect("markup");
     assert!(html.contains(r#"data-kept="160""#), "{html}");
 }
+
+/// The first script fills the memory up to the cap with nodes that nobody holds.
+#[test]
+fn a_page_ends_only_for_the_nodes_that_it_still_has() {
+    let page = |script: &str| capped(PAGE, script, json!({}), 64 << 20).expect("a report");
+    let ends = "for (let i = 0; i < 80; i++) {
+            const own = document.createElement('p');
+            own.append('x'.repeat(1 << 20));
+            // The element and its listener name each other.
+            own.addEventListener('click', () => own.remove());
+        }";
+    let redraws = page(ends);
+    assert_eq!(redraws["failure"], Value::Null, "{redraws}");
+    let holds = page(&ends.replace(
+        "own.append(",
+        "(globalThis.all ??= []).push(own); own.append(",
+    ));
+    assert_eq!(holds["failure"]["code"], "memory-cap-exceeded");
+
+    // What the page has left finds everything as it was.
+    let script = format!(
+        "const tree = document.createElement('div');
+        tree.innerHTML = '<ul><li>one</li></ul>';
+        tree.querySelector('ul').own = 'own';
+        tree.querySelector('ul').addEventListener('told', () => {{ document.body.dataset.told = 'yes'; }});
+        const [text] = tree.querySelector('li').childNodes;
+        let records;
+        const options = {{ childList: true }};
+        new MutationObserver((all) => {{ records = all; }}).observe(tree, options);
+        const gone = document.createElement('b');
+        gone.own = 'gone';
+        tree.append(gone);
+        gone.remove();
+        {ends}
+        globalThis.look = () => {{
+            // The document dropped the options, and gets them again.
+            new MutationObserver(() => {{}}).observe(document.body, options);
+            const list = text.parentNode.parentNode;
+            list.dispatchEvent(new Event('told'));
+            document.body.dataset.found = [
+                list.own, list.parentNode.outerHTML, records.length, list.parentNode === tree,
+            ].join();
+        }};
+        setTimeout(look, 40);"
+    ).replace("const gone", "let gone").replace("gone.remove();", "gone.remove(); gone = null;");
+    let state = json!({"virtualClock": true});
+    let kept = capped(PAGE, &script, state, 64 << 20).expect("a report");
+    let html = kept["html"].as_str().unwrap_or_else(|| panic!("{kept}"));
+    assert!(html.contains(r#"data-told="yes""#), "{html}");
+    assert!(
+        html.contains(r#"data-found="own,&lt;div&gt;&lt;ul&gt;&lt;li&gt;one&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;,2,true""#),
+        "{html}"
+    );
+}
+
+/// Far below the cap, the document frees what a page has dropped once that is more than 32 MiB.
+#[test]
+fn a_page_that_draws_again_and_again_does_not_grow() {
+    let grown = |script: &str| {
+        let report = capped(PAGE, script, json!({}), 384 << 20).expect("a report");
+        assert_eq!(report["failure"], Value::Null, "{report}");
+        let checkpoints = report["memory"]["checkpoints"].as_array().expect("memory");
+        let external = |entry: &Value| entry["externalBytes"].as_u64().expect("a number");
+        external(checkpoints.last().expect("a checkpoint")) >> 20
+    };
+    let draws = |then: &str| {
+        grown(&format!(
+            "for (let i = 0; i < 10_000; i++) {{ root.textContent = 'x'.repeat(4096) + i; {then} }}"
+        ))
+    };
+    let dropped = draws("");
+    let kept = draws("(globalThis.all ??= []).push(root.firstChild);");
+    assert!(dropped < 24 && kept > 40, "{dropped} and {kept} MiB");
+}
+
+/// Each part of the worker is the only one that keeps an element while the document frees others.
+#[test]
+fn what_only_the_worker_keeps_is_there_after_a_collection() {
+    let script = r#"
+        const seen = (name, element) => {
+            if (element.own === name) document.body.setAttribute("data-" + name, element.outerHTML);
+        };
+        const make = (name, tag = "i") => {
+            const element = document.createElement(tag);
+            element.own = name;
+            element.append(document.createElement("b"));
+            return element;
+        };
+        // A task with its arguments.
+        setTimeout(seen, 60, "task", make("task"));
+        // A listener that waits for its signal.
+        const abort = new AbortController();
+        {
+            const element = make("signal");
+            abort.signal.addEventListener("abort", () => seen("signal", element));
+        }
+        // The focus.
+        {
+            const element = make("focus", "button");
+            root.append(element);
+            element.focus();
+        }
+        // A sheet that is still on its way when its link goes.
+        {
+            const link = make("sheet", "link");
+            link.rel = "stylesheet";
+            link.href = "/missing.css";
+            link.onerror = (event) => seen("sheet", event.target);
+            document.head.append(link);
+            queueMicrotask(() => link.remove());
+        }
+        // A style that was asked, of an element that left.
+        const style = getComputedStyle(root.appendChild(make("style")));
+        root.lastChild.remove();
+        for (let i = 0; i < 40; i++) document.createElement("p").append("x".repeat(1 << 20));
+        setTimeout(() => {
+            abort.abort();
+            seen("focus", document.activeElement);
+            document.body.setAttribute("data-style", typeof style.color);
+        }, 80);
+    "#;
+    let state = json!({"virtualClock": true});
+    let report = capped(PAGE, script, state, 384 << 20).expect("a report");
+    assert_eq!(report["failure"], Value::Null, "{report}");
+    let html = report["html"].as_str().expect("markup");
+    for name in ["task", "signal", "focus", "sheet", "style"] {
+        assert!(html.contains(&format!("data-{name}=")), "no {name}: {html}");
+    }
+}
