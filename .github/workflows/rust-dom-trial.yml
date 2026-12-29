@@ -1,0 +1,71 @@
+name: Page tests on the Rust DOM (trial)
+
+on:
+  push:
+    branches: [chore/ci-rust-dom-trial]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
+jobs:
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 26
+          cache: npm
+      - name: Install Node.js build dependencies
+        run: npm ci
+      - name: Use the latest stable Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup target add wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          prefix-key: v1-rust
+          key: libraries
+          save-if: false
+      - name: Build the tests on the Rust DOM
+        run: DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --no-run
+      - name: Run them three times
+        shell: bash
+        env:
+          DUI_RUST_DOM: "1"
+        run: |
+          cargo test --locked -p dui-render-browserless -- --list --format terse > list.txt 2> list.err
+          for i in 1 2 3; do
+            start=$SECONDS
+            cargo test --locked -p dui-render-browserless --no-fail-fast -- --show-output > "$i.log" 2>&1 || true
+            echo "ROUND $i $((SECONDS - start)) s"
+          done
+          python3 - <<'PY'
+          import re, collections
+          def tests(path):
+              suite = open_ = None; r = {}; out = collections.defaultdict(str)
+              for line in open(path, errors="replace"):
+                  line = line.rstrip("\n")
+                  if (m := re.match(r"\s*Running (?:unittests )?(\S+)", line)): suite, open_ = m[1], None
+                  elif (m := re.match(r"test (.+) \.\.\. (ok|FAILED)$", line)): r[suite, m[1]] = m[2] == "ok"
+                  elif (m := re.match(r"---- (.+) stdout ----$", line)): open_ = (suite, m[1])
+                  elif open_: out[open_] += line + "\n"
+              page = {k for k in r if "a page runs on the Rust DOM" in out[k]}
+              good = {k for k in r if r[k] and "the Rust DOM has no " not in out[k]}
+              return r, page, good
+          runs = [tests(f"{i}.log") for i in (1, 2, 3)]
+          print("LISTED", sum(l.rstrip().endswith(": test") for l in open("list.txt")))
+          for r, page, good in runs:
+              print("RAN", len(r), "START A PAGE", len(page), "GOOD", len(good), "BAD", len(set(r) - good), "PASS BUT MISS AN API", len({k for k in r if r[k]} - good), "BAD WITHOUT PAGE LINE", len(set(r) - good - page))
+          for k in sorted(set.union(*(set(x[0]) for x in runs))):
+              s = [k in x[2] for x in runs]
+              if len(set(s)) > 1: print("UNSTEADY", k, s)
+          for i in (1, 2, 3):
+              t = [(float(m[1])) for m in re.finditer(r"finished in ([\d.]+)s", open(f"{i}.log", errors="replace").read())]
+              print("TEST SECONDS", round(sum(t)), "longest programs", sorted(t)[-4:])
+          PY
