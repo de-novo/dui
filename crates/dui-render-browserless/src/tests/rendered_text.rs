@@ -207,3 +207,39 @@ fn connected_requires_measurement() {
             .is_some_and(|n| n > 0)
     );
 }
+
+#[test]
+fn a_nested_fragment_does_not_overwrite_the_outer_plan() {
+    check(
+        r#"
+    const outer = document.createElement('div');
+    const inner = document.createElement('div');
+    const append = DocumentFragment.prototype.appendChild;
+    DocumentFragment.prototype.appendChild = function (node) {
+      DocumentFragment.prototype.appendChild = append;
+      inner.innerText = 'nested\ntext';
+      return append.call(this, node);
+    };
+    outer.innerText = 'a\r\nb\rc\n';
+    report('outer', structure(outer));
+    report('inner', structure(inner));
+    "#,
+        &[
+            r#"<output id="outer">text:a|br|text:b|br|text:c|br</output>"#,
+            r#"<output id="inner">text:nested|br|text:text</output>"#,
+        ],
+    );
+}
+
+#[test]
+fn fragment_offsets_preserve_surrogates() {
+    check(
+        r#"
+    const node = document.createElement('span');
+    node.innerText = '\ud800\r\n\udc00';
+    report('codes', [node.firstChild.data.charCodeAt(0), node.childNodes[1].localName,
+      node.lastChild.data.charCodeAt(0)].join('|'));
+    "#,
+        &[r#"<output id="codes">55296|br|56320</output>"#],
+    );
+}
