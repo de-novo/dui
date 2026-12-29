@@ -224,7 +224,10 @@ type Projection =
   | "ordered_views"
   | "cell_rows"
   | "around_rule"
-  | "value_readers";
+  | "value_readers"
+  | "live_actions"
+  | "item_action"
+  | "window_action";
 const wasm = load().exports as Record<Projection, () => number> & {
   memory: WebAssembly.Memory;
   expand_groups(): void;
@@ -916,7 +919,10 @@ export function checkedProject(
     | "compose_choice"
     | "gtk_context"
     | "android_context"
-    | "android_change",
+    | "android_change"
+    | "live_actions"
+    | "item_action"
+    | "window_action",
   ...args: unknown[]
 ) {
   const reply = project(operation, ...args);

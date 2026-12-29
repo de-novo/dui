@@ -1,5 +1,7 @@
 //! Carry live widgets through the catalog's ordered content writes.
 use super::*;
+#[path = "../../actions/mod.rs"]
+mod actions;
 mod colors;
 mod live_tree;
 mod palette;
