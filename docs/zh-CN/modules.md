@@ -111,7 +111,7 @@ cargo test --locked -p dui --bin dui -- astro_map
 
 运行 `cargo test --locked -p dui-check --example worker-rules` 直接测试 Rust 决策。运行 `cargo test --locked -p dui-render-browserless` 检查打包的工作线程如何应用这些规则。
 
-**Rust DOM 试验。** `adapters/rust-dom-trial` 在用 Rust 实现的 DOM 上运行一个已记录的 React 页面，见 [#2713](https://github.com/de-novo/dui/issues/2713)。产品路径不使用它，它也不支持该页面以外的内容。调用其他 API 会失败，并给出该 API 的名称。安装 Rust 的 `wasm32-unknown-unknown` 目标和 npm 依赖后，运行 `cargo test --locked -p dui-check --example rust-dom` 进行测试。
+**Rust DOM 试验。** `adapters/rust-dom-trial` 在用 Rust 实现的 DOM 上运行两个已构建 React 应用的首屏和一次点击，见 [#2713](https://github.com/de-novo/dui/issues/2713)。产品路径不使用它，它也不支持此外的内容。调用其他 API 会失败，并给出该 API 的名称。安装 Rust 的 `wasm32-unknown-unknown` 目标和 npm 依赖后，运行 `cargo test --locked -p dui-check --example rust-dom` 进行测试。
 
 **导入映射。** [Rust 规则](../../adapters/browserless-execute/rules/import_maps.rs)合并文档映射，选择作用域和说明符，拒绝越出目标地址的路径，并为每个工作线程保存成功的解析结果。宿主负责 JSON 解析、URL 序列化和脚本事件。重新生成客户端工作线程后运行 `cargo test --locked -p dui-render-browserless --test import_maps`。
 

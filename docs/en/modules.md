@@ -111,7 +111,7 @@ cargo test --locked -p dui --bin dui -- astro_map
 
 Run `cargo test --locked -p dui-check --example worker-rules` to test the Rust decisions directly. Run `cargo test --locked -p dui-render-browserless` to check how the bundled workers apply them.
 
-**Rust DOM trial.** `adapters/rust-dom-trial` runs one recorded React screen on a DOM in Rust, for [#2713](https://github.com/de-novo/dui/issues/2713). No product path uses it, and it supports nothing beyond that screen. Any other API fails with its name. Run `cargo test --locked -p dui-check --example rust-dom` to test it, with the Rust `wasm32-unknown-unknown` target and the npm dependencies installed.
+**Rust DOM trial.** `adapters/rust-dom-trial` runs the first screen and one click of two built React apps on a DOM in Rust, for [#2713](https://github.com/de-novo/dui/issues/2713). No product path uses it, and it supports nothing beyond them. Any other API fails with its name. Run `cargo test --locked -p dui-check --example rust-dom` to test it, with the Rust `wasm32-unknown-unknown` target and the npm dependencies installed.
 
 **Import maps.** The [Rust rules](../../adapters/browserless-execute/rules/import_maps.rs) merge document maps, select scopes and specifiers, reject escaping addresses and retain successful resolutions per worker. The host supplies JSON parsing, URL serialization and script events. Run `cargo test --locked -p dui-render-browserless --test import_maps` after regenerating the client worker.
 
