@@ -16,3 +16,4 @@ mod same_twice;
 mod saved_sources;
 mod state_that_draws;
 mod stuck;
+mod two_sizes;

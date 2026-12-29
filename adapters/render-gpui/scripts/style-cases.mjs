@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { appResources } from "../../../scripts/platforms/android-app.mjs";
 import { androidLayout } from "../../../scripts/platforms/android.mjs";
-import { controlTree } from "../../../adapters/native-map/controls.mts";
+import { controlTree } from "../../../adapters/native-map/content-host.mts";
 import { convertElement } from "../../native-map/offline-styles.mts";
 import { repoRoot } from "./chrome-models.mjs";
 import { location, textNode } from "./picture-content.mjs";

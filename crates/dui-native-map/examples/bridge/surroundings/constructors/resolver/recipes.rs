@@ -32,16 +32,22 @@ fn category(name: &str) -> Option<Recipe> {
     })
 }
 pub(super) fn catalog() -> Outcome {
-    let rows = request("entries", Js(5))?;
+    let rows = request("entries", builtins::nil())?;
     let mut seen = std::collections::BTreeSet::new();
     for row in entries(rows) {
         let key = at(row, 0);
         let recipe = at(row, 1).field("make");
         if !seen.insert(string_value(key)) {
-            return single(port("fail"), add(text("Duplicate native value "), key));
+            return Err(builtins::raised(
+                "Error",
+                add(text("Duplicate native value "), key),
+            ));
         }
         if truth(recipe) && category(&string_value(recipe)).is_none() {
-            return single(port("fail"), add(text("Unknown value recipe "), recipe));
+            return Err(builtins::raised(
+                "Error",
+                add(text("Unknown value recipe "), recipe),
+            ));
         }
     }
     Ok(rows)
@@ -76,7 +82,7 @@ fn construct(recipe: Js, args: Js, context: Js) -> Outcome {
         ("shares", context.field("shares")),
         ("environment", appearance(env)),
     ]);
-    let result = single(port("call"), object([("recipe", recipe), ("value", value)]))?;
+    let result = builtins::wire(object([("recipe", recipe), ("value", value)]))?;
     if !truth(result) {
         return Ok(NONE);
     }
@@ -112,7 +118,7 @@ fn construct(recipe: Js, args: Js, context: Js) -> Outcome {
         }
         set(value, text("colors"), colors)
     }
-    pair(port("typed"), result.field("kind"), value)
+    typed(result.field("kind"), value, NONE)
 }
 fn record_value(name: Js, args: Js, c: Js) -> Outcome {
     let border = c.field("environment").field("buttonBorderShape");
@@ -176,14 +182,14 @@ fn record_value(name: Js, args: Js, c: Js) -> Outcome {
         if absent(part) {
             part = args.field("sourceRect").field("value")
         }
-        return pair(
-            port("typed"),
+        return typed(
             text("imagePaint"),
             object([
                 ("image", get(args, result.field("image")).field("value")),
                 ("part", part),
                 ("scale", result.field("scale")),
             ]),
+            NONE,
         );
     } else {
         let v = result.field("value");
@@ -206,7 +212,7 @@ fn record_value(name: Js, args: Js, c: Js) -> Outcome {
         }
         v
     };
-    pair(port("typed"), result.field("kind"), value)
+    typed(result.field("kind"), value, NONE)
 }
 pub(super) fn make(name: Js, args: Js, context: Js) -> Outcome {
     let key = string_value(name);

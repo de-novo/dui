@@ -1,7 +1,7 @@
 //! Bind measured scroll positions to source nodes and keep knob callbacks live.
 use super::*;
 fn motion(key: &str, input: Js) -> Outcome {
-    pair(port("motion"), object([("scroll", text(key))]), input)
+    motion::plain(object([("scroll", text(key))]), input)
 }
 fn frame(v: Js) -> Js {
     if is_array(v) {
@@ -94,7 +94,7 @@ fn optional(v: Js) -> Js {
     if null(v) { NONE } else { v }
 }
 fn declarations(node: Js, extra: Js) -> Outcome {
-    let all = pair(port("declarations"), node.field("declares"), extra)?;
+    let all = super::declarations(node.field("declares"), extra)?;
     Ok(spread(node, object([("declares", all)])))
 }
 struct Target {
@@ -153,7 +153,7 @@ impl Target {
                 }
             }
             if parents.iter().any(|v| equal(*v, value)) {
-                return single(port("cycle"), value);
+                return Err(builtins::cycle());
             }
             stack.push(Work::Leave);
             parents.push(value);
@@ -310,11 +310,7 @@ pub(super) fn scrolled(node: Js, rule: Js) -> Outcome {
         }
     }
     if !truth(plan) || plan.yes("target") {
-        let unread = pair(
-            port("declarations"),
-            node.field("unread"),
-            list(&[rule.field("says")]),
-        )?;
+        let unread = super::declarations(node.field("unread"), list(&[rule.field("says")]))?;
         return Ok(spread(rest, object([("unread", unread)])));
     }
     if length(plan.field("declares")) > 0 {

@@ -57,7 +57,7 @@ fn like(log: &str) -> V {
     json!({"$log":log,"names":["path","value"]})
 }
 fn nothing(name: &str) -> V {
-    same(reference(name), export("android-host.NOTHING"))
+    same(reference(name), export("rust.kept.nothing"))
 }
 fn refs(paths: &[&str]) -> V {
     paths.iter().map(|path| reference(path)).collect()
@@ -100,14 +100,10 @@ fn all_unresolved(reply: &V) -> bool {
     !rows.is_empty() && rows.iter().all(unresolved)
 }
 fn styles(name: &str, facts: V) -> V {
-    call_as(name, "style-facts.convertNativeStyles", json!([facts]))
+    call_as(name, "@styles.convertNativeStyles", json!([facts]))
 }
 fn joined_styles(name: &str, facts: V, join: V) -> V {
-    call_as(
-        name,
-        "style-facts.convertNativeStyles",
-        json!([facts, join]),
-    )
+    call_as(name, "@styles.convertNativeStyles", json!([facts, join]))
 }
 /// The value of the only converted style.
 fn only(reply: &V) -> &V {
@@ -136,7 +132,7 @@ fn api(name: &str, args: V) -> V {
 fn resolve_in(name: &str, given: V, environment: V) -> V {
     call_as(
         name,
-        "native-values.resolveValues",
+        "@sdk.resolve",
         json!([[{"platform":"iOS","value":given,"environment":environment}]]),
     )
 }

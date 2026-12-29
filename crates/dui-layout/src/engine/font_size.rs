@@ -113,7 +113,7 @@ pub(super) fn container_bases(
         QueryContainerAxis::Present | QueryContainerAxis::Unknown => None,
     };
     ContainerUnitBases {
-        inline: axis(containers.inline, env.width),
+        inline: axis(containers.inline, env.unit_width()),
         block: axis(containers.block, env.height),
     }
 }

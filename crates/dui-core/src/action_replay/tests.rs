@@ -355,3 +355,116 @@ fn reject_fabricated_traversals_and_keep_state_values_out_of_history() {
         assert!(serde_json::from_value::<ReplayEvidence>(copy).is_err());
     }
 }
+
+fn moved(index: usize) -> Value {
+    let at =
+        |entry: u32, index: u32| json!({"document":1,"entry":entry,"index":index,"length":entry});
+    let mut fact = dispatch(index, true);
+    fact["navigation"] = json!([{"kind":"push","from":at(1, 0),"to":at(2, 1),
+        "pathChanged":true,"queryChanged":false,"fragmentChanged":false}]);
+    fact
+}
+
+fn departure(step: usize, route: &str, to: &Value) -> Value {
+    json!({"step":step,"route":route,"to":to,
+        "inputs":{"queryKeys":["page"],"storage":[],"sessionStorage":["token"],"cookies":[]}})
+}
+
+#[test]
+fn a_replay_that_stays_is_written_as_before() {
+    let plan = ReplayPlan::parse(&json!({"id":"a","steps":[click(),click()]})).expect("case");
+    let evidence = plan
+        .observe("default", &json!([dispatch(0, true), dispatch(1, false)]))
+        .expect("observations");
+    let step = |outcome: &str, markup: bool| {
+        format!(
+            r#"{{"kind":"click","targetId":"more","outcome":"{outcome}","effects":{{"markup":{markup},"focus":false,"control":false,"requests":false}}}}"#
+        )
+    };
+    assert_eq!(
+        serde_json::to_string(&evidence).expect("json"),
+        format!(
+            r#"{{"id":"a","initialState":"default","steps":[{},{}]}}"#,
+            step("changed", true),
+            step("unchanged", false)
+        )
+    );
+}
+
+#[test]
+fn nothing_after_a_departure_is_credited_to_the_screen() {
+    let steps = json!([click(), click(), click()]);
+    let plan = ReplayPlan::parse(&json!({"id":"a","steps":steps})).expect("case");
+    let there = departure(1, "/orders/42", &json!({"kind":"screen","screen":"order"}));
+    let parsed = || serde_json::from_value(there.clone()).expect("departure");
+    let facts = json!([dispatch(0, false), moved(1)]);
+    let evidence = plan
+        .observe_until("default", &facts, Some(parsed()))
+        .expect("observations");
+    let raw = serde_json::to_value(&evidence).expect("json");
+    assert_eq!(raw["departure"], there);
+    assert_eq!(raw["steps"][1]["outcome"], "changed");
+    assert_eq!(raw["steps"][2]["outcome"], "unvisited");
+    // The host reports the steps up to the departure, no more and no fewer.
+    for facts in [
+        json!([dispatch(0, false)]),
+        json!([dispatch(0, false), moved(1), dispatch(2, true)]),
+        json!([dispatch(0, false), dispatch(1, true)]),
+    ] {
+        assert!(
+            plan.observe_until("default", &facts, Some(parsed()))
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn a_departure_needs_its_step_and_an_address_without_private_parts() {
+    let plan = ReplayPlan::parse(&json!({"id":"a","steps":[click()]})).expect("case");
+    let screen = json!({"kind":"screen","screen":"order"});
+    let unresolved = |reason: &str| json!({"kind":"unresolved","reason":reason});
+    let refused = json!([{"index":0,"result":"blockedNavigation"}]);
+    let holds = |facts: &Value, there: Value| {
+        serde_json::from_value(there)
+            .is_ok_and(|there| plan.observe_until("default", facts, Some(there)).is_ok())
+    };
+    let moves = json!([moved(0)]);
+    assert!(holds(&moves, departure(0, "/orders", &screen)));
+    assert!(holds(
+        &moves,
+        departure(0, "/nowhere", &unresolved("unmapped"))
+    ));
+    let external = |route: &str| departure(0, route, &unresolved("external"));
+    for route in ["https://other.test/buy", "https://[::1]:80/", "mailto:"] {
+        assert!(holds(&refused, external(route)), "{route}");
+        assert!(!holds(&moves, external(route)), "{route}");
+    }
+    for route in [
+        "https://a:b@other.test/",
+        "https://other.test/?a",
+        "https://other.test",
+        "mailto:a@b.test",
+        "/orders",
+    ] {
+        assert!(!holds(&refused, external(route)), "{route}");
+    }
+    for route in [
+        "orders",
+        "//other.test",
+        "/a?b=c",
+        "/a#b",
+        "/a b",
+        "/a/../b",
+        "",
+    ] {
+        assert!(!holds(&moves, departure(0, route, &screen)), "{route}");
+    }
+    assert!(!holds(&moves, departure(1, "/orders", &screen)));
+    let mut passed = departure(0, "/orders", &screen);
+    passed["via"] = json!(["/old?token=private"]);
+    assert!(!holds(&moves, passed.clone()));
+    passed["via"] = json!(["/old"]);
+    assert!(holds(&moves, passed.clone()));
+    passed["value"] = json!("private");
+    assert!(!holds(&moves, passed));
+}

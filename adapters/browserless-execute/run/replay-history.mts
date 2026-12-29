@@ -1,5 +1,6 @@
-// Observe the browserless realm's own session entries. An address lives
-// only until the next observation. Neither it nor history.state is exported.
+// Observe the browserless realm's own session entries. The addresses go to the
+// host beside the observations, which name the destination without their
+// private parts. history.state is never exported.
 import { pageAddress } from "../document/address-reads.mts";
 import { baseUrl } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
@@ -43,6 +44,8 @@ function recorder() {
   let failed = 0;
   let address = pageAddress();
   let changes: Change[] = [];
+  let reached: string[] = [];
+  let refused: string | undefined;
   const handles: EntryHandles = bindEntryHandles((href, alternate) => {
     if (!active || window.document !== original) return false;
     let target: URL | undefined;
@@ -61,6 +64,7 @@ function recorder() {
       alternate,
     );
     failed ||= blocked;
+    if (blocked) refused ??= target?.href;
     return !!blocked;
   });
   rules.dui_history_start(window.history.length);
@@ -100,7 +104,10 @@ function recorder() {
     position = { document: from.document, entry, index: rules.dui_history_position(), length };
     exposed = true;
     if (!active) linked = false;
-    else changes.push({ kind, from, to: position, pathChanged, queryChanged, fragmentChanged });
+    else {
+      changes.push({ kind, from, to: position, pathChanged, queryChanged, fragmentChanged });
+      reached.push(next.href);
+    }
   }
 
   // Attach before the application listener counter and the client's code.
@@ -123,6 +130,8 @@ function recorder() {
     begin() {
       observe(dom.HISTORY_OBSERVE);
       changes = [];
+      reached = [];
+      refused = undefined;
       rules.dui_history_begin();
       active = true;
     },
@@ -137,6 +146,9 @@ function recorder() {
     changes() {
       observe(dom.HISTORY_OBSERVE);
       return changes.length ? changes.slice() : undefined;
+    },
+    addresses() {
+      return reached.length || refused ? { reached, refused } : undefined;
     },
     end(traversal: boolean) {
       observe(dom.HISTORY_OBSERVE);

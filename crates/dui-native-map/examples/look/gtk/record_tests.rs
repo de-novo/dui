@@ -44,7 +44,10 @@ const BOX: Rect = Rect {
 fn the_recorded_files_keep_their_form() {
     for name in NAMES {
         let (text, facts) = recorded(name);
-        assert!(format(&facts).expect(name) == text, "{name}");
+        assert!(
+            crate::indented::document(&facts).expect(name) == text,
+            "{name}"
+        );
     }
 }
 #[test]
@@ -92,10 +95,10 @@ fn a_picture_shows_paints_corners_runs_and_marks() {
             .iter()
             .map(|run| run.fact())
             .collect();
-        assert_eq!(lines::flat(&F::List(runs), "").as_deref(), Ok(expected));
+        assert_eq!(flat(&F::List(runs), "").as_deref(), Ok(expected));
     }
     let mark = r##"{"x":20,"y":10,"width":6,"height":4,"area":24,"color":"#ff0000"}"##;
-    assert_eq!(lines::flat(&shot.mark(BOX), "").as_deref(), Ok(mark));
+    assert_eq!(flat(&shot.mark(BOX), "").as_deref(), Ok(mark));
     assert_eq!(shot.mark(Rect { width: 10., ..BOX }), F::Null);
 }
 /// Reads every recorded control from a picture of nothing but two cells and expects the parts
@@ -249,7 +252,7 @@ fn a_run_of_the_host_becomes_a_document() {
             r##"{"colors":{"1":"#000000"}}"##.to_owned(),
         ),
     ] {
-        assert_eq!(lines::flat(found, ""), Ok(expected));
+        assert_eq!(flat(found, ""), Ok(expected));
     }
     let button = case("button", "button");
     for (from, to, reason) in [

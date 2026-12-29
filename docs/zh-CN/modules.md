@@ -19,7 +19,7 @@
 | CLI / MCP | `dui`, `dui-app` | CLI 连接适配器，应用层协调用例。检查命令和工具输出。 |
 | 验证 | `tools/check`, `tools/live-check` | 对照独立证据。测试能否发现刻意引入的差异和过期结果。 |
 
-运行实测外观生成器前，先安装 Rust 的 `wasm32-unknown-unknown` 目标并运行 `npm run build:native-map`。Rust 示例 `look-tools` 读取 Apple 探针数据、检查颜色令牌并推断色调。它根据已记录的测量值生成 UIKit 分页圆点、分页指示器、刷新指示器、滚动条和文本光标。它还生成 UIKit 分段控件、AppKit 方框、行选择区域、图片边框、文本区域、状态项、滑块、进度条和进度环，并在两个表中展开非活动状态的颜色和动画条件。Rust 还负责确定 UIKit 面板的生成顺序、选择不透明的系统颜色，并生成提醒框、操作表、菜单、弹出框、词典和字体面板、粘贴按钮、共享表单、文件选择器和文稿启动画面。Rust 还生成其余的底部表单、颜色选择器和文本格式项，再根据测量值应用分栏视图、导航背景以及手机和平板电脑的标签页样式。Rust 还根据尺寸选择 Apple 控件的样式覆盖项，组装实测字形图层，计算 AppKit 阴影分布和按钮状态，验证颜色，并生成 UIKit 行和步进器的样式。其 TypeScript 绑定以 JSON 形式将表和测量值传给 Rust。示例 [`apple-looks`](../../crates/dui-native-map/examples/apple-looks.rs) 用 Rust 生成完整的 UIKit 表和 AppKit 表，包括合并 iPhone 与 Mac Catalyst 的案例、行高以及色调的深浅。它不需要 Node，也不需要 Wasm 构建。运行 `cargo run -p dui-native-map --example apple-looks -- uikit` 可将生成的表与已记录的表进行比较，不会写入文件。[`gtk-looks`](../../crates/dui-native-map/examples/gtk-looks.rs) 示例以同样的方式生成 `adwaita` 和 `gtk` 表，并记录 GTK 宿主的测量结果：控件信息、从图片读取的数值和动画曲线。
+运行实测外观生成器前，先安装 Rust 的 `wasm32-unknown-unknown` 目标并运行 `npm run build:native-map`。Rust 示例 `look-tools` 读取 Apple 探针数据、检查颜色令牌并推断色调。它根据已记录的测量值生成 UIKit 分页圆点、分页指示器、刷新指示器、滚动条和文本光标。它还生成 UIKit 分段控件、AppKit 方框、行选择区域、图片边框、文本区域、状态项、滑块、进度条和进度环，并在两个表中展开非活动状态的颜色和动画条件。Rust 还负责确定 UIKit 面板的生成顺序、选择不透明的系统颜色，并生成提醒框、操作表、菜单、弹出框、词典和字体面板、粘贴按钮、共享表单、文件选择器和文稿启动画面。Rust 还生成其余的底部表单、颜色选择器和文本格式项，再根据测量值应用分栏视图、导航背景以及手机和平板电脑的标签页样式。Rust 还根据尺寸选择 Apple 控件的样式覆盖项，组装实测字形图层，计算 AppKit 阴影分布和按钮状态，验证颜色，并生成 UIKit 行和步进器的样式。其 TypeScript 绑定以 JSON 形式将表和测量值传给 Rust。示例 [`apple-looks`](../../crates/dui-native-map/examples/apple-looks.rs) 用 Rust 生成完整的 UIKit 表和 AppKit 表，包括合并 iPhone 与 Mac Catalyst 的案例、行高以及色调的深浅。在 Mac 上，它还会用其他色调绘制宿主的案例，并记录发生变化的颜色。它不需要 Node，也不需要 Wasm 构建。运行 `cargo run -p dui-native-map --example apple-looks -- uikit` 可将生成的表与已记录的表进行比较，不会写入文件。[`gtk-looks`](../../crates/dui-native-map/examples/gtk-looks.rs) 示例以同样的方式生成 `adwaita` 和 `gtk` 表，并记录 GTK 宿主的测量结果：控件信息、从图片读取的数值和动画曲线。
 
 Rust 根据记录的测量值生成 AppKit 列浏览器、标尺和滑动选择器。运行 `cargo run -p dui-native-map --example apple-looks -- appkit` 可比较完整的表格，无需写入文件。
 
@@ -32,6 +32,8 @@ Rust 示例 `native-map-tools` 根据已记录的测量值生成 Android 框架�
 运行 `cargo test --locked -p dui-check --example apple-proofs` 检查已记录的符号模式以及 AppKit 和 Catalyst 的度量长度。实时比较仍需要 SDK 证据和现有的 Node 模型转换器。
 
 Rust 示例 `gpui-pictures platform` 将 dui 绘制的平台控件与各宿主记录的图片进行比较。它判定文本及其颜色和位置，并用 `--proofs` 写入图片所证明的内容。`--metric-lengths` 重放以其他单位书写的长度。`gpui-pictures sizes MODELS` 检查 AppKit 控件自身占用的尺寸，仅能在 macOS 上运行。原生输入的转换器仍通过 `adapters/native-map/widget-proofs.mts` 在 Node 中运行。`adapters/render-gpui/scripts` 中剩余的脚本用于已记录的证据、其他平台脚本以及两项可选的 Chrome 比较。
+
+Rust 示例 `motion-host` 记录 Apple 自身框架的小型测量值。在安装了 Xcode 的 macOS 上运行 `cargo run --locked -p dui-check --example motion-host -- record NAME --write`，并指定 `copy-delay`、`tile-fade`、`glass-joins`、`continuous-corners`、`swiftui-shapes` 或 `appkit-frames`，即可更新一个 fixture。`appkit-frames` 无需该标志也会写入。`uikit-names` 将内容表与 UIKit 进行比较，不写入任何文件。
 
 如需采集 iOS 面板参考图，请在安装了 Xcode 的 macOS 上启动首选语言为英语的模拟器，将 `DUI_SIMULATOR` 设为其 UDID，然后运行 `cargo run --locked -p dui-check --example ios-panels -- capture`。Swift 宿主显示 UIKit 面板。离线运行 `cargo run --locked -p dui-check --example ios-panels -- measure` 可替换裁剪图并更新 iPhone 和 iPad 表格。缺少浅色或深色图片时保留之前的测量值。表格沿用原有的来源标识。
 
@@ -91,10 +93,11 @@ npm run check:deps
 npm run support:matrix -- --check
 ```
 
-状态探针由 `crates/dui-lang-typescript/src/instrument` 写入源代码，位置来自项目的官方编译器。如果源代码与这些位置不再一致，则拒绝处理。Vite 宿主接收处理完成的文本，不做任何解析。
+状态探针由 `crates/dui-lang-typescript/src/instrument` 写入源代码，位置来自项目的官方编译器。如果源代码与这些位置不再一致，则拒绝处理。Vite 宿主接收处理完成的文本，不做任何解析。`crates/dui/src/host/build.rs` 准备构建和 Nitro 的暂存副本，`crates/dui/src/universal_web` 中的回环服务器提供静态结果。`adapters/vite/host.mts` 将构建及其插件交给项目的 Vite。
 
 ```sh
 cargo test --locked -p dui-lang-typescript --lib instrument
+cargo test --locked -p dui --bin dui -- host:: universal_web::
 npm run check:capture
 ```
 
@@ -123,6 +126,16 @@ cargo test --locked -p dui --bin dui -- astro_map
 ## 验证 Web 工作线程的决策
 
 运行 `cargo test --locked -p dui-check --example worker-rules` 直接测试 Rust 决策。运行 `cargo test --locked -p dui-render-browserless` 检查打包的工作线程如何应用这些规则。
+
+**在 Rust DOM 上运行的文档工作线程。** `crates/dui-dom` 是 [#2749](https://github.com/de-novo/dui/issues/2749) 中 Rust DOM 的起点，`adapters/rust-dom` 是它的 JavaScript 一侧。发布的工作线程使用 jsdom，不包含这些代码。构建 `dui-render-browserless` 时设置 `DUI_RUST_DOM=1`，页面便在此 DOM 上运行。页面若使用尚未实现的 API，会失败并给出该 API 的名称。构建需要 Rust 的 `wasm32-unknown-unknown` 目标。
+
+```sh
+cargo test --locked -p dui-dom
+DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
+cargo run --locked -p dui-check --example rust-dom -- suites target/dom-suites
+```
+
+最后一条命令在两种 DOM 上运行文档工作线程的测试，并按名称列出缺少的 API。
 
 **导入映射。** [Rust 规则](../../adapters/browserless-execute/rules/import_maps.rs)合并文档映射，选择作用域和说明符，拒绝越出目标地址的路径，并为每个工作线程保存成功的解析结果。宿主负责 JSON 解析、URL 序列化和脚本事件。重新生成客户端工作线程后运行 `cargo test --locked -p dui-render-browserless --test import_maps`。
 

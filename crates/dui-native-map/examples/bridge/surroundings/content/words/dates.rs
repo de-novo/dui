@@ -4,7 +4,7 @@ use super::*;
 const FORMS: [&str; 6] = ["Zero", "One", "Two", "Few", "Many", "Other"];
 fn dictionary(locale: Js) -> Outcome {
     for name in names(locale)? {
-        let dates = get(port("languages"), name).field("dates");
+        let dates = get(languages()?, name).field("dates");
         if truth(dates) {
             return Ok(dates);
         }
@@ -12,9 +12,10 @@ fn dictionary(locale: Js) -> Outcome {
     Ok(NONE)
 }
 fn has(locale: Js, label: Js) -> Result<bool, Js> {
+    let languages = languages()?;
     Ok(names(locale)?
         .into_iter()
-        .any(|name| lookup(name, label) != NONE))
+        .any(|name| lookup(languages, name, label) != NONE))
 }
 pub(super) fn count(state: Js, label: Js, plural: Js, n: Js) -> Outcome {
     let explicit = member(state.field("words"), label);
@@ -41,7 +42,7 @@ fn timer(state: Js, columns: Js) -> Outcome {
     for key in columns.fields() {
         let label = get(columns, key);
         let plural = intl("PluralRules", &[tag(fallback(locale, || text("en")))])?;
-        define(out, key, bound("count", &[state, label, plural])?)
+        define(out, key, bound("words.count", &[state, label, plural]))
     }
     for key in columns.fields() {
         let label = get(columns, key);
@@ -56,7 +57,7 @@ fn timer(state: Js, columns: Js) -> Outcome {
             }
         }
         let distinct = array();
-        for value in entries(single(port("iterable"), values)?) {
+        for value in entries(items(values, "values is not iterable", None)?) {
             if !includes(distinct, value) {
                 append(distinct, value)
             }
@@ -93,7 +94,7 @@ pub(super) fn read(state: Js, keys: Js) -> Outcome {
         if truth(locale) {
             locale = text("en")
         }
-        dates = port("languages").field("en").field("dates")
+        dates = languages()?.field("en").field("dates")
     }
     let words = object([("isTranslated", translated)]);
     let result = object([("words", words)]);
@@ -166,7 +167,7 @@ pub(super) fn read(state: Js, keys: Js) -> Outcome {
                 out,
                 name,
                 if key == "errors" {
-                    bound("error", &[state, value])?
+                    bound("words.error", &[state, value])
                 } else {
                     labels(value)?
                 },

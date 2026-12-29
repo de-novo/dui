@@ -216,7 +216,7 @@ fn the_selected_item_of_a_control_is_marked() {
 
 #[test]
 fn macos_image_rules_name_the_system_symbol_set() {
-    let rule = "adapters/native-map/content.mts#contentRule";
+    let rule = "@catalog.argument";
     same!(
         call(rule, json!(["macos", "Image", "systemName"]))["rule"]["symbol"],
         "sf-symbols"

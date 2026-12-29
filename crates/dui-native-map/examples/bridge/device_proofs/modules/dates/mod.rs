@@ -78,8 +78,8 @@ fn a_failed_year_or_locale_leaves_the_next_call_intact() {
     let rows = run(vec![
         call("dates.yearsOf", years(unused())),
         call("dates.yearsOf", years(undefined())),
-        call("calendar-interop.weekStartOf", json!(["bad_locale"])),
-        call("calendar-interop.weekStartOf", json!(["de-DE"])),
+        call("actions.dates.weekStartOf", json!(["bad_locale"])),
+        call("actions.dates.weekStartOf", json!(["de-DE"])),
         call("dates.dateOf", json!([{"year":number("NaN")}])),
         call("dates.dateOf", json!(["2024-02-03", undefined()])),
     ]);
@@ -96,7 +96,7 @@ fn a_failed_year_or_locale_leaves_the_next_call_intact() {
 
 #[test]
 fn full_formatter_caches_start_again() {
-    let names = |locale: String| call("calendar-interop.weekdayNames", json!([1, locale]));
+    let names = |locale: String| call("actions.dates.weekdayNames", json!([1, locale]));
     let mut requests: Vec<_> = (0..300).map(|n| names(format!("de-x-a{n}"))).collect();
     requests.push(names("de-x-a0".into()));
     requests.push(names("en-US".into()));
@@ -116,7 +116,7 @@ fn a_speaker_marks_its_screen_when_a_word_is_read() {
         hold("screen", json!({})),
         call_as(
             "speaker",
-            "local-words.speakerAt",
+            "actions.words.speakerAt",
             json!([{"locale":"de","words":words}, reference("screen")]),
         ),
         json!([

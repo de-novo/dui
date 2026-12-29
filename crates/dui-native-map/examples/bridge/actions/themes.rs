@@ -51,12 +51,16 @@ impl Schemes {
         })
     }
 }
-fn platform_rules(platform: Js) -> Js {
-    member(port("platforms"), platform)
+/// The rules of every platform.
+fn platforms() -> Outcome {
+    Ok(builtins::data("rules/input/theme-colors.v1.json")?.field("platforms"))
+}
+fn platform_rules(platform: Js) -> Outcome {
+    Ok(member(platforms()?, platform))
 }
 /// The rules for a companion theme. `first` is the member read first.
 fn beside(platform: Js, first: &str) -> Outcome {
-    let rules = required(get(port("platforms"), platform), text("beside"))?;
+    let rules = required(get(platforms()?, platform), text("beside"))?;
     if absent(rules) {
         return Err(unreadable(&format!(
             "Cannot destructure property '{first}' of 'platforms[platform].beside' as it is {}.",
@@ -73,10 +77,10 @@ fn select(theme: Js, names: Js) -> Outcome {
     Ok(out)
 }
 fn tokens(look: Js, names: Js, constants: Js) -> Outcome {
-    triple(port("tokens"), look, names, constants)
+    palette::run(text("schemes"), look, names, constants)
 }
 fn colors(platform: Js, theme: Js, kind: Js, around: Js) -> Outcome {
-    let rules = platform_rules(platform);
+    let rules = platform_rules(platform)?;
     if !truth(rules) || !truth(theme) {
         return Ok(NONE);
     }
@@ -158,9 +162,7 @@ fn companion(platform: Js, data: Js, around: Js, defaults: Js) -> Outcome {
     ]))
 }
 fn inside(platform: Js, theme: Js, around: Js) -> Outcome {
-    let rules = get(port("platforms"), platform)
-        .field("beside")
-        .field("inside");
+    let rules = get(platforms()?, platform).field("beside").field("inside");
     let argument = rules.field("argument");
     if !truth(argument) {
         return Ok(NONE);
@@ -204,7 +206,7 @@ fn outside(platform: Js, theme: Js, around: Js) -> Outcome {
 fn pairs(themes: Js) -> Outcome {
     let rows = mapped(themes, |_, theme| {
         Ok(object([
-            ("scheme", single(port("string"), theme.field("scheme"))?),
+            ("scheme", js_string(theme.field("scheme"))),
             ("colors", theme.field("colors")),
         ]))
     })?;
@@ -217,7 +219,7 @@ fn seeded(platform: Js, seed: Js) -> Outcome {
         return Ok(colors);
     }
     // An invalid direct seed cannot supply a required following token.
-    let follows = required(get(port("platforms"), platform), text("follows"))?;
+    let follows = required(get(platforms()?, platform), text("follows"))?;
     let token = if absent(follows) {
         NONE
     } else {
@@ -228,21 +230,35 @@ fn seeded(platform: Js, seed: Js) -> Outcome {
     }
     Ok(fallback(colors, fresh))
 }
-fn applied(control: Js, around: Js) -> Outcome {
+fn look(platform: Js) -> Outcome {
+    Ok(platform_rules(platform)?.field("beside").field("look"))
+}
+/// The colors of a theme as live functions, for the walk through a tree.
+pub(super) fn readers(platform: Js) -> Outcome {
+    let bound = |op: &str| builtins::bound(&format!("themes.{op}"), &[platform]);
+    Ok(object([
+        ("look", look(platform)?),
+        ("of", bound("colors")),
+        ("beside", bound("beside")),
+        ("inside", bound("inside")),
+        ("outside", bound("outside")),
+    ]))
+}
+/// A control with the colors of the theme around it.
+pub(super) fn applied(control: Js, around: Js) -> Outcome {
     let theme = projected("theme_source", &[control, around])?;
     if !truth(theme) {
         return Ok(control);
     }
-    let variant = fallback(control.field("variant"), || port("none"));
-    let used = triple(
-        port("colorsOf"),
-        control.field("look"),
-        control.field("kind"),
-        variant,
-    )?;
+    let variant = fallback(control.field("variant"), builtins::nil);
+    let (look, kind) = (control.field("look"), control.field("kind"));
+    let used = palette::run(text("tokens"), look, kind, variant)?;
     let request = object([
         ("keys", keys(theme.field("colors"))),
-        ("used", single(port("items"), used)?),
+        (
+            "used",
+            builtins::items(used, "source is not iterable", None)?,
+        ),
     ]);
     let names = resolved(text("used"), request)?;
     projected("theme_result", &[control, theme, names])
@@ -250,10 +266,11 @@ fn applied(control: Js, around: Js) -> Outcome {
 pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
     match op {
         "colors" => colors(a, b, c, d),
-        "look" => Ok(platform_rules(a).field("beside").field("look")),
         "beside" => companion(a, b, c, NONE),
         "inside" => inside(a, b, c),
         "outside" => outside(a, b, c),
+        "readers" => readers(a),
+        "tree" => super::super::themes::themed(a, fallback(b, fresh), fallback(c, fresh)),
         "pairs" => pairs(a),
         "seed" => seeded(a, b),
         "apply" => applied(a, b),

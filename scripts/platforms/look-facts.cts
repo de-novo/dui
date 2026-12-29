@@ -48,13 +48,10 @@ function load() {
 }
 type Operation =
   | "mac_reason_for"
-  | "appkit_table"
-  | "uikit_table"
   | "uikit_table_of_mac"
   | "uikit_names"
   | "limit_of_phone"
-  | "limit_of_mac"
-  | "changed";
+  | "limit_of_mac";
 
 type LookExports = Record<Operation, () => number> & {
   memory: WebAssembly.Memory;
@@ -79,12 +76,9 @@ function call(method: Operation, ...args: unknown[]) {
   }
 }
 
-export const changed = (usual: object, own: object, noise = 0) =>
-  call("changed", null, usual, own, noise);
-
 export const reasonOfMac = (one: object) => call("mac_reason_for", null, one);
 
-// Whole looks, for the scripts that draw or compare their pictures.
+// What the comparison of pictures (gpui-pictures) asks of the looks.
 type Files = Record<"mac" | "phone" | "panels" | "pad" | "tints", any>;
 type Table = {
   colors: Record<string, object>;
@@ -93,16 +87,14 @@ type Table = {
 };
 const recorded = resolve(__dirname, "../../rules/controls/measured");
 const names = (): { files: Files; shapedByPhone: string[] } => call("uikit_names", null);
-/// The recorded files as `uikitTable` takes them.
-export const uikitFiles = () =>
+/// The recorded files as `uikitTableOfMac` takes them.
+const uikitFiles = () =>
   Object.fromEntries(
     Object.entries(names().files).map(([name, file]) => [
       name,
       JSON.parse(readFileSync(resolve(recorded, `${file}.v1.json`), "utf8")),
     ]),
   ) as Files;
-export const appkitTable = (measured: object): Table => call("appkit_table", measured);
-export const uikitTable = (files: Partial<Files>): Table => call("uikit_table", files);
 export const uikitTableOfMac = (files: Partial<Files> = uikitFiles()): Table =>
   call("uikit_table_of_mac", files);
 export const shapedByPhone = () => names().shapedByPhone;

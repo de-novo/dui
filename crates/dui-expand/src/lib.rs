@@ -32,6 +32,7 @@ mod options;
 mod page_styles;
 mod published;
 mod refinements;
+pub mod replay_route;
 mod runtime;
 mod selection;
 mod static_media;

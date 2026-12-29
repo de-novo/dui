@@ -10,7 +10,7 @@
 //   node scripts/platforms/uikit-phone.mjs --write    measure and record
 //   … --only a,b                                      draw the cases with these names to target/uikit-phone/some, record nothing
 //
-// uikit-tints.mjs draws the cases of the same host in an app with a tint of its own.
+// `apple-looks -- tints uikit` of dui-native-map draws the cases of the same host in an app with a tint of its own.
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -54,11 +54,11 @@ const alone = (device, args) =>
 /// The facts of some cases, and the names of those that stopped the host twice: some stop it only now
 /// and then. The host goes through them in its own order, so after a stop it goes on with the last
 /// it began, or with the ones behind it.
-async function measured({ device, executable }, folder, names, tint) {
+async function measured({ device, executable }, folder, names) {
   const [stopped, unanswered] = [new Set(), []];
   rmSync(folder, { recursive: true, force: true });
   for (let left = names; left.length; ) {
-    const { stderr, ended } = await alone(device, [executable, folder, "--scales", "3", "--cases", left.join(","), ...(tint ? ["--tint", tint] : [])]);
+    const { stderr, ended } = await alone(device, [executable, folder, "--scales", "3", "--cases", left.join(",")]);
     if (ended) break;
     const last = [...stderr.matchAll(/^case (.+)$/gm)].at(-1)?.[1];
     if (!last) throw new Error(`the host did not start: ${stderr.slice(-400)}`);
@@ -84,30 +84,30 @@ async function spacing(device) {
 }
 
 /// What the host says of the system, which is no case.
-async function general({ device, executable }, target, tint) {
+async function general({ device, executable }, target) {
   const folder = `${target}general`;
-  await alone(device, [executable, folder, "--scales", "3", "--cases", "none", ...(tint ? ["--tint", tint] : [])]);
+  await alone(device, [executable, folder, "--scales", "3", "--cases", "none"]);
   return JSON.parse(readFileSync(`${folder}/facts.json`, "utf8"));
 }
 
 /// The host, built for an iPhone that is installed.
-export const phoneHost = () => ({ device: phone(), executable: build("uikit-host", swiftSources(HOST)) });
+const phoneHost = () => ({ device: phone(), executable: build("uikit-host", swiftSources(HOST)) });
 
-/// What the host measures: every case, or those whose name has one of `only`, in an app with the
-/// `tint` when there is one. The pictures come to stand in `target`.
-export async function drawn(host, target, { only, tint } = {}) {
+/// What the host measures: every case, or those whose name has one of `only`. The pictures
+/// come to stand in `target`.
+async function drawn(host, target, { only }) {
   const listed = (await alone(host.device, [host.executable, "--list"])).stdout.trim().split("\n");
   const names = listed.filter((name) => !only || only.some((part) => name.includes(part)));
   const shares = Array.from({ length: PARTS }, (_, part) => names.filter((_, at) => at % PARTS === part)).filter((share) => share.length);
   mkdirSync(target, { recursive: true });
-  const parts = await Promise.all(shares.map((share, at) => measured(host, `${target}part-${at}`, share, tint)));
+  const parts = await Promise.all(shares.map((share, at) => measured(host, `${target}part-${at}`, share)));
   const found = parts.flatMap(({ cases }) => cases).sort((a, b) => listed.indexOf(a.name) - listed.indexOf(b.name));
   rmSync(`${target}pictures`, { recursive: true, force: true });
   mkdirSync(`${target}pictures`);
   for (const { folder } of parts) {
     for (const name of readdirSync(`${folder}/pictures`)) renameSync(`${folder}/pictures/${name}`, `${target}pictures/${name}`);
   }
-  const { system, colors } = await general(host, target, tint);
+  const { system, colors } = await general(host, target);
   const cases = compact({ cases: found.map(({ id, facts }) => ({ id, ...facts })) });
   return { system, colors, unanswered: parts.flatMap(({ unanswered }) => unanswered).sort(), cases };
 }

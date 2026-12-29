@@ -17,7 +17,7 @@ fn a_tint_reset_yields_to_the_surrounding_tint_only_for_a_lower_priority_source(
     let tint = |name, widget: V| {
         call_as(
             name,
-            "app-tint.tintAt",
+            "actions.moments.tint",
             json!(["ios", widget, reference("around")]),
         )
     };
@@ -117,16 +117,16 @@ fn a_framed_item_bypasses_an_invalid_grid_while_an_empty_collection_rejects_it()
         hold("found", json!({"style":[],"children":[]})),
         laid_out(),
         // Add the view to the same list that the first call saw.
-        call(
-            "rich-text.textPorts.push",
-            json!([reference("found.children"), [reference("view")]]),
-        ),
+        json!([
+            "$set",
+            [reference("found.children"), "0", reference("view")]
+        ]),
         laid_out(),
         same(reference("found.children.0"), reference("view")),
         show(reference("found.style")),
     ]);
     assert_eq!(value(&rows[2]), false);
-    assert_eq!(value(&rows[3]), 1);
+    assert_eq!(list(&rows[3]).len(), 1);
     assert_eq!(value(&rows[4]), &undefined());
     assert_eq!(rows[5], true);
     assert_eq!(rows[6], json!([]));

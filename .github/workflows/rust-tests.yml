@@ -41,10 +41,16 @@ permissions:
   contents: read
 
 concurrency:
-  # A new commit on the same pull request cancels the superseded run. Push, tag and manual runs
-  # get their own group (the run id), so they are never cancelled or queued behind another run.
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  # A new commit on the same pull request cancels the superseded run. On main the running commit
+  # finishes and only the newest waiting push is kept, so main always reaches a result.
+  # Each manual run has its own group.
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Most of the compile time went into writing and linking debug information that no check reads.
+  # Debug assertions and overflow checks stay on.
+  CARGO_PROFILE_DEV_DEBUG: "0"
 
 jobs:
   parts:
@@ -54,9 +60,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Every test of the workspace is in one part: the slowest test binary, the other
-        # targets of its crate, and the other crates.
-        part: [browserless-expand, dui, libraries]
+        # Every test of the workspace is in one part: the slowest test binary, whose tests are
+        # dealt out to three jobs, the other targets of its crate, and the other crates.
+        part: [browserless-expand 1/3, browserless-expand 2/3, browserless-expand 3/3, dui, libraries]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -83,15 +89,45 @@ jobs:
           cargo --version
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          # Only main saves: a pull request's copy is readable by that pull request alone and
+          # evicts the caches everyone restores. Cargo rebuilds workspace crates after each
+          # checkout (new file times), so only their dependencies are worth storing.
+          prefix-key: v1-rust
+          # `libraries` compiles other test dependencies than the two parts of `dui`.
+          key: ${{ matrix.part == 'libraries' && 'libraries' || 'dui' }}
           cache-on-failure: true
-          cache-workspace-crates: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Run the tests of this part
+        # Names bash so that a failure inside a pipe fails the step (pipefail).
+        shell: bash
         env:
           PART: ${{ matrix.part }}
         run: |
           case "$PART" in
-            browserless-expand)
-              cargo test --locked -p dui --test browserless_expand_cli ;;
+            browserless-expand*)
+              # Deal the binary's own list out in turn, so a new test always lands in one job
+              # and the slow neighbours in a module are spread.
+              shard="${PART#* }"
+              lists="$(mktemp -d)"
+              cargo test --locked -p dui --test browserless_expand_cli -- --list --format terse > "$lists/names"
+              sed -n 's/: test$//p' "$lists/names" > "$lists/all"
+              failed=0
+              deal() { # NAMES THREADS: run this job's share of the tests in the file NAMES
+                awk -v i="${shard%/*}" -v n="${shard#*/}" 'NR % n == i % n' "$1" > "$lists/mine"
+                echo "$(wc -l < "$lists/mine") of $(wc -l < "$1") tests, $2 at a time"
+                test -s "$lists/mine" || failed=1
+                mapfile -t tests < "$lists/mine"
+                cargo test --locked -p dui --test browserless_expand_cli -- --test-threads="$2" --exact "${tests[@]}" | tee "$lists/out" || failed=1
+                # --exact ignores a name it does not find.
+                grep -qx "running $(wc -l < "$lists/mine") tests" "$lists/out" || failed=1
+              }
+              # An exploration has 30 seconds for all its worker processes. With one on every core
+              # they take over twice as long as alone, so only half as many run side by side.
+              grep '^exploration::' "$lists/all" > "$lists/explorations"
+              grep -v '^exploration::' "$lists/all" > "$lists/others"
+              deal "$lists/explorations" 2
+              deal "$lists/others" "$(nproc)"
+              exit "$failed" ;;
             dui)
               # Named one by one from the files, so that a new test file is run here.
               targets=(--bins)

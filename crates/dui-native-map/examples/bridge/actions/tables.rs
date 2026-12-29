@@ -69,7 +69,8 @@ fn act(op: &str, found: Js, value: Js, context: Js) -> Outcome {
 /// The rows of a page that have no data. The host enforces its own limits on
 /// the length of an array and on the number of arguments of a call.
 fn fill(content: Js, count: Js, template: Js) -> Outcome {
-    let rows = single(port("sized"), count)?;
+    let sizes = object([("length", count)]);
+    let rows = builtins::method(builtins::global("Array"), "from", &[sizes])?;
     for i in 0..length(rows) {
         let row = object([
             ("control", copy(template.field("control"))),
@@ -78,7 +79,7 @@ fn fill(content: Js, count: Js, template: Js) -> Outcome {
         ]);
         set(rows, numeric(f64::from(i)), row)
     }
-    pair(port("push"), content, rows)
+    builtins::apply(content.field("push"), content, rows)
 }
 pub(super) fn apply(op: &str, [a, b, c, _, _]: [Js; 5]) -> Outcome {
     match op {

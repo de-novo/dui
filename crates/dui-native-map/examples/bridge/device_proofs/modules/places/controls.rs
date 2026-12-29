@@ -83,7 +83,7 @@ fn a_control_enumerates_slots_in_utf_16_order_and_keeps_invalid_row_locations() 
     let rows = checked(vec![
         call_as(
             "tree",
-            "controls.controlTree",
+            "content-host.controlTree",
             json!([{
                 "platform":"gtk","type":"ExampleWidget","location":{"file":"root","line":1},
                 "control":{"kind":"text-field"},
@@ -157,7 +157,7 @@ fn a_dialog_speaks_once_and_a_supplied_leading_widget_suppresses_that_request() 
         )
     };
     let rows = run(vec![
-        call_as("rules", "content.changeRules", json!(["flutter"])),
+        call_as("rules", "@catalog.changes", json!(["flutter"])),
         hold("title", json!({"type":"Title"})),
         set(reference("title"), "self", reference("title")),
         hold(
@@ -200,11 +200,7 @@ fn sidebar_preferences_override_the_default_and_an_unknown_visibility_stays_unre
         )
     };
     let rows = run(vec![
-        call_as(
-            "rules",
-            "content.contentRules",
-            json!(["ios", "SwiftUI.TabView"]),
-        ),
+        call_as("rules", "@catalog.rules", json!(["ios", "SwiftUI.TabView"])),
         hold(
             "page",
             json!({"type":reference("rules.exact.content.type"),

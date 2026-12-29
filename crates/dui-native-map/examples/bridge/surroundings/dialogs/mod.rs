@@ -8,7 +8,7 @@ fn output(name: &str, value: Js) {
     set(Js(2).field("slots"), text(name), value)
 }
 fn constructor(key: &str, value: Js) -> Outcome {
-    pair(Js(5).field("request"), text(key), value)
+    constructors::request(key, value)
 }
 fn tab(label: &str, selected: bool) -> Js {
     let control = object([("kind", text("segment"))]);
@@ -82,7 +82,7 @@ fn pages() -> Js {
     NONE
 }
 fn license(value: Js) -> Outcome {
-    let raw = string_value(single(Js(5).field("string"), value)?);
+    let raw = string_value(builtins::written(value)?);
     let key = raw
         .strip_prefix("GTK_LICENSE_")
         .unwrap_or(&raw)

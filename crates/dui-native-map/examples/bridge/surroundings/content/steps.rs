@@ -7,11 +7,11 @@ pub(super) fn apply(found: Js, value: Js, context: Js) -> Outcome {
     let icons = if absent(given.field("stepIconBuilder")) {
         array()
     } else {
-        single(port("returned"), given.field("stepIconBuilder"))?
+        readers::callbacks::returned(given.field("stepIconBuilder"))
     };
     let custom = !absent(given.field("controlsBuilder"));
     let controls = if custom {
-        single(port("returned"), given.field("controlsBuilder"))?
+        readers::callbacks::returned(given.field("controlsBuilder"))
     } else {
         boolean(false)
     };
@@ -36,7 +36,7 @@ pub(super) fn apply(found: Js, value: Js, context: Js) -> Outcome {
         ("cancel", boolean(!absent(given.field("onStepCancel")))),
         ("steps", steps),
     ]);
-    let plan = pair(port("prepareValue"), text("steps"), observed)?;
+    let plan = actions::prepared_value(text("steps"), observed)?;
     if !truth(plan) {
         return Ok(boolean(false));
     }
@@ -51,7 +51,7 @@ pub(super) fn apply(found: Js, value: Js, context: Js) -> Outcome {
     } else {
         let speaker = context.field("speaker");
         let label = |name: &str| -> Outcome {
-            let word = pair(port("say"), speaker, text(name))?;
+            let word = actions::said(speaker, text(name))?;
             Ok(list(&[word]))
         };
         object([
@@ -62,7 +62,7 @@ pub(super) fn apply(found: Js, value: Js, context: Js) -> Outcome {
     let rows = mapped(plan.field("places"), |i, entry| {
         let step = at(value, i);
         let args = fallback(step.field("arguments"), fresh);
-        let header = single(port("header"), args)?;
+        let header = builtins::without(args, list(&[text("content")]))?;
         let number = entry.field("number");
         let slots = if number == NONE {
             object([("own-icon", list(&[at(icons, i)]))])

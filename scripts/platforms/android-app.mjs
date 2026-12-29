@@ -1,7 +1,7 @@
 // The resources of the small application in android-host/app, resolved as its layouts name them.
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { androidValue } from "../../adapters/native-map/android-host.mts";
+import { androidValue } from "../../adapters/native-map/content-host.mts";
 
 const SCRIPT = fileURLToPath(new URL("android_app.py", import.meta.url));
 const COLOR = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;

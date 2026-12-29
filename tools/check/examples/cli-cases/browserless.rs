@@ -444,8 +444,8 @@ fn filters(c: &Case) -> Result {
     assert_eq!(found["resolvedRelations"], 4);
     for (before, after) in [
         ("declare var Router;", "function Router(x){return x}"),
-        ("routes.init('/one');", ""),
-        ("'/two': selectTwo", "'/unknown': selectTwo"),
+        ("routes.init(\"/one\");", ""),
+        ("\"/two\": selectTwo", "\"/unknown\": selectTwo"),
         ("return <main>{menu}", "menu = null; return <main>{menu}"),
     ] {
         let edited = source.replacen(before, after, 1);

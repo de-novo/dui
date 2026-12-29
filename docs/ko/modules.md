@@ -19,7 +19,7 @@
 | CLI / MCP | `dui`, `dui-app` | CLI가 어댑터를 연결하고 앱이 실행 절차를 조율한다. 명령과 도구 출력을 검사한다. |
 | 검증 | `tools/check`, `tools/live-check` | 독립 근거와 대조한다. 의도한 불일치와 오래된 결과를 탐지하는지 검사한다. |
 
-실측 룩 생성기를 실행하기 전에 Rust의 `wasm32-unknown-unknown` 대상을 설치하고 `npm run build:native-map`을 실행한다. Rust 예제 `look-tools`는 Apple 측정값을 읽고 색상 토큰을 검사하며 틴트를 추론한다. 기록된 측정값으로 UIKit 페이지 점, 페이지 표시기, 새로고침 표시기, 스크롤 막대와 텍스트 커서를 생성한다. UIKit 세그먼트, AppKit 상자, 행 선택 영역, 이미지 프레임, 텍스트 영역, 상태 항목, 슬라이더, 진행 막대와 진행 링을 만들고 두 표에서 비활성 색상과 모션 조건을 확장한다. Rust는 UIKit 패널의 생성 순서를 정하고 불투명한 시스템 색상을 선택하며 알림창, 액션 시트, 메뉴, 팝오버, 사전 및 글꼴 패널, 붙여넣기 버튼, 공유 시트, 파일 선택기와 문서 시작 화면을 생성한다. Rust는 나머지 하단 시트, 색상 선택기와 텍스트 서식 항목을 생성한 뒤 측정값에 따라 분할 화면, 내비게이션 배경과 휴대전화 및 태블릿 탭 스타일을 적용한다. Rust는 Apple 컨트롤의 크기별 변경 사항을 판정하고 실측 글리프 레이어를 조립한다. AppKit 그림자 분포와 버튼 상태를 계산하고 색상을 검증하며 UIKit 행과 스테퍼 스타일을 생성한다. TypeScript 바인딩은 표와 측정값을 JSON으로 Rust에 전달한다. 예제 [`apple-looks`](../../crates/dui-native-map/examples/apple-looks.rs)는 iPhone과 Mac Catalyst 사례의 병합, 줄 높이와 틴트 음영을 포함한 UIKit 표와 AppKit 표 전체를 Rust로 생성한다. Node와 Wasm 빌드가 필요 없다. `cargo run -p dui-native-map --example apple-looks -- uikit`를 실행하면 파일을 쓰지 않고 생성한 표를 저장된 표와 비교한다. [`gtk-looks`](../../crates/dui-native-map/examples/gtk-looks.rs) 예제는 같은 방식으로 `adwaita`와 `gtk` 표를 만들고, GTK 호스트가 측정한 사실, 그림에서 읽은 값과 애니메이션 곡선을 기록한다.
+실측 룩 생성기를 실행하기 전에 Rust의 `wasm32-unknown-unknown` 대상을 설치하고 `npm run build:native-map`을 실행한다. Rust 예제 `look-tools`는 Apple 측정값을 읽고 색상 토큰을 검사하며 틴트를 추론한다. 기록된 측정값으로 UIKit 페이지 점, 페이지 표시기, 새로고침 표시기, 스크롤 막대와 텍스트 커서를 생성한다. UIKit 세그먼트, AppKit 상자, 행 선택 영역, 이미지 프레임, 텍스트 영역, 상태 항목, 슬라이더, 진행 막대와 진행 링을 만들고 두 표에서 비활성 색상과 모션 조건을 확장한다. Rust는 UIKit 패널의 생성 순서를 정하고 불투명한 시스템 색상을 선택하며 알림창, 액션 시트, 메뉴, 팝오버, 사전 및 글꼴 패널, 붙여넣기 버튼, 공유 시트, 파일 선택기와 문서 시작 화면을 생성한다. Rust는 나머지 하단 시트, 색상 선택기와 텍스트 서식 항목을 생성한 뒤 측정값에 따라 분할 화면, 내비게이션 배경과 휴대전화 및 태블릿 탭 스타일을 적용한다. Rust는 Apple 컨트롤의 크기별 변경 사항을 판정하고 실측 글리프 레이어를 조립한다. AppKit 그림자 분포와 버튼 상태를 계산하고 색상을 검증하며 UIKit 행과 스테퍼 스타일을 생성한다. TypeScript 바인딩은 표와 측정값을 JSON으로 Rust에 전달한다. 예제 [`apple-looks`](../../crates/dui-native-map/examples/apple-looks.rs)는 iPhone과 Mac Catalyst 사례의 병합, 줄 높이와 틴트 음영을 포함한 UIKit 표와 AppKit 표 전체를 Rust로 생성한다. Mac에서는 다른 틴트로 호스트의 사례를 그리고 달라지는 색상도 기록한다. Node와 Wasm 빌드가 필요 없다. `cargo run -p dui-native-map --example apple-looks -- uikit`를 실행하면 파일을 쓰지 않고 생성한 표를 저장된 표와 비교한다. [`gtk-looks`](../../crates/dui-native-map/examples/gtk-looks.rs) 예제는 같은 방식으로 `adwaita`와 `gtk` 표를 만들고, GTK 호스트가 측정한 사실, 그림에서 읽은 값과 애니메이션 곡선을 기록한다.
 
 Rust는 기록된 측정값으로 AppKit 열 브라우저, 눈금자, 스크러버를 생성한다. `cargo run -p dui-native-map --example apple-looks -- appkit`를 실행하면 파일을 쓰지 않고 전체 표를 비교한다.
 
@@ -32,6 +32,8 @@ Rust 예제 `native-map-tools`는 기록된 측정값으로 Android 프레임워
 `cargo test --locked -p dui-check --example apple-proofs`로 기록된 심벌 모드와 AppKit 및 Catalyst 측정 단위를 검증한다. 실시간 비교에는 SDK 증거와 기존 Node 모델 변환기가 필요하다.
 
 Rust 예제 `gpui-pictures platform`은 dui가 그린 플랫폼 컨트롤을 각 호스트의 기록된 그림과 비교한다. 텍스트와 그 색, 위치를 판정하고, 그림이 증명하는 내용은 `--proofs`로 기록한다. `--metric-lengths`는 다른 단위로 쓴 길이를 다시 실행한다. `gpui-pictures sizes MODELS`는 AppKit 컨트롤이 스스로 차지하는 크기를 검사하며 macOS에서만 실행된다. 네이티브 입력 변환기는 아직 `adapters/native-map/widget-proofs.mts`를 거쳐 Node에서 실행된다. `adapters/render-gpui/scripts`에 남은 스크립트는 기록된 증거, 다른 플랫폼 스크립트, 선택 실행하는 두 가지 Chrome 비교에 쓰인다.
+
+Rust 예제 `motion-host`는 Apple 프레임워크의 작은 측정값을 기록한다. Xcode가 설치된 macOS에서 `cargo run --locked -p dui-check --example motion-host -- record NAME --write`에 `copy-delay`, `tile-fade`, `glass-joins`, `continuous-corners`, `swiftui-shapes`, `appkit-frames` 중 하나를 주어 실행하면 픽스처 하나를 갱신한다. `appkit-frames`는 플래그 없이도 파일을 쓴다. `uikit-names`는 콘텐츠 표를 UIKit과 비교하며 아무것도 쓰지 않는다.
 
 iOS 패널의 참조 화면을 수집하려면 Xcode가 설치된 macOS에서 영어가 기본 언어인 시뮬레이터를 부팅하고 `DUI_SIMULATOR`에 해당 UDID를 지정한 뒤 `cargo run --locked -p dui-check --example ios-panels -- capture`를 실행한다. Swift 호스트가 UIKit 패널을 표시한다. 오프라인에서 `cargo run --locked -p dui-check --example ios-panels -- measure`를 실행하면 잘라낸 이미지가 교체되고 iPhone 및 iPad 표가 갱신된다. 밝은 모드나 어두운 모드의 사진이 없으면 이전 측정값을 유지한다. 표에는 기존 출처 식별자가 남는다.
 
@@ -91,10 +93,11 @@ npm run check:deps
 npm run support:matrix -- --check
 ```
 
-상태 프로브는 `crates/dui-lang-typescript/src/instrument`가 프로젝트의 공식 컴파일러가 제공한 위치에 삽입합니다. 소스가 그 위치와 더 이상 맞지 않으면 거부합니다. Vite 호스트는 완성된 텍스트를 받으며 아무것도 파싱하지 않습니다.
+상태 프로브는 `crates/dui-lang-typescript/src/instrument`가 프로젝트의 공식 컴파일러가 제공한 위치에 삽입합니다. 소스가 그 위치와 더 이상 맞지 않으면 거부합니다. Vite 호스트는 완성된 텍스트를 받으며 아무것도 파싱하지 않습니다. `crates/dui/src/host/build.rs`가 빌드와 Nitro용 스테이징 사본을 준비하고, `crates/dui/src/universal_web`의 루프백 서버가 정적 결과를 제공합니다. `adapters/vite/host.mts`는 빌드와 플러그인을 프로젝트의 Vite에 전달합니다.
 
 ```sh
 cargo test --locked -p dui-lang-typescript --lib instrument
+cargo test --locked -p dui --bin dui -- host:: universal_web::
 npm run check:capture
 ```
 
@@ -123,6 +126,16 @@ cargo test --locked -p dui --bin dui -- astro_map
 ## Web 워커의 판단 검증
 
 `cargo test --locked -p dui-check --example worker-rules`로 Rust의 판단을 직접 테스트한다. `cargo test --locked -p dui-render-browserless`로 번들에 포함된 워커가 규칙을 어떻게 적용하는지 확인한다.
+
+**Rust DOM에서 실행하는 문서 워커.** `crates/dui-dom`은 [#2749](https://github.com/de-novo/dui/issues/2749)에서 만드는 Rust DOM의 시작이고 `adapters/rust-dom`은 그 JavaScript 쪽이다. 배포하는 워커는 jsdom을 쓰며 이 코드를 담지 않는다. `dui-render-browserless`를 빌드할 때 `DUI_RUST_DOM=1`을 설정하면 이 DOM에서 페이지를 실행한다. 아직 만들지 않은 API를 쓰는 페이지는 그 API 이름을 알리며 실패한다. 빌드에는 Rust `wasm32-unknown-unknown` 타깃이 필요하다.
+
+```sh
+cargo test --locked -p dui-dom
+DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
+cargo run --locked -p dui-check --example rust-dom -- suites target/dom-suites
+```
+
+마지막 명령은 두 DOM에서 문서 워커 테스트를 실행하고 없는 API를 이름별로 나열한다.
 
 **가져오기 맵.** [Rust 규칙](../../adapters/browserless-execute/rules/import_maps.rs)은 문서의 맵을 병합하고 범위와 지정자를 선택하며 대상 주소를 벗어나는 경로를 거부한다. 성공한 해석 결과는 워커별로 보관한다. 호스트는 JSON 파싱, URL 직렬화, 스크립트 이벤트를 담당한다. 클라이언트 워커를 다시 생성한 뒤 `cargo test --locked -p dui-render-browserless --test import_maps`를 실행한다.
 

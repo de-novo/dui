@@ -12,7 +12,7 @@ fn rules() -> Outcome {
         define(
             out,
             text(name),
-            single(port("bind"), text("flutter.surroundings"))?,
+            builtins::bound("flutter.surroundings", &[]),
         )
     }
     Ok(out)
@@ -42,7 +42,11 @@ fn surroundings(scope: Js) -> Outcome {
             let next = fallback(get(instead, id), || fact);
             Ok(list(&[fact, list(&[next])]))
         })?;
-        set(change, text("instead"), single(port("map"), rows)?)
+        set(
+            change,
+            text("instead"),
+            builtins::construct(builtins::global("Map"), &[rows])?,
+        )
     }
     Ok(change)
 }
@@ -71,11 +75,11 @@ fn content(action: Js, found: Js, value: Js, context: Js) -> Outcome {
         extend(content, patch.field("content"));
         for label in entries(patch.field("labels")) {
             let speaker = context.field("speaker");
-            let word = pair(port("say"), speaker, label.field("key"))?;
+            let word = said(speaker, label.field("key"))?;
             append(
                 content,
                 if label.yes("uppercase") {
-                    single(port("upper"), word)?
+                    builtins::method(word, "toUpperCase", &[])?
                 } else {
                     word
                 },
