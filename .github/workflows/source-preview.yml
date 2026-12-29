@@ -16,8 +16,8 @@ on:
       - "crates/dui/src/viewer/**"
       - "crates/dui-core/src/model/capture.rs"
       - "scripts/chromium-page.mts"
-      - "scripts/verify-gpui-viewer.mts"
-      - "scripts/png-ink.mts"
+      - "tools/check/examples/cli-cases/**"
+      - "tools/check/examples/showcase/chrome.rs"
       - ".github/workflows/source-preview.yml"
       - ".github/actions/setup-trunk/**"
   workflow_dispatch:
@@ -56,4 +56,4 @@ jobs:
         run: |
           unset ANDROID_HOME ANDROID_SDK_ROOT
           node scripts/check-source-preview.mts
-          node scripts/check-source-preview-map.mts
+          cargo run --locked -p dui-check --example cli-cases -- source-preview-map

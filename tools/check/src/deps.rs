@@ -1,14 +1,15 @@
-use crate::{Package, Result, packages, rust_sources};
+use crate::{Dependency, Package, Result, packages, rust_sources};
 use std::fs;
 
 // Architecture §6.1. An unlisted workspace crate must make its role explicit.
 fn allowed(name: &str) -> Option<&'static [&'static str]> {
     match name {
         "dui-core" | "dui-loopback" | "dui-check" => Some(&[]),
-        "dui-css" | "dui-dom" | "dui-ports" | "dui-layout" | "dui-native-map"
-        | "dui-live-check" => Some(&["dui-core"]),
+        "dui-css" | "dui-ports" | "dui-layout" | "dui-native-map" | "dui-live-check" => {
+            Some(&["dui-core"])
+        }
         "dui-app" | "dui-storage" => Some(&["dui-core", "dui-ports"]),
-        "dui-expand" | "dui-built-css" => Some(&["dui-core", "dui-css"]),
+        "dui-dom" | "dui-expand" | "dui-built-css" => Some(&["dui-core", "dui-css"]),
         "dui-layout-reads" => Some(&["dui-core", "dui-css", "dui-layout"]),
         s if s.starts_with("dui-lang-") => {
             Some(&["dui-core", "dui-ports", "dui-css", "dui-built-css"])
@@ -46,7 +47,7 @@ const PURE: &[(&str, &[&str])] = &[
         "dui-layout-reads",
         &["dui-core", "dui-css", "dui-layout", "serde_json"],
     ),
-    ("dui-dom", &["dui-core"]),
+    ("dui-dom", &["dui-core", "dui-css"]),
     ("dui-native-map", &["dui-core", "serde", "serde_json"]),
 ];
 
@@ -75,6 +76,14 @@ fn edges(workspace: &[Package]) -> Result {
                 };
                 return Err(format!("architecture violation: crate '{name}' may not depend on workspace crate '{dep}' (allowed: {list})").into());
             }
+        }
+        // The sheet reader of dui-css is C code, which the WebAssembly of the document cannot have.
+        let reads_sheets = |dep: &Dependency| {
+            dep.name == "dui-css"
+                && (dep.uses_default_features || dep.features.iter().any(|name| name == "sheets"))
+        };
+        if name == "dui-dom" && pkg.dependencies.iter().any(reads_sheets) {
+            return Err("architecture violation: crate 'dui-dom' may use 'dui-css' only without its feature 'sheets'".into());
         }
     }
     Ok(())
@@ -158,5 +167,22 @@ fn only_dev_edges_are_exempt() -> Result {
             "architecture violation: crate 'dui-core' may not depend on workspace crate 'dui-ports' (allowed: none)"
         );
     }
+    Ok(())
+}
+
+#[test]
+fn the_document_uses_the_css_rules_without_the_sheet_reader() -> Result {
+    let mut workspace: Vec<Package> = serde_json::from_str(
+        r#"[
+        {"name":"dui-dom","version":"1","dependencies":[{"name":"dui-css","kind":null}]},
+        {"name":"dui-css","version":"1","dependencies":[]}
+    ]"#,
+    )?;
+    edges(&workspace)?;
+    workspace[0].dependencies[0].features = vec!["sheets".into()];
+    assert!(edges(&workspace).is_err());
+    workspace[0].dependencies[0].features.clear();
+    workspace[0].dependencies[0].uses_default_features = true;
+    assert!(edges(&workspace).is_err());
     Ok(())
 }

@@ -260,6 +260,20 @@ mod tests {
     }
 
     #[test]
+    fn a_charset_before_the_written_html_tag_leaves_the_scripts_proven() {
+        let head = "<!doctype html>\n<meta charset=utf-8>\n<html>\n<head>\n<base href='/app/'>";
+        let source = format!(
+            "{head}<script src=a></script>\n</head>\n<body>\n<p>x</p><script src=b></script></body></html>\n"
+        );
+        let scripts = html_script_start_tags(&source).expect("ordered scripts");
+        assert_eq!(scripts.tags, ["<script src=a>", "<script src=b>"]);
+        assert_eq!(scripts.base, Some((0, "/app/".to_owned())));
+        for tail in ["<section>", "<script src=a src=b></script>", "<i class='"] {
+            assert!(html_script_start_tags(&format!("{source}{tail}")).is_err());
+        }
+    }
+
+    #[test]
     fn html_script_start_tags_rejects_unparseable_tail() {
         let html = "<!doctype html><html><head><script type=\"module\" src=\"/a.js\"></script></head><body><div class=\"unclosed";
         let err = html_script_start_tags(html).expect_err("truncated HTML must fail");
