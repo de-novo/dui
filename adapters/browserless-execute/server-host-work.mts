@@ -1,7 +1,7 @@
 // Whether threads of this process still work for the server entry, such as a file read. When
 // that ends depends on the machine, so virtual time stands still until it did.
 import { createHook } from "node:async_hooks";
-import { rules } from "./worker-rules.mts";
+import { rules } from "./server-rules.mts";
 
 // A codec of `node:zlib` lives longer than its work: each asynchronous write is a request,
 // which ends when the codec calls back. The classes of the codecs are not public, so each

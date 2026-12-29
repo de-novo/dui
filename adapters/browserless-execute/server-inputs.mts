@@ -6,7 +6,7 @@ import { defaultSeed, hardwareConcurrency } from "./determinism.mjs";
 import { seedHostRandomness } from "./host-randomness.mjs";
 import { trackHostWork, watchHostWork } from "./server-host-work.mts";
 import { installServerTimers } from "./server-timers.mts";
-import { rules } from "./worker-rules.mts";
+import { rules } from "./server-rules.mts";
 
 const serverNow = rules.dui_server_now;
 
