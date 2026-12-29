@@ -5,7 +5,7 @@ import { syncBuiltinESMExports } from "node:module";
 import timers from "node:timers";
 import timersPromises from "node:timers/promises";
 import { promisify } from "node:util";
-import { wallClockNow } from "./host/wall-clock.mjs";
+import { wallClockNow } from "./host/wall-clock.mts";
 import { rules } from "./server-rules.mts";
 
 const { setImmediate: hostImmediate, setTimeout: hostTimeout } = timers;
