@@ -33,6 +33,7 @@ export type Syntax = Node & {
 };
 export type { Type };
 export interface Rule {
+  paths: string[];
   kind: string;
   package: string;
   symbol: string;
