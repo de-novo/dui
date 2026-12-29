@@ -14,7 +14,7 @@
 | G12 | 100 | 200 | 100 | 500 | 500 | 400 <a id="case-g12"></a> |
 
 - [视口顺序](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/viewport.dart#L810)独立累计前置滚动与布局范围。[可滚动分支](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/sliver_fill.dart#L126)使用剩余绘制范围并补偿负重叠。范围为正且无重叠时即提供子项的紧主轴尺寸。屏幕外范围为零且缓存为正另有分支。
-- [规则](../../rules/input/native-surroundings.v1.json)指定 `viewportMainAxisExtent` 与 `precedingScrollExtent`。[验证适配器](../../crates/dui-native-map/examples/bridge/viewport.rs)将两值交给 [Rust 计算](../../crates/dui-native-map/src/placement/viewport/slivers.rs)。可滚动结果采用 `max(0, viewport − before)`。G12 改变剩余绘制范围而两项输入不变。
+- [规则](../../rules/input/native-surroundings.v1.json)指定 `viewportMainAxisExtent` 与 `precedingScrollExtent`。[验证适配器](../../crates/dui-native-map/examples/bridge/around/scroll/viewport.rs)将两值交给 [Rust 计算](../../crates/dui-native-map/src/placement/viewport/slivers.rs)。可滚动结果采用 `max(0, viewport − before)`。G12 改变剩余绘制范围而两项输入不变。
 - 这表明源码层的信息缺口。要确认产品实测差异，需检查实际输入、胜出模型声明和最终共享边界。`hasScrollBody = false` 时将[子项固有尺寸](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/sliver_fill.dart#L191)与余量比较，另测[越界分支](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/rendering/sliver_fill.dart#L262)。模型最小值仍受子项自身尺寸影响。
 
 ## Sliver 契约

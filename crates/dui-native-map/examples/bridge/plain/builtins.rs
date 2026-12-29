@@ -72,9 +72,9 @@ pub(super) fn checked_method(target: Js, name: &str, args: &[Js], source: &str) 
 /// What the shipped crate answers, in the form in which the Node tools ask it.
 pub(super) fn reply(request: &dui_native_map::FactValue) -> Result<dui_native_map::FactValue, Js> {
     let sent = || {
-        let request = serde_json::to_vec(request)?;
+        let request = facts::written(request);
         let reply = crate::REGISTER.with(|register| match register {
-            Ok(register) => crate::convert(register, &request),
+            Ok(register) => crate::convert(register, request.as_bytes()),
             Err(error) => panic!("the register of the converters: {error:?}"),
         })?;
         serde_json::from_slice(&reply)
@@ -161,9 +161,7 @@ pub(super) fn serialize(v: Js) -> Outcome {
     if matches!(value(v), Value::Missing | Value::Operation(_)) {
         return Ok(NONE);
     }
-    let json = serde_json::to_string(&date_host::fact_of(&value(v)));
-    let json = json.map_err(|error| failure("Error", &error.to_string()))?;
-    Ok(text(&json))
+    Ok(text(&facts::written(&facts::fact_of(&value(v)))))
 }
 /// The items of a list or the signs of a text, at most `most` of them. `refusal` is what the
 /// failure says about any other value.
