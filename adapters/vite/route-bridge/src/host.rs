@@ -6,6 +6,7 @@ use wasm_bindgen_futures::JsFuture;
 
 #[cfg(feature = "checks")]
 pub(crate) mod checks;
+mod writes;
 
 struct Host {
     modules: JsValue,
@@ -16,8 +17,8 @@ struct Host {
 
 impl Host {
     fn new(modules: JsValue, scanner: JsValue, args: Array) -> Result<Self, JsValue> {
-        // Project code can change Node's working directory while Vite builds.
-        let scratch = call(&modules, "resolve", &[])?;
+        // The working directory is the project's folder, and project code can change it.
+        let scratch = get(&modules, "scratch")?;
         Ok(Self {
             scratch,
             modules,

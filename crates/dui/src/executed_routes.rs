@@ -281,6 +281,83 @@ mod tests {
         sm::validate(&model).expect("redirect edges validate");
     }
 
+    /// Every file below `root` with its content.
+    fn files(root: &Path) -> std::collections::BTreeMap<std::path::PathBuf, Vec<u8>> {
+        let mut found = std::collections::BTreeMap::new();
+        let mut folders = vec![root.to_path_buf()];
+        while let Some(folder) = folders.pop() {
+            for entry in std::fs::read_dir(folder).expect("folder") {
+                let path = entry.expect("entry").path();
+                if path.is_dir() {
+                    folders.push(path);
+                } else {
+                    let content = std::fs::read(&path).expect("file");
+                    found.insert(path, content);
+                }
+            }
+        }
+        found
+    }
+
+    /// Tailwind CSS 3 finds its configuration in the working directory. Other plugins write
+    /// files there.
+    #[test]
+    fn the_router_build_works_in_the_project_and_leaves_nothing_there() {
+        let dir = tempfile::tempdir().expect("fixture");
+        if !write_router_fixture(dir.path(), true) {
+            eprintln!("skipping router build test: repository Vite dependency is not installed");
+            return;
+        }
+        std::fs::write(dir.path().join("brand.txt"), "teal").expect("input");
+        std::fs::write(
+            dir.path().join("vite.config.mjs"),
+            r#"import fs, { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFile, mkdir, rename, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
+import { Worker } from "node:worker_threads";
+const expect = (what, right) => { if (!right) throw Error(`the plugin did not find ${what}`); };
+export default { plugins: [{
+  name: "writes-beside-the-sources",
+  async configResolved({ root }) {
+    expect("its input in the working directory", readFileSync("brand.txt", "utf8") === "teal");
+    writeFileSync("report.html", "report");
+    expect("its report", readFileSync("report.html", "utf8") === "report");
+    await mkdir(join(root, "src/generated"), { recursive: true });
+    await writeFile(join(root, "src/generated/types.d.ts.tmp"), "types");
+    await rename(join(root, "src/generated/types.d.ts.tmp"), join(root, "src/generated/types.d.ts"));
+    expect("its declarations", existsSync("src/generated/types.d.ts"));
+    await appendFile("brand.txt", " and more");
+    expect("what it added", readFileSync("brand.txt", "utf8") === "teal and more");
+    fs.rmSync("src/main.tsx");
+    await new Promise((done) => fs.createWriteStream("stream.txt").end("stream", done));
+    const code = (name) => `require("fs").writeFileSync("${name}.txt", "${name}")`;
+    execFileSync(process.execPath, ["-e", code("child")]);
+    await new Promise((done) => new Worker(code("worker"), { eval: true }).on("exit", done));
+    expect("the file of its worker", readFileSync("worker.txt", "utf8") === "worker");
+  },
+}] };
+"#,
+        )
+        .expect("config");
+        let before = files(dir.path());
+        let mut model = dui_lang_typescript::extract(dir.path(), Path::new("src/main.tsx"))
+            .expect("static extraction");
+        let report = apply(
+            dir.path(),
+            dir.path(),
+            Path::new("src/main.tsx"),
+            &mut model,
+        );
+        assert!(report.executed, "execution failed: {:?}", report.reason);
+        assert!(report.screens > 1, "{report:?}");
+        assert!(
+            files(dir.path()) == before,
+            "the build changed the project: {:?}",
+            files(dir.path()).keys()
+        );
+    }
+
     #[test]
     fn runtime_registered_routes_are_enumerated_with_mock_inputs_and_unsupported_reasons() {
         let dir = tempfile::tempdir().expect("fixture");
