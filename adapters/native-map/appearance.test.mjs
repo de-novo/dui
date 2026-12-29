@@ -3,7 +3,7 @@ import test from "node:test";
 import { tintAt } from "./app-tint.mjs";
 import { appleImageRules, appleSizeRules } from "./appearance.mts";
 import { appleMaskRules } from "./apple-masks.mjs";
-import { collectionActions } from "./collection-grids.mjs";
+import { collectionActions } from "./collections.mts";
 import { ACTIONS } from "./content-actions.mjs";
 
 const like = (path, value, rest) => ({ path, value, ...rest });
