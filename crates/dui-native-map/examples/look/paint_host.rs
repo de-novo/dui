@@ -2,7 +2,6 @@
 use super::*;
 use crate::paint::{disc, hex_byte, shadow};
 const SCHEMES: [&str; 2] = ["light", "dark"];
-operation!(appkit_hex_byte, |alpha| Ok(Js::str(&hex_byte(alpha.n()))));
 operation!(appkit_hairline, |color| Ok(Js::str(&format!(
     "inset 0px 0px 0px 0.5px {}",
     color.text()
