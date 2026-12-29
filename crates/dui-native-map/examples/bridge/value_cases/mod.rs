@@ -2,8 +2,12 @@
 //! These describe what the app sets, never a drawing or a verdict.
 use super::*;
 mod appkit;
+mod controls;
 mod layers;
+mod layout;
 mod phone;
+mod swift;
+mod texts;
 
 fn rgba(bytes: [u8; 4]) -> Js {
     list(&bytes.map(|n| numeric(f64::from(n))))
@@ -91,18 +95,42 @@ fn input_frame(path: &str) -> u32 {
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn value_inputs() -> u32 {
-    let (colors, groups, system, bars) = (Js(1), Js(2), Js(3), Js(4));
+    let (colors, system, null) = (Js(1), Js(2), Js(3));
     let uikit = layers::cases(colors);
-    for i in 0..length(groups) {
-        let group = at(groups, i);
+    let texts = texts::cases(colors);
+    let stacks = swift::stacks(colors);
+    for group in [
+        texts,
+        swift::symbols(colors),
+        stacks,
+        layout::cases(colors, null),
+        layout::images(colors),
+        controls::cases(colors),
+    ] {
         for key in group.fields() {
             set(uikit, key, get(group, key))
         }
     }
-    object([
+    let bars = uikit.field("redacted-lines").field("gap");
+    let cases = object([
         ("uikit", uikit),
         ("appkit", appkit::cases(colors)),
         ("iphone", phone::cases(uikit, colors, system, bars)),
-    ])
-    .0
+    ]);
+    object([("cases", cases), ("texts", texts), ("stacks", stacks)]).0
+}
+fn paint(color: Js) -> Js {
+    fact("UIKit.UIView.backgroundColor", color)
+}
+fn strings(items: &[&str]) -> Js {
+    list(&items.iter().map(|s| text(s)).collect::<Vec<_>>())
+}
+fn font(pt: f64, name: &str) -> Js {
+    fact(
+        "UIKit.UILabel.font",
+        object([
+            ("pointSize", dp(numeric(pt))),
+            ("familyName", wrap(text(name))),
+        ]),
+    )
 }

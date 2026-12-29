@@ -3,9 +3,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
-import { popovers } from "../../../scripts/platforms/value-cases/index.mts";
-import { stacks } from "../../../scripts/platforms/value-cases/stacks.mjs";
-import { texts } from "../../../scripts/platforms/value-cases/texts.mjs";
+import { popovers, stacks, texts } from "../../../scripts/platforms/value-cases/index.mts";
 
 const read = (file: string) => fs.readFileSync(new URL(file, import.meta.url), "utf8");
 const saved = JSON.parse(read("../../../rules/controls/measured/iphone-values.v1.json")).cases;

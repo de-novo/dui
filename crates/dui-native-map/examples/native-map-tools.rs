@@ -411,3 +411,7 @@ fn batch_matches_single_requests_in_order() {
 #[cfg(test)]
 #[path = "calendar/mod.rs"]
 mod calendar_proofs;
+
+#[cfg(test)]
+#[path = "bridge/value_proof.rs"]
+mod value_proof;
