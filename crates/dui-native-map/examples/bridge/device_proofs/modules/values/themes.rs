@@ -118,7 +118,12 @@ fn a_control_has_the_colors_of_the_theme_for_each_scheme_apart() {
     });
     let rows = run(vec![
         on("flutter", app(more, switch())),
-        call("look-colors.colorsOf", json!(["flutter", "switch"])),
+        call_as(
+            "known",
+            "look-colors.colorsOf",
+            json!(["flutter", "switch"]),
+        ),
+        show(reference("known.size")),
     ]);
     let found = read(&rows[0]);
     assert!(found.open.is_empty(), "{:?}", found.open);
@@ -144,6 +149,8 @@ fn a_control_has_the_colors_of_the_theme_for_each_scheme_apart() {
         .collect();
     let known: BTreeSet<_> = list(value(&rows[1])).iter().map(said).collect();
     assert_eq!(names, known);
+    // Only a Set or a Map has a size. A list has none.
+    assert_eq!(rows[2], known.len());
 }
 
 #[test]
