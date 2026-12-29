@@ -58,6 +58,54 @@ fn key_pairs_and_signatures_of_webcrypto_are_valid_and_the_same_on_each_run() {
 }
 
 #[test]
+fn keys_signatures_and_messages_keep_the_bytes_of_the_first_implementation() {
+    // Recorded from the JavaScript that these rules replaced. A change gives every application
+    // other keys, and with them other pages.
+    let (digests, unseeded) = seeded(
+        r#"
+    const rsa = (name, hash) => ({ name, hash, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) });
+    const values = [];
+    const key = async (algorithm, usages) => {
+      const pair = await subtle.generateKey(algorithm, true, usages);
+      values.push(await subtle.exportKey('pkcs8', pair.privateKey));
+      return pair;
+    };
+    for (const namedCurve of ['P-256', 'P-384', 'P-521']) {
+      const { privateKey } = await key({ name: 'ECDSA', namedCurve }, ['sign', 'verify']);
+      values.push(await subtle.sign({ name: 'ECDSA', hash: 'SHA-384' }, privateKey, data));
+    }
+    const { privateKey } = await key(rsa('RSA-PSS', 'SHA-256'), ['sign', 'verify']);
+    values.push(await subtle.sign({ name: 'RSA-PSS', saltLength: 20 }, privateKey, data));
+    const { publicKey } = await key(rsa('RSA-OAEP', 'SHA-512'), ['encrypt', 'decrypt']);
+    values.push(await subtle.encrypt({ name: 'RSA-OAEP', label: Buffer.from('label') }, publicKey, data));
+    for (const name of ['Ed448', 'X25519']) await key(name, name === 'Ed448' ? ['sign', 'verify'] : ['deriveBits']);
+    values.push(crypto.generateKeyPairSync('x448').privateKey.export({ type: 'pkcs8', format: 'der' }));
+    values.push(crypto.generateKeySync('hmac', { length: 100 }).export());
+    return values.map((value) => crypto.createHash('sha256').update(Buffer.from(value)).digest('hex').slice(0, 16));"#,
+    );
+    assert_eq!(
+        digests,
+        json!([
+            "535d257870e89c24",
+            "9b3f61659574cd3c",
+            "ffcb9b9f917db888",
+            "054a336e2d4ddd59",
+            "8d7dafcea140bf89",
+            "e0ea4a14836e49fe",
+            "c3bcea1633fec4e7",
+            "6be47322621257dc",
+            "35013ec2eced3cf8",
+            "1bd02e3dd21d5340",
+            "44341f5dadc3cb61",
+            "cb92f462676f2042",
+            "5121c5480ebadbdc",
+            "d09ff436236898a4"
+        ])
+    );
+    assert_eq!(unseeded, None);
+}
+
+#[test]
 fn encryption_with_a_public_key_and_shared_secrets_are_the_same_on_each_run() {
     let (result, _) = same_on_each_run(
         r#"

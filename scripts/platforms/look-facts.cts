@@ -105,26 +105,6 @@ type Operation =
   | "gtk_box"
   | "plain_shape"
   | "opacity"
-  | "corner_at"
-  | "size_name"
-  | "uikit_icon_room"
-  | "uikit_switch_overlap"
-  | "uikit_label"
-  | "uikit_weight"
-  | "uikit_font"
-  | "uikit_ink"
-  | "uikit_type"
-  | "uikit_text"
-  | "uikit_open"
-  | "uikit_chosen"
-  | "uikit_selectable"
-  | "uikit_placed"
-  | "uikit_seen"
-  | "uikit_pair"
-  | "uikit_apart"
-  | "uikit_tinted"
-  | "uikit_steady"
-  | "uikit_glass"
   | "apple_sized"
   | "apple_boxes"
   | "apple_marks"
@@ -133,10 +113,6 @@ type Operation =
   | "size_only"
   | "mark_note"
   | "mac_reason_for"
-  | "case_sources"
-  | "phone_scenes"
-  | "build_control"
-  | "appkit_hex_byte"
   | "appkit_hairline"
   | "appkit_rings"
   | "appkit_disc"
@@ -165,18 +141,7 @@ type Operation =
   | "apple_selectable"
   | "apple_label_width"
   | "apple_cell"
-  | "control_registry"
-  | "panel_system"
-  | "panel_table"
-  | "phone_bars"
-  | "phone_glass"
-  | "bar_ground"
-  | "item_styles"
-  | "shared_glass"
-  | "pad_columns"
-  | "pad_tabs"
   | "lookup"
-  | "read_channels"
   | "is_near"
   | "composite"
   | "color"
@@ -185,6 +150,11 @@ type Operation =
   | "text"
   | "probe"
   | "system_token"
+  | "uikit_table"
+  | "uikit_table_of_mac"
+  | "uikit_names"
+  | "limit_of_phone"
+  | "limit_of_mac"
   | "changed"
   | "shades";
 type LookExports = Record<Operation, () => number> & {
@@ -221,13 +191,10 @@ function call(
 }
 
 export const round = (n: number) => instance().look_round(n);
-export const channels = (hex: string) => call("read_channels", null, hex);
 export const near = (a: string, b: string) => call("is_near", null, a, b);
 export const over = (a: string, b: string) => call("composite", null, a, b);
 export const changed = (usual: object, own: object, noise = 0) =>
   call("changed", null, usual, own, noise);
-export const shadesOfTint = (colors: object, tints: object, options: object) =>
-  call("shades", null, colors, tints, options);
 
 type Measurements = { cases: object; colors?: object; system?: { spacing?: object } };
 class Cases {
@@ -342,21 +309,8 @@ export class Facts extends Cases {
     return call("system_token", this, seen, under);
   }
 }
-export const controlBuilder = (kind: string) => (facts: Facts) =>
-  call("build_control", facts, kind);
 
 export const reasonOfMac = (one: object) => call("mac_reason_for", null, one);
-export const caseSources = (mac: object, phone: object) => call("case_sources", null, mac, phone);
-
-// Bind live module exports only after the first generator invocation.
-type Builder = (facts: Facts) => unknown;
-export const panelSystem = (facts: Facts) => call("panel_system", facts);
-export const panelTable = (facts: Facts) => call("panel_table", facts);
-export function controlRegistry(bindings: Record<string, Builder>): [string, Builder][] {
-  return call("control_registry", bindings, controlBuilder);
-}
-
-export const phoneScenes = (phone: object, mac?: object) => call("phone_scenes", null, phone, mac);
 
 // A nested call from a live module callback restores the outer handle table.
 export const chevron = (mark: object, direction: string, source: unknown) =>
@@ -366,27 +320,18 @@ export const sideChevron = (mark: object, direction: string, source: unknown) =>
 export const check = (mark: object, source: unknown) => call("plain_shape", "check", mark, source);
 export const magnifier = (mark: object, source: unknown, thicker = 0) =>
   call("plain_shape", "magnifier", mark, source, thicker);
-export const minus = (mark: object, source: unknown) => call("plain_shape", "minus", mark, source);
 export const plus = (mark: object, source: unknown) => call("plain_shape", "plus", mark, source);
 export const cross = (mark: object, source: unknown) => call("plain_shape", "cross", mark, source);
-export const apartArrows = (mark: object, stroke: number, source: unknown) =>
-  call("plain_shape", "apartArrows", mark, source, stroke);
 export const question = (mark: object, runs: object[], source: unknown) =>
   call("plain_shape", "question", mark, source, runs);
 export const triangle = (mark: object, direction: string, source: unknown) =>
   call("plain_shape", "triangle", mark, source, direction);
-export const bubbleArrow = (mark: object, side: string, source: unknown) =>
-  call("plain_shape", "bubbleArrow", mark, source, side);
 export const disc = (mark: object, source: unknown) => call("plain_shape", "disc", mark, source);
 export const ring = (mark: object, source: unknown) => call("plain_shape", "ring", mark, source);
-export const star = (mark: object, side: number, source: unknown) =>
-  call("plain_shape", "star", mark, source, side);
 
 export const opacity = (color: string, seen: string, window: string): number =>
   call("opacity", color, seen, window);
-export const cornerAt = (inset: number, depth: number): number => call("corner_at", inset, depth);
 export const appleSizes = (): string[] => call("apple_sizes", null);
-export const sizeName = (size: string): string => call("size_name", size);
 export const only = (size: string): string => call("size_only", size);
 export const DRAWN = (what: string) => call("mark_note", what);
 export function sized(style: (size: string) => object) {
@@ -432,17 +377,6 @@ export const appkitLayer = (facts: Facts, kind: string, look: object) =>
   call("appkit_layer", facts, kind, look);
 export const cellWidth = () => call("apple_cell", null);
 
-export const phoneBars = (facts: Facts, controls: object) => call("phone_bars", facts, controls);
-export const phoneGlass = (facts: Facts) => call("phone_glass", facts);
-export const onGround = (facts: Facts, bar: object) => call("bar_ground", facts, bar);
-export const withItemStyles = (facts: Facts, bar: object, item: object) =>
-  call("item_styles", facts, bar, item);
-export const sharedGlass = (facts: Facts) => call("shared_glass", facts);
-export const wideColumns = (facts: Facts, glass: object, base: object) =>
-  call("pad_columns", facts, glass, base);
-export const withTopTabs = (facts: Facts, bar: object, item: object) =>
-  call("pad_tabs", facts, bar, item);
-export const hexByte = (alpha: number) => call("appkit_hex_byte", alpha);
 export const hairline = (color: string) => call("appkit_hairline", color);
 export const rings = (outer: string, inner: string) => call("appkit_rings", outer, inner);
 export const lightDisc = (side: number) => call("appkit_disc", side);
@@ -461,31 +395,6 @@ export const appkitGlassEdge = (
 ) => call("appkit_glass", facts, token, id, fill, edge);
 export const wordColor = (facts: Facts, token: string, id: string, suffix?: string) =>
   call("appkit_word", facts, token, id, suffix);
-export const uikitLabel = (f: Facts, id: string, words: string) =>
-  call("uikit_label", f, id, words);
-export const uikitWeight = (name: string) => call("uikit_weight", name);
-export const uikitFont = (one: object) => call("uikit_font", one);
-export const uikitInk = (f: Facts, token: string, one: object, options?: object) =>
-  call("uikit_ink", f, token, one, options);
-export const uikitType = (f: Facts, token: string, one: object) =>
-  call("uikit_type", f, token, one);
-export const uikitText = (name: string, slot: string, style?: object) =>
-  call("uikit_text", name, slot, style);
-export const uikitOpen = (what: string, ...flags: unknown[]) => call("uikit_open", what, flags);
-export const uikitChosen = (author: string, color: unknown) => call("uikit_chosen", author, color);
-export const uikitSelectable = (f: Facts, part: object) => call("uikit_selectable", f, part);
-export const uikitPlaced = (f: Facts, name: string, m: object, shape: object, from?: object) =>
-  call("uikit_placed", f, name, m, shape, from);
-export const uikitSeen = (f: Facts, id: string, key: string, scheme?: string) =>
-  call("uikit_seen", f, id, key, scheme);
-export const uikitPair = (f: Facts, id: string, key: string) => call("uikit_pair", f, id, key);
-export const uikitApart = (f: Facts, token: string, ...args: unknown[]) =>
-  call("uikit_apart", f, token, args);
-export const uikitTinted = (f: Facts, token: string, ...args: unknown[]) =>
-  call("uikit_tinted", f, token, args);
-export const uikitSteady = (f: Facts) => call("uikit_steady", f);
-export const uikitGlass = (f: Facts, token: string, edge: object, fill: object) =>
-  call("uikit_glass", f, token, edge, fill);
 export const appkitPalette = (f: Facts) => call("appkit_palette", f);
 export const finishPalette = (f: Facts, colors: object) => call("appkit_finish_palette", f, colors);
 export const appkitTwins = (f: Facts) => call("appkit_twins", f);
@@ -497,6 +406,28 @@ export const paleGlass = (f: Facts) => call("appkit_pale_glass", f);
 export const clearGlass = (f: Facts) => call("appkit_clear_glass", f);
 export const prominentGlass = (f: Facts) => call("appkit_prominent_glass", f);
 
-export const iconRoom = () => call("uikit_icon_room", null);
-export const switchOverlap = (facts: Facts, height: number) =>
-  call("uikit_switch_overlap", facts, height);
+// Whole looks of UIKit, for the scripts that draw or compare its pictures.
+type Files = Record<"mac" | "phone" | "panels" | "pad" | "tints", any>;
+type Table = {
+  colors: Record<string, object>;
+  controls: Record<string, any>;
+  [field: string]: unknown;
+};
+const recorded = resolve(__dirname, "../../rules/controls/measured");
+const names = (): { files: Files; shapedByPhone: string[] } => call("uikit_names", null);
+/// The recorded files as `uikitTable` takes them.
+export const uikitFiles = () =>
+  Object.fromEntries(
+    Object.entries(names().files).map(([name, file]) => [
+      name,
+      JSON.parse(readFileSync(resolve(recorded, `${file}.v1.json`), "utf8")),
+    ]),
+  ) as Files;
+export const uikitTable = (files: Partial<Files>): Table => call("uikit_table", files);
+export const uikitTableOfMac = (files: Partial<Files> = uikitFiles()): Table =>
+  call("uikit_table_of_mac", files);
+export const shapedByPhone = () => names().shapedByPhone;
+export const limitOfPhone = (id: string, one: object): string | undefined =>
+  call("limit_of_phone", null, id, one);
+export const limitOfMac = (_id: string, one: object): string | undefined =>
+  call("limit_of_mac", null, one);

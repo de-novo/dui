@@ -105,18 +105,53 @@ mod tests {
     use super::*;
 
     #[test]
-    fn direct_worker_fixture_matches_the_compiled_request() {
-        let fixture: Value = serde_json::from_str(include_str!(
-            "../../../../adapters/browserless-execute/test-support/server-state.json"
-        ))
-        .expect("direct worker state");
-        let mut state =
-            json!({"serverContract":{"export":"handler","construct":"direct","invoke":"node"}});
-        state["serverRoute"] = fixture[1]["route"].clone();
-        state["serverRouteMatcher"] = fixture[1]["matcher"].clone();
+    fn a_state_without_a_request_still_gives_the_worker_a_complete_plan() {
+        let matcher = json!({"page": "/", "regex": "^/$", "namedRegex": "^/$", "routeKeys": {}});
+        let state = json!({
+            "serverContract": {"export": "handler", "construct": "direct", "invoke": "node"},
+            "serverRoute": "/",
+            "serverRouteMatcher": matcher,
+        });
         let actual: Value =
             serde_json::from_slice(&encode(&state).expect("request")).expect("state");
-        assert_eq!(actual, fixture);
+        let expected = json!([
+            {
+                "contract": {
+                    "export": ["handler"],
+                    "construct": "direct",
+                    "invoke": "node",
+                    "node": true,
+                    "initialize": false,
+                    "assetReader": false,
+                    "assetRoots": [""],
+                    "manifest": null,
+                },
+                "env": null,
+                "workingDirectory": null,
+                "readRoots": null,
+                "blocked": [
+                    "net", "tls", "http", "https", "http2", "dns", "dns/promises",
+                    "child_process", "worker_threads", "dgram",
+                ],
+            },
+            {
+                "method": "GET",
+                "headers": null,
+                "defaults": [
+                    ["host", "dui.local"],
+                    ["user-agent", "dui-browserless/1"],
+                    ["accept", "text/html,application/xhtml+xml"],
+                    ["x-forwarded-proto", "https"],
+                ],
+                "cookies": null,
+                "searchParams": {},
+                "applied": [],
+                "route": "/",
+                "matcher": matcher,
+            },
+            {},
+        ]);
+        assert_eq!(actual, expected);
     }
 
     #[test]
