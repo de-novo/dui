@@ -10,8 +10,8 @@ use super::{
 };
 use crate::{
     engine::{
-        bidi, glyph_space, hyphenation, inline_align, ruby, shaping, style_values::keyword,
-        tab_stops, text_rules,
+        bidi, glyph_space, hyphenation, inline_align, ruby, shaping, static_position,
+        style_values::keyword, tab_stops, text_rules,
     },
     measure::TextMeasurer,
     style::{ComputedStyle, LayoutEnvironment},
@@ -69,10 +69,11 @@ fn finish_inline(
 ) -> (Vec<InlineItem>, Vec<InlineToken>) {
     let Collector {
         mut items,
-        chars,
+        mut chars,
         measurer,
     } = collector;
 
+    static_position::hold_boxes_without_content(&items, &mut chars);
     let mut chars = collapse_across_boxes(&items, chars);
     if let Some(style) = first {
         bidi::resolve(&mut chars, &items, bidi::Paragraph::of(style), |item| {
