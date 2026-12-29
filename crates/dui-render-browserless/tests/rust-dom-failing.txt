@@ -1,6 +1,6 @@
 # The tests of the document worker that still fail on the DOM in Rust. All others must pass there.
 # A line goes when its test passes. A new line needs its reason in the pull request.
-# Tests that start a page, at least: 614
+# Tests that start a page, at least: 621
 src/lib.rs: tests::bodies::boundary_collision
 src/lib.rs: tests::bodies::multipart_bytes
 src/lib.rs: tests::bodies::realm_and_body_reuse
@@ -22,6 +22,10 @@ src/lib.rs: tests::fonts::a_served_file_that_is_no_font_is_recorded_as_refused
 src/lib.rs: tests::fonts::compressed_fonts_are_checked_before_selection_and_pending_stops_fallback
 src/lib.rs: tests::fonts::shorthand_selects_the_live_face_and_keeps_syntax_errors
 src/lib.rs: tests::fonts::source_hints_caps_and_repeated_network_observations_survive_loading
+src/lib.rs: tests::limits::an_observer_of_garbage_in_a_frame_or_a_worker_counts
+src/lib.rs: tests::limits::garbage_of_the_last_turn_does_not_fail_a_page
+src/lib.rs: tests::limits::kept_bytes_decide_on_both_sides_of_the_cap
+src/lib.rs: tests::limits::the_signal_of_a_request_fixes_the_later_checkpoints
 src/lib.rs: tests::names::removing_an_open_popover_hides_it
 src/lib.rs: tests::popover::auto_manual_and_hint_ancestry
 src/lib.rs: tests::popover::autofocus_restoration_and_reentrant_show_are_visible_at_both_sizes

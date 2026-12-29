@@ -1,7 +1,8 @@
 //! The indexed document that all proofs of one round share.
 
 use super::{
-    ancestry::{Ancestry, Place},
+    aligned_contents::Shift,
+    ancestry::Ancestry,
     animation,
     elements::ElementEntry,
     proof::{LocalProof, Proof, Taint},
@@ -17,8 +18,8 @@ pub(super) struct Context<'a> {
     pub(super) children: BTreeMap<String, Vec<String>>,
     /// Made for the first question about two elements.
     pub(super) ancestry: std::cell::OnceCell<Ancestry<'a>>,
-    /// For an unknown box, the outermost box that aligns its contents by a size it can change.
-    pub(super) shifts: std::cell::RefCell<BTreeMap<String, Option<Place>>>,
+    /// For an unknown box, what moves or gets another width when it has another size.
+    pub(super) shifts: std::cell::RefCell<BTreeMap<String, Shift>>,
     pub(super) boxes: BTreeMap<String, &'a BoxNode>,
     pub(super) box_parents: BTreeMap<String, String>,
     // Populated on the first emergency-wrap check, after the tree has been indexed.
