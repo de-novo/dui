@@ -1,4 +1,5 @@
-import { getHeapStatistics } from "node:v8";
+import vm from "node:vm";
+import { getHeapStatistics, setFlagsFromString } from "node:v8";
 import type { Rules } from "./server-rules/exports.d.mts";
 
 type MemoryRules = Pick<Rules, Extract<keyof Rules, `dui_memory_${string}`>>;
@@ -11,16 +12,36 @@ interface Entry {
   capBytes: number;
 }
 
-// Only the host can sample V8 or yield to the worker's task boundary.
-export function createMemoryCheckpoint(
+// Only the temporary host context receives the hook. Restore the flag
+// before either worker can create an application context.
+function captureCollector(): () => void {
+  setFlagsFromString("--expose-gc");
+  try {
+    return vm.runInNewContext("gc");
+  } finally {
+    setFlagsFromString("--no-expose-gc");
+  }
+}
+
+export function monitorMemory(
   rules: MemoryRules,
   capBytes: number,
-  collect: () => void,
   boundary: () => Promise<unknown>,
-  entries: Entry[],
-  fail: (entry: Entry) => void,
+  fail: (entry: Entry, message: string) => never,
 ) {
-  return async function memoryCheckpoint(checkpoint: string) {
+  const collect = captureCollector();
+  const checkpoints: Entry[] = [];
+  let peak: Entry | Pick<Entry, "measuredBytes" | "checkpoint"> = {
+    measuredBytes: 0,
+    checkpoint: "none",
+  };
+
+  function memoryEvidence() {
+    if (!capBytes) return undefined;
+    return { measured: "v8-heap-used-plus-external-after-forced-gc", capBytes, peak, checkpoints };
+  }
+
+  async function memoryCheckpoint(checkpoint: string) {
     const turns = rules.dui_memory_turns(capBytes);
     if (!turns) return null;
     let pressure = false;
@@ -41,12 +62,19 @@ export function createMemoryCheckpoint(
       checkpoint,
       heapBytes: heap.used_heap_size,
       externalBytes: heap.external_memory,
-      measuredBytes: heap.used_heap_size + heap.external_memory,
+      measuredBytes: rules.dui_memory_measured(heap.used_heap_size, heap.external_memory),
       rssBytes: process.memoryUsage().rss,
       capBytes,
     };
-    entries.push(entry);
-    if (rules.dui_memory_exceeded(entry.measuredBytes, capBytes)) fail(entry);
+    checkpoints.push(entry);
+    if (rules.dui_memory_new_peak(entry.measuredBytes, peak.measuredBytes)) peak = entry;
+    if (rules.dui_memory_exceeded(entry.measuredBytes, capBytes)) {
+      fail(
+        entry,
+        `heap+external ${entry.measuredBytes} bytes exceeds ${capBytes} bytes at checkpoint ${checkpoint}`,
+      );
+    }
     return entry;
-  };
+  }
+  return { memoryCheckpoint, memoryEvidence };
 }

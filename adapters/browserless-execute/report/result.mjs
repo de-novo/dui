@@ -14,7 +14,7 @@ import { clipboard, secureContext } from '../dom/clipboard.mjs';
 import { fontFaceEvidence } from '../fonts/font-evidence.mjs';
 import { artifactConflict, artifactReads, assetPrefix, state } from '../host/artifacts.mjs';
 import { errors, loggedErrors, moduleError, reportedErrors, runtimeFaults, uncaughtErrors } from '../host/errors.mjs';
-import { memoryCheckpoint, memoryEvidence } from '../host/memory.mjs';
+import { memoryCheckpoint, memoryEvidence } from '../host/memory.mts';
 import {
   baseUrl, documentScriptsMode, fixedNow, height, htmlPath, out, projectRoot, root, seed,
   servedMode, shellClassicScriptsMode, started, width,

@@ -57,7 +57,7 @@ test("the worker modules have no import cycle and none is left out", () => {
 
 test("the heap hook is captured before the document of the sandbox exists", () => {
   const order = evaluationOrder("worker.mjs");
-  const memory = order.indexOf("host/memory.mjs");
+  const memory = order.indexOf("host/memory.mts");
   assert.ok(memory >= 0 && memory < order.indexOf("host/sandbox.mjs"));
 });
 
