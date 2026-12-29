@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "adapters/render-gpui/**"
+      - "tools/check/src/gpui_web_build.rs"
+      - "tools/check/src/gpui_web_build/**"
       - "crates/dui-layout/**"
       - "crates/dui/src/viewer.rs"
       - "crates/dui/src/viewer/**"
@@ -37,6 +39,8 @@ on:
     branches: [main]
     paths:
       - "adapters/render-gpui/**"
+      - "tools/check/src/gpui_web_build.rs"
+      - "tools/check/src/gpui_web_build/**"
       - "crates/dui-layout/**"
       - "crates/dui/src/viewer.rs"
       - "crates/dui/src/viewer/**"
@@ -107,9 +111,7 @@ jobs:
           npm ci --prefix fixtures/toggle
       - uses: ./.github/actions/setup-trunk
       - name: Build GPUI WebAssembly bundle
-        working-directory: adapters/render-gpui
-        run: |
-          trunk build --release --locked --cargo-profile release-wasm --public-url ./ --dist target/web
+        run: cargo run --locked -p dui-check -- gpui-web-build --viewer
       - name: Build dui CLI
         run: cargo build --locked -p dui
       - name: Verify GPUI WebAssembly viewer suite

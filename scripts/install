@@ -78,7 +78,12 @@ prepare_viewer() {
             unset DUI_EMBED_GPUI_WASM
             return
         fi
-        (cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
+        if [ -f tools/check/src/gpui_web_build.rs ]; then
+            cargo run --locked -p dui-check -- gpui-web-build --viewer
+        else
+            # Release tags before the Rust viewer builder invoke Trunk directly.
+            (cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
+        fi
         export DUI_GPUI_WEB_DIR="$PWD/adapters/render-gpui/target/web"
     fi
     export DUI_EMBED_GPUI_WASM=1

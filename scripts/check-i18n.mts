@@ -84,8 +84,7 @@ function missingPrerequisites(): string[] {
   if (!findChrome()) missing.push("Chrome or Chromium: set DUI_CHROMIUM to its path");
   if (!gpuiWebDir() && process.env.DUI_EMBED_GPUI_WASM !== "1")
     missing.push(
-      "the GPUI WebAssembly viewer: trunk build --release --locked --cargo-profile release-wasm " +
-        "--public-url ./ --dist target/web, in adapters/render-gpui",
+      "the GPUI WebAssembly viewer: cargo run --locked -p dui-check -- gpui-web-build --viewer",
     );
   return missing;
 }
