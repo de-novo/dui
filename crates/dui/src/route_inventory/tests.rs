@@ -1,7 +1,7 @@
 use super::prerender::archive_prerender;
 use super::{
     RouteInventory, attach_to_runtime_archive, enrich_web_manifest, extract,
-    package_declares_framework, probe_budget, run_inventory_step,
+    package_declares_framework, probe_budget,
 };
 use crate::{analysis, ports::Renderer};
 use dui_core::source_model::SourceModel;
@@ -111,73 +111,31 @@ fn package_declares_framework_matches_stacks_metadata() {
 
 #[test]
 fn route_inventory_adapter_reads_compiled_stacks_metadata() {
-    let work = tempfile::tempdir().expect("temp work");
-    let script = work.path().join("inventory.mjs");
-    fs::write(
-        &script,
-        include_str!(concat!(env!("OUT_DIR"), "/route-inventory/inventory.mjs")),
-    )
-    .expect("write inventory.mjs");
-    fs::write(
-        work.path().join("server-contracts.json"),
-        include_str!("../../../../rules/server-render.json"),
-    )
-    .expect("write server-contracts.json");
-    fs::write(
-        work.path().join("stacks-metadata.json"),
-        crate::stacks::METADATA_JSON,
-    )
-    .expect("write stacks-metadata.json");
-    fs::write(
-        work.path().join("build-configs.json"),
-        include_str!(concat!(env!("OUT_DIR"), "/stacks-build-configs.json")),
-    )
-    .expect("write build-configs.json");
-    fs::write(
-        work.path().join("route-records.json"),
-        include_str!(concat!(env!("OUT_DIR"), "/stacks-route-records.json")),
-    )
-    .expect("write route-records.json");
+    let map = |package: &str| {
+        let project = tempfile::tempdir().expect("project");
+        fs::write(project.path().join("package.json"), package).expect("write package.json");
+        extract(project.path(), probe_budget())
+    };
+    let message = |package: &str| {
+        let (code, body) = map(package).expect_err("no routes");
+        assert_eq!(code, 3);
+        body["reason"].as_str().expect("reason").to_owned()
+    };
 
     // Unrelated project -> unsupported
-    let plain = tempfile::tempdir().expect("plain project");
-    fs::write(
-        plain.path().join("package.json"),
-        r#"{"name":"plain","dependencies":{"react":"^19.0.0"}}"#,
-    )
-    .expect("write plain package.json");
-    let body = run_inventory_step(&script, plain.path(), work.path(), "prepare")
-        .expect("run prepare on plain project");
-    assert_eq!(body["status"], "unsupported");
+    let plain = map(r#"{"name":"plain","dependencies":{"react":"^19.0.0"}}"#);
+    assert!(plain.expect("no error").is_none());
 
     // SvelteKit project without build artifacts -> SvelteKit strategy selected via stacks.toml
-    let svelte = tempfile::tempdir().expect("svelte project");
-    fs::write(
-        svelte.path().join("package.json"),
-        r#"{"name":"kit","devDependencies":{"@sveltejs/kit":"^2.0.0"}}"#,
-    )
-    .expect("write svelte package.json");
-    let body = run_inventory_step(&script, svelte.path(), work.path(), "prepare")
-        .expect("run prepare on svelte project");
-    assert_eq!(body["status"], "error");
-    let message = body["message"].as_str().unwrap_or("");
+    let message_of_kit = message(r#"{"name":"kit","devDependencies":{"@sveltejs/kit":"^2.0.0"}}"#);
     assert!(
-        message.contains(".svelte-kit/output/server/manifest.js")
-            && message.contains(".svelte-kit/generated/build/client/app.js"),
-        "unexpected sveltekit message: {message}"
+        message_of_kit.contains(".svelte-kit/output/server/manifest.js")
+            && message_of_kit.contains(".svelte-kit/generated/build/client/app.js"),
+        "unexpected sveltekit message: {message_of_kit}"
     );
 
     // Angular project without route config -> Angular strategy selected via stacks.toml
-    let angular = tempfile::tempdir().expect("angular project");
-    fs::write(
-        angular.path().join("package.json"),
-        r#"{"name":"ng","dependencies":{"@angular/router":"^21.0.0"}}"#,
-    )
-    .expect("write angular package.json");
-    let body = run_inventory_step(&script, angular.path(), work.path(), "prepare")
-        .expect("run prepare on angular project");
-    assert_eq!(body["status"], "error");
-    let message = body["message"].as_str().unwrap_or("");
+    let message = message(r#"{"name":"ng","dependencies":{"@angular/router":"^21.0.0"}}"#);
     assert!(
         message.contains("no route configuration entry was found"),
         "unexpected angular message: {message}"
