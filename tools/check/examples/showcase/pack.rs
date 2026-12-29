@@ -435,6 +435,10 @@ pub(crate) fn install(
     root: &Path,
     catalog: &[Project],
 ) -> Result {
+    ensure!(
+        runs.iter().all(Value::is_object),
+        "The run list has an invalid entry"
+    );
     for spec in catalog {
         let source = root.join(&spec.key);
         let comparison = check(spec, &source)?;
@@ -489,7 +493,7 @@ pub(crate) fn run(args: &[String]) -> Result {
         &["check"],
     )?;
     if args.flag("check") {
-        ensure!(args.get("install").is_none(), "{}", crate::USAGE);
+        args.expect(&["check"], 2)?;
         let [key, dir] = &args.rest[..] else {
             return Err(crate::USAGE.into());
         };
@@ -498,9 +502,8 @@ pub(crate) fn run(args: &[String]) -> Result {
         }
         return Ok(());
     }
-    // A stray key must not widen a write to every project.
-    ensure!(args.rest.is_empty(), "{}", crate::USAGE);
     if let Some(archive) = args.get("install") {
+        args.expect(&["install", "only"], 0)?;
         let mut runs: Vec<Value> = serde_json::from_reader(io::stdin().lock())?;
         // A filtered Pages build also names projects outside this catalog.
         let mut specs = catalog::comparisons()?;
@@ -512,6 +515,11 @@ pub(crate) fn run(args: &[String]) -> Result {
         println!("{}", serde_json::to_string(&runs)?);
         return Ok(());
     }
+    // A stray key must not widen a write to every project.
+    args.expect(
+        &["projects", "input", "out", "only", "accept-tracked-diff"],
+        0,
+    )?;
     let [checkouts, input, out] =
         ["projects", "input", "out"].map(|name| args.required(name).map(Path::new));
     let (checkouts, input, out) = (checkouts?, input?, out?);
