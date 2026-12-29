@@ -2,7 +2,7 @@
 
 use super::{
     developer_server::{Server, Viewer, is_current},
-    routes::{PAGE, open, part, wait_until},
+    routes::{OTHERS, PAGE, open, part, wait_until},
 };
 use std::{
     collections::BTreeMap,
@@ -74,6 +74,49 @@ fn a_new_screen_has_its_links_and_its_picture_within_ten_seconds() {
 }
 
 #[test]
+fn a_new_route_loads_while_both_old_documents_are_held() {
+    let server = Server::default();
+    server.give("/part.js", Some(part("notes")));
+    server.give("/new", Some(PAGE.to_owned()));
+    server.hold(&OTHERS);
+    let viewer = open(&server);
+    viewer.until("the selected screen opens", is_current);
+    // Neither loader has received its first document. Stay at this size
+    // so a new viewport cannot provide another pair of loader threads.
+    wait_until("both loaders are waiting for HTML", || {
+        OTHERS
+            .iter()
+            .filter(|path| server.questions(path) > 0)
+            .count()
+            >= 2
+    });
+    let added = format!("{A} {{ path: \"/new\", element: <A /> }},");
+    let saved = reroute(&viewer, A, &added);
+    let mut cards = viewer.cards();
+    while saved.elapsed() < LIMIT && !cards.get("route:/new").is_some_and(is_current) {
+        thread::sleep(Duration::from_millis(50));
+        cards = viewer.cards();
+    }
+    let elapsed = saved.elapsed();
+    let asked = server.questions("/new");
+    for path in OTHERS {
+        server.release(path);
+    }
+    assert!(
+        asked > 0,
+        "new document never requested in {elapsed:?}: {cards:?}"
+    );
+    assert!(
+        elapsed < LIMIT
+            && cards
+                .get("route:/new")
+                .is_some_and(|card| is_current(card) && card.picture.is_some()),
+        "no current picture in {elapsed:?}: {cards:?}"
+    );
+    viewer.until_all("the interrupted routes load again", is_current);
+}
+
+#[test]
 fn a_removed_screen_goes_and_a_renamed_one_gives_its_place_to_the_new_one() {
     let server = Server::default();
     let viewer = drawn(&server);
@@ -87,11 +130,57 @@ fn a_removed_screen_goes_and_a_renamed_one_gives_its_place_to_the_new_one() {
     let saved = reroute(&viewer, "{ path: \"/z\", element: <A /> },", "");
     wait_until("the screen is gone", || !has(&viewer, "route:/z"));
     assert!(saved.elapsed() < LIMIT, "{:?}", saved.elapsed());
-    assert!(viewer.map().1.contains("route:/z"));
+    // A transient name disappears from the latest snapshot. Only the
+    // original archive needs an explicit removal notice.
+    assert_eq!(viewer.map().1, ["route:/a".to_owned()].into());
+    assert!(!viewer.cards().contains_key("route:/z"));
+    let fresh = viewer.live_at(610);
+    let cards = fresh["screens"].as_array().expect("screens");
+    assert!(cards.iter().all(|card| card["screen"] != "route:/z"));
     // It comes back as if it had not been away.
     reroute(&viewer, "{ path: \"/b\"", &format!("{A} {{ path: \"/b\""));
     wait_until("the screen is back", || has(&viewer, "route:/a"));
     assert!(!viewer.map().1.contains("route:/a"));
+}
+
+#[test]
+fn a_paused_size_reopens_the_replacement_of_its_selected_route() {
+    let server = Server::default();
+    let viewer = drawn(&server);
+    let screen = "route:/a";
+    viewer.select(screen);
+    let first = viewer.until("original selection", is_current);
+    let routes = viewer.file(ROUTES);
+    // Moving a window keeps its selected page alive at the old size, but
+    // an intervening removal must end even that page.
+    let other = || {
+        let answer = viewer.live_at(750);
+        let cards = answer["screens"].as_array().expect("screens");
+        cards.iter().find(|card| card["screen"] == screen).cloned()
+    };
+    wait_until("the other size opens", || {
+        other().is_some_and(|card| card["condition"] == "current")
+    });
+    viewer.save_file(ROUTES, &routes.replace(A, ""));
+    wait_until("the route was removed", || other().is_none());
+    server.give("/a", Some(PAGE.replace("/src/main.tsx", "/reopened.js")));
+    server.give("/reopened.js", Some(part("the new route")));
+    viewer.save_file(ROUTES, &routes);
+    wait_until("the replacement opens in the other size", || {
+        other().is_some_and(|card| card["condition"] == "current")
+    });
+    let opened = server.worker_requests("/reopened.js");
+    let back = Instant::now();
+    loop {
+        let card = viewer.card();
+        if is_current(&card) {
+            assert_ne!(first.picture, card.picture);
+            assert!(server.worker_requests("/reopened.js") > opened);
+            break;
+        }
+        assert!(back.elapsed() < LIMIT, "replacement stayed {card:?}");
+        thread::sleep(Duration::from_millis(50));
+    }
 }
 
 #[test]

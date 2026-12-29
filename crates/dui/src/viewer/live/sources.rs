@@ -58,10 +58,11 @@ impl ServedPictures for Inner {
     fn take_sources(&self, model: &SourceModel, map: Option<&ScreenMap>) {
         self.change_sources(|state| {
             if let Some(map) = map
-                && state.map.take(map, state.revision)
+                && let Some(gone) = state.map.take(map, state.revision)
             {
-                state.taken.retain(|name, _| !map.gone.contains(name));
-                state.screens.follow_map(map, state.revision);
+                state.taken.retain(|name, _| !gone.contains(name));
+                state.screens.follow_map(map, &gone, state.revision);
+                state.retire_missing_page();
                 // A long server check must not delay the first load of a new route.
                 super::rest::make_way(self, state);
             }

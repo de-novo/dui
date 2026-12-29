@@ -1,7 +1,10 @@
 //! Loads the screens that are not shown: first all of them, later those that a change reaches.
 
 use super::{Cancel, Inner, LiveState, ended, kept::Job, page};
-use crate::{served_changes::ServedChanges, served_inputs::ServedInputs};
+use crate::{
+    served_changes::ServedChanges,
+    served_inputs::{ServedInputs, confirmed},
+};
 use std::{
     collections::BTreeMap,
     sync::{
@@ -35,7 +38,7 @@ pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
         let mut pause = Duration::ZERO;
         while let Some(words) = next_words(&inner, &cancel, Instant::now() + pause) {
             let started = Instant::now();
-            let found_news = look_at_all(&inner, &cancel, &mut changes);
+            let found_news = look_at_all(&inner, &cancel, &mut changes, words);
             pause = pause_after(pause, found_news);
             inner.change(&cancel, |state| state.turns.look(words, started));
         }
@@ -109,7 +112,12 @@ fn pause_after(last: Duration, found_news: bool) -> Duration {
 
 /// Finds out which screens the server answers differently for by now. False when it answers all as
 /// it did at the last look.
-fn look_at_all(inner: &Inner, cancel: &AtomicBool, changes: &mut ServedChanges) -> bool {
+fn look_at_all(
+    inner: &Inner,
+    cancel: &AtomicBool,
+    changes: &mut ServedChanges,
+    words: u64,
+) -> bool {
     let Some((shown, recorded, sheets, before)) = inner.lock().map(|state| {
         let recorded = state.screens.recorded();
         let before = state.answers.clone();
@@ -137,6 +145,12 @@ fn look_at_all(inner: &Inner, cancel: &AtomicBool, changes: &mut ServedChanges) 
     };
     let mut found_news = false;
     inner.change(cancel, |state| {
+        // The next check includes the newly recorded inputs. Applying an
+        // earlier partial result could declare a stale first picture current.
+        if !state.turns.covers_loads(words) {
+            found_news = true;
+            return;
+        }
         // What a screen loaded since the last look was asked for the first time now.
         found_news = differs(&state.answers, &answers.now);
         state.screens.compare(&shown, &answers, state.revision);
@@ -173,9 +187,9 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
         let flag = Arc::clone(&mine.0);
         state.taken.insert(screen.clone(), mine);
         let first = state.screens.first_load(&screen);
-        Some((screen, job, flag, first))
+        Some((screen, job, flag, first, state.last_word))
     });
-    let Some((screen, job, flag, first)) = next else {
+    let Some((screen, job, flag, first, last_word)) = next else {
         // Ends the loading that other loaders still do for it.
         if let Some(mut state) = inner.lock() {
             state.taken.clear();
@@ -206,22 +220,25 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
                 }
                 let revision = state.revision;
                 let newer = differs(&state.answers, &outcome.inputs);
-                let recheck = first.is_some() && newer && outcome.picture.is_ok();
-                state.screens.finish(&screen, outcome, revision);
-                if recheck {
+                let overlaps_save = state.last_word != last_word;
+                let unchecked = overlaps_save
+                    && (state.turns.asked().is_some()
+                        || !confirmed(&outcome.inputs, &state.answers));
+                let recheck = outcome.picture.is_ok() && (unchecked || first.is_some() && newer);
+                let lost = state.screens.finish(&screen, outcome, revision);
+                if recheck && lost.is_none() {
                     // A picture made from different inputs must never be
                     // reported as current before the server confirms them.
                     state
                         .screens
                         .set_condition(&screen, super::Condition::Loading, revision);
+                    state.turns.confirm_load();
+                } else if newer || !state.screens.is_any_loading() {
+                    // The last load can introduce new addresses even without a save.
+                    state.turns.ask();
                 }
                 // Only the page that stays open hears the server.
                 state.screens.take_echo();
-                // It read something newer than the last look at all screens, or it was the last
-                // one, and the texts that it loaded are not known yet.
-                if newer || !state.screens.is_any_loading() {
-                    state.turns.ask();
-                }
             });
         }
     }

@@ -4,7 +4,7 @@
 use crate::tsx_map::SourceProjection;
 use dui_core::source_model::Diagnostic;
 use serde_json::Value;
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, sync::Arc};
 
 /// The screens and their links as the last analysis found them.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -12,7 +12,10 @@ pub(in crate::viewer) struct ScreenMap {
     /// In the form of the archive's graph.
     pub(in crate::viewer) nodes: Vec<Value>,
     pub(in crate::viewer) edges: Vec<Value>,
-    /// The screens that an earlier analysis found and the last one did not.
+    /// Source IDs from the first analysis. Runtime-only cards stay in the archive.
+    initial: Arc<BTreeSet<String>>,
+    /// Original screens missing from this snapshot. Later additions can
+    /// be reconciled from nodes alone, even after missed notifications.
     pub(in crate::viewer) gone: BTreeSet<String>,
     /// What the last analysis could not read.
     unread: BTreeSet<(String, String)>,
@@ -20,12 +23,15 @@ pub(in crate::viewer) struct ScreenMap {
 
 impl ScreenMap {
     pub(super) fn new(projection: SourceProjection, diagnostics: &[Diagnostic]) -> Self {
-        Self {
+        let mut map = Self {
+            initial: Arc::default(),
             nodes: without_places(projection.nodes),
             edges: without_places(projection.edges),
             gone: BTreeSet::new(),
             unread: diagnostics.iter().filter_map(unread).collect(),
-        }
+        };
+        map.initial = Arc::new(map.names());
+        map
     }
 
     /// What `now`, the next analysis, makes of it. One that could not read a file that this one
@@ -35,10 +41,13 @@ impl ScreenMap {
             return None;
         }
         let found = now.names();
-        let before = self.names();
-        let mut gone: BTreeSet<String> = before.union(&self.gone).cloned().collect();
-        gone.retain(|name| !found.contains(name));
-        Some(Self { gone, ..now })
+        let initial = Arc::clone(&self.initial);
+        let gone = initial.difference(&found).cloned().collect();
+        Some(Self {
+            initial,
+            gone,
+            ..now
+        })
     }
 
     pub(in crate::viewer) fn names(&self) -> BTreeSet<String> {
@@ -82,6 +91,7 @@ mod tests {
 
     fn map(names: &[&str], unread: &[&str]) -> ScreenMap {
         ScreenMap {
+            initial: Arc::new(names.iter().map(|name| (*name).to_owned()).collect()),
             nodes: names
                 .iter()
                 .map(|name| json!({"id": name, "kind": "screen"}))
@@ -104,6 +114,22 @@ mod tests {
         assert_eq!(gone(&second), ["/a", "/b"]);
         let third = second.follow(map(&["/", "/a", "/c"], &[])).expect("a map");
         assert_eq!(gone(&third), ["/b"]);
+    }
+
+    #[test]
+    fn renames_only_keep_the_original_ids_and_the_latest_map() {
+        let mut current = map(&["/", "/original"], &[]);
+        for n in 0..1000 {
+            let replacement = format!("/moved-{n}");
+            current = current
+                .follow(map(&["/", &replacement], &[]))
+                .expect("a map");
+            assert_eq!(gone(&current), ["/original"]);
+            assert_eq!(current.initial.len(), 2);
+            assert_eq!(current.nodes.len(), 2);
+        }
+        current = current.follow(map(&["/original"], &[])).expect("a map");
+        assert_eq!(gone(&current), ["/"]);
     }
 
     #[test]

@@ -2,6 +2,7 @@
 
 use super::{Screen, Screens};
 use crate::viewer::hot_reload::ScreenMap;
+use std::collections::BTreeSet;
 
 impl Screens {
     pub(in crate::viewer::live) fn contains(&self, name: &str) -> bool {
@@ -10,9 +11,14 @@ impl Screens {
 
     /// Takes in new screens, each behind the one that it follows in the sources, and forgets those
     /// that are gone.
-    pub(in crate::viewer::live) fn follow_map(&mut self, map: &ScreenMap, revision: u64) {
-        self.order.retain(|name| !map.gone.contains(name));
-        self.known.retain(|name, _| !map.gone.contains(name));
+    pub(in crate::viewer::live) fn follow_map(
+        &mut self,
+        map: &ScreenMap,
+        gone: &BTreeSet<String>,
+        revision: u64,
+    ) {
+        self.order.retain(|name| !gone.contains(name));
+        self.known.retain(|name, _| !gone.contains(name));
         let mut place = 0;
         for name in map.screens() {
             if let Some(known) = self.order.iter().position(|other| other == name) {

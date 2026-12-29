@@ -3,6 +3,7 @@
 
 use crate::viewer::hot_reload::ScreenMap;
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
 
 #[derive(Default)]
 pub(super) struct Map {
@@ -12,14 +13,25 @@ pub(super) struct Map {
 }
 
 impl Map {
-    /// Whether `map` is another one than the last.
-    pub(super) fn take(&mut self, map: &ScreenMap, revision: u64) -> bool {
-        let is_new = self.known.as_ref() != Some(map);
-        if is_new {
-            self.revision = revision;
-            self.known = Some(map.clone());
+    /// Reconcile the previous snapshot for this size, including a paused
+    /// one. Only original archive IDs need removal notices on the wire.
+    pub(super) fn take(&mut self, map: &ScreenMap, revision: u64) -> Option<BTreeSet<String>> {
+        if self.known.as_ref() == Some(map) {
+            return None;
         }
-        is_new
+        let mut gone = map.gone.clone();
+        if let Some(previous) = &self.known {
+            let now = map.names();
+            gone.extend(
+                previous
+                    .screens()
+                    .filter(|id| !now.contains(*id))
+                    .map(str::to_owned),
+            );
+        }
+        self.revision = revision;
+        self.known = Some(map.clone());
+        Some(gone)
     }
 
     /// None when it did not change after `since`.

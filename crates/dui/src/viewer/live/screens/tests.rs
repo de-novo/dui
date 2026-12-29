@@ -537,7 +537,13 @@ fn the_screens_follow_the_sources_and_a_new_one_is_drawn_first() {
         map
     };
     let mut screens = screens();
-    screens.follow_map(&map(&["a", "b", "new"], &[]), 5);
+    let mut snapshot = crate::viewer::live::Map::default();
+    let mut follow = |screens: &mut Screens, names: &[&str], revision| {
+        let latest = map(names, &[]);
+        let gone = snapshot.take(&latest, revision).expect("changed map");
+        screens.follow_map(&latest, &gone, revision);
+    };
+    follow(&mut screens, &["a", "b", "new"], 5);
     assert_eq!(screens.order, ["a", "b", "new", "c"]);
     let names = |screens: &Screens, since| -> Vec<Value> {
         let report = screens.report(Some(since));
@@ -569,7 +575,7 @@ fn the_screens_follow_the_sources_and_a_new_one_is_drawn_first() {
     );
     assert_eq!(screens.giving_way("a", &taken(&["new"]), true), None);
     let mut drawn = Screens::new(["a", "b", "c"].map(str::to_owned).to_vec(), 1);
-    drawn.follow_map(&map(&["a", "b", "new"], &[]), 5);
+    drawn.follow_map(&map(&["a", "b", "new"], &[]), &Default::default(), 5);
     assert_eq!(drawn.first_load("new"), Some(5));
     drawn.finish("new", outcome(Ok(()), &[]), 6);
     assert_eq!(drawn.first_load("new"), None);
@@ -578,12 +584,12 @@ fn the_screens_follow_the_sources_and_a_new_one_is_drawn_first() {
     assert_eq!(busy(&drawn), None, "it is one of the others now");
 
     // An analysis need not know every screen: a router that ran named "c".
-    screens.follow_map(&map(&["a", "b"], &["new"]), 7);
+    follow(&mut screens, &["a", "b"], 7);
     assert_eq!(screens.order, ["a", "b", "c"]);
     assert!(screens.model(2).is_some(), "the others keep their pictures");
     assert_eq!(names(&screens, 6), [""; 0]);
     assert_eq!(screens.first_load("new"), None);
-    screens.follow_map(&map(&["a", "b", "new"], &[]), 8);
+    follow(&mut screens, &["a", "b", "new"], 8);
     assert_eq!(screens.first_load("new"), Some(8));
 }
 

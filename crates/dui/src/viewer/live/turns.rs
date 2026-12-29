@@ -17,6 +17,8 @@ pub(super) struct Turns {
     words: u64,
     /// The words that were there when all screens were looked at last.
     looked: u64,
+    /// The latest request to confirm a load that finished during a save.
+    confirm_after: u64,
     /// When the first and the last echo came that nobody looked at all screens after.
     echoed: Option<[Instant; 2]>,
     /// Since when the shown page takes something in.
@@ -49,6 +51,16 @@ impl Turns {
     /// All screens have to be looked at again.
     pub(super) fn ask(&mut self) {
         self.words += 1;
+    }
+
+    /// A check already in flight may never have asked for this page's inputs.
+    pub(super) fn confirm_load(&mut self) {
+        self.ask();
+        self.confirm_after = self.words;
+    }
+
+    pub(super) fn covers_loads(&self, words: u64) -> bool {
+        words >= self.confirm_after
     }
 
     /// The words that nobody looked at all screens for.
@@ -108,6 +120,20 @@ mod tests {
         turns.ask();
         turns.look(words, start);
         assert_eq!(turns.asked(), Some(2));
+    }
+
+    #[test]
+    fn a_check_started_before_a_new_load_cannot_confirm_it() {
+        let mut turns = Turns::default();
+        turns.ask();
+        let earlier = turns.asked().expect("checking other pages");
+        turns.confirm_load();
+        assert!(!turns.covers_loads(earlier));
+        turns.look(earlier, Instant::now());
+        let after = turns.asked().expect("new inputs need their own check");
+        assert!(turns.covers_loads(after));
+        turns.confirm_load();
+        assert!(!turns.covers_loads(after));
     }
 
     #[test]

@@ -29,7 +29,7 @@ use selections::Selections;
 use serde_json::{Value, json};
 use std::{
     sync::{
-        Arc, Condvar, Mutex, MutexGuard,
+        Arc, Condvar, Mutex, MutexGuard, Weak,
         atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
     },
     thread,
@@ -101,6 +101,8 @@ struct LiveState {
     revision: u64,
     /// The screen whose page stays open.
     shown: String,
+    /// The selected page may still be running while its size is paused.
+    foreground: Weak<AtomicBool>,
     screens: Screens,
     /// The viewer can switch back to a size and find its pictures again.
     paused: bool,
@@ -280,6 +282,7 @@ impl Drawn {
         let state = LiveState {
             revision,
             shown: String::new(),
+            foreground: Weak::new(),
             screens: Screens::new(source.names(), revision),
             paused: false,
             checking_routes: false,
@@ -335,17 +338,7 @@ impl Drawn {
         }
         // The viewer can keep the last id in the query while the map has
         // no routes. Cancel its page and remain subscribed to source edits.
-        if !state.screens.contains(screen) {
-            if !state.shown.is_empty() && !state.screens.contains(&state.shown) {
-                self.page = Cancel::new();
-                state.shown.clear();
-                state.turns.rest();
-                state.read_after = None;
-                self.inner.changed.notify_all();
-            }
-            return;
-        }
-        if state.shown == screen {
+        if !state.screens.contains(screen) || state.shown == screen {
             return;
         }
         state.shown = screen.to_owned();
@@ -358,6 +351,7 @@ impl Drawn {
         // The old page ends here; its screen is one of the others now.
         self.page = Cancel::new();
         let cancel = Arc::clone(&self.page.0);
+        state.foreground = Arc::downgrade(&cancel);
         drop(state);
         self.inner.changed.notify_all();
         let (inner, screen) = (Arc::clone(&self.inner), screen.to_owned());
@@ -372,6 +366,24 @@ impl Common {
 }
 
 impl LiveState {
+    /// Source notifications reach paused views too. Retire the selection
+    /// under the publication lock, even if nobody polls between two saves.
+    fn retire_missing_page(&mut self) {
+        if self.shown.is_empty() || self.screens.contains(&self.shown) {
+            return;
+        }
+        if let Some(flag) = std::mem::take(&mut self.foreground).upgrade() {
+            flag.store(true, Ordering::SeqCst);
+        }
+        self.shown.clear();
+        self.turns.rest();
+        self.last_word = None;
+        self.read_after = None;
+        self.silence = None;
+        self.sheets.clear();
+        self.page = Openness::Opening;
+    }
+
     /// The shown page heard the server. What that changes is known when it took it in; what it
     /// means for the other screens can be looked at already, unless it can be an echo.
     fn server_heard(&mut self) {

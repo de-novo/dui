@@ -2,9 +2,105 @@
 
 use super::{
     developer_server::{Server, is_current, next},
-    routes::{OTHERS, open, part, wait_until},
+    routes::{OTHERS, open, open_with, part, wait_until},
 };
 use std::{thread, time::Duration};
+
+#[test]
+fn overlapping_save_rechecks_a_lazy_script_before_the_first_picture_is_current() {
+    const LAZY: &str = "/lazy.js";
+    const FINISH: &str = "/finish.js";
+    let server = Server::default();
+    server.give("/part.js", Some(part("three notes")));
+    server.give(
+        LAZY,
+        Some(format!("import '/finish.js'; {}", part("old notes"))),
+    );
+    server.give(FINISH, Some("export {};".to_owned()));
+    // Only /a uses the lazy script. Wait in its dependency, after reading
+    // that script but before the viewer has any record of its address.
+    server.hold(&[FINISH, "/b", "/c", "/d"]);
+    let viewer = open_with(
+        &server,
+        "new EventSource('/events').onmessage = ({data}) => import(data);
+         import(location.pathname === '/a' ? '/lazy.js' : '/part.js');",
+    );
+    let first = viewer.until("the selected screen opens", is_current);
+    wait_until("the first page read its lazy module", || {
+        server.worker_requests(FINISH) > 0
+    });
+    server.give(LAZY, Some(part("saved notes")));
+    server.hold(&[LAZY]);
+    server.update("/notice.js", &part("home updated"));
+    next(&viewer, "the selected page heard the save", &first);
+    server.release(FINISH);
+    wait_until("the page finishes or asks for confirmation", || {
+        viewer.cards()["route:/a"].picture.is_some() || server.questions(LAZY) > 1
+    });
+    let first = viewer.cards()["route:/a"].clone();
+    server.release(LAZY);
+    assert!(
+        !is_current(&first),
+        "an unchecked picture was current: {first:?}"
+    );
+    wait_until(
+        "the saved script wins before the other routes finish",
+        || {
+            let current = &viewer.cards()["route:/a"];
+            is_current(current) && viewer.picture(current).contains("saved notes")
+        },
+    );
+    for page in ["/b", "/c", "/d"] {
+        server.release(page);
+    }
+    viewer.until_all("all pages open", is_current);
+}
+
+#[test]
+fn query_variants_remain_live_after_their_contents_match_and_the_page_is_deselected() {
+    const X: &str = "/part.js?part=x";
+    const Y: &str = "/part.js?part=y";
+    let server = Server::default();
+    server.give("/part.js", Some(part("other page")));
+    server.give(X, Some(part("original x")));
+    server.give(Y, Some(part("shared contents")));
+    let viewer = open_with(
+        &server,
+        "new EventSource('/events').onmessage = ({data}) => import(data);
+         if (location.pathname === '/') {
+           await import('/part.js?part=y');
+           await import('/part.js?part=x');
+         } else await import('/part.js');",
+    );
+    viewer.until_all("the map fills", is_current);
+    server.wait_for_the_open_page();
+    let before = viewer.card();
+    assert!(viewer.picture(&before).contains("original x"));
+    let checks = server.questions(X);
+    server.give(X, Some(part("shared contents")));
+    server.update("/notice.js", &part("home updated"));
+    next(&viewer, "the selected page heard the first save", &before);
+    wait_until("the server confirmed the equal bytes", || {
+        server.questions(X) >= checks + 2
+    });
+    server.wait_for_the_open_page();
+    let checked = [X, Y].map(|path| server.questions(path));
+    let openings = server.openings();
+    viewer.select("route:/a");
+    wait_until("the new selection listens", || server.openings() > openings);
+    server.wait_for_the_open_page();
+    assert!(server.questions(Y) > checked[1]);
+    assert!(
+        server.questions(X) > checked[0],
+        "the viewer forgot the x variant"
+    );
+    server.give(X, Some(part("new x")));
+    server.update("/later.js", &part("other page updated"));
+    wait_until("the old selection follows changes to x", || {
+        let home = &viewer.cards()["route:/"];
+        is_current(home) && viewer.picture(home).contains("new x")
+    });
+}
 
 #[test]
 fn switching_size_moves_both_loaders_and_keeps_the_first_picture() {
