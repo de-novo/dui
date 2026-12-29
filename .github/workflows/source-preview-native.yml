@@ -6,6 +6,8 @@ on:
       - "fixtures/source-preview-native/ios/**"
       - "fixtures/source-preview-native/android/**"
       - "scripts/capture-source-preview-*"
+      - "tools/check/examples/cli-cases/components.rs"
+      - "tools/check/examples/cli-cases/compose.rs"
       - "scripts/ios_simulator.py"
       - "scripts/check-ios-screenshot.swift"
       - ".github/workflows/source-preview-native.yml"
@@ -78,7 +80,7 @@ jobs:
           adb -s "$ANDROID_SERIAL" shell input keyevent KEYCODE_WAKEUP
           adb -s "$ANDROID_SERIAL" shell wm dismiss-keyguard
           adb -s "$ANDROID_SERIAL" install fixtures/source-preview-native/android/build/outputs/apk/debug/*.apk
-          node scripts/capture-source-preview-android.mts "$RUNNER_TEMP/capture"
+          cargo run --locked -p dui-check --example cli-cases -- component-capture "$RUNNER_TEMP/capture"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: source-preview-native-android
