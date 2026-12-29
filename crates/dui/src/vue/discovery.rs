@@ -10,7 +10,7 @@ use std::{
     sync::LazyLock,
 };
 
-fn resolve(root: &Path, name: &str) -> PathBuf {
+pub(super) fn resolve(root: &Path, name: &str) -> PathBuf {
     let mut out = PathBuf::new();
     for part in root.join(name).components() {
         match part {

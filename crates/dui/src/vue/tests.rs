@@ -163,3 +163,16 @@ fn malformed_discovery_paths_are_rejected() {
         assert!(discover(root).is_err(), "{profile}");
     }
 }
+
+#[test]
+fn discovery_and_extraction_resolve_dot_segments_before_reading() {
+    let temp = tempfile::tempdir().expect("project");
+    let root = temp.path().canonicalize().expect("root");
+    let app = root.join("app");
+    fs::create_dir_all(app.join("src/pages")).expect("pages");
+    fs::write(app.join("package.json"), "{}").expect("package");
+    fs::write(app.join("src/pages/index.vue"), "<template>Home</template>").expect("page");
+    fs::write(root.join("dui.json"), r#"{"appRoot":"missing/../app"}"#).expect("profile");
+    assert_eq!(app_root(&root), app);
+    assert_eq!(discover(&root).expect("discovery")["appRoot"], "app");
+}

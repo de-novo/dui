@@ -33,9 +33,10 @@ fn app_root(project: &Path) -> std::path::PathBuf {
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
         .unwrap_or_else(|| json!({}));
-    profile["appRoot"]
-        .as_str()
-        .map_or_else(|| project.to_path_buf(), |rel| project.join(rel))
+    profile["appRoot"].as_str().map_or_else(
+        || project.to_path_buf(),
+        |rel| discovery::resolve(project, rel),
+    )
 }
 
 pub(crate) fn is_vue_project(project: &Path) -> bool {
