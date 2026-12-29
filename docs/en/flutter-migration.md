@@ -74,7 +74,7 @@ The [Flutter dispatch table](../../crates/dui-native-map/src/flutter/mod.rs) has
 ## Entries in the proof scripts
 
 
-The other 34 operations for 162 paths start in [script handlers](../../adapters/native-map/surroundings.mjs). Follow delegated calls, including `notchedBar` in [drawing](../../adapters/native-map/drawing.mts) and direction planning in [control resolution](../../adapters/native-map/control-resolution.mjs). Listing a script entry does not imply that the entire operation remains to be moved.
+The other 34 operations for 162 paths start in [script handlers](../../adapters/native-map/surroundings.mts). Follow delegated calls, including `notchedBar` in [drawing](../../adapters/native-map/drawing.mts) and direction planning in [control resolution](../../adapters/native-map/control-resolution.mjs). Listing a script entry does not imply that the entire operation remains to be moved.
 
 | Operation | Entry | IDs | Linked | Assessed | First spelling |
 | --- | --- | --- | --- | --- | --- |
@@ -116,7 +116,7 @@ The other 34 operations for 162 paths start in [script handlers](../../adapters/
 ## Other decisions and open work
 
 
-[Value selection](../../adapters/native-map/chosen-values.mjs) has 8 distinct keys for 6 operations outside the direct list. `animation` is a selector namespace. Keep its resolved API per sample.
+[Value selection](../../crates/dui-native-map/examples/bridge/surroundings/choices.rs) has 8 distinct keys for 6 operations outside the direct list. `animation` is a selector namespace. Keep its resolved API per sample.
 
 | Entry | Inputs |
 | --- | --- |

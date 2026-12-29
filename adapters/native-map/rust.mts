@@ -12,6 +12,16 @@ function load() {
     return new WebAssembly.Instance(module, {
       objects: {
         fresh: () => hold({}),
+        define: (a: number, k: number, v: number) =>
+          Object.defineProperty(handles[a], handles[k], {
+            value: handles[v],
+            enumerable: true,
+            writable: true,
+            configurable: true,
+          }),
+        resize: (a: number, n: number) => {
+          handles[a].length = n;
+        },
         array: () => hold([]),
         append: (a: number, v: number) => handles[a].push(handles[v]),
         keys: (a: number) => hold(Object.keys(handles[a])),
@@ -125,6 +135,18 @@ type Projection =
   | "outer_modifiers"
   | "painted_facts"
   | "mask_facts"
+  | "surrounding_index"
+  | "surrounding_round"
+  | "surrounding_like"
+  | "surrounding_named"
+  | "surrounding_read"
+  | "surrounding_rules"
+  | "surrounding_group"
+  | "surrounding_problem"
+  | "surrounding_apply"
+  | "surrounding_finish"
+  | "state_blocks"
+  | "surrounding_pick"
   | "device_center"
   | "device_parts"
   | "device_route"

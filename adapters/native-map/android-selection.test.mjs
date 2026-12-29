@@ -4,7 +4,7 @@ import { convertView, NOTHING } from "./android-host.mts";
 import { arrangeModifiers } from "./modifiers.mts";
 import { androidParentRules } from "./scroll-facts.mts";
 import { androidPartRules } from "./android-parts.mjs";
-import { withSurroundings } from "./surroundings.mjs";
+import { withSurroundings } from "./surroundings.mts";
 
 const like = (path, value, more) => ({ path, value, ...more });
 const dp = (value) => ({ kind: "length", value, unit: "dp" });

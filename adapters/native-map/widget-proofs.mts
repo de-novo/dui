@@ -19,7 +19,9 @@ import { convertWidget } from "../../scripts/platforms/input-proofs.mjs";
 import { composedArguments } from "./device.mts";
 import { layout } from "./tree.mts";
 import { androidLayout } from "../../scripts/platforms/android.mjs";
+import { convertCase } from "../../scripts/platforms/surroundings-proofs.mjs";
 const api = {
+  convertCase,
   layout,
   androidLayout,
   composed(node: { arguments: object }) {

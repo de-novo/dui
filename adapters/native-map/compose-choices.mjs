@@ -1,6 +1,6 @@
 // Named values of Compose that depend on what stands around the element: the insets of the
 // window, the density of the screen, the elevation of the surfaces above, the font behind a
-// typeface, and the outline that the app's own code draws for a size. chosen-values.mjs says how
+// typeface, and the outline that the app's own code draws for a size. surroundings.mts says how
 // a value names one of them.
 import { androidValue } from "./android-host.mts";
 import { display, measurement } from "./observations.mts";

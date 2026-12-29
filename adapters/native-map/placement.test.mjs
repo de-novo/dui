@@ -7,7 +7,7 @@ import { composeChoices } from "./compose-choices.mjs";
 import { gtkSizeRules } from "./gtk-sizes.mjs";
 import { alignmentDimensions, withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
 import { framesOf } from "./collections.mts";
-import { withSurroundings } from "./surroundings.mjs";
+import { withSurroundings } from "./surroundings.mts";
 
 const like = (path, value, more) => ({ path, value, ...more });
 
