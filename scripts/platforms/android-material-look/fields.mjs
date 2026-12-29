@@ -1,5 +1,6 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // Text fields and the search bar.
-import { agrees, clone, extend, part, rule } from "./shared.mjs";
+const { agrees, clone, extend, part, rule } = android.material;
 
 const FLOATING = ["outline-label", "small-label"];
 
