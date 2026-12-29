@@ -123,6 +123,8 @@ function countFrames() {
 }
 
 type Sample = {
+  width: number;
+  height: number;
   maxWaiting: number;
   frames: number;
   submits: number;
@@ -207,12 +209,17 @@ async function atRest(page: ChromiumPage, zoom: Zoom) {
 }
 
 async function check(page: ChromiumPage, url: string) {
+  // The browser's own controls can take part of the window size. Set the size of the page,
+  // or the 1:1 button is not where it is pressed below.
+  await page.call("Emulation.setDeviceMetricsOverride", { ...viewport, deviceScaleFactor: 1 });
   // Make the pictures span multiple frames even on fast runners. Otherwise
   // drawing every replacement within a single paint can hide the loop.
   await page.call("Emulation.setCPUThrottlingRate", { rate: 4 });
   await page.call("Page.addScriptToEvaluateOnNewDocument", { source: `(${countFrames})()` });
   await page.call("Page.navigate", { url });
   await atRest(page, "fit");
+  const { width, height } = await read(page);
+  assert.deepEqual([width, height], [viewport.width, viewport.height], "GPUI map size");
   // The GPUI 1:1 button sits above the percentage in the bottom left toolbar.
   for (const type of ["mousePressed", "mouseReleased"])
     await page.call("Input.dispatchMouseEvent", {
