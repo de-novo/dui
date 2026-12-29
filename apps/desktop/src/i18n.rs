@@ -108,7 +108,7 @@ impl UiLang {
             (Self::Ko, LiveNotice::Silent(_)) => "이전일 수도: 서버 무응답",
             (Self::Ko, LiveNotice::Old(_)) => "이전 화면: 변경 반영 안 됨",
             (Self::Ko, LiveNotice::Preview(_)) => "저장된 미리보기",
-            (Self::Ko, LiveNotice::NotShown(_)) => "서버에 없는 화면",
+            (Self::Ko, LiveNotice::NotShown(_)) => "현재 페이지를 그리지 못함",
             (Self::Ko, LiveNotice::Unbuilt(_)) => "이전일 수도: 새 소스 있음",
             (Self::ZhCn, LiveNotice::Loading) => "旧画面：正在加载更改",
             (Self::ZhCn, LiveNotice::Opening(_)) => "此界面仍在打开",
@@ -116,7 +116,7 @@ impl UiLang {
             (Self::ZhCn, LiveNotice::Silent(_)) => "可能是旧画面：服务器无响应",
             (Self::ZhCn, LiveNotice::Old(_)) => "旧画面：最后更改未显示",
             (Self::ZhCn, LiveNotice::Preview(_)) => "已保存的预览",
-            (Self::ZhCn, LiveNotice::NotShown(_)) => "服务器未显示此界面",
+            (Self::ZhCn, LiveNotice::NotShown(_)) => "未能绘制当前页面",
             (Self::ZhCn, LiveNotice::Unbuilt(_)) => "可能是旧画面：有更新的源码",
         }
     }
