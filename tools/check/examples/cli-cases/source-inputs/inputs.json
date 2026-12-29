@@ -1,0 +1,32 @@
+{
+  "defaultState": "populated",
+  "states": {
+    "populated": {
+      "slots": {
+        "src/ScopeProbe.tsx#SourcePanel.data": {
+          "tone": "earlier-record-tone",
+          "footer": "supplied-footer",
+          "children": "supplied-child"
+        },
+        "src/ScopeProbe.tsx#SourcePanel.overrides": {
+          "tone": "supplied-tone"
+        },
+        "src/Orders.tsx#Orders.orders": [
+          {
+            "id": "o1",
+            "title": "Fixture order",
+            "status": "open",
+            "total": 42
+          }
+        ]
+      }
+    },
+    "empty": {
+      "slots": {
+        "src/Orders.tsx#Orders.orders": [],
+        "src/ScopeProbe.tsx#SourcePanel.overrides": false,
+        "src/ScopeProbe.tsx#Reader.mode": "explicit-scope"
+      }
+    }
+  }
+}

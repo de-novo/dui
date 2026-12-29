@@ -16,6 +16,10 @@ sha2.workspace = true
 unicode-properties.workspace = true
 unicode-script.workspace = true
 
+# The GTK recorder reads pictures. The Wasm examples do not.
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+png.workspace = true
+
 [[example]]
 name = "native-map-tools"
 crate-type = ["cdylib"]
