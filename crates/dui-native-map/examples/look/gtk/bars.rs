@@ -340,10 +340,12 @@ fn toolbar(f: Js, gtk: bool) -> Reply {
     out.write("parts", list([start, last]));
     Ok(out)
 }
-operation!(gtk_window_parts, |f, gtk| window_parts(f, gtk.yes()));
-operation!(gtk_title_bar, |f, gtk| title(f, gtk.yes())
-    .map(|root| measured(root, Js::array())));
-operation!(gtk_toolbar, |f, gtk| toolbar(f, gtk.yes())
-    .map(|root| measured(root, Js::array())));
-operation!(gtk_window_controls, |f, gtk| controls(f, gtk.yes())
-    .map(|root| measured(root, Js::array())));
+pub(super) fn build_title_bar(f: Js, gtk: bool) -> Reply {
+    title(f, gtk).map(|root| measured(root, Js::array()))
+}
+pub(super) fn build_toolbar(f: Js, gtk: bool) -> Reply {
+    toolbar(f, gtk).map(|root| measured(root, Js::array()))
+}
+pub(super) fn build_window_controls(f: Js, gtk: bool) -> Reply {
+    controls(f, gtk).map(|root| measured(root, Js::array()))
+}
