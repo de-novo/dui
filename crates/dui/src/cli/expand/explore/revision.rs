@@ -26,6 +26,7 @@ pub(super) struct Revision {
     started: SystemTime,
     snapshot: PathBuf,
     project: PathBuf,
+    app: Option<PathBuf>,
     files: Hashes,
     copies: Hashes,
     server: Option<Server>,
@@ -91,7 +92,13 @@ impl Revision {
             .map_err(|_| STALE)?;
         let bytes = fs::read(&snapshot).map_err(|_| STALE)?;
         let info: Value = serde_json::from_slice(&bytes).map_err(|_| STALE)?;
-        let project = PathBuf::from(info["projectRoot"].as_str().ok_or(STALE)?);
+        let primary = Path::new(info["projectRoot"].as_str().ok_or(STALE)?);
+        if !primary.is_absolute() {
+            return Err(STALE);
+        }
+        let project = crate::archive::snapshot_tree(primary, &info)
+            .ok_or(STALE)?
+            .to_owned();
         let model = model.canonicalize().map_err(|_| STALE)?;
         let files = Hashes::from([
             (model.to_str().ok_or(STALE)?.into(), sha.to_owned()),
@@ -103,6 +110,7 @@ impl Revision {
         let revision = Self {
             started,
             snapshot,
+            app: crate::archive::snapshot_app_root(&project, &info),
             project,
             files,
             server: None,
@@ -111,6 +119,15 @@ impl Revision {
         };
         revision.verify()?;
         Ok(revision)
+    }
+
+    /// The source reference travels separately from the verified model.
+    /// Only a checked path from this project's versioned file list is pinned.
+    pub(super) fn pin_source(&mut self, path: &str, hash: &str) -> Result<(), &'static str> {
+        self.pin_hashes(&Hashes::from([(path.into(), hash.into())]))
+    }
+    pub(super) fn app_root(&self) -> Option<&Path> {
+        self.app.as_deref()
     }
 
     /// Do not let a concurrent search replace the selected graph while restoring it.
@@ -142,6 +159,10 @@ impl Revision {
                 }
             }
         }
+        self.pin_hashes(deps)
+    }
+
+    fn pin_hashes(&mut self, deps: &Hashes) -> Result<(), &'static str> {
         for (name, digest) in deps {
             if let Some(previous) = self.files.get(name) {
                 if previous != digest {

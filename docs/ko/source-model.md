@@ -384,6 +384,8 @@ flowchart LR
 
 **[예약된 전달](state-machine.md#ordered-deliveries).** 탐색과 재생은 `execution.schedule`로 동일 출처 채널 사용 1–16건, 선언 이벤트 최대 64개, 입력 최대 64 KiB를 받습니다. `fetch`는 선언한 응답을 지연합니다. `event-source`와 `web-socket`은 `open`, 최대 4096바이트의 텍스트 `message`, `disconnect`를 제공합니다. `delayMs`는 요청 또는 연결 시작부터 0–10000 ms 범위에서 앞선 값 이상으로 지정합니다. 일치하는 항목을 선언 순서대로 사용합니다. 제어된 실행은 앱 스트림을 열지 않으며 해당 채널로 개발 서버 갱신을 받지 않습니다. 페이지마다 `deliveries.events`에 전체 순번, 가상 시각, 취소 여부, 출처, 1부터 시작하는 채널 번호 또는 타이머 핸들, 0부터 시작하는 인덱스와 예정 시각을 남깁니다. `pending`에는 미전달 작업이 남습니다. 예정 시각이 없으면 아직 채널이 시작되지 않은 상태입니다. 타이머를 포함해 256건을 넘는 재생은 검증할 수 없습니다. 그래프에 메시지 데이터는 기록하지 않습니다. 앱이 표시하는 텍스트는 그대로 보입니다.
 
+**[방문 선택](state-machine.md#replay-visit).** [Rust 투영](../../crates/dui-core/src/state_machine/viewer.rs)은 탐색 그래프 v1을 읽습니다. `GraphView::from_graph`는 구성, 전이, 누락과 미해결 관측을 실행 기록과 대조합니다. 후보와 실패한 시도, 방문하지 않은 선택지는 별도로 유지합니다. `VisitKey`는 `revision`, `replay`, 0부터 시작하는 `visit`으로 구성됩니다. CLI가 반환하는 `visitResult`에는 `selection`과 함께 성공 시 `matched`와 `source`, 실패 시 `failed`와 `reason`이 담깁니다. 출력은 소스 모델 v1입니다. 파일 해시가 일치하고 프로젝트 안의 컴포넌트 범위가 유효할 때만 `source.status`가 `verified`가 되며 `location`과 `sha256`을 제공합니다. `missing`, `stale`, `unsupported`에는 파일 링크가 없습니다. 모델을 표시하기 전에 선택한 실행, 컴포넌트, 방문, 현재 선택 세대를 다시 확인해야 합니다.
+
 실행한 단계는 직렬화한 `markup`, 현재 `focus`, 폼 `control`의 실제 값이나 선택 항목, 네트워크 기록의 `requests`가 달라졌는지 `effects`에 불리언 네 개로 기록합니다. 이동이 기록되거나 이 중 하나, 창 크기, 관측한 스크롤 위치가 바뀌면 `changed`입니다. `unchanged`만으로는 숨은 상태나 픽셀까지 같은지 알 수 없습니다. `disabled`인 컨트롤이나 `readOnly`인 입력란을 수정하려 하면 그 단계만 건너뜁니다. 대상이 `missing`, `ambiguous`, `unsupported`이면 재현을 멈추고 남은 단계는 모두 `unvisited`로 기록합니다. 실제 실행한 단계에만 불리언을 붙입니다. 기록이 없으면 상호작용을 확인할 근거가 없습니다.
 
 ## 3. 식별자

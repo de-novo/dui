@@ -1,7 +1,36 @@
 //! What the buttons and keys of the viewer do.
 
-use super::{Action, InspectorTab, Viewer};
+use super::{Action, InspectorFocus, InspectorTab, Viewer};
 use gpui::*;
+
+impl InspectorFocus {
+    /// Use last frame’s control centers. On desktop the GPUI root can
+    /// move focus before a Tab key reaches the viewer.
+    pub(super) fn begin_frame(&mut self, window: &Window) {
+        let focused = self.current(window);
+        if self.focused != focused {
+            if let Some(index) = focused {
+                let y = self.controls[index].1.get();
+                let bounds = self.scroll.bounds();
+                let top = bounds.top() + px(40.);
+                let bottom = bounds.bottom() - px(84.);
+                if top < bottom {
+                    let mut offset = self.scroll.offset();
+                    offset.y += y.clamp(top, bottom) - y;
+                    self.scroll.set_offset(offset);
+                }
+            }
+            self.focused = focused;
+        }
+        self.visible = 0;
+    }
+
+    fn current(&self, window: &Window) -> Option<usize> {
+        self.controls[..self.visible]
+            .iter()
+            .position(|(handle, _)| handle.is_focused(window))
+    }
+}
 
 impl Action {
     fn supersedes_state_request(&self) -> bool {
@@ -30,6 +59,17 @@ impl Action {
 
 impl Viewer {
     pub(super) fn action(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
+        if self.archive.is_replay()
+            && (action.edits_preview()
+                || matches!(
+                    action,
+                    Action::State(_)
+                        | Action::Viewport
+                        | Action::Tab(InspectorTab::Diff | InspectorTab::Comments)
+                ))
+        {
+            return;
+        }
         if action.edits_preview() || matches!(action, Action::Viewport) {
             self.built_selection = self.built_selection.wrapping_add(1);
         }
@@ -49,6 +89,8 @@ impl Viewer {
                 | Action::SaveValueSet(_)
                 | Action::ApplyValueSet(_)
                 | Action::State(_)
+                | Action::SelectScreen(_)
+                | Action::ReplaySource
                 | Action::Overlay(_)
         ) {
             window.focus(&self.focus, cx);
@@ -129,6 +171,11 @@ impl Viewer {
             }
             Action::Tab(tab) => self.open_tab(tab, window),
             Action::SelectScreen(index) => self.select_screen(index, window),
+            Action::ReplaySource => {
+                if let Some(replay) = self.archive.replay.as_mut() {
+                    replay.source_open = !replay.source_open;
+                }
+            }
             Action::CopyLocation(loc) => {
                 self.comment_source = Some(loc);
             }
@@ -316,9 +363,7 @@ impl Viewer {
         let key = stroke.key.as_str();
         let nav = self.inspector_focus.borrow();
         let controls = &nav.controls[..nav.visible];
-        let current = controls
-            .iter()
-            .position(|(handle, _)| handle.is_focused(window));
+        let current = nav.current(window);
         if key == "tab" && !controls.is_empty() {
             let n = controls.len();
             let index = if stroke.modifiers.shift {
@@ -326,17 +371,9 @@ impl Viewer {
             } else {
                 current.map_or(0, |i| (i + 1) % n)
             };
-            let (handle, center) = &controls[index];
-            let bounds = nav.scroll.bounds();
-            let y = center.get();
-            let top = bounds.top() + px(40.);
-            let bottom = bounds.bottom() - px(26.);
-            if top < bottom {
-                let mut offset = nav.scroll.offset();
-                offset.y += y.clamp(top, bottom) - y;
-                nav.scroll.set_offset(offset);
-            }
-            window.focus(handle, cx);
+            window.focus(&controls[index].0, cx);
+            cx.stop_propagation();
+            window.prevent_default();
             cx.notify();
             return true;
         }

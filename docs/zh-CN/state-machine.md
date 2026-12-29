@@ -125,7 +125,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 
 ## 8. 回放案例和证据
 
-[案例文件](../../fixtures/state-replay/cases.json)从[示例](../../fixtures/state-replay/inputs.json)中选取操作索引。[Rust 矩阵](../../rules/support-matrix.v1.json)的 `replayCases` 按 `web.catalog.<id>.<width>x<height>` 编排，包含夹具摘要、参考修订版和[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration.rs)。运行 `npm run support:matrix -- --check` 和 §6 的测试。20 个案例在 390×844 和 1440×920 下共有 40 项预期结果。它们都不能证明 Web 已通过认证。
+[案例文件](../../fixtures/state-replay/cases.json)从[示例](../../fixtures/state-replay/inputs.json)中选取操作索引。[Rust 矩阵](../../rules/support-matrix.v1.json)的 `replayCases` 按 `web.catalog.<id>.<width>x<height>` 编排，包含夹具摘要、参考修订版和[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration.rs)。运行 `npm run support:matrix -- --check` 和 §6 的测试。21 个案例在 390×844 和 1442×920 下共有 40 项预期结果。它们都不能证明 Web 已通过认证。
 
 | ID | 会话 | 预期输出 |
 | --- | --- | --- |
@@ -150,6 +150,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 | `history` | guest | `Cart` |
 | `variants` | sample | `Ready` |
 | `schedule` | sample | `tick tick timeout abort retry left right feed news offline feed restored socket update closed socket online` |
+| `graph` | sample | `tick tick timeout abort retry left right` |
 
 [构建后的样式表](../../fixtures/state-replay/catalog.built.css)涵盖不对称圆角、继承文本、裁剪和禁用控件。`caret-animation: manual` 保留在 `unmodeledStyle` 中。[样式矩阵](support-matrix.md)单独统计样式证据。根字号、按钮文本度量、受信任输入、完整交互覆盖和其他平台仍未验证。
 
@@ -398,3 +399,72 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 在 12 ms 时应用取消请求。在 30 ms 时页面提供 `inspect-right` 和 `listen`。在输入副本中交换 `delayMs` 的 6 和 14，再次探索即可看到 `inspect-left`。`listen` 让 EventSource 重新连接，并在第一个 WebSocket 关闭后打开第二个。在 48 ms 时下一个操作是 `done`。记录区分首次间隔计时器取消的第三次触发与尚未打开的通道。[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration/schedule.rs) 还会检查时间表不兼容时能否保留上次验证的页面。
 
 在具备 Chromium 和 `openssl` 的环境中运行 `cargo test --locked -p dui --bin dui chromium::replay_reference::schedule:: -- --ignored --nocapture`。[显式启用的回环服务](../../crates/dui/src/chromium/replay_reference/schedule.rs) 在观测到第一个结果后才放行第二个响应。它独立检查[应用事件和后续操作](../../fixtures/state-replay/schedule-expected.json)，不依赖工作进程的虚拟时间戳。参见[证据和限制](source-model.md#action-replay)。
+
+<a id="replay-visit"></a>
+
+## 18. 重新打开一次访问
+
+上节[执行两次操作的客户端](../../fixtures/state-replay/schedule.ts) 在 `r0` 上提供三次访问。完成 §6 后构建客户端，记录整条路径，并在记录的修订版本中重新打开访问 1。两条命令使用相同的视口。
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/schedule.html "$app/index.html"
+cp fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/schedule.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/schedule.json \
+  --explore --explore-runs 1 --out "$run/schedule-graph.json"
+revision=$(jq -r .revision "$run/schedule-graph.json")
+jq '.transitions[] | {from, action, to, guard, effects}' "$run/schedule-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/schedule.json \
+  --replay "$run/schedule-graph.json" --replay-id r0 \
+  --replay-revision "$revision" --replay-visit 1 --out "$run/visit.json" | jq .visitResult
+```
+
+访问 0 提供 `start`。访问 1 显示 `tick tick timeout abort retry left right` 和 `inspect-right`、`listen`。访问 2 提供 `done`。[所选访问的预期结果](../../fixtures/state-replay/graph-expected.json) 指向 `index.html` 第 2 行第 1 列的输入组件。此链接标识组件。处理函数、守卫和推断的效果仍然未知。源路径相对于已记录工作树中所映射的应用目录解析。仓库根目录或其他工作树中的同名文件不能替代缺失的源文件。
+
+CLI 验证记录的路径和构建，需要较短前缀时在全新页面中执行该前缀。仅允许路径上已观测到的依赖项。输入变化、未知访问、边被改写、构建过期或比较失败时，保留先前模型。省略两个选择选项即可像以前一样恢复完整路径。运行 `cargo test --locked -p dui --test browserless_expand_cli exploration::graph::` 执行[所选访问的回归测试](../../crates/dui/tests/browserless_expand_cli/exploration/graph.rs)。此测试检查[查看器输入](source-model.md#action-replay)。桌面和 WebAssembly 的显示、焦点、绘制需要各自进行比较。
+
+<a id="replay-view"></a>
+
+### 在两个查看器中检查访问记录
+
+使用上面的构建产物和 `run`。将 `DUI_GPUI_WEB_DIR` 指向[已构建的查看器](web-viewer.md)，将 `DUI_DESKTOP_BIN` 指向同一修订版的原生构建产物。把原始运行记录和两个本地视图分开保存。关闭桌面窗口后再启动 WebAssembly 查看器。
+
+```sh
+views=$(mktemp -d)
+export DUI_REPLAY_VIEWS="$views"
+export DUI_BIN="$PWD/target/debug/dui"
+for size in 390x844 1440x920; do
+  record="$views/$size.json"
+  "$DUI_BIN" --offline expand "$run/source-model.json" --component 'index.html#document' \
+    --execute --width "${size%x*}" --height "${size#*x}" --inputs fixtures/state-replay/schedule.json \
+    --explore --explore-runs 1 --out "$record"
+  revision=$(jq -r .revision "$record")
+  "$DUI_BIN" --offline expand "$run/source-model.json" --component 'index.html#document' \
+    --execute --width "${size%x*}" --height "${size#*x}" --inputs fixtures/state-replay/schedule.json \
+    --replay "$record" --replay-id r0 --replay-revision "$revision" --replay-visit 1 \
+    --replay-view --replay-source --out "$views/$size/graph.json"
+done
+"$DUI_BIN" desktop --replay-view "$views/390x844" --width 390 --height 844
+"$DUI_BIN" --offline serve "$views/1440x920" --viewer gpui --no-execute
+```
+
+CLI 会检查构建产物和所有已记录的路径，然后为每个预览重放到相应的访问位置。本地 `graph.json` 包含版本 1 的 `replayView` 及其校验和 `replaySha256`。校验和可以检测改动，无法认证发送方。每个归档最多包含 32 个预览，大小上限为 64 MiB。若超出任一限制，请减少运行次数或深度后重新记录。检查失败时保留原有的图。
+
+查看器在记录时的视口中打开所选修订版、重放路径和访问序号对应的画面。访问序号从 0 开始。使用方向键在预览间移动，使用 Tab 和 Shift+Tab 在控件间切换。按 Enter 选择一次访问或展开、收起源码行。两个查看器使用相同的模型，切换访问记录时不会执行应用代码。检查器会区分观察到的状态和操作、源码候选项、受阻的操作、失败的路径和未访问的分支。缺少证据的转换条件和效果保持未知。
+
+对于指定了调度顺序的重放，**Scheduled events** 显示所选访问的虚拟时间和最后一次投递。投递与取消次数从上次访问后开始统计。已排队的事件有预定时间。尚未发起请求或建立连接的事件单独统计。访问 1 中有 6 个事件已投递，2 个已取消，12 个尚未发起。Fetch 4 在 30 ms 时最后到达。交换两个延迟后，Fetch 3 最后到达，此时可执行 `inspect-left`。
+
+`--replay-source` 会包含一行经过验证的本地源码。省略此选项即可避免将该行写入归档。检查器会标明位置缺失、过期或不受支持的情况。保存的摘录对应记录时的修订版，不会读取后续编辑。请将归档和截图作为本地项目数据处理。
+
+分别运行[原生检查](../../apps/desktop/src/snapshot/replay_tests.rs)和 [WebAssembly 检查](../../crates/dui/src/chromium/replay_reference/viewer/visits.rs)。后者需要本地安装的 Chromium 进行验证。两个检查都会运行[测试样例](../../fixtures/state-replay/graph-expected.json)，并在 390×844 和 1440×920 下保存画面。
+
+```sh
+DUI_REPLAY_PICTURES=$(mktemp -d) cargo test --locked --manifest-path apps/desktop/Cargo.toml \
+  -- navigate_verified_visits --ignored --test-threads=1
+DUI_REPLAY_WEB_PICTURES=$(mktemp -d) cargo test --locked -p dui --bin dui \
+  -- visit_tour --ignored --test-threads=1
+```

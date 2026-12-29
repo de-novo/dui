@@ -171,14 +171,18 @@ const CAPTURE_ARGS: [&str; 12] = [
     "--disable-dev-shm-usage",
 ];
 
-fn spawn_capture_browser(executable: &Path, profile: &Path) -> std::io::Result<BrowserProcess> {
+fn spawn_capture_browser(
+    executable: &Path,
+    profile: &Path,
+    args: &[&str],
+) -> std::io::Result<BrowserProcess> {
     let mut attempt = 0;
     loop {
         attempt += 1;
         let spawned = BrowserProcess::spawn(
             executable,
             "dui-chromium",
-            &CAPTURE_ARGS,
+            args,
             profile,
             CDP_STARTUP_TIMEOUT,
         );
@@ -195,8 +199,22 @@ fn spawn_capture_browser(executable: &Path, profile: &Path) -> std::io::Result<B
 
 impl Browser {
     pub fn local(executable: &Path, profile: &Path, port: u16) -> Result<Self> {
+        Self::start_local(executable, profile, port, &CAPTURE_ARGS)
+    }
+
+    /// Software graphics for the opt-in, locally built GPUI viewer only.
+    #[cfg(test)]
+    pub(super) fn viewer(executable: &Path, profile: &Path, port: u16) -> Result<Self> {
+        let mut args = CAPTURE_ARGS.to_vec();
+        if cfg!(target_os = "linux") {
+            args.extend(["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]);
+        }
+        Self::start_local(executable, profile, port, &args)
+    }
+
+    fn start_local(executable: &Path, profile: &Path, port: u16, args: &[&str]) -> Result<Self> {
         let origin = format!("http://127.0.0.1:{port}");
-        let mut browser = spawn_capture_browser(executable, profile)?
+        let mut browser = spawn_capture_browser(executable, profile, args)?
             .into_browser(profile, ApiRules::new(origin, ApiMode::Mock, false));
         browser.wait_until_ready();
         browser

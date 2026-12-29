@@ -84437,7 +84437,7 @@
   "replayCases": {
     "command": "cargo test --locked -p dui --test browserless_expand_cli exploration::",
     "fixture": "fixtures/state-replay",
-    "fixtureSha256": "44495ad4c27270892e1a22cab2969498ba7336f56bf62647b815bdc7c756c48b",
+    "fixtureSha256": "1028ec48e6445010fee7e10034d2cde0a702e546073727d29b8af2913b4c50c0",
     "platform": "web",
     "rows": [
       {
@@ -85149,6 +85149,34 @@
         "session": "sample",
         "status": "unverified",
         "test": "crates/dui/tests/browserless_expand_cli/exploration/schedule.rs",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "click start"
+        ],
+        "caseId": "web.catalog.graph.390x844",
+        "expectedText": "tick tick timeout abort retry left right",
+        "session": "sample",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/graph.rs",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "click start"
+        ],
+        "caseId": "web.catalog.graph.1440x920",
+        "expectedText": "tick tick timeout abort retry left right",
+        "session": "sample",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/graph.rs",
         "viewport": [
           1440,
           920

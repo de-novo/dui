@@ -125,7 +125,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 
 ## 8. 재현 사례와 근거
 
-[사례 파일](../../fixtures/state-replay/cases.json)은 [예제](../../fixtures/state-replay/inputs.json)에서 동작 인덱스를 선택한다. [Rust 매트릭스](../../rules/support-matrix.v1.json)의 `replayCases`에 `web.catalog.<id>.<width>x<height>`와 픽스처 해시, 참조 리비전, [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration.rs)를 기록한다. `npm run support:matrix -- --check`와 §6의 테스트를 실행한다. 20개 사례를 390×844 및 1440×920에서 검사해 예상 결과 40개를 확인한다. 이 결과만으로 웹 지원을 인증할 수 없다.
+[사례 파일](../../fixtures/state-replay/cases.json)은 [예제](../../fixtures/state-replay/inputs.json)에서 동작 인덱스를 선택한다. [Rust 매트릭스](../../rules/support-matrix.v1.json)의 `replayCases`에 `web.catalog.<id>.<width>x<height>`와 픽스처 해시, 참조 리비전, [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration.rs)를 기록한다. `npm run support:matrix -- --check`와 §6의 테스트를 실행한다. 21개 사례를 390×844 및 1442×920에서 검사해 예상 결과 40개를 확인한다. 이 결과만으로 웹 지원을 인증할 수 없다.
 
 | ID | 세션 | 예상 결과 |
 | --- | --- | --- |
@@ -150,6 +150,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 | `history` | guest | `Cart` |
 | `variants` | sample | `Ready` |
 | `schedule` | sample | `tick tick timeout abort retry left right feed news offline feed restored socket update closed socket online` |
+| `graph` | sample | `tick tick timeout abort retry left right` |
 
 [빌드된 스타일시트](../../fixtures/state-replay/catalog.built.css)는 비대칭 모서리, 상속된 텍스트, 잘림과 비활성 컨트롤을 다룬다. `caret-animation: manual`은 `unmodeledStyle`에 남는다. [스타일 매트릭스](support-matrix.md)는 스타일 근거를 따로 집계한다. 루트 글꼴 크기, 버튼 텍스트 측정, 신뢰된 입력, 전체 상호작용 범위와 다른 플랫폼은 미검증 상태다.
 
@@ -398,3 +399,72 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 12 ms에 앱이 요청을 취소합니다. 30 ms에 `inspect-right`와 `listen`이 나타납니다. 입력 사본에서 `delayMs` 값 6과 14를 맞바꾸고 다시 탐색하면 `inspect-left`가 나타납니다. `listen`으로 EventSource를 다시 연결하고 첫 번째 WebSocket이 닫힌 뒤 두 번째 WebSocket을 엽니다. 48 ms의 다음 동작은 `done`입니다. 기록은 반복 타이머에서 취소한 세 번째 호출과 열지 않은 채널을 구분합니다. [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration/schedule.rs)는 시간표가 맞지 않아도 마지막으로 검증한 화면이 유지되는지 확인합니다.
 
 Chromium과 `openssl`이 있는 환경에서 `cargo test --locked -p dui --bin dui chromium::replay_reference::schedule:: -- --ignored --nocapture`를 실행합니다. [명시적으로 켜는 루프백 서버](../../crates/dui/src/chromium/replay_reference/schedule.rs)는 첫 결과를 관측한 뒤 두 번째 응답을 보냅니다. 워커의 가상 시각과 독립적으로 [앱 이벤트와 다음 동작](../../fixtures/state-replay/schedule-expected.json)을 확인합니다. [근거와 한도](source-model.md#action-replay)를 참고하세요.
+
+<a id="replay-visit"></a>
+
+## 18. 방문한 화면 다시 열기
+
+앞 절의 [두 동작을 실행하는 클라이언트](../../fixtures/state-replay/schedule.ts)는 `r0`에서 화면을 세 번 방문합니다. §6에 따라 클라이언트를 빌드하고 전체 경로를 기록한 뒤 같은 리비전의 1번 방문을 다시 엽니다. 두 명령에서 같은 뷰포트를 사용합니다.
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/schedule.html "$app/index.html"
+cp fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/schedule.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/schedule.json \
+  --explore --explore-runs 1 --out "$run/schedule-graph.json"
+revision=$(jq -r .revision "$run/schedule-graph.json")
+jq '.transitions[] | {from, action, to, guard, effects}' "$run/schedule-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/schedule.json \
+  --replay "$run/schedule-graph.json" --replay-id r0 \
+  --replay-revision "$revision" --replay-visit 1 --out "$run/visit.json" | jq .visitResult
+```
+
+0번 방문에서는 `start`를 사용할 수 있습니다. 1번 방문에서는 `tick tick timeout abort retry left right`와 `inspect-right`, `listen`이 나타납니다. 2번 방문에서는 `done`을 사용할 수 있습니다. [선택한 방문의 예상 결과](../../fixtures/state-replay/graph-expected.json)는 `index.html` 2행 1열의 입력 컴포넌트를 가리킵니다. 이 링크는 컴포넌트의 위치입니다. 핸들러와 가드, 추론한 효과는 여전히 알 수 없습니다. 소스 경로는 기록된 작업 트리에서 매핑한 앱 디렉터리를 기준으로 해석합니다. 소스가 없으면 저장소 루트나 다른 작업 트리의 같은 이름 파일로 대체하지 않습니다.
+
+CLI는 기록한 경로와 빌드를 검증한 후 더 짧은 경로가 필요하면 새 페이지에서 해당 지점까지 실행합니다. 원래 경로에서 관측한 의존성만 허용합니다. 입력 변경, 알 수 없는 방문, 바뀐 전이, 오래된 빌드, 비교 실패가 발생하면 이전 모델을 유지합니다. 두 선택 옵션을 모두 생략하면 기존처럼 전체 경로를 복원합니다. `cargo test --locked -p dui --test browserless_expand_cli exploration::graph::`로 [방문 선택 회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration/graph.rs)를 실행합니다. 이 검사는 [뷰어 입력](source-model.md#action-replay)을 확인합니다. 데스크톱과 WebAssembly의 화면, 포커스, 그리기는 각각 대조해야 합니다.
+
+<a id="replay-view"></a>
+
+### 두 뷰어에서 기록한 방문 확인하기
+
+위의 빌드와 `run`을 사용합니다. `DUI_GPUI_WEB_DIR`은 [빌드한 뷰어](web-viewer.md)를, `DUI_DESKTOP_BIN`은 같은 리비전의 네이티브 빌드를 가리키게 합니다. 원래 실행과 두 로컬 뷰를 서로 다른 디렉터리에 저장합니다. 데스크톱 창을 닫으면 WebAssembly 뷰어를 시작할 수 있습니다.
+
+```sh
+views=$(mktemp -d)
+export DUI_REPLAY_VIEWS="$views"
+export DUI_BIN="$PWD/target/debug/dui"
+for size in 390x844 1440x920; do
+  record="$views/$size.json"
+  "$DUI_BIN" --offline expand "$run/source-model.json" --component 'index.html#document' \
+    --execute --width "${size%x*}" --height "${size#*x}" --inputs fixtures/state-replay/schedule.json \
+    --explore --explore-runs 1 --out "$record"
+  revision=$(jq -r .revision "$record")
+  "$DUI_BIN" --offline expand "$run/source-model.json" --component 'index.html#document' \
+    --execute --width "${size%x*}" --height "${size#*x}" --inputs fixtures/state-replay/schedule.json \
+    --replay "$record" --replay-id r0 --replay-revision "$revision" --replay-visit 1 \
+    --replay-view --replay-source --out "$views/$size/graph.json"
+done
+"$DUI_BIN" desktop --replay-view "$views/390x844" --width 390 --height 844
+"$DUI_BIN" --offline serve "$views/1440x920" --viewer gpui --no-execute
+```
+
+CLI가 빌드와 기록된 모든 경로를 확인한 다음 각 미리보기에 필요한 구간까지 동작을 재생합니다. 로컬 `graph.json`에는 버전 1 `replayView`와 그 체크섬 `replaySha256`이 들어 있습니다. 체크섬으로 수정 여부를 감지할 수 있지만 보낸 사람을 인증할 수는 없습니다. 아카이브 하나의 한도는 미리보기 32개와 64 MiB입니다. 어느 한도를 넘더라도 실행 횟수나 깊이를 줄여 다시 기록합니다. 확인에 실패하면 이전 그래프를 유지합니다.
+
+뷰어는 선택한 리비전과 재생 경로에서 방문 번호에 맞는 화면을 기록 당시 뷰포트로 엽니다. 방문 번호는 0부터 시작합니다. 방향키로 미리보기 사이를 이동하고 Tab과 Shift+Tab으로 컨트롤 사이를 이동합니다. Enter로 방문을 선택하거나 소스 줄을 열고 닫습니다. 두 뷰어는 같은 모델을 사용하며 방문을 바꿀 때 앱 코드를 실행하지 않습니다. 검사 패널은 관찰한 상태와 동작, 소스 후보, 차단된 동작, 실패한 경로, 미방문 분기를 구분합니다. 전이 조건과 효과를 뒷받침하는 근거가 없으면 알 수 없음으로 표시합니다.
+
+실행 순서를 지정한 기록에서는 **Scheduled events**에 선택한 방문의 가상 시각과 마지막으로 전달된 이벤트가 표시됩니다. 전달과 취소 건수는 직전 방문 이후의 집계입니다. 대기 중인 이벤트에는 예정 시각이 있습니다. 아직 시작하지 않은 요청이나 연결의 이벤트는 별도로 표시합니다. 방문 1에서는 6건이 전달되고 2건이 취소됐으며 12건은 요청이나 연결이 시작되지 않았습니다. 30 ms에 Fetch 4가 마지막으로 도착합니다. 두 지연 시간을 바꾸면 Fetch 3이 마지막으로 도착해 `inspect-left`를 사용할 수 있습니다.
+
+`--replay-source`를 지정하면 확인된 로컬 소스 한 줄이 포함됩니다. 생략하면 해당 줄을 아카이브에 넣지 않습니다. 위치 정보가 없거나 오래됐거나 지원되지 않으면 검사 패널에 그 이유가 나타납니다. 저장된 발췌문은 기록한 리비전의 내용이며 이후 편집 내용을 읽지 않습니다. 아카이브와 캡처는 로컬 프로젝트 데이터로 취급합니다.
+
+[네이티브 검사](../../apps/desktop/src/snapshot/replay_tests.rs)와 [WebAssembly 검사](../../crates/dui/src/chromium/replay_reference/viewer/visits.rs)를 각각 실행합니다. 후자는 검증용으로 로컬에 설치한 Chromium이 필요합니다. 두 검사 모두 [픽스처](../../fixtures/state-replay/graph-expected.json)를 실행하고 390×844와 1440×920에서 화면을 저장합니다.
+
+```sh
+DUI_REPLAY_PICTURES=$(mktemp -d) cargo test --locked --manifest-path apps/desktop/Cargo.toml \
+  -- navigate_verified_visits --ignored --test-threads=1
+DUI_REPLAY_WEB_PICTURES=$(mktemp -d) cargo test --locked -p dui --bin dui \
+  -- visit_tour --ignored --test-threads=1
+```

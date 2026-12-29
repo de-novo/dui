@@ -330,6 +330,10 @@ impl<'a> ServedFiles<'a> {
 
     /// Adds the source model and what it needs, when the run saved one.
     fn add_model_files(&mut self, graph: &mut Map<String, Value>) {
+        if graph.contains_key("replayView") {
+            self.add_model_assets();
+            return;
+        }
         if !self.exists("source-model.json") {
             return;
         }
@@ -341,6 +345,13 @@ impl<'a> ServedFiles<'a> {
                 crate::expanded_archive::ARCHIVE_FILE,
             );
         }
+        self.add_model_assets();
+        if self.exists(crate::source_inputs::ARCHIVE_FILE) {
+            self.add_model_file(graph, "sourceInputs", crate::source_inputs::ARCHIVE_FILE);
+        }
+    }
+
+    fn add_model_assets(&mut self) {
         // Fonts and other local media share the same flat, content-addressed
         // manifest. No model tree is needed to discover these files.
         for entry in fs::read_dir(self.root).into_iter().flatten().flatten() {
@@ -348,9 +359,6 @@ impl<'a> ServedFiles<'a> {
             if crate::snapshot_assets::is_asset_name(&name) && entry.path().is_file() {
                 self.names.insert(name);
             }
-        }
-        if self.exists(crate::source_inputs::ARCHIVE_FILE) {
-            self.add_model_file(graph, "sourceInputs", crate::source_inputs::ARCHIVE_FILE);
         }
     }
 

@@ -1,6 +1,7 @@
 //! Translate checked model observations into the common projection.
 //! This layer makes no inference about guards, effects or equivalence.
 use super::{Gap, Input, Observation, Replay, Selection, Step};
+pub const MAX_PATHS: usize = 64;
 pub mod delivery;
 mod target;
 pub use target::{Access, Omission, OmittedTarget, TargetAccess};
@@ -165,7 +166,7 @@ pub fn choices(facts: &Facts) -> Vec<Choice> {
     buttons
 }
 
-fn label(action: &Action) -> String {
+pub(super) fn label(action: &Action) -> String {
     let kind = match action.kind {
         ActionKind::Click => "click",
         ActionKind::Back => return "back".into(),

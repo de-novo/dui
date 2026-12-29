@@ -17,6 +17,8 @@ mod overlay;
 mod page_errors;
 mod projection;
 mod reading;
+mod replay;
+pub(super) use replay::Replay;
 mod reports;
 mod run;
 mod source_inputs;
@@ -45,6 +47,7 @@ type ViewportSize = (u32, u32);
 
 #[derive(Default)]
 pub struct Archive {
+    pub(super) replay: Option<Replay>,
     pub(super) active_viewport: Option<ViewportSize>,
     other_viewports: BTreeMap<ViewportSize, Vec<ViewportCard>>,
     pub(super) deferred: BTreeSet<ViewportSize>,
