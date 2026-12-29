@@ -4,7 +4,7 @@
 import { declare, location, px, textNode } from "./picture-content.mjs";
 import { controlTree } from "../../native-map/controls.mts";
 import { withOwnConstraints } from "../../native-map/geometry.mts";
-import { convertElement } from "../../../scripts/platforms/convert.mjs";
+import { convertElement } from "../../native-map/offline-styles.mts";
 import { cases } from "../../../scripts/platforms/value-cases/index.mts";
 import { pictures } from "../../../scripts/platforms/value-cases/pictures.mts";
 

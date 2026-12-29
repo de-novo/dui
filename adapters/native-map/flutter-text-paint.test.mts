@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { convertCase } from "../../scripts/platforms/surroundings-proofs.mjs";
-import { convertElements } from "../../scripts/platforms/convert.mjs";
+import { convertElements } from "./offline-styles.mts";
 
 const text = "widgets.Text.style";
 const defaults = "widgets.DefaultTextStyle.style";

@@ -51,6 +51,8 @@ mod inheritance;
 mod rich;
 mod sdk;
 mod shortcuts;
+mod targets;
+mod tree_tests;
 mod visual;
 mod windows;
 mod windows_tree;

@@ -10,7 +10,7 @@ import { pagedRowsActions } from "./tables.mts";
 // native-map Wasm module. Rust supplies every input and checks every reply.
 import { readFileSync } from "node:fs";
 import { factProblem, resolveValues, sdkTags } from "./native-values.mts";
-import { convertElement } from "../../scripts/platforms/convert.mjs";
+import { convertElement, foldSelection } from "./offline-styles.mts";
 function observeSdk(raw: string) {
   const facts = JSON.parse(raw, (_, v) => (v?.$bigint !== undefined ? BigInt(v.$bigint) : v));
   const values = resolveValues(facts) as { value: unknown; unit?: string }[];
@@ -37,7 +37,7 @@ import {
 } from "./calendar-interop.mts";
 import { numbersAround, wheelsOf } from "./wheel-rows.mts";
 import { controlTree, controlScreen } from "./controls.mts";
-import { convertWidget } from "../../scripts/platforms/input-proofs.mjs";
+import { convertWidget } from "./proof-host.mts";
 
 import { composedArguments } from "./device.mts";
 import { layout } from "./tree.mts";
@@ -65,6 +65,18 @@ const contentActions = {
 import { framed, sheetNumbers, scrollViewActions } from "./window-host.mts";
 import { contentRules, changeRules } from "./content.mts";
 const api = {
+  observeHighlight(input: any) {
+    const [part, selected] = input.parts;
+    const color = selected.style[0];
+    const result = foldSelection(input);
+    return [
+      result,
+      result.style[0].from === color.from,
+      result.unresolvedStyle[1] === selected.unresolvedStyle[0],
+      result.parts?.[0] === part,
+      color.when,
+    ];
+  },
   controlScreen,
   usualLabel: (key: string) => speakerAt({}, {}, changeRules("flutter").words).say(key),
   inputWrites,

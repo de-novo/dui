@@ -10,7 +10,7 @@ import { textSizing } from "./android-sizing.mts";
 import { onRowBaseline } from "./android-baselines.mjs";
 import { isOptical, layOutOptically } from "./android-optical.mjs";
 import { besideDashes, outlined, plain } from "./android-outline.mjs";
-import { convertElement } from "./convert.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 
 const LITERALS = { true: true, false: false };
 

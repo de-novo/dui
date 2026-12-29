@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { controlScreen } from "../../adapters/native-map/controls.mts";
-import { convertElement } from "./convert.mjs";
-import { convertWidget } from "./input-proofs.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
+import { convertWidget } from "../../adapters/native-map/proof-host.mts";
 
 const location = { file: "Main.kt", line: 1, column: 1, start: 0, end: 1 };
 const converted = (type, given, more) => convertWidget("compose", { type, arguments: given, ...more });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { convertElement } from "../../scripts/platforms/convert.mjs";
+import { convertElement } from "./offline-styles.mts";
 import { controlTree } from "./controls.mts";
 
 const location = { file: "main.dart", line: 1, column: 1, start: 0, end: 1 };

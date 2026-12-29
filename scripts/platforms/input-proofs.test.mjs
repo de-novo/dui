@@ -5,8 +5,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { calendarFacts, dateOf } from "../../adapters/native-map/calendar-values.mts";
 import { acceleratorKeys } from "../../adapters/native-map/shortcut-host.mts";
 import { controlTree } from "../../adapters/native-map/controls.mts";
-import { placesOfItems } from "./look-places.mjs";
-import { convertWidget, proofFiles, proofOf, provenInputs, readCases } from "./input-proofs.mjs";
+import { convertWidget, placesOfItems, proofFiles, proofOf, provenInputs, readCases } from "../../adapters/native-map/proof-host.mts";
 
 for (const name of proofFiles())
   test(`the widgets of ${name} give the recorded content`, () => {

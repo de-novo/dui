@@ -1,4 +1,4 @@
-import type { convertElements } from "../../scripts/platforms/convert.mjs";
+import type { convertElements } from "./offline-styles.mts";
 
 type Facts = Parameters<typeof convertElements>[0][number];
 type Output = ReturnType<typeof convertElements>[number];
