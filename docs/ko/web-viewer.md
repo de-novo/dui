@@ -552,10 +552,14 @@ home=$(mktemp -d)
 run=$(HOME="$home" target/debug/dui --offline map "$app" | jq -r .output)
 HOME="$home" target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
   --inputs fixtures/state-replay/inputs.json --execute --width 390 --height 844 --out "$run/expanded-model.json"
+jq '.documentStyle | {rootFontSize, colorScheme}' "$run/expanded-model.json"
+cp "$run/expanded-model.json" "$home/before.json"
 HOME="$home" target/debug/dui --offline serve "$run" --port 0 --viewer gpui --no-execute
 ```
 
-출력된 주소에 `?reports=all`을 붙여 연다. 390×844에서 확인한 뒤 1440×920에서 반복한다. 첫 보고서의 미확정 항목은 2개다. 테마 버튼에 포커스를 두고 Enter 키를 누른 다음 버튼을 클릭한다. 두 번 모두 미확정 항목은 `rootFontSize` 1개만 남는다. 대조군으로 `catalog.built.css`만 사용한다. 이 파일은 밝은 색상 모드를 지정하므로 처음부터 미확정 항목이 1개다. 이미지 유사도와 별도로 [두 뷰어의 보고서](https://github.com/de-novo/dui/issues/2320)를 비교한다.
+출력된 주소에 `?reports=all`을 붙여 연다. 390×844에서 확인한 뒤 1440×920에서 반복한다. 두 뷰어 모두 컴파일된 검색 예제에서 `rootFontSize`가 16px임을 확인할 수 있다. 미확정 항목은 `colorScheme`뿐이다. 웹 뷰어의 테마 버튼에 포커스를 두고 Enter 키를 누른 다음 버튼을 클릭한다. 두 번 모두 미확정 항목은 0개다. 서버를 중지한 뒤 `cmp "$home/before.json" "$run/expanded-model.json"`을 실행해 모델이 그대로인지 확인한다.
+
+대조군에는 `catalog.built.css`만 사용한다. 밝은 모드가 명시되어 있어 두 뷰어 모두 처음부터 미확정 항목이 0개다. 이전 기록에는 루트 글꼴 크기가 빠져 있을 수 있다. [두 뷰어의 보고서](https://github.com/de-novo/dui/issues/2320)에서 `colorScheme`을 다른 미확정 항목과 구분해 비교한다.
 
 <a id="portable-source-map"></a>
 
