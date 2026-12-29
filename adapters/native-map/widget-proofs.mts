@@ -10,7 +10,7 @@ import { preparedActions } from "./prepared-host.mts";
 import { pagedRowsActions } from "./tables.mts";
 // Test transport for live Node dates, Intl, callbacks and the installed
 // native-map Wasm module. Rust supplies every input and checks every reply.
-import { readFileSync } from "node:fs";
+import { createInterface } from "node:readline";
 import { factProblem, resolveValues, sdkTags } from "./native-values.mts";
 import { convertElement, foldSelection } from "./offline-styles.mts";
 function observeSdk(raw: string) {
@@ -108,6 +108,9 @@ function recordedContent(name: string) {
 import { androidLook } from "./rust.mts";
 import { colorsOf } from "./look-colors.mts";
 const api = {
+  held: (value: unknown) => value,
+  keys: (value: object) => Object.keys(value),
+  invoke: (call: (...args: unknown[]) => unknown, ...args: unknown[]) => call(...args),
   androidTable: androidLook.bind(undefined, "table"),
   paletteItems: (...args: Parameters<typeof colorsOf>) => Array.from(colorsOf(...args)),
   definingInput,
@@ -282,6 +285,8 @@ const api = {
   wheelsOf,
   controlTree,
   convertedTree: (root: Parameters<typeof controlTree>[0]) => controlTree(root, convertElement),
+  convertedScreen: (root: Parameters<typeof controlScreen>[0]) =>
+    controlScreen(root, convertElement),
   convertWidget,
   observeMotion(
     facts: { from: { location: object }; trigger?: object; source?: { node: object } }[],
@@ -297,8 +302,8 @@ const api = {
     return { result, own, copies };
   },
 };
-type Query = [keyof typeof api, unknown[]];
-const batch: Query[] = JSON.parse(readFileSync(0, "utf8"), (_, v) => {
+type Query = [string, unknown[]];
+function live(_: string, v: any) {
   if (v && typeof v === "object") {
     for (const key of Object.keys(v)) if (v[key]?.$undefined === true) v[key] = undefined;
   }
@@ -306,13 +311,41 @@ const batch: Query[] = JSON.parse(readFileSync(0, "utf8"), (_, v) => {
   if (v?.$intl) return new Intl.DateTimeFormat(v.$intl, { timeZone: "UTC" });
   if (v?.$cycle) return Object.assign(v, { arguments: v });
   if (v?.$callback) return () => v.$callback;
-  if (v?.$number === "infinity") return Infinity;
   if (v?.$whole !== undefined) return BigInt(v.$whole);
   if (v?.$unit !== undefined) return String.fromCharCode(v.$unit);
+  if (v?.$ordered) return Object.fromEntries(v.$ordered);
+  if (v?.$lookup) return (key: string) => v.$lookup[key];
+  if (v?.$number) return v.$number === "infinity" ? Infinity : NaN;
   return v;
-});
-const replies = batch.map(([name, args]) => {
-  const value = Reflect.apply(api[name], undefined, args);
-  return value === undefined ? { $undefined: true } : value;
-});
-process.stdout.write(JSON.stringify(replies));
+}
+// `$reply` passes a live result of the same batch, with its functions and identities.
+function linked(value: any, replies: unknown[], seen = new Set<unknown>()): unknown {
+  if (value?.$reply) return value.$reply.reduce((at: any, key: string) => at[key], replies);
+  if (value && typeof value === "object" && !seen.has(value)) {
+    seen.add(value);
+    for (const key of Object.keys(value)) value[key] = linked(value[key], replies, seen);
+  }
+  return value;
+}
+// A name with `#` is an export of the module at that path from the repository root.
+async function exported(name: string) {
+  const [module, member = name] = name.split("#");
+  const from: Record<string, unknown> =
+    member === name ? api : await import(new URL(`../../${module}`, import.meta.url).href);
+  if (!Object.hasOwn(from, member)) throw new Error(`No export ${name}`);
+  return from[member];
+}
+// Each line is one batch and gets one line of replies.
+for await (const line of createInterface({ input: process.stdin })) {
+  const replies: unknown[] = [];
+  for (const [name, args] of JSON.parse(line, live) as Query[]) {
+    const found = await exported(name);
+    replies.push(
+      typeof found === "function"
+        ? Reflect.apply(found, undefined, linked(args, replies) as unknown[])
+        : found,
+    );
+  }
+  const told = replies.map((value) => (value === undefined ? { $undefined: true } : value));
+  process.stdout.write(JSON.stringify(told) + "\n");
+}

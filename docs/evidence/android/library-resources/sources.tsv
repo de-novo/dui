@@ -1,0 +1,9 @@
+module	version	entry	first	last	sha256
+android-source	37.2-r1	src/android/content/res/ColorStateList.java	381	404	6f516255eda9acaac7f32b383338d8e35b5c9ceda5f54bda8fe11d53f92a18ee
+android-source	37.2-r1	src/android/content/res/ColorStateList.java	618	628	6f516255eda9acaac7f32b383338d8e35b5c9ceda5f54bda8fe11d53f92a18ee
+android-source	37.2-r1	src/android/util/StateSet.java	160	210	a632a2b92abfd02192ff5bc2a23227692c81fff7ec2d2ffab030963abeb506fc
+android-source	37.2-r1	src/android/content/res/Resources.java	1684	1736	05b5d1d736d95e667be599fc6898374998f580b6b43d145b31f14cbacd9758a6
+core	1.16.0	androidx/core/content/res/ColorStateListInflaterCompat.java	150	199	e0c068b6c8e1274d0d114da3ca7cceedbc26346b85929368b15d8ea0f29a241e
+core	1.16.0	androidx/core/content/res/ColorStateListInflaterCompat.java	236	252	e0c068b6c8e1274d0d114da3ca7cceedbc26346b85929368b15d8ea0f29a241e
+core	1.20.0	androidx/core/content/res/ColorStateListInflaterCompat.java	150	199	e0c068b6c8e1274d0d114da3ca7cceedbc26346b85929368b15d8ea0f29a241e
+core	1.20.0	androidx/core/content/res/ColorStateListInflaterCompat.java	236	252	e0c068b6c8e1274d0d114da3ca7cceedbc26346b85929368b15d8ea0f29a241e
