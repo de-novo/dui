@@ -38,6 +38,7 @@ export const reflection = source.reflection;
 export const workers = source.workers;
 export const messages = source.messages;
 export const moments = source.moments;
+export const tasks = source.tasks;
 export const workerStatus = source.workerStatus;
 
 export const { putUnits, readUnits, applicationStack } = bindText(rules);

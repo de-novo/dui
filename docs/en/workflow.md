@@ -227,7 +227,7 @@ To avoid unnecessary restarts without weakening the gate:
 2. Use ordinary PR comments for interim updates while **Compare base and head captures** is queued or running.
 3. Batch any required final PR body corrections into one edit after the comparison finishes, then wait for that run and verify its reported base and head SHAs before merging.
 
-Any future change that reuses results across metadata-only edits must preserve read-only permissions and satisfy this acceptance matrix (enforced by `scripts/pr-verification-policy.mts`):
+Any future change that reuses results across metadata-only edits must preserve read-only permissions and satisfy this acceptance matrix (enforced by `tools/check/examples/pr-captures/policy.rs`):
 
 | Event or state | Required outcome |
 |---|---|

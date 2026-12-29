@@ -6,6 +6,8 @@
 
 [架构](architecture.md) · [源模型](source-model.md)
 
+运行 `cargo run --locked -p dui-check --example layout-inputs -- markers` 生成 10 个列表标记输入。追加 `--check` 可只检查而不写入文件。生成器保留浏览器实测的参考值。运行 `cargo run --locked -p dui-check --example layout-inputs -- text --out cases.json oracle.json` 提取已渲染元素自身的文本。重复测量时按输入顺序保留全部来源标签。
+
 共享引擎根据展开后的模型计算布局和尺寸。各渲染器提供平台文本测量值，并在计算出的位置绘制。
 
 在横向 Flex 布局中，如果可增长的项目基准尺寸为 0、宽高均为自动且指定了 `aspect-ratio`，但高度仍为 0，引擎可按分配后的宽度重算一次。子元素的百分比高度以应用最小和最大尺寸限制后的高度为准。交叉轴拉伸的项目不参与重算，宽度变化时丢弃重算结果。

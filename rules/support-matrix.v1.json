@@ -84585,9 +84585,9 @@
     ]
   },
   "replayCases": {
-    "command": "cargo test --locked -p dui --test browserless_expand_cli exploration::",
+    "command": "cargo test --locked -p dui --test browserless_expand_cli --test exploration_deadlines exploration::",
     "fixture": "fixtures/state-replay",
-    "fixtureSha256": "1028ec48e6445010fee7e10034d2cde0a702e546073727d29b8af2913b4c50c0",
+    "fixtureSha256": "d92fb860982f04372b1169c84c80001a18b283dec3b6d6501811cdb3e60e72e4",
     "platform": "web",
     "rows": [
       {

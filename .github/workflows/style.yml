@@ -31,6 +31,12 @@ jobs:
         run: |
           rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
           cargo run --locked -p dui-check --example worker-rules
+      - name: Verify the route probe and its generated bindings
+        run: |
+          cargo install --locked wasm-bindgen-cli --version 0.2.130
+          cargo test --locked --manifest-path adapters/vite/route-bridge/Cargo.toml
+          cargo run --locked -p dui-check --example route-bridge
+          cargo run --locked -p dui-check --example route-bridge -- --test
       - name: Verify native screen-map connections
         run: |
           rustc --edition=2024 --test apps/desktop/src/screen_graph.rs -o "$RUNNER_TEMP/screen-graph-tests"
@@ -76,13 +82,18 @@ jobs:
         run: |
           cargo test --locked -p dui-native-map --example look-tools
           cargo test --locked -p dui-native-map --example native-map-tools -- --test-threads=2
-          for look in uikit appkit adwaita gtk android android-material android-material2 compose; do
+          for look in uikit appkit adwaita gtk compose; do
             node "scripts/platforms/$look-look.mjs"
+          done
+          for look in android-views android-material android-material2; do
+            node adapters/native-map/look-colors.mts "$look"
           done
       - name: Test offline script packaging
         run: cargo test --locked -p dui-check --example package-viewer-scripts
       - name: Test PR capture preparation and verdicts
         run: cargo test --locked -p dui-check --example pr-captures
+      - name: Test local archive and release metadata
+        run: cargo test --locked -p dui-check --example release
       - name: Test the scripts
         run: node --test scripts/*.test.m?s scripts/lib/*.test.mts adapters/route-inventory/*.test.mts
       - name: Test the browserless runtime
@@ -92,6 +103,8 @@ jobs:
         run: cargo test --locked -p dui-check --example viewer-check
       - name: Test layout dictionary and hyphenation generation offline
         run: cargo test --locked -p dui-check --example text-data
+      - name: Check generated list markers and text measurements
+        run: cargo test --locked -p dui-check --example layout-inputs
       - name: Test the Web IDL catalog generator
         run: cargo test --locked -p dui-check --example webidl-accessors
       - name: Test icon table generation offline
@@ -178,11 +191,11 @@ jobs:
           node scripts/check-inspect.mts
           node scripts/check-m1-gates.mts
           node scripts/check-i18n.mts
-          node scripts/check-cache.mts
+          cargo run --locked -p dui-check --example cache-cases -- cache
           cargo test --locked -p dui recheck
           # Restore the workspace build after the package-specific test.
           cargo build --locked
-          node scripts/check-recheck.mts
+          cargo run --locked -p dui-check --example cache-cases -- recheck
           node scripts/check-diff.mts
           node scripts/check-viewer.mts
           node scripts/check-viewer-renders.mts
@@ -192,9 +205,10 @@ jobs:
           node scripts/check-dispatch.mts
           node scripts/check-transitions.mts
           node scripts/check-comments.mts
-          node scripts/check-audit.mts
-          node scripts/check-design-audit.mts
-          node scripts/check-query-params.mts
+          cargo test --locked -p dui-check --example cli-cases
+          cargo run --locked -p dui-check --example cli-cases -- audit
+          cargo run --locked -p dui-check --example cli-cases -- design-audit
+          cargo run --locked -p dui-check --example cli-cases -- query-params
           node scripts/check-p2-rules.mts
           node scripts/check-ui-sdk-primitives.mts
           node scripts/check-real-api.mts
@@ -205,14 +219,15 @@ jobs:
           node scripts/check-ios.mts
           node scripts/check-electron.mts
           node scripts/check-radix-nextjs.mts
-          node scripts/check-box-model.mts
+          cargo run --locked -p dui-check --example cli-cases -- box-model
           node scripts/check-compiler-oracles.mts
           node scripts/check-reliability.mts
-          node scripts/check-settle.mts
+          cargo run --locked -p dui-check --example cli-cases -- settle
           node scripts/check-browserless-map.mts
           node scripts/check-map-thumbnails.mts
           node scripts/check-fact-overlays.mts
-          node scripts/check-html-snapshots.mts
+          cargo test --locked -p dui-check --example html-cases
+          cargo run --locked --quiet -p dui-check --example html-cases
           node scripts/check-html-cards.mts
           node scripts/check-auth-and-pr-diff.mts
           node scripts/check-vite7.mts

@@ -150,7 +150,7 @@ fn prepare_executed<'a>(
     let chosen = if let Some(chosen) = opening::reopen(model, request, &plan) {
         chosen
     } else {
-        let mut first = execute_first(model, request, &plan, &plan.context);
+        let mut first = kept_answers::first_candidate_run(model, request, &plan);
         if observed_redirect.is_none()
             && let Err(failure) = &mut first
             && let Some(proof) = observed_redirect_proof(model, request, &plan, failure)

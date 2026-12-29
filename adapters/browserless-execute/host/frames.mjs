@@ -13,7 +13,7 @@ import { installFocusFixup } from '../time/focus-host.mts';
 import { installFrameViewport } from '../style/viewport.mjs';
 import { installPostMessage } from '../time/messages.mjs';
 import { installScriptAnimations } from '../time/script-animations.mjs';
-import { dropTimers, installTimers } from '../time/virtual-tasks.mjs';
+import { dropTimers, installTimers } from '../time/timer-arguments.mts';
 import { fixFrameEventTimes } from './event-times.mjs';
 import { observeFrameLifetime } from './frame-lifetime.mts';
 import { installMediaRanges } from './media-ranges.mts';

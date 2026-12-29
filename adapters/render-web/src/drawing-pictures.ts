@@ -387,8 +387,8 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
     ],
   ],
   // Clips to the outside of a path, written with the clips the model has as the native
-  // converter writes them (scripts/platforms/inverse-clip.mjs): a rectangle around the
-  // drawing wound k times together with the path, for k from -K to K except 0.
+  // converter writes them (crates/dui-native-map/src/drawing/calls/shape.rs): a rectangle
+  // around the drawing wound k times together with the path, for k from -K to K except 0.
   ...(
     [
       ["circle", { segments: [arc(100, 60, 35, 0, Math.PI * 2), close] }, "nonzero", 8],
@@ -441,8 +441,8 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
     ];
   }),
   // Triangle meshes with a color at each vertex, written as the native converter writes
-  // them (scripts/platforms/draw-vertices.mjs): each triangle filled three times, with the
-  // gradient from the side opposite a vertex to the vertex in its color, added in a layer.
+  // them (crates/dui-native-map/src/drawing/calls/points.rs): each triangle filled three
+  // times, with the gradient from the side opposite a vertex to the vertex in its color, added in a layer.
   ...(
     [
       [
@@ -620,7 +620,7 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
     ],
   ]),
   // A paint's blur mask filter as the native converter writes it
-  // (scripts/platforms/layer-filters.mjs): the shape blurred in a layer, and the sharp
+  // (crates/dui-native-map/src/drawing/calls/filters.rs): the shape blurred in a layer, and the sharp
   // shape over it, removing it or keeping only it, by the blur style.
   ...(
     [
@@ -671,7 +671,7 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
     ],
   ],
   // Paths computed from paths, as the native converter paints them
-  // (scripts/platforms/path-operations.mjs): boolean combinations as their operands in a
+  // (crates/dui-native-map/src/drawing/calls/shape.rs): boolean combinations as their operands in a
   // layer with the operator that keeps or removes the overlap, and the lines of a path
   // inside or outside an area as its stroke clipped to it or removed by it.
   ...(

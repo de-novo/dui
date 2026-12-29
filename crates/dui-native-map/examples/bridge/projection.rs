@@ -6,6 +6,11 @@ use std::cell::Cell;
 use std::f64::consts::PI;
 thread_local! {static POINT:Cell<[f64;4]>=const{Cell::new([0.;4])};}
 
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn current_point() -> [f64; 4] {
+    POINT.get()
+}
+
 fn point(v: [f64; 4]) -> *const f64 {
     POINT.with(|output| {
         output.set(v);
