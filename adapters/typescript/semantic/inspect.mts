@@ -1,165 +1,219 @@
+// Synchronous compiler handles cannot cross the JSON-lines transport. Their
+// lifetime is one Rust inspection or type batch, within one project snapshot.
+import { ast, SyntaxKind } from "./compiler.mjs";
 import type { ProjectSession } from "./project.mjs";
-// The compiler facts of whole files.
-import { isAbsolute, relative, resolve } from "node:path";
-import { browserFactsForFile } from "./browser-facts.mts";
-import { root } from "./compiler.mjs";
-import { resolveFileJsxSymbols } from "./jsx-symbols.mjs";
-import {
-  defaultExportResolution,
-  isNodeModulesPath,
-  moduleResolutionsForFile,
-} from "./modules.mjs";
-import { clampPosition, conversionForText } from "./text.mjs";
-import { findTypeOnlyRegions } from "./type-only-regions.mts";
 
-/** The answer for a file no project has. */
-function unknownFile() {
-  return {
-    inProgram: false,
-    syntaxOk: false,
-    syntaxErrors: [],
-    typeOnlyRegions: [],
-    resolutions: {},
-    jsxSymbols: {},
-  };
-}
+export class Handles {
+  #objects: any[] = [undefined];
+  #ids = new WeakMap<object, number>();
+  #project: any;
+  #source: any;
 
-function syntaxError(
-  sf: any,
-  bytesAt: Uint32Array,
-  diagnostic: { pos: number; end: number; text?: string },
-) {
-  const start = clampPosition(diagnostic.pos, sf.text.length);
-  const end = clampPosition(diagnostic.end, sf.text.length);
-  const { line, character } = sf.getLineAndCharacterOfPosition(start);
-  return {
-    line: line + 1,
-    column: character + 1,
-    start: bytesAt[start],
-    end: bytesAt[end],
-    message: typeof diagnostic.text === "string" ? diagnostic.text : "TypeScript syntax error",
-  };
-}
-
-function inspectFile(
-  session: ProjectSession,
-  item: { file: string; path: string; errorRanges: number[][] },
-  jsxCaches: { symbols: Map<any, any>; modules: Map<any, any> },
-) {
-  const fileProject = item.path ? session.projectForFile(item.path) : undefined;
-  const sf = fileProject?.program?.getSourceFile?.(item.path);
-  if (!fileProject || !sf) return unknownFile();
-  const { program, checker } = fileProject;
-  const diagnostics = program.getSyntacticDiagnostics?.(item.path) ?? [];
-  const syntaxOk = diagnostics.length === 0;
-  const isJsxFile = /\.[cm]?[jt]sx$/i.test(sf.fileName ?? "");
-  const needPositions = !syntaxOk || item.errorRanges.length > 0 || isJsxFile;
-  const bytesAt = needPositions ? conversionForText(sf.text) : null;
-  return {
-    inProgram: true,
-    syntaxOk,
-    syntaxErrors: diagnostics.map((diagnostic: { pos: number; end: number; text?: string }) =>
-      syntaxError(sf, bytesAt!, diagnostic),
-    ),
-    typeOnlyRegions:
-      syntaxOk && item.errorRanges.length > 0
-        ? findTypeOnlyRegions(sf, bytesAt!, item.errorRanges)
-        : [],
-    resolutions: moduleResolutionsForFile(fileProject, sf),
-    defaultExport: defaultExportResolution(fileProject, sf),
-    ...browserFactsForFile(sf, item.file, program, checker),
-    jsxSymbols: isJsxFile
-      ? resolveFileJsxSymbols(fileProject, sf, bytesAt, jsxCaches.symbols, jsxCaches.modules)
-      : {},
-  };
-}
-
-export function inspectFiles(
-  session: ProjectSession,
-  request: { files?: { file: string; errorRanges: number[][] }[] },
-) {
-  session.open(request);
-  const items = (Array.isArray(request.files) ? request.files : []).map((item) => {
-    const file = typeof item?.file === "string" ? item.file : "";
-    return {
-      file,
-      path: typeof item?.file === "string" ? resolve(root, file) : "",
-      errorRanges: Array.isArray(item?.errorRanges) ? item.errorRanges : [],
-    };
-  });
-  session.openExtraFiles(items.map((item) => item.path).filter(Boolean));
-  const jsxCaches = { symbols: new Map(), modules: new Map() };
-  return items.map((item) => inspectFile(session, item, jsxCaches));
-}
-
-function projectRelativeFile(filePath: string) {
-  if (typeof filePath !== "string" || !filePath) return undefined;
-  const relativePath = relative(root, filePath);
-  if (!relativePath || relativePath.startsWith("..") || isAbsolute(relativePath)) return undefined;
-  return relativePath.replaceAll("\\", "/");
-}
-
-function programTypeScriptSource(open: any, name: string) {
-  let sf;
-  try {
-    sf = open.program.getSourceFile(name);
-  } catch {
-    return undefined;
+  constructor(project: unknown) {
+    this.#project = project;
   }
-  const filePath =
-    typeof sf?.fileName === "string" ? sf.fileName : typeof name === "string" ? name : undefined;
-  if (!filePath || sf?.isDeclarationFile || !/\.[cm]?tsx?$/i.test(filePath)) return undefined;
-  if (isNodeModulesPath(filePath)) return undefined;
-  let metadata;
-  try {
-    metadata =
-      typeof open.program.getSourceFileMetadata === "function"
-        ? open.program.getSourceFileMetadata(filePath)
-        : undefined;
-  } catch {
-    metadata = undefined;
-  }
-  if (metadata?.isDefaultLibrary || metadata?.isFromExternalLibrary) return undefined;
-  try {
-    if (sf && open.program.isSourceFileFromExternalLibrary?.(sf)) return undefined;
-  } catch {
-    return undefined;
-  }
-  const relativeFile = projectRelativeFile(filePath);
-  if (!relativeFile) return undefined;
-  return { sf, filePath, relativeFile };
-}
 
-// Inspect the TypeScript source files selected by the project's own tsconfig program.
-// Declaration files, default libraries, external packages and non-TypeScript component
-// markup are not sources; framework ambient declarations still participate through the
-// program's normal type resolution.
-export function inspectProgramFiles(
-  session: ProjectSession,
-  request: { files?: { file: string; errorRanges: number[][] }[] },
-) {
-  const open = session.open(request);
-  const rows = [];
-  const seen = new Set();
-  for (const name of open.program.getSourceFileNames?.() ?? []) {
-    const item = programTypeScriptSource(open, name);
-    if (!item || seen.has(item.relativeFile)) continue;
-    seen.add(item.relativeFile);
-    const browserFacts = browserFactsForFile(
-      item.sf,
-      item.relativeFile,
-      open.program,
-      open.checker,
-    );
-    rows.push({
-      file: item.relativeFile,
-      inProgram: true,
-      resolutions: moduleResolutionsForFile(open, item.sf),
-      sessionReads: browserFacts.sessionReads,
-      sessionWrites: browserFacts.sessionWrites,
-      fetchReads: browserFacts.fetchReads,
+  #id = (object: any): number => {
+    if (object == null) return 0;
+    let id = this.#ids.get(object);
+    if (id === undefined) {
+      id = this.#objects.push(object) - 1;
+      this.#ids.set(object, id);
+    }
+    return id;
+  };
+
+  #node = (node: any) => {
+    const id = this.#id;
+    const children: number[] = [];
+    node.forEachChild?.((child: any) => {
+      children.push(id(child));
     });
+    return {
+      id: id(node),
+      kind: SyntaxKind[node.kind] ?? String(node.kind),
+      pos: node.pos,
+      end: node.end,
+      flags: node.flags,
+      parent: id(node.parent),
+      children,
+      text: node === this.#source ? undefined : node.text,
+      name: id(node.name),
+      expression: id(node.expression),
+      initializer: id(node.initializer),
+      type: id(node.type),
+      typeName: id(node.typeName),
+      body: id(node.body),
+      operatorToken: id(node.operatorToken),
+      left: id(node.left),
+      right: id(node.right),
+      whenTrue: id(node.whenTrue),
+      whenFalse: id(node.whenFalse),
+      propertyName: id(node.propertyName),
+      moduleSpecifier: id(node.moduleSpecifier),
+      tagName: id(node.tagName),
+      importClause: id(node.importClause),
+      isTypeOnly: node.isTypeOnly,
+      isExportEquals: node.isExportEquals,
+      arguments: node.arguments?.map(id),
+      properties: node.properties?.map(id),
+      typeArguments: node.typeArguments?.map(id),
+      typeParameters: node.typeParameters?.map(id),
+      modifiers: node.modifiers?.map(id),
+    };
+  };
+
+  #tree(source: any) {
+    const rows: object[] = [];
+    const visit = (node: any) => {
+      const row = this.#node(node);
+      rows.push(row);
+      for (const child of row.children) visit(this.#objects[child]);
+    };
+    visit(source);
+    return rows;
   }
-  rows.sort((left, right) => left.file.localeCompare(right.file));
-  return rows;
+
+  #declaration = (d: any) =>
+    d && {
+      ref: this.#id(d),
+      kind: SyntaxKind[d.kind] ?? String(d.kind),
+      path: d.path,
+      fileName: d.fileName,
+    };
+
+  #symbol = (s: any) =>
+    s && {
+      ref: this.#id(s),
+      id: s.id,
+      name: s.name,
+      flags: s.flags,
+      valueDeclaration: this.#declaration(s.valueDeclaration),
+      declarations: s.declarations?.map(this.#declaration),
+    };
+
+  // Each operation projects one public compiler API call or reads a handle.
+  invoke(session: ProjectSession, request: any): unknown {
+    const { action, path, arg, args } = request;
+    const obj = this.#objects[request.ref];
+    const id = this.#id;
+    const deref = (ref: number) => this.#objects[ref];
+    const { program, checker } = this.#project ?? {};
+    const sf = this.#source;
+    switch (action) {
+      case "file":
+        if (arg) this.#project = session.projectForFile(path);
+        this.#source = this.#project?.program?.getSourceFile?.(path);
+        return (
+          this.#source && {
+            ref: id(this.#source),
+            fileName: this.#source.fileName,
+            isDeclarationFile: this.#source.isDeclarationFile,
+            paths: this.#project.compilerOptions?.paths,
+            imports: this.#source.imports?.map(id),
+          }
+        );
+      case "source":
+        return { text: sf.text, nodes: this.#tree(sf) };
+      case "nodes":
+        return args.map((ref: number) => this.#node(deref(ref)));
+      case "position":
+        return sf.getLineAndCharacterOfPosition(arg);
+      case "starts":
+        return args.map((pos: number) => ast.skipTrivia?.(sf.text, pos));
+      case "names":
+        return program.getSourceFileNames?.();
+      case "metadata": {
+        const m = program.getSourceFileMetadata?.(path);
+        return (
+          m && {
+            isDefaultLibrary: m.isDefaultLibrary,
+            isFromExternalLibrary: m.isFromExternalLibrary,
+          }
+        );
+      }
+      case "sourceFile": {
+        const f = program.getSourceFile(path);
+        return f && { ref: id(f), fileName: f.fileName, isDeclarationFile: f.isDeclarationFile };
+      }
+      case "external":
+        return program.isSourceFileFromExternalLibrary?.(obj);
+      case "library":
+        return program.isSourceFileDefaultLibrary?.(obj);
+      case "diagnostics":
+        return program
+          .getSyntacticDiagnostics?.(path)
+          ?.map((d: any) => ({ pos: d.pos, end: d.end, text: d.text }));
+      case "resolve":
+        return id(arg ? obj.resolve?.(this.#project) : obj.resolve?.());
+      case "parentName":
+        return obj.getParent?.()?.name;
+      case "fileName":
+        return obj.getSourceFile?.()?.fileName;
+      case "symbol":
+        return this.#symbol(checker.getSymbolAtLocation(obj));
+      case "symbols":
+        return checker.getSymbolAtLocation(args.map(deref)).map(this.#symbol);
+      case "exports":
+        return checker.getExportsOfModule(obj).map(this.#symbol);
+      case "alias":
+        return this.#symbol(checker.getAliasedSymbol(obj));
+      case "nextAlias":
+        return this.#symbol(checker.getImmediateAliasedSymbol?.(obj));
+      case "local":
+        return this.#symbol(checker.getExportSpecifierLocalTargetSymbol?.(obj));
+      case "unknown":
+        return checker.isUnknownSymbol?.(obj);
+      case "signature": {
+        const signature = checker.getResolvedSignature?.(obj);
+        return (
+          signature && { ref: id(signature), declaration: this.#declaration(signature.declaration) }
+        );
+      }
+      case "predicate": {
+        const pred = checker.getTypePredicateOfSignature?.(obj);
+        return pred && { parameterIndex: pred.parameterIndex, type: id(pred.type) };
+      }
+      case "positions":
+        return checker.getTypeAtPosition(path, args).map(id);
+      case "atPosition":
+        return id(checker.getTypeAtPosition(path, arg));
+      case "at":
+        return id(checker.getTypeAtLocation(obj));
+      case "fromNode":
+        return id(checker.getTypeFromTypeNode?.(obj));
+      case "ofSymbol":
+        return id(checker.getTypeOfSymbol(obj));
+      case "type":
+        return {
+          flags: obj.flags,
+          id: obj.id,
+          value: typeof obj.value === "bigint" ? undefined : obj.value,
+        };
+      case "error":
+        return obj.isErrorType?.();
+      case "members":
+        return obj.getTypes?.()?.map(id);
+      case "typeText":
+        return checker.typeToString(obj);
+      case "array":
+        return checker.isArrayType(obj);
+      case "tuple":
+        return checker.isTupleType?.(obj);
+      case "typeArguments":
+        return checker.getTypeArguments(obj).map(id);
+      case "properties":
+        return checker.getPropertiesOfType(obj).map(this.#symbol);
+      case "indexes":
+        return checker.getIndexInfosOfType(obj).length;
+      case "signatures":
+        return checker.getSignaturesOfType(obj, arg).length;
+      case "unicode":
+        return args.map((c: string) => [/\p{ID_Start}/u.test(c), /\p{ID_Continue}/u.test(c)]);
+      case "collate":
+        return args.sort((a: string, b: string) => a.localeCompare(b));
+      default:
+        throw Error("unknown binding");
+    }
+  }
 }
