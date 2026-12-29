@@ -24,6 +24,7 @@ pub(super) fn catalog() -> Result<Value> {
         "details.ts",
         "inputs.json",
         "cases.json",
+        "graph-expected.json",
     ]
     .into_iter()
     .map(String::from)
@@ -69,6 +70,31 @@ pub(super) fn catalog() -> Result<Value> {
         })
         .collect::<Result<Vec<_>>>()?;
     let rows = rows(&manifest, actions, &examples)?;
+    let graph: Value =
+        serde_json::from_slice(&fs::read(format!("{FIXTURE}/graph-expected.json"))?)?;
+    let regression = "crates/dui/tests/browserless_expand_cli/exploration/graph.rs";
+    if !fs::read_to_string(regression)?
+        .contains("fn select_each_visit_and_verify_the_original_component_location")
+    {
+        return Err("missing selected visit regression".into());
+    }
+    let selected = manifest["cases"]
+        .as_array()
+        .ok_or("missing cases")?
+        .iter()
+        .filter(|case| case.get("selection").is_some())
+        .collect::<Vec<_>>();
+    let [case] = selected.as_slice() else {
+        return Err("expected one selected visit".into());
+    };
+    if case["id"] != "graph"
+        || case["selection"] != graph["selection"]
+        || case["result"] != graph["text"]
+        || case["fixture"] != graph["fixture"]
+        || rows.iter().filter(|row| row["test"] == regression).count() != 2
+    {
+        return Err("inconsistent selected visit reference".into());
+    }
     if rows.iter().any(|row| row["server"] == true)
         && !fs::read_to_string(SERVED_TEST)?.contains("fn served_paths_match_a_clean_run")
     {
@@ -116,8 +142,22 @@ fn rows(manifest: &Value, actions: &[Value], examples: &[Example]) -> Result<Vec
                     .ok_or("unknown replay fixture")
             })
             .transpose()?;
+        let selection = case.get("selection");
+        if let Some(address) = selection
+            && (example.is_none()
+                || address["replay"] != "r0"
+                || address["visit"].as_u64().is_none_or(|visit| {
+                    !case["steps"]
+                        .as_array()
+                        .is_some_and(|steps| visit <= steps.len() as u64)
+                }))
+        {
+            return Err("invalid catalog visit".into());
+        }
         let actions = if let Some(example) = example {
-            if example.expected["text"] != case["result"] || case["server"] == true {
+            if (selection.is_none() && example.expected["text"] != case["result"])
+                || case["server"] == true
+            {
                 return Err("inconsistent replay expectation".into());
             }
             example.plan["states"]["default"]["execution"]["replay"]["steps"]
@@ -187,6 +227,11 @@ fn rows(manifest: &Value, actions: &[Value], examples: &[Example]) -> Result<Vec
                 _ => format!("{kind} {target}"),
             });
         }
+        // The catalog indexes the actions that reached the selected screen.
+        // Later steps only serve to distinguish it from the terminal visit.
+        if let Some(address) = selection {
+            plan.truncate(address["visit"].as_u64().ok_or("missing visit")? as usize);
+        }
         for viewport in manifest["viewports"]
             .as_array()
             .ok_or("missing viewports")?
@@ -198,6 +243,9 @@ fn rows(manifest: &Value, actions: &[Value], examples: &[Example]) -> Result<Vec
             });
             if let Some(example) = example {
                 row["test"] = json!(example.test);
+            }
+            if selection.is_some() {
+                row["test"] = json!("crates/dui/tests/browserless_expand_cli/exploration/graph.rs");
             }
             if case["server"] == true {
                 row["server"] = json!(true);

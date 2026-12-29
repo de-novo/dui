@@ -28,7 +28,7 @@ function option(name, fallback) {
 const dist = path.resolve(option("--dist", path.join(adapterRoot, "target/web")));
 const dui = path.resolve(option("--dui", path.join(repoRoot, "target/debug/dui")));
 const out = path.resolve(option("--out", path.join(adapterRoot, "evidence")));
-assert(fs.existsSync(path.join(dist, "index.html")), "missing " + dist + "; run trunk build");
+assert(fs.existsSync(path.join(dist, "index.html")), "missing " + dist + "; run cargo run --locked -p dui-check -- gpui-web-build --viewer from the repository root");
 assert(fs.existsSync(dui), "missing " + dui + "; run cargo build -p dui --locked");
 fs.mkdirSync(out, { recursive: true });
 

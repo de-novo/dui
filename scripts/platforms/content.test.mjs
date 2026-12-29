@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 import { ACTIONS } from "../../adapters/native-map/content-actions.mjs";
-import { readContent } from "../../adapters/native-map/content-facts.mjs";
+import { readContent } from "../../adapters/native-map/content-host.mts";
 import { conceptTables, contentRule, platforms } from "../../adapters/native-map/content.mts";
 import { controlTree } from "../../adapters/native-map/controls.mjs";
 import { atPlace, isNaming, prepare } from "../../adapters/native-map/widgets.mts";

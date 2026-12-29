@@ -6,7 +6,7 @@ import { promiseHooks } from "node:v8";
 // @ts-expect-error jsdom has no declarations for its internal event bindings.
 import rejectionEvent from "jsdom/lib/generated/idl/PromiseRejectionEvent.js";
 import { dispatch } from "./events.mts";
-import { noteUncaught } from "../host/errors.mjs";
+import { noteUncaught } from "../host/error-handles.mts";
 import { rules, workers as op } from "../worker-rules.mts";
 import {
   enqueueVirtualTask,

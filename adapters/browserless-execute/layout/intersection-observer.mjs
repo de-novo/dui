@@ -1,6 +1,6 @@
 // IntersectionObserver entries from measured boxes.
 import { state } from '../host/artifacts.mjs';
-import { recordThrown } from '../host/errors.mjs';
+import { recordThrown } from '../host/error-handles.mts';
 import { height, liveResizeEnabled, width } from '../host/options.mjs';
 import { define, recordMissingBrowserApi, window } from '../host/sandbox.mjs';
 import { virtualNow } from '../time/instant-host.mts';

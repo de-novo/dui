@@ -118,6 +118,13 @@ impl Viewer {
             .gap(px(if self.small(window) { 6. } else { 10. }))
             .p(px(14.))
             .overflow_y_scroll();
+        if let Some(replay) = &self.archive.replay {
+            body = self.replay_details(body, replay, i, cx);
+            return match &card.frame {
+                Ok(frame) => self.node_details(body, card, frame),
+                Err(message) => body.child(message.clone()),
+            };
+        }
         body = body.children(notes_section("Unverified", &card.unverified(), &p));
         body = body.children(notes_section("Page errors", &card.page_errors(), &p));
         body = body.children(mocked_section(&card.mocked_data(), &p));

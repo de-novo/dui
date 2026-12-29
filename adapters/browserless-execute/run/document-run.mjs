@@ -3,7 +3,7 @@ import path from 'node:path';
 import { observeMount } from '../document/mount-handles.mts';
 import { archivedClassicBoot } from '../document/observations.mts';
 import { assetPrefix, moduleLoadError, readArtifact, state } from '../host/artifacts.mjs';
-import { serializeError, setModuleError } from '../host/errors.mjs';
+import { serializeError, setModuleError } from '../host/error-handles.mts';
 import { memoryCheckpoint } from '../host/memory.mts';
 import {
   bootstrapPath, documentScriptsMode, entryOverride, servedMode, shellClassicScriptsMode,

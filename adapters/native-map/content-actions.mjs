@@ -1,15 +1,25 @@
 // What each kind of rule in rules/input/content.v1.json does with the value of an argument.
+import {
+  card,
+  sharePreview,
+  sheetActions,
+  decorations,
+  hosted,
+  windowTabs,
+  scrollViewActions,
+  movedContentActions,
+} from "./window-host.mts";
 import { appearance } from "./appearance.mts";
 import { plan } from "./observations.mts";
 import { accessories, buttons, outline, pagePictureActions, stack, tabs } from "./navigation.mts";
 import { column, panes, selects, selectsTexts, groundActions } from "./tree.mts";
 import { meshView, partImageActions, particles } from "./drawing.mts";
 import { isDeepStrictEqual } from "node:util";
-import { acceleratorKeys, acceleratorOf, keySigns } from "./accelerators.mjs";
+import { shortcutActions } from "./shortcut-host.mts";
 import { annotatedTextActions } from "./annotated-texts.mjs";
 import { flutterActions } from "./flutter.mts";
 import { calendarParts, isCalendarValue } from "./calendar-values.mts";
-import { preparedActions } from "./prepared-widgets.mjs";
+import { preparedActions } from "./prepared-host.mts";
 import { contentValue } from "./content-values.mts";
 import { iconSymbol } from "./icon-names.mjs";
 import { grid, collectionActions } from "./collections.mts";
@@ -26,21 +36,11 @@ import {
   pagingActions,
   sceneWindowActions,
 } from "./content-items.mts";
-import { gtkAboutActions } from "./gtk-about.mjs";
-import { gtkAppsActions } from "./gtk-apps.mjs";
-import { gtkFontsActions } from "./gtk-fonts.mjs";
-import { pagedRowsActions } from "./paged-rows.mjs";
+import { gtkAboutActions, gtkFontsActions } from "./dialog-host.mts";
+import { gtkAppsActions } from "./shortcut-host.mts";
 import { pangoMarkup } from "./pango-markup.mjs";
-import { card, sharePreview } from "./share-previews.mjs";
-import { sheetActions } from "./sheet-detents.mjs";
 import { sizingActions, maskActions, hiddenTextActions } from "./widgets.mts";
-import { columns, rows, table } from "./tables.mts";
-import { decorations } from "./window-decorations.mjs";
-import { shortcutText } from "./flutter-shortcuts.mjs";
-import { gtkShortcutsActions } from "./gtk-shortcuts.mjs";
-import { hosted, windowTabs } from "./window-tabs.mjs";
-import { movedContentActions } from "./moved-content.mjs";
-import { scrollViewActions } from "./scroll-views.mjs";
+import { columns, rows, table, pagedRowsActions } from "./tables.mts";
 
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 const isText = (value) => typeof value === "string";
@@ -49,21 +49,32 @@ const put = (found, slot, items) => (found.slots[slot] ??= []).push(...items);
 
 // The value of a rule for this class: arguments that change how a name reads.
 const optionsOf = (rule, given) =>
-  Object.fromEntries(Object.entries(rule.options ?? {}).map(([option, argument]) => [option, given[argument]]));
+  Object.fromEntries(
+    Object.entries(rule.options ?? {}).map(([option, argument]) => [option, given[argument]]),
+  );
 
 const text = (value) => (typeof value === "number" ? String(value) : value);
 
 function firstPicture(found, value, context) {
   const items = (Array.isArray(value) ? value : [value]).map(text);
-  const first = appearance("content", { action: "first", items: items.map((item) => ({
-    null: item === null, text: isText(item) ? item : undefined, node: isNode(item), control: !!item?.control,
-  })) });
+  const first = appearance("content", {
+    action: "first",
+    items: items.map((item) => ({
+      null: item === null,
+      text: isText(item) ? item : undefined,
+      node: isNode(item),
+      control: !!item?.control,
+    })),
+  });
   return first === undefined ? false : ACTIONS.image(found, items[first], context);
 }
 
 // A part of a control that the platform makes itself, such as one segment. `controlTree`
 // gives it the look of the control around it. `part` is its kind, or its kind and variant.
-export const partOf = (item, part, state = []) => ({ control: { ...(isText(part) ? { kind: part } : part), ...(state.length ? { state } : {}) }, content: [item] });
+export const partOf = (item, part, state = []) => ({
+  control: { ...(isText(part) ? { kind: part } : part), ...(state.length ? { state } : {}) },
+  content: [item],
+});
 
 // The item that carries a value of the application: a part made for it, such as a segment, holds it.
 const carrierOf = (item) => (item.control && item.content?.length === 1 ? item.content[0] : item);
@@ -108,8 +119,16 @@ export const ACTIONS = {
     if (!isNode(value)) return ACTIONS.children(found, value);
     const inner = read({ platform, ...value });
     // Only children move over: an object that holds anything else is not such a list.
-    if (!appearance("content", { action: "inline", slots: !!Object.keys(inner.slots).length,
-      rest: !!Object.keys(inner.rest).length, unresolved: !!inner.unresolved.length, picture: !!(inner.symbol || inner.image) })) return false;
+    if (
+      !appearance("content", {
+        action: "inline",
+        slots: !!Object.keys(inner.slots).length,
+        rest: !!Object.keys(inner.rest).length,
+        unresolved: !!inner.unresolved.length,
+        picture: !!(inner.symbol || inner.image),
+      })
+    )
+      return false;
     found.children.push(...inner.children);
   },
   // A class that shows every picture as an icon (`asIcon`) has a size of its own for it.
@@ -117,8 +136,12 @@ export const ACTIONS = {
     if (isNode(value)) {
       const inner = read({ platform, ...value });
       const picture = !!(inner.image || inner.symbol);
-      const styles = appearance("content", { action: "image", picture,
-        icon: picture && !!rule.asIcon, properties: picture ? inner.style.map(([property]) => property) : [] });
+      const styles = appearance("content", {
+        action: "image",
+        picture,
+        icon: picture && !!rule.asIcon,
+        properties: picture ? inner.style.map(([property]) => property) : [],
+      });
       if (!styles) return false;
       Object.assign(found, { image: inner.image, symbol: inner.symbol });
       found.style.push(...styles.map((i) => inner.style[i]));
@@ -159,41 +182,14 @@ export const ACTIONS = {
     put(found, rule.written, [number.toFixed(given[rule.decimals] ?? rule.else ?? 0)]);
     if (rule.variant) found.variant ??= rule.variant;
   },
-  // The keys of a shortcut, one after the other.
-  keys(found, value, { rule }) {
-    const keys = acceleratorKeys(value);
-    if (!keys) return false;
-    put(found, rule.keys, keys);
-    // `word`, `word-2` and so on: the keys with more than a letter, which are wider.
-    const words = keys.flatMap((key, at) => ([...key].length > 1 ? [at] : []));
-    words.forEach((at, index) => (found.numbers[index ? `word-${index + 1}` : "word"] = at));
-  },
-  // A shortcut in one text, as a menu writes it: a key and the argument with its modifiers.
-  shortcut(found, value, { rule, given }) {
-    const keys = acceleratorKeys(acceleratorOf(value, given[rule.shortcut]));
-    if (!keys) return false;
-    found.children.push(keys.join("+"));
-  },
-  // The same for a menu of Flutter, from the object that names the keys.
-  activator(found, value, { rule, speaker }) {
-    const text = shortcutText(value ?? undefined, speaker);
-    if (text === undefined) return false;
-    put(found, rule.activator, [text]);
-  },
-  // The same for a menu of macOS, which writes the modifiers as signs.
-  signs(found, value, { rule, given }) {
-    const keys = keySigns(value, given[rule.signs]);
-    if (!keys) return false;
-    const [key, signs] = keys;
-    if (key) put(found, "shortcut", [key]);
-    if (signs) put(found, "shortcut-modifiers", [signs]);
-  },
   // A text in the markup of Pango, or a plain one while the argument `by` is not true.
   markup(found, value, { rule, given }) {
     if (!isText(value)) return false;
     const read = rule.by && given[rule.by] !== true ? [value] : pangoMarkup(value);
     if (!read) return false;
-    const items = read.every(isText) ? [read.join("")] : [{ type: "markup", declares: [["display", "block"]], children: read }];
+    const items = read.every(isText)
+      ? [read.join("")]
+      : [{ type: "markup", declares: [["display", "block"]], children: read }];
     if (rule.markup === "children") found.children.push(...items);
     else put(found, rule.markup, items);
   },
@@ -225,7 +221,7 @@ export const ACTIONS = {
   ...partImageActions,
   ...sheetActions,
   ...flutterActions,
-  ...gtkShortcutsActions,
+  ...shortcutActions,
   ...preparedActions,
   ...pagedRowsActions,
   ...cellPulseActions,
@@ -247,16 +243,22 @@ export const ACTIONS = {
   // on a side is the number `NAME-1` of the control, and its text the slot of that name.
   ticks(found, value, { rule, given }) {
     if (!Array.isArray(value)) return false;
-    const names = appearance("content", { action: "ticks", sides: rule.ticks, items: value.map((item) => ({
-      key: String(item?.arguments?.[rule.at]), valid: Number.isFinite(item?.arguments?.value),
-    })) });
+    const names = appearance("content", {
+      action: "ticks",
+      sides: rule.ticks,
+      items: value.map((item) => ({
+        key: String(item?.arguments?.[rule.at]),
+        valid: Number.isFinite(item?.arguments?.value),
+      })),
+    });
     let index = 0;
     for (const { arguments: tick } of value) {
       const name = names[index++];
       if (!name) return false;
       found.numbers[name] = tick.value;
       const text = tick[rule.text];
-      if (text != null && ACTIONS.markup(found, text, { rule: { markup: name }, given }) === false) return false;
+      if (text != null && ACTIONS.markup(found, text, { rule: { markup: name }, given }) === false)
+        return false;
     }
   },
   // A named entry of the platform, with the text, the icon, the numbers, the variant or the part
@@ -286,17 +288,34 @@ export const ACTIONS = {
   // says it for each one.
   select(found, value, { rule }) {
     const values = [value].flat();
-    const mode = plan("selection", { array: Array.isArray(value), items: values.map((one) => isNode(one) ? "node" : typeof one), index: Number.isInteger(value), none: value === null });
+    const mode = plan("selection", {
+      array: Array.isArray(value),
+      items: values.map((one) => (isNode(one) ? "node" : typeof one)),
+      index: Number.isInteger(value),
+      none: value === null,
+    });
     if (!mode) return false;
     if (mode === "nodes") Object.assign(found.numbers, rule.numbers);
-    const is = mode === "flags" ? (_, index) => value[index] : mode === "index" ? (_, index) => index === value : (item) => values.some((one) => isDeepStrictEqual(item, one));
+    const is =
+      mode === "flags"
+        ? (_, index) => value[index]
+        : mode === "index"
+          ? (_, index) => index === value
+          : (item) => values.some((one) => isDeepStrictEqual(item, one));
     found.select = { rule, is };
   },
   selectBy(found, value, { rule, given }) {
     const values = [value].flat();
     // What the group says about its selected items, such as the icon they show.
-    const more = Object.fromEntries((rule.with ?? []).filter((name) => own(given, name) != null).map((name) => [name, given[name]]));
-    found.select = { rule: { select: rule.is, on: rule.on, more }, is: (item) => values.includes(carrierOf(item).arguments?.[rule.selectBy]) };
+    const more = Object.fromEntries(
+      (rule.with ?? [])
+        .filter((name) => own(given, name) != null)
+        .map((name) => [name, given[name]]),
+    );
+    found.select = {
+      rule: { select: rule.is, on: rule.on, more },
+      is: (item) => values.includes(carrierOf(item).arguments?.[rule.selectBy]),
+    };
   },
   // How many parts a place of the control has: those the application left out are empty.
   length: contentValue("length"),

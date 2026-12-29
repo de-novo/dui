@@ -1,8 +1,10 @@
 //! Reconstruct just the chosen sequence. The graph supplies references, never
 //! live state, samples, credentials or a tree that could replace execution.
+mod archive;
+mod source;
 use super::{
-    ExpandArguments, PrepareModelRequest, Revision, browserless_expand, observed, publish,
-    repeated, report,
+    ExecutionPreparation, ExpandArguments, PrepareModelRequest, Revision, browserless_expand,
+    observed, publish, repeated, report, revision::Proof, samples::Samples,
 };
 use crate::{
     cli::expand::{ExecutionOutcome, ExpansionOutput, expand_statically},
@@ -10,7 +12,10 @@ use crate::{
 };
 use dui_core::{
     source_model::SourceModel,
-    state_machine::recorded::{Action, Trace},
+    state_machine::{
+        recorded::{Action, Trace},
+        viewer::{GraphView, VisitKey, VisitResult},
+    },
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -106,12 +111,18 @@ impl Graph {
     }
 }
 
+struct CheckedGraph {
+    graph: Graph,
+    view: Option<GraphView>,
+}
+
 fn read(
     path: &Path,
-    id: &str,
     request: &PrepareModelRequest<'_>,
     revision: &mut Revision,
-) -> Result<(PathRecord, Value), &'static str> {
+    model: &SourceModel,
+    selection: Option<&VisitKey>,
+) -> Result<CheckedGraph, &'static str> {
     let invalid = "invalid replay graph or path ID";
     let path = path
         .canonicalize()
@@ -127,7 +138,22 @@ fn read(
     if bytes.len() as u64 > MAX_GRAPH_BYTES {
         return Err("replay graph exceeds 64 MiB");
     }
-    let graph: Graph = serde_json::from_slice(&bytes).map_err(|_| invalid)?;
+    let (graph, view): (Graph, _) = if let Some(key) = selection {
+        let document: Value = serde_json::from_slice(&bytes).map_err(|_| invalid)?;
+        let view = GraphView::from_graph(&document)?;
+        view.visit(key)?;
+        if view.candidates
+            != dui_core::state_machine::source::candidates(&model.components, request.component)
+        {
+            return Err(MISMATCH);
+        }
+        (
+            serde_json::from_value(document).map_err(|_| invalid)?,
+            Some(view),
+        )
+    } else {
+        (serde_json::from_slice(&bytes).map_err(|_| invalid)?, None)
+    };
     revision.pin_graph(&path, &bytes)?;
     if graph.schema_version != 1
         || graph.replays.len() > dui_app::explorer::MAX_RUNS
@@ -148,11 +174,11 @@ fn read(
     let samples = super::samples::Samples::read(request)?;
     samples.validate(&graph.variants)?;
     graph.check_variant_links()?;
-    let record = graph
-        .replays
-        .into_iter()
-        .find(|p| p.id == id)
-        .ok_or(invalid)?;
+    Ok(CheckedGraph { graph, view })
+}
+
+fn check_plan(record: &PathRecord, request: &PrepareModelRequest<'_>) -> Result<(), &'static str> {
+    let invalid = "invalid replay graph or path ID";
     if record.verification != "matched" || record.explicit_steps > record.trace.steps().len() {
         return Err(invalid);
     }
@@ -181,7 +207,7 @@ fn read(
     {
         return Err(MISMATCH);
     }
-    Ok((record, graph.environment))
+    Ok(())
 }
 
 pub(in crate::cli::expand) fn run(
@@ -191,22 +217,81 @@ pub(in crate::cli::expand) fn run(
     path: &Path,
     id: &str,
 ) -> Reply {
-    let mut revision = Revision::open(request).map_err(|s| failure(3, s))?;
-    let (record, environment) =
-        read(path, id, request, &mut revision).map_err(|s| failure(2, s))?;
-    let samples = super::samples::Samples::read(request).map_err(|s| failure(2, s))?;
-    let supplied = samples
+    let selection = args
+        .replay_revision
+        .zip(args.replay_visit)
+        .map(|(revision, visit)| VisitKey {
+            revision: revision.into(),
+            replay: id.into(),
+            visit,
+        });
+    execute(model, request, args, path, id, selection.as_ref()).map_err(|(code, mut response)| {
+        if let Some(selection) = selection {
+            let reason = response["reason"]
+                .as_str()
+                .unwrap_or("replay failed")
+                .into();
+            response["visitResult"] = json!(VisitResult::Failed { selection, reason });
+        }
+        (code, response)
+    })
+}
+
+/// Truncate only the private copy of the selected action plan. Both the
+/// selected state and its default layer can contribute a plan.
+fn shorten(inputs: &mut Value, explicit: usize) -> Result<(), &'static str> {
+    for state in inputs["states"]
+        .as_object_mut()
+        .ok_or(MISMATCH)?
+        .values_mut()
+    {
+        if let Some(values) = state.get_mut("execution").and_then(Value::as_object_mut)
+            && let Some(plan) = values.get_mut("replay")
+        {
+            if explicit == 0 {
+                values.remove("replay");
+            } else {
+                plan["steps"]
+                    .as_array_mut()
+                    .ok_or(MISMATCH)?
+                    .truncate(explicit);
+            }
+        }
+    }
+    Ok(())
+}
+
+type Verified<'a> = Result<(ExecutionPreparation<'a>, Proof), (u8, Value)>;
+fn verify<'a>(
+    model: &'a SourceModel,
+    request: &PrepareModelRequest<'_>,
+    revision: &mut Revision,
+    record: &PathRecord,
+    environment: &Value,
+    samples: &Samples,
+    prefix: Option<&Trace>,
+) -> Verified<'a> {
+    let expected = prefix.unwrap_or(&record.trace);
+    let mut supplied = samples
         .apply(request.inputs, record.variant)
         .map_err(|s| failure(2, s))?;
+    let explicit = expected.steps().len().min(record.explicit_steps);
+    if explicit < record.explicit_steps {
+        let inputs = match supplied.as_mut() {
+            Some(values) => values,
+            None => supplied.insert(request.inputs.ok_or_else(|| failure(2, MISMATCH))?.clone()),
+        };
+        shorten(inputs, explicit).map_err(|s| failure(2, s))?;
+    }
     let mut options = request.options.clone();
     options.keep_model = true;
     options.exploration = Some(
-        record.trace.steps()[record.explicit_steps..]
+        expected.steps()[explicit..]
             .iter()
             .map(Action::from)
             .collect(),
     );
-    let run = browserless_expand::prepare_model(
+    let mut run = browserless_expand::prepare_model(
         model,
         &PrepareModelRequest {
             inputs: supplied.as_ref().or(request.inputs),
@@ -220,7 +305,10 @@ pub(in crate::cli::expand) fn run(
     let (trace, clock) = observed(&run)
         .filter(|_| repeated(&run))
         .ok_or_else(|| failure(3, MISMATCH))?;
-    if let Some(index) = record.variant
+    // A selected visit can precede the request that justifies a variant.
+    // The complete path always has to prove its use first.
+    if prefix.is_none()
+        && let Some(index) = record.variant
         && !samples
             .matches(&run)
             .map_err(|s| failure(3, s))?
@@ -228,15 +316,106 @@ pub(in crate::cli::expand) fn run(
     {
         return Err(failure(3, MISMATCH));
     }
-    let consumed = revision
-        .include(run.dependencies, run.served.inputs, run.cache_reads)
+    let proof = revision
+        .include(
+            std::mem::take(&mut run.dependencies),
+            std::mem::take(&mut run.served.inputs),
+            std::mem::take(&mut run.cache_reads),
+        )
         .map_err(|s| failure(3, s))?;
-    if trace != record.trace
-        || record.artifacts_sha256 != consumed.digest
-        || report::environment(request, &clock) != environment
+    if &trace != expected
+        || (prefix.is_none() && proof.digest != record.artifacts_sha256)
+        || report::environment(request, &clock) != *environment
     {
         return Err(failure(3, MISMATCH));
     }
+    Ok((run, proof))
+}
+
+fn execute(
+    model: &SourceModel,
+    request: &PrepareModelRequest<'_>,
+    args: &ExpandArguments<'_>,
+    path: &Path,
+    id: &str,
+    selection: Option<&VisitKey>,
+) -> Reply {
+    let mut revision = Revision::open(request).map_err(|s| failure(3, s))?;
+    let CheckedGraph { graph, view } =
+        read(path, request, &mut revision, model, selection).map_err(|s| failure(2, s))?;
+    let samples = Samples::read(request).map_err(|s| failure(2, s))?;
+    if args.replay_view {
+        let view = view
+            .zip(selection)
+            .ok_or_else(|| failure(2, "missing initial visit"))?;
+        return archive::write(model, request, args, revision, graph, view, samples);
+    }
+    let record = graph
+        .replays
+        .into_iter()
+        .find(|p| p.id == id)
+        .ok_or_else(|| failure(2, "invalid replay graph or path ID"))?;
+    check_plan(&record, request).map_err(|s| failure(2, s))?;
+    let environment = graph.environment;
+    let (mut run, proof) = verify(
+        model,
+        request,
+        &mut revision,
+        &record,
+        &environment,
+        &samples,
+        None,
+    )?;
+    let mut steps = record.trace.steps().len();
+    let mut result = None;
+    if let Some(key) = selection {
+        let selected = record
+            .trace
+            .through_visit(key.visit)
+            .map_err(|s| failure(2, s))?;
+        if selected != record.trace {
+            drop(run);
+            let (fresh, observed) = verify(
+                model,
+                request,
+                &mut revision,
+                &record,
+                &environment,
+                &samples,
+                Some(&selected),
+            )?;
+            if !proof.covers(&observed) {
+                return Err(failure(3, MISMATCH));
+            }
+            run = fresh;
+            steps = selected.steps().len();
+        }
+        let source = source::check(model, request.component, &mut revision);
+        result = Some(VisitResult::Matched {
+            selection: key.clone(),
+            source,
+        });
+    }
+    let (expanded, execution) = output(run, request, args)?;
+    let mut summary = expanded.write_with(
+        request.component,
+        request.model_path,
+        (args.out, args),
+        &execution,
+        |out, document| publish(&revision, request, args, out, document),
+    )?;
+    summary["replay"] = json!({"id":id,"matched":true,"steps":steps});
+    if let Some(result) = result {
+        summary["visitResult"] = json!(result);
+    }
+    Ok(summary)
+}
+
+fn output(
+    run: ExecutionPreparation<'_>,
+    request: &PrepareModelRequest<'_>,
+    args: &ExpandArguments<'_>,
+) -> Result<(ExpansionOutput, ExecutionOutcome), (u8, Value)> {
     let prepared = match run.expanded {
         Some(result) => result,
         None => expand_statically(
@@ -253,13 +432,5 @@ pub(in crate::cli::expand) fn run(
         evidence: run.evidence,
         runtime_fonts: run.runtime_fonts,
     };
-    let mut summary = ExpansionOutput::new(prepared, args)?.write_with(
-        request.component,
-        request.model_path,
-        (args.out, args),
-        &execution,
-        |out, document| publish(&revision, request, args, out, document),
-    )?;
-    summary["replay"] = json!({"id":id,"matched":true,"steps":trace.steps().len()});
-    Ok(summary)
+    Ok((ExpansionOutput::new(prepared, args)?, execution))
 }

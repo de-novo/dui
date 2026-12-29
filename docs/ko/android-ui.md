@@ -2,7 +2,7 @@
 
 # Android 화면 분석
 
-[인벤토리](platform-inventory.md) · [빌드 산출물과 호스트](android-host.md) · [선택적 Android 렌더러](render-android.md) · [모델 입력](android-inputs.md) · [컨트롤](android-controls.md) · [Views SDK](android-sdk.md) · [View 시나리오](android-views.md)
+[인벤토리](platform-inventory.md) · [빌드 산출물과 호스트](android-host.md) · [선택적 Android 렌더러](render-android.md) · [모델 입력](android-inputs.md) · [컨트롤](android-controls.md) · [Views SDK](android-sdk.md) · [View 시나리오](android-views.md) · [Compose SDK](android-compose-sdk.md) · [Compose 시나리오](android-compose.md) · [Material과 AndroidX](android-libraries.md) · [실제 프로젝트 대조](android-projects.md) · [시연 후보](android-demos.md)
 
 [v0.0.5](https://github.com/de-novo/dui/issues/2243)는 픽셀을 비교하기 전에 액티비티 인스턴스, 창과 표시 중인 UI의 소유자를 식별한다. 하나의 액티비티가 View 계층과 여러 Compose 루트를 함께 포함할 수 있다. 매니페스트 경로만으로 표시 화면을 확정할 수 없다. 기준은 [`68fb2fd417b090eecbd9cf563bd56323a6cc83d4`](https://github.com/de-novo/dui/commit/68fb2fd417b090eecbd9cf563bd56323a6cc83d4), 검토일은 2026-12-29이다. [dui 출처 해시](../evidence/android/entry/dui.tsv). 빌드와 에뮬레이터·기기 실행은 하지 않았다.
 

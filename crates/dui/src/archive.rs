@@ -96,6 +96,28 @@ pub(crate) fn snapshot_tree<'a>(primary: &'a Path, snapshot: &'a Value) -> Optio
     registered_worktree(primary, tree).then_some(tree)
 }
 
+/// Source file paths in a mapped application are relative to the selected
+/// app directory. The archived repository can contain several applications.
+pub(crate) fn snapshot_app_root(project_root: &Path, snapshot: &Value) -> Option<PathBuf> {
+    let app = match snapshot.get("app") {
+        None | Some(Value::Null) => return Some(project_root.to_path_buf()),
+        Some(value) => value.as_str()?,
+    };
+    if app.is_empty() || app == "." {
+        return Some(project_root.to_path_buf());
+    }
+    if app.contains('\\')
+        || !Path::new(app)
+            .components()
+            .all(|part| matches!(part, std::path::Component::Normal(_)))
+    {
+        return None;
+    }
+    let root = project_root.canonicalize().ok()?;
+    let candidate = root.join(app);
+    (candidate.is_dir() && candidate.canonicalize().ok()? == candidate).then_some(candidate)
+}
+
 fn registered_worktree(primary: &Path, tree: &Path) -> bool {
     // Ask the linked checkout, not just the primary. Its registration can
     // outlive the .git file or the directory can now belong to another repo.

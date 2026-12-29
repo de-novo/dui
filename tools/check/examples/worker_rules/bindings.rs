@@ -6,7 +6,7 @@ use syn::{FnArg, Item, Pat, ReturnType, Signature, Type};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
-pub fn bindings(source: &Path, shared: Option<std::path::PathBuf>) -> Result<String> {
+pub fn bindings(source: &Path, shared: impl Iterator<Item = std::path::PathBuf>) -> Result<String> {
     let mut methods = BTreeMap::new();
     let local = glob::glob(&format!("{}/**/*.rs", source.display()))?;
     for path in local.chain(shared.map(Ok)) {

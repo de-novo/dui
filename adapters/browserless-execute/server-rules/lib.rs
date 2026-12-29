@@ -5,10 +5,16 @@ use std::{
     collections::{BTreeMap, BTreeSet},
 };
 
-// The native renderer tests link both rule sets and compile this module once.
+// Native tests link the two rule sets and compile these exports once.
+#[cfg(target_arch = "wasm32")]
+#[path = "../application_stack.rs"]
+mod application_stack;
 #[cfg(target_arch = "wasm32")]
 #[path = "../memory.rs"]
 mod memory;
+#[cfg(target_arch = "wasm32")]
+#[path = "../utf16.rs"]
+pub mod utf16;
 
 const MAX_IMMEDIATES: u32 = 10_000;
 const MAX_RECURRING: u32 = 512;

@@ -174,7 +174,7 @@ export async function renderWebStyle(
   };
 }
 /** What the entry gives, unless its timers reach their bound first. */
-export function beforeEndlessTimers(work: unknown) {
+export function beforeEndlessTimers<T>(work: T) {
   return Promise.race([
     work,
     endlessTimers.then(() => {

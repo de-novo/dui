@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { convertElement } from "../../scripts/platforms/convert.mjs";
 import { convertNativeStyles, inputWrites } from "./style-facts.mjs";
-import { resolveValues, factProblem } from "./native-values.mjs";
+import { resolveValues, factProblem } from "./native-values.mts";
 
 const from = { syntax: "inline", text: "source", location: { file: "test", line: 2, column: 1, start: 1, end: 3 } };
 const fact = (path, value, unit) => ({ platform: "Android", path, value, unit, from });

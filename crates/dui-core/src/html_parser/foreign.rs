@@ -3,7 +3,7 @@
 use super::{HtmlAttribute, HtmlAttributeNamespace};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum Namespace {
+pub enum Namespace {
     Html,
     Svg,
     MathMl,
