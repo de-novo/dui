@@ -272,6 +272,20 @@ fn from_host<'a>(cell: &'a str, proofs: &Proofs) -> Row<'a> {
     }
     unsupported(cell, NO_PROOF, format!("{NO_CHROME}; {}", notes.join("; ")))
 }
+// A generated check is a shell command. Keep a multi-word CSS value
+// in one filename when the command is pasted into a terminal.
+fn picture_filter(name: &str) -> String {
+    let file = format!("{name}.json");
+    if file
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b"@._=-".contains(&b))
+    {
+        file
+    } else {
+        format!("'{}'", file.replace('\'', "'\\''"))
+    }
+}
+
 fn derive<'a>(cell: &'a str, web: &Value, verdicts: &Verdicts, proofs: &Proofs) -> Result<Row<'a>> {
     if cell.ends_with("=unresolved") {
         return Ok(unsupported(cell, "placeholder-only", UNRESOLVED));
@@ -314,8 +328,9 @@ fn derive<'a>(cell: &'a str, web: &Value, verdicts: &Verdicts, proofs: &Proofs) 
             ),
             fixture: web["fixture"].as_str().map(str::to_owned),
             check: Some(format!(
-                "cargo run --locked -q -p dui-check --example gpui-pictures -- {} --filter {name}.json",
-                verdicts.options.join(" ")
+                "cargo run --locked -q -p dui-check --example gpui-pictures -- {} --filter {}",
+                verdicts.options.join(" "),
+                picture_filter(&name)
             )),
             reason: None,
             detail: None,
@@ -545,6 +560,29 @@ mod tests {
         assert_eq!(from_host(cell, &proofs).status, "unsupported");
         proofs.series.get_mut(key).expect("series").clear();
         assert!(proofs.validate_series().is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn picture_commands_keep_multiword_values_together() -> Result {
+        let verdicts = Verdicts {
+            chrome: "chrome".into(),
+            options: vec!["--line-height".into(), "24".into()],
+            pictures: BTreeMap::from([("style.display--block math".into(), "equal".into())]),
+        };
+        let row = derive(
+            "style.display=block math",
+            &json!({"status":"supported", "fixture":"demo"}),
+            &verdicts,
+            &Proofs::default(),
+        )?;
+        assert_eq!(
+            row.check.as_deref(),
+            Some(
+                "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.display--block math.json'"
+            )
+        );
+        assert_eq!(picture_filter("a'b"), r"'a'\''b.json'");
         Ok(())
     }
 

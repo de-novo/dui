@@ -167,7 +167,7 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.display.json#style.display=block math",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.display--block math.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.display--block math.json'"
     },
     {
       "cell": "style.display=inherit",
@@ -18249,7 +18249,7 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scrollbar.json#style.scrollbarGutter=stable both-edges",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.scrollbarGutter--stable both-edges.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.scrollbarGutter--stable both-edges.json'"
     },
     {
       "cell": "style.scrollbarGutter=inherit",
@@ -18970,14 +18970,14 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textUnderlinePosition=under right",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textUnderlinePosition--under right.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textUnderlinePosition--under right.json'"
     },
     {
       "cell": "style.textUnderlinePosition=under left",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textUnderlinePosition=under left",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textUnderlinePosition--under left.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textUnderlinePosition--under left.json'"
     },
     {
       "cell": "style.textUnderlinePosition=inherit",
@@ -20929,42 +20929,42 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.paint.json#style.paintOrder=fill stroke markers",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.paintOrder--fill stroke markers.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.paintOrder--fill stroke markers.json'"
     },
     {
       "cell": "style.paintOrder=fill markers stroke",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.paint.json#style.paintOrder=fill markers stroke",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.paintOrder--fill markers stroke.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.paintOrder--fill markers stroke.json'"
     },
     {
       "cell": "style.paintOrder=stroke fill markers",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.paint.json#style.paintOrder=stroke fill markers",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.paintOrder--stroke fill markers.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.paintOrder--stroke fill markers.json'"
     },
     {
       "cell": "style.paintOrder=stroke markers fill",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.paint.json#style.paintOrder=stroke markers fill",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.paintOrder--stroke markers fill.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.paintOrder--stroke markers fill.json'"
     },
     {
       "cell": "style.paintOrder=markers fill stroke",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.paint.json#style.paintOrder=markers fill stroke",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.paintOrder--markers fill stroke.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.paintOrder--markers fill stroke.json'"
     },
     {
       "cell": "style.paintOrder=markers stroke fill",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.paint.json#style.paintOrder=markers stroke fill",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.paintOrder--markers stroke fill.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.paintOrder--markers stroke fill.json'"
     },
     {
       "cell": "style.paintOrder=inherit",
@@ -31797,112 +31797,112 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=start start",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.scrollSnapAlign--start start.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.scrollSnapAlign--start start.json'"
     },
     {
       "cell": "style.scrollSnapAlign=start center",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=start center",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.scrollSnapAlign--start center.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.scrollSnapAlign--start center.json'"
     },
     {
       "cell": "style.scrollSnapAlign=start end",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=start end",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.scrollSnapAlign--start end.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.scrollSnapAlign--start end.json'"
     },
     {
       "cell": "style.scrollSnapAlign=center start",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=center start",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.scrollSnapAlign--center start.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.scrollSnapAlign--center start.json'"
     },
     {
       "cell": "style.scrollSnapAlign=center center",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=center center",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.scrollSnapAlign--center center.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.scrollSnapAlign--center center.json'"
     },
     {
       "cell": "style.scrollSnapAlign=center end",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=center end",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.scrollSnapAlign--center end.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.scrollSnapAlign--center end.json'"
     },
     {
       "cell": "style.scrollSnapAlign=end start",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=end start",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.scrollSnapAlign--end start.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.scrollSnapAlign--end start.json'"
     },
     {
       "cell": "style.scrollSnapAlign=end center",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=end center",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.scrollSnapAlign--end center.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.scrollSnapAlign--end center.json'"
     },
     {
       "cell": "style.scrollSnapAlign=end end",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=end end",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.scrollSnapAlign--end end.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.scrollSnapAlign--end end.json'"
     },
     {
       "cell": "style.scrollSnapAlign=none none",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=none none",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.scrollSnapAlign--none none.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.scrollSnapAlign--none none.json'"
     },
     {
       "cell": "style.scrollSnapAlign=none start",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=none start",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.scrollSnapAlign--none start.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.scrollSnapAlign--none start.json'"
     },
     {
       "cell": "style.scrollSnapAlign=none end",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=none end",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.scrollSnapAlign--none end.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.scrollSnapAlign--none end.json'"
     },
     {
       "cell": "style.scrollSnapAlign=none center",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=none center",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.scrollSnapAlign--none center.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.scrollSnapAlign--none center.json'"
     },
     {
       "cell": "style.scrollSnapAlign=start none",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=start none",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.scrollSnapAlign--start none.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.scrollSnapAlign--start none.json'"
     },
     {
       "cell": "style.scrollSnapAlign=end none",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=end none",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.scrollSnapAlign--end none.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.scrollSnapAlign--end none.json'"
     },
     {
       "cell": "style.scrollSnapAlign=center none",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.scroll.json#style.scrollSnapAlign=center none",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.scrollSnapAlign--center none.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.scrollSnapAlign--center none.json'"
     },
     {
       "cell": "style.scrollSnapAlign=inherit",
@@ -34264,7 +34264,7 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementArea=center center",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.placementArea--center center.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.placementArea--center center.json'"
     },
     {
       "cell": "style.placementArea=inherit",
@@ -34459,7 +34459,7 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.placement.json#style.placementFallbacks=center center",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.placementFallbacks--center center.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.placementFallbacks--center center.json'"
     },
     {
       "cell": "style.placementFallbacks=inherit",
@@ -36748,7 +36748,7 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=text text",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textBoxEdge--text text.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textBoxEdge--text text.json'"
     },
     {
       "cell": "style.textBoxEdge=text ideographic",
@@ -36767,7 +36767,7 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=text alphabetic",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textBoxEdge--text alphabetic.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textBoxEdge--text alphabetic.json'"
     },
     {
       "cell": "style.textBoxEdge=ideographic text",
@@ -36822,7 +36822,7 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=cap text",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textBoxEdge--cap text.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textBoxEdge--cap text.json'"
     },
     {
       "cell": "style.textBoxEdge=cap ideographic",
@@ -36841,14 +36841,14 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=cap alphabetic",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textBoxEdge--cap alphabetic.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textBoxEdge--cap alphabetic.json'"
     },
     {
       "cell": "style.textBoxEdge=ex text",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=ex text",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textBoxEdge--ex text.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textBoxEdge--ex text.json'"
     },
     {
       "cell": "style.textBoxEdge=ex ideographic",
@@ -36867,7 +36867,7 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textBoxEdge=ex alphabetic",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textBoxEdge--ex alphabetic.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textBoxEdge--ex alphabetic.json'"
     },
     {
       "cell": "style.textBoxEdge=inherit",
@@ -36908,70 +36908,70 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=filled dot",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textEmphasisMark--filled dot.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textEmphasisMark--filled dot.json'"
     },
     {
       "cell": "style.textEmphasisMark=filled circle",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=filled circle",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textEmphasisMark--filled circle.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textEmphasisMark--filled circle.json'"
     },
     {
       "cell": "style.textEmphasisMark=filled double-circle",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=filled double-circle",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textEmphasisMark--filled double-circle.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textEmphasisMark--filled double-circle.json'"
     },
     {
       "cell": "style.textEmphasisMark=filled triangle",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=filled triangle",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textEmphasisMark--filled triangle.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textEmphasisMark--filled triangle.json'"
     },
     {
       "cell": "style.textEmphasisMark=filled sesame",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=filled sesame",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textEmphasisMark--filled sesame.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textEmphasisMark--filled sesame.json'"
     },
     {
       "cell": "style.textEmphasisMark=open dot",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=open dot",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textEmphasisMark--open dot.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textEmphasisMark--open dot.json'"
     },
     {
       "cell": "style.textEmphasisMark=open circle",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=open circle",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textEmphasisMark--open circle.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textEmphasisMark--open circle.json'"
     },
     {
       "cell": "style.textEmphasisMark=open double-circle",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=open double-circle",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textEmphasisMark--open double-circle.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textEmphasisMark--open double-circle.json'"
     },
     {
       "cell": "style.textEmphasisMark=open triangle",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=open triangle",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textEmphasisMark--open triangle.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textEmphasisMark--open triangle.json'"
     },
     {
       "cell": "style.textEmphasisMark=open sesame",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisMark=open sesame",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textEmphasisMark--open sesame.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textEmphasisMark--open sesame.json'"
     },
     {
       "cell": "style.textEmphasisMark=inherit",
@@ -37032,28 +37032,28 @@
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisPosition=over right",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textEmphasisPosition--over right.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textEmphasisPosition--over right.json'"
     },
     {
       "cell": "style.textEmphasisPosition=over left",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisPosition=over left",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textEmphasisPosition--over left.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textEmphasisPosition--over left.json'"
     },
     {
       "cell": "style.textEmphasisPosition=under right",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisPosition=under right",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textEmphasisPosition--under right.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textEmphasisPosition--under right.json'"
     },
     {
       "cell": "style.textEmphasisPosition=under left",
       "status": "supported",
       "mapping": "dui paints the cell's model as Chrome paints it through the web renderer",
       "fixture": "adapters/render-web/fixtures/cell-sets/style.text.json#style.textEmphasisPosition=under left",
-      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.textEmphasisPosition--under left.json"
+      "check": "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter 'style.textEmphasisPosition--under left.json'"
     },
     {
       "cell": "style.textEmphasisPosition=inherit",
