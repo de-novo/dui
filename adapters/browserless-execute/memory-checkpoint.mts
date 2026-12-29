@@ -31,6 +31,8 @@ export function monitorMemory(
   boundary: () => Promise<unknown>,
   isFixed: (checkpoint: string) => boolean,
   fail: (entry: Entry, message: string) => never,
+  /** Follows the collection of each turn. */
+  collected?: (remaining: number, fixed: boolean) => void,
 ) {
   const collect = captureCollector();
   const checkpoints: Entry[] = [];
@@ -59,6 +61,7 @@ export function monitorMemory(
         pressure = true;
       }
       if (pressure) collect();
+      collected?.(remaining, fixed);
       await boundary();
     }
     let heap = getHeapStatistics();

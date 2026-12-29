@@ -6,6 +6,7 @@ import { monitorMemory } from "../memory-checkpoint.mts";
 import { rules as memoryRules } from "../worker-rules.mts";
 import { followMode, heapCapBytes, out, started } from "./options.mts";
 import { hostTaskBoundary } from "../time/instant-host.mts";
+import { callBackCollected } from "./realms.mts";
 import { wallClockNow } from "./wall-clock.mts";
 
 export const { memoryEvidence, memoryCheckpoint } = monitorMemory(
@@ -37,4 +38,5 @@ export const { memoryEvidence, memoryCheckpoint } = monitorMemory(
     writeFileSync(out, `${JSON.stringify(report)}\n`);
     process.exit(0);
   },
+  callBackCollected,
 );

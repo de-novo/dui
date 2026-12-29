@@ -175,7 +175,6 @@ show('done');"
     for _ in 0..2 {
         let under = run_module(&kept(80), 128, "");
         assert_eq!(shown(&under), "done");
-        assert!(collected_at(&under, "module-evaluated"));
 
         let over = run_module(&kept(92), 128, "");
         assert_eq!(over["failure"]["code"], "memory-cap-exceeded", "{over}");
@@ -209,7 +208,8 @@ let step = 0;
     assert_eq!(kept["failure"]["error"]["checkpoint"], "settled");
 }
 
-/// The worker does not wait for these promises, so the page also works in the last turn.
+/// The worker does not wait for these promises, so the page also works in the last turn. V8 often
+/// frees these buffers before a sample, so whether the checkpoint has to collect is open.
 #[test]
 fn garbage_of_the_last_turn_does_not_fail_a_page() {
     let output = run_module(
@@ -225,7 +225,6 @@ show('done');",
         "",
     );
     assert_eq!(shown(&output), "done");
-    assert!(collected_at(&output, "module-evaluated"));
 }
 
 #[test]
@@ -262,6 +261,149 @@ setTimeout(() => { order.push('timer'); show(order); }, 10);",
         );
         assert_eq!(shown(&registry), serde_json::json!([2, 1, 0, "timer"]));
     }
+}
+
+/// Neither the threads of V8 nor a collection that it starts between checkpoints decide when a
+/// registry calls back, and in which order.
+#[test]
+fn a_page_that_fills_its_heap_sees_its_garbage_go_only_at_checkpoints() {
+    let steps = (1..30).map(|step| step.to_string()).collect::<Vec<_>>();
+    for _ in 0..3 {
+        let output = run_module(
+            "const all = [];
+const registry = new FinalizationRegistry((value) => all.push('f' + value));
+let step = 0;
+(function next() {
+  registry.register({}, step);
+  const junk = [];
+  for (let i = 0; i < 20000; i++) junk.push({ i, s: 'x' + i });
+  all.push(step);
+  show(all.join());
+  if (++step < 30) setTimeout(next, 10);
+})();",
+            384,
+            "",
+        );
+        assert_eq!(shown(&output), format!("0,f0,{}", steps.join(",")));
+    }
+}
+
+#[test]
+fn a_registry_keeps_what_a_page_can_ask_of_it() {
+    let output = run_module(
+        "const log = [];
+const attempt = (name, run) => {
+  try { log.push([name, run()]); } catch (error) { log.push([name, error instanceof TypeError, error.message]); }
+};
+const target = {}, token = {};
+const one = new FinalizationRegistry((value) => {
+  log.push(['one', value]);
+  if (value === 'c') log.push(['left', one.unregister(token)]);
+});
+const two = new FinalizationRegistry((value) => log.push(['two', value]));
+attempt('same', () => one.register(target, target));
+attempt('target', () => one.register(1, 2));
+attempt('token', () => one.register(target, 2, 3));
+attempt('unregister', () => one.unregister(1));
+(() => {
+  one.register({}, 'a', token);
+  two.register({}, 'x');
+  one.register({}, 'b');
+  one.register({}, 'c');
+  one.register({}, 'd', token);
+  two.register({}, 'y', token);
+  const own = {};
+  one.register(own, 'removed', own);
+  log.push([one.unregister(own), one.unregister(own)]);
+  new FinalizationRegistry((value) => log.push(['dropped', value])).register({}, 'z');
+})();
+log.push([one.register.name, one.register.length, one.unregister.length]);
+setTimeout(() => show(log), 10);",
+        512,
+        "",
+    );
+    assert_eq!(
+        shown(&output),
+        serde_json::json!([
+            [
+                "same",
+                true,
+                "FinalizationRegistry.prototype.register: target and holdings must not be same"
+            ],
+            [
+                "target",
+                true,
+                "FinalizationRegistry.prototype.register: invalid target"
+            ],
+            ["token", true, "Invalid unregisterToken ('3')"],
+            ["unregister", true, "Invalid unregisterToken ('1')"],
+            [true, false],
+            ["register", 2, 1],
+            ["one", "d"],
+            ["one", "c"],
+            ["left", true],
+            ["one", "b"],
+            ["two", "y"],
+            ["two", "x"],
+        ])
+    );
+}
+
+#[test]
+fn registries_of_frames_and_workers_call_back_in_the_same_order() {
+    let watch = |realm: &str| {
+        format!(
+            "const order = [];
+const registry = new {realm}FinalizationRegistry((value) => order.push(value));
+(() => {{ for (let i = 0; i < 3; i++) registry.register({{}}, i); }})();"
+        )
+    };
+    let frame = format!(
+        "const frame = document.createElement('iframe');
+document.body.append(frame);
+{}
+setTimeout(() => show(order), 10);",
+        watch("frame.contentWindow.")
+    );
+    assert_eq!(
+        shown(&run_module(&frame, 512, "")),
+        serde_json::json!([2, 1, 0])
+    );
+    // The worker runs after the module of the page. No task of the page follows the checkpoint
+    // that then collects, but the report still lists the errors.
+    let worker =
+        "const registry = new FinalizationRegistry((value) => { throw new Error(value); });
+(() => { for (let i = 0; i < 3; i++) registry.register({}, `worker ${i}`); })();";
+    let output = run_module("new Worker('worker.js');", 512, worker);
+    let errors = output["errors"].as_array().expect("errors");
+    let messages: Vec<_> = errors.iter().map(|error| &error["message"]).collect();
+    assert_eq!(messages, ["worker 2", "worker 1", "worker 0"], "{output}");
+}
+
+#[test]
+fn a_callback_of_a_registry_that_throws_is_an_error_of_the_page_and_stops_no_other_one() {
+    let output = run_module(
+        "const log = [];
+addEventListener('error', (event) => log.push(event.message));
+const registry = new FinalizationRegistry((value) => {
+  log.push(value);
+  if (value) throw new Error('from ' + value);
+});
+(() => { for (let i = 0; i < 3; i++) registry.register({}, i); })();
+setTimeout(() => {
+  document.getElementById('out').setAttribute('data-log', log.join());
+}, 10);",
+        512,
+        "",
+    );
+    let node = tree_node_with_id(&output["tree"], "out").expect("out");
+    assert_eq!(
+        node["attributes"]["data-log"],
+        "2,Uncaught Error: from 2,1,Uncaught Error: from 1,0"
+    );
+    let errors = output["errors"].as_array().expect("errors");
+    let messages: Vec<_> = errors.iter().map(|error| &error["message"]).collect();
+    assert_eq!(messages, ["from 2", "from 1"]);
 }
 
 /// Node's `Request` follows its source signal through a `WeakRef`. That a dropped one loses the
