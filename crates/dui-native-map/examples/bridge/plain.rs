@@ -5,10 +5,14 @@ mod values;
 use dates as live_dates;
 use values::*;
 pub(crate) use values::{Operation, Value};
+#[path = "plain/builtins.rs"]
+mod builtins;
 #[path = "plain/date_host.rs"]
 mod date_host;
 #[path = "dates/mod.rs"]
 mod dates;
+#[path = "surroundings/dialogs/mod.rs"]
+mod dialogs;
 #[path = "around/easing.rs"]
 mod easing;
 #[path = "plain/language.rs"]
@@ -17,6 +21,11 @@ mod language;
 mod projection;
 #[path = "plain/sampler.rs"]
 pub(crate) mod sampler;
+#[path = "surroundings/shortcuts/mod.rs"]
+mod shortcuts;
+#[cfg(test)]
+#[path = "plain/shortcuts_tests.rs"]
+mod shortcuts_tests;
 #[path = "plain/word_host.rs"]
 mod word_host;
 #[path = "surroundings/content/words/mod.rs"]
@@ -115,6 +124,56 @@ pub(crate) fn word(op: &str, args: &[Value]) -> Result<Value, String> {
     scope(args, |args| match words::run(op, list(args)) {
         Ok(made) => Ok(value(made)),
         Err(failed) => Err(string_value(failed)),
+    })
+}
+
+/// Run an operation on the labels of keyboard shortcuts by its name.
+pub(crate) fn label(op: &str, args: &[Value]) -> Result<Value, String> {
+    scope(args, |args| {
+        let arg = |place: usize| args.get(place).copied().unwrap_or(NONE);
+        let made = shortcuts::label(op, arg(0), arg(1));
+        made.map(value).map_err(string_value)
+    })
+}
+/// The font that a description names.
+pub(crate) fn font(description: &Value) -> Result<Value, String> {
+    scope(std::slice::from_ref(description), |args| {
+        let request = object([("constructor", text("description")), ("value", args[0])]);
+        builtins::answer(request).map(value).map_err(string_value)
+    })
+}
+/// The content actions that run here.
+const DIALOGS: [&str; 3] = ["aboutPages", "license", "pickedFont"];
+const SHORTCUTS: [&str; 9] = [
+    "activator",
+    "appButtons",
+    "gesture",
+    "installed",
+    "keyColumns",
+    "keys",
+    "shortcut",
+    "shownSection",
+    "signs",
+];
+/// Whether [`content`] knows the action.
+pub(crate) fn acts(op: &str) -> bool {
+    DIALOGS.contains(&op) || SHORTCUTS.contains(&op)
+}
+/// Run a content action by its name: what it found for the control, and its answer.
+pub(crate) fn content(op: &str, read: &Value, context: &Value) -> Result<Value, String> {
+    scope(&[read.clone(), context.clone()], |args| {
+        let found = object([
+            ("slots", fresh()),
+            ("numbers", fresh()),
+            ("children", array()),
+        ]);
+        let act = if DIALOGS.contains(&op) {
+            dialogs::act
+        } else {
+            shortcuts::act
+        };
+        let answer = act(op, found, args[0], args[1]).map_err(string_value)?;
+        Ok(value(object([("found", found), ("answer", answer)])))
     })
 }
 
