@@ -51,15 +51,16 @@ new EventSource('/events').onmessage = ({data}) => { if (data !== 'heartbeat') i
     let page = server.pages();
     let before = server.openings();
     // One fresh comparison for a heartbeat must leave both the picture and the subscription alone.
-    // They are done one after another, so a needless one after the first heartbeat is counted when
-    // the comparison for the second one has ended.
     for heartbeat in 1..=2 {
         server.tell("heartbeat");
         wait_until("one comparison ends and the page stays", || {
             server.openings() >= before + heartbeat && server.pages() == page
         });
     }
+    // A needless comparison would have counted for the next heartbeat, and others come after it.
+    server.wait_for_the_open_page();
     assert_eq!(server.openings(), before + 2);
+    assert_eq!(server.pages(), page);
     assert_eq!(viewer.card().picture, first.picture);
     // The module edits only the handler, never the text of the already
     // clicked control. A clean run at the new revision shows a new value.
