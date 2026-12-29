@@ -15,18 +15,13 @@ import {
 } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, dirname, join, relative, resolve } from "node:path";
-import {
-  extractAngularComponentNavigation,
-  extractSvelteComponentNavigation,
-  normalizeRoutePath,
-  type ModelEdge,
-  type NavigationContext,
-  type RedirectEntry,
-} from "./navigation.mts";
-
 type Any = any;
 type Location = { file: string; line: number; column: number; start: number; end: number };
-type Extraction = { model: Any; discovery: Any };
+type Extraction = {
+  model: Any;
+  discovery: Any;
+  navigationSources: { app: string; sources: [string, { file: string; exportName?: string }][] };
+};
 type RouteInventoryConfig = {
   strategy?: string;
   server_manifest?: string;
@@ -135,7 +130,6 @@ class ModelWriter {
   components = new Map<string, Any>();
   componentSources = new Map<string, { file: string; exportName?: string }>();
   screens: Any[] = [];
-  edges: ModelEdge[] = [];
   redirectEdges: Any[] = [];
   diagnostics: Any[] = [];
   unresolved = 0;
@@ -218,37 +212,6 @@ class ModelWriter {
     return { id, location: loc };
   }
 
-  extractNavigation(strategy: "sveltekit" | "angular") {
-    const screenByRoute = new Map<string, string>();
-    for (const screen of this.screens) {
-      if (typeof screen.route === "string") {
-        screenByRoute.set(normalizeRoutePath(screen.route), String(screen.id));
-      }
-    }
-    const redirectByFrom = new Map<string, RedirectEntry>();
-    for (const edge of this.redirectEdges) {
-      redirectByFrom.set(normalizeRoutePath(String(edge.from)), {
-        from: String(edge.from),
-        to: edge.to,
-      });
-    }
-    const ctx: NavigationContext = {
-      appRoot: app,
-      screenByRoute,
-      redirectByFrom,
-      registerFile: (path, language) => this.file(path, language),
-      readText: (path) => this.text(path),
-    };
-    for (const id of [...this.componentSources.keys()].sort()) {
-      const meta = this.componentSources.get(id)!;
-      const extracted =
-        strategy === "sveltekit"
-          ? extractSvelteComponentNavigation(id, meta.file, ctx)
-          : extractAngularComponentNavigation(id, meta.file, meta.exportName, ctx);
-      this.edges.push(...extracted);
-    }
-  }
-
   finish(extractor: string) {
     const sort = (rows: Any[], key: string) =>
       rows.sort((a, b) => {
@@ -260,10 +223,9 @@ class ModelWriter {
       schemaVersion: 1,
       extractor: { name: extractor, version: "1" },
       files: sort([...this.files.values()], "path"),
-      screens: sort(this.screens, "id"),
+      screens: this.screens,
       components: sort([...this.components.values()], "id"),
-      ...(this.edges.length ? { edges: sort(this.edges, "id") } : {}),
-      ...(this.redirectEdges.length ? { redirectEdges: sort(this.redirectEdges, "id") } : {}),
+      ...(this.redirectEdges.length ? { redirectEdges: this.redirectEdges } : {}),
       diagnostics: this.diagnostics,
     };
   }
@@ -974,7 +936,6 @@ function finalizeSvelteKit(preparation: Any, probe: Any): Extraction {
       location: null,
     });
   }
-  writer.extractNavigation("sveltekit");
   const discovery: Any = {
     kind: "framework-route-inventory",
     evidence: preparation.evidence,
@@ -991,11 +952,6 @@ function finalizeSvelteKit(preparation: Any, probe: Any): Extraction {
     routeMatchers,
     declared: writer.screens.length,
     unresolved: writer.unresolved,
-    navigation: {
-      declared: writer.edges.length,
-      resolved: writer.edges.filter((edge) => edge.to.kind === "screen").length,
-      unresolved: writer.edges.filter((edge) => edge.to.kind !== "screen").length,
-    },
     limitations: [
       "Route inventory comes from the framework-generated build manifest executed in dui's confined browserless worker. Component templates are represented as unresolved placeholders until a Svelte language adapter exists.",
       "Dynamic route parameters are route templates; no parameter values are invented.",
@@ -1005,6 +961,7 @@ function finalizeSvelteKit(preparation: Any, probe: Any): Extraction {
   const executionEvidence = executionEvidenceDiscovery();
   if (executionEvidence) discovery.confinedExecution = executionEvidence;
   return {
+    navigationSources: { app, sources: [...writer.componentSources] },
     model: writer.finish("dui-route-inventory-sveltekit"),
     discovery,
   };
@@ -1125,7 +1082,6 @@ function finalizeAngular(preparation: Any, probe: Any): Extraction {
   }
   if (!writer.screens.length)
     throw new Error("executed router configuration did not declare any screens");
-  writer.extractNavigation("angular");
   const discovery: Any = {
     kind: "framework-route-inventory",
     evidence: entry,
@@ -1134,11 +1090,6 @@ function finalizeAngular(preparation: Any, probe: Any): Extraction {
     unresolved: writer.unresolved,
     redirects: Number.isInteger(result.redirects) ? result.redirects : 0,
     unsupported: Number.isInteger(result.unsupported) ? result.unsupported : 0,
-    navigation: {
-      declared: writer.edges.length,
-      resolved: writer.edges.filter((edge) => edge.to.kind === "screen").length,
-      unresolved: writer.edges.filter((edge) => edge.to.kind !== "screen").length,
-    },
     limitations: [
       "The route configuration module graph was bundled with the project's installed build dependency and executed in dui's confined browserless worker. Lazy route modules were executed inside that worker; component rendering remains an unresolved placeholder until an Angular language adapter exists.",
       "Parameterized routes are route templates; no parameter values are invented. Declared redirects are redirect edges and wildcard routes are diagnostics; neither is a screen.",
@@ -1148,6 +1099,7 @@ function finalizeAngular(preparation: Any, probe: Any): Extraction {
   const executionEvidence = executionEvidenceDiscovery();
   if (executionEvidence) discovery.confinedExecution = executionEvidence;
   return {
+    navigationSources: { app, sources: [...writer.componentSources] },
     model: writer.finish("dui-route-inventory-angular"),
     discovery,
   };

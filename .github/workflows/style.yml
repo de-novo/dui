@@ -84,7 +84,11 @@ jobs:
       - name: Test PR capture preparation and verdicts
         run: cargo test --locked -p dui-check --example pr-captures
       - name: Test the scripts
-        run: node --test scripts/*.test.m?s scripts/lib/*.test.mts adapters/route-inventory/*.test.mts
+        run: node --test scripts/*.test.m?s scripts/lib/*.test.mts
+      - name: Test framework links and Vue compiler evidence
+        run: |
+          npm ci --prefix fixtures/web-frameworks/vue
+          cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests:: --include-ignored
       - name: Test the browserless runtime
         run: node --test 'adapters/browserless-execute/**/*.test.m[jt]s'
       - run: python3 -B scripts/platforms/test_catalog.py

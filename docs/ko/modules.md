@@ -57,6 +57,14 @@ npm run check:deps
 npm run support:matrix -- --check
 ```
 
+`crates/dui/src/vue`에서 Vue 라우트 선택, 템플릿 변환, 표 근거 처리를 수행합니다. 프로젝트 컴파일러 바인딩이 구문 트리를 제공하고 Node가 설치된 로캘에 따라 라우트 이름을 정렬합니다. `crates/dui/src/route_inventory/navigation`은 Svelte와 Angular의 선언형 링크를 해석하고 동적 호출을 불투명한 구문 근거로 기록합니다. 프레임워크 준비와 라우트 목록 조립은 기존 호스트에 남아 있습니다.
+
+```sh
+npm ci --prefix fixtures/web-frameworks/vue
+cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests:: --include-ignored
+cargo test --locked -p dui --test framework_route_inventory
+```
+
 <a id="web-worker-evidence"></a>
 
 ## Web 워커의 판단 검증
