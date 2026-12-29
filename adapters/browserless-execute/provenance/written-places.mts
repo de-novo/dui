@@ -3,7 +3,7 @@
 // own error messages: React as the stack of the JSX call (until version 18 as the place itself)
 // with the component that made it, Svelte as the place in the component file.
 import path from "node:path";
-import { projectRoot } from "../host/options.mjs";
+import { projectRoot } from "../host/options.mts";
 import { artifactFrames } from "./frames.mts";
 import type { Frame } from "./frames.mts";
 import { lookupOriginal } from "./source-maps.mjs";

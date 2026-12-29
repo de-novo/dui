@@ -7,7 +7,7 @@ import { serializeError, setModuleError } from '../host/error-handles.mts';
 import { memoryCheckpoint } from '../host/memory.mts';
 import {
   bootstrapPath, documentScriptsMode, entryOverride, servedMode, shellClassicScriptsMode,
-} from '../host/options.mjs';
+} from '../host/options.mts';
 import { define, window } from '../host/sandbox.mjs';
 import { documentScriptCounts } from '../scripts/classic-scripts.mjs';
 import { documentLifecyclePlan, executeDocumentLifecycle } from '../scripts/lifecycle.mjs';

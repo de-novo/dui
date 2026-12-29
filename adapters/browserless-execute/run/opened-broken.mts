@@ -4,7 +4,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { loggedErrors, errors as raisedErrors } from "../host/error-handles.mts";
 import type { ErrorEvidence } from "../host/error-handles.mts";
-import { openedWithPath } from "../host/options.mjs";
+import { openedWithPath } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import { servedAt } from "../network/served-origin.mts";
 import { artifactFrames } from "../provenance/frames.mts";

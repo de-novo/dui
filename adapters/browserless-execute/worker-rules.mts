@@ -11,6 +11,7 @@ export function createRules() {
 export const rules = createRules();
 export const scriptTypes = source.scriptTypes;
 export const errorEvents = source.errorEvents;
+export const documentOptions = source.options;
 export const blobs = source.blobs;
 export const requestMembers = source.requestMembers as [string, number][];
 export const observers = source.observers;

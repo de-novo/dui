@@ -8,7 +8,7 @@ import { mimeEssence } from '../remote-rules.mjs';
 import {
   assetPrefix, insideRoot, mountedAsset, remoteResources, servedContentType, state,
 } from '../host/artifacts.mjs';
-import { baseUrl, root } from '../host/options.mjs';
+import { baseUrl, root } from '../host/options.mts';
 import { fetchServed, servedFile, servedOrigin } from './served-origin.mts';
 
 // jsdom can ask for a subresource while the JSDOM constructor is still returning, before

@@ -37,6 +37,8 @@ pub mod intersection;
 pub mod messages;
 #[path = "../../../adapters/browserless-execute/rules/observers.rs"]
 pub mod observers;
+#[path = "../../../adapters/browserless-execute/rules/options.rs"]
+pub mod options;
 #[path = "../../../adapters/browserless-execute/rules/params.rs"]
 pub mod params;
 #[path = "../../../adapters/browserless-execute/rules/protocol.rs"]
@@ -158,6 +160,16 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
     serde_json::json!({
         "rustc": COMPILER, "wasm": STANDARD.encode(bytes),
         "errorEvents": codes(error::CODES),
+        "options": {
+            "keys": options::keys(),
+            "out": "browserless-dom.json",
+            "url": "https://dui.local/",
+            "usage": concat!(
+                "usage: execute-browserless.mjs --html index.html --root DIR ",
+                "[--module assets/x.js] [--state-json state.json] ",
+                "[--bootstrap-js bootstrap.js] --out dom.json"
+            ),
+        },
         "params": codes(params::CODES),
         "rangeInput": codes(range_input::CODES),
         "rangeState": codes(range_state::CODES),

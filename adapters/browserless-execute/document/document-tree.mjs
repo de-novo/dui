@@ -2,7 +2,7 @@
 import { popoverSupport } from '../dom/popover-host.mjs';
 import { childPaths, xpath } from '../host/paths.mts';
 import { dom, includeIndex, localName, nodeKind, nodeValue } from '../host/node-type.mts';
-import { documentScriptsMode } from '../host/options.mjs';
+import { documentScriptsMode } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { dimensionWrites, writesByStyle } from '../layout/dimension-writes.mjs';
 import { capturingReadTime, unresolvedMeasurementElements } from '../layout/reads.mjs';

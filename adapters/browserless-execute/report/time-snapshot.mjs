@@ -7,7 +7,7 @@ import { mountEvidence } from '../document/mount-handles.mts';
 import { documentRouting } from '../document/address-handles.mts';
 import { pageAddress } from '../document/address-reads.mts';
 import { fontFaceEvidence } from '../fonts/font-evidence.mjs';
-import { baseUrl } from '../host/options.mjs';
+import { baseUrl } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
 import { settledBoxLookups } from '../layout/box-lookups.mjs';

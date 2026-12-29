@@ -2,7 +2,7 @@
 // realm. A retained Request carries the same acquisition through cloning.
 import { nativeInit } from "./init.mts";
 import { installSignalReaders, rememberRequest, cloneWithSignal } from "./signals.mts";
-import { servedMode } from "../../host/options.mjs";
+import { servedMode } from "../../host/options.mts";
 import { insideRoot } from "../../host/artifacts.mjs";
 import { define, recordMissingBrowserApi } from "../../host/sandbox.mjs";
 import { blobs as op } from "../../worker-rules.mts";

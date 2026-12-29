@@ -1,7 +1,7 @@
 // Which scripts of a served page made what is in it.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { root, servedMode } from "../host/options.mjs";
+import { root, servedMode } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import { onElementCreated } from "../provenance/elements.mjs";
 import type { Frame } from "../provenance/frames.mts";

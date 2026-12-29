@@ -27,6 +27,7 @@ mod month;
 mod multipart;
 pub mod observers;
 mod opacity;
+pub mod options;
 pub mod params;
 mod protocol;
 pub mod range_input;

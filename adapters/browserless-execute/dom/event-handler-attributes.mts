@@ -5,7 +5,7 @@ import { hostObserver } from "../host/observers.mts";
 import vm from "node:vm";
 import { recordThrown } from "../host/error-handles.mts";
 import { isElement } from "../host/node-type.mts";
-import { htmlPath } from "../host/options.mjs";
+import { htmlPath } from "../host/options.mts";
 import { context, window } from "../host/sandbox.mjs";
 import { dom, putUnits, rules } from "../worker-rules.mts";
 
