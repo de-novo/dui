@@ -6,6 +6,8 @@
 
 [Flutter 모바일 분석](flutter-audit.md) · [React Native 모바일 UI](react-native-ui.md) · [iOS UI](ios-ui.md)
 
+[iOS 패널 분석](ios-controls.md#panels)은 측정 후에도 제약이 남은 7종과 기본 외형이 없는 5종을 구분한다.
+
 데모 사용 여부와 무관하게 [참조 자료](../../scripts/platforms/sources.json)로 수집 범위를 정한다. 선택 사항인 스냅샷 생성에는 Python 3.10 이상, Xcode SDK 26.5, Cargo 캐시의 GPUI 0.3.0, JDK 17 (`javap`), Gradle 캐시의 `androidx.compose.material3:material3-android:1.5.0`이 필요하다. 기존 입력은 건너뛴다. 최신 자료를 받으려면 새 디렉터리를 사용한다. SDK 자료는 로컬에 보관한다.
 
 `cargo run --locked -p dui-check -- icon-tables --check DIR`로 [아이콘 테이블](../../rules/icons) 6개를 비교한다. `--check`를 빼면 다시 생성한다. 두 모드 모두 고정된 원본 중 없는 파일을 `DIR`(기본값 `target/icon-sources`)에 내려받는다. [이동 명령 6개 누락](flutter-animated-icons.md)은 아직 해결되지 않았다.
