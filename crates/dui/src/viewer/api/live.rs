@@ -3,7 +3,7 @@
 use super::built;
 use crate::viewer::{
     http::{JSON, NO_STORE, Request, Response},
-    live::{Frame, ScreenSource, TooManySizes},
+    live::{Frame, ScreenSource, Shown, TooManySizes},
     run_list::find_run,
     sessions::start_hot_session,
     state::{SharedState, lock},
@@ -26,14 +26,14 @@ pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response,
     let Some(live) = lock(state)?.live.clone() else {
         return built::answer(request, state);
     };
-    let (frame, screen) = view(request)?;
-    if !live.show(&frame, &screen) {
-        let source = source(&frame, state)?;
-        live.draw(frame.clone(), source, &screen)
+    let shown = shown(request)?;
+    if !live.show(&shown) {
+        let source = source(&shown.frame, state)?;
+        live.draw(&shown, source)
             .map_err(|TooManySizes| Response::error(503, "too-many-window-sizes"))?;
     }
     let since = request.query.get("since").and_then(|n| n.parse().ok());
-    live.wait(&frame, since)
+    live.wait(&shown.frame, since)
         .map(|body| Response::json(200, &body))
         .ok_or_else(|| Response::error(500, "live-state-unavailable"))
 }
@@ -51,6 +51,15 @@ pub(super) fn model(request: &Request, state: &SharedState) -> Result<Response, 
         .and_then(|number| live.model(number))
         .map(|bytes| Response::new(200, JSON, NO_STORE, bytes.to_vec()))
         .ok_or_else(|| Response::error(404, "picture-replaced"))
+}
+
+fn shown(request: &Request) -> Result<Shown, Response> {
+    let (frame, screen) = view(request)?;
+    Ok(Shown {
+        frame,
+        screen,
+        viewer: request.given("viewer").unwrap_or_default().to_owned(),
+    })
 }
 
 /// What the viewer draws, and the screen it shows.

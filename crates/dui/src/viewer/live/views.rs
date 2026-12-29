@@ -34,6 +34,12 @@ impl<T> Views<T> {
         self.known.len()
     }
 
+    pub(super) fn sizes(&mut self) -> impl Iterator<Item = (&Frame, &mut T)> {
+        self.known
+            .iter_mut()
+            .map(|view| (&view.frame, &mut view.drawn))
+    }
+
     /// What is drawn for `frame`, which somebody asks for `now`. The sizes that nobody asked
     /// for since long end with that.
     pub(super) fn ask(&mut self, frame: &Frame, now: Instant) -> Option<&mut T> {

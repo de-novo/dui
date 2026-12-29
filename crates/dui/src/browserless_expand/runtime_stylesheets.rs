@@ -67,11 +67,13 @@ fn runtime_sheet_import_gap(
     css: &str,
     remote: &Map<String, Value>,
     depth: usize,
+    has_imports: &mut bool,
 ) -> Option<String> {
     let Ok(file) = dui_css::StylesheetFile::parse(path, css.to_owned()) else {
         return Some("the sheet could not be parsed for @import rules".to_owned());
     };
     for import in dui_css::fonts::scan_fonts(&file).imports {
+        *has_imports = true;
         let absolute = match sheet_url {
             Some(base) => base.join(&import.url).ok(),
             None => url::Url::parse(&import.url).ok(),
@@ -136,9 +138,14 @@ fn runtime_sheet_import_gap(
             .and_then(Value::as_str)
             .and_then(|text| url::Url::parse(text).ok())
             .unwrap_or_else(|| url.clone());
-        if let Some(gap) =
-            runtime_sheet_import_gap(Some(&final_url), &import_path, body, remote, depth + 1)
-        {
+        if let Some(gap) = runtime_sheet_import_gap(
+            Some(&final_url),
+            &import_path,
+            body,
+            remote,
+            depth + 1,
+            has_imports,
+        ) {
             return Some(gap);
         }
     }
@@ -220,6 +227,7 @@ impl<'a> RuntimeSheet<'a> {
         &self,
         execution: &Value,
         remote: &Map<String, Value>,
+        has_imports: &mut bool,
     ) -> Option<sm::BuiltCssUnknownSheet> {
         const UNREAD: &str = "the sheet's rules could not be read";
         if !self.readable {
@@ -241,7 +249,7 @@ impl<'a> RuntimeSheet<'a> {
             .or_else(|| execution.get("settledUrl"))
             .and_then(Value::as_str)
             .and_then(|text| url::Url::parse(text).ok());
-        runtime_sheet_import_gap(sheet_url.as_ref(), &self.path, css, remote, 0)
+        runtime_sheet_import_gap(sheet_url.as_ref(), &self.path, css, remote, 0, has_imports)
             .map(|gap| self.unknown(gap, true))
     }
 
@@ -264,30 +272,35 @@ fn unreadable_document(reason: &str) -> sm::BuiltCssCascade {
 /// The rules of a document's stylesheets, and what the parser dropped.
 pub(super) type ReadCascade = (sm::BuiltCssCascade, Vec<sm::Diagnostic>);
 
-/// The stylesheets that an open document had last, read. Most changes leave them as they are.
+/// A single parsed cascade shared by successive loads in one live session.
+/// Reuse only self-contained sheets. Import resolution also depends on the
+/// page address and the recorded responses, which can change on each save.
 #[derive(Default)]
-pub(super) struct KnownStylesheets(Mutex<Option<(Value, ReadCascade)>>);
+pub(crate) struct KnownStylesheets(Mutex<Option<(Value, ReadCascade)>>);
 
 impl KnownStylesheets {
-    /// [`runtime_stylesheet_cascade`], for executions with one and the same `remote`.
+    /// Always match the entire sheet reports, including owner order and media.
     pub(super) fn read(
         &self,
         execution: &Value,
         remote: &Map<String, Value>,
     ) -> Option<ReadCascade> {
-        let mut known = self.0.lock().ok()?;
-        if let Some((stylesheets, cascade)) = &*known
-            && *stylesheets == execution["stylesheets"]
+        let sheets = execution.get("stylesheets")?;
+        if let Ok(known) = self.0.lock()
+            && let Some((before, cascade)) = &*known
+            && before == sheets
         {
             return Some(cascade.clone());
         }
-        let cascade = runtime_stylesheet_cascade(execution, remote)?;
-        // A sheet that could not be read may be explained by more than the sheets.
-        *known = cascade
-            .0
-            .unknown_sheets
-            .is_empty()
-            .then(|| (execution["stylesheets"].clone(), cascade.clone()));
+        // A cancelled or slow background page must not hold up a new route.
+        let mut has_imports = false;
+        let cascade = read_document(execution, remote, &mut has_imports)?;
+        if !has_imports && cascade.0.unknown_sheets.is_empty() {
+            let entry = (sheets.clone(), cascade.clone());
+            if let Ok(mut known) = self.0.lock() {
+                *known = Some(entry);
+            }
+        }
         Some(cascade)
     }
 }
@@ -300,6 +313,14 @@ pub(super) fn runtime_stylesheet_cascade(
     execution: &Value,
     remote: &Map<String, Value>,
 ) -> Option<ReadCascade> {
+    read_document(execution, remote, &mut false)
+}
+
+fn read_document(
+    execution: &Value,
+    remote: &Map<String, Value>,
+    has_imports: &mut bool,
+) -> Option<ReadCascade> {
     let sheets: Vec<_> = execution
         .get("stylesheets")?
         .as_array()?
@@ -309,7 +330,7 @@ pub(super) fn runtime_stylesheet_cascade(
         .collect();
     let mut unknown_sheets: Vec<_> = sheets
         .iter()
-        .filter_map(|sheet| sheet.gap(execution, remote))
+        .filter_map(|sheet| sheet.gap(execution, remote, has_imports))
         .collect();
     let read: Vec<_> = sheets
         .iter()

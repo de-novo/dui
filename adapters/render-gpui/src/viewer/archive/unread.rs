@@ -26,15 +26,14 @@ pub(super) struct Unread {
     /// can replace it. Each index belongs to this archive alone.
     presented: RefCell<BTreeSet<usize>>,
     /// Alive while a file is being read.
-    turn: Weak<()>,
+    turn: Weak<Vec<String>>,
     /// What cards get that are read later.
     pub(super) inputs: Option<SourceInputs>,
 }
 
 /// One file that is being read.
 pub struct Reading {
-    files: Vec<String>,
-    turn: Rc<()>,
+    files: Rc<Vec<String>>,
     model: Result<Archive, String>,
 }
 
@@ -50,6 +49,20 @@ impl Unread {
 
     pub(super) fn reset_presented(&mut self) {
         self.presented.get_mut().clear();
+    }
+
+    /// A file may serve several cards. Release its turn only when the last
+    /// reader disappeared, so a slow response cannot block the next screen.
+    pub(super) fn retire(&mut self, cards: &[usize]) {
+        for index in cards {
+            self.files.remove(index);
+            self.presented.get_mut().remove(index);
+        }
+        if let Some(files) = self.turn.upgrade()
+            && !self.files.values().any(|other| other == files.as_ref())
+        {
+            self.turn = Weak::new();
+        }
     }
 
     fn has(&self, card: usize) -> bool {
@@ -96,12 +109,11 @@ impl Archive {
         let card = self.next_unread(near)?;
         let files = self.unread.files.get(&card)?.clone();
         let model = self.unread.reader.as_ref()?(files.clone());
-        let turn = Rc::new(());
-        self.unread.turn = Rc::downgrade(&turn);
+        let files = Rc::new(files);
+        self.unread.turn = Rc::downgrade(&files);
         Some(async move {
             Reading {
                 files,
-                turn,
                 model: model.await,
             }
         })
@@ -128,17 +140,17 @@ impl Archive {
     }
 
     /// Gives the screens of a file that was read their model; they wait for their picture then.
-    /// False when the file belongs to another archive.
+    /// False when the read was retired or belongs to another archive.
     pub fn take_in(&mut self, reading: Reading) -> bool {
-        let Reading { files, turn, model } = reading;
-        if !Weak::ptr_eq(&self.unread.turn, &Rc::downgrade(&turn)) {
+        let Reading { files, model } = reading;
+        if !Weak::ptr_eq(&self.unread.turn, &Rc::downgrade(&files)) {
             return false;
         }
         let cards: Vec<usize> = self
             .unread
             .files
             .iter()
-            .filter(|(_, wanted)| **wanted == files)
+            .filter(|(_, wanted)| *wanted == files.as_ref())
             .map(|(card, _)| *card)
             .collect();
         let index = self.unread.index.clone();
@@ -331,6 +343,54 @@ mod tests {
             assert!(asked.borrow().is_empty());
             assert_eq!(archive.cards[1].frame.as_ref().err().unwrap(), NO_ROOM);
         }
+    }
+
+    #[test]
+    fn a_removed_screen_retires_its_read_even_if_the_route_returns() {
+        for returns in [false, true] {
+            let (mut archive, _) = run(2);
+            archive.show(vec![0, 1]);
+            let late = archive.read_next(&[]).expect("screen 0");
+            archive
+                .follow_map(&json!({"nodes": [], "edges": [], "gone": ["s0"]}), Some(0))
+                .expect("removed");
+            if returns {
+                let back = json!({"nodes":[{"kind":"screen","id":"s0","label":"/0"}],"edges":[]});
+                archive.follow_map(&back, Some(0)).expect("back");
+            }
+            assert!(!archive.awaiting_preview(0));
+            assert!(read(&mut archive, &[]), "next screen can start immediately");
+            assert!(archive.cards[1].has_model());
+            assert!(!archive.take_in(gpui::block_on(late)));
+            let card = &archive.cards[0];
+            let reason = if returns {
+                WAITING
+            } else {
+                super::super::REMOVED
+            };
+            assert_eq!(card.frame.as_ref().err().map(String::as_str), Some(reason));
+            assert!(!card.has_model() && !card.waits);
+        }
+    }
+
+    #[test]
+    fn a_shared_file_still_reaches_its_other_screen_after_removal() {
+        let (mut archive, _) = run(2);
+        archive.unread.files.insert(1, vec!["0.json".into()]);
+        Rc::make_mut(&mut archive.unread.index)["nodes"][1]["sourceModel"] = json!("0.json");
+        archive.show(vec![0, 1]);
+        let late = archive.read_next(&[]).expect("shared file");
+        archive
+            .follow_map(&json!({"nodes": [], "edges": [], "gone": ["s0"]}), Some(0))
+            .expect("removed");
+        assert!(archive.read_next(&[]).is_none(), "no duplicate read");
+        assert!(archive.take_in(gpui::block_on(late)));
+        assert!(!archive.cards[0].has_model());
+        assert!(archive.cards[1].has_model());
+        assert_eq!(
+            archive.cards[0].frame.as_ref().err().map(String::as_str),
+            Some(super::super::REMOVED)
+        );
     }
 
     #[test]

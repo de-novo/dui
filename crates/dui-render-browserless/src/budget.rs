@@ -162,14 +162,53 @@ pub fn wait_within(
     budget: ProcessBudget,
     cancellation: Option<&Arc<AtomicBool>>,
 ) -> std::io::Result<Result<Usage, LimitHit>> {
-    wait_observing(child, budget, cancellation, &mut |_| {})
+    watch(child, budget, cancellation, &mut |_| {}, Image::Running)
 }
 
-pub(crate) fn wait_observing(
+/// Only an external worker changes executable at startup. The generic
+/// wait above may deliberately run the caller's own executable.
+pub(crate) fn wait_for_worker(
     child: &mut Child,
     budget: ProcessBudget,
     cancellation: Option<&Arc<AtomicBool>>,
     observe: &mut dyn FnMut(Usage),
+) -> std::io::Result<Result<Usage, LimitHit>> {
+    watch(child, budget, cancellation, observe, Image::Launching)
+}
+
+enum Image {
+    Launching,
+    Running,
+}
+
+impl Image {
+    fn sample(&mut self, pid: u32) -> Option<Usage> {
+        // Read the executable *before* the sample. The child can complete
+        // exec between two reads. Once observed, its image never goes back.
+        #[cfg(target_os = "linux")]
+        if matches!(self, Self::Launching) && still_in_launcher(pid) {
+            return tree_usage(pid).map(|usage| Usage { rss: None, ..usage });
+        }
+        *self = Self::Running;
+        tree_usage(pid)
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn still_in_launcher(pid: u32) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    let own = std::fs::metadata("/proc/self/exe");
+    let child = std::fs::metadata(format!("/proc/{pid}/exe"));
+    // A missing identity never exempts a sample from the memory limit.
+    matches!((own, child), (Ok(a), Ok(b)) if a.dev() == b.dev() && a.ino() == b.ino())
+}
+
+fn watch(
+    child: &mut Child,
+    budget: ProcessBudget,
+    cancellation: Option<&Arc<AtomicBool>>,
+    observe: &mut dyn FnMut(Usage),
+    mut image: Image,
 ) -> std::io::Result<Result<Usage, LimitHit>> {
     let started = Instant::now();
     let pid = child.id();
@@ -200,11 +239,14 @@ pub(crate) fn wait_observing(
             Some(LimitHit::Cancelled)
         } else {
             if sampled_at.is_none_or(|at| at.elapsed() >= SAMPLE_EVERY) {
-                if let Some(sample) = tree_usage(pid) {
+                if let Some(sample) = image.sample(pid) {
                     merge_sample(&mut usage, sample);
                     observe(usage);
                 }
-                sampled_at = Some(Instant::now());
+                // Sample again on the very next exit poll while the child
+                // still shares the launcher's address space. CPU, cancellation
+                // and wall-clock accounting start with the first poll.
+                sampled_at = matches!(image, Image::Running).then(Instant::now);
             }
             exceeded(&usage, budget, started.elapsed())
         };
@@ -593,6 +635,40 @@ fn process_table() -> Option<Vec<ProcessRow>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn only_the_launchers_inherited_rss_is_excluded() {
+        let mut image = Image::Launching;
+        let own = std::process::id();
+        let inherited = image.sample(own).expect("the launcher");
+        assert_eq!(inherited.rss, None);
+        assert!(matches!(image, Image::Launching));
+        let mut program = shell("exec sleep 2");
+        let started = Instant::now();
+        while still_in_launcher(program.id()) {
+            assert!(started.elapsed() < Duration::from_secs(1));
+            thread::yield_now();
+        }
+        let _ = image.sample(program.id());
+        let _ = program.kill();
+        program.wait().expect("reap");
+        assert!(matches!(image, Image::Running));
+        // No later sample, even of the same executable, skips RSS.
+        assert!(image.sample(own).expect("running").rss.is_some());
+        assert!(!still_in_launcher(u32::MAX));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_first_worker_image_is_subject_to_the_rss_backstop() {
+        let mut child = shell("exec sleep 2");
+        let budget = ProcessBudget::cpu(Duration::from_secs(1)).with_memory_cap(1);
+        let hit = wait_for_worker(&mut child, budget, None, &mut |_| {})
+            .expect("wait")
+            .expect_err("the worker is larger than a byte");
+        assert!(matches!(hit, LimitHit::Memory { rss, cap: 1 } if rss > 1));
+    }
 
     #[test]
     fn proc_stat_sums_own_and_reaped_child_ticks() {

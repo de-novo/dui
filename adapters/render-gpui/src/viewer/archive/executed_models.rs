@@ -6,6 +6,7 @@ use serde_json::Value;
 use std::{collections::BTreeMap, rc::Rc};
 
 /// What a card draws, with the executed states of that viewport.
+#[derive(Default)]
 pub(super) struct ViewportCard {
     pub(super) variants: BTreeMap<String, Variant>,
     pub(super) metadata: Rc<Value>,

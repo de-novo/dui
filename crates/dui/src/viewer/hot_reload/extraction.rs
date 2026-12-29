@@ -47,8 +47,8 @@ pub(super) fn html_directory<'a>(
     }
 }
 
-pub(super) fn projected_state(
-    inner: &Inner,
+/// The map of `model` alone.
+pub(super) fn projected_model(
     model: &SourceModel,
     entries: &[PathBuf],
     discovery: &Value,
@@ -56,10 +56,27 @@ pub(super) fn projected_state(
     if let Ok(Some(directory)) = html_directory(model, discovery) {
         return crate::html_map::project_directory(model, directory);
     }
-    if html_entry(entries).is_some() && model.extractor.name != "dui-astro-static" {
+    if has_html_map(model, entries) {
         return crate::html_map::project_model(model);
     }
-    let mut projection = tsx_map::project_model(model);
+    tsx_map::project_model(model)
+}
+
+fn has_html_map(model: &SourceModel, entries: &[PathBuf]) -> bool {
+    html_entry(entries).is_some() && model.extractor.name != "dui-astro-static"
+}
+
+/// The map of `model`, with what the archive knows beside it.
+pub(super) fn projected_state(
+    inner: &Inner,
+    model: &SourceModel,
+    entries: &[PathBuf],
+    discovery: &Value,
+) -> tsx_map::SourceProjection {
+    let mut projection = projected_model(model, entries, discovery);
+    if has_html_map(model, entries) || matches!(html_directory(model, discovery), Ok(Some(_))) {
+        return projection;
+    }
     (projection.nodes, projection.edges) =
         crate::nextjs::merge_projected_graph(&state_nodes(inner), &state_edges(inner), model);
     if model.extractor.name == "dui-astro-static" {

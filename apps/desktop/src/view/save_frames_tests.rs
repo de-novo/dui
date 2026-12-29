@@ -117,6 +117,7 @@ impl Map {
             screen: "home".to_owned(),
             condition: LiveCondition::Current,
             awaited: true,
+            place: None,
         };
         self.cx
             .update_window(self.window.into(), |view, _, cx| {

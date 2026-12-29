@@ -66,6 +66,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
         inner.change(cancel, |state| state.page = Openness::Opening);
         let before = stuck.take();
         let opening = Opening {
+            generation: cancel,
             opened_with,
             is_kept_right,
             known: &missed,
@@ -122,6 +123,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
                     !same(page) || !has_changed(inner, screen, page, &|| !ended(cancel))
                 });
             }
+            Err(_) if ended(cancel) => return,
             Err(reason) => {
                 say(Condition::Failed(reason));
                 thread::sleep(RETRY);
@@ -140,6 +142,8 @@ fn say(inner: &Inner, screen: &str, condition: Condition, cancel: &AtomicBool) {
 /// What the page of a screen is opened with.
 #[derive(Clone, Copy)]
 struct Opening<'a> {
+    /// Shared across retries, cancelled on removal or reselection.
+    generation: &'a AtomicBool,
     /// Where it writes what it had at its start, for a later page in its place.
     opened_with: Option<&'a Path>,
     /// The page that was kept for the picture can be opened again.
@@ -157,7 +161,7 @@ fn open(
     cancel: &Arc<AtomicBool>,
     at_rest: &AtomicBool,
 ) -> (Found, Result<FollowEnd, String>) {
-    let mut follower = Follower::new(inner, screen, cancel, at_rest);
+    let mut follower = Follower::new(inner, screen, opening.generation, cancel, at_rest);
     let stays = StaysOpen {
         cancellation: Arc::clone(cancel),
         opened_with: opening.opened_with.map(Path::to_owned),
@@ -201,11 +205,16 @@ pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Out
     let loaded = inner.source.work(screen, &inner.frame).and_then(|work| {
         let page = Page::open(&inner.common.origin, work, cancel)?;
         let request = page.request();
-        let document = browserless_expand::load_served_model(page.model(), &request, |step| {
-            if let ServedStep::Settled(prepared, times, _) = step {
-                end = Some(page.outcome(prepared, times));
-            }
-        })?;
+        let document = browserless_expand::load_served_model(
+            page.model(),
+            &request,
+            &inner.common.stylesheets,
+            |step| {
+                if let ServedStep::Settled(prepared, times, _) = step {
+                    end = Some(page.outcome(prepared, times));
+                }
+            },
+        )?;
         Ok(document.map(|document| KeptPage { page, document }))
     });
     let (kept, reason) = match loaded {
@@ -278,7 +287,7 @@ struct Page {
 impl Page {
     fn open(origin: &Url, work: ExecutionWork, cancel: &Arc<AtomicBool>) -> Result<Self, String> {
         let (inputs, expand) = expansion_request(&work)?;
-        let served = ServedPage::open(origin, work.route.as_deref().unwrap_or("/"))?;
+        let served = ServedPage::open(origin, work.route.as_deref().unwrap_or("/"), cancel)?;
         let mut execute = ExecuteOptions {
             archive_navigation: true,
             route: work.route.clone(),

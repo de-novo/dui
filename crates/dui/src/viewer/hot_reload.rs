@@ -4,7 +4,11 @@
 mod build_age;
 mod diff;
 mod extraction;
+mod pace;
+mod screen_map;
 mod source_scan;
+#[cfg(test)]
+mod standing_back_tests;
 mod state;
 #[cfg(test)]
 mod test_support;
@@ -13,16 +17,19 @@ mod type_overlay;
 mod watcher;
 
 pub(super) use build_age::newer_than_pictures;
+pub(super) use pace::ServedPictures;
+pub(super) use screen_map::ScreenMap;
 
 use super::execution::{ExecutionModel, ExecutionService};
 use dui_core::source_model::SourceModel;
 use serde_json::{Value, json};
 use state::{HotState, Inner};
 use std::{
+    collections::BTreeSet,
     path::{Path, PathBuf},
     sync::{
-        Arc, Condvar, Mutex,
-        atomic::{AtomicU64, Ordering},
+        Arc, Condvar, Mutex, Weak,
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
     thread,
     time::{Duration, Instant, SystemTime},
@@ -42,6 +49,15 @@ fn now_millis() -> u64 {
 pub(crate) struct HotSession {
     inner: Arc<Inner>,
     project: Arc<Path>,
+}
+
+/// What the last analysis found out.
+pub(crate) struct KnownSources {
+    pub(crate) model: Arc<ExecutionModel>,
+    /// None before the first one of this session.
+    pub(in crate::viewer) map: Option<Arc<ScreenMap>>,
+    /// The files that were saved after it.
+    pub(crate) saved: BTreeSet<String>,
 }
 
 // Keep the immutable snapshot alive through serialization without converting
@@ -86,6 +102,8 @@ impl HotSession {
                 status_revision: 0,
                 watch_status: "starting",
                 reason: None,
+                saved: BTreeSet::new(),
+                map: None,
                 model: ExecutionModel::new(Arc::clone(&archive_model)),
                 nodes: archive_nodes,
                 edges: archive_edges,
@@ -95,6 +113,8 @@ impl HotSession {
             }),
             changed: Condvar::new(),
             client_active_until_ms: AtomicU64::new(0),
+            pictures: Mutex::default(),
+            sources_needed: AtomicBool::new(false),
             executions: ExecutionService::new(),
         });
         let thread_inner = Arc::clone(&inner);
@@ -106,6 +126,30 @@ impl HotSession {
             inner,
             project: root,
         }
+    }
+
+    /// The analysis of a save stands back for `pictures` from now on, as long as they are there.
+    pub(crate) fn stand_back_for(&self, pictures: Weak<dyn ServedPictures>) {
+        if let Ok(mut known) = self.inner.pictures.lock() {
+            known.retain(|pictures| pictures.strong_count() > 0);
+            known.push(pictures);
+        }
+    }
+
+    /// What is known of the sources.
+    pub(crate) fn sources(&self) -> Option<KnownSources> {
+        let state = self.inner.state.lock().ok()?;
+        Some(KnownSources {
+            model: Arc::clone(&state.model),
+            map: state.map.clone(),
+            saved: state.saved.clone(),
+        })
+    }
+
+    /// A screen has no picture from the server and shows what the sources say: a save that was not
+    /// analysed yet is now.
+    pub(crate) fn need_sources(&self) {
+        self.inner.sources_needed.store(true, Ordering::SeqCst);
     }
 
     /// The folder of the application.
