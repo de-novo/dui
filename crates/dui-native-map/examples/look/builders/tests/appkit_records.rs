@@ -232,3 +232,47 @@ fn menu_shortcuts_palette_pitch_and_popover_arrows_match_records() {
         "no measured case menu-palette-wide"
     );
 }
+
+#[test]
+fn level_tick_rounding_tiered_thresholds_and_rating_mark_match_records() {
+    let (mut f, table) = records();
+    let controls = table.at("controls");
+    let rating = appkit::build(&f, "rating-bar").expect("measured star");
+    compare(&rating, controls.at("rating-bar"));
+    assert_eq!(
+        f.tokens.borrow().get("star"),
+        Some(table.at("glyphs").at("star"))
+    );
+    let config = appkit::build(&f, "gauge-input").expect("accessory style");
+    assert_eq!(config.at("colors").at("mark"), &text("$gaugeMark"));
+    assert_eq!(config.at("sizes").at("whole").at("fontSize"), &number(25.2));
+    // Only the shared accessory parts and notes come from the external builder.
+    let variant = "variant:accessory-linear|accessory-linear-capacity|accessory-circular|accessory-circular-capacity";
+    let input = F::object([
+        ("config", config),
+        ("parts", list([])),
+        ("open", list([])),
+        ("variant", text(variant)),
+    ]);
+    let look = appkit::layer(&f, "gauge", input.clone()).expect("capacity gauge");
+    let recorded = controls.at("gauge");
+    assert_eq!(look.at("defaults"), recorded.at("defaults"));
+    assert_eq!(look.at("open").items(), &recorded.at("open").items()[..3]);
+    compare(look.at("root").at("when"), recorded.at("root").at("when"));
+    compare(
+        look.at("root").at("parts"),
+        &F::List(recorded.at("root").at("parts").items()[5..].to_vec()),
+    );
+    for token in ["levelMinor", "levelMajor", "gaugeMark"] {
+        assert_eq!(
+            f.tokens.borrow().get(token),
+            Some(table.at("colors").at(token)),
+            "{token}"
+        );
+    }
+    f.cases.assign("gauge.continuous-none", None);
+    assert_eq!(
+        appkit::layer(&f, "gauge", input).expect_err("missing gauge shape"),
+        "no measured case gauge.continuous-none"
+    );
+}

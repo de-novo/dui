@@ -45,6 +45,9 @@ pub(in crate::builders::appkit) fn ink(
     f.color_field(token, id, name, "color").map(F::Text)
 }
 pub(in crate::builders::appkit) fn shape(m: &F, draw: &str, direction: &str) -> Read<F> {
+    shape_with_argument(m, draw, direction, 0.)
+}
+pub(super) fn shape_with_argument(m: &F, draw: &str, direction: &str, argument: f64) -> Read<F> {
     let x = value(m, "x")?;
     let y = value(m, "y")?;
     let n = |key| m.at(key).number().unwrap_or(f64::NAN);
@@ -57,7 +60,7 @@ pub(in crate::builders::appkit) fn shape(m: &F, draw: &str, direction: &str) -> 
         top: n("topX") - x,
         bottom: n("bottomX") - x,
     }
-    .draw(draw, direction, 0., [[0.; 2]; 2])?;
+    .draw(draw, direction, argument, [[0.; 2]; 2])?;
     let mut shape = F::object([
         ("viewBox", text(&glyph.view)),
         ("d", text(&glyph.path)),

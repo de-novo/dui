@@ -6,7 +6,7 @@ import { button, popup, pullDown, toggleButton } from "./buttons.mjs";
 import { checkbox, radio, toggle } from "./choices.mjs";
 import { calendar, dateField, datePicker } from "./dates.mjs";
 import { combo, field, inSidebar, label, passwordField, search, textField } from "./fields.mjs";
-import { gauge, rating } from "./levels.mjs";
+import { ACCESSORY, ACCESSORY_OPEN, accessoryGauges } from "../accessory-gauge.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
 import { page, tabBar, tabItem } from "./tabs.mjs";
 import { colorPanel } from "./color-panel.mjs";
@@ -35,7 +35,11 @@ export const CONTROLS = {
   "browser-row": appkitBuilder("browser-row"),
   "find-bar": appkitBuilder("find-bar"),
   form: appkitBuilder("form"),
-  gauge,
+  gauge: (facts) => {
+    const config = appkitBuilder("gauge-input")(facts);
+    const parts = accessoryGauges(facts, config.colors, config.sizes);
+    return appkitLayer(facts, "gauge", { config, parts, variant: ACCESSORY, open: ACCESSORY_OPEN });
+  },
   "group-box": appkitBuilder("group-box"),
   "icon-label": appkitBuilder("icon-label"),
   "image-view": appkitBuilder("image-view"),
@@ -59,7 +63,7 @@ export const CONTROLS = {
   "radio-button": radio,
   "radio-group": appkitBuilder("radio-group"),
   "radio-item": (facts) => appkitLayer(facts, "radio-item", radio(facts)),
-  "rating-bar": rating,
+  "rating-bar": appkitBuilder("rating-bar"),
   "rule-editor": appkitBuilder("rule-editor"),
   "rule-editor-row": appkitBuilder("rule-editor-row"),
   ruler: appkitBuilder("ruler"),
