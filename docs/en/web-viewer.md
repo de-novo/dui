@@ -138,6 +138,8 @@ The static landing page (`site/src/pages/index.astro`) displays real GPUI captur
 
 The [Pages build](../../scripts/build-pages-demo.mts) maps the TSX Workspace, HTML Dispatch, the pinned web showcase repositories and the site sources. It exports both model files (`source-model.json` and `expanded-model.json`) and the graph. Workspace also carries declared inputs. The two examples use the reviewed diff and comment fixtures. Runs that also capture browser evidence keep their independent capture IDs in `capture.json` and their model graphs in `graph.json`. The site diff is computed from the captures. Both comparison-only packs (`comparisonOnly: true`) and capture-only archives without a v1 source model (`captureOnly: true`) are skipped in the GPUI project switcher while their archive files remain available for the static gallery. Non-active manifest projects load on demand when selected. A screen without a matching model shows `unverified · not-rendered`. Captured PNGs never supply GPUI cards. See [archive selection and build commands](render-gpui.md#pages-and-local-archives).
 
+Run `cargo run --locked -p dui-check --example showcase -- verify --layout-only` against `site/dist` to check the built site without a demo. The [Rust verifier](../../tools/check/examples/showcase/pages/verify.rs) reads `DUI_SITE_DIR` when set. For full verification it uses the existing Node host for Ajv schema validation and drives Chromium explicitly. To export an existing captured run with both viewport models, set `DUI_BIN` and run `cargo run --locked -p dui-check --example showcase -- export-captured-model RUN_DIR DEST HOME`. The JSON result reports `cells` and `verified`.
+
 <a id="local-viewer"></a>
 ### Local viewer
 

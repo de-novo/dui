@@ -1,6 +1,18 @@
 //! The published demo: its staged copy and the evidence for its screens.
+mod archive;
+mod browser;
+mod demo;
 mod evidence;
+mod expand;
+pub(crate) mod export;
+mod model;
+mod projection;
+mod screens;
+mod server;
 pub(crate) mod stage;
+#[cfg(test)]
+mod tests;
+pub(crate) mod verify;
 
 use crate::Result;
 use serde_json::Value;
@@ -33,4 +45,9 @@ fn string<'a>(value: &'a Value, key: &str) -> Result<&'a str> {
     value[key]
         .as_str()
         .ok_or_else(|| format!("Expected a string {key}").into())
+}
+
+const MODELS: [&str; 2] = ["expanded-model.json", "expanded-model-1440x920.json"];
+fn list<'a>(v: &'a Value, key: &str) -> &'a [Value] {
+    v[key].as_array().map_or(&[], Vec::as_slice)
 }

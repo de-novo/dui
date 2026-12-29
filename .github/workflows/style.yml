@@ -193,7 +193,7 @@ jobs:
           node scripts/check-viewer-renders.mts
           node scripts/check-responsive-preview.mts
           npm run build:site
-          node scripts/verify-pages-demo.mts --layout-only
+          cargo run --quiet --locked -p dui-check --example showcase -- verify --layout-only
           node scripts/check-dispatch.mts
           node scripts/check-transitions.mts
           node scripts/check-comments.mts

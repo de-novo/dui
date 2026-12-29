@@ -140,6 +140,8 @@ cargo test --locked -p dui-render-browserless
 
 [Pages 빌드](../../scripts/build-pages-demo.mts)는 TSX Workspace, HTML Dispatch, 고정된 웹 쇼케이스 저장소와 사이트 소스를 매핑한다. 두 모델 파일(`source-model.json`, `expanded-model.json`)과 그래프를 모두 내보낸다. Workspace는 선언된 입력도 함께 담는다. 두 예제는 검토된 diff·코멘트 픽스처를 사용한다. 브라우저 근거도 함께 캡처하는 실행은 독립된 캡처 ID를 `capture.json`에, 모델 그래프를 `graph.json`에 남긴다. 사이트 diff는 캡처에서 계산한다. 비교 전용 팩(`comparisonOnly: true`)과 v1 소스 모델이 없는 캡처 전용 아카이브(`captureOnly: true`)는 정적 갤러리용 아카이브 파일을 유지한 채 GPUI 프로젝트 전환기에서 건너뛴다. 활성 상태가 아닌 매니페스트 프로젝트는 선택 시 지연 로드된다. 일치하는 모델이 없는 화면은 `unverified · not-rendered`를 표시한다. 캡처 PNG는 GPUI 카드에 쓰이지 않는다. [아카이브 선택 및 빌드 명령](render-gpui.md#pages-and-local-archives)을 본다.
 
+데모 없이 빌드한 사이트를 검사하려면 `site/dist`를 대상으로 `cargo run --locked -p dui-check --example showcase -- verify --layout-only`를 실행합니다. [Rust 검증기](../../tools/check/examples/showcase/pages/verify.rs)는 `DUI_SITE_DIR`이 설정되어 있으면 해당 경로를 사용합니다. 전체 검증에서는 기존 Node 호스트로 Ajv 스키마를 검증하고 Chromium을 명시적으로 실행합니다. 기존 캡처와 두 뷰포트 모델을 내보내려면 `DUI_BIN`을 설정하고 `cargo run --locked -p dui-check --example showcase -- export-captured-model RUN_DIR DEST HOME`을 실행합니다. JSON 결과에 `cells`와 `verified`가 표시됩니다.
+
 <a id="local-viewer"></a>
 ### 로컬 뷰어
 
