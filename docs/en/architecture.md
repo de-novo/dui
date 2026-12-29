@@ -250,6 +250,7 @@ Maintainer decision (2026-12-03): `dui-layout` is the shared platform-neutral la
 3. **Dependency graph** (`npm run check:deps`, reading `cargo metadata`):
    - `dui-core` has no workspace dependencies and no async / I/O crates (e.g. async runtimes, HTTP, process, file-watching crates) — checked against an allowlist of pure crates;
    - `dui-css` depends only on `dui-core` inside the workspace, has only pure parsing/hashing direct dependencies, and uses no filesystem, network, process, environment, clock, or randomness APIs;
+   - `dui-dom` depends only on `dui-core`, has no other direct dependency, and follows the same purity rule. It holds the web document that a JavaScript engine drives through a caller-supplied trait. Only a developer build of the document worker uses it;
    - `dui-loopback` depends on nothing inside the workspace;
    - `dui-built-css` depends only on `dui-core` and `dui-css` inside the workspace; it is the imperative filesystem shell for built stylesheet evidence and does not replace the pure parser;
    - `dui-layout` depends only on `dui-core` inside the workspace, has only pure layout/serialization direct dependencies, and uses no filesystem, network, process, environment, clock, or randomness APIs. Text measurement is a caller-supplied trait, not a fourth port; see [layout](layout.md);

@@ -125,6 +125,16 @@ cargo test --locked -p dui --bin dui -- astro_map
 
 Run `cargo test --locked -p dui-check --example worker-rules` to test the Rust decisions directly. Run `cargo test --locked -p dui-render-browserless` to check how the bundled workers apply them.
 
+**Document worker on a DOM in Rust.** `crates/dui-dom` is the start of a DOM in Rust for [#2749](https://github.com/de-novo/dui/issues/2749), and `adapters/rust-dom` is its JavaScript side. The shipped worker uses jsdom and contains none of it. Set `DUI_RUST_DOM=1` while building `dui-render-browserless` to run pages on it. A page that uses an API that is not built fails with the name of that API. The build needs the Rust `wasm32-unknown-unknown` target.
+
+```sh
+cargo test --locked -p dui-dom
+DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
+cargo run --locked -p dui-check --example rust-dom -- suites target/dom-suites
+```
+
+The last command runs the tests of the document worker on both DOMs and lists the missing APIs by name.
+
 **Import maps.** The [Rust rules](../../adapters/browserless-execute/rules/import_maps.rs) merge document maps, select scopes and specifiers, reject escaping addresses and retain successful resolutions per worker. The host supplies JSON parsing, URL serialization and script events. Run `cargo test --locked -p dui-render-browserless --test import_maps` after regenerating the client worker.
 
 **Canvas recording.** The [canvas rules](../../adapters/browserless-execute/rules/canvas) validate drawing state and path arguments, calculate affine transforms and select frame rejection reasons. The worker owns live objects, performs observable JavaScript conversions and records commands without rasterizing. Run `cargo test --locked -p dui-render-browserless --test canvas_records` to check state and error order through the bundled context.
