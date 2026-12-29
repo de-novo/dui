@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/android-ui.md) | [한국어](../ko/android-ui.
 
 # Android screen analysis
 
-[Inventory](platform-inventory.md) · [Build artifacts and hosts](android-host.md) · [Optional Android renderer](render-android.md)
+[Inventory](platform-inventory.md) · [Build artifacts and hosts](android-host.md) · [Optional Android renderer](render-android.md) · [Model inputs](android-inputs.md) · [Controls](android-controls.md)
 
 For [v0.0.5](https://github.com/de-novo/dui/issues/2243), identify the activity instance, window and visible UI owner before comparing pixels. One activity can contain a View hierarchy, several Compose roots or both. A manifest route cannot establish which screen is visible. Baseline [`68fb2fd417b090eecbd9cf563bd56323a6cc83d4`](https://github.com/de-novo/dui/commit/68fb2fd417b090eecbd9cf563bd56323a6cc83d4), reviewed 2026-12-29. [Dui source hashes](../evidence/android/entry/dui.tsv). No build, emulator or device run here.
 
