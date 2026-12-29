@@ -14,13 +14,13 @@ use std::{
 
 const SIZES: [(u32, u32); 2] = [(390, 844), (1440, 920)];
 
-/// The name of a page, its style sheet, its body and its script.
+/// The name of a page, its style sheet, its body and its script. Without a script there is no tag.
 type Source = (&'static str, &'static str, &'static str, &'static str);
 
 const HEADING: &str = "<main class=gone><h1>Orders</h1></main>";
 const TITLE: &str = "document.title = 'Ready';";
 
-const BLANK: [Source; 5] = [
+const BLANK: [Source; 6] = [
     ("no-display", ".gone { display: none }", HEADING, TITLE),
     ("invisible", ".gone { visibility: hidden }", HEADING, TITLE),
     ("see-through", ".gone { opacity: 0 }", HEADING, TITLE),
@@ -29,6 +29,13 @@ const BLANK: [Source; 5] = [
         "",
         "<main><h1>Orders</h1><p>Loading</p></main>",
         "document.querySelector('main').textContent = '';",
+    ),
+    // Its own script tag goes too, so no element of the body has a place in the source.
+    (
+        "emptied-body",
+        "",
+        "<main><h1>Orders</h1><p>Loading</p></main>",
+        "document.body.textContent = '';",
     ),
     (
         "unfilled-root",
@@ -79,9 +86,14 @@ const DRAWN: [Source; 7] = [
     ),
 ];
 
+/// A body without any element. Nothing runs, and the static preview has only the text.
+const ONLY_TEXT: Source = ("only-text", "", "hello", "");
+
 /// A mapped project of static pages.
 struct Site {
     directory: tempfile::TempDir,
+    /// What `dui map` said.
+    map: Value,
     archive: PathBuf,
 }
 
@@ -91,14 +103,20 @@ impl Site {
         let project = directory.path().join("project");
         fs::create_dir(&project).expect("project");
         for (name, style, body, script) in pages {
+            let tag = if script.is_empty() {
+                String::new()
+            } else {
+                fs::write(project.join(format!("{name}.js")), script).expect("script");
+                format!("<script src={name}.js></script>")
+            };
             let html = format!(
-                "<!doctype html><html lang=en><head><meta charset=utf-8><title>Orders</title><style>{style}</style></head><body>{body}<script src={name}.js></script></body></html>"
+                "<!doctype html><html lang=en><head><meta charset=utf-8><title>Orders</title><style>{style}</style></head><body>{body}{tag}</body></html>"
             );
             fs::write(project.join(format!("{name}.html")), html).expect("page");
-            fs::write(project.join(format!("{name}.js")), script).expect("script");
         }
         let mut site = Self {
             directory,
+            map: Value::Null,
             archive: PathBuf::new(),
         };
         let map = site
@@ -106,8 +124,8 @@ impl Site {
             .args(["map", ".", "--html-dir", "."])
             .output()
             .expect("map");
-        let map: Value = serde_json::from_slice(&map.stdout).expect("map JSON");
-        site.archive = map["output"].as_str().expect("archive").into();
+        site.map = serde_json::from_slice(&map.stdout).expect("map JSON");
+        site.archive = site.map["output"].as_str().expect("archive").into();
         site
     }
 
@@ -215,6 +233,7 @@ impl Drop for Viewer {
 #[test]
 fn the_card_of_a_blank_page_gives_the_reason_and_expand_gives_the_model_that_says_so() {
     let site = Site::of(&BLANK);
+    assert_eq!(site.map["expandedModelError"], json!(null));
     for (page, ..) in BLANK {
         for size in SIZES {
             // The second one comes from the cache.
@@ -246,6 +265,30 @@ fn the_card_of_a_blank_page_gives_the_reason_and_expand_gives_the_model_that_say
                     "{page}"
                 );
             }
+        }
+    }
+}
+
+#[test]
+fn a_page_with_only_text_keeps_its_preview_and_the_reason_of_its_execution() {
+    const REASON: &str = "execution-input-missing: the static document has no shipped body markup";
+    let site = Site::of(&[ONLY_TEXT]);
+    assert_eq!(site.map["expandedModelError"], json!(null));
+    let viewer = site.viewer();
+    let (page, _, text, _) = ONLY_TEXT;
+    for size in SIZES {
+        let execution = site.expanded(page, size);
+        assert_eq!(execution["status"], "execution-failed", "{execution}");
+        assert_eq!(execution["reason"], REASON);
+        let file = site.directory.path().join("expanded.json");
+        let model = fs::read_to_string(&file).expect("the preview");
+        fs::remove_file(file).expect("the preview");
+        let card = viewer.card(page, size);
+        assert_eq!(card["execution"]["status"], "execution-failed", "{card}");
+        assert_eq!(card["execution"]["result"], "static");
+        assert_eq!(card["execution"]["reason"], REASON);
+        for preview in [model, card["model"].to_string()] {
+            assert!(preview.contains(text), "{preview}");
         }
     }
 }
