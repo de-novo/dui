@@ -771,13 +771,14 @@ CLI 与 MCP 实时会话使用相同的测量方式。向已打开的会话发�
 ```sh
 work=$(mktemp -d)
 key=preact-www
-node scripts/prepare-showcase.mts --root "$work/projects" --build "$key"
-node scripts/showcase-reference.mts --capture --projects "$work/projects" --out "$work/reference" --only "$key"
-node scripts/showcase-reconstruct.mts --capture --projects "$work/projects" --reference "$work/reference" --out "$work/reconstructed" --only "$key"
-node scripts/showcase-pack.mts --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
-node scripts/showcase-site.mts
+cargo run --locked -p dui-check --example showcase -- prepare --root "$work/projects" --build "$key"
+cargo run --locked -p dui-check --example showcase -- reference --capture --projects "$work/projects" --out "$work/reference" --only "$key"
+cargo run --locked -p dui-check --example showcase -- reconstruct --capture --projects "$work/projects" --reference "$work/reference" --out "$work/reconstructed" --only "$key"
+cargo run --locked -p dui-check --example showcase -- pack --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
+cargo run --locked -p dui-check --example showcase -- site
+cargo test --locked -p dui-check --example showcase
 node --test scripts/*showcase*.test.mts
-node scripts/showcase-site.mts --check
+cargo run --locked -p dui-check --example showcase -- site --check
 ```
 
 比较条目中的 `chartCount` 指定必须存在的 1–8 个 Canvas 2D 画布。原始捕获会等待指定数量，必要时滚动到第一个图表。重建依赖默认的 Canvas 2D 帧记录并启用 `--execute-virtual-clock`，缺少已记录的图表时拒绝重建。图库中仅展示图表的示例按原始尺寸比较两张画布位图。它不验证周围页面，也不替代全屏捕获检查。
@@ -791,10 +792,10 @@ node scripts/showcase-site.mts --check
 对于以 `/` 为入口的静态应用，在干净的环境中按上述步骤准备固定版本。指定新的输出目录并运行以下命令。
 
 ```sh
-node scripts/showcase-canvas.mts --capture --projects "$work/projects" --out "$work/canvases" --only "$key"
+cargo run --locked -p dui-check --example showcase -- canvas --capture --projects "$work/projects" --out "$work/canvases" --only "$key"
 ```
 
-检查两张 PNG、图数据和许可证声明后，将审查过的目录复制到 `fixtures/showcase/$key`。将输出的图哈希填入 `canvasSha256`，省略 `archive`，再用 `node scripts/showcase-site.mts` 重新生成图库。图数据记录构建摘要和图片哈希。Pages 在安装文件和生成概览前验证固定版本、哈希、声明、路径、尺寸和元素树，无需重新构建上游应用。
+检查两张 PNG、图数据和许可证声明后，将审查过的目录复制到 `fixtures/showcase/$key`。将输出的图哈希填入 `canvasSha256`，省略 `archive`，再用 `cargo run --locked -p dui-check --example showcase -- site` 重新生成图库。图数据记录构建摘要和图片哈希。Pages 在安装文件和生成概览前验证固定版本、哈希、声明、路径、尺寸和元素树，无需重新构建上游应用。
 
 ### 无需源码编译器检查构建入口
 

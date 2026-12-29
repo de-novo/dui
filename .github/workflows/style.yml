@@ -92,12 +92,18 @@ jobs:
         run: cargo test --locked -p dui-check --example package-viewer-scripts
       - name: Test PR capture preparation and verdicts
         run: cargo test --locked -p dui-check --example pr-captures
-      - name: Test the Chrome comparison audit with recorded references
-        run: cargo test --locked -p dui-check --example chrome-oracle
+      - name: Test the showcase catalog, packs and gallery
+        run: |
+          cargo test --locked -p dui-check --example showcase
+          cargo run --locked -p dui-check --example showcase -- site --check
       - name: Test local archive and release metadata
         run: cargo test --locked -p dui-check --example release
       - name: Test the scripts
-        run: node --test scripts/*.test.m?s scripts/lib/*.test.mts adapters/route-inventory/*.test.mts
+        run: node --test scripts/*.test.m?s scripts/lib/*.test.mts
+      - name: Test framework links and Vue compiler evidence
+        run: |
+          npm ci --prefix fixtures/web-frameworks/vue
+          cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests:: --include-ignored
       - name: Test the browserless runtime
         run: node --test 'adapters/browserless-execute/**/*.test.m[jt]s'
       - run: python3 -B scripts/platforms/test_catalog.py
@@ -122,6 +128,8 @@ jobs:
           npm run docs:column -- --check
       - name: Validate the versioned source model
         run: npm run check:source-model
+      - name: Test the Chrome comparison audit with recorded references
+        run: cargo test --locked -p dui-check --example chrome-oracle
       - name: Run html5lib tokenizer conformance tests
         run: cargo test --locked -p dui-core --test html5lib_tokenizer
       - name: Keep source model v1 changes additive

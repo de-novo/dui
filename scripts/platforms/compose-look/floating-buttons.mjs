@@ -1,8 +1,8 @@
+import { android } from "../../../adapters/native-map/rust.mts";
+const { answer, extend, followContent, frame, part, size, typeOf } = android.compose;
 // The floating action buttons of the `compose` look: every size, the ones of a floating
 // toolbar, the one that toggles a menu, and the menu. Each size takes the paddings, the gap,
 // the corner and the text style of the button the host laid out.
-import { answer, extend, frame, part, size, typeOf } from "./entries.mjs";
-import { followContent } from "./state-layers.mjs";
 
 const FAB = "floating-action-button";
 const ICONS = ["small", "medium", "large"];

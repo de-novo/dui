@@ -1,8 +1,8 @@
 // The list items of the `compose` look. The segmented ones are rows that almost touch, whose
 // corners say where in the list they are, and round off while a row is chosen or touched.
-import { answer, extend, frame, part, size, styled } from "./entries.mjs";
 import { corners } from "./shapes.mjs";
-import { layer } from "./state-layers.mjs";
+import { android } from "../../../adapters/native-map/rust.mts";
+const { answer, extend, frame, layer, part, size, styled } = android.compose;
 
 const ROW = "list-row.segmented-compose";
 const IS = "variant:segmented";

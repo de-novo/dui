@@ -53,10 +53,20 @@ PR 근거에 모듈, 플랫폼, 사례, 리비전, 명령, 결과, 공백, 다�
 
 Rust 2024로 구현한다. Rust 밖에는 필수 호스트 연결부만 둔다. 기존 구현을 제거하기 전에 결과, 실패 동작, 자원 제한, 성능을 대조한다. 아래에서 해당하는 검사와 변경한 크레이트의 테스트를 실행한다.
 
+관측된 GraphQL 요청에 대해 `crates/dui/src/graphql_shape`가 프로젝트 파일을 탐색하고 스키마를 비교한 뒤 요청 순서대로 응답 구조를 증명합니다. 기존 `adapters/graphql-shape/proof.mts` 바인딩은 번들에 포함된 GraphQL 라이브러리를 불러와 파싱, 인트로스펙션, 검증을 수행합니다. `dui`는 세 단계를 각각 직접 자식 프로세스로 실행하고 전체에 CPU 시간 10초를 할당합니다. 확장 데이터가 깊게 중첩되어도 JSON에서 같은 키로 해석되는 `__schema` 표기는 동일한 근거를 제공합니다. 유효한 스키마가 서로 다른 결과를 내면 응답은 미증명 상태로 남습니다. `cargo test --locked -p dui --test browserless_expand_cli graphql_mocks`로 확인합니다.
+
 ```sh
 npm run check:version
 npm run check:deps
 npm run support:matrix -- --check
+```
+
+`crates/dui/src/vue`에서 Vue 라우트 선택, 템플릿 변환, 표 근거 처리를 수행합니다. 프로젝트 컴파일러 바인딩이 구문 트리를 제공하고 Node가 설치된 로캘에 따라 라우트 이름을 정렬합니다. `crates/dui/src/route_inventory/navigation`은 Svelte와 Angular의 선언형 링크를 해석하고 동적 호출을 불투명한 구문 근거로 기록합니다. 프레임워크 준비와 라우트 목록 조립은 기존 호스트에 남아 있습니다.
+
+```sh
+npm ci --prefix fixtures/web-frameworks/vue
+cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests:: --include-ignored
+cargo test --locked -p dui --test framework_route_inventory
 ```
 
 <a id="web-worker-evidence"></a>

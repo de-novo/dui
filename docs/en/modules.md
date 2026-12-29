@@ -53,10 +53,20 @@ Record the module, platform, case, revision, command, result, gaps and next step
 
 Implement in Rust 2024. Keep only necessary host bindings outside Rust. Before removing legacy implementations compare outputs, failures, resource limits and performance. Run the applicable checks below and tests for the touched crates.
 
+For observed GraphQL requests, `crates/dui/src/graphql_shape` scans project artifacts, compares schemas and proves response shapes in request order. The existing `adapters/graphql-shape/proof.mts` binding loads the bundled GraphQL library for parsing, introspection and validation. The `dui` supervisor runs all three phases as direct children sharing a 10-second CPU budget. Equivalent JSON spellings of `__schema` supply the same evidence, even beside deep extension data. If valid schemas disagree, the response remains unproven. Check with `cargo test --locked -p dui --test browserless_expand_cli graphql_mocks`.
+
 ```sh
 npm run check:version
 npm run check:deps
 npm run support:matrix -- --check
+```
+
+Vue route selection, template conversion and table evidence live in `crates/dui/src/vue`. The project compiler binding supplies syntax trees. Node supplies the installed locale order for route names. `crates/dui/src/route_inventory/navigation` resolves declarative Svelte and Angular links and records dynamic calls as opaque syntax evidence. Framework preparation and route inventory assembly still use the existing host.
+
+```sh
+npm ci --prefix fixtures/web-frameworks/vue
+cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests:: --include-ignored
+cargo test --locked -p dui --test framework_route_inventory
 ```
 
 <a id="web-worker-evidence"></a>

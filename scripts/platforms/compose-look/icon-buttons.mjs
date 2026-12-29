@@ -1,8 +1,8 @@
+import { android } from "../../../adapters/native-map/rust.mts";
+const { answer, extend, opacityOf, part } = android.compose;
 // The icon buttons of the `compose` look. A plain one and an outlined one draw in the content
 // color around them (`LocalContentColor`), so what lies over the container is drawn in the
 // current color too, and what is disabled fades.
-import { answer, extend, part } from "./entries.mjs";
-import { opacityOf } from "./state-layers.mjs";
 
 const FILLED = ["filled", "tonal"];
 const BARE = `!variant:${FILLED.join("|")}`;

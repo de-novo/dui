@@ -1,7 +1,7 @@
 //! Construct live SDK bindings once. Functions capture Node handles, never
 //! numeric indices from another Wasm invocation.
 use super::*;
-fn expose(out: Js, names: &[(&str, &str)]) -> Result<(), Js> {
+pub(super) fn expose(out: Js, names: &[(&str, &str)]) -> Result<(), Js> {
     for &(name, op) in names {
         put(out, name, single(port("bind"), text(op))?)
     }
@@ -85,6 +85,7 @@ pub(super) fn helpers() -> Outcome {
         ("material", material),
         ("older", older),
         ("spot", actions::spot()?),
+        ("compose", compose::bindings()?),
         (
             "weekdays",
             list(&["S", "M", "T", "W", "T", "F", "S"].map(text)),
