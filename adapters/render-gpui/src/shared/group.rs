@@ -23,8 +23,7 @@ use super::{
     painter::SharedPainter,
     projected_layer,
     style_values::{Rect, Values, frame, keyword},
-    text_font,
-    text_runs::{apply_tracking, styled_runs},
+    text_runs::apply_tracking,
 };
 use crate::{
     paint_order::{Chain, Painted, Step},
@@ -117,9 +116,13 @@ impl Glyphs for WindowGlyphs<'_> {
         text: &str,
         (scale, start): (f32, f32),
     ) -> Option<(LineInk, f32)> {
-        let runs = styled_runs(self.window.text_system(), text, &fragment.style, self.web);
-        let font_size = text_font::glyph_size(&fragment.style, self.web);
-        let mut line = super::web_line::shape(self.window.text_system(), text, font_size, &runs);
+        let (runs, mut line, _) = super::system_ui::shape(
+            self.window.text_system(),
+            text,
+            &fragment.style,
+            self.web,
+            None,
+        );
         super::vertical_forms::apply(&mut line, (text, &runs), &fragment.style);
         super::formula_text::apply(&mut line, fragment);
         apply_tracking(&mut line, text, &fragment.style.font);
