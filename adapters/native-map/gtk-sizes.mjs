@@ -7,7 +7,7 @@
 // class.SizeGroup.html, class.Stack.html, class.ScrolledWindow.html, class.FlowBox.html,
 // class.GridView.html, class.CenterBox.html, class.Paned.html, class.Overlay.html.
 import { Missing } from "./missing-fact.mts";
-import { numberOf } from "./scroll-facts.mjs";
+import { numberOf } from "./scroll-facts.mts";
 import { measured as resolveSize } from "./gtk-places.mjs";
 import { place } from "./observations.mts";
 

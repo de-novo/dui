@@ -1,7 +1,7 @@
 // Screen and selection facts are read in dependency order. Rust decides
 // whether the toolbar fits at its first anchor and which edges constrain it.
 import { display, placed } from "./observations.mts";
-import { numberOf } from "./scroll-facts.mjs";
+import { numberOf } from "./scroll-facts.mts";
 
 const sizeOf = (value, name) => ({ width: numberOf(value?.width, name), height: numberOf(value?.height, name) });
 const edge = (value, name) => numberOf(value?.[name] ?? 0, name);

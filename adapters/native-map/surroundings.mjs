@@ -5,7 +5,6 @@
 // A rule puts facts that the registry converts in their place. What is not given is an error
 // with its name, never a guess.
 import rules from "../../rules/input/native-surroundings.v1.json" with { type: "json" };
-import { androidParentRules } from "./android-parents.mjs";
 import { androidPartRules } from "./android-parts.mjs";
 import { androidWindowRules } from "./android-windows.mjs";
 import { appleAnchorRules } from "./apple-anchors.mjs";
@@ -14,10 +13,8 @@ import { appleFilterRules, appleImageRules, appleSizeRules, appleStrokeRules, ap
 import { appleMaskRules } from "./apple-masks.mjs";
 import { applePlaceRules } from "./apple-places.mjs";
 import { callbackRules, display, measurement } from "./observations.mts";
-import { carouselRules } from "./carousel-items.mjs";
 import { withChosen } from "./chosen-values.mjs";
 import { composeDefaultRules } from "./compose-defaults.mjs";
-import { composeRules } from "./compose-places.mjs";
 import { flutterRules } from "./flutter.mts";
 import { notchRules } from "./drawing.mts";
 import { directionRules } from "./own-direction.mjs";
@@ -28,7 +25,7 @@ import { gtkPlaceRules } from "./gtk-places.mjs";
 import { gtkSizeRules } from "./gtk-sizes.mjs";
 import { insetRules } from "./screen-insets.mjs";
 import { pairRules } from "./paired-facts.mjs";
-import { scrollRules } from "./scroll-facts.mjs";
+import { androidParentRules, carouselRules, composeRules, scrollRules } from "./scroll-facts.mts";
 import { withStateBlocks } from "./state-blocks.mjs";
 import { toolbarRules } from "./toolbar-places.mjs";
 import { transformedColorRules } from "./transformed-colors.mjs";

@@ -6,7 +6,7 @@
 // (Apache-2.0), and https://developer.android.com/reference/android/R.attr.
 import { partFacts } from "./android-parts.mjs";
 import { display, measurement, placed } from "./observations.mts";
-import { numberOf } from "./scroll-facts.mjs";
+import { numberOf } from "./scroll-facts.mts";
 
 function screenOf(rule, around) {
   const size = around(rule.display, "the size of the display");
