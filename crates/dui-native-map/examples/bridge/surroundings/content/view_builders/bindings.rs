@@ -122,13 +122,16 @@ pub(super) fn facts(measured: Js, colors: Js) -> Outcome {
 pub(super) fn controls() -> Outcome {
     let callbacks = fresh();
     for name in [
-        "fields", "lists", "panels", "pickers", "windows", "ranges", "surfaces",
+        "lists", "panels", "pickers", "windows", "ranges", "surfaces",
     ] {
         assign(callbacks, module(&format!("android-look/{name}"))?)
     }
     expose(
         callbacks,
         &[
+            ("textField", "field-text"),
+            ("searchField", "field-search"),
+            ("dropDown", "field-dropdown"),
             ("button", "button"),
             ("iconButton", "icon-button"),
             ("toggleButton", "toggle-button"),
