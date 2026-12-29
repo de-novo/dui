@@ -98,6 +98,12 @@ cargo test --locked -p dui-lang-typescript --lib instrument
 npm run check:capture
 ```
 
+Vite route discovery is owned by `crates/dui/src/vite_routes`. It selects the files, reads the declarations and assembles the capture manifest. The binding `adapters/vite/discover.mts` parses the named files with the project’s Vite, or with its official TypeScript for Vite 7, and lists the nodes.
+
+```sh
+cargo test --locked -p dui --bin dui -- vite_routes::
+```
+
 Vue route selection, template conversion and table evidence live in `crates/dui/src/vue`. The project compiler binding supplies syntax trees. Node supplies the installed locale order for route names. `crates/dui/src/route_inventory/navigation` resolves declarative Svelte and Angular links and records dynamic calls as opaque syntax evidence. Framework preparation and route inventory assembly still use the existing host.
 
 ```sh

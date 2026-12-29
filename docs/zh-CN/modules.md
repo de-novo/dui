@@ -98,6 +98,12 @@ cargo test --locked -p dui-lang-typescript --lib instrument
 npm run check:capture
 ```
 
+Vite 路由发现由 `crates/dui/src/vite_routes` 负责。它选择文件、读取声明并组装捕获清单。绑定 `adapters/vite/discover.mts` 使用项目的 Vite 解析指定文件，对于 Vite 7 则使用项目的官方 TypeScript，并列出节点。
+
+```sh
+cargo test --locked -p dui --bin dui -- vite_routes::
+```
+
 `crates/dui/src/vue` 负责 Vue 路由选择、模板转换和表格证据。项目编译器绑定提供语法树。Node 按已安装的区域设置排列路由名称。`crates/dui/src/route_inventory/navigation` 解析 Svelte 和 Angular 的声明式链接，将动态调用记录为不透明的语法证据。框架准备和路由清单组装仍使用现有宿主。
 
 ```sh
