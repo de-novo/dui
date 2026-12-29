@@ -2,8 +2,9 @@
 //! fixtures/native-motion/android.json): the layout of the scene that goes fades or slides out,
 //! the title, which both scenes have, moves, and the layout of the scene that comes fades or
 //! slides in.
-use super::motion::{column, convert, half_cosine, shown_at, takes};
+use super::motion::{column, convert, half_cosine, takes};
 use super::*;
+use crate::played::window_values;
 
 const NEAR: f64 = 0.001;
 /// The transition starts on the frame after the change, its animators one later; frames of 20 ms.
@@ -77,7 +78,7 @@ fn the_layouts_of_two_scenes_come_and_go_as_the_frameworks_transition_takes_them
                 .filter(|row| side == "comes" || num(&row[0]) - LATE < gone)
                 .collect();
             let times: Vec<_> = rows.iter().map(|row| num(&row[0]) - LATE).collect();
-            let shown = shown_at(&made["animations"], &times, &json!(360), &json!(640));
+            let shown = window_values(&made["animations"], &times, &json!(360), &json!(640));
             for (row, shown) in rows.iter().zip(&shown) {
                 for (key, name) in [("alpha", alpha), ("x", x)] {
                     let note = format!("{kind} {side} {name} at {} ms", row[0]);

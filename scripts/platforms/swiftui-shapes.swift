@@ -7,7 +7,7 @@ let soft = RoundedRectangle(cornerRadius: 10)
 let uneven = UnevenRoundedRectangle(topLeadingRadius: 10, bottomLeadingRadius: 0, bottomTrailingRadius: 20, topTrailingRadius: 5, style: .circular)
 let slanted = CGAffineTransform(a: 1, b: 0.5, c: 0, d: 1, tx: 2, ty: 3)
 
-/// The names are those of the cases in convert-apple-outlines.test.mjs.
+/// The names are those of the cases in crates/dui-native-map/examples/platforms/apple_outlines.rs.
 let shapes: [(String, any Shape)] = [
   ("rectangle", Rectangle()), ("circle", Circle()), ("ellipse", Ellipse()), ("capsule", Capsule()),
   ("round capsule", Capsule(style: .circular)), ("round corners", round), ("soft corners", soft),
