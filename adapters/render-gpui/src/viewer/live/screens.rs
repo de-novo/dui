@@ -4,7 +4,7 @@ use super::{LiveCondition, LiveNews, LivePicture};
 use serde_json::{Value, json};
 use std::{cell::Cell, collections::BTreeMap};
 
-/// How many lines of the server's reason are shown over a screen.
+/// How many lines of a reason are shown over a screen.
 const REASON_LINES: usize = 8;
 
 /// The screens that the server said something about.
@@ -67,7 +67,7 @@ pub enum LiveNotice {
     Old(Vec<String>),
     /// The saved preview stands in for a local execution that is unavailable.
     Preview(Vec<String>),
-    /// The server never showed this screen.
+    /// There is no picture of what the server has for this screen.
     NotShown(Vec<String>),
     /// Nothing runs the app, and something of it is newer than the picture.
     Unbuilt(Vec<String>),
@@ -83,11 +83,18 @@ impl LiveNotice {
             Self::Silent(_) => "Maybe old: server silent",
             Self::Old(_) => "Old: last change not shown",
             Self::Preview(_) => "Saved preview",
-            Self::NotShown(_) => "Not shown by the server",
+            Self::NotShown(_) => "Current page not drawn",
             Self::Unbuilt(_) => "Maybe old: source is newer",
         }
     }
 
+    /// The part of the reason that a card has room for.
+    pub fn reason_on_card(&self) -> &[String] {
+        let reason = self.reason();
+        &reason[..reason.len().min(REASON_LINES)]
+    }
+
+    /// The whole reason, for the place where it can be read.
     pub fn reason(&self) -> &[String] {
         match self {
             Self::Loading | Self::Computing => &[],
@@ -359,11 +366,11 @@ impl LiveScreen {
     }
 }
 
-/// The first lines of a reason that say something.
+/// The lines of a reason that say something.
 fn lines(reason: &str) -> Vec<String> {
     let words = |line: &&str| line.chars().any(char::is_alphanumeric);
     let lines = reason.lines().map(str::trim).filter(words);
-    lines.take(REASON_LINES).map(str::to_owned).collect()
+    lines.map(str::to_owned).collect()
 }
 
 #[cfg(test)]
@@ -671,5 +678,15 @@ mod tests {
         let loading = (Some(LiveNotice::Loading), None);
         assert_eq!(hear(LiveCondition::Current, true), loading);
         assert_eq!(hear(failed(), false), (old, Some((1, false))));
+    }
+
+    #[test]
+    fn a_card_has_room_for_eight_lines_of_a_reason_and_the_panel_for_all() {
+        let reason: Vec<String> = (1..=12).map(|line| format!("line {line}")).collect();
+        let notice = LiveNotice::Preview(lines(&reason.join("\n")));
+        assert_eq!(notice.reason_on_card(), &reason[..8]);
+        assert_eq!(notice.reason(), reason);
+        let short = LiveNotice::NotShown(lines("it draws nothing"));
+        assert_eq!(short.reason_on_card(), short.reason());
     }
 }
