@@ -64,6 +64,26 @@ pub(super) fn get(url: &str) -> Result<String> {
     ensure!(response.status() == 200, "{url}: {}", response.status());
     Ok(response.body_mut().read_to_string()?)
 }
+/// Send JSON to the local API and read the JSON of an accepted request.
+pub(super) fn post(url: &str, body: &Value) -> Result<Value> {
+    let mut response = ureq::post(url)
+        .config()
+        .timeout_global(Some(Duration::from_secs(30)))
+        .build()
+        .header("content-type", "application/json")
+        .send(body.to_string())?;
+    Ok(serde_json::from_str(
+        &response.body_mut().read_to_string()?,
+    )?)
+}
+/// The type and the bytes of a served file.
+pub(super) fn file(url: &str) -> Result<(String, Vec<u8>)> {
+    let mut response = call(url)?;
+    ensure!(response.status() == 200, "{url}: {}", response.status());
+    let kind = response.headers().get("content-type").ok_or("no type")?;
+    let kind = kind.to_str()?.to_owned();
+    Ok((kind, response.body_mut().read_to_vec()?))
+}
 /// The model API also describes a refused request as JSON.
 pub(super) fn read(url: &str) -> Result<Value> {
     let text = call(url)?
@@ -82,14 +102,9 @@ pub(super) fn query(fields: &[(&str, &str)]) -> String {
 /// `dui open` serves the GPUI WebAssembly bundle when one is configured or embedded, and an
 /// HTML page with a root element otherwise.
 pub(super) fn shell(url: &str) -> Result<&'static str> {
-    let response = call(url)?;
-    let kind = response.headers().get("content-type");
-    let kind = kind.map(|kind| kind.to_str()).transpose()?;
-    ensure!(
-        kind.is_some_and(|kind| kind.starts_with("text/html")),
-        "{url}: {kind:?}"
-    );
-    let html = get(url)?;
+    let (kind, html) = file(url)?;
+    ensure!(kind.starts_with("text/html"), "{url}: {kind}");
+    let html = String::from_utf8(html)?;
     let has = |names: &[&str]| names.iter().any(|name| html.contains(name));
     let root = has(&["<div id=\"root\"></div>", "<div id='root'></div>"]);
     let gpui = has(&["dui-render-gpui-web", "id=\"tools\"", "id='tools'"]);

@@ -1,10 +1,77 @@
 //! A Chrome page that can draw the GPUI viewer.
-use super::{Duration, Result, Value, chrome, json};
+use super::{Duration, Instant, Result, Value, chrome, json};
+use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 
 pub(super) const VIEWPORTS: [(u32, u32, &str); 2] =
     [(1440, 920, "desktop-1440"), (390, 844, "mobile-390")];
 
-pub(super) struct Page(chrome::Page<'static>);
+const OPENED: &str = r##"({
+  state: JSON.parse(document.documentElement?.dataset.duiGpui || "{}"),
+  controls: (document.querySelector("#tools")?.getBoundingClientRect().height ?? 0) > 0
+    && Boolean(document.querySelector("canvas")?.width),
+  overflow: (document.documentElement?.scrollWidth ?? 0) - innerWidth,
+})"##;
+
+/// What a page failed to load, logged as an error or threw, and the images it loaded.
+#[derive(Default)]
+struct Watch {
+    /// The viewer's server. An app's own files from elsewhere may be missing.
+    origin: String,
+    urls: BTreeMap<String, String>,
+    problems: Vec<String>,
+    images: Vec<String>,
+}
+impl Watch {
+    fn own(&self, url: &str) -> bool {
+        url.is_empty() || url.starts_with(&self.origin)
+    }
+    fn see(&mut self, event: &chrome::Event) {
+        let params = &event.params;
+        let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
+        let id = text(&params["requestId"]);
+        match event.method.as_str() {
+            "Network.requestWillBeSent" => {
+                self.urls.insert(id, text(&params["request"]["url"]));
+            }
+            "Network.responseReceived" => {
+                let reply = &params["response"];
+                let url = text(&reply["url"]);
+                if reply["status"].as_u64() >= Some(400) && self.own(&url) {
+                    self.problems
+                        .push(format!("HTTP {} {url}", reply["status"]));
+                }
+                if reply["mimeType"] == "image/png" || params["type"] == "Image" {
+                    self.images.push(url);
+                }
+            }
+            "Network.loadingFailed" if params["canceled"] != true => {
+                let url = self.urls.get(&id).map_or("", String::as_str);
+                if self.own(url) {
+                    self.problems.push(format!("{} {url}", params["errorText"]));
+                }
+            }
+            "Runtime.consoleAPICalled" if params["type"] == "error" => {
+                self.problems.push(format!("console {}", params["args"]));
+            }
+            "Log.entryAdded" if params["entry"]["level"] == "error" => {
+                self.problems.push(format!("log {}", params["entry"]));
+            }
+            "Runtime.exceptionThrown" => {
+                self.problems
+                    .push(format!("page {}", params["exceptionDetails"]));
+            }
+            _ => {}
+        }
+    }
+}
+
+/// A map in the GPUI viewer: the state it reports and the images its page loaded.
+pub(super) struct Map {
+    pub state: Value,
+    pub images: Vec<String>,
+}
+
+pub(super) struct Page(chrome::Page<'static>, Rc<RefCell<Watch>>);
 impl Page {
     /// GPUI paints with WebGPU or WebGL2, so the page needs a graphics backend.
     pub(super) fn open() -> Result<Self> {
@@ -31,8 +98,67 @@ impl Page {
                 "--enable-gpu",
             ]);
         }
-        let page = chrome::Page::launch(&options, Box::new(|_| Ok(None)), true)?;
-        Ok(Self(page))
+        let watch = Rc::<RefCell<Watch>>::default();
+        let seen = Rc::clone(&watch);
+        let handler = move |event: &chrome::Event| {
+            seen.borrow_mut().see(event);
+            Ok(None)
+        };
+        let page = chrome::Page::launch(&options, Box::new(handler), true)?;
+        Ok(Self(page, watch))
+    }
+    /// Open a map in a Chrome of its own and wait until it shows its cards: `cards` of them, or
+    /// any number.
+    pub(super) fn map(url: &str, (width, height): (u32, u32), cards: Option<usize>) -> Result<Map> {
+        let label = format!("{url} at {width}x{height}");
+        let phone = width < 600;
+        let mut page = Self::open()?;
+        page.1.borrow_mut().origin = url::Url::parse(url)?.origin().ascii_serialization();
+        for (method, params) in [
+            ("Network.enable", json!({})),
+            ("Network.setCacheDisabled", json!({"cacheDisabled":true})),
+            ("Runtime.enable", json!({})),
+            ("Log.enable", json!({})),
+            (
+                "Emulation.setDeviceMetricsOverride",
+                json!({"width":width,"height":height,"deviceScaleFactor":if phone { 2 } else { 1 },"mobile":phone}),
+            ),
+        ] {
+            page.0.call(method, params)?;
+        }
+        page.navigate(url)?;
+        let deadline = Instant::now() + Duration::from_secs(90);
+        let state = loop {
+            page.wait(Duration::from_millis(80))?;
+            let mut seen = page.evaluate(OPENED)?;
+            page.healthy(&label)?;
+            let state = &seen["state"];
+            let error = state["error"].as_str().unwrap_or_default();
+            ensure!(error.is_empty(), "{label}: {error}");
+            let count = state["cards"].as_u64().unwrap_or(0);
+            let expected = cards.map_or(count > 0, |cards| count == cards as u64);
+            let shown = count == 0 || state["visible"].as_u64() > Some(0);
+            if state["ready"] == true && seen["controls"] == true && expected && shown {
+                assert_eq!(state["renderer"], "gpui", "{label}");
+                assert!(seen["overflow"].as_i64() <= Some(0), "{label}: {seen}");
+                break seen["state"].take();
+            }
+            if let Some(state) = seen["state"].as_object_mut() {
+                state.remove("projects");
+            }
+            ensure!(Instant::now() < deadline, "{label} timed out: {seen}");
+        };
+        page.wait(Duration::from_millis(300))?;
+        let blank = state["cards"] != 0 && !has_ink(&page.screenshot()?)?;
+        ensure!(!blank, "{label}: blank canvas");
+        page.healthy(&label)?;
+        let images = std::mem::take(&mut page.1.borrow_mut().images);
+        Ok(Map { state, images })
+    }
+    fn healthy(&self, label: &str) -> Result {
+        let problems = &self.1.borrow().problems;
+        ensure!(problems.is_empty(), "{label}: {problems:?}");
+        Ok(())
     }
     pub(super) fn resize(&mut self, width: u32, height: u32) -> Result {
         self.0.call(
@@ -64,5 +190,44 @@ impl Page {
     /// Pause and answer the page's events.
     pub(super) fn wait(&mut self, time: Duration) -> Result {
         self.0.wait(time)
+    }
+}
+
+/// Whether two pixels differ. A transparent pixel has no color.
+pub(super) fn has_ink(png: &[u8]) -> Result<bool> {
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(png));
+    decoder.set_transformations(png::Transformations::normalize_to_color8());
+    let mut reader = decoder.read_info()?;
+    let mut bytes = vec![0; reader.output_buffer_size().ok_or("image is too large")?];
+    let info = reader.next_frame(&mut bytes)?;
+    bytes.truncate(info.buffer_size());
+    let alpha = info.color_type.samples() % 2 == 0;
+    let mut pixels = bytes
+        .chunks_exact(info.color_type.samples())
+        .map(|pixel| (!alpha || pixel.last() != Some(&0)).then_some(pixel));
+    let first = pixels.next();
+    Ok(pixels.any(|pixel| Some(pixel) != first))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_visible_differences_are_ink() {
+        let png = |pixels: [[u8; 4]; 2]| {
+            let mut bytes = Vec::new();
+            let mut encoder = png::Encoder::new(&mut bytes, 2, 1);
+            encoder.set_color(png::ColorType::Rgba);
+            let mut writer = encoder.write_header().expect("header");
+            writer.write_image_data(&pixels.concat()).expect("pixels");
+            writer.finish().expect("end");
+            bytes
+        };
+        let ink = |pixels| has_ink(&png(pixels)).expect("image");
+        assert!(ink([[1, 2, 3, 255], [1, 2, 4, 255]]));
+        assert!(ink([[1, 2, 3, 255], [1, 2, 3, 0]]));
+        assert!(!ink([[1, 2, 3, 0], [9, 9, 9, 0]]));
+        assert!(!ink([[1, 2, 3, 255], [1, 2, 3, 255]]));
     }
 }
