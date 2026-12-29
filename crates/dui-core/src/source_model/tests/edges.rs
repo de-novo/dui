@@ -265,3 +265,36 @@ fn a_screen_ends_at_another_route_than_its_own() {
         assert!(with_end(end).1.is_err(), "{end}");
     }
 }
+
+#[test]
+fn a_replay_that_left_its_screen_needs_a_reader_that_knows_it() {
+    let at = |entry: u32, index: u32| json!({"document": 1, "entry": entry, "index": index, "length": entry});
+    let mut document = reference();
+    document["executedDocument"] = json!({
+        "url": "https://dui.local/", "servedRoot": "file:///app/",
+        "replay": {"id": "open", "initialState": "default", "steps": [{
+            "kind": "click", "targetId": "orders", "outcome": "changed",
+            "effects": {"markup": true, "focus": false, "control": false, "requests": false},
+            "navigation": [{"kind": "push", "from": at(1, 0), "to": at(2, 1),
+                "pathChanged": true, "queryChanged": false, "fragmentChanged": false}],
+        }]},
+    });
+    let requires = |document: &serde_json::Value| {
+        let model = SourceModel::from_json(&document.to_string()).expect("valid");
+        assert_eq!(
+            serde_json::to_value(&model).expect("json")["executedDocument"],
+            document["executedDocument"]
+        );
+        model
+            .required_features()
+            .contains(&ReaderFeature::ReplayDeparture)
+    };
+    assert!(!requires(&document));
+    document["executedDocument"]["replay"]["departure"] = json!({
+        "step": 0, "route": "/orders", "to": {"kind": "screen", "screen": "route:/orders"},
+        "inputs": {"queryKeys": [], "storage": [], "sessionStorage": [], "cookies": []},
+    });
+    assert!(requires(&document));
+    document["executedDocument"]["replay"]["departure"]["route"] = json!("/orders?token=private");
+    assert!(SourceModel::from_json(&document.to_string()).is_err());
+}

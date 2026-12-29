@@ -43,6 +43,7 @@ fn next(parent: &Trace, action: &Action) -> Trace {
             id: "case".into(),
             initial_state: "default".into(),
             steps: vec![],
+            departure: None,
         })
         .steps
         .push(ReplayStep {
