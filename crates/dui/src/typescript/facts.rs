@@ -198,7 +198,15 @@ pub(super) fn assemble(result: &mut Value, report: Value) -> Result<(), (u8, Val
     for row in rows {
         if matches!(
             row["kind"].as_str(),
-            Some("branchObservation" | "fieldsObservation" | "callObservation")
+            Some(
+                "slotObservation"
+                    | "responseObservation"
+                    | "queryObservation"
+                    | "paramObservation"
+                    | "branchObservation"
+                    | "fieldsObservation"
+                    | "callObservation"
+            )
         ) {
             super::observations::expand(row, &mut expanded);
         } else if row["kind"] == "primitiveObservation" {

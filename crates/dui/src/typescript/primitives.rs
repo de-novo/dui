@@ -49,6 +49,9 @@ fn predicate(observation: &Value, fields: &[Value]) -> Result<Value, String> {
 }
 
 pub(super) fn assemble(mut row: Value) -> Value {
+    if let Some(shape) = row["site"].get_mut("shape") {
+        super::observations::order_fields(shape);
+    }
     let site = row
         .as_object_mut()
         .expect("primitive observation")
