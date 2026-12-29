@@ -1,0 +1,64 @@
+name: Memory test rounds (trial)
+
+on:
+  push:
+    branches: [chore/ci-memory-rounds]
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new commit on the same pull request cancels the superseded run. On main the running commit
+  # finishes and only the newest waiting push is kept, so main always reaches a result.
+  # Each manual run has its own group.
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # As in rust-tests.yml: no check reads debug information.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
+jobs:
+  rust-dom:
+    name: memory tests, 60 rounds
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dom: ["0", "1"]
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+      - name: Install Node.js build dependencies
+        run: npm ci
+      - name: Use the latest stable Rust toolchain
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup target add wasm32-unknown-unknown
+          rustc --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          # As in rust-tests.yml: only main saves, and only dependencies are worth storing.
+          prefix-key: v1-rust
+          cache-on-failure: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Repeat the memory tests
+        shell: bash
+        env:
+          DUI_RUST_DOM: ${{ matrix.dom }}
+        run: |
+          cargo test --locked -p dui-render-browserless --lib --no-run
+          end=$((SECONDS + 2100)); n=0
+          while [ $n -lt 60 ] && [ $SECONDS -lt $end ]; do
+            n=$((n + 1))
+            cargo test --locked -p dui-render-browserless --lib -- tests::limits:: > "$RUNNER_TEMP/$n.log" 2>&1 || true
+          done
+          echo "ROUNDS $n on DUI_RUST_DOM=$DUI_RUST_DOM"
+          cat "$RUNNER_TEMP"/*.log | grep -E '^test .* (ok|FAILED)$' | sort | uniq -c | sed 's/^/COUNT /'
+          cat "$RUNNER_TEMP"/*.log | grep -A1 -E '^  left: Array' | sort | uniq -c | sed 's/^/ORDER /'
+          cat "$RUNNER_TEMP"/*.log | grep -A3 'panicked at' | grep -E 'panicked|left:|assertion' | sed 's/([0-9]*) //' | cut -c1-200 | sort | uniq -c | sed 's/^/FAIL /'
