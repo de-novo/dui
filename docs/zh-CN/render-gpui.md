@@ -39,7 +39,7 @@ Rust 命令用相对 URL 运行 Trunk。替换现有查看器之前，命令会�
 <a id="serve-a-saved-run"></a>
 ### 打开已保存的运行
 
-发行构建（`scripts/package-release.mts`，启用 `DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器。`apps/canvas` 已删除，因此未设置 `DUI_EMBED_GPUI_WASM=1` 的普通本地 `cargo build -p dui` 不嵌入任何查看器，也从不调用 Trunk；此时 `dui open` 提供通过 `DUI_GPUI_WEB_DIR` 或检出目录中 `adapters/render-gpui/target/web` 找到的包。要在本地检出中提供 GPUI 查看器，先构建一次其单线程包。在安装好 CLI 依赖的仓库根目录运行以下命令。
+发行构建（`tools/check/examples/release/archive.rs`，启用 `DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器。`apps/canvas` 已删除，因此未设置 `DUI_EMBED_GPUI_WASM=1` 的普通本地 `cargo build -p dui` 不嵌入任何查看器，也从不调用 Trunk；此时 `dui open` 提供通过 `DUI_GPUI_WEB_DIR` 或检出目录中 `adapters/render-gpui/target/web` 找到的包。要在本地检出中提供 GPUI 查看器，先构建一次其单线程包。在安装好 CLI 依赖的仓库根目录运行以下命令。
 
 ```sh
 rustup target add wasm32-unknown-unknown

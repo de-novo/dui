@@ -39,7 +39,7 @@ Rust 명령은 상대 URL로 Trunk를 실행합니다. 기존 뷰어를 교체�
 <a id="serve-a-saved-run"></a>
 ### 저장된 실행 열기
 
-릴리스 빌드(`scripts/package-release.mts`, `DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장합니다. `apps/canvas`는 삭제되었으므로 `DUI_EMBED_GPUI_WASM=1` 없는 일반 로컬 `cargo build -p dui`는 뷰어를 내장하지 않고 Trunk도 호출하지 않으며, 이때 `dui open`은 `DUI_GPUI_WEB_DIR`이나 체크아웃의 `adapters/render-gpui/target/web`에서 찾은 번들을 제공합니다. 로컬 체크아웃에서 GPUI 뷰어를 제공하려면 단일 스레드 번들을 한 번 빌드합니다. CLI 의존성이 설치된 저장소 루트에서 다음 명령을 실행합니다.
+릴리스 빌드(`tools/check/examples/release/archive.rs`, `DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장합니다. `apps/canvas`는 삭제되었으므로 `DUI_EMBED_GPUI_WASM=1` 없는 일반 로컬 `cargo build -p dui`는 뷰어를 내장하지 않고 Trunk도 호출하지 않으며, 이때 `dui open`은 `DUI_GPUI_WEB_DIR`이나 체크아웃의 `adapters/render-gpui/target/web`에서 찾은 번들을 제공합니다. 로컬 체크아웃에서 GPUI 뷰어를 제공하려면 단일 스레드 번들을 한 번 빌드합니다. CLI 의존성이 설치된 저장소 루트에서 다음 명령을 실행합니다.
 
 ```sh
 rustup target add wasm32-unknown-unknown
