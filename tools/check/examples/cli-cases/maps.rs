@@ -1,6 +1,6 @@
 //! Open captured and source-only maps in the GPUI viewer. It paints its cards from the model.
 use super::{
-    Case, Duration, Path, Result, Value, array, env, fs, json, overview,
+    Case, Duration, Path, Result, Value, array, fs, json, overview,
     page::{Page, VIEWPORTS},
     path, png_size, read, string,
     viewer::{self, Running},
@@ -120,14 +120,12 @@ pub(super) fn thumbnails(c: &Case) -> Result<Value> {
 }
 
 /// A native map that was read from source shows every declared screen.
-pub(super) fn native(c: &Case, archive: &Path) -> Result<Value> {
+pub(super) fn native(c: &Case, home: &str, archive: &Path) -> Result<Value> {
     let archive = archive.canonicalize()?;
     let decoded = overview::decode(&read(archive.join("graph.json"))?)?;
     let discovery = &decoded["screenDiscovery"];
     assert!(discovery.is_object(), "no source discovery metadata");
-    // The archive belongs to the caller's home.
-    let home = env::var("HOME")?;
-    let (_server, url, key) = serve(c, &home, path(&archive))?;
+    let (_server, url, key) = serve(c, home, path(&archive))?;
     let query = viewer::query(&[("run", &key), ("uiLang", "en")]);
     let served = viewer::read(&format!("{url}/archive/graph.json?{query}"))?;
     let limitations = served["screenDiscovery"]["limitations"].as_array();
