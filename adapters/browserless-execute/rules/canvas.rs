@@ -1,5 +1,6 @@
 mod frame;
 mod geometry;
+mod image;
 mod values;
 
 /// Decide before capturing paint state. Argument tags describe original values

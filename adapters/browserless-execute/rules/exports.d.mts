@@ -13,11 +13,16 @@ export interface Rules {
     export: boolean,
     metrics: boolean,
   ): number;
+  dui_canvas_context(transferred: boolean, length: number, empty: boolean): number;
   dui_canvas_external(valid: boolean, segments: number, commands: number): number;
   dui_canvas_font(): number;
+  dui_canvas_gradient(count: number): number;
+  dui_canvas_height(height: number, expected: number): number;
+  dui_canvas_image(width: number, height: number): number;
   dui_canvas_inverse(): void;
   dui_canvas_keyword(length: number): number;
   dui_canvas_length(value: number, fallback: number): number;
+  dui_canvas_metrics(width: number, size: number): void;
   dui_canvas_multiply(): void;
   dui_canvas_number(n: number): number;
   dui_canvas_path(
@@ -27,10 +32,14 @@ export interface Rules {
     undefined: boolean,
     boolean: boolean,
   ): number;
+  dui_canvas_pixels(bytes: number): number;
   dui_canvas_point(x: number, y: number, w: number): void;
   dui_canvas_rectangle(argc: number): number;
+  dui_canvas_rows(width: number, bytes: number): number;
   dui_canvas_scalar(length: number, value: number): number;
   dui_canvas_text(units: number, argc: number, undefined: boolean): number;
+  dui_canvas_whole_rows(width: number, bytes: number): number;
+  dui_canvas_width(width: number): number;
   dui_capacity(): number;
   dui_clock_advance(deadline: number): void;
   dui_clock_changed(): void;

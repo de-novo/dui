@@ -6,7 +6,6 @@ import { rules, putText, putUnits } from '../worker-rules.mts';
 // Unsupported context kinds (such as webgl) return null and are recorded.
 export const EMPTY_PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNgAAIAAAUAAen63NgAAAAASUVORK5CYII=';
 export const EMPTY_PNG_BYTES = Uint8Array.from(Buffer.from(EMPTY_PNG_BASE64, 'base64'));
-export const CANVAS_MAX_IMAGE_DATA_PIXELS = 16 * 1024 * 1024;
 export const CANVAS_MAX_STATE_STACK = 1024;
 export const CANVAS_TOKEN = Symbol('dui.canvas');
 

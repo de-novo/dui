@@ -16,7 +16,7 @@ pub extern "C" fn dui_canvas_length(value: f64, fallback: f64) -> f64 {
 pub extern "C" fn dui_canvas_scalar(length: usize, value: f64) -> bool {
     value.is_finite()
         && TEXT.with_borrow(|buf| match buf.get(..length) {
-            Some(b"globalAlpha") => (0.0..=1.0).contains(&value),
+            Some(b"globalAlpha" | b"colorStop") => (0.0..=1.0).contains(&value),
             Some(b"lineWidth" | b"miterLimit") => value > 0.,
             Some(b"shadowBlur" | b"dash") => value >= 0.,
             Some(b"shadowOffsetX" | b"shadowOffsetY" | b"lineDashOffset") => true,
@@ -188,6 +188,27 @@ pub extern "C" fn dui_canvas_font() -> bool {
         false
     })
 }
+/// An offscreen transfer takes precedence even for an unknown context kind.
+/// Codes select throw, unsupported, create and reuse respectively.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_canvas_context(transferred: bool, length: usize, empty: bool) -> usize {
+    if transferred {
+        return 0;
+    }
+    if !TEXT.with_borrow(|b| b.get(..length) == Some(b"2d")) {
+        return 1;
+    }
+    if empty { 2 } else { 3 }
+}
+#[test]
+fn transfer_precedes_context_selection() {
+    TEXT.with_borrow_mut(|v| v[..2].copy_from_slice(b"2d"));
+    assert_eq!(dui_canvas_context(true, 0, true), 0);
+    assert_eq!(dui_canvas_context(false, 0, true), 1);
+    assert_eq!(dui_canvas_context(false, 2, true), 2);
+    assert_eq!(dui_canvas_context(false, 2, false), 3);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

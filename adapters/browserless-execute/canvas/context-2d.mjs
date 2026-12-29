@@ -1,4 +1,5 @@
 // The recording 2D context.
+import { rules, putNumbers } from '../worker-rules.mts';
 import { hostObserver } from '../host/observers.mts';
 import { isElement } from '../host/node-type.mts';
 import { CanvasFrame } from '../canvas-frame.mjs';
@@ -357,7 +358,8 @@ export function createRecordingContext2DClass(tagName) {
       const internal = contextInternals.get(this);
       recordCanvasCall(internal.record, 'style', 'createLinearGradient');
       const nums = [x0, y0, x1, y1].map(Number);
-      if (!nums.every(Number.isFinite)) {
+      const result = rules.dui_canvas_gradient(putNumbers(nums));
+      if (result === 1) {
         throw new window.TypeError("Failed to execute 'createLinearGradient': arguments must be finite.");
       }
       return new RecordingCanvasGradient(CANVAS_TOKEN, 'linear', nums);
@@ -366,10 +368,11 @@ export function createRecordingContext2DClass(tagName) {
       const internal = contextInternals.get(this);
       recordCanvasCall(internal.record, 'style', 'createRadialGradient');
       const nums = [x0, y0, r0, x1, y1, r1].map(Number);
-      if (!nums.every(Number.isFinite)) {
+      const result = rules.dui_canvas_gradient(putNumbers(nums));
+      if (result === 1) {
         throw new window.TypeError("Failed to execute 'createRadialGradient': arguments must be finite.");
       }
-      if (nums[2] < 0 || nums[5] < 0) {
+      if (result === 2) {
         throw new window.DOMException('The radius provided is negative.', 'IndexSizeError');
       }
       return new RecordingCanvasGradient(CANVAS_TOKEN, 'radial', nums);
@@ -378,7 +381,8 @@ export function createRecordingContext2DClass(tagName) {
       const internal = contextInternals.get(this);
       recordCanvasCall(internal.record, 'style', 'createConicGradient');
       const nums = [startAngle, x, y].map(Number);
-      if (!nums.every(Number.isFinite)) {
+      const result = rules.dui_canvas_gradient(putNumbers(nums));
+      if (result === 1) {
         throw new window.TypeError("Failed to execute 'createConicGradient': arguments must be finite.");
       }
       return new RecordingCanvasGradient(CANVAS_TOKEN, 'conic', nums);

@@ -90,7 +90,6 @@ function rectangle(frame, { op, args, internal }) {
 const coordinate = value => typeof value === 'number' ? value : NaN;
 
 function text(frame, { op, args }) {
-
   if (typeof args[0] === 'number' && isNumber(args[0])) args[0] = String(args[0]);
   putNumbers(args.slice(1, 4).map(coordinate));
   if (typeof args[0] !== 'string' || !rules.dui_canvas_text(args[0].length, args.length, args[3] === undefined)) {
