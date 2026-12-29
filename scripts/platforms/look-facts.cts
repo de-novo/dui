@@ -241,6 +241,30 @@ class Cases {
   }
 }
 
+export const gtkCalendar = (facts: GtkFacts, gtk: boolean) => call("gtk_calendar", facts, gtk);
+export const gtkChooser = (facts: GtkFacts, gtk: boolean) => call("gtk_chooser", facts, gtk);
+export const gtkTitleBar = (facts: GtkFacts, gtk: boolean) => call("gtk_title_bar", facts, gtk);
+export const gtkWindowParts = (facts: GtkFacts, gtk: boolean) =>
+  call("gtk_window_parts", facts, gtk);
+export const gtkWindowControls = (facts: GtkFacts, gtk: boolean) =>
+  call("gtk_window_controls", facts, gtk);
+export const gtkToolbar = (facts: GtkFacts, gtk: boolean) => call("gtk_toolbar", facts, gtk);
+export const gtkList = (facts: GtkFacts, gtk: boolean) => call("gtk_list", facts, gtk);
+export const gtkListRow = (facts: GtkFacts, gtk: boolean) => call("gtk_list_row", facts, gtk);
+export const gtkTree = (facts: GtkFacts, gtk: boolean) => call("gtk_tree", facts, gtk);
+export const gtkTreeItem = (facts: GtkFacts, gtk: boolean) => call("gtk_tree_item", facts, gtk);
+export const gtkTable = (facts: GtkFacts, gtk: boolean) => call("gtk_table", facts, gtk);
+export const gtkTableRow = (facts: GtkFacts, gtk: boolean) => call("gtk_table_row", facts, gtk);
+export const gtkMenu = (facts: GtkFacts, gtk: boolean) => call("gtk_menu", facts, gtk);
+export const gtkMenuBar = (facts: GtkFacts, gtk: boolean) => call("gtk_menu_bar", facts, gtk);
+export const gtkMenuItem = (facts: GtkFacts, gtk: boolean) => call("gtk_menu_item", facts, gtk);
+export const gtkMenuSeparator = (facts: GtkFacts, gtk: boolean) =>
+  call("gtk_menu_separator", facts, gtk);
+export const gtkPopover = (facts: GtkFacts, gtk: boolean) => call("gtk_popover", facts, gtk);
+export const gtkMenuBarItem = (facts: GtkFacts) => call("gtk_menu_bar_item", facts);
+export const gtkAlertDialog = (facts: GtkFacts) => call("gtk_alert_dialog", facts);
+export const gtkDialogAction = (facts: GtkFacts, button: object) =>
+  call("gtk_dialog_action", facts, button);
 export const gtkFontPicker = (facts: GtkFacts, gtk: boolean, button: object) =>
   call("gtk_font_picker", facts, gtk, button);
 export const aboutDialog = (facts: GtkFacts, spec: object) => call("gtk_about_dialog", facts, spec);
@@ -526,28 +550,3 @@ export function markParts(
     };
   });
 }
-
-export const gtkCalendar = (facts: GtkFacts, gtk: boolean) => call("gtk_calendar", facts, gtk);
-export const gtkChooser = (facts: GtkFacts, gtk: boolean) => call("gtk_chooser", facts, gtk);
-export const gtkTitleBar = (facts: GtkFacts, gtk: boolean) => call("gtk_title_bar", facts, gtk);
-export const gtkWindowParts = (facts: GtkFacts, gtk: boolean) =>
-  call("gtk_window_parts", facts, gtk);
-export const gtkWindowControls = (facts: GtkFacts, gtk: boolean) =>
-  call("gtk_window_controls", facts, gtk);
-export const gtkToolbar = (facts: GtkFacts, gtk: boolean) => call("gtk_toolbar", facts, gtk);
-export const gtkList = (facts: GtkFacts, gtk: boolean) => call("gtk_list", facts, gtk);
-export const gtkListRow = (facts: GtkFacts, gtk: boolean) => call("gtk_list_row", facts, gtk);
-export const gtkTree = (facts: GtkFacts, gtk: boolean) => call("gtk_tree", facts, gtk);
-export const gtkTreeItem = (facts: GtkFacts, gtk: boolean) => call("gtk_tree_item", facts, gtk);
-export const gtkTable = (facts: GtkFacts, gtk: boolean) => call("gtk_table", facts, gtk);
-export const gtkTableRow = (facts: GtkFacts, gtk: boolean) => call("gtk_table_row", facts, gtk);
-export const gtkMenu = (facts: GtkFacts, gtk: boolean) => call("gtk_menu", facts, gtk);
-export const gtkMenuBar = (facts: GtkFacts, gtk: boolean) => call("gtk_menu_bar", facts, gtk);
-export const gtkMenuItem = (facts: GtkFacts, gtk: boolean) => call("gtk_menu_item", facts, gtk);
-export const gtkMenuSeparator = (facts: GtkFacts, gtk: boolean) =>
-  call("gtk_menu_separator", facts, gtk);
-export const gtkPopover = (facts: GtkFacts, gtk: boolean) => call("gtk_popover", facts, gtk);
-export const gtkMenuBarItem = (facts: GtkFacts) => call("gtk_menu_bar_item", facts);
-export const gtkAlertDialog = (facts: GtkFacts) => call("gtk_alert_dialog", facts);
-export const gtkDialogAction = (facts: GtkFacts, button: object) =>
-  call("gtk_dialog_action", facts, button);
