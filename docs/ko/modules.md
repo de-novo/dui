@@ -25,7 +25,7 @@ Rust는 기록된 측정값으로 AppKit 열 브라우저, 눈금자, 스크러�
 
 Rust AppKit 생성기는 측정된 경계에서 펼침 표시, 경로 화살표와 규칙 편집기 버튼을 계산한다. 테스트는 글리프 13개를 기록된 AppKit 표와 비교한다.
 
-Rust 예제 `native-map-tools`는 기록된 측정값으로 Android 프레임워크 컨트롤과 Material 3 이전의 Material Components 디자인을 생성한다. Material 3와 두 디자인이 함께 쓰는 형태는 아직 `scripts/platforms/android-material-look`에서 가져온다. `node adapters/native-map/look-colors.mts android-material2`를 실행하면 파일을 쓰지 않고 이전 디자인의 표를 기록된 표와 비교한다.
+Rust 예제 `native-map-tools`는 기록된 측정값으로 Android 프레임워크 컨트롤과 Material Components의 두 디자인, 곧 Material 3와 그 이전 디자인을 생성한다. `node adapters/native-map/look-colors.mts android-material` 또는 `android-material2`를 실행하면 파일을 쓰지 않고 해당 표를 기록된 표와 비교한다.
 
 `cargo run --locked -p dui-check -- borrowed-controls`로 상위 룩에서 상속한 컨트롤을 확인한다. `--write`를 추가하면 `scripts/platforms/borrowed-controls.json`을 갱신한다. 새로 미검증 상태가 된 컨트롤이 있으면 갱신을 거부한다. CI는 전체 목록을 기록된 파일과 대조한다.
 

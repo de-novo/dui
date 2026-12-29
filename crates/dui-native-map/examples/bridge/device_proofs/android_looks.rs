@@ -89,45 +89,83 @@ fn framework_and_material_coverage() {
     }
 }
 
-#[test]
-fn the_design_before_material_3_refuses_each_kind_of_wrong_measurement() {
-    let look = "android-material2";
+/// Alters one value of the measurements at a time and expects each to be named.
+fn refuses(look: &str, wrong: &[(&str, V, &str)]) {
     let known = read(look);
     let measured = read(&format!("measured/{look}"));
-    for (place, value, reason) in [
-        (
-            "checkbox-checked/scenes/light/measured/row",
-            json!([[0, 40, "#112233"]]),
-            "checkbox-checked is not $secondary",
-        ),
-        (
-            "checkbox-checked/scenes/light/measured/row",
-            json!([]),
-            "undefined is not iterable",
-        ),
-        // The track starts in the second run; a broken run behind it is refused as well.
-        (
-            "slider/scenes/light/measured/row/3",
-            V::Null,
-            "object null is not iterable",
-        ),
-        (
-            "slider/scenes/light/measured/row",
-            json!([[30, 4, "#112233"]]),
-            "the start of the track is 30, not 14",
-        ),
-        (
-            "tab-strip/geometry/frame/height",
-            json!(100),
-            "the mark is not below",
-        ),
-    ] {
+    for (place, value, reason) in wrong {
         let mut changed = measured.clone();
         let target = changed.pointer_mut(&format!("/cases/{place}"));
-        *target.expect("a recorded value") = value;
+        *target.expect("a recorded value") = value.clone();
         let error = build(look, &changed, &known).expect_err(place);
         assert!(error.contains(reason), "{place}: {error}");
     }
+}
+
+#[test]
+fn the_design_before_material_3_refuses_each_kind_of_wrong_measurement() {
+    refuses(
+        "android-material2",
+        &[
+            (
+                "checkbox-checked/scenes/light/measured/row",
+                json!([[0, 40, "#112233"]]),
+                "checkbox-checked is not $secondary",
+            ),
+            (
+                "checkbox-checked/scenes/light/measured/row",
+                json!([]),
+                "undefined is not iterable",
+            ),
+            // The track starts in the second run; a broken run behind it is refused as well.
+            (
+                "slider/scenes/light/measured/row/3",
+                V::Null,
+                "object null is not iterable",
+            ),
+            (
+                "slider/scenes/light/measured/row",
+                json!([[30, 4, "#112233"]]),
+                "the start of the track is 30, not 14",
+            ),
+            (
+                "tab-strip/geometry/frame/height",
+                json!(100),
+                "the mark is not below",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn material_3_refuses_each_kind_of_wrong_measurement() {
+    refuses(
+        "android-material",
+        &[
+            (
+                "slider/scenes/light/measured/row/0/0",
+                json!(30),
+                "the start of the track is 30, not 14",
+            ),
+            // The track starts in an earlier run; a broken run behind it is refused as well.
+            (
+                "slider/scenes/light/measured/row/3",
+                V::Null,
+                "object null is not iterable",
+            ),
+            (
+                "progress-bar/scenes/light/measured/row/0/1",
+                json!(3),
+                "the end of the bar is 3, not 64",
+            ),
+            (
+                "date-picker/parts/labels/20/text",
+                V::Null,
+                "date-picker has no text 11",
+            ),
+            ("date-picker", V::Null, "no measured case date-picker"),
+        ],
+    );
 }
 
 #[test]
