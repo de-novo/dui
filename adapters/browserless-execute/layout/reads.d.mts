@@ -129,7 +129,11 @@ export type Sample = {
 };
 
 export type LiveGeometry = {
-  currentRectangle(element: Element, key: string, purpose: "flow"): Box | null | undefined;
+  currentRectangle(
+    element: Element,
+    key: string,
+    purpose: "clientSize" | "flow" | "rectangle",
+  ): Box | null | undefined;
   readonly hasElementScroll: boolean;
   readonly scrollStyleRevision: number;
   viewportScroll: { x: number; y: number };

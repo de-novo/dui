@@ -50,10 +50,21 @@ pub(super) struct RecoveredReads {
 }
 
 impl RecoveredReads {
-    pub(super) fn confirmed_by(&self, output: &Value) -> bool {
+    /// An open page goes on asking, so only a page that ended has exactly these reads.
+    pub(super) fn confirmed_by(&self, output: &Value, stays_open: bool) -> bool {
+        let sizes = || {
+            let now = live_size_reads(output);
+            now.is_some_and(|now| {
+                if stays_open {
+                    self.sizes.iter().all(|size| now.contains(size))
+                } else {
+                    now == self.sizes
+                }
+            })
+        };
         self.rectangles.is_empty()
             || (live_rectangles_confirmed(output, &self.rectangles)
-                && (self.sizes.is_empty() || live_size_reads(output).as_ref() == Some(&self.sizes)))
+                && (self.sizes.is_empty() || sizes()))
     }
 }
 

@@ -3,7 +3,7 @@
 use super::support::{
     built_css_rule, built_css_source, component, custom_property_rule, element,
     empty_built_css_cascade, expand, expand_with_built_css_rules, find_element, length_parts,
-    model, root_component, style_declaration, style_value,
+    model, root_component, style_declaration, style_value, text,
 };
 use dui_core::source_model as sm;
 use serde_json::json;
@@ -393,4 +393,22 @@ fn html_user_agent_form_controls_reset_inheritance_and_yield_to_author() {
             .iter()
             .any(|file| file.path == dui_css::ua::HTML_USER_AGENT_PATH)
     );
+}
+
+#[test]
+fn a_page_with_only_text_keeps_its_language() {
+    for children in [
+        vec![],
+        vec![text(
+            "text@0",
+            vec![json!({"kind":"literal","value":"hello"})],
+        )],
+    ] {
+        let mut page = element("html@0", "html", vec![element("body@0", "body", children)]);
+        page["props"] = json!({"lang":{"kind":"literal","value":"en"}});
+        let mut source = model(vec![component("root", page, vec![])]);
+        source.extractor.name = "dui-lang-html".into();
+        let expanded = expand(&source, BTreeMap::new()).expect("expansion");
+        sm::validate(&expanded.model).expect("every place is in a file of the model");
+    }
 }

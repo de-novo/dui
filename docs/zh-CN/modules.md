@@ -107,7 +107,7 @@ Vite 路由发现由 `crates/dui/src/vite_routes` 负责。它选择文件、读
 cargo test --locked -p dui --bin dui -- vite_routes::
 ```
 
-`crates/dui/src/vue` 负责 Vue 路由选择、模板转换和表格证据。项目编译器绑定提供语法树。Node 按已安装的区域设置排列路由名称。`crates/dui/src/route_inventory/navigation` 解析 Svelte 和 Angular 的声明式链接，将动态调用记录为不透明的语法证据。框架准备和路由清单组装仍使用现有宿主。
+`crates/dui/src/vue` 负责 Vue 路由选择、模板转换和表格证据。项目编译器绑定提供语法树。Node 按已安装的区域设置排列路由名称。`crates/dui/src/route_inventory/navigation` 解析 Svelte 和 Angular 的声明式链接，将动态调用记录为不透明的语法证据。`crates/dui/src/route_inventory` 的其余代码查找路由表并写入模型。`adapters/route-inventory` 中保留两个小型 TypeScript 文件：esbuild 是 Node 包，因此由 `bundle.mts` 调用项目已安装的 esbuild；`probe.mts` 在受限工作进程中读取实时路由对象。
 
 ```sh
 npm ci --prefix fixtures/web-frameworks/vue
@@ -127,15 +127,16 @@ cargo test --locked -p dui --bin dui -- astro_map
 
 运行 `cargo test --locked -p dui-check --example worker-rules` 直接测试 Rust 决策。运行 `cargo test --locked -p dui-render-browserless` 检查打包的工作线程如何应用这些规则。
 
-**在 Rust DOM 上运行的文档工作线程。** `crates/dui-dom` 是 [#2749](https://github.com/de-novo/dui/issues/2749) 中 Rust DOM 的起点，`adapters/rust-dom` 是它的 JavaScript 一侧。发布的工作线程使用 jsdom，不包含这些代码。构建 `dui-render-browserless` 时设置 `DUI_RUST_DOM=1`，页面便在此 DOM 上运行。页面若使用尚未实现的 API，会失败并给出该 API 的名称。构建需要 Rust 的 `wasm32-unknown-unknown` 目标。
+**在 Rust DOM 上运行的文档工作线程。** `crates/dui-dom` 是 [#2749](https://github.com/de-novo/dui/issues/2749) 中 Rust DOM 的起点，`adapters/rust-dom` 是它的 JavaScript 一侧。发布的工作线程使用 jsdom，不包含这些代码。构建 `dui-render-browserless` 时设置 `DUI_RUST_DOM=1`，页面便在此 DOM 上运行。该构建原样使用 `adapters/browserless-execute` 的文件，只替换操作 jsdom 内部的文件。`crates/dui-render-browserless/build.rs` 中的表列出这些文件及其替代文件。页面若使用尚未实现的 API，会失败并给出该 API 的名称。构建需要 Rust 的 `wasm32-unknown-unknown` 目标。
 
 ```sh
 cargo test --locked -p dui-dom
 DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
 cargo run --locked -p dui-check --example rust-dom -- suites target/dom-suites
+cargo run --locked -p dui-check --example rust-dom -- compare fixtures/large-router/dist
 ```
 
-最后一条命令在两种 DOM 上运行文档工作线程的测试，并按名称列出缺少的 API。
+`suites` 命令在两种 DOM 上运行文档工作线程的测试，并按名称列出缺少的 API。最后一条命令比较已构建应用的首屏在两种 DOM 上的结果，除时间和内存外有任何差异即失败。请先构建应用：`npm ci --prefix fixtures/large-router && npm run build --prefix fixtures/large-router`。
 
 **导入映射。** [Rust 规则](../../adapters/browserless-execute/rules/import_maps.rs)合并文档映射，选择作用域和说明符，拒绝越出目标地址的路径，并为每个工作线程保存成功的解析结果。宿主负责 JSON 解析、URL 序列化和脚本事件。重新生成客户端工作线程后运行 `cargo test --locked -p dui-render-browserless --test import_maps`。
 

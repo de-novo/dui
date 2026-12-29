@@ -2,86 +2,104 @@
 //!
 //! The library has no I/O, clock or randomness. A JavaScript engine runs the page and reaches the
 //! document through [`Host`](value::Host). An API that is not built fails with its name.
+pub mod abort;
 mod address;
-pub mod api;
-mod events;
+mod attributes;
+mod controls;
+mod cookies;
+mod document;
+pub mod events;
+pub mod focus;
+pub mod lists;
+mod markup;
+pub mod media;
+pub mod members;
 mod nodes;
-pub mod report;
+pub mod observers;
+mod reflect;
 mod selector;
+mod storage;
 mod style;
-mod tasks;
+mod tree;
 pub mod value;
+mod walker;
 #[cfg(target_arch = "wasm32")]
 mod wasm;
+pub mod window;
 
 use address::Address;
 use std::{
     cell::{Cell, RefCell},
-    collections::{BTreeMap, VecDeque},
+    collections::{BTreeMap, BTreeSet},
 };
+use tree::{Kind, Node};
 use value::{Answer, Host, Value};
 
-/// The window and the document have fixed handles.
+/// These objects have fixed handles.
 pub const WINDOW: u32 = 0;
 pub const DOCUMENT: u32 = 1;
 const LOCATION: u32 = 2;
 const HISTORY: u32 = 3;
 const SESSION: u32 = 4;
-const PERFORMANCE: u32 = 5;
-const NAVIGATOR: u32 = 6;
+const LOCAL: u32 = 5;
+const PERFORMANCE: u32 = 6;
+const NAVIGATOR: u32 = 7;
+const SCREEN: u32 = 8;
 
 /// One object that the page can hold.
 enum Object {
-    Window,
-    Document(Vec<u32>),
-    Location,
-    History,
-    Session,
-    Performance,
-    Element(nodes::Element),
-    Text(nodes::Text),
-    Navigator,
-    Fragment(Vec<u32>),
-    /// The `style` of an element.
-    Style(u32),
-    /// The computed style of an element.
-    Computed(u32),
-    /// The `classList` of an element.
-    Classes(u32),
-    /// The elements with a tag name below a node, always as they are now.
-    Collection(u32, &'static str),
-    Media(bool),
-    Css,
-    /// A box whose layout is not known. Each number is NaN, as in the document worker.
-    Box,
-    /// It never reports a size, because no layout is known.
-    Observer,
-    /// The `relList` of a link.
-    Relations,
+    Node(Node),
+    Attribute(attributes::Node),
     Event(events::Event),
-    Channel([u32; 2]),
-    Port(u32),
+    Observer(observers::Observer),
+    Record(observers::Record),
+    List(lists::List),
+    Signal(abort::Signal),
+    Controller(u32),
+    Walker(walker::Walker),
+    Exception {
+        name: String,
+        message: String,
+    },
+    Storage(Vec<(String, String)>),
+    /// The inline style of an element.
+    Style(u32),
+    Sheet(u32),
+    /// The media queries of the sheet of an element.
+    Media(u32),
+    Implementation(u32),
+    /// An object with no state of its own, by its interface.
+    Plain(&'static str),
 }
 
 #[derive(Default)]
 struct Dom {
     objects: Vec<Object>,
     listeners: BTreeMap<u32, Vec<events::Listener>>,
+    /// How many listeners there were.
+    listener: u64,
+    /// The elements inside their own `click()`.
+    clicked: BTreeSet<u32>,
     address: Address,
-    /// The width of the page.
-    width: f64,
-    /// The page's history state, a value that the host keeps.
-    state: Option<Value>,
-    session: BTreeMap<String, String>,
-    tasks: VecDeque<tasks::Task>,
-    timers: Vec<tasks::Timer>,
-    last_timer: u32,
-    /// Milliseconds since the page started. Only timers move it.
-    now: f64,
-    /// The animation rules of the linked sheets, by address.
-    sheets: BTreeMap<String, style::Animations>,
+    cookies: Vec<cookies::Cookie>,
+    history: window::History,
+    observers: observers::Agent,
+    /// Changes with each write to the tree or to an attribute.
+    version: u64,
+    /// The lists that stay the same object, by their node and what they hold.
+    lists: BTreeMap<(u32, lists::What), u32>,
+    /// The element with the focus, unless that is the body.
+    focused: Option<u32>,
+    /// The version of the document when the element with the focus was looked at.
+    checked: u64,
+    /// The event that the page handles now.
     event: Option<u32>,
-    places: Vec<nodes::Place>,
+    tasks: Vec<Option<window::Task>>,
+    /// Every `NodeIterator`.
+    iterators: Vec<u32>,
+    name: String,
+    width: f64,
+    height: f64,
 }
 
 thread_local! {
@@ -97,18 +115,30 @@ fn dom<T>(run: impl FnOnce(&mut Dom) -> T) -> T {
 pub fn use_host(host: &'static dyn Host) {
     HOST.set(Some(host));
 }
-fn host<T>(run: impl FnOnce(&dyn Host) -> T) -> Result<T, String> {
-    HOST.get().map(run).ok_or_else(|| "no host".to_owned())
+fn host() -> Answer<&'static dyn Host> {
+    HOST.get().ok_or_else(|| "no host".to_owned())
 }
 
 /// The error of every API that is not built.
-fn missing<T>(name: &str) -> Result<T, String> {
+fn missing<T>(name: &str) -> Answer<T> {
     Err(format!("the Rust DOM has no {name}"))
 }
+fn illegal<T>() -> Answer<T> {
+    Err("TypeError: Illegal invocation".into())
+}
 
-/// The place of an object's interface in `api::INTERFACES`.
+/// Where the parser found an element, in bytes: where its start tag starts and ends and where its
+/// raw text ends, or the whole element if its content is no raw text. Nothing if the page made it or the document has no tag for it.
+pub fn place(id: u32) -> Answer {
+    let place = dom(|dom| dom.element(id).ok().and_then(|element| element.place));
+    Ok(place.map_or(Value::Null, |place| {
+        Value::Texts(place.iter().map(usize::to_string).collect())
+    }))
+}
+
+/// The place of an object's interface in the list of interfaces.
 pub fn interface_of(id: u32) -> u32 {
-    dom(|dom| api::position(dom.interface(id)))
+    members::position(dom(|dom| dom.interface(id)))
 }
 
 impl Dom {
@@ -116,76 +146,67 @@ impl Dom {
         self.objects.push(object);
         self.objects.len() as u32 - 1
     }
+    fn object(&self, id: u32) -> Option<&Object> {
+        self.objects.get(id as usize)
+    }
     fn interface(&self, id: u32) -> &'static str {
-        match self.objects.get(id as usize) {
-            None | Some(Object::Window) => "Window",
-            Some(Object::Document(_)) => "HTMLDocument",
-            Some(Object::Location) => "Location",
-            Some(Object::History) => "History",
-            Some(Object::Session) => "Storage",
-            Some(Object::Performance) => "Performance",
-            Some(Object::Element(element)) => element.interface,
-            Some(Object::Text(_)) => "Text",
-            Some(Object::Navigator) => "Navigator",
-            Some(Object::Fragment(_)) => "DocumentFragment",
-            Some(Object::Style(_)) => "CSSStyleDeclaration",
-            Some(Object::Computed(_)) => "CSSStyleDeclaration",
-            Some(Object::Classes(_)) => "DOMTokenList",
-            Some(Object::Collection(..)) => "HTMLCollection",
-            Some(Object::Css) => "CSS",
-            Some(Object::Media(_)) => "MediaQueryList",
-            Some(Object::Box) => "DOMRect",
-            Some(Object::Observer) => "ResizeObserver",
-            Some(Object::Relations) => "DOMTokenList",
+        match self.object(id) {
+            None => "Window",
+            Some(Object::Node(node)) => match &node.kind {
+                Kind::Document(_) => "Document",
+                Kind::Doctype(_) => "DocumentType",
+                Kind::Element(element) => element.interface,
+                Kind::Text(_) => "Text",
+                Kind::Comment(_) => "Comment",
+                Kind::Fragment => "DocumentFragment",
+            },
+            Some(Object::Attribute(_)) => "Attr",
             Some(Object::Event(event)) => event.interface,
-            Some(Object::Channel(_)) => "MessageChannel",
-            Some(Object::Port(_)) => "MessagePort",
+            Some(Object::Observer(_)) => "MutationObserver",
+            Some(Object::Record(_)) => "MutationRecord",
+            Some(Object::List(list)) => list.interface(),
+            Some(Object::Signal(_)) => "AbortSignal",
+            Some(Object::Controller(_)) => "AbortController",
+            Some(Object::Walker(walker)) => walker.interface,
+            Some(Object::Exception { .. }) => "DOMException",
+            Some(Object::Storage(_)) => "Storage",
+            Some(Object::Style(_)) => "CSSStyleProperties",
+            Some(Object::Sheet(_)) => "CSSStyleSheet",
+            Some(Object::Media(_)) => "MediaList",
+            Some(Object::Implementation(_)) => "DOMImplementation",
+            Some(Object::Plain(interface)) => interface,
         }
     }
 }
 
-/// Starts the page from its built document. Answers the addresses of its module scripts.
-pub fn open(html: &str, address: &str, width: f64) -> Answer {
-    let address = Address::parse(address, None)?;
+/// Starts the page from its built document.
+pub fn open(html: &str, address: &str, width: f64, height: f64) -> Answer {
+    let address = Address::parse(address, "")?;
     dom(|dom| {
+        let plain = |interface| Object::Plain(interface);
         *dom = Dom {
             address,
             width,
+            height,
             objects: vec![
-                Object::Window,
-                Object::Document(Vec::new()),
-                Object::Location,
-                Object::History,
-                Object::Session,
-                Object::Performance,
-                Object::Navigator,
+                plain("Window"),
+                Object::Node(Node::new(
+                    Kind::Document(tree::Document::default()),
+                    DOCUMENT,
+                )),
+                plain("Location"),
+                plain("History"),
+                Object::Storage(Vec::new()),
+                Object::Storage(Vec::new()),
+                plain("Performance"),
+                plain("Navigator"),
+                plain("Screen"),
             ],
             ..Dom::default()
         };
-        dom.parse(html).map(Value::Text)
+        dom.parse(DOCUMENT, html)?;
+        Ok(Value::Undefined)
     })
-}
-
-/// One entry of the session storage that the selected state declares.
-pub fn seed(key: &str, value: &str) -> Answer {
-    dom(|dom| dom.session.insert(key.to_owned(), value.to_owned()));
-    Ok(Value::Undefined)
-}
-
-/// Runs the next task or timer. True while there was one.
-pub fn task() -> Answer {
-    tasks::next()
-}
-/// Milliseconds since the page started.
-pub fn now() -> f64 {
-    dom(|dom| dom.now)
-}
-
-/// `element.click()` on the element at an address of element positions from the root down.
-pub fn click(address: &str) -> Answer {
-    let target = dom(|dom| dom.at(address))?;
-    events::click(target)?;
-    Ok(Value::Undefined)
 }
 
 #[cfg(test)]
