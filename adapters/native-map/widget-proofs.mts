@@ -9,7 +9,7 @@ import { preparedActions } from "./prepared-host.mts";
 import { pagedRowsActions } from "./tables.mts";
 // Test transport for live Node dates, Intl, callbacks and the installed
 // native-map Wasm module. Rust supplies every input and checks every reply.
-import { readFileSync } from "node:fs";
+import { createInterface } from "node:readline";
 import { factProblem, resolveValues, sdkTags } from "./native-values.mts";
 import { convertElement, foldSelection } from "./offline-styles.mts";
 function observeSdk(raw: string) {
@@ -107,6 +107,9 @@ function recordedContent(name: string) {
 import { androidLook } from "./rust.mts";
 import { colorsOf } from "./look-colors.mts";
 const api = {
+  held: (value: unknown) => value,
+  keys: (value: object) => Object.keys(value),
+  invoke: (call: (...args: unknown[]) => unknown, ...args: unknown[]) => call(...args),
   androidTable: androidLook.bind(undefined, "table"),
   paletteItems: (...args: Parameters<typeof colorsOf>) => Array.from(colorsOf(...args)),
   definingInput,
@@ -281,6 +284,8 @@ const api = {
   wheelsOf,
   controlTree,
   convertedTree: (root: Parameters<typeof controlTree>[0]) => controlTree(root, convertElement),
+  convertedScreen: (root: Parameters<typeof controlScreen>[0]) =>
+    controlScreen(root, convertElement),
   convertWidget,
 };
 // Run one Rust test step against the live modules. Rust names the exports,
@@ -292,28 +297,28 @@ const logs = new Map<string, unknown[]>();
 // A Map reads as the list of its entries, in a path as in a reply.
 const follow = (root: any, path: string[]) =>
   path.reduce((at, key) => (at instanceof Map ? [...at] : at)[key], root);
-async function exported(name: string) {
+async function sibling(name: string) {
   const [file, ...path] = name.split(".");
   // `platforms/<file>` names a script converter. Other names are siblings.
   const from = file.startsWith("platforms/") ? "../../scripts/" : "./";
   return follow(await import(`${from}${file}.mts`), path);
 }
-async function live(v: any): Promise<any> {
+async function held(v: any): Promise<any> {
   if (Array.isArray(v)) {
     const out: unknown[] = [];
-    for (const item of v) out.push(await live(item));
+    for (const item of v) out.push(await held(item));
     return out;
   }
   if (v === null || typeof v !== "object" || Object.getPrototypeOf(v) !== Object.prototype)
     return v;
-  if (v.$export) return exported(v.$export);
+  if (v.$export) return sibling(v.$export);
   if (v.$ref) {
     // A held value or a log. A list keeps member names that contain a dot.
     const [name, ...path] = Array.isArray(v.$ref) ? v.$ref : v.$ref.split(".");
     return follow(values.has(name) ? values.get(name) : logs.get(name), path);
   }
   if (v.$log) {
-    const { returns, fresh, table, throws, names, as } = await live({ ...v, $log: undefined });
+    const { returns, fresh, table, throws, names, as } = await held({ ...v, $log: undefined });
     return (...args: any[]) => {
       const row = as === undefined ? args : [as, ...args];
       logs.set(v.$log, [...(logs.get(v.$log) ?? []), row]);
@@ -329,15 +334,15 @@ async function live(v: any): Promise<any> {
   }
   // Text and entries keep the key order that Rust would sort.
   if (typeof v.$json === "string") return JSON.parse(v.$json);
-  if (v.$object) return Object.fromEntries(await live(v.$object));
-  if (v.$set) return new Set(await live(v.$set));
-  if (v.$map) return new Map(await live(v.$map));
+  if (v.$object) return Object.fromEntries(await held(v.$object));
+  if (v.$set) return new Set(await held(v.$set));
+  if (v.$map) return new Map(await held(v.$map));
   if (v.$symbol) return Symbol(v.$symbol);
   const out: Record<string, unknown> = {};
   for (const key of Object.keys(v)) {
-    const get = v[key]?.$getter && (await live(v[key].$getter));
+    const get = v[key]?.$getter && (await held(v[key].$getter));
     if (get) Object.defineProperty(out, key, { get, enumerable: true, configurable: true });
-    else out[key] = await live(v[key]);
+    else out[key] = await held(v[key]);
   }
   return out;
 }
@@ -377,25 +382,52 @@ const steps: Record<string, (...args: any[]) => unknown> = {
   $text: (value: unknown) => JSON.stringify(value) ?? null,
   $calls: (name: string) => wire(logs.get(name) ?? []),
 };
-type Query = [keyof typeof api, unknown[]];
-const batch: Query[] = JSON.parse(readFileSync(0, "utf8"), (_, v) => {
+type Query = [string, unknown[]];
+function live(_: string, v: any) {
   if (v && typeof v === "object") {
     for (const key of Object.keys(v)) if (v[key]?.$undefined === true) v[key] = undefined;
   }
   if (v?.$date !== undefined) return new Date(v.$date);
   if (v?.$intl) return new Intl.DateTimeFormat(v.$intl, { timeZone: "UTC" });
   if (v?.$callback) return () => v.$callback;
+  if (v?.$ordered) return Object.fromEntries(v.$ordered);
+  if (v?.$lookup) return (key: string) => v.$lookup[key];
   if (v?.$number === "infinity") return Infinity;
   if (typeof v?.$number === "string") return Number(v.$number);
   return v;
-});
-const replies: unknown[] = [];
-for (const [name, args] of batch) {
-  if (Object.hasOwn(steps, name)) {
-    replies.push(steps[name](...(await live(args))));
-    continue;
-  }
-  const value = Reflect.apply(api[name], undefined, args);
-  replies.push(value === undefined ? { $undefined: true } : value);
 }
-process.stdout.write(JSON.stringify(replies));
+// `$reply` passes a live result of the same batch, with its functions and identities.
+function linked(value: any, replies: unknown[]): unknown {
+  if (value?.$reply) return value.$reply.reduce((at: any, key: string) => at[key], replies);
+  if (value && typeof value === "object")
+    for (const key of Object.keys(value)) value[key] = linked(value[key], replies);
+  return value;
+}
+// A name with `#` is an export of the module at that path from the repository root.
+async function exported(name: string) {
+  const [module, member = name] = name.split("#");
+  const from: Record<string, unknown> =
+    member === name ? api : await import(new URL(`../../${module}`, import.meta.url).href);
+  if (!Object.hasOwn(from, member)) throw new Error(`No export ${name}`);
+  return from[member];
+}
+// Each line is one batch and gets one line of replies.
+for await (const line of createInterface({ input: process.stdin })) {
+  const replies: unknown[] = [];
+  values.clear();
+  logs.clear();
+  for (const [name, args] of JSON.parse(line, live) as Query[]) {
+    if (Object.hasOwn(steps, name)) {
+      replies.push(steps[name](...(await held(args))));
+      continue;
+    }
+    const found = await exported(name);
+    replies.push(
+      typeof found === "function"
+        ? Reflect.apply(found, undefined, linked(args, replies) as unknown[])
+        : found,
+    );
+  }
+  const told = replies.map((value) => (value === undefined ? { $undefined: true } : value));
+  process.stdout.write(JSON.stringify(told) + "\n");
+}

@@ -69,7 +69,8 @@ export CARGO_TARGET_DIR="$work/map"
 npm run build:native-map
 cargo build --locked -p dui-core --example expand_controls --target-dir "$PWD/target"
 cargo build --locked --manifest-path "$g/tools/draw-models/Cargo.toml" --target-dir "$g/target" --bin draw-models
-node --test --test-concurrency=2 "$r"/*.test.mts scripts/platforms/android-sizing.test.mts
+node --test --test-concurrency=2 "$r"/*.test.mts
+cargo test --locked -p dui-native-map --example native-map-tools android_proofs::sizing
 node "$r/compare.mts" "$work/fresh"
 node "$r/replay.mts" "$work/fresh" dashes
 node "$r/replay.mts" "$work/fresh" steps

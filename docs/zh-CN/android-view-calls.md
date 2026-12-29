@@ -2,7 +2,7 @@
 
 # Android Views · 加载后的调用
 
-[SDK](android-sdk.md) · [XML](android-attribute-owners.md) · [视图用例](android-views.md) · [宿主](android-host.md)
+[SDK](android-sdk.md) · [XML](android-attribute-owners.md) · [视图用例](android-views.md) · [宿主](android-host.md) · [库调用](android-library-ui-calls.md)
 
 先比较 [`members.tsv`](../evidence/android/view-calls/members.tsv) 第 2715、3539 和 3540 行的 `setTextSize`。从解析后的 XML 值开始，按顺序记录实际接收者的调用及 JVM 描述符。同名输入可能代表像素、缩放单位或被忽略的请求。下文说明 SDK 声明和选定源码分支。屏幕结果均未验证。
 
