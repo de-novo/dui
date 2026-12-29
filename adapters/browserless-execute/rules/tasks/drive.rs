@@ -134,6 +134,13 @@ pub extern "C" fn dui_task_value() -> f64 {
     DRIVER.with_borrow(|d| d.value)
 }
 
+/// Both focus and scheduled callbacks can change the picture. Only
+/// scheduled callbacks run with a page timer handle.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_task_observing() -> bool {
+    DRIVER.with_borrow(|d| matches!(d.stage, Stage::Drain | Stage::Record | Stage::Offer))
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_task_timed() -> bool {
     DRIVER.with_borrow(|d| d.timed)
@@ -441,6 +448,41 @@ mod tests {
         assert_eq!(dui_task_value(), 501.);
         through(&[RELEASE, PRIORITIES, DONE]);
         assert!(!dui_task_timed());
+    }
+
+    #[test]
+    fn a_final_focus_checkpoint_refreshes_only_the_current_completed_picture() {
+        queue("timer", 600., false, false);
+        assert_eq!(dui_task_begin(4, 4), CHECKPOINT);
+        through(&[PRIORITIES, DETACH, SETTLE]);
+        moments::dui_time_settle(0.);
+        through(&[CALL]);
+        assert!(dui_task_observing());
+        assert!(instants::dui_focus_schedule(1));
+        through(&[CHECKPOINT, OBSERVE, TIME]);
+        assert_eq!(dui_task_value(), 600.);
+        assert!(!dui_task_observing());
+        through(&[RELEASE, PRIORITIES, FOCUS]);
+        assert!(dui_task_observing());
+        assert!(dui_task_timed());
+        assert!(instants::dui_focus_schedule(2));
+        through(&[
+            CHECKPOINT, OBSERVE, RELEASE, PRIORITIES, FOCUS, CHECKPOINT, OBSERVE, TIME,
+        ]);
+        assert_eq!(dui_task_value(), 600.);
+        assert_eq!(moments::dui_time_count(f64::INFINITY), 1);
+        through(&[RELEASE, PRIORITIES, DONE]);
+        assert!(!dui_task_observing());
+        assert_eq!(instants::dui_clock_now(), 600.);
+        dui_task_sweep(true);
+        assert!(instants::dui_focus_schedule(3));
+        assert_eq!(dui_task_begin(1, 1), CHECKPOINT);
+        through(&[
+            PRIORITIES, FOCUS, CHECKPOINT, OBSERVE, RELEASE, PRIORITIES, DONE,
+        ]);
+        assert_eq!(moments::dui_time_count(f64::INFINITY), 1);
+        assert!(moments::current_picture(600.).is_none());
+        dui_task_sweep(false);
     }
 
     #[test]

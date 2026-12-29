@@ -120,11 +120,11 @@ impl Server {
                 let (mime, body) = match path {
                     "/" => ("text/html", html.as_str()),
                     "/schedule.js" => ("text/javascript", script.as_str()),
-                    "/old" => {
+                    "/old" | "/waiting" => {
                         old.push(stream);
                         continue;
                     }
-                    "/retry" => ("application/json", "[]"),
+                    "/retry" | "/ready" => ("application/json", "[]"),
                     "/left" | "/right" if path == first => ("application/json", "[]"),
                     "/left" | "/right" => {
                         later = Some(stream);
@@ -195,6 +195,13 @@ fn native_focus_timers() -> Result<()> {
         }
         let client = Client {
             html: "<!doctype html><body></body>".into(),
+            script: focus_timers::LATE_FOCUS.into(),
+        };
+        let mut page = Reference::open(&mut browser, &client, width, height)?;
+        wait(&mut page, "blurred;yes", "")?;
+        eprintln!("{width}x{height} late blur {}", page.text("result")?);
+        let client = Client {
+            html: "<!doctype html><body></body>".into(),
             script: focus_timers::repeat(2),
         };
         let page = Reference::open(&mut browser, &client, width, height)?;
@@ -212,6 +219,28 @@ fn native_focus_timers() -> Result<()> {
             }
             thread::sleep(Duration::from_millis(10));
         }
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires opt-in Chromium verification with an unanswered loopback request"]
+fn native_blur_abort() -> Result<()> {
+    let client = Client {
+        html: "<!doctype html><body></body>".into(),
+        script: focus_timers::ABORT_ON_BLUR.into(),
+    };
+    let server = Server::start(&client, "ready")?;
+    let profile = tempfile::tempdir()?;
+    let mut browser = Browser::local(&executable(), profile.path(), server.port)?;
+    for (width, height) in [(390, 844), (1440, 920)] {
+        let mut page = Reference::attach(&mut browser, width, height)?;
+        page.call(
+            "Page.navigate",
+            json!({"url":format!("http://127.0.0.1:{}/",server.port)}),
+        )?;
+        wait(&mut page, "lost-focus", "")?;
+        eprintln!("{width}x{height} rejection {}", page.text("result")?);
     }
     Ok(())
 }

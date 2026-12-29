@@ -20,6 +20,9 @@ pub extern "C" fn dui_task_scroll(active: bool) {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_task_sweep(active: bool) {
+    if active {
+        moments::end_picture();
+    }
     QUEUE.with_borrow_mut(|q| q.sweeping = active);
 }
 
@@ -232,6 +235,7 @@ pub(super) fn dui_task_capture_rest() -> bool {
 }
 
 pub(super) fn dui_task_start() -> bool {
+    moments::end_picture();
     QUEUE.with_borrow_mut(|q| {
         if let Some(job) = q.taken {
             instants::dui_clock_advance(job.due);
@@ -245,9 +249,16 @@ pub(super) fn dui_task_start() -> bool {
 
 pub(super) fn dui_task_observation() -> f64 {
     QUEUE.with_borrow(|q| {
-        q.running
-            .and_then(|job| job.observed(moments::settlement()))
-            .unwrap_or(f64::NAN)
+        let at = if let Some(job) = q.running {
+            job.observed(moments::settlement())
+        } else if instants::pending_focus() == 0 {
+            // Finish a previously observed picture once the last listener
+            // and its promises have run. Never invent a focus deadline.
+            moments::current_picture(instants::dui_clock_now())
+        } else {
+            None
+        };
+        at.unwrap_or(f64::NAN)
     })
 }
 

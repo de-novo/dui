@@ -1,9 +1,6 @@
 //! These cases cross the worker boundary with a live document and event loop.
 use super::*;
 
-#[path = "../../../../../fixtures/state-replay/focus_timers.rs"]
-mod focus_timers;
-
 #[test]
 fn idle_starts_at_a_full_fifty_millisecond_gap() {
     for (delay, expected) in [(49, "busy;idle;"), (50, "idle;busy;")] {

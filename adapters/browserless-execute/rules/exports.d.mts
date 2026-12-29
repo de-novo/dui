@@ -543,6 +543,7 @@ export interface Rules {
   dui_task_id(): number;
   dui_task_idle_deadline(): number;
   dui_task_journal(active: boolean): void;
+  dui_task_observing(): number;
   dui_task_pending(): number;
   dui_task_priority(id: number, priority: number): void;
   dui_task_remove(id: number): void;

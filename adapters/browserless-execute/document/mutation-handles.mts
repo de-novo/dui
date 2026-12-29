@@ -8,7 +8,6 @@ import { documentScriptsMode } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import { shippedPaths } from "../provenance/elements.mjs";
 import { noteStyleInputChange } from "../time/instant-host.mts";
-import { runningTimeDependentCallback, runningTimerCallback } from "../time/timer-arguments.mts";
 import { dom, mutationCounts, putText, rules } from "../worker-rules.mts";
 
 const { document } = window;
@@ -64,7 +63,7 @@ function stamp(event: number, node: Node, target: Node) {
     event,
     nodeKind(node),
     nodeKind(target),
-    runningTimeDependentCallback,
+    !!rules.dui_task_timed(),
   );
   if (role & dom.TO_INSERTED) {
     timerInsertedNodes.add(node);
@@ -77,9 +76,9 @@ function stamp(event: number, node: Node, target: Node) {
   }
 }
 
-export function attributeTimeMutations(records: MutationRecord[]) {
+function attributeTimeMutations(records: MutationRecord[]) {
   if (records.length) noteStyleInputChange();
-  if (runningTimerCallback === null) return;
+  if (!rules.dui_task_observing()) return;
   for (const row of records) {
     if (row.type === "childList") {
       for (const node of row.addedNodes) stamp(dom.TIMER_ADD, node, row.target);
@@ -91,8 +90,11 @@ export function attributeTimeMutations(records: MutationRecord[]) {
 }
 
 export let documentScriptObserver: MutationObserver | undefined;
-export let timeObserver: MutationObserver;
-export const timeObserverOptions = {
+let timeObserver: MutationObserver;
+// Each shadow root is registered once. Disconnecting a document monitor
+// must never detach these registrations from their live roots.
+let shadowTimeObserver: MutationObserver;
+const timeObserverOptions = {
   childList: true,
   subtree: true,
   attributes: true,
@@ -101,6 +103,24 @@ export const timeObserverOptions = {
 
 export function installTimeObserver() {
   timeObserver = hostObserver(window, attributeTimeMutations);
+  shadowTimeObserver = hostObserver(window, attributeTimeMutations);
+}
+
+export function beginTimeObservation() {
+  // Do not charge undelivered, earlier mutations to this callback.
+  if (shadowTimeObserver.takeRecords().length) noteStyleInputChange();
+  timeObserver.observe(window.document, timeObserverOptions);
+}
+
+export function stopTimeObservation() {
+  timeObserver.disconnect();
+  shadowTimeObserver.takeRecords();
+}
+
+export function finishTimeObservation() {
+  attributeTimeMutations(timeObserver.takeRecords());
+  attributeTimeMutations(shadowTimeObserver.takeRecords());
+  timeObserver.disconnect();
 }
 export function installDocumentMutationObserver() {
   if (!documentScriptsMode) return;
@@ -110,7 +130,7 @@ export function installDocumentMutationObserver() {
 function observeRoot(root: ShadowRoot) {
   if (roots.has(root)) return;
   roots.add(root);
-  timeObserver.observe(root, timeObserverOptions);
+  shadowTimeObserver.observe(root, timeObserverOptions);
   documentScriptObserver?.observe(root, timeObserverOptions);
 }
 export function installShadowRootObservation() {

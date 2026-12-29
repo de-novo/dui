@@ -39,3 +39,33 @@ input.addEventListener('blur', () => {
 input.disabled = true;"#
         .replace("COUNT", &count.to_string())
 }
+
+/// An application abort from a focus listener is independent of its
+/// request timeout. The reference holds /waiting open and answers /ready.
+pub const ABORT_ON_BLUR: &str = r#"const result = document.body.appendChild(document.createElement('output'));
+result.id = 'result';
+const field = document.body.appendChild(document.createElement('input'));
+const controller = new AbortController();
+fetch('/waiting', {signal: controller.signal}).catch(reason => {
+    document.body.dataset.rejected = String(reason);
+    result.textContent = String(reason);
+});
+field.onblur = () => {
+    controller.abort('lost-focus');
+    document.body.dataset.aborted = String(controller.signal.aborted);
+};
+fetch('/ready').then(() => { field.focus(); field.disabled = true; });"#;
+
+/// Allow the host to compare the final page with a replay at the last
+/// offered callback time. The browser checks only the visible reaction.
+pub const LATE_FOCUS: &str = r#"const result = document.body.appendChild(document.createElement('output'));
+result.id = 'result';
+const field = document.body.appendChild(document.createElement('input'));
+field.onblur = () => {
+    document.body.dataset.visible = 'blurred';
+    Promise.resolve().then(() => {
+        document.body.dataset.done = 'yes';
+        result.textContent = document.body.dataset.visible + ';' + document.body.dataset.done;
+    });
+};
+setTimeout(() => { field.focus(); field.disabled = true; }, 600);"#;
