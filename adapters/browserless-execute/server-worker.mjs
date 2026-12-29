@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import Module, { createRequire, registerHooks } from 'node:module';
 import vm from 'node:vm';
 import { applicationStack } from './application-stack.mjs';
-import { wallClockNow } from './host/wall-clock.mjs';
+import { wallClockNow } from './host/wall-clock.mts';
 import { createMemoryCheckpoint } from './memory-checkpoint.mts';
 import { rules as memoryRules } from './server-rules.mts';
 import { trackHostWork } from './server-host-work.mts';

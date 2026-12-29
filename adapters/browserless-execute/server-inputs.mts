@@ -1,9 +1,9 @@
 // The clock and the randomness of a server entry. Its document must be the same on every run,
 // and hold the values its client starts from.
-import { defaultNow, fixPerformanceClock, fixRealmClock } from "./clock.mjs";
+import { defaultNow, fixPerformanceClock, fixRealmClock } from "./clock.mts";
 import { trackCompression } from "./compression-streams.mts";
-import { defaultSeed, hardwareConcurrency } from "./determinism.mjs";
-import { seedHostRandomness } from "./host-randomness.mjs";
+import { defaultSeed, hardwareConcurrency } from "./determinism.mts";
+import { seedHostRandomness } from "./host-randomness.mts";
 import { trackHostWork, watchHostWork } from "./server-host-work.mts";
 import { installServerTimers } from "./server-timers.mts";
 import { rules } from "./server-rules.mts";

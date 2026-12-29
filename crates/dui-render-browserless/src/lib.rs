@@ -31,6 +31,9 @@ mod stuck;
 
 // The same standalone sources are compiled to Wasm for the worker.
 #[cfg(test)]
+#[path = "../../../adapters/browserless-execute/input-rules/lib.rs"]
+mod input_rules;
+#[cfg(test)]
 #[path = "../../../adapters/browserless-execute/server-rules/lib.rs"]
 mod server_rules;
 #[cfg(test)]

@@ -380,6 +380,8 @@ flowchart LR
 
 **[세션 방문 기록](state-machine.md#history-replay).** 선택 필드 `navigation`은 동작 하나에 최대 16회의 이동을 순서대로 기록합니다. `push`, `replace`, `fragment`, `back`, `forward`의 `from`과 `to`에는 문서 번호, 항목 번호, 0부터 시작하는 인덱스, 길이가 들어갑니다. 항목 번호는 1부터 256까지입니다. `pathChanged`, `queryChanged`, `fragmentChanged`는 바뀐 부분을 나타냅니다. 추적 기록에는 주소, 쿼리 값, `history.state`가 없습니다. 이동 후 `executedDocument.url`은 리소스 해석에 필요한 경로를 유지하고 인증 정보, 쿼리와 프래그먼트를 제외합니다. 그래프는 관측한 각 `history` 위치를 기록합니다. `blockedNavigation`, `documentUnavailable`, `historyUnavailable`은 경로를 멈추는 근거 공백입니다.
 
+**[예제 입력](state-machine.md#input-variants).** `execution.variants`는 256 KiB 이내의 선언된 입력 1–16개를 받습니다. 세션 예제 하나는 `storage`, `sessionStorage`, `cookies`에 걸쳐 키 1–32개를 지정합니다. 관련 예제마다 최대 한 번 새 시작점을 만들고 탐색 한도를 공유합니다. 그래프의 `variants`는 선언 인덱스, 종류, 범위, `observedIn`과 결과 `matched`, `unobserved`, `unvisited`, `failed`를 기록합니다. 대기 중이거나 거부된 응답도 재현되면 `matched`입니다. 하위 경로는 `variant`를 이어받습니다. `sampleOrigin`은 `declared`와 `generated` 입력 동작을 구분합니다. 예제 보고서에는 요청 기록의 위치와 상태만 남기고 제공한 주소, 키, 본문은 제외합니다. 앱이 실제로 표시한 내용은 모델에 나타날 수 있습니다.
+
 실행한 단계는 직렬화한 `markup`, 현재 `focus`, 폼 `control`의 실제 값이나 선택 항목, 네트워크 기록의 `requests`가 달라졌는지 `effects`에 불리언 네 개로 기록합니다. 이동이 기록되거나 이 중 하나, 창 크기, 관측한 스크롤 위치가 바뀌면 `changed`입니다. `unchanged`만으로는 숨은 상태나 픽셀까지 같은지 알 수 없습니다. `disabled`인 컨트롤이나 `readOnly`인 입력란을 수정하려 하면 그 단계만 건너뜁니다. 대상이 `missing`, `ambiguous`, `unsupported`이면 재현을 멈추고 남은 단계는 모두 `unvisited`로 기록합니다. 실제 실행한 단계에만 불리언을 붙입니다. 기록이 없으면 상호작용을 확인할 근거가 없습니다.
 
 ## 3. 식별자

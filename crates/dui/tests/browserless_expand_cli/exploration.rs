@@ -8,6 +8,7 @@ mod keyboard;
 mod live;
 mod pointer;
 mod targets;
+mod variants;
 
 use crate::expanded::{expanded_text_by_id, report_json};
 use dui_core::source_model::SourceModel;
@@ -225,6 +226,13 @@ fn discover_actions_without_a_plan_and_keep_an_unchanged_click() {
         json!(["focus query"])
     );
     assert!(graph["replays"][0]["trace"]["replay"].is_null());
+    assert!(
+        graph["transitions"]
+            .as_array()
+            .expect("edges")
+            .iter()
+            .any(|edge| edge["sampleOrigin"] == "generated" && edge["sampleRef"] == "synthetic")
+    );
     let initial = &graph["configurations"][0]["regions"];
     assert_eq!(
         initial[0]["activePath"],
