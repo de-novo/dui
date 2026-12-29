@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import matrix from "../../rules/support-matrix.v1.json" with { type: "json" };
 import { inputWrites } from "../../adapters/native-map/style-facts.mts";
-import { convertElement } from "./convert.mjs";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 import { SAMPLES, samples } from "./native-samples.mjs";
 import { readFileSync, readdirSync } from "node:fs";
 

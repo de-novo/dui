@@ -6,7 +6,7 @@ import { window } from "../host/sandbox.mjs";
 import { noteServerWords } from "../run/server-words.mts";
 import { noteUpdateClient } from "../run/update-client.mts";
 import { EventStreamParser, type StreamEvent } from "./event-stream.mts";
-import { network } from "./ledger.mjs";
+import { network } from "./ledger.mts";
 import { signInAttempt } from "./sign-in-attempt.mts";
 import { pinLocalhost, sameAddress } from "./served-address.mts";
 import { servedOrigin } from "./served-origin.mts";

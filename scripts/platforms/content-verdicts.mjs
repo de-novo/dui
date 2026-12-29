@@ -4,16 +4,14 @@
 // line of LIST is `platform<TAB>path<TAB>verdict…` and of OUT `platform path verdict where note`.
 // The verdicts are `converted`, `same-as`, `needs-control`, `needs-context`, `not-visual`.
 // An input that LIST has as `needs-control` is converted only with a case that proves it
-// (input-proofs.mjs): that a table names it is not enough.
+// (proof-host.mts): that a table names it is not enough.
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { contentRule, contentRules, inputs } from "../../adapters/native-map/content.mts";
-import { bindingFor } from "../../adapters/native-map/controls.mjs";
+import { bindingFor } from "../../adapters/native-map/controls.mts";
 import { iconSymbol } from "../../adapters/native-map/icon-host.mts";
-import { provenInputs } from "./input-proofs.mjs";
 import { verdictOf as motionVerdict } from "./motion-verdicts.mjs";
-import { SILENT } from "./swift-labels.mjs";
-import { controlOf, lookTables } from "./look-tables.mjs";
+import { controlOf, lookTables, provenInputs, SILENT } from "../../adapters/native-map/proof-host.mts";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const { platforms } = read("rules/controls/bindings.v1.json");

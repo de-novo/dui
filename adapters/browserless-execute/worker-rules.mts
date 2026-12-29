@@ -86,3 +86,4 @@ export function isIgnored(operation: string, args: readonly unknown[]) {
   for (let i = 0; i < Math.min(args.length, 4); ++i) tags |= tag(args[i]) << (i * 8);
   return rules.dui_canvas(putText(operation), args.length, tags) !== 0;
 }
+export const networkRules = source.network;

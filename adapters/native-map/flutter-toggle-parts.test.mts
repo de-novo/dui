@@ -3,8 +3,8 @@
 // widget radius before the theme radius. The painter uses it as a radius.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertElements } from "../../scripts/platforms/convert.mjs";
-import { controlTree, type ControlNode as Node } from "./controls.mjs";
+import { convertElements } from "./offline-styles.mts";
+import { controlTree, type ControlNode as Node } from "./controls.mts";
 
 const convertElement = (facts: Parameters<typeof convertElements>[0][number]) =>
   convertElements([facts])[0];

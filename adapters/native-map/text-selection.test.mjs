@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { controlScreen } from "./controls.mjs";
+import { controlScreen } from "./controls.mts";
 import { convertNativeStyles } from "./style-facts.mts";
 
 const location = { file: "a.swift", line: 1, column: 1 };

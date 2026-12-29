@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
-import { controlTree } from "../../adapters/native-map/controls.mjs";
+import { controlTree } from "../../adapters/native-map/controls.mts";
 
 const folder = new URL("../../rules/controls/", import.meta.url);
 const partsOf = (part) => [part, ...(part.parts ?? []).flatMap(partsOf)];
