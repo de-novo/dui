@@ -34,13 +34,13 @@ jobs:
           save-if: false
       - name: Build the tests on the Rust DOM
         run: DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --no-run
-      - name: Run them three times
+      - name: Run them and name the results
         shell: bash
         env:
           DUI_RUST_DOM: "1"
         run: |
           cargo test --locked -p dui-render-browserless -- --list --format terse > list.txt 2> list.err
-          for i in 1 2 3; do
+          for i in 1; do
             start=$SECONDS
             cargo test --locked -p dui-render-browserless --no-fail-fast -- --show-output > "$i.log" 2>&1 || true
             echo "ROUND $i $((SECONDS - start)) s"
@@ -57,15 +57,21 @@ jobs:
                   elif open_: out[open_] += line + "\n"
               page = {k for k in r if "a page runs on the Rust DOM" in out[k]}
               good = {k for k in r if r[k] and "the Rust DOM has no " not in out[k]}
-              return r, page, good
-          runs = [tests(f"{i}.log") for i in (1, 2, 3)]
+              api = {k: re.findall(r"the Rust DOM has no ([^\n\\]*)", out[k]) for k in r}
+              return r, page, good, api
+          runs = [tests(f"{i}.log") for i in (1,)]
           print("LISTED", sum(l.rstrip().endswith(": test") for l in open("list.txt")))
-          for r, page, good in runs:
+          for r, page, good, api in runs:
               print("RAN", len(r), "START A PAGE", len(page), "GOOD", len(good), "BAD", len(set(r) - good), "PASS BUT MISS AN API", len({k for k in r if r[k]} - good), "BAD WITHOUT PAGE LINE", len(set(r) - good - page))
+          r, page, good, api = runs[0]
+          pages = page | (set(r) - good)
+          print("PAGE TESTS", len(pages), "PASSED", len(pages & good), "FAILED", len(pages - good))
+          for k in sorted(good): print("GOOD", "page" if k in pages else "other", f"{k[0]}: {k[1]}")
+          for k in sorted(set(r) - good): print("BAD", f"{k[0]}: {k[1]} |", api[k][0] if api[k] else "-")
           for k in sorted(set.union(*(set(x[0]) for x in runs))):
               s = [k in x[2] for x in runs]
               if len(set(s)) > 1: print("UNSTEADY", k, s)
-          for i in (1, 2, 3):
+          for i in (1,):
               t = [(float(m[1])) for m in re.finditer(r"finished in ([\d.]+)s", open(f"{i}.log", errors="replace").read())]
               print("TEST SECONDS", round(sum(t)), "longest programs", sorted(t)[-4:])
           PY
