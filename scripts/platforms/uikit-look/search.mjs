@@ -2,9 +2,8 @@
 // scope bar under the field, and the list of suggestions while the search is active. The
 // places of the words are UIKit's answers; fills, corners and marks come from the host's
 // pictures.
-import { magnifier, round } from "../../../target/look-tools/look-facts.cjs";
+import { magnifier, round, uikitWeight, uikitFont as font, uikitGlass as glassEdge, uikitLabel as label, uikitPair as pair, uikitSelectable as selectable, uikitText as text, uikitOpen as unmeasured } from "../../../target/look-tools/look-facts.cjs";
 import { SEARCH_BARS_OPEN, barGround, darkPlaceholder, groundedField, overGround, scopeGround } from "./search-bars.mjs";
-import { WEIGHTS, font, glassEdge, label, pair, selectable, text, unmeasured } from "./shared.mjs";
 
 const FIELD = "search-field";
 const TOKENS = "search-field.tokens";
@@ -81,7 +80,7 @@ function scopeBar(facts, field) {
   const chosen = facts.probe(SCOPES, "scopeSelected");
   const inset = round(chosen.y - bar.y);
   const one = label(facts, SCOPES, "One");
-  const weight = (words) => WEIGHTS[facts.probe(SCOPES, `scopeWeight.${words}`).weight];
+  const weight = (words) => uikitWeight(facts.probe(SCOPES, `scopeWeight.${words}`).weight);
   const edge = light(facts);
   facts.add("searchScopeOver", over(facts, "scopeSelected", "scopeFill"));
   const glass = (token, name, field) => facts.color(token, SCOPES, name, field);

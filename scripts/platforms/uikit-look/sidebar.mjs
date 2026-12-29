@@ -2,8 +2,7 @@
 // floats at the start of the screen, with a row for each tab, a heading over each group, and
 // the application's header, footer and bar. The places are the labels' answers; the glass, the
 // chosen row and the arrow come from the host's pictures.
-import { chevron, round } from "../../../target/look-tools/look-facts.cjs";
-import { WEIGHTS, cornerAt, font, glassEdge, label, pair, text, tinted, unmeasured } from "./shared.mjs";
+import { chevron, round, uikitWeight, cornerAt, uikitFont as font, uikitGlass as glassEdge, uikitLabel as label, uikitPair as pair, uikitText as text, uikitTinted as tinted, uikitOpen as unmeasured } from "../../../target/look-tools/look-facts.cjs";
 
 const [SIDEBAR, VIEWS] = ["tab-sidebar", "tab-sidebar.centered"];
 const centre = ({ y, height }) => y + height / 2;
@@ -53,7 +52,7 @@ export function tabSidebar(facts) {
             { name: "header", style: rows, slot: "header" },
             { name: "rows", style: rows, slot: "content" },
             { name: "footer", style: rows, slot: "footer" },
-            { name: "bottom-bar", style: { position: "absolute", left: 0, right: 0, bottom: 0, lineHeight: at(facts, "Bottom").height }, when: [{ if: ["variant:centered"], style: { justifyContent: "center", fontSize: words.fontSize, fontWeight: WEIGHTS[words.weight], color: facts.color("tabSidebarView", VIEWS, "words.bottom", "color") } }], slot: "bottom-bar" },
+            { name: "bottom-bar", style: { position: "absolute", left: 0, right: 0, bottom: 0, lineHeight: at(facts, "Bottom").height }, when: [{ if: ["variant:centered"], style: { justifyContent: "center", fontSize: words.fontSize, fontWeight: uikitWeight(words.weight), color: facts.color("tabSidebarView", VIEWS, "words.bottom", "color") } }], slot: "bottom-bar" },
           ],
         },
       ],
