@@ -1,45 +1,7 @@
 use super::{npm, skipped, tracked};
 use crate::Result;
 use regex::Regex;
-use std::{
-    collections::BTreeSet,
-    fs,
-    path::{Path, PathBuf},
-};
-
-fn with_imports(start: &str, read: impl Fn(&Path) -> Result<String>) -> Result<String> {
-    let import = Regex::new(r#"\b(?:from|import)\s*\(?\s*["'](\.[^"']+)["']"#)?;
-    let mut pending = vec![PathBuf::from(start)];
-    let mut seen = BTreeSet::new();
-    let mut all = String::new();
-    while let Some(path) = pending.pop() {
-        if !seen.insert(path.clone()) {
-            continue;
-        }
-        let contents = read(&path)?;
-        for m in import.captures_iter(&contents) {
-            let mut target = path.parent().ok_or("missing parent")?.to_owned();
-            for part in Path::new(&m[1]).components() {
-                match part {
-                    std::path::Component::ParentDir => {
-                        if !target.pop() {
-                            return Err("import outside repository".into());
-                        }
-                    }
-                    std::path::Component::CurDir => {}
-                    std::path::Component::Normal(s) => target.push(s),
-                    std::path::Component::RootDir | std::path::Component::Prefix(_) => {
-                        return Err("expected relative path".into());
-                    }
-                }
-            }
-            pending.push(target);
-        }
-        all.push_str(&contents);
-        all.push('\n');
-    }
-    Ok(all)
-}
+use std::{fs, path::Path};
 
 struct Assets {
     path: Regex,
@@ -99,11 +61,12 @@ impl Assets {
 }
 
 fn release(source: &str, errors: &mut Vec<String>) {
-    if !source.contains("assertNoBuildOnlyArtifacts") || !source.contains("lightningcss") {
-        errors.push("scripts/package-release.mts: missing assertNoBuildOnlyArtifacts guard for lightningcss/.node release archive exclusion".into());
+    if !source.contains("assert_no_build_only_artifacts(&dir)?") || !source.contains("lightningcss")
+    {
+        errors.push("tools/check/examples/release/archive.rs: missing assert_no_build_only_artifacts guard for lightningcss/.node release archive exclusion".into());
     }
     if source.contains("node_modules/lightningcss") {
-        errors.push("scripts/package-release.mts: must not copy or package node_modules/lightningcss into release archives".into());
+        errors.push("tools/check/examples/release/archive.rs: must not copy or package node_modules/lightningcss into release archives".into());
     }
 }
 
@@ -119,12 +82,12 @@ pub(super) fn check(errors: &mut Vec<String>) -> Result {
             errors.push(format!("{path}: build-only package '{name}' must be transitive-only, not a direct devDependency"));
         }
     }
-    release(
-        &with_imports("scripts/package-release.mts", |path| {
-            Ok(fs::read_to_string(path)?)
-        })?,
-        errors,
-    );
+    let mut sources = String::new();
+    for path in tracked("tools/check/examples/release/*.rs")? {
+        sources.push_str(&fs::read_to_string(path)?);
+        sources.push('\n');
+    }
+    release(&sources, errors);
     let excluded = Regex::new(r"^crates/dui/(?:src|tests|examples|benches)/")?;
     let forbidden = Regex::new(r"(?i)\blightningcss\b")?;
     for file in tracked("crates/dui/*.rs")? {
@@ -149,23 +112,19 @@ pub(super) fn check(errors: &mut Vec<String>) -> Result {
 }
 
 #[test]
-fn follows_dynamic_imports_and_cycles() -> Result {
-    let text = with_imports("scripts/pack.mts", |p| {
-        Ok(match p.to_str() {
-            Some("scripts/pack.mts") => {
-                "import { a } from './sub/archive.mts'; assertNoBuildOnlyArtifacts()"
-            }
-            Some("scripts/sub/archive.mts") => "import '../pack.mts'; import('./late.mts')",
-            Some("scripts/sub/late.mts") => "copy('node_modules/lightningcss')",
-            _ => panic!("unexpected path"),
-        }
-        .into())
-    })?;
-    let mut failures = vec![];
-    release(&text, &mut failures);
-    assert_eq!(failures.len(), 1);
-    assert!(failures[0].contains("must not copy"));
-    Ok(())
+fn release_guard_covers_the_packaging_modules() {
+    for (source, count) in [
+        ("", 1),
+        ("assert_no_build_only_artifacts(&dir)? lightningcss", 0),
+        (
+            "assert_no_build_only_artifacts(&dir)? node_modules/lightningcss",
+            1,
+        ),
+    ] {
+        let mut failures = vec![];
+        release(source, &mut failures);
+        assert_eq!(failures.len(), count);
+    }
 }
 
 #[test]
