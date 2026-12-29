@@ -110,9 +110,9 @@ pub(super) fn push(target: Js, more: Js) -> Outcome {
 }
 /// A copy without some members.
 pub(super) fn without(source: Js, names: Js) -> Outcome {
-    let out = fresh();
-    for name in source.fields().filter(|&name| !includes(names, name)) {
-        set(out, name, get(source, name))
+    let out = spread(source, NONE);
+    for name in entries(names) {
+        leave_out(out, name)
     }
     Ok(out)
 }

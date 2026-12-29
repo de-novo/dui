@@ -65,13 +65,10 @@ function recordedContent(name: string) {
   );
 }
 
-import { androidLook } from "./rust.mts";
 const api = {
   held: (value: unknown) => value,
   keys: (value: object) => Object.keys(value),
   invoke: (call: (...args: unknown[]) => unknown, ...args: unknown[]) => call(...args),
-  androidTable: androidLook.bind(undefined, "table"),
-  composeShapes: androidLook.bind(undefined, "compose-shapes"),
   paletteItems: (...args: unknown[]) => Array.from(content("looks.tokens", ...args)),
   definingInput: op("readers.defining"),
   surroundingFiles,

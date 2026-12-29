@@ -16,7 +16,7 @@ pub(super) fn error(e: impl std::fmt::Display) -> (u8, Value) {
 }
 
 /// The fields that the extractor reads from each kind of node.
-pub(super) const FIELDS: &[(&[&str], &[&str])] = &[
+pub(super) const FIELDS: super::parse::Fields = &[
     (
         &[
             "Identifier",
@@ -334,8 +334,33 @@ impl Pipes {
     }
 }
 
+/// The compiler process for a project. `plan.json` in `dir` names the compiler and the fields.
+pub(super) fn command(dir: &Path, root: &Path) -> std::io::Result<Command> {
+    let adapter = dir.join("typescript");
+    fs::create_dir_all(&adapter)?;
+    let script = adapter.join("compiler-host.mjs");
+    fs::write(
+        &script,
+        include_str!(concat!(env!("OUT_DIR"), "/typescript/compiler-host.mjs")),
+    )?;
+    fs::write(
+        dir.join("typescript-compiler-discovery.mjs"),
+        include_str!(concat!(
+            env!("OUT_DIR"),
+            "/typescript-compiler-discovery.mjs"
+        )),
+    )?;
+    let mut command = Command::new("node");
+    command.arg(script).arg(root).arg(dir.join("plan.json"));
+    Ok(command)
+}
+
 /// Starts the compiler process for one piece of work.
-pub(super) fn run(command: &mut Command, dir: &Path, work: impl FnOnce(&Host) -> Reply) -> Reply {
+pub(super) fn run<T>(
+    command: &mut Command,
+    dir: &Path,
+    work: impl FnOnce(&Host) -> Step<T>,
+) -> Step<T> {
     let stderr = dir.join("compiler.stderr");
     let mut child = command
         .stdin(Stdio::piped())

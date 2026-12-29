@@ -612,48 +612,90 @@ fn apply_lane_word(timing: &mut SingleAnimationTiming, lane: &str, word: &str) -
     }
 }
 
+/// The one `@keyframes` rule of this name, if it does nothing but move and fade.
+fn moving_keyframes<'t>(
+    table: &'t sm::BuiltCssCascade,
+    name: &str,
+) -> Option<&'t sm::BuiltCssKeyframes> {
+    let mut definitions = table.keyframes.iter().filter(|k| k.name == name);
+    let frame = definitions.next()?;
+    let plain = definitions.next().is_none()
+        && !frame.properties_unknown
+        && frame.properties.iter().any(|p| p == "transform")
+        && (frame.properties.iter()).all(|p| matches!(p.as_str(), "transform" | "opacity"));
+    plain.then_some(frame)
+}
+
+/// Whether another declaration than `transform` and `animation` can move the element.
+fn moved_otherwise(element: &sm::Element) -> bool {
+    element.unmodeled_style.iter().any(|d| {
+        let property = unprefixed(&d.css_property);
+        matches!(
+            property,
+            "all" | "transform" | "translate" | "rotate" | "scale"
+        ) || property.starts_with("transition") && !no_transition(d)
+    })
+}
+
+/// Whether a declaration alone starts no transition. One starts only when its duration and
+/// delay together are above zero (CSS Transitions 1 §3), and the initial duration is zero.
+fn no_transition(declaration: &sm::UnmodeledStyle) -> bool {
+    unprefixed(&declaration.css_property) == "transition-delay"
+        && winner_value(declaration)
+            .and_then(|value| dui_css::animation::animation_delay_values(&value))
+            .is_some_and(|delays| delays.iter().all(|delay| *delay <= 0.0))
+}
+
+/// The rules that decide about an element's own `transform`, collected once for a table.
+pub(super) struct TransformRules<'t> {
+    /// An important declaration stands above every animation (CSS Cascade 5 §6.1). An important
+    /// `none` leaves no trace in an element's style, so one anywhere counts.
+    important: bool,
+    declared: Vec<&'t sm::BuiltCssDeclaration>,
+}
+
+impl<'t> TransformRules<'t> {
+    pub(super) fn of(table: &'t sm::BuiltCssCascade) -> Self {
+        let mut rules = Self {
+            important: false,
+            declared: Vec::new(),
+        };
+        for declaration in table.rules.iter().flat_map(|rule| &rule.declarations) {
+            let property = unprefixed(&declaration.css_property);
+            rules.important |= declaration.important && matches!(property, "all" | "transform");
+            if declaration.css_property == "transform" {
+                rules.declared.push(declaration);
+            }
+        }
+        rules
+    }
+}
+
+fn animation_entries(element: &sm::Element) -> Vec<&sm::UnmodeledStyle> {
+    (element.unmodeled_style.iter())
+        .filter(|d| animation_css_property(&d.css_property))
+        .collect()
+}
+
 /// At zero duration and zero delay, even the first document-clock
 /// sample is in the after phase. Never use a later settle time here.
 pub(super) fn sampled_translation(
     element: &sm::Element,
     table: &sm::BuiltCssCascade,
-    initial_rem: Option<f64>,
 ) -> Option<(f64, f64)> {
-    if !table.unknown_sheets.is_empty()
-        || element
-            .style
-            .iter()
-            .any(|d| d.property == sm::StyleProperty::Transform)
-        || element.unmodeled_style.iter().any(|d| {
-            matches!(
-                unprefixed(&d.css_property),
-                "all" | "transform" | "translate" | "rotate" | "scale"
-            ) || unprefixed(&d.css_property).starts_with("transition")
-        })
-    {
+    let has_own = (element.style.iter()).any(|d| d.property == sm::StyleProperty::Transform);
+    if !table.unknown_sheets.is_empty() || has_own || moved_otherwise(element) {
         return None;
     }
-    let entries: Vec<_> = element
-        .unmodeled_style
-        .iter()
-        .filter(|d| animation_css_property(&d.css_property))
-        .collect();
-    let shorthand = entries
-        .iter()
-        .copied()
-        .find(|d| d.css_property == "animation")?;
+    let entries = animation_entries(element);
+    let shorthand = (entries.iter().copied()).find(|d| d.css_property == "animation")?;
     if shorthand.syntax != sm::StyleSyntax::Stylesheet {
         return None;
     }
-    let value = winner_value(shorthand)?;
-    let timing = dui_css::animation::retained_translation_timing(&value)?;
-    let initial = entries.len() == 1 && timing.duration_ms > 0.0;
+    let timing = dui_css::animation::retained_translation_timing(&winner_value(shorthand)?)?;
     match entries.len() {
-        1 if initial
-            && initial_rem.is_some()
-            && !value.to_ascii_lowercase().contains("step-start") => {}
-        1 if timing.duration_ms == 0.0 && timing.delay_ms == 0.0 => {}
-        2 if timing.delay_ms == 0.0 && inline_animation_evidence_valid(element, &entries) => {
+        1 if timing.duration_ms == 0.0 => {}
+        2 if inline_animation_evidence_valid(element, &entries) => {
             // Inline normal beats a normal stylesheet shorthand only.
             let duration = entries.iter().find(|d| {
                 d.syntax == sm::StyleSyntax::Inline && d.css_property == "animation-duration"
@@ -674,41 +716,7 @@ pub(super) fn sampled_translation(
         }
         _ => return None,
     }
-    let name = timing.name?;
-    let mut definitions = table.keyframes.iter().filter(|k| k.name == name);
-    let frame = definitions.next()?;
-    if definitions.next().is_some()
-        || frame.properties_unknown
-        || !frame.properties.iter().any(|p| p == "transform")
-        || frame
-            .properties
-            .iter()
-            .any(|p| !matches!(p.as_str(), "transform" | "opacity"))
-    {
-        return None;
-    }
-    if initial {
-        // Only the document-clock origin proves zero progress. Fill mode both holds the
-        // first frame during a delay as well. A step-start easing jumps immediately and
-        // cannot use the explicit first frame.
-        let start = frame
-            .unconditional_start_translation
-            .as_ref()
-            .filter(|start| start.z.is_none())?;
-        let rem = initial_rem.filter(|r| r.is_finite() && *r > 0.0)?;
-        let resolve = |axis: &sm::Length| {
-            let value = if axis.unit == sm::LengthUnit::Px {
-                axis.value
-            } else if axis.unit == sm::LengthUnit::Rem {
-                axis.value * rem
-            } else {
-                return None;
-            };
-            value.is_finite().then_some(value)
-        };
-        return Some((resolve(&start.x)?, resolve(&start.y)?));
-    }
-    let end = frame
+    let end = moving_keyframes(table, &timing.name?)?
         .unconditional_end_translation
         .as_ref()
         .filter(|end| end.z.is_none())?;
@@ -716,6 +724,117 @@ pub(super) fn sampled_translation(
         .iter()
         .all(|axis| axis.unit == sm::LengthUnit::Px && axis.value.is_finite())
         .then_some((end.x.value, end.y.value))
+}
+
+fn plain_offset(translation: &sm::TranslateAxes, rem: f64) -> Option<(f64, f64)> {
+    let resolve = |axis: &sm::Length| {
+        let value = if axis.unit == sm::LengthUnit::Px {
+            axis.value
+        } else if axis.unit == sm::LengthUnit::Rem {
+            axis.value * rem
+        } else {
+            return None;
+        };
+        value.is_finite().then_some(value)
+    };
+    (translation.z.is_none()).then_some(())?;
+    Some((resolve(&translation.x)?, resolve(&translation.y)?))
+}
+
+/// The move by the element's own `transform` where no animation applies. A keyframe value may
+/// stand in the element's style by now, so only the rule that declares it can tell.
+fn own_offset(element: &sm::Element, rules: &TransformRules<'_>, rem: f64) -> Option<(f64, f64)> {
+    let mut own = (element.style.iter()).filter(|d| d.property == sm::StyleProperty::Transform);
+    let Some(transform) = own.next() else {
+        return Some((0.0, 0.0));
+    };
+    let waits = matches!(&transform.value, sm::StyleValue::Unresolved { reason, .. }
+        if reason == dui_css::animation::KEYFRAME_UNCERTAINTY);
+    if !waits || own.next().is_some() || transform.when.is_some() {
+        return None;
+    }
+    let mut declared = (rules.declared.iter()).filter(|d| d.from == transform.from);
+    let value = match declared.next()?.longhands.as_slice() {
+        [only] => &only.value,
+        _ => return None,
+    };
+    if declared.any(|d| !matches!(d.longhands.as_slice(), [only] if only.value == *value)) {
+        return None;
+    }
+    let sm::StyleValue::Transforms { operations } = value else {
+        return None;
+    };
+    match operations.as_slice() {
+        [] => Some((0.0, 0.0)),
+        [sm::TransformOperation::Translate(operation)] => plain_offset(&operation.translate, rem),
+        _ => None,
+    }
+}
+
+fn inline_transform(element: &sm::Element) -> bool {
+    (element.style.iter()).any(|d| {
+        d.property == sm::StyleProperty::Transform && d.from.syntax != sm::StyleSyntax::Stylesheet
+    })
+}
+
+/// Only the document-clock origin proves zero progress. A paused animation is there as well.
+/// During a delay the first keyframe applies only with a backwards fill, otherwise the
+/// element is where its own `transform` puts it. The cascade order of
+/// a shorthand and separate declarations is not known here, so each possible delay has to give
+/// the same place.
+pub(super) fn first_frame(
+    element: &sm::Element,
+    table: &sm::BuiltCssCascade,
+    rules: &TransformRules<'_>,
+    rem: f64,
+) -> Option<(f64, f64)> {
+    if !table.unknown_sheets.is_empty()
+        || moved_otherwise(element)
+        || rules.important
+        || inline_transform(element)
+        || !(rem.is_finite() && rem > 0.0)
+    {
+        return None;
+    }
+    let mut shorthand = None;
+    let mut separate_delay = None;
+    for entry in animation_entries(element) {
+        if entry.syntax != sm::StyleSyntax::Stylesheet {
+            return None;
+        }
+        let value = winner_value(entry)?;
+        match entry.css_property.as_str() {
+            "animation" => shorthand = Some(dui_css::animation::first_keyframe_timing(&value)?),
+            "animation-delay" => {
+                let delays = dui_css::animation::animation_delay_values(&value)?;
+                let [delay] = delays.as_slice() else {
+                    return None;
+                };
+                separate_delay = Some(*delay);
+            }
+            // Paused or running, the progress is zero.
+            "animation-play-state" => {
+                dui_css::animation::animation_play_state_values(&value)?;
+            }
+            _ => return None,
+        }
+    }
+    let timing = shorthand?;
+    let start = moving_keyframes(table, timing.name.as_deref()?)?
+        .unconditional_start_translation
+        .as_ref()
+        .and_then(|start| plain_offset(start, rem))?;
+    let fills = matches!(
+        timing.fill_mode,
+        AnimationFillMode::Both | AnimationFillMode::Backwards
+    );
+    let place = |delay: f64| match delay {
+        delay if delay.is_nan() || delay < 0.0 => None,
+        delay if delay == 0.0 || fills => Some(start),
+        _ => own_offset(element, rules, rem),
+    };
+    let first = place(timing.delay_ms)?;
+    (separate_delay.is_none_or(|delay| place(delay) == Some(first))).then_some(first)
 }
 
 /// Evaluate the element's winning animation declarations. The input values are the

@@ -59,6 +59,15 @@ export interface Rules {
   dui_choice_begin(surveyed: boolean, limit: number): void;
   dui_choice_omitted(): number;
   dui_choice_shows(hidden: boolean): number;
+  dui_cleanup_after(registry: number): number;
+  dui_cleanup_close(registry: number): void;
+  dui_cleanup_due(remaining: number, fixed: boolean): number;
+  dui_cleanup_gone(registry: number, entry: number): void;
+  dui_cleanup_next(registry: number): number;
+  dui_cleanup_open(): number;
+  dui_cleanup_register(registry: number, token: number): number;
+  dui_cleanup_token(): number;
+  dui_cleanup_unregister(registry: number, token: number): number;
   dui_client_covers(width: number, height: number, frame: boolean): number;
   dui_client_file(file: number): number;
   dui_client_known(): number;

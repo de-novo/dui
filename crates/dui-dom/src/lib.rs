@@ -5,8 +5,10 @@
 pub mod abort;
 mod address;
 mod attributes;
+mod computed;
 mod controls;
 mod cookies;
+mod css;
 mod document;
 pub mod events;
 pub mod focus;
@@ -18,6 +20,7 @@ mod nodes;
 pub mod observers;
 mod reflect;
 mod selector;
+mod sheet;
 mod storage;
 mod style;
 mod tree;
@@ -64,6 +67,8 @@ enum Object {
     Storage(Vec<(String, String)>),
     /// The inline style of an element.
     Style(u32),
+    /// The computed style of an element or of its pseudo-element.
+    Computed(computed::Styled),
     Sheet(u32),
     /// The media queries of the sheet of an element.
     Media(u32),
@@ -100,6 +105,7 @@ struct Dom {
     name: String,
     width: f64,
     height: f64,
+    styles: computed::Styles,
 }
 
 thread_local! {
@@ -170,7 +176,7 @@ impl Dom {
             Some(Object::Walker(walker)) => walker.interface,
             Some(Object::Exception { .. }) => "DOMException",
             Some(Object::Storage(_)) => "Storage",
-            Some(Object::Style(_)) => "CSSStyleProperties",
+            Some(Object::Style(_) | Object::Computed(_)) => "CSSStyleProperties",
             Some(Object::Sheet(_)) => "CSSStyleSheet",
             Some(Object::Media(_)) => "MediaList",
             Some(Object::Implementation(_)) => "DOMImplementation",
