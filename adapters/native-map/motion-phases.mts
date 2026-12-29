@@ -19,15 +19,16 @@ const LONGEST = 10;
 /** A spring that has moved for `seconds`, in SwiftUI's own steps where it takes them. */
 function sprung(spring: any, place: any, speed: number, seconds: number) {
   if (!spring.stepMs) return springAt(spring, place, speed, seconds);
-  [place, speed] = physics.phase_step(
-    place,
-    speed,
-    seconds,
-    spring.stepMs,
-    spring.stiffness,
-    spring.damping,
-    spring.mass,
-  );
+  [place, speed] =
+    physics.phase_step(
+      place,
+      speed,
+      seconds,
+      spring.stepMs,
+      spring.stiffness,
+      spring.damping,
+      spring.mass,
+    ) ?? gap("The phase clock cannot advance");
   return { place, speed };
 }
 

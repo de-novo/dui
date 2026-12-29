@@ -579,6 +579,7 @@ export const physics = {
   impact_ease: wasm.impact_ease,
   phase_step(...args: Parameters<typeof wasm.phase_step>) {
     const ptr = wasm.phase_step(...args);
+    if (!ptr) return null;
     return new Float64Array(wasm.memory.buffer, ptr, 2);
   },
   phase_length: wasm.phase_length,

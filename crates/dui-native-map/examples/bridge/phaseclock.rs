@@ -21,12 +21,17 @@ pub extern "C" fn phase_step(
 ) -> *const f64 {
     let step = ms / 1000.;
     let mut left = seconds + step * 1e-3;
-    while left >= step && step > 0. {
+    // A positive host step can underflow in seconds. Never report a
+    // partially integrated state if subtraction cannot advance the clock.
+    if !step.is_finite() || step <= 0. || !left.is_finite() {
+        return std::ptr::null();
+    }
+    while left >= step {
         speed -= ((stiffness * place + damping * speed) / mass) * step;
         place += speed * step;
         let next = left - step;
         if next == left {
-            break;
+            return std::ptr::null();
         }
         left = next;
     }
@@ -96,6 +101,12 @@ mod tests {
         assert_eq!(STATE.get(), [10., 65.]);
         page_motion(5., 1., 2., 3., 20., -0.25);
         assert_eq!(STATE.get(), [60., 15.]);
+    }
+    #[test]
+    fn a_non_advancing_phase_has_no_sample() {
+        for (time, ms) in [(1., f64::from_bits(1)), (1., -1.), (f64::MAX, 1.)] {
+            assert!(phase_step(2., 0., time, ms, 100., 1., 1.).is_null());
+        }
     }
     #[test]
     fn a_phase_hands_off_both_place_and_velocity() {
