@@ -200,6 +200,8 @@ pub enum HtmlRecovery {
     DuplicateClass,
     /// An unmatched end ignored before the surrounding flow block closed.
     IgnoredFlowEnd,
+    /// Only start tags of an `html`, `head` or `body` that the document already had.
+    RepeatedStructure,
     /// The document cannot supply complete structural evidence.
     Incomplete,
 }

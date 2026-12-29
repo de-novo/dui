@@ -756,3 +756,96 @@ fn allows_optional_end_tags_and_unquoted_slash_values() {
             .any(|n| n.tag() == Some("a") && n.attr("href") == Some(Some("/docs/intro")))
     );
 }
+
+/// Where each structure element stands, with its attributes, and what the head and body hold.
+fn structure(doc: &HtmlDocument) -> Vec<String> {
+    let named = |tag: &str| {
+        doc.nodes
+            .iter()
+            .filter(move |node| node.tag() == Some(tag))
+            .map(|node| {
+                let attrs = node.attrs().iter().map(|attr| {
+                    let value = attr.value.as_deref().unwrap_or_default();
+                    format!(" {}={value}", attr.name)
+                });
+                let children = node.children.iter();
+                let children = children.filter_map(|&child| doc.nodes[child].tag());
+                let children = children.collect::<Vec<_>>().join(" ");
+                format!(
+                    "{}{}: {children}",
+                    node.tag().unwrap_or_default(),
+                    attrs.collect::<String>()
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    ["html", "head", "body"]
+        .into_iter()
+        .flat_map(named)
+        .collect()
+}
+
+/// HTML Standard §13.2.6.4.4, §13.2.6.4.6 and §13.2.6.4.7.
+#[test]
+fn a_written_structure_tag_joins_the_element_that_was_implied() {
+    for (html, expected) in [
+        (
+            "<!doctype html><meta charset=utf-8><html lang=en><head id=no><title>T</title></head><body class=a><p>x</p></body></html>",
+            [
+                "html lang=en: head body",
+                "head: meta title",
+                "body class=a: p",
+            ],
+        ),
+        // The first value of an attribute stays.
+        (
+            "<html lang=en><head></head><html lang=ko dir=rtl><p>x</p><body class=a><body class=b id=c>",
+            [
+                "html lang=en dir=rtl: head body",
+                "head: ",
+                "body class=a id=c: p",
+            ],
+        ),
+        (
+            "<p>x</p></body></html><body id=late><html lang=en><i>y</i>",
+            ["html lang=en: head body", "head: ", "body id=late: p i"],
+        ),
+        (
+            "<head></head><head><p>x</p>",
+            ["html: head body", "head: ", "body: p"],
+        ),
+    ] {
+        let (doc, recovery) = parse_with_recovery(html);
+        assert_eq!(recovery, HtmlRecovery::RepeatedStructure, "{html}");
+        assert!(doc.parse_errors, "{html}");
+        assert_eq!(structure(&doc), expected, "{html}");
+    }
+    // Nothing is repeated when each tag stands once.
+    let written = "<!doctype html><html lang=en><head><meta charset=utf-8></head><body><p>x</p></body></html>";
+    let (doc, recovery) = parse_with_recovery(written);
+    assert_eq!(recovery, HtmlRecovery::None);
+    assert_eq!(
+        structure(&doc),
+        ["html lang=en: head body", "head: meta", "body: p"]
+    );
+}
+
+#[test]
+fn a_repeated_structure_tag_does_not_cover_other_errors() {
+    let start = "<!doctype html><meta charset=utf-8><html>";
+    for rest in [
+        "<body><div>",
+        "<body><i id=a id=b></i>",
+        "<body><p class='",
+        "<head></head><title>late</title><body>",
+        "<body><template><body></template>",
+        "<frameset></frameset><body>",
+    ] {
+        let html = format!("{start}{rest}");
+        assert_eq!(
+            parse_with_recovery(&html).1,
+            HtmlRecovery::Incomplete,
+            "{html}"
+        );
+    }
+}
