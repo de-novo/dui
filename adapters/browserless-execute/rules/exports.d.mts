@@ -420,6 +420,19 @@ export interface Rules {
   dui_range_parse(length: number, step: boolean): number;
   dui_reflect(operation: number, kind: number, number: number, length: number): number;
   dui_rel_supported(link: boolean): number;
+  dui_remote_allows(include: boolean): number;
+  dui_remote_decide(
+    kind: number,
+    fetched: boolean,
+    include: boolean,
+    typed: boolean,
+    refusal: number,
+    body: boolean,
+  ): number;
+  dui_remote_field(index: number): void;
+  dui_remote_mime(): number;
+  dui_remote_result(): number;
+  dui_remote_type(image: boolean): number;
   dui_renew_after_ms(opened: number, last: number, cap: number): number;
   dui_replay_action(
     request: number,

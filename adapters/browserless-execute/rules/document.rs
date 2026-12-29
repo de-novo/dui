@@ -23,6 +23,8 @@ pub mod mount;
 pub mod mutations;
 #[path = "document/paths.rs"]
 pub mod paths;
+#[path = "document/remote.rs"]
+pub mod remote;
 #[path = "document/rendered_text.rs"]
 pub mod rendered_text;
 #[path = "document/replay.rs"]
@@ -39,6 +41,7 @@ pub mod traversal;
 pub mod window;
 
 protocol! {
+    REMOTE_SHEET=0, REMOTE_SCRIPT=1, REMOTE_IMAGE=2,
     ACCESS_KEEP=0, ACCESS_INSTALL=1, ACCESS_WRAP=2, ACCESS_REPORT=3,
     TEXT_EMPTY=0, TEXT_CONTENT=1, TEXT_FRAME=2, TEXT_MEASURE=3, TEXT_UNKNOWN=4,
     FRAME_DISPOSE = 1, FRAME_ATTACH = 2,
