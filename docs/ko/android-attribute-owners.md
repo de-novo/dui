@@ -2,7 +2,7 @@
 
 # Android XML · 사용 위치에서 화면까지
 
-[SDK](android-sdk.md) · [뷰 사례](android-views.md) · [호스트 한계](android-host.md) · [컨트롤](android-controls.md)
+[SDK](android-sdk.md) · [뷰 사례](android-views.md) · [호스트 한계](android-host.md) · [컨트롤](android-controls.md) · [코드 호출](android-view-calls.md)
 
 [`uses.tsv`](../evidence/android/attribute-owners/uses.tsv)의 `onClick`부터 본다. 1380행과 1381행은 다른 처리기로 이어진다. 속성명**과 사용 위치**로 찾아 아래 `trial`을 확인한 뒤 처음 어긋난 관측을 뷰 사례의 `probe`로 좁힌다. 단독 선언을 빼도 157개 이름이 여러 사례에 걸친다. 비교 계획이며 앱 결과는 모두 미검증이다.
 
