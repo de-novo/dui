@@ -10,6 +10,7 @@ pub(crate) const SELECTION_STATES: [(&str, &str, &str); 2] = [
 ];
 mod browser;
 mod image;
+mod lists;
 mod ring;
 mod ruler;
 mod scrubber;
@@ -38,9 +39,9 @@ pub(crate) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
             )?))
         }
         "slider" => values::slider(f),
-        "expander" | "path-control" | "path-item" | "rule-editor" | "rule-editor-row" => {
-            values::marks::build(f, kind)
-        }
+        "scrollbar" => values::scrollbar(f),
+        "stepper" | "expander" | "path-control" | "path-item" | "rule-editor"
+        | "rule-editor-row" => values::marks::build(f, kind),
         "progress-bar" => values::bar(f),
         "plain-bar" => values::plain_bar(f),
         "text-area" => text::area(f),
@@ -55,7 +56,7 @@ pub(crate) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
         "suggestion" => suggestions::row(f),
         "divider" => divider(f),
         "group-box" => group(f),
-        "list-row" => row(f),
+        "list" | "list-section" | "list-row" => lists::build(f, kind),
         "image-view" => image::view(f),
         "column-browser" => browser::browser(f),
         "browser-column" => browser::column(f),
@@ -102,7 +103,7 @@ fn divider(f: &impl Measurements) -> Read<F> {
     ))
 }
 
-fn row(f: &impl Measurements) -> Read<F> {
+pub(super) fn row(f: &impl Measurements) -> Read<F> {
     let case = f.case("list-row", &["geometry/frame"])?;
     let view = frame(&case);
     let selected = f.case(

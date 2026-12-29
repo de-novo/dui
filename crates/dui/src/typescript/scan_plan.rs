@@ -108,7 +108,7 @@ fn queries(spec: &Value) -> Value {
 
 pub(super) fn prepare(root: &Path, path: &Path, dir: &Path) -> Reply {
     let spec = read(path)?;
-    let rules = rules(&spec, path)?;
+    let mut rules = rules(&spec, path)?;
     let app = root.join(spec["appRoot"].as_str().unwrap_or("."));
     let discovery = discover_typescript_compiler(
         root,
@@ -148,6 +148,21 @@ pub(super) fn prepare(root: &Path, path: &Path, dir: &Path) -> Reply {
             .cloned()
             .collect(),
     );
+    for rule in &mut rules {
+        let package = rule["package"].as_str().expect("validated package");
+        let paths = json!([
+            format!("/node_modules/{package}/"),
+            format!("/node_modules/@types/{package}/")
+        ]);
+        rule["paths"] = paths;
+    }
+    report["primitiveRules"] = Value::Array(
+        rules
+            .iter()
+            .filter(|row| row["kind"] == "primitive")
+            .cloned()
+            .collect(),
+    );
     let symbols: Vec<_> = rules
         .iter()
         .filter(|r| r["kind"] == "control")
@@ -162,7 +177,10 @@ pub(super) fn prepare(root: &Path, path: &Path, dir: &Path) -> Reply {
     );
     report["scopes"] = Value::Array(scopes);
     let plan = json!({
+        "primitiveAdapter":{"symbol":"usePrimitive","path":"/node_modules/@ui-sdk/react/"},
         "controlSymbols":symbols,
+        "shapeLimits":{"depth":3,"objectDepth":4,"fields":64},
+        "response":{"budget":180,"depth":9,"fields":48,"path":r"^/(?!/)(?![\s\S]*[\\#])"},
         "fieldLimit":32, "fieldRules":["store","machine","form","search"],
         "configs":report["configs"], "queries":report["queries"].is_array(), "rules":rules,
         "literalKinds":super::controls::LITERALS, "attributes":super::controls::attributes(), "compiler":dui_lang_typescript::discovery::loader(&discovery)

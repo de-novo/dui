@@ -22,6 +22,8 @@ pub mod dedicated;
 mod delivery;
 #[path = "../../../adapters/browserless-execute/rules/document.rs"]
 pub mod document;
+#[path = "../../../adapters/browserless-execute/rules/effects.rs"]
+pub mod effects;
 #[path = "../../../adapters/browserless-execute/rules/error.rs"]
 pub mod error;
 #[path = "../../../adapters/browserless-execute/rules/font.rs"]
@@ -52,6 +54,8 @@ pub mod options;
 pub mod params;
 #[path = "../../../adapters/browserless-execute/rules/popover.rs"]
 pub mod popover;
+#[path = "../../../adapters/browserless-execute/rules/posting.rs"]
+pub mod posting;
 #[path = "../../../adapters/browserless-execute/rules/protocol.rs"]
 mod protocol;
 #[path = "../../../adapters/browserless-execute/rules/range_input.rs"]
@@ -66,14 +70,20 @@ pub mod rectangles;
 pub mod reflection;
 #[path = "../../../adapters/browserless-execute/rules/resize.rs"]
 pub mod resize;
+#[path = "../../../adapters/browserless-execute/rules/scheduler.rs"]
+pub mod scheduler;
 #[path = "../../../adapters/browserless-execute/rules/script.rs"]
 pub mod script;
 #[path = "../../../adapters/browserless-execute/rules/scroll.rs"]
 pub mod scroll;
+#[path = "../../../adapters/browserless-execute/rules/settling.rs"]
+pub mod settling;
 #[path = "../../../adapters/browserless-execute/rules/sweep.rs"]
 pub mod sweep;
 #[path = "../../../adapters/browserless-execute/rules/tasks.rs"]
 pub mod tasks;
+#[path = "../../../adapters/browserless-execute/rules/user_timing.rs"]
+pub mod user_timing;
 #[path = "../../../adapters/browserless-execute/utf16.rs"]
 pub mod utf16;
 
@@ -174,6 +184,7 @@ fn generate(
 }
 
 fn client_rules(bytes: &[u8]) -> serde_json::Value {
+    use scheduler::{Change, Stage};
     let codes = |pairs: &[(&'static str, u32)]| {
         pairs
             .iter()
@@ -246,6 +257,45 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "labels": readback::LABELS, "rect": readback::RECT,
         "separators": readback::SEPARATORS, "limit": readback::TEXT_LIMIT,
         "bounding": readback::BOUNDING, "rects": readback::RECTS,
+    });
+    worker["scheduler"] = serde_json::json!({
+        "priorities": scheduler::PRIORITIES,
+        "maxLabel": scheduler::PRIORITIES.iter().map(|name| name.len()).max(),
+        "background": scheduler::BACKGROUND,
+        "visible": scheduler::VISIBLE,
+        "same": Change::Same as u32, "busy": Change::InProgress as u32,
+        "sourceFirst": Change::SourceFirst as u32,
+        "dependentsFirst": Change::DependentsFirst as u32,
+        "newTask": Stage::New as u32, "delay": Stage::Delay as u32,
+        "ready": Stage::Ready as u32, "started": Stage::Started as u32,
+        "aborted": Stage::Aborted as u32,
+    });
+    worker["posting"] = serde_json::json!(codes(posting::CODES));
+    worker["animations"] = serde_json::json!({
+        "states": effects::PLAY_STATES,
+        "directions": effects::DIRECTIONS,
+        "modelDirections": effects::MODEL_DIRECTIONS,
+        "composites": effects::COMPOSITES,
+        "fills": effects::FILLS,
+        "limit": effects::LIMIT,
+        "operations": codes(effects::CODES),
+    });
+    worker["userTiming"] = serde_json::json!({
+        "operations": codes(user_timing::CODES),
+        "mark": user_timing::MARK,
+        "measure": user_timing::MEASURE,
+        "resource": user_timing::RESOURCE,
+        "navigation": user_timing::NAVIGATION.iter().map(|&(key,value)| {
+            let value = value.map(serde_json::Value::from).unwrap_or_else(|| 0.into());
+            (key,value)
+        }).collect::<Vec<_>>(),
+    });
+    worker["settling"] = serde_json::json!({
+        "operations": codes(settling::CODES),
+        "first": settling::FIRST,
+        "afterScroll": settling::rounds(false),
+        "afterAction": settling::rounds(true),
+        "timers": settling::TIMERS,
     });
     worker["sweep"] = serde_json::json!({
         "operations": codes(sweep::CODES), "scrollTimers": sweep::SCROLL_TIMERS

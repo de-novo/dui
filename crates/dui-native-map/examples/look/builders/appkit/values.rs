@@ -8,6 +8,8 @@ mod motion;
 pub(crate) mod options;
 pub(super) use linear::slider;
 mod progress;
+mod scroll;
+pub(super) use scroll::build as scrollbar;
 
 pub(super) use progress::{bar, plain_bar};
 
@@ -17,7 +19,7 @@ struct Sized {
     changed: Vec<&'static str>,
 }
 
-fn overlay(mut base: F, extra: &F) -> F {
+pub(super) fn overlay(mut base: F, extra: &F) -> F {
     for (key, v) in extra.pairs() {
         base.put(key, v.clone())
     }

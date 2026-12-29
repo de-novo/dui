@@ -40,17 +40,21 @@ import {
 } from "../typescript-compiler-discovery.mjs";
 
 const [root, planPath] = process.argv.slice(2);
-const { compiler: compilerSelection, rules, configs, queries, attributes, literalKinds, controlSymbols, fieldLimit, fieldRules }: {
+const { compiler: compilerSelection, rules, configs, queries, attributes, literalKinds, controlSymbols, fieldLimit, fieldRules, response, shapeLimits, primitiveAdapter }: {
   compiler: TypeScriptCompilerCandidate;
   rules: Rule[];
+  primitiveAdapter: {symbol: string; path: string};
   configs: string[];
   attributes: string[];
   controlSymbols: string[];
+  shapeLimits: { depth: number; objectDepth: number; fields: number };
+  response: { budget: number; depth: number; fields: number; path: string };
   fieldLimit: number;
   fieldRules: string[];
   literalKinds: (keyof typeof K)[];
   queries: boolean;
 } = JSON.parse(readFileSync(planPath, "utf8"));
+const responsePath = new RegExp(response.path);
 const compilerRequire = createTypeScriptCompilerRequire(compilerSelection);
 
 async function loadOfficial(part: string) {
@@ -275,7 +279,7 @@ try {
       };
     }
     const shape = (t: Type | undefined, depth = 0): Shape => {
-      if (!t || depth > 3) return { kind: "unknown" };
+      if (!t || depth > shapeLimits.depth) return { kind: "unknown" };
       if (t.flags & TypeFlags.Union)
         return {
           kind: "union",
@@ -361,14 +365,14 @@ try {
         : undefined;
     }
     function objectShape(t: Type | undefined, at: Syntax, depth = 0): Shape {
-      if (!t || depth > 4) return { kind: "unknown" };
+      if (!t || depth > shapeLimits.objectDepth) return { kind: "unknown" };
       if (t.flags & TypeFlags.Object) {
         const props = checker.getPropertiesOfType(t);
         if (
           checker.isTupleType(t) ||
           checker.getIndexInfosOfType(t).length ||
           !props.length ||
-          props.length > 64 ||
+          props.length > shapeLimits.fields ||
           checker.getSignaturesOfType(t, SignatureKind.Call).length ||
           checker.getSignaturesOfType(t, SignatureKind.Construct).length
         )
@@ -385,7 +389,6 @@ try {
                 : shape(propType, depth + 1),
           });
         }
-        fields.sort((a, b) => (a.name < b.name ? -1 : Number(a.name > b.name)));
         return fields.length ? { kind: "object", fields } : { kind: "unknown" };
       }
       return shape(t, depth);
@@ -407,13 +410,13 @@ try {
     function stateControlMap(stateFn: Syntax | undefined) {
       const parameter = stateFn?.parameters?.[0]?.name;
       const object = returnedObject(stateFn);
-      if (!parameter || parameter.kind !== K.Identifier || !object) return {};
-      const controls: Record<string, string> = {};
+      if (!parameter || parameter.kind !== K.Identifier || !object) return [];
+      const controls = [];
       for (const prop of object.properties ?? []) {
         if (prop.kind !== K.PropertyAssignment) continue;
         const stateKey = propertyName(prop.name);
         const optionKey = stateKey && firstOptionKey(prop.initializer, parameter.text);
-        if (stateKey && optionKey) controls[stateKey] = optionKey;
+        controls.push([stateKey, optionKey]);
       }
       return controls;
     }
@@ -514,19 +517,12 @@ try {
         site: {
           object: definition?.kind === K.ObjectLiteralExpression,
           shape: stateShape,
-          controls: Object.entries(stateControlMap(stateFn)),
+          controls: stateControlMap(stateFn),
           entries,
         },
       } as Fact;
     }
     function primitiveReference(call: Syntax) {
-      const adapterCallee = symbol(call.expression?.name ?? call.expression);
-      const adapterPath = compiler.declarationPath(adapterCallee?.declarations?.[0]) ?? "";
-      if (
-        adapterCallee?.name !== "usePrimitive" ||
-        !adapterPath.includes("/node_modules/@ui-sdk/react/")
-      )
-        return undefined;
       const expr = call.arguments[0];
       if (!expr || expr.kind !== K.Identifier) return undefined;
       const decl = compiler.declaration(symbol(expr)?.valueDeclaration);
@@ -536,23 +532,16 @@ try {
         return undefined;
       const callee = symbol(init.expression?.name ?? init.expression);
       const path = compiler.declarationPath(callee?.declarations?.[0]) ?? "";
-      const primitiveRule = rules.find(
-        (rule) =>
-          rule.kind === "primitive" &&
-          callee?.name === rule.symbol &&
-          (path.includes("/node_modules/" + rule.package + "/") ||
-            path.includes("/node_modules/@types/" + rule.package + "/")),
-      );
-      if (!primitiveRule) return undefined;
       const declSf = decl.getSourceFile();
-      const file = relative(root, declSf.fileName).split(sep).join("/");
-      if (file.startsWith("..")) return undefined;
-      return `${file}#${init.getStart(declSf)}:${init.end}:primitive`;
+      return {
+        symbol: callee?.name, path, file: relative(root, declSf.fileName).split(sep).join("/"),
+        start: init.getStart(declSf), end: init.end,
+      };
     }
     function primitiveOptions(obj: Syntax | undefined) {
       const object = unwrapAll(obj);
-      if (!object || object.kind !== K.ObjectLiteralExpression) return {};
-      const options: Record<string, { binding: number }> = {};
+      if (!object || object.kind !== K.ObjectLiteralExpression) return [];
+      const options = [];
       for (const prop of object.properties ?? []) {
         const name = propertyName(prop.name);
         const value =
@@ -562,7 +551,7 @@ try {
               ? prop.name
               : undefined;
         const at = value && value.kind === K.Identifier ? binding(value) : null;
-        if (name && at !== null && at !== undefined) options[name] = { binding: at };
+        options.push([name, at]);
       }
       return options;
     }
@@ -592,8 +581,7 @@ try {
       )
         return;
       const url = request.arguments[0];
-      if (url.kind !== K.StringLiteral || !/^\/(?!\/)/.test(url.text) || /[\\#]/.test(url.text))
-        return;
+      if (url.kind !== K.StringLiteral || !responsePath.test(url.text)) return;
       let result = call;
       while ([K.AwaitExpression, K.ParenthesizedExpression].includes(result.parent.kind))
         result = result.parent;
@@ -620,9 +608,9 @@ try {
         const ret = fn?.type && checker.getTypeFromTypeNode(fn.type);
         if (ret?.getSymbol()?.name === "Promise") type = checker.getTypeArguments(ret)[0];
       }
-      let budget = 180;
+      let budget = response.budget;
       function describe(t: Type | undefined, depth: number): Shape {
-        if (!t || --budget < 0 || depth > 9) return { kind: "unknown" };
+        if (!t || --budget < 0 || depth > response.depth) return { kind: "unknown" };
         if (t.flags & TypeFlags.Union)
           return {
             kind: "union",
@@ -639,7 +627,7 @@ try {
             checker.isTupleType(t) ||
             checker.getIndexInfosOfType(t).length ||
             !props.length ||
-            props.length > 48 ||
+            props.length > response.fields ||
             checker.getSignaturesOfType(t, SignatureKind.Call).length ||
             checker.getSignaturesOfType(t, SignatureKind.Construct).length
           )
@@ -660,7 +648,6 @@ try {
               shape: describe(checker.getTypeOfSymbolAtLocation(p, call), depth + 1),
             });
           }
-          fields.sort((a, b) => (a.name < b.name ? -1 : Number(a.name > b.name)));
           return { kind: "object", fields };
         }
         return shape(t);
@@ -727,12 +714,11 @@ try {
           const decl = sym?.valueDeclaration;
           const declPath = compiler.declarationPath(decl);
           recordDep(declPath);
-          if (declPath && !declPath.includes("/node_modules/"))
+          if (declPath)
             facts.push({
               ...base,
-              kind: "renders",
-              label: sym.name,
-              target: relative(root, declPath).split(sep).join("/"),
+              kind: "renderObservation",
+              site: { symbol: sym.name, path: declPath, file: relative(root, declPath).split(sep).join("/") },
             });
         }
         if (n.kind === K.CallExpression) {
@@ -740,98 +726,59 @@ try {
           if (contract)
             facts.push({
               ...base,
-              kind: "httpResponse",
-              label: contract.path,
-              ...contract,
+              kind: "responseObservation",
+              site: contract,
             });
           const fn = n.expression;
-          // Framework-agnostic standard Web URLSearchParams (.get("key") / .has("key")).
           if (
             fn.kind === K.PropertyAccessExpression &&
             (fn.name?.text === "get" || fn.name?.text === "has") &&
             n.arguments[0]?.kind === K.StringLiteral &&
-            n.arguments[0].text.length > 0
+            n.arguments[0].text.length > 0 &&
+            checker.getTypeAtLocation(fn.expression)?.getSymbol()?.name === "URLSearchParams"
           ) {
-            const recvType = checker.getTypeAtLocation(fn.expression);
-            const recvName = recvType?.getSymbol()?.name;
-            if (recvName === "URLSearchParams") {
-              const isPresence = fn.name.text === "has";
-              // Recognize inline literal comparisons like `params.get("view") === "diff"`
-              // without attributing the outer boolean comparison result to the query key.
-              const parentBin =
-                !isPresence &&
-                n.parent?.kind === K.BinaryExpression &&
-                (n.parent.operatorToken.kind === K.EqualsEqualsEqualsToken ||
-                  n.parent.operatorToken.kind === K.ExclamationEqualsEqualsToken)
-                  ? n.parent
-                  : undefined;
-              const comparedLit = parentBin
-                ? parentBin.left === n
-                  ? parentBin.right
-                  : parentBin.left
+            const parent = n.parent;
+            const other =
+              fn.name.text === "get" &&
+              parent.kind === K.BinaryExpression &&
+              [K.EqualsEqualsEqualsToken, K.ExclamationEqualsEqualsToken].includes(parent.operatorToken.kind)
+                ? parent.left === n ? parent.right : parent.left
                 : undefined;
-              if (
-                comparedLit &&
-                (comparedLit.kind === K.StringLiteral || comparedLit.kind === K.NumericLiteral)
-              ) {
-                const litType = checker.getTypeAtLocation(comparedLit);
-                const litShape = shape(litType);
-                if (litShape.kind === "literal") {
-                  facts.push({
-                    ...base,
-                    kind: "searchParam",
-                    label: n.arguments[0].text,
-                    presence: false,
-                    optional: true,
-                    binding: null,
-                    type: litType ? checker.typeToString(litType) : "unknown",
-                    shape: litShape,
-                  });
-                }
-              } else {
-                let holder: Syntax | undefined = n.parent;
-                while (
-                  holder &&
-                  ([K.AsExpression, K.ParenthesizedExpression, K.NonNullExpression].includes(
-                    holder.kind,
-                  ) ||
-                    (holder.kind === K.BinaryExpression &&
-                      [K.QuestionQuestionToken, K.BarBarToken].includes(holder.operatorToken.kind)))
-                ) {
-                  holder = holder.parent;
-                }
-                const varDecl = holder?.kind === K.VariableDeclaration ? holder : undefined;
-                const targetNode = varDecl?.name ?? n;
-                const t = checker.getTypeAtLocation(targetNode);
-                facts.push({
-                  ...base,
-                  kind: "searchParam",
-                  label: n.arguments[0].text,
-                  presence: isPresence,
-                  optional: true,
-                  binding: varDecl?.name ? binding(varDecl.name) : null,
-                  type: t ? checker.typeToString(t) : "unknown",
-                  shape: isPresence ? { kind: "boolean" } : shape(t),
-                });
-              }
-            }
+            const literal = other && [K.StringLiteral, K.NumericLiteral].includes(other.kind)
+              ? other : undefined;
+            let holder: Syntax | undefined = parent;
+            while (
+              holder &&
+              ([K.AsExpression, K.ParenthesizedExpression, K.NonNullExpression].includes(holder.kind) ||
+                (holder.kind === K.BinaryExpression &&
+                  [K.QuestionQuestionToken, K.BarBarToken].includes(holder.operatorToken.kind)))
+            ) holder = holder.parent;
+            const variable = holder?.kind === K.VariableDeclaration ? holder.name : undefined;
+            const t = checker.getTypeAtLocation(literal ?? variable ?? n);
+            facts.push({
+              ...base,
+              kind: "paramObservation",
+              site: {
+                method: fn.name.text,
+                key: n.arguments[0].text,
+                comparison: Boolean(literal),
+                binding: variable && binding(variable),
+                type: t && checker.typeToString(t),
+                shape: fn.name.text === "get" && shape(t),
+              },
+            });
           }
           const sym = symbol(fn.name ?? fn);
           const path = compiler.declarationPath(sym?.declarations?.[0]) ?? "";
           const rule = rules.find(
-            (r) =>
-              sym?.name === r.symbol &&
-              (path.includes("/node_modules/" + r.package + "/") ||
-                path.includes("/node_modules/@types/" + r.package + "/")),
+            (r) => sym?.name === r.symbol && r.paths.some((part) => path.includes(part)),
           );
-          const primitiveTarget = primitiveReference(n);
-          if (primitiveTarget) {
-            facts.push({
+          if (sym?.name === primitiveAdapter.symbol && path.includes(primitiveAdapter.path)) {
+            const target = primitiveReference(n);
+            if (target) facts.push({
               ...base,
-              kind: "primitiveInstance",
-              label: n.arguments[0].getText(),
-              primitive: primitiveTarget,
-              options: Object.entries(primitiveOptions(n.arguments[1])),
+              kind: "instanceObservation",
+              site: { target, options: primitiveOptions(n.arguments[1]) },
             });
           }
           if (rule?.kind === "primitive") {
@@ -846,40 +793,31 @@ try {
             const stmt = n.parent.parent.parent;
             facts.push({
               ...base,
-              kind: "slot",
-              statementStart: stmt.getStart(sf),
-              ownerBlock:
-                name.kind === K.Identifier &&
-                stmt.parent.kind === K.Block &&
-                [
-                  K.FunctionDeclaration,
-                  K.FunctionExpression,
-                  K.ArrowFunction,
-                  K.MethodDeclaration,
-                ].includes(stmt.parent.parent.kind)
-                  ? stmt.parent.getStart(sf)
-                  : null,
-              binding: binding(name),
-              setter:
-                n.parent.name.elements[1]?.name?.kind === K.Identifier
-                  ? n.parent.name.elements[1].name.getText()
-                  : null,
-              label: name.getText(),
-              type: t ? checker.typeToString(t) : "unknown",
-              shape: shape(t),
-              init:
-                n.arguments.length === 1 ? [n.arguments[0].getStart(sf), n.arguments[0].end] : null,
-              after:
-                stmt.kind === K.VariableStatement && stmt.parent.kind === K.Block ? stmt.end : null,
+              kind: "slotObservation",
+              site: {
+                variable: stmt.kind === K.VariableStatement,
+                start: stmt.getStart(sf),
+                end: stmt.end,
+                block: stmt.parent.kind === K.Block ? stmt.parent.getStart(sf) : undefined,
+                owner: stmt.parent.parent && K[stmt.parent.parent.kind],
+                identifier: name.kind === K.Identifier,
+                binding: binding(name),
+                setter: n.parent.name.elements[1]?.name?.kind === K.Identifier
+                  ? n.parent.name.elements[1].name.getText() : undefined,
+                name: name.getText(),
+                type: t && checker.typeToString(t),
+                shape: shape(t),
+                count: n.arguments.length,
+                first: n.arguments[0] && [n.arguments[0].getStart(sf), n.arguments[0].end],
+              },
             });
           } else if (rule?.kind === "query") {
             const t = checker.getTypeAtLocation(n);
             const prop = t && checker.getPropertyOfType(t, "data");
             facts.push({
               ...base,
-              kind: rule.kind,
-              label: sym.name,
-              shape: prop ? shape(checker.getTypeOfSymbolAtLocation(prop, n)) : { kind: "unknown" },
+              kind: "queryObservation",
+              site: { symbol: sym.name, shape: prop && shape(checker.getTypeOfSymbolAtLocation(prop, n)) },
             });
           } else if (rule && fieldRules.includes(rule.kind)) {
             const type = checker.getTypeAtLocation(n);

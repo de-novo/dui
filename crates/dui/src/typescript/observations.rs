@@ -51,8 +51,113 @@ fn branch(row: &mut Value, site: &Value) {
     row["textWhenFalse"] = no;
 }
 
+// Match JavaScript string comparison, including supplementary characters.
+pub(super) fn order_fields(shape: &mut Value) {
+    match shape["kind"].as_str() {
+        Some("array") => order_fields(&mut shape["item"]),
+        Some("union") => {
+            for child in shape["members"].as_array_mut().into_iter().flatten() {
+                order_fields(child);
+            }
+        }
+        Some("object") => {
+            if let Some(fields) = shape["fields"].as_array_mut() {
+                fields.sort_by(|a, b| {
+                    a["name"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .encode_utf16()
+                        .cmp(b["name"].as_str().unwrap_or_default().encode_utf16())
+                });
+                for field in fields {
+                    order_fields(&mut field["shape"]);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn web(row: &mut Value, site: &mut Value) -> bool {
+    match row["kind"].as_str() {
+        Some("paramObservation") => {
+            let presence = site["method"] == "has";
+            if site["key"] == ""
+                || (site["comparison"] == true && site["shape"]["kind"] != "literal")
+            {
+                return false;
+            }
+            row["kind"] = "searchParam".into();
+            row["label"] = site["key"].take();
+            row["optional"] = true.into();
+            row["presence"] = presence.into();
+            row["binding"] = if site["comparison"] == true {
+                Value::Null
+            } else {
+                site["binding"].clone()
+            };
+            row["type"] = site["type"].as_str().unwrap_or("unknown").into();
+            row["shape"] = if presence {
+                json!({"kind":"boolean"})
+            } else {
+                site["shape"].take()
+            };
+        }
+        Some("responseObservation") => {
+            row["kind"] = "httpResponse".into();
+            row["label"] = site["path"].clone();
+            row["path"] = site["path"].take();
+            order_fields(&mut site["shape"]);
+            row["shape"] = site["shape"].take();
+        }
+        Some("queryObservation") => {
+            row["kind"] = "query".into();
+            row["label"] = site["symbol"].take();
+            row["shape"] = site
+                .get_mut("shape")
+                .map(Value::take)
+                .unwrap_or_else(|| json!({"kind":"unknown"}));
+        }
+        Some("slotObservation") => {
+            row["kind"] = "slot".into();
+            row["statementStart"] = site["start"].take();
+            let owner = matches!(
+                site["owner"].as_str(),
+                Some(
+                    "FunctionDeclaration"
+                        | "FunctionExpression"
+                        | "ArrowFunction"
+                        | "MethodDeclaration"
+                )
+            );
+            row["ownerBlock"] = if owner && site["identifier"] == true {
+                site["block"].clone()
+            } else {
+                Value::Null
+            };
+            row["binding"] = site["binding"].clone();
+            row["setter"] = site["setter"].clone();
+            row["label"] = site["name"].take();
+            row["type"] = site["type"].as_str().unwrap_or("unknown").into();
+            row["shape"] = site["shape"].take();
+            row["init"] = if site["count"] == 1 {
+                site["first"].clone()
+            } else {
+                Value::Null
+            };
+            row["after"] = if site["variable"] == true && site["block"].is_number() {
+                site["end"].take()
+            } else {
+                Value::Null
+            };
+        }
+        _ => return false,
+    }
+    true
+}
+
 pub(super) fn expand(mut row: Value, output: &mut Vec<Value>) {
-    let site = row
+    let mut site = row
         .as_object_mut()
         .expect("observation")
         .remove("site")
@@ -60,6 +165,12 @@ pub(super) fn expand(mut row: Value, output: &mut Vec<Value>) {
     if row["kind"] == "branchObservation" {
         branch(&mut row, &site);
         output.push(row);
+        return;
+    }
+    if row["kind"] != "fieldsObservation" && row["kind"] != "callObservation" {
+        if web(&mut row, &mut site) {
+            output.push(row);
+        }
         return;
     }
     let kind = &site["rule"]["kind"];
@@ -131,5 +242,64 @@ mod tests {
         assert_eq!(output[0]["optional"], true);
         assert_eq!(output[1]["label"], "local");
         assert!(output[1]["fields"][0].get("optional").is_none());
+    }
+
+    #[test]
+    fn parameter_comparisons_require_a_literal_and_do_not_bind_the_boolean() {
+        let mut output = Vec::new();
+        for (key, method, comparison, shape) in [
+            ("", "get", false, json!({"kind":"string"})),
+            ("q", "get", true, json!({"kind":"number"})),
+            ("q", "get", true, json!({"kind":"literal","value":0})),
+            ("show", "has", false, Value::Null),
+        ] {
+            expand(
+                json!({"kind":"paramObservation","site":{"method":method,"key":key,
+                "comparison":comparison,"binding":42,"shape":shape}}),
+                &mut output,
+            );
+        }
+        assert_eq!(output.len(), 2);
+        assert!(output[0]["binding"].is_null());
+        assert_eq!(output[0]["shape"]["value"], 0);
+        assert_eq!(output[1]["shape"]["kind"], "boolean");
+        assert_eq!(output[1]["binding"], 42);
+    }
+
+    #[test]
+    fn response_fields_sort_recursively_by_utf16_without_reordering_union_members() {
+        let mut output = Vec::new();
+        expand(
+            json!({"kind":"responseObservation","site":{"path":"/data","shape":{
+                "kind":"union","members":[{"kind":"array","item":{"kind":"object","fields":[
+                    {"name":"\u{e000}","shape":{"kind":"string"}},
+                    {"name":"🌱","shape":{"kind":"number"}}
+                ]}},{"kind":"literal","value":null}]
+            }}}),
+            &mut output,
+        );
+        assert_eq!(output[0]["label"], "/data");
+        assert_eq!(
+            output[0]["shape"]["members"][0]["item"]["fields"][0]["name"],
+            "🌱"
+        );
+    }
+
+    #[test]
+    fn slot_initialization_and_insertion_require_separate_evidence() {
+        let mut output = Vec::new();
+        for (count, block) in [(1, Value::Null), (2, json!(0))] {
+            expand(
+                json!({"kind":"slotObservation","site":{"owner":"ArrowFunction",
+                "identifier":true,"block":block,"variable":true,"start":5,"end":20,
+                "first":[12,14],"count":count,"name":"page","shape":{"kind":"number"}}}),
+                &mut output,
+            );
+        }
+        assert_eq!(output[0]["init"], json!([12, 14]));
+        assert!(output[0]["after"].is_null());
+        assert!(output[1]["init"].is_null());
+        assert_eq!(output[1]["ownerBlock"], 0);
+        assert_eq!(output[1]["after"], 20);
     }
 }

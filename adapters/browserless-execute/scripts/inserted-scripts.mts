@@ -4,7 +4,7 @@
 // A script whose answer this runtime does not know fires neither.
 import { window } from "../host/sandbox.mjs";
 import { errors, serializeError } from "../host/error-handles.mts";
-import { hostWork } from "../host/task-boundary.mjs";
+import { hostWork } from "../time/instant-host.mts";
 
 const newTask = () =>
   new Promise<void>((resolve) => {
