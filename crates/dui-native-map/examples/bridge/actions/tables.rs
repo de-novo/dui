@@ -11,10 +11,10 @@ fn parts(widget: Js) -> Outcome {
         return Ok(widget);
     }
     if rule.yes("$frame") {
-        return pair(port("framed"), widget, rule.field("$frame"));
+        return call("windows.framed", &[widget, rule.field("$frame")]);
     }
     let placed = if rule.yes("$scroll") {
-        pair(port("scrolled"), widget, rule.field("$scroll"))?
+        call("windows.scrolled", &[widget, rule.field("$scroll")])?
     } else {
         widget
     };

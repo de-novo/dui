@@ -15,7 +15,7 @@ fn dialog(platform: &str, kind: &str) -> V {
 }
 fn slots(given: V, platform: &str) -> V {
     call(
-        "widgets.dialogSlots",
+        "actions.widgets.dialog",
         json!([given, reference("rules.exact.$dialog"), platform]),
     )
 }

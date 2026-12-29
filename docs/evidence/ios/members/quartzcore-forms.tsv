@@ -1,0 +1,703 @@
+id	source	section	declaration	language	iOSEntry	deprecated	obsoleted	flags	platforms	iOSListed	kind	selector	outerKeywords	names	firstArgument	arguments	documented	others
+IMQ0001	base	1	1	swift	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	CA_WARN_DEPRECATED	get,var	Int32	-	0	-	0
+IMQ0001	patch1	1	1	occ	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Macro	CA_WARN_DEPRECATED	-	-	-	0	-	0
+IMQ0002	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	run	-	String,AnyHashable	2	3	event,anObject,dict	0
+IMQ0002	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	runActionForKey:,object:,arguments:	-	void,NSString,NSDictionary	5	3	event,anObject,dict	0
+IMQ0003	base	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	animation	-	-	-	0	-	0
+IMQ0004	base	1	1	swift	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	animationEvents	get,set,var	SCNAnimationEvent	-	0	-	0
+IMQ0004	patch1	1	1	occ	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	animationEvents	copy,nonatomic,nullable	NSArray<SCNAnimationEvent *>	-	0	-	0
+IMQ0005	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	defaultValue	class	String	8	1	key	0
+IMQ0005	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	defaultValueForKey:	-	NSString	9	1	key	0
+IMQ0006	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	delegate	get,set,var	CAAnimationDelegate	-	0	-	0
+IMQ0006	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	delegate	nullable	id<CAAnimationDelegate>	-	0	-	0
+IMQ0007	base	1	1	swift	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	fadeInDuration	get,set,var	CGFloat	-	0	-	0
+IMQ0007	patch1	1	1	occ	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	fadeInDuration	-	CGFloat	-	0	-	0
+IMQ0008	base	1	1	swift	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	fadeOutDuration	get,set,var	CGFloat	-	0	-	0
+IMQ0008	patch1	1	1	occ	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	fadeOutDuration	-	CGFloat	-	0	-	0
+IMQ0009	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	NSCoder	10	1	-	0
+IMQ0010	base	1	1	swift	11.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	SCNAnimation	11	1	-	0
+IMQ0010	base	1	2	swift	11.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	SCNAnimation	12	1	-	0
+IMQ0010	patch1	1	1	occ	11.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	animationWithSCNAnimation:	-	CAAnimation,SCNAnimation	13	1	-	0
+IMQ0011	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	isRemovedOnCompletion	get,set,var	Bool	-	0	-	0
+IMQ0011	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	isRemovedOnCompletion,removedOnCompletion	-	BOOL	-	0	-	0
+IMQ0012	base	1	1	swift	15.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	preferredFrameRateRange	get,set,var	CAFrameRateRange	-	0	-	0
+IMQ0012	patch1	1	1	occ	15.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	preferredFrameRateRange	-	CAFrameRateRange	-	0	-	0
+IMQ0013	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	shouldArchiveValue	-	String,Bool	14	1	key	0
+IMQ0013	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	shouldArchiveValueForKey:	-	BOOL,NSString	15	1	key	0
+IMQ0014	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	timingFunction	get,set,var	CAMediaTimingFunction	-	0	-	0
+IMQ0014	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	timingFunction	nullable	CAMediaTimingFunction	-	0	-	0
+IMQ0015	base	1	1	swift	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	usesSceneTimeBase	get,set,var	Bool	-	0	-	0
+IMQ0015	patch1	1	1	occ	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	usesSceneTimeBase	-	BOOL	-	0	-	0
+IMQ0016	base	1	1	swift	4.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	cubic	let,static	CAAnimationCalculationMode	-	0	-	0
+IMQ0016	patch1	1	1	occ	4.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAAnimationCubic	-	CAAnimationCalculationMode	-	0	-	0
+IMQ0017	base	1	1	swift	4.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	cubicPaced	let,static	CAAnimationCalculationMode	-	0	-	0
+IMQ0017	patch1	1	1	occ	4.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAAnimationCubicPaced	-	CAAnimationCalculationMode	-	0	-	0
+IMQ0018	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	discrete	let,static	CAAnimationCalculationMode	-	0	-	0
+IMQ0018	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAAnimationDiscrete	-	CAAnimationCalculationMode	-	0	-	0
+IMQ0019	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	16	1	-	0
+IMQ0020	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	paced	let,static	CAAnimationCalculationMode	-	0	-	0
+IMQ0020	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAAnimationPaced	-	CAAnimationCalculationMode	-	0	-	0
+IMQ0021	base	1	1	swift	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	animationDidStart	optional	CAAnimation	17	1	anim	0
+IMQ0021	patch1	1	1	occ	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	animationDidStart:	-	void,CAAnimation	18	1	anim	0
+IMQ0022	base	1	1	swift	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	animationDidStop	optional	CAAnimation,Bool	19	2	anim,flag	0
+IMQ0022	patch1	1	1	occ	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	animationDidStop:,finished:	-	void,CAAnimation,BOOL	21	2	anim,flag	0
+IMQ0023	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	animations	get,set,var	CAAnimation	-	0	-	0
+IMQ0023	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	animations	copy,nullable	NSArray<CAAnimation *>	-	0	-	0
+IMQ0024	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	23	1	-	0
+IMQ0025	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	rotateAuto	let,static	CAAnimationRotationMode	-	0	-	0
+IMQ0025	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAAnimationRotateAuto	-	CAAnimationRotationMode	-	0	-	0
+IMQ0026	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	rotateAutoReverse	let,static	CAAnimationRotationMode	-	0	-	0
+IMQ0026	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAAnimationRotateAutoReverse	-	CAAnimationRotationMode	-	0	-	0
+IMQ0027	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	byValue	get,set,var	-	-	0	-	0
+IMQ0027	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	byValue	nullable	-	-	0	-	0
+IMQ0028	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	fromValue	get,set,var	-	-	0	-	0
+IMQ0028	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	fromValue	nullable	-	-	0	-	0
+IMQ0029	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	toValue	get,set,var	-	-	0	-	0
+IMQ0029	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	toValue	nullable	-	-	0	-	0
+IMQ0030	base	1	1	swift	11.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	UInt	24	1	-	0
+IMQ0031	base	1	1	swift	11.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	layerMaxXMaxYCorner	get,static,var	CACornerMask	-	0	-	0
+IMQ0031	patch1	1	1	occ	11.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Enumeration Case	kCALayerMaxXMaxYCorner	-	-	-	0	-	0
+IMQ0032	base	1	1	swift	11.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	layerMaxXMinYCorner	get,static,var	CACornerMask	-	0	-	0
+IMQ0032	patch1	1	1	occ	11.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Enumeration Case	kCALayerMaxXMinYCorner	-	-	-	0	-	0
+IMQ0033	base	1	1	swift	11.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	layerMinXMaxYCorner	get,static,var	CACornerMask	-	0	-	0
+IMQ0033	patch1	1	1	occ	11.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Enumeration Case	kCALayerMinXMaxYCorner	-	-	-	0	-	0
+IMQ0034	base	1	1	swift	11.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	layerMinXMinYCorner	get,static,var	CACornerMask	-	0	-	0
+IMQ0034	patch1	1	1	occ	11.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Enumeration Case	kCALayerMinXMinYCorner	-	-	-	0	-	0
+IMQ0035	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Function	CACurrentMediaTime	-	CFTimeInterval	-	0	-	0
+IMQ0035	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Function	CACurrentMediaTime	-	CFTimeInterval	-	0	-	0
+IMQ0036	base	1	1	swift	3.1	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	add	-	RunLoop,Mode	25	2	runloop,mode	0
+IMQ0036	patch1	1	1	occ	3.1	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	addToRunLoop:,forMode:	-	void,NSRunLoop,NSRunLoopMode	27	2	runloop,mode	0
+IMQ0037	base	1	1	swift	3.1	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	duration	get,var	CFTimeInterval	-	0	-	0
+IMQ0037	patch1	1	1	occ	3.1	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	duration	nonatomic,readonly	CFTimeInterval	-	0	-	0
+IMQ0038	base	1	1	swift	3.1	-	-	-	iOS,iPadOS,Mac Catalyst,tvOS,visionOS	yes	Initializer	-	-	Selector	29	2	target,sel	0
+IMQ0038	patch1	1	1	occ	3.1	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	displayLinkWithTarget:,selector:	-	CADisplayLink,SEL	31	2	target,sel	0
+IMQ0039	base	1	1	swift	3.1	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	invalidate	-	-	-	0	-	0
+IMQ0039	patch1	1	1	occ	3.1	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	invalidate	-	void	-	0	-	0
+IMQ0040	base	1	1	swift	3.1	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	isPaused	get,set,var	Bool	-	0	-	0
+IMQ0040	patch1	1	1	occ	3.1	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	isPaused,paused	nonatomic	BOOL	-	0	-	0
+IMQ0041	base	1	1	swift	15.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	preferredFrameRateRange	get,set,var	CAFrameRateRange	-	0	-	0
+IMQ0041	patch1	1	1	occ	15.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	preferredFrameRateRange	nonatomic	CAFrameRateRange	-	0	-	0
+IMQ0042	base	1	1	swift	3.1	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	remove	-	RunLoop,Mode	33	2	runloop,mode	0
+IMQ0042	patch1	1	1	occ	3.1	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	removeFromRunLoop:,forMode:	-	void,NSRunLoop,NSRunLoopMode	35	2	runloop,mode	0
+IMQ0043	base	1	1	swift	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	targetTimestamp	get,var	CFTimeInterval	-	0	-	0
+IMQ0043	patch1	1	1	occ	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	targetTimestamp	nonatomic,readonly	CFTimeInterval	-	0	-	0
+IMQ0044	base	1	1	swift	3.1	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	timestamp	get,var	CFTimeInterval	-	0	-	0
+IMQ0044	patch1	1	1	occ	3.1	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	timestamp	nonatomic,readonly	CFTimeInterval	-	0	-	0
+IMQ0045	base	1	1	swift	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	UInt32	37	1	-	0
+IMQ0046	base	1	1	swift	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	layerBottomEdge	get,static,var	CAEdgeAntialiasingMask	-	0	-	0
+IMQ0046	patch1	1	1	occ	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Enumeration Case	kCALayerBottomEdge	-	-	-	0	-	0
+IMQ0047	base	1	1	swift	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	layerLeftEdge	get,static,var	CAEdgeAntialiasingMask	-	0	-	0
+IMQ0047	patch1	1	1	occ	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Enumeration Case	kCALayerLeftEdge	-	-	-	0	-	0
+IMQ0048	base	1	1	swift	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	layerRightEdge	get,static,var	CAEdgeAntialiasingMask	-	0	-	0
+IMQ0048	patch1	1	1	occ	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Enumeration Case	kCALayerRightEdge	-	-	-	0	-	0
+IMQ0049	base	1	1	swift	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	layerTopEdge	get,static,var	CAEdgeAntialiasingMask	-	0	-	0
+IMQ0049	patch1	1	1	occ	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Enumeration Case	kCALayerTopEdge	-	-	-	0	-	0
+IMQ0050	base	1	1	swift	16.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,visionOS	yes	Type Method	hdr10	class	Data,Float,CAEDRMetadata	38	3	displayData,contentData,scale	0
+IMQ0050	patch1	1	1	occ	16.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	HDR10MetadataWithDisplayInfo:,contentInfo:,opticalOutputScale:	-	CAEDRMetadata,NSData,float	41	3	displayData,contentData,scale	0
+IMQ0051	base	1	1	swift	16.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,visionOS	yes	Type Method	hdr10	class	Float,CAEDRMetadata	44	3	minNits,maxNits,scale	0
+IMQ0051	patch1	1	1	occ	16.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	HDR10MetadataWithMinLuminance:,maxLuminance:,opticalOutputScale:	-	CAEDRMetadata,float	47	3	minNits,maxNits,scale	0
+IMQ0052	base	1	1	swift	16.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,visionOS	yes	Type Property	hlg	class,get,var	CAEDRMetadata	-	0	-	0
+IMQ0052	patch1	1	1	occ	16.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Property	HLGMetadata	class,readonly	CAEDRMetadata	-	0	-	0
+IMQ0053	base	1	1	swift	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,visionOS	yes	Type Method	hlg	class	Data,CAEDRMetadata	50	1	-	0
+IMQ0053	patch1	1	1	occ	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	HLGMetadataWithAmbientViewingEnvironment:	-	CAEDRMetadata,NSData	51	1	-	0
+IMQ0054	base	1	1	swift	16.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,visionOS	yes	Initializer	-	-	NSCoder	52	1	-	0
+IMQ0055	base	1	1	swift	16.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,visionOS	yes	Type Property	isAvailable	class,get,var	Bool	-	0	-	0
+IMQ0055	patch1	1	1	occ	16.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Property	isAvailable,available	class,readonly	BOOL	-	0	-	0
+IMQ0056	base	1	1	swift	5.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	contents	get,set,var	-	-	0	-	0
+IMQ0056	patch1	1	1	occ	5.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	contents	nullable	-	-	0	-	0
+IMQ0057	base	1	1	swift	5.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	defaultValue	class	String	53	1	key	0
+IMQ0057	patch1	1	1	occ	5.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	defaultValueForKey:	-	NSString	54	1	key	0
+IMQ0058	base	1	1	occ	5.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	emitterCell	-	-	-	0	-	0
+IMQ0059	base	1	1	swift	5.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	NSCoder	55	1	-	0
+IMQ0060	base	1	1	swift	5.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	isEnabled	get,set,var	Bool	-	0	-	0
+IMQ0060	patch1	1	1	occ	5.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	isEnabled,enabled	-	BOOL	-	0	-	0
+IMQ0061	base	1	1	swift	5.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	name	get,set,var	String	-	0	-	0
+IMQ0061	patch1	1	1	occ	5.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	name	copy,nullable	NSString	-	0	-	0
+IMQ0062	base	1	1	swift	5.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	shouldArchiveValue	-	String,Bool	56	1	key	0
+IMQ0062	patch1	1	1	occ	5.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	shouldArchiveValueForKey:	-	BOOL,NSString	57	1	key	0
+IMQ0063	base	1	1	swift	5.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	58	1	-	0
+IMQ0064	base	1	1	swift	5.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	volume	let,static	CAEmitterLayerEmitterMode	-	0	-	0
+IMQ0064	patch1	1	1	occ	5.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAEmitterLayerVolume	-	CAEmitterLayerEmitterMode	-	0	-	0
+IMQ0065	base	1	1	swift	5.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	59	1	-	0
+IMQ0066	base	1	1	swift	5.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	60	1	-	0
+IMQ0067	base	1	1	swift	15.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	`default`	let,static	CAFrameRateRange	-	0	-	0
+IMQ0067	patch1	1	1	occ	15.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	CAFrameRateRangeDefault	-	CAFrameRateRange	-	0	-	0
+IMQ0068	base	1	1	swift	15.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	-	-	0	-	0
+IMQ0069	base	1	1	swift	15.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	Float	61	3	-	0
+IMQ0070	base	1	1	swift	15.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	maximum	var	Float	-	0	-	0
+IMQ0070	patch1	1	1	occ	15.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	maximum	-	float	-	0	-	0
+IMQ0071	base	1	1	swift	15.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	minimum	var	Float	-	0	-	0
+IMQ0071	patch1	1	1	occ	15.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	minimum	-	float	-	0	-	0
+IMQ0072	base	1	1	occ	15.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	preferred	-	float	-	0	-	0
+IMQ0073	base	1	1	occ	15.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Function	CAFrameRateRangeIsEqualToRange	-	bool,CAFrameRateRange	64	2	-	0
+IMQ0074	base	1	1	occ	15.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Function	CAFrameRateRangeMake	-	CAFrameRateRange,float	66	3	-	0
+IMQ0075	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	type	get,set,var	CAGradientLayerType	-	0	-	0
+IMQ0075	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	type	copy	CAGradientLayerType	-	0	-	0
+IMQ0076	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	axial	let,static	CAGradientLayerType	-	0	-	0
+IMQ0076	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAGradientLayerAxial	-	CAGradientLayerType	-	0	-	0
+IMQ0077	base	1	1	swift	12.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	conic	let,static	CAGradientLayerType	-	0	-	0
+IMQ0077	patch1	1	1	occ	12.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAGradientLayerConic	-	CAGradientLayerType	-	0	-	0
+IMQ0078	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	69	1	-	0
+IMQ0079	base	1	1	swift	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	radial	let,static	CAGradientLayerType	-	0	-	0
+IMQ0079	patch1	1	1	occ	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAGradientLayerRadial	-	CAGradientLayerType	-	0	-	0
+IMQ0080	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	biasValues	get,set,var	NSNumber	-	0	-	0
+IMQ0080	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	biasValues	copy,nullable	NSArray<NSNumber *>	-	0	-	0
+IMQ0081	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	calculationMode	get,set,var	CAAnimationCalculationMode	-	0	-	0
+IMQ0081	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	calculationMode	copy	CAAnimationCalculationMode	-	0	-	0
+IMQ0082	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	continuityValues	get,set,var	NSNumber	-	0	-	0
+IMQ0082	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	continuityValues	copy,nullable	NSArray<NSNumber *>	-	0	-	0
+IMQ0083	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	keyTimes	get,set,var	NSNumber	-	0	-	0
+IMQ0083	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	keyTimes	copy,nullable	NSArray<NSNumber *>	-	0	-	0
+IMQ0084	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	rotationMode	get,set,var	CAAnimationRotationMode	-	0	-	0
+IMQ0084	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	rotationMode	copy,nullable	CAAnimationRotationMode	-	0	-	0
+IMQ0085	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	tensionValues	get,set,var	NSNumber	-	0	-	0
+IMQ0085	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	tensionValues	copy,nullable	NSArray<NSNumber *>	-	0	-	0
+IMQ0086	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	timingFunctions	get,set,var	CAMediaTimingFunction	-	0	-	0
+IMQ0086	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	timingFunctions	copy,nullable	NSArray<CAMediaTimingFunction *>	-	0	-	0
+IMQ0087	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	values	get,set,var	-	-	0	-	0
+IMQ0087	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	values	copy,nullable	NSArray	-	0	-	0
+IMQ0088	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	action	-	String,CAAction	70	1	event	0
+IMQ0088	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	actionForKey:	-	id<CAAction>,NSString	71	1	event	0
+IMQ0089	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	actions	get,set,var	String,CAAction	-	0	-	0
+IMQ0089	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	actions	copy,nullable	NSDictionary<NSString *,id<CAAction>>	-	0	-	0
+IMQ0090	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	add	-	CAAnimation,String	72	2	anim,key	0
+IMQ0090	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	addAnimation:,forKey:	-	void,CAAnimation,NSString	74	2	anim,key	0
+IMQ0091	base	1	1	swift	other	-	-	-	Mac Catalyst,macOS	other	Instance Method	addConstraint	-	CAConstraint	76	1	c	0
+IMQ0091	patch1	1	1	occ	other	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	addConstraint:	-	void,CAConstraint	77	1	c	0
+IMQ0092	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	addSublayer	-	CALayer	78	1	layer	0
+IMQ0092	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	addSublayer:	-	void,CALayer	79	1	layer	0
+IMQ0093	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	animation	-	String,CAAnimation	80	1	key	0
+IMQ0093	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	animationForKey:	-	CAAnimation,NSString	81	1	key	0
+IMQ0094	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	animationKeys	-	String	-	0	-	0
+IMQ0094	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	animationKeys	-	NSArray<NSString *>	-	0	-	0
+IMQ0095	base	1	1	swift	other	-	-	-	Mac Catalyst,macOS	other	Instance Property	autoresizingMask	get,set,var	CAAutoresizingMask	-	0	-	0
+IMQ0095	patch1	1	1	occ	other	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	autoresizingMask	-	CAAutoresizingMask	-	0	-	0
+IMQ0096	base	1	1	swift	other	-	-	-	Mac Catalyst,macOS	other	Instance Property	constraints	get,set,var	CAConstraint	-	0	-	0
+IMQ0096	patch1	1	1	occ	other	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	constraints	copy,nullable	NSArray<CAConstraint *>	-	0	-	0
+IMQ0097	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	contains	-	CGPoint,Bool	82	1	p	0
+IMQ0097	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	containsPoint:	-	BOOL,CGPoint	83	1	p	0
+IMQ0098	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	contents	get,set,var	-	-	0	-	0
+IMQ0098	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	contents	nullable	-	-	0	-	0
+IMQ0099	base	1	1	swift	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	contentsFormat	get,set,var	CALayerContentsFormat	-	0	-	0
+IMQ0099	patch1	1	1	occ	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	contentsFormat	copy	CALayerContentsFormat	-	0	-	0
+IMQ0100	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	convert	-	CGRect,CALayer	84	2	r,l	0
+IMQ0100	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	convertRect:,fromLayer:	-	CGRect,CALayer	86	2	r,l	0
+IMQ0101	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	convert	-	CGPoint,CALayer	88	2	p,l	0
+IMQ0101	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	convertPoint:,fromLayer:	-	CGPoint,CALayer	90	2	p,l	0
+IMQ0102	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	convert	-	CGPoint,CALayer	92	2	p,l	0
+IMQ0102	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	convertPoint:,toLayer:	-	CGPoint,CALayer	94	2	p,l	0
+IMQ0103	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	convert	-	CGRect,CALayer	96	2	r,l	0
+IMQ0103	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	convertRect:,toLayer:	-	CGRect,CALayer	98	2	r,l	0
+IMQ0104	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	convertTime	-	CFTimeInterval,CALayer	100	2	t,l	0
+IMQ0104	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	convertTime:,fromLayer:	-	CFTimeInterval,CALayer	102	2	t,l	0
+IMQ0105	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	convertTime	-	CFTimeInterval,CALayer	104	2	t,l	0
+IMQ0105	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	convertTime:,toLayer:	-	CFTimeInterval,CALayer	106	2	t,l	0
+IMQ0106	base	1	1	swift	13.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	cornerCurveExpansionFactor	class	CALayerCornerCurve,CGFloat	108	1	-	0
+IMQ0106	patch1	1	1	occ	13.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	cornerCurveExpansionFactor:	-	CGFloat,CALayerCornerCurve	109	1	-	0
+IMQ0107	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	defaultAction	class	String,CAAction	110	1	event	0
+IMQ0107	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	defaultActionForKey:	-	id<CAAction>,NSString	111	1	event	0
+IMQ0108	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	defaultValue	class	String	112	1	key	0
+IMQ0108	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	defaultValueForKey:	-	NSString	113	1	key	0
+IMQ0109	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	delegate	get,set,var,weak	CALayerDelegate	-	0	-	0
+IMQ0109	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	delegate	nullable,weak	id<CALayerDelegate>	-	0	-	0
+IMQ0110	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	display	-	-	-	0	-	0
+IMQ0110	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	display	-	void	-	0	-	0
+IMQ0111	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	displayIfNeeded	-	-	-	0	-	0
+IMQ0111	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	displayIfNeeded	-	void	-	0	-	0
+IMQ0112	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	draw	-	CGContext	114	1	ctx	0
+IMQ0112	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	drawInContext:	-	void,CGContextRef	115	1	ctx	0
+IMQ0113	base	1	1	swift	6.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	drawsAsynchronously	get,set,var	Bool	-	0	-	0
+IMQ0113	patch1	1	1	occ	6.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	drawsAsynchronously	-	BOOL	-	0	-	0
+IMQ0114	base	1	1	swift	26.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	automatic	let,static	CALayer,DynamicRange	-	0	-	0
+IMQ0114	patch1	1	1	occ	26.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	CADynamicRangeAutomatic	-	CADynamicRange	-	0	-	0
+IMQ0115	base	1	1	swift	26.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	constrainedHigh	let,static	CALayer,DynamicRange	-	0	-	0
+IMQ0115	patch1	1	1	occ	26.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	CADynamicRangeConstrainedHigh	-	CADynamicRange	-	0	-	0
+IMQ0116	base	1	1	swift	26.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	high	let,static	CALayer,DynamicRange	-	0	-	0
+IMQ0116	patch1	1	1	occ	26.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	CADynamicRangeHigh	-	CADynamicRange	-	0	-	0
+IMQ0117	base	1	1	swift	26.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	116	1	-	0
+IMQ0118	base	1	1	swift	26.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	standard	let,static	CALayer,DynamicRange	-	0	-	0
+IMQ0118	patch1	1	1	occ	26.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	CADynamicRangeStandard	-	CADynamicRange	-	0	-	0
+IMQ0119	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	hitTest	-	CGPoint,CALayer	117	1	p	0
+IMQ0119	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	hitTest:	-	CALayer,CGPoint	118	1	p	0
+IMQ0120	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	-	-	0	-	0
+IMQ0120	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	init	-	-	-	0	-	0
+IMQ0121	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	NSCoder	119	1	-	0
+IMQ0122	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	-	120	1	layer	0
+IMQ0122	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	initWithLayer:	-	-	121	1	layer	0
+IMQ0123	base	1	1	swift	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	UInt32	122	1	-	0
+IMQ0123	patch1	1	1	occ	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	layerWithRemoteClientId:	-	CALayer,uint32_t	123	1	-	0
+IMQ0124	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	insertSublayer	-	CALayer	124	2	layer,sibling	0
+IMQ0124	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	insertSublayer:,above:	-	void,CALayer	126	2	layer,sibling	0
+IMQ0125	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	insertSublayer	-	CALayer,UInt32	128	2	layer,idx	0
+IMQ0125	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	insertSublayer:,atIndex:	-	void,CALayer,unsigned int	130	2	layer,idx	0
+IMQ0126	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	insertSublayer	-	CALayer	132	2	layer,sibling	0
+IMQ0126	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	insertSublayer:,below:	-	void,CALayer	134	2	layer,sibling	0
+IMQ0127	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	isOpaque	get,set,var	Bool	-	0	-	0
+IMQ0127	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	isOpaque,opaque	-	BOOL	-	0	-	0
+IMQ0128	base	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	layer	-	-	-	0	-	0
+IMQ0129	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	layoutIfNeeded	-	-	-	0	-	0
+IMQ0129	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	layoutIfNeeded	-	void	-	0	-	0
+IMQ0130	base	1	1	swift	other	-	-	-	Mac Catalyst,macOS	other	Instance Property	layoutManager	get,set,var	CALayoutManager	-	0	-	0
+IMQ0130	patch1	1	1	occ	other	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	layoutManager	nullable	id<CALayoutManager>	-	0	-	0
+IMQ0131	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	layoutSublayers	-	-	-	0	-	0
+IMQ0131	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	layoutSublayers	-	void	-	0	-	0
+IMQ0132	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	mask	get,set,var	CALayer	-	0	-	0
+IMQ0132	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	mask	nullable	CALayer	-	0	-	0
+IMQ0133	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	name	get,set,var	String	-	0	-	0
+IMQ0133	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	name	copy,nullable	NSString	-	0	-	0
+IMQ0134	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	needsDisplay	-	Bool	-	0	-	0
+IMQ0134	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	needsDisplay	-	BOOL	-	0	-	0
+IMQ0135	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	needsDisplay	class	String,Bool	136	1	key	0
+IMQ0135	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	needsDisplayForKey:	-	BOOL,NSString	137	1	key	0
+IMQ0136	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	needsDisplayOnBoundsChange	get,set,var	Bool	-	0	-	0
+IMQ0136	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	needsDisplayOnBoundsChange	-	BOOL	-	0	-	0
+IMQ0137	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	needsLayout	-	Bool	-	0	-	0
+IMQ0137	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	needsLayout	-	BOOL	-	0	-	0
+IMQ0138	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	preferredFrameSize	-	CGSize	-	0	-	0
+IMQ0138	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	preferredFrameSize	-	CGSize	-	0	-	0
+IMQ0139	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	rasterizationScale	get,set,var	CGFloat	-	0	-	0
+IMQ0139	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	rasterizationScale	-	CGFloat	-	0	-	0
+IMQ0140	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	removeAllAnimations	-	-	-	0	-	0
+IMQ0140	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	removeAllAnimations	-	void	-	0	-	0
+IMQ0141	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	removeAnimation	-	String	138	1	key	0
+IMQ0141	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	removeAnimationForKey:	-	void,NSString	139	1	key	0
+IMQ0142	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	removeFromSuperlayer	-	-	-	0	-	0
+IMQ0142	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	removeFromSuperlayer	-	void	-	0	-	0
+IMQ0143	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	render	-	CGContext	140	1	ctx	0
+IMQ0143	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	renderInContext:	-	void,CGContextRef	141	1	ctx	0
+IMQ0144	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	replaceSublayer	-	CALayer	142	2	oldLayer,newLayer	0
+IMQ0144	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	replaceSublayer:,with:	-	void,CALayer	144	2	oldLayer,newLayer	0
+IMQ0145	base	1	1	swift	other	-	-	-	Mac Catalyst,macOS	other	Instance Method	resize	-	CGSize	146	1	size	0
+IMQ0145	patch1	1	1	occ	other	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	resizeWithOldSuperlayerSize:	-	void,CGSize	147	1	size	0
+IMQ0146	base	1	1	swift	other	-	-	-	Mac Catalyst,macOS	other	Instance Method	resizeSublayers	-	CGSize	148	1	size	0
+IMQ0146	patch1	1	1	occ	other	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	resizeSublayersWithOldSize:	-	void,CGSize	149	1	size	0
+IMQ0147	base	1	1	swift	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	scroll	-	CGPoint	150	1	p	0
+IMQ0147	patch1	1	1	occ	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	scrollPoint:	-	void,CGPoint	151	1	p	0
+IMQ0148	base	1	1	swift	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	scrollRectToVisible	-	CGRect	152	1	r	0
+IMQ0148	patch1	1	1	occ	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	scrollRectToVisible:	-	void,CGRect	153	1	r	0
+IMQ0149	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	setNeedsDisplay	-	-	-	0	-	0
+IMQ0149	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	setNeedsDisplay	-	void	-	0	-	0
+IMQ0150	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	setNeedsDisplay	-	CGRect	154	1	r	0
+IMQ0150	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	setNeedsDisplayInRect:	-	void,CGRect	155	1	r	0
+IMQ0151	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	setNeedsLayout	-	-	-	0	-	0
+IMQ0151	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	setNeedsLayout	-	void	-	0	-	0
+IMQ0152	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	shouldArchiveValue	-	String,Bool	156	1	key	0
+IMQ0152	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	shouldArchiveValueForKey:	-	BOOL,NSString	157	1	key	0
+IMQ0153	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	shouldRasterize	get,set,var	Bool	-	0	-	0
+IMQ0153	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	shouldRasterize	-	BOOL	-	0	-	0
+IMQ0154	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	sublayers	get,set,var	CALayer	-	0	-	0
+IMQ0154	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	sublayers	copy,nullable	NSArray<__kindof CALayer *>	-	0	-	0
+IMQ0155	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	superlayer	get,var	CALayer	-	0	-	0
+IMQ0155	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	superlayer	nullable,readonly	CALayer	-	0	-	0
+IMQ0156	base	1	1	swift	18.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	automatic	let,static	CALayer,ToneMapMode	-	0	-	0
+IMQ0156	patch1	1	1	occ	18.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	CAToneMapModeAutomatic	-	CAToneMapMode	-	0	-	0
+IMQ0157	base	1	1	swift	18.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	ifSupported	let,static	CALayer,ToneMapMode	-	0	-	0
+IMQ0157	patch1	1	1	occ	18.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	CAToneMapModeIfSupported	-	CAToneMapMode	-	0	-	0
+IMQ0158	base	1	1	swift	18.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	158	1	-	0
+IMQ0159	base	1	1	swift	18.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	never	let,static	CALayer,ToneMapMode	-	0	-	0
+IMQ0159	patch1	1	1	occ	18.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	CAToneMapModeNever	-	CAToneMapMode	-	0	-	0
+IMQ0160	base	1	1	swift	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	visibleRect	get,var	CGRect	-	0	-	0
+IMQ0160	patch1	1	1	occ	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	visibleRect	readonly	CGRect	-	0	-	0
+IMQ0161	base	1	1	swift	other	-	-	-	visionOS	other	Instance Property	wantsDynamicContentScaling	get,set,var	Bool	-	0	-	0
+IMQ0161	patch1	1	1	occ	other	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	wantsDynamicContentScaling	-	BOOL	-	0	-	0
+IMQ0162	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	159	1	-	0
+IMQ0163	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	linear	let,static	CALayerContentsFilter	-	0	-	0
+IMQ0163	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAFilterLinear	-	CALayerContentsFilter	-	0	-	0
+IMQ0164	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	nearest	let,static	CALayerContentsFilter	-	0	-	0
+IMQ0164	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAFilterNearest	-	CALayerContentsFilter	-	0	-	0
+IMQ0165	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	trilinear	let,static	CALayerContentsFilter	-	0	-	0
+IMQ0165	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAFilterTrilinear	-	CALayerContentsFilter	-	0	-	0
+IMQ0166	base	1	1	swift	12.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	automatic	let,static	CALayerContentsFormat	-	0	-	0
+IMQ0166	patch1	1	1	occ	12.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAContentsFormatAutomatic	-	CALayerContentsFormat	-	0	-	0
+IMQ0167	base	1	1	swift	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	gray8Uint	let,static	CALayerContentsFormat	-	0	-	0
+IMQ0167	patch1	1	1	occ	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAContentsFormatGray8Uint	-	CALayerContentsFormat	-	0	-	0
+IMQ0168	base	1	1	swift	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	160	1	-	0
+IMQ0169	base	1	1	swift	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	RGBA16Float	let,static	CALayerContentsFormat	-	0	-	0
+IMQ0169	patch1	1	1	occ	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAContentsFormatRGBA16Float	-	CALayerContentsFormat	-	0	-	0
+IMQ0170	base	1	1	swift	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	RGBA8Uint	let,static	CALayerContentsFormat	-	0	-	0
+IMQ0170	patch1	1	1	occ	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAContentsFormatRGBA8Uint	-	CALayerContentsFormat	-	0	-	0
+IMQ0171	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	bottom	let,static	CALayerContentsGravity	-	0	-	0
+IMQ0171	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAGravityBottom	-	CALayerContentsGravity	-	0	-	0
+IMQ0172	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	bottomLeft	let,static	CALayerContentsGravity	-	0	-	0
+IMQ0172	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAGravityBottomLeft	-	CALayerContentsGravity	-	0	-	0
+IMQ0173	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	bottomRight	let,static	CALayerContentsGravity	-	0	-	0
+IMQ0173	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAGravityBottomRight	-	CALayerContentsGravity	-	0	-	0
+IMQ0174	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	center	let,static	CALayerContentsGravity	-	0	-	0
+IMQ0174	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAGravityCenter	-	CALayerContentsGravity	-	0	-	0
+IMQ0175	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	161	1	-	0
+IMQ0176	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	left	let,static	CALayerContentsGravity	-	0	-	0
+IMQ0176	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAGravityLeft	-	CALayerContentsGravity	-	0	-	0
+IMQ0177	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	resize	let,static	CALayerContentsGravity	-	0	-	0
+IMQ0177	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAGravityResize	-	CALayerContentsGravity	-	0	-	0
+IMQ0178	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	resizeAspect	let,static	CALayerContentsGravity	-	0	-	0
+IMQ0178	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAGravityResizeAspect	-	CALayerContentsGravity	-	0	-	0
+IMQ0179	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	resizeAspectFill	let,static	CALayerContentsGravity	-	0	-	0
+IMQ0179	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAGravityResizeAspectFill	-	CALayerContentsGravity	-	0	-	0
+IMQ0180	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	right	let,static	CALayerContentsGravity	-	0	-	0
+IMQ0180	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAGravityRight	-	CALayerContentsGravity	-	0	-	0
+IMQ0181	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	top	let,static	CALayerContentsGravity	-	0	-	0
+IMQ0181	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAGravityTop	-	CALayerContentsGravity	-	0	-	0
+IMQ0182	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	topLeft	let,static	CALayerContentsGravity	-	0	-	0
+IMQ0182	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAGravityTopLeft	-	CALayerContentsGravity	-	0	-	0
+IMQ0183	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	topRight	let,static	CALayerContentsGravity	-	0	-	0
+IMQ0183	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAGravityTopRight	-	CALayerContentsGravity	-	0	-	0
+IMQ0184	base	1	1	swift	13.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	circular	let,static	CALayerCornerCurve	-	0	-	0
+IMQ0184	patch1	1	1	occ	13.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCACornerCurveCircular	-	CALayerCornerCurve	-	0	-	0
+IMQ0185	base	1	1	swift	13.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	continuous	let,static	CALayerCornerCurve	-	0	-	0
+IMQ0185	patch1	1	1	occ	13.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCACornerCurveContinuous	-	CALayerCornerCurve	-	0	-	0
+IMQ0186	base	1	1	swift	13.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	162	1	-	0
+IMQ0187	base	1	1	swift	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	action	optional	CALayer,String,CAAction	163	2	layer,event	0
+IMQ0187	patch1	1	1	occ	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	actionForLayer:,forKey:	-	id<CAAction>,CALayer,NSString	165	2	layer,event	0
+IMQ0188	base	1	1	swift	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	display	optional	CALayer	167	1	layer	0
+IMQ0188	patch1	1	1	occ	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	displayLayer:	-	void,CALayer	168	1	layer	0
+IMQ0189	base	1	1	swift	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	draw	optional	CALayer,CGContext	169	2	layer,ctx	0
+IMQ0189	patch1	1	1	occ	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	drawLayer:,inContext:	-	void,CALayer,CGContextRef	171	2	layer,ctx	0
+IMQ0190	base	1	1	swift	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	layerWillDraw	optional	CALayer	173	1	layer	0
+IMQ0190	patch1	1	1	occ	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	layerWillDraw:	-	void,CALayer	174	1	layer	0
+IMQ0191	base	1	1	swift	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	layoutSublayers	optional	CALayer	175	1	layer	0
+IMQ0191	patch1	1	1	occ	10.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	layoutSublayersOfLayer:	-	void,CALayer	176	1	layer	0
+IMQ0192	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	autoreverses	get,set,var	Bool	-	0	-	0
+IMQ0192	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	autoreverses	-	BOOL	-	0	-	0
+IMQ0193	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	beginTime	get,set,var	CFTimeInterval	-	0	-	0
+IMQ0193	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	beginTime	-	CFTimeInterval	-	0	-	0
+IMQ0194	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	duration	get,set,var	CFTimeInterval	-	0	-	0
+IMQ0194	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	duration	-	CFTimeInterval	-	0	-	0
+IMQ0195	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	fillMode	get,set,var	CAMediaTimingFillMode	-	0	-	0
+IMQ0195	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	fillMode	copy	CAMediaTimingFillMode	-	0	-	0
+IMQ0196	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	repeatCount	get,set,var	Float	-	0	-	0
+IMQ0196	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	repeatCount	-	float	-	0	-	0
+IMQ0197	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	repeatDuration	get,set,var	CFTimeInterval	-	0	-	0
+IMQ0197	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	repeatDuration	-	CFTimeInterval	-	0	-	0
+IMQ0198	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	speed	get,set,var	Float	-	0	-	0
+IMQ0198	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	speed	-	float	-	0	-	0
+IMQ0199	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	timeOffset	get,set,var	CFTimeInterval	-	0	-	0
+IMQ0199	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	timeOffset	-	CFTimeInterval	-	0	-	0
+IMQ0200	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	backwards	let,static	CAMediaTimingFillMode	-	0	-	0
+IMQ0200	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAFillModeBackwards	-	CAMediaTimingFillMode	-	0	-	0
+IMQ0201	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	both	let,static	CAMediaTimingFillMode	-	0	-	0
+IMQ0201	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAFillModeBoth	-	CAMediaTimingFillMode	-	0	-	0
+IMQ0202	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	forwards	let,static	CAMediaTimingFillMode	-	0	-	0
+IMQ0202	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAFillModeForwards	-	CAMediaTimingFillMode	-	0	-	0
+IMQ0203	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	177	1	-	0
+IMQ0204	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	removed	let,static	CAMediaTimingFillMode	-	0	-	0
+IMQ0204	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAFillModeRemoved	-	CAMediaTimingFillMode	-	0	-	0
+IMQ0205	base	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	functionWithControlPoints:,:,:,:	-	float	178	4	c1x,c1y,c2x,c2y	0
+IMQ0206	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	getControlPoint	-	Int,UnsafeMutablePointer,Float	182	2	idx,ptr	0
+IMQ0206	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	getControlPointAtIndex:,values:	-	void,size_t,float	184	2	idx,ptr	0
+IMQ0207	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	NSCoder	186	1	-	0
+IMQ0208	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	Float	187	4	c1x,c1y,c2x,c2y	0
+IMQ0208	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	initWithControlPoints:,:,:,:	-	float	191	4	c1x,c1y,c2x,c2y	0
+IMQ0209	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	convenience	CAMediaTimingFunctionName	195	1	name	0
+IMQ0209	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	functionWithName:	-	CAMediaTimingFunctionName	196	1	name	0
+IMQ0210	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	`default`	let,static	CAMediaTimingFunctionName	-	0	-	0
+IMQ0210	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAMediaTimingFunctionDefault	-	CAMediaTimingFunctionName	-	0	-	0
+IMQ0211	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	easeIn	let,static	CAMediaTimingFunctionName	-	0	-	0
+IMQ0211	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAMediaTimingFunctionEaseIn	-	CAMediaTimingFunctionName	-	0	-	0
+IMQ0212	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	easeInEaseOut	let,static	CAMediaTimingFunctionName	-	0	-	0
+IMQ0212	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAMediaTimingFunctionEaseInEaseOut	-	CAMediaTimingFunctionName	-	0	-	0
+IMQ0213	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	easeOut	let,static	CAMediaTimingFunctionName	-	0	-	0
+IMQ0213	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAMediaTimingFunctionEaseOut	-	CAMediaTimingFunctionName	-	0	-	0
+IMQ0214	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	197	1	-	0
+IMQ0215	base	1	1	swift	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	add	-	RunLoop,Mode	198	2	runloop,mode	0
+IMQ0215	patch1	1	1	occ	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	addToRunLoop:,forMode:	-	void,NSRunLoop,NSRunLoopMode	200	2	runloop,mode	0
+IMQ0216	base	1	1	swift	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	delegate	get,set,var,weak	CAMetalDisplayLinkDelegate	-	0	-	0
+IMQ0216	patch1	1	1	occ	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	delegate	nonatomic,nullable,weak	id<CAMetalDisplayLinkDelegate>	-	0	-	0
+IMQ0217	base	1	1	swift	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	CAMetalLayer	202	1	layer	0
+IMQ0217	patch1	1	1	occ	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	initWithMetalLayer:	-	CAMetalLayer	203	1	layer	0
+IMQ0218	base	1	1	swift	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	invalidate	-	-	-	0	-	0
+IMQ0218	patch1	1	1	occ	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	invalidate	-	void	-	0	-	0
+IMQ0219	base	1	1	swift	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	isPaused	get,set,var	Bool	-	0	-	0
+IMQ0219	patch1	1	1	occ	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	isPaused,paused	nonatomic	BOOL	-	0	-	0
+IMQ0220	base	1	1	swift	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	preferredFrameLatency	get,set,var	Float	-	0	-	0
+IMQ0220	patch1	1	1	occ	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	preferredFrameLatency	nonatomic	float	-	0	-	0
+IMQ0221	base	1	1	swift	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	preferredFrameRateRange	get,set,var	CAFrameRateRange	-	0	-	0
+IMQ0221	patch1	1	1	occ	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	preferredFrameRateRange	nonatomic	CAFrameRateRange	-	0	-	0
+IMQ0222	base	1	1	swift	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	remove	-	RunLoop,Mode	204	2	runloop,mode	0
+IMQ0222	patch1	1	1	occ	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	removeFromRunLoop:,forMode:	-	void,NSRunLoop,NSRunLoopMode	206	2	runloop,mode	0
+IMQ0223	base	1	1	swift	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	drawable	get,var	CAMetalDrawable	-	0	-	0
+IMQ0223	patch1	1	1	occ	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	drawable	nonatomic,readonly	id<CAMetalDrawable>	-	0	-	0
+IMQ0224	base	1	1	swift	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	targetPresentationTimestamp	get,var	CFTimeInterval	-	0	-	0
+IMQ0224	patch1	1	1	occ	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	targetPresentationTimestamp	nonatomic,readonly	CFTimeInterval	-	0	-	0
+IMQ0225	base	1	1	swift	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	targetTimestamp	get,var	CFTimeInterval	-	0	-	0
+IMQ0225	patch1	1	1	occ	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	targetTimestamp	nonatomic,readonly	CFTimeInterval	-	0	-	0
+IMQ0226	base	1	1	swift	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	metalDisplayLink	-	CAMetalDisplayLink,Update	208	2	link,update	0
+IMQ0226	patch1	1	1	occ	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	metalDisplayLink:,needsUpdate:	-	void,CAMetalDisplayLink,CAMetalDisplayLinkUpdate	210	2	link,update	0
+IMQ0227	base	1	1	swift	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	layer	get,var	CAMetalLayer	-	0	-	0
+IMQ0227	patch1	1	1	occ	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	layer	readonly	CAMetalLayer	-	0	-	0
+IMQ0228	base	1	1	swift	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	texture	get,var	MTLTexture	-	0	-	0
+IMQ0228	patch1	1	1	occ	listed	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	texture	readonly	id<MTLTexture>	-	0	-	0
+IMQ0229	base	1	1	swift	11.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	allowsNextDrawableTimeout	get,set,var	Bool	-	0	-	0
+IMQ0229	patch1	1	1	occ	11.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	allowsNextDrawableTimeout	-	BOOL	-	0	-	0
+IMQ0230	base	1	1	swift	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	colorspace	get,set,var	CGColorSpace	-	0	-	0
+IMQ0230	patch1	1	1	occ	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	colorspace	nullable	CGColorSpaceRef	-	0	-	0
+IMQ0231	base	1	1	swift	16.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	developerHUDProperties	get,set,var	AnyHashable	-	0	-	0
+IMQ0231	patch1	1	1	occ	16.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	developerHUDProperties	copy,nullable	NSDictionary	-	0	-	0
+IMQ0232	base	1	1	swift	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	device	get,set,var	MTLDevice	-	0	-	0
+IMQ0232	patch1	1	1	occ	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	device	nullable	id<MTLDevice>	-	0	-	0
+IMQ0233	base	1	1	swift	other	-	-	-	Mac Catalyst,macOS	other	Instance Property	displaySyncEnabled	get,set,var	Bool	-	0	-	0
+IMQ0233	patch1	1	1	occ	other	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	displaySyncEnabled	-	BOOL	-	0	-	0
+IMQ0234	base	1	1	swift	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	drawableSize	get,set,var	CGSize	-	0	-	0
+IMQ0234	patch1	1	1	occ	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	drawableSize	-	CGSize	-	0	-	0
+IMQ0235	base	1	1	swift	16.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,visionOS	yes	Instance Property	edrMetadata	get,set,var	CAEDRMetadata	-	0	-	0
+IMQ0235	patch1	1	1	occ	16.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	EDRMetadata	nullable	CAEDRMetadata	-	0	-	0
+IMQ0236	base	1	1	swift	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	framebufferOnly	get,set,var	Bool	-	0	-	0
+IMQ0236	patch1	1	1	occ	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	framebufferOnly	-	BOOL	-	0	-	0
+IMQ0237	base	1	1	swift	11.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	maximumDrawableCount	get,set,var	Int	-	0	-	0
+IMQ0237	patch1	1	1	occ	11.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	maximumDrawableCount	-	NSUInteger	-	0	-	0
+IMQ0238	base	1	1	swift	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	nextDrawable	-	CAMetalDrawable	-	0	-	0
+IMQ0238	patch1	1	1	occ	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	nextDrawable	-	id<CAMetalDrawable>	-	0	-	0
+IMQ0239	base	1	1	swift	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	pixelFormat	get,set,var	MTLPixelFormat	-	0	-	0
+IMQ0239	patch1	1	1	occ	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	pixelFormat	-	MTLPixelFormat	-	0	-	0
+IMQ0240	base	1	1	swift	13.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	preferredDevice	get,var	MTLDevice	-	0	-	0
+IMQ0240	patch1	1	1	occ	13.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	preferredDevice	nullable,readonly	id<MTLDevice>	-	0	-	0
+IMQ0241	base	1	1	swift	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	presentsWithTransaction	get,set,var	Bool	-	0	-	0
+IMQ0241	patch1	1	1	occ	8.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	presentsWithTransaction	-	BOOL	-	0	-	0
+IMQ0242	base	1	1	swift	26.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	residencySet	get,var	MTLResidencySet	-	0	-	0
+IMQ0242	patch1	1	1	occ	26.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	residencySet	readonly	id<MTLResidencySet>	-	0	-	0
+IMQ0243	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	convenience	String	212	1	path	0
+IMQ0243	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	animationWithKeyPath:	-	NSString	213	1	path	0
+IMQ0244	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	isAdditive	get,set,var	Bool	-	0	-	0
+IMQ0244	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	isAdditive,additive	-	BOOL	-	0	-	0
+IMQ0245	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	isCumulative	get,set,var	Bool	-	0	-	0
+IMQ0245	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	isCumulative,cumulative	-	BOOL	-	0	-	0
+IMQ0246	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	keyPath	get,set,var	String	-	0	-	0
+IMQ0246	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	keyPath	copy,nullable	NSString	-	0	-	0
+IMQ0247	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	valueFunction	get,set,var	CAValueFunction	-	0	-	0
+IMQ0247	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	valueFunction	nullable	CAValueFunction	-	0	-	0
+IMQ0248	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	addUpdate	-	CGRect	214	1	r	0
+IMQ0248	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	addUpdateRect:	-	void,CGRect	215	1	r	0
+IMQ0249	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	beginFrame	-	CFTimeInterval,UnsafeMutablePointer,CVTimeStamp	216	2	t,ts	0
+IMQ0249	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	beginFrameAtTime:,timeStamp:	-	void,CFTimeInterval,CVTimeStamp	218	2	t,ts	0
+IMQ0250	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	endFrame	-	-	-	0	-	0
+IMQ0250	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	endFrame	-	void	-	0	-	0
+IMQ0251	base	1	1	swift	11.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	MTLTexture,AnyHashable	220	2	-	0
+IMQ0251	patch1	1	1	occ	11.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	rendererWithMTLTexture:,options:	-	CARenderer,id<MTLTexture>,NSDictionary	222	2	-	0
+IMQ0252	base	1	1	swift	11.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	MTLTexture,AnyHashable	224	2	-	0
+IMQ0253	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	layer	get,set,var	CALayer	-	0	-	0
+IMQ0253	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	layer	nullable	CALayer	-	0	-	0
+IMQ0254	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	nextFrameTime	-	CFTimeInterval	-	0	-	0
+IMQ0254	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	nextFrameTime	-	CFTimeInterval	-	0	-	0
+IMQ0255	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	render	-	-	-	0	-	0
+IMQ0255	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	render	-	void	-	0	-	0
+IMQ0256	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	setDestination	-	MTLTexture	226	1	-	0
+IMQ0256	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	setDestination:	-	void,id<MTLTexture>	227	1	-	0
+IMQ0257	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	updateBounds	-	CGRect	-	0	-	0
+IMQ0257	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	updateBounds	-	CGRect	-	0	-	0
+IMQ0258	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	scroll	-	CGPoint	228	1	p	0
+IMQ0258	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	scrollToPoint:	-	void,CGPoint	229	1	p	0
+IMQ0259	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Method	scroll	-	CGRect	230	1	r	0
+IMQ0259	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	scrollToRect:	-	void,CGRect	231	1	r	0
+IMQ0260	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	scrollMode	get,set,var	CAScrollLayerScrollMode	-	0	-	0
+IMQ0260	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	scrollMode	copy	CAScrollLayerScrollMode	-	0	-	0
+IMQ0261	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	both	let,static	CAScrollLayerScrollMode	-	0	-	0
+IMQ0261	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAScrollBoth	-	CAScrollLayerScrollMode	-	0	-	0
+IMQ0262	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	horizontally	let,static	CAScrollLayerScrollMode	-	0	-	0
+IMQ0262	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAScrollHorizontally	-	CAScrollLayerScrollMode	-	0	-	0
+IMQ0263	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	232	1	-	0
+IMQ0264	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	none	let,static	CAScrollLayerScrollMode	-	0	-	0
+IMQ0264	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAScrollNone	-	CAScrollLayerScrollMode	-	0	-	0
+IMQ0265	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	vertically	let,static	CAScrollLayerScrollMode	-	0	-	0
+IMQ0265	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAScrollVertically	-	CAScrollLayerScrollMode	-	0	-	0
+IMQ0266	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	evenOdd	let,static	CAShapeLayerFillRule	-	0	-	0
+IMQ0266	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAFillRuleEvenOdd	-	CAShapeLayerFillRule	-	0	-	0
+IMQ0267	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	233	1	-	0
+IMQ0268	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	nonZero	let,static	CAShapeLayerFillRule	-	0	-	0
+IMQ0268	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAFillRuleNonZero	-	CAShapeLayerFillRule	-	0	-	0
+IMQ0269	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	butt	let,static	CAShapeLayerLineCap	-	0	-	0
+IMQ0269	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCALineCapButt	-	CAShapeLayerLineCap	-	0	-	0
+IMQ0270	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	234	1	-	0
+IMQ0271	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	round	let,static	CAShapeLayerLineCap	-	0	-	0
+IMQ0271	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCALineCapRound	-	CAShapeLayerLineCap	-	0	-	0
+IMQ0272	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	square	let,static	CAShapeLayerLineCap	-	0	-	0
+IMQ0272	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCALineCapSquare	-	CAShapeLayerLineCap	-	0	-	0
+IMQ0273	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	bevel	let,static	CAShapeLayerLineJoin	-	0	-	0
+IMQ0273	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCALineJoinBevel	-	CAShapeLayerLineJoin	-	0	-	0
+IMQ0274	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	235	1	-	0
+IMQ0275	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	miter	let,static	CAShapeLayerLineJoin	-	0	-	0
+IMQ0275	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCALineJoinMiter	-	CAShapeLayerLineJoin	-	0	-	0
+IMQ0276	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	round	let,static	CAShapeLayerLineJoin	-	0	-	0
+IMQ0276	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCALineJoinRound	-	CAShapeLayerLineJoin	-	0	-	0
+IMQ0277	base	1	1	swift	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	allowsOverdamping	get,set,var	Bool	-	0	-	0
+IMQ0277	patch1	1	1	occ	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	allowsOverdamping	-	BOOL	-	0	-	0
+IMQ0278	base	1	1	swift	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	bounce	get,var	CGFloat	-	0	-	0
+IMQ0278	patch1	1	1	occ	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	bounce	readonly	CGFloat	-	0	-	0
+IMQ0279	base	1	1	swift	9.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	damping	get,set,var	CGFloat	-	0	-	0
+IMQ0279	patch1	1	1	occ	9.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	damping	-	CGFloat	-	0	-	0
+IMQ0280	base	1	1	swift	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	CFTimeInterval,CGFloat	236	2	-	0
+IMQ0280	patch1	1	1	occ	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Method	initWithPerceptualDuration:,bounce:	-	CFTimeInterval,CGFloat	238	2	-	0
+IMQ0281	base	1	1	swift	9.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	initialVelocity	get,set,var	CGFloat	-	0	-	0
+IMQ0281	patch1	1	1	occ	9.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	initialVelocity	-	CGFloat	-	0	-	0
+IMQ0282	base	1	1	swift	9.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	mass	get,set,var	CGFloat	-	0	-	0
+IMQ0282	patch1	1	1	occ	9.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	mass	-	CGFloat	-	0	-	0
+IMQ0283	base	1	1	swift	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	perceptualDuration	get,var	CFTimeInterval	-	0	-	0
+IMQ0283	patch1	1	1	occ	17.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	perceptualDuration	readonly	CFTimeInterval	-	0	-	0
+IMQ0284	base	1	1	swift	9.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	settlingDuration	get,var	CFTimeInterval	-	0	-	0
+IMQ0284	patch1	1	1	occ	9.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	settlingDuration	readonly	CFTimeInterval	-	0	-	0
+IMQ0285	base	1	1	swift	9.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	stiffness	get,set,var	CGFloat	-	0	-	0
+IMQ0285	patch1	1	1	occ	9.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	stiffness	-	CGFloat	-	0	-	0
+IMQ0286	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	string	get,set,var	-	-	0	-	0
+IMQ0286	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	string	copy,nullable	-	-	0	-	0
+IMQ0287	base	1	1	swift	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	center	let,static	CATextLayerAlignmentMode	-	0	-	0
+IMQ0287	patch1	1	1	occ	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAAlignmentCenter	-	CATextLayerAlignmentMode	-	0	-	0
+IMQ0288	base	1	1	swift	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	240	1	-	0
+IMQ0289	base	1	1	swift	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	justified	let,static	CATextLayerAlignmentMode	-	0	-	0
+IMQ0289	patch1	1	1	occ	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAAlignmentJustified	-	CATextLayerAlignmentMode	-	0	-	0
+IMQ0290	base	1	1	swift	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	left	let,static	CATextLayerAlignmentMode	-	0	-	0
+IMQ0290	patch1	1	1	occ	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAAlignmentLeft	-	CATextLayerAlignmentMode	-	0	-	0
+IMQ0291	base	1	1	swift	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	natural	let,static	CATextLayerAlignmentMode	-	0	-	0
+IMQ0291	patch1	1	1	occ	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAAlignmentNatural	-	CATextLayerAlignmentMode	-	0	-	0
+IMQ0292	base	1	1	swift	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	right	let,static	CATextLayerAlignmentMode	-	0	-	0
+IMQ0292	patch1	1	1	occ	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAAlignmentRight	-	CATextLayerAlignmentMode	-	0	-	0
+IMQ0293	base	1	1	swift	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	end	let,static	CATextLayerTruncationMode	-	0	-	0
+IMQ0293	patch1	1	1	occ	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCATruncationEnd	-	CATextLayerTruncationMode	-	0	-	0
+IMQ0294	base	1	1	swift	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	241	1	-	0
+IMQ0295	base	1	1	swift	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	middle	let,static	CATextLayerTruncationMode	-	0	-	0
+IMQ0295	patch1	1	1	occ	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCATruncationMiddle	-	CATextLayerTruncationMode	-	0	-	0
+IMQ0296	base	1	1	swift	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	none	let,static	CATextLayerTruncationMode	-	0	-	0
+IMQ0296	patch1	1	1	occ	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCATruncationNone	-	CATextLayerTruncationMode	-	0	-	0
+IMQ0297	base	1	1	swift	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	start	let,static	CATextLayerTruncationMode	-	0	-	0
+IMQ0297	patch1	1	1	occ	3.2	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCATruncationStart	-	CATextLayerTruncationMode	-	0	-	0
+IMQ0298	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	fadeDuration	class	CFTimeInterval	-	0	-	0
+IMQ0298	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	fadeDuration	-	CFTimeInterval	-	0	-	0
+IMQ0299	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	levelsOfDetail	get,set,var	Int	-	0	-	0
+IMQ0299	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	levelsOfDetail	-	size_t	-	0	-	0
+IMQ0300	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	levelsOfDetailBias	get,set,var	Int	-	0	-	0
+IMQ0300	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	levelsOfDetailBias	-	size_t	-	0	-	0
+IMQ0301	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	tileSize	get,set,var	CGSize	-	0	-	0
+IMQ0301	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	tileSize	-	CGSize	-	0	-	0
+IMQ0302	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	animationDuration	class	CFTimeInterval	-	0	-	0
+IMQ0302	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	animationDuration	-	CFTimeInterval	-	0	-	0
+IMQ0303	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	animationTimingFunction	class	CAMediaTimingFunction	-	0	-	0
+IMQ0303	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	animationTimingFunction	-	CAMediaTimingFunction	-	0	-	0
+IMQ0304	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	begin	class	-	-	0	-	0
+IMQ0304	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	begin	-	void	-	0	-	0
+IMQ0305	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	commit	class	-	-	0	-	0
+IMQ0305	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	commit	-	void	-	0	-	0
+IMQ0306	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	completionBlock	class	Void	-	0	-	0
+IMQ0306	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	completionBlock	-	void (^)(void)	-	0	-	0
+IMQ0307	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	disableActions	class	Bool	-	0	-	0
+IMQ0307	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	disableActions	-	BOOL	-	0	-	0
+IMQ0308	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	flush	class	-	-	0	-	0
+IMQ0308	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	flush	-	void	-	0	-	0
+IMQ0309	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	lock	class	-	-	0	-	0
+IMQ0309	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	lock	-	void	-	0	-	0
+IMQ0310	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	setAnimationDuration	class	CFTimeInterval	242	1	dur	0
+IMQ0310	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	setAnimationDuration:	-	void,CFTimeInterval	243	1	dur	0
+IMQ0311	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	setAnimationTimingFunction	class	CAMediaTimingFunction	244	1	function	0
+IMQ0311	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	setAnimationTimingFunction:	-	void,CAMediaTimingFunction	245	1	function	0
+IMQ0312	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	setCompletionBlock	class	Void	246	1	block	0
+IMQ0312	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	setCompletionBlock:	-	void	247	1	block	0
+IMQ0313	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	setDisableActions	class	Bool	248	1	flag	0
+IMQ0313	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	setDisableActions:	-	void,BOOL	249	1	flag	0
+IMQ0314	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	setValue	class	String	250	2	anObject,key	0
+IMQ0314	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	setValue:,forKey:	-	void,NSString	252	2	anObject,key	0
+IMQ0315	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	unlock	class	-	-	0	-	0
+IMQ0315	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	unlock	-	void	-	0	-	0
+IMQ0316	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Method	value	class	String	254	1	key	0
+IMQ0316	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	valueForKey:	-	NSString	255	1	key	0
+IMQ0317	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	-	-	0	-	0
+IMQ0318	base	1	1	swift	other	-	-	-	macOS	other	Initializer	-	-	float4x4	256	1	-	0
+IMQ0319	base	1	1	swift	other	-	-	-	macOS	other	Initializer	-	-	double4x4	257	1	-	0
+IMQ0320	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	CGFloat	258	16	-	0
+IMQ0321	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Function	CATransform3DConcat	-	CATransform3D	274	2	-	0
+IMQ0321	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Function	CATransform3DConcat	-	CATransform3D	276	2	-	0
+IMQ0322	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Function	CATransform3DEqualToTransform	-	CATransform3D,Bool	278	2	-	0
+IMQ0322	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Function	CATransform3DEqualToTransform	-	bool,CATransform3D	280	2	-	0
+IMQ0323	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Function	CATransform3DGetAffineTransform	-	CATransform3D,CGAffineTransform	282	1	-	0
+IMQ0323	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Function	CATransform3DGetAffineTransform	-	CGAffineTransform,CATransform3D	283	1	-	0
+IMQ0324	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Global Variable	CATransform3DIdentity	let	CATransform3D	-	0	-	0
+IMQ0324	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	CATransform3DIdentity	-	CATransform3D	-	0	-	0
+IMQ0325	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Function	CATransform3DInvert	-	CATransform3D	284	1	-	0
+IMQ0325	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Function	CATransform3DInvert	-	CATransform3D	285	1	-	0
+IMQ0326	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Function	CATransform3DIsAffine	-	CATransform3D,Bool	286	1	-	0
+IMQ0326	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Function	CATransform3DIsAffine	-	bool,CATransform3D	287	1	-	0
+IMQ0327	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Function	CATransform3DIsIdentity	-	CATransform3D,Bool	288	1	-	0
+IMQ0327	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Function	CATransform3DIsIdentity	-	bool,CATransform3D	289	1	-	0
+IMQ0328	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Function	CATransform3DMakeAffineTransform	-	CGAffineTransform,CATransform3D	290	1	-	0
+IMQ0328	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Function	CATransform3DMakeAffineTransform	-	CATransform3D,CGAffineTransform	291	1	-	0
+IMQ0329	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Function	CATransform3DMakeRotation	-	CGFloat,CATransform3D	292	4	-	0
+IMQ0329	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Function	CATransform3DMakeRotation	-	CATransform3D,CGFloat	296	4	-	0
+IMQ0330	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Function	CATransform3DMakeScale	-	CGFloat,CATransform3D	300	3	-	0
+IMQ0330	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Function	CATransform3DMakeScale	-	CATransform3D,CGFloat	303	3	-	0
+IMQ0331	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Function	CATransform3DMakeTranslation	-	CGFloat,CATransform3D	306	3	-	0
+IMQ0331	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Function	CATransform3DMakeTranslation	-	CATransform3D,CGFloat	309	3	-	0
+IMQ0332	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Function	CATransform3DRotate	-	CATransform3D,CGFloat	312	5	-	0
+IMQ0332	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Function	CATransform3DRotate	-	CATransform3D,CGFloat	317	5	-	0
+IMQ0333	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Function	CATransform3DScale	-	CATransform3D,CGFloat	322	4	-	0
+IMQ0333	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Function	CATransform3DScale	-	CATransform3D,CGFloat	326	4	-	0
+IMQ0334	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Function	CATransform3DTranslate	-	CATransform3D,CGFloat	330	4	-	0
+IMQ0334	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Function	CATransform3DTranslate	-	CATransform3D,CGFloat	334	4	-	0
+IMQ0335	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Class	CATransformLayer	class	-	-	0	-	0
+IMQ0335	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Class	CATransformLayer	-	CALayer	-	0	-	0
+IMQ0336	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	endProgress	get,set,var	Float	-	0	-	0
+IMQ0336	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	endProgress	-	float	-	0	-	0
+IMQ0337	base	1	1	swift	other	-	-	-	Mac Catalyst,macOS	other	Instance Property	filter	get,set,var	-	-	0	-	0
+IMQ0337	patch1	1	1	occ	other	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	filter	nullable	-	-	0	-	0
+IMQ0338	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	startProgress	get,set,var	Float	-	0	-	0
+IMQ0338	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	startProgress	-	float	-	0	-	0
+IMQ0339	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	subtype	get,set,var	CATransitionSubtype	-	0	-	0
+IMQ0339	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	subtype	copy,nullable	CATransitionSubtype	-	0	-	0
+IMQ0340	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	type	get,set,var	CATransitionType	-	0	-	0
+IMQ0340	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	type	copy	CATransitionType	-	0	-	0
+IMQ0341	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	fromBottom	let,static	CATransitionSubtype	-	0	-	0
+IMQ0341	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCATransitionFromBottom	-	CATransitionSubtype	-	0	-	0
+IMQ0342	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	fromLeft	let,static	CATransitionSubtype	-	0	-	0
+IMQ0342	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCATransitionFromLeft	-	CATransitionSubtype	-	0	-	0
+IMQ0343	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	fromRight	let,static	CATransitionSubtype	-	0	-	0
+IMQ0343	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCATransitionFromRight	-	CATransitionSubtype	-	0	-	0
+IMQ0344	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	fromTop	let,static	CATransitionSubtype	-	0	-	0
+IMQ0344	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCATransitionFromTop	-	CATransitionSubtype	-	0	-	0
+IMQ0345	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	338	1	-	0
+IMQ0346	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	fade	let,static	CATransitionType	-	0	-	0
+IMQ0346	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCATransitionFade	-	CATransitionType	-	0	-	0
+IMQ0347	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	339	1	-	0
+IMQ0348	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	moveIn	let,static	CATransitionType	-	0	-	0
+IMQ0348	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCATransitionMoveIn	-	CATransitionType	-	0	-	0
+IMQ0349	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	push	let,static	CATransitionType	-	0	-	0
+IMQ0349	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCATransitionPush	-	CATransitionType	-	0	-	0
+IMQ0350	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	reveal	let,static	CATransitionType	-	0	-	0
+IMQ0350	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCATransitionReveal	-	CATransitionType	-	0	-	0
+IMQ0351	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	NSCoder	340	1	-	0
+IMQ0352	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	convenience	CAValueFunctionName	341	1	name	0
+IMQ0352	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Type Method	functionWithName:	-	CAValueFunctionName	342	1	name	0
+IMQ0353	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Instance Property	name	get,var	CAValueFunctionName	-	0	-	0
+IMQ0353	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Instance Property	name	readonly	CAValueFunctionName	-	0	-	0
+IMQ0354	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Initializer	-	-	String	343	1	-	0
+IMQ0355	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	rotateX	let,static	CAValueFunctionName	-	0	-	0
+IMQ0355	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAValueFunctionRotateX	-	CAValueFunctionName	-	0	-	0
+IMQ0356	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	rotateY	let,static	CAValueFunctionName	-	0	-	0
+IMQ0356	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAValueFunctionRotateY	-	CAValueFunctionName	-	0	-	0
+IMQ0357	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	rotateZ	let,static	CAValueFunctionName	-	0	-	0
+IMQ0357	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAValueFunctionRotateZ	-	CAValueFunctionName	-	0	-	0
+IMQ0358	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	scaleX	let,static	CAValueFunctionName	-	0	-	0
+IMQ0358	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAValueFunctionScaleX	-	CAValueFunctionName	-	0	-	0
+IMQ0359	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	scaleY	let,static	CAValueFunctionName	-	0	-	0
+IMQ0359	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAValueFunctionScaleY	-	CAValueFunctionName	-	0	-	0
+IMQ0360	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	scaleZ	let,static	CAValueFunctionName	-	0	-	0
+IMQ0360	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAValueFunctionScaleZ	-	CAValueFunctionName	-	0	-	0
+IMQ0361	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	translate	let,static	CAValueFunctionName	-	0	-	0
+IMQ0361	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAValueFunctionTranslate	-	CAValueFunctionName	-	0	-	0
+IMQ0362	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	translateX	let,static	CAValueFunctionName	-	0	-	0
+IMQ0362	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAValueFunctionTranslateX	-	CAValueFunctionName	-	0	-	0
+IMQ0363	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	translateY	let,static	CAValueFunctionName	-	0	-	0
+IMQ0363	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAValueFunctionTranslateY	-	CAValueFunctionName	-	0	-	0
+IMQ0364	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Type Property	translateZ	let,static	CAValueFunctionName	-	0	-	0
+IMQ0364	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAValueFunctionTranslateZ	-	CAValueFunctionName	-	0	-	0
+IMQ0365	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Global Variable	kCAOnOrderIn	let	String	-	0	-	0
+IMQ0365	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAOnOrderIn	-	NSString	-	0	-	0
+IMQ0366	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Global Variable	kCAOnOrderOut	let	String	-	0	-	0
+IMQ0366	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCAOnOrderOut	-	NSString	-	0	-	0
+IMQ0367	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Global Variable	kCARendererColorSpace	let	String	-	0	-	0
+IMQ0367	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCARendererColorSpace	-	NSString	-	0	-	0
+IMQ0368	base	1	1	swift	12.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Global Variable	kCARendererMetalCommandQueue	let	String	-	0	-	0
+IMQ0368	patch1	1	1	occ	12.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCARendererMetalCommandQueue	-	NSString	-	0	-	0
+IMQ0369	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Global Variable	kCATransactionAnimationDuration	let	String	-	0	-	0
+IMQ0369	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCATransactionAnimationDuration	-	NSString	-	0	-	0
+IMQ0370	base	1	1	swift	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Global Variable	kCATransactionAnimationTimingFunction	let	String	-	0	-	0
+IMQ0370	patch1	1	1	occ	3.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCATransactionAnimationTimingFunction	-	NSString	-	0	-	0
+IMQ0371	base	1	1	swift	4.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Global Variable	kCATransactionCompletionBlock	let	String	-	0	-	0
+IMQ0371	patch1	1	1	occ	4.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCATransactionCompletionBlock	-	NSString	-	0	-	0
+IMQ0372	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Global Variable	kCATransactionDisableActions	let	String	-	0	-	0
+IMQ0372	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCATransactionDisableActions	-	NSString	-	0	-	0
+IMQ0373	base	1	1	swift	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS	yes	Global Variable	kCATransition	let	String	-	0	-	0
+IMQ0373	patch1	1	1	occ	2.0	-	-	-	iOS,iPadOS,Mac Catalyst,macOS,tvOS,visionOS,watchOS	yes	Global Variable	kCATransition	-	NSString	-	0	-	0

@@ -8,13 +8,13 @@ fn node(kind: &str, given: V) -> V {
     json!({"type":kind,"arguments":given})
 }
 fn action(name: &str, args: V) -> V {
-    call(&format!("content-actions.ACTIONS.{name}"), args)
+    call(&format!("content-host.ACTIONS.{name}"), args)
 }
 
 #[test]
 fn clock_fields_keep_quoted_letters_and_require_the_zone_name_only_outside_quotes() {
     let date = json!({"$date":"2024-02-29T00:09:05Z"});
-    let formatted = |pattern: &str| call("calendar-host.formatted", json!([pattern, date]));
+    let formatted = |pattern: &str| call("dates.formatted", json!([pattern, date]));
     let rules = json!({"Timer":{"writes":"elapsed","elapsed":"seconds","format":"label"}});
     let timer = node(
         "Timer",
@@ -23,7 +23,7 @@ fn clock_fields_keep_quoted_letters_and_require_the_zone_name_only_outside_quote
     let rows = run(vec![
         formatted("yy 'z' HH:mm:ss '' h"),
         formatted("hh:mm z"),
-        call("calendar-host.withClockText", json!([rules, timer])),
+        call("dates.withClockText", json!([rules, timer])),
     ]);
     assert_eq!(value(&rows[0]), "24 z 00:09:05 ' 12");
     assert_eq!(value(&rows[1]), &undefined());

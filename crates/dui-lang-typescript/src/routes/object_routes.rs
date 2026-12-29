@@ -33,8 +33,8 @@ struct RouteScan<'a> {
     scanned_arrays: BTreeSet<(String, usize)>,
 }
 
-/// Whether a called or rendered name, or the object it is read from, is imported from a package.
-fn is_external(files: &Files, file: &File, name: Option<Ast<'_>>) -> bool {
+/// The binding of a called or rendered name, or the object it is read from.
+fn imported<'a>(file: &'a File, name: Option<Ast<'_>>) -> Option<&'a str> {
     let name = name.map(unwrap_static);
     let base = match name.map(|name| name.kind()) {
         Some("member_expression") => name
@@ -44,7 +44,27 @@ fn is_external(files: &Files, file: &File, name: Option<Ast<'_>>) -> bool {
     };
     base.filter(|base| base.kind() == "identifier")
         .and_then(|base| file.bindings.get(file.text(base)))
-        .is_some_and(|(module, _)| module.contains("node_modules/") || !files.contains_key(module))
+        .map(|(module, _)| module.as_str())
+}
+
+fn external(files: &Files, module: &str) -> bool {
+    module.contains("node_modules/") || !files.contains_key(module)
+}
+
+fn imported_sites(file: &File) -> Vec<Ast<'_>> {
+    descendants(file.tree.root_node())
+        .into_iter()
+        .filter(|node| {
+            let name = if node.kind() == "call_expression" {
+                field(*node, "function")
+            } else if is_element(*node) {
+                field(open_tag(*node), "name")
+            } else {
+                return false;
+            };
+            imported(file, name).is_some()
+        })
+        .collect()
 }
 
 fn arrays_in_expression<'a>(
@@ -238,7 +258,9 @@ impl<'a> RouteScan<'a> {
     }
 
     fn scan_call(&mut self, file: &'a File, call: Ast<'a>) {
-        if !is_external(self.files, file, field(call, "function")) {
+        if !imported(file, field(call, "function"))
+            .is_some_and(|module| external(self.files, module))
+        {
             return;
         }
         let arrays = field(call, "arguments")
@@ -252,7 +274,7 @@ impl<'a> RouteScan<'a> {
 
     fn scan_jsx(&mut self, file: &'a File, jsx: Ast<'a>) {
         let open = open_tag(jsx);
-        if !is_external(self.files, file, field(open, "name")) {
+        if !imported(file, field(open, "name")).is_some_and(|module| external(self.files, module)) {
             return;
         }
         let arrays = children(open)
@@ -348,7 +370,14 @@ pub(super) fn discover_object_routes(files: &Files, model: &mut m::SourceModel) 
         scanned_arrays: BTreeSet::new(),
     };
     for file in files.values().filter(|file| !file.path.ends_with(".css")) {
-        for node in descendants(file.tree.root_node()) {
+        if !file
+            .bindings
+            .values()
+            .any(|(module, _)| external(files, module))
+        {
+            continue;
+        }
+        for node in file.router_sites.nodes(file, || imported_sites(file)) {
             if node.kind() == "call_expression" {
                 scan.scan_call(file, node);
             } else if is_element(node) {

@@ -54,6 +54,10 @@ fn run() -> Outcome {
         "styleGroups" => elements::style_groups(a, b),
         "outlineGap" => elements::outline_gap(a, b),
         "androidValue" => android::value(a, b, c),
+        "selection" => {
+            let select = object([("select", a)]);
+            wire::accept(android::value(select, b, NONE)?)
+        }
         "convertAndroid" => android::convert(a, b, c, d, arg(4)),
         "androidDrawable" => android::drawable(a, b),
         "layerTransform" => android::transform(a),

@@ -17,14 +17,12 @@ fn square(n: Js) -> Js {
         pair("shrink", numeric(0.)),
     ])
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn device_center() -> u32 {
+fn center() -> Js {
     list(&[
         pair("display", text("flex")),
         pair("alignItems", text("center")),
         pair("justifyContent", text("center")),
     ])
-    .0
 }
 fn clear(v: Js) -> bool {
     if absent(v) {
@@ -80,7 +78,7 @@ pub(super) fn apply(rule: Js, node: Js) -> Js {
             size
         };
         let style = square(n);
-        collection::extend(style, Js(4));
+        collection::extend(style, center());
         append(style, pair("borderRadius", dp(numeric(as_number(n) / 2.))));
         for k in ["overflowX", "overflowY"] {
             append(style, pair(k, text("hidden")))
@@ -105,7 +103,7 @@ pub(super) fn apply(rule: Js, node: Js) -> Js {
             pair("right", numeric(0.)),
             pair("bottom", dp(branding.field("bottom"))),
         ]);
-        collection::extend(style, Js(4));
+        collection::extend(style, center());
         add(
             "branding",
             style,
@@ -124,7 +122,7 @@ pub(super) fn apply(rule: Js, node: Js) -> Js {
     ] {
         append(declarations, pair(k, text(v)))
     }
-    collection::extend(declarations, Js(4));
+    collection::extend(declarations, center());
     if !clear(behind) {
         append(declarations, pair("background", behind))
     }

@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/ios-visual-index.md) | [한국어](../ko/ios-v
 
 # iOS · Find the screen behind an index entry
 
-[iOS UI](ios-ui.md) · [Apple sample](ios-apple.md) · [Input keys](../evidence/ios/navigation/inputs.tsv) · [Sections](../evidence/ios/navigation/sections.tsv) · [Snapshots](../evidence/ios/navigation/indexes.tsv) · [Related paths](../evidence/ios/navigation/related.tsv) · [Owner evidence](ios-owner-evidence.md)
+[iOS UI](ios-ui.md) · [Apple sample](ios-apple.md) · [Input keys](../evidence/ios/navigation/inputs.tsv) · [Sections](../evidence/ios/navigation/sections.tsv) · [Snapshots](../evidence/ios/navigation/indexes.tsv) · [Related paths](../evidence/ios/navigation/related.tsv) · [Owner evidence](ios-owner-evidence.md) · [29 scenarios](ios-member-scenarios.md)
 
 **Find the control before counting paths.** [`toggleStyle(_:)`](https://developer.apple.com/documentation/swiftui/view/togglestyle%28_:%29) appears under controls, view fundamentals and styles. Follow the same path once. Change only the style, then change only the value. Check the [resulting role, appearance and action](ios-controls.md). In the other direction [an error alert](https://developer.apple.com/documentation/swiftui/view/alert%28error:actions:%29) leads to [another overload](ios-versioned-controls.md) missing from navigation. Preserve the selected symbol.
 

@@ -43,14 +43,30 @@ impl ServedInput {
         self.destination == "script"
     }
 
-    /// The address without what asks for one version of it.
-    fn path(&self) -> &str {
-        self.url.split(['?', '#']).next().unwrap_or_default()
+    /// Only a single explicit script revision is a candidate for replacement.
+    /// Keep mixed queries, fragments and other request parameters intact.
+    fn revision(&self) -> Option<(&str, &str, u64)> {
+        if !self.is_script() {
+            return None;
+        }
+        let (file, query) = self.url.split_once('?')?;
+        let (key, value) = query.split_once('=')?;
+        if file.contains('#')
+            || !matches!(key, "t" | "v")
+            || !value.bytes().all(|b| b.is_ascii_digit())
+        {
+            return None;
+        }
+        Some((file, key, value.parse().ok()?))
+    }
+
+    fn script_name(&self) -> &str {
+        self.revision().map_or(&self.url, |(file, _, _)| file)
     }
 
     /// Whether both are one file, whatever their addresses say of its version.
     pub(crate) fn is_version_of(&self, other: &Self) -> bool {
-        self.path() == other.path() && self.destination == other.destination
+        self.destination == other.destination && self.script_name() == other.script_name()
     }
 
     /// The script that this one imports as `written` (HTML, "resolve a module specifier");
@@ -114,10 +130,11 @@ impl ServedFacts {
         };
         let failed = answers.iter().map(|answer| &answer.input);
         let failed = failed.filter(|input| named(input)).cloned().collect();
-        // The list is in the order of the answers, and a new version has another query.
+        // The last answer wins within one script's revisions. Independent
+        // query variants can each fail or recover.
         let mut latest = BTreeMap::new();
         for answer in answers.iter().filter(|it| it.input.is_script()) {
-            latest.insert(answer.input.path(), answer);
+            latest.insert(answer.input.script_name(), answer);
         }
         let refused = latest.into_values().filter(|it| it.sha256.is_none());
         let refused = refused.map(|answer| answer.input.clone()).collect();
@@ -162,7 +179,7 @@ pub(crate) fn lost<'a>(
 ) -> Option<&'a ServedInput> {
     let answered = |script: &&ServedInput| {
         inputs.iter().any(|(input, answer)| {
-            answer.is_some() && input.is_script() && input.path() == script.path()
+            answer.is_some() && input.is_script() && input.is_version_of(script)
         })
     };
     refused.iter().find(answered)
@@ -188,6 +205,51 @@ pub(crate) fn reach(loaded: &ServedInputs, now: &ServedInputs) -> Reach {
         }
     }
     reach
+}
+
+/// A partial check can find a change, but cannot confirm a page that
+/// loaded a previously unknown script while a save was being applied.
+pub(crate) fn confirmed(loaded: &ServedInputs, now: &ServedInputs) -> bool {
+    loaded
+        .iter()
+        .all(|(input, answer)| now.get(input) == Some(answer))
+}
+
+/// Both addresses must have been loaded and checked together. Retire an
+/// older script only if it changed to the bytes of a later revision and
+/// the server still gives that revision the bytes the page received.
+pub(crate) fn replaced(loaded: &ServedInputs, now: &ServedInputs) -> ServedInputs {
+    let mut latest = BTreeMap::new();
+    for (input, answer) in loaded {
+        if let Some((file, key, number)) = input.revision()
+            && let Some(digest) = answer
+            && now.get(input) == Some(answer)
+        {
+            let newest = latest.entry((file, key, digest)).or_insert(number);
+            *newest = number.max(*newest);
+        }
+    }
+    let mut older = ServedInputs::new();
+    for (input, before) in loaded {
+        let Some(Some(digest)) = now.get(input).filter(|answer| *answer != before) else {
+            continue;
+        };
+        if !input.is_script() {
+            continue;
+        }
+        let succeeded = match input.revision() {
+            Some((file, key, number)) => latest
+                .get(&(file, key, digest))
+                .is_some_and(|later| *later > number),
+            None => ["t", "v"]
+                .iter()
+                .any(|key| latest.contains_key(&(input.url.as_str(), key, digest))),
+        };
+        if succeeded {
+            older.insert(input.clone(), before.clone());
+        }
+    }
+    older
 }
 
 pub(crate) fn digest(body: &[u8]) -> String {
@@ -339,6 +401,85 @@ mod tests {
         ] {
             assert_eq!(reach(&loaded, &now), expected, "{loaded:?}");
         }
+    }
+
+    #[test]
+    fn confirmation_requires_a_response_for_each_input_including_refusals() {
+        let loaded = inputs(&[
+            ("/part", Some("a")),
+            ("/lazy", Some("b")),
+            ("/broken", None),
+        ]);
+        assert!(confirmed(&loaded, &loaded));
+        for input in loaded.keys() {
+            let mut partial = loaded.clone();
+            partial.remove(input);
+            assert_eq!(reach(&loaded, &partial), Reach::Same);
+            assert!(!confirmed(&loaded, &partial));
+        }
+    }
+
+    #[test]
+    fn an_older_version_is_replaced_by_one_that_the_server_answers_the_same_for() {
+        let loaded = inputs(&[
+            ("/a", Some("1")),
+            ("/a?t=1", Some("2")),
+            ("/a?t=2", Some("3")),
+            ("/b", Some("1")),
+            ("/c?part=x", Some("1")),
+            ("/c?part=y", Some("2")),
+        ]);
+        let now = |answers: &[(&str, Option<&str>)]| {
+            let replaced = replaced(&loaded, &inputs(answers)).into_keys();
+            replaced.map(|input| input.url).collect::<Vec<_>>()
+        };
+        let three = Some("3");
+        assert_eq!(
+            now(&[("/a", three), ("/a?t=1", three), ("/a?t=2", three)]),
+            ["/a", "/a?t=1"]
+        );
+        // The page has not taken in the newest one, or the address names something else.
+        let four = Some("4");
+        assert!(now(&[("/a", four), ("/a?t=1", four), ("/a?t=2", four)]).is_empty());
+        assert!(now(&[("/b", four), ("/c?part=x", four), ("/c?part=y", Some("2"))]).is_empty());
+        assert!(now(&[("/a", None), ("/a?t=2", three)]).is_empty());
+        assert!(
+            now(&[("/a", three)]).is_empty(),
+            "the successor was not checked"
+        );
+        assert!(
+            now(&[("/a", three), ("/a?t=2", four)]).is_empty(),
+            "both changed"
+        );
+        assert!(now(&[("/a?t=2", Some("2")), ("/a?t=1", Some("2"))]).is_empty());
+    }
+
+    #[test]
+    fn independent_query_variants_are_not_revisions_even_if_they_now_match() {
+        for [x, y] in [
+            ["/c?part=x", "/c?part=y"],
+            ["/c?part=1", "/c?part=2"],
+            ["/c?part=x&t=1", "/c?part=y&t=2"],
+            ["/c?v=1#x", "/c?v=2#y"],
+            ["/c?v=1", "/c?t=2"],
+            ["/c", "/c?raw"],
+        ] {
+            let loaded = inputs(&[(x, Some("before")), (y, Some("after"))]);
+            let now = inputs(&[(x, Some("after")), (y, Some("after"))]);
+            assert!(replaced(&loaded, &now).is_empty(), "{x}, {y}");
+        }
+    }
+
+    #[test]
+    fn a_successful_query_variant_does_not_hide_a_refusal_for_another() {
+        let facts = ServedFacts::of(&json!({"served":{"inputs":[
+            {"url":"/c?part=x", "destination":"script", "sha256":null},
+            {"url":"/c?part=y", "destination":"script", "sha256":"1"}
+        ]}}));
+        assert_eq!(facts.refused.len(), 1);
+        assert!(lost(&facts.refused, &facts.inputs).is_none());
+        let old = inputs(&[("/c?part=x", Some("1"))]);
+        assert_eq!(lost(&facts.refused, &old), facts.refused.first());
     }
 
     #[test]

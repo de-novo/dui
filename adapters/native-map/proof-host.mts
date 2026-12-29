@@ -5,8 +5,7 @@ import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { changeRules, contentRule } from "./content.mts";
 import { bindingFor, controlScreen } from "./controls.mts";
-import { callRule } from "./tree.mts";
-import { holds } from "./widgets.mts";
+import { content } from "./content-host.mts";
 import { colorsOf } from "./look-colors.mts";
 import { checkedProject } from "./rust.mts";
 export const proofPorts = {
@@ -14,8 +13,8 @@ export const proofPorts = {
   contentRule,
   bindingFor,
   controlScreen,
-  callRule,
-  holds,
+  callRule: (...args: unknown[]) => content("tree.call", ...args),
+  holds: (rule: object, given: object) => content("widgets.holds", rule, given),
   colorsOf,
   fixtures: new URL("../../fixtures/native-content/", import.meta.url),
   controls: new URL("../../rules/controls/", import.meta.url),

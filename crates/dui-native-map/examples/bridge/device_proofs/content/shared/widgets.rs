@@ -4,7 +4,7 @@ fn flutter(kind: &str, args: V) -> V {
 }
 #[test]
 fn class_override_and_absent_arguments() {
-    let prepare = |kind: &str| json!(["adapters/native-map/widgets.mts#prepare",[{"platform":"gtk","type":kind,"arguments":{"icon-name":"go-home"}}]]);
+    let prepare = |kind: &str| json!(["adapters/native-map/content-host.mts#content",["widgets.prepare",{"platform":"gtk","type":kind,"arguments":{"icon-name":"go-home"}}]]);
     let missing = json!({"$undefined":true});
     let outer = json!({"initialIndex":2});
     let tabs = node("material.TabBarView", json!({"controller":missing}));
@@ -34,8 +34,8 @@ fn class_override_and_absent_arguments() {
     ] {
         let i = cases.len();
         cases.push(json!([
-            "adapters/native-map/widgets.mts#atPlace",
-            [widget, environment, "flutter"]
+            "adapters/native-map/content-host.mts#content",
+            ["widgets.place", widget, environment, "flutter"]
         ]));
         // A missing key and a key whose value is undefined serialize alike.
         cases.push(json!(["invoke",[{"$reply":[2,"same"]},{"$reply":[i]},expected]]));

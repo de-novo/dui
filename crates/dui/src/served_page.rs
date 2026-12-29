@@ -4,7 +4,7 @@ use crate::{
     browserless_expand::ExecuteOptions,
     loopback::{self, Server},
 };
-use std::{fs, path::PathBuf};
+use std::{fs, path::PathBuf, sync::atomic::AtomicBool};
 use url::{Position, Url};
 
 /// The origin of `server`, which must be an http server on this computer.
@@ -29,15 +29,24 @@ pub(crate) struct ServedPage {
 }
 
 impl ServedPage {
-    /// Reads what the server answers for `route`.
-    pub(crate) fn open(origin: &Url, route: &str) -> Result<Self, String> {
-        Self::open_with_limits(origin, route, None)
+    /// A live route can be superseded before the server sends any HTML.
+    pub(crate) fn open(origin: &Url, route: &str, cancel: &AtomicBool) -> Result<Self, String> {
+        Self::read(origin, route, None, Some(cancel))
     }
 
     pub(crate) fn open_with_limits(
         origin: &Url,
         route: &str,
         limits: Option<loopback::Limits>,
+    ) -> Result<Self, String> {
+        Self::read(origin, route, limits, None)
+    }
+
+    fn read(
+        origin: &Url,
+        route: &str,
+        limits: Option<loopback::Limits>,
+        cancel: Option<&AtomicBool>,
     ) -> Result<Self, String> {
         let url = origin.join(route).map_err(|error| error.to_string())?;
         if limits.is_some() && (!url.username().is_empty() || url.password().is_some()) {
@@ -48,7 +57,7 @@ impl ServedPage {
         }
         let target = &url[Position::BeforePath..Position::AfterQuery];
         let server = server_at(&url).ok_or("no server on this computer")?;
-        let page = loopback::get_with_limits(server, target, "document", limits)
+        let page = loopback::get_with_cancellation(server, target, "document", limits, cancel)
             .map_err(|error| error.to_string())?;
         let directory = tempfile::tempdir().map_err(|error| error.to_string())?;
         let html = directory.path().join("index.html");
@@ -98,7 +107,7 @@ mod tests {
     #[test]
     fn a_route_never_leaves_the_server() {
         let origin = local_origin("http://127.0.0.1:9").expect("local");
-        let page = ServedPage::open(&origin, "//example.org/settings");
+        let page = ServedPage::open(&origin, "//example.org/settings", &AtomicBool::new(false));
         assert!(page.is_err_and(|reason| reason.contains("is not a page of")));
     }
 }

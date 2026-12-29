@@ -2,7 +2,7 @@
 
 # iOS · 상위 문서에서 확인할 수 있는 범위
 
-[탐색 색인](ios-visual-index.md) · [SwiftUI](../evidence/ios/owners/swiftui.tsv) · [UIKit](../evidence/ios/owners/uikit.tsv) · [QuartzCore](../evidence/ios/owners/quartzcore.tsv) · [출처](../evidence/ios/owners/sources.tsv) · [대체 선언](../evidence/ios/owners/alternatives.tsv)
+[탐색 색인](ios-visual-index.md) · [SwiftUI](../evidence/ios/owners/swiftui.tsv) · [UIKit](../evidence/ios/owners/uikit.tsv) · [QuartzCore](../evidence/ios/owners/quartzcore.tsv) · [출처](../evidence/ios/owners/sources.tsv) · [대체 선언](../evidence/ios/owners/alternatives.tsv) · [멤버 근거](ios-screen-members.md)
 
 **상위 타입의 버전을 멤버에 그대로 쓰면 안 된다.** [`UIButton`](https://developer.apple.com/documentation/uikit/uibutton)은 iOS 2.0을, [구성 속성](ios-control-inputs.md)은 15.0을 표시한다. Objective-C 생성자 `buttonWithConfiguration:primaryAction:`는 같은 소유자의 대체 주제 목록에 있다. 제목, 동작이나 강조를 확인하기 전에 실제 멤버, 언어와 빌드 대상을 찾는다.
 

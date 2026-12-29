@@ -1,27 +1,26 @@
 //! Verify the converter's JS value types and mutation contract through Wasm.
 use serde_json::{Value, json};
-use std::{
-    io::Write,
-    path::Path,
-    process::{Command, Stdio},
-};
+/// Run each action on an empty record. A row holds the answer and the record.
 fn run(cases: Value) -> Vec<Value> {
-    let mut host = Command::new("node")
-        .arg("adapters/native-map/content-proof.mts")
-        .current_dir(Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .expect("Node");
-    host.stdin
-        .take()
-        .expect("input")
-        .write_all(cases.to_string().as_bytes())
-        .expect("write");
-    let reply = host.wait_with_output().expect("response");
-    assert!(reply.status.success());
-    let rows: Vec<Value> = serde_json::from_slice(&reply.stdout).expect("mutations");
-    rows
+    let mut steps = Vec::new();
+    for case in cases.as_array().expect("cases") {
+        let given = case.get(3).cloned();
+        let given = given.unwrap_or_else(|| json!({"$undefined":true}));
+        let action = format!("content-host.ACTIONS.{}", case[0].as_str().expect("action"));
+        let found = json!({"$ref":"found"});
+        steps.push(json!(["$let", ["found",
+            {"numbers":{},"slots":{},"style":[],"states":[],"children":[]}]]));
+        steps.push(json!(["$call", [null, {"$export":action},
+            [found, case[1], {"rule":case[2],"given":given}]]]));
+        steps.push(json!(["$show", [found]]));
+    }
+    let replies = crate::calendar_proofs::run(steps);
+    let rows = replies.chunks(3).map(|reply| {
+        let answer = reply[1].get("value").expect("an answer");
+        let silent = answer.get("$undefined").is_some();
+        json!([if silent { &Value::Null } else { answer }, reply[2]])
+    });
+    rows.collect()
 }
 #[test]
 fn items_accept_and_reject_without_losing_slot_updates() {

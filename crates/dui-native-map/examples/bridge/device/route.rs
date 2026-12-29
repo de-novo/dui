@@ -1,18 +1,15 @@
 //! Flutter route facts and bar assembly. Preserve explicit argument order,
 // title identity and callback receiver across nested Rust control requests.
 use super::*;
-fn named(rules: Js, kind: Js) -> Js {
-    lookup(rules, apply_pair(Js(4), kind, rules))
+fn named(rules: Js, kind: Js, name_of: Js) -> Js {
+    lookup(rules, apply_pair(name_of, kind, rules))
 }
-fn plan(kind: &str, data: Js) -> Js {
-    apply_pair(Js(3).field("plan"), text(kind), data)
-}
-fn top(pages: Js, rules: Js) -> Js {
+fn top(pages: Js, rules: Js, name_of: Js) -> Js {
     let count = length(pages);
-    let mut previous = Js(5);
+    let mut previous = Js(5).field("none");
     if count > 1 {
         let below = at(pages, count - 2);
-        if named(rules.field("routes"), below.field("type")).yes("isTitled") {
+        if named(rules.field("routes"), below.field("type"), name_of).yes("isTitled") {
             let title = below.field("arguments").field("title");
             if truth(title) {
                 previous = title
@@ -26,26 +23,23 @@ fn top(pages: Js, rules: Js) -> Js {
         object([("arguments", spread(known, page.field("arguments")))]),
     )
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn device_route() -> u32 {
-    let (rules, node) = (Js(1), Js(2));
+pub(in super::super) fn route(rules: Js, node: Js, name_of: Js) -> Js {
     if !truth(rules) {
-        return node.0;
+        return node;
     }
     let kind = node.field("type");
     let args = node.field("arguments");
-    let key = named(rules.field("stacks"), kind);
+    let key = named(rules.field("stacks"), kind, name_of);
     let pages = lookup(args, key);
     if is_array(pages) && length(pages) > 0 && items(pages).all(valid_node) {
-        let children = list(&[top(pages, rules)]);
+        let children = list(&[top(pages, rules, name_of)]);
         collection::extend(children, or(node.field("children"), array()));
         return spread(
             node,
             object([("arguments", omit(args, &[key])), ("children", children)]),
-        )
-        .0;
+        );
     }
-    let route = named(rules.field("routes"), kind);
+    let route = named(rules.field("routes"), kind, name_of);
     let env = copy(node.field("environment"));
     if truth(route) {
         let facts =
@@ -87,18 +81,18 @@ pub extern "C" fn device_route() -> u32 {
             ]
             .map(text),
         );
-        return spread(node, object([("arguments", rest), ("environment", env)])).0;
+        return spread(node, object([("arguments", rest), ("environment", env)]));
     }
     if items(rules.field("resting")).any(|name| {
         let names = fresh();
         set(names, name, boolean(true));
-        equal(apply_pair(Js(4), kind, names), name)
+        equal(apply_pair(name_of, kind, names), name)
     }) {
         put(env, "isResting", boolean(true))
     } else {
-        let drawers = named(rules.field("scaffolds"), kind);
+        let drawers = named(rules.field("scaffolds"), kind, name_of);
         if !truth(drawers) {
-            return node.0;
+            return node;
         }
         let has = fresh();
         for key in drawers.fields() {
@@ -106,7 +100,7 @@ pub extern "C" fn device_route() -> u32 {
         }
         put(env, "drawers", has)
     }
-    spread(node, object([("environment", env)])).0
+    spread(node, object([("environment", env)]))
 }
 fn keep(values: Js, v: Js) -> Js {
     if absent(v) || equal(v, boolean(true)) || equal(v, boolean(false)) {
@@ -120,7 +114,7 @@ fn read(values: Js, v: Js, bar: Js, node: Js) -> Js {
     if v.yes("cancel") {
         let cancel = bar.field("cancel");
         let child = apply_pair(
-            Js(3).field("say"),
+            Js(5).field("say"),
             node.field("speaker"),
             cancel.field("word"),
         );
@@ -136,13 +130,11 @@ fn read(values: Js, v: Js, bar: Js, node: Js) -> Js {
         get(values, v.field("ref"))
     }
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn device_bar() -> u32 {
-    let (rules, node) = (Js(1), Js(2));
+pub(in super::super) fn bar(rules: Js, node: Js, name_of: Js) -> Js {
     let kind = node.field("type");
-    let bar = named(rules.field("bars"), kind);
+    let bar = named(rules.field("bars"), kind, name_of);
     if !truth(bar) {
-        return node.0;
+        return node;
     }
     let env = node.field("environment");
     let args = or(node.field("arguments"), fresh());
@@ -171,7 +163,11 @@ pub extern "C" fn device_bar() -> u32 {
     };
     let input = fresh();
     for key in args.fields() {
-        set(input, key, or(keep(refs, get(args, key)), Js(5)))
+        set(
+            input,
+            key,
+            or(keep(refs, get(args, key)), Js(5).field("none")),
+        )
     }
     let reply = plan(
         "bar",
@@ -221,5 +217,5 @@ pub extern "C" fn device_bar() -> u32 {
         )
     }
     put(out, "arguments", given);
-    out.0
+    out
 }

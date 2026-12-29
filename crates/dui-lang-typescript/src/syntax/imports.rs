@@ -53,6 +53,9 @@ impl ImportScan {
 
     pub(crate) fn store_in(self, file: &mut File) {
         file.dynamic_aliases.take();
+        if file.bindings != self.bindings {
+            file.router_sites = Default::default();
+        }
         file.imports = self.imports;
         file.ordered_imports = self.ordered_imports;
         file.bindings = self.bindings;
@@ -296,15 +299,20 @@ impl<'s> FileScan<'s, '_> {
             self.reexport_statement(stmt);
         }
         if may_contain_dynamic_import(&self.file.src) {
-            for argument in string_arguments(self.file, |callee| callee.kind() == "import") {
+            let file = self.file;
+            for argument in file.import_strings.nodes(file, || {
+                string_arguments(file, |callee| callee.kind() == "import")
+            }) {
                 self.dynamic_import(argument);
             }
         }
         self.compiler_imports();
         if self.file.src.contains("require(") {
             let file = self.file;
-            for argument in string_arguments(file, |callee| {
-                callee.kind() == "identifier" && file.text(callee) == "require"
+            for argument in file.require_strings.nodes(file, || {
+                string_arguments(file, |callee| {
+                    callee.kind() == "identifier" && file.text(callee) == "require"
+                })
             }) {
                 self.required_json(argument);
             }

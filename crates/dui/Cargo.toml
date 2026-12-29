@@ -11,9 +11,9 @@ source-edit = ["dui-app/source-edit"]
 
 [dependencies]
 # The same built-in faces and shaping engine as the web viewer's cosmic-text.
-damascene-fonts-roboto = "=0.1.0"
-harfrust = "=0.5.2"
-ttf-parser = "0.25.1"
+damascene-fonts-roboto.workspace = true
+harfrust.workspace = true
+ttf-parser.workspace = true
 fontdb.workspace = true
 dui-lang-html.workspace = true
 dui-lang-typescript.workspace = true

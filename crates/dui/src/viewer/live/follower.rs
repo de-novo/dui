@@ -75,6 +75,7 @@ impl Update {
 pub(super) struct Follower<'a> {
     inner: &'a Inner,
     screen: &'a str,
+    generation: &'a AtomicBool,
     cancel: &'a AtomicBool,
     /// Set as soon as the page is open.
     at_rest: &'a AtomicBool,
@@ -91,12 +92,14 @@ impl<'a> Follower<'a> {
     pub(super) fn new(
         inner: &'a Inner,
         screen: &'a str,
+        generation: &'a AtomicBool,
         cancel: &'a AtomicBool,
         at_rest: &'a AtomicBool,
     ) -> Self {
         Self {
             inner,
             screen,
+            generation,
             cancel,
             at_rest,
             started: Instant::now(),
@@ -110,7 +113,7 @@ impl<'a> Follower<'a> {
     /// The kept page of the screen, which can be opened again as it is, and whether the picture
     /// was drawn from it.
     pub(super) fn kept(&self) -> Option<(Arc<dyn Restylable>, bool)> {
-        self.inner.lock()?.screens.kept(self.screen)
+        self.current()?.screens.kept(self.screen)
     }
 
     /// False when the page has to end. A page for which `known` answers were missed before ends
@@ -125,7 +128,7 @@ impl<'a> Follower<'a> {
             PageStep::Computing { inputs, over } => {
                 let screen = self.screen;
                 self.change(|state| state.screens.set_computing(Some(screen), state.revision));
-                let computes = || !ended(self.cancel) && !ended(&over);
+                let computes = || !ended(self.generation) && !ended(self.cancel) && !ended(&over);
                 self.found.is_overtaken = is_overtaken(self.inner, self.screen, &inputs, &computes);
                 !self.found.is_overtaken
             }
@@ -160,18 +163,26 @@ impl<'a> Follower<'a> {
         (!missed.is_empty()).then_some(missed)
     }
 
+    /// A repair has its own stop flag. It may not have observed removal
+    /// yet, so guard every update with the original selection as well.
+    fn current(&self) -> Option<std::sync::MutexGuard<'a, LiveState>> {
+        let state = self.inner.lock()?;
+        (!ended(self.generation) && !ended(self.cancel)).then_some(state)
+    }
+
     fn change(&self, change: impl FnOnce(&mut LiveState)) -> bool {
-        self.inner.change(self.cancel, change)
+        let Some(mut state) = self.current() else {
+            return false;
+        };
+        self.inner.commit(&mut state, change);
+        true
     }
 
     fn publish(&mut self, revision: Option<FollowRevision>, update: Update) -> bool {
         let inner = self.inner;
-        let Some(mut state) = inner.lock() else {
+        let Some(mut state) = self.current() else {
             return false;
         };
-        if ended(self.cancel) {
-            return false;
-        }
         if matches!(update, Update::Confirm(_)) {
             // The connection is open even if its first picture is already old.
             self.at_rest.store(true, Ordering::SeqCst);
@@ -199,7 +210,7 @@ impl<'a> Follower<'a> {
                 }
                 state.screens.confirm(self.screen, state.revision);
             }
-            Update::Picture(outcome, sheets) => {
+            Update::Picture(mut outcome, sheets) => {
                 self.found.last = Some(Ended::of(&outcome));
                 self.loaded.extend(outcome.inputs.clone());
                 if outcome.picture.is_ok() {
@@ -207,6 +218,12 @@ impl<'a> Follower<'a> {
                 }
                 // A page that is open already takes in the repair by itself.
                 let first = !std::mem::replace(&mut self.has_begun, true);
+                state.screens.current_inputs(
+                    self.screen,
+                    first,
+                    &mut outcome.inputs,
+                    &state.answers,
+                );
                 let lost = state.screens.finish(self.screen, outcome, state.revision);
                 self.found.lost = lost.filter(|_| first);
                 if self.found.lost.is_none() {

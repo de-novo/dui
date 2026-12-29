@@ -113,7 +113,7 @@ const DIRECTIONS: [&str; 6] = [
     "scrollbarSide",
 ];
 
-fn gtk_tables(given: Js) -> Outcome {
+pub(super) fn gtk_tables(given: Js) -> Outcome {
     let paths = placement("gtk", text("enumPaths"), nil())?;
     let ports = spread(
         given,
@@ -159,7 +159,7 @@ fn uniform(widths: Js) -> bool {
     let nan = |v: Js| is_number(v) && as_number(v).is_nan();
     length(widths) > 0 && entries(widths).all(|v| equal(v, first) || nan(v) && nan(first))
 }
-fn android_tables(given: Js) -> Js {
+pub(super) fn android_tables(given: Js) -> Js {
     let ports = spread(
         given,
         object([
@@ -200,7 +200,7 @@ fn android_rule(name: Js, ports: Js, context: Js) -> Outcome {
         object([("change", change)])
     })
 }
-fn visual_tables(ports: Js) -> Js {
+pub(super) fn visual_tables(ports: Js) -> Js {
     let table = |names: &[&str]| rules("platforms.visual", ports, names);
     let places = table(&APPLE_PLACES);
     let margins = list(&[text("marginInsets"), numeric(0.)]);
@@ -231,16 +231,13 @@ fn visual_rule(name: Js, ports: Js, context: Js) -> Outcome {
     set(out, text("change"), bind("platforms.visualChange", held));
     Ok(out)
 }
-pub(super) fn apply(name: &str, held: Js, a: Js, b: Js) -> Outcome {
+pub(super) fn apply(name: &str, held: Js, a: Js) -> Outcome {
     let (first, second) = if is_array(held) {
         (at(held, 0), at(held, 1))
     } else {
         (NONE, NONE)
     };
     match name {
-        "tables" if equal(a, text("gtk")) => gtk_tables(b),
-        "tables" if equal(a, text("android")) => Ok(android_tables(b)),
-        "tables" => Ok(visual_tables(b)),
         "gtk" => gtk_rule(first, second, a),
         "gtkValues" => gtk(text("values"), fresh(), held, &[a]),
         "gtkChange" => gtk(text("change"), first, second, &[at(held, 2), a]),

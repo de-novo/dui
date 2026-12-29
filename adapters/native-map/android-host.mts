@@ -23,7 +23,5 @@ export const convertView = (
   options: Fields,
   binding?: Fields,
 ) => readers("convertView", kind, value, unit, options, binding);
-export const selection = (select: unknown, observations: unknown) =>
-  readers("accept", androidValue({ select }, observations));
 export const tonalScheme = (seed: unknown, { style, scheme }: Fields, facts: unknown) =>
   androidValue("scheme", { seed, style, scheme, facts });

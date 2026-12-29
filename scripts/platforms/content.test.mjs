@@ -2,10 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
-import { readContent } from "../../adapters/native-map/content-host.mts";
+import { content as run, readContent } from "../../adapters/native-map/content-host.mts";
 import { contentRule } from "../../adapters/native-map/content.mts";
 import { controlTree } from "../../adapters/native-map/controls.mts";
-import { prepare } from "../../adapters/native-map/widgets.mts";
 import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
@@ -24,7 +23,7 @@ const texts = (node) => (node.kind === "text" ? [node.parts[0].value] : (node.ch
 
 test("a callback without a result keeps its argument name through the tool boundary", () => {
   const widget = { platform: "ios", type: "UIKit.UIAlertAction", arguments: { title: undefined } };
-  const prepared = prepare(widget);
+  const prepared = run("widgets.prepare", widget);
   const content = readContent({ ...widget, arguments: prepared.arguments }, "class", prepared.class);
   assert.deepEqual(content.uncalled, ["title"]);
   assert.deepEqual(content.unresolved, ["title"]);

@@ -2,12 +2,12 @@
 // each supplied color reader. Rust walks the tree and applies the rules.
 import { isDeepStrictEqual } from "node:util";
 import { resolve } from "./observations.mts";
-import { adapted } from "./flutter.mts";
+import { content } from "./content-host.mts";
 import { colorPairs } from "./theme-colors.mts";
 import { checkedProject } from "./rust.mts";
 const ports = {
   resolve,
-  adapted,
+  adapted: (...args: unknown[]) => content("flutter.adapted", ...args),
   colorPairs,
   apply: Reflect.apply,
   keys: Object.keys,

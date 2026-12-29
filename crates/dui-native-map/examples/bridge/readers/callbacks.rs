@@ -127,7 +127,7 @@ pub(super) fn replaced(rows: Js) -> Outcome {
     let map = single(port("map"), wire::accept(rows)?)?;
     Ok(object([("instead", map)]))
 }
-/// The caller supplies `refuse`, which throws its own class of missing fact.
+/// `refuse` throws the caller's own class of missing fact, when it has one.
 pub(super) fn notch(context: Js, refuse: Js) -> Outcome {
     let (rule, around) = (context.field("rule"), context.field("around"));
     let shape = ask(object([
@@ -151,7 +151,11 @@ pub(super) fn notch(context: Js, refuse: Js) -> Outcome {
     let near = single(context.field("near"), margin)?;
     let path = drawing::operation("notchedBar", &[shape, size, area, near])?;
     if is_string(path) {
-        return single(refuse, path);
+        return if refuse == NONE {
+            missing(path)
+        } else {
+            single(refuse, path)
+        };
     }
     single(context.field("take"), margin)?;
     let bar = pair(context.field("like"), rule.field("gives"), path)?;

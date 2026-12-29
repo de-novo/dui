@@ -8,7 +8,7 @@ fn from() -> V {
     json!({"text":"ScrollView"})
 }
 fn without_limit(children: V, style: V) -> V {
-    call("tree.withoutLimit", json!([children, style, from()]))
+    call("actions.tree.scroll", json!([children, style, from()]))
 }
 /// The shrink values that each child has after the call.
 fn check(cases: Vec<(V, V, V)>) {

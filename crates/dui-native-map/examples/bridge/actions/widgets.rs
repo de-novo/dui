@@ -153,7 +153,7 @@ pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
             let rule = pick(a, ["when", "hidden", "unless", "default"]);
             widget("holds", object([("rule", rule), ("given", b)]))
         }
-        "mask" => Ok(if null(widget("mask", a)?) { no() } else { NONE }),
+        "mask" => Ok(if null(widget("mask", b)?) { no() } else { NONE }),
         "between" => Ok(between(a, b)),
         "declarations" => declarations(a, b),
         "dialog" => dialog(a, b, c),
@@ -170,6 +170,6 @@ pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
             object([("env", a), ("platform", b), ("control", c)]),
         ),
         "states" => Ok(array()),
-        _ => Ok(NONE),
+        _ => Err(unknown(op)),
     }
 }

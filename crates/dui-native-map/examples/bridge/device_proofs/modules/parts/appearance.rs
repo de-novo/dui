@@ -108,7 +108,7 @@ fn a_framed_item_bypasses_an_invalid_grid_while_an_empty_collection_rejects_it()
         "arguments":{"minimumItemSize":[32,16]}});
     let laid_out = || {
         call(
-            "collections.collectionActions.laidOut",
+            "content-host.ACTIONS.laidOut",
             json!([reference("found"), layout, {"given":{}}]),
         )
     };
@@ -136,7 +136,7 @@ fn a_framed_item_bypasses_an_invalid_grid_while_an_empty_collection_rejects_it()
 fn picture_admission_validates_the_whole_list_before_recursively_reading_the_first() {
     let first = |pictures: V, context: V| {
         call(
-            "content-actions.ACTIONS.firstPicture",
+            "content-host.ACTIONS.firstPicture",
             json!([reference("found"), pictures, context]),
         )
     };
@@ -205,7 +205,7 @@ fn an_empty_inner_image_does_not_inspect_an_unchosen_style_list() {
     let inner = json!({"style":{"$getter":unused()}});
     let rows = run(vec![
         call(
-            "content-actions.ACTIONS.image",
+            "content-host.ACTIONS.image",
             json!([{}, {"type":"Picture"}, {"read":returns("read", inner)}]),
         ),
         calls("unused"),

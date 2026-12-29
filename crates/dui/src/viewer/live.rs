@@ -3,12 +3,15 @@
 
 mod follower;
 mod kept;
+mod map;
 mod missed;
 mod page;
 mod repair;
 mod rest;
 mod saves;
 mod screens;
+mod selections;
+mod sources;
 mod turns;
 mod views;
 
@@ -20,11 +23,13 @@ use crate::{
     served_inputs::{ServedInput, ServedInputs},
 };
 use kept::Restylable;
+use map::Map;
 use screens::{Note, Screens};
+use selections::Selections;
 use serde_json::{Value, json};
 use std::{
     sync::{
-        Arc, Condvar, Mutex, MutexGuard,
+        Arc, Condvar, Mutex, MutexGuard, Weak,
         atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
     },
     thread,
@@ -46,6 +51,13 @@ pub(super) struct Frame {
     pub(super) height: f64,
 }
 
+/// What a viewer shows, and which of the open viewers it is.
+pub(super) struct Shown {
+    pub(super) frame: Frame,
+    pub(super) screen: String,
+    pub(super) viewer: String,
+}
+
 /// The developer's running server, drawn in each size that a viewer shows.
 #[derive(Clone)]
 pub(crate) struct LiveServer {
@@ -58,13 +70,16 @@ struct Common {
     origin: Url,
     /// The last revision of any size, so that none has the number of a picture of another.
     revision: AtomicU64,
-    /// How many sizes there are.
+    /// Sizes whose windows still need the background loaders.
     sizes: AtomicUsize,
+    /// The last complete, self-contained cascade. Each page still runs its own scripts.
+    stylesheets: Arc<crate::browserless_expand::KnownStylesheets>,
 }
 
 /// The screens in one size. All that works for them ends with this.
 struct Drawn {
     inner: Arc<Inner>,
+    selections: Selections,
     /// Keeps the page of the shown screen open.
     page: Cancel,
     #[expect(dead_code, reason = "ends the loading of the other screens with this")]
@@ -86,7 +101,14 @@ struct LiveState {
     revision: u64,
     /// The screen whose page stays open.
     shown: String,
+    /// The selected page may still be running while its size is paused.
+    foreground: Weak<AtomicBool>,
     screens: Screens,
+    /// The viewer can switch back to a size and find its pictures again.
+    paused: bool,
+    checking_routes: bool,
+    taken: rest::Taken,
+    map: Map,
     turns: Turns,
     /// How far the page of the shown screen is.
     page: Openness,
@@ -164,46 +186,56 @@ impl LiveServer {
                 origin,
                 revision: AtomicU64::new(0),
                 sizes: AtomicUsize::new(0),
+                stylesheets: Arc::default(),
             }),
         }
     }
 
-    /// Keeps the page of `screen` open in `frame` from now on, and no other of that size. False
+    /// Keeps the page of the selected screen open from now on, and no other of that size. False
     /// when the screens are not drawn in this size yet.
-    pub(super) fn show(&self, frame: &Frame, screen: &str) -> bool {
-        let Ok(mut views) = self.views.lock() else {
-            return false;
-        };
-        let known = views.ask(frame, Instant::now()).map(|drawn| {
-            drawn.show(screen);
-        });
-        self.common.sizes.store(views.len(), Ordering::SeqCst);
-        known.is_some()
+    pub(super) fn show(&self, shown: &Shown) -> bool {
+        self.views
+            .lock()
+            .is_ok_and(|mut views| self.show_in(&mut views, shown))
     }
 
-    /// Draws the screens of `source` in `frame` from now on, beside those of the other sizes.
-    pub(super) fn draw(
-        &self,
-        frame: Frame,
-        source: ScreenSource,
-        screen: &str,
-    ) -> Result<(), TooManySizes> {
-        // Another request may have started the same.
-        if self.show(&frame, screen) {
-            return Ok(());
+    fn show_in(&self, views: &mut Views<Drawn>, shown: &Shown) -> bool {
+        let now = Instant::now();
+        let Some(drawn) = views.ask(&shown.frame, now) else {
+            return false;
+        };
+        let show = drawn.selections.ask(&shown.viewer, &shown.screen, now);
+        let mut active = 0;
+        for (frame, size) in views.sizes() {
+            if *frame != shown.frame && size.selections.leave(&shown.viewer) {
+                size.pause();
+            }
+            active += usize::from(size.selections.has_viewer());
         }
+        self.common.sizes.store(active, Ordering::SeqCst);
+        if show && let Some(drawn) = views.ask(&shown.frame, now) {
+            drawn.show(&shown.screen);
+        }
+        true
+    }
+
+    /// Draws the screens of `source` from now on, beside those of the other sizes.
+    pub(super) fn draw(&self, shown: &Shown, source: ScreenSource) -> Result<(), TooManySizes> {
         let Ok(mut views) = self.views.lock() else {
             return Ok(());
         };
+        // Another request may have started the same.
+        if self.show_in(&mut views, shown) {
+            return Ok(());
+        }
         let now = Instant::now();
         if !views.make_room(now) {
             return Err(TooManySizes);
         }
-        let mut drawn = Drawn::new(&self.common, frame.clone(), source);
-        drawn.show(screen);
+        let drawn = Drawn::new(&self.common, shown.frame.clone(), source);
         let is_first = views.len() == 0;
-        views.add(frame, now, drawn);
-        self.common.sizes.store(views.len(), Ordering::SeqCst);
+        views.add(shown.frame.clone(), now, drawn);
+        self.show_in(&mut views, shown);
         if is_first {
             let live = self.clone();
             thread::spawn(move || live.end_after_the_last_viewer());
@@ -250,7 +282,12 @@ impl Drawn {
         let state = LiveState {
             revision,
             shown: String::new(),
+            foreground: Weak::new(),
             screens: Screens::new(source.names(), revision),
+            paused: false,
+            checking_routes: false,
+            taken: rest::Taken::default(),
+            map: Map::default(),
             turns: Turns::default(),
             page: Openness::Opening,
             last_word: None,
@@ -268,17 +305,40 @@ impl Drawn {
             texts: SharedTexts::default(),
         });
         let rest = Cancel::new();
+        sources::start(&inner);
         rest::start(&inner, &rest.0);
         saves::start(&inner, &rest.0);
         let page = Cancel::new();
-        Self { inner, page, rest }
+        Self {
+            inner,
+            selections: Selections::default(),
+            page,
+            rest,
+        }
+    }
+
+    // Keep the open page and the cached cards for the ordinary grace period.
+    // The last window moved away, so stop starting other pages for this size.
+    fn pause(&self) {
+        if let Some(mut state) = self.inner.lock() {
+            state.paused = true;
+            state.taken.clear();
+            self.inner.changed.notify_all();
+        }
     }
 
     fn show(&mut self, screen: &str) {
         let Some(mut state) = self.inner.lock() else {
             return;
         };
-        if state.shown == screen {
+        if state.paused {
+            state.paused = false;
+            state.turns.ask();
+            self.inner.changed.notify_all();
+        }
+        // The viewer can keep the last id in the query while the map has
+        // no routes. Cancel its page and remain subscribed to source edits.
+        if !state.screens.contains(screen) || state.shown == screen {
             return;
         }
         state.shown = screen.to_owned();
@@ -291,6 +351,7 @@ impl Drawn {
         // The old page ends here; its screen is one of the others now.
         self.page = Cancel::new();
         let cancel = Arc::clone(&self.page.0);
+        state.foreground = Arc::downgrade(&cancel);
         drop(state);
         self.inner.changed.notify_all();
         let (inner, screen) = (Arc::clone(&self.inner), screen.to_owned());
@@ -305,6 +366,24 @@ impl Common {
 }
 
 impl LiveState {
+    /// Source notifications reach paused views too. Retire the selection
+    /// under the publication lock, even if nobody polls between two saves.
+    fn retire_missing_page(&mut self) {
+        if self.shown.is_empty() || self.screens.contains(&self.shown) {
+            return;
+        }
+        if let Some(flag) = std::mem::take(&mut self.foreground).upgrade() {
+            flag.store(true, Ordering::SeqCst);
+        }
+        self.shown.clear();
+        self.turns.rest();
+        self.last_word = None;
+        self.read_after = None;
+        self.silence = None;
+        self.sheets.clear();
+        self.page = Openness::Opening;
+    }
+
     /// The shown page heard the server. What that changes is known when it took it in; what it
     /// means for the other screens can be looked at already, unless it can be an echo.
     fn server_heard(&mut self) {
@@ -365,6 +444,7 @@ impl Inner {
             "revision": state.revision,
             "shown": state.shown,
             "screens": state.screens.report(since),
+            "map": state.map.report(since),
         }))
     }
 
@@ -396,6 +476,9 @@ impl Inner {
     fn commit(&self, state: &mut LiveState, change: impl FnOnce(&mut LiveState)) {
         state.revision = self.common.next_revision();
         change(state);
+        if state.screens.take_need() {
+            self.source.session.need_sources();
+        }
         self.changed.notify_all();
     }
 }

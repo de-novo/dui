@@ -6,7 +6,7 @@
 use super::*;
 
 /// The registry with every live rule, held by the caller between calls.
-fn world(modules: Js, platforms: Js, ports: Js) -> Outcome {
+pub(super) fn world(modules: Js, platforms: Js, ports: Js) -> Outcome {
     let registry = enter("surrounding_index", &[modules, platforms])?;
     if registry.yes("duplicate") {
         let message = joined(&[text("Two rules are called "), registry.field("duplicate")]);
@@ -154,7 +154,6 @@ fn surround(world: Js, facts: Js, around: Js) -> Outcome {
 pub(super) fn apply(name: &str, held: Js, args: Js) -> Outcome {
     let (a, b, c) = (at(args, 0), at(args, 1), at(args, 2));
     match name {
-        "world" => world(a, b, c),
         "blocks" => blocks(held, a, b, c),
         "facts" => surround(held, a, b),
         "reader" => Ok(reader(at(held, 0), a, at(held, 1))),

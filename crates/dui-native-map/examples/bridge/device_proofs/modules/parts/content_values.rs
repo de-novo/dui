@@ -48,7 +48,7 @@ fn common_content_rules_retain_ordered_writes_and_unresolved_outcomes() {
             hold("found", found),
             call_as(
                 "answer",
-                &format!("content-actions.ACTIONS.{name}"),
+                &format!("content-host.ACTIONS.{name}"),
                 json!([
                     reference("found"),
                     reference("case.0.1"),
@@ -79,7 +79,7 @@ fn common_content_rules_retain_ordered_writes_and_unresolved_outcomes() {
 fn an_explicit_callback_result_stays_distinct_from_a_missing_result_across_the_content_bridge() {
     let through = |result: V| {
         call(
-            "content-actions.ACTIONS.through",
+            "content-host.ACTIONS.through",
             json!([reference("found"), true, {"rule":{"through":"body"},"given":{"body":result}}]),
         )
     };
@@ -94,7 +94,7 @@ fn an_explicit_callback_result_stays_distinct_from_a_missing_result_across_the_c
         through(V::Null),
         hold("callback", json!({"$callback":"value"})),
         call(
-            "content-actions.ACTIONS.children",
+            "content-host.ACTIONS.children",
             json!([reference("found"), item(reference("callback")),
                 {"rule":{"children":true},"given":{}}]),
         ),
@@ -118,7 +118,7 @@ fn localized_entries_supply_slot_text_while_retaining_the_source_order_of_number
     let rows = run(vec![
         hold("found", json!({"slots":{},"numbers":{}})),
         call(
-            "content-actions.ACTIONS.slot",
+            "content-host.ACTIONS.slot",
             json!([reference("found"), ["First", entry], {
                 "rule":{"slot":"title","words":"words","entry":"label",
                     "numbered":{"deletes":["role","delete"]}},

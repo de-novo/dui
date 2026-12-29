@@ -20,6 +20,8 @@ struct LiveScreen {
     said: LiveCondition,
     /// The server has a picture that is not drawn yet.
     awaited: bool,
+    /// Where the sources have it.
+    place: Option<String>,
     number: Option<u64>,
     times: Value,
     /// The clock that `times` was measured with.
@@ -146,6 +148,7 @@ impl LiveScreens {
         live.built = built;
         live.said = news.condition;
         live.awaited = news.awaited;
+        live.place = news.place;
     }
 
     /// Takes a picture in, which goes to `draw`; one that cannot be read or drawn leaves the
@@ -213,6 +216,11 @@ impl LiveScreens {
     /// What to say over the picture of `screen`, when it is not what the source says.
     pub fn notice(&self, screen: &str) -> Option<LiveNotice> {
         self.0.get(screen)?.notice()
+    }
+
+    /// Where the sources have `screen`, when the server said it.
+    pub fn place(&self, screen: &str) -> Option<&str> {
+        self.0.get(screen)?.place.as_deref()
     }
 
     /// The number of the picture of `screen` and whether it is what the server has, unless a
@@ -441,6 +449,7 @@ mod tests {
                     screen: "home".into(),
                     condition,
                     awaited: false,
+                    place: None,
                 }],
                 |_| {},
             );
@@ -462,6 +471,7 @@ mod tests {
                 screen: "home".into(),
                 condition,
                 awaited: false,
+                place: None,
             }]);
             assert_eq!(screens.preview_only("home"), ready);
             assert_eq!(screens.settled("home"), None);
@@ -482,6 +492,7 @@ mod tests {
                 screen: "home".to_owned(),
                 condition: condition.clone(),
                 awaited: read.is_some(),
+                place: None,
             }]);
             if let Some((number, picture)) = read {
                 let picture = LivePicture {
@@ -531,6 +542,7 @@ mod tests {
                 screen: "home".to_owned(),
                 condition: LiveCondition::Current,
                 awaited: true,
+                place: None,
             }]);
             let picture = LivePicture {
                 screen: "home".to_owned(),
@@ -557,6 +569,21 @@ mod tests {
     }
 
     #[test]
+    fn the_newest_place_of_a_screen_is_the_shown_one() {
+        let mut screens = LiveScreens::default();
+        assert_eq!(screens.place("home"), None);
+        for place in ["src/home.tsx:3:1", "src/home.tsx", "src/home.tsx:5:1"] {
+            screens.hear(vec![LiveNews {
+                screen: "home".to_owned(),
+                condition: LiveCondition::Current,
+                awaited: false,
+                place: Some(place.to_owned()),
+            }]);
+            assert_eq!(screens.place("home"), Some(place));
+        }
+    }
+
+    #[test]
     fn a_picture_is_painted_from_when_it_is_complete_until_it_leaves_the_window() {
         let mut screens = LiveScreens::default();
         let draw = |screens: &mut LiveScreens, number, now_ms| {
@@ -564,6 +591,7 @@ mod tests {
                 screen: "home".to_owned(),
                 condition: LiveCondition::Current,
                 awaited: true,
+                place: None,
             }]);
             let picture = LivePicture {
                 screen: "home".to_owned(),
@@ -619,6 +647,7 @@ mod tests {
                 screen: "home".to_owned(),
                 condition,
                 awaited,
+                place: None,
             }]);
             (screens.notice("home"), screens.settled("home"))
         };
@@ -634,6 +663,7 @@ mod tests {
                 screen: "home".to_owned(),
                 condition,
                 awaited,
+                place: None,
             }]);
             (screens.notice("home"), screens.settled("home"))
         };

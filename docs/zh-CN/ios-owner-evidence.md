@@ -2,7 +2,7 @@
 
 # iOS · 上级文档能证明什么
 
-[导航索引](ios-visual-index.md) · [SwiftUI](../evidence/ios/owners/swiftui.tsv) · [UIKit](../evidence/ios/owners/uikit.tsv) · [QuartzCore](../evidence/ios/owners/quartzcore.tsv) · [来源](../evidence/ios/owners/sources.tsv) · [替代声明](../evidence/ios/owners/alternatives.tsv)
+[导航索引](ios-visual-index.md) · [SwiftUI](../evidence/ios/owners/swiftui.tsv) · [UIKit](../evidence/ios/owners/uikit.tsv) · [QuartzCore](../evidence/ios/owners/quartzcore.tsv) · [来源](../evidence/ios/owners/sources.tsv) · [替代声明](../evidence/ios/owners/alternatives.tsv) · [成员依据](ios-screen-members.md)
 
 **不能直接沿用上级类型的版本。** [`UIButton`](https://developer.apple.com/documentation/uikit/uibutton) 标注 iOS 2.0，而[配置属性](ios-control-inputs.md)标注 15.0。Objective-C 构造方法 `buttonWithConfiguration:primaryAction:` 在同一类型的替代主题列表中。测试标题、操作或高亮前确认确切成员、语言和构建目标。
 

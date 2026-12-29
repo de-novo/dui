@@ -26,13 +26,4 @@ export function rich(
   return checkedProject("rich_content", name, a, b, c, ports);
 }
 export const pangoMarkup = (value: string) => rich("pangoMarkup", value);
-export const withInlineContent = (rules: unknown, node: object, nameOf: unknown) =>
-  rich("withInlineContent", rules, node, nameOf);
-const action = (name: string) => (found: object, value: unknown, context?: object) =>
-  rich(name, found, value, context);
-export const annotatedTextActions = {
-  styled: action("styled"),
-  piece: action("piece"),
-  resource: action("resource"),
-};
 export { textPorts };

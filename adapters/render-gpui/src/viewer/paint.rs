@@ -2,7 +2,7 @@
 
 use super::{
     Rect, Viewer,
-    archive::{Card, Drawing, Frame, NO_ROOM, WAITING},
+    archive::{Card, Drawing, Frame, NO_ROOM, REMOVED, WAITING},
     caption::{Beside, caption_text, cut},
     edge,
     rest::{a_while, idle},
@@ -44,10 +44,22 @@ fn missing_label(error: &str) -> &'static str {
         WAITING
     } else if error == NO_ROOM {
         NO_ROOM
+    } else if error == REMOVED {
+        REMOVED
     } else if error.contains("unverified · not-rendered") {
         "unverified · not-rendered"
     } else {
         "Unrenderable"
+    }
+}
+
+/// The removed card still identifies the route the viewer selected.
+/// Its picture already explains why the route is no longer available.
+fn missing_caption<'a>(error: &str, route: &'a str) -> &'a str {
+    if error == REMOVED && !route.is_empty() {
+        route
+    } else {
+        missing_label(error)
     }
 }
 
@@ -196,11 +208,9 @@ impl Viewer {
     pub(super) fn draw_waiting(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let rect_at = self.card_rects();
         let mut in_view: Vec<_> = self
-            .visible
-            .iter()
-            .enumerate()
+            .shown()
             .filter(|(position, _)| self.in_view(rect_at(*position), window))
-            .map(|(_, &card)| card)
+            .map(|(_, card)| card)
             .collect();
         in_view.sort_by_key(|card| Some(*card) != self.selected);
         self.archive.show(in_view);
@@ -267,11 +277,9 @@ impl Viewer {
             size: size(page.width * 2., page.height * 2.),
         };
         let near: Vec<_> = self
-            .visible
-            .iter()
-            .enumerate()
+            .shown()
             .filter(|(position, _)| self.camera.frame(rect_at(*position)).intersects(&around))
-            .map(|(_, &card)| card)
+            .map(|(_, card)| card)
             .collect();
         let Some(reading) = self.archive.read_next(&near) else {
             return;
@@ -311,7 +319,7 @@ impl Viewer {
     /// Without a selected element the inspector shows the outermost one, which has issues too.
     fn asked_reports(&self) -> Vec<usize> {
         if self.all_reports {
-            return self.visible.clone();
+            return self.shown().map(|(_, card)| card).collect();
         }
         let inspects = self.inspecting() && self.tab == super::InspectorTab::Inspect;
         self.selected.filter(|_| inspects).into_iter().collect()
@@ -322,7 +330,7 @@ impl Viewer {
         let colors = Palette::new(self.dark());
         let mut rects = vec![None; self.archive.cards.len()];
         let rect_at = self.card_rects();
-        for (pos, &id) in self.visible.iter().enumerate() {
+        for (pos, id) in self.shown() {
             rects[id] = Some(rect_at(pos));
         }
         let mut painted = Painted::default();
@@ -428,7 +436,8 @@ impl Viewer {
             }
             Err(err) => {
                 self.live.painted(card.id(), None);
-                if card.waits {
+                // One that came later waits for the server, and there is nothing here to draw.
+                if card.waits || err == WAITING {
                     painted.waiting += 1;
                 } else {
                     painted.unrenderable += 1;
@@ -562,7 +571,7 @@ impl Viewer {
     /// The caption under a screen; none where it would not be readable.
     fn screen_label(&self, card: &Card, rect: Rect) -> Option<String> {
         let text = match &card.frame {
-            Err(err) => missing_label(err),
+            Err(err) => missing_caption(err, &card.route),
             Ok(_) if self.archive.is_replay() => card
                 .name
                 .split_once(" · ")
@@ -594,7 +603,15 @@ impl Viewer {
 
 #[cfg(test)]
 mod tests {
-    use super::shortened;
+    use super::{REMOVED, WAITING, missing_caption, missing_label, shortened};
+
+    #[test]
+    fn the_removal_notice_keeps_the_selected_address_in_the_caption() {
+        assert_eq!(missing_label(REMOVED), REMOVED);
+        assert_eq!(missing_caption(REMOVED, "/library"), "/library");
+        assert_eq!(missing_caption(REMOVED, ""), REMOVED);
+        assert_eq!(missing_caption(WAITING, "/library"), WAITING);
+    }
 
     #[test]
     fn a_reason_ends_in_an_ellipsis_inside_its_card() {

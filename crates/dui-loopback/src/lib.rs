@@ -6,10 +6,14 @@ mod server;
 pub use server::Server;
 use std::{
     io::{Error, ErrorKind, Read as _, Write as _},
+    net::TcpStream,
+    sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
 };
 
 const ANSWER_TIMEOUT: Duration = Duration::from_secs(30);
+/// How often an idle document read notices the viewer has moved on.
+const CANCELLATION_CHECK: Duration = Duration::from_millis(100);
 const REDIRECTS: usize = 5;
 const ATTEMPTS: usize = 4;
 
@@ -70,9 +74,21 @@ pub fn get_with_limits(
     destination: &str,
     limits: Option<Limits>,
 ) -> Result<Answer, Failure> {
+    get_with_cancellation(server, path, destination, limits, None)
+}
+
+/// As `get_with_limits`, but abandon the connection if this load is superseded.
+/// A short wait for cancellation never restarts a request or its deadline.
+pub fn get_with_cancellation(
+    server: Server,
+    path: &str,
+    destination: &str,
+    limits: Option<Limits>,
+    cancel: Option<&AtomicBool>,
+) -> Result<Answer, Failure> {
     let mut path = path.to_owned();
     for _ in 0..REDIRECTS {
-        let (status, headers, body) = request(server, &path, destination, limits)
+        let (status, headers, body) = request(server, &path, destination, limits, cancel)
             .map_err(|error| Failure::Unreachable(error.to_string()))?;
         if (300..400).contains(&status)
             && let Some(location) = header(&headers, "location")
@@ -109,10 +125,12 @@ fn request(
     path: &str,
     destination: &str,
     limits: Option<Limits>,
+    cancel: Option<&AtomicBool>,
 ) -> std::io::Result<(u16, Headers, Vec<u8>)> {
     let mut attempt = 1;
     loop {
-        match request_once(server, path, destination, limits) {
+        check_cancelled(cancel)?;
+        match request_once(server, path, destination, limits, cancel) {
             Err(error)
                 if attempt < ATTEMPTS
                     && matches!(
@@ -141,11 +159,13 @@ fn request_once(
     path: &str,
     destination: &str,
     limits: Option<Limits>,
+    cancel: Option<&AtomicBool>,
 ) -> std::io::Result<(u16, Headers, Vec<u8>)> {
     let mut stream = server.connect(limits.map(|l| l.deadline))?;
+    check_cancelled(cancel)?;
     if let Some(limits) = limits {
         stream.set_write_timeout(Some(remaining(limits.deadline)?))?;
-    } else {
+    } else if cancel.is_none() {
         stream.set_read_timeout(Some(ANSWER_TIMEOUT))?;
     }
     // In one piece: a write for each part of the text would be a packet for each.
@@ -160,10 +180,7 @@ fn request_once(
     let mut buffer = [0u8; 16 * 1024];
     let mut head: Option<Head> = None;
     while !head.as_ref().is_some_and(|head| head.is_complete(&raw)) {
-        if let Some(limits) = limits {
-            stream.set_read_timeout(Some(remaining(limits.deadline)?.min(ANSWER_TIMEOUT)))?;
-        }
-        let length = stream.read(&mut buffer)?;
+        let length = read_response(&mut stream, &mut buffer, limits, cancel)?;
         if length == 0 {
             if limits.is_some()
                 && head
@@ -184,6 +201,46 @@ fn request_once(
     }
     head.ok_or_else(|| invalid("incomplete HTTP response"))?
         .body(&raw)
+}
+
+fn check_cancelled(cancel: Option<&AtomicBool>) -> std::io::Result<()> {
+    if cancel.is_some_and(|flag| flag.load(Ordering::Acquire)) {
+        return Err(Error::new(
+            ErrorKind::Interrupted,
+            "local server request cancelled",
+        ));
+    }
+    Ok(())
+}
+
+fn read_response(
+    stream: &mut TcpStream,
+    buffer: &mut [u8],
+    limits: Option<Limits>,
+    cancel: Option<&AtomicBool>,
+) -> std::io::Result<usize> {
+    if cancel.is_none() {
+        if let Some(limits) = limits {
+            stream.set_read_timeout(Some(remaining(limits.deadline)?.min(ANSWER_TIMEOUT)))?;
+        }
+        return stream.read(buffer);
+    }
+    // Only progress starts a fresh idle timeout. Short socket timeouts on
+    // Unix and Windows have different error kinds. Keep all partial bytes.
+    let idle = Instant::now() + ANSWER_TIMEOUT;
+    let deadline = limits.map_or(idle, |l| idle.min(l.deadline));
+    loop {
+        check_cancelled(cancel)?;
+        stream.set_read_timeout(Some(remaining(deadline)?.min(CANCELLATION_CHECK)))?;
+        let result = stream.read(buffer);
+        check_cancelled(cancel)?;
+        match result {
+            Err(error)
+                if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut)
+                    && Instant::now() < deadline => {}
+            result => return result,
+        }
+    }
 }
 
 fn invalid(reason: &str) -> Error {
@@ -335,6 +392,57 @@ mod limits_tests {
             );
             finished.store(true, std::sync::atomic::Ordering::Release);
             assert!(matches!(result, Err(Failure::Unreachable(_))));
+        });
+    }
+
+    #[test]
+    fn cancellation_releases_a_partial_document_before_the_server_finishes() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("test server");
+        let server = Server::own(listener.local_addr().expect("address").port());
+        let cancel = AtomicBool::new(false);
+        let (send, receive) = std::sync::mpsc::channel();
+        thread::scope(|scope| {
+            scope.spawn(|| {
+                let answer = get_with_cancellation(server, "/", "document", None, Some(&cancel));
+                let _ = send.send(answer);
+            });
+            let (mut stream, _) = listener.accept().expect("document connection");
+            let mut request = [0; 1024];
+            assert!(stream.read(&mut request).expect("request") > 0);
+            stream
+                .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\npa")
+                .expect("partial response");
+            // The server keeps the connection open until the client gives up.
+            cancel.store(true, Ordering::Release);
+            let answer = receive
+                .recv_timeout(Duration::from_secs(2))
+                .expect("cancelled read");
+            assert!(
+                matches!(answer, Err(Failure::Unreachable(reason)) if reason.contains("cancelled"))
+            );
+            drop(stream);
+        });
+    }
+
+    #[test]
+    fn an_active_load_keeps_the_same_response_across_idle_checks() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("test server");
+        let server = Server::own(listener.local_addr().expect("address").port());
+        let cancel = AtomicBool::new(false);
+        thread::scope(|scope| {
+            scope.spawn(|| {
+                let (mut stream, _) = listener.accept().expect("document connection");
+                let mut request = [0; 1024];
+                assert!(stream.read(&mut request).expect("request") > 0);
+                stream
+                    .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 4\r\n\r\npa")
+                    .expect("partial response");
+                thread::sleep(CANCELLATION_CHECK * 3);
+                stream.write_all(b"ge").expect("rest of response");
+            });
+            let answer = get_with_cancellation(server, "/", "document", None, Some(&cancel))
+                .expect("the original response");
+            assert_eq!(answer.body, b"page");
         });
     }
 }

@@ -56,13 +56,12 @@ impl Family<'_> {
             ("nameOf", p.names),
             ("location", self.style.element.field("location")),
         ]);
-        let icons = callback(
-            port("iconsInside"),
+        let icons = call(
+            "icons.iconsInside",
             &[
                 p.rules.field("icons"),
                 p.node,
-                self.parent.field("icons"),
-                config,
+                object([("around", self.parent.field("icons")), ("context", config)]),
             ],
         )?;
         set(p.node, text("icons"), icons);
@@ -110,8 +109,7 @@ impl Family<'_> {
         };
         let unresolved = join("unresolved");
         extend_array(unresolved, keys(p.rest.field("rest")));
-        let reasons = pair(
-            port("plan"),
+        let reasons = plan(
             text("problems"),
             object([
                 ("type", node.field("type")),
@@ -155,10 +153,9 @@ impl Family<'_> {
         self.problems(places)?;
         let rows = array();
         for values in [
-            pair(
-                port("withBetween"),
-                p.prepared.field("between"),
-                p.primary.field("children"),
+            call(
+                "widgets.between",
+                &[p.prepared.field("between"), p.primary.field("children")],
             )?,
             p.rest.field("children"),
             slots.field("content"),
@@ -168,7 +165,7 @@ impl Family<'_> {
             extend_array(rows, values)
         }
         let style = self.style.style;
-        let result = triple(port("listContent"), p.node, rows, style)?;
+        let result = call("tree.items", &[p.node, rows, style])?;
         let mut inside = at(result, 0);
         let padding = at(result, 1);
         if truth(padding) {
@@ -176,20 +173,22 @@ impl Family<'_> {
         }
         extend_array(
             style,
-            pair(port("declarations"), at(result, 2), self.style.from)?,
+            call("widgets.declarations", &[at(result, 2), self.style.from])?,
         );
         if !truth(p.read) {
-            inside = triple(
-                port("withSelected"),
-                inside,
-                p.primary.field("select"),
-                single(port("bindingKind"), p.node.field("platform"))?,
+            inside = call(
+                "content.withSelected",
+                &[
+                    inside,
+                    p.primary.field("select"),
+                    pair(port("bind"), text("screen.kind"), p.node.field("platform"))?,
+                ],
             )?
         }
         self.icons(p.read.field("control"), text("content"))?;
         if length(inside) == 0 && !truth(p.read) {
             inside = fallback(
-                single(port("defaultContent"), p.node)?.field("content"),
+                call("content.defaultContent", &[p.node])?.field("content"),
                 array,
             )
         }
