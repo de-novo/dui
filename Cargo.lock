@@ -403,6 +403,7 @@ dependencies = [
  "dui-ports",
  "insta",
  "ouroboros",
+ "serde",
  "serde_json",
  "sha2",
  "tempfile",
