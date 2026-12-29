@@ -5,16 +5,14 @@ import { checkbox, radio, segment, segments, toggle } from "./choices.mjs";
 import { numberField, passwordField, searchField, textArea, textField } from "./fields.mjs";
 import { list, listRow, table, tableRow, treeItem } from "./lists.mjs";
 import { aboutCredit, aboutDialog } from "./about.mjs";
-import { appPicker, appRow } from "./app-picker.mjs";
 import { fontPicker } from "./font-picker.mjs";
 import { grid, gridCell, sectionTitle, treeExpander } from "./model-lists.mjs";
-import { withLock } from "./lock.mjs";
 import { alertDialog, dialogAction, menu, menuBar, menuBarItem, menuItem, menuSeparator, popover } from "./overlays.mjs";
 import { divider, expander, groupBox, image, label, messageBar, page, paneDivider, sidebar, sidebarItem, statusBar, tab, tabStrip, titleBar, toolbar, windowControls } from "./panes.mjs";
 import { calendar, palette } from "./pickers.mjs";
 import { shortcutLabel, shortcutsColumn, shortcutsGroup, shortcutsRow, shortcutsSection, shortcutsWindow } from "./shortcuts.mjs";
 import { mark } from "./shared.mjs";
-import { appWindow, tooltip } from "./window.mjs";
+import { gtkAppPicker, gtkAppRow, gtkWithLock as withLock, gtkWindow as appWindow, gtkTooltip as tooltip } from "../../../target/look-tools/look-facts.cjs";
 import { gauge, progress, ring, scrollbar, slider } from "./ranges.mjs";
 
 const PAGES = "keyboard-shortcuts-window-height-6";
@@ -50,8 +48,8 @@ export const CONTROLS = {
   window: (facts) => appWindow(facts, windowParts(facts)),
   "about-credit": (facts) => aboutCredit(facts, LINK),
   "about-dialog": (facts) => aboutDialog(facts, { ...windowParts(facts), edge: "$border over $window", ink: "$text", link: LINK }),
-  "app-picker": (facts) => appPicker(facts, { edge: facts.paint("app-picker-dialog", "edge", "$border over $window"), ink: "$text" }),
-  "app-row": (facts) => appRow(facts, { ink: facts.ink("app-picker-all", "label", "$text", 1), chosen: [{ if: ["selected"], style: { background: facts.paint("app-picker-all", "chosen", "$accent/0.25", { ground: "$view" }) } }] }),
+  "app-picker": (facts) => gtkAppPicker(facts, false),
+  "app-row": (facts) => gtkAppRow(facts, false),
   "alert-dialog": alertDialog,
   button: (facts) => withLock(facts, button(facts)),
   calendar,

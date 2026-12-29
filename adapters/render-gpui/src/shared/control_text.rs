@@ -222,24 +222,39 @@ pub(super) struct Setting {
 }
 
 impl Setting {
-    pub fn new(window: &Window, web: bool, style: TextStyle) -> Self {
+    pub fn new(window: &Window, web: bool, mut style: TextStyle, card_scale: f64) -> Self {
         let system = window.text_system().clone();
-        let (over, under) = text_font::first_line_extent(&system, &style, web);
-        let line_height = style.line_height.unwrap_or(over + under);
+        // Inline layout has already rounded font metrics and divided the leading in CSS
+        // pixels when the card is projected. Do the same for controls set at paint time.
+        // Keep the painted size for shaping, widths and glyphs.
+        let scale = if web && card_scale.is_finite() && card_scale > 0.0 {
+            card_scale
+        } else {
+            1.0
+        };
+        let painted_size = style.font.size;
+        style.font.size /= scale;
         let font = text_font::first_metrics(&system, &style, web);
+        style.font.size = painted_size;
         let (ascent, descent) = font.rounded();
-        let leading = match style.line_height {
-            Some(line) => ((line - ascent - descent) / 2.0).floor(),
-            None => over - ascent,
+        let (line_height, leading) = match style.line_height {
+            Some(line) => (
+                line,
+                super::control_rows::leading(web, ascent, descent, line / scale),
+            ),
+            None => {
+                let (over, under) = font.line();
+                ((over + under) * scale, over - ascent)
+            }
         };
         Self {
             system,
             web,
             style,
             line_height,
-            ascent,
-            descent,
-            leading,
+            ascent: ascent * scale,
+            descent: descent * scale,
+            leading: leading * scale,
         }
     }
 
@@ -264,17 +279,15 @@ impl Setting {
 
     /// The same text with `line-height: normal`, which a button inside a control and the
     /// options of a menu have whatever the page says.
-    pub fn normal(window: &Window, web: bool, mut style: TextStyle) -> Self {
+    pub fn normal(window: &Window, web: bool, mut style: TextStyle, card_scale: f64) -> Self {
         style.line_height = None;
-        Self::new(window, web, style)
+        Self::new(window, web, style, card_scale)
     }
 
     /// A line of an option: the ascent and the descent of the font, without its line gap.
-    pub fn option(window: &Window, web: bool, style: TextStyle) -> Self {
-        let mut setting = Self::normal(window, web, style);
-        let font = text_font::first_metrics(&setting.system, &setting.style, web);
-        let (ascent, descent) = font.rounded();
-        setting.line_height = ascent + descent;
+    pub fn option(window: &Window, web: bool, style: TextStyle, card_scale: f64) -> Self {
+        let mut setting = Self::normal(window, web, style, card_scale);
+        setting.line_height = setting.ascent + setting.descent;
         setting.leading = 0.0;
         setting
     }

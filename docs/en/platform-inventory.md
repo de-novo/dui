@@ -22,6 +22,8 @@ node --test scripts/platforms/*.test.mjs
 cargo test -p dui-core --test native_style_fixtures
 ```
 
+The [GTK look tools](../../crates/dui-native-map/examples/look/gtk) in Rust generate the palettes, marks, window frames and tooltips for both GTK themes. They check paint and text colors against the recorded scenes in order. Node passes live measurements through the existing WebAssembly binding. Run `node scripts/platforms/adwaita-look.mjs` and `node scripts/platforms/gtk-look.mjs` to compare both tables without recording new observations.
+
 The [platform converter tests](../../scripts/platforms/convert.test.mjs) run a [Rust check](../../crates/dui-native-map/examples/native-input-coverage/main.rs) for every native input linked from `modelProperties[].sourceInputs`. It sends each spelling, including aliases, through `convertElements` with and without just that fact. A passing example changes the final value of a declared property on the same part and state, with a resolved value that the v1 reader accepts. Fixed fallback constants such as border-box sizing alone do not count. This checks that at least one value reaches the model. Other values, other destinations and pixel accuracy need separate tests.
 
 The check reuses the [sample builder](../../scripts/platforms/native-samples.mjs). For a group or conditional input that needs more context, add one ordered array of facts per line in [compound-inputs.jsonl](../../crates/dui-native-map/examples/native-input-coverage/compound-inputs.jsonl). Each fact names its full `input` and supplies its SDK value and any required unit or context. The check removes one fact at a time and retains its neighbors in order. An incomplete group can be unresolved in the removal control.
@@ -1127,7 +1129,7 @@ A font chooser (`font-picker`) shows the installed fonts from the chosen one on,
 - GTK 4.24.1 has no titles for the sections of a `GtkGridView` and no `modifier-tap` in `GtkCellRendererAccelMode`, although lists of its API name them.
 - The editor of a cell lies over the cell, whose own text GTK draws below it. Two runs lay it out differently, so its pictures count as limited.
 
-A row of a shortcuts window for a gesture shows a hand in GTK. The hand is GTK's own drawing, so dui draws a ring for each finger and an arrow instead ([`gestures.mjs`](../../scripts/platforms/gtk-look/gestures.mjs)), and `open` says so. Those pictures stay `different`.
+A row of a shortcuts window for a gesture shows a hand in GTK. The hand is GTK's own drawing, so dui draws a ring for each finger and an arrow instead ([`glyphs.rs`](../../crates/dui-native-map/examples/look/gtk/glyphs.rs)), and `open` says so. Those pictures stay `different`.
 
 A list, a grid or a table that shows a model has parts of its own. The title of a section is a `list-section-header`; in a table its variant is `table`, and it takes the whole width. The arrow and the indent of a row in a tree are a `tree-expander` inside the row, with the numbers `depth`, `children` for a row that can open and `bare` without `indent-for-icon`. A column that can be sorted (`sortable`) keeps the room of the arrow. A cell of a `GtkGridView` takes `share` of the width. A cell of a `GtkIconView` has the variant `icons`: all are 62 points wide, their text wraps in that width, and each is as high as the highest of its line. In a header, `ascending` or `descending` is the place of the sorted column, whose arrow follows its title.
 

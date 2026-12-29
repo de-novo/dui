@@ -188,10 +188,33 @@ export interface Rules {
   ): number;
   dui_focus_due(through: number): number;
   dui_focus_schedule(document: number): number;
+  dui_font_buffer(length: number): number;
+  dui_font_busy(set: number): number;
+  dui_font_css_length(len: number): number;
+  dui_font_decode(first: boolean, length: number): number;
+  dui_font_events(set: number): number;
+  dui_font_evidence(used: number, len: number): number;
   dui_font_fields(count: number): number;
+  dui_font_hint(): number;
   dui_font_indexes(): number;
+  dui_font_keyword(): number;
   dui_font_match(family_count: number): number;
+  dui_font_remote(fetched: boolean, origin: boolean, wildcard: boolean): number;
+  dui_font_route(
+    local: boolean,
+    supported: boolean,
+    valid: boolean,
+    data: boolean,
+    same_origin: boolean,
+    file: boolean,
+  ): number;
+  dui_font_set(ready: boolean): number;
+  dui_font_sources(): number;
+  dui_font_stop(loaded: boolean, pending: boolean): number;
+  dui_font_tech(): number;
   dui_font_text(): number;
+  dui_font_transition(status: number, event: number, css: boolean): number;
+  dui_font_update(set: number, op: number, id: number, ready: boolean): number;
   dui_font_urange(cssom: boolean): number;
   dui_form_data(operation: number, fact: number, length: number): number;
   dui_form_fields(kind: number): number;

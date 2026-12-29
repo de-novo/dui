@@ -2,7 +2,6 @@ import { rules, networkRules } from "../worker-rules.mts";
 import type { RequestFacts, Input } from "./request-facts.mts";
 // The controlled fetch.
 import { statSync } from "node:fs";
-// @ts-expect-error data-urls does not publish TypeScript bindings.
 import parseDataUrl from "data-urls";
 import { corsDecision } from "../remote-rules.mjs";
 import { state } from "../host/artifacts.mjs";

@@ -195,7 +195,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | [`adapters/render-gpui/scripts/platform-proofs.mjs`](../../adapters/render-gpui/scripts/platform-proofs.mjs) | 判断平台宿主的图片对 Chrome 无法绘制的值证明了什么（`compare-platform-pictures.mjs --proofs`）。 |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | 已提交的平台宿主证明，以及每个宿主的版本和选项。 |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | 在 `gpui-column` 标记之间写入这些文档的生成部分；`--check` 在内容过期时失败。 |
-| [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 使用 `dui-core` 验证源模型，使用 GPUI 查看器的解析器验证归档元数据。 |
+| [`gpui-fixtures`](../../tools/check/examples/gpui-fixtures/main.rs) | 使用 `validate-fixture`（`GPUI_VALIDATOR`）检查源模型和查看器元数据。添加 `--layout` 后，`dui-render-gpui`（`GPUI_BINARY`）会打开原生窗口，使用在 390×844 下新记录的逻辑边界验证换行、最大宽度和链接继承。此检查不比较像素。 |
 | [`adapters/render-gpui/scripts/capture.mjs`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver。需要已构建的 fixture binary 和 Screen Recording 权限。 |
 | [`adapters/render-gpui/scripts/window-id.swift`](../../adapters/render-gpui/scripts/window-id.swift) | 用于识别该进程拥有的屏幕上 GPUI 窗口的 CoreGraphics window-list probe。 |
 | [`adapters/render-gpui/scripts/oracle-assertions.mjs`](../../adapters/render-gpui/scripts/oracle-assertions.mjs) | 在 pixel 检查前，根据 shared-layout evidence 将紧凑 probe recipe 具体化。 |
@@ -247,7 +247,10 @@ npm run support:matrix -- --check
 
 # Build the standalone fixture crate and validate the models and viewer metadata.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
-node adapters/render-gpui/scripts/check-fixtures.mjs
+cargo run --locked -p dui-check --example gpui-fixtures
+
+# Optional native windows for logical bounds at 390x844.
+cargo run --locked -p dui-check --example gpui-fixtures -- --layout
 
 # Capture the smoke fixture manually.
 node adapters/render-gpui/scripts/capture.mjs \
@@ -270,6 +273,7 @@ node adapters/render-gpui/scripts/capture.mjs \
 - GPUI 提供基于 Taffy 的 flexbox/grid 子集，但不是浏览器 CSS 引擎。源模型中的许多 CSS-like 值没有直接的 GPUI API，必须先由适配器精确实现。
 - percentage border width 仍为 unsupported，因为 CSS Backgrounds 3 没有为 `<line-width>` 定义 percentage 基准，source model 也没有单独定义。
 - `fontSize` 和 `color` glyph 单元仍未证明，因为确定性的 glyph-pixel sample 需要 shared font contract。line-height geometry 证明不能填补这一缺口。
+- GPUI 以计入 CSS `zoom` 的布局像素度量网页表单文字，先计算基线，再应用查看器的缩放比例。[控件文字测试](../../adapters/render-gpui/tools/draw-models/src/tests/control_rows.rs)使用 15 px Arial 字体，将行高为 18.999 px 的多行文本框、行高为 16 px 的单行输入框和行高为 `normal` 的多行文本框中绘制的文字像素位置与行内文字进行比较。运行 `cargo test --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml web_controls_keep_the_baseline_of_the_unscaled_line` 可同时检查直接绘制和在地图中绘制的结果。此样例尚未验证其他字体和字形。运行 `cargo run --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --example control-rows -- NEW_DIRECTORY` 创建[本地网页项目](../../adapters/render-gpui/tools/draw-models/examples/control-rows.rs)，然后在该目录中运行 `dui map .`。
 - 一般 paint-order transform、RTL writing direction、独立 per-edge border style、dotted/dashed/double/groove/ridge/inset/outset border、table display、fixed/sticky positioning、backdrop blur、点阵背景、box-shadow parsing、letter spacing、独立 line spacing、optical font sizing、isolation、interaction condition 和 motion playback 尚未证明。
 - logical margin 和 padding 目前只在 LTR fixture 方向中证明。RTL 正确性在单独实现并证明之前仍为 unsupported。
 - 除非单个单元条目另有说明，grid track list、`minmax`、intrinsic sizing keyword、大多数 keyword 值、token inheritance/unresolved 行为、依赖状态的 `when` 条件、role、layer 和 motion 仍为 unsupported。

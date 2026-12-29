@@ -1,5 +1,5 @@
 The word lists in this folder are made from the ICU of Chromium (a5e4892463cf0a74ad82131b0285ad3eb8b218f1,
-Unicode-3.0, https://www.unicode.org/license.txt) by scripts/text/word-lists.mjs.
+Unicode-3.0, https://www.unicode.org/license.txt) by tools/check/examples/text-data.
 The notices at the start of each source file follow.
 
 thaidict.txt

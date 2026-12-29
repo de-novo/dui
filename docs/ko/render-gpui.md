@@ -195,7 +195,7 @@ Chrome 그림과 다른 셀은 없습니다.
 | [`adapters/render-gpui/scripts/platform-proofs.mjs`](../../adapters/render-gpui/scripts/platform-proofs.mjs) | Chrome이 그릴 수 없는 값을 플랫폼 호스트의 그림이 증명하는지 정합니다(`compare-platform-pictures.mjs --proofs`). |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | 커밋된 플랫폼 호스트 증명과 각 호스트의 버전 및 옵션입니다. |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | 이 문서의 생성 부분을 `gpui-column` 표시 사이에 씁니다. `--check`는 오래된 부분이 있으면 실패합니다. |
-| [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 소스 모델은 `dui-core`로, 아카이브 메타데이터는 GPUI 뷰어의 파서로 검사합니다. |
+| [`gpui-fixtures`](../../tools/check/examples/gpui-fixtures/main.rs) | `validate-fixture`(`GPUI_VALIDATOR`)로 소스 모델과 뷰어 메타데이터를 검사합니다. `--layout`을 추가하면 `dui-render-gpui`(`GPUI_BINARY`)가 네이티브 창을 열고 390×844에서 새로 기록한 논리 좌표로 줄바꿈, 최대 너비, 링크 상속을 검증합니다. 픽셀은 비교하지 않습니다. |
 | [`adapters/render-gpui/scripts/capture.mjs`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver. 빌드된 fixture binary와 Screen Recording 권한이 필요합니다. |
 | [`adapters/render-gpui/scripts/window-id.swift`](../../adapters/render-gpui/scripts/window-id.swift) | 프로세스가 소유한 화면상 GPUI 창을 식별하는 CoreGraphics window-list probe입니다. |
 | [`adapters/render-gpui/scripts/oracle-assertions.mjs`](../../adapters/render-gpui/scripts/oracle-assertions.mjs) | pixel 검사 전에 compact probe recipe를 shared-layout evidence에 대해 구체화합니다. |
@@ -247,7 +247,10 @@ npm run support:matrix -- --check
 
 # Build the standalone fixture crate and validate the models and viewer metadata.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
-node adapters/render-gpui/scripts/check-fixtures.mjs
+cargo run --locked -p dui-check --example gpui-fixtures
+
+# Optional native windows for logical bounds at 390x844.
+cargo run --locked -p dui-check --example gpui-fixtures -- --layout
 
 # Capture the smoke fixture manually.
 node adapters/render-gpui/scripts/capture.mjs \
@@ -270,6 +273,7 @@ shared-layout rollout([layout](layout.md) §10) 이후 viewer는 자체 Taffy tr
 - GPUI는 Taffy 기반 flexbox/grid 일부를 제공하지만 브라우저 CSS 엔진이 아닙니다. 소스 모델의 여러 CSS-like 값은 GPUI API에 직접 대응하지 않으므로 먼저 어댑터 수준에서 정확히 구현해야 합니다.
 - percentage border width는 unsupported입니다. CSS Backgrounds 3는 `<line-width>`에 percentage 기준을 두지 않으며 source model도 별도 기준을 정의하지 않습니다.
 - `fontSize`와 `color` glyph 셀은 deterministic glyph-pixel sample에 shared font contract가 필요하므로 아직 증명되지 않습니다. line-height geometry 증명이 그 공백을 메우지 않습니다.
+- GPUI는 CSS `zoom`을 반영한 레이아웃 픽셀로 웹 양식의 글자를 측정합니다. 기준선을 계산한 다음 뷰어 배율을 적용합니다. [입력 컨트롤 텍스트 테스트](../../adapters/render-gpui/tools/draw-models/src/tests/control_rows.rs)는 15 px Arial 글자를 줄 높이가 18.999 px인 여러 줄 입력란, 16 px인 한 줄 입력란, `normal`인 여러 줄 입력란에 그리고 인라인 텍스트와 픽셀 위치를 비교합니다. `cargo test --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml web_controls_keep_the_baseline_of_the_unscaled_line`을 실행하면 직접 그린 화면과 지도에서 그린 화면을 모두 검사합니다. 이 예제로 다른 글꼴과 글리프까지 검증할 수는 없습니다. `cargo run --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml --example control-rows -- NEW_DIRECTORY`로 [로컬 웹 프로젝트](../../adapters/render-gpui/tools/draw-models/examples/control-rows.rs)를 만들고 해당 디렉터리에서 `dui map .`을 실행할 수 있습니다.
 - 일반 paint-order transform, RTL writing direction, 독립 per-edge border style, 점선/파선/이중선/groove/ridge/inset/outset border, table display, fixed/sticky positioning, backdrop blur, 점 패턴 배경, box-shadow parsing, letter spacing, 독립 line spacing, optical font sizing, isolation, interaction condition, motion playback은 증명되지 않았습니다.
 - logical margin과 padding은 현재 LTR fixture 방향에서만 증명되었습니다. RTL 정확성은 별도로 구현하고 증명하기 전까지 unsupported입니다.
 - 개별 셀 항목이 달리 말하지 않는 한 grid track list, `minmax`, intrinsic sizing keyword, 대부분의 keyword 값, token inheritance/unresolved 동작, 상태 의존 `when` 조건, role, layer, motion은 unsupported입니다.
