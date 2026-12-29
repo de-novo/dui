@@ -1,8 +1,0 @@
-scope	matrixSource	ledger	inputs	withProperty	withoutProperty	pairs	properties	uniqueAmongSix
-Flutter	Flutter	docs/evidence/flutter/3.50.4/registry/receivers.tsv	3740	2568	1172	8474	200	38
-ReactNative	ReactNative	docs/evidence/react-native/0.89.1/style/links.tsv	163	163	0	278	96	3
-SwiftUI	iOS/SwiftUI.* + iOS/SwiftUICore.*	docs/evidence/ios/catalog/paths.tsv	901	328	573	730	145	11
-UIKit	iOS/UIKit.*	docs/evidence/ios/catalog/paths.tsv	1468	549	919	1105	176	23
-Compose	Compose	docs/evidence/android/model/compose/paths.tsv	1481	873	608	1984	190	28
-Views	Android	docs/evidence/android/model/views/paths.tsv	661	428	233	1385	163	19
-QuartzCore	iOS/QuartzCore.*	docs/evidence/ios/catalog/paths.tsv	161	88	73	137	88	-

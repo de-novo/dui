@@ -1,3 +1,0 @@
-module	origin	binary	kind	name	descriptor	flags
-ui-android	hidden	androidx.compose.ui.platform.AndroidUiDispatcher	field	scheduledTrampolineDispatch	Z	0x2
-ui-android	hidden	androidx.compose.ui.platform.AndroidUiDispatcher	field	scheduledFrameDispatch	Z	0x2

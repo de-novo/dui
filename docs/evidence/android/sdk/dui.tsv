@@ -1,9 +1,0 @@
-file	sha256	source
-docs/evidence/android/entry/archives.tsv	9851909cf429c23999aaa0e2448940dc84075aaf860a9c150e3589f4faad2410	https://github.com/de-novo/dui/blob/1232aca5cf56483d1d358603b933c987cc89561f/docs/evidence/android/entry/archives.tsv
-docs/evidence/android/model/views/paths.tsv	1e59c90647d7ff023485944fbe7086479820b5c44f69490aab6848ba2d8d1602	https://github.com/de-novo/dui/blob/1232aca5cf56483d1d358603b933c987cc89561f/docs/evidence/android/model/views/paths.tsv
-rules/controls/bindings.v1.json	68185032f8480c4133e53d14f004ce383b623398a529c1501940246d0334a0b7	https://github.com/de-novo/dui/blob/1232aca5cf56483d1d358603b933c987cc89561f/rules/controls/bindings.v1.json
-rules/input/content.v1.json	eae9089cc75f887a099bfa9063a459f31c0324ec1c5d4d74f34c95ca40a3ab25	https://github.com/de-novo/dui/blob/1232aca5cf56483d1d358603b933c987cc89561f/rules/input/content.v1.json
-rules/input/content/android-parts.v1.json	c179e558ae2df5f75db63bf25975f9ac1b7fa148e2bc8ba1577af32074051f9f	https://github.com/de-novo/dui/blob/1232aca5cf56483d1d358603b933c987cc89561f/rules/input/content/android-parts.v1.json
-rules/input/motion-inputs.v1.json	0ed8cfac07d19f06b757b8a6daff612f64e70d5465840f2ba06043cab21f690f	https://github.com/de-novo/dui/blob/1232aca5cf56483d1d358603b933c987cc89561f/rules/input/motion-inputs.v1.json
-rules/input/native-surroundings.v1.json	5c99d14abc5c08feae31e2cf1932700614be03cef73a4a8d27a97173cf18c3b0	https://github.com/de-novo/dui/blob/1232aca5cf56483d1d358603b933c987cc89561f/rules/input/native-surroundings.v1.json
-rules/input/native-values/android.v1.json	307d457169d6d25b2d2297340ef7d0f35df3b4d592f2496850f3de22fae671cb	https://github.com/de-novo/dui/blob/1232aca5cf56483d1d358603b933c987cc89561f/rules/input/native-values/android.v1.json

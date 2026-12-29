@@ -1,6 +1,0 @@
-{"format":1,"baseline":"sample-1","scopes":[{"platform":"A","edition":"1","source":"fixture A","limits":"One owner","expected":{"declarations":2,"paths":3,"properties":1,"cases":2}},{"platform":"B","edition":"2","source":"fixture B","limits":"One owner","expected":{"declarations":1,"paths":1,"properties":1,"cases":1}}],"decisions":2}
-{"kind":"declaration","platform":"A","id":"label.ink","role":"style","evidence":"A#1","reason":"Controls glyph color","paths":["label.ink.get","label.ink.set"],"property":{"state":"closed","evidence":"A#2","cases":["label.ink.light","label.ink.dark"]}}
-{"kind":"declaration","platform":"A","id":"label.measure","role":"indirect","evidence":"A#3","reason":"The result feeds the parent layout","paths":["label.measure.call"]}
-{"kind":"declaration","platform":"B","id":"label.ink","role":"style","evidence":"B#1","reason":"Controls glyph color","paths":["label.ink.set"],"property":{"state":"partial","evidence":"B#2","cases":["label.ink.dark"]}}
-{"kind":"decision","id":"resolve-ink","source":"baseline#1","dimension":"both","targets":["A","B"]}
-{"kind":"decision","id":"resolve-context","source":"baseline#2","dimension":"none","targets":[],"shared":"native"}

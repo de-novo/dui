@@ -1,6 +1,0 @@
-module	url	updated	stable	latest	sha256
-animation	https://dl.google.com/dl/android/maven2/androidx/compose/animation/animation-android/maven-metadata.xml	20261216170913	1.13.1	1.14.0-alpha03	fc528a285dbe1d6ce1bf3340732dc7a3c754b6d3d4c89c491570a1a06e2da80c
-foundation	https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-android/maven-metadata.xml	20261216170913	1.13.1	1.14.0-alpha03	6bd698537e8ad358e67c510707e20d18df754b1fa39078094a506bd10e0528f4
-material	https://dl.google.com/dl/android/maven2/androidx/compose/material/material-android/maven-metadata.xml	20261216170913	1.13.1	1.14.0-alpha03	dd1515a6737d2c4beca0f05a995759c10c451f1cde8b008184029dc795cc332f
-material3	https://dl.google.com/dl/android/maven2/androidx/compose/material3/material3-android/maven-metadata.xml	20261216170913	1.5.0	1.6.0-alpha03	4047b2c1b95a2adaebf6aa4b85fa3a45b3915909b40a171b77a862018e2f38f1
-ui	https://dl.google.com/dl/android/maven2/androidx/compose/ui/ui-android/maven-metadata.xml	20261216170913	1.13.1	1.14.0-alpha03	c18af82e8096150b8397a69360d6c013c0f4cee0e9c67100b504d8de43f2dfee

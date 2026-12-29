@@ -1,8 +1,0 @@
-<resources>
-    <dimen name="device">42px</dimen>
-    <dimen name="alternate">36px</dimen>
-    <dimen name="logical">42dp</dimen>
-    <dimen name="scaled">42sp</dimen>
-    <dimen name="zero">0px</dimen>
-    <dimen name="negative">-2px</dimen>
-</resources>

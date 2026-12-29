@@ -1,8 +1,0 @@
-region	name	count	first	last	rows	activities	day	evening	uniqueRefs	emptyEvening
-1	Europe	39	D002	D131	20	778	659	119	762	1
-2	Asia	29	D005	D132	15	574	474	100	570	0
-3	South America	12	D003	D106	6	238	202	36	230	0
-4	Africa	11	D017	D137	6	219	191	28	210	0
-5	North America	36	D001	D136	18	714	604	110	674	0
-6	Oceania	8	D016	D122	4	160	135	25	159	0
-7	Australia	2	D042	D133	1	40	35	5	40	0
