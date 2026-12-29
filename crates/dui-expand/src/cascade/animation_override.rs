@@ -541,8 +541,7 @@ pub(super) fn css_animation_overrides_without_axis_mapping(
     }
 }
 
-pub(super) const ANIMATION_UNCERTAINTY: &str =
-    "CSS animation keyframe effects are not part of the cascade proof";
+pub(super) use dui_css::animation::KEYFRAME_UNCERTAINTY as ANIMATION_UNCERTAINTY;
 
 pub(super) fn animation_uncertainty_decision() -> Decision {
     let reason = ANIMATION_UNCERTAINTY.to_owned();

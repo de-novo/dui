@@ -36,22 +36,10 @@ use std::{
 
 const SERVICE_SOURCE: &str = include_str!("../../../adapters/typescript/semantic-service.mts");
 /// The modules the service imports from its own folder.
-const SERVICE_MODULES: &[(&str, &str)] = &[
-    (
-        "compiler.mjs",
-        include_str!("../../../adapters/typescript/semantic/compiler.mjs"),
-    ),
-    (
-        "project.mjs",
-        include_str!("../../../adapters/typescript/semantic/project.mjs"),
-    ),
-    (
-        "inspect.mts",
-        include_str!("../../../adapters/typescript/semantic/inspect.mts"),
-    ),
-];
-const COMPILER_DISCOVERY_SOURCE: &str =
-    include_str!("../../../adapters/typescript-compiler-discovery.mjs");
+const SERVICE_MODULES: &[(&str, &str)] = &[(
+    "inspect.mts",
+    include_str!("../../../adapters/typescript/semantic/inspect.mts"),
+)];
 
 /// Concrete TypeScript oracle. `facts` is the legacy scan operation implemented by the
 /// CLI's capture extractor; this adapter implements the semantic-overlay session port.
@@ -110,6 +98,7 @@ struct TypeScriptSemanticSession {
     project: project::Project,
     samples: memory::Samples,
     enums: Value,
+    parts: Value,
     sampled: Option<Instant>,
     deadline: Option<Instant>,
     startup: Value,
@@ -167,10 +156,6 @@ fn write_service() -> std::io::Result<(tempfile::TempDir, PathBuf)> {
     }
     let script = adapter_dir.join("semantic-service.mts");
     std::fs::write(&script, SERVICE_SOURCE)?;
-    std::fs::write(
-        temp.path().join("typescript-compiler-discovery.mjs"),
-        COMPILER_DISCOVERY_SOURCE,
-    )?;
     Ok((temp, script))
 }
 
@@ -221,19 +206,20 @@ impl TypeScriptSemanticSession {
             )));
         }
         let root = std::path::absolute(project).map_err(|error| error.to_string())?;
+        let config = std::path::absolute(tsconfig).map_err(|error| error.to_string())?;
         let (temp, script) = write_service().map_err(|error| error.to_string())?;
         let discovery = crate::discovery::discover_typescript_compiler(&root, Default::default())
             .map_err(|e| format!("cannot resolve TypeScript compiler: {e}"))?;
-        let selection = temp.path().join("selection.json");
-        std::fs::write(&selection, crate::discovery::loader(&discovery).to_string())
-            .map_err(|e| e.to_string())?;
+        let compiler = crate::discovery::loader(&discovery);
+        let setup = temp.path().join("setup.json");
+        let text = json!({
+            "root":root.to_string_lossy(),"tsconfig":config.to_string_lossy(),"compiler":compiler,"methods":protocol::descriptors(),
+        });
+        std::fs::write(&setup, text.to_string()).map_err(|e| e.to_string())?;
         let mut command = Command::new("node");
         command
             .arg(script)
-            .arg(project)
-            .arg(tsconfig)
-            .arg(protocol::descriptors())
-            .arg(selection)
+            .arg(setup)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
@@ -262,6 +248,7 @@ impl TypeScriptSemanticSession {
             project: Default::default(),
             samples: memory::Samples::default(),
             enums: Value::Null,
+            parts: protocol::parts(&compiler),
             sampled: None,
             deadline: None,
             startup: json!({
@@ -325,6 +312,11 @@ impl TypeScriptSemanticSession {
             let frame = facts.as_object_mut().ok_or("invalid compiler probe")?;
             frame.extend(evidence.clone());
         }
+        if let (Some(probe), Some(parts)) = (facts["probe"].as_object_mut(), self.parts.as_object())
+        {
+            probe.extend(parts.clone());
+        }
+        self.project.snapshots = protocol::has_snapshots(&facts);
         self.startup = protocol::startup(facts)?;
         self.enums = self
             .startup
@@ -335,7 +327,8 @@ impl TypeScriptSemanticSession {
         if let Some(reason) = self.startup["reason"].as_str() {
             return Err(reason.to_owned());
         }
-        self.send(&json!({"op":"start","id":0,"sample":true}))?;
+        let calls = protocol::calls(self.project.snapshots);
+        self.send(&json!({"op":"start","id":0,"sample":true,"calls":calls}))?;
         let mut raw = self.receive_response(0, deadline)?;
         if let Some(error) = raw["error"].as_str() {
             return Err(format!("compiler service did not start: {error}"));

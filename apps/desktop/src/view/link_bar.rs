@@ -5,7 +5,7 @@ use super::{
     widgets::{Framed, Seen, act, button_named, row, short},
 };
 use crate::i18n;
-use dui_render_gpui::viewer::links::{Destination, Evidence, Link, Unresolved};
+use dui_render_gpui::viewer::links::{Address, Destination, Evidence, Link, Unresolved};
 use gpui_kit::{Context, Div, Stateful, TestSupportExt, component::label::Label, prelude::*};
 
 pub(super) const BAR: &str = "link-bar";
@@ -35,7 +35,10 @@ impl DuiDesktopView {
             None if self.narrow() => format!("{} {count}", tr.links),
             None => format!("{} {count} · {}", tr.links, tr.link_keys),
         };
-        let conflict = self.chosen_link().and_then(|link| link.conflict);
+        let conflict = match self.chosen_link().and_then(|link| link.address) {
+            Some(Address::Conflict(address)) => Some(address),
+            Some(Address::NoScreen(_)) | None => None,
+        };
         let label = match conflict {
             Some(address) => format!("{label} ({} {address})", tr.link_conflict),
             None => label,
