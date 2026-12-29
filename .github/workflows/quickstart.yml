@@ -41,9 +41,7 @@ jobs:
             adapters/render-gpui -> target
       - uses: ./.github/actions/setup-trunk
       - name: Build GPUI WebAssembly bundle
-        working-directory: adapters/render-gpui
-        run: |
-          trunk build --release --locked --cargo-profile release-wasm --public-url ./ --dist target/web
+        run: cargo run --locked -p dui-check -- gpui-web-build --viewer
       - name: Build the default install and the development CLI
         run: |
           DUI_INSTALL_DIR="$RUNNER_TEMP/dui-install" DUI_NO_MODIFY_PATH=1 sh scripts/install

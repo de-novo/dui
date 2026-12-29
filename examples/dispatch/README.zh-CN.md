@@ -48,7 +48,7 @@ dui desktop --run "$(node -p 'require(process.argv[1]).snapshot.id' "$work/befor
 ```sh
 npm ci
 rustup target add wasm32-unknown-unknown
-(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
+cargo run --locked -p dui-check -- gpui-web-build --viewer
 npm run check:example
 ```
 

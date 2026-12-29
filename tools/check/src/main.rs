@@ -6,6 +6,7 @@ mod catalog;
 mod column;
 mod deps;
 mod gpui_style;
+mod gpui_web_build;
 mod icon_tables;
 mod independence;
 mod inventory;
@@ -41,6 +42,7 @@ fn main() -> ExitCode {
 fn run() -> Result {
     let args: Vec<_> = env::args().skip(1).collect();
     match args.first().map(String::as_str) {
+        Some("gpui-web-build") => gpui_web_build::run(&args[1..]),
         Some("borrowed-controls") => match &args[1..] {
             [] => borrowed_controls::run(false),
             [flag] if flag == "--write" => borrowed_controls::run(true),
@@ -101,7 +103,7 @@ fn run() -> Result {
             independence::check()
         }
         Some("independence") => independence::check(),
-        _ => Err(format!("usage: dui-check borrowed-controls [--write] | icon-tables [--check] [DIR] | version [--published] | style | inventory <input> <output> | rust-policy <base> | {} | review-inventory <file|-> | {} | matrix [--check] | model | demo-routes <site> | additive | gpui-style [--record] | custom-arrows [--record] | shape-controls [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses", web_api::USAGE, replay_project::USAGE).into()),
+        _ => Err(format!("usage: dui-check borrowed-controls [--write] | icon-tables [--check] [DIR] | version [--published] | style | inventory <input> <output> | rust-policy <base> | {} | review-inventory <file|-> | {} | matrix [--check] | model | gpui-web-build [--pages | --viewer] [--offline] | demo-routes <site> | additive | gpui-style [--record] | custom-arrows [--record] | shape-controls [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses", web_api::USAGE, replay_project::USAGE).into()),
     }
 }
 
