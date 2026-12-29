@@ -46,12 +46,15 @@ mod hosts;
 mod html;
 mod interact;
 mod ios;
+#[path = "../../src/json_schema/mod.rs"]
+mod json_schema;
 mod links;
 mod locales;
 mod map_url;
 mod maps;
 mod mobile;
 mod mocks;
+mod native;
 mod next;
 /// The archive decoder of the showcase reads digests through this path.
 mod files {
@@ -92,6 +95,13 @@ type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 fn read(path: impl AsRef<Path>) -> Result<Value> {
     Ok(serde_json::from_slice(&fs::read(path)?)?)
+}
+/// Check a value against one of the schemas in this repository.
+fn follows(schema: &str, name: &str, value: &Value) -> Result {
+    let schema = json_schema::Schema::new(read(schema)?, true)?;
+    let problems = schema.problems("", value)?;
+    ensure!(problems.is_empty(), "{name}: {}", problems.join(", "));
+    Ok(())
 }
 fn array(value: &Value) -> &[Value] {
     value.as_array().expect("expected JSON array")
@@ -467,6 +477,12 @@ fn main() -> Result<()> {
     };
     let verify_render = option("tsx-model", "--verify-render");
     let desktop = option("dispatch", "--desktop");
+    let no_browser = option("native-map", "--no-browser");
+    let projects: Vec<_> = if case == "native-map" {
+        rest.drain(..rest.len().min(3)).collect()
+    } else {
+        Vec::new()
+    };
     let folder = ["web-frameworks", "native-map-viewer"]
         .contains(&case)
         .then(|| {
@@ -524,7 +540,12 @@ fn main() -> Result<()> {
         "map-mocks" => mocks::check(&c)?,
         "map-thumbnails" => maps::thumbnails(&c)?,
         "map-url" => map_url::check(&c)?,
-        "native-map-viewer" => maps::native(&c, Path::new(&folder.ok_or("missing archive")?))?,
+        "native-map" => native::check(&c, &projects, !no_browser)?,
+        // The archive belongs to the caller's home.
+        "native-map-viewer" => {
+            let archive = folder.ok_or("missing archive")?;
+            maps::native(&c, &env::var("HOME")?, Path::new(&archive))?
+        }
         "p2-rules" => rules::check(&c)?,
         "query-params" => query(&c)?,
         "radix-nextjs" => next::check(&c)?,

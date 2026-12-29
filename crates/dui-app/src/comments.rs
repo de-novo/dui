@@ -29,7 +29,7 @@ fn serialize_comment<S: AppStore>(store: &S, comment: &Comment) -> Value {
         "projectId": comment.project_id().as_str(),
         "runId": comment.run_id().as_str(),
         "target": comment.target(),
-        "location": store.describe_comment_target(comment.target()),
+        "location": store.describe_comment_target(comment),
         "author": comment.author(),
         "body": comment.body(),
         "status": status,
