@@ -53,7 +53,7 @@ pub(crate) async fn failed_build() -> Result<(), JsValue> {
 
 pub(crate) async fn same_output() -> Result<(), JsValue> {
     let plan = js_sys::JSON::parse(
-        r#"{"vite":{"build":{"lib":{},"outDir":"/scratch/artifact","emptyOutDir":true}}}"#,
+        r#"{"vite":{"build":{"lib":{"formats":["es"]},"rollupOptions":{"external":[]},"outDir":"/scratch/artifact","emptyOutDir":true}}}"#,
     )?;
     let paths = js_sys::JSON::parse(r#"{"aliases":[],"files":{}}"#)?;
     let project = JsValue::from_str("/project");
@@ -63,6 +63,13 @@ pub(crate) async fn same_output() -> Result<(), JsValue> {
         let options = get(&config, "build")?;
         record.push(&get(&options, "outDir")?);
         // Vite plugins can both inspect and mutate the first call's options.
+        let external = get(&get(&options, "rollupOptions")?, "external")?.dyn_into::<Array>()?;
+        let formats = get(&get(&options, "lib")?, "formats")?.dyn_into::<Array>()?;
+        if external.length() != 0 || formats.length() != 1 || formats.get(0) != "es" {
+            return Err("plugin mutated the next build’s nested options".into());
+        }
+        external.push(&"plugin".into());
+        formats.push(&"cjs".into());
         crate::set(&options, "outDir", &"/plugin".into())?;
         Ok(JsValue::UNDEFINED)
     });

@@ -1,14 +1,7 @@
 use crate::{call, get, set};
-use js_sys::{Array, Object, Promise, Reflect, RegExp};
+use js_sys::{Array, JSON, Object, Promise, Reflect, RegExp};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
-
-fn copy_options(source: JsValue) -> Result<Object, JsValue> {
-    Ok(Object::assign(
-        &Object::new(),
-        &source.dyn_into::<Object>()?,
-    ))
-}
 
 fn facade_plugin(files: Object) -> Result<Object, JsValue> {
     let plugin = Object::new();
@@ -57,21 +50,22 @@ pub(super) async fn bundle(
     paths: &JsValue,
     project: &JsValue,
 ) -> Result<(), JsValue> {
-    let config = copy_options(get(plan, "vite")?)?;
-    let build = copy_options(get(&config, "build")?)?;
-    let lib = copy_options(get(&build, "lib")?)?;
+    // The plan comes from JSON. Isolate nested arrays and objects as well as
+    // the top-level options before installing this pass's live callbacks.
+    let serialized = JSON::stringify(&get(plan, "vite")?)?;
+    let config = JSON::parse(&serialized.as_string().ok_or("missing Vite options")?)?;
+    let build = get(&config, "build")?;
+    let lib = get(&build, "lib")?;
     let file_name = Closure::<dyn Fn() -> JsValue>::own(|| "probe-entry.js".into()).into_js_value();
     set(&lib, "fileName", &file_name)?;
-    set(&build, "lib", &lib)?;
 
     let plugin = facade_plugin(get(paths, "files")?.dyn_into::<Object>()?)?;
     set(&config, "root", project)?;
     set(&config, "plugins", &Array::of1(&plugin))?;
     let resolve = resolve_options(paths)?;
     set(&config, "resolve", &resolve)?;
-    set(&config, "build", &build)?;
 
-    let result = call(vite, "build", &[config.into()])?;
+    let result = call(vite, "build", &[config])?;
     JsFuture::from(Promise::resolve(&result)).await?;
     Ok(())
 }
