@@ -6,14 +6,12 @@ import { button, popup, pullDown, toggleButton } from "./buttons.mjs";
 import { checkbox, radio, toggle } from "./choices.mjs";
 import { calendar, dateField, datePicker } from "./dates.mjs";
 import { alert } from "./dialogs.mjs";
-import { combo, inSidebar, label, passwordField, search, textField } from "./fields.mjs";
+import { combo, field, inSidebar, label, passwordField, search, textField } from "./fields.mjs";
 import { findBar, sheet } from "./find.mjs";
 import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
 import { menu, menuItem, menuSeparator, popover } from "./menus.mjs";
 import { menuPalette, menuSwatch } from "./palettes.mjs";
-import { iconLabel } from "./icon-label.mjs";
-import { radioGroup, radioItem } from "./radio-group.mjs";
 import { scrollbar } from "./scrollbars.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
 import { splitView } from "./splits.mjs";
@@ -23,10 +21,7 @@ import { tabSidebar, tabSidebarItem } from "./tab-sidebar.mjs";
 import { page, tabBar, tabItem } from "./tabs.mjs";
 import { colorPanel } from "./color-panel.mjs";
 import { fontPanel } from "./font-panel.mjs";
-import { formEntry } from "./forms.mjs";
-import { cardField, form } from "./swiftui-forms.mjs";
 import { colorWell } from "./colors.mjs";
-import { tokenField } from "./token-field.mjs";
 import { touchBar, touchBarItem } from "./touch-bar.mjs";
 import { navigationBar, toolbar, window } from "./window-bar.mjs";
 
@@ -50,10 +45,10 @@ export const CONTROLS = {
   "browser-column": appkitBuilder("browser-column"),
   "browser-row": appkitBuilder("browser-row"),
   "find-bar": findBar,
-  form,
+  form: appkitBuilder("form"),
   gauge,
   "group-box": appkitBuilder("group-box"),
-  "icon-label": iconLabel,
+  "icon-label": appkitBuilder("icon-label"),
   "image-view": appkitBuilder("image-view"),
   list,
   "list-row": listRow,
@@ -66,15 +61,15 @@ export const CONTROLS = {
   "menu-swatch": menuSwatch,
   "navigation-bar": navigationBar,
   page,
-  "password-field": (facts) => cardField(passwordField(facts)),
   "path-control": appkitBuilder("path-control"),
   "path-item": appkitBuilder("path-item"),
+  "password-field": (facts) => appkitLayer(facts, "card-field", passwordField(facts)),
   popover,
   "progress-bar": appkitBuilder("progress-bar"),
   "progress-ring": appkitBuilder("progress-ring"),
   "radio-button": radio,
-  "radio-group": radioGroup,
-  "radio-item": radioItem,
+  "radio-group": appkitBuilder("radio-group"),
+  "radio-item": (facts) => appkitLayer(facts, "radio-item", radio(facts)),
   "rating-bar": rating,
   "rule-editor": appkitBuilder("rule-editor"),
   "rule-editor-row": appkitBuilder("rule-editor-row"),
@@ -102,8 +97,8 @@ export const CONTROLS = {
   "table-column": tableColumn,
   "table-row": (facts) => appkitLayer(facts, "table-row", tableRow(facts)),
   "text-area": appkitBuilder("text-area"),
-  "text-field": (facts) => cardField(appkitLayer(facts, "text-field", formEntry(appkitLayer(facts, "condition-field", textField(facts)), facts))),
   "text-label": (facts) => appkitLayer(facts, "condition-label", label(facts)),
+  "text-field": (facts) => appkitLayer(facts, "field-variants", textField(facts)),
   "toggle-button": toggleButton,
   toolbar,
   "status-item": appkitBuilder("status-item"),
@@ -111,7 +106,7 @@ export const CONTROLS = {
   "color-picker": colorPanel,
   "font-picker": fontPanel,
   drawer: appkitBuilder("drawer"),
-  "token-field": tokenField,
+  "token-field": (facts) => appkitLayer(facts, "token-field", field(facts)),
   "touch-bar": touchBar,
   "touch-bar-item": touchBarItem,
   "toolbar-button": toolbarButton,

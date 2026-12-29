@@ -5,7 +5,7 @@ import { bandCorner, restBands } from "./tables.mjs";
 
 const SIDEBAR = ["variant:sidebar"];
 const FLAT = "variant:plain|bordered";
-const [BADGES, ICONS, SIDEBAR_BADGES, SIDEBAR_ICONS] = ["badges", "icons"].flatMap((part) => [`list-${part}`, `list.sidebar-${part}`]).toSorted();
+const [BADGES, ICONS, SIDEBAR_BADGES] = ["badges", "icons"].flatMap((part) => [`list-${part}`, `list.sidebar-${part}`]).toSorted();
 /// The lists whose icons have the accent color; in a sidebar they have that of the text.
 export const IN_LIST = "number:in-list=1 if variant:inset|plain|bordered";
 export const ICONS_HANDED = ["size", IN_LIST, "number:in-sidebar=1 if variant:sidebar", "number:monochrome", "number:on-accent=1 if selected focused"];
@@ -68,29 +68,6 @@ export function wordsStart(facts) {
   return round(words.x - words.bearing - facts.case(ICONS).parts.cells[0].x);
 }
 
-/// The icon of a label in a row: in the middle of a column of its own, in the accent color of the
-/// app. In a sidebar it has the color of the words, and keeps it in a window behind others.
-export function iconInRow(facts, gap) {
-  const start = facts.case(ICONS).parts.cells[0].x;
-  // The row leaves its own room beside the column.
-  const column = (id) => {
-    const [icon, words] = [facts.probe(id, "icon0"), facts.probe(id, "words0")];
-    const width = round(2 * (icon.topX - start));
-    return { width, shrink: 0, marginEnd: round(words.x - words.bearing - start - width - gap), justifyContent: "center" };
-  };
-  return [
-    { if: ["has:in-list"], style: { ...column(ICONS), color: facts.color("listIcon", ICONS, "icon0", "color") } },
-    { if: ["has:in-list", "has:monochrome"], style: { color: "$secondaryLabel" } },
-    { if: ["has:in-sidebar"], style: { ...column(SIDEBAR_ICONS), color: facts.color("sidebarIcon", SIDEBAR_ICONS, "icon0", "color") } },
-    ...Object.entries(SIZED).map(([size, id]) => ({ if: ["has:in-sidebar", `size:${size}`], style: column(id) })),
-    // Beside the text of a table's cell an image without colors of its own stands back.
-    { if: ["has:in-row"], style: { color: "$secondaryLabel" } },
-    { if: ["has:in-sidebar-row"], style: { color: facts.color("sidebarRowIcon", "table.source-list-outline-icons", "icon0") } },
-    // In a window behind others the icon of the chosen row keeps the accent color.
-    { if: ["has:in-sidebar-row", "has:on-accent"], style: { color: facts.color("sidebarChosenRowIcon", "table.source-list-outline-icons-chosen-focused", "icon0") } },
-    { if: ["has:on-accent", "!inactive"], style: { color: "$onAccent" } },
-  ];
-}
 
 /// The rows of a sidebar in the other sizes that the user of the system can choose.
 const SIZED = { small: "list.sidebar-small-rows", large: "list.sidebar-large-rows" };

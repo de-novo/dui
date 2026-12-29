@@ -3,7 +3,6 @@
 // next one and hides the lines beside it; a row places and colors its content.
 import { appkitBuilder, round } from "../../../target/look-tools/look-facts.cjs";
 import { ICONS_HANDED, background, badge, bands, sizedRows, wordsOverBackground, wordsStart } from "./list-rows.mjs";
-import { CARDS_HANDED, IN_CARD, cardRow, cardSection, inCardRow } from "./swiftui-forms.mjs";
 import { bandCorner } from "./tables.mjs";
 
 /// SwiftUI's own styles; a list that names none is inset.
@@ -205,13 +204,13 @@ export function listSection(facts) {
   const first = (conditions, { style, when }) => [{ if: conditions, style }, ...when.map((one) => ({ if: [...conditions, ...one.if], style: one.style }))];
   return {
     source: "section",
-    hands: [...HANDS, CARDS_HANDED],
+    hands: [...HANDS, "number:sections"],
     plain: ["inset"],
     root: {
       name: "section",
       style: { direction: "column", width: "fill" },
       parts: [
-        cardSection(facts),
+        appkitBuilder("card-section")(facts),
         ...[
           { name: "above", source: "measured", only: ["has:first", ...SIDEBAR], style: { height: places(facts, STYLES.sidebar).above } },
           heading(facts, "header", "title", {}, [line(facts, "line", "headerLine", ["!has:first"]), ...floating(facts)]),
@@ -236,7 +235,7 @@ export function listSection(facts) {
             ],
           },
           heading(facts, "footer", "footer", { display: "none" }, [line(facts, "line", "headerLine", ["!has:last"])]),
-        ].map((part) => ({ ...part, only: [...(part.only ?? []), `!${IN_CARD}`] })),
+        ].map((part) => ({ ...part, only: [...(part.only ?? []), "!has:sections"] })),
       ],
     },
   };
@@ -275,8 +274,9 @@ export function listRow(facts) {
     { if: [...SIDEBAR, "selected", "focused", "inactive"], style: { color: "$sidebarListChosenInkInactive" } },
   ];
   selection.only.push(`!${inList}`);
-  when.push(cardRow(facts));
+  const card = appkitBuilder("card-row")(facts);
+  when.push(card.row);
   const filled = { if: ["slot:badge"], style: { grow: 1, minWidth: 0 } };
-  const parts = [background, selection, { ...content, when: [inCardRow, filled, ...wordsOverBackground(facts)] }, badge(facts)];
-  return { ...base, hands: [...(base.hands ?? []), CARDS_HANDED, ...ICONS_HANDED], root: { ...base.root, when, parts } };
+  const parts = [background, selection, { ...content, when: [card.content, filled, ...wordsOverBackground(facts)] }, badge(facts)];
+  return { ...base, hands: [...(base.hands ?? []), card.hand, ...ICONS_HANDED], root: { ...base.root, when, parts } };
 }
