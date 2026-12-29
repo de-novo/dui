@@ -6,7 +6,7 @@ import {
   enqueueVirtualTask,
   cancelVirtualTask,
   TASK_PRIORITY_USER_VISIBLE,
-} from "../time/virtual-tasks.mjs";
+} from "../time/virtual-tasks.mts";
 import { executedOrigin, documentBaseUrl } from "./served-resources.mjs";
 import { handlerAttributes } from "./handler-attributes.mts";
 import { network } from "./ledger.mjs";

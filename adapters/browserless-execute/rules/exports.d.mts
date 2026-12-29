@@ -357,6 +357,35 @@ export interface Rules {
   dui_target_status(): number;
   dui_target_x(): number;
   dui_target_y(): number;
+  dui_task_add(
+    delay: number,
+    priority: number,
+    idle: boolean,
+    blocks_idle: boolean,
+    repeat: boolean,
+    frame: boolean,
+    recurring: boolean,
+    same_callback: boolean,
+    scrolling: boolean,
+    sweeping: boolean,
+  ): number;
+  dui_task_capture_rest(): number;
+  dui_task_count(): number;
+  dui_task_delay(id: number): number;
+  dui_task_due(id: number): number;
+  dui_task_end(): void;
+  dui_task_fired(): number;
+  dui_task_focus_fixup(): void;
+  dui_task_idle_deadline(): number;
+  dui_task_next(): number;
+  dui_task_observation(): number;
+  dui_task_pass(recurring_limit: number, limit: number): void;
+  dui_task_pending(): number;
+  dui_task_priority(id: number, priority: number): void;
+  dui_task_recurring(): number;
+  dui_task_remove(id: number): void;
+  dui_task_start(): number;
+  dui_task_take(id: number): number;
   dui_text_capacity(): number;
   dui_time_beyond(): number;
   dui_time_capped(unfinished: number): number;

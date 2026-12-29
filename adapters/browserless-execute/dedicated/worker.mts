@@ -21,7 +21,7 @@ import {
   runningMessageTarget,
   TASK_KIND_MESSAGE,
   TASK_PRIORITY_USER_VISIBLE,
-} from "../time/virtual-tasks.mjs";
+} from "../time/virtual-tasks.mts";
 import { createScope } from "./scope.mts";
 import { dispatch, reportLocal } from "./events.mts";
 import {

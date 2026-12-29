@@ -1,5 +1,5 @@
 // Requests that nothing answers. They stay in the record as pending, and the page goes on waiting.
-import { runningTimeDependentCallback } from "../time/virtual-tasks.mjs";
+import { runningTimeDependentCallback } from "../time/virtual-tasks.mts";
 import { network, type NetworkFact } from "./ledger.mjs";
 
 function forget(entry: NetworkFact) {

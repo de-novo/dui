@@ -8,7 +8,7 @@ import { documentScriptsMode } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import { shippedPaths } from "../provenance/elements.mjs";
 import { noteStyleInputChange } from "../time/instant-host.mts";
-import { runningTimeDependentCallback, runningTimerCallback } from "../time/virtual-tasks.mjs";
+import { runningTimeDependentCallback, runningTimerCallback } from "../time/virtual-tasks.mts";
 import { dom, mutationCounts, putText, rules } from "../worker-rules.mts";
 
 const { document } = window;

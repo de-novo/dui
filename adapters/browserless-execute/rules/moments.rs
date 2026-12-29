@@ -142,6 +142,10 @@ thread_local! {
     static TIMES: RefCell<Moments> = RefCell::new(Moments::default());
 }
 
+pub(crate) fn settlement() -> Option<f64> {
+    TIMES.with_borrow(|s| s.settled)
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_time_reset() {
     TIMES.set(Moments::default());

@@ -11,7 +11,7 @@ import {
   absoluteRequestUrl, crossOriginUrl, executedOrigin, remoteResourceEntry, resolveLocal,
   resourceEntry,
 } from '../network/served-resources.mjs';
-import { scheduleVirtual } from '../time/virtual-tasks.mjs';
+import { scheduleVirtual } from '../time/virtual-tasks.mts';
 
 const externalResourceStates = new WeakMap();
 const externalResourceLedger = new Set();

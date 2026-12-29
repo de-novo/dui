@@ -2,6 +2,8 @@
 
 use super::*;
 
+mod queue;
+
 #[test]
 fn message_channel_after_timeout_matches_browser_order() {
     let output = run_timer_fixture(&order_recorder(

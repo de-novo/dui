@@ -6,7 +6,7 @@ import { asciiLowercase, spaceSeparatedTokens } from '../dom/token-lists.mjs';
 import { isElement } from '../host/node-type.mts';
 import { servedMode } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
-import { scheduleVirtual } from '../time/virtual-tasks.mjs';
+import { scheduleVirtual } from '../time/virtual-tasks.mts';
 import { network } from './ledger.mjs';
 import { crossOriginUrl, resolveLocal } from './served-resources.mjs';
 

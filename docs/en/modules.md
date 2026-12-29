@@ -68,3 +68,5 @@ Run `cargo test --locked -p dui-check --example worker-rules` to test the Rust d
 **Run inputs.** The [document options](../../adapters/browserless-execute/rules/options.rs) select the first occurrence of a repeated argument. Verify the selected viewport and execution mode with missing and repeated values. The host resolves paths and converts numbers in the original runtime.
 
 **Recorded times.** The [time choices](../../adapters/browserless-execute/rules/moments.rs) exclude any instant with unfinished work and every later instant. When a completed run exceeds the choice limit, check that the final observation survives. For an incomplete run check the earliest completed observations and the truncation report.
+
+**Virtual queue.** The [task queue](../../adapters/browserless-execute/rules/tasks.rs) orders work by deadline, priority and insertion order. A repeating timer keeps its handle when it returns to the queue. Check that a callback can cancel it after a promise checkpoint and that a pending task remains visible when execution reaches a limit.

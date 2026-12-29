@@ -3,7 +3,7 @@ import { html } from '../host/artifacts.mjs';
 import { sha256Hex } from '../host/digest.mjs';
 import { documentScriptsMode } from '../host/options.mts';
 import { dom, window } from '../host/sandbox.mjs';
-import { enqueueVirtualTask, virtualTimers } from '../time/virtual-tasks.mjs';
+import { enqueueVirtualTask, removeTask } from '../time/virtual-tasks.mts';
 
 // The DOM reflects dialog.open but lacks the non-modal close algorithm.
 // Closing an already closed dialog is common during initial rendering.
@@ -46,7 +46,7 @@ export function installDialogClose() {
         // Coalesce only the pending toggle for this dialog. Each completed
         // close still dispatches its own event on the virtual task queue.
         const previous = pendingToggle.get(this);
-        if (previous !== undefined) virtualTimers.delete(previous);
+        if (previous !== undefined) removeTask(previous);
         pendingToggle.set(this, enqueueVirtualTask(() => {
           pendingToggle.delete(this);
           this.dispatchEvent(closingToggle('toggle'));

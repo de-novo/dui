@@ -68,3 +68,5 @@ npm run support:matrix -- --check
 **运行输入。** [文档选项](../../adapters/browserless-execute/rules/options.rs) 选取重复参数中首次出现的值。用缺失值和重复值检查选定的视口及执行模式。宿主在原运行时中解析路径并转换数值。
 
 **记录时间。** [时间选项](../../adapters/browserless-execute/rules/moments.rs) 排除仍有未完成工作的时刻及所有后续时刻。已完成的运行超出选项上限时，确认保留了最后一次观测。运行未完成时，检查最早完成的观测和截断报告。
+
+**虚拟队列。** [任务队列](../../adapters/browserless-execute/rules/tasks.rs) 根据截止时间、优先级和插入顺序安排工作。重复计时器重新入队时保留原句柄。确认回调能在 Promise 检查点后取消它，并且执行达到上限时仍能看到待处理的任务。

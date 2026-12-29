@@ -1,6 +1,6 @@
 // The state of every face and face set, and the promises and events that follow it.
 import { window } from '../host/sandbox.mjs';
-import { enqueueVirtualTask } from '../time/virtual-tasks.mjs';
+import { enqueueVirtualTask } from '../time/virtual-tasks.mts';
 import { fontDomException } from './font-descriptors.mjs';
 
 export const fontFaceInternals = new WeakMap();
