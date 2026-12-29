@@ -6,8 +6,6 @@
     {
       "tags": ["en","en-US"],
       "language": "en",
-      "region": "US",
-      "firstDay": 7,
       "hourCycle": "h12",
       "zero": "0",
       "names": [
@@ -76,8 +74,6 @@
     {
       "tags": ["en-GB"],
       "language": "en",
-      "region": "GB",
-      "firstDay": 1,
       "hourCycle": "h23",
       "zero": "0",
       "names": [
@@ -146,8 +142,6 @@
     {
       "tags": ["de","de-DE"],
       "language": "de",
-      "region": "DE",
-      "firstDay": 1,
       "hourCycle": "h23",
       "zero": "0",
       "names": [
@@ -218,8 +212,6 @@
     {
       "tags": ["ko","ko-KR"],
       "language": "ko",
-      "region": "KR",
-      "firstDay": 7,
       "hourCycle": "h12",
       "zero": "0",
       "names": [
@@ -285,8 +277,6 @@
     {
       "tags": ["fr","fr-FR"],
       "language": "fr",
-      "region": "FR",
-      "firstDay": 1,
       "hourCycle": "h23",
       "zero": "0",
       "names": [
@@ -355,8 +345,6 @@
     {
       "tags": ["fr-CA"],
       "language": "fr",
-      "region": "CA",
-      "firstDay": 7,
       "hourCycle": "h23",
       "zero": "0",
       "names": [
@@ -425,8 +413,6 @@
     {
       "tags": ["ar-u-ca-gregory-nu-arab"],
       "language": "ar",
-      "region": "EG",
-      "firstDay": 6,
       "hourCycle": "h12",
       "zero": "٠",
       "names": [
@@ -493,8 +479,6 @@
     {
       "tags": ["ar-EG-u-ca-gregory-nu-arab"],
       "language": "ar",
-      "region": "EG",
-      "firstDay": 6,
       "hourCycle": "h12",
       "zero": "٠",
       "names": [
@@ -561,8 +545,6 @@
     {
       "tags": ["fa-u-ca-gregory-nu-arabext"],
       "language": "fa",
-      "region": "IR",
-      "firstDay": 6,
       "hourCycle": "h23",
       "zero": "۰",
       "names": [
@@ -630,8 +612,6 @@
     {
       "tags": ["ne-NP-u-ca-gregory-nu-deva"],
       "language": "ne",
-      "region": "NP",
-      "firstDay": 7,
       "hourCycle": "h23",
       "zero": "०",
       "names": [

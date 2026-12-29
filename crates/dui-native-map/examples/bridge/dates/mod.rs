@@ -80,7 +80,7 @@ fn is_record(v: Js) -> bool {
     is_object(v) && !is_array(v)
 }
 /// One text of all items. A missing item leaves its place empty.
-fn joined(items: Js, separator: Js) -> Outcome {
+pub(super) fn joined(items: Js, separator: Js) -> Outcome {
     need(items, "join")?;
     if !is_array(items) {
         return Err(failure("TypeError", "items.join is not a function"));
