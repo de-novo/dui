@@ -240,7 +240,7 @@ pub(in super::super) fn act(known: &str, found: Js, value: Js, context: Js) -> O
             let slots = [name, found, value, context, tint];
             replied("item_action", &slots)
         }
-        Navigation => navigation([name, found, value, context]),
+        Navigation => navigation::act(known, found, value, context),
         Prepared => written(known, found, value, context),
         Dialogs => dialogs::act(known, found, value, context),
         Rich | Texts => rich::apply(known, found, value, context),
@@ -267,22 +267,6 @@ pub(in super::super) fn act(known: &str, found: Js, value: Js, context: Js) -> O
         }
     }
 }
-fn navigation([name, a, b, c]: [Js; 4]) -> Outcome {
-    let ports = builtins::lasting("navigation", || {
-        Ok(object([
-            ("plan", builtins::bound("plans.control", &[])),
-            ("holds", builtins::bound("widgets.holds", &[])),
-            ("overlay", builtins::bound("tree.overlay", &[])),
-            ("topItem", builtins::bound("tree.top", &[])),
-            ("tabItemNumbers", builtins::bound("tree.tabNumbers", &[])),
-        ]))
-    })?;
-    let marks = builtins::lasting("indicators", || projected("navigation_indicators", &[]))?;
-    projected(
-        "navigation",
-        &[name, a, b, c, ports, marks, builtins::nil()],
-    )
-}
 /// The live table.
 fn table(bind: Js) -> Outcome {
     let out = fresh();
@@ -296,8 +280,7 @@ pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
     match op {
         "table" => table(a),
         "act" => act(&string_value(a), b, c, d),
-        // The pages of a sidebar go through the same reader as its tabs.
-        "listed" => navigation([text("listed"), a, b, c]),
+        "listed" => navigation::listed(a, b, c),
         _ => Err(unknown(op)),
     }
 }
