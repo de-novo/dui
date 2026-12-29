@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { androidValue } from "../../adapters/native-map/android-host.mts";
 import { controlParts, splitFacts } from "../../adapters/native-map/parts.mts";
-import { bindingFor, readControl } from "../../adapters/native-map/controls.mjs";
+import { bindingFor, readControl } from "../../adapters/native-map/controls.mts";
 import { clipAtPadding, placeChildren } from "./android-placement.mts";
 import { anchoredViews, isSiblingRule, siblingConstraint, siblingFacts } from "../../adapters/native-map/geometry.mts";
 import { textSizing } from "./android-sizing.mts";

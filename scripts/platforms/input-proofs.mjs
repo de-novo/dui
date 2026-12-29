@@ -7,7 +7,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { changeRules, contentRule } from "../../adapters/native-map/content.mts";
-import { bindingFor, controlScreen } from "../../adapters/native-map/controls.mjs";
+import { bindingFor, controlScreen } from "../../adapters/native-map/controls.mts";
 import { callRule } from "../../adapters/native-map/tree.mts";
 import { holds } from "../../adapters/native-map/widgets.mts";
 import { colorsOf } from "../../adapters/native-map/look-colors.mts";

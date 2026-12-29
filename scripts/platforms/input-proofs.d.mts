@@ -1,4 +1,4 @@
-import type { controlScreen } from "../../adapters/native-map/controls.mjs";
+import type { controlScreen } from "../../adapters/native-map/controls.mts";
 
 type Widget = Omit<Parameters<typeof controlScreen>[0], "platform" | "location">;
 type Screen = ReturnType<typeof controlScreen>;

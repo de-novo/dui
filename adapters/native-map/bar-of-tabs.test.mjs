@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { controlTree } from "./controls.mjs";
+import { controlTree } from "./controls.mts";
 
 const location = { file: "app.dart", start: 0, end: 0, line: 1, column: 1 };
 const item = (label) => ({ type: "widgets.BottomNavigationBarItem", arguments: { label } });

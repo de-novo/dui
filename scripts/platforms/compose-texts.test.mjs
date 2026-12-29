@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { controlScreen } from "../../adapters/native-map/controls.mjs";
+import { controlScreen } from "../../adapters/native-map/controls.mts";
 import { convertElement } from "./convert.mjs";
 import { convertWidget } from "./input-proofs.mjs";
 

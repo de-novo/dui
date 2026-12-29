@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { tintAt } from "./app-tint.mts";
-import { controlTree } from "./controls.mjs";
+import { controlTree } from "./controls.mts";
 import { colorIn } from "./look-colors.mts";
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), "utf8"));

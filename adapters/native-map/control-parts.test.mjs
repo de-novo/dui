@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { convertElement } from "../../scripts/platforms/convert.mjs";
 import { controlParts, splitFacts } from "./parts.mts";
-import { bindingFor, controlTree } from "./controls.mjs";
+import { bindingFor, controlTree } from "./controls.mts";
 import { nativeAliases, nativeBundles } from "./inputs.mts";
 
 const read = (path) =>
