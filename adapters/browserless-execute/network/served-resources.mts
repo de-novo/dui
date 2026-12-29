@@ -65,10 +65,9 @@ export function remoteResourceEntry(urlText: string) {
   let href;
   try {
     const url = new URL(urlText, baseUrl);
-    putUnits(url.href);
-    const length = rules.dui_resource_recording(url.protocol === "blob:");
-    if (length < 0) return undefined;
-    href = resourceResult(length);
+    if (!rules.dui_resource_recording(url.protocol === "blob:")) return undefined;
+    url.hash = "";
+    href = url.href;
   } catch {
     return undefined;
   }
@@ -197,12 +196,17 @@ export function resourceEntry(urlText: string, fact: RequestFacts | null = null)
     /* Raw spelling remains a possible key. */
   }
   const sameOrigin = !!parsed && parsed.origin === executedOrigin();
-  putUnits([parsed?.href, parsed?.pathname, parsed?.search].join("\0"));
-  const length = rules.dui_resource_keys(parsed?.protocol === "blob:", sameOrigin);
-  if (length < 0) return undefined;
-  const keys = resourceResult(length).split("\0");
-  keys.push(String(urlText));
-  for (const key of keys) {
+  const order = resourceResult(
+    rules.dui_resource_keys(!!parsed, parsed?.protocol === "blob:", !!parsed?.search, sameOrigin),
+  );
+  const spellings: Record<string, string | undefined> = {
+    h: parsed?.href,
+    p: parsed?.pathname,
+    pq: parsed && parsed.pathname + parsed.search,
+    r: String(urlText),
+  };
+  for (const name of order.split(" ")) {
+    const key = spellings[name];
     if (!key || !Object.prototype.hasOwnProperty.call(resources, key)) continue;
     const selected = selectResourceEntry(resources[key], fact);
     if (selected !== undefined) return selected;
