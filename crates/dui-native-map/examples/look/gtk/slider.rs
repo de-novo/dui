@@ -226,8 +226,9 @@ fn plain_paint(f: Js) -> Result<Paint, String> {
 }
 fn along(inset: f64, each: bool, less: f64) -> Js {
     let out = percent(if each { "each" } else { "value" });
-    out.write("by", n(-2. * inset));
-    out.write("plus", n(inset - less));
+    let (by, plus) = crate::gtk::slider_offset(inset, less);
+    out.write("by", n(by));
+    out.write("plus", n(plus));
     if !each {
         out.write("floor", Js(2))
     }

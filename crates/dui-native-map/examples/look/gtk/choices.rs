@@ -219,9 +219,7 @@ fn mark(f: Js, gtk: bool, check: bool) -> Reply {
     } else {
         let seen = probe(f, "radio-button-checked", "mark", "light")?;
         let size = if gtk {
-            n(crate::nearest(
-                2. * (seen.field("area").n() / std::f64::consts::PI).sqrt(),
-            ))
+            n(crate::gtk::radio_diameter(seen.field("area").n()))
         } else {
             seen.field("width")
         };

@@ -20,6 +20,38 @@ fn verify(data: &str, table: &str) {
             .collect::<Vec<_>>()
     };
     let light = |id: &str| &cases[id]["scenes"]["light"]["measured"];
+    let buttons = nodes("number-field", "button");
+    let width = number(&buttons[0]["width"]);
+    assert_eq!(
+        super::check_steps(number(&buttons[0]["x"]), number(&buttons[1]["x"]), width),
+        Ok(())
+    );
+    let steps = controls["number-field"]["root"]["parts"]
+        .as_array()
+        .expect("spin parts")
+        .iter()
+        .find(|p| p["name"] == "buttons")
+        .expect("step buttons");
+    assert_eq!(width, number(&steps["parts"][0]["style"]["width"]));
+    let inset = number(&nodes("slider-marks", "indicator")[0]["x"])
+        - number(&nodes("slider-marks", "trough")[0]["x"]);
+    let half = number(&nodes("slider", "slider")[0]["width"]) / 2.;
+    let track = controls["slider"]["root"]["parts"]
+        .as_array()
+        .expect("slider parts")
+        .iter()
+        .find(|p| p["name"] == "area")
+        .expect("horizontal area");
+    let left = &track["parts"][3]["style"]["left"];
+    assert_eq!(
+        super::slider_offset(inset, half),
+        (number(&left["by"]), number(&left["plus"]))
+    );
+    if table["look"] == "gtk" {
+        let area = number(&light("radio-button-checked")["mark"]["area"]);
+        let dot = &controls["radio-button"]["root"]["parts"][0]["parts"][0]["style"];
+        assert_eq!(super::radio_diameter(area), number(&dot["square"]));
+    }
     let plain = &light("tree")["numbers"];
     let moved = &light("tree-expander-second")["numbers"];
     let width = number(&moved[0]["x"]) + number(&moved[0]["width"])
