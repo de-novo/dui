@@ -6,12 +6,14 @@ mod bindings;
 mod buttons;
 mod choices;
 mod compose;
+mod dial;
 mod entries_cli;
 mod facts;
 mod fields;
 mod lists;
 mod material;
 mod material2;
+mod material3;
 mod panels;
 mod pickers;
 mod ranges;
@@ -22,6 +24,7 @@ mod theme;
 mod tokens;
 mod views;
 mod windows;
+mod writing;
 fn clone_value(v: Js) -> Outcome {
     single(port("parse"), single(port("serialize"), v)?)
 }
@@ -59,18 +62,7 @@ fn dispatch() -> Outcome {
             single(b, entry)?;
             Ok(entry)
         }
-        "part" => part(a, b),
-        "restyle" => {
-            for name in entries(b) {
-                let item = part(a, name)?;
-                put(item, "style", spread(item.field("style"), c));
-            }
-            Ok(NONE)
-        }
-        "rule" => Ok(rule(a, b)),
         "helpers" => bindings::helpers(),
-        "constructor" => bindings::constructor(),
-        "controls" => bindings::controls(),
         "design" => bindings::design(a),
         "table" => bindings::table(a, b, c),
         "cli" => entries_cli::cli(
@@ -106,11 +98,13 @@ fn dispatch() -> Outcome {
         op if op.starts_with("list-") => lists::apply(op, a),
         op if op.starts_with("field-") => fields::apply(op, a, b),
         op if op.starts_with("fact-") => facts::apply(op, a, b, c, d),
-        op if op.starts_with("view-") => views::apply(op, a, b, c),
         op if op.starts_with("material2-") => {
             material2::build(op.trim_start_matches("material2-"), a)
         }
-        op => material::apply(op, a, b, c, d),
+        op if op.starts_with("material3-") => {
+            material3::build(op.trim_start_matches("material3-"), a)
+        }
+        op => fail(&format!("no Android look step {op}")),
     }
 }
 #[unsafe(no_mangle)]

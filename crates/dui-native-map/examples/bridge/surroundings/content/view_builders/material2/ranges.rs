@@ -1,5 +1,6 @@
 //! Sliders and progress.
 use super::*;
+use material3::steps::{Colors, StepMarks};
 
 /// The knob is 20dp wide on a track of 4dp, whose round ends lie outside the way of the knob.
 const KNOB: f64 = 20.;
@@ -9,9 +10,6 @@ const CAP: f64 = TRACK / 2.;
 const SIDE: f64 = 16.;
 const MARK: f64 = 2.;
 
-fn amount(of: &str, plus: f64) -> Outcome {
-    helper("amount", text(of), numeric(plus), NONE, NONE)
-}
 fn line(name: &str, edges: Js, background: &str, disabled: &str) -> Js {
     let place = js!({ position: "absolute", top: ((KNOB - TRACK) / 2.), height: TRACK });
     js!({
@@ -65,30 +63,14 @@ fn highlight(state: &str) -> Outcome {
 
 /// A round mark at each step and at both ends of the way of the knob, on what is chosen of the
 /// track and on the rest. The knob covers the marks at its own place.
-struct Marks {
-    steps: Js,
-    active: Js,
-    quiet: Js,
-}
-impl Marks {
-    fn new() -> Result<Self, Js> {
-        let size = js!({ size: MARK, top: ((KNOB - MARK) / 2.), cap: CAP, gap: 0 });
-        Ok(Self {
-            steps: shared("steps", "stepMarks", &[size])?,
-            active: js!(["$onPrimary/0.54", "$onPrimary/0.12"]),
-            quiet: js!(["$primary/0.54", "$onSurface/0.12"]),
-        })
-    }
-    fn before(&self, of: &str, colors: Js) -> Outcome {
-        pair(self.steps.need("before"), text(of), colors)
-    }
-    fn between(&self) -> Outcome {
-        single(self.steps.need("between"), self.active)
-    }
-    fn after(&self) -> Outcome {
-        pair(self.steps.need("after"), text("rest"), self.quiet)
-    }
-}
+const MARKS: StepMarks = StepMarks {
+    size: MARK,
+    top: (KNOB - MARK) / 2.,
+    cap: CAP,
+    gap: 0.,
+};
+const ACTIVE: Colors = ["$onPrimary/0.54", "$onPrimary/0.12"];
+const QUIET: Colors = ["$primary/0.54", "$onSurface/0.12"];
 
 fn rail(facts: Facts, id: &str, parts: Js, defaults: Js) -> Outcome {
     let height = need(facts.size(id)?, "height");
@@ -132,7 +114,6 @@ fn end(edges: Js) -> Js {
 
 pub(super) fn slider(from: Js, facts: Facts) -> Outcome {
     facts.paint("slider-focused", "halo", "$primary/0.145")?;
-    let marks = Marks::new()?;
     let parts = js!([
         (active(
             "active",
@@ -142,8 +123,8 @@ pub(super) fn slider(from: Js, facts: Facts) -> Outcome {
             "inactive",
             end(js!({ left: (amount("value", 0.)?), right: (-CAP) }))
         )),
-        (marks.before("value", marks.active)?),
-        (marks.after()?),
+        MARKS.before("value", ACTIVE),
+        MARKS.after("rest", QUIET),
         (highlight("focused")?),
         (highlight("pressed")?),
         (knob("handle", "value")?),
@@ -153,7 +134,6 @@ pub(super) fn slider(from: Js, facts: Facts) -> Outcome {
 }
 
 pub(super) fn range_slider(from: Js, facts: Facts) -> Outcome {
-    let marks = Marks::new()?;
     let chosen = js!({ left: (amount("start", 0.)?), right: (amount("rest", 0.)?) });
     let parts = js!([
         (inactive(
@@ -165,9 +145,9 @@ pub(super) fn range_slider(from: Js, facts: Facts) -> Outcome {
             "after",
             end(js!({ left: (amount("value", 0.)?), right: (-CAP) }))
         )),
-        (marks.before("start", marks.quiet)?),
-        (marks.between()?),
-        (marks.after()?),
+        MARKS.before("start", QUIET),
+        MARKS.between(ACTIVE),
+        MARKS.after("rest", QUIET),
         (knob("start-handle", "start")?),
         (knob("end-handle", "value")?),
     ]);
