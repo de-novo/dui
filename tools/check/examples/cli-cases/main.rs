@@ -43,6 +43,8 @@ mod frameworks;
 mod hosts;
 mod html;
 mod ios;
+#[path = "../../src/json_schema/mod.rs"]
+mod json_schema;
 mod links;
 mod locales;
 mod map_url;
@@ -86,6 +88,13 @@ type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 fn read(path: impl AsRef<Path>) -> Result<Value> {
     Ok(serde_json::from_slice(&fs::read(path)?)?)
+}
+/// Check a value against one of the schemas in this repository.
+fn follows(schema: &str, name: &str, value: &Value) -> Result {
+    let schema = json_schema::Schema::new(read(schema)?, true)?;
+    let problems = schema.problems("", value)?;
+    ensure!(problems.is_empty(), "{name}: {}", problems.join(", "));
+    Ok(())
 }
 fn array(value: &Value) -> &[Value] {
     value.as_array().expect("expected JSON array")

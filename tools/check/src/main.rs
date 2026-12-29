@@ -11,6 +11,7 @@ mod gpui_web_build;
 mod icon_tables;
 mod independence;
 mod inventory;
+mod json_schema;
 mod licenses;
 mod matrix;
 mod pages;
