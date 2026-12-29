@@ -1,9 +1,12 @@
 //! Official TypeScript 7 semantic-overlay oracle.
 //!
-//! The Rust side is only process lifecycle and JSON-lines plumbing. Every type answer is
+//! Rust plans queries and converts checker observations into source facts. Every type answer is
 //! produced by the target project's installed `typescript` 7.x package through the
 //! `sync`/`ast` subpath declared by that package (`unstable/sync` and `unstable/ast`
 //! on 7.0); unsupported or failing installations produce no evidence.
+mod browser;
+mod queries;
+
 use dui_ports::{
     CompilerDefaultExport, CompilerDiagnostic, CompilerExternalSymbol, CompilerFileFacts,
     CompilerFileRequest, CompilerModuleResolution, CompilerTextRange, Reply, TypeOracle,
@@ -19,12 +22,12 @@ use std::{
     time::{Duration, Instant},
 };
 
-const SERVICE_SOURCE: &str = include_str!("../../../adapters/typescript/semantic-service.mjs");
+const SERVICE_SOURCE: &str = include_str!("../../../adapters/typescript/semantic-service.mts");
 /// The modules the service imports from its own folder.
 const SERVICE_MODULES: &[(&str, &str)] = &[
     (
-        "browser-facts.mjs",
-        include_str!("../../../adapters/typescript/semantic/browser-facts.mjs"),
+        "browser-facts.mts",
+        include_str!("../../../adapters/typescript/semantic/browser-facts.mts"),
     ),
     (
         "compiler.mjs",
@@ -39,12 +42,12 @@ const SERVICE_MODULES: &[(&str, &str)] = &[
         include_str!("../../../adapters/typescript/semantic/fetch-consumers.mjs"),
     ),
     (
-        "inspect.mjs",
-        include_str!("../../../adapters/typescript/semantic/inspect.mjs"),
+        "inspect.mts",
+        include_str!("../../../adapters/typescript/semantic/inspect.mts"),
     ),
     (
-        "json-consumers.mjs",
-        include_str!("../../../adapters/typescript/semantic/json-consumers.mjs"),
+        "json-consumers.mts",
+        include_str!("../../../adapters/typescript/semantic/json-consumers.mts"),
     ),
     (
         "jsx-symbols.mjs",
@@ -63,8 +66,8 @@ const SERVICE_MODULES: &[(&str, &str)] = &[
         include_str!("../../../adapters/typescript/semantic/project.mjs"),
     ),
     (
-        "queries.mjs",
-        include_str!("../../../adapters/typescript/semantic/queries.mjs"),
+        "queries.mts",
+        include_str!("../../../adapters/typescript/semantic/queries.mts"),
     ),
     (
         "shapes.mjs",
@@ -79,8 +82,8 @@ const SERVICE_MODULES: &[(&str, &str)] = &[
         include_str!("../../../adapters/typescript/semantic/text.mjs"),
     ),
     (
-        "type-only-regions.mjs",
-        include_str!("../../../adapters/typescript/semantic/type-only-regions.mjs"),
+        "type-only-regions.mts",
+        include_str!("../../../adapters/typescript/semantic/type-only-regions.mts"),
     ),
     (
         "value-flow.mjs",
@@ -151,6 +154,7 @@ impl TypeOracle for TypeScriptSemanticOracle {
 }
 
 struct TypeScriptSemanticSession {
+    root: PathBuf,
     child: Child,
     stdin: std::process::ChildStdin,
     responses: Receiver<std::io::Result<String>>,
@@ -200,7 +204,7 @@ fn write_service(source: &str) -> std::io::Result<(tempfile::TempDir, PathBuf)> 
     for (name, text) in SERVICE_MODULES {
         std::fs::write(modules.join(name), text)?;
     }
-    let script = adapter_dir.join("semantic-service.mjs");
+    let script = adapter_dir.join("semantic-service.mts");
     std::fs::write(&script, source)?;
     std::fs::write(
         temp.path().join("typescript-compiler-discovery.mjs"),
@@ -257,6 +261,7 @@ impl TypeScriptSemanticSession {
                 tsconfig.display()
             )));
         }
+        let root = std::path::absolute(project).map_err(|error| error.to_string())?;
         let (temp, script) = write_service(source).map_err(|error| error.to_string())?;
         let mut command = Command::new("node");
         command
@@ -287,6 +292,7 @@ impl TypeScriptSemanticSession {
             }
         };
         Ok(Self {
+            root,
             child,
             stdin,
             responses: read_lines(stdout),
@@ -554,6 +560,22 @@ fn compiler_text_range(item: &Value) -> Option<CompilerTextRange> {
     })
 }
 
+fn type_only_regions(value: &Value) -> Vec<CompilerTextRange> {
+    let mut ranges = rows(value, "typeOnlyRegions", compiler_text_range);
+    ranges.sort_by_key(|range| (range.start, std::cmp::Reverse(range.end)));
+    let mut merged: Vec<CompilerTextRange> = Vec::new();
+    for range in ranges {
+        if let Some(previous) = merged.last_mut()
+            && range.start <= previous.end
+        {
+            previous.end = previous.end.max(range.end);
+        } else {
+            merged.push(range);
+        }
+    }
+    merged
+}
+
 fn module_resolution(entry: &Value) -> Option<CompilerModuleResolution> {
     match text(entry, "status")? {
         "file" => Some(CompilerModuleResolution::File {
@@ -606,19 +628,13 @@ fn parse_compiler_file_facts(value: &Value) -> CompilerFileFacts {
         file: text(value, "file")
             .filter(|file| !file.is_empty())
             .map(PathBuf::from),
-        session_reads: rows(value, "sessionReads", |row| {
-            serde_json::from_value(row.clone()).ok()
-        }),
-        session_writes: rows(value, "sessionWrites", |row| {
-            serde_json::from_value(row.clone()).ok()
-        }),
-        fetch_reads: rows(value, "fetchReads", |row| {
-            serde_json::from_value(row.clone()).ok()
-        }),
+        session_reads: rows(value, "sessionReads", browser::read),
+        session_writes: rows(value, "sessionWrites", browser::write),
+        fetch_reads: rows(value, "fetchReads", browser::fetch),
         in_program: flag(value, "inProgram"),
         syntax_ok: flag(value, "syntaxOk"),
         syntax_errors: rows(value, "syntaxErrors", compiler_diagnostic),
-        type_only_regions: rows(value, "typeOnlyRegions", compiler_text_range),
+        type_only_regions: type_only_regions(value),
         resolutions: entries("resolutions")
             .filter_map(|(specifier, entry)| Some((specifier.clone(), module_resolution(entry)?)))
             .collect(),
@@ -650,12 +666,14 @@ impl TypeOracleSession for TypeScriptSemanticSession {
         changed_files: &[PathBuf],
         invalidate_all: bool,
     ) -> Result<Value, String> {
+        let plan = queries::Plan::new(&self.root, queries);
         let mut response = self.request(json!({
             "op": "query",
-            "queries": queries,
+            "queries": plan.request(),
             "fileChanges": changed_files.iter().map(|file| file.to_string_lossy()).collect::<Vec<_>>(),
             "invalidateAll": invalidate_all,
         }))?;
+        plan.apply(&mut response)?;
         normalize_type_query_response(&mut response);
         Ok(response)
     }

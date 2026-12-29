@@ -7,6 +7,9 @@ struct Recorded {
 }
 
 impl Measurements for Recorded {
+    fn appkit_window(&self) -> Read<[String; 2]> {
+        Ok(["#ffffff".into(), "#000000".into()])
+    }
     fn glyph(&self, _: &str, _: F) -> Read<()> {
         Ok(())
     }
@@ -33,6 +36,19 @@ impl Measurements for Recorded {
     }
     fn system_background(&self) -> Read<String> {
         Ok("#ffffff".to_owned())
+    }
+    fn panel_tint(&self, token: &str, id: &str, name: &str) -> Read<String> {
+        self.color(token, id, name)
+    }
+    fn panel_color(
+        &self,
+        token: &str,
+        id: &str,
+        name: &str,
+        _field: Option<&str>,
+        _apart: bool,
+    ) -> Read<String> {
+        self.color(token, id, name)
     }
     fn color_field(&self, token: &str, id: &str, name: &str, _: &str) -> Read<String> {
         self.color(token, id, name)
@@ -272,4 +288,242 @@ fn uneven_page_dots_fail_before_registering_colors() {
         "the page dots are not measured on black at one distance"
     );
     assert!(f.tokens.borrow().is_empty());
+}
+#[test]
+fn segment_validation_precedes_color_registration() {
+    let mut cases = serde_json::from_str::<F>(
+        r#"{
+        "segmented-control":{
+            "geometry":{"frame":{"height":32}},
+            "scenes":{"light":{"measured":{"selected":{"x":12,"y":2,"at":{"y":16}}}}},
+            "parts":{"labels":[{"font":{"pointSize":13}},{"font":{"pointSize":14}}]}
+        }
+    }"#,
+    )
+    .expect("segment input");
+    let run = |cases: F| {
+        let f = Recorded {
+            cases,
+            tokens: RefCell::default(),
+        };
+        let message = build(&f, "segment").expect_err("invalid segment");
+        assert!(f.tokens.borrow().is_empty());
+        message
+    };
+    assert_eq!(
+        run(cases.clone()),
+        "the segment labels differ in size: 13,14"
+    );
+    let mut case = cases.at("segmented-control").clone();
+    case.put(
+        "parts",
+        F::object([(
+            "labels",
+            list([case.at("parts").at("labels").items()[0].clone()]),
+        )]),
+    );
+    cases.put("segmented-control", case);
+    assert_eq!(
+        run(cases),
+        "the selected capsule starts at 12, not at the track's inset"
+    );
+}
+
+mod appkit_controls;
+
+fn phone_panels() -> Recorded {
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../rules/controls/measured/ios-panels.v1.json");
+    let measured: F = serde_json::from_slice(&std::fs::read(file).expect("read iOS panels"))
+        .expect("decode panels");
+    Recorded {
+        cases: measured.at("cases").clone(),
+        tokens: RefCell::default(),
+    }
+}
+
+#[test]
+fn panel_menus_keep_column_and_palette_precedence() {
+    let f = phone_panels();
+    let root = |kind| build(&f, kind).expect("build menu").at("root").clone();
+    let row = root("menu-item");
+    let states = row.at("when").items();
+    assert_eq!(
+        states[2].at("if"),
+        &words(&["has:state-column", "has:icon-column"])
+    );
+    assert_eq!(states[2].at("style").at("paddingStart").number(), Some(79.));
+    assert_eq!(
+        states.last().expect("disabled last").at("if"),
+        &words(&["disabled"])
+    );
+    let parts = row.at("parts").items();
+    assert_eq!(
+        parts
+            .iter()
+            .map(|p| p.string("name").expect("part"))
+            .collect::<Vec<_>>(),
+        ["menu-check", "menu-mixed", "icon", "words", "arrow", "line"]
+    );
+    let palette = root("menu-palette");
+    let width = value(palette.at("style"), "width").expect("palette width");
+    for variant in palette.at("when").items() {
+        assert_eq!(variant.at("style").at("width").number(), Some(width + 20.));
+    }
+    assert_eq!(
+        root("menu-swatch").at("parts").items()[0].at("only"),
+        &words(&["checked", "!has:small|medium"])
+    );
+    assert_eq!(
+        root("menu-separator").at("parts").items()[0]
+            .at("style")
+            .at("height")
+            .number(),
+        Some(1.)
+    );
+    assert_eq!(root("menu").at("style").string("color"), Some("$menuInk"));
+}
+
+#[test]
+fn anchored_panel_arrows_and_background_overrides() {
+    let mut f = phone_panels();
+    let popover = build(&f, "popover").expect("popover");
+    let root = popover.at("root");
+    let parts = root.at("parts").items();
+    for (arrow, side) in parts.iter().zip(["bottom", "top", "right", "left"]) {
+        assert_eq!(arrow.at("glyph"), &text(&format!("bubbleArrow-{side}")));
+        assert_eq!(arrow.at("only").items()[1], text("!slot:background"));
+    }
+    assert_eq!(
+        root.at("when").items()[5].at("style").string("boxShadow"),
+        Some("none")
+    );
+    assert!(f.tokens.borrow().contains_key("alertSurface"));
+    f.cases = F::object([]);
+    assert_eq!(
+        build(&f, "popover").expect_err("missing first ground"),
+        "no measured case alert"
+    );
+    assert_eq!(
+        build(&f, "menu-item").expect_err("missing arrow"),
+        "no measured case menu-items"
+    );
+}
+
+#[test]
+fn alert_panels_stack_actions_only_on_the_anchored_sheet() {
+    let f = phone_panels();
+    for (kind, anchored) in [("action-sheet", true), ("alert-dialog", false)] {
+        let result = build(&f, kind).expect("alert");
+        let parts = result.at("root").at("parts").items();
+        assert_eq!(parts.len(), if anchored { 3 } else { 2 });
+        let surface = &parts[1];
+        assert_eq!(surface.at("when").items().len(), usize::from(anchored));
+        let actions = &surface.at("parts").items()[1];
+        assert_eq!(
+            actions.at("when").items().len(),
+            if anchored { 1 } else { 2 }
+        );
+        if !anchored {
+            assert_eq!(
+                actions.at("when").items()[1]
+                    .at("style")
+                    .string("direction"),
+                Some("row")
+            );
+        }
+    }
+    let button = build(&f, "dialog-action").expect("alert action");
+    assert_eq!(button, build(&f, "sheet-action").expect("sheet action"));
+    let states = button.at("root").at("when").items();
+    assert_eq!(
+        states[4].at("if"),
+        &words(&["variant:preferred", "disabled"])
+    );
+    assert_eq!(
+        states[4].at("style").string("background"),
+        Some("$alertPreferredFillDisabled")
+    );
+}
+
+#[test]
+fn panel_header_and_font_list_keep_scroll_geometry() {
+    let f = phone_panels();
+    for (kind, radius) in [("font-picker", 0.), ("dictionary-panel", 62.)] {
+        let sheet = build(&f, kind).expect("sheet");
+        let root = sheet.at("root");
+        assert_eq!(
+            root.at("style").at("borderBottomLeftRadius").number(),
+            Some(radius)
+        );
+        let parts = root.at("parts").items();
+        assert_eq!(
+            parts[0].at("parts").items()[1].at("parts").items()[0].string("glyph"),
+            Some("sheet-cross")
+        );
+        if kind == "font-picker" {
+            let fonts = parts[3].at("parts").items();
+            assert_eq!(fonts.len(), 12);
+            assert_eq!(fonts[1].at("style").string("fontFamily"), Some("system-ui"));
+            assert!(fonts[0].at("style").field("borderTop").is_none());
+        }
+    }
+    let edit = build(&f, "text-selection-toolbar").expect("edit menu");
+    assert_eq!(
+        edit.at("root").at("parts").items()[0].at("parts").items()[0].at("only"),
+        &words(&["!first"])
+    );
+}
+
+#[test]
+fn panel_paste_radius_overrides_and_link_actions() {
+    let f = phone_panels();
+    let paste = build(&f, "paste-button").expect("paste control");
+    let variants = paste.at("root").at("when").items();
+    assert_eq!(variants[6].at("if"), &words(&["variant:top|bottom"]));
+    assert_eq!(
+        variants[11].at("style").at("borderRadius").string("times"),
+        Some("radius")
+    );
+    assert!(
+        variants[12]
+            .at("style")
+            .at("opacity")
+            .number()
+            .is_some_and(|alpha| (0.0..1.0).contains(&alpha))
+    );
+    let share = build(&f, "share-sheet").expect("share sheet");
+    let parts = share.at("root").at("parts").items();
+    assert_eq!(parts[5].string("name"), Some("copy"));
+    assert_eq!(parts[6].at("only"), &words(&["!variant:link"]));
+    assert_eq!(parts[7].at("only"), &words(&["variant:link"]));
+    assert_eq!(parts[3].at("parts").items()[0].at("parts").items().len(), 3);
+}
+
+#[test]
+fn document_panels_scale_the_same_recents_page() {
+    let f = phone_panels();
+    let files = build(&f, "file-picker").expect("files");
+    let launch = build(&f, "document-launch-screen").expect("launch screen");
+    let modes = files.at("root").at("parts").items();
+    assert_eq!(modes[0].at("only"), &words(&["!variant:browser"]));
+    assert_eq!(modes[1].at("only"), &words(&["variant:browser"]));
+    let sheet = &launch.at("root").at("parts").items()[6];
+    assert_eq!(
+        sheet.at("when").items()[0]
+            .at("style")
+            .at("height")
+            .number(),
+        Some(530.67)
+    );
+    for (parent, width) in [
+        (&modes[0], 274.),
+        (&modes[1], 274.),
+        (sheet, round(274. * (386. / 402.))),
+    ] {
+        let bar = parent.at("parts").items().last().expect("ways");
+        assert_eq!(bar.at("style").at("width").number(), Some(width));
+        assert_eq!(bar.at("parts").items().len(), 4);
+    }
+    assert!(f.tokens.borrow().contains_key("launchSheet"));
 }

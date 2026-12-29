@@ -43,16 +43,19 @@ fn composed_rows_keep_the_control_and_callback_on_the_correct_side() {
 }
 mod compose;
 mod content;
+mod context;
 mod declarations;
 mod dialogs;
 mod frames;
 mod gtk;
 mod inheritance;
+mod input_records;
 mod rich;
 mod sdk;
 mod shortcuts;
 mod targets;
 mod tree_tests;
+mod verdicts;
 mod visual;
 mod windows;
 mod windows_tree;

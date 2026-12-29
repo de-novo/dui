@@ -88,24 +88,12 @@ function load() {
   }
 }
 type Operation =
-  | "gtk_app_picker"
-  | "gtk_app_row"
-  | "gtk_cell_bar"
-  | "gtk_cell_wheel"
-  | "gtk_frame"
-  | "gtk_frame_width"
-  | "gtk_window"
-  | "gtk_tooltip"
   | "gtk_faded"
   | "gtk_resolve"
-  | "gtk_fill_of"
-  | "gtk_flat"
-  | "gtk_graded"
-  | "gtk_box_style"
-  | "gtk_ring"
-  | "gtk_inner_ring"
-  | "gtk_with_lock"
   | "gtk_marks"
+  | "gtk_kinds"
+  | "gtk_control"
+  | "gtk_alias"
   | "gtk_palette"
   | "gtk_font"
   | "gtk_node"
@@ -136,7 +124,17 @@ type Operation =
   | "case_sources"
   | "phone_scenes"
   | "build_control"
+  | "appkit_control"
+  | "apple_inactive"
+  | "apple_rounded"
+  | "apple_plain"
+  | "apple_without"
+  | "apple_text"
+  | "apple_selectable"
+  | "apple_label_width"
+  | "apple_cell"
   | "control_registry"
+  | "panel_system"
   | "lookup"
   | "read_channels"
   | "is_near"
@@ -203,28 +201,15 @@ class Cases {
   }
 }
 
-export const gtkAppPicker = (facts: GtkFacts, gtk: boolean) => call("gtk_app_picker", facts, gtk);
-export const gtkAppRow = (facts: GtkFacts, gtk: boolean) => call("gtk_app_row", facts, gtk);
-export const gtkCellBar = (facts: GtkFacts) => call("gtk_cell_bar", facts);
-export const gtkCellWheel = (facts: GtkFacts) => call("gtk_cell_wheel", facts);
+// Node enumerates the builders and retains the current measurement objects.
+export function gtkControls(gtk: boolean) {
+  const kinds: string[] = call("gtk_kinds", null);
+  return Object.fromEntries(
+    kinds.map((kind) => [kind, (facts: GtkFacts) => call("gtk_control", facts, gtk, kind)]),
+  );
+}
+export const gtkAlias = (kind: string) => (entry: object) => call("gtk_alias", entry, kind);
 export const gtkPalette = (facts: GtkFacts, gtk: boolean) => call("gtk_palette", facts, gtk);
-export const gtkFrameWidth = () => call("gtk_frame_width", null);
-export const gtkFrame = (facts: GtkFacts, id: string, spec: object) =>
-  call("gtk_frame", facts, id, spec);
-export const gtkWindow = (facts: GtkFacts, spec: object) => call("gtk_window", facts, spec);
-export const gtkTooltip = (facts: GtkFacts, fill: string) =>
-  call("gtk_tooltip", facts, fill, facts.radiusScale);
-export const gtkWithLock = (facts: GtkFacts, entry: object, id = "button-lock-held") =>
-  call("gtk_with_lock", facts, entry, id);
-export const gtkFillOf = (facts: GtkFacts, color: string) => call("gtk_fill_of", facts, color);
-export const gtkFlat = (color: string) => call("gtk_flat", color);
-export const gtkGraded = (name: string) => call("gtk_graded", name);
-export const gtkBox = (facts: GtkFacts, id: string, spec: object) =>
-  call("gtk_box_style", facts, id, spec);
-export const gtkRing = (color: string, radius: number, conditions?: string[], more?: object) =>
-  call("gtk_ring", color, radius, conditions, more);
-export const gtkInnerRing = (facts: GtkFacts, id = "button-flat-focused") =>
-  call("gtk_inner_ring", facts, id);
 export const gtkMarks = () => call("gtk_marks", null);
 
 export class GtkFacts extends Cases {
@@ -323,8 +308,12 @@ export const caseSources = (mac: object, phone: object) => call("case_sources", 
 
 // Bind live module exports only after the first generator invocation.
 type Builder = (facts: Facts) => unknown;
-export function controlRegistry(bindings: Record<string, Builder>): [string, Builder][] {
-  const rows: [string, string][] = call("control_registry", null);
+export const panelSystem = (facts: Facts) => call("panel_system", facts);
+export function controlRegistry(
+  bindings: Record<string, Builder>,
+  panels = false,
+): [string, Builder][] {
+  const rows: [string, string][] = call("control_registry", null, panels);
   return rows.map(([kind, name]) => [kind, name ? bindings[name] : controlBuilder(kind)]);
 }
 
@@ -463,3 +452,14 @@ export function markParts(
     };
   });
 }
+export const appkitBuilder = (kind: string) => (facts: Facts) =>
+  call("appkit_control", facts, kind);
+
+export const withInactive = (part: object, twins: object) => call("apple_inactive", part, twins);
+export const rounded = (kind: string, look: object) => call("apple_rounded", kind, look);
+export const plain = (entries: object[]) => call("apple_plain", entries, SIZES);
+export const without = (style: object, ...keys: string[]) => call("apple_without", style, keys);
+export const text = (name: string, slot: string) => call("apple_text", name, slot);
+export const selectable = (part: object) => call("apple_selectable", part);
+export const labelWidth = () => call("apple_label_width", null);
+export const cellWidth = () => call("apple_cell", null);

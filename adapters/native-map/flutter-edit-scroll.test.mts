@@ -1,7 +1,7 @@
 // Flutter 3.50.4. Verify the complete conversion, including parts and no-op inputs.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertCase } from "../../scripts/platforms/surroundings-proofs.mjs";
+import { convertCase } from "./context-proof.mts";
 import { controlScreen } from "./controls.mts";
 
 const location = { file: "app.dart", line: 1, column: 1 };

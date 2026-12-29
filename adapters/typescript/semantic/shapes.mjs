@@ -146,15 +146,6 @@ function isOnlyNullishShape(shape) {
   );
 }
 
-export function isStructuredShape(shape) {
-  if (!shape) return false;
-  if (shape.kind === "object" || shape.kind === "array") return true;
-  if (shape.kind === "union" && Array.isArray(shape.members)) {
-    return shape.members.some((member) => isStructuredShape(member));
-  }
-  return false;
-}
-
 export function shapeProofEvidence(shape, kind, node, allowBareString = false) {
   if (!shape || shape.kind === "unknown" || isOnlyNullishShape(shape)) return undefined;
   if (!allowBareString && isBareStorageStringShape(shape)) return undefined;
