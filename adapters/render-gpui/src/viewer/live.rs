@@ -102,6 +102,49 @@ impl LiveCondition {
     }
 }
 
+/// Why the list of the screens may be older than the sources of the app. The pictures of the
+/// screens have their own notices.
+#[derive(Clone, Debug, PartialEq)]
+pub enum RoutesNote {
+    /// The routes are those of the saved map, and the router did not run since.
+    Unconfirmed,
+    /// Something was saved after the router ran.
+    Old,
+    /// The router ran again without success, and why.
+    Failed(String),
+}
+
+impl RoutesNote {
+    pub fn parse(note: &Value) -> Option<Self> {
+        match note["status"].as_str()? {
+            "unconfirmed" => Some(Self::Unconfirmed),
+            "old" => Some(Self::Old),
+            "failed" => Some(Self::Failed(
+                note["reason"].as_str().unwrap_or("unknown").to_owned(),
+            )),
+            _ => None,
+        }
+    }
+
+    pub fn text(&self) -> String {
+        match self {
+            Self::Unconfirmed => "Routes from the saved map".to_owned(),
+            Self::Old => "Routes may be old: a file changed".to_owned(),
+            Self::Failed(reason) => {
+                // A build can answer with pages of text.
+                let line: String = reason
+                    .lines()
+                    .next()
+                    .unwrap_or("")
+                    .chars()
+                    .take(120)
+                    .collect();
+                format!("Routes may be old: the router failed ({line})")
+            }
+        }
+    }
+}
+
 impl LiveView for Viewer {
     type Picture = Archive;
 
@@ -170,6 +213,14 @@ impl LiveView for Viewer {
         let changes = self.take_map(map, window);
         cx.notify();
         changes
+    }
+
+    fn hear_routes_note(&mut self, note: &Value, cx: &mut Context<Self>) {
+        let note = RoutesNote::parse(note);
+        if self.routes_note != note {
+            self.routes_note = note;
+            cx.notify();
+        }
     }
 
     fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>) {
@@ -269,5 +320,29 @@ impl Viewer {
 
     pub(super) fn live_report(&self) -> Value {
         self.live.report()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::RoutesNote;
+    use serde_json::{Value, json};
+
+    #[test]
+    fn a_note_about_the_routes_says_why_they_may_be_old() {
+        let text = |note: Value| RoutesNote::parse(&note).map(|note| note.text());
+        assert_eq!(text(Value::Null), None);
+        assert_eq!(
+            text(json!({"status":"unconfirmed","reason":"routes-from-the-saved-map"})).as_deref(),
+            Some("Routes from the saved map")
+        );
+        assert_eq!(
+            text(json!({"status":"failed","reason":"wall-timeout"})).as_deref(),
+            Some("Routes may be old: the router failed (wall-timeout)")
+        );
+        let long = format!("{}\nsecond line", "x".repeat(500));
+        let long = text(json!({"status":"failed","reason":long})).expect("a text");
+        assert!(long.contains(&"x".repeat(120)) && long.len() < 200);
+        assert!(!long.contains("second"));
     }
 }

@@ -109,6 +109,8 @@ struct LiveState {
     checking_routes: bool,
     taken: rest::Taken,
     map: Map,
+    /// Why the list of the routes may be old.
+    routes: Option<Value>,
     turns: Turns,
     /// How far the page of the shown screen is.
     page: Openness,
@@ -361,6 +363,7 @@ impl LiveState {
             checking_routes: false,
             taken: rest::Taken::default(),
             map: Map::default(),
+            routes: None,
             turns: Turns::default(),
             page: Openness::Opening,
             last_word: None,
@@ -484,6 +487,7 @@ impl Inner {
             "shown": state.shown,
             "screens": state.screens.report(since),
             "map": state.map.report(since),
+            "routes": state.routes,
         }))
     }
 
