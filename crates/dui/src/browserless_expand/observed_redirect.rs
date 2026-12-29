@@ -4,6 +4,7 @@ use super::{
     evidence_values::record_evidence,
     probe::{execute_probe, structured_runtime_failure},
     probe_context::{ProbeContext, context_with_execution},
+    replay_page::opened_address,
     routes::{
         concrete_route_path, normalize_route_path, route_from_url, settled_route_from_execution,
     },
@@ -94,10 +95,11 @@ fn observed_navigation_entry(
         entry["reason"] = json!("no execution output");
         return entry;
     };
-    if let Some(url) = output
+    let opened = opened_address(output);
+    if let Some(url) = opened
         .get("settledUrl")
         .and_then(Value::as_str)
-        .or_else(|| output.pointer("/location/href").and_then(Value::as_str))
+        .or_else(|| opened.pointer("/location/href").and_then(Value::as_str))
     {
         entry["settledUrl"] = json!(url);
     }
@@ -128,7 +130,7 @@ fn observed_navigation_entry(
         entry["reason"] = json!("navigation left the executed origin");
         return entry;
     }
-    let Some(route) = settled_route_from_execution(output) else {
+    let Some(route) = settled_route_from_execution(opened) else {
         entry["outcome"] = json!("unknown");
         entry["reason"] = json!("settled execution has no route");
         return entry;

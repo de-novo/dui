@@ -3,9 +3,12 @@
 
 mod address;
 pub(crate) use address::valid_target;
+mod departure;
+pub use departure::{Departure, DepartureInputs, Destination, UnresolvedDestination};
 mod gesture;
 pub use gesture::{Gesture, GestureEvent, GestureEventKind, GestureEvidence};
 mod history;
+use history::MAX_MOVES;
 pub use history::{HistoryPosition, Navigation, NavigationKind};
 mod keyboard;
 pub use keyboard::{KeyDefault, KeyEvent, KeyEventKind, KeyboardEvidence, Stroke};
@@ -156,8 +159,20 @@ impl ReplayPlan {
         initial_state: &str,
         facts: &Value,
     ) -> Result<ReplayEvidence, &'static str> {
+        self.observe_until(initial_state, facts, None)
+    }
+
+    /// The same for a plan whose observations end with the step that left the screen. What the
+    /// host saw of the later steps belongs to another screen, so they are unvisited here.
+    pub fn observe_until(
+        &self,
+        initial_state: &str,
+        facts: &Value,
+        departure: Option<Departure>,
+    ) -> Result<ReplayEvidence, &'static str> {
         let facts = facts.as_array().ok_or("missing replay observations")?;
-        if facts.len() > self.steps.len() {
+        let last = departure.as_ref().map(|departure| departure.step);
+        if facts.len() > self.steps.len() || last.is_some_and(|step| facts.len() != step + 1) {
             return Err("unexpected replay observations");
         }
         let mut steps = Vec::with_capacity(self.steps.len());
@@ -215,7 +230,7 @@ impl ReplayPlan {
                         )
                     }
                 };
-            stopped = outcome.stops();
+            stopped = outcome.stops() || last == Some(index);
             steps.push(ReplayStep {
                 kind: action.kind,
                 scoped: action.scoped,
@@ -237,6 +252,7 @@ impl ReplayPlan {
             id: self.id.clone(),
             initial_state: initial_state.to_owned(),
             steps,
+            departure: departure.map(Box::new),
         };
         trace.validate()?;
         Ok(trace)
@@ -424,16 +440,30 @@ pub struct ReplayEvidence {
     pub id: String,
     pub initial_state: String,
     pub steps: Vec<ReplayStep>,
+    /// The step that led away from the screen, when one did.
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub departure: Option<Box<Departure>>,
 }
 
 impl ReplayEvidence {
+    pub fn departs_at(&self, step: usize) -> bool {
+        self.departure.as_ref().is_some_and(|one| one.step == step)
+    }
+
     pub fn validate(&self) -> Result<(), &'static str> {
         check_length(self.steps.len())?;
         if !label(&self.id) || self.initial_state.trim().is_empty() {
             return Err("missing case or initial state");
         }
+        if let Some(departure) = &self.departure {
+            departure.validate(&self.steps)?;
+        }
         let mut stopped = false;
-        for step in &self.steps {
+        for (index, step) in self.steps.iter().enumerate() {
             if !valid_target(&step.target_id, step.scoped)
                 || !history::target(step.kind, &step.target_id, step.scoped)
                 || step.click_target.as_ref().is_some_and(|id| {
@@ -510,7 +540,7 @@ impl ReplayEvidence {
             if !valid {
                 return Err("inconsistent replay outcome");
             }
-            stopped = step.outcome.stops();
+            stopped = step.outcome.stops() || self.departs_at(index);
         }
         history::validate_sequence(&self.steps)?;
         gesture::validate_sequence(&self.steps)

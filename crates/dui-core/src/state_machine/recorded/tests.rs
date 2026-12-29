@@ -59,6 +59,7 @@ fn sample() -> Trace {
             id: "case".into(),
             initial_state: "default".into(),
             steps: vec![step],
+            departure: None,
         }),
         pages: vec![first, page],
     }
@@ -292,4 +293,59 @@ fn a_stopped_action_is_a_gap_without_a_destination() {
     assert_eq!(view.configurations.len(), 1);
     assert_eq!(view.gaps[0].reason, "missing");
     assert!(view.transitions.is_empty());
+}
+
+#[test]
+fn a_step_that_leaves_the_screen_has_no_page_in_its_trace() {
+    let mut raw = serde_json::to_value(sample()).expect("json");
+    let mut leaving = raw["replay"]["steps"][0].clone();
+    leaving["kind"] = json!("click");
+    leaving["outcome"] = json!("changed");
+    let at =
+        |entry: u32, index: u32| json!({"document":1,"entry":entry,"index":index,"length":entry});
+    leaving["navigation"] = json!([{"kind":"push","from":at(1, 0),"to":at(2, 1),
+        "pathChanged":true,"queryChanged":false,"fragmentChanged":false}]);
+    let mut later = leaving.clone();
+    later["outcome"] = json!("unvisited");
+    for field in ["navigation", "effects"] {
+        later.as_object_mut().expect("step").remove(field);
+    }
+    let steps = raw["replay"]["steps"].as_array_mut().expect("steps");
+    steps.extend([leaving, later]);
+    raw["replay"]["departure"] = json!({"step":1,"route":"/orders",
+        "to":{"kind":"screen","screen":"route:/orders"},
+        "inputs":{"queryKeys":[],"storage":[],"sessionStorage":[],"cookies":[]}});
+    let trace: Trace = serde_json::from_value(raw).expect("trace");
+    trace.validate().expect("no page for the step that left");
+    assert!(!trace.can_continue());
+    let mut extra = trace.clone();
+    extra.pages.push(extra.pages[1].clone());
+    assert!(extra.validate().is_err());
+
+    let before = trace.through_visit(1).expect("the last page of the screen");
+    assert_eq!(before.steps().len(), 1);
+    assert!(before.can_continue());
+    assert!(trace.through_visit(2).is_err());
+
+    let graph = crate::state_machine::viewer::GraphView::project(
+        "page",
+        &"a".repeat(64),
+        vec![],
+        &[&trace],
+        3,
+        vec![],
+        vec![],
+    )
+    .expect("graph");
+    assert_eq!(graph.transitions.len(), 1);
+    let gaps: Vec<_> = (graph.gaps.iter())
+        .map(|gap| (gap.at.visit, gap.step.as_str(), gap.reason.as_str()))
+        .collect();
+    assert_eq!(
+        gaps,
+        [
+            (1, "replay/steps/1", "departure"),
+            (1, "replay/steps/2", "unvisited")
+        ]
+    );
 }

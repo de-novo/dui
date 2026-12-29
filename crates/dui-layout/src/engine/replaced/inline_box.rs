@@ -123,7 +123,6 @@ impl ReplacedElement<'_> {
                 ReplacedInlineQuery {
                     font_size,
                     extras: (extras.start + extras.end, extras.top + extras.bottom),
-                    block_parent: self.parent.inline.is_none().then_some(self.parent.style),
                     control_intrinsic: control_intrinsic.as_ref(),
                 },
             )

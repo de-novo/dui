@@ -2,6 +2,7 @@
 members = [
   "crates/dui-core",
   "crates/dui-css",
+  "crates/dui-dom",
   "crates/dui-native-map",
   "crates/dui-built-css",
   "crates/dui-expand",
@@ -40,6 +41,7 @@ dui-app = { path = "crates/dui-app", default-features = false }
 dui-core = { path = "crates/dui-core" }
 dui-css = { path = "crates/dui-css" }
 dui-built-css = { path = "crates/dui-built-css" }
+dui-dom = { path = "crates/dui-dom" }
 dui-expand = { path = "crates/dui-expand" }
 dui-layout = { path = "crates/dui-layout" }
 dui-layout-reads = { path = "crates/dui-layout-reads" }

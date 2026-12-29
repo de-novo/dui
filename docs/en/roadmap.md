@@ -10,7 +10,7 @@ Start here. The goal is to reproduce a screen after a build or save, explain the
 
 ## Visual reproduction across platforms comes first
 
-**2026-12-28 · [#2238](https://github.com/de-novo/dui/issues/2238) · [#2240](https://github.com/de-novo/dui/issues/2240) · [#2250](https://github.com/de-novo/dui/issues/2250)**. Implement one platform at a time in the order below. Advance after reproducing real screens and their visible changes through the CLI, comparing both viewers independently and recording regression cases. Keep failures open. Full Web API qualification and the embedded V8 migration are separate from this sequence.
+**2026-12-28 · [#2238](https://github.com/de-novo/dui/issues/2238) · [#2240](https://github.com/de-novo/dui/issues/2240) · [#2250](https://github.com/de-novo/dui/issues/2250)**. Implement one platform at a time in the order below. Advance after reproducing real screens and their visible changes through the CLI, comparing both viewers independently and recording regression cases. Keep failures open. Full Web API qualification and the replacement of jsdom by a DOM in Rust are separate from this sequence.
 
 1. **Reproduce the screen.** Record the project revision, inputs and viewport. Compare layout, text, images, colors and clipping in both viewers with independent platform output.
 2. **Reproduce the change.** Repeat a user action and compare the resulting screen, focus and available actions. Where live updates are available, verify the latest save, state retention and recovery after an error. Record differences and missing evidence per case.
@@ -51,7 +51,7 @@ Defer standalone nonvisual behavior across platforms until after the visual work
 
 ## Implementation baseline at `33208a58f`
 
-The web workers still use Node and the client uses jsdom. Embedded V8 is a migration target. The Rust native converter runs in proof tools and is absent from the CLI dependency graph. The existing matrix counts registered cases. It cannot establish application coverage. Recheck these facts when changing the baseline.
+The web workers still use Node and the client uses jsdom. A DOM in Rust is the target that replaces jsdom ([#2749](https://github.com/de-novo/dui/issues/2749)); Node keeps running the app's JavaScript. The Rust native converter runs in proof tools and is absent from the CLI dependency graph. The existing matrix counts registered cases. It cannot establish application coverage. Recheck these facts when changing the baseline.
 
 <a id="release-gate"></a>
 
