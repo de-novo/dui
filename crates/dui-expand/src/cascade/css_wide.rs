@@ -36,24 +36,7 @@ pub(crate) fn css_initial_value(
     css_property: &str,
     keyword: &str,
 ) -> Result<sm::StyleValue, String> {
-    let Some(initial) = dui_css::property_values::initial_value_text(css_property) else {
-        return Err(format!(
-            "CSS-wide keyword {keyword} requires the spec initial value for `{css_property}`, but the property-values table does not record one"
-        ));
-    };
-    if initial.eq_ignore_ascii_case("see individual properties")
-        || initial.eq_ignore_ascii_case("not defined for shorthand properties")
-    {
-        return Err(format!(
-            "CSS-wide keyword {keyword} requires the exact longhand of `{css_property}` because the shorthand initial value is `{initial}`"
-        ));
-    }
-    let lower = initial.to_ascii_lowercase();
-    if lower.contains("depends on user agent") || lower.contains("implementation-dependent") {
-        return Err(format!(
-            "CSS-wide keyword {keyword} resolves to `{initial}` for `{css_property}`, which is user-agent-dependent and not locally proven"
-        ));
-    }
+    let initial = dui_css::css_wide::initial_text(css_property, keyword)?;
     let value = dui_css::cascade::typed_value(css_property, initial);
     if css_wide_keyword_name(&value).is_some() {
         return Err(format!(
@@ -73,7 +56,9 @@ pub(crate) fn css_initial_value(
             // class precisely when it cannot. A parser that already proved a partial
             // refinement keeps that evidence instead of degrading it to either form.
             if css_ident(initial) && refinement.is_none() {
-                sm::StyleValue::Keyword { value: lower }
+                sm::StyleValue::Keyword {
+                    value: initial.to_ascii_lowercase(),
+                }
             } else if refinement.is_some() {
                 sm::StyleValue::Unresolved {
                     text,
