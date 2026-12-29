@@ -53,6 +53,8 @@ PR 근거에 모듈, 플랫폼, 사례, 리비전, 명령, 결과, 공백, 다�
 
 Rust 2024로 구현한다. Rust 밖에는 필수 호스트 연결부만 둔다. 기존 구현을 제거하기 전에 결과, 실패 동작, 자원 제한, 성능을 대조한다. 아래에서 해당하는 검사와 변경한 크레이트의 테스트를 실행한다.
 
+관측된 GraphQL 요청에 대해 `crates/dui/src/graphql_shape`가 프로젝트 파일을 탐색하고 스키마를 비교한 뒤 요청 순서대로 응답 구조를 증명합니다. 기존 `adapters/graphql-shape/proof.mts` 바인딩은 번들에 포함된 GraphQL 라이브러리를 불러와 파싱, 인트로스펙션, 검증을 수행합니다. `dui`는 세 단계를 각각 직접 자식 프로세스로 실행하고 전체에 CPU 시간 10초를 할당합니다. 확장 데이터가 깊게 중첩되어도 JSON에서 같은 키로 해석되는 `__schema` 표기는 동일한 근거를 제공합니다. 유효한 스키마가 서로 다른 결과를 내면 응답은 미증명 상태로 남습니다. `cargo test --locked -p dui --test browserless_expand_cli graphql_mocks`로 확인합니다.
+
 ```sh
 npm run check:version
 npm run check:deps
