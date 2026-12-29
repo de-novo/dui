@@ -32,6 +32,7 @@ function load() {
         integer: (a: number) => Number.isInteger(handles[a]),
         negative_zero: (a: number) => Object.is(handles[a], -0),
         is_object: (a: number) => handles[a] !== null && typeof handles[a] === "object",
+        is_number: (a: number) => typeof handles[a] === "number",
         invoke: (f: number, args: number) => {
           try {
             const callback = handles[f];
@@ -100,6 +101,9 @@ function load() {
   }
 }
 type Projection =
+  | "measured_view"
+  | "measured_drop"
+  | "measured_row"
   | "parent_child"
   | "parent_view"
   | "compose_view"

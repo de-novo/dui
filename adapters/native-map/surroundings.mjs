@@ -7,14 +7,12 @@
 import rules from "../../rules/input/native-surroundings.v1.json" with { type: "json" };
 import { androidPartRules } from "./android-parts.mjs";
 import { androidWindowRules } from "./android-windows.mjs";
-import { appleAnchorRules } from "./apple-anchors.mjs";
 import { appleBackgroundRules } from "./apple-backgrounds.mjs";
 import { appleFilterRules, appleImageRules, appleSizeRules, appleStrokeRules, appleViewRules, appleWeightRules } from "./appearance.mts";
 import { appleMaskRules } from "./apple-masks.mjs";
 import { applePlaceRules } from "./apple-places.mjs";
 import { callbackRules, display, measurement } from "./observations.mts";
 import { withChosen } from "./chosen-values.mjs";
-import { composeDefaultRules } from "./compose-defaults.mjs";
 import { flutterRules } from "./flutter.mts";
 import { notchRules } from "./drawing.mts";
 import { directionRules } from "./own-direction.mjs";
@@ -23,11 +21,8 @@ import { edgeRules } from "./edge-texts.mjs";
 import { gtkDesktopRules, gtkValues } from "./gtk-desktop.mjs";
 import { gtkPlaceRules } from "./gtk-places.mjs";
 import { gtkSizeRules } from "./gtk-sizes.mjs";
-import { insetRules } from "./screen-insets.mjs";
-import { pairRules } from "./paired-facts.mjs";
-import { androidParentRules, carouselRules, composeRules, scrollRules } from "./scroll-facts.mts";
+import { androidParentRules, appleAnchorRules, carouselRules, composeDefaultRules, composeRules, insetRules, pairRules, scrollRules, toolbarRules } from "./scroll-facts.mts";
 import { withStateBlocks } from "./state-blocks.mjs";
-import { toolbarRules } from "./toolbar-places.mjs";
 import { transformedColorRules } from "./transformed-colors.mjs";
 import { Missing } from "./missing-fact.mts";
 

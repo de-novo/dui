@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { siblingConstraint, marginsOf } from "./relative-layout.mjs";
-import { composeRules } from "./scroll-facts.mts";
+import { composeRules, toolbarRules } from "./scroll-facts.mts";
 import { androidWindowRules } from "./android-windows.mjs";
 import { composeChoices } from "./compose-choices.mjs";
-import { toolbarRules } from "./toolbar-places.mjs";
 import { gtkSizeRules } from "./gtk-sizes.mjs";
 import { alignmentDimensions, withModelNames, withOwnConstraints } from "./auto-layout-tree.mjs";
 import { framesOf } from "./collections.mts";
