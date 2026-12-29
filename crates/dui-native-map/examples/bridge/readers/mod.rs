@@ -13,9 +13,6 @@ use builtins::{answer, wire as ask};
 fn fail(message: &str) -> Outcome {
     Err(builtins::failure("Error", message))
 }
-fn missing(message: Js) -> Outcome {
-    Err(builtins::missing(message))
-}
 fn own_fact() -> Js {
     object([("own", boolean(true))])
 }
@@ -46,10 +43,7 @@ pub(super) fn run(op: &str, [a, b, c, d, e]: [Js; 5]) -> Outcome {
         "layerTransform" => android::transform(a),
         "convertView" => android::view(a, b, c, d, e),
         "returned" => Ok(callbacks::returned(a)),
-        "callback" => callbacks::callback_result(a),
-        "callbackPlace" => callbacks::point(a),
         "placed" => measures::placed(a, b, c),
-        "notch" => callbacks::notch(a, b),
         "replaced" => callbacks::replaced(a),
         "layers" => drawing::layers(a, b),
         "drawingGroup" => drawing::combine(a, b),

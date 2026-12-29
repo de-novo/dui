@@ -47,11 +47,6 @@ fn modifiers() -> Outcome {
 }
 /// The registry names a duplicate, so the order of the groups is part of it.
 fn surroundings(found: Js) -> Outcome {
-    let callbacks = object([
-        ("callback", reader("callback")),
-        ("callbackPlace", reader("callbackPlace")),
-    ]);
-    let notches = object([("notchedBar", reader("notch"))]);
     let groups = array();
     for (module, names) in [
         (
@@ -98,12 +93,11 @@ fn surroundings(found: Js) -> Outcome {
             append(groups, found.field(module).field(name))
         }
     }
-    append(groups, callbacks);
+    append(groups, callbacks::tables());
     append(groups, content::actions::call("flutter.rules", &[])?);
     for name in ["gtkDesktopRules", "gtkPlaceRules", "gtkSizeRules"] {
         append(groups, found.field("gtk-context").field(name))
     }
-    append(groups, notches);
     let choices = fresh();
     for group in [
         found.field("appearance").field("appleChoices"),

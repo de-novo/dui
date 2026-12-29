@@ -5,6 +5,7 @@ use super::builtins::{enter, missing, parse, raised as failure, serialize};
 use super::*;
 mod android;
 mod blocks;
+mod callbacks;
 mod easing;
 mod engine;
 mod gtk;
@@ -85,6 +86,7 @@ pub(super) fn run(op: &str, held: Js, args: Js) -> Outcome {
     match op {
         "missing" => Err(missing(a)),
         "number" => number(held, a),
+        "callbacks" => callbacks::apply(held, a),
         "plan" => views::plan(a, at(args, 1), at(args, 2), &mut None),
         _ => {
             let (family, name) = op.split_once('.').unwrap_or((op, ""));

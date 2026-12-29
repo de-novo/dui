@@ -7,6 +7,8 @@ use super::*;
 mod android;
 #[path = "../around/blocks.rs"]
 mod blocks;
+#[path = "../around/callbacks.rs"]
+mod callbacks;
 #[path = "../around/engine.rs"]
 mod engine;
 #[path = "../around/gtk/mod.rs"]
@@ -70,6 +72,9 @@ fn world() -> Outcome {
                 }
             }
         }
+        append(modules, callbacks::tables());
+        let names: Vec<_> = dui_native_map::flutter::names().0.into_iter().collect();
+        append(modules, rules("flutter", NONE, &names));
         let platforms = builtins::data("rules/input/native-surroundings.v1.json")?;
         assign(choices, moving::choices());
         let platforms = platforms.field("platforms");
@@ -86,6 +91,8 @@ pub(super) fn run(op: &str, held: Js, args: Js) -> Outcome {
     let (family, name) = op.split_once('.').unwrap_or((op, ""));
     match family {
         "number" => number(held, a),
+        "callbacks" => callbacks::apply(held, a),
+        "flutter" => operation("flutter.surroundings", &[a]),
         "android" => android::apply(name, held, a),
         "moving" => moving::apply(name, a),
         "gtk" => gtk::apply(name, held, a),
