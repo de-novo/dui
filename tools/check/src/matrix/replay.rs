@@ -11,8 +11,8 @@ const SERVED_TEST: &str = "crates/dui/tests/browserless_expand_cli/exploration/l
 const REFRESH_TEST: &str = "crates/dui/tests/browserless_expand_cli/exploration/live/refresh.rs";
 
 pub(super) fn catalog() -> Result<Value> {
-    const CLIENTS: [&str; 6] = [
-        "cached", "choices", "keyboard", "targets", "pointer", "history",
+    const CLIENTS: [&str; 7] = [
+        "cached", "choices", "keyboard", "targets", "pointer", "history", "variants",
     ];
     let mut digest = Sha256::new();
     for member in [

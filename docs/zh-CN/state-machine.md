@@ -125,7 +125,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 
 ## 8. 回放案例和证据
 
-[案例文件](../../fixtures/state-replay/cases.json)从[示例](../../fixtures/state-replay/inputs.json)中选取操作索引。[Rust 矩阵](../../rules/support-matrix.v1.json)的 `replayCases` 按 `web.catalog.<id>.<width>x<height>` 编排，包含夹具摘要、参考修订版和[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration.rs)。运行 `npm run support:matrix -- --check` 和 §6 的测试。18 个案例在 390×844 和 1440×920 下共有 36 项预期结果。它们都不能证明 Web 已通过认证。
+[案例文件](../../fixtures/state-replay/cases.json)从[示例](../../fixtures/state-replay/inputs.json)中选取操作索引。[Rust 矩阵](../../rules/support-matrix.v1.json)的 `replayCases` 按 `web.catalog.<id>.<width>x<height>` 编排，包含夹具摘要、参考修订版和[回归测试](../../crates/dui/tests/browserless_expand_cli/exploration.rs)。运行 `npm run support:matrix -- --check` 和 §6 的测试。19 个案例在 390×844 和 1440×920 下共有 38 项预期结果。它们都不能证明 Web 已通过认证。
 
 | ID | 会话 | 预期输出 |
 | --- | --- | --- |
@@ -148,6 +148,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 | `targets` | guest | `first right shadow slot frame` |
 | `pointer` | guest | `open close grab release grab cancel drop touch scroll resize done` |
 | `history` | guest | `Cart` |
+| `variants` | sample | `Ready` |
 
 [构建后的样式表](../../fixtures/state-replay/catalog.built.css)涵盖不对称圆角、继承文本、裁剪和禁用控件。`caret-animation: manual` 保留在 `unmodeledStyle` 中。[样式矩阵](support-matrix.md)单独统计样式证据。根字号、按钮文本度量、受信任输入、完整交互覆盖和其他平台仍未验证。
 
@@ -343,3 +344,31 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 [CLI 测试](../../crates/dui/tests/browserless_expand_cli/exploration/history.rs) 在两种尺寸下，对同一构建和显式指定的回环服务器分别比较恢复后的模型和全新执行结果。[独立对照](../../crates/dui/src/chromium/replay_reference/history.rs) 读取浏览器历史记录并核对[条目顺序和文字](../../fixtures/state-replay/history-expected.json)。按照 §11 配置浏览器后运行 `cargo test --locked -p dui --bin dui chromium::replay_reference::history:: -- --ignored --nocapture`。
 
 只观测同一文档内的历史记录。目标被阻止、文档不可用或遍历超出已知范围时，路径停止，后续操作保持未访问。服务器不会为链接获取其他文档。参见[历史记录证据](source-model.md#action-replay)。
+
+<a id="input-variants"></a>
+
+## 16. 响应和会话样例
+
+完成 §6 后构建[目录](../../fixtures/state-replay/variants.ts)。[输入文件](../../fixtures/state-replay/variants.json) 提供一次 `load` 操作。先一起尝试等待、空列表和服务中断的样例。选择 `r3` 重新打开服务中断时的页面。
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/variants.html "$app/index.html"
+cp fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/variants.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+jq '.states.default.execution.variants |= .[0:3]' fixtures/state-replay/variants.json > "$run/samples.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs "$run/samples.json" \
+  --explore --explore-depth 1 --explore-runs 4 --out "$run/variants-graph.json"
+jq '{variants, next: [.configurations[] | {id,availableActions}]}' "$run/variants-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs "$run/samples.json" \
+  --replay "$run/variants-graph.json" --replay-id r3 --out "$run/variants-model.json"
+```
+
+基准页面显示 `Ready` 并提供 `open`。等待时显示 `Loading`，没有按钮。空列表提供 `refresh`，HTTP 503 提供 `retry`。使用 `.[3:5]` 尝试 HTTP 403 和请求失败，使用 `.[5:8]` 尝试访客、缺少 Cookie 和编辑者路径。用 `.[2:3]` 和 `--explore-runs 5` 跟踪重试后到达 `Ready` 的路径。[CLI 回归测试](../../crates/dui/tests/browserless_expand_cli/exploration/variants.rs) 也会在无操作计划时发现 `load`。
+
+基准路径实际请求同源且完全匹配的路径，或读取选定的全部存储键后，才能尝试相应样例。读取 Cookie 只能证明访问了整个 Cookie 集合。`waiting` 和 `failure` 选择现有的全局请求模式。`response` 替换一项声明的资源。`session` 用字符串提供键值，用 `null` 删除键。仅使用合成值。每个分支从相同操作前缀重新开始。带样例的跟踪会话重新执行搜索并抑制相同结果。
+
+运行 `cargo test --locked -p dui --bin dui chromium::replay_reference::variants:: -- --ignored --nocapture`，对照[受控 HTTP 和浏览器存储](../../crates/dui/src/chromium/replay_reference/variants.rs)与[观测到的操作](../../fixtures/state-replay/variants-expected.json)。参见[证据和限制](source-model.md#action-replay)。

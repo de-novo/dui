@@ -125,7 +125,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 
 ## 8. 재현 사례와 근거
 
-[사례 파일](../../fixtures/state-replay/cases.json)은 [예제](../../fixtures/state-replay/inputs.json)에서 동작 인덱스를 선택한다. [Rust 매트릭스](../../rules/support-matrix.v1.json)의 `replayCases`에 `web.catalog.<id>.<width>x<height>`와 픽스처 해시, 참조 리비전, [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration.rs)를 기록한다. `npm run support:matrix -- --check`와 §6의 테스트를 실행한다. 18개 사례를 390×844 및 1440×920에서 검사해 예상 결과 36개를 확인한다. 이 결과만으로 웹 지원을 인증할 수 없다.
+[사례 파일](../../fixtures/state-replay/cases.json)은 [예제](../../fixtures/state-replay/inputs.json)에서 동작 인덱스를 선택한다. [Rust 매트릭스](../../rules/support-matrix.v1.json)의 `replayCases`에 `web.catalog.<id>.<width>x<height>`와 픽스처 해시, 참조 리비전, [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration.rs)를 기록한다. `npm run support:matrix -- --check`와 §6의 테스트를 실행한다. 19개 사례를 390×844 및 1440×920에서 검사해 예상 결과 38개를 확인한다. 이 결과만으로 웹 지원을 인증할 수 없다.
 
 | ID | 세션 | 예상 결과 |
 | --- | --- | --- |
@@ -148,6 +148,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 | `targets` | guest | `first right shadow slot frame` |
 | `pointer` | guest | `open close grab release grab cancel drop touch scroll resize done` |
 | `history` | guest | `Cart` |
+| `variants` | sample | `Ready` |
 
 [빌드된 스타일시트](../../fixtures/state-replay/catalog.built.css)는 비대칭 모서리, 상속된 텍스트, 잘림과 비활성 컨트롤을 다룬다. `caret-animation: manual`은 `unmodeledStyle`에 남는다. [스타일 매트릭스](support-matrix.md)는 스타일 근거를 따로 집계한다. 루트 글꼴 크기, 버튼 텍스트 측정, 신뢰된 입력, 전체 상호작용 범위와 다른 플랫폼은 미검증 상태다.
 
@@ -343,3 +344,31 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 [CLI 테스트](../../crates/dui/tests/browserless_expand_cli/exploration/history.rs)는 두 화면 크기에서 동일 빌드와 명시적으로 지정한 루프백 서버를 각각 실행해 복원한 모델과 새로 실행한 모델을 비교합니다. [독립 대조](../../crates/dui/src/chromium/replay_reference/history.rs)는 브라우저 방문 기록을 읽고 [항목 순서와 문구](../../fixtures/state-replay/history-expected.json)를 확인합니다. §11에 따라 브라우저를 설정하고 `cargo test --locked -p dui --bin dui chromium::replay_reference::history:: -- --ignored --nocapture`를 실행합니다.
 
 한 문서 안의 방문 기록만 관측합니다. 차단된 목적지, 열 수 없는 문서, 확인한 목록 범위 밖의 이동은 경로를 멈추고 이후 동작을 미방문으로 남깁니다. 서버는 링크를 대신해 다른 문서를 가져오지 않습니다. [방문 기록 근거](source-model.md#action-replay)를 참고하세요.
+
+<a id="input-variants"></a>
+
+## 16. 응답 및 세션 예제 입력
+
+§6에 따라 [목록 앱](../../fixtures/state-replay/variants.ts)을 빌드합니다. [입력 파일](../../fixtures/state-replay/variants.json)은 `load` 동작을 한 번 지정합니다. 대기, 빈 목록, 서비스 장애 예제부터 함께 실행합니다. `r3`을 선택하면 장애 화면을 다시 엽니다.
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/variants.html "$app/index.html"
+cp fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/variants.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+jq '.states.default.execution.variants |= .[0:3]' fixtures/state-replay/variants.json > "$run/samples.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs "$run/samples.json" \
+  --explore --explore-depth 1 --explore-runs 4 --out "$run/variants-graph.json"
+jq '{variants, next: [.configurations[] | {id,availableActions}]}' "$run/variants-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs "$run/samples.json" \
+  --replay "$run/variants-graph.json" --replay-id r3 --out "$run/variants-model.json"
+```
+
+기준 화면은 `Ready`와 `open`을 표시합니다. 대기 중에는 `Loading`이 표시되고 버튼이 없습니다. 빈 목록이면 `refresh`, HTTP 503이면 `retry`가 나타납니다. `.[3:5]`로 HTTP 403과 요청 실패를, `.[5:8]`로 비로그인, 쿠키 누락, 편집 권한을 확인합니다. `.[2:3]`과 `--explore-runs 5`로 재시도 후 `Ready`에 도달하는 경로를 따라갑니다. [CLI 회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration/variants.rs)는 동작 계획 없이도 `load`를 찾습니다.
+
+기준 경로가 정확히 일치하는 동일 출처 경로를 요청하거나 지정한 저장소 키를 모두 읽으면 해당 예제 입력을 시도합니다. 쿠키 읽기는 쿠키 모음에 접근했다는 근거만 제공합니다. `waiting`과 `failure`는 기존의 전체 요청 모드를 선택합니다. `response`는 선언한 리소스 하나를 대체합니다. `session`은 문자열로 키 값을 제공하고 `null`로 키를 제거합니다. 합성 값만 사용합니다. 각 분기는 같은 동작 순서로 처음부터 실행합니다. 예제 입력이 있는 변경 추적 세션은 탐색을 다시 실행하고 결과가 같으면 갱신을 생략합니다.
+
+`cargo test --locked -p dui --bin dui chromium::replay_reference::variants:: -- --ignored --nocapture`로 [통제한 HTTP와 브라우저 저장소](../../crates/dui/src/chromium/replay_reference/variants.rs)를 [관측한 동작](../../fixtures/state-replay/variants-expected.json)과 비교합니다. [근거와 한도](source-model.md#action-replay)를 참고하세요.

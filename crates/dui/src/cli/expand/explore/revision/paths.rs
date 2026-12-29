@@ -9,6 +9,7 @@ use std::{collections::BTreeMap, path::Path};
 
 pub(in crate::cli::expand::explore) struct Proof {
     pub(in crate::cli::expand::explore) digest: String,
+    pub(in crate::cli::expand::explore) observed_variants: Vec<usize>,
     files: Hashes,
     answers: ServedInputs,
     cache_reads: CacheReads,
@@ -145,6 +146,7 @@ impl Revision {
             });
         }
         let proof = Proof {
+            observed_variants: Vec::new(),
             digest: fingerprint,
             files,
             answers,

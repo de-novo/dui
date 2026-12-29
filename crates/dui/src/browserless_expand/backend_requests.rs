@@ -97,6 +97,31 @@ pub(super) fn offered_states(
 
 /// Each answer that the screen was drawn with and that no backend gave, with where it is from.
 pub(super) fn mocked_answers(worker_state: &Value, output: &Value) -> Vec<Value> {
+    // Variant runs retain the ledger identity and status used by the trace.
+    // A declared body, resource key or provenance string can contain private
+    // input even when the rendered page never displays it.
+    if worker_state[super::action_replay::BINDING]
+        .get("selectors")
+        .is_some()
+    {
+        return output["network"]["answered"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .enumerate()
+            .filter(|(_, entry)| {
+                matches!(entry["type"].as_str(), Some("fetch" | "XMLHttpRequest"))
+                    && entry["source"] == "declared"
+            })
+            .map(|(index, entry)| {
+                json!({
+                    "expression":format!("network.answered.{index}"),
+                    "provenance":"mock: declared exploration input",
+                    "value":{"httpStatus":entry["status"].as_u64(),"redacted":true}
+                })
+            })
+            .collect();
+    }
     let mut answers = BTreeMap::new();
     for (key, entry, record) in used_resources(worker_state, output) {
         let provenance = match record["provenance"].as_str() {
@@ -180,6 +205,28 @@ mod tests {
                 json!({"expression":"execution.resources./me","value":{"body":{}},
                     "provenance":"mock: from the schema"}),
             ]
+        );
+    }
+}
+
+#[cfg(test)]
+mod replay_privacy {
+    use super::mocked_answers;
+    use serde_json::json;
+
+    #[test]
+    fn replay_declares_the_ledger_position_and_status_without_the_response() {
+        let state = json!({"_duiReplay":{"selectors":[{"path":"/private"}]},
+            "environment":{"resources":{"/private":{"body":["secret fixture"],"provenance":"private annotation"}}}});
+        let output = json!({"network":{"answered":[{"type":"image","source":"declared"},
+            {"type":"fetch","url":"https://dui.local/private","status":403,"source":"declared",
+            "provenance":"private annotation"}]}});
+        assert_eq!(
+            mocked_answers(&state, &output),
+            vec![json!({
+                "expression":"network.answered.1","provenance":"mock: declared exploration input",
+                "value":{"httpStatus":403,"redacted":true}
+            })]
         );
     }
 }

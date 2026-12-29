@@ -279,21 +279,25 @@ fn reusing_a_path_requires_its_own_inputs_and_an_unbroken_chain_of_parents() {
     let paths = || {
         vec![
             Run {
+                sample: None,
                 parent: None,
                 trace: root.clone(),
                 provenance: "entry",
             },
             Run {
+                sample: None,
                 parent: Some(0),
                 trace: a.clone(),
                 provenance: "changed",
             },
             Run {
+                sample: None,
                 parent: Some(0),
                 trace: b.clone(),
                 provenance: "right",
             },
             Run {
+                sample: None,
                 parent: Some(1),
                 trace: next(&a, &right),
                 provenance: "unchanged",
@@ -311,4 +315,128 @@ fn reusing_a_path_requires_its_own_inputs_and_an_unbroken_chain_of_parents() {
     assert!(saved.child(&divergent, &right).is_none());
     assert_eq!(saved.child(&root, &right).expect("sibling").trace, b);
     assert!(saved.child(&root, &right).is_none());
+}
+
+#[test]
+fn observed_variants_replay_the_prefix_before_branching_under_the_same_ceiling() {
+    let mut used = Vec::new();
+    let result = explore_variants(
+        (seed(), vec![2, 3, 2]),
+        Limits { runs: 5, depth: 1 },
+        || Ok(Duration::from_secs(1)),
+        Vec::as_slice,
+        |parent, action, sample, _| {
+            used.push((sample.map(|s| s.index), action.is_some()));
+            let trace = action.map_or_else(|| parent.trace.clone(), |a| next(&parent.trace, a));
+            let eligible = if sample.is_some() {
+                vec![2, 3, 4]
+            } else {
+                vec![2, 3]
+            };
+            Ok(Attempt::Observed(trace, eligible))
+        },
+    )
+    .expect("variants");
+    assert_eq!(
+        used,
+        vec![
+            (Some(2), false),
+            (Some(3), false),
+            (None, true),
+            (None, true)
+        ]
+    );
+    assert_eq!(result.runs.len(), 5);
+    assert_eq!(result.runs[1].parent, None);
+    assert_eq!(
+        result.runs[2].sample,
+        Some(Sample {
+            index: 3,
+            observed_in: 0
+        })
+    );
+    assert_eq!(result.steps, 2);
+    assert!(
+        result
+            .unvisited
+            .iter()
+            .any(|b| b.reason == "run-limit" && b.run == 1)
+    );
+    assert!(result.skipped_samples.is_empty());
+}
+
+#[test]
+fn an_action_can_expose_a_sample_and_descendants_use_that_same_input() {
+    let mut repeated = 0;
+    let result = explore_variants(
+        (seed(), vec![]),
+        Limits { runs: 15, depth: 2 },
+        || Ok(Duration::from_secs(1)),
+        Vec::as_slice,
+        |parent, action, sample, _| {
+            let trace = action.map_or_else(|| parent.trace.clone(), |a| next(&parent.trace, a));
+            if let Some(sample) = sample {
+                assert_eq!(
+                    sample,
+                    Sample {
+                        index: 1,
+                        observed_in: 1
+                    }
+                );
+                if action.is_none() {
+                    repeated += 1;
+                    assert_eq!(trace.steps().len(), 1);
+                }
+            }
+            Ok(Attempt::Observed(trace, vec![1]))
+        },
+    )
+    .expect("search");
+    assert_eq!(repeated, 1);
+    let root = &result.runs[2];
+    assert_eq!(root.parent, None);
+    assert_eq!(root.trace.steps().len(), 1);
+    assert!(
+        result
+            .runs
+            .iter()
+            .any(|r| r.parent == Some(2) && r.sample == root.sample)
+    );
+}
+
+#[test]
+fn unobserved_changed_and_over_budget_samples_do_not_establish_visits() {
+    let result = explore_variants(
+        (seed(), vec![0, 1, 2, 3]),
+        Limits { runs: 4, depth: 1 },
+        || Ok(Duration::from_secs(1)),
+        Vec::as_slice,
+        |parent, _, sample, _| {
+            let index = sample.expect("condition").index;
+            Ok(match index {
+                0 => Attempt::Observed(parent.trace.clone(), vec![]),
+                1 => Attempt::Observed(
+                    next(&parent.trace, &choices(&parent.trace.pages[0])[0].action),
+                    vec![1],
+                ),
+                _ => Attempt::Unverified,
+            })
+        },
+    )
+    .expect("no producer");
+    assert_eq!(result.runs.len(), 1);
+    let reasons: Vec<_> = result
+        .skipped_samples
+        .iter()
+        .map(|s| (s.reason, s.attempted))
+        .collect();
+    assert_eq!(
+        reasons,
+        vec![
+            ("sample-unobserved", true),
+            ("prefix-mismatch", true),
+            ("unverified-repeat", true),
+            ("run-limit", false)
+        ]
+    );
 }

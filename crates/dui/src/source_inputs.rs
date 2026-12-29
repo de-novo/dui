@@ -19,6 +19,7 @@ mod shape_values;
 mod state_selection;
 mod type_queries;
 mod variant_budget;
+pub(crate) mod variants;
 mod written_answers;
 
 use crate::failure;
