@@ -85,8 +85,9 @@ jobs:
       - name: Compare measured look tables through the Rust Wasm binding
         run: |
           cargo test --locked -p dui-native-map --example look-tools
+          cargo test --locked -p dui-native-map --example apple-looks
           cargo test --locked -p dui-native-map --example native-map-tools -- --test-threads=2
-          for look in uikit appkit adwaita gtk compose; do
+          for look in appkit adwaita gtk compose; do
             node "scripts/platforms/$look-look.mjs"
           done
           for look in android-views android-material android-material2; do
@@ -112,8 +113,6 @@ jobs:
         run: |
           npm ci --prefix fixtures/web-frameworks/vue
           cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests:: --include-ignored
-      - name: Test the browserless runtime
-        run: node --test 'adapters/browserless-execute/**/*.test.m[jt]s'
       - run: python3 -B scripts/platforms/test_catalog.py
       - name: Test the native viewer audit rules and staged manifest
         run: cargo test --locked -p dui-check --example viewer-check

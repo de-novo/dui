@@ -5,11 +5,9 @@ pub(crate) mod columns;
 mod glass;
 mod sidebar;
 pub(crate) mod tabs;
-#[cfg(target_arch = "wasm32")]
 pub(crate) use columns::wide;
 pub(crate) use glass::lighting;
 pub(crate) use glass::shared;
-#[cfg(target_arch = "wasm32")]
 pub(crate) use tabs::top;
 const SHADOW: &str = "0px 8px 32px 0px #00000017";
 const OLD: &str = "The title and the buttons of a page in a column of the older NavigationView";

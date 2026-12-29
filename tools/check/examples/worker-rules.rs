@@ -42,6 +42,8 @@ pub mod import_maps;
 pub mod instants;
 #[path = "../../../adapters/browserless-execute/rules/intersection.rs"]
 pub mod intersection;
+#[path = "../../../adapters/browserless-execute/key-rules/lib.rs"]
+pub mod key_rules;
 #[path = "../../../adapters/browserless-execute/rules/measurement.rs"]
 pub mod measurement;
 #[path = "../../../adapters/browserless-execute/rules/messages.rs"]
@@ -80,6 +82,8 @@ pub mod scheduler;
 pub mod script;
 #[path = "../../../adapters/browserless-execute/rules/scroll.rs"]
 pub mod scroll;
+#[path = "../../../adapters/browserless-execute/seeded_words.rs"]
+mod seeded_words;
 #[path = "../../../adapters/browserless-execute/rules/settling.rs"]
 pub mod settling;
 #[path = "../../../adapters/browserless-execute/rules/sweep.rs"]
@@ -115,7 +119,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             |bytes| serde_json::json!({"rustc": COMPILER, "wasm": STANDARD.encode(bytes)}),
         )?;
     }
+    generate(&client.with_file_name("key-rules"), write, |bytes| {
+        serde_json::json!({
+            "rustc": COMPILER, "wasm": STANDARD.encode(bytes),
+            "codes": codes(key_rules::CODES), "points": key_rules::POINTS,
+        })
+    })?;
     Ok(())
+}
+
+fn codes(pairs: &[(&'static str, u32)]) -> std::collections::BTreeMap<&'static str, u32> {
+    pairs.iter().copied().collect()
 }
 
 fn artifact(file: &Path, content: String, write: bool) -> Result<(), Box<dyn std::error::Error>> {
@@ -141,9 +155,11 @@ fn generate(
     let output = target
         .canonicalize()?
         .join(format!("dui-worker-rules-{}.wasm", std::process::id()));
-    // The input functions operate only on scalar arguments. A default
-    // linear stack would charge another MiB against every worker's cap.
+    // The input functions take only scalar arguments. A default linear
+    // stack would charge another MiB against every worker's cap.
     let scalar_inputs = source.ends_with("input-rules");
+    // A key operation keeps its numbers on the heap.
+    let keys = source.ends_with("key-rules");
     let status = Command::new("rustup")
         .current_dir(source)
         .args([
@@ -160,7 +176,8 @@ fn generate(
             "-Clto=fat",
             "-Ccodegen-units=1",
         ])
-        .args(scalar_inputs.then_some("-Clink-arg=-zstack-size=0"))
+        .args(scalar_inputs.then_some("-Clink-arg=-zstack-size=1024"))
+        .args(keys.then_some("-Clink-arg=-zstack-size=65536"))
         .args(["lib.rs", "-o"])
         .arg(&output)
         .status()?;
@@ -171,10 +188,10 @@ fn generate(
     fs::remove_file(&output)?;
     let encoded = encode(&bytes);
     let generated = format!("{}\n", serde_json::to_string_pretty(&encoded)?);
-    // The scalar input module owns no text buffers or memory checkpoints.
+    // The inputs and the keys own no text buffers or memory checkpoints.
     let shared = ["memory.rs", "application_stack.rs", "utf16.rs"]
         .into_iter()
-        .filter(|_| !scalar_inputs)
+        .filter(|_| !scalar_inputs && !keys)
         .map(|file| source.with_file_name(file));
     let types = bindings::bindings(source, shared)?;
     artifact(&source.join("compiled.json"), generated, write)?;
@@ -189,12 +206,6 @@ fn generate(
 
 fn client_rules(bytes: &[u8]) -> serde_json::Value {
     use scheduler::{Change, Stage};
-    let codes = |pairs: &[(&'static str, u32)]| {
-        pairs
-            .iter()
-            .copied()
-            .collect::<std::collections::BTreeMap<_, _>>()
-    };
     let mut worker = serde_json::json!({
         "rustc": COMPILER, "wasm": STANDARD.encode(bytes),
         "network": {"reasons":network::REASONS,"graphql":network::GRAPHQL,"answers":network::ANSWERS,"local":network::LOCAL,"links":network::LINKS,"fallback":network::FALLBACK,"elements":network::ELEMENTS,"bodies":exchange::STATUS,"headers":codes(exchange::HEADERS),"recorded":codes(exchange::RECORDED)},

@@ -14,9 +14,8 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { compact, record, swiftSources } from "./appkit-controls.mjs";
-import { changed } from "../../target/look-tools/look-facts.cjs";
+import { changed, uikitFiles, uikitTable } from "../../target/look-tools/look-facts.cjs";
 import { build, toolchain } from "./uikit-controls.mjs";
-import { measuredFiles, table } from "./uikit-look.mjs";
 import { drawn as drawnOnPhone, phoneHost } from "./uikit-phone.mjs";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
@@ -54,10 +53,10 @@ async function phoneDrawn(host, tint, only) {
 const tinted = (measured, { colors: { tintColor }, cases }) => ({ ...measured, colors: { ...measured.colors, tintColor }, cases: { ...measured.cases, ...cases } });
 
 /// The colors of the look that the tint changes.
-const changes = ({ mac, phone, panels }, own) => changed(table({ mac, phone, panels }).colors, table({ mac: tinted(mac, own.mac), phone: tinted(phone, own.phone), panels }).colors);
+const changes = ({ mac, phone, panels, pad }, own) => changed(uikitTable({ mac, phone, panels, pad }).colors, uikitTable({ mac: tinted(mac, own.mac), phone: tinted(phone, own.phone), panels, pad }).colors);
 
 const hosts = { mac: option("--host") ?? build("uikit-host", swiftSources(path("scripts/platforms/uikit-host/"))), phone: phoneHost() };
-const files = measuredFiles();
+const files = uikitFiles();
 const cases = {};
 for (const [tint, only] of [[FIRST], ...MORE.map((one) => [one, SOME])]) {
   cases[tint] = changes(files, { mac: drawn(hosts.mac, tint, only), phone: await phoneDrawn(hosts.phone, tint, only) });
