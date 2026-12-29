@@ -693,7 +693,7 @@ A speed that the application hands a shared element with `prepareTransitionWithI
 
 A Compose layer that paints into a picture of its own has only its box to paint into, so it cuts what its content paints outside: with an opacity below 1, a blend mode, a color filter, a render effect or `CompositingStrategy.Offscreen`, and not with `ModulateAlpha` (`layerCuts` in [`samples.json`](../../fixtures/native-motion/samples.json)). The converter writes that cut as a `clipShape` of the box, or as `overflow: clip` where the shadow of the layer or the spread of a blur goes past the box. While an element fades, a track of `clipShape` with the composition `intersect` cuts it, and the clip goes when the opacity is 1 (`fadeCuts`). The layer cuts at its rectangle also where its shape is round, so `overflow: clip` then comes with `overflowClipRadius: 0`. A clip or a layer around a `scale` or a move, as in `alpha(0.5f).scale(1.5f)`, stays where it is while the element moves in it: the converter writes it as the rectangle that it is inside the transform, with its distances and radii divided by the scale, and a blur around a scale likewise. A shared element whose content is scaled is cut at the changing box while it fades (`clipsFading`; `sharedCuts`). One case stays open and is named: a cut around an element that turns, or around one whose blur or shadow it leaves whole.
 
-`scripts/platforms/motion-verdicts.mjs LIST OUT` gives every input of a list one verdict from [`rules/input/motion-inputs.v1.json`](../../rules/input/motion-inputs.v1.json): `converted`, `same-as`, `needs-context`, `not-visual` or `open`, the last three with the reason. [`fixtures/native-motion`](../../fixtures/native-motion) holds values at chosen times, computed from the documented formulas or measured, and the `native_motion` test in `dui-core` compares the sampler with them.
+`adapters/native-map/motion-report.mts LIST OUT` gives every input of a list one verdict from [`rules/input/motion-inputs.v1.json`](../../rules/input/motion-inputs.v1.json): `converted`, `same-as`, `needs-context`, `not-visual` or `open`, the last three with the reason. [`fixtures/native-motion`](../../fixtures/native-motion) holds values at chosen times, computed from the documented formulas or measured, and the `native_motion` test in `dui-core` compares the sampler with them.
 
 <a id="android-motion-host"></a>
 #### The framework's own motion on the Android host
@@ -1611,7 +1611,7 @@ A widget that is no control shows its `content` as children. Something for anoth
 The text of a date or a time comes from the published format of its platform in [`rules/input/calendar-formats.v1.json`](../../rules/input/calendar-formats.v1.json), with the date, time zone and locale the application gives. No clock is read.
 
 ```sh
-node scripts/platforms/content-verdicts.mjs content-inputs.tsv verdicts.tsv
+node adapters/native-map/verdict-host.mts content-inputs.tsv verdicts.tsv
 ```
 
 The script reads lines of `platform<TAB>path` and names for each input where the converter puts it, from the same tables.

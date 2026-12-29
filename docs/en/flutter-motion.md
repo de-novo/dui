@@ -6,7 +6,7 @@ English | [简体中文](../zh-CN/flutter-motion.md) | [한국어](../ko/flutter
 
 ## Count rules before interpreting results
 
-[Motion inputs](../../rules/input/motion-inputs.v1.json) has 80 Flutter groups with 189 entries. The 185 distinct strings comprise 71 literal paths and 114 wildcard patterns. [Verdict order](../../scripts/platforms/motion-verdicts.mjs) selects the first matching group, then tries the [motion table](../../rules/input/motion.v1.json) only if none matched.
+[Motion inputs](../../rules/input/motion-inputs.v1.json) has 80 Flutter groups with 189 entries. The 185 distinct strings comprise 71 literal paths and 114 wildcard patterns. [Verdict order](../../crates/dui-native-map/examples/bridge/surroundings/content/verdicts/motion.rs) selects the first matching group, then tries the [motion table](../../rules/input/motion.v1.json) only if none matched.
 
 | Verdict | Groups | Literals | Patterns | First hits |
 | --- | --- | --- | --- | --- |
