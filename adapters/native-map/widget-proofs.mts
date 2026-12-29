@@ -192,10 +192,6 @@ const api = {
   androidPartNames: () => Object.keys(modules["android-context"].androidPartRules),
   layout: op("tree.layout"),
   androidLayout,
-  composed(node: { arguments: object }) {
-    const value = content("device.composed", node);
-    return [value, value === node.arguments];
-  },
   calendarFacts: op("dates.calendarFacts"),
   calendarOf: op("dates.calendarOf"),
   isCalendarValue: op("dates.isCalendarValue"),

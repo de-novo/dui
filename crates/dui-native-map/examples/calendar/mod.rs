@@ -45,6 +45,15 @@ fn in_rust(request: &V) -> Option<plain::Value> {
             let context = json!({"rule":given[2],"given":given[3]});
             plain::content(action, &plain::marked(&given[1]), &plain::marked(&context))
         }
+        // The parts of a control that stands for two, and whether it is a plain one.
+        "composed" => {
+            let node = &args()[0];
+            let made = plain::content_operation("device.composed", std::slice::from_ref(node));
+            made.map(|made| {
+                let whole = plain::same(&made, &plain::part(node, "arguments"));
+                plain::pair(&made, &plain::Value::Bool(whole))
+            })
+        }
         "fontOf" => plain::font(&args()[0]),
         "shortcut" => {
             let speaker = plain::word("speakerAt", &args()[1..]);

@@ -7,6 +7,7 @@ use super::*;
 use crate::views::live::{collection::extend, content_items::device};
 mod catalog;
 mod collections;
+mod devices;
 mod flutter;
 mod guarded;
 #[cfg(test)]
@@ -118,7 +119,7 @@ fn run(name: &str, args: [Js; 5]) -> Outcome {
         }
         "dates" => live_dates::run(op, arguments(args)),
         "drawings" => drawing(text(op), arguments(args)),
-        "device" => on_device(op, a, b, c),
+        "device" => devices::apply(op, a, b, c),
         "flutter" => flutter::apply(op, args),
         "icons" | "texts" => rich::apply(op, a, b, c),
         "looks" => palette::run(text(op), a, b, c),
@@ -169,22 +170,6 @@ fn planned(op: &str, a: Js, b: Js) -> Outcome {
         "expandBundles" => transferred(object([("op", text("expand"))]), a),
         _ => Err(unknown(op)),
     }
-}
-fn on_device(op: &str, a: Js, b: Js, c: Js) -> Outcome {
-    Ok(match op {
-        "parts" => {
-            let locale = b.field("environment").field("locale");
-            let timed = call("dates.withClockText", &[a.field("clocks"), b, locale])?;
-            device::parts(a, timed)
-        }
-        "route" => device::route(a, b, c),
-        "bar" => return device::bar(a, b, c),
-        "composed" => {
-            let rule = call("catalog.composed", &[a.field("platform"), a.field("type")])?;
-            device::composed(a, fallback(b, array), rule)
-        }
-        _ => return Err(unknown(op)),
-    })
 }
 /// Call an operation of another area in this handle table.
 pub(in super::super) fn call(name: &str, args: &[Js]) -> Outcome {
