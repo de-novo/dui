@@ -50,6 +50,7 @@ fn importance_tokens(src: &str) -> Option<Vec<ImportanceToken>> {
     Some(tokens)
 }
 
+#[cfg(feature = "sheets")]
 /// Decode a list of literal keywords, excluding an optional importance suffix.
 /// Functions, including pending substitutions, are never literal lists.
 pub(crate) fn declaration_keywords(value: &str) -> Option<Vec<String>> {

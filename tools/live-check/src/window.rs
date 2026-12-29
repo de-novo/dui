@@ -95,7 +95,7 @@ pub struct Window {
 
 impl Window {
     pub fn open(plan: &Plan) -> Result<Self> {
-        // Match the graphics backend used by scripts/verify-gpui-viewer.mts.
+        // Match the graphics backend used by tools/check/examples/cli-cases/page.rs.
         let graphics: &[&str] = if cfg!(target_os = "macos") {
             &[
                 "--use-angle=metal",
