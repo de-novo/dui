@@ -528,18 +528,26 @@ GitHub 的 **Compare base and head captures** 检查在 PR 打开或更新时运
 
 地图先根据捕获数据估算画框尺寸。渲染后，使用包含标题的卡片实测高度计算行位置和连线间距。图片加载或卡片尺寸变化时，地图会重新布局。
 
-在 `scripts/compare-geometry.mts` 的报告中，渲染器定位未验证的每个模型元素在 `positioningSources` 中按节点 ID 存储一次。每条记录包含 `reason`、`approximation`、`properties` 和 `parentSourceNodeId`。从 `positioningExclusions` 或 `rows[].positionUncertainty` 中的 `sourceNodeId` 开始，沿 `parentSourceNodeId` 查找到 `null`，即可按由近到远的顺序列出定位不确定的元素。如果受影响的元素自身定位不确定，就从它开始。没有匹配 Chrome 元素的祖先也会列出。`relativeRows` 和 `relativeExclusions` 中的 `rootNodeId` 指向同一个最近来源。
+在 `chrome-oracle geometry` 的报告中，渲染器定位未验证的每个模型元素在 `positioningSources` 中按节点 ID 存储一次。每条记录包含 `reason`、`approximation`、`properties` 和 `parentSourceNodeId`。从 `positioningExclusions` 或 `rows[].positionUncertainty` 中的 `sourceNodeId` 开始，沿 `parentSourceNodeId` 查找到 `null`，即可按由近到远的顺序列出定位不确定的元素。如果受影响的元素自身定位不确定，就从它开始。没有匹配 Chrome 元素的祖先也会列出。`relativeRows` 和 `relativeExclusions` 中的 `rootNodeId` 指向同一个最近来源。
 
 按最近来源分组统计得到的是指向该来源的行数。如果路径上还有其他来源，仅消除最近来源的不确定性后，该行仍会被排除在页面坐标测量之外。即使消除了最后一个来源的不确定性，也不能证明框的几何信息正确。请重新运行比较进行测量。
 
 ### 参考比较的来源证据
 
-将 `tools/check/examples/chrome-oracle` 或 `scripts/compare-geometry.mts` 的结果用作回归证据前，先检查报告中的 `provenance`。两个工具接受相同的可选证据，不改变评分或排除规则。使用以下命令运行样式审计：
+将 `chrome-oracle audit` 或 `chrome-oracle geometry` 的结果用作回归证据前，先检查报告中的 `provenance`。两个工具接受相同的可选证据，不改变评分或排除规则。使用以下命令运行样式审计：
 
 ```sh
 cargo run --locked -p dui-check --example chrome-oracle -- audit \
   --model expanded.json --component COMPONENT --chrome chrome.json \
   --out report.json --fail-on-wrong
+```
+
+使用以下命令将已保存的盒子与同一参考数据进行比较。省略 `--boxes` 时，工具会在需要时构建 render-web，并在 Chrome 中导出盒子。
+
+```sh
+cargo run --locked -p dui-check --example chrome-oracle -- geometry \
+  --model expanded.json --component COMPONENT --chrome chrome.json \
+  --boxes boxes.json --out geometry.json
 ```
 
 使用以下命令显式采集参考数据。对于本地构建，将 `--url URL` 替换为 `--html dist/index.html --root dist`。入口文件及其资源须位于服务根目录中。工具将运行中的浏览器版本与 UA 基准资料版本分别输出到标准错误流。未显式指定两个最小字号时使用基准资料。运行 `npm run test:oracle-alignment`，在 `en-US` 和 `ko-KR` 下比较工作进程和 Chrome。跳过浏览器检查时，一致性仍未验证。

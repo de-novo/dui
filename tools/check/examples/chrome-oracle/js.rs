@@ -90,6 +90,11 @@ pub fn number_text(value: f64) -> String {
     if value.is_infinite() {
         return if value > 0. { "Infinity" } else { "-Infinity" }.into();
     }
+    // An exact tie between two shortest texts goes to the even digit, as in `JSON.stringify`.
+    if (1e-5..1e16).contains(&value.abs()) {
+        let text = Value::from(value).to_string();
+        return text.strip_suffix(".0").unwrap_or(&text).into();
+    }
     if value.is_nan() || (1e-6..1e21).contains(&value.abs()) {
         return value.to_string();
     }
@@ -217,6 +222,8 @@ mod tests {
             (1e21, "1e+21"),
             (1.5e-7, "1.5e-7"),
             (35.2, "35.2"),
+            (-300., "-300"),
+            (137.459_381_103_515_62, "137.45938110351562"),
         ] {
             assert_eq!(number_text(value), expected);
         }

@@ -8,13 +8,13 @@
 //! rule for that property are reported separately as `dropped`: extraction or candidate
 //! attachment lost a rule that should have competed.
 
-mod color;
+pub(crate) mod color;
 mod compare;
 mod fill;
 mod rows;
 mod selector;
 mod style;
-mod unverified;
+pub(crate) mod unverified;
 mod value;
 mod visibility;
 
@@ -122,7 +122,7 @@ fn replace_lone_surrogates(text: &str) -> String {
 
 /// Bytes that are no UTF-8 read as replacement characters. A document tree can nest deeper than
 /// the default limit of the parser.
-fn read_json(path: &str) -> Result<Value> {
+pub(crate) fn read_json(path: &str) -> Result<Value> {
     let read = || -> Result<Value> {
         let bytes = fs::read(path)?;
         let text = replace_lone_surrogates(&String::from_utf8_lossy(&bytes));
