@@ -9,7 +9,7 @@ import { wallClockNow } from "./host/wall-clock.mts";
 import { monitorMemory } from "./memory-checkpoint.mts";
 import { applicationStack, rules as memoryRules } from "./server-rules.mts";
 import { confine, type Settings, type Resources, type Diagnostics } from "./server-io.mts";
-import { bindRequest } from "./server-request.mts";
+import { bindRequest, type Matcher } from "./server-request.mts";
 import { fixServerInputs } from "./server-inputs.mts";
 import { stopServerTimers } from "./server-timers.mts";
 
@@ -81,7 +81,7 @@ const { writeReport, serverAsset, importContractModule } = confine(
 );
 if (typeof Reflect.get(globalThis, "AsyncLocalStorage") !== "function")
   Reflect.set(globalThis, "AsyncLocalStorage", AsyncLocalStorage);
-let runtimeRouteMatcher;
+let runtimeRouteMatcher: Matcher | undefined;
 function unmatchedRoute() {
   return {
     status: 0,
@@ -91,56 +91,24 @@ function unmatchedRoute() {
     metrics: { wallMs: Math.round(wallClockNow() - started) },
   };
 }
-function exportedValue(module: unknown, name: string | string[]) {
-  if (!name || name === "default" || !name.length)
-    return (module as { default?: unknown })?.default ?? module;
+function exportedValue(module: unknown, path: string[]) {
+  if (!path.length) return (module as { default?: unknown })?.default ?? module;
   let value = module;
-  for (const part of typeof name === "string" ? name.split(".") : name)
-    value = (value as Record<string, unknown>)?.[part];
+  for (const part of path) value = (value as Record<string, unknown>)?.[part];
   return value;
 }
-function matcherJson(value: unknown, depth = 0): unknown {
-  if (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "number" ||
-    typeof value === "boolean"
-  )
-    return value;
-  if (!value || typeof value !== "object" || depth > 16) return undefined;
-  if (Array.isArray(value))
-    return value.map((item) => matcherJson(item, depth + 1)).filter((item) => item !== undefined);
-  const out: Record<string, unknown> = {};
-  for (const [key, item] of Object.entries(value)) {
-    const converted = matcherJson(item, depth + 1);
-    if (converted !== undefined) out[key] = converted;
-  }
-  return out;
-}
-function matchersFromOfficialRoutes(manifest: unknown) {
+// The first route of the built table whose own expression accepts the path.
+function officialMatcher(manifest: unknown, pathname: string): Matcher | undefined {
   const routes = (manifest as { routes?: unknown })?.routes;
-  if (!Array.isArray(routes)) return [];
-  return routes
-    .filter((route) => route?.pattern instanceof RegExp)
-    .map((route) => ({
-      page: String(route.id ?? ""),
-      regex: route.pattern.source,
-      flags: route.pattern.flags,
-      params: matcherJson(route.params ?? null) ?? null,
-    }));
-}
-function selectOfficialMatcher(
-  matchers: ReturnType<typeof matchersFromOfficialRoutes>,
-  pathname: string,
-) {
-  for (const matcher of matchers) {
-    try {
-      if (new RegExp(matcher.regex, matcher.flags ?? "").test(pathname)) return matcher;
-    } catch {
-      /* an inapplicable official matcher is simply not selected */
-    }
+  if (!Array.isArray(routes)) return undefined;
+  for (const route of routes) {
+    if (!(route?.pattern instanceof RegExp)) continue;
+    const { source: pattern, flags } = route.pattern;
+    // A copy starts at the first character, whatever the original has matched before.
+    if (new RegExp(pattern, flags).test(pathname))
+      return { page: String(route.id ?? ""), pattern, flags };
   }
-  return null;
+  return undefined;
 }
 async function loadServerEntryModule(file: string) {
   const require = createRequire(file);
@@ -176,7 +144,7 @@ let result:
   | undefined;
 try {
   await memoryCheckpoint("worker-start");
-  const requestedWorkingDirectory = path.resolve(String(state.workingDirectory || root));
+  const requestedWorkingDirectory = path.resolve(state.workingDirectory ?? root);
   process.cwd = () => requestedWorkingDirectory;
   const contract = state.contract;
   if (!contract) {
@@ -191,10 +159,9 @@ try {
   if (contract.manifest) {
     try {
       const manifestModule = await importContractModule(contract.manifest.module);
-      manifest = exportedValue(manifestModule, contract.manifest.export ?? "default");
-      const matchers = matchersFromOfficialRoutes(manifest);
+      manifest = exportedValue(manifestModule, contract.manifest.export);
       const pathname = new URL(requestUrlText, "https://dui.local").pathname;
-      runtimeRouteMatcher = selectOfficialMatcher(matchers, pathname) ?? undefined;
+      runtimeRouteMatcher = officialMatcher(manifest, pathname);
       if (!runtimeRouteMatcher) {
         diagnostics.unresolvedInputs.push({
           type: "route-matcher-missing",
@@ -239,7 +206,7 @@ try {
         ? await renderNodeStyle(handler, prepared, diagnostics, started)
         : unmatchedRoute();
     } else {
-      const invoke = String(contract.invoke);
+      const { invoke } = contract;
       const owner = server && typeof server === "object" ? server : mod;
       const handler =
         typeof server === "function" && invoke === "respond" ? server : owner?.[invoke];
