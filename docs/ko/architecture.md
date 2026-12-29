@@ -57,6 +57,8 @@ cargo run --locked -p dui-check --example text-data -- hyphenation --from DIR --
 <a id="63-project-owned-design-audit"></a>
 ### 6.3 프로젝트가 제공하는 디자인 검사
 
+Rust 예제 `cli-cases`는 별도 임시 프로젝트에서 실제 CLI 출력을 검사한다. `npm run check:design-audit`로 캡처한 노드를 프로젝트 명세와 비교하고 검사기 실패도 확인한다. `npm run check:box-model`, `npm run check:settle`, `npm run check:query-params`, `npm run check:audit`도 같은 도구를 쓴다. 마지막 두 명령에는 `npm ci --prefix fixtures/toggle`로 예제를 설치한다. 감사에는 빌드한 뷰어 경로 `DUI_GPUI_WEB_DIR`와 Chrome 경로 `DUI_CHROMIUM`도 필요하다.
+
 `dui audit RUN_DIR --design MANIFEST`로 신뢰하는 매니페스트를 명시한 경우에만 프로젝트 코드를 실행한다. 캡처 매니페스트에 다음 필드를 추가한다.
 
 ```json

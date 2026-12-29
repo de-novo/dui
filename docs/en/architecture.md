@@ -264,6 +264,8 @@ Maintainer decision (2026-12-03): `dui-layout` is the shared platform-neutral la
 
 ### 6.3 Project-owned design audit
 
+The Rust example `cli-cases` checks real CLI output in separate temporary projects. Run `npm run check:design-audit` to compare captured nodes against the project spec and exercise checker failures. The related commands `npm run check:box-model`, `npm run check:settle`, `npm run check:query-params` and `npm run check:audit` use the same harness. For the last two, install the toggle fixture with `npm ci --prefix fixtures/toggle`. The audit also needs a built viewer in `DUI_GPUI_WEB_DIR` and Chrome in `DUI_CHROMIUM`.
+
 The CLI runs project code only when the caller explicitly supplies a trusted manifest with `dui audit RUN_DIR --design MANIFEST`. Add these fields to the capture manifest.
 
 ```json
