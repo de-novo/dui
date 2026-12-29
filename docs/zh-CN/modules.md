@@ -89,6 +89,13 @@ npm run check:deps
 npm run support:matrix -- --check
 ```
 
+状态探针由 `crates/dui-lang-typescript/src/instrument` 写入源代码，位置来自项目的官方编译器。如果源代码与这些位置不再一致，则拒绝处理。Vite 宿主接收处理完成的文本，不做任何解析。
+
+```sh
+cargo test --locked -p dui-lang-typescript --lib instrument
+npm run check:capture
+```
+
 `crates/dui/src/vue` 负责 Vue 路由选择、模板转换和表格证据。项目编译器绑定提供语法树。Node 按已安装的区域设置排列路由名称。`crates/dui/src/route_inventory/navigation` 解析 Svelte 和 Angular 的声明式链接，将动态调用记录为不透明的语法证据。框架准备和路由清单组装仍使用现有宿主。
 
 ```sh
