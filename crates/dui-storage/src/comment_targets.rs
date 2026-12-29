@@ -5,11 +5,15 @@ use super::{
     query::{column, db_err, optional_row},
 };
 use dui_core::{
-    model::{CellId, CommentTarget, EdgeEndpoint, EdgeId, RunId, Screen, ScreenId, StateId},
+    model::{
+        CellId, Comment, CommentTarget, EdgeEndpoint, EdgeId, RunId, Screen, ScreenId, StateId,
+    },
+    screen_names::OldScreenNames,
     storage::StoreResult,
 };
 use rusqlite::{Row, params};
 use serde_json::{Value, json};
+use std::fs;
 
 impl SqliteStore {
     pub fn ensure_screen_record(&self, screen_id: &ScreenId, path: &str) -> StoreResult<()> {
@@ -73,8 +77,58 @@ impl SqliteStore {
     }
 
     /// Describes what a comment points at. A record that is gone or cannot be read leaves its
-    /// fields null.
-    pub fn describe_comment_target(&self, target: &CommentTarget) -> Value {
+    /// fields null. A screen that the comment's run stored under a component's name gets its
+    /// route template.
+    pub fn describe_comment_target(&self, comment: &Comment) -> Value {
+        let mut described = self.describe_target(comment.target());
+        let stored = |field: &str| {
+            let path = described[field].as_str()?;
+            self.is_plain_name(path).then(|| path.to_owned())
+        };
+        let (path, to) = (stored("path"), stored("to"));
+        if path.is_none() && to.is_none() {
+            return described;
+        }
+        let names = self.old_names(comment);
+        let template = |stored: Option<String>| names.template(&stored?).map(str::to_owned);
+        if let Some(path) = template(path) {
+            if described["screenId"].is_string() {
+                described["screenId"] = json!(Screen::derive_id(&path).as_str());
+            }
+            described["path"] = json!(path);
+        }
+        if let Some(to) = template(to) {
+            described["to"] = json!(to);
+        }
+        described
+    }
+
+    /// Whether a stored path is no address and no name that a native project declares.
+    fn is_plain_name(&self, path: &str) -> bool {
+        !path.starts_with('/')
+            && self
+                .target_row(
+                    "SELECT id FROM screens WHERE id = ?1",
+                    Screen::derive_id(path).as_str(),
+                    |row| column::<String>(row, 0),
+                )
+                .is_some()
+    }
+
+    fn old_names(&self, comment: &Comment) -> OldScreenNames {
+        let graph = self
+            .projects_dir
+            .join(comment.project_id().as_str())
+            .join("runs")
+            .join(comment.run_id().as_str())
+            .join("graph.json");
+        let graph = fs::read(graph)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok());
+        OldScreenNames::read(&graph.unwrap_or_default())
+    }
+
+    fn describe_target(&self, target: &CommentTarget) -> Value {
         match target {
             CommentTarget::Screen { screen_id } => json!({
                 "kind": "screen",
@@ -170,5 +224,96 @@ impl SqliteStore {
         optional_row(&self.conn, sql, params![id], read)
             .ok()
             .flatten()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use dui_core::{
+        model::{ProjectId, ScreenOrigin},
+        storage::RunRepository,
+    };
+    use std::path::Path;
+
+    const TEMPLATE: &str = "/orders/:id";
+
+    /// Imports a map of the home screen, which links to an order screen under `label`.
+    fn import(store: &mut SqliteStore, home: &Path, id: &str, label: &str) {
+        let project = ProjectId::from_primary_root_bytes(b"/repo");
+        let dir = home.join("projects").join(project.as_str());
+        let dir = dir.join("runs").join(id);
+        fs::create_dir_all(&dir).unwrap();
+        let snapshot = json!({"id": id, "projectId": project.as_str(), "projectRoot": "/repo"});
+        let screen = |id: &str, label: &str, name: &str| {
+            json!({"id": id, "kind": "screen", "label": label, "name": name,
+                "location": {"file": "src/App.tsx", "line": 1}})
+        };
+        let mut order = screen("route-template:/orders/:id", label, "OrderPage");
+        order["routeTemplate"] = json!(TEMPLATE);
+        let graph = json!({"screenDiscovery": {"kind": "tsx-source"},
+            "nodes": [screen("route:/", "/", "Home"), order],
+            "edges": [{"kind": "linksTo", "source": "route:/",
+                "target": "route-template:/orders/:id"}]});
+        for (name, value) in [
+            ("snapshot.json", snapshot),
+            ("report.json", json!({"cells": []})),
+            ("graph.json", graph),
+        ] {
+            fs::write(dir.join(name), value.to_string()).unwrap();
+        }
+        assert!(store.import_run_dir(&dir).unwrap());
+    }
+
+    fn comment(run: &str, target: CommentTarget) -> Comment {
+        let project = ProjectId::from_primary_root_bytes(b"/repo");
+        Comment::open(project, RunId::parse(run).unwrap(), target, "r", "Look", 1).unwrap()
+    }
+
+    fn on_screen(run: &str, path: &str) -> Comment {
+        let screen_id = Screen::derive_id(path);
+        comment(run, CommentTarget::Screen { screen_id })
+    }
+
+    #[test]
+    fn a_screen_with_only_a_template_is_stored_under_it() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (mut store, _) = SqliteStore::open(tmp.path()).unwrap();
+        import(&mut store, tmp.path(), "new", TEMPLATE);
+        let run = store.load_run(&RunId::parse("new").unwrap()).unwrap();
+        let run = run.expect("imported");
+        let screens = run.screens();
+        let order = screens.values().find(|s| s.path() == TEMPLATE);
+        assert!(matches!(
+            order.expect("the order screen").origin(),
+            ScreenOrigin::Router { .. }
+        ));
+        assert_eq!(
+            run.edges()[0].to().screen_id(),
+            &Screen::derive_id(TEMPLATE)
+        );
+        let described = store.describe_comment_target(&on_screen("new", TEMPLATE));
+        assert_eq!(described["path"], TEMPLATE);
+    }
+
+    #[test]
+    fn a_comment_on_an_old_run_names_the_template() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (mut store, _) = SqliteStore::open(tmp.path()).unwrap();
+        import(&mut store, tmp.path(), "old", "OrderPage");
+        let described = store.describe_comment_target(&on_screen("old", "OrderPage"));
+        assert_eq!(described["path"], TEMPLATE);
+        assert_eq!(described["screenId"], Screen::derive_id(TEMPLATE).as_str());
+        let run = store.load_run(&RunId::parse("old").unwrap()).unwrap();
+        let edge_id = run.expect("imported").edges()[0].id().clone();
+        let link = comment("old", CommentTarget::Edge { edge_id });
+        let described = store.describe_comment_target(&link);
+        assert_eq!(
+            (&described["path"], &described["to"]),
+            (&json!("/"), &json!(TEMPLATE))
+        );
+        // Another run, or one whose directory is gone, does not say what the name stood for.
+        let gone = store.describe_comment_target(&on_screen("gone", "OrderPage"));
+        assert_eq!(gone["path"], "OrderPage");
     }
 }

@@ -531,4 +531,31 @@ fn a_box_larger_than_the_room_in_its_line_moves_the_block() {
     // A limit that fits is no reason yet to call the block known.
     let limited = &[(P::MaxHeight, "150px")];
     assert_eq!(found(tall, limited), Answer::SizeOnly);
+
+/// The rows of a grid share the room that is left, so the second one starts by the unknown
+/// height. Its table and its block keep the size that their own contents give them.
+#[test]
+fn a_box_that_only_moves_keeps_the_size_of_its_own_contents() {
+    for shown in ["block", "table"] {
+        let inside = match shown {
+            "table" => {
+                let cell = [(P::Display, "table-cell"), (P::Height, "100px")];
+                let cell = block("cell", "td", &cell, vec![]);
+                block("row", "tr", &[(P::Display, "table-row")], vec![cell])
+            }
+            _ => block("inside", "div", &[(P::Height, "100px")], vec![]),
+        };
+        let own = [(P::Display, shown), (P::Width, "640px")];
+        let mut read = block("read", "div", &own, vec![inside]);
+        xpath(&mut read, READ);
+        let mut unknown = block("unknown", "div", &[], vec![]);
+        unresolved_style(&mut unknown, P::Height, "height", "var(--h)");
+        let grid = [(P::Display, "grid"), (P::Height, "5000px")];
+        let children = vec![
+            block("beside", "div", PAGE.beside, vec![]),
+            block("wrapper", "div", &[], vec![read, unknown]),
+        ];
+        let found = answer(block("main", "main", &grid, children));
+        assert_eq!(found, Answer::SizeOnly, "{shown}");
+    }
 }

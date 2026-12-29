@@ -8,5 +8,6 @@
 ## [Unreleased] — v0.0.1
 
 - 当 `dialog` 内含另一个 `dialog`、两个 `dialog` 的画面名称相同，或样式表无法读取（`@import` 的文件不存在，或地址不是 HTTP、HTTPS）时，不再拒绝整个静态 HTML 站点。此类样式表会连同原因列为未读。`rel="STYLESHEET"` 现在与 `rel="stylesheet"` 的读取方式相同。
+- 路由中带参数的画面（如 `/orders/:id`）现在以该路由列出，不再使用组件名，`dui desktop` 也会绘制这些画面。以前保存的运行按同样方式读取，评论也会随之对应。如果同一运行中有两个画面同名，则保持原样。在浏览器查看器中为此类画面保存的值集不会出现在新路由下。
 
 [Unreleased]: https://github.com/de-novo/dui/commits/main
