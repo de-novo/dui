@@ -24,11 +24,10 @@ export function invisible(
   node: Element,
   style: Style = (element) => realm(element).getComputedStyle(element),
 ) {
-  const own = style(node);
-  if (own.visibility === "hidden" || own.visibility === "collapse") return true;
   for (let ancestor: Element | null = node; ancestor; ancestor = composedParent(ancestor)) {
-    const css = style(ancestor);
-    if (css.display === "none" || css.contentVisibility === "hidden") return true;
+    const { visibility, display, contentVisibility } = style(ancestor);
+    putUnits([visibility, display, contentVisibility].join("\0"));
+    if (rules.dui_target_unpainted(ancestor === node)) return true;
   }
   return false;
 }
@@ -58,12 +57,11 @@ export function accessReader(survey: Survey) {
     }
     return result;
   }
-  const clips = (value: string) => !!value && value !== "visible";
   function probe(node: HTMLElement) {
     if (
       node.getRootNode() !== window.document ||
       node.assignedSlot ||
-      survey.omissions.has("limit")
+      rules.dui_survey_omitted(dom.OMIT_LIMIT)
     )
       return dom.TARGET_UNKNOWN;
     const rect = box(node);
@@ -76,14 +74,14 @@ export function accessReader(survey: Survey) {
       window.innerHeight,
     );
     for (let ancestor = node.parentElement; ancestor; ancestor = ancestor.parentElement) {
-      const css = style(ancestor);
-      if (css.clipPath && css.clipPath !== "none") return dom.TARGET_UNKNOWN;
-      const x = clips(css.overflowX || css.overflow);
-      const y = clips(css.overflowY || css.overflow);
-      if (x || y) {
-        const a = box(ancestor);
-        rules.dui_target_clip(a.left, a.top, a.right, a.bottom, x, y);
-      }
+      const { clipPath, overflowX, overflowY, overflow } = style(ancestor);
+      putUnits([clipPath, overflowX, overflowY, overflow].join("\0"));
+      const clips = rules.dui_target_clips();
+      if (clips & dom.CLIP_UNKNOWN) return dom.TARGET_UNKNOWN;
+      if (!clips) continue;
+      const a = box(ancestor);
+      const [x, y] = [!!(clips & dom.CLIPS_X), !!(clips & dom.CLIPS_Y)];
+      rules.dui_target_clip(a.left, a.top, a.right, a.bottom, x, y);
     }
     if (rules.dui_target_status() !== dom.TARGET_ELIGIBLE) return rules.dui_target_status();
     const own = style(node);
@@ -91,13 +89,8 @@ export function accessReader(survey: Survey) {
       if (other.getRootNode() !== window.document || other.contains(node) || node.contains(other))
         continue;
       const css = style(other);
-      if (
-        !css.position ||
-        css.position === "static" ||
-        css.pointerEvents === "none" ||
-        invisible(other, style)
-      )
-        continue;
+      putUnits(`${css.position}\0${css.pointerEvents}`);
+      if (!rules.dui_target_covers() || invisible(other, style)) continue;
       const r = box(other);
       const later = !!(
         node.compareDocumentPosition(other) & window.Node.DOCUMENT_POSITION_FOLLOWING

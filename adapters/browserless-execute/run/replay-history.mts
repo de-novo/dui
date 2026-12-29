@@ -53,15 +53,11 @@ function recorder() {
     }
     const current = new URL(original.URL);
     const blocked = rules.dui_link_default(
-      !!target &&
-        target.origin === current.origin &&
-        target.origin !== "null" &&
-        !target.username &&
-        !target.password,
-      !!target &&
-        target.href.includes("#") &&
-        target.pathname === current.pathname &&
-        target.search === current.search,
+      target?.origin === current.origin,
+      target?.origin === "null",
+      !!(target?.username || target?.password),
+      !!target?.href.includes("#"),
+      target?.pathname === current.pathname && target?.search === current.search,
       alternate,
     );
     failed ||= blocked;

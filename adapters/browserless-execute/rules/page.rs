@@ -3,6 +3,8 @@
 //! time enter these rules, and none of them outlives its document.
 #[path = "page/client.rs"]
 pub mod client;
+#[path = "page/follow.rs"]
+pub mod follow;
 #[path = "page/opening.rs"]
 pub mod opening;
 #[path = "page/scripts.rs"]

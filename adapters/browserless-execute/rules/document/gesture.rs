@@ -1,12 +1,13 @@
 //! Bounded input policy for live DOM objects held in the worker. No plan
 //! changes the measured hit target into a trusted browser observation.
 use super::{
-    EVENT_ACCEPT, EVENT_AT_END, EVENT_BUBBLES, EVENT_CANCELABLE, EVENT_CONTACT, EVENT_DOWN,
-    EVENT_DRAGGED, EVENT_DROPPING, EVENT_FOCUS, EVENT_HOLD, EVENT_MOUSE, EVENT_MOVE,
-    EVENT_NEEDS_NODE, EVENT_PLAIN, EVENT_POINTER, EVENT_PREVENT, EVENT_SCROLL, EVENT_TOUCH,
-    EVENT_UNCAPTURE, EVENT_WHEEL, GESTURE_CANCEL, GESTURE_DRAG, GESTURE_EVENTS, GESTURE_HOVER,
-    GESTURE_LEAVE, GESTURE_PRESS, GESTURE_RELEASE, GESTURE_RESIZE, GESTURE_SCROLL, GESTURE_TOUCH,
-    INTEREST_HOVER, INTEREST_PRESS, INTEREST_TOUCH, REPLAY_DISABLED, REPLAY_GESTURE, REPLAY_MISSED,
+    CONTACT_CAPTURES, CONTACT_ENDS, CONTACT_ENTERS, CONTACT_LEAVES, CONTACT_STARTS, EVENT_ACCEPT,
+    EVENT_AT_END, EVENT_BUBBLES, EVENT_CANCELABLE, EVENT_CONTACT, EVENT_DOWN, EVENT_DRAGGED,
+    EVENT_DROPPING, EVENT_FOCUS, EVENT_HOLD, EVENT_MOUSE, EVENT_MOVE, EVENT_NEEDS_NODE,
+    EVENT_PLAIN, EVENT_POINTER, EVENT_PREVENT, EVENT_SCROLL, EVENT_TOUCH, EVENT_UNCAPTURE,
+    EVENT_WHEEL, GESTURE_CANCEL, GESTURE_DRAG, GESTURE_EVENTS, GESTURE_HOVER, GESTURE_LEAVE,
+    GESTURE_PRESS, GESTURE_RELEASE, GESTURE_RESIZE, GESTURE_SCROLL, GESTURE_TOUCH, INTEREST_HOVER,
+    INTEREST_PRESS, INTEREST_TOUCH, REPLAY_DISABLED, REPLAY_GESTURE, REPLAY_MISSED,
     REPLAY_UNSUPPORTED, TARGET_CLIPPED, TARGET_DISABLED, TARGET_ELIGIBLE, TARGET_OCCLUDED,
     TARGET_OUTSIDE, TARGET_POINTER_EVENTS,
 };
@@ -116,6 +117,20 @@ pub extern "C" fn dui_gesture_check(
         GESTURE_RELEASE | GESTURE_CANCEL if down => REPLAY_GESTURE,
         GESTURE_DRAG if !down && draggable => hit(destination),
         _ => REPLAY_UNSUPPORTED,
+    }
+}
+
+/// What a gesture does to the held contact and the hovered element. A touch
+/// captures its target by itself and ends its own contact.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_gesture_contact(kind: u32) -> u32 {
+    match kind {
+        GESTURE_PRESS => CONTACT_STARTS,
+        GESTURE_TOUCH => CONTACT_STARTS | CONTACT_CAPTURES | CONTACT_ENDS,
+        GESTURE_RELEASE | GESTURE_CANCEL => CONTACT_ENDS,
+        GESTURE_HOVER => CONTACT_ENTERS,
+        GESTURE_LEAVE => CONTACT_LEAVES,
+        _ => 0,
     }
 }
 
@@ -277,6 +292,15 @@ mod tests {
             action(GESTURE_LEAVE, TARGET_ELIGIBLE, false),
             REPLAY_UNSUPPORTED
         );
+    }
+    #[test]
+    fn only_a_press_leaves_a_contact_behind() {
+        for (name, kind) in KINDS {
+            let contact = dui_gesture_contact(*kind);
+            let holds = contact & CONTACT_STARTS != 0 && contact & CONTACT_ENDS == 0;
+            assert_eq!(holds, *name == "press", "{name}");
+        }
+        assert_eq!(dui_gesture_contact(GESTURE_DRAG), 0);
     }
     #[test]
     fn bound_movement_and_observe_acceptance_before_dropping() {

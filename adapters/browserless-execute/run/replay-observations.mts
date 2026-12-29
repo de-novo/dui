@@ -24,24 +24,16 @@ import { accessReader } from "./replay-access.mts";
 import { historyBinding } from "./replay-history.mts";
 import {
   activeElement,
-  identifier,
+  isShort,
+  omissions,
   realm,
   treeMarkup,
   type bindTargets,
 } from "./replay-targets.mts";
 
-function repeatedIds(tree: Document | ShadowRoot = window.document) {
-  const ids = new Set<string>();
-  const repeated = new Set<string>();
-  for (const node of tree.querySelectorAll("[id]")) {
-    if (ids.has(node.id)) repeated.add(node.id);
-    ids.add(node.id);
-  }
-  return repeated;
-}
-
-function addressable(id: string, repeated: Set<string>) {
-  return !repeated.has(id) && identifier(id) !== undefined;
+function noteIds(tree: Document | ShadowRoot) {
+  rules.dui_tree_begin();
+  for (const { id } of tree.querySelectorAll("[id]")) if (isShort(id)) rules.dui_tree_id();
 }
 
 export function optionDisabled(option: HTMLOptionElement) {
@@ -58,7 +50,7 @@ export function choiceReader() {
     window.HTMLOptionElement.prototype,
     "selected",
   )!.get!;
-  return (node: Element | undefined, repeated?: Set<string>, limit = dom.REPLAY_MAX_OPTIONS) => {
+  return (node: Element | undefined, surveyed = false, limit = dom.REPLAY_MAX_OPTIONS) => {
     if (!node) return;
     const view = realm(node);
     if (node instanceof view.HTMLInputElement) {
@@ -71,28 +63,26 @@ export function choiceReader() {
       if (node.type === "radio") return { kind: "radio", checked: checked.call(node) };
     }
     if (!(node instanceof view.HTMLSelectElement)) return;
-    const duplicates =
-      node.getRootNode() === window.document
-        ? (repeated ?? repeatedIds())
-        : repeatedIds(node.getRootNode() as Document | ShadowRoot);
+    const tree = node.getRootNode() as Document | ShadowRoot;
+    const known = surveyed && tree === window.document;
+    if (!known) noteIds(tree);
     const options = [];
-    let omitted = 0;
+    rules.dui_choice_begin(known, limit);
     for (const option of node.options) {
-      if (
-        options.length >= limit ||
-        !addressable(option.id, duplicates) ||
-        option.closest("[hidden],[inert]")
-      ) {
-        omitted++;
-        continue;
-      }
+      if (!isShort(option.id)) putUnits("");
+      if (!rules.dui_choice_shows(!!option.closest("[hidden],[inert]"))) continue;
       options.push({
         targetId: option.id,
         selected: selected.call(option) as boolean,
         disabled: optionDisabled(option),
       });
     }
-    return { kind: "select", multiple: node.multiple, options, omitted };
+    return {
+      kind: "select",
+      multiple: node.multiple,
+      options,
+      omitted: rules.dui_choice_omitted(),
+    };
   };
 }
 
@@ -118,21 +108,17 @@ export function pageReader(
   const requests = trackRequests();
   function read() {
     const survey = registry.scan();
-    const { repeated, omit } = survey;
     const access = accessReader(survey);
     const active = activeElement();
     const controls = [];
     let remaining = dom.REPLAY_MAX_OPTIONS;
     for (const { node, targetId, scoped } of survey.candidates) {
       const view = realm(node);
-      const selection = choice(node, repeated, remaining);
+      const selection = choice(node, true, remaining);
       const kind = selection
         ? "choice"
         : (kindOf(node) ?? (gestureListener(node) ? "region" : undefined));
-      if (!kind || controls.length >= dom.CONTROL_LIMIT) {
-        omit(!kind ? "unsupported" : "limit");
-        continue;
-      }
+      if (!rules.dui_survey_lists(!!kind, controls.length)) continue;
       remaining -= selection?.options?.length ?? 0;
       const field =
         node instanceof view.HTMLInputElement || node instanceof view.HTMLTextAreaElement;
@@ -150,14 +136,14 @@ export function pageReader(
         readOnly: kind === "text" && field && node.readOnly,
       });
     }
-    const omissions = Array.from(survey.omissions, ([reason, count]) => ({ reason, count }));
+    const omitted = omissions();
     return {
       markupSha256: sha256Hex(treeMarkup(survey.trees)),
       timeMs: Math.floor(virtualNow()),
       history: historyBinding().read(controls.some((control) => control.kind === "link")),
       controls,
-      omittedControls: omissions.reduce((sum, item) => sum + item.count, 0),
-      omissions: omissions.length ? omissions : undefined,
+      omittedControls: rules.dui_survey_omitted(0),
+      omissions: omitted.length ? omitted : undefined,
       requests: requests.snapshot(),
       deliveries: readDeliveries(),
     };

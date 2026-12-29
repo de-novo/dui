@@ -21,6 +21,8 @@ pub mod keyboard;
 pub mod mount;
 #[path = "document/mutations.rs"]
 pub mod mutations;
+#[path = "document/painted.rs"]
+pub mod painted;
 #[path = "document/paths.rs"]
 pub mod paths;
 #[path = "document/remote.rs"]
@@ -33,6 +35,8 @@ pub mod replay;
 pub mod routing;
 #[path = "document/stream.rs"]
 pub mod stream;
+#[path = "document/survey.rs"]
+pub mod survey;
 #[path = "document/targets.rs"]
 pub mod targets;
 #[path = "document/traversal.rs"]
@@ -65,6 +69,8 @@ protocol! {
     EVENT_NEEDS_NODE = 256, EVENT_UNCAPTURE = 512, EVENT_HOLD = 1024, EVENT_FOCUS = 2048,
     EVENT_PREVENT = 4096, EVENT_ACCEPT = 8192, EVENT_SCROLL = 16384,
     EVENT_PLAIN = 0, EVENT_WHEEL = 1, EVENT_TOUCH = 2, EVENT_POINTER = 3, EVENT_MOUSE = 4,
+    CONTACT_STARTS = 1, CONTACT_CAPTURES = 2, CONTACT_ENDS = 4, CONTACT_ENTERS = 8,
+    CONTACT_LEAVES = 16,
     INTEREST_HOVER = 1, INTEREST_PRESS = 2, INTEREST_TOUCH = 4,
     CONTROL_BUTTON = 1, CONTROL_LINK = 2, CONTROL_FIELD = 3, CONTROL_LIMIT = 128,
     KEY_CANCELLED = 0, KEY_PRESS = 1, KEY_TRAVERSE = 2, KEY_ACTIVATE = 3,
@@ -80,6 +86,10 @@ protocol! {
     TARGET_ELIGIBLE = 1, TARGET_DISABLED = 2, TARGET_INVISIBLE = 3,
     TARGET_POINTER_EVENTS = 4, TARGET_CLIPPED = 5, TARGET_OUTSIDE = 6,
     TARGET_OCCLUDED = 7, TARGET_UNKNOWN = 8,
+    OMIT_LIMIT = 1, OMIT_INERT = 2, OMIT_HIDDEN = 3, OMIT_UNASSIGNED = 4,
+    OMIT_CLOSED_SHADOW = 5, OMIT_FRAME = 6, OMIT_ADDRESS = 7, OMIT_COLLISION = 8,
+    OMIT_UNSUPPORTED = 9,
+    CLIPS_X = 1, CLIPS_Y = 2, CLIP_UNKNOWN = 4,
     HANDLER_IGNORE = 0, HANDLER_COMPILE = 1, HANDLER_CLEAR = 2,
     MARKUP = 1, SHELL_CHILD = 2, DESCEND = 4,
     EMPTY = 1, SCRIPT_ONLY = 2,

@@ -116,15 +116,12 @@ export function bindGestures(registry: ReturnType<typeof bindTargets>) {
       const matches = [...window.document.querySelectorAll("[id]")].filter(
         (node) => node.id === command.to,
       );
-      if (matches.length !== 1)
-        return { action: matches.length ? dom.REPLAY_AMBIGUOUS : dom.REPLAY_MISSING };
-      const destination = matches[0];
-      if (
-        !(destination instanceof window.HTMLElement) ||
-        hiddenReason(destination) ||
-        invisible(destination)
-      )
-        return { action: dom.REPLAY_UNSUPPORTED };
+      const [found] = matches;
+      const destination = found instanceof window.HTMLElement ? found : undefined;
+      const usable = !!destination && !hiddenReason(destination) && !invisible(destination);
+      const request = dom.REPLAY_GESTURE;
+      const action = rules.dui_replay_action(request, matches.length, usable, false, false, false);
+      if (action !== request) return { action };
       drop = destination;
     }
     const end = drop && measure(drop);
@@ -163,10 +160,9 @@ export function bindGestures(registry: ReturnType<typeof bindTargets>) {
       const same = command.kind === "hover" ? over === target : held?.node === (owner ?? target);
       const touch = command.kind === "touch";
       const pointerId = touch ? 2 : 1;
-      if (command.kind === "press" || touch) {
-        held = { node: target, id, pointerId, prevented: false };
-        if (touch) capture = target;
-      }
+      const contact = rules.dui_gesture_contact(kind);
+      if (contact & dom.CONTACT_STARTS) held = { node: target, id, pointerId, prevented: false };
+      if (contact & dom.CONTACT_CAPTURES) capture = target;
       if (command.kind === "resize") {
         define("innerWidth", command.width);
         define("innerHeight", command.height);
@@ -253,12 +249,12 @@ export function bindGestures(registry: ReturnType<typeof bindTargets>) {
         if (flags & dom.EVENT_SCROLL && command.kind === "scroll" && !event.defaultPrevented)
           receiver.scrollBy({ top: command.delta, behavior: "instant" });
       }
-      if (command.kind === "release" || command.kind === "cancel" || touch) {
+      if (contact & dom.CONTACT_ENDS) {
         held = undefined;
         capture = undefined;
       }
-      if (command.kind === "hover") over = target;
-      if (command.kind === "leave") over = undefined;
+      if (contact & dom.CONTACT_ENTERS) over = target;
+      if (contact & dom.CONTACT_LEAVES) over = undefined;
       return () => ({
         trusted: false,
         events,

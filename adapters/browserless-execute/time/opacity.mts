@@ -6,14 +6,7 @@ import { isDocument } from "../host/node-type.mts";
 import { nameInterface } from "../host/platform-names.mjs";
 import { window } from "../host/sandbox.mjs";
 import { capturingReadTime } from "../layout/past-reads.mts";
-import {
-  animations as spec,
-  putNumbers,
-  putText,
-  putUnits,
-  readUnits,
-  rules,
-} from "../worker-rules.mts";
+import { animations as spec, putNumbers, putUnits, readUnits, rules } from "../worker-rules.mts";
 import { virtualNow } from "./instant-host.mts";
 import { cancelVirtualTask, enqueueVirtualTask } from "./timer-arguments.mts";
 
@@ -38,52 +31,44 @@ interface OpacityEffect {
   };
 }
 
-const directions = spec.modelDirections;
-const fills = spec.trackFills;
-const composites = spec.trackComposites;
-const easings: readonly unknown[] = spec.trackEasings;
-
-function primitive(value: unknown) {
-  if (typeof value === "string") return rules.dui_parse(putText(value));
-  return typeof value === "number" && Number.isFinite(value) ? value : NaN;
-}
-
 interface LiveAnimation {
   currentTime: number | null;
 }
 
 const tracks = new WeakMap<LiveAnimation, Float64Array>();
 
+// A word enters as its length, and as -1 when the page gave no text. The rules
+// replace the lengths by what the words mean. No declaration of opacity is -2.
 function recordOpacity(animation: LiveAnimation, frames: Frame[], effect: OpacityEffect) {
   const t = effect.timing;
-  const n = 9 + frames.length * 4;
-  if (n > rules.dui_capacity()) return;
-  const data = new Float64Array(n);
-  data.set([
+  const words: string[] = [];
+  const word = (value: unknown) =>
+    typeof value === "string" ? words.push(value) && value.length : -1;
+  const data = [
     t.durationMs,
     t.delayMs,
     t.iterations === "infinite" ? Infinity : t.iterations,
-    directions.indexOf(t.direction),
-    fills.indexOf(t.fill),
+    word(t.direction),
+    word(t.fill),
     t.endDelayMs,
     t.iterationStart,
-    easings.indexOf(effect.easing),
-    composites.indexOf(effect.composition),
-  ]);
-  for (let i = 0; i < frames.length; ++i) {
-    const { values, offset, easing = "linear", composite = "auto" } = frames[i]!;
+    word(effect.easing),
+    word(effect.composition),
+  ];
+  for (const { values, offset, easing = "linear", composite = "auto" } of frames) {
     const declaration = values.find(([name]) => name === "opacity");
-    data.set(
-      [
-        offset,
-        declaration ? primitive(declaration[1]) : -Infinity,
-        easings.indexOf(easing),
-        composites.indexOf(composite),
-      ],
-      9 + i * 4,
+    const value = declaration?.[1];
+    data.push(
+      offset,
+      declaration ? word(typeof value === "number" ? String(value) : value) : -2,
+      word(easing),
+      word(composite),
     );
   }
-  tracks.set(animation, data);
+  putUnits(words.join(""));
+  const length = putNumbers(data);
+  if (!rules.dui_effect_track(length)) return;
+  tracks.set(animation, new Float64Array(rules.memory.buffer, rules.dui_numbers(), length).slice());
 }
 
 type Effects = ReadonlyMap<LiveAnimation, Element>;
@@ -98,13 +83,17 @@ function priorityKnown(node: Element & { style?: CSSStyleDeclaration }) {
   if (!node.isConnected || node.getRootNode() !== node.ownerDocument || important(node.style)) {
     return false;
   }
-  let remaining = 512;
+  let left: number = spec.limit;
   try {
     for (const sheet of node.ownerDocument.styleSheets) {
-      if (--remaining < 0) return false;
+      left = rules.dui_priority_left(left, false);
+      if (left < 0) return false;
       for (const rule of sheet.cssRules) {
-        if (--remaining < 0 || "styleSheet" in rule) return false;
-        if ("cssRules" in rule && (rule as CSSGroupingRule).cssRules.length) return false;
+        const conditional =
+          "styleSheet" in rule ||
+          ("cssRules" in rule && !!(rule as CSSGroupingRule).cssRules.length);
+        left = rules.dui_priority_left(left, conditional);
+        if (left < 0) return false;
         if ("style" in rule) {
           const { style, selectorText } = rule as CSSStyleRule;
           if (important(style) && (!selectorText || node.matches(selectorText))) return false;

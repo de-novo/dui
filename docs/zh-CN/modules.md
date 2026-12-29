@@ -127,4 +127,8 @@ cargo test --locked -p dui --test framework_route_inventory
 
 **操作之间的回放。** 提交一个延迟任务并更改其优先级，然后在排队的事件执行前关闭消息端口。将下一屏可用的操作与全新运行的结果比较。[调度器](../../adapters/browserless-execute/rules/scheduler.rs)使用任务就绪时的实际优先级。[消息规则](../../adapters/browserless-execute/rules/posting.rs)在投递时再次检查接收端口。[稳定规则](../../adapters/browserless-execute/rules/settling.rs)在各步骤之间处理宿主回调和计时器，并在步骤失败时保留最后一次完成的观测。一次探测最多执行 128 个操作。
 
-**计时和动画。** [计时查询](../../adapters/browserless-execute/rules/user_timing.rs)读取尚未清除的最新标记。页面的访问器可以在查询过程中改变记录。[脚本动画规则](../../adapters/browserless-execute/rules/effects.rs)计算偏移量、生成关键帧并决定完成后保留哪些效果。提前结束动画，再次打开之前的画面。检查该画面记录的开始时间是否保持不变。活动的 Promise、访问器、信号和事件目标保留在原来的 JavaScript 执行域中。
+**回放目标。** [遍历规则](../../adapters/browserless-execute/rules/document/survey.rs)限制对实时树的一次遍历，决定哪些 id 可以标识目标，并按原因统计未列出的元素。[样式规则](../../adapters/browserless-execute/rules/document/painted.rs)根据计算值判断可见性、裁剪和遮挡，[手势规则](../../adapters/browserless-execute/rules/document/gesture.rs)选择每个事件及其特性。宿主遍历树、测量盒子并派发事件。在页面中再添加一个 id 相同的元素，检查其目标是否从该 id 变为树中的位置。
+
+**打开和跟随的页面。** [页面规则](../../adapters/browserless-execute/rules/page.rs)确定启动步骤的顺序及其失败，将脚本对应到所提供的文件，识别更新客户端的消息，并决定登录表单能否提交以及提交的结果。宿主保留元素、Promise 和表单值。让一个启动步骤失败，检查报告是否指出该步骤，以及之后的脚本是否都没有运行。
+
+**计时和动画。** [计时查询](../../adapters/browserless-execute/rules/user_timing.rs)读取尚未清除的最新标记。页面的访问器可以在查询过程中改变记录。[脚本动画规则](../../adapters/browserless-execute/rules/effects.rs)计算偏移量、生成关键帧并决定完成后保留哪些效果。[轨道规则](../../adapters/browserless-execute/rules/effects/track.rs)将不透明度关键帧转换为用于采样的数值。提前结束动画，再次打开之前的画面。检查该画面记录的开始时间是否保持不变。活动的 Promise、访问器、信号和事件目标保留在原来的 JavaScript 执行域中。

@@ -282,6 +282,7 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "messages": page::words::MESSAGES, "length": page::words::LENGTH,
         "signIn": codes(page::sign_in::CODES), "outcomes": page::sign_in::OUTCOMES,
         "opening": codes(page::opening::CODES),
+        "follow": codes(page::follow::CODES),
         "startup": codes(page::startup::CODES), "failures": page::startup::failures(),
     });
     let labels = |pairs: &[(u32, &'static str)]| {
@@ -296,6 +297,7 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "controls": document::replay::CONTROLS,
         "moves": labels(document::history::MOVES),
         "access": labels(document::targets::ACCESS),
+        "omissions": labels(document::survey::OMISSIONS),
         "gestures": codes(document::gesture::KINDS),
         "hovered": document::gesture::HOVERED, "pressed": document::gesture::PRESSED,
         "touched": document::gesture::TOUCHED, "moved": document::gesture::MOVED,
@@ -310,9 +312,6 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "composites": effects::COMPOSITES,
         "fills": effects::FILLS,
         "limit": effects::LIMIT,
-        "trackFills": effects::TRACK_FILLS,
-        "trackComposites": effects::TRACK_COMPOSITES,
-        "trackEasings": effects::TRACK_EASINGS,
         "operations": codes(effects::CODES),
     });
     worker["userTiming"] = serde_json::json!({

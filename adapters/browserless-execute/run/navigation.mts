@@ -79,16 +79,12 @@ export function bindEntryHandles(
     const name =
       link.getAttribute("target") ??
       link.ownerDocument.querySelector("base[target]")?.getAttribute("target");
-    if (
-      link.hasAttribute("href") &&
-      block(
-        link.href,
-        link.hasAttribute("download") ||
-          link.ownerDocument !== document ||
-          (!!name && name.toLowerCase() !== "_self"),
-      )
-    )
-      return;
+    putUnits(name ?? "");
+    const elsewhere = rules.dui_link_elsewhere(
+      link.hasAttribute("download"),
+      link.ownerDocument !== document,
+    );
+    if (link.hasAttribute("href") && block(link.href, !!elsewhere)) return;
     const result = Reflect.apply(activate, this, arguments);
     navigationTasks();
     return result;
