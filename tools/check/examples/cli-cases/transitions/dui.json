@@ -1,0 +1,66 @@
+{
+  "tsconfig": "tsconfig.json",
+  "path": "/order",
+  "widths": [375, 1280],
+  "readySelector": "[data-testid=order-screen]",
+  "scenarios": [
+    {
+      "path": "/confirm",
+      "readySelector": "[data-testid=confirm-screen]"
+    },
+    {
+      "path": "/cancelled",
+      "readySelector": "[data-testid=cancelled-screen]"
+    },
+    {
+      "path": "/help",
+      "readySelector": "[data-testid=help-screen]"
+    }
+  ],
+  "transitions": [
+    {
+      "from": "/order",
+      "to": "/confirm",
+      "origin": "extracted",
+      "action": {
+        "kind": "click",
+        "selector": "[data-testid=cancel-order]",
+        "label": "Cancel order"
+      },
+      "expectSelector": "[data-testid=confirm-screen]",
+      "expectText": "Confirm cancellation"
+    },
+    {
+      "from": "/confirm",
+      "to": "/cancelled",
+      "origin": "extracted",
+      "action": {
+        "kind": "click",
+        "selector": "[data-testid=confirm-cancel]",
+        "label": "Confirm cancel"
+      },
+      "expectSelector": "[data-testid=cancelled-screen]",
+      "expectText": "Order cancelled"
+    },
+    {
+      "from": "/order",
+      "to": "/help",
+      "origin": "extracted",
+      "action": {
+        "kind": "click",
+        "selector": "[data-testid=noop-help]",
+        "label": "Broken help"
+      }
+    },
+    {
+      "from": "/confirm",
+      "to": "/help",
+      "origin": "inferred",
+      "action": {
+        "kind": "click",
+        "selector": "[data-testid=missing-btn]",
+        "label": "Inferred help"
+      }
+    }
+  ]
+}

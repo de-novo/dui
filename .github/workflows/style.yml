@@ -230,22 +230,22 @@ jobs:
           cargo run --locked -p dui-check --example vite-probes
           cargo run --locked -p dui-check --example check-inspect
           cargo run --locked -p dui-check --example cli-cases -- m1-gates
-          node scripts/check-i18n.mts
+          cargo run --locked -p dui-check --example cli-cases -- i18n
           cargo run --locked -p dui-check --example cache-cases -- cache
           cargo test --locked -p dui recheck
           # Restore the workspace build after the package-specific test.
           cargo build --locked
           cargo run --locked -p dui-check --example cache-cases -- recheck
-          node scripts/check-diff.mts
+          cargo run --locked -p dui-check --example cli-cases -- diff
           node scripts/check-viewer.mts
           node scripts/check-viewer-renders.mts
           node scripts/check-responsive-preview.mts
           npm run build:site
           node scripts/verify-pages-demo.mts --layout-only
           node scripts/check-dispatch.mts
-          node scripts/check-transitions.mts
-          node scripts/check-comments.mts
-          node scripts/check-source-inputs.mts
+          cargo run --locked -p dui-check --example cli-cases -- transitions
+          cargo run --locked -p dui-check --example cli-cases -- comments
+          cargo run --locked -p dui-check --example cli-cases -- source-inputs
           cargo test --locked -p dui-check --example cli-cases
           cargo run --locked -p dui-check --example cli-cases -- audit
           cargo run --locked -p dui-check --example cli-cases -- design-audit
@@ -266,7 +266,7 @@ jobs:
           cargo run --locked -p dui-check --example cli-cases -- settle
           cargo run --locked -p dui-check --example cli-cases -- browserless-map
           node scripts/check-map-thumbnails.mts
-          node scripts/check-fact-overlays.mts
+          cargo run --locked -p dui-check --example cli-cases -- fact-overlays
           cargo test --locked -p dui-check --example html-cases
           cargo run --locked --quiet -p dui-check --example html-cases
           cargo run --locked -p dui-check --example cli-cases -- auth-pr-diff

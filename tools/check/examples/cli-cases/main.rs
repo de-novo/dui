@@ -33,14 +33,17 @@ mod browserless;
     reason = "the showcase also reads page events and opens pages without a GPU"
 )]
 mod chrome;
+mod comments;
 mod compose;
 mod design;
 mod desktop;
+mod diffs;
 mod electron;
 mod frameworks;
 mod hosts;
 mod html;
 mod ios;
+mod locales;
 mod map_url;
 mod mobile;
 mod mocks;
@@ -54,6 +57,7 @@ mod files {
                 .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
     }
 }
+mod overlays;
 #[path = "../showcase/overview.rs"]
 mod overview;
 mod page;
@@ -66,8 +70,10 @@ mod router;
 mod rules;
 mod saves;
 mod shadow;
+mod source_inputs;
 mod swift;
 mod terminal;
+mod transitions;
 mod tree;
 mod tsx;
 mod viewer;
@@ -481,14 +487,18 @@ fn main() -> Result<()> {
         "box-model" => box_model(&c)?,
         "branch-diff" => branches::check(&c)?,
         "browserless-map" => browserless::check(&c)?,
+        "comments" => comments::check(&c)?,
         "compose" => compose::check(&c)?,
         "design-audit" => design::check(&c)?,
         "desktop-search" => desktop::search(&c)?,
+        "diff" => diffs::check(&c)?,
         "electron" => electron::check(&c)?,
+        "fact-overlays" => overlays::check(&c)?,
         "factory-defaults" => saves::check(&c, &saves::Factory)?,
         "field-shape" => saves::check(&c, &saves::Fields)?,
         "hot-reload" => reload::check(&c)?,
         "html-model" => html::check(&c)?,
+        "i18n" => locales::check(&c)?,
         "ios" => ios::check(&c)?,
         "jsx-locals" => saves::check(&c, &saves::Locals)?,
         "large-router" => router::check(&c)?,
@@ -502,9 +512,11 @@ fn main() -> Result<()> {
         "reliability" => reliability::check(&c)?,
         "settle" => settle(&c)?,
         "shadow-host-boundaries" => shadow::check(&c)?,
+        "source-inputs" => source_inputs::check(&c)?,
         "state-attributes" => saves::check(&c, &saves::Attributes)?,
         "svg-card-geometry" => saves::check(&c, &saves::Icon)?,
         "swift-map" => swift::check(&c)?,
+        "transitions" => transitions::check(&c)?,
         "tsx-model" => tsx::check(&c, verify_render)?,
         "tui" => terminal::check(&c)?,
         "ui-sdk-primitives" => primitives::check(&c)?,

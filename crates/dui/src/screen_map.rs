@@ -1,6 +1,6 @@
 use crate::{Reply, archive, failure, replay::io};
 use serde_json::{Value, json};
-use std::{fs, path::Path, process::Command};
+use std::{fs, path::Path};
 
 /// Map a project. Without `capture` (the default) the map holds no evidence and starts no browser:
 /// screens, states and widths are planned, each web screen's HTML is read once for its links, and
@@ -496,39 +496,31 @@ fn vite_discovery(project: &Path) -> Reply {
         .map_err(io)?;
     let vite_dir = work.path().join("vite");
     fs::create_dir_all(&vite_dir).map_err(io)?;
-    let discover = vite_dir.join("discover.mjs");
-    fs::write(
-        work.path().join("typescript-compiler-discovery.mjs"),
-        include_str!(concat!(
-            env!("OUT_DIR"),
-            "/typescript-compiler-discovery.mjs"
-        )),
-    )
-    .and_then(|_| {
-        fs::write(
-            vite_dir.join("module-resolution.mjs"),
+    for (path, text) in [
+        (
+            "typescript-compiler-discovery.mjs",
+            include_str!(concat!(
+                env!("OUT_DIR"),
+                "/typescript-compiler-discovery.mjs"
+            )),
+        ),
+        (
+            "vite/module-resolution.mjs",
             include_str!(concat!(env!("OUT_DIR"), "/vite/module-resolution.mjs")),
-        )
-    })
-    .map_err(io)?;
-    let adapter = include_str!(concat!(env!("OUT_DIR"), "/vite/discover.mjs"));
-    fs::write(&discover, adapter).map_err(io)?;
-    fs::write(
-        vite_dir.join("parser.mjs"),
-        include_str!(concat!(env!("OUT_DIR"), "/vite/parser.mjs")),
-    )
-    .map_err(io)?;
-    let result = Command::new("node")
-        .arg(discover)
-        .arg(project)
-        .arg(include_str!("../../../rules/web.json"))
-        .output()
-        .map_err(io)?;
-    if !result.status.success() {
-        return Err(failure(3, &String::from_utf8_lossy(&result.stderr)));
+        ),
+        (
+            "vite/discover.mjs",
+            include_str!(concat!(env!("OUT_DIR"), "/vite/discover.mjs")),
+        ),
+        (
+            "vite/parser.mjs",
+            include_str!(concat!(env!("OUT_DIR"), "/vite/parser.mjs")),
+        ),
+    ] {
+        fs::write(work.path().join(path), text).map_err(io)?;
     }
-    let mut routed: Value =
-        serde_json::from_slice(&result.stdout).map_err(|e| failure(3, &e.to_string()))?;
+    let mut routed =
+        crate::vite_routes::discover(project, &vite_dir).map_err(|error| failure(3, &error))?;
     crate::source_assertions::attach_derived(project, &mut routed);
     Ok(routed)
 }

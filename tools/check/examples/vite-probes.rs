@@ -13,6 +13,9 @@ use std::{
 /// The transformation `dui` applies before a build.
 #[path = "../../../crates/dui-lang-typescript/src/instrument/mod.rs"]
 mod instrument;
+/// The route discovery that `dui map` runs.
+#[path = "../../../crates/dui/src/vite_routes/mod.rs"]
+mod vite_routes;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 fn output(cmd: &mut Command) -> Result<Vec<u8>> {
@@ -108,15 +111,9 @@ fn transform(dir: &Path, adapters: &Path, scan: &Value) -> Result {
     Ok(())
 }
 fn discovery(dir: &Path, adapters: &Path) -> Result {
-    let rules = fs::read_to_string("rules/web.json")?;
     let discover = |profile: Value| -> Result<Value> {
         fs::write(dir.join("dui.json"), profile.to_string())?;
-        Ok(serde_json::from_slice(&output(
-            Command::new("node")
-                .arg(adapters.join("vite/discover.mjs"))
-                .arg(dir)
-                .arg(&rules),
-        )?)?)
+        Ok(vite_routes::discover(dir, &adapters.join("vite"))?)
     };
     let entry = discover(json!({}))?;
     assert_eq!(entry["path"], "/");

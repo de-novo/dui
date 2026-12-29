@@ -98,6 +98,12 @@ cargo test --locked -p dui-lang-typescript --lib instrument
 npm run check:capture
 ```
 
+Vite 경로 탐색은 `crates/dui/src/vite_routes`가 담당합니다. 파일을 선택하고 선언을 읽어 캡처 매니페스트를 구성합니다. 바인딩 `adapters/vite/discover.mts`는 지정된 파일을 프로젝트의 Vite로, Vite 7에서는 프로젝트의 공식 TypeScript로 파싱해 노드를 나열합니다.
+
+```sh
+cargo test --locked -p dui --bin dui -- vite_routes::
+```
+
 `crates/dui/src/vue`에서 Vue 라우트 선택, 템플릿 변환, 표 근거 처리를 수행합니다. 프로젝트 컴파일러 바인딩이 구문 트리를 제공하고 Node가 설치된 로캘에 따라 라우트 이름을 정렬합니다. `crates/dui/src/route_inventory/navigation`은 Svelte와 Angular의 선언형 링크를 해석하고 동적 호출을 불투명한 구문 근거로 기록합니다. 프레임워크 준비와 라우트 목록 조립은 기존 호스트에 남아 있습니다.
 
 ```sh
