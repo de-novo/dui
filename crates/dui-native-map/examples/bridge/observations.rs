@@ -109,8 +109,8 @@ impl Observation {
 
 // JSON maps all nonfinite numbers to null and loses the sign of zero.
 // Send back the tag only for values that need alternate wire spelling.
-#[unsafe(no_mangle)]
-pub extern "C" fn exceptional_dimension(value: f64) -> bool {
+#[cfg(any(test, target_arch = "wasm32"))]
+pub(super) fn exceptional_dimension(value: f64) -> bool {
     !value.is_finite() || (value == 0. && value.is_sign_negative())
 }
 #[cfg(test)]

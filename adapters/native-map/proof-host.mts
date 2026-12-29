@@ -47,15 +47,7 @@ export const lookTables = () => project("tables");
 proofPorts.tables = lookTables();
 export const controlOf = (tables: object, look: string, kind: string) =>
   project("control", tables, look, kind);
-export const placesOf = (control: object) => new Set<string>(project("places", control, false));
-export const placesOfItems = (control: object) => new Set<string>(project("places", control, true));
-export const SILENT = { test: (key: string) => project("silent", key) };
-export const labelsOf = (input: string): string[] => project("labels", input);
-export const shortForm = (node: object) => project("short", node);
-export const openReasons = (node: object) => project("reasons", node);
-export function* differences(a: unknown, b: unknown, holder: unknown[] = []) {
-  yield* project("diff", a, b, holder);
-}
+export const placesOfItems = (control: object) => new Set<string>(project("itemPlaces", control));
 type Widget = Omit<Parameters<typeof controlScreen>[0], "platform" | "location">;
 type Screen = ReturnType<typeof controlScreen>;
 type ShortChild = string | ShortNode;
@@ -72,9 +64,7 @@ type ShortNode = {
 
 export const convertWidget = (platform: string, widget: Widget): ShortNode & Omit<Screen, "node"> =>
   project("widget", platform, widget);
-export const hasPlace = (place: string[]) => project("has", place);
 export const proofOf = (entry: object, path: string) => project("proof", entry, path);
-export const labelledProof = (pairs: unknown[], input: string) => project("labelled", pairs, input);
 export const proofFiles = (): string[] => project("files");
 export const readCases = (name: string) => project("cases", name);
 export const provenInputs = () => project("proven");

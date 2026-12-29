@@ -20,7 +20,6 @@ pub use names::{candidates, constructors};
 #[derive(Serialize)]
 pub struct Catalog {
     platforms: F,
-    inputs: F,
     tables: BTreeMap<String, F>,
     index: BTreeMap<String, Index>,
 }
@@ -97,22 +96,15 @@ fn resolve(platforms: &F, platform: &str, depth: usize) -> Option<F> {
     Some(result)
 }
 
-/// Concept files arrive in filename order from the tool. The most
-/// specific input pattern must be tested before the generic patterns.
+/// Concept files arrive in filename order from the tool.
 pub fn compile(concepts: &[F]) -> Result<Catalog, String> {
     let read = |data: &str| serde_json::from_str::<F>(data).map_err(|e| e.to_string());
     let main = read(include_str!("../../../../rules/input/content.v1.json"))?;
     let bindings = read(include_str!("../../../../rules/controls/bindings.v1.json"))?;
     let bindings = bindings.at("platforms");
     let mut platforms = main.at("platforms").clone();
-    let mut inputs = main.at("inputs").clone();
     for concept in concepts {
         join(&mut platforms, concept.at("platforms"), 3);
-        for (key, more) in concept.at("inputs").pairs() {
-            if let Some(rules) = inputs.field(key) {
-                inputs.put(key, F::List([more.items(), rules.items()].concat()));
-            }
-        }
     }
     let mut tables = BTreeMap::new();
     let mut index = BTreeMap::new();
@@ -131,7 +123,6 @@ pub fn compile(concepts: &[F]) -> Result<Catalog, String> {
     }
     Ok(Catalog {
         platforms,
-        inputs,
         tables,
         index,
     })

@@ -1,4 +1,3 @@
-import { verdictOf, verdicts } from "./verdict-host.mts";
 import { nativeMotion } from "./motion-facts.mts";
 import { inputWrites, convertNativeStyles } from "./style-facts.mts";
 import { anchoredViews, withOwnConstraints } from "./geometry.mts";
@@ -100,10 +99,6 @@ const api = {
   itemPlaces: (control: object) => [...placesOfItems(control)],
   provenInput: (key: string) => provenInputs().get(key),
   emptyControl: (root: Parameters<typeof controlTree>[0]) => controlTree(root, proofPorts.empty),
-  verdictOf,
-  unproven: (rows: string[][]) => verdicts(rows, new Map()),
-  proven: (rows: string[][], key: string, where: string) =>
-    verdicts(rows, new Map([[key, { where }]])),
   observeHighlight(input: any) {
     const [part, selected] = input.parts;
     const color = selected.style[0];

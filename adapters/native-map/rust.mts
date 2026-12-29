@@ -155,7 +155,6 @@ type Projection =
   | "sdk_constructor"
   | "named_values"
   | "window_content"
-  | "platform_verdict"
   | "android_look"
   | "look_palette_query"
   | "content_proofs"
@@ -233,11 +232,9 @@ const wasm = load().exports as Record<Projection, () => number> & {
   memory: WebAssembly.Memory;
   __stack_pointer: WebAssembly.Global;
   expand_groups(): void;
-  exceptional_dimension(value: number): boolean;
   reserve(length: number): number;
   convert_value(): number;
   result(): number;
-  six_decimals(n: number): number;
   window_time(time: number, delay: number, duration: number): number;
   window_edge(from: number, to: number, share: number): number;
   stretch_reference(distance: number, speed: number, length: number): number;
@@ -378,20 +375,6 @@ export function call(input: object, encode?: Transfer, decode?: Transfer) {
   return JSON.parse(reply, decode);
 }
 
-// A later SDK constructor can change a record. Reuse an answer only
-// when the final request has exactly the same wire representation.
-export function prefetch(inputs: object[]) {
-  const pending = new Map<string, object>();
-  for (const input of inputs) {
-    const key = JSON.stringify(input);
-    if (key.length <= maxWireLength && !constants.has(key)) pending.set(key, input);
-  }
-  if (pending.size < 2) return;
-  const replies = call([...pending.values()]);
-  let i = 0;
-  for (const key of pending.keys()) remember(constants, key, JSON.stringify(replies[i++]));
-}
-
 const kinds = new Set<string>(call({ kind: "$names" }));
 export const registeredValue = (kind: string) => kinds.has(kind);
 export const color = (value: unknown): string | undefined =>
@@ -429,14 +412,7 @@ export function rustValue(
   );
 }
 
-export const sixDecimals = wasm.six_decimals;
-export const plainFields = (value: unknown) =>
-  value === undefined ? undefined : call({ kind: "$fields", value });
-
-export const imageSource = (picture: unknown, options: unknown) =>
-  call({ kind: "$particle", value: [picture, options] }) ?? undefined;
 export const composeMesh = (value: unknown) => call({ kind: "$mesh", value }) ?? undefined;
-export const parsePathData = (value: string) => call({ kind: "$parse", value });
 export const pathDataSegments = (value: unknown) => call({ kind: "$segments", value });
 
 export const superellipseSegments = (value: unknown, superellipse: unknown) =>
@@ -540,8 +516,6 @@ export function stretchReference(distance: number, speed: number, length: number
   return (time: number) => samples[wasm.stretch_index(time)];
 }
 
-export const exceptionalDimension = (value: number) => wasm.exceptional_dimension(value);
-
 // Group members may contain functions or circular references. Reserve handle 0
 // for undefined. Save the prior table in case an SDK getter reenters the reader.
 let handles: any[] = [];
@@ -586,7 +560,6 @@ export function checkedProject(
     | "sdk_constructor"
     | "named_values"
     | "window_content"
-    | "platform_verdict"
     | "android_look"
     | "look_palette_query"
     | "value_readers"

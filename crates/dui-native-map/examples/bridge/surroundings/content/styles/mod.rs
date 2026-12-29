@@ -86,7 +86,6 @@ fn dispatch() -> Outcome {
                 a
             },
         ),
-        "convertNativeStyle" => convert::one(a, b),
         "convertNativeStyles" => groups::many(a, b, c),
         "siblings" => Ok(groups::sibling(a, b, c)),
         _ => Ok(NONE),
