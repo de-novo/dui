@@ -12,18 +12,3 @@ pub extern "C" fn item_action() -> u32 {
     }
     missing(gap).0
 }
-/// The layout of `window_content`. Only a scroll view can have a motion gap.
-#[unsafe(no_mangle)]
-pub extern "C" fn window_action() -> u32 {
-    let result = Js(windows::window_content());
-    let scrolls = equal(Js(1), text("indicators")) || equal(Js(1), text("scrollers"));
-    if !scrolls || !result.yes("failed") {
-        return result.0;
-    }
-    let error = result.field("error");
-    if motion::is_gap(error) {
-        missing(error.field("message")).0
-    } else {
-        result.0
-    }
-}

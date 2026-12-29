@@ -1,7 +1,7 @@
 //! Bind measured scroll positions to source nodes and keep knob callbacks live.
 use super::*;
-fn motion(key: &str, input: Js) -> Outcome {
-    motion::plain(object([("scroll", text(key))]), input)
+fn scroll(key: &str) -> Js {
+    object([("scroll", text(key))])
 }
 fn frame(v: Js) -> Js {
     if is_array(v) {
@@ -14,9 +14,9 @@ fn frame(v: Js) -> Js {
         object([("width", v.field("width")), ("height", v.field("height"))])
     }
 }
-fn attach(v: Js, ink: Js) -> Js {
+fn attach(found: Js, v: Js, ink: Js) -> Js {
     if null(v) {
-        let children = Js(2).field("children");
+        let children = found.field("children");
         return if length(children) == 1 {
             at(children, 0)
         } else {
@@ -29,13 +29,13 @@ fn attach(v: Js, ink: Js) -> Js {
     if v.yes("children") {
         let out = array();
         for child in entries(v.field("children")) {
-            append(out, attach(child, ink))
+            append(out, attach(found, child, ink))
         }
         set(v, text("children"), out)
     }
     v
 }
-pub(super) fn scrollers(style: Js, rule: Js, given: Js) -> Outcome {
+pub(super) fn scrollers(found: Js, style: Js, rule: Js, given: Js) -> Outcome {
     let field = |k: &str| get(given, rule.field("scrollers").field(k));
     let ink = field("knobStyle");
     let input = object([
@@ -50,16 +50,16 @@ pub(super) fn scrollers(style: Js, rule: Js, given: Js) -> Outcome {
             frame(field("document").field("arguments").field("frame")),
         ),
     ]);
-    let plan = motion("scrollers", input)?;
+    let plan = motion::needed(scroll("scrollers"), input)?;
     if equal(plan, boolean(false)) {
         return Ok(plan);
     }
     if truth(plan) {
-        set(Js(2), text("children"), list(&[attach(plan, ink)]))
+        set(found, text("children"), list(&[attach(found, plan, ink)]))
     }
     Ok(NONE)
 }
-pub(super) fn indicators(v: Js, rule: Js) -> Outcome {
+pub(super) fn indicators(found: Js, v: Js, rule: Js) -> Outcome {
     let keys = rule.field("indicators");
     let args = v.field("arguments");
     let extra = if absent(args) {
@@ -67,8 +67,8 @@ pub(super) fn indicators(v: Js, rule: Js) -> Outcome {
     } else {
         args.fields().any(|k| !includes(keys, k))
     };
-    let selected = motion(
-        "indicators",
+    let selected = motion::needed(
+        scroll("indicators"),
         object([
             ("down", get(args, at(keys, 0))),
             ("across", get(args, at(keys, 1))),
@@ -78,7 +78,7 @@ pub(super) fn indicators(v: Js, rule: Js) -> Outcome {
     if !truth(selected) {
         return Ok(boolean(false));
     }
-    append(Js(2).field("style"), selected);
+    append(found.field("style"), selected);
     Ok(NONE)
 }
 
@@ -163,7 +163,7 @@ impl Target {
                 define(parent, key, items);
                 for i in (0..length(value)).rev() {
                     let key = numeric(f64::from(i));
-                    if has(value, key) {
+                    if own(value, key) {
                         stack.push(Work::Visit {
                             value: at(value, i),
                             parent: items,
@@ -240,8 +240,8 @@ fn placement(node: Js, rule: Js, given: Js, held: Js) -> Outcome {
         ("left", optional(inset.field("left"))),
         ("top", optional(inset.field("top"))),
     ]);
-    motion(
-        "position",
+    motion::plain(
+        scroll("position"),
         object([
             ("rule", rule),
             ("id", boolean(!absent(member(given, rule.field("id"))))),

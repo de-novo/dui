@@ -131,7 +131,7 @@ impl Shape {
         match *self {
             Self::Linear { from, along } => {
                 let length = along.0 * along.0 + along.1 * along.1;
-                (length > 0.0).then(|| ((x - from.0) * along.0 + (y - from.1) * along.1) / length)
+                (length > 0.0).then_some(((x - from.0) * along.0 + (y - from.1) * along.1) / length)
             }
             Self::Radial { start, change } => cone(start, change, (x, y)),
             Self::Conic { center, angle } => {
@@ -151,7 +151,7 @@ fn cone([x0, y0, r0]: [f64; 3], [dx, dy, dr]: [f64; 3], (x, y): (f64, f64)) -> O
     let c = px * px + py * py - r0 * r0;
     let shown = |offset: &f64| r0 + offset * dr >= 0.0;
     if a.abs() < 1e-12 {
-        return (b != 0.0).then(|| c / (2.0 * b)).filter(shown);
+        return (b != 0.0).then_some(c / (2.0 * b)).filter(shown);
     }
     let root = (b * b - a * c).max(-1e-9);
     if root < 0.0 {

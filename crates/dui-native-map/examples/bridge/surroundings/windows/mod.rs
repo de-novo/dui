@@ -19,7 +19,7 @@ fn node(v: Js) -> bool {
     is_object(v) && is_string(v.field("type"))
 }
 fn overlay(place: &str, items: Js) -> Outcome {
-    content::actions::call("tree.overlay", &[text(place), items])
+    operation("tree.overlay", &[text(place), items])
 }
 /// The declarations of a node, and more of them after those.
 fn declarations(first: Js, more: Js) -> Outcome {
@@ -30,24 +30,22 @@ fn declarations(first: Js, more: Js) -> Outcome {
     builtins::push(out, more)?;
     Ok(out)
 }
-fn slots() -> Js {
-    Js(2).field("slots")
-}
 fn last(v: Js) -> Js {
     if !is_string(v) {
         return v;
     }
     text(string_value(v).rsplit('.').next().unwrap_or_default())
 }
-fn push(key: Js, v: Js) {
-    let mut target = get(slots(), key);
+fn push(found: Js, key: Js, v: Js) {
+    let slots = found.field("slots");
+    let mut target = get(slots, key);
     if absent(target) {
         target = array();
-        set(slots(), key, target)
+        set(slots, key, target)
     }
     append(target, v)
 }
-fn tabs(group: Js, rule: Js) -> Outcome {
+fn tabs(found: Js, group: Js, rule: Js) -> Outcome {
     let args = group.field("arguments");
     let windows = args.field("windows");
     if !is_array(windows) || !entries(windows).all(node) {
@@ -58,10 +56,7 @@ fn tabs(group: Js, rule: Js) -> Outcome {
     }
     let content = array();
     for window in entries(windows) {
-        let selected = boolean(crate::views::live::collection::deep_equal(
-            window,
-            args.field("selectedWindow"),
-        ));
+        let selected = boolean(deep_equal(window, args.field("selectedWindow")));
         let own = window.field("arguments");
         let tab = own.field("tab").field("arguments");
         let label = [
@@ -84,18 +79,19 @@ fn tabs(group: Js, rule: Js) -> Outcome {
     }
     let control = object([("kind", text("tab-bar")), ("variant", text("window"))]);
     push(
+        found,
         rule.field("windowTabs"),
         object([("control", control), ("content", content)]),
     );
     Ok(NONE)
 }
-fn hosted(controller: Js, rule: Js) -> Js {
+fn hosted(found: Js, controller: Js, rule: Js) -> Js {
     if !node(controller) {
         return boolean(false);
     }
     let args = controller.field("arguments");
     let style = last(get(args, rule.field("style")));
-    let children = Js(2).field("children");
+    let children = found.field("children");
     if !equal(controller.field("type"), rule.field("type")) || !equal(style, text("toolbar")) {
         append(children, controller);
         return NONE;
@@ -125,6 +121,7 @@ fn hosted(controller: Js, rule: Js) -> Js {
     }
     let properties = object([("items", items), ("selectedItemIdentifier", chosen)]);
     push(
+        found,
         text("toolbar"),
         object([("type", rule.field("bar")), ("arguments", properties)]),
     );
@@ -138,7 +135,7 @@ fn hosted(controller: Js, rule: Js) -> Js {
     }
     NONE
 }
-fn controls(layout: Js, rule: Js, given: Js) -> Js {
+fn controls(found: Js, layout: Js, rule: Js, given: Js) -> Js {
     let unless = rule.field("unless");
     if truth(unless) && !absent(get(given, unless)) {
         return NONE;
@@ -187,7 +184,7 @@ fn controls(layout: Js, rule: Js, given: Js) -> Js {
         for name in buttons {
             if !selected.contains(&name) {
                 set(
-                    Js(2).field("numbers"),
+                    found.field("numbers"),
                     text(&format!("without-{name}")),
                     numeric(1.),
                 )
@@ -203,7 +200,8 @@ fn controls(layout: Js, rule: Js, given: Js) -> Js {
             continue;
         }
         let key = options.field(name);
-        let old = get(slots(), key);
+        let slots = found.field("slots");
+        let old = get(slots, key);
         let args = object([("side", text(name)), ("decoration-layout", layout)]);
         let item = object([("type", text("GtkWindowControls")), ("arguments", args)]);
         let out = array();
@@ -218,33 +216,32 @@ fn controls(layout: Js, rule: Js, given: Js) -> Js {
         if name == "end" {
             append(out, item)
         }
-        set(slots(), key, out)
+        set(slots, key, out)
     }
     NONE
 }
-fn dispatch() -> Outcome {
-    let value = Js(3);
-    let rule = Js(4).field("rule");
-    let given = Js(4).field("given");
-    Ok(match string_value(Js(1)).as_str() {
-        "pagedRows" => return pages::apply(value, rule, given, Js(4)),
-        "swipedAside" => return moved::swipe(value, given),
-        "pulled" => moved::pull(value, rule, given),
-        "scrollers" => return scroll::scrollers(value, rule, given),
-        "indicators" => return scroll::indicators(value, rule),
-        "scrolled" => return scroll::scrolled(value, Js(4)),
-        "windowTabs" => return tabs(value, rule),
-        "hosted" => hosted(value, rule.field("hosted")),
-        "decorations" => controls(value, rule, given),
-        "sheetNumbers" => return sheets::read(value, Js(4)),
-        "detents" => return sheets::apply(value, rule, given),
-        "framed" => return pictures::frame(value, Js(4)),
-        "card" => return pictures::card(value, rule.field("card")),
-        "sharePreview" => return pictures::preview(value, Js(4)),
-        _ => NONE,
+/// Run a rule by its name. `found` collects what it makes for the control.
+pub(super) fn act(op: &str, found: Js, value: Js, context: Js) -> Outcome {
+    let rule = context.field("rule");
+    let given = context.field("given");
+    Ok(match op {
+        "pagedRows" => return pages::apply(found, value, rule, given, context),
+        "swipedAside" => return moved::swipe(found, value, given),
+        "pulled" => moved::pull(found, value, rule, given),
+        "scrollers" => return scroll::scrollers(found, value, rule, given),
+        "indicators" => return scroll::indicators(found, value, rule),
+        "scrolled" => return scroll::scrolled(value, context),
+        "windowTabs" => return tabs(found, value, rule),
+        "hosted" => hosted(found, value, rule.field("hosted")),
+        "decorations" => controls(found, value, rule, given),
+        "sheetNumbers" => return sheets::read(value, context),
+        "detents" => return sheets::apply(found, value, rule, given),
+        "framed" => return pictures::frame(value, context),
+        "card" => return pictures::card(found, value, rule.field("card")),
+        "sharePreview" => return pictures::preview(found, value, context),
+        _ => {
+            let message = format!("windows.{op} is not an operation");
+            return Err(builtins::failure("TypeError", &message));
+        }
     })
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn window_content() -> u32 {
-    reply(dispatch())
 }
