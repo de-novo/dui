@@ -18,6 +18,7 @@ use super::table::{Known, Math, gap, gap_at, gap_of, list_of, number_of, prep, r
 use super::tracks::part_track;
 use super::value::{coerced, finite, is, nearest, rec, spelled, truth};
 use super::{Cx, F, Read, prepare};
+use crate::motion::arguments::by_name;
 use contacts::{Joint, Touching, contacts_of};
 use impact::Contact;
 use laws::{Behavior, Part};
@@ -207,7 +208,7 @@ fn behavior_of(platform: &str, world: &World, free: &[usize], call: &F) -> Read<
     if let Some(open) = rule.string("open") {
         return gap_of(open, name);
     }
-    let given = call.at("arguments").clone();
+    let given = by_name(call.at("arguments"));
     let reads: Vec<&str> = rule
         .at("reads")
         .items()
@@ -250,7 +251,11 @@ impl State {
         let free: Vec<usize> = (0..world.len())
             .filter(|&place| world[place].group.is_none())
             .collect();
-        let calls = list_of(fact, "behaviors")?
+        let behaviors = match fact.field("behaviors") {
+            Some(_) => list_of(fact, "behaviors")?,
+            None => &[],
+        };
+        let calls = behaviors
             .iter()
             .map(|call| behavior_of(platform, &world, &free, call).map(Some))
             .collect::<Read<Vec<_>>>()?;

@@ -170,8 +170,5 @@ fn an_endless_first_animator_pushes_the_next_one_out_of_the_clock() {
         F::List(vec![rec! {"name" => "v", "animation" => animation}]),
     );
     let reason = with_cx(|c| scene::vector(c, &given)).expect_err("no end");
-    assert!(
-        reason.contains("duration is not known") || reason.contains("finite numbers"),
-        "{reason}"
-    );
+    assert_eq!(reason, "The movement needs finite numbers");
 }

@@ -66,13 +66,32 @@ macro_rules! rec {
 }
 pub(super) use rec;
 
+/// The slot of a value that only the caller can read. Slot 0 is an undefined entry of a list.
+fn slot(v: &F) -> Option<f64> {
+    match v.pairs() {
+        [(name, F::Number(slot))] if name == super::HANDLE => Some(slot.value),
+        _ => None,
+    }
+}
+/// Neither a null nor an undefined entry of a list.
+pub(super) fn is_known(v: &F) -> bool {
+    v != &F::Null && slot(v) != Some(0.)
+}
+/// The fields of a record of the source. A function has none.
+pub(super) fn entries(v: &F) -> &[(String, F)] {
+    if slot(v).is_some() { &[] } else { v.pairs() }
+}
 /// `base` with the fields of `more` in place of its own.
 pub(super) fn with(base: &F, more: F) -> F {
-    super::overlay(base, &more)
+    let mut out = F::Record(entries(base).to_vec());
+    for (key, value) in entries(&more) {
+        F::put(&mut out, key, value.clone());
+    }
+    out
 }
 pub(super) fn without(v: &F, names: &[&str]) -> F {
     F::Record(
-        v.pairs()
+        entries(v)
             .iter()
             .filter(|(key, _)| !names.contains(&key.as_str()))
             .cloned()
@@ -90,9 +109,6 @@ pub(super) fn named<'a>(values: &'a F, key: &F) -> Option<&'a F> {
 pub(super) fn is_node(v: Option<&F>) -> bool {
     v.is_some_and(|v| v.string("type").is_some())
 }
-pub(super) fn is_list(v: Option<&F>) -> bool {
-    matches!(v, Some(F::List(_)))
-}
 pub(super) fn is(v: Option<&F>, flag: bool) -> bool {
     v == Some(&F::Bool(flag))
 }
@@ -101,7 +117,8 @@ pub(super) fn truth(v: Option<&F>) -> bool {
         None | Some(F::Null | F::Bool(false)) => false,
         Some(F::Number(n)) => n.value != 0. && !n.value.is_nan(),
         Some(F::Text(s)) => !s.is_empty(),
-        Some(F::Bool(true) | F::List(_) | F::Record(_)) => true,
+        Some(F::Bool(true) | F::List(_)) => true,
+        Some(v @ F::Record(_)) => slot(v) != Some(0.),
     }
 }
 /// The spelling of a value of the source.
@@ -112,12 +129,14 @@ pub(super) fn spelled(v: Option<&F>) -> String {
         Some(F::Text(s)) => s.clone(),
         Some(F::Bool(b)) => b.to_string(),
         Some(F::Number(n)) => js_text(n.value),
+        Some(v @ F::Record(_)) if slot(v) == Some(0.) => "undefined".into(),
         Some(F::Record(_)) => "[object Object]".into(),
         Some(F::List(items)) => items
             .iter()
-            .map(|item| match item {
-                F::Null => String::new(),
-                F::Bool(_) | F::Number(_) | F::Text(_) | F::List(_) | F::Record(_) => {
+            .map(|item| {
+                if item == &F::Null || slot(item) == Some(0.) {
+                    String::new()
+                } else {
                     spelled(Some(item))
                 }
             })
@@ -142,6 +161,8 @@ pub(super) fn coerced(v: Option<&F>) -> f64 {
         Some(F::Text(s)) => numeral(s.trim()),
         Some(F::List(items)) => match items.as_slice() {
             [] => 0.,
+            [one] if !is_known(one) => 0.,
+            [F::Bool(_)] => f64::NAN,
             [one] => coerced(Some(one)),
             [..] => f64::NAN,
         },
@@ -149,7 +170,12 @@ pub(super) fn coerced(v: Option<&F>) -> f64 {
 }
 fn numeral(s: &str) -> f64 {
     let radix = |digits: &str, base| {
-        u64::from_str_radix(digits, base).map_or(f64::NAN, |whole| whole as f64)
+        let whole = |digits| u64::from_str_radix(digits, base).ok();
+        // The parser also takes a sign, which the source has none of here.
+        let digits = Some(digits).filter(|digits| !digits.starts_with('+'));
+        digits
+            .and_then(whole)
+            .map_or(f64::NAN, |whole| whole as f64)
     };
     match (s, s.get(..2)) {
         ("", _) => 0.,
@@ -176,14 +202,31 @@ pub(super) fn sides(v: Option<&F>) -> Option<[f64; 4]> {
     let [x, y, w, h] = ["x", "y", "width", "height"].map(|side| finite(v.field(side)));
     Some([x?, y?, w?, h?])
 }
-/// What crosses into a solver: a number that is not finite is not known there.
+/// Numbers that are not finite, and values that only the caller can read, as unknown ones that
+/// keep their place: an argument without a value has no default.
 pub(super) fn plain(v: F) -> F {
     match v {
         F::Number(n) if !n.value.is_finite() => F::Null,
         F::Number(n) if n.value == 0. => F::numeric(0.),
         F::List(items) => F::List(items.into_iter().map(plain).collect()),
+        F::Record(_) if slot(&v).is_some() => F::Null,
         F::Record(fields) => F::Record(fields.into_iter().map(|(k, v)| (k, plain(v))).collect()),
         F::Null | F::Bool(_) | F::Number(_) | F::Text(_) => v,
+    }
+}
+/// What crosses into a plan: a field that only the caller can read is missing there.
+pub(super) fn crossing(v: F) -> F {
+    match v {
+        F::List(items) => F::List(items.into_iter().map(crossing).collect()),
+        F::Record(_) if slot(&v).is_some() => F::Null,
+        F::Record(fields) => F::Record(
+            fields
+                .into_iter()
+                .filter(|(_, v)| slot(v).is_none())
+                .map(|(k, v)| (k, crossing(v)))
+                .collect(),
+        ),
+        F::Null | F::Bool(_) | F::Number(_) | F::Text(_) => plain(v),
     }
 }
 /// Equal whatever way a number is written.

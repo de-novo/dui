@@ -293,7 +293,7 @@ pub(super) fn track_frames(c: &Cx, call: &Call, list: &[F]) -> Read<F> {
         from = run.end;
     }
     frames.push(rec! {"at" => time, "value" => from});
-    if time == 0. {
+    if time == 0. || !time.is_finite() {
         return gap("noDuration");
     }
     let frames = frames

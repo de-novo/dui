@@ -244,19 +244,27 @@ fn a_pinch_comes_back_only_from_past_a_limit() {
         .expect("table")
         .expect("rule");
     let values = json(r#"{"minimumZoomScale":1,"maximumZoomScale":2,"bouncesZoom":true}"#);
-    let pinch = |more: F| {
+    let pinch_by = |rule: &F, more: F| {
         let usual = rec! {"scale" => 4., "drawn" => 2.};
         let given = rec! {"pinch" => with(&usual, more)};
-        with_cx(|c| bounce_motion(c, "iOS", &rule, &values, &given)).map(|run| run.expect("pinch"))
+        with_cx(|c| bounce_motion(c, "iOS", rule, &values, &given)).map(|run| run.expect("pinch"))
     };
+    let pinch = |more: F| pinch_by(&rule, more);
     let usual = rec! {
         "type" => rule.field("zooms"),
         "arguments" => rec!{"zoomScale" => 3., "to" => 2.},
     };
     let usual = with_cx(|c| timing_of(c, "iOS", Some(&usual))).expect("the zoom of the platform");
     let back = pinch(rec! {}).expect("back");
-    assert_eq!(length(&back), length(&usual));
+    let whole = with(usual.at("timing"), rec! {"fill" => "both"});
+    assert_eq!(back.at("timing"), &whole);
     assert!(length(&back) > 0.);
+    // Only the way back asks for the time of the platform.
+    let untimed = with(&rule, rec! {"zooms" => "unknown"});
+    for still in [rec! {"isHeld" => true}, rec! {"scale" => 1.5}] {
+        assert_eq!(length(&pinch_by(&untimed, still).expect("still")), 0.);
+    }
+    assert!(pinch_by(&untimed, rec! {}).is_err());
     let scale = back.at("tracks").items()[0].at("keyframes").items()[0]
         .at("value")
         .clone();

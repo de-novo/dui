@@ -35,7 +35,8 @@ fn trigger_of(fact: &F) -> F {
 /// The place of the finger, where the fact knows it.
 fn press_of(fact: &F) -> Option<[f64; 2]> {
     let at = fact.at("press").field("at").filter(|at| truth(Some(at)))?;
-    let at = [0, 1].map(|axis| coerced(at.items().get(axis)));
+    let side = |axis| at.items().get(axis).and_then(F::number);
+    let at = [0, 1].map(|axis| side(axis).unwrap_or(f64::NAN));
     at.iter().all(|side| side.is_finite()).then_some(at)
 }
 

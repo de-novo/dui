@@ -40,6 +40,7 @@ fn values_without_a_json_form_do_not_bring_defaults_back() {
         curve(json!({"$undefined":true})),
         curve(json!({"$callback":1})),
         curve(json!({"$number":"infinity"})),
+        curve(json!({"$whole":1})),
         curve(json!({"$cycle":true,"type":"ElasticOutCurve"})),
     ]);
     assert_eq!(rows[0]["result"]["unresolved"], json!([]), "{}", rows[0]);
@@ -84,4 +85,91 @@ fn sources_triggers_and_copied_nodes_are_the_objects_of_the_source() {
     assert_eq!(rows[0]["result"]["animations"][1]["id"], "card/motion-2");
     let copies = rows[1]["copies"].as_array().expect("parts");
     assert!(copies.contains(&json!(0)), "{}", rows[1]);
+}
+
+#[test]
+fn undefined_entries_functions_and_half_characters_are_no_values() {
+    let unset = json!({"$undefined":true});
+    let press = |at: V| {
+        json!({
+            "platform":"Flutter","motion":"widget","type":"InkSplash",
+            "arguments":{"color":"#0000ff","containedInkWell":true,"radius":40},
+            "press":{"at":at,"held":true},
+        })
+    };
+    let pictures = |durations: V| {
+        json!({
+            "platform":"Android","motion":"pictures","pictures":["#111111","#222222"],
+            "spec":node("animation-list", json!({"durations":durations})),
+        })
+    };
+    let window = |styles: V| {
+        json!({
+            "platform":"Android","motion":"navigation","windowAnimationStyle":"App",
+            "attribute":"activityOpenEnterAnimation","styles":styles,"window":[360,640],
+        })
+    };
+    let tween = |easing: V| {
+        json!({
+            "platform":"Compose","motion":"animate","input":"alpha","values":{"from":0,"to":1},
+            "spec":node("tween", json!({"easing":easing})),
+        })
+    };
+    let time = "The time of each picture is not known";
+    let cases = [
+        (
+            press(json!([-30, unset])),
+            "The place of the press is known only in playback",
+        ),
+        (
+            press(json!([unset, -6])),
+            "The place of the press is known only in playback",
+        ),
+        (pictures(json!([unset, 100])), time),
+        (
+            window(json!({"App":{"$callback":1}})),
+            "The window animation style is a fact of the application: App",
+        ),
+        (
+            tween(json!({"$unit":0xd800})),
+            "The curve is not known: \u{fffd}",
+        ),
+    ];
+    let (facts, reasons): (Vec<V>, Vec<&str>) = cases.into_iter().unzip();
+    let rows = run(facts
+        .into_iter()
+        .map(|fact| motion(json!([fact])))
+        .collect());
+    for (row, expected) in rows.iter().zip(reasons) {
+        assert_eq!(reason(row), expected, "{row}");
+        assert_eq!(row["result"]["animations"], json!([]));
+    }
+}
+
+#[test]
+fn a_popup_that_says_it_has_no_anchor_is_shown() {
+    let popup = |more: V| {
+        let mut fact = json!({
+            "platform":"Android","motion":"popupTransition","attribute":"popupEnterTransition",
+            "items":{"popupEnterTransition":"fade"},"size":[12,20],"density":2,
+            "transitions":{"fade":node("fade", json!({"duration":12}))},
+        });
+        if !more.is_null() {
+            fact["epicenter"] = more["anchor"].clone();
+        }
+        motion(json!([fact]))
+    };
+    let rows = run(vec![
+        popup(json!({"anchor":{"$undefined":true}})),
+        popup(json!({"anchor":null})),
+        popup(V::Null),
+    ]);
+    for row in &rows[..2] {
+        assert_eq!(
+            row["result"]["animations"].as_array().map(Vec::len),
+            Some(1),
+            "{row}"
+        );
+    }
+    assert!(reason(&rows[2]).contains("anchor"), "{}", rows[2]);
 }

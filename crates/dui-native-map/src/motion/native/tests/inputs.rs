@@ -230,3 +230,333 @@ fn a_function_in_place_of_all_arguments_names_none() {
     let values = arguments_of(&rule, Some(&handle(3.))).expect("defaults");
     assert_eq!(values.pairs().len(), 1);
 }
+
+/// `v` with `to` wherever it has `from`, for numbers that JSON has no form for.
+fn replaced(v: &F, from: &F, to: &F) -> F {
+    match v {
+        F::List(items) => F::List(items.iter().map(|v| replaced(v, from, to)).collect()),
+        F::Record(fields) => F::Record(
+            fields
+                .iter()
+                .map(|(key, v)| (key.clone(), replaced(v, from, to)))
+                .collect(),
+        ),
+        F::Null | F::Bool(_) | F::Number(_) | F::Text(_) => {
+            if v.number().is_some() && v.number() == from.number() {
+                to.clone()
+            } else {
+                v.clone()
+            }
+        }
+    }
+}
+fn first_reason(result: &F) -> &str {
+    result.at("unresolved").items()[0]
+        .string("reason")
+        .unwrap_or_default()
+}
+
+#[test]
+fn a_duration_without_an_end_is_not_known() {
+    let repeated = "The reference does not say how long one repetition of a spring lasts";
+    let ways = [
+        (rec! {}, "The duration is not known"),
+        (rec! {"repeatCount" => 2.}, repeated),
+    ];
+    for (arguments, reason) in ways {
+        let arguments = with(&rec! {"duration" => f64::INFINITY}, arguments);
+        for more in [rec! {}, rec! {"removedAfter" => 0.4}] {
+            let given = rec! {
+                "platform" => "iOS", "motion" => "animate", "input" => "opacity",
+                "values" => rec!{"from" => 1., "to" => 0.},
+                "spec" => rec!{"type" => "CABasicAnimation", "arguments" => &arguments},
+            };
+            let result = converted("card", &[with(&given, more)]);
+            assert_eq!(result.at("animations"), &F::List(vec![]));
+            assert_eq!(first_reason(&result), reason);
+        }
+    }
+    let pictures = rec! {
+        "platform" => "iOS", "motion" => "pictures",
+        "pictures" => ["#111111", "#222222"],
+        "spec" => rec!{
+            "type" => "UIImage.animatedImage",
+            "arguments" => rec!{"duration" => f64::INFINITY},
+        },
+    };
+    let result = converted("card", &[pictures]);
+    assert_eq!(first_reason(&result), repeated);
+}
+
+#[test]
+fn an_undefined_entry_of_a_list_is_not_zero() {
+    let unset = || handle(0.);
+    for at in [
+        [F::numeric(-30.), unset()],
+        [unset(), F::numeric(-6.)],
+        [F::numeric(-1.), F::Bool(true)],
+    ] {
+        for kind in ["InkSplash", "InkSparkle", "InkRipple"] {
+            let press = rec! {
+                "platform" => "Flutter", "motion" => "widget", "type" => kind,
+                "arguments" => rec!{
+                    "color" => "#0000ff", "containedInkWell" => true, "radius" => 40.,
+                },
+                "press" => rec!{"at" => at.clone(), "held" => true},
+            };
+            let result = converted("card", &[press]);
+            assert_eq!(result.at("animations"), &F::List(vec![]), "{kind}");
+            let place = "The place of the press is known only in playback";
+            assert_eq!(first_reason(&result), place, "{kind}");
+        }
+    }
+    let lists = [
+        (
+            "macOS",
+            "NSImageView.animates",
+            rec! {"loopCount" => 2.},
+            0.2,
+        ),
+        ("Android", "animation-list", rec! {}, 100.),
+    ];
+    for (platform, kind, more, time) in lists {
+        let durations = rec! {"durations" => [unset(), F::numeric(time)]};
+        let given = rec! {
+            "platform" => platform, "motion" => "pictures",
+            "pictures" => ["#111111", "#222222"],
+            "spec" => rec!{"type" => kind, "arguments" => with(&durations, more)},
+        };
+        let result = converted("card", &[given]);
+        assert_eq!(result.at("animations"), &F::List(vec![]));
+        assert_eq!(
+            first_reason(&result),
+            "The time of each picture is not known"
+        );
+    }
+}
+
+#[test]
+fn a_function_has_no_fields_and_text_in_place_of_arguments_is_refused() {
+    let behavior = |arguments: F| {
+        let call = rec! {"type" => "UIGravityBehavior", "arguments" => arguments};
+        let item = json(r#"{"center":{"x":20,"y":10},"size":{"width":10,"height":10}}"#);
+        rec! {
+            "platform" => "iOS", "motion" => "bodies", "items" => [item], "behaviors" => [call], "seconds" => 1.,
+        }
+    };
+    let group = |arguments: F| {
+        let child = json(
+            r#"{"input":"opacity","values":{"from":0,"to":1},"spec":{"type":"CABasicAnimation"}}"#,
+        );
+        let spec = with(child.at("spec"), rec! {"arguments" => arguments});
+        rec! {
+            "platform" => "iOS", "motion" => "group",
+            "spec" => json(r#"{"type":"CAAnimationGroup","arguments":{"duration":1}}"#),
+            "animations" => [with(&child, rec!{"spec" => spec})],
+        }
+    };
+    for make in [&behavior as &dyn Fn(F) -> F, &group] {
+        let usual = converted("card", &[make(rec! {})]);
+        assert_eq!(usual.at("unresolved"), &F::List(vec![]));
+        assert_eq!(converted("card", &[make(handle(3.))]), usual);
+        let result = converted("card", &[make(text("x"))]);
+        assert_eq!(result.at("animations"), &F::List(vec![]));
+        assert!(first_reason(&result).ends_with(": 0"), "{result:?}");
+    }
+    let window = rec! {
+        "platform" => "Android", "motion" => "navigation", "windowAnimationStyle" => "App",
+        "attribute" => "activityOpenEnterAnimation",
+        "styles" => rec!{"App" => handle(3.)}, "window" => [360., 640.],
+    };
+    let result = converted("card", &[window]);
+    assert_eq!(
+        first_reason(&result),
+        "The window animation style is a fact of the application: App"
+    );
+}
+
+#[test]
+fn bodies_without_a_behavior_stay_where_they_are() {
+    let given = fact(facts!({
+        "platform": "iOS", "motion": "bodies",
+        "items": [{"center": {"x": 20, "y": 10}, "size": {"width": 10, "height": 10}}],
+    }));
+    let result = converted("card", &[given]);
+    assert_eq!(result.at("unresolved"), &F::List(vec![]));
+}
+
+#[test]
+fn text_is_no_set_of_symbol_options() {
+    let symbol = |options: Option<F>| {
+        converted(
+            "card",
+            &[rec! {
+                "platform" => "iOS", "motion" => "symbol", "effect" => "bounce.down",
+                "options" => options,
+            }],
+        )
+    };
+    assert_eq!(symbol(Some(text("0x10"))), symbol(None));
+    let run = &symbol(None).at("animations").items()[0].clone();
+    assert!(!run.at("timing").has("iterations"));
+}
+
+#[test]
+fn an_undefined_picture_stays_undefined() {
+    let given = rec! {
+        "platform" => "macOS", "motion" => "pictures",
+        "pictures" => [handle(0.), text("#222222")],
+        "spec" => rec!{"type" => "NSImageView.animates", "arguments" => rec!{
+            "durations" => [0.1, 0.2], "loopCount" => 2.,
+        }},
+    };
+    let result = converted("card", &[given]);
+    let frames = result.at("animations").items()[0].at("tracks").items()[0].at("keyframes");
+    assert_eq!(frames.items()[0].at("value"), &handle(0.));
+}
+
+#[test]
+fn a_part_of_a_bar_without_its_whole_box_has_no_flight() {
+    let bar = |sides: serde_json::Value| {
+        converted(
+            "card",
+            &[fact(facts!({
+                "platform": "Flutter", "motion": "widget",
+                "type": "CupertinoNavigationBar.transitionBetweenRoutes",
+                "side": "above", "role": "backChevron", "bars": {
+                    "below": {"width": 390, "large": false, "parts": {"background": {"box": [0, 0, 390, 44]}}},
+                    "above": {"width": 390, "large": false, "parts": {
+                        "background": {"box": [0, 0, 390, 44]}, "backChevron": {"box": sides},
+                    }},
+                },
+            }))],
+        )
+    };
+    let whole = bar(facts!([0, 13, 27, 17]));
+    assert_eq!(whole.at("unresolved"), &F::List(vec![]), "{whole:?}");
+    assert!(!whole.at("animations").items().is_empty());
+    let part = bar(facts!([0, 13, 27]));
+    assert_eq!(part.at("animations"), &F::List(vec![]));
+    let reason = "The place of a part of the bar is not known: backChevron";
+    assert_eq!(first_reason(&part), reason);
+}
+
+#[test]
+fn the_arguments_of_a_scroll_come_before_its_missing_phase() {
+    let given = fact(facts!({
+        "platform": "iOS", "motion": "scroll", "input": "opacity",
+        "configuration": {"type": "interactive", "arguments": "abc"},
+        "size": 100, "viewport": 1, "values": {"topLeading": 0, "identity": 1, "bottomTrailing": 0},
+    }));
+    let result = converted("card", &[given]);
+    assert!(
+        first_reason(&result).starts_with("The motion rule does not read an argument: 0"),
+        "{result:?}"
+    );
+}
+
+#[test]
+fn a_number_with_a_prefix_has_no_sign_after_it() {
+    let read = |value: &str| value::coerced(Some(&text(value)));
+    assert_eq!(read("0x10"), 16.);
+    let list = |item: F| value::coerced(Some(&F::List(vec![item])));
+    assert_eq!(list(handle(0.)), 0.);
+    assert!(list(F::Bool(false)).is_nan());
+    for bad in ["0x+1", "0b+1", "0o+7", "0x"] {
+        assert!(read(bad).is_nan(), "{bad}");
+    }
+}
+
+#[test]
+fn an_unknown_part_of_a_fact_is_not_replaced_by_a_guess() {
+    let reason = |given: F| {
+        let result = converted("card", &[given]);
+        assert_eq!(result.at("animations"), &F::List(vec![]), "{result:?}");
+        first_reason(&result).to_owned()
+    };
+    let frames = |values: [F; 4]| {
+        rec! {
+            "platform" => "macOS", "motion" => "animate", "input" => "transform.translation.x",
+            "spec" => rec!{"type" => "CAKeyframeAnimation", "arguments" => rec!{
+                "duration" => 1., "values" => values, "calculationMode" => "paced",
+            }},
+        }
+    };
+    let number = F::numeric;
+    let known = converted("card", &[frames([0., 1., 0., 3.].map(number))]);
+    assert_eq!(known.at("unresolved"), &F::List(vec![]));
+    let unknown = frames([number(0.), handle(0.), number(0.), number(3.)]);
+    let distance = "The distance between keyframes is known for numbers and points only";
+    assert_eq!(reason(unknown), distance);
+    let endless = fact(facts!({
+        "platform": "iOS", "motion": "animate", "input": "transform.translation.x",
+        "spec": {"type": "KeyframeTrack", "arguments": {"initialValue": 0, "keyframes": [
+            {"type": "LinearKeyframe", "arguments": {"to": 100, "duration": 1}},
+            {"type": "CubicKeyframe", "arguments": {"to": 300, "duration": 0.5}},
+        ]}},
+    }));
+    let endless = replaced(&endless, &F::numeric(1.), &F::numeric(f64::INFINITY));
+    let time = "No duration is given and the platform's automatic one is not documented";
+    assert_eq!(reason(endless), time);
+    let mut timed = frames([0., 1., 0., 3.].map(number));
+    let spec = timed.at("spec");
+    let arguments = with(spec.at("arguments"), rec! {"keyTimes" => "both"});
+    let spec = with(spec, rec! {"arguments" => arguments});
+    timed.put("spec", spec);
+    assert_eq!(reason(timed), "The keyframes are not known");
+    let scroll = rec! {
+        "platform" => "iOS", "motion" => "scroll", "input" => "opacity",
+        "configuration" => rec!{
+            "type" => "interactive", "arguments" => rec!{"threshold" => handle(3.)},
+        },
+        "size" => 100., "viewport" => 400.,
+        "values" => json(r#"{"topLeading":0.25,"identity":1,"bottomTrailing":0.5}"#),
+    };
+    assert!(reason(scroll).starts_with("The threshold is not known"));
+    let scale = |origin: serde_json::Value| {
+        fact(facts!({
+            "platform": "Compose", "motion": "transition",
+            "transition": {"type": "scaleIn", "arguments": {
+                "transformOrigin": origin,
+                "animationSpec": {"type": "tween", "arguments": {
+                    "durationMillis": 100, "easing": "LinearEasing",
+                }},
+            }},
+        }))
+    };
+    for origin in [facts!([0, false]), facts!([]), facts!([0.5])] {
+        assert_eq!(reason(scale(origin)), "The point is not known");
+    }
+    let shown = converted("card", &[scale(facts!([0, 1]))]);
+    assert_eq!(shown.at("unresolved"), &F::List(vec![]));
+    let arc = |mode: serde_json::Value| {
+        fact(facts!({
+            "platform": "Compose", "motion": "change", "box": "both",
+            "spec": {"type": "ArcAnimationSpec", "arguments": {"mode": mode}},
+        }))
+    };
+    assert_eq!(
+        reason(arc(false.into())),
+        "The way the box takes is not known"
+    );
+    let straight = converted("card", &[arc(serde_json::Value::Null)]);
+    assert_eq!(straight.at("unresolved"), &F::List(vec![]));
+    let zoom = fact(facts!({
+        "platform": "iOS", "motion": "transition",
+        "transition": {"type": "UIViewController.Transition.zoom", "arguments": {
+            "alignmentRectProvider": false,
+        }},
+        "size": {"width": 400, "height": 800}, "background": "#0000ff",
+        "source": {
+            "node": "element", "background": "#00ff00", "x": 40, "y": 60, "width": 80, "height": 50,
+        },
+    }));
+    let rectangle = "The rectangle that the element is aligned with is not known";
+    assert_eq!(reason(zoom), rectangle);
+    // A child of a set that does not say its kind is not one more set.
+    let set = fact(facts!({
+        "platform": "Android", "motion": "effect", "type": "set", "arguments": {"duration": 90},
+        "children": [{"arguments": {"pivotX": "7dp"}}],
+    }));
+    assert_eq!(reason(set), "The effect is not known");
+}

@@ -1,13 +1,17 @@
 //! Values and tracks that a solver gives as a whole.
-use super::table::{Known, gap_at, plan, prep, scrolling};
-use super::value::{coerced, given, is_list, rec, spelled, truth, with};
+use super::table::{Known, gap, gap_at, plan, prep, scrolling};
+use super::value::{coerced, given, rec, spelled, truth, with};
 use super::{Cx, F, Read, assembly, prepare, scroll};
 use crate::motion::solvers::{Solver, sample};
 use std::fmt::Write;
 
 /// Explicit coordinate pairs are already resolved values of the SDK.
 pub(super) fn point_of(value: Option<&F>, rtl: bool) -> Read<[f64; 2]> {
-    let point = if is_list(value) {
+    let point = if let Some(F::List(sides)) = value {
+        // No other value stands for a side.
+        if sides.len() < 2 || sides.iter().any(|side| side.number().is_none()) {
+            return gap("The point is not known");
+        }
         value.cloned()
     } else {
         let value = match value {

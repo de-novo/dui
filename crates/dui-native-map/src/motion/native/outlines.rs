@@ -31,7 +31,11 @@ pub(super) fn rounds_effect(c: &Cx, rule: &F, values: &F, phase: &str, context: 
 }
 
 fn rectangle(value: Option<&F>) -> Option<F> {
-    let value = value.filter(|v| truth(Some(v)))?;
+    let value = value?;
+    // What is no rectangle stays, so that the solver can refuse it.
+    if !truth(Some(value)) {
+        return Some(value.clone());
+    }
     Some(rec! {
         "x" => value.field("x"),
         "y" => value.field("y"),
