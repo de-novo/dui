@@ -1,9 +1,10 @@
 //! Report any file change around a load measurement, even one undone before it ends.
 //! Only for generated fixtures: probes are written to a sibling of the project.
 use crate::Result;
+use std::path::Path;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 use std::{
     fs::{self, OpenOptions},
-    path::Path,
     thread,
     time::{Duration, Instant},
 };
@@ -33,6 +34,7 @@ pub fn observe<T>(
 }
 
 /// Make a file and remove it again. Returns when its event is overdue.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn touch(probe: &Path) -> Result<Instant> {
     OpenOptions::new()
         .write(true)
@@ -42,6 +44,7 @@ fn touch(probe: &Path) -> Result<Instant> {
     Ok(Instant::now() + Duration::from_secs(5))
 }
 
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn pause(end: Instant) -> Result {
     if Instant::now() >= end {
         return Err("Missing transient filesystem probe".into());
@@ -273,6 +276,25 @@ mod system {
                 }
                 pause(end)?;
             }
+        }
+    }
+}
+
+/// Elsewhere a file that is gone again could pass unseen.
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+mod system {
+    use crate::Result;
+    use std::path::{Path, PathBuf};
+
+    pub struct Tree;
+
+    impl Tree {
+        pub fn watch(_: &Path) -> Result<Self> {
+            Err("--observe-inputs runs on Linux and macOS only".into())
+        }
+
+        pub fn probe(&mut self, _: &Path) -> Result<Vec<PathBuf>> {
+            Err("--observe-inputs runs on Linux and macOS only".into())
         }
     }
 }

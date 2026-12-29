@@ -237,5 +237,33 @@ fn a_stopped_child_can_clean_up_and_limits_stay_distinct() -> Result {
     let exact = run(&loud, 6)?;
     assert!(matches!(exact.end, End::Exited(status) if status.success()));
     assert_eq!(exact.stdout, b"12345\n");
+    // A flood on stderr is too much output even while stdout stays open.
+    let flood = folder.script(
+        "flood",
+        "trap '' PIPE\necho 1234567 >&2\nwhile :; do sleep 0.05; done\n",
+    )?;
+    assert!(matches!(run(&flood, 5)?.end, End::TooLarge));
+    let started = std::time::Instant::now();
+    let deaf = folder.script("deaf", "trap '' TERM\nwhile :; do sleep 0.05; done\n")?;
+    assert!(matches!(run(&deaf, 5)?.end, End::TimedOut));
+    let elapsed = started.elapsed().as_secs();
+    assert!((5..60).contains(&elapsed), "{elapsed}");
+    Ok(())
+}
+
+/// A release run watches more files than macOS lets a process open by default.
+#[test]
+fn input_observation_covers_more_files_than_the_usual_open_limit() -> Result {
+    let folder = Folder::new()?;
+    let project = folder.path("app");
+    for page in 0..400 {
+        folder.write(&format!("app/view-{page}.html"), "original")?;
+    }
+    for page in [0, 399] {
+        let file = folder.path(&format!("app/view-{page}.html"));
+        observe(&project, Some(&file), || Ok(fs::write(&file, "edited")?))?;
+        let other = observe(&project, None, || Ok(fs::write(&file, "original")?));
+        fails(other, "Unexpected filesystem event");
+    }
     Ok(())
 }

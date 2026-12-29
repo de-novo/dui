@@ -4,7 +4,7 @@ use rustix::process::{Pid, Signal, kill_process};
 use std::{
     io::{self, Read},
     process::{Child, Command, ExitStatus, Stdio},
-    sync::mpsc::{self, Receiver},
+    sync::mpsc::{self, Sender},
     thread,
     time::{Duration, Instant},
 };
@@ -22,18 +22,23 @@ pub struct Output {
     pub stderr: Vec<u8>,
 }
 
+type Drained = (usize, io::Result<Vec<u8>>);
+
 /// Read up to `limit` bytes. One more means the child wrote too much.
-fn drain(pipe: Option<impl Read + Send + 'static>, limit: usize) -> Receiver<io::Result<Vec<u8>>> {
-    let (send, receive) = mpsc::channel();
+fn drain(
+    index: usize,
+    pipe: Option<impl Read + Send + 'static>,
+    limit: usize,
+    send: Sender<Drained>,
+) {
     thread::spawn(move || {
         let mut bytes = Vec::new();
         let result = match pipe {
             Some(pipe) => pipe.take(limit as u64 + 1).read_to_end(&mut bytes),
             None => Ok(0),
         };
-        let _ = send.send(result.map(|_| bytes));
+        let _ = send.send((index, result.map(|_| bytes)));
     });
-    receive
 }
 
 struct Running(Child);
@@ -73,16 +78,18 @@ pub fn run(command: &mut Command, timeout: Duration, limit: usize) -> Result<Out
         .stderr(Stdio::piped())
         .spawn()?;
     let mut child = Running(child);
-    let stdout = drain(child.0.stdout.take(), limit);
-    let stderr = drain(child.0.stderr.take(), limit);
+    let (send, receive) = mpsc::channel();
+    drain(0, child.0.stdout.take(), limit, send.clone());
+    drain(1, child.0.stderr.take(), limit, send);
     let mut outputs = [Vec::new(), Vec::new()];
-    for (pipe, bytes) in [stdout, stderr].iter().zip(&mut outputs) {
+    // Whichever ends first: a flood on one pipe must not wait for the other.
+    for _ in 0..outputs.len() {
         let left = end.saturating_duration_since(Instant::now());
-        match pipe.recv_timeout(left) {
-            Ok(read) => *bytes = read?,
-            Err(_) => return Ok(stopped(End::TimedOut)),
-        }
-        if bytes.len() > limit {
+        let Ok((index, read)) = receive.recv_timeout(left) else {
+            return Ok(stopped(End::TimedOut));
+        };
+        outputs[index] = read?;
+        if outputs[index].len() > limit {
             return Ok(stopped(End::TooLarge));
         }
     }
