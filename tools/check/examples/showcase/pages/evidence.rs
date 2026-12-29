@@ -1,5 +1,5 @@
 //! Require an executed result for every staged state.
-use super::{required, rows, text};
+use super::{required, rows, string, text};
 use crate::{Result, files};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -21,7 +21,7 @@ fn outcomes<'a>(
 ) -> Result<BTreeMap<&'a str, bool>> {
     let mut outcomes = BTreeMap::new();
     for diagnostic in rows(model, "diagnostics")? {
-        let (code, message) = (text(diagnostic, "code"), text(diagnostic, "message"));
+        let (code, message) = (string(diagnostic, "code")?, string(diagnostic, "message")?);
         ensure!(
             code != "execution-failed",
             "{label} static fallback {message}"
@@ -96,29 +96,32 @@ fn root_file<'a>(root: &'a Value, original: &Value, label: &str) -> Result<&'a s
 /// Validates the public model boundary without changing the CLI's fallback behavior. Returns how
 /// many screens were executed and how many of them stay unverified.
 fn require_executed(source: &[Value], model: &Value, label: &str) -> Result<[usize; 2]> {
-    let mut expected: BTreeMap<_, _> = source.iter().map(|s| (text(s, "id"), s)).collect();
+    let mut expected = source
+        .iter()
+        .map(|s| Ok((string(s, "id")?, s)))
+        .collect::<Result<BTreeMap<_, _>>>()?;
     ensure!(
         !source.is_empty() && source.len() == expected.len(),
         "{label} invalid source IDs"
     );
     let components = required(model, "components")?;
-    let roots: BTreeMap<_, _> = components
+    let roots = components
         .iter()
-        .map(|c| (text(c, "id"), &c["root"]))
-        .collect();
+        .map(|c| Ok((string(c, "id")?, &c["root"])))
+        .collect::<Result<BTreeMap<_, _>>>()?;
     ensure!(
         roots.len() == components.len(),
         "{label} duplicate component"
     );
     let outcomes = outcomes(&expected, model, label)?;
     let list = required(model, "files")?;
-    let registered: BTreeMap<_, _> = list
+    let registered = list
         .iter()
-        .map(|f| (text(f, "path"), text(f, "sha256")))
-        .collect();
+        .map(|f| Ok((string(f, "path")?, string(f, "sha256")?)))
+        .collect::<Result<BTreeMap<_, _>>>()?;
     ensure!(registered.len() == list.len(), "{label} duplicate file");
     for screen in required(model, "screens")? {
-        let id = text(screen, "id");
+        let id = string(screen, "id")?;
         let original = expected
             .remove(id)
             .ok_or_else(|| format!("{label} unexpected or duplicate screen {id}"))?;
@@ -130,7 +133,7 @@ fn require_executed(source: &[Value], model: &Value, label: &str) -> Result<[usi
         }
         ensure!(outcomes.contains_key(id), "{label} missing execution {id}");
         let root = roots
-            .get(text(screen, "component"))
+            .get(string(screen, "component")?)
             .filter(|root| root["kind"] == "element")
             .ok_or_else(|| format!("{label} missing rendered element {id}"))?;
         let file = root_file(root, original, label)?;
@@ -232,7 +235,7 @@ mod tests {
     #[test]
     fn incomplete_or_contradictory_evidence_is_refused() {
         type Change = fn(&mut Value);
-        let changes: [(&str, Change); 22] = [
+        let changes: [(&str, Change); 26] = [
             ("dropped", |m| drop(list(m, "screens").pop())),
             ("duplicate", |m| {
                 let first = m["screens"][0].clone();
@@ -288,6 +291,18 @@ mod tests {
             }),
             ("absent component list", |m| {
                 m["components"] = Value::Null;
+            }),
+            ("unnamed component", |m| {
+                list(m, "components").push(json!({"id":null}));
+            }),
+            ("unnamed file", |m| {
+                list(m, "files").push(json!({"path":null,"sha256":""}));
+            }),
+            ("undigested file", |m| {
+                list(m, "files").push(json!({"path":"index.html"}));
+            }),
+            ("unnamed diagnostic", |m| {
+                list(m, "diagnostics").push(json!({"code":null,"message":"note"}));
             }),
             ("placeholder", |m| {
                 m["components"][1]["root"]["kind"] = "placeholder".into();

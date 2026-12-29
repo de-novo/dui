@@ -27,3 +27,10 @@ fn rows<'a>(value: &'a Value, key: &str) -> Result<&'a [Value]> {
 fn text<'a>(value: &'a Value, key: &str) -> &'a str {
     value[key].as_str().unwrap_or("")
 }
+
+/// A string that must exist. Another value never stands for an empty one.
+fn string<'a>(value: &'a Value, key: &str) -> Result<&'a str> {
+    value[key]
+        .as_str()
+        .ok_or_else(|| format!("Expected a string {key}").into())
+}

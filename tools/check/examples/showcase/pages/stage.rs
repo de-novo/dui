@@ -1,6 +1,6 @@
 //! Put the pages, the demo and the installer into one fresh directory. The static pages name the
 //! release that the install command fetches.
-use super::{evidence, required, rows, text};
+use super::{evidence, required, rows, string};
 use crate::{Result, args::Args, command, files};
 use regex::Regex;
 use serde_json::Value;
@@ -13,7 +13,7 @@ fn check_states(directory: &Path) -> Result {
     for viewport in rows(&graph, "viewportModels")? {
         let mut seen = BTreeSet::new();
         for entry in rows(viewport, "stateModels")? {
-            let (state, id) = (text(entry, "state"), text(entry, "screenId"));
+            let (state, id) = (string(entry, "state")?, string(entry, "screenId")?);
             ensure!(seen.insert((state, id)), "Duplicate state entry");
             let width = viewport["width"].as_u64().ok_or("Missing viewport width")?;
             let name = evidence::state_file(width, state, id);
@@ -30,7 +30,7 @@ fn check_states(directory: &Path) -> Result {
             evidence::check_state_bytes(
                 screen,
                 &files::read(&directory.join(name))?,
-                text(entry, "sha256"),
+                string(entry, "sha256")?,
             )?;
         }
     }
@@ -140,6 +140,36 @@ mod tests {
             ] {
                 let error = check(&graph).expect_err("refusal").to_string();
                 assert!(error.contains("Expected a list"), "{graph}: {error}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_state_entry_without_a_string_name_is_refused() {
+        let directory = tempfile::tempdir().expect("directory");
+        let put = |name: &str, value: &Value| {
+            fs::write(directory.path().join(name), value.to_string()).expect("file");
+        };
+        // The file name matches an empty string, which another value must not stand for.
+        put("source-model.json", &json!({"screens":[{"id":""}]}));
+        let name = super::evidence::state_file(390, "", "");
+        put(&name, &json!({}));
+        let entry = json!({"state":"","screenId":"","sha256":"","expandedModel":name});
+        for key in ["state", "screenId", "sha256"] {
+            for value in [None, Some(Value::Null), Some(json!(1)), Some(json!([]))] {
+                let mut entry = entry.clone();
+                match value {
+                    Some(value) => entry[key] = value,
+                    None => drop(entry.as_object_mut().expect("entry").remove(key)),
+                }
+                put(
+                    "graph.json",
+                    &json!({"viewportModels":[{"width":390,"stateModels":[entry]}]}),
+                );
+                let error = check_states(directory.path())
+                    .expect_err("refusal")
+                    .to_string();
+                assert_eq!(error, format!("Expected a string {key}"), "{entry}");
             }
         }
     }
