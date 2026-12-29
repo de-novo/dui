@@ -3,22 +3,28 @@
 #[path = "values.rs"]
 mod values;
 use actions::run as operation;
-use actions::said;
+use actions::{said, slot};
+use basics::*;
 use dates as live_dates;
+pub(crate) use operations::Operation;
 use returned::returned;
+pub(crate) use values::Value;
 use values::*;
-pub(crate) use values::{Operation, Value};
 #[path = "plain/actions.rs"]
 mod actions;
 #[cfg(test)]
 #[path = "plain/actions_tests.rs"]
 mod actions_tests;
+#[path = "plain/basics.rs"]
+mod basics;
 #[path = "plain/builtins.rs"]
 mod builtins;
 #[path = "plain/date_host.rs"]
 mod date_host;
 #[path = "dates/mod.rs"]
 mod dates;
+#[path = "plain/days.rs"]
+mod days;
 #[path = "device/mod.rs"]
 mod device;
 #[cfg(test)]
@@ -28,10 +34,19 @@ mod device_tests;
 mod dialogs;
 #[path = "around/easing.rs"]
 mod easing;
+#[path = "plain/facts.rs"]
+mod facts;
 #[path = "plain/language.rs"]
 mod language;
 #[path = "plain/motion.rs"]
 mod motion;
+#[path = "surroundings/navigation/mod.rs"]
+mod navigation;
+#[cfg(test)]
+#[path = "plain/navigation_tests.rs"]
+mod navigation_tests;
+#[path = "plain/operations.rs"]
+mod operations;
 #[path = "plain/projection.rs"]
 mod projection;
 #[path = "readers/returned.rs"]
@@ -55,95 +70,6 @@ mod words;
 #[cfg(test)]
 #[path = "plain/words_tests.rs"]
 mod words_tests;
-
-/// A converted value, or the record of a failure.
-type Outcome = Result<Js, Js>;
-
-fn absent(v: Js) -> bool {
-    v == NONE || null(v)
-}
-fn entries(v: Js) -> impl DoubleEndedIterator<Item = Js> {
-    (0..length(v)).map(move |i| at(v, i))
-}
-fn joined(parts: &[Js]) -> Js {
-    text(
-        &parts
-            .iter()
-            .map(|&part| string_value(part))
-            .collect::<String>(),
-    )
-}
-fn failure(kind: &str, message: Js) -> Js {
-    joined(&[text(kind), text(": "), message])
-}
-fn type_error(message: &str) -> Js {
-    failure("TypeError", text(message))
-}
-/// Read a member. A missing owner is an error that names the member.
-fn member(owner: Js, name: &str) -> Outcome {
-    if absent(owner) {
-        let owner = string_value(owner);
-        return Err(type_error(&format!(
-            "Cannot read properties of {owner} (reading '{name}')"
-        )));
-    }
-    Ok(owner.field(name))
-}
-/// Read a member of an item that a list must have.
-fn destructured(owner: Js, name: &str) -> Outcome {
-    member(owner, name)
-}
-
-fn fallback(v: Js, default: impl FnOnce() -> Js) -> Js {
-    if absent(v) { default() } else { v }
-}
-fn write(v: Js, name: &str, item: Js) -> Js {
-    spread(v, object([(name, item)]))
-}
-fn mapped(v: Js, mut apply: impl FnMut(u32, Js) -> Outcome) -> Outcome {
-    let out = array();
-    for place in 0..length(v) {
-        append(out, apply(place, at(v, place))?)
-    }
-    Ok(out)
-}
-fn copy(v: Js) -> Js {
-    spread(v, NONE)
-}
-fn extend_array(out: Js, items: Js) {
-    for item in entries(items) {
-        append(out, item)
-    }
-}
-/// Add the items of a list to another one.
-fn extend(out: Js, items: Js) {
-    extend_array(out, items)
-}
-fn valid_node(v: Js) -> bool {
-    is_object(v) && is_string(v.field("type"))
-}
-/// The last part of a name with dots. Any other value stays as it is.
-fn last_name(v: Js) -> Js {
-    if !is_string(v) {
-        return v;
-    }
-    let name = string_value(v);
-    text(name.rsplit('.').next().unwrap_or_default())
-}
-fn single(operation: Js, item: Js) -> Outcome {
-    callback(operation, &[item])
-}
-/// Two texts as one, or the sum of two numbers.
-fn add(a: Js, b: Js) -> Js {
-    if is_number(a) && is_number(b) {
-        numeric(as_number(a) + as_number(b))
-    } else {
-        joined(&[a, b])
-    }
-}
-fn field_name(a: Js, separator: &str, b: Js) -> Js {
-    joined(&[a, text(separator), b])
-}
 
 /// Run an operation on dates by its name.
 pub(crate) fn date(op: &str, args: &[Value]) -> Result<Value, String> {
@@ -245,14 +171,27 @@ pub(crate) fn content(op: &str, read: &Value, context: &Value) -> Result<Value, 
     })
 }
 
-/// Run a rule of the windows, sheets and tables on a control that has some parts already: those
-/// parts with what the rule adds, and its answer.
-pub(crate) fn window(op: &str, found: &Value, read: &Value, context: &Value) -> Outcomes {
+/// Run a rule of the navigation, or of the windows, sheets and tables, on a control that has some
+/// parts already: those parts with what the rule adds, and its answer.
+pub(crate) fn added(op: &str, found: &Value, read: &Value, context: &Value) -> Outcomes {
     scope(&[found.clone(), read.clone(), context.clone()], |args| {
-        let answer = windows::act(op, args[0], args[1], args[2]).map_err(string_value)?;
+        let act = if NAVIGATION.contains(&op) {
+            navigation::act
+        } else {
+            windows::act
+        };
+        let answer = act(op, args[0], args[1], args[2]).map_err(string_value)?;
         Ok((value(args[0]), value(answer)))
     })
 }
+const NAVIGATION: [&str; 6] = [
+    "accessories",
+    "buttons",
+    "outline",
+    "pagePictures",
+    "stack",
+    "tabs",
+];
 type Outcomes = Result<(Value, Value), String>;
 
 /// Call an operation that a converter gave out.

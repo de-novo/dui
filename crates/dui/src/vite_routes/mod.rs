@@ -1,7 +1,7 @@
 //! Discover navigable routes of a Vite project without importing application modules.
 //! The project's own parser supplies syntax through `adapters/vite/discover.mts`. This module
 //! selects the files, reads the route declarations and assembles the capture manifest.
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -15,6 +15,8 @@ mod manifest;
 mod registry;
 mod syntax;
 mod url_path;
+
+pub use syntax::Parsed;
 
 #[derive(Clone)]
 struct Route {
@@ -50,7 +52,8 @@ struct RouteRule {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Reply {
-    files: Vec<syntax::Parsed>,
+    /// Missing if the project's Vite has no parser.
+    files: Option<Vec<Parsed>>,
     dev_server: Option<DevServer>,
 }
 
@@ -60,6 +63,29 @@ struct Reply {
 struct DevServer {
     plugins: Vec<String>,
     proxy: Vec<String>,
+}
+
+/// A source for the parser.
+#[derive(Serialize)]
+pub struct Source {
+    /// The path from the app.
+    pub file: String,
+    pub path: PathBuf,
+    /// Whether the nodes matter. Otherwise the file is only parsed for its errors.
+    pub nodes: bool,
+}
+
+/// Parses the sources of an app.
+type Parse<'a> = dyn Fn(&Path, &[Source]) -> Result<Vec<Parsed>, String> + 'a;
+
+/// How to read the syntax of a project.
+pub struct Toolchain<'a> {
+    /// The directory of the emitted `discover.mjs`, which also receives its request and reply.
+    pub binding: &'a Path,
+    /// The manifest from which the app resolves its Vite.
+    pub vite: &'a dyn Fn(&Path) -> Result<PathBuf, String>,
+    /// Parses the sources of an app whose Vite has no parser.
+    pub typescript: &'a Parse<'a>,
 }
 
 const EXCLUDED: [&str; 9] = [
@@ -74,8 +100,7 @@ const EXCLUDED: [&str; 9] = [
     "__fixtures__",
 ];
 
-/// `binding` holds the emitted `discover.mjs` and receives its request and reply.
-pub fn discover(root: &Path, binding: &Path) -> Result<Value, String> {
+pub fn discover(root: &Path, tools: &Toolchain) -> Result<Value, String> {
     let profile = read_profile(root)?;
     let app = match &profile["appRoot"] {
         Value::Null => root.to_path_buf(),
@@ -108,14 +133,22 @@ pub fn discover(root: &Path, binding: &Path) -> Result<Value, String> {
         // Without a router only a template that starts with `/` matters. A file that has none
         // is parsed for its errors alone.
         let nodes = imports_router || text.contains("`/") || text.contains("`\\");
-        sources.push(json!({"file": file, "path": path, "nodes": nodes}));
+        sources.push(Source {
+            file: file.clone(),
+            path,
+            nodes,
+        });
     }
-    let mut reply = parse(&app, &sources, binding)?;
-    if reply.files.len() != sources.len() {
+    let reply = parse(&app, &sources, tools)?;
+    let parsed = match reply.files {
+        Some(files) => files,
+        None => (tools.typescript)(&app, &sources)?,
+    };
+    if parsed.len() != sources.len() {
         return Err("the Vite parser did not answer for every source".into());
     }
-    for (source, parsed) in sources.iter().zip(reply.files.drain(..)) {
-        let file = relative(root, &app.join(source["file"].as_str().unwrap_or_default()));
+    for (source, parsed) in sources.iter().zip(parsed) {
+        let file = relative(root, &app.join(&source.file));
         if parsed.invalid {
             found.parse_failures.push(file);
             continue;
@@ -198,11 +231,12 @@ fn is_test(file: &str) -> bool {
     parts.next().is_some() && matches!(kind, Some("test" | "spec" | "stories"))
 }
 
-fn parse(app: &Path, sources: &[Value], binding: &Path) -> Result<Reply, String> {
+fn parse(app: &Path, sources: &[Source], tools: &Toolchain) -> Result<Reply, String> {
+    let binding = tools.binding;
     let request = binding.join("routes-request.json");
     // A Vite config may print to standard output, so the reply has its own file.
     let reply = binding.join("routes-reply.json");
-    let body = json!({"app": app, "sources": sources, "fields": syntax::typescript_fields()});
+    let body = json!({"app": app, "vite": (tools.vite)(app)?, "sources": sources});
     fs::write(&request, body.to_string()).map_err(|e| e.to_string())?;
     let output = Command::new("node")
         .arg(binding.join("discover.mjs"))

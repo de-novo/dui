@@ -397,6 +397,7 @@ impl Viewer {
             "hovered": self.travel.hovered,
             "bounds": bounds,
             "label": link.as_ref().map(|link| self.destination_label(link)),
+            "note": link.as_ref().and_then(Link::address_note),
             "leads": link.as_ref().is_some_and(Self::goes),
             "follows": self.travel.follows,
             "back": back,

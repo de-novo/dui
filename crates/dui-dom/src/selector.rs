@@ -2,6 +2,7 @@
 //! an error of the page. One that has no rule here is refused by name.
 use super::value::Answer;
 use super::{DOCUMENT, Dom, missing};
+use dui_css::supports::SupportFact;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Joined {
@@ -21,6 +22,8 @@ enum Part {
         value: Option<(char, String, bool)>,
     },
     Is(List),
+    /// `Is` that adds nothing to the specificity.
+    Where(List),
     Not(List),
     /// Each selector starts with how it is joined to the element.
     Has(Vec<(Joined, Selector)>),
@@ -28,8 +31,10 @@ enum Part {
     Nth(i32, i32, bool, bool, Option<List>),
     Lang(Vec<String>),
     State(String),
-    /// A pseudo-element is no element.
-    Never,
+    /// A pseudo-element, which is no element.
+    Element(String),
+    /// Matches only around a shadow tree.
+    Host,
 }
 /// The compounds from the last one to the first one, each with how the next one is joined to it.
 #[derive(Debug)]
@@ -42,6 +47,14 @@ const STATES: &str = " active any-link autofill checked default defined disabled
     indeterminate invalid last-child last-of-type link modal only-child only-of-type open optional \
     out-of-range picture-in-picture placeholder-shown popover-open read-only read-write required \
     root scope target user-invalid user-valid valid visited ";
+/// What Chromium has beside these names. None if that was not measured.
+fn in_chromium(selector: &str) -> Option<bool> {
+    match dui_css::supports::evaluate_supports(&format!("selector({selector})")) {
+        SupportFact::Yes => Some(true),
+        SupportFact::No => Some(false),
+        SupportFact::Unknown => None,
+    }
+}
 const ELEMENTS: &str = " after backdrop before cue file-selector-button first-letter first-line \
     marker placeholder selection ";
 
@@ -293,16 +306,31 @@ impl Reader<'_> {
         let name = self.word()?.to_ascii_lowercase();
         if element || ["before", "after", "first-line", "first-letter"].contains(&name.as_str()) {
             let known = ELEMENTS.contains(&format!(" {name} ")) || name.starts_with("-webkit-");
-            return if known && !self.rest.starts_with('(') {
-                Ok(Part::Never)
-            } else {
-                self.wrong()
+            if known && !self.rest.starts_with('(') {
+                return Ok(Part::Element(name));
+            }
+            let foreign = ["-moz-", "-ms-", "-o-"]
+                .iter()
+                .any(|own| name.starts_with(own));
+            return match in_chromium(&format!("::{name}")) {
+                Some(true) => Ok(Part::Element(name)),
+                None if !foreign => missing(&format!("selector ::{name}")),
+                Some(false) | None => self.wrong(),
             };
         }
         if !self.take('(') {
-            return if STATES.contains(&format!(" {name} ")) {
-                Ok(Part::State(name))
-            } else if ["host", "paused", "playing", "muted"].contains(&name.as_str()) {
+            let own = match name.as_str() {
+                "-webkit-any-link" => "any-link",
+                "-webkit-autofill" => "autofill",
+                name => name,
+            };
+            return if STATES.contains(&format!(" {own} ")) {
+                Ok(Part::State(own.to_owned()))
+            } else if name == "host" {
+                Ok(Part::Host)
+            } else if ["paused", "playing", "muted"].contains(&own)
+                || in_chromium(&format!(":{name}")) == Some(true)
+            {
                 missing(&format!("selector :{name}"))
             } else {
                 self.wrong()
@@ -310,7 +338,8 @@ impl Reader<'_> {
         }
         self.space();
         let part = match name.as_str() {
-            "is" | "where" | "matches" | "-webkit-any" => Part::Is(self.list(true)?),
+            "is" | "matches" | "-webkit-any" => Part::Is(self.list(true)?),
+            "where" => Part::Where(self.list(true)?),
             "not" => Part::Not(self.list(false)?),
             "has" => {
                 let mut all = Vec::new();
@@ -347,7 +376,11 @@ impl Reader<'_> {
                 }
                 Part::Lang(all)
             }
-            "dir" | "host" | "host-context" | "state" => {
+            "host" | "host-context" => {
+                self.skip();
+                Part::Host
+            }
+            "dir" | "state" => {
                 return missing(&format!("selector :{name}()"));
             }
             _ => return self.wrong(),
@@ -398,9 +431,73 @@ impl List {
         )
     }
 }
+impl List {
+    /// The specificity of the strongest selector that matches an element or its pseudo-element.
+    pub fn strength(&self, dom: &Dom, id: u32, pseudo: Option<&str>) -> Answer<Option<[u32; 3]>> {
+        let mut strongest = None;
+        for selector in &self.0 {
+            if selector.pseudo() == pseudo && selector.ends(dom, id, 0, None)? {
+                strongest = strongest.max(Some(selector.specificity()));
+            }
+        }
+        Ok(strongest)
+    }
+    fn specificity(&self) -> [u32; 3] {
+        let all = self.0.iter().map(Selector::specificity);
+        all.max().unwrap_or_default()
+    }
+}
 impl Selector {
     fn matches(&self, dom: &Dom, id: u32, scope: Option<u32>) -> Answer<bool> {
-        self.ends(dom, id, 0, scope)
+        Ok(self.pseudo().is_none() && self.ends(dom, id, 0, scope)?)
+    }
+    /// The pseudo-element that it is for.
+    fn pseudo(&self) -> Option<&str> {
+        self.0[0].0.iter().find_map(|part| match part {
+            Part::Element(name) => Some(name.as_str()),
+            Part::Type(_)
+            | Part::Id(_)
+            | Part::Class(_)
+            | Part::Attribute { .. }
+            | Part::Is(_)
+            | Part::Where(_)
+            | Part::Not(_)
+            | Part::Has(_)
+            | Part::Nth(..)
+            | Part::Lang(_)
+            | Part::State(_)
+            | Part::Host => None,
+        })
+    }
+    /// Selectors 4 §17.
+    fn specificity(&self) -> [u32; 3] {
+        let mut sum = [0; 3];
+        for part in self.0.iter().flat_map(|(parts, _)| parts) {
+            let own = match part {
+                Part::Type(name) => [0, 0, u32::from(name != "*")],
+                Part::Element(_) => [0, 0, 1],
+                Part::Id(_) => [1, 0, 0],
+                Part::Class(_)
+                | Part::Attribute { .. }
+                | Part::Lang(_)
+                | Part::State(_)
+                | Part::Host => [0, 1, 0],
+                Part::Is(list) | Part::Not(list) => list.specificity(),
+                Part::Where(_) => [0; 3],
+                Part::Has(all) => {
+                    let all = all.iter().map(|(_, selector)| selector.specificity());
+                    all.max().unwrap_or_default()
+                }
+                Part::Nth(.., list) => {
+                    let [a, b, c] = list.as_ref().map(List::specificity).unwrap_or_default();
+                    [a, b + 1, c]
+                }
+            };
+            for (sum, own) in sum.iter_mut().zip(own) {
+                *sum += own;
+            }
+        }
+        sum
     }
     fn ends(&self, dom: &Dom, id: u32, at: usize, scope: Option<u32>) -> Answer<bool> {
         let (parts, joined) = &self.0[at];
@@ -470,7 +567,7 @@ impl Part {
                     }
                 }
             }
-            Self::Is(list) => list.matches(dom, id, scope)?,
+            Self::Is(list) | Self::Where(list) => list.matches(dom, id, scope)?,
             Self::Not(list) => !list.matches(dom, id, scope)?,
             Self::Has(all) => {
                 for (joined, selector) in all {
@@ -526,7 +623,9 @@ impl Part {
                 })
             }
             Self::State(name) => state(dom, id, name, scope)?,
-            Self::Never => false,
+            // The selector itself says which pseudo-element it is for.
+            Self::Element(_) => true,
+            Self::Host => false,
         })
     }
 }

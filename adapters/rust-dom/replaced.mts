@@ -72,8 +72,8 @@ export const installDedicatedWorkers = nothing;
 export const routeWorkerRejection = () => false;
 export const runWithWorker = <T,>(_owner: object | undefined, run: () => T): T => run();
 
-// style/window-facts/{computed-styles,color-schemes,media-answers,match-media}. The document has
-// no computed styles yet. The answers of the media go into every question.
+// style/window-facts/{computed-styles,color-schemes,media-answers,match-media}. The answers of
+// the media go into every question and to the rules of the page.
 export {
   nothing as answerMediaLists,
   nothing as installSvgFontSizes,
@@ -90,6 +90,7 @@ export function mediaMatcher(_target: Window, _size: WindowSize, selected: Selec
       : [],
   );
   const facts = new List(answers, true);
+  current().call("choose_media", [], facts);
   return function matchMedia(query: string) {
     const text = String(query);
     const ask = ({ width, height }: WindowSize) =>

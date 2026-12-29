@@ -23,8 +23,35 @@ const METHODS: &[(&str, &str)] = &[
     ("Checker", "getImmediateAliasedSymbol"),
 ];
 
-pub(super) fn descriptors() -> String {
-    json!(METHODS).to_string()
+pub(super) fn descriptors() -> Value {
+    json!(METHODS)
+}
+
+/// The parts of the API as diagnostics name them, for the probe of a compiler.
+pub(super) fn parts(compiler: &Value) -> Value {
+    let name = |part: &str| {
+        let specifier = compiler["api"][part].as_str().map(str::to_owned);
+        specifier.unwrap_or_else(|| format!("typescript/{part} or typescript/unstable/{part}"))
+    };
+    json!({
+        "selected":!compiler.is_null(),
+        "syncExportName":name("sync"),
+        "astExportName":name("ast"),
+    })
+}
+
+/// Whether a snapshot makes its successor, as in TypeScript 7.1. In 7.0 the API makes each one.
+pub(super) fn has_snapshots(facts: &Value) -> bool {
+    facts["probe"]["methods"][0] == true
+}
+
+/// The calls of this generation of the API.
+pub(super) fn calls(snapshots: bool) -> Value {
+    if snapshots {
+        json!({"create":"createSnapshot","configured":"getConfiguredProject","updates":"snapshot"})
+    } else {
+        json!({"create":"updateSnapshot","configured":"getProject","updates":"api"})
+    }
 }
 
 pub(super) fn startup(mut facts: Value) -> Result<Value, String> {
@@ -210,6 +237,23 @@ mod tests {
             assert!(result.get("probe").is_none());
             assert!(result.get("reason").is_none());
         }
+    }
+
+    #[test]
+    fn each_generation_of_the_api_has_its_own_calls_and_names() {
+        let mut raw = facts();
+        assert!(has_snapshots(&raw));
+        assert_eq!(calls(true)["configured"], "getConfiguredProject");
+        raw["probe"]["methods"][0] = false.into();
+        assert!(!has_snapshots(&raw));
+        assert_eq!(calls(false)["create"], "updateSnapshot");
+        let old = parts(&json!({"api":{"sync":"typescript/unstable/sync","ast":null}}));
+        assert_eq!(old["syncExportName"], "typescript/unstable/sync");
+        assert_eq!(
+            old["astExportName"],
+            "typescript/ast or typescript/unstable/ast"
+        );
+        assert_eq!(parts(&Value::Null)["selected"], false);
     }
 
     #[test]
