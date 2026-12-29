@@ -26,7 +26,7 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 
 /// A GraphQL operation document exactly as observed in a request body.
-#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize)]
 pub struct ObservedGraphqlRequest {
     pub query: String,
     pub operation_name: Option<String>,
@@ -47,7 +47,7 @@ pub struct ObservedRequest {
 }
 
 /// A proven GraphQL response shape and the schema evidence that proved it.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct GraphqlResponseProof {
     pub shape: Value,
     pub schema_path: String,

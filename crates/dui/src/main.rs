@@ -83,6 +83,9 @@ use std::{env, process::ExitCode};
 fn main() -> ExitCode {
     #[cfg(unix)]
     dui_render_browserless::init_worker_owner();
+    if let Some(code) = graphql_shape::child() {
+        return code;
+    }
     let _temporary = temporary::hold_folders();
     let (code, body) = match cli::run_with(env::args_os().skip(1).collect()) {
         Ok(body) => (0, body),

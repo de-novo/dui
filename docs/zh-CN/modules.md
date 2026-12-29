@@ -51,6 +51,8 @@ cargo run --locked -p dui-check --example platform-bounds -- compare web.json Sw
 
 使用 Rust 2024 实现。仅在 Rust 之外保留必要的宿主绑定。移除旧实现前比较输出、失败行为、资源限制和性能。运行下列适用检查以及所改 crate 的测试。
 
+对于观测到的 GraphQL 请求，`crates/dui/src/graphql_shape` 扫描项目文件、比较模式并按请求顺序证明响应结构。现有的 `adapters/graphql-shape/proof.mts` 绑定加载随附的 GraphQL 库，用于解析、内省和验证。同一 `dui` 二进制文件在 10 秒 CPU 预算内完成这些工作。运行 `cargo test --locked -p dui --test browserless_expand_cli graphql_mocks` 验证。
+
 ```sh
 npm run check:version
 npm run check:deps
