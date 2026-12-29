@@ -124,6 +124,10 @@ impl Dom {
         if self.observers.silent || self.observers.active.is_empty() {
             return Ok(());
         }
+        // DOM standard, "replace all": no record for a node that was and stays empty.
+        if record.kind == "childList" && record.added.is_empty() && record.removed.is_empty() {
+            return Ok(());
+        }
         let ancestors: Vec<_> = self.ancestors(record.target).collect();
         let kind = match record.kind {
             "attributes" if record.namespace.is_some() => NAMESPACED,

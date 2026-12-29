@@ -194,6 +194,10 @@ fn observers_of_the_worker_wait_apart_from_those_of_the_page() {
     assert_eq!(calls().split(' ').next(), Some("71:"));
     observers::notify(true).expect("records");
     assert_eq!(calls(), "70:");
+    call(body, "replaceChildren", &[]).expect("no children");
+    assert!(!calls().is_empty());
+    call(body, "replaceChildren", &[]).expect("no children");
+    assert_eq!(calls(), "");
 }
 
 fn children_of(node: u32) -> usize {
