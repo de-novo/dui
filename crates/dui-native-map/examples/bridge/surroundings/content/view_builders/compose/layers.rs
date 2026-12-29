@@ -10,8 +10,12 @@ fn opacity(part: Js) -> Result<f64, Js> {
     let background = strict_get(strict_get(part, text("style")), text("background"));
     if !is_string(background) {
         let split = background.field("split");
-        if truth(split.field("call")) {
-            let pieces = facts::call(split, "call", &[background, text("/")])?;
+        // Bind the receiver through Function.prototype.bind. A callable may
+        // shadow its own call property, and split itself can be a getter.
+        if !absent(split)
+            && let Ok(bound) = facts::call(port("bind").field("bind"), "call", &[split, background])
+        {
+            let pieces = single(bound, text("/"))?;
             return Ok(as_number(strict_get(pieces, numeric(1.))));
         }
         let reason = if absent(background) {
