@@ -152,6 +152,8 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
       - run: rustup target add wasm32-unknown-unknown
+      # android-controls, flutter-replay and gpui-pictures run the converters built here.
+      - run: npm run build:native-map
       - name: Test the macOS cell fixture generator
         run: cargo test --locked -p dui-check --example macos-cells
       - name: Test the Flutter visible strings generator
