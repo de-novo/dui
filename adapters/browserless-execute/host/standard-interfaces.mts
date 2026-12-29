@@ -2,6 +2,7 @@
 // TextEvent (UI Events §legacy) and History.scrollRestoration (HTML §7.2.5).
 // @ts-expect-error jsdom ships no types for the objects behind its wrappers.
 import idlUtils from "jsdom/lib/generated/idl/utils.js";
+import { installMediaRanges } from "./media-ranges.mts";
 import { define, window } from "./sandbox.mjs";
 
 type Page = Window & typeof globalThis;
@@ -108,6 +109,7 @@ export function installScrollRestoration(page: Page = window) {
 }
 
 export function installStandardInterfaces() {
+  installMediaRanges(window);
   installAnimationEvent();
   installTextEvent();
   installScrollRestoration();

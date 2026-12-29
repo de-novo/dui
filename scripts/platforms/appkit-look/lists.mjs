@@ -2,7 +2,7 @@
 // the lines between them belong to the list and the section, because a chosen row joins the
 // next one and hides the lines beside it; a row places and colors its content.
 import { row } from "./containers.mjs";
-import { round } from "./facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { ICONS_HANDED, background, badge, bands, sizedRows, wordsOverBackground, wordsStart } from "./list-rows.mjs";
 import { CARDS_HANDED, IN_CARD, cardRow, cardSection, inCardRow } from "./swiftui-forms.mjs";
 import { bandCorner } from "./tables.mjs";

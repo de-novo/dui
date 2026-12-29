@@ -13264,6 +13264,20 @@
                 "else": "end"
               }
             },
+            "when": [
+              {
+                "if": ["given:truncationPosition=start"],
+                "style": {
+                  "truncationPosition": "start-flush"
+                }
+              },
+              {
+                "if": ["given:truncationPosition=middle"],
+                "style": {
+                  "truncationPosition": "middle-flush"
+                }
+              }
+            ],
             "slot": "content"
           },
           {
@@ -13289,6 +13303,20 @@
                 "else": "end"
               }
             },
+            "when": [
+              {
+                "if": ["given:truncationPosition=start"],
+                "style": {
+                  "truncationPosition": "start-flush"
+                }
+              },
+              {
+                "if": ["given:truncationPosition=middle"],
+                "style": {
+                  "truncationPosition": "middle-flush"
+                }
+              }
+            ],
             "slot": "text"
           }
         ]

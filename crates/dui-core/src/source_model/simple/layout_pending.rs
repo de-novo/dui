@@ -188,8 +188,8 @@ pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
         // Rules Chrome does not implement; their initial values change nothing.
         P::HangingPunctuation | P::LineGridSnap => value != "none",
         P::AvoidLineBreakInside => value != "auto",
-        // A space is shown as `␣`. The marks of the others are not documented.
-        P::InvisibleCharacterMarks => !matches!(value.as_str(), "none" | "spaces"),
+        // The control-character switch has no measured positive example.
+        P::InvisibleCharacterMarks => value.split(' ').any(|word| word == "controls"),
         P::TabStops => tab_stops::parse_tab_stops(value).is_none(),
         _ => true,
     }

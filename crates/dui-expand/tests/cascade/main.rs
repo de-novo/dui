@@ -1,5 +1,6 @@
 //! The built CSS cascade, decided through the public expansion.
 
+mod absolute_lengths;
 mod animation;
 mod background;
 mod border_image;
@@ -7,17 +8,21 @@ mod borders;
 mod classes;
 mod clip;
 mod color;
+mod compiled_inputs;
 mod container;
 mod corner_shape;
 mod css_wide;
 mod custom_properties;
+mod font_capitals;
 mod generated_content;
 mod grid;
 mod has;
+mod html_hints;
 mod inheritance;
 mod inline_declarations;
 mod list_marker;
 mod logical;
+mod logical_inputs;
 mod mask;
 mod math;
 mod mathml;
@@ -27,6 +32,7 @@ mod outline;
 mod reflection;
 mod selectors;
 mod shadows;
+mod source_joins;
 mod style_evidence;
 mod substitution;
 mod support;

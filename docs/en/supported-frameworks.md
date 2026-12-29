@@ -2,6 +2,8 @@ English | [简体中文](../zh-CN/supported-frameworks.md) | [한국어](../ko/s
 
 # What dui can analyze and render
 
+These entries describe individual workflows. A framework demo illustrates a workflow and carries no weight in [Web qualification](roadmap.md#web-qualification). All public Web APIs and features require independent [behavior evidence](platform-inventory.md#web-api). No platform has qualified for release.
+
 This table describes `main`. For a default installation, use the [tested first capture](../../README.md#first-run) and check its reported version before choosing a development command.
 
 Start with the result you need. For types, dui queries the project's official compiler. For a screen map, it can also observe a running app through its platform renderer. A project can use either path or both. [Architecture](architecture.md) · [Screen map contract](web-viewer.md)
@@ -28,12 +30,14 @@ Web capture has a different boundary. A page can appear on the map as soon as Ch
 
 The design targets official TypeScript 7. The current CLI also accepts official stable 6.x projects through a compatibility path. Run `dui check-ts PROJECT` for the project's compiler. Every path that locates the project's compiler shares one discovery implementation. A direct `typescript` installation at a stable 7.x version is preferred. When the project keeps TypeScript 6 as the `typescript` package, dui still finds the official TypeScript 7 compiler installed under an npm alias: dependencies declared in the project's own `dependencies`, `devDependencies` or `optionalDependencies` with an `npm:typescript@…` spec are the candidates, and a candidate is accepted only when its installed package manifest declares `"name": "typescript"` at a stable 7.x version. Identity comes from the installed package, never from the alias name. More than one valid 7.x candidate fails closed with an ambiguity diagnostic, and every rejection names the candidate and the reason. Compiler provenance records the resolved package directory, so facts from an aliased install name the aliased directory. The TypeScript scan checks stable React and React DOM 18+ and Vite 7+ when installed, and Next.js 16+ for the Next host when installed. Versions of libraries used by rules can produce a diagnostic note while the scan continues. [Compiler check](../../crates/dui/src/cli.rs) · [Scan version checks](../../adapters/typescript/facts.mts)
 
+For `dui check-ts PROJECT`, Rust reads installed manifests and selects the compiler without launching Node for discovery. It runs the selected package’s own `tsc --version` and checks the result against that installation. The compiler launcher may require Node. The TypeScript 6 wrapper still uses Node to verify the underlying API version. The facts, semantic, Vite and native adapters still use their Node discovery module. A missing installation returns `unsupported` without downloading a compiler. [Resolver](../../crates/dui-lang-typescript/src/discovery.rs) · [CLI tests](../../crates/dui/tests/check_ts_cli.rs)
+
 `dui toolchains` reports installed versions of `tsc`, `rustc`, `go`, `swiftc`, `kotlinc` and `dart`. A successful probe establishes tool availability. The table above links the separate checks for extracting facts, discovering screens and rendering. Future work is tracked in the roadmap. [Toolchain probe](../../crates/dui-app/src/compiler_oracle.rs) · [Roadmap](roadmap.md)
 
 
 ## Language adapters (default pipeline)
 
-The table above describes `main` today. The [default pipeline](roadmap.md#default-pipeline) changes how a new language is added: one adapter maps that language's source onto the versioned model. The model, the approximate renderer, hot reload, and Figma export are reused.
+Follow the [runtime contract](roadmap.md). Each platform must prove which inputs its build or running host exposes and which facts remain static.
 
 An adapter maps:
 
@@ -50,4 +54,4 @@ Style difficulty:
 - On the web, CSS evidence comes only from compiled or built CSS artifacts. Source CSS is not the built sheet.
 - Runtime class lists and other runtime-computed values come from executing the app's built client JS under #762. No styling library receives a parser, palette, or special case; unproven values stay unresolved.
 
-The default adapter path must not launch a browser or emulator, and must not use a heavy renderer as a fallback that fills cards. See [Never](architecture.md#never-default-path).
+The default adapter path must not launch a browser or emulator, and must not use a heavy renderer as a fallback that fills cards. See [Never](../en/architecture.md#never-default-path).

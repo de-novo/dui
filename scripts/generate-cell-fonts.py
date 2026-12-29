@@ -22,6 +22,10 @@ every run: the font's dates are fixed.
   metrics are its own: an ascent of 1.1em and a descent of 0.4em, so a strut of this family
   makes lines 1.5em high. The signs a formula enlarges (cell_math_forms.py) have larger
   forms and pieces: a root sign, a pair of brackets, a sum, an integral, a brace and an arrow.
+- cell-caps.ttf: the boxes of cell-boxes.ttf, and small capitals of its own: a box 0.5em
+  wide and 0.45em high for each letter, which `smcp` puts in place of a lowercase letter and
+  `c2sc` in place of a capital (GSUB), so a picture shows whether the font's own small
+  capitals are drawn or smaller capitals are made up.
 - cell-palette.ttf: a colour font (COLR version 0) of ASCII boxes 0.6em wide, each drawn as a
   left and a right half in the first and second colour of its palette. Its three palettes
   (CPAL version 1) are a plain one, one marked for a light background and one marked for a
@@ -35,6 +39,7 @@ from pathlib import Path
 
 import cell_math_forms
 from fontTools.colorLib.builder import buildCOLR, buildCPAL
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import newTable
@@ -241,6 +246,28 @@ def build_palette(out: Path) -> None:
     font.save(out)
 
 
+def build_caps(out: Path) -> None:
+    ascii = "".join(chr(code) for code in range(0x21, 0x7F))
+    small = {
+        f"uni{ord(letter):04X}.sc": (600, [(50, 0, 550, 450)])
+        for letter in "abcdefghijklmnopqrstuvwxyz"
+    }
+    font = boxes_font(ascii, "DuiCellCaps", 600, 900, -100, more=small)
+    lower = " ".join(f"uni{code:04X}" for code in range(ord("a"), ord("z") + 1))
+    upper = " ".join(f"uni{code:04X}" for code in range(ord("A"), ord("Z") + 1))
+    caps = " ".join(f"uni{code:04X}.sc" for code in range(ord("a"), ord("z") + 1))
+    addOpenTypeFeaturesFromString(
+        font,
+        f"""
+        languagesystem DFLT dflt;
+        languagesystem latn dflt;
+        feature smcp {{ sub [{lower}] by [{caps}]; }} smcp;
+        feature c2sc {{ sub [{upper}] by [{caps}]; }} c2sc;
+        """,
+    )
+    font.save(out)
+
+
 def build_optical(out: Path) -> None:
     family = "DuiCellOptical"
     ascii = [chr(code) for code in range(0x21, 0x7F)]
@@ -303,6 +330,7 @@ def main() -> None:
     build_optical(out / "cell-optical.ttf")
     build_math(out / "cell-math.ttf")
     build_palette(out / "cell-palette.ttf")
+    build_caps(out / "cell-caps.ttf")
 
 
 if __name__ == "__main__":

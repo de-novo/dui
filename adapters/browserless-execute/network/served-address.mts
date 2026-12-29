@@ -4,7 +4,7 @@
 // its start would lose the connection it has.
 import dns from "node:dns";
 import { isIPv6 } from "node:net";
-import { servedAddress } from "../host/options.mjs";
+import { servedAddress } from "../host/options.mts";
 
 type Found = (error: Error | null, address: unknown, family?: number) => void;
 

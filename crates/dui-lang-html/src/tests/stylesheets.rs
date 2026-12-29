@@ -7,6 +7,89 @@ use crate::{
 };
 
 #[test]
+fn inline_sheets_in_one_file_keep_each_source_range_and_its_imports() {
+    let dir = tempfile::tempdir().expect("temp");
+    let head = "<style>/* empty */</style><style>div { display:none }</style><style>@import 'missing.css';</style>";
+    let html = format!("<!doctype html><html><head>{head}</head><body><main></main></body></html>");
+    fs::write(dir.path().join("index.html"), &html).expect("html");
+    let model = extract_with_assets(dir.path(), Path::new("index.html"))
+        .expect("extract")
+        .model;
+    let document = model.document_style.expect("document style");
+    let evidence = document
+        .style_evidence
+        .iter()
+        .find(|entry| entry.screen == "route:/")
+        .expect("home");
+    let sheets: Vec<_> = evidence
+        .readable_stylesheets
+        .iter()
+        .map(|sheet| {
+            let start = sheet.source_start.expect("source start") as usize;
+            let end = sheet.source_end.expect("source end") as usize;
+            &html[start..end]
+        })
+        .collect();
+    assert_eq!(
+        sheets,
+        [
+            "/* empty */",
+            "div { display:none }",
+            "@import 'missing.css';"
+        ]
+    );
+    assert!(
+        evidence
+            .observed
+            .contains(&m::StyleEvidenceKind::StylesheetImport)
+    );
+    assert!(
+        evidence
+            .unreadable_stylesheets
+            .iter()
+            .any(|entry| entry.href.ends_with("missing.css"))
+    );
+}
+
+#[test]
+fn links_to_one_resource_keep_their_individual_owners() {
+    let dir = tempfile::tempdir().expect("temp");
+    let hrefs = [
+        "/app.css?v=1",
+        "/app.css?v=2",
+        "/app.css?v=1",
+        "./app.css?v=1",
+    ];
+    let links: String = hrefs
+        .iter()
+        .map(|href| format!(r#"<link rel="stylesheet" href="{href}">"#))
+        .collect();
+    let html =
+        format!("<!doctype html><html><head>{links}</head><body><main></main></body></html>");
+    fs::write(dir.path().join("index.html"), html).expect("html");
+    fs::write(dir.path().join("app.css"), "/* empty */").expect("sheet");
+    let model = extract_with_assets(dir.path(), Path::new("index.html"))
+        .expect("extract")
+        .model;
+    let document = model.document_style.expect("document style");
+    let evidence = document
+        .style_evidence
+        .iter()
+        .find(|entry| entry.screen == "route:/")
+        .expect("home");
+    assert!(evidence.unreadable_stylesheets.is_empty());
+    let actual: Vec<_> = evidence
+        .readable_stylesheets
+        .iter()
+        .map(|sheet| {
+            assert_eq!(sheet.file.as_deref(), Some("app.css"));
+            sheet.href.as_deref().expect("original link")
+        })
+        .collect();
+    assert_eq!(actual, hrefs);
+}
+
+#[test]
 fn static_elements_keep_facts_without_materializing_stylesheet_declarations() {
     let dir = tempfile::tempdir().expect("temp");
     fs::write(
@@ -503,4 +586,47 @@ fn a_link_relation_is_read_without_regard_to_case() {
         .find(|file| file.path == "index.html")
         .expect("page");
     assert_eq!(page.imports, ["a.css"]);
+}
+
+#[test]
+fn media_comparisons_survive_html_extraction_with_their_original_queries() {
+    let dir = tempfile::tempdir().expect("temp");
+    let queries = [
+        "(292.5pt >= width)",
+        "(291.75pt < width <= 292.50975pt)",
+        "(633.75pt > height > 633pt)",
+        "(292.50975pt = width)",
+        "(-1pt < width <= 293.25pt)",
+        "(min-width:293.25pt) and (min-width:291.75pt)",
+        "(min-height:calc(633pt + 1px))",
+        "(292.5pt < width > 300pt)",
+    ];
+    let mut html = String::from("<!doctype html><style>main{margin:0}");
+    for query in queries {
+        html.push_str(&format!("@media{query}{{main{{margin-left:30px}}}}"));
+    }
+    html.push_str("section{display:block}</style><main><section></section></main>");
+    fs::write(dir.path().join("index.html"), html).expect("write page");
+    let model = extract_with_assets(dir.path(), Path::new("index.html"))
+        .expect("extract")
+        .model;
+    m::validate(&model).expect("valid bounds");
+    let rules = model.built_css_cascade.expect("cascade").rules;
+    assert_eq!(rules.len(), queries.len() + 2);
+    assert!(rules[0].when.is_empty());
+    for (index, query) in queries.into_iter().enumerate() {
+        let rule = &rules[index + 1];
+        assert_eq!(rule.selector, "main");
+        assert_eq!(rule.when.len(), 1, "{query}");
+        let gate = &rule.when[0];
+        assert_eq!(gate.query, query);
+        assert_eq!(
+            gate.unsupported.is_empty(),
+            index + 1 < queries.len(),
+            "{query}"
+        );
+    }
+    let last = rules.last().expect("following rule");
+    assert_eq!(last.selector, "section");
+    assert!(last.when.is_empty());
 }

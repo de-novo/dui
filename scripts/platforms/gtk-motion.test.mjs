@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { nativeMotion } from "../../adapters/native-map/motion-facts.mjs";
+import { nativeMotion } from "../../adapters/native-map/motion-facts.mts";
 import { fit } from "./gtk-motion.mjs";
 
 const facts = JSON.parse(readFileSync(new URL("../../rules/controls/measured/gtk-motion.v1.json", import.meta.url), "utf8"));

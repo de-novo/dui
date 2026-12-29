@@ -1,26 +1,26 @@
 // The execution result: every piece of evidence, assembled and written once.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { defaultLocale, defaultTimezone, determinismSchemaVersion } from '../determinism.mjs';
+import { defaultLocale, defaultTimezone, determinismSchemaVersion } from '../determinism.mts';
 import { collectCanvases } from '../canvas/canvas-elements.mjs';
-import { documentMutationEvidence } from '../document/document-mutations.mjs';
+import { documentMutationEvidence } from '../document/mutation-handles.mts';
 import { countDocumentElements, serializeDocumentTree } from '../document/document-tree.mjs';
 import { serializeMediaEvidence } from '../document/media-evidence.mjs';
-import { mountEvidence } from '../document/mount.mjs';
-import { documentRouting } from '../document/routing.mjs';
+import { mountEvidence } from '../document/mount-handles.mts';
+import { documentRouting } from '../document/address-handles.mts';
 import { pageAddress } from '../document/address-reads.mts';
-import { sitePrefix } from '../document/shell-content.mjs';
+import { sitePrefix } from '../document/observations.mts';
 import { clipboard, secureContext } from '../dom/clipboard.mjs';
 import { fontFaceEvidence } from '../fonts/font-evidence.mjs';
 import { artifactConflict, artifactReads, assetPrefix, state } from '../host/artifacts.mjs';
-import { errors, loggedErrors, moduleError, reportedErrors, runtimeFaults, uncaughtErrors } from '../host/errors.mjs';
-import { memoryCheckpoint, memoryEvidence } from '../host/memory.mjs';
+import { errors, loggedErrors, moduleError, reportedErrors, runtimeFaults, uncaughtErrors } from '../host/error-handles.mts';
+import { memoryCheckpoint, memoryEvidence } from '../host/memory.mts';
 import {
   baseUrl, documentScriptsMode, fixedNow, height, htmlPath, out, projectRoot, root, seed,
   servedMode, shellClassicScriptsMode, started, width,
-} from '../host/options.mjs';
+} from '../host/options.mts';
 import { missingBrowserApis, window } from '../host/sandbox.mjs';
-import { wallClockNow } from '../host/wall-clock.mjs';
+import { wallClockNow } from '../host/wall-clock.mts';
 import { settledBoxLookups } from '../layout/box-lookups.mjs';
 import { dimensionWrites } from '../layout/dimension-writes.mjs';
 import { readTimeSnapshot } from '../layout/live-rectangles.mjs';
@@ -36,19 +36,19 @@ import { moduleCache } from '../scripts/module-graph.mjs';
 import { runtimeStorageReads } from '../storage/web-storage.mjs';
 import { collectStylesheets } from '../style/stylesheets.mjs';
 import { preferredColorScheme } from '../style/window-facts/selected-media.mts';
-import { clockReads } from '../time/clock.mjs';
-import { randomReads, unseededOperations } from '../time/randomness.mjs';
+import { clockReads } from '../time/instant-host.mts';
+import { randomReads, unseededOperations } from '../time/randomness.mts';
 import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
-import { SETTLE_QUIET_MS, settleTime } from '../time/time-states.mjs';
+import { SETTLE_QUIET_MS, settleTime } from '../time/time-states.mts';
 import { virtualTimers } from '../time/virtual-tasks.mjs';
 import { bindReadsToNodes, measurementReport, textProbeReport } from './measurement-report.mjs';
 import { currentErrors, failedScripts } from './page-errors.mts';
 import { probeOutput } from './probe-output.mjs';
-import { selectedTimeSnapshot } from './time-snapshot.mjs';
+import { captureLastChange, selectedTimeSnapshot } from './time-snapshot.mjs';
 import {
   chooseShownMoment, earliestUnfinishedStateTime, offerTimeStates, timeStateReport,
   timeStateSelectionError,
-} from './time-state-report.mjs';
+} from './time-state-report.mts';
 
 function inputReport() {
   return {
@@ -70,7 +70,7 @@ function determinismReport() {
         ? state.environment.language.trim()
         : (Intl.DateTimeFormat().resolvedOptions().locale || defaultLocale),
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || defaultTimezone,
-    clockReads,
+    clockReads: clockReads(),
     randomReads,
     ...(unseededOperations.size ? { unseeded: [...unseededOperations].sort() } : {}),
   };
@@ -135,8 +135,8 @@ export function executionResult(dialog, progress) {
     tree: serializeDocumentTree(),
   };
   const offered = offerTimeStates(incompleteFrom);
-  const shown = chooseShownMoment(offered, incompleteFrom);
-  const selectionError = timeStateSelectionError(offered.times);
+  const shown = chooseShownMoment(offered, incompleteFrom, captureLastChange);
+  const selectionError = timeStateSelectionError(incompleteFrom);
   const snapshot = selectionError === null ? selectedTimeSnapshot : null;
   const report = documentReport(snapshot, final);
   const fatalError = currentErrors([moduleError, ...runtimeFaults].filter(Boolean))[0] ?? null;

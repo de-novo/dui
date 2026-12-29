@@ -510,6 +510,8 @@ async function evaluate<T>(page: ChromiumPage, expression: string): Promise<T> {
 }
 
 async function navigate(page: ChromiumPage, url: string, width: number, height: number) {
+  // Hidden targets can receive input while animation frames stay suspended.
+  await page.call("Emulation.setFocusEmulationEnabled", { enabled: true });
   await page.call("Emulation.setDeviceMetricsOverride", {
     width,
     height,
@@ -617,20 +619,23 @@ type State = SelectedFrame & {
   error?: string;
   pan: [number, number];
   activeProject: string;
+  memory: number;
   cards: number;
   painted: number;
+  inView: string[];
+  inexact: number;
   visible: number;
   filter: string;
   tab: string;
   projects: { key: string }[];
-  selection?: { route: string; error?: string };
+  selection?: { route: string; error?: string; waiting: boolean };
   theme: string;
   hasDiff: boolean;
   commentCount: number;
 };
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-async function verifyDemo(port: number, width: number, height: number) {
+async function verifyDemo(port: number, width: number, height: number, siteCards: number) {
   const page = await launchChrome(width, height);
   try {
     const errors = page.errors;
@@ -737,11 +742,12 @@ async function verifyDemo(port: number, width: number, height: number) {
         const box = el.getBoundingClientRect();
         if (!box.width || box.left < 0 || box.right > innerWidth || box.bottom > innerHeight) throw Error("Clipped " + el.id);
       }
-      return {crossOriginIsolated,sharedMemories: memories.filter(m => !(m.buffer instanceof ArrayBuffer)).length,
+      return {visibility:document.visibilityState,crossOriginIsolated,sharedMemories: memories.filter(m => !(m.buffer instanceof ArrayBuffer)).length,
         overflow:document.documentElement.scrollWidth-innerWidth, width:innerWidth,height:innerHeight};
     })()`,
     );
     assert.deepEqual(metrics, {
+      visibility: "visible",
       crossOriginIsolated: false,
       sharedMemories: 0,
       overflow: 0,
@@ -815,6 +821,8 @@ async function verifyDemo(port: number, width: number, height: number) {
       route: string;
       provenance: string;
       kind: string;
+      heldBytes: number;
+      elapsedMs: number;
     }[] = [];
     let remainingMs = 180000;
     async function inspectScreens(project: string) {
@@ -822,6 +830,7 @@ async function verifyDemo(port: number, width: number, height: number) {
       assert(plan?.length, "Missing viewport plan for " + project);
       const start = performance.now();
       for (const record of plan) {
+        const selectedAt = performance.now();
         const label = project + " " + width + " " + record.id;
         assert(performance.now() - start < remainingMs, "Screen audit budget exceeded at " + label);
         await evaluate(
@@ -838,7 +847,23 @@ async function verifyDemo(port: number, width: number, height: number) {
           label,
         );
         assert.equal(state.cards, plan.length, label);
-        const clip = bodyClip(state, record, width, height);
+        // A selected frame paints first. A neighbouring card can wait for memory
+        // until the next selection, even after this screen has its exact picture.
+        const painted = await waitFor(
+          (s) =>
+            s.activeProject === project &&
+            s.selected === record.index &&
+            s.selection?.route === record.route &&
+            !s.selection.error &&
+            s.selection.waiting === false &&
+            s.inView[0] === record.id &&
+            s.inexact === 0 &&
+            s.painted > 0,
+          remainingMs - (performance.now() - start),
+          label,
+        );
+        const elapsedMs = Math.round(performance.now() - selectedAt);
+        const clip = bodyClip(painted, record, width, height);
         await evaluate(
           page,
           "new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))",
@@ -867,6 +892,8 @@ async function verifyDemo(port: number, width: number, height: number) {
           route: record.route,
           kind: record.kind,
           provenance: record.provenance,
+          heldBytes: painted.memory,
+          elapsedMs,
         });
       }
       remainingMs -= performance.now() - start;
@@ -937,7 +964,7 @@ async function verifyDemo(port: number, width: number, height: number) {
     assert.deepEqual(
       (
         await waitFor(
-          (s) => s.activeProject === "dui-site" && s.cards >= 7 && s.painted === s.cards,
+          (s) => s.activeProject === "dui-site" && s.cards === siteCards && s.painted === s.cards,
         )
       ).viewport,
       [width, height],
@@ -1107,7 +1134,17 @@ async function main() {
     }
     if (pagesOnly) return await verifyPages(port);
     const archiveSummary = verifyArchives();
-    const rendered = [await verifyDemo(port, 1440, 920), await verifyDemo(port, 390, 844)];
+    const site = await dui(
+      "cargo",
+      ["run", "--quiet", "--locked", "-p", "dui-check", "--", "demo-routes", siteDir],
+      process.env,
+    );
+    assert.equal(site.status, 0, site.stderr);
+    const siteCards = Number(site.stdout);
+    const rendered = [
+      await verifyDemo(port, 1440, 920, siteCards),
+      await verifyDemo(port, 390, 844, siteCards),
+    ];
     await verifyContent(port);
     await verifyLandingPage(port);
     const dogfood = await dogfoodAudit(port);

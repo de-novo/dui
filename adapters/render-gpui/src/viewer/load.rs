@@ -57,6 +57,9 @@ impl Archive {
         if matches!(file, "graph.json" | "overview.json") {
             let index: Value =
                 serde_json::from_str(&read(file).await?).map_err(|e| e.to_string())?;
+            if index.get("replayView").is_some() {
+                return Self::from_replay(index);
+            }
             if index.get("viewportModels").is_none() {
                 let mut archive = Self::unread_run(index.clone(), reader)?;
                 archive.read_beside(&index, &mut read).await;
@@ -102,6 +105,9 @@ impl Archive {
             return Self::read(&text);
         }
         let index: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+        if index.get("replayView").is_some() {
+            return Self::from_replay(index);
+        }
         let requested = if let (Some((width, height)), Some(entries)) =
             (viewport, index.get("viewportModels"))
         {

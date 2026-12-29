@@ -1,0 +1,9 @@
+panel	input	assignment	properties
+1	Qt/Item.transform	transform: [Scale { origin.x: 8; origin.y: 4; xScale: 2; yScale: 1 }, Rotation { angle: 90 }, Translate { x: 32; y: 12 }]	transform,transformOriginX,transformOriginY
+2	Qt/Item.opacity	opacity: 0.5	opacityCompositing,opacity
+3	Qt/Item.clip	clip: true	clipShape
+4	Qt/Item.layer.enabled	layer.enabled: true	opacityCompositing
+5	Qt/Item.layer.enabled	layer.enabled: true	opacityCompositing
+6	Qt/Item.layer.enabled	layer.enabled: true	opacityCompositing
+7	Qt/Item.opacity	opacity: 0.5	opacityCompositing,opacity
+8	Qt/Item.layer.enabled	layer.enabled: true	opacityCompositing

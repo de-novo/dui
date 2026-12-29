@@ -181,7 +181,7 @@ impl DuiDesktopView {
     /// The run's first capture widths, one click each.
     fn width_switch(&self, cx: &mut Context<Self>) -> Option<Div> {
         let p = self.pal();
-        let widths = self.active_run()?.widths();
+        let widths = self.active_run()?.width_choices(self.selected_width);
         if widths.is_empty() || !self.title_shows(TitlePart::Widths) {
             return None;
         }

@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "adapters/render-gpui/**"
+      - "tools/check/src/gpui_web_build.rs"
+      - "tools/check/src/gpui_web_build/**"
       - "crates/dui-layout/**"
       - "crates/dui/src/viewer.rs"
       - "crates/dui/src/viewer/**"
@@ -12,6 +14,15 @@ on:
       - "scripts/verify-gpui-viewer.mts"
       - "scripts/check-viewer.mts"
       - "scripts/check-viewer-renders.mts"
+      - "scripts/png-ink.mts"
+      - "scripts/gpui-fixture.mts"
+      - "scripts/check-astro-hot-reload.mts"
+      - "scripts/check-factory-defaults.mts"
+      - "scripts/check-field-shape.mts"
+      - "scripts/check-jsx-locals.mts"
+      - "scripts/check-shadow-host-boundaries.mts"
+      - "scripts/check-state-attributes.mts"
+      - "scripts/check-svg-card-geometry.mts"
       - "scripts/check-viewer-at-rest.mts"
       - "scripts/check-diff.mts"
       - "scripts/check-i18n.mts"
@@ -23,10 +34,13 @@ on:
       - "scripts/check-source-inputs.mts"
       - "scripts/check-html-cards.mts"
       - ".github/workflows/gpui-viewer.yml"
+      - ".github/actions/setup-trunk/**"
   push:
     branches: [main]
     paths:
       - "adapters/render-gpui/**"
+      - "tools/check/src/gpui_web_build.rs"
+      - "tools/check/src/gpui_web_build/**"
       - "crates/dui-layout/**"
       - "crates/dui/src/viewer.rs"
       - "crates/dui/src/viewer/**"
@@ -35,6 +49,15 @@ on:
       - "scripts/verify-gpui-viewer.mts"
       - "scripts/check-viewer.mts"
       - "scripts/check-viewer-renders.mts"
+      - "scripts/png-ink.mts"
+      - "scripts/gpui-fixture.mts"
+      - "scripts/check-astro-hot-reload.mts"
+      - "scripts/check-factory-defaults.mts"
+      - "scripts/check-field-shape.mts"
+      - "scripts/check-jsx-locals.mts"
+      - "scripts/check-shadow-host-boundaries.mts"
+      - "scripts/check-state-attributes.mts"
+      - "scripts/check-svg-card-geometry.mts"
       - "scripts/check-viewer-at-rest.mts"
       - "scripts/check-diff.mts"
       - "scripts/check-i18n.mts"
@@ -46,6 +69,7 @@ on:
       - "scripts/check-source-inputs.mts"
       - "scripts/check-html-cards.mts"
       - ".github/workflows/gpui-viewer.yml"
+      - ".github/actions/setup-trunk/**"
   workflow_dispatch:
 
 permissions:
@@ -85,16 +109,9 @@ jobs:
         run: |
           npm ci
           npm ci --prefix fixtures/toggle
-      - name: Install GPUI WebAssembly toolchain
-        run: |
-          rustup target add wasm32-unknown-unknown
-          if [ "$(trunk --version 2>/dev/null || true)" != "trunk 0.22.2" ]; then
-            cargo install trunk --version '=0.22.2' --locked
-          fi
+      - uses: ./.github/actions/setup-trunk
       - name: Build GPUI WebAssembly bundle
-        working-directory: adapters/render-gpui
-        run: |
-          trunk build --release --locked --cargo-profile release-wasm --public-url ./ --dist target/web
+        run: cargo run --locked -p dui-check -- gpui-web-build --viewer
       - name: Build dui CLI
         run: cargo build --locked -p dui
       - name: Verify GPUI WebAssembly viewer suite
@@ -102,14 +119,25 @@ jobs:
           export DUI_CHROMIUM="$(command -v google-chrome)"
           "$DUI_CHROMIUM" --version
           export DUI_VIEWER=gpui
-          npm run check:viewer
-          npm run check:viewer-renders
+          # The standalone npm checks repeat these prerequisites for each script.
+          export PATH="$PWD/node_modules/.bin:$PATH"
+          tsc --project scripts
+          cargo build --locked
+          node scripts/check-viewer.mts
+          node scripts/check-viewer-renders.mts
+          node scripts/check-astro-hot-reload.mts
+          node scripts/check-factory-defaults.mts
+          node scripts/check-field-shape.mts
+          node scripts/check-jsx-locals.mts
+          node scripts/check-shadow-host-boundaries.mts
+          node scripts/check-state-attributes.mts
+          node scripts/check-svg-card-geometry.mts
           node scripts/check-viewer-at-rest.mts
-          npm run check:diff
-          npm run check:i18n
-          npm run check:comments
-          npm run check:audit
-          npm run check:transitions
+          node scripts/check-diff.mts
+          node scripts/check-i18n.mts
+          node scripts/check-comments.mts
+          node scripts/check-audit.mts
+          node scripts/check-transitions.mts
           npm run check:hot-reload
           rm -rf "$RUNNER_TEMP/project-hot-reload" "$RUNNER_TEMP/project-hot-reload-home"
           cp -R fixtures/source-model "$RUNNER_TEMP/project-hot-reload"
@@ -121,5 +149,7 @@ jobs:
             --token ">Orders" \
             --saves 3 \
             --home "$RUNNER_TEMP/project-hot-reload-home"
-          npm run check:source-inputs
-          npm run check:html-cards
+          # The hot-reload check builds only the CLI package. Restore the workspace build.
+          cargo build --locked
+          node scripts/check-source-inputs.mts
+          node scripts/check-html-cards.mts

@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { insideRoot, readArtifact } from '../host/artifacts.mjs';
-import { projectRoot } from '../host/options.mjs';
+import { projectRoot } from '../host/options.mts';
 import { servedAt } from '../network/served-origin.mts';
 
 const sourceMapCache = new Map();

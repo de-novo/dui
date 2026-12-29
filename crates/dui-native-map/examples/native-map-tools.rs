@@ -1,9 +1,39 @@
 //! Synchronous WebAssembly entry for development tools only. Node copies the
 //! request into a buffer owned by this instance, then reads the reply before
-//! the next call. No host functions, WASI or foreign pointers.
+//! the next call. Scalar math and collection imports, no WASI or foreign pointers.
 mod bridge;
+#[path = "bridge/case_pictures.rs"]
+mod case_pictures;
+#[path = "bridge/clock.rs"]
+mod clock;
+#[path = "bridge/dynamics.rs"]
+mod dynamics;
 #[path = "bridge/inputs.rs"]
 mod inputs;
+#[path = "bridge/look_palette.rs"]
+mod look_palette;
+#[path = "bridge/observations.rs"]
+mod observations;
+#[path = "bridge/pace.rs"]
+mod pace;
+#[path = "bridge/paint.rs"]
+mod paint;
+#[path = "bridge/phaseclock.rs"]
+mod phaseclock;
+#[path = "bridge/playback.rs"]
+mod playback;
+#[path = "bridge/projection.rs"]
+mod projection;
+#[path = "bridge/stretch_proof.rs"]
+mod stretch_proof;
+#[path = "bridge/views.rs"]
+mod views;
+#[path = "bridge/visual.rs"]
+mod visual;
+#[path = "bridge/waves.rs"]
+mod waves;
+#[path = "bridge/window.rs"]
+mod window;
 use dui_native_map::drawing::{self, path};
 use dui_native_map::foundation::{
     color::color,
@@ -17,7 +47,7 @@ use std::cell::RefCell;
 
 thread_local! {
     static BUFFER: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
-    static REGISTER: Result<Register,dui_native_map::foundation::register::RegisterError> = Register::new(AREAS,&[]);
+    static REGISTER: Result<Register,dui_native_map::foundation::register::RegisterError> = Register::new(AREAS);
 }
 
 #[derive(Deserialize)]
@@ -27,8 +57,19 @@ struct Input {
     #[serde(default)]
     unit: FactUnit,
     reader: Option<inputs::Reader>,
-    matrix: Option<Operation>,
+    palette: Option<look_palette::Query>,
+    case_pictures: Option<bool>,
+    observation: Option<observations::Observation>,
+    placement: Option<dui_native_map::placement::Action>,
+    resolution: Option<dui_native_map::resolution::Action>,
+    constructor: Option<dui_native_map::constructors::Action>,
+    preparation: Option<dui_native_map::preparation::Action>,
+    calendar: Option<dui_native_map::calendar::Action>,
+    motion: Option<dui_native_map::motion::Action>,
+    recipe: Option<dui_native_map::recipes::Recipe>,
     drawing: Option<String>,
+    android: Option<dui_native_map::android::Action>,
+    flutter: Option<String>,
     shape: Option<Shape>,
     #[serde(flatten)]
     rule: Rule,
@@ -50,15 +91,116 @@ fn convert(register: &Register, bytes: &[u8]) -> serde_json::Result<Vec<u8>> {
     reply(register, serde_json::from_slice(bytes)?)
 }
 
+// The offline Node converter and its tests share this ABI. A one-bit
+// change in sine or cosine can change a serialized animation even when
+// all the retained sample times are the same.
+#[cfg(target_arch = "wasm32")]
+fn host_sin_cos(angle: f64) -> (f64, f64) {
+    #[link(wasm_import_module = "math")]
+    unsafe extern "C" {
+        // Both imports are total scalar functions with no pointer arguments.
+        safe fn platform_sin(x: f64) -> f64;
+        safe fn platform_cos(x: f64) -> f64;
+    }
+    (platform_sin(angle), platform_cos(angle))
+}
+
 fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
+    if input.case_pictures == Some(true) {
+        return serde_json::to_vec(&case_pictures::pictures());
+    }
+    if let Some(query) = input.palette {
+        return serde_json::to_vec(&query.reply(input.value));
+    }
+    if let Some(action) = input.android {
+        return action.reply(input.value.as_ref().unwrap_or(&FactValue::Null));
+    }
+    if let Some(name) = input.flutter {
+        use dui_native_map::flutter;
+        let value = input.value.unwrap_or(FactValue::Null);
+        return match name.as_str() {
+            "names" => serde_json::to_vec(&flutter::names()),
+            "controlStyles" => serde_json::to_vec(&flutter::control_styles(&value)),
+            "icons" => {
+                let scope: flutter::IconScope = serde_json::from_value(value.to_json())?;
+                serde_json::to_vec(&scope.inherited())
+            }
+            "wheels" => serde_json::to_vec(&flutter::wheel_bands(&value.to_json())),
+            "adapt" => serde_json::to_vec(&flutter::adapt(&value)),
+            "surroundings" => {
+                let scope = serde_json::from_value(value.to_json())?;
+                match flutter::resolve(&scope) {
+                    Ok(result) => serde_json::to_vec(&result),
+                    Err(error) => serde_json::to_vec(&serde_json::json!({"error":error})),
+                }
+            }
+            action => serde_json::to_vec(&flutter::action(action, &value.to_json())),
+        };
+    }
+    if let Some(observation) = input.observation {
+        return serde_json::to_vec(&observation.reply());
+    }
     if let Some(reader) = input.reader {
         return reader.reply(input.value.unwrap_or(FactValue::Null));
     }
     if let Some(name) = input.drawing {
         return serde_json::to_vec(&input.value.as_ref().and_then(|v| bridge::convert(&name, v)));
     }
-    if let Some(operation) = input.matrix {
-        return serde_json::to_vec(&operation.apply());
+    if let Some(action) = input.placement {
+        return serde_json::to_vec(&action.read(input.value.as_ref().unwrap_or(&FactValue::Null)));
+    }
+    if let Some(action) = input.resolution {
+        return serde_json::to_vec(&action.read(input.value.as_ref().unwrap_or(&FactValue::Null)));
+    }
+    if let Some(action) = input.constructor {
+        return serde_json::to_vec(&action.read(input.value.as_ref().unwrap_or(&FactValue::Null)));
+    }
+    if let Some(action) = input.preparation {
+        return serde_json::to_vec(&action.read(input.value.as_ref().unwrap_or(&FactValue::Null)));
+    }
+    if let Some(action) = input.calendar {
+        return serde_json::to_vec(&action.read(input.value.as_ref().unwrap_or(&FactValue::Null)));
+    }
+    if let Some(action) = input.motion {
+        let value = input.value.as_ref().unwrap_or(&FactValue::Null);
+        #[cfg(target_arch = "wasm32")]
+        if let dui_native_map::motion::Action::Solve(solver) = action {
+            if let dui_native_map::motion::solvers::Solver::Sample(action) = solver {
+                // Match the scalar ABI of the original sampling clock. These
+                // total imports only accept numbers and have no pointer arguments.
+                #[link(wasm_import_module = "math")]
+                unsafe extern "C" {
+                    safe fn platform_exp(x: f64) -> f64;
+                    safe fn platform_log(x: f64) -> f64;
+                    safe fn platform_pow(x: f64, y: f64) -> f64;
+                }
+                // The solver takes Rust function pointers. Keep the imported
+                // C ABI behind adapters, just as for host_sin_cos.
+                fn host_exp(x: f64) -> f64 {
+                    platform_exp(x)
+                }
+                fn host_log(x: f64) -> f64 {
+                    platform_log(x)
+                }
+                // A one-bit difference in power can select the opposite half
+                // of a bisection interval at the edge of a scroll view.
+                fn host_pow(x: f64, y: f64) -> f64 {
+                    platform_pow(x, y)
+                }
+                return serde_json::to_vec(&action.run_with_power(
+                    value,
+                    host_sin_cos,
+                    host_exp,
+                    host_log,
+                    host_pow,
+                ));
+            }
+            return serde_json::to_vec(&solver.solve(value, host_sin_cos));
+        }
+        return serde_json::to_vec(&action.read(value));
+    }
+    if let Some(recipe) = input.recipe {
+        return serde_json::to_vec(&input.value.as_ref().and_then(|v| recipe.read(v)));
     }
     if let Some(shape) = input.shape {
         return shape.convert(input.value.as_ref().unwrap_or(&FactValue::Null));
@@ -83,12 +225,19 @@ fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
                 Err(reason) => serde_json::to_vec(&reason),
             }
         }
-        "$groups" => serde_json::to_vec(
-            &drawing::groups::GROUPS
-                .iter()
-                .map(|g| (g.name, g.unresolved))
-                .collect::<Vec<_>>(),
-        ),
+        "$groups" | "$declarationGroups" => {
+            let groups = if kind == "$groups" {
+                drawing::groups::GROUPS
+            } else {
+                dui_native_map::inputs::declarations::AREA.groups
+            };
+            serde_json::to_vec(
+                &groups
+                    .iter()
+                    .map(|g| (g.name, g.unresolved))
+                    .collect::<Vec<_>>(),
+            )
+        }
         "$names" => serde_json::to_vec(
             &register
                 .names()
@@ -136,32 +285,6 @@ pub extern "C" fn result() -> *const u8 {
 #[unsafe(no_mangle)]
 pub extern "C" fn six_decimals(n: f64) -> f64 {
     dui_native_map::foundation::number::six_decimals(n)
-}
-
-use dui_native_map::foundation::matrix::{self, Matrix};
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-enum Operation {
-    Identity,
-    Translation(f64, f64, f64),
-    Scaling(f64, f64, f64),
-    Rotation(f64, f64, f64, f64),
-    Concat(Matrix, Matrix),
-    Invert(Matrix),
-}
-
-impl Operation {
-    fn apply(self) -> Option<Matrix> {
-        Some(match self {
-            Self::Identity => matrix::identity(),
-            Self::Translation(x, y, z) => matrix::translation(x, y, z),
-            Self::Scaling(x, y, z) => matrix::scaling(x, y, z),
-            Self::Rotation(angle, x, y, z) => matrix::rotation(angle, x, y, z),
-            Self::Concat(a, b) => matrix::concat(a, b),
-            Self::Invert(a) => return matrix::invert(a),
-        })
-    }
 }
 
 #[unsafe(no_mangle)]
@@ -270,7 +393,7 @@ fn missing_origins_are_omitted_and_uncomputable_ends_are_null() {
 #[test]
 fn batch_matches_single_requests_in_order() {
     use serde_json::{Value as V, json};
-    let register = Register::new(AREAS, &[]).expect("drawing registry");
+    let register = Register::new(AREAS).expect("drawing registry");
     let requests = [
         json!({"shape":{"path":false},"value":{"data":"M3 2h7v9z"}}),
         json!({"shape":"rect","value":{"left":1,"top":0,"right":9,"bottom":4}}),
@@ -284,3 +407,23 @@ fn batch_matches_single_requests_in_order() {
     };
     assert_eq!(run(json!(requests)), json!(requests.map(run)));
 }
+
+#[cfg(test)]
+#[path = "calendar/mod.rs"]
+mod calendar_proofs;
+
+#[cfg(test)]
+#[path = "bridge/value_proof.rs"]
+mod value_proof;
+
+#[cfg(any(test, target_arch = "wasm32"))]
+#[path = "bridge/pulses.rs"]
+mod pulses;
+
+#[cfg(test)]
+#[path = "bridge/content_proof.rs"]
+mod content_proof;
+
+#[cfg(test)]
+#[path = "bridge/device_proofs/mod.rs"]
+mod device_proofs;

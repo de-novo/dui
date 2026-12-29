@@ -15,16 +15,6 @@ pub(super) fn decoration_unresolved(raw: &str, reason: &str) -> V {
     }
 }
 
-fn font_metric_decoration_unresolved(raw: &str, keyword: &str, reason: &str) -> V {
-    V::Unresolved {
-        text: raw.into(),
-        reason: reason.into(),
-        refinement: Some(Box::new(V::Keyword {
-            value: keyword.into(),
-        })),
-    }
-}
-
 pub(super) fn text_decoration_line_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
         return V::Keyword {
@@ -114,19 +104,9 @@ pub(super) fn text_decoration_thickness_value(raw: &str) -> V {
         };
     }
     let lower = raw.trim().to_ascii_lowercase();
-    if lower == "auto" {
-        return font_metric_decoration_unresolved(
-            raw,
-            "auto",
-            "text-decoration-thickness auto requires user-agent or font metrics to choose a thickness",
-        );
-    }
-    if lower == "from-font" {
-        return font_metric_decoration_unresolved(
-            raw,
-            "from-font",
-            "text-decoration-thickness from-font requires first-available-font underline metrics",
-        );
+    // CSS Text Decoration 4 §2.4 computes the keyword. Only the used width needs a face.
+    if matches!(lower.as_str(), "auto" | "from-font") {
+        return V::Keyword { value: lower };
     }
     if lower == "hairline" {
         return decoration_unresolved(

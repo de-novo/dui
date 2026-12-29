@@ -12,7 +12,7 @@ use super::{
     style_values::{Values, frame, keyword, number},
     text_font,
     text_paint::TextInk,
-    text_runs::{line_glyphs, styled_runs, tracked_width},
+    text_runs::{line_glyphs, tracked_width},
 };
 use crate::{literal_prop, selected_option_text};
 use dui_layout::{BoxNode, TextLineFragment, TextStyle, controls::default_button_label};
@@ -140,6 +140,16 @@ pub(super) fn painted(node: &Value, values: &Values) -> Option<Shown> {
         }
         placeholder @ Shown::Placeholder(_) => placeholder,
     })
+}
+
+/// Apply the control's own case mapping or the placeholder's resolved values.
+pub(super) fn transformed(text: &str, values: &Values) -> String {
+    dui_layout::letter_case::shown(
+        text,
+        keyword(values, "textTransform").unwrap_or("none"),
+        keyword(values, "contentLanguage").unwrap_or_default(),
+        "",
+    )
 }
 
 /// The lines of preserved text no wider than `limit`: broken at line breaks, after spaces,
@@ -285,16 +295,11 @@ impl Setting {
         if glyphs.is_empty() {
             return 0.0;
         }
-        let runs = styled_runs(&self.system, &glyphs, &self.style, self.web);
-        let line = super::web_line::shape(
-            &self.system,
-            &glyphs,
-            super::text_font::glyph_size(&self.style, self.web),
-            &runs,
-        );
+        let (_, line, _) =
+            super::system_ui::shape(&self.system, &glyphs, &self.style, self.web, None);
         let font = &self.style.font;
         tracked_width(
-            line.width,
+            &line,
             &glyphs,
             font.letter_spacing,
             font.word_spacing,

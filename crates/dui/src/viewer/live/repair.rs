@@ -2,8 +2,9 @@
 //! the server gives without a word about their changes.
 
 use super::{Inner, Outcome, ended};
-use crate::served_inputs::{Reach, ServedInput, ServedInputs, ask, digest, reach};
+use crate::served_inputs::{Reach, ServedInput, ServedInputs, ask, ask_some, digest, reach};
 use std::{
+    borrow::Cow,
     collections::BTreeSet,
     sync::{
         Arc,
@@ -50,13 +51,26 @@ pub(super) fn unless_repaired<T>(
     let Some(stuck) = stuck else {
         return Some(run(cancel, &at_rest));
     };
+    // The broken page may have loaded both the old entry and a hot update
+    // under a versioned address. Check what the entry serves *before* opening
+    // its replacement. The update that caused the failure is not a repair.
+    let mut baseline = Cow::Borrowed(stuck);
+    let aliases = changed_aliases(&stuck.loaded);
+    if !aliases.is_empty() {
+        baseline
+            .to_mut()
+            .loaded
+            .extend(ask_some(&inner.common.origin, aliases, |_, body| {
+                digest(&body)
+            }));
+    }
     let attempt = Arc::<AtomicBool>::default();
     let (repaired, over) = (AtomicBool::default(), AtomicBool::default());
     let goes_on = || !ended(cancel) && !ended(&over);
     let end = thread::scope(|scope| {
         scope.spawn(|| {
             let opens = || goes_on() && !ended(&at_rest);
-            if has_changed(inner, screen, stuck, &opens) {
+            if has_changed(inner, screen, &baseline, &opens) {
                 repaired.store(true, Ordering::SeqCst);
             }
             while goes_on() && !ended(&repaired) {
@@ -69,6 +83,26 @@ pub(super) fn unless_repaired<T>(
         end
     });
     (!ended(&repaired)).then_some(end)
+}
+
+fn changed_aliases(loaded: &ServedInputs) -> BTreeSet<ServedInput> {
+    loaded
+        .iter()
+        .filter_map(|(version, answer)| {
+            if !version.is_text() || version.is_document() || answer.is_none() {
+                return None;
+            }
+            let (url, _) = version.url.split_once('?')?;
+            let entry = ServedInput {
+                url: url.to_owned(),
+                destination: version.destination.clone(),
+            };
+            loaded
+                .get(&entry)
+                .is_some_and(|old| old != answer)
+                .then_some(entry)
+        })
+        .collect()
 }
 
 /// Waits while a page computes for long, after a change of what it loaded into `inputs`. True as soon
@@ -108,6 +142,7 @@ pub(super) fn wait_for_repair(origin: &Url, script: &ServedInput, cancel: &Atomi
 }
 
 /// What is asked for after a page ended: the same scripts would come to the same again.
+#[derive(Clone)]
 pub(super) struct Ended {
     pub(super) loaded: ServedInputs,
     /// What most likely says that the page is another one: the scripts that broke it, or the
@@ -216,7 +251,7 @@ pub(super) fn has_changed(
 
 #[cfg(test)]
 mod tests {
-    use super::Ended;
+    use super::{Ended, changed_aliases};
     use crate::served_inputs::{ServedInput, ServedInputs};
     use std::time::Duration;
 
@@ -226,6 +261,26 @@ mod tests {
             destination: "script".to_owned(),
         };
         (0..files).map(|file| (input(file), None)).collect()
+    }
+
+    #[test]
+    fn only_a_previously_loaded_entry_with_a_different_update_needs_a_fresh_baseline() {
+        let script = |name: &str| ServedInput {
+            url: format!("http://localhost/{name}"),
+            destination: "script".into(),
+        };
+        let mut inputs = ServedInputs::from([
+            (script("entry.js"), Some("previous".into())),
+            (script("entry.js?2"), Some("broken".into())),
+            (script("other.js"), Some("same".into())),
+            (script("other.js?2"), Some("same".into())),
+            (script("only.js?2"), Some("new".into())),
+            (script("missing.js?2"), None),
+            (script("missing.js"), Some("present".into())),
+        ]);
+        assert_eq!(changed_aliases(&inputs), [script("entry.js")].into());
+        inputs.insert(script("entry.js"), Some("broken".into()));
+        assert!(changed_aliases(&inputs).is_empty());
     }
 
     #[test]

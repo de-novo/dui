@@ -5,31 +5,8 @@ use dui_core::source_model::{self as sm, SourceModel};
 use serde_json::{Map, Value};
 use std::collections::BTreeSet;
 
-pub(crate) fn normalize_route_path(raw: &str) -> String {
-    let trimmed = raw.trim().split(['?', '#']).next().unwrap_or(raw).trim();
-    let mut out = if trimmed.starts_with('/') {
-        trimmed.to_owned()
-    } else {
-        format!("/{trimmed}")
-    };
-    while out.contains("//") {
-        out = out.replace("//", "/");
-    }
-    while out.len() > 1 && out.ends_with('/') {
-        out.pop();
-    }
-    if out.is_empty() { "/".to_owned() } else { out }
-}
-
-pub(super) fn route_from_url(url_text: &str) -> Option<String> {
-    let url = url::Url::parse(url_text).ok()?;
-    if let Some(fragment) = url.fragment()
-        && fragment.starts_with('/')
-    {
-        return Some(normalize_route_path(fragment));
-    }
-    Some(normalize_route_path(url.path()))
-}
+pub(crate) use dui_expand::document_route::normalize_route_path;
+pub(super) use dui_expand::document_route::{route_from_url, screen_matches_route};
 
 pub(super) fn settled_route_from_execution(execution: &Value) -> Option<String> {
     let location = execution.get("location")?.as_object()?;
@@ -48,43 +25,6 @@ pub(super) fn settled_route_from_execution(execution: &Value) -> Option<String> 
         .get("pathname")
         .and_then(Value::as_str)
         .map(normalize_route_path)
-}
-
-fn route_matches_template(route: &str, template: &str) -> bool {
-    let actual: Vec<&str> = route.split('/').filter(|part| !part.is_empty()).collect();
-    let expected: Vec<&str> = template
-        .split('/')
-        .filter(|part| !part.is_empty())
-        .collect();
-    if actual.len() != expected.len() {
-        return false;
-    }
-    actual.iter().zip(expected.iter()).all(|(seg, pat)| {
-        let is_param = pat.starts_with(':')
-            || (pat.starts_with('[') && pat.ends_with(']') && pat.len() > 2)
-            || pat.starts_with('$');
-        if is_param {
-            !seg.is_empty()
-                && !seg.starts_with(':')
-                && !(seg.starts_with('[') && seg.ends_with(']'))
-        } else {
-            seg == pat
-        }
-    })
-}
-
-pub(super) fn screen_matches_route(screen: &sm::Screen, route: &str) -> bool {
-    if let Some(exact) = screen.route.as_deref()
-        && normalize_route_path(exact) == route
-    {
-        return true;
-    }
-    if let Some(template) = screen.route_template.as_deref()
-        && route_matches_template(route, template)
-    {
-        return true;
-    }
-    false
 }
 
 /// The screen an address of the app leads to: the one with exactly this route, the target of a

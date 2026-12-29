@@ -1,17 +1,20 @@
 // Script animations on the virtual clock, recorded as data for the sampler.
+import { isDocument } from '../host/node-type.mts';
 import Element from 'jsdom/lib/generated/idl/Element.js';
 import { keyframesOf, keyframesRule, timingOf } from '../script-effects.mjs';
 import { nameInterface } from '../host/platform-names.mjs';
 import { window } from '../host/sandbox.mjs';
 import { capturingReadTime } from '../layout/reads.mjs';
-import { virtualNow } from './clock.mjs';
-import { TIME_STATE_HORIZON_MS } from './time-states.mjs';
+import { installComputedOpacity, recordOpacity } from './opacity.mts';
+import { virtualNow } from './instant-host.mts';
+import { TIME_STATE_HORIZON_MS } from './time-states.mts';
 import { cancelVirtualTask, enqueueVirtualTask } from './virtual-tasks.mjs';
 
 // Drive script effects on the existing virtual clock.
 // Keyframes never write inline styles. The missing interpolation can affect
 // application reads, so even completed effects mark this execution unverified.
 const activeEffects = new Map();
+
 export let scriptAnimationCount = 0;
 const effectTask = 'script-animation';
 const effectToken = Symbol();
@@ -35,7 +38,7 @@ class ScriptAnimation extends window.EventTarget {
   #task;
   #state = 'running';
   #completion;
-  #start = virtualNow;
+  #start = virtualNow();
   #end;
   #retain;
   constructor(token, target, duration, id, retain, effect) {
@@ -49,7 +52,7 @@ class ScriptAnimation extends window.EventTarget {
     activeEffects.set(this, target);
     // An effect without keyframes runs, but changes nothing.
     // The report names the elements of the document, not those of a frame.
-    if (effect.rule && target.ownerDocument === window.document) recordedEffects.set(this, { target, effect: { ...effect, startMs: virtualNow } });
+    if (effect.rule && target.ownerDocument === window.document) recordedEffects.set(this, { target, effect: { ...effect, startMs: virtualNow() } });
     // An endless effect never finishes, so nothing waits for it.
     if (Number.isFinite(duration)) this.#task = enqueueVirtualTask(() => this.#complete(false), { delay: duration, kind: effectTask });
   }
@@ -57,7 +60,7 @@ class ScriptAnimation extends window.EventTarget {
   get playbackRate() { return 1; }
   get currentTime() {
     if (this.#state === 'idle') return null;
-    return this.#state === 'finished' ? this.#end : virtualNow - this.#start;
+    return this.#state === 'finished' ? this.#end : virtualNow() - this.#start;
   }
   get finished() {
     if (!this.#completion) {
@@ -89,7 +92,8 @@ class ScriptAnimation extends window.EventTarget {
     if (this.#state === 'finished') return;
     // The time jumps to the end, so from now on the effect is that of an earlier start.
     const recorded = recordedEffects.get(this);
-    if (recorded) recorded.effect.startMs = virtualNow - this.#end;
+    // An earlier time snapshot may still hold the original effect.
+    if (recorded) recorded.effect = { ...recorded.effect, startMs: virtualNow() - this.#end };
     this.#complete(false);
   }
   cancel() {
@@ -99,6 +103,7 @@ class ScriptAnimation extends window.EventTarget {
 /** Gives the elements of one window `animate` and `getAnimations`. */
 export function installScriptAnimations(target = window) {
   nameInterface(ScriptAnimation, 'Animation');
+  installComputedOpacity(target, activeEffects, maxScriptAnimations);
   Object.defineProperty(target.Element.prototype, 'animate', {
     configurable: true, writable: true,
     value: function animate(keyframes, options = {}) {
@@ -121,7 +126,9 @@ export function installScriptAnimations(target = window) {
       const frames = keyframesOf(keyframes, fail);
       const effect = { name, ...timingOf(timing, fail), rule: frames.length ? keyframesRule(name, frames) : undefined };
       scriptAnimationCount++;
-      return new ScriptAnimation(effectToken, this, end, String(timing.id ?? ''), fill === 'both' || fill === 'forwards', effect);
+      const animation = new ScriptAnimation(effectToken, this, end, String(timing.id ?? ''), fill === 'both' || fill === 'forwards', effect);
+      recordOpacity(animation, frames, effect);
+      return animation;
     },
   });
   for (const prototype of [target.Element.prototype, target.Document.prototype]) {
@@ -130,7 +137,7 @@ export function installScriptAnimations(target = window) {
       value: function getAnimations(options) {
         const result = [];
         for (const [animation, target] of activeEffects) {
-          if (target === this || ((this.nodeType === 9 || options?.subtree) && this.contains(target))) {
+          if (target === this || ((isDocument(this) || options?.subtree) && this.contains(target))) {
             result.push(animation);
           }
         }

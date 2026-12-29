@@ -1,7 +1,9 @@
 // The virtual task queue: timers, frames, messages and idle work in one deterministic order.
 import { define, window } from '../host/sandbox.mjs';
-import { virtualNow } from './clock.mjs';
-import { TIME_STATE_HORIZON_MS, settleTime } from './time-states.mjs';
+import { virtualNow } from './instant-host.mts';
+import { observeTimer, endTimer } from './delivery-host.mts';
+import { timerArguments } from './timer-arguments.mts';
+import { TIME_STATE_HORIZON_MS, settleTime } from './time-states.mts';
 
 // Virtual timers inside the application context. The host event loop stays real;
 // application-visible callbacks are queued and drained in increasing virtual time.
@@ -56,9 +58,9 @@ export const TASK_PRIORITY_USER_BLOCKING = 4;
 export const IDLE_PERIOD_CAP_MS = 50;
 export let runningMessageTarget = null;
 export function beginVirtualTask(task) {
-  runningTimeDependentCallback = !task.scrollFrame && settleTime !== null && virtualNow >= settleTime;
+  runningTimeDependentCallback = !task.scrollFrame && settleTime !== null && virtualNow() >= settleTime;
   runningAnimationFrame = Boolean(task.animationFrame);
-  runningCallbackStateTime = typeof task.stateTime === 'number' ? task.stateTime : virtualNow;
+  runningCallbackStateTime = typeof task.stateTime === 'number' ? task.stateTime : virtualNow();
   runningSweepInduced = Boolean(task.sweepInduced);
   distantTimerDepth = task.distantTimerDepth;
   runningTimerCallback = task.callback;
@@ -95,11 +97,11 @@ export function chooseVirtualTask() {
       if (!idle) idle = { id, timer: task, priority: virtualTaskPriority(task) };
       continue;
     }
-    if (task.time <= virtualNow) due = preferSameTimeTask(due, id, task);
-    if (task.idleBlocks !== false && task.time > virtualNow) earliestIdleBlocker = Math.min(earliestIdleBlocker, task.time);
+    if (task.time <= virtualNow()) due = preferSameTimeTask(due, id, task);
+    if (task.idleBlocks !== false && task.time > virtualNow()) earliestIdleBlocker = Math.min(earliestIdleBlocker, task.time);
   }
   if (due) return due;
-  if (idle && earliestIdleBlocker - virtualNow >= IDLE_PERIOD_CAP_MS) return idle;
+  if (idle && earliestIdleBlocker - virtualNow() >= IDLE_PERIOD_CAP_MS) return idle;
 
   let future = null;
   for (const [id, task] of virtualTimers) {
@@ -117,12 +119,13 @@ export function enqueueVirtualTask(callback, options = {}) {
   if (typeof callback !== 'function') return 0;
   const id = nextTimerId++;
   const ms = Math.max(0, Number(options.delay) || 0);
-  const time = virtualNow + ms;
+  const time = virtualNow() + ms;
   // A zero-delay task continues the callback that scheduled it. Its state time is the
   // originating callback's time, recursively; a positive delay starts a time of its own.
   const stateTime = ms === 0 && runningCallbackStateTime !== null ? runningCallbackStateTime : time;
   virtualTimers.set(id, {
     callback,
+    hostCompletion: options.hostCompletion === true,
     args: options.args ?? [],
     time,
     stateTime,
@@ -162,29 +165,33 @@ export function scheduleVirtual(callback, delay, args, repeat, animationFrame = 
     owner,
   });
 }
-export function cancelVirtualTask(id, kinds) {
+export function cancelVirtualTask(id, kinds, owner) {
   const task = virtualTimers.get(id);
-  if (task && kinds.includes(task.kind)) virtualTimers.delete(id);
-}
-// Window timer delays and handles are Web IDL signed longs. Convert once,
-// before computing the due time. Other task sources have their own clocks.
-function timerLong(value) {
-  return value | 0;
+  if (task && (owner === undefined || task.owner === owner) && kinds.includes(task.kind)) {
+    endTimer(id, true);
+    virtualTimers.delete(id);
+  }
 }
 /** Puts the timers and the frames of one window on the virtual task queue. `handlerOf` turns text into a function. */
 export function installTimers(target, handlerOf) {
+  const { timerLong, frameHandle } = timerArguments(target);
   const schedule = (repeat) => (handler, delay, ...args) => {
     const callback = typeof handler === 'function' ? handler : handlerOf(handler);
-    return scheduleVirtual(callback, timerLong(delay), args, repeat, false, target);
+    const id = scheduleVirtual(callback, timerLong(delay), args, repeat, false, target);
+    if (id) observeTimer(id, repeat, virtualTimers.get(id).interval);
+    return id;
   };
   define('setTimeout', schedule(false), target);
   define('setInterval', schedule(true), target);
-  define('clearTimeout', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER]), target);
-  define('clearInterval', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER]), target);
+  define('clearTimeout', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER], target), target);
+  define('clearInterval', (id) => cancelVirtualTask(timerLong(id), [TASK_KIND_TIMER], target), target);
   define('requestAnimationFrame', (callback) => scheduleVirtual(callback, 16, [], false, true, target), target);
-  define('cancelAnimationFrame', (id) => cancelVirtualTask(id, [TASK_KIND_ANIMATION_FRAME]), target);
+  define('cancelAnimationFrame', (id) => cancelVirtualTask(frameHandle(id), [TASK_KIND_ANIMATION_FRAME], target), target);
 }
 /** Drops what a window scheduled, when its document goes away. */
 export function dropTimers(owner) {
-  for (const [id, task] of virtualTimers) if (task.owner === owner) virtualTimers.delete(id);
+  for (const [id, task] of virtualTimers) if (task.owner === owner) {
+    endTimer(id, true);
+    virtualTimers.delete(id);
+  }
 }

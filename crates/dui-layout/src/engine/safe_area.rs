@@ -43,7 +43,7 @@ impl Ignore {
             bottom: all || named("bottom"),
             start: all || named("start"),
             end: all || named("end"),
-            rtl: keyword(values, sm::StyleProperty::Direction) == Some("rtl"),
+            rtl: keyword(values, sm::StyleProperty::WritingDirection) == Some("rtl"),
         })
     }
 

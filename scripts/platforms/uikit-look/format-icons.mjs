@@ -1,6 +1,6 @@
 // The marks of the sheet of text formats, drawn from plain lines in the boxes that its pictures
 // show: letters with their strokes, lines of text, a pencil. No symbol of the system is copied.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 
 const at = (...values) => values.map(round).join(" ");
 /// A shape in the box of a mark, stroked with round caps or filled.

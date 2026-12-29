@@ -1,7 +1,7 @@
 // How a tile of a CATiledLayer comes in, against what tile-fade.mjs recorded.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertMotion } from "./convert-motion.mjs";
+import { convertMotion } from "./convert-motion.mts";
 import { path, read } from "./motion-host.mjs";
 
 const from = { syntax: "call", text: "sample", location: { file: "a", line: 1, column: 1, start: 0, end: 6 } };

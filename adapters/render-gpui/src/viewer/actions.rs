@@ -1,20 +1,86 @@
 //! What the buttons and keys of the viewer do.
 
-use super::{Action, InspectorTab, Viewer};
+use super::{Action, InspectorFocus, InspectorTab, Viewer};
 use gpui::*;
+
+impl InspectorFocus {
+    /// Use last frame’s control centers. On desktop the GPUI root can
+    /// move focus before a Tab key reaches the viewer.
+    pub(super) fn begin_frame(&mut self, window: &Window) {
+        let focused = self.current(window);
+        if self.focused != focused {
+            if let Some(index) = focused {
+                let y = self.controls[index].1.get();
+                let bounds = self.scroll.bounds();
+                let top = bounds.top() + px(40.);
+                let bottom = bounds.bottom() - px(84.);
+                if top < bottom {
+                    let mut offset = self.scroll.offset();
+                    offset.y += y.clamp(top, bottom) - y;
+                    self.scroll.set_offset(offset);
+                }
+            }
+            self.focused = focused;
+        }
+        self.visible = 0;
+    }
+
+    fn current(&self, window: &Window) -> Option<usize> {
+        self.controls[..self.visible]
+            .iter()
+            .position(|(handle, _)| handle.is_focused(window))
+    }
+}
+
+impl Action {
+    fn supersedes_state_request(&self) -> bool {
+        self.edits_preview()
+            || matches!(
+                self,
+                Self::Viewport
+                    | Self::Project(_)
+                    | Self::SelectScreen(_)
+                    | Self::Step(_)
+                    | Self::Close
+            )
+    }
+
+    fn edits_preview(&self) -> bool {
+        matches!(
+            self,
+            Self::Overlay(_)
+                | Self::Slot(_)
+                | Self::SlotValue(..)
+                | Self::ListCount(..)
+                | Self::ApplyValueSet(_)
+        )
+    }
+}
 
 impl Viewer {
     pub(super) fn action(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
-        if matches!(
-            action,
-            Action::Viewport
-                | Action::Project(_)
-                | Action::SelectScreen(_)
-                | Action::Step(_)
-                | Action::Close
-        ) && self.pending_state.take().is_some()
+        if self.archive.is_replay()
+            && (action.edits_preview()
+                || matches!(
+                    action,
+                    Action::State(_)
+                        | Action::Viewport
+                        | Action::Tab(InspectorTab::Diff | InspectorTab::Comments)
+                ))
         {
+            return;
+        }
+        if action.edits_preview() || matches!(action, Action::Viewport) {
+            self.built_selection = self.built_selection.wrapping_add(1);
+        }
+        if action.supersedes_state_request() && self.pending_state.take().is_some() {
             self.generation += 1;
+        }
+        if action.edits_preview()
+            && !matches!(action, Action::ApplyValueSet(_))
+            && let Some(index) = self.selected
+        {
+            self.restore_preview(index);
         }
         if !matches!(
             action,
@@ -23,6 +89,8 @@ impl Viewer {
                 | Action::SaveValueSet(_)
                 | Action::ApplyValueSet(_)
                 | Action::State(_)
+                | Action::SelectScreen(_)
+                | Action::ReplaySource
                 | Action::Overlay(_)
         ) {
             window.focus(&self.focus, cx);
@@ -50,7 +118,7 @@ impl Viewer {
                 self.change_viewport(window, cx);
             }
             Action::Theme => {
-                self.env.color_scheme = if self.dark() { "light" } else { "dark" }.into();
+                self.env.toggle_preview_scheme();
                 self.archive.layout(&self.env, window, None);
             }
             Action::Filter => self.toggle_filter(window),
@@ -60,6 +128,7 @@ impl Viewer {
                     && let Some(choice) = self.archive.cards[i].choices.get_mut(index)
                 {
                     choice.cycle();
+                    self.archive.cards[i].edited_inputs = true;
                     self.archive.layout(&self.env, window, Some(i));
                 }
             }
@@ -68,6 +137,7 @@ impl Viewer {
                     && let Some(choice) = self.archive.cards[i].choices.get_mut(slot_index)
                 {
                     choice.set_index(value_index);
+                    self.archive.cards[i].edited_inputs = true;
                     self.archive.layout(&self.env, window, Some(i));
                 }
             }
@@ -75,6 +145,7 @@ impl Viewer {
                 if let Some(i) = self.selected
                     && self.archive.cards[i].set_list_count(list_index, count)
                 {
+                    self.archive.cards[i].edited_inputs = true;
                     self.archive.layout(&self.env, window, Some(i));
                 }
             }
@@ -100,6 +171,11 @@ impl Viewer {
             }
             Action::Tab(tab) => self.open_tab(tab, window),
             Action::SelectScreen(index) => self.select_screen(index, window),
+            Action::ReplaySource => {
+                if let Some(replay) = self.archive.replay.as_mut() {
+                    replay.source_open = !replay.source_open;
+                }
+            }
             Action::CopyLocation(loc) => {
                 self.comment_source = Some(loc);
             }
@@ -120,10 +196,14 @@ impl Viewer {
 
     /// Switches between the phone and the desktop viewport.
     fn change_viewport(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let target = if self.env.width == 390. {
-            (1440, 920)
+        if self.projects[self.active_project].entry.built_execution {
+            self.live.clear();
+            self.archive.restore_previews();
+        }
+        let target = if self.env.width == super::PHONE_VIEWPORT.0 as f32 {
+            super::DESKTOP_VIEWPORT
         } else {
-            (390, 844)
+            super::PHONE_VIEWPORT
         };
         if self.archive.deferred.contains(&target) {
             self.pending_size = Some(target);
@@ -183,6 +263,7 @@ impl Viewer {
                 {
                     self.choose_state(i, index, Some(set), window, cx);
                 } else {
+                    self.restore_preview(i);
                     self.archive.cards[i].apply_value_set(&set);
                     self.archive.layout(&self.env, window, Some(i));
                 }
@@ -282,9 +363,7 @@ impl Viewer {
         let key = stroke.key.as_str();
         let nav = self.inspector_focus.borrow();
         let controls = &nav.controls[..nav.visible];
-        let current = controls
-            .iter()
-            .position(|(handle, _)| handle.is_focused(window));
+        let current = nav.current(window);
         if key == "tab" && !controls.is_empty() {
             let n = controls.len();
             let index = if stroke.modifiers.shift {
@@ -292,17 +371,9 @@ impl Viewer {
             } else {
                 current.map_or(0, |i| (i + 1) % n)
             };
-            let (handle, center) = &controls[index];
-            let bounds = nav.scroll.bounds();
-            let y = center.get();
-            let top = bounds.top() + px(40.);
-            let bottom = bounds.bottom() - px(26.);
-            if top < bottom {
-                let mut offset = nav.scroll.offset();
-                offset.y += y.clamp(top, bottom) - y;
-                nav.scroll.set_offset(offset);
-            }
-            window.focus(handle, cx);
+            window.focus(&controls[index].0, cx);
+            cx.stop_propagation();
+            window.prevent_default();
             cx.notify();
             return true;
         }
@@ -389,5 +460,24 @@ impl Viewer {
             }
             _ => return None,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Action;
+    #[test]
+    fn newer_edits_cancel_a_pending_archived_state() {
+        use crate::viewer::value_sets::ListCount;
+        for action in [
+            Action::Slot(0),
+            Action::SlotValue(0, 1),
+            Action::ListCount(0, ListCount::Many),
+            Action::Overlay(Some(1)),
+            Action::ApplyValueSet("preset".into()),
+        ] {
+            assert!(action.supersedes_state_request());
+        }
+        assert!(!Action::Zoom(1.).supersedes_state_request());
     }
 }

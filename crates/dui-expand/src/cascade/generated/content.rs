@@ -2,7 +2,7 @@
 
 use super::plain_element;
 use crate::cascade::candidates::Candidates;
-use crate::cascade::counters::Counters;
+use crate::cascade::counters::{Counters, Inputs};
 use crate::cascade::element_ctx::ElementCascadeCtx;
 use crate::cascade::element_tree::ElementRecord;
 use crate::cascade::element_tree::ElementTree;
@@ -75,7 +75,7 @@ pub(in super::super) fn resolve_content(
     tree: &ElementTree,
     viewport: Option<Viewport>,
     scheme: Option<sm::ColorScheme>,
-) {
+) -> Inputs {
     let ctx = ElementCascadeCtx {
         table,
         tree,
@@ -83,7 +83,9 @@ pub(in super::super) fn resolve_content(
         viewport,
         color_scheme: scheme,
     };
-    resolve_node(root, ctx, &mut Counters::new(table), Tri::Yes);
+    let mut counters = Counters::new(table);
+    resolve_node(root, ctx, &mut counters, Tri::Yes);
+    counters.inputs
 }
 
 /// Whether an element has a box of its own, and whether its contents can have boxes.
@@ -194,6 +196,14 @@ fn resolve_node(
     host.unresolved_style.extend(unproven);
 }
 
+// If the pseudo-element might not exist, its counter operations cannot
+// be assumed either to have run or to have been skipped.
+fn uncertain_box(ctx: ElementCascadeCtx<'_>, counters: &mut Counters, parent: Tri) {
+    if boxes(ctx, parent).0 != Tri::No {
+        counters.enter(ctx, &[], Tri::Maybe);
+    }
+}
+
 fn box_content(
     ctx: ElementCascadeCtx<'_>,
     counters: &mut Counters,
@@ -213,6 +223,7 @@ fn box_content(
             winner_from,
             ..
         } => {
+            uncertain_box(ctx, counters, host_rendered);
             return BoxContent::Unproven {
                 text: winner_from
                     .as_ref()
@@ -238,6 +249,7 @@ fn box_content(
             // `normal`, which generates no box (CSS Variables 1 §3.3).
             custom_properties::Substitution::Invalid => return BoxContent::None,
             custom_properties::Substitution::Unknown => {
+                uncertain_box(ctx, counters, host_rendered);
                 return unproven("a custom property in content is not proven".into());
             }
         }
@@ -254,8 +266,9 @@ fn box_content(
         .element(ctx.element)
         .parent
         .map(|parent| ctx.tree.element(parent));
-    counters.enter(ctx, &[], boxes(ctx, host_rendered).0);
-    let mut pieces = match content_pieces(items, ctx, host, counters) {
+    let (own, contents) = boxes(ctx, host_rendered);
+    counters.enter(ctx, &[], own);
+    let mut pieces = match content_pieces(items, ctx, host, counters, contents == Tri::Yes) {
         Ok(pieces) => pieces,
         Err(reason) => return unproven(reason),
     };
@@ -273,6 +286,7 @@ fn content_pieces(
     ctx: ElementCascadeCtx<'_>,
     host: Option<&ElementRecord>,
     counters: &mut Counters,
+    visible: bool,
 ) -> Result<Vec<Piece>, String> {
     let mut pieces = Vec::new();
     for item in items {
@@ -298,13 +312,13 @@ fn content_pieces(
                 }
             }
             dui_css::content::Item::Counter { name, style } => {
-                counters.text(ctx, &name, None, &style)?
+                counters.text(ctx, &name, None, &style, visible)?
             }
             dui_css::content::Item::Counters {
                 name,
                 separator,
                 style,
-            } => counters.text(ctx, &name, Some(&separator), &style)?,
+            } => counters.text(ctx, &name, Some(&separator), &style, visible)?,
             dui_css::content::Item::Quote { open, drawn } => counters.quote(ctx, open, drawn)?,
             dui_css::content::Item::Unsupported(what) => {
                 return Err(format!("{what} content is not modeled"));

@@ -1,10 +1,8 @@
 // The items of a Touch Bar that no other control draws: the stepper, the suggestions, the slider
 // with what stands beside it, and the buttons that open the colors. AppKit gives each of them as
 // a view, which the host drew in a window.
-import { sideChevron } from "../shapes.mjs";
+import { DRAWN, placed, round, sideChevron } from "../../../target/look-tools/look-facts.cjs";
 import { hues, MIDDLE, percent, wheel } from "./colors.mjs";
-import { round } from "./facts.mjs";
-import { DRAWN, placed } from "./marks.mjs";
 import { FONT } from "./scrubbers.mjs";
 import { text } from "./shared.mjs";
 

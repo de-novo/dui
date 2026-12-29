@@ -193,3 +193,23 @@ test("a page that worked before stays open while it fails, and takes in the repa
   assert.deepEqual(await next(8), ["sorry", 0], "nothing draws the part again, as in a browser");
   assert.deepEqual(await next(9), ["whole", 0], "it is still the same page");
 });
+
+test("only a new version of the refused import clears its failure", async (context) => {
+  const { server, page } = await openPage(context, shows("drawn"), {
+    "/cached.js": "import '/src/part.ts'; document.querySelector('p').title = 'cached';",
+    [REPAIRED]: shows("repaired"),
+  });
+  const update = async (address: string): Promise<Result> => {
+    server.send(address);
+    return page.result((await page.next()).result);
+  };
+  for (const address of ["/src/part.ts?t=1", "/other.js", "/cached.js"]) {
+    const failed = await update(address);
+    assert.equal(failed.completedWithoutFatalError, false);
+    assert.match(failed.errors[0]!.message, /part\.ts\?t=1/);
+  }
+  const repaired = await update(REPAIRED);
+  assert.equal(text(repaired), "repaired");
+  assert.deepEqual(repaired.errors, []);
+  assert.equal(repaired.completedWithoutFatalError, true);
+});

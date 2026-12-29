@@ -1,5 +1,8 @@
 //! The confined server worker: renders the HTML of one route from the built server entry.
 
+mod entry;
+mod request;
+
 use crate::budget::ProcessBudget;
 use crate::process::{
     old_space_mebibytes, permission_path, resolve_program, rss_safety_cap_bytes,
@@ -70,7 +73,7 @@ fn worker_command(node: &Path, job: &BrowserlessServerRenderJob, directory: &Pat
         .stderr(Stdio::piped())
         .env_clear()
         .env("TZ", "UTC")
-        .env("HOME", directory)
+        .env("HOME", &temp_root)
         .env("NODE_ENV", "production");
     command
 }
@@ -83,7 +86,7 @@ pub(crate) fn render(
     fs::write(directory.path().join("server-worker.js"), SERVER_WORKER)?;
     fs::write(
         directory.path().join("state.json"),
-        serde_json::to_vec(&job.state)?,
+        request::encode(&job.state)?,
     )?;
     let mut command = worker_command(node, job, directory.path());
     let (child, _running) = running::start(&mut command)?;
@@ -92,6 +95,7 @@ pub(crate) fn render(
         ProcessBudget::cpu(job.timeout).with_memory_cap(rss_safety_cap_bytes(job.memory_cap_bytes)),
         job.cancellation.as_ref(),
         None,
+        &mut |_| {},
     )?;
     let (value, stderr) = worker_output(
         &output,

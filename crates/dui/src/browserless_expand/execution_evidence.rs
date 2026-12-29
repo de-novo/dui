@@ -1,5 +1,7 @@
 //! Owns the time, determinism and style evidence recorded for an executed document.
 
+mod empty_rules;
+
 use super::{
     probe_context::ProbeContext,
     remote_fonts, runtime_fonts,
@@ -68,6 +70,7 @@ fn execution_time_evidence(execution: &Value) -> Option<sm::ExecutionTimeEvidenc
 // stylesheet ownership and recorded responses for their respective snapshots.
 pub(super) fn bind_executed_styles(
     converted: &mut SourceModel,
+    component: &str,
     output: &Value,
     context: &ProbeContext,
 ) {
@@ -79,6 +82,15 @@ pub(super) fn bind_executed_styles(
         Some(known) => known.read(output, remote),
         None => runtime_stylesheet_cascade(output, remote),
     };
+    let document = executed_document(output, context.into());
+    empty_rules::record(
+        converted,
+        component,
+        document.as_ref().map(|document| document.url.as_str()),
+        &context.base_url,
+        output,
+        cascade.as_ref(),
+    );
     apply_runtime_stylesheet_cascade(
         converted,
         output,
@@ -103,7 +115,7 @@ pub(super) fn bind_executed_styles(
         &context.project_root,
     );
     crate::script_effects::bind(converted, output);
-    converted.executed_document = executed_document(output, context.into()).map(|mut document| {
+    converted.executed_document = document.map(|mut document| {
         document.remote_resources = crate::remote_resources::records_read_by_execution(
             context.remote_records.as_ref(),
             output,
@@ -146,12 +158,23 @@ impl Served<'_> {
 
 fn executed_document(execution: &Value, served: Served<'_>) -> Option<sm::ExecutedDocument> {
     let base = url::Url::parse(served.base_url).ok()?;
-    let url = execution
+    let mut url = execution
         .get("settledUrl")
         .and_then(Value::as_str)
         .and_then(|settled| url::Url::parse(settled).ok())
         .filter(|settled| settled.origin() == base.origin())
         .unwrap_or_else(|| base.clone());
+    // Preserve the asset resolution path. Values entered into a router or
+    // supplied to history.state must not become replay evidence.
+    if execution["replay"]["steps"]
+        .as_array()
+        .is_some_and(|steps| steps.iter().any(|step| step.get("navigation").is_some()))
+    {
+        url.set_query(None);
+        url.set_fragment(None);
+        url.set_password(None).ok()?;
+        url.set_username("").ok()?;
+    }
     let served_root = served.root(&base)?;
     Some(sm::ExecutedDocument {
         url: url.to_string(),
@@ -159,6 +182,9 @@ fn executed_document(execution: &Value, served: Served<'_>) -> Option<sm::Execut
         remote_resources: Vec::new(),
         time: execution_time_evidence(execution),
         determinism: execution_determinism_evidence(execution),
+        replay: execution
+            .get("replay")
+            .and_then(|raw| serde_json::from_value(raw.clone()).ok()),
     })
 }
 

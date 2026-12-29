@@ -1,7 +1,7 @@
 // Whether a script of the page is a file that the developer of this project wrote.
 import { statSync } from "node:fs";
 import path from "node:path";
-import { projectRoot } from "../host/options.mjs";
+import { projectRoot } from "../host/options.mts";
 import { servedAt } from "../network/served-origin.mts";
 import type { Frame } from "./frames.mts";
 import { lookupOriginal } from "./source-maps.mjs";

@@ -4,13 +4,120 @@ English | [简体中文](../zh-CN/web-viewer.md) | [한국어](../ko/web-viewer.
 
 ## 1. Scope and entry points
 
+When available, `dui expand` reports `execution.evidence.timing`. Compare `selectedMs` with `settleMs` and inspect `pendingRequests`, `scriptAnimations` and `drain` before treating a frame as final. The 8 offered times include the final deadline when all scheduled work finishes within the observation window. A capped list can still omit intermediate states. Missing resource responses and unverified animation samples remain gaps.
+
+The desktop viewer restores recorded screen links when a saved run has only an archive graph. Model cards use the 390×844 and 1440×920 viewer presets. An image request stops counting as pending when the last image using it switches sources. Missing responses stay pending unless the selected state provides an outcome. Script reads of computed opacity can sample linear replacement tracks with explicit endpoints. The last active replacement wins. A delayed track outside its fill interval leaves an earlier active value in place. For six significant digits and exact stops the comparison follows the Chromium profile. Engine differences and unsupported effects retain `script-animation-unverified`.
+
+The bounded worker uses [Rust rules](../../adapters/browserless-execute/rules/lib.rs) for opacity samples, deadline selection and Canvas argument checks. The Node host passes live CSSOM, clock and object identity observations through TypeScript. The embedded module requires no additional process or runtime download. To change it, install the pinned compiler and regenerate the module. CI verifies the bytes against the Rust source.
+
+The [URL parameter rule](../../adapters/browserless-execute/rules/params.rs) selects the [Web IDL conversion](https://webidl.spec.whatwg.org/#create-sequence-from-iterable) steps for `new URLSearchParams(input)`. It checks [pair lengths](https://url.spec.whatwg.org/#urlsearchparams-initialize) after converting all entries. The [Window binding](../../adapters/browserless-execute/host/parameters.mts) keeps iterators, getters and exception objects in JavaScript. Each Window supplies its own intrinsic `TypeError`. Exceptions from the application pass through unchanged.
+
+The host supplies converted strings and ordered pairs to the existing `whatwg-url` binding once. A getter can replace `window.String` without changing earlier values. For iterator results, the Rust rule checks `done` before requesting `value`. WebKit and Firefox followed that order in the terminal getter test. Chromium read `value` first.
+
+An exotic `newTarget` whose prototype is a primitive still falls back to its Window's `Object.prototype` in this host and Chromium. [Web IDL](https://webidl.spec.whatwg.org/#internally-create-a-new-object-implementing-the-interface), WebKit and Firefox use that Window's interface prototype. This remains an open difference.
+
+Run the [regression](../../crates/dui-render-browserless/tests/url_parameters.rs) and compare [`params.pair-realm`](platform-inventory.md#web-api) independently. The binding reads a custom constructor's prototype once before consuming the argument, as observed in Chromium and Firefox. WebKit can read it later. The engines also disagree on a null iterator method and cleanup after failed conversions. Window results give no evidence for dedicated workers or other APIs.
+
+In each Window, an HTML element's [`hidden`](https://html.spec.whatwg.org/multipage/interaction.html#dom-hidden) getter returns `false` when the attribute is absent, `"until-found"` for that exact ASCII case-insensitive keyword and `true` for any other present value, including an empty attribute. Assigning the empty string removes the attribute. [`inert`](https://html.spec.whatwg.org/multipage/interaction.html#the-inert-attribute) reflects only the element's own attribute. For example, assigning `"false"` to `inert` sets an empty attribute because the string is nonempty. The [Rust rule](../../adapters/browserless-execute/rules/reflection.rs) decides the conversion and mutation. The host checks the receiver and transfers live exceptions, string conversion and custom element reactions.
+
+Compare [`html.hidden-until-found` and `html.inert-reflection`](../../fixtures/web-api/cases.json) and run the [Window tests](../../crates/dui-render-browserless/tests/html_reflection.rs). These observations do not establish inherited inertness, focus, hit testing, accessibility, find-in-page, ancestor reveal or painting. Track those effects separately under [#2047](https://github.com/de-novo/dui/issues/2047).
+
+When a document runs under `--execute-site-prefix`, compare each original element’s `hidden`, `inert` and `aria-hidden` states separately before and after execution. Exchanging `hidden` for `inert` invalidates the [document binding](../../crates/dui/tests/browserless_expand_cli/served_documents.rs), even if another flag stays set.
+
+For audio or video with no source, no provider and a confirmed initial state, each read of `buffered`, `played` or `seekable` creates a new empty [TimeRanges](https://html.spec.whatwg.org/multipage/media.html#time-ranges) snapshot. For example, `video.buffered.start(0)` throws `IndexSizeError`. The [Rust rule](../../adapters/browserless-execute/rules/media.rs) checks the media facts, converts the numeric index to an unsigned long and checks the bounds of each pair. The [Window tests](../../crates/dui-render-browserless/tests/media_ranges.rs) cover argument conversion and borrowed methods.
+
+When the timeline is unknown, inspect `missingBrowserApis` for the corresponding `HTMLMediaElement` getter. Reading that snapshot’s length or endpoints raises `NotSupportedError`. A previously acquired empty snapshot stays empty. Compare [`media.empty-buffered-start`](../../fixtures/web-api/cases.json) with the [CLI example](../../crates/dui/tests/browserless_expand_cli/media_ranges.rs). Decoding, playback and nonempty ranges still need runtime evidence.
+
+The [IntersectionObserver constructor](https://w3c.github.io/IntersectionObserver/#initialize-new-intersection-observer) validates options before registering a target. For example, `rootMargin: '1em'` throws `SyntaxError`, while `'10% 2px'` becomes `10% 2px 10% 2px`. The [Rust rules](../../adapters/browserless-execute/rules/intersection.rs) preserve duplicate thresholds, sort them and resolve percentages against the width of the measured root. A scrollable root can use both `rootMargin` and `scrollMargin`. An unmeasured clip, missing box, positive `delay` or `trackVisibility` request leaves the corresponding check unknown. The [examples](../../crates/dui-render-browserless/tests/intersection_options.rs) cover conversion, cancellation and threshold crossings. Repeated layout and visibility over time remain open under [#1203](https://github.com/de-novo/dui/issues/1203).
+
+When a [DOM node](https://dom.spec.whatwg.org/#node) supplies its own `nodeType`, the page still reads that property. The host reads the underlying node kind for [Rust](../../adapters/browserless-execute/rules/document.rs) when the worker inspects the mounted document, records paths, measures content and serializes the tree. For example, an element whose getter returns `"panel"` remains an element. If its callback hides shipped content without proving a new mount, the viewer keeps the labelled static result. The [built-page tests](../../crates/dui/tests/browserless_expand_cli/dom_node_identity.rs) compare the live document, serialized nodes and materialized model separately. [Worker tests](../../crates/dui-render-browserless/tests/dom_node_identity.rs) cover clones, shadow content, measurements and effects. Direct access to named form properties still needs separate verification.
+
+The [same Rust rules](../../adapters/browserless-execute/rules/document) run in native tests and as WebAssembly in the worker. They check the original nodes in order, compare text and visibility, assign sibling positions, count mutations and decide how the page selected its route. For example, inspecting a link uses the captured address and leaves `addressReads.pathname` unchanged. Only a page read supplies that observation. The [generator](../../tools/check/examples/worker-rules.rs) produces the module and its TypeScript declarations together. Node and jsdom still run the built application and hold live objects. Removing that dependency is tracked in [#2037](https://github.com/de-novo/dui/issues/2037).
+
+The [Rust image rules](../../adapters/browserless-execute/rules/image.rs) select a `srcset` candidate from the observed viewport, density and `sizes`. The host retains the live element and response bytes. The [CLI example](../../crates/dui/tests/browserless_expand_cli/image_selection.rs) checks the selected URL, load and error events, the expanded asset and its density-corrected dimensions. An undecidable source size, a width candidate inside a frame or a preceding `picture` source with `srcset` leaves `srcset-selection-unknown`. No candidate is fetched in that state.
+
+A response in `network.answered` can still produce an image error. Rust reads PNG, JPEG, GIF and WebP headers and bounded SVG root attributes. A broken raster header can reject `decode()` with `EncodingError`. A readable header does not prove pixel decoding. In the [responsive image](https://html.spec.whatwg.org/multipage/images.html#selecting-an-image-source) checks, Chromium sometimes chose a different data URL from Firefox, WebKit and dui. Check `currentSrc` separately from `naturalWidth` and `naturalHeight`. The model keeps a selected candidate’s measured CSS size when copying its bytes. For a 37×23 image at 2×, dui, Chromium and WebKit reported 18×11. Firefox reported 19×12.
+
+For SVG images, dui applies candidate density to absolute lengths before deriving a missing side from the `viewBox` ratio. A ratio alone fits inside 300×150 CSS pixels. With `viewBox="0 0 48 32"`, dui, Chromium and WebKit returned 225×150, while Firefox returned 300×200. An `em` length without a known font size leaves `loaded-dimensions-unknown`. Rounding and `preserveAspectRatio="none"` can still differ across engines.
+
+The [month input](https://html.spec.whatwg.org/multipage/input.html#month-state-(type=month)) uses January 1970 as offset zero. [Rust](../../adapters/browserless-execute/rules/month.rs) converts signed month offsets across year boundaries. Writing `-1` to `valueAsNumber` selects `1969-12`. A later step and the submitted value must use that same month. Compare the [Window and frame tests](../../crates/dui-render-browserless/tests/month_value.rs) and the [built form](../../crates/dui/tests/browserless_expand_cli/month_value.rs) at 390×844 and 1440×920. Check fractional offsets and year limits separately from integer offsets.
+
+[HTML email inputs](https://html.spec.whatwg.org/multipage/input.html#email-state-(type%3Demail)) pass UTF-16 values to Rust for line break removal, ASCII whitespace trimming and address validation. For `multiple`, the [Rust rules](../../adapters/browserless-execute/rules/email_input.rs) preserve a final comma and flag its missing address as `typeMismatch`. This follows the observed Chromium, Firefox and WebKit behavior. [Infra’s comma split](https://infra.spec.whatwg.org/#split-on-commas) ends after that separator without adding a final token. An entirely empty value remains subject to `required`.
+
+Changing `multiple` re-sanitizes the current value without marking it as a script edit. A later `defaultValue` write still updates an untouched control and its untouched clone, regardless of the order of `type`, `value` and `multiple` in markup. This follows the [HTML input attribute change steps](https://html.spec.whatwg.org/multipage/input.html#the-input-element) and our Firefox observations. Chromium and WebKit retained the prior value in the same six orderings.
+
+Compare [`input.email-trailing-comma`](../../fixtures/web-api/cases.json), the [live control tests](../../crates/dui-render-browserless/tests/email_input.rs) and the [executed form](../../crates/dui/tests/browserless_expand_cli/email_input.rs) at 390×844 and 1440×920. Check the stored value, the same `ValidityState` object, form validity and the entry list. Trusted editing and navigation require separate evidence.
+
+For `new FormData(form, submitter)`, the [Rust construction rules](../../adapters/browserless-execute/rules/form_data.rs) check the submitter and guard against reentry on that form. A bubbling `formdata` event exposes the live entries. Listener edits reach the returned list. Further changes to either list stay local to that list. Constructing the object does not submit the form. [Attribute handling](../../adapters/browserless-execute/rules/document/handlers.rs) leaves `onformdata` with the native handler slot. Inserting a form or dispatching a synthetic event must preserve a later replacement or removal.
+
+Compare [`formdata.construct-event`](../../fixtures/web-api/cases.json), the [Window and frame cases](../../crates/dui-render-browserless/tests/form_data.rs) and the [executed component](../../crates/dui/tests/browserless_expand_cli/form_data.rs). Check duplicate fields, the selected button, entry order and the network report at 390×844 and 1440×920. A native submission or navigation requires separate evidence.
+
+The [Rust range rules](../../adapters/browserless-execute/rules/range_input.rs) select a live value from the bounds, step and step base. In [`input.range-step`](../../fixtures/web-api/cases.json), `min=0`, `max=10`, `step=2` and `value=3` select `4`. A midpoint tie goes to the larger value. The `value` attribute retains `3`. After a property write, later constraint changes use the live value until the form resets.
+
+Compare the [Window cases](../../crates/dui-render-browserless/tests/range_input.rs) with the [expanded model](../../crates/dui/tests/browserless_expand_cli/range_input.rs) at 390×844 and 1440×920. Check `data-dui-control-value` and `data-dui-control-value-source` alongside `valueAsNumber`, validity and form entries. Scripted `stepUp()` and `stepDown()` throw `InvalidStateError` for `step=any`. Trusted arrow keys and pointer input need independent evidence.
+
+[Mutation delivery](https://dom.spec.whatwg.org/#queue-a-mutation-record) follows the page’s own registrations. A write outside every matching target or filter leaves the next Promise reaction in place. The [Rust rules](../../adapters/browserless-execute/rules/observers.rs) match ancestors, retain transient subtree observations through removal, merge old-value requests and reserve delivery in creation order. Host monitors record execution separately. The [CLI example](../../crates/dui/tests/browserless_expand_cli/observer_delivery.rs) checks `before/first/after/nested` in the model. [Runtime tests](../../crates/dui-render-browserless/tests/observer_order.rs) cover frames, pending notifications, slots and writes during delivery. [Callback tests](../../crates/dui-render-browserless/tests/observer_order/realms.rs) check which window receives errors after a function’s prototype changes. Cross-window proxies and nonconstructible callbacks with altered prototypes still have gaps.
+
+To replay [one built screen](../../crates/dui/tests/browserless_expand_cli/request_recovery.rs) at 390×844 and 1440×920, run `cargo test --locked -p dui --test browserless_expand_cli request_recovery:: -- --nocapture`. Both `written-empty` and `default@empty` display `Empty`. In `mockValues`, the first records the supplied response and the second names [the rule that emptied its lists](../../crates/dui-core/src/page_requests/empty.rs) and the original source. The same client shows loading, a failed request, a `503` response and an automatic retry that returns `Plum`. The client returns to `Guest` after the supplied `fixture-user` state. Run `cargo test --locked -p dui --test browserless_expand_cli session_samples::generated_session_and_empty_orders_keep_their_separate_origins` for the [generated session](../../crates/dui/tests/browserless_expand_cli/session_samples.rs). In `default@session@empty`, the account keeps its sample label and the orders keep their `catalog schema` source. A response’s own source takes precedence over `provenance.execution.resources`. This case checks executed text and request history. Click replay and viewer paint need separate evidence.
+
+<a id="replay-example"></a>
+**Replay the next action**
+
+Run `cargo test --locked -p dui --test browserless_expand_cli action_replay:: -- --nocapture` to exercise [the built retry screen](../../crates/dui/tests/browserless_expand_cli/action_replay.rs) at 390×844 and 1440×920. To supply the same sequence to `dui expand --execute`, set `states.<name>.execution.replay` in the selected inputs file to the object below. Use synthetic samples only. A page can display a value, save it or send it in a request.
+
+```json
+{
+  "id": "find-orders",
+  "steps": [
+    { "kind": "click", "targetId": "retry" },
+    { "kind": "focus", "targetId": "query" },
+    { "kind": "input", "targetId": "query", "sampleId": "fruit", "value": "pear" },
+    { "kind": "click", "targetId": "retry" },
+    { "kind": "click", "targetId": "retry" }
+  ]
+}
+```
+
+The first click reaches a disabled button. Focusing the query and replacing its text enables retry. The next click leaves both states showing `Busy` after a controlled 503 response. The last click fetches `/items?retry=1` and shows `Plum` only in `member`. The `guest` state still shows `Busy`. Compare [the ordered observations](source-model.md#action-replay) with the execution report’s request history. Never merge states solely because their markup matches.
+
+Each step looks up a literal document ID again and settles in the same bounded worker. Text replacement uses the platform setter and dispatches `input` and `change`. The fixture uses DOM `focus()` and `click()`. Pointer hit testing, trusted keyboard events, shadow trees, viewer paint and the effects of a save need separate checks. Interaction coverage stays unverified until the [matrix](support-matrix.md) has a generated comparison for it.
+
+When execution chooses a sample session, `initialState` identifies that session and preserves an explicit response variant. Earlier dispatched actions end at the point where the next one can run. The final action is compared at the selected report time. For example, `--execute-time-ms settle` can still show `Busy` before a request scheduled at 1000 ms. A followed case requires a fresh execution after a server edit. Even a message with no visible change triggers a bounded check because a handler can change on its own. The [server test](../../crates/dui/tests/followed_page/action_replay.rs) reads a prepared `source-inputs.json` from the run.
+
+Each attempt starts a new quiet period on the current virtual clock, including an attempt that finds a missing or disabled control. If the first click sets a private flag after 1000 ms and a second click reads it, the earliest settlement of that second click is 1500 ms. Requesting 500 ms for the full sequence returns `time-before-settle`. Use a shorter plan to inspect an earlier step. The repeat run compares the recorded request history and selected time as well as the outcomes, URL and document tree.
+
+The [Rust font rules](../../adapters/browserless-execute/rules/font.rs) select faces for each requested family by width, style and weight before testing the sample text. `FontFaceSet.check()` inspects loaded state without starting a fetch. `load()` returns live objects. The [CLI example](../../crates/dui/tests/browserless_expand_cli/font_selection.rs) changes a descriptor and removes a face between requests. The host reads the CSS grammar and keeps DOM identities. The worker and layout share the [descriptor matching rules](../../crates/dui-core/src/font_matching.rs) and [Unicode range parser](../../crates/dui-core/src/font_unicode.rs). An omitted oblique angle means `14deg`. The worker compares family names using [default case folding](https://drafts.csswg.org/css-fonts-4/#localized-name-matching) without normalization. `Straße` matches `STRASSE`.
+
+For `u+4?, U+0041`, the page reads `U+40-4F, U+41` while the execution report retains the input spelling. A rejected setter leaves the prior value intact. Failed construction excludes a face from matching. A later decoding error keeps a matching face in the set, so `check()` returns `false` and `load()` rejects for covered text. The [matching procedure](https://drafts.csswg.org/css-font-loading/#find-the-matching-font-faces) is sensitive to family order. Compare the returned objects and their order separately. The reference engines differed on repeated families, oblique styles, family names with non-ASCII letters and failed constructors. Repeated WebKit runs also differed in order. Keep these differences open.
+
+A page can start a [dedicated worker](https://html.spec.whatwg.org/multipage/workers.html#dedicated-workers-and-the-worker-interface) from a same-origin JavaScript file in the selected build. Classic scripts can call `importScripts`. Module scripts have a separate module map. Each worker has its own global object and no document. The host runs the application in the same bounded job with the fixed clock, seeded randomness and virtual task queue. No live request, browser or extra process is needed. The [Rust lifecycle](../../adapters/browserless-execute/rules/dedicated.rs) admits at most 32 workers per job, queues early messages and keeps `close()` distinct from `terminate()`. The [message rules](../../adapters/browserless-execute/rules/messages.rs) choose conversions and transfer checks. The binding holds the live VM, DOM objects, callbacks and buffers.
+
+Check `network.workers` in the execution report for each script URL, state and delivery counts. A ready script with no reply gives no response evidence. Script and import hashes identify the local bytes. Missing files report a load error. An unsupplied source remains unresolved. Nested workers, `SharedWorker` and unrestricted network access are unavailable here. The [CLI regression](../../crates/dui/tests/browserless_expand_cli/dedicated_workers.rs) changes only an imported file and checks the new value in the model. Compare [worker tests](platform-inventory.md#web-api) independently.
+
+[Object URLs](https://w3c.github.io/FileAPI/#url) live in one bounded execution. The [Rust registry](../../adapters/browserless-execute/rules/blob_urls.rs) checks the creator’s storage key, byte budgets and single ranges. The host retains the actual Blob bytes and Request handles. A request acquired before `URL.revokeObjectURL()` can finish. A new lookup fails. Closing a frame or worker removes its live names. The [CLI example](../../crates/dui/tests/browserless_expand_cli/blob_urls.rs) checks the bytes, media type and failure in the model and report. [Worker tests](../../crates/dui-render-browserless/tests/blob_urls/workers.rs) cover classic and module scripts. Document scripts, images, XMLHttpRequest and integrity checks on object URLs remain unresolved. A missing entry never falls through to a file, a supplied response or the network.
+
+For `new Request(url, { method: "POST", body: form })` and `new Response(form)`, the [Rust multipart encoder](../../adapters/browserless-execute/rules/multipart.rs) preserves duplicate entries and file bytes, normalizes line breaks in text and chooses a deterministic boundary absent from the parts. The [request tests](../../crates/dui-render-browserless/tests/blob_urls/requests.rs) also check relative referrers, borrowed methods across frames and immutable headers after cloning. Constructing a Request with a body does not enable POST reads of an object URL.
+
+A classic script that cannot load or parse has no handler to receive a queued message. A script that throws after installing a handler can still reply. Inspect `status`, `errors`, `sent` and the page output together. A failed clone leaves transferred buffers attached. Removing a frame terminates its workers and its descendants’ workers. The [rejection tests](../../crates/dui-render-browserless/tests/worker_rejections.rs) check when a promise gains a handler and which listeners run between microtasks. Compare exception text, locations, cancelability and event trust separately across engines. They can differ even when the message sequence agrees.
+
+```sh
+cargo test --locked -p dui-render-browserless --test dedicated_workers --test worker_graph --test worker_rejections
+cargo test --locked -p dui --test browserless_expand_cli dedicated_workers::
+```
+
+```sh
+rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+cargo run --locked -p dui-check --example worker-rules -- --write
+cargo run --locked -p dui-check --example worker-rules
+cargo test --locked -p dui-render-browserless --test url_parameters
+cargo test --locked -p dui-render-browserless
+```
+
 For a web project with `viewportModels`, the viewer requests the 390×844 model first below 760 CSS pixels and 1440×920 otherwise. Switching projects keeps the selected viewport. The other model loads on demand and stays available while the project is cached. A late response cannot replace a newer selection.
 
 Each web project viewport may declare `stateModels` entries with `state`, `screenId`, `expandedModel` and `sha256`. Selecting a declared nondefault state fetches its single-screen model on demand. Before changing that card, the viewer verifies the file digest, executed DOM evidence, screen ID, route and component. Other cards stay in place. Returning to the default uses the original expansion. Switching viewport resets these cards to their default state.
 
-**Shipped runtime (decided 2026-12-18; shipped 2026-12-20, [#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).** The viewer is one GPUI application, native on desktop (`dui desktop` in `apps/desktop`) and single-threaded WebAssembly in the browser (`adapters/render-gpui`). `dui.sh/demo/` runs the single-threaded GPUI WebAssembly viewer, and the landing page (`site/src/pages/index.astro`) displays real GPUI captures. `dui open` serves GPUI WebAssembly, and release builds (`DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer. The legacy React viewer `apps/canvas` was removed from the repository on 2026-12-21, and no build embeds it. Headless GPUI PNG output (spike step 6) remains tracked as a separate follow-up.
-
-**App boundary (decided 2026-12-20, [#1611](https://github.com/de-novo/dui/issues/1611)).** Only the static `dui.sh` landing and documentation pages (`site/src/pages/index.astro`, `site/public/architecture.html`, `site/public/cli.html`, `site/public/examples.html`, `site/public/showcase.html`) stay static HTML. All interactive features run on the single GPUI application, native on desktop and single-threaded WebAssembly in the browser, painting directly from the versioned source model at `dui-layout` geometry: the `dui.sh/demo/` showcases, `dui open`, `dui desktop` cards (drawing `expanded-model.json` through the same GPUI [card](render-gpui.md#one-card-for-every-viewer) as the map viewer), the 2D screen map, state, slot and width switching, the element inspector, diff and comparison, comments, and search. The legacy HTML approximate renderer in `apps/canvas` (`ApproximateModelFrame.tsx`, `directCss.ts`) and the default captured-PNG cards (`CaptureCard.tsx`, the earlier PNG `RenderImage` cards of `dui desktop`) are replaced, and `apps/canvas` has been removed. `--capture` PNGs remain only as optional pixel-verification evidence. See the [roadmap](roadmap.md#gpui-app-boundary).
+The [GPUI viewer](render-gpui.md#one-card-for-every-viewer) paints the versioned model at `dui-layout` geometry on desktop and in WebAssembly. Captured PNGs are optional verification evidence.
 
 <a id="github-pages-demo"></a>
 ### GitHub Pages demo
@@ -26,13 +133,23 @@ The [Pages build](../../scripts/build-pages-demo.mts) maps the TSX Workspace, HT
 
 `dui open [RUN_DIR...]` serves saved runs on loopback HTTP. Without paths it lists the local archive. Use `--no-browser` (also `--no-open`) or `dui serve` to print the URL without opening a browser. The server starts no renderer. The viewer runs in the browser that visits the URL.
 
-Use `--viewer gpui` (default) or `--viewer canvas`. The flag overrides `DUI_VIEWER`. GPUI selection checks `DUI_GPUI_WEB_DIR`, then `gpui-web` beside the executable, then `adapters/render-gpui/target/web` for a binary under the checkout’s `target/<profile>`, then the embedded GPUI bundle. A runtime bundle needs `index.html` and a top-level `.wasm` file. Use a trusted build directory because its scripts run with access to the local viewer APIs. The server rejects traversal and symlinks outside that directory. It serves HTML with `Cache-Control: no-store` and WebAssembly with `application/wasm`. Release builds (`DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer. `apps/canvas` has been removed, so no build embeds a Canvas viewer: `--viewer canvas` returns an error, and a build with no embedded or discovered GPUI bundle reports that no viewer assets are available until `DUI_GPUI_WEB_DIR` points to a built bundle. See the [GPUI build instructions](render-gpui.md#serve-a-saved-run).
+Use `--viewer gpui`. The flag overrides `DUI_VIEWER`. GPUI selection checks `DUI_GPUI_WEB_DIR`, then `gpui-web` beside the executable, then `adapters/render-gpui/target/web` for a binary under the checkout’s `target/<profile>`, then the embedded GPUI bundle. A runtime bundle needs `index.html` and a top-level `.wasm` file. Use a trusted build directory because its scripts run with access to the local viewer APIs. The server rejects traversal and symlinks outside that directory. It serves HTML with `Cache-Control: no-store` and WebAssembly with `application/wasm`. Release builds (`DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer. `apps/canvas` has been removed, so no build embeds a Canvas viewer: `--viewer canvas` returns an error, and a build with no embedded or discovered GPUI bundle reports that no viewer assets are available until `DUI_GPUI_WEB_DIR` points to a built bundle. See the [GPUI build instructions](render-gpui.md#serve-a-saved-run).
 
 On desktop, `dui desktop` (`apps/desktop`) draws `expanded-model.json` through the same GPUI [card](render-gpui.md#one-card-for-every-viewer) as the map viewer and `draw-models`, falling back to `source-model.json` when an expanded model is absent. Only the cards inside the window are built. Captured PNGs stay optional verification evidence only.
 
-`dui desktop --server ORIGIN` shows the newest saved run (or the one that `--run` or `--project` names) as the project's running local server has it, as `dui open --server` does in the browser. The command follows the server and the window asks it over `/api/live`, through the same code as the map viewer (`viewer/live` in `adapters/render-gpui`). A changed picture replaces only its own card. When a change does not show, the last picture stays with the reason over it.
+**Opening a local Web build.** Run `dui map "$PROJECT"` after building the app. Open the saved run with `dui serve "$RUN_DIR"` or `dui open "$RUN_DIR"`. For the same desktop run, use `dui desktop --run "$RUN_ID"`. The saved preview appears first. For an attached local HTML or TypeScript project, the viewer asks for the selected screen at its current size. The execution service runs the built client offline, without starting a development server. The WebAssembly viewer can request a declared state, including one that supplies only execution inputs. Desktop requests the saved default. GPUI draws the resulting model at the shared layout positions.
 
-Following a server requires running the page. `dui open` and `dui serve` reject `--server` together with `--no-execute` with exit code 2.
+The local manifest sets `builtExecution` for an attached run. `/api/live` reports loading, failure, an outdated build or a numbered result. `/api/live/model` checks that the result still belongs to that generation and that its inputs and build files have not changed. Selecting a different state or viewport, or returning to a cached project, starts from the saved preview. Local edits to slot or list controls keep their preview. In a linked Git worktree, dui reads the build from the worktree that produced the run. If execution fails, the build is out of date or the checkout is disconnected, both viewers restore the saved preview, show the reason and clear the previous execution number. Once the inputs are valid again, the viewer can show the next result. Run `dui map` again after a new build. Detached copies cannot start local execution. Use `--no-execute` with any of the three viewer commands for a static preview. Combining it with `--server` returns exit code 2.
+
+**Several saves in a row.** With `--server`, the open page processes its server messages in order. If another message has arrived by the time dui is ready to publish a picture, dui holds that picture. The next change replaces it. A message that leaves the page unchanged can confirm the held picture from the same page. Reopening the page discards that confirmation history. The last good picture stays visible if an update fails. The desktop viewer records a paint only when GPUI paints the selected card for the current run and viewport.
+
+Both viewers report `paintSequence` per followed screen. The first complete picture counts as one. Each switch to a different complete picture number adds one, including a switch back to an older number. Repainting the same number after it leaves the window keeps the count. Clearing the screen’s live record resets it. Compare the count with `painted` and the numbered model to detect pictures shown between samples.
+
+For a followed run, `dui desktop --snapshot-out` includes `liveCard` in each `pictures` entry. It describes the selected card drawn in that frame. Match its `screen`, `number`, `condition` and `paintSequence` with the `live` row and check that `painted` equals `number`. A failed update can leave an older card visible. Use its `viewport`, `model`, `report` and `unverified` to inspect that paint. A preview, a hidden or replaced card, or a missing report gives `liveCard: null`. This supplies no evidence of a clean draw. `summary.modelCards` continues to describe the saved models.
+
+For an offline check, run `dui desktop --draw-cards LIST`. Each line is `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT` with literal tabs. The reader validates the complete model, then draws its first component using the first screen that names it. If no screen names it, a temporary lookup entry lets the desktop draw that component without changing the model. Check every `OUT.png.json` for an `error` even when the command succeeds. A successful draw tests the desktop card path. Verify the saved run and the WebAssembly viewer separately.
+
+`dui desktop --server ORIGIN` shows the newest saved run (or the one that `--run` or `--project` names) as the project's running local server has it, as `dui open --server` does in the browser. The command follows the server and the window asks it over `/api/live`, through the same code as the map viewer (`viewer/live` in `adapters/render-gpui`). A changed picture replaces only its own card. When a change does not show, the last picture stays with the reason over it.
 
 **A server that tells its pages nothing**, such as one of the files that a build watch writes. The page of the shown screen ends once it is drawn, and its picture stays. dui asks the server once a second for the document and, at up to eight files a second but at least every five seconds, for everything else that the page loaded. It opens the page afresh when an answer has changed. The other screens are looked at then as after every other change.
 
@@ -42,7 +159,7 @@ Following a server requires running the page. `dui open` and `dui serve` reject 
 
 The pages of the followed server end some time after nobody looks at them. Up to three window sizes are drawn side by side, and one of them ends a minute after its last window closed when another is still open. Five minutes after the last window closed, all of them end: the processes that run the pages, their connections to the server and the watch over the project's files. A window that opens later has them drawn again. When dui itself is interrupted (Ctrl+C, `kill`, a closed terminal), it ends these processes and removes its temporary files first. All of those lie in one folder, `dui-…` in the computer's temporary folder. After a kill that nothing can answer, or a crash, the next start of dui removes that folder. It does so only when it gets the lock on the file `owner` in it, which the owner holds as long as it lives.
 
-Without `--server` nothing runs the app, and the pictures of a run stay as `dui map` made them from the build output. `dui open` and `dui serve` then compare the times of the files in the project: a source saved after the last build, or a build made after the picture, puts "Maybe old: source is newer" over the screens of the run, with the names of the files saved last. File times cannot show which sources a build read or which screens use a file, so the label says "maybe" and stands over all screens until the app is built and mapped again.
+Without `--server`, the local viewer can execute the saved run’s attached build. It checks the modification times of project files. A source saved after the last build, or a build made after the picture, puts "Maybe old: source is newer" over the screens of the run, with the names of the files saved last. File times cannot show which sources a build read or which screens use a file, so the label says "maybe" and stands over all screens until the app is built and mapped again.
 
 **What a followed screen sends.** `/api/live/model` answers with `{"model": …, "sharedStyles": {"declarations": […], "lists": [[…]]}}`. Each distinct style declaration, with its origin, stands once in `declarations`. A list names declarations by their number, and an element names its list with `styleList` in place of `style`. The reader puts the declarations back, so the inspector shows the same origins as from the full model; only `builtCssCascade` is left out. This is the form on the wire between one dui and its own viewer. Saved archives and the [source model](source-model.md) keep `style` on every element.
 
@@ -50,13 +167,17 @@ Without `--server` nothing runs the app, and the pictures of a run stay as `dui 
 
 The desktop title bar shows only what fits the window. It gives up controls in a fixed order, and every control it leaves out is in **Map options**. In a narrow window the open rail lies over the map as a drawer. The map keeps its cards apart at every zoom, and a card too small for a readable name shows its picture alone. [layout_tests.rs](../../apps/desktop/src/view/layout_tests.rs) draws each view in all three languages from 390×844 to 1440×920. It fails when a control leaves the window or its container, when cards overlap, or when two labels share one ID.
 
+<a id="plain-archive-memory"></a>
+
+**Memory for plain archives.** After loading images and fonts, the viewer checks how much memory it holds before laying out the archive. Above half of the 1 GiB limit, it compresses each available component separately for every viewport. It keeps the validated document metadata, source links and controls. Selecting a screen reopens just its component for the chosen viewport and gives it priority over older pictures. If compression fails, the original component stays in memory. Missing components stay missing. Archives with shared styles keep their existing compressed document.
+
+A viewport change can leave the previous picture visible while the next one is being drawn. The demo check waits for `selection.waiting` to be `false` before it counts the selected screen. [The memory test](../../adapters/render-gpui/tests/plain_memory.rs) compares each reopened layout with a fresh read.
+
 The GPUI client reads the array at `/archive/runs.json`. Each entry has a stable run key, project, version and relative `archive` path of `<key>/graph.json`. The graph’s `expandedModel`, `sourceModel` and optional `sourceInputs` resolve under `/archive/<key>/`. The existing `?run=<key>` and `/archive/r/<key>/` archive routes remain available.
 
 To keep initial archive loads compact, `dui open` omits bulky inline `renderTree` arrays from `cells[]` in the served `graph.json`, keeps link-anchor geometry inline under `linkAnchors` (`href` and `rect`), and records `renderTreePath` (`render-trees/<index>.json`) and `renderTreeCount` on each cell that has a render tree. The server exposes each tree at `/archive/<key>/render-trees/<index>.json`, `/archive/r/<key>/render-trees/<index>.json`, `/archive/render-trees/<index>.json`. Explicit run keys allow immutable caching. The default run can change, so its alias uses `Cache-Control: no-store`. GPUI does not yet fetch these trees. First-card timing remains unmeasured. When a client advertises `gzip` in `Accept-Encoding` (and does not reject it with `q=0`), the viewer compresses JSON, HTML, JavaScript, CSS, WebAssembly and SVG responses of at least 512 bytes with `Content-Encoding: gzip` and `Vary: Accept-Encoding`. Static Pages archives that keep inline `renderTree` entries remain compatible.
 
 For saved projects the manifest’s `comments` member resolves to `<key>/comments.json`. When timestamped reports share a project, `diffWith` names the immediately preceding report’s key. The server redirects these relative review members to `/api/comments?run=<key>` and `/api/diff?before=<before>&after=<key>&pixels=0`. The inspector reads both as optional evidence. Static Pages reads exported files and requires no loopback API. The same entries carry `"writableComments": true`. For those runs only, the GPUI Comments tab adds a native comment box with resolve and reopen through `POST /api/comments`. The viewer polls `/archive/runs.json` and the active run's comments while visible, and offers `Archive updated · Reload` when the run list changes. `?compare=<beforeKey>` fetches `/api/diff?before=<beforeKey>&after=<activeKey>&pixels=0` and opens the Diff tab ([contract](render-gpui.md#deep-links-and-live-comments)).
-
-**Commercial distribution.** Release binaries (`DUI_EMBED_GPUI_WASM=1`) embed only the GPUI WebAssembly viewer. `apps/canvas` and its `@de-novo/canvas` dependency have been removed, so no dui build ships `@de-novo/canvas`. A binary built from an older tag that still embeds the Canvas viewer must ship the copyright notice and Apache-2.0 license from the exact package version. [Apache-2.0](https://github.com/de-novo/canvas/blob/main/LICENSE)
 
 ### Shared screen maps
 
@@ -395,7 +516,7 @@ To say how far a snapshot can be trusted at other widths, a run with `"htmlReflo
 
 ### Canvas validation
 
-`apps/canvas` was removed on 2026-12-21 ([#1611](https://github.com/de-novo/dui/issues/1611)), together with its development preview (`preview:archive`) and Vite build. Validate the viewer with the GPUI WebAssembly suite in [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml); see the [GPUI build instructions](render-gpui.md#serve-a-saved-run).
+Run the [GPUI viewer checks](../../.github/workflows/gpui-viewer.yml) against a [local bundle](render-gpui.md#serve-a-saved-run).
 
 Verified with the npmgraph archive: two screen nodes, one discovered link with its origin and selector evidence (marked not replay-verified), and four images at 375 and 1280 px. Chrome checks covered expanding states and widths, opening a live session from the selected screen, editing boolean and enum controls on the two-control inspect fixture, saving a verified revision, returning to overview with the selected screen preserved, keyboard focus return, reload and Back. The installed CLI still opens the standalone gallery.
 
@@ -449,7 +570,7 @@ For an opt-in Chrome geometry dump, build the web renderer and import `settleSty
 
 Both reports retain the mode and counts in `provenance.chrome.styleAnimations`. Check that `failed` and `running` are both zero. A held loop has no settled end state. A zero-scale frame can have no visible box, so compare denominators as well as error counts. Older dumps lack this evidence. Animation timing does not change the provenance verdict, exclusions or scoring rules.
 
-Opt-in Chrome oracle references captured for comparison must share the browserless executor's deterministic environment (`adapters/browserless-execute/determinism.mjs` via `applyChromeDeterminism` in `scripts/chrome-reference-determinism.mts` or `scripts/capture-chrome-reference.mts --capture`, [#998](https://github.com/de-novo/dui/issues/998)). Before navigation, the capture helper sets `Accept-Language`, `Emulation.setLocaleOverride`, `Emulation.setTimezoneOverride` (`UTC` by default), and `Page.addScriptToEvaluateOnNewDocument` injecting the executor's `Date` (`fixedNow`, default `1735689600000`), `performance.now()`/`timeOrigin`, seeded `Math.random()`, `crypto.getRandomValues()`/`crypto.randomUUID()` (`seed`, default `0x762762`), `navigator.language`/`languages` and `navigator.hardwareConcurrency` (8). Reference JSON files record those inputs in `determinism` (`schemaVersion`, `fixedNow`, `seed`, `locale`, `timezone`, `acceptLanguage`, plus the capture browser's `uiLanguage` and effective `fontMinimums`). When expanding a model against a reference, derive `dui expand` language and `fontMinimums` from `determinism.uiLanguage` / `determinism.fontMinimums` (`referenceExpandEnvironment`) rather than the document's `lang` attribute.
+Opt-in Chrome oracle references captured for comparison must share the browserless executor's deterministic environment (`adapters/browserless-execute/determinism.mts` via `applyChromeDeterminism` in `scripts/chrome-reference-determinism.mts` or `scripts/capture-chrome-reference.mts --capture`, [#998](https://github.com/de-novo/dui/issues/998)). Before navigation, the capture helper sets `Accept-Language`, `Emulation.setLocaleOverride`, `Emulation.setTimezoneOverride` (`UTC` by default), and `Page.addScriptToEvaluateOnNewDocument` injecting the executor's `Date` (`fixedNow`, default `1735689600000`), `performance.now()`/`timeOrigin`, seeded `Math.random()`, `crypto.getRandomValues()`/`crypto.randomUUID()` (`seed`, default `0x762762`), `navigator.language`/`languages` and `navigator.hardwareConcurrency` (8). Reference JSON files record those inputs in `determinism` (`schemaVersion`, `fixedNow`, `seed`, `locale`, `timezone`, `acceptLanguage`, plus the capture browser's `uiLanguage` and effective `fontMinimums`). When expanding a model against a reference, derive `dui expand` language and `fontMinimums` from `determinism.uiLanguage` / `determinism.fontMinimums` (`referenceExpandEnvironment`) rather than the document's `lang` attribute.
 
 `scripts/oracle-provenance.mts`, `scripts/audit-chrome-oracle.mts` and `scripts/compare-geometry.mts` validate `determinism` inputs across model and reference:
 
@@ -469,20 +590,65 @@ node scripts/capture-chrome-reference.mts --capture \
 
 ### Viewer design system
 
-The preview uses Tailwind CSS 4.3.5 and the shadcn/ui Base UI preset (`base-nova`). The shared button and dialog were generated with shadcn CLI 4.23.0 and run on `@base-ui/react` 1.9.0. Tailwind reads the same theme tokens as the map.
-
 Apply the saved theme before the first viewer paint. With the system setting, follow device appearance changes even while the archive is loading.
 
-[tokens.rs](../../apps/desktop/src/tokens.rs) carries the palette. The React sources this section first described (`tokens.css`, `Button`, `Dialog` and `CaptureCard` in `apps/canvas`) were removed in [#1611](https://github.com/de-novo/dui/issues/1611).
+Use the [shared palette](../../apps/desktop/src/tokens.rs) and GPUI controls. Give icon buttons accessible names and preserve keyboard focus when closing details. Check both themes at 390×844 and 1440×920. Verify navigation, readable labels, unobstructed controls and links between screens.
 
-- **Color and material** — Use solid monochrome canvas surfaces in both themes. Use orange `--primary` (#EF803F) for the dui mark and the primary action. Float the rail and inspector panels over the map with translucent frosted surfaces (light white glass in light mode, smoked charcoal glass in dark mode) using `--blur` (16 px), alongside frosted capture cards.
-- **Type and spacing** — System sans for controls, system monospace for routes. At the default text size use 12 / 14 / 20 px for metadata, body and panel titles; space elements on a 4 / 8 / 12 / 16 / 24 px scale. Controls use a 6 px radius and panels use 12 px.
-- **Controls** — Use `Button` for panel actions (default, primary or icon). Give icon-only controls accessible names. Reserve the focus outline for keyboard navigation. Selection uses placement and weight.
-- **Evidence** — Use `CaptureCard` in both map views. Fit the original image inside the frame and name the route beneath it. Count reviewable issues on the card; read the recorded verdict and reason in the inspector.
-- **Navigation** — Keep the rail order fixed: workspace, theme, collapse. Screen lookup stays on the map. Selecting a screen enlarges it and pages through its observed neighbors two at a time. Closing details restores the overview viewport.
-- **Map controls** — Navigation and Map options share one bottom edge at the bottom of the map. On phones, camera actions and Map options share one row with touch targets of at least 44 × 44 CSS pixels and at least 8 CSS pixels between them. Find screen sits next to the Cards/2D map switch. Deck controls wrap as needed. An overview fitted to the map follows viewport and rail size changes. Manual pan and zoom remain in place until the user chooses Fit view.
+<a id="document-preview-scheme"></a>
 
-Check the actual viewer at 375 and 1280 px in both themes. Inspect an overview and a selected screen. Confirm all connected screens remain reachable, arrow directions match the archive, image colors are intact and keyboard focus returns on close.
+### Document colors when reopening a screen
+
+Each card opens with the [document scheme](source-model.md) saved in `documentStyle.colorScheme`. With no proven scheme, the card uses light colors and reports `colorScheme` as unresolved. The initial viewer theme supplies no evidence about the document. Selecting a theme in the WebAssembly viewer overrides the preview until the viewer closes. Selecting light again keeps that explicit choice. The saved model stays unchanged.
+
+After `npm ci`, point `DUI_GPUI_WEB_DIR` to a built viewer. Use the [catalog](state-machine.md) with a [compiled rule](../../fixtures/state-replay/scheme.built.css) that leaves the scheme open.
+
+```sh
+cargo build --locked -p dui
+app=$(mktemp -d)
+cp fixtures/state-replay/index.html "$app/"
+cat fixtures/state-replay/catalog.built.css fixtures/state-replay/scheme.built.css > "$app/catalog.built.css"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/client.ts
+home=$(mktemp -d)
+run=$(HOME="$home" target/debug/dui --offline map "$app" | jq -r .output)
+HOME="$home" target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --inputs fixtures/state-replay/inputs.json --execute --width 390 --height 844 --out "$run/expanded-model.json"
+jq '.documentStyle | {rootFontSize, colorScheme}' "$run/expanded-model.json"
+cp "$run/expanded-model.json" "$home/before.json"
+HOME="$home" target/debug/dui --offline serve "$run" --port 0 --viewer gpui --no-execute
+```
+
+Open the printed address with `?reports=all`. Check 390×844 and repeat at 1440×920. In both viewers, the compiled catalog proves `rootFontSize` is 16px. Only `colorScheme` remains unresolved. Focus the Web viewer’s theme button, press Enter, then click it. Each choice leaves 0 unresolved items. After stopping the server, run `cmp "$home/before.json" "$run/expanded-model.json"` to check that the model stayed unchanged.
+
+For the control, use only `catalog.built.css`. It specifies light, so both viewers start with 0 unresolved items. Older recordings can lack the root font size. Compare `colorScheme` in the [two viewer reports](https://github.com/de-novo/dui/issues/2320) separately from any other missing evidence.
+
+The 0 counts above refer to `unresolved`. For this catalog, GPUI Web also records the `system-ui` substitution under `unrenderable`. Check the [line break](#system-ui-line-break) and that separate entry together.
+
+<a id="system-ui-line-break"></a>
+
+### Check where a system font breaks a line
+
+Use the [catalog above](#document-preview-scheme). After compiling the client and before mapping, replace the stylesheet with the [narrow example](../../fixtures/state-replay/narrow.built.css). Map and expand at 390×844 and 1440×920. Open each saved model in both viewers. Compare the row of **Search** and **Retry** with the same build in a browser on that machine.
+
+```sh
+f=fixtures/state-replay
+cat "$f/catalog.built.css" "$f/narrow.built.css" > "$app/catalog.built.css"
+cargo test --locked --manifest-path adapters/render-gpui/Cargo.toml --lib shared::system_ui::
+```
+
+Repeat with the [page font](../../fixtures/state-replay/page-face.built.css) on the buttons. Use the regular face already pinned for the viewer.
+
+```sh
+manifest=$(cargo metadata --locked --manifest-path adapters/render-gpui/Cargo.toml --format-version 1 |
+  jq -r '.packages[] | select(.name == "damascene-fonts-roboto") | .manifest_path')
+cp "$(dirname "$manifest")/fonts/Roboto-Regular.ttf" "$app/control.ttf"
+cat "$f/page-face.built.css" >> "$app/catalog.built.css"
+```
+
+In [the macOS comparison](https://github.com/de-novo/dui/issues/2371), **Retry** wraps at 167px with `system-ui`. Both buttons fit on one line with the page font. Other systems can have different metrics.
+
+When the unquoted `system-ui` selects packaged Roboto, GPUI Web uses the host’s measured width for ordinary text runs whose glyph boundaries it can verify. It keeps the page font wherever that face supplied the glyphs. The Web report marks `fontFamily` as `unrenderable` because the outlines and vertical metrics still come from Roboto. It also says when the viewer must keep the packaged width, for example when the host cannot measure a run or the style specifies a variation axis explicitly. A heading or field can still use the generic even if both buttons use the page font. The desktop viewer keeps its own font selection. This comparison does not change the [support matrix](support-matrix.md).
+
+Within a measured span the viewer adjusts the positions of whole glyph clusters to fit that width. It preserves marks attached to each base and keeps packaged advances if it cannot establish a safe boundary.
 
 <a id="portable-source-map"></a>
 
@@ -505,37 +671,7 @@ Each card is scoped to its project, source file and qualified entry. A missing s
 
 ## 2. Modules and dependencies
 
-The tree below records the removed React viewer (`apps/canvas`, removed in [#1611](https://github.com/de-novo/dui/issues/1611)). The GPUI viewer lives in `adapters/render-gpui` (WebAssembly) and `apps/desktop` (native).
-
-```text
-apps/canvas/src/
-  routes/                        # TanStack Start
-  features/{history,map,inspector}/
-  model/                         # selection, records, projections
-  data/                          # HTTP, archive decoding, session client
-  components/ui/                 # shadcn/ui primitives
-  styles/                        # shared Tailwind tokens
-packages/schemas/                # archive and session JSON Schemas
-```
-
-Routes compose features and validate URL parameters. Features import the shared model and UI primitives. Features communicate through selection or typed callbacks. The model contains pure functions and immutable values. It imports neither React nor I/O code. Only the map translates records into `@de-novo/canvas` nodes and edges. Load the map and inspector when first opened. Scope generated shadcn/ui code and theme tokens to the viewer.
-
-Rust owns verification, coverage and archive writes. CLI and MCP invoke the same application operations. The local HTTP adapter delivers viewer data. Keep these shell responsibilities in `crates/dui` until the workspace split described in the core architecture. Preserve the three existing ports. Implement a feature module when its first caller lands.
-
-### 2.1 Clean Architecture boundaries
-
-Organize each change around the policy it affects. Source dependencies point inward. Execution can call outward through a port owned by the inner contract.
-
-| Boundary | Owns | Permitted dependencies |
-|---|---|---|
-| Domain | Typed observations, cell verdicts and session decisions. The same inputs produce the same result. | Pure values and functions in `dui-core`. |
-| Application | The inspect, edit and save use cases. Order commands, invoke ports, feed observations back to the domain and return a typed outcome. | Domain and the `TypeOracle`, `Host` and `Renderer` contracts. |
-| Adapters and wiring | CLI/MCP/HTTP translate inputs and errors. Compiler and Chromium adapters collect facts. The binary entry point supplies concrete implementations. | Application or port contracts, domain values and the adapter's own tools. |
-| Browser presentation | URL selection, view models and controls. Route loaders read through `data/`; components receive model values and callbacks. | `data/` decodes wire types into `model/`; `features/` renders the model. The model imports neither layer. |
-
-**Trace one edit.** CLI or MCP decodes a request into the same edit command. The use case asks the domain to decide. A stale revision produces a conflict and zero renderer calls. An accepted edit yields an effect. The application runs it through the renderer port, converts its observation into domain values and returns the verdict. Only the transport adapter maps the conflict to its protocol. Test the refusal with an in-memory renderer and the verdict with plain observations.
-
-**Migration seam.** The screen-assertion decision lives in the shared verifier: adapters serialize the route-specific source-model fact and browser observation as JSON at the boundary, and `dui-core` decides whether the evidence proves the capture. A canvas node, CDP response or HTTP status must never become a domain input. Keep CLI and MCP results compatible. Keep ordinary functions for pure work; introduce a trait only at an established port.
+The web viewer loads the GPUI WebAssembly bundle. Desktop uses the native GPUI entry. Both consume model geometry from `dui-layout`. Verify each entry independently. See the [runtime contract](roadmap.md).
 
 ## 3. Data and navigation
 

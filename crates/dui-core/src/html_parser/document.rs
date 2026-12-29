@@ -16,6 +16,7 @@ impl Parser {
         let index = self.nodes.len();
         self.nodes.push(HtmlNode {
             kind: HtmlNodeKind::Element {
+                namespace: Namespace::Html,
                 tag: tag.into(),
                 attrs: Vec::new(),
                 start_tag_start: at,
@@ -120,7 +121,21 @@ impl Parser {
         self.body_index = Some(body);
     }
 
+    // Flow content in a head template belongs to its fragment. Inserting an
+    // implicit document body here would move that content outside the template.
+    fn in_head_template(&self) -> bool {
+        self.body_index.is_none()
+            && self
+                .stack
+                .iter()
+                .rev()
+                .any(|entry| entry.namespace == Namespace::Html && entry.tag == "template")
+    }
+
     pub(super) fn prepare_document_insertion_for_start(&mut self, tag: &str, at: usize) {
+        if self.in_head_template() {
+            return;
+        }
         if tag == "html" {
             if self.html_index.is_some() {
                 self.note_error(at);
@@ -185,7 +200,7 @@ impl Parser {
             // Whitespace before html/head/body and after body is ignored by the standard.
             return head_open || body_open;
         }
-        if self.raw_capture.is_some() {
+        if self.raw_capture.is_some() || self.in_head_template() {
             return true;
         }
         // Character content outside raw-text/RCDATA head elements belongs in body. This

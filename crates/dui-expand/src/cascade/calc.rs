@@ -5,49 +5,21 @@ use crate::options::Viewport;
 use dui_core::source_model as sm;
 use dui_core::source_model::calculation;
 
+/// Substitution can run before the document has proved its rem basis.
+/// Keep such lengths relative until the selected root is known.
+#[derive(Clone, Copy, Default)]
+pub(super) struct LengthContext {
+    pub(super) viewport: Option<Viewport>,
+    pub(super) root_px: Option<f64>,
+}
+
 pub(super) fn parse_length_text(text: &str) -> Option<sm::StyleValue> {
     let text = text.trim();
-    if text == "0" {
-        return Some(sm::StyleValue::Length {
-            value: 0.0,
-            unit: sm::LengthUnit::Px,
-        });
+    if let Some(sm::Length { value, unit }) = dui_css::value::numeric_length(text) {
+        return Some(sm::StyleValue::Length { value, unit });
     }
-    for (suffix, unit) in [
-        ("svw", sm::LengthUnit::Svw),
-        ("svh", sm::LengthUnit::Svh),
-        ("lvw", sm::LengthUnit::Lvw),
-        ("lvh", sm::LengthUnit::Lvh),
-        ("dvw", sm::LengthUnit::Dvw),
-        ("dvh", sm::LengthUnit::Dvh),
-        ("vmin", sm::LengthUnit::Vmin),
-        ("vmax", sm::LengthUnit::Vmax),
-        ("cqmin", sm::LengthUnit::Cqmin),
-        ("cqmax", sm::LengthUnit::Cqmax),
-        ("cqw", sm::LengthUnit::Cqw),
-        ("cqh", sm::LengthUnit::Cqh),
-        ("cqi", sm::LengthUnit::Cqi),
-        ("cqb", sm::LengthUnit::Cqb),
-        ("rem", sm::LengthUnit::Rem),
-        ("rlh", sm::LengthUnit::Rlh),
-        ("rex", sm::LengthUnit::Rex),
-        ("rch", sm::LengthUnit::Rch),
-        ("rcap", sm::LengthUnit::Rcap),
-        ("ric", sm::LengthUnit::Ric),
-        ("em", sm::LengthUnit::Em),
-        ("cap", sm::LengthUnit::Cap),
-        ("ch", sm::LengthUnit::Ch),
-        ("ex", sm::LengthUnit::Ex),
-        ("ic", sm::LengthUnit::Ic),
-        ("lh", sm::LengthUnit::Lh),
-        ("px", sm::LengthUnit::Px),
-        ("pt", sm::LengthUnit::Pt),
-        ("dp", sm::LengthUnit::Dp),
-        ("sp", sm::LengthUnit::Sp),
-        ("vw", sm::LengthUnit::Vw),
-        ("vh", sm::LengthUnit::Vh),
-        ("%", sm::LengthUnit::Percent),
-    ] {
+    // These two model units are not CSS dimensions.
+    for (suffix, unit) in [("dp", sm::LengthUnit::Dp), ("sp", sm::LengthUnit::Sp)] {
         if let Some(number) = text.strip_suffix(suffix)
             && let Ok(value) = number.parse::<f64>()
             && value.is_finite()
@@ -254,33 +226,8 @@ impl CssCalcParser<'_> {
     }
     fn parse_numeric_token(&mut self) -> Option<CalcNumber> {
         self.skip_ws();
-        let start = self.at;
         let bytes = self.text.as_bytes();
-        while self.at < bytes.len()
-            && (bytes[self.at].is_ascii_digit()
-                || bytes[self.at] == b'.'
-                || ((bytes[self.at] == b'e' || bytes[self.at] == b'E')
-                    && self.at > start
-                    && bytes
-                        .get(self.at + 1)
-                        .is_some_and(|b| b.is_ascii_digit() || *b == b'-' || *b == b'+')))
-        {
-            if bytes[self.at] == b'e' || bytes[self.at] == b'E' {
-                self.at += 1;
-                if matches!(bytes.get(self.at), Some(b'-') | Some(b'+')) {
-                    self.at += 1;
-                }
-            } else {
-                self.at += 1;
-            }
-        }
-        if self.at == start {
-            return None;
-        }
-        let number: f64 = self.text[start..self.at].parse().ok()?;
-        if !number.is_finite() {
-            return None;
-        }
+        let number = dui_css::css_text::scan_number(self.text, &mut self.at)?;
         let unit_start = self.at;
         while self.at < bytes.len() && bytes[self.at].is_ascii_alphabetic() {
             self.at += 1;
@@ -320,15 +267,13 @@ impl CssCalcParser<'_> {
     /// The unit a length is kept in, with the factor to it. Units the context resolves become
     /// pixels.
     fn length_unit(&self, unit: &str) -> Option<(sm::LengthUnit, f64)> {
+        if let Some(scale) = dui_css::value::absolute_unit_px(unit) {
+            return Some((sm::LengthUnit::Px, scale));
+        }
         Some(match unit {
-            "px" => (sm::LengthUnit::Px, 1.0),
-            "pt" => (sm::LengthUnit::Px, 96.0 / 72.0),
-            "rem" => (
-                sm::LengthUnit::Px,
-                self.root_font_px
-                    .or_else(|| self.viewport.map(|viewport| viewport.initial_font_size))
-                    .unwrap_or(16.0),
-            ),
+            "rem" => self
+                .root_font_px
+                .map_or((sm::LengthUnit::Rem, 1.0), |px| (sm::LengthUnit::Px, px)),
             "vw" | "svw" | "lvw" | "dvw" => (sm::LengthUnit::Px, self.viewport?.width / 100.0),
             "vh" | "svh" | "lvh" | "dvh" => (sm::LengthUnit::Px, self.viewport?.height? / 100.0),
             "vmin" => (
@@ -391,8 +336,8 @@ fn evaluate_calc_text_with_font_references(
     })
 }
 
-pub(super) fn evaluate_calc_text(text: &str, viewport: Option<Viewport>) -> Option<CalcNumber> {
-    evaluate_calc_text_with_font_references(text, viewport, None, None, None)
+pub(super) fn evaluate_calc_text(text: &str, lengths: LengthContext) -> Option<CalcNumber> {
+    evaluate_calc_text_with_font_references(text, lengths.viewport, None, None, lengths.root_px)
 }
 
 /// Evaluate a font-relative calculation after resolving its references. The first pass
@@ -450,9 +395,6 @@ fn calc_style_value(number: CalcNumber) -> Option<sm::StyleValue> {
     }
 }
 
-pub(super) fn parse_calc_length_viewport(
-    text: &str,
-    viewport: Option<Viewport>,
-) -> Option<sm::StyleValue> {
-    evaluate_calc_text(text, viewport).and_then(calc_style_value)
+pub(super) fn parse_calc_length(text: &str, lengths: LengthContext) -> Option<sm::StyleValue> {
+    evaluate_calc_text(text, lengths).and_then(calc_style_value)
 }

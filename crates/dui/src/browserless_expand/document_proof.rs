@@ -9,6 +9,7 @@ use super::{
     shipped_identity::DocumentElements,
 };
 use dui_core::source_model::SourceModel;
+use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use std::{fs, path::Path};
 
@@ -74,13 +75,50 @@ fn check_scripts_ran(execution: &Value, scripts: &Map<String, Value>) -> Result<
     if execution
         .get("errors")
         .and_then(Value::as_array)
-        .is_some_and(|errors| !errors.is_empty())
+        .is_some_and(|errors| {
+            errors
+                .iter()
+                .any(|error| !worker_diagnostic(execution, error))
+        })
     {
         return Err(
             "execution-failed: a static document script reported a runtime error".to_owned(),
         );
     }
     Ok(())
+}
+
+// A failure inside a loaded, separate worker does not undo a successful
+// document script. Keep it in page-errors. A tag alone cannot establish
+// what ran, and a second error in the document must still stop this proof.
+fn worker_diagnostic(execution: &Value, error: &Value) -> bool {
+    if !execution_completed_without_fatal_error(execution)
+        || !matches!(
+            error["type"].as_str(),
+            Some("worker-error" | "worker-unhandled-rejection")
+        )
+    {
+        return false;
+    }
+    let Some(url) = error["src"].as_str().filter(|url| !url.is_empty()) else {
+        return false;
+    };
+    let network = &execution["network"];
+    let (Some(jobs), Some(loads)) = (
+        network["workers"].as_array(),
+        network["answered"].as_array(),
+    ) else {
+        return false;
+    };
+    jobs.iter().any(|job| {
+        job["url"] == url
+            && job["id"].as_u64().is_some_and(|id| {
+                id > 0
+                    && loads.iter().any(|load| {
+                        load["type"] == "Worker" && load["url"] == url && load["workerId"] == id
+                    })
+            })
+    })
 }
 
 fn check_lifecycle(execution: &Value) -> Result<(), String> {
@@ -225,6 +263,39 @@ fn mounted_into_body(mount: &Map<String, Value>, initial_markup_replaced: bool) 
         .is_some_and(|elements| elements.iter().any(proves_mount))
 }
 
+/// Only an explicit replay can carry the mapped document to a new address.
+/// The host checks the exact URL before dispatch and the same live document
+/// throughout. Require matching observed address changes on a validated path.
+fn followed_replay_route(execution: &Value, base: &url::Url) -> bool {
+    if execution["replayFromBase"] != true
+        || execution["settled"] != true
+        || !matches!(base.scheme(), "http" | "https")
+        || !base.username().is_empty()
+        || base.password().is_some()
+    {
+        return false;
+    }
+    let Some(end) = execution["settledUrl"]
+        .as_str()
+        .and_then(|s| url::Url::parse(s).ok())
+    else {
+        return false;
+    };
+    if base.origin() != end.origin() || !end.username().is_empty() || end.password().is_some() {
+        return false;
+    }
+    let Ok(replay) = dui_core::action_replay::ReplayEvidence::deserialize(&execution["replay"])
+    else {
+        return false;
+    };
+    let moves = replay.steps.iter().flat_map(|step| &step.navigation);
+    replay.validate().is_ok()
+        && moves.clone().next().is_some()
+        && (base.path() == end.path() || moves.clone().any(|m| m.path_changed))
+        && (base.query() == end.query() || moves.clone().any(|m| m.query_changed))
+        && (base.fragment() == end.fragment() || moves.into_iter().any(|m| m.fragment_changed))
+}
+
 pub(super) fn document_root_proof(
     execution: &Value,
     tree: &Value,
@@ -267,7 +338,8 @@ pub(super) fn document_root_proof(
     let served = is_served(execution);
     if !shell_html_root
         || !(served || executed_html_matches_document(execution, location, project))
-        || !settled_url_matches_route(execution, base_url)
+        || !(settled_url_matches_route(execution, base_url)
+            || followed_replay_route(execution, &url))
     {
         return false;
     }
@@ -307,4 +379,77 @@ pub(super) fn static_document_root_proof(node: &Value, tag: Option<&str>) -> boo
                 provenance.get("label").and_then(Value::as_str) == Some("static-html-document")
                     && provenance.get("confidence").and_then(Value::as_str) == Some("high")
             })
+}
+
+#[cfg(test)]
+mod worker_diagnostics {
+    use super::check_scripts_ran;
+    use serde_json::{Map, json};
+
+    #[test]
+    fn only_an_observed_worker_diagnostic_can_leave_the_document_intact() {
+        let scripts = Map::new();
+        let url = "https://dui.invalid/build/job.js";
+        let execution = json!({
+            "completedWithoutFatalError":true,
+            "errors":[{"type":"worker-error","src":url}, {"type":"worker-unhandled-rejection","src":url}],
+            "network":{"workers":[{"id":3,"url":url}],"answered":[{"type":"Worker","workerId":3,"url":url}]}
+        });
+        assert!(check_scripts_ran(&execution, &scripts).is_ok());
+        for (location, bad) in [
+            ("/completedWithoutFatalError", json!(false)),
+            ("/errors/0/type", json!("script-error")),
+            ("/errors/1/type", json!("unknown")),
+            ("/errors/1/src", json!("https://dui.invalid/other.js")),
+            ("/network/workers/0/id", json!(2)),
+            ("/network/answered/0/type", json!("worker-import")),
+            ("/network/answered/0/workerId", json!(1)),
+            ("/network/answered", json!([])),
+        ] {
+            let mut broken = execution.clone();
+            *broken.pointer_mut(location).expect("control field") = bad;
+            assert!(check_scripts_ran(&broken, &scripts).is_err(), "{location}");
+        }
+        let mut failed = Map::new();
+        failed.insert("failures".into(), json!([{"source":"script"}]));
+        assert!(check_scripts_ran(&execution, &failed).is_err());
+    }
+}
+
+#[cfg(test)]
+mod replay_origin {
+    use super::followed_replay_route;
+    use serde_json::json;
+
+    #[test]
+    fn only_a_same_document_observed_route_can_extend_mount_proof() {
+        let base = url::Url::parse("https://dui.invalid/").expect("base");
+        let evidence = json!({
+            "settled":true,"replayFromBase":true,"settledUrl":"https://dui.invalid/cart",
+            "replay":{"initialState":"default","id":"go","steps":[
+                {"kind":"click","targetId":"link","outcome":"changed",
+                 "effects":{"markup":false,"focus":false,"control":false,"requests":false},
+                 "navigation":[{"kind":"push",
+                    "from":{"document":1,"entry":1,"index":0,"length":1},
+                    "to":{"document":1,"entry":2,"index":1,"length":2},
+                    "pathChanged":true,"queryChanged":false,"fragmentChanged":false}]}
+            ]}
+        });
+        assert!(followed_replay_route(&evidence, &base));
+        for (path, invalid) in [
+            ("/settled", json!(false)),
+            ("/replayFromBase", json!(false)),
+            ("/settledUrl", json!("https://elsewhere.invalid/cart")),
+            ("/settledUrl", json!("https://dui.invalid/cart?extra=1")),
+            ("/settledUrl", json!("https://dui.invalid/cart#unseen")),
+            ("/settledUrl", json!("https://user@dui.invalid/cart")),
+            ("/replay/steps/0/navigation/0/pathChanged", json!(false)),
+            ("/replay/steps/0/navigation/0/to/document", json!(2)),
+            ("/replay/steps/0/navigation", json!([])),
+        ] {
+            let mut changed = evidence.clone();
+            *changed.pointer_mut(path).expect("field") = invalid;
+            assert!(!followed_replay_route(&changed, &base), "{path}");
+        }
+    }
 }

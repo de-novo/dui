@@ -1,7 +1,7 @@
 // Controls that show a value: the switch, the slider and the progress view. Their sizes are
 // UIKit's answers (the frame, `trackRect`, `thumbRect`); their colors and the knob come from
 // the host's pictures. A knob or thumb is a capsule: its corner is half its height.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { reachingOver } from "./in-row.mjs";
 import { chosen, opacity, seen, steadyTint, text, unmeasured, WEIGHTS } from "./shared.mjs";
 

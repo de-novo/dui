@@ -85,6 +85,9 @@ pub(crate) fn check_given_answers(inputs: &Value) -> Checked<()> {
     };
     for (name, raw) in states.fields {
         let state = Section::new(raw, format!("{}.{name}", states.path))?;
+        if let Some(execution) = state.child("execution")? {
+            check_replay_inputs(&execution)?;
+        }
         if state.fields.get("generated") == Some(&Value::Bool(true)) {
             continue;
         }
@@ -247,13 +250,29 @@ fn check_scrollbar(scrollbar: &Section<'_>) -> Checked<()> {
     Ok(())
 }
 
+fn check_replay_inputs(execution: &Section<'_>) -> Checked<()> {
+    super::variants::parse(execution.fields.get("variants")).map_err(invalid)?;
+    if let Some(raw) = execution.fields.get("schedule") {
+        super::schedule::prepare(raw).map_err(invalid)?;
+    }
+    if let Some(raw) = execution.fields.get("replay") {
+        dui_core::action_replay::ReplayPlan::parse(raw)
+            .map_err(|reason| invalid(format!("{}.replay: {reason}", execution.path)))?;
+    }
+    Ok(())
+}
+
 fn check_execution(state: &str, execution: &Section<'_>) -> Checked<()> {
+    check_replay_inputs(execution)?;
     execution.allow_only(&[
         "storage",
         "sessionStorage",
         "cookies",
         "resources",
         "requests",
+        "replay",
+        "variants",
+        "schedule",
     ])?;
     if execution.fields.contains_key("requests")
         && !matches!(execution.text("requests"), Some("waiting" | "failed"))

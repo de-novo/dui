@@ -98,6 +98,52 @@ function dropCap(style: Style): () => SceneNode {
     ]);
 }
 
+// The two one-face families have the same normal glyphs. Only the caps
+// family has smcp and c2sc. Use the other face to make synthesis observable.
+function fontAlternates(): Record<string, CellRow> {
+  const scene =
+    (file: string, family: string, style: Style, text = "Ab 1e") =>
+    () => ({
+      ...stage([
+        target(div({ fontFamily: family, fontSize: "30px", lineHeight: "40px", ...style }, text)),
+      ]),
+      fonts: [cellFont(file, family)],
+    });
+  const synthesis = (name: string, style: Style, text?: string) =>
+    simple(name, {
+      value: "none",
+      contrast: "auto",
+      scene: scene("cell-boxes.ttf", "DuiCellBoxes", style, text),
+    });
+  return {
+    // This face has separate default, light and dark palettes in its CPAL table.
+    fontPalette: simple("font-palette", {
+      value: "dark",
+      contrast: "normal",
+      scene: scene("cell-palette.ttf", "DuiCellPalette", {}),
+    }),
+    fontVariantCaps: simple("font-variant-caps", {
+      value: "small-caps",
+      contrast: "normal",
+      keywordContrast: {
+        "all-small-caps": "normal",
+        unicase: "normal",
+      },
+      scene: scene("cell-caps.ttf", "DuiCellCaps", {}),
+    }),
+    fontSynthesisSmallCaps: synthesis("font-synthesis-small-caps", {
+      fontVariantCaps: "small-caps",
+    }),
+    // At 30px synthetic bold moves the edge less than one pixel.
+    fontSynthesisWeight: synthesis(
+      "font-synthesis-weight",
+      { fontWeight: 700, fontSize: "90px", lineHeight: "96px" },
+      "Ab",
+    ),
+    fontSynthesisStyle: synthesis("font-synthesis-style", { fontStyle: "italic" }),
+  };
+}
+
 export function typesettingRows(): Record<string, CellRow> {
   const annotated = () =>
     stage([
@@ -152,6 +198,7 @@ export function typesettingRows(): Record<string, CellRow> {
   const fitCss = (_input: Json, view: View, values: Record<string, Json>) =>
     textFitCss(values, view);
   return {
+    ...fontAlternates(),
     rubyPosition: simple("ruby-position", { value: "under", contrast: "over", scene: annotated }),
     rubyAlign: simple("ruby-align", { value: "start", contrast: "center", scene: annotated }),
     rubyOverhang: simple("ruby-overhang", {

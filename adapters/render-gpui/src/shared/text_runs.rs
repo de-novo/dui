@@ -9,22 +9,9 @@ use super::{
 };
 use crate::hsla;
 use dui_layout::TextStyle;
-use gpui::{Font, FontFeatures, GlyphId, Pixels, TextRun, WindowTextSystem, px};
+use gpui::{Font, FontFeatures, GlyphId, LineLayout, ShapedLine, TextRun, WindowTextSystem, px};
 use std::{cell::Cell, rc::Rc, sync::Arc};
 use unicode_segmentation::UnicodeSegmentation;
-
-fn joins_neighboring_glyphs(character: char) -> bool {
-    matches!(
-        character,
-        '\u{0300}'..='\u{036f}'
-            | '\u{1ab0}'..='\u{1aff}'
-            | '\u{1dc0}'..='\u{1dff}'
-            | '\u{20d0}'..='\u{20ff}'
-            | '\u{fe00}'..='\u{fe0f}'
-            | '\u{200c}'
-            | '\u{200d}'
-    )
-}
 
 /// The font that draws one character: an installed family, or a prepared page face with the
 /// `font-feature-settings` of its rule.
@@ -32,6 +19,8 @@ fn joins_neighboring_glyphs(character: char) -> bool {
 struct Drawn {
     family: String,
     page_features: Option<Vec<(String, u32)>>,
+    /// This choice came from the system-ui keyword, before family names were mapped.
+    system_ui: bool,
 }
 
 /// Whether `family` is drawn from face files: a page family, or, outside of a web page, an
@@ -56,6 +45,7 @@ fn drawn_by(
         font_supports_char(text_system, name, font.weight, font.italic, character).then(|| Drawn {
             family: name.to_owned(),
             page_features: None,
+            system_ui: false,
         })
     };
     match request {
@@ -63,6 +53,7 @@ fn drawn_by(
             Choice::Face { family, features } => Some(Drawn {
                 family,
                 page_features: Some(features),
+                system_ui: false,
             }),
             Choice::Absent => None,
             Choice::Installed(name) => installed(&name),
@@ -78,11 +69,14 @@ fn fallback_text_runs(
     text: &str,
     font: &dui_layout::TextFont,
     web: bool,
+    selected: &mut super::system_ui::Selected,
 ) -> Vec<TextRun> {
     if text.is_empty() {
         return Vec::new();
     }
     let families = shared_text_families(&font.family, web);
+    let system_ui =
+        web && crate::installed_fonts::web_fonts() && super::system_ui::uses_keyword(&font.family);
     let is_file = |family: &String| from_file(text_system, family, web);
     let request = families
         .iter()
@@ -109,18 +103,24 @@ fn fallback_text_runs(
             .cloned()
             .unwrap_or_else(|| platform_sans().to_owned()),
         page_features: None,
+        system_ui: false,
     };
     let mut pieces: Vec<(Drawn, String)> = Vec::new();
     let mut current: Option<Drawn> = None;
     let mut current_text = String::new();
     for character in text.chars() {
-        let selected = if joins_neighboring_glyphs(character) && current.is_some() {
-            current.clone()
-        } else {
-            available_families.iter().find_map(|family| {
-                drawn_by(text_system, family, request_of(family), font, character)
-            })
-        };
+        let selected =
+            if crate::page_fonts::joins_neighboring_glyphs(character) && current.is_some() {
+                current.clone()
+            } else {
+                available_families.iter().find_map(|family| {
+                    let mut chosen =
+                        drawn_by(text_system, family, request_of(family), font, character)?;
+                    chosen.system_ui =
+                        system_ui && family == platform_sans() && chosen.page_features.is_none();
+                    Some(chosen)
+                })
+            };
         if selected != current && !current_text.is_empty() {
             pieces.push((
                 current.clone().unwrap_or_else(|| default.clone()),
@@ -134,9 +134,14 @@ fn fallback_text_runs(
         pieces.push((current.unwrap_or_else(|| default.clone()), current_text));
     }
     let variant_numeric = font.variant_numeric.as_deref();
+    let mut offset = 0;
     pieces
         .into_iter()
         .map(|(drawn, piece)| {
+            if drawn.system_ui {
+                selected.push(offset..offset + piece.len());
+            }
+            offset += piece.len();
             let font = match drawn.page_features {
                 // A prepared face is its own family of one face, with synthetic styles
                 // already in its outlines.
@@ -181,8 +186,18 @@ pub(super) fn styled_runs(
     style: &TextStyle,
     web: bool,
 ) -> Vec<TextRun> {
+    select_runs(system, text, style, web).0
+}
+
+pub(super) fn select_runs(
+    system: &WindowTextSystem,
+    text: &str,
+    style: &TextStyle,
+    web: bool,
+) -> (Vec<TextRun>, super::system_ui::Selected) {
     let font = &style.font;
-    let mut runs = fallback_text_runs(system, text, font, web);
+    let mut selected = super::system_ui::Selected::default();
+    let mut runs = fallback_text_runs(system, text, font, web, &mut selected);
     if !font.features.is_empty() {
         let features: Vec<(String, u32)> = font
             .features
@@ -193,23 +208,89 @@ pub(super) fn styled_runs(
             run.font.features = merged_features(&run.font.features, &features);
         }
     }
-    runs
+    (runs, selected)
+}
+
+/// Walk emitted clusters in visual order, including across font runs. A ligature
+/// may consume several graphemes, while a base and its marks share one origin.
+struct Tracking<'a> {
+    starts: Vec<(usize, &'a str)>,
+    previous: Option<usize>,
+    shape: dui_layout::GlyphShape,
+    spacing: f64,
+    word_spacing: f64,
+    shift: f64,
+    next: f64,
+}
+
+impl<'a> Tracking<'a> {
+    fn new(text: &'a str, spacing: f64, word_spacing: f64, shape: dui_layout::GlyphShape) -> Self {
+        Self {
+            starts: text.grapheme_indices(true).collect(),
+            previous: None,
+            shape,
+            spacing,
+            word_spacing,
+            shift: 0.0,
+            next: 0.0,
+        }
+    }
+
+    /// Keep the offset of each mark from the first glyph of its cluster.
+    fn place(&mut self, glyph: &gpui::ShapedGlyph) -> f64 {
+        let at = f64::from(f32::from(glyph.position.x)) * self.shape.scale_x;
+        let cluster = self.starts.partition_point(|&(i, _)| i <= glyph.index);
+        if self.previous != Some(cluster) {
+            let part = cluster
+                .checked_sub(1)
+                .and_then(|i| self.starts.get(i))
+                .map_or("", |&(_, s)| s);
+            self.previous = Some(cluster);
+            self.shift = self.next;
+            if let Some(advance) = self.shape.fixed_advance {
+                self.shift -= at;
+                // TextKit gives a zero-width break no slot. The shaper may
+                // emit a placeholder when the break ends a measured piece.
+                if part == "\u{200b}" {
+                    return self.next;
+                }
+                self.next += advance;
+            }
+            self.next += self.spacing + dui_layout::word_spacing_advance(part, self.word_spacing);
+        }
+        at + self.shift
+    }
 }
 
 pub(super) fn tracked_width(
-    width: Pixels,
+    layout: &LineLayout,
     text: &str,
     spacing: f64,
     word_spacing: f64,
     shape: Option<dui_layout::GlyphShape>,
 ) -> f64 {
+    if let Some(fixed) = shape.filter(|shape| shape.fixed_advance.is_some()) {
+        let mut tracking = Tracking::new(text, spacing, word_spacing, fixed);
+        for glyph in layout.runs.iter().flat_map(|run| &run.glyphs) {
+            tracking.place(glyph);
+        }
+        return tracking.next.max(0.0);
+    }
     dui_layout::shaped_text::tracked_width(
-        f64::from(f32::from(width)),
+        f64::from(f32::from(layout.width)),
         text,
         spacing,
         word_spacing,
         shape,
     )
+}
+
+/// Apply the same positions to ordinary text and the source image of a group.
+pub(super) fn apply_tracking(line: &mut ShapedLine, text: &str, font: &dui_layout::TextFont) {
+    let (spacing, word_spacing, shape) = (font.letter_spacing, font.word_spacing, font.glyphs);
+    if spacing != 0.0 || word_spacing != 0.0 || shape.is_some() {
+        **line = Arc::new(tracked_layout(line, text, spacing, word_spacing, shape));
+    }
 }
 
 pub(super) fn scale_fixed_advance(font: &mut dui_layout::TextFont, scale: f64) {
@@ -220,7 +301,7 @@ pub(super) fn scale_fixed_advance(font: &mut dui_layout::TextFont, scale: f64) {
 
 // GPUI caches untracked layouts. Preserve their shaping and move whole clusters
 // in paint order, even when the shaper returns descending source indices.
-pub(super) fn tracked_layout(
+fn tracked_layout(
     layout: &gpui::LineLayout,
     text: &str,
     spacing: f64,
@@ -228,40 +309,20 @@ pub(super) fn tracked_layout(
     shape: Option<dui_layout::GlyphShape>,
 ) -> gpui::LineLayout {
     let shape = shape.unwrap_or_default();
-    let starts: Vec<_> = text.grapheme_indices(true).collect();
-    let mut previous: Option<usize> = None;
-    let mut offset = 0.0;
-    // Where the font puts the cluster, and how many clusters are before it.
-    let (mut cluster_start, mut clusters) = (0.0, 0usize);
+    let mut tracking = Tracking::new(text, spacing, word_spacing, shape);
     let mut runs = layout.runs.clone();
     for run in &mut runs {
         let mut glyphs = std::mem::take(&mut run.glyphs).into_vec();
         for glyph in &mut glyphs {
-            let cluster = starts.partition_point(|&(i, _)| i <= glyph.index);
-            if let Some(last) = previous
-                && last != cluster
-            {
-                offset += spacing;
-                if let Some((_, part)) = last.checked_sub(1).and_then(|index| starts.get(index)) {
-                    offset += dui_layout::word_spacing_advance(part, word_spacing);
-                }
-            }
-            let at = f64::from(f32::from(glyph.position.x));
-            if previous != Some(cluster) {
-                clusters += usize::from(previous.is_some());
-                cluster_start = at;
-            }
-            previous = Some(cluster);
-            let at = match shape.fixed_advance {
-                Some(advance) => advance * clusters as f64 + (at - cluster_start) * shape.scale_x,
-                None => at * shape.scale_x,
-            };
-            glyph.position.x = px((at + offset) as f32);
+            glyph.position.x = px(tracking.place(glyph) as f32);
         }
         run.glyphs = gpui::ShapedGlyphs::from_vec(glyphs);
     }
     gpui::LineLayout {
-        width: px(tracked_width(layout.width, text, spacing, word_spacing, Some(shape)) as f32),
+        width: px(match shape.fixed_advance {
+            Some(_) => tracking.next.max(0.0),
+            None => tracked_width(layout, text, spacing, word_spacing, Some(shape)),
+        } as f32),
         runs,
         font_size: layout.font_size,
         ascent: layout.ascent,
@@ -373,5 +434,55 @@ mod tests {
         assert_eq!(tracked.runs[0].glyphs[0].position.x, px(0.));
         assert_eq!(tracked.runs[0].glyphs[1].position.x, px(2.));
         assert_eq!(tracked.runs[0].glyphs[2].position.x, px(2.));
+    }
+
+    #[test]
+    fn fixed_advances_follow_emitted_clusters_in_paint_order() {
+        let shape = Some(dui_layout::GlyphShape {
+            fixed_advance: Some(32.0),
+            ..Default::default()
+        });
+        let check = |text: &str, runs: Vec<gpui::ShapedRun>, expected: &[f32], width: f64| {
+            let layout = gpui::LineLayout {
+                width: px(55.),
+                runs,
+                ..Default::default()
+            };
+            let tracked = tracked_layout(&layout, text, 0., 0., shape);
+            let positions: Vec<_> = tracked
+                .runs
+                .iter()
+                .flat_map(|run| &run.glyphs)
+                .map(|g| f32::from(g.position.x))
+                .collect();
+            assert_eq!(positions, expected, "{text}");
+            assert_eq!(super::tracked_width(&layout, text, 0., 0., shape), width);
+            assert_eq!(tracked.width, px(width as f32));
+        };
+        check("fififi", vec![glyph_run(&[0, 2, 4])], &[0., 32., 64.], 96.);
+        check("海\u{200b}辺", vec![glyph_run(&[0, 6])], &[0., 32.], 64.);
+        check(
+            "海\u{200b}辺",
+            vec![glyph_run(&[0, 3, 6])],
+            &[0., 32., 32.],
+            64.,
+        );
+        check(
+            "אבגד",
+            vec![glyph_run(&[6, 4, 2, 0])],
+            &[0., 32., 64., 96.],
+            128.,
+        );
+        let mut mark = glyph_run(&[1]);
+        let mut glyphs = mark.glyphs.into_vec();
+        glyphs[0].position.x = px(4.);
+        mark.glyphs = gpui::ShapedGlyphs::from_vec(glyphs);
+        check(
+            "q\u{301}xt",
+            vec![glyph_run(&[0]), mark, glyph_run(&[3, 4])],
+            &[0., 4., 32., 64.],
+            96.,
+        );
+        check("\u{200b}", vec![], &[], 0.);
     }
 }

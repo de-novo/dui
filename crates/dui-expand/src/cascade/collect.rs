@@ -89,7 +89,10 @@ impl<'a> DecisionCollector<'a> {
                 rule_ids.clone(),
                 self.pass.settled_execution,
             );
+            // Transform longhands already followed their own inheritance chains.
+            // Falling back here would inherit the parent's entire composed list.
             if matches!(decision, Decision::Absent)
+                && declaration.property != sm::StyleProperty::Transform
                 && declaration.from.syntax == sm::StyleSyntax::Stylesheet
                 && css_wide_keyword_name(&declaration.value) == Some("inherit")
             {

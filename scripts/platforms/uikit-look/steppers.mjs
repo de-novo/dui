@@ -1,5 +1,5 @@
 // The stepper: a capsule with a minus and a plus, and its label at the start of the row.
-import { minus, plus } from "../shapes.mjs";
+import { minus, plus } from "../../../target/look-tools/look-facts.cjs";
 import { reachingOver } from "./in-row.mjs";
 import { opacity, pair, seen, text, unmeasured } from "./shared.mjs";
 

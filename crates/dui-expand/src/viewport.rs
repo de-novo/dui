@@ -513,13 +513,20 @@ struct Frame {
 pub(crate) fn resolve_viewport_lengths(
     model: &mut sm::SourceModel,
     viewport: Option<Viewport>,
+    root_font_size: Option<f64>,
     safe_area: sm::SafeAreaInsets,
 ) -> u64 {
     let Some(viewport) = viewport else {
         return 0;
     };
+    // This is the final length pass, after the executed document may have
+    // established a new rem basis. Keep the viewport used by the cascade
+    // unchanged for the document element's own font-size.
     let frame = Frame {
-        viewport,
+        viewport: Viewport {
+            initial_font_size: root_font_size.unwrap_or(viewport.initial_font_size),
+            ..viewport
+        },
         safe_area,
     };
     let mut count = 0;
@@ -528,7 +535,14 @@ pub(crate) fn resolve_viewport_lengths(
     }
     if let Some(document) = &mut model.document_style {
         if let Some(root) = &mut document.root {
-            count += resolve_declarations(&mut root.style, frame);
+            for declaration in &mut root.style {
+                let basis = if declaration.property == sm::StyleProperty::FontSize {
+                    Frame { viewport, ..frame }
+                } else {
+                    frame
+                };
+                count += u64::from(resolve_declaration(declaration, basis));
+            }
         }
         if let Some(body) = &mut document.body {
             count += resolve_declarations(&mut body.style, frame);

@@ -42,6 +42,9 @@ impl Pattern {
 #[derive(Clone, Debug, PartialEq)]
 struct Line {
     top: f32,
+    /// The middle of a stroke that is drawn in marks. It lies on a device pixel of the page,
+    /// so where it is drawn depends on where the text is.
+    middle: Option<f32>,
     /// Where the second stroke of a double line goes.
     second: f32,
     pattern: Pattern,
@@ -153,6 +156,12 @@ fn keyword<'a>(values: &'a Values, name: &str) -> Option<&'a str> {
     }
 }
 
+// CSS accepts a single automatic inset for the pair, never "auto 0px".
+fn automatic_insets(values: &Values) -> bool {
+    keyword(values, "textDecorationInsetStart") == Some("auto")
+        && keyword(values, "textDecorationInsetEnd") == Some("auto")
+}
+
 fn color(values: &Values, name: &str) -> Option<u32> {
     match values.get(name) {
         Some(RValue::Color(value)) => Some(*value),
@@ -200,8 +209,7 @@ pub fn propagate(
     boxes
 }
 
-/// The keyword of a line thickness that the model leaves open because it needs font metrics.
-/// This painter has them.
+/// Older documents stored these rules in a typed refinement. Never read unresolved CSS text.
 pub fn font_thickness<'v>(
     property: &str,
     value: &'v serde_json::Value,
@@ -236,11 +244,14 @@ pub fn paints(values: &Values, property: &str) -> bool {
             keyword(values, property).is_some_and(|spaces| matches!(spaces, "none" | "all"))
         }
         "textDecorationSkipInk" => keyword(values, property).and_then(Skip::parse).is_some(),
-        // `auto` lets the user agent pick an inset, which CSS does not define yet.
-        "textDecorationInsetStart" | "textDecorationInsetEnd" => matches!(
-            values.get(property),
-            Some(RValue::Length(LengthValue::Px(_)))
-        ),
+        "textDecorationInsetStart" | "textDecorationInsetEnd" => {
+            matches!(
+                values.get(property),
+                Some(RValue::Length(
+                    LengthValue::Px(_) | LengthValue::Fraction(_)
+                ))
+            ) || automatic_insets(values)
+        }
         _ => false,
     }
 }
@@ -291,6 +302,29 @@ fn fitted_gap(width: f32, dash: f32, gap: f32) -> f32 {
     }
 }
 
+/// The top of a dashed or dotted stroke. Its middle lies on a whole device pixel of the page
+/// or, for an odd thickness, on the middle of one.
+fn broken_top(middle: f32, thickness: f32, device: f32) -> f32 {
+    let half = ((thickness * device).round() / 2.0).floor();
+    ((middle * device + 0.01).floor() - half) / device
+}
+
+/// A measured font with no preferred width uses auto (CSS Text Decoration 4 §2.4).
+/// Without access to the metrics we cannot establish that absence.
+fn preferred_width(values: &Values, face: Face) -> Option<f32> {
+    if keyword(values, "textDecorationThickness") != Some("from-font") {
+        return None;
+    }
+    let Some((_, width)) = face.underline else {
+        crate::raster::report(
+            "textDecorationThickness",
+            "the first available font's metrics are unavailable, using auto",
+        );
+        return None;
+    };
+    (width > 0.0).then_some(width)
+}
+
 impl Lines {
     /// The lines of one text fragment, or `None` without a decoration. CSS leaves the
     /// automatic sizes open. These follow what Chrome draws.
@@ -306,16 +340,11 @@ impl Lines {
         let snap = |value: f32| (value * device).round() / device;
         let face = frame.face;
         let auto = (face.size / 10.0).max(frame.scale);
-        let from_font = || {
-            let (_, thickness) = face.underline?;
-            let asked = keyword(values, "textDecorationThickness") == Some("from-font");
-            (asked && thickness > 0.0).then_some(thickness)
-        };
         // A given thickness is rounded. An automatic one or the font's own keeps its
         // fraction for the place of the line and loses it where the line is drawn.
         let exact = match length(values, "textDecorationThickness", frame) {
             Some(given) => snap(given),
-            None => from_font().unwrap_or(auto),
+            None => preferred_width(values, face).unwrap_or(auto),
         }
         .max(1.0 / device);
         let thickness = (exact * device + 0.01).floor() / device;
@@ -323,19 +352,15 @@ impl Lines {
         let second = thickness + 1.0 / device;
         let mut lines = Vec::new();
         let mut line = |over, top: f32, second, pattern, color| {
-            let top = match pattern {
-                Pattern::Solid | Pattern::Double | Pattern::Wavy => top,
-                Pattern::Dotted | Pattern::Dashed => {
-                    // The middle of a broken stroke lies on a whole device pixel, or for an
-                    // odd thickness on the middle of one.
-                    let middle = (top + exact / 2.0 - frame.baseline) * device;
-                    let half = ((exact * device).round() / 2.0).floor();
-                    frame.baseline + ((middle + 0.01).floor() - half) / device
-                }
+            let middle = match pattern {
+                Pattern::Solid | Pattern::Double | Pattern::Wavy => None,
+                Pattern::Dotted | Pattern::Dashed => Some(top + exact / 2.0),
             };
+            let top = middle.map_or(top, |middle| broken_top(middle, exact, device));
             lines.push(Line {
                 over,
                 top,
+                middle,
                 second,
                 pattern,
                 color,
@@ -382,9 +407,23 @@ impl Lines {
         // of its decorating box, a negative one lengthens it. Text between those ends keeps
         // its own part of what is left.
         let reach = frame.reach;
-        let inset = |name: &str, applies: bool| match values.get(name) {
-            Some(RValue::Length(LengthValue::Px(value))) if applies => value * frame.scale,
-            _ => 0.0,
+        // Percentages take the whole decorated span on this line before
+        // either inset. Chrome's automatic inset is half the line weight,
+        // limited to one through two CSS pixels, including fractional edges.
+        let inset = |name: &str, applies: bool| {
+            if !applies {
+                return 0.0;
+            }
+            match values.get(name) {
+                Some(RValue::Length(LengthValue::Px(value))) => value * frame.scale,
+                Some(RValue::Length(LengthValue::Fraction(part))) => {
+                    part * (reach.right - reach.left)
+                }
+                Some(RValue::Keyword(_)) if automatic_insets(values) => {
+                    (exact / 2.0).clamp(frame.scale, 2.0 * frame.scale)
+                }
+                _ => 0.0,
+            }
         };
         let start = inset("textDecorationInsetStart", reach.first);
         let end = inset("textDecorationInsetEnd", reach.last);
@@ -505,10 +544,20 @@ impl Lines {
         }
     }
 
-    /// Paint the lines that go below the glyphs (`over` false) or above them.
+    /// The top of a stroke of a text drawn at `y`, `drift` over its own place, on a whole
+    /// device pixel.
+    fn device_top(&self, y: f32, drift: f32, line: &Line) -> f32 {
+        match line.middle {
+            Some(middle) => broken_top(y + drift + middle, self.stroke, self.device),
+            None => ((y + line.top) * self.device).round() / self.device,
+        }
+    }
+
+    /// Paint the lines that go below the glyphs (`over` false) or above them. The text was put
+    /// `drift` over its own place, on a device row. Only strokes in marks do not follow it.
     pub fn paint(
         &self,
-        origin: Point<Pixels>,
+        (origin, drift): (Point<Pixels>, f32),
         over: bool,
         ink: &impl Fn(Option<u32>) -> Hsla,
         window: &mut Window,
@@ -521,8 +570,7 @@ impl Lines {
         };
         for line in self.lines.iter().filter(|line| line.over == over) {
             let color = ink(line.color);
-            let top = f32::from(origin.y) + line.top;
-            let top = (top * self.device).round() / self.device;
+            let top = self.device_top(origin.y.into(), drift, line);
             let at = |top: f32| point(origin.x, px(top));
             let gaps: Vec<_> = line
                 .gaps
@@ -870,6 +918,30 @@ mod tests {
     }
 
     #[test]
+    fn from_font_distinguishes_unavailable_metrics_from_no_preferred_width() {
+        let measure = |rule, underline| {
+            let mut frame = FRAME;
+            frame.face.size = 48.0;
+            frame.face.underline = underline;
+            let styles = values(&[
+                ("textDecorationLine", word("underline")),
+                ("textDecorationThickness", word(rule)),
+            ]);
+            crate::raster::collect(|| Lines::new(&styles, frame).expect("underline").thickness)
+        };
+        let (auto, reports) = measure("auto", None);
+        assert!(reports.is_empty());
+        for width in [0.0, -1.0] {
+            assert_eq!(measure("from-font", Some((1.0, width))), (auto, vec![]));
+        }
+        let (fallback, missing) = measure("from-font", None);
+        assert_eq!(fallback, auto);
+        assert_eq!(missing.len(), 1);
+        assert_eq!(missing[0].0, "textDecorationThickness");
+        assert_eq!(measure("from-font", Some((1.0, 2.5))), (2.5, vec![]));
+    }
+
+    #[test]
     fn lines_from_the_font_and_under_the_em_box_match_chrome() {
         // Arial's em box ends at 0.22425em and its underline is at 0.10596em, 0.07324em thick.
         let top = |size: f32, position: &str, offset: f32| {
@@ -988,6 +1060,43 @@ mod tests {
         assert_eq!(gaps("none"), [[], []]);
     }
 
+    /// Chrome 161 at one device pixel per CSS pixel: the first row of the marks under a text
+    /// whose top is at a part of a pixel. Each row is the font size, the baseline under that
+    /// top, the offset and the rows for four parts.
+    #[test]
+    fn marks_lie_on_the_device_pixels_of_the_page() {
+        for (size, baseline, offset, rows) in [
+            (16.0, 27.0, 4.0, [30.0, 31.0, 31.0, 31.0]),
+            (16.0, 27.0, 3.0, [29.0, 30.0, 30.0, 30.0]),
+            (16.0, 27.0, 4.6, [31.0, 32.0, 32.0, 32.0]),
+            (20.0, 29.0, 4.0, [33.0, 33.0, 33.0, 33.0]),
+            (13.0, 26.0, 4.0, [30.0, 30.0, 31.0, 31.0]),
+        ] {
+            let frame = TextFrame {
+                face: Face { size, ..FACE },
+                baseline,
+                device: 1.0,
+                ..FRAME
+            };
+            for style in ["dashed", "dotted"] {
+                let values = values(&[
+                    ("textDecorationLine", word("underline")),
+                    ("textDecorationStyle", word(style)),
+                    ("textUnderlineOffset", pixels(offset)),
+                ]);
+                let drawn = Lines::new(&values, frame).expect("a line");
+                let top = |part: f32| {
+                    drawn.device_top(part.round(), part - part.round(), &drawn.lines[0])
+                };
+                assert_eq!(
+                    [0.0, 0.3, 0.5, 0.7].map(top),
+                    rows,
+                    "{style} {size} {offset}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn dashes_and_waves_match_measured_lines() {
         let drawn = |style: &str, thickness: f32| {
@@ -1086,6 +1195,41 @@ mod tests {
     }
 
     #[test]
+    fn decoration_inset_percentages_use_the_untrimmed_decorating_span() {
+        let fraction = |value| RValue::Length(LengthValue::Fraction(value));
+        let styles = values(&[
+            ("textDecorationLine", word("underline")),
+            ("textDecorationInsetStart", fraction(0.25)),
+            ("textDecorationInsetEnd", fraction(-0.125)),
+        ]);
+        assert!(paints(&styles, "textDecorationInsetStart"));
+        let mut frame = FRAME;
+        frame.width = 40.0;
+        frame.reach.right = 80.0;
+        let first = Lines::new(&styles, frame).expect("first fragment");
+        assert_eq!((first.left, first.width), (20.0, 20.0));
+        frame.reach.left = -40.0;
+        frame.reach.right = 40.0;
+        let second = Lines::new(&styles, frame).expect("second fragment");
+        assert_eq!((second.left, second.width), (0.0, 50.0));
+    }
+
+    #[test]
+    fn decoration_inset_auto_tracks_thickness_with_two_bounds() {
+        for (weight, inset) in [(1.0, 1.0), (3.0, 1.5), (4.0, 2.0), (8.0, 2.0)] {
+            let styles = values(&[
+                ("textDecorationLine", word("overline")),
+                ("textDecorationInsetStart", word("auto")),
+                ("textDecorationInsetEnd", word("auto")),
+                ("textDecorationThickness", pixels(weight)),
+            ]);
+            assert!(paints(&styles, "textDecorationInsetEnd"));
+            let line = Lines::new(&styles, FRAME).expect("automatic inset");
+            assert_eq!((line.left, line.width), (inset, 50.0 - 2.0 * inset));
+        }
+    }
+
+    #[test]
     fn insets_shorten_the_lines_only_at_the_box_edges() {
         let styles = [
             ("textDecorationLine", word("underline")),
@@ -1136,7 +1280,7 @@ mod tests {
         ]);
         let drawn = Lines::new(&styles, frame).unwrap();
         assert_eq!((drawn.left, drawn.width), (10.0, 95.0));
-        // `auto` has no defined length yet, so it is not drawn as an inset.
+        // A solitary `auto` has no CSS counterpart. Only the pair is supported.
         let auto = values(&[("textDecorationInsetStart", word("auto"))]);
         assert!(!paints(&auto, "textDecorationInsetStart"));
         assert!(paints(&styles, "textDecorationInsetStart"));

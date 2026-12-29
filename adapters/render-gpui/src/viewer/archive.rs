@@ -17,6 +17,8 @@ mod overlay;
 mod page_errors;
 mod projection;
 mod reading;
+mod replay;
+pub(super) use replay::Replay;
 mod reports;
 mod run;
 mod source_inputs;
@@ -35,9 +37,9 @@ use frames::Frames;
 pub use frames::{Drawing, Surface};
 pub(super) use frames::{NO_ROOM, WAITING};
 pub use mocked::{DataMark, MockedData};
+use serde_json::Value;
 pub use source_inputs::{SourceInputTruncation, SourceInputs};
 use std::collections::{BTreeMap, BTreeSet};
-use std::rc::Rc;
 use unread::Unread;
 pub use unread::{Reader, Reading};
 
@@ -45,6 +47,7 @@ type ViewportSize = (u32, u32);
 
 #[derive(Default)]
 pub struct Archive {
+    pub(super) replay: Option<Replay>,
     pub(super) active_viewport: Option<ViewportSize>,
     other_viewports: BTreeMap<ViewportSize, Vec<ViewportCard>>,
     pub(super) deferred: BTreeSet<ViewportSize>,
@@ -59,18 +62,15 @@ pub struct Archive {
     frames: Frames,
     reports: reports::Reports,
     unread: Unread,
+    local_build: bool,
+    /// Keep the saved model while a local execution is shown. A new state
+    /// or viewport starts from that preview, never from the previous result.
+    previews: BTreeMap<usize, Card>,
 }
 
 impl Archive {
     pub async fn load_images(&mut self, mut read: impl AsyncFnMut(&str, usize) -> Option<Vec<u8>>) {
-        let mut cache = super::images::Cache::default();
-        // The fonts come first: without its picture an image leaves a gap, and without its
-        // font every line of a page is another one.
-        let (files, mono) = self.font_files();
-        if mono {
-            crate::page_fonts::mono::load(&mut read).await;
-        }
-        super::page_font_files::load(&files, &mut cache, &mut read).await;
+        let mut cache = Self::load_fonts(self.font_files(), &mut read).await;
         for card in &mut self.cards {
             card.images
                 .load(&card.component, &mut cache, &mut read)
@@ -83,21 +83,52 @@ impl Archive {
         }
     }
 
+    // The fonts come first: without its picture an image leaves a gap, and without its
+    // font every line of a page is another one. All files share one budget.
+    async fn load_fonts(
+        (files, mono): (BTreeSet<(String, String)>, bool),
+        read: &mut impl AsyncFnMut(&str, usize) -> Option<Vec<u8>>,
+    ) -> super::images::Cache {
+        let mut cache = super::images::Cache::default();
+        if mono {
+            crate::page_fonts::mono::load(read).await;
+        }
+        super::page_font_files::load(&files, &mut cache, read).await;
+        cache
+    }
+
     /// The font files that the cards' models and the documents inside their frames name, each
     /// with the place of its model. Most cards share a model, and one without a model has none.
     fn font_files(&self) -> (BTreeSet<(String, String)>, bool) {
+        let own = self.cards.iter().map(|card| {
+            (
+                card.metadata.as_ref(),
+                card.images.base.as_str(),
+                card.component.as_ref(),
+            )
+        });
+        let others = self.other_viewports.values().flatten().map(|card| {
+            (
+                card.metadata.as_ref(),
+                card.images.base.as_str(),
+                card.component.as_ref(),
+            )
+        });
+        Self::fonts_for(own.chain(others))
+    }
+
+    fn fonts_for<'a>(
+        cards: impl Iterator<Item = (&'a Value, &'a str, &'a Value)>,
+    ) -> (BTreeSet<(String, String)>, bool) {
         use crate::page_fonts::mono;
         let check_mono = crate::installed_fonts::web_fonts() && !mono::loaded();
         let mut needs_mono = false;
-        let own = (self.cards.iter()).map(|card| (&card.metadata, &card.images, &card.component));
-        let others = (self.other_viewports.values().flatten())
-            .map(|card| (&card.metadata, &card.images, &card.component));
         let mut read = BTreeSet::new();
         let mut files = BTreeSet::new();
-        for (metadata, images, component) in own.chain(others) {
+        for (metadata, base, component) in cards {
             let mut models = super::images::embedded_documents(&component["root"]);
-            if read.insert((Rc::as_ptr(metadata), &images.base)) {
-                models.push(metadata.as_ref());
+            if read.insert((std::ptr::from_ref(metadata), base)) {
+                models.push(metadata);
             }
             // A card carries its component outside the shared page metadata.
             // Both can contain declarations for another theme or viewport.
@@ -106,7 +137,7 @@ impl Archive {
                     mono::needed(component) || models.iter().any(|model| mono::needed(model));
             }
             let names = (models.into_iter()).flat_map(crate::page_fonts::font_assets);
-            files.extend(names.map(|name| (images.base.clone(), name)));
+            files.extend(names.map(|name| (base.to_owned(), name)));
         }
         (files, needs_mono)
     }
@@ -165,8 +196,37 @@ impl Archive {
             .position(|card| card.id == id)
             .ok_or_else(|| format!("No screen {id}"))?;
         self.frames.drop_begun(index);
+        if self.local_build {
+            self.previews.entry(index).or_insert_with(|| {
+                let mut saved = self.cards[index].clone();
+                saved.wait(WAITING);
+                saved
+            });
+        }
         self.cards[index].replace_picture(picture);
+        // Retain the saved input controls, even when the executed DOM no
+        // longer contains the declarations that the controls came from.
+        if let Some(saved) = self.previews.get(&index) {
+            self.cards[index].choices.clone_from(&saved.choices);
+            self.cards[index].lists.clone_from(&saved.lists);
+        }
         Ok(index)
+    }
+
+    pub(super) fn restore_preview(&mut self, index: usize) {
+        if let Some(mut saved) = self.previews.remove(&index) {
+            self.frames.drop_begun(index);
+            // A lazily loaded variant can arrive after the first picture.
+            saved.variants = std::mem::take(&mut self.cards[index].variants);
+            self.cards[index] = saved;
+        }
+    }
+
+    pub(super) fn restore_previews(&mut self) {
+        self.unread.reset_presented();
+        while let Some(&index) = self.previews.keys().next() {
+            self.restore_preview(index);
+        }
     }
 
     pub fn attach_diff(&mut self, diff: DiffReport) {
@@ -182,6 +242,7 @@ impl Archive {
 mod tests {
     use super::*;
     use serde_json::json;
+    use std::rc::Rc;
 
     #[test]
     fn the_fonts_of_every_card_are_read_also_behind_a_card_without_a_model() {

@@ -2,6 +2,7 @@
 
 mod all_screens;
 mod arguments;
+mod explore;
 mod follow;
 mod moments;
 mod output;
@@ -36,7 +37,19 @@ fn expand_command_with_os_language(
     tail: &[OsString],
     os_language: impl FnOnce() -> Option<String>,
 ) -> Reply {
-    let (model_path, mut arguments) = ExpandArguments::parse(tail)?;
+    let (model_path, arguments) = ExpandArguments::parse(tail)?;
+    if arguments.explore && arguments.follow {
+        return explore::refresh::watch(tail, os_language());
+    }
+    expand_once(model_path, arguments, os_language, None)
+}
+
+fn expand_once(
+    model_path: &Path,
+    mut arguments: ExpandArguments<'_>,
+    os_language: impl FnOnce() -> Option<String>,
+    refresh: Option<&mut explore::refresh::Session>,
+) -> Reply {
     let model_bytes = fs::read(model_path).map_err(|e| failure(2, &e.to_string()))?;
     let mut model: SourceModel =
         serde_json::from_slice(&model_bytes).map_err(|e| failure(2, &e.to_string()))?;
@@ -68,6 +81,12 @@ fn expand_command_with_os_language(
         options: &arguments.execute,
         expand_options: is_executed.then_some(&options),
     };
+    if arguments.explore {
+        return explore::run(&model, &request, &arguments, refresh);
+    }
+    if let (Some(path), Some(id)) = (arguments.replay, arguments.replay_id) {
+        return explore::restore::run(&model, &request, &arguments, path, id);
+    }
     if arguments.follow && page.is_some() {
         return follow::follow(&model, &request, &arguments);
     }
@@ -137,7 +156,9 @@ fn expand_options(
         viewport: arguments.width.map(|width| Viewport {
             width,
             height: arguments.height,
-            initial_font_size: arguments.font_size.unwrap_or(16.0),
+            // --font-size overrides the document basis, not the initial
+            // size used to resolve the root element's own declaration.
+            initial_font_size: 16.0,
             color_scheme: None,
             media: arguments.execute.media,
         }),

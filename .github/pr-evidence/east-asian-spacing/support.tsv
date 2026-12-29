@@ -1,0 +1,46 @@
+property	value	CSS.supports	computed
+text-autospace	(omitted)	-	no-autospace
+text-autospace	normal	true	normal
+text-autospace	no-autospace	true	no-autospace
+text-autospace	auto	false	no-autospace
+text-autospace	ideograph-alpha	false	no-autospace
+text-autospace	ideograph-numeric	false	no-autospace
+text-autospace	ideograph-alpha ideograph-numeric	false	no-autospace
+text-autospace	insert	false	no-autospace
+text-autospace	replace	false	no-autospace
+text-autospace	punctuation	false	no-autospace
+text-autospace	initial	true	no-autospace
+text-autospace	inherit	true	no-autospace
+text-autospace	unset	true	no-autospace
+text-spacing-trim	(omitted)	-	normal
+text-spacing-trim	normal	true	normal
+text-spacing-trim	space-all	true	space-all
+text-spacing-trim	trim-start	true	trim-start
+text-spacing-trim	space-first	true	space-first
+text-spacing-trim	trim-both	false	normal
+text-spacing-trim	trim-all	false	normal
+text-spacing-trim	space-start	false	normal
+text-spacing-trim	trim-end	false	normal
+text-spacing-trim	space-end	false	normal
+text-spacing-trim	trim-adjacent	false	normal
+text-spacing-trim	auto	false	normal
+text-spacing-trim	initial	true	normal
+text-spacing-trim	inherit	true	normal
+text-box-edge	(omitted)	-	auto
+text-box-edge	auto	true	auto
+text-box-edge	text	true	text
+text-box-edge	text text	true	text
+text-box-edge	ex alphabetic	true	ex alphabetic
+text-box-edge	cap alphabetic	true	cap alphabetic
+text-box-edge	cap text	true	cap text
+text-box-edge	ex text	true	ex text
+text-box-edge	text alphabetic	true	text alphabetic
+text-box-edge	ideographic	false	auto
+text-box-edge	ideographic-ink	false	auto
+text-box-edge	cap ideographic	false	auto
+text-combine-upright	(omitted)	-	none
+text-combine-upright	all	true	all
+text-combine-upright	none	true	none
+text-combine-upright	digits	false	none
+text-combine-upright	digits 2	false	none
+text-combine-upright	digits 4	false	none

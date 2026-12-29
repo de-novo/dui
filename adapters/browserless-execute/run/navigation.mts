@@ -2,7 +2,9 @@
 // next is noted here, and whoever started the runtime opens it afresh.
 // @ts-expect-error jsdom ships no types for the objects behind its wrappers.
 import idlUtils from "jsdom/lib/generated/idl/utils.js";
+import { setTimeout as nextTask } from "node:timers/promises";
 import { window } from "../host/sandbox.mjs";
+import { hostWork } from "../host/task-boundary.mjs";
 
 /** `url` is absent when the page asked for itself again. */
 export type NextDocument = { url?: string };
@@ -44,4 +46,65 @@ export function nextDocument(): NextDocument | null {
 /** A reload while the page opens leads to the same page again; only another address is followed. */
 export function forgetReload() {
   if (next && !next.url) next = null;
+}
+
+export type EntryHandles = { current(): object; traverse(back: boolean): void };
+
+// jsdom posts navigation and event delivery as separate host tasks. Join
+// these turns to the existing checkpoint. They never advance virtual time.
+function navigationTasks() {
+  void hostWork(nextTask(0).then(() => nextTask(0)));
+}
+
+export function bindEntryHandles(
+  block: (href: string, alternate: boolean) => boolean,
+): EntryHandles {
+  const { history, document, location } = window;
+  const session = idlUtils.implForWrapper(history)._window._sessionHistory;
+  const traverse = session.traverseByDelta;
+  session.traverseByDelta = function (delta: number) {
+    const result = traverse.call(this, delta);
+    navigationTasks();
+    return result;
+  };
+  // The DOM engine invokes activation only after an uncancelled click.
+  // A router that prevented default has already handled its own link.
+  const links = Object.getPrototypeOf(idlUtils.implForWrapper(document.createElement("a")));
+  const activate = links._activationBehavior;
+  links._activationBehavior = function () {
+    const link = idlUtils.wrapperForImpl(this) as HTMLAnchorElement;
+    const name =
+      link.getAttribute("target") ??
+      link.ownerDocument.querySelector("base[target]")?.getAttribute("target");
+    if (
+      link.hasAttribute("href") &&
+      block(
+        link.href,
+        link.hasAttribute("download") ||
+          link.ownerDocument !== document ||
+          (!!name && name.toLowerCase() !== "_self"),
+      )
+    )
+      return;
+    const result = Reflect.apply(activate, this, arguments);
+    navigationTasks();
+    return result;
+  };
+  // Keep follow-mode's prototype hooks in the chain for the opening page.
+  const inside = idlUtils.implForWrapper(location);
+  const prototype = Object.getPrototypeOf(inside);
+  inside._locationObjectNavigate = function (record: object, options?: object) {
+    if (block(serialized(record), false)) return;
+    const result = prototype._locationObjectNavigate.call(this, record, options);
+    navigationTasks();
+    return result;
+  };
+  inside.reload = function () {
+    if (!block(withoutFragment(document.URL), false)) return prototype.reload.call(this);
+  };
+  const { back, forward } = history;
+  return {
+    current: () => session.currentEntry,
+    traverse: (reverse) => (reverse ? back : forward).call(history),
+  };
 }

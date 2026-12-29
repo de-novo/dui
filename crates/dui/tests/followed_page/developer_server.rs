@@ -6,12 +6,12 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     io::{BufRead as _, BufReader, Read as _, Write as _},
-    net::{TcpListener, TcpStream},
+    net::{SocketAddr, TcpListener, TcpStream},
     path::{Path, PathBuf},
     process::{Child, Command, ExitStatus, Stdio},
     sync::{
         Arc, Condvar, Mutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
     },
     thread,
     time::{Duration, Instant},
@@ -31,6 +31,9 @@ pub struct Server {
     pub is_loud: Arc<AtomicBool>,
     /// How often each path was asked for.
     pub asked: Arc<Mutex<BTreeMap<String, usize>>>,
+    worker_requests: Arc<Mutex<BTreeMap<String, usize>>>,
+    listening: Arc<Mutex<Vec<SocketAddr>>>,
+    replying: Arc<AtomicUsize>,
     held: Arc<(Mutex<BTreeSet<String>>, Condvar)>,
 }
 
@@ -38,14 +41,42 @@ impl Server {
     pub fn start(&self) -> String {
         let listener = TcpListener::bind("127.0.0.1:0").expect("server");
         let address = listener.local_addr().expect("address");
+        self.listening.lock().expect("listeners").push(address);
         let server = self.clone();
         thread::spawn(move || {
             for stream in listener.incoming().flatten() {
+                if !server
+                    .listening
+                    .lock()
+                    .expect("listeners")
+                    .contains(&address)
+                {
+                    break;
+                }
                 let server = server.clone();
-                thread::spawn(move || server.answer(stream));
+                server.replying.fetch_add(1, Ordering::SeqCst);
+                thread::spawn(move || {
+                    server.answer(stream);
+                    server.replying.fetch_sub(1, Ordering::SeqCst);
+                });
             }
         });
         format!("http://{address}")
+    }
+
+    /// Includes requests that reached the listener before the handler started.
+    pub fn replying(&self) -> bool {
+        self.replying.load(Ordering::SeqCst) != 0
+    }
+
+    /// Stop accepting requests and close existing event streams.
+    pub fn stop(&self) {
+        let addresses = std::mem::take(&mut *self.listening.lock().expect("listeners"));
+        for address in addresses {
+            // Wake accept even if the page has not connected yet.
+            let _ = TcpStream::connect(address);
+        }
+        self.streams.lock().expect("streams").clear();
     }
 
     fn answer(&self, mut stream: TcpStream) {
@@ -53,11 +84,30 @@ impl Server {
         let Some(Ok(request)) = lines.next() else {
             return;
         };
-        while lines
-            .next()
-            .is_some_and(|line| line.is_ok_and(|line| !line.is_empty()))
-        {}
+        // The viewer also rechecks served inputs through dui-loopback.
+        // Those GETs request identity encoding and close the connection.
+        // Count any unfamiliar request as a load, so a changed
+        // client cannot silently hide an extra application request.
+        let mut identity = false;
+        let mut close = false;
+        for line in lines
+            .map_while(Result::ok)
+            .take_while(|line| !line.is_empty())
+        {
+            let Some((name, value)) = line.split_once(':') else {
+                continue;
+            };
+            match name.to_ascii_lowercase().as_str() {
+                "accept-encoding" => identity = value.trim().eq_ignore_ascii_case("identity"),
+                "connection" => close = value.trim().eq_ignore_ascii_case("close"),
+                _ => {}
+            }
+        }
         let path = request.split(' ').nth(1).unwrap_or("/").to_owned();
+        if !(identity && close) {
+            let mut loads = self.worker_requests.lock().expect("script loads");
+            *loads.entry(path.clone()).or_default() += 1;
+        }
         let mut asked = self.asked.lock().expect("asked");
         *asked.entry(path.clone()).or_default() += 1;
         drop(asked);
@@ -66,6 +116,9 @@ impl Server {
             let head = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n: open\n\n";
             // Who reads that the stream is open is told of every save from then on.
             let mut streams = self.streams.lock().expect("streams");
+            if self.listening.lock().expect("listeners").is_empty() {
+                return;
+            }
             stream.write_all(head.as_bytes()).unwrap_or_default();
             streams.push(stream);
             return;
@@ -134,6 +187,11 @@ impl Server {
         drop(waited.expect("held files"));
     }
 
+    pub fn worker_requests(&self, path: &str) -> usize {
+        let loads = self.worker_requests.lock().expect("script loads");
+        loads.get(path).copied().unwrap_or_default()
+    }
+
     /// How often `path` was asked for.
     pub fn questions(&self, path: &str) -> usize {
         let asked = self.asked.lock().expect("asked");
@@ -194,16 +252,35 @@ pub struct Card {
 impl Viewer {
     /// Opens the page whose script is `script`.
     pub fn open(server: &Server, script: &str) -> Self {
+        Self::open_using(server, script, Path::new(env!("CARGO_BIN_EXE_dui")))
+    }
+
+    pub fn open_using(server: &Server, script: &str, executable: &Path) -> Self {
         server.give("/", Some(PAGE.to_owned()));
         server.save(Some(script.to_owned()));
-        Self::over(
-            server,
-            &[("index.html", PAGE), ("main.js", script), ("main.ts", "")],
-        )
+        let files = [("index.html", PAGE), ("main.js", script), ("main.ts", "")];
+        Self::serve(Self::project(&files), Some(server), &[], false, executable)
     }
 
     /// Follows `server` over a run of a project with these `files`.
     pub fn over(server: &Server, files: &[(&str, &str)]) -> Self {
+        Self::mapped(Some(server), files, &[])
+    }
+
+    fn mapped(server: Option<&Server>, files: &[(&str, &str)], options: &[&str]) -> Self {
+        Self::mapped_at(server, files, options, false)
+    }
+
+    fn mapped_at(
+        server: Option<&Server>,
+        files: &[(&str, &str)],
+        options: &[&str],
+        detached: bool,
+    ) -> Self {
+        Self::from_project(Self::project(files), server, options, detached)
+    }
+
+    fn project(files: &[(&str, &str)]) -> tempfile::TempDir {
         let directory = tempfile::tempdir().expect("directory");
         let root = directory.path();
         let project = root.join("project");
@@ -219,6 +296,33 @@ impl Viewer {
             .args(["init", "--quiet"])
             .status();
         assert!(repository.expect("git").success());
+        directory
+    }
+
+    fn from_project(
+        directory: tempfile::TempDir,
+        server: Option<&Server>,
+        options: &[&str],
+        detached: bool,
+    ) -> Self {
+        Self::serve(
+            directory,
+            server,
+            options,
+            detached,
+            Path::new(env!("CARGO_BIN_EXE_dui")),
+        )
+    }
+
+    fn serve(
+        directory: tempfile::TempDir,
+        server: Option<&Server>,
+        options: &[&str],
+        detached: bool,
+        executable: &Path,
+    ) -> Self {
+        let root = directory.path();
+        let project = root.join("project");
         let web = root.join("web");
         fs::create_dir_all(&web).expect("viewer");
         fs::write(web.join("index.html"), "viewer").expect("viewer");
@@ -229,14 +333,22 @@ impl Viewer {
             .output()
             .expect("dui map");
         let mapped: Value = serde_json::from_slice(&mapped.stdout).expect("report of dui map");
-        let run = mapped["output"].as_str().expect("run").to_owned();
+        let mut run = mapped["output"].as_str().expect("run").to_owned();
+        if detached {
+            let path = root.join("removed-from-the-archive");
+            fs::rename(&run, &path).expect("detach the saved run");
+            run = path.to_str().expect("path").to_owned();
+        }
 
-        let mut process = dui(root)
+        let mut command = dui_from(root, executable);
+        command
             .env("DUI_GPUI_WEB_DIR", &web)
-            .args(["serve", &run, "--port", "0", "--server", &server.start()])
-            .stdout(Stdio::piped())
-            .spawn()
-            .expect("dui serve");
+            .args(["serve", &run, "--port", "0"])
+            .args(options);
+        if let Some(server) = server {
+            command.args(["--server", &server.start()]);
+        }
+        let mut process = command.stdout(Stdio::piped()).spawn().expect("dui serve");
         let mut address = String::new();
         BufReader::new(process.stdout.take().expect("stdout"))
             .read_line(&mut address)
@@ -375,9 +487,13 @@ impl Viewer {
 }
 
 fn dui(root: &Path) -> Command {
+    dui_from(root, Path::new(env!("CARGO_BIN_EXE_dui")))
+}
+
+fn dui_from(root: &Path, executable: &Path) -> Command {
     let temporary = root.join("temporary");
     fs::create_dir_all(&temporary).expect("temporary folder");
-    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    let mut command = Command::new(executable);
     command
         .env("HOME", root.join("home"))
         .env("TMPDIR", temporary)
@@ -403,4 +519,36 @@ pub fn next(viewer: &Viewer, what: &str, last: &Card) -> Card {
 
 pub fn is_current(card: &Card) -> bool {
     card.condition == "current"
+}
+
+mod built;
+
+#[test]
+fn a_validation_between_script_loads_only_increments_the_total() {
+    let server = Server::default();
+    let path = "/last-update.js";
+    server.give(path, Some("export default 2".into()));
+    let origin = server.start();
+    let address = origin
+        .trim_start_matches("http://")
+        .parse::<SocketAddr>()
+        .expect("address");
+    let load = || {
+        let mut socket = TcpStream::connect(address).expect("worker connection");
+        write!(socket, "GET {path} HTTP/1.1\r\nHost: {address}\r\nsec-fetch-dest: script\r\nConnection: keep-alive\r\n\r\n").expect("script request");
+        let mut reply = String::new();
+        socket.read_to_string(&mut reply).expect("script response");
+        assert!(reply.ends_with("export default 2"));
+    };
+    load();
+    assert_eq!(server.worker_requests(path), 1);
+    let answer = dui_loopback::get(dui_loopback::Server::own(address.port()), path, "script")
+        .expect("viewer recheck");
+    assert_eq!(answer.body, b"export default 2");
+    assert_eq!(server.questions(path), 2);
+    assert_eq!(server.worker_requests(path), 1);
+    load();
+    assert_eq!(server.worker_requests(path), 2);
+    assert_eq!(server.questions(path), 3);
+    server.stop();
 }

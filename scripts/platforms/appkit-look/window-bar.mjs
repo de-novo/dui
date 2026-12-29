@@ -3,7 +3,7 @@
 import { BESIDE, HANDED, PLAIN, STYLE_NUMBERS, TOOLS, TWO_ROWS, UNTITLED, id, itemsOf, labelled, perStyle, roomsOf } from "./bar-styles.mjs";
 import { lightDisc, windowLights } from "./paint.mjs";
 import { CELL, LABEL } from "./rounding.mjs";
-import { round } from "./facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 
 const SIDE = 14;
 const heightOf = (facts, name) => facts.frame(name).height;

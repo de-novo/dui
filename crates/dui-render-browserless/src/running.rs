@@ -19,12 +19,16 @@ struct Workers {
 }
 
 /// Counts a worker as running until its owner has seen its end.
-pub(crate) struct Running(u32);
+pub(crate) struct Running {
+    pid: u32,
+    #[cfg(unix)]
+    _owner: Option<crate::owner::Owner>,
+}
 
 impl Drop for Running {
     fn drop(&mut self) {
         let mut workers = WORKERS.lock().unwrap_or_else(PoisonError::into_inner);
-        workers.running.retain(|worker| *worker != self.0);
+        workers.running.retain(|worker| *worker != self.pid);
     }
 }
 
@@ -34,9 +38,15 @@ pub(crate) fn start(command: &mut Command) -> io::Result<(Child, Running)> {
     if workers.are_over {
         return Err(io::Error::other("dui ends"));
     }
+    #[cfg(unix)]
+    let owner = crate::owner::Owner::attach(command)?;
     let child = command.spawn()?;
-    let running = Running(child.id());
-    workers.running.push(running.0);
+    let running = Running {
+        pid: child.id(),
+        #[cfg(unix)]
+        _owner: owner,
+    };
+    workers.running.push(running.pid);
     Ok((child, running))
 }
 

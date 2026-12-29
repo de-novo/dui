@@ -1,0 +1,1606 @@
+[
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:ch",
+    "basis": 12.66796875,
+    "amount": 3.1575701510946654,
+    "other": -3.1575701510946654
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:ex",
+    "basis": 12.30859375,
+    "amount": 3.2497619803237066,
+    "other": -3.2497619803237066
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:cap",
+    "basis": 16.44140625,
+    "amount": 2.4328819196958897,
+    "other": -2.4328819196958897
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:ic",
+    "basis": 23,
+    "amount": 1.7391304347826086,
+    "other": -1.7391304347826086
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:lh",
+    "basis": 30,
+    "amount": 1.3333333333333333,
+    "other": -1.3333333333333333
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:rch",
+    "basis": 9.9140625,
+    "amount": 4.034672970843183,
+    "other": -4.034672970843183
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:rex",
+    "basis": 9.6328125,
+    "amount": 4.152473641524736,
+    "other": -4.152473641524736
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:rcap",
+    "basis": 12.8671875,
+    "amount": 3.108682452944748,
+    "other": -3.108682452944748
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:ric",
+    "basis": 18,
+    "amount": 2.2222222222222223,
+    "other": -2.2222222222222223
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:rlh",
+    "basis": 24,
+    "amount": 1.6666666666666667,
+    "other": -1.6666666666666667
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:px"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:rem"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:em"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:pt"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:vw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:vh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:svw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:svh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:lvw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:lvh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:dvw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:dvh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:vmin"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:vmax"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:cqw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:cqh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:cqi"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:cqb"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:cqmin"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:cqmax"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:sp"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "clamp"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "token"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "inherit"
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:ch",
+    "basis": 12.66796875,
+    "amount": 1.105149552883133,
+    "other": 1.4209065679925994
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:ex",
+    "basis": 12.30859375,
+    "amount": 1.1374166931132974,
+    "other": 1.462392891145668
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:cap",
+    "basis": 16.44140625,
+    "amount": 0.8515086718935614,
+    "other": 1.0947968638631504
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:ic",
+    "basis": 23,
+    "amount": 0.6086956521739131,
+    "other": 0.782608695652174
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:rch",
+    "basis": 9.9140625,
+    "amount": 1.4121355397951143,
+    "other": 1.8156028368794326
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:rex",
+    "basis": 9.6328125,
+    "amount": 1.4533657745336577,
+    "other": 1.8686131386861313
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:rcap",
+    "basis": 12.8671875,
+    "amount": 1.0880388585306617,
+    "other": 1.3989071038251366
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:ric",
+    "basis": 18,
+    "amount": 0.7777777777777778,
+    "other": 1
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 1,
+    "form": "length:rlh",
+    "basis": 24,
+    "amount": 0.5833333333333334,
+    "other": 0.75
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:ch",
+    "basis": 12.66796875,
+    "amount": 3.1575701510946654,
+    "other": -3.1575701510946654
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:ex",
+    "basis": 12.30859375,
+    "amount": 3.2497619803237066,
+    "other": -3.2497619803237066
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:cap",
+    "basis": 16.44140625,
+    "amount": 2.4328819196958897,
+    "other": -2.4328819196958897
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:ic",
+    "basis": 23,
+    "amount": 1.7391304347826086,
+    "other": -1.7391304347826086
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:lh",
+    "basis": 30,
+    "amount": 1.3333333333333333,
+    "other": -1.3333333333333333
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:rch",
+    "basis": 9.9140625,
+    "amount": 4.034672970843183,
+    "other": -4.034672970843183
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:rex",
+    "basis": 9.6328125,
+    "amount": 4.152473641524736,
+    "other": -4.152473641524736
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:rcap",
+    "basis": 12.8671875,
+    "amount": 3.108682452944748,
+    "other": -3.108682452944748
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:ric",
+    "basis": 18,
+    "amount": 2.2222222222222223,
+    "other": -2.2222222222222223
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:rlh",
+    "basis": 24,
+    "amount": 1.6666666666666667,
+    "other": -1.6666666666666667
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:px"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:rem"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:em"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:pt"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:vw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:vh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:svw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:svh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:lvw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:lvh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:dvw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:dvh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:vmin"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:vmax"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:cqw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:cqh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:cqi"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:cqb"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:cqmin"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:cqmax"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:sp"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "clamp"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "token"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "inherit"
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:ch",
+    "basis": 12.66796875,
+    "amount": 1.105149552883133,
+    "other": 1.4209065679925994
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:ex",
+    "basis": 12.30859375,
+    "amount": 1.1374166931132974,
+    "other": 1.462392891145668
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:cap",
+    "basis": 16.44140625,
+    "amount": 0.8515086718935614,
+    "other": 1.0947968638631504
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:ic",
+    "basis": 23,
+    "amount": 0.6086956521739131,
+    "other": 0.782608695652174
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:rch",
+    "basis": 9.9140625,
+    "amount": 1.4121355397951143,
+    "other": 1.8156028368794326
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:rex",
+    "basis": 9.6328125,
+    "amount": 1.4533657745336577,
+    "other": 1.8686131386861313
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:rcap",
+    "basis": 12.8671875,
+    "amount": 1.0880388585306617,
+    "other": 1.3989071038251366
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:ric",
+    "basis": 18,
+    "amount": 0.7777777777777778,
+    "other": 1
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 390,
+    "height": 844,
+    "scale": 2,
+    "form": "length:rlh",
+    "basis": 24,
+    "amount": 0.5833333333333334,
+    "other": 0.75
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:ch",
+    "basis": 12.66796875,
+    "amount": 3.1575701510946654,
+    "other": -3.1575701510946654
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:ex",
+    "basis": 12.30859375,
+    "amount": 3.2497619803237066,
+    "other": -3.2497619803237066
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:cap",
+    "basis": 16.44140625,
+    "amount": 2.4328819196958897,
+    "other": -2.4328819196958897
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:ic",
+    "basis": 23,
+    "amount": 1.7391304347826086,
+    "other": -1.7391304347826086
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:lh",
+    "basis": 30,
+    "amount": 1.3333333333333333,
+    "other": -1.3333333333333333
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:rch",
+    "basis": 9.9140625,
+    "amount": 4.034672970843183,
+    "other": -4.034672970843183
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:rex",
+    "basis": 9.6328125,
+    "amount": 4.152473641524736,
+    "other": -4.152473641524736
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:rcap",
+    "basis": 12.8671875,
+    "amount": 3.108682452944748,
+    "other": -3.108682452944748
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:ric",
+    "basis": 18,
+    "amount": 2.2222222222222223,
+    "other": -2.2222222222222223
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:rlh",
+    "basis": 24,
+    "amount": 1.6666666666666667,
+    "other": -1.6666666666666667
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:px"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:rem"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:em"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:pt"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:vw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:vh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:svw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:svh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:lvw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:lvh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:dvw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:dvh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:vmin"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:vmax"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:cqw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:cqh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:cqi"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:cqb"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:cqmin"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:cqmax"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:sp"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "clamp"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "token"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "inherit"
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:ch",
+    "basis": 12.66796875,
+    "amount": 1.105149552883133,
+    "other": 1.4209065679925994
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:ex",
+    "basis": 12.30859375,
+    "amount": 1.1374166931132974,
+    "other": 1.462392891145668
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:cap",
+    "basis": 16.44140625,
+    "amount": 0.8515086718935614,
+    "other": 1.0947968638631504
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:ic",
+    "basis": 23,
+    "amount": 0.6086956521739131,
+    "other": 0.782608695652174
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:rch",
+    "basis": 9.9140625,
+    "amount": 1.4121355397951143,
+    "other": 1.8156028368794326
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:rex",
+    "basis": 9.6328125,
+    "amount": 1.4533657745336577,
+    "other": 1.8686131386861313
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:rcap",
+    "basis": 12.8671875,
+    "amount": 1.0880388585306617,
+    "other": 1.3989071038251366
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:ric",
+    "basis": 18,
+    "amount": 0.7777777777777778,
+    "other": 1
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 1,
+    "form": "length:rlh",
+    "basis": 24,
+    "amount": 0.5833333333333334,
+    "other": 0.75
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:ch",
+    "basis": 12.66796875,
+    "amount": 3.1575701510946654,
+    "other": -3.1575701510946654
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:ex",
+    "basis": 12.30859375,
+    "amount": 3.2497619803237066,
+    "other": -3.2497619803237066
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:cap",
+    "basis": 16.44140625,
+    "amount": 2.4328819196958897,
+    "other": -2.4328819196958897
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:ic",
+    "basis": 23,
+    "amount": 1.7391304347826086,
+    "other": -1.7391304347826086
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:lh",
+    "basis": 30,
+    "amount": 1.3333333333333333,
+    "other": -1.3333333333333333
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:rch",
+    "basis": 9.9140625,
+    "amount": 4.034672970843183,
+    "other": -4.034672970843183
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:rex",
+    "basis": 9.6328125,
+    "amount": 4.152473641524736,
+    "other": -4.152473641524736
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:rcap",
+    "basis": 12.8671875,
+    "amount": 3.108682452944748,
+    "other": -3.108682452944748
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:ric",
+    "basis": 18,
+    "amount": 2.2222222222222223,
+    "other": -2.2222222222222223
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:rlh",
+    "basis": 24,
+    "amount": 1.6666666666666667,
+    "other": -1.6666666666666667
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:px"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:rem"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:em"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:pt"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:vw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:vh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:svw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:svh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:lvw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:lvh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:dvw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:dvh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:vmin"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:vmax"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:cqw"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:cqh"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:cqi"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:cqb"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:cqmin"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:cqmax"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:sp"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "clamp"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "token"
+  },
+  {
+    "property": "lensFocusOffsetX",
+    "name": "focusRight",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "inherit"
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:ch",
+    "basis": 12.66796875,
+    "amount": 1.105149552883133,
+    "other": 1.4209065679925994
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:ex",
+    "basis": 12.30859375,
+    "amount": 1.1374166931132974,
+    "other": 1.462392891145668
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:cap",
+    "basis": 16.44140625,
+    "amount": 0.8515086718935614,
+    "other": 1.0947968638631504
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:ic",
+    "basis": 23,
+    "amount": 0.6086956521739131,
+    "other": 0.782608695652174
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:rch",
+    "basis": 9.9140625,
+    "amount": 1.4121355397951143,
+    "other": 1.8156028368794326
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:rex",
+    "basis": 9.6328125,
+    "amount": 1.4533657745336577,
+    "other": 1.8686131386861313
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:rcap",
+    "basis": 12.8671875,
+    "amount": 1.0880388585306617,
+    "other": 1.3989071038251366
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:ric",
+    "basis": 18,
+    "amount": 0.7777777777777778,
+    "other": 1
+  },
+  {
+    "property": "caretHeight",
+    "name": "caret",
+    "width": 1440,
+    "height": 920,
+    "scale": 2,
+    "form": "length:rlh",
+    "basis": 24,
+    "amount": 0.5833333333333334,
+    "other": 0.75
+  }
+]

@@ -33,7 +33,7 @@ const reportOut = option(
 const dist = option("--dist", path.join(adapterRoot, "target/web"));
 
 if (!fs.existsSync(path.join(dist, "index.html"))) {
-  console.error(`web dist not found: ${dist}; run node scripts/build-web.mjs first`);
+  console.error(`web dist not found: ${dist}; run cargo run --locked -p dui-check -- gpui-web-build --viewer from the repository root`);
   process.exit(2);
 }
 

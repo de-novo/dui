@@ -189,6 +189,7 @@ impl Parser {
         let html = namespace == Namespace::Html;
 
         let kind = HtmlNodeKind::Element {
+            namespace,
             tag: tag.clone(),
             attrs,
             start_tag_start: token_start,
@@ -252,7 +253,7 @@ impl Parser {
         } else if tag == "xmp" {
             // The text of `xmp` is on the page.
             (RawCaptureKind::Rcdata, HtmlTokenizerState::Rawtext)
-        } else if is_rawtext_element(tag) {
+        } else if is_rawtext_element(tag) && (tag != "noscript" || self.scripting) {
             (RawCaptureKind::RawText, HtmlTokenizerState::Rawtext)
         } else if is_rcdata_element(tag) {
             (RawCaptureKind::Rcdata, HtmlTokenizerState::Rcdata)

@@ -28,6 +28,9 @@ use std::{
 /// Every runtime reads the rules from here, so two runtimes cannot disagree.
 pub use dui_core::page_requests;
 
+mod follow;
+pub use follow::{FollowQueue, FollowRevision};
+
 pub type Reply = Result<Value, (u8, Value)>;
 
 pub fn failure(code: u8, reason: &str) -> (u8, Value) {
@@ -271,11 +274,14 @@ pub enum FollowStep {
     /// A connection of the page to the server is open. What the server said before is lost.
     Listens,
     /// The page took the change and is at rest again.
-    Settled(BrowserlessExecutionOutput),
+    Settled(BrowserlessExecutionOutput, FollowRevision),
     /// The server said something that changed nothing in the page.
-    Unchanged,
+    Unchanged(FollowRevision),
     /// The server says over the page why it cannot show the source.
-    Broken { reason: String },
+    Broken {
+        reason: String,
+        revision: FollowRevision,
+    },
     /// The page computed for longer than its work budget and was ended. `output` names what it
     /// had loaded.
     Stuck { reason: String, output: Value },

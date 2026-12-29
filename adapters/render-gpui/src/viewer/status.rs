@@ -10,6 +10,17 @@ use gpui::Window;
 use serde_json::{Value, json};
 
 impl Viewer {
+    /// The desktop snapshot waits for the chosen visit's own frame.
+    pub fn replay_selection(&self) -> Option<Value> {
+        let replay = self.archive.replay.as_ref()?;
+        let mut state = self.selection()?;
+        state["visit"] = json!(replay.graph.configurations.get(self.selected?)?);
+        state["deliveries"] = json!(replay.deliveries.get(self.selected?)?);
+        state["revision"] = json!(replay.graph.revision);
+        state["sourceOpen"] = json!(replay.source_open);
+        Some(state)
+    }
+
     fn selection(&self) -> Option<serde_json::Value> {
         let card = &self.archive.cards[self.selected?];
         let mut source = self.comment_source.clone().or_else(|| card.source.clone());
@@ -34,12 +45,23 @@ impl Viewer {
                 text.push_str(&fragment.text);
             }
         }
+        if let Some(replay) = &self.archive.replay {
+            use dui_core::state_machine::viewer::SourceProof;
+            source = match &replay.source {
+                SourceProof::Verified { location, .. } => Some(format!(
+                    "{}:{}:{}",
+                    location.file, location.line, location.column
+                )),
+                SourceProof::Missing | SourceProof::Unsupported | SourceProof::Stale => None,
+            };
+        }
         Some(json!({
             "name": card.name,
             "route": card.route,
             "source": source,
             "text": text,
             "error": card.frame.as_ref().err(),
+            "waiting": card.waits,
             "state": card.active_state_label(),
             "overlay": card.active_overlay_name()
         }))
@@ -127,8 +149,29 @@ impl Viewer {
             );
             // Screens that do not show their exact picture yet.
             obj.insert("inexact".into(), json!(painted.pace.inexact()));
+            // Those of them that show nothing but their canvas.
+            obj.insert("blank".into(), json!(painted.pace.blank()));
             obj.insert("waiting".into(), json!(painted.waiting));
             obj.insert("reported".into(), json!(painted.reported));
+            // A count alone cannot distinguish a known substitution from
+            // a new paint failure. Never copy a large style value into status.
+            if let Some(issue) = painted
+                .first_unsupported
+                .as_ref()
+                .and_then(|report| report.unrenderable.first())
+                && issue.property.len() + issue.text.len() + issue.reason.len() <= 512
+            {
+                obj.insert("firstUnrenderable".into(), json!(issue));
+            }
+            if let Some(replay) = &self.archive.replay {
+                obj.insert("replay".into(),json!({
+                    "revision": replay.graph.revision,
+                    "selection": self.selected.map(|i|&replay.graph.configurations[i]),
+                    "deliveries": self.selected.and_then(|i| replay.deliveries.get(i)),
+                    "transitions": replay.graph.transitions.len(), "sourceOpen": replay.source_open,
+                    "source": replay.source,
+                }));
+            }
             obj.insert("memory".into(), json!(crate::memory::held()));
         }
         status

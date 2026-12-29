@@ -49,7 +49,7 @@ fn main() {
     source.push_str("\n*/\n");
     fs::write(&bundled, source).expect("write licensed browserless worker");
 
-    let server_worker = root.join("adapters/browserless-execute/server-worker.mjs");
+    let server_worker = root.join("adapters/browserless-execute/server-worker.mts");
     let server_bundled = out_dir.join("browserless-server-worker.js");
     bundle(&esbuild, &server_worker, &server_bundled, &[]);
 }

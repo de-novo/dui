@@ -34,6 +34,15 @@ pub(super) struct ExpandArguments<'a> {
     pub(super) scrollbar: Option<ScrollbarEnvironment>,
     pub(super) resources: Vec<(String, ResourceAvailability)>,
     pub(super) execute: ExecuteOptions,
+    pub(super) explore: bool,
+    pub(super) replay: Option<&'a Path>,
+    pub(super) replay_id: Option<&'a str>,
+    pub(super) replay_revision: Option<&'a str>,
+    pub(super) replay_visit: Option<usize>,
+    pub(super) replay_view: bool,
+    pub(super) replay_source: bool,
+    pub(super) depth: Option<usize>,
+    pub(super) runs: Option<usize>,
     /// The origin of a running local server that serves the application.
     pub(super) server: Option<String>,
     /// Keep the served page open and write each change as `OUT.N`.
@@ -77,6 +86,15 @@ impl<'a> ExpandArguments<'a> {
         arguments: &mut Arguments<'a>,
     ) -> Result<bool, Failure> {
         match option {
+            "--explore" => self.explore = true,
+            "--replay" => self.replay = Some(arguments.path(option)?),
+            "--replay-view" => self.replay_view = true,
+            "--replay-source" => self.replay_source = true,
+            "--replay-id" => self.replay_id = Some(arguments.text(option)?),
+            "--replay-revision" => self.replay_revision = Some(arguments.text(option)?),
+            "--replay-visit" => self.replay_visit = Some(arguments.number(option)?),
+            "--explore-depth" => self.depth = Some(arguments.number(option)?),
+            "--explore-runs" => self.runs = Some(arguments.number(option)?),
             "--component" => self.component = Some(arguments.text(option)?.to_owned()),
             "--screen" => self.screen = Some(arguments.text(option)?.to_owned()),
             "--inputs" => self.inputs = Some(arguments.path(option)?),
@@ -116,6 +134,71 @@ impl<'a> ExpandArguments<'a> {
     }
 
     fn reject_conflicts(&self) -> Result<(), Failure> {
+        if !self.explore && (self.depth.is_some() || self.runs.is_some()) {
+            return Err(failure(
+                2,
+                "--explore-depth and --explore-runs require --explore",
+            ));
+        }
+        if self.replay.is_some() != self.replay_id.is_some()
+            || (self.explore && self.replay.is_some())
+        {
+            return Err(failure(
+                2,
+                "use --replay GRAPH and --replay-id ID together, without --explore",
+            ));
+        }
+        if (self.replay_source && !self.replay_view)
+            || (self.replay_view && self.replay_visit.is_none())
+        {
+            return Err(failure(
+                2,
+                "use --replay-view with --replay-revision SHA and --replay-visit INDEX to open a recorded visit. --replay-source requires --replay-view",
+            ));
+        }
+        if self.replay_revision.is_some() != self.replay_visit.is_some()
+            || (self.replay_visit.is_some() && self.replay.is_none())
+        {
+            return Err(failure(
+                2,
+                "use --replay-revision SHA and --replay-visit INDEX together with --replay and --replay-id",
+            ));
+        }
+        if self.follow && self.replay.is_some() {
+            return Err(failure(2, "--follow cannot restore a fixed --replay path"));
+        }
+        if (self.explore || self.replay.is_some())
+            && (!self.execute.enabled
+                || self.out.is_none()
+                || self.frame.is_set()
+                || self.cascade_report.is_some()
+                || self.execute.report_path.is_some()
+                || self.omit_expansion_report
+                || self.omit_static_fallback
+                || self.execute.execute_time != ExecuteTimeSelection::Shown
+                || ![self.width, self.height]
+                    .into_iter()
+                    .all(|n| n.is_some_and(|v| v.is_finite() && v > 0.0)))
+        {
+            return Err(failure(
+                2,
+                "--explore and --replay require --execute, --width, --height and --out, without time selection, other reports or fallback options",
+            ));
+        }
+        if (self.explore || self.replay.is_some())
+            && self.server.is_some()
+            && (self.execute.html.is_some()
+                || self.execute.artifact_root.is_some()
+                || self.execute.asset_prefix.is_some()
+                || self.execute.base_url.is_some()
+                || self.execute.bootstrap_js.is_some()
+                || self.execute.module.is_some())
+        {
+            return Err(failure(
+                2,
+                "a served replay takes its entry and assets from --server only",
+            ));
+        }
         if self.omit_static_fallback
             && (!self.execute.enabled
                 || !self.omit_expansion_report

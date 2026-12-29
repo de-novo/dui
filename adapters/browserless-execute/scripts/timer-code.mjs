@@ -2,7 +2,7 @@
 // classic script of the window, in its global scope.
 import path from 'node:path';
 import vm from 'node:vm';
-import { htmlPath } from '../host/options.mjs';
+import { htmlPath } from '../host/options.mts';
 import { context, window } from '../host/sandbox.mjs';
 import { loadDynamicHtmlModule } from './module-graph.mjs';
 

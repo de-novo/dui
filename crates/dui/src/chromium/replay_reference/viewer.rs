@@ -1,0 +1,103 @@
+//! Opt-in checks of a local GPUI WebAssembly viewer served by the shipped CLI.
+mod visits;
+use super::{Path, Reference, Result, Value, json};
+use crate::{
+    loopback,
+    served_page::{local_origin, server_at},
+};
+use std::{
+    io::{BufRead, BufReader},
+    process::{Child, Command, Stdio},
+    sync::mpsc,
+    thread,
+    time::Duration,
+};
+use url::Url;
+
+pub(super) struct Serving(Child);
+
+impl Drop for Serving {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+impl Serving {
+    pub(super) fn start(
+        binary: &Path,
+        home: &Path,
+        run: &Path,
+        server: Option<u16>,
+    ) -> Result<(Self, Url)> {
+        let mut command = Command::new(binary);
+        command
+            .env("HOME", home)
+            .args(["--offline", "serve"])
+            .arg(run)
+            .args(["--port", "0", "--viewer", "gpui"]);
+        if let Some(port) = server {
+            command
+                .arg("--server")
+                .arg(format!("http://127.0.0.1:{port}"));
+        } else {
+            command.arg("--no-execute");
+        }
+        let mut process = Self(
+            command
+                .stdin(Stdio::null())
+                .stdout(Stdio::piped())
+                .spawn()?,
+        );
+        let log = process.0.stdout.take().ok_or("no viewer output")?;
+        let (sender, receiver) = mpsc::sync_channel(1);
+        thread::spawn(move || {
+            let mut lines = BufReader::new(log).lines();
+            let _ = sender.send(lines.next());
+            for line in lines {
+                if line.is_err() {
+                    break;
+                }
+            }
+        });
+        let message = receiver
+            .recv_timeout(Duration::from_secs(30))?
+            .ok_or("no local URL")??;
+        let url = local_origin(message.trim())?;
+        Ok((process, url))
+    }
+}
+
+pub(super) fn archive(origin: &Url, expected: &str) -> Result<(Url, String)> {
+    let server = server_at(origin).ok_or("missing loopback address")?;
+    let reply = loopback::get(server, "/archive/runs.json", "fetch")?;
+    let runs: Vec<Value> = serde_json::from_slice(&reply.body)?;
+    let [run] = runs.as_slice() else {
+        return Err("expected exactly one isolated run".into());
+    };
+    if run["id"].is_string() && run["id"] != expected {
+        return Err("the viewer returned a different run".into());
+    }
+    let key = run["key"].as_str().ok_or("archive has no key")?;
+    let mut url = origin.clone();
+    url.query_pairs_mut()
+        .append_pair("reports", "all")
+        .append_pair("archive", &format!("/archive/{key}/graph.json"));
+    Ok((url, key.to_owned()))
+}
+
+pub(super) fn state(page: &mut Reference<'_>) -> Result<Option<Value>> {
+    let html = page.node("html")?;
+    let attrs = page.call("DOM.getAttributes", json!({"nodeId":html}))?;
+    attrs["attributes"]
+        .as_array()
+        .ok_or("missing root attributes")?
+        .chunks_exact(2)
+        .find(|pair| pair[0] == "data-dui-gpui")
+        .map(|pair| {
+            Ok(serde_json::from_str(
+                pair[1].as_str().ok_or("invalid state")?,
+            )?)
+        })
+        .transpose()
+}

@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "description": "Toolbar placement and appearance names in UIKit and AppKit.",
+  "ends": {
+    "topBarLeading": [
+      "leading",
+      0
+    ],
+    "navigationBarLeading": [
+      "leading",
+      0
+    ],
+    "navigation": [
+      "leading",
+      0
+    ],
+    "cancellationAction": [
+      "leading",
+      1
+    ],
+    "automatic": [
+      "trailing",
+      0
+    ],
+    "topBarTrailing": [
+      "trailing",
+      1
+    ],
+    "navigationBarTrailing": [
+      "trailing",
+      1
+    ],
+    "destructiveAction": [
+      "trailing",
+      1
+    ],
+    "primaryAction": [
+      "trailing",
+      2
+    ],
+    "confirmationAction": [
+      "trailing",
+      2
+    ],
+    "secondaryAction": [
+      "trailing",
+      3
+    ],
+    "bottomBar": [
+      "bottom",
+      0
+    ],
+    "status": [
+      "status",
+      0
+    ],
+    "principal": [
+      "title",
+      0
+    ],
+    "title": [
+      "title",
+      0
+    ],
+    "subtitle": [
+      "subtitle",
+      0
+    ],
+    "largeTitle": [
+      "largeTitle",
+      0
+    ],
+    "largeSubtitle": [
+      "largeSubtitle",
+      0
+    ]
+  },
+  "fits": {
+    "scaleToFill": "fill",
+    "scaleAspectFill": "cover",
+    "scaleAspectFit": "contain"
+  },
+  "items": {
+    "inline": "inline-items",
+    "compactInline": "compact-items"
+  },
+  "unseen": {
+    "iconOnly": "label",
+    "labelOnly": "image"
+  },
+  "places": {
+    "navigation": "leading",
+    "principal": "center"
+  },
+  "spaces": {
+    "fixed": [
+      "width",
+      0
+    ],
+    "flexible": [
+      "grow",
+      1
+    ]
+  },
+  "spaceItems": {
+    "space": "fixed",
+    "flexibleSpace": "flexible"
+  },
+  "large": {
+    "always": "large",
+    "inline": "inline-large"
+  }
+}

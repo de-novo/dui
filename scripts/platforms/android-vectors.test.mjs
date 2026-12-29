@@ -4,9 +4,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { chosen } from "../../adapters/native-map/motion-selectors.mjs";
+import { chosen } from "../../adapters/native-map/motion-assembly.mts";
 import { from } from "./android-vectors.mjs";
-import { convertMotion } from "./convert-motion.mjs";
+import { convertMotion } from "./convert-motion.mts";
 
 const { rows } = JSON.parse(readFileSync(new URL("../../fixtures/native-motion/android-vectors.json", import.meta.url), "utf8"));
 const convert = (fact) => convertMotion([{ from, platform: "Android", ...fact }], { target: "vector" });

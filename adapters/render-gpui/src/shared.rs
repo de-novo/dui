@@ -53,6 +53,7 @@ mod emoji;
 mod first_line;
 mod focus_ring;
 mod font_families;
+mod font_unit_evidence;
 pub(crate) mod font_values;
 mod foreground;
 mod formula_lines;
@@ -120,6 +121,7 @@ mod style_values;
 mod support;
 mod symbol_image;
 mod system_font_report;
+mod system_ui;
 mod table_lines;
 #[cfg(test)]
 mod tests;

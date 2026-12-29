@@ -8,9 +8,12 @@ use gpui::{Bounds, size};
 use serde_json::{Value, json};
 
 /// One box of a test scene: id, parent, x, y, width, height, border width and styles.
+mod bounded;
 mod colour_glyphs;
 mod fields;
 mod glass;
+mod nested_masks;
+mod operators;
 mod pictures;
 mod raised_shadow;
 mod turned;
@@ -75,7 +78,12 @@ fn model_node(specs: &[Spec<'_>], id: &str) -> Value {
         .and_then(Value::as_str)
         .unwrap_or("div");
     let props = test_key(styles, "#props").cloned().unwrap_or(json!({}));
-    json!({"kind":"element","id":id,"tag":tag,"props":props,"style":style,"children":children})
+    let mut node =
+        json!({"kind":"element","id":id,"tag":tag,"props":props,"style":style,"children":children});
+    if let Some(symbol) = test_key(styles, "#symbol") {
+        node["symbol"] = symbol.clone();
+    }
+    node
 }
 
 fn fragment(owner: Option<&str>, [x, y, width, height]: [f64; 4]) -> Value {
@@ -203,7 +211,7 @@ fn draw_tree(
         (None, [Step::Group(of, _, inner)]) => {
             assert_eq!(refusal(&painter, of, inner), None);
             drawer
-                .group(&mut out, of, inner, true, &mut Blocks)
+                .group(&mut out, of, inner, None, &mut Blocks)
                 .expect("drawn");
         }
         (None, steps) | (Some(_), steps) => {
@@ -368,7 +376,7 @@ fn timing_of_a_page_with_several_groups() {
                     resampled: false,
                 };
                 drawer
-                    .group(&mut out, of, inner, true, &mut Blocks)
+                    .group(&mut out, of, inner, None, &mut Blocks)
                     .expect("drawn");
                 std::hint::black_box(&out);
             }
@@ -558,7 +566,7 @@ fn an_edge_fade_leaves_the_own_background_of_the_box() {
         ("a", Some("scroller"), [0.0, 0.0, 10.0, 40.0, 0.0], red()),
     ];
     let (context, mut node) = scene(&specs);
-    node.edge_fade = Some(dui_layout::EdgeFade {
+    node.edge_fade = Some(Box::new(dui_layout::EdgeFade {
         area: dui_layout::BoxArea {
             x: 0.0,
             y: 0.0,
@@ -567,7 +575,7 @@ fn an_edge_fade_leaves_the_own_background_of_the_box() {
         },
         bottom: 20.0,
         ..dui_layout::EdgeFade::default()
-    });
+    }));
     let out = draw_tree((&context, &node), area(10.0, 40.0), 1.0, None, 1.0);
     assert_eq!(at(&out, 5, 10), [1.0, 0.0, 0.0, 1.0]);
     let halfway = at(&out, 5, 30);
@@ -1431,7 +1439,7 @@ fn moved_and_equally_scaled_boxes_are_drawn_inside_a_group() {
         resampled: false,
     };
     drawer
-        .group(&mut out, of, inner, true, &mut Blocks)
+        .group(&mut out, of, inner, None, &mut Blocks)
         .expect("drawn");
     // The red box now covers 10..30 in both axes.
     assert!(near(at(&out, 5, 5), [0.0; 4]));

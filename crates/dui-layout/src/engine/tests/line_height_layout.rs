@@ -148,3 +148,106 @@ fn a_line_height_below_the_font_size_makes_a_lower_line() {
     // The -5px leading splits into -3 above the text and -2 below it.
     assert_eq!((root.height, root.text_lines[0].baseline), (11.0, 10.0));
 }
+
+/// The test SDK's Roboto Regular face in units per em. Use its unrounded font
+/// metrics, so the two leading distributions have different fractional descents.
+struct RobotoMetrics;
+
+impl TextMeasurer for RobotoMetrics {
+    fn measure(&mut self, text: &str, style: &TextStyle, _: Option<f64>) -> TextMeasure {
+        let unit = style.font.size / 2048.0;
+        TextMeasure {
+            width: text.chars().count() as f64 * style.font.size * 0.5,
+            height: 2400.0 * unit,
+            ascent: 1900.0 * unit,
+        }
+    }
+
+    fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        let unit = style.font.size / 2048.0;
+        Some((1900.0 * unit, 500.0 * unit))
+    }
+}
+
+fn six_lines(factor: f64, scale: f64, proportional: bool, rounding: &[&str]) -> BoxTree {
+    use sm::StyleProperty as P;
+    let mut root = sized_text_root("root", "Hg\nHg\nHg\nHg\nHg\nHg", 140.0);
+    let number = |value| sm::StyleValue::Number { value };
+    root.style.extend([
+        declaration(P::WhiteSpace, keyword("pre-wrap")),
+        declaration(P::FontSize, px(14.0)),
+        declaration(P::TextScale, number(scale)),
+        declaration(P::LineHeight, number(factor)),
+        declaration(
+            P::LeadingDistribution,
+            if proportional {
+                keyword("proportional")
+            } else {
+                number(0.5)
+            },
+        ),
+    ]);
+    for mode in rounding {
+        root.style
+            .push(declaration(P::FontMetricsRounding, keyword(mode)));
+    }
+    layout_test_tree_with_measurer(root, &mut RobotoMetrics)
+}
+
+#[test]
+fn whole_lines_keep_the_fractional_descent_after_scaling() {
+    // TextPainter.computeLineMetrics, scripts/platforms/flutter-host/test/line_metrics_test.dart.
+    for (factor, scale, height, even, proportional) in [
+        (1.6, 1.0, 22.0, 15.585156, 17.333334),
+        (1.61, 1.0, 23.0, 16.515156, 18.304167),
+        (1.63, 1.25, 29.0, 20.718945, 23.057293),
+    ] {
+        for (by_font, first) in [(false, even), (true, proportional)] {
+            let tree = six_lines(factor, scale, by_font, &["line-from-bottom"]);
+            let root = box_by_id(&tree, "root");
+            assert_eq!(root.text_lines.len(), 6);
+            assert_eq!(root.height, 6.0 * height);
+            let alphabetic: f64 = first + (14.0 * scale * factor - height);
+            for line in &root.text_lines {
+                let y = line.line as f64 * height;
+                assert_eq!((line.y, line.height), (y, height));
+                assert!(
+                    (line.metric_baseline() - y - first).abs() < 0.00002,
+                    "{line:?}"
+                );
+                assert_eq!(line.baseline, y + alphabetic.round());
+            }
+        }
+    }
+}
+
+#[test]
+fn fractional_text_and_whole_baselines_keep_their_own_rounding() {
+    for modes in [&[][..], &["line-from-bottom", "auto"][..]] {
+        let tree = six_lines(1.6, 1.0, false, modes);
+        let last = &box_by_id(&tree, "root").text_lines[5];
+        assert!(close(last.height, 22.4));
+        assert!(close(last.baseline, 5.0 * 22.4 + 15.985156));
+    }
+    let tree = six_lines(1.6, 1.0, true, &["line-from-bottom", "line"]);
+    let last = &box_by_id(&tree, "root").text_lines[5];
+    assert_eq!((last.height, last.baseline), (22.0, 128.0));
+}
+
+#[test]
+fn css_line_height_advances_by_the_fractional_height() {
+    use sm::StyleProperty as P;
+    let mut root = sized_text_root("root", "Hg\nHg\nHg\nHg\nHg\nHg", 140.0);
+    root.style.extend([
+        declaration(P::WhiteSpace, keyword("pre-wrap")),
+        declaration(P::FontSize, px(14.0)),
+        declaration(P::LineHeight, sm::StyleValue::Number { value: 1.6 }),
+    ]);
+    let tree = layout_test_tree_with_measurer(root, &mut RobotoMetrics);
+    let lines = &box_by_id(&tree, "root").text_lines;
+    assert_eq!(lines.len(), 6);
+    for (i, line) in lines.iter().enumerate() {
+        assert!(close(line.height, 22.4));
+        assert!(close(line.baseline, 16.0 + i as f64 * 22.4));
+    }
+}

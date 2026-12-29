@@ -3,7 +3,7 @@ import { state } from '../host/artifacts.mjs';
 import { sha256Hex } from '../host/digest.mjs';
 import { window } from '../host/sandbox.mjs';
 import { scrollStyleRevision } from '../style/cssom-writes.mjs';
-import { virtualNow } from '../time/clock.mjs';
+import { virtualNow } from '../time/instant-host.mts';
 import {
   capturingReadTime, finiteMeasurement, measurementReadCount, setCapturingReadTime,
 } from './reads.mjs';
@@ -132,7 +132,7 @@ function layoutRequest(snapshot, bytes, key, purpose) {
   const dependent = purpose === 'clientSize' || layoutMeasurements.followRectangleReads &&
     rectanglePaths.has(key) && !layoutMeasurements.rectanglePaths?.includes(key);
   // Timing is reply metadata only. It never earns another layout for a digest.
-  const initialIntersection = purpose === 'intersection' && state.virtualClock === true && virtualNow === 0;
+  const initialIntersection = purpose === 'intersection' && state.virtualClock === true && virtualNow() === 0;
   return dependent || initialIntersection ? rectangleBytes({
     ...snapshot, ...(dependent ? { rectanglePath: key } : {}),
     ...(initialIntersection ? { initialIntersection: true } : {}),

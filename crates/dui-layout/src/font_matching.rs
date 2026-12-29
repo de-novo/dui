@@ -6,11 +6,11 @@
 //!
 //! The viewer and the expansion both choose with it, so both measure a text in the same font.
 
-mod descriptors;
 mod web;
 pub use web::{WEB_FALLBACK, WEB_MONO, WEB_MONO_FILE, WebFamily, packaged_family, web_families};
 
-pub use descriptors::{FaceRanges, FaceStyle, stretch_value};
+use dui_core::font_matching::{self as selection, RequestedStyle, weight_rank};
+pub use dui_core::font_matching::{FaceRanges, FaceStyle, stretch_value};
 
 use crate::TextFont;
 use dui_core::source_model::FontVariationAxisOrigin;
@@ -41,10 +41,12 @@ impl Wanted {
 
 /// The faces of `faces` the wanted style matches, in definition order.
 pub fn matched(faces: &[&FaceRanges], wanted: Wanted) -> Vec<usize> {
-    let mut left: Vec<usize> = (0..faces.len()).collect();
-    left = best(&left, |at| stretch_rank(faces[at].stretch, wanted.stretch));
-    left = best(&left, |at| style_rank(faces[at].style, wanted.italic));
-    best(&left, |at| weight_rank(faces[at].weight, wanted.weight))
+    let style = if wanted.italic {
+        RequestedStyle::Italic
+    } else {
+        RequestedStyle::Normal
+    };
+    selection::matched(faces, wanted.stretch, style, wanted.weight)
 }
 
 /// Match one family of static faces of normal stretch. The caller supplies the
@@ -64,78 +66,6 @@ pub fn static_face(faces: &[(u16, bool)], weight: f64, italic: bool) -> Option<u
                 .unwrap_or(std::cmp::Ordering::Equal)
         })
         .map(|(index, _)| index)
-}
-
-/// The value a range offers for `wanted`: `wanted` itself when the range holds it, or else the
-/// range's nearest end.
-fn nearest((low, high): (f64, f64), wanted: f64) -> f64 {
-    wanted.clamp(low, high)
-}
-
-/// The faces with the best rank. Ranks compare as (group, distance) pairs.
-fn best(faces: &[usize], rank: impl Fn(usize) -> (u8, f64)) -> Vec<usize> {
-    let ranks: Vec<_> = faces.iter().map(|at| (*at, rank(*at))).collect();
-    let Some(top) = ranks
-        .iter()
-        .map(|(_, rank)| *rank)
-        .min_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)))
-    else {
-        return Vec::new();
-    };
-    ranks
-        .into_iter()
-        .filter(|(_, rank)| *rank == top)
-        .map(|(at, _)| at)
-        .collect()
-}
-
-/// `font-stretch`: at or below 100% narrower widths come first, nearest first, then wider
-/// ones; above 100% the other way round.
-fn stretch_rank(range: (f64, f64), wanted: f64) -> (u8, f64) {
-    let value = nearest(range, wanted);
-    let narrower = value < wanted;
-    match (value == wanted, wanted <= 100.0, narrower) {
-        (true, _, _) => (0, 0.0),
-        (false, true, true) | (false, false, false) => (1, (value - wanted).abs()),
-        (false, true, false) | (false, false, true) => (2, (value - wanted).abs()),
-    }
-}
-
-/// `font-style`: italic wants italic faces, then oblique faces, then normal ones; normal wants
-/// normal faces, then oblique ones, then italic ones. An oblique range that holds 0deg is
-/// upright enough for normal text.
-fn style_rank(style: FaceStyle, italic: bool) -> (u8, f64) {
-    match (style, italic) {
-        (FaceStyle::Italic, true) | (FaceStyle::Normal, false) => (0, 0.0),
-        (FaceStyle::Oblique(low, high), false) if low <= 0.0 && 0.0 <= high => (0, 0.0),
-        (FaceStyle::Oblique(low, high), _) => (1, nearest((low, high), 14.0).abs()),
-        (FaceStyle::Normal, true) | (FaceStyle::Italic, false) => (2, 0.0),
-    }
-}
-
-/// `font-weight`: between 400 and 500, heavier weights up to 500 come first, then lighter
-/// ones, then weights above 500; below 400 lighter weights come first; above 500 heavier ones.
-fn weight_rank(range: (f64, f64), wanted: f64) -> (u8, f64) {
-    let value = nearest(range, wanted);
-    let distance = (value - wanted).abs();
-    if value == wanted {
-        return (0, 0.0);
-    }
-    let heavier = value > wanted;
-    let group = if (400.0..=500.0).contains(&wanted) {
-        match (heavier, value <= 500.0) {
-            (true, true) => 1,
-            (false, _) => 2,
-            (true, false) => 3,
-        }
-    } else if wanted < 400.0 {
-        if heavier { 2 } else { 1 }
-    } else if heavier {
-        1
-    } else {
-        2
-    };
-    (group, distance)
 }
 
 #[cfg(test)]

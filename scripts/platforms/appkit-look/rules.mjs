@@ -1,9 +1,7 @@
 // The rule editor: a row for each condition over a line, with the buttons that remove and add
 // a row at its end. Its controls stand in a row as the variant `condition` of their kind;
 // `condition-fixed` is that of a menu in an editor whose rows cannot be changed.
-import { minus, plus } from "../shapes.mjs";
-import { round } from "./facts.mjs";
-import { DRAWN, placed } from "./marks.mjs";
+import { DRAWN, minus, placed, plus, round } from "../../../target/look-tools/look-facts.cjs";
 
 const EDITOR = "rule-editor";
 const IN_ROW = "variant:condition|condition-fixed";

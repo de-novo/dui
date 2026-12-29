@@ -68,6 +68,7 @@ pub(super) fn blend_into(
         over_into(destination, source, alpha);
         return;
     };
+    let operator = crate::blend::Operator::layer(mode);
     if alpha <= 0.0 {
         return;
     }
@@ -80,11 +81,14 @@ pub(super) fn blend_into(
             let from = ((row - source.top) * source.width + column - source.left) as usize;
             let to =
                 ((row - destination.top) * destination.width + column - destination.left) as usize;
-            crate::blend::composite(
-                &mut destination.pixels[to],
-                source.pixels[from].map(|value| value * alpha),
-                mode,
-            );
+            let pixel = &mut destination.pixels[to];
+            let ink = source.pixels[from].map(|value| value * alpha);
+            // Transparent pixels inside the layer can erase the backdrop.
+            if let Some(op) = operator {
+                *pixel = op.apply(*pixel, ink);
+            } else {
+                crate::blend::composite(pixel, ink, mode);
+            }
         }
     }
 }

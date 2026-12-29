@@ -1,0 +1,14 @@
+{
+  "hosts": {
+    "swiftui-symbols": {
+      "host": "swiftui-symbols",
+      "source": "SwiftUI ImageRenderer, macOS 26.5 (25F71), Xcode 26.6 (17F113), SDK 26.5, .github/pr-evidence/apple-symbol-modes/host.swift",
+      "options": []
+    }
+  },
+  "cells": {
+    "swiftui-symbols style.symbolRenderingMode=automatic": "shown in modes (two symbols, both widths and scales)",
+    "swiftui-symbols style.symbolRenderingMode=monochrome": "shown in modes (two symbols, both widths and scales)",
+    "swiftui-symbols style.symbolRenderingMode=hierarchical": "shown in modes (two symbols, both widths and scales)"
+  }
+}

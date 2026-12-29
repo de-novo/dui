@@ -1,6 +1,6 @@
 // What stands side by side in a menu of iOS 26: actions of a small or a medium size, and a palette of
 // pictures of which one may be chosen. From the pictures of a simulated iPhone.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { apart } from "./shared.mjs";
 
 const [PALETTE, MEDIUM] = ["menu-palette", "menu-medium"];

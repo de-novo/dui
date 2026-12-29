@@ -7,7 +7,12 @@ use super::{font_families::platform_sans, text_font::bundled_face};
 use crate::page_fonts::{prepared_face, prepared_file};
 use gpui::{Font, LineLayout, ShapedGlyphs, ShapedLine, TextRun, WindowTextSystem, px};
 use harfrust::{Feature, FontRef, ShaperData, Tag, UnicodeBuffer};
-use std::{cell::RefCell, collections::HashMap, sync::Arc};
+use std::{
+    cell::RefCell,
+    collections::HashMap,
+    rc::Rc,
+    sync::{Arc, Weak},
+};
 
 #[derive(Clone, Copy, Hash, Eq, PartialEq)]
 enum Face {
@@ -100,9 +105,102 @@ pub(super) fn shape(
     runs: &[TextRun],
 ) -> ShapedLine {
     let mut line = system.shape_line(text.to_owned().into(), px(size), runs, None);
+    mark_plain_outlines(&mut line, runs, system);
     position(&mut line, runs, system);
     super::emoji::reserve(&mut line);
     line
+}
+
+// Core Text may return a previous ID for the same face under a different
+// cascade list. GPUI clears its reverse lookup when more fonts are added,
+// but IDs still belong to the same platform text system.
+#[derive(Default)]
+struct ColourFaces {
+    system: Weak<gpui::TextSystem>,
+    layers: HashMap<gpui::FontId, Rc<[bool]>>,
+}
+
+impl ColourFaces {
+    fn for_system(
+        &mut self,
+        system: &Arc<gpui::TextSystem>,
+    ) -> &mut HashMap<gpui::FontId, Rc<[bool]>> {
+        if !self.system.ptr_eq(&Arc::downgrade(system)) {
+            self.layers.clear();
+            self.system = Arc::downgrade(system);
+        }
+        &mut self.layers
+    }
+}
+
+thread_local! {
+    static COLOUR_FACES: RefCell<ColourFaces> = RefCell::default();
+}
+
+fn run_layers(
+    system: &WindowTextSystem,
+    source: &[TextRun],
+    id: gpui::FontId,
+) -> Option<Rc<[bool]>> {
+    COLOUR_FACES.with_borrow_mut(|faces| {
+        let known = faces.for_system(system);
+        for run in source {
+            let Some(layers) = crate::page_fonts::colour_layers(&run.font.family) else {
+                continue;
+            };
+            let requested = system.resolve_font(&run.font);
+            // A missing family can resolve to an installed fallback. Only
+            // remember a direct match, never an inferred fallback ID.
+            if let std::collections::hash_map::Entry::Vacant(entry) = known.entry(requested)
+                && system
+                    .get_font_for_id(requested)
+                    .is_some_and(|font| font.family == run.font.family)
+            {
+                entry.insert(layers);
+            }
+        }
+        known.get(&id).cloned().or_else(|| {
+            let actual = system.get_font_for_id(id)?;
+            crate::page_fonts::colour_layers(&actual.family)
+        })
+    })
+}
+
+// A platform may flag a whole colour font as emoji. A glyph with no
+// layers needs the usual text fill and subpixel placement. Never apply a
+// source face's glyph indices to a substituted font.
+fn mark_plain_outlines(line: &mut ShapedLine, source: &[TextRun], system: &WindowTextSystem) {
+    let mut changed = None;
+    for (i, run) in line.runs.iter().enumerate() {
+        if !run.glyphs.iter().any(|g| g.is_emoji) {
+            continue;
+        }
+        let Some(layers) = run_layers(system, source, run.font_id) else {
+            continue;
+        };
+        let plain =
+            |g: &gpui::ShapedGlyph| g.is_emoji && layers.get(g.id.0 as usize) == Some(&false);
+        if run.glyphs.iter().any(plain) {
+            let runs = changed.get_or_insert_with(|| line.runs.clone());
+            let mut glyphs = std::mem::take(&mut runs[i].glyphs).into_vec();
+            for glyph in &mut glyphs {
+                if plain(glyph) {
+                    glyph.is_emoji = false;
+                }
+            }
+            runs[i].glyphs = ShapedGlyphs::from_vec(glyphs);
+        }
+    }
+    if let Some(runs) = changed {
+        **line = Arc::new(LineLayout {
+            width: line.width,
+            runs,
+            font_size: line.font_size,
+            ascent: line.ascent,
+            descent: line.descent,
+            len: line.len,
+        });
+    }
 }
 
 fn position(line: &mut ShapedLine, runs: &[TextRun], system: &WindowTextSystem) {
@@ -209,6 +307,22 @@ mod tests {
             .add_fonts(crate::web_faces().map(Cow::Borrowed).into())
             .expect("fonts");
         WindowTextSystem::new(Arc::new(TextSystem::new(platform)))
+    }
+
+    #[test]
+    fn colour_glyph_ids_survive_font_registration_but_never_cross_text_systems() {
+        let one = web_system();
+        let two = web_system();
+        let mut faces = ColourFaces::default();
+        let id = gpui::FontId(7);
+        faces.for_system(&one).insert(id, Rc::from([false, true]));
+        one.add_fonts(Vec::new()).expect("refresh font cache");
+        assert_eq!(
+            faces.for_system(&one).get(&id).map(Rc::as_ref),
+            Some([false, true].as_slice())
+        );
+        assert!(!faces.for_system(&two).contains_key(&id));
+        crate::installed_fonts::WEB_TEST.set(false);
     }
 
     #[test]

@@ -1,5 +1,7 @@
 /** What the host selected for this execution. */
 export declare const state: {
+  _duiMappedDocument?: { path: string; sha256: string; route?: string };
+  archivedRoute?: string;
   media?: Record<string, string>;
   environment?: { requests?: "waiting" | "failed"; resources?: Record<string, unknown> };
   resources?: Record<string, unknown>;
@@ -7,9 +9,13 @@ export declare const state: {
   _duiStaticFiles?: boolean;
   [name: string]: unknown;
 };
+export declare const html: string;
 /** Where the files of the build are served, when that is not the root of the address. */
 export declare const assetPrefix: string | undefined;
 export declare function readArtifact(file: string): Uint8Array;
+export declare function readArtifact(file: string, encoding: "utf8", kind: string): string;
 export declare function servedContentType(file: string): string | null | undefined;
 /** Whether `file` lies in the folder of the page. */
 export declare function insideRoot(file: string, base?: string): boolean;
+export declare const moduleLoadErrors: WeakMap<object, { role: string; message: string } | null>;
+export declare function moduleLoadError(message: string): Error;

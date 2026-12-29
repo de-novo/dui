@@ -1,13 +1,10 @@
 [English](../en/supported-frameworks.md) | 简体中文 | [한국어](../ko/supported-frameworks.md)
 
 > ⚠️ 本译文可能已过时，请以[英文原文](../en/supported-frameworks.md)为准。
-> 2026-12-20：英文版新增在 npm 别名下查找官方 TypeScript 7 编译器的编译器发现说明（#1591）。本译文尚未同步。
-> 2026-12-18：英文版新增由代码生成的样式支持矩阵链接（#1490）。本译文尚未同步。
-> 2026-12-18：英文版新增决定：模型样式词汇是各平台屏幕可见概念的并集，而非共同子集；模型尚无法表达的胜出声明保留在 `unmodeledStyle` 中作为受跟踪的缺口，不会按原文直接应用（#1491）。本译文尚未同步。
-> 2026-12-10：英文版新增声明的重定向是显示在目标卡片上的重定向边的说明（#915）。
-> 2026-12-07：英文版新增框架路由清单提取说明。
 
 # dui 可以分析和渲染什么
+
+本页说明各项工作流程。框架演示用于展示操作，不计入 [Web 支持判定](roadmap.md#web-qualification)。所有公共 Web API 和功能都需要独立的[行为验证证据](platform-inventory.md#web-api)。目前尚无平台满足发布条件。
 
 此表描述 `main` 开发版。默认安装请先运行[经过验证的首次捕获](../../README.zh-CN.md#first-run)，并在选择开发版命令前确认显示的版本。
 
@@ -34,12 +31,14 @@
 
 设计以官方 TypeScript 7 为目标。当前 CLI 也为官方稳定版 6.x 项目提供兼容路径。运行 `dui check-ts PROJECT` 可检查项目的编译器。TypeScript 扫描会检查已安装的 React 和 React DOM 稳定版 18+、Vite 7+，在使用 Next 宿主且已安装 Next.js 时检查 16+。规则所用库的版本可能产生诊断提示，扫描会继续。[编译器检查](../../crates/dui/src/cli.rs) · [扫描版本检查](../../adapters/typescript/facts.mts)
 
+`dui check-ts PROJECT` 通过 Rust 读取已安装的软件包清单并选择编译器，查找过程无需启动 Node。随后运行选定软件包的 `tsc --version`，并与安装信息核对。编译器启动程序可能需要 Node。TypeScript 6 包装程序仍用 Node 验证底层 API 版本。事实提取、语义、Vite 和原生适配器仍使用 Node 查找模块。若未安装编译器，命令会返回 `unsupported`，不会下载编译器。[查找代码](../../crates/dui-lang-typescript/src/discovery.rs) · [CLI 测试](../../crates/dui/tests/check_ts_cli.rs)
+
 `dui toolchains` 报告已安装的 `tsc`、`rustc`、`go`、`swiftc`、`kotlinc`、`dart` 版本。探测成功说明工具可用。上表分别列出了事实提取、界面发现和渲染的验证依据。后续工作见路线图。[工具链探测](../../crates/dui-app/src/compiler_oracle.rs) · [路线图](roadmap.md)
 
 
 ## 语言适配器（默认流水线）
 
-上表描述的是今天 `main` 的行为。[默认流水线](roadmap.md#default-pipeline)会改变添加新语言的方式：一个适配器将该语言的源码映射到带版本的模型。模型、近似渲染器、热重载和 Figma 导出均可复用。
+按[运行约定](roadmap.md)分别验证各平台可从构建或运行宿主取得的输入以及仅有静态依据的事实。
 
 适配器负责映射：
 
@@ -54,4 +53,4 @@
 - 中等：主题、设计 token 和 CSS 变量根据定义文件解析。
 - 困难：CSS 文件和 CSS Modules 需要层叠、优先级和媒体查询。由不使用浏览器的轻量 CSS 解析器做近似。运行时 CSS-in-JS 值按槽位处理。
 
-默认适配器路径不得启动浏览器或仿真器，也不得用重型渲染器作为填补卡片的回退。见[绝不做的事](architecture.md#never-default-path)。
+默认适配器路径不得启动浏览器或仿真器，也不得用重型渲染器作为填补卡片的回退。见[绝不做的事](../en/architecture.md#never-default-path)。

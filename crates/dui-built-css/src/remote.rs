@@ -227,6 +227,25 @@ pub fn held(raw_url: &str, max_bytes: u64, mode: RequestMode) -> Option<RemoteRe
 /// Fetch one remote resource under the fixed policy in one fetch mode, replaying the
 /// cache first. The error is a reason a caller can show; it never carries body content.
 pub fn fetch(raw_url: &str, max_bytes: u64, mode: RequestMode) -> Result<RemoteResource, String> {
+    resolve(raw_url, max_bytes, mode, offline())
+}
+
+/// Use the same URL, mode, integrity and byte checks as an offline fetch, even
+/// when other work in this process is allowed to fill the cache.
+pub fn replay_cached(
+    raw_url: &str,
+    max_bytes: u64,
+    mode: RequestMode,
+) -> Result<RemoteResource, String> {
+    resolve(raw_url, max_bytes, mode, true)
+}
+
+fn resolve(
+    raw_url: &str,
+    max_bytes: u64,
+    mode: RequestMode,
+    cache_only: bool,
+) -> Result<RemoteResource, String> {
     let url = normalize_url(raw_url)?;
     let parsed = url::Url::parse(&url).map_err(|error| error.to_string())?;
     check_url_policy(&parsed)?;
@@ -239,7 +258,7 @@ pub fn fetch(raw_url: &str, max_bytes: u64, mode: RequestMode) -> Result<RemoteR
         }
         return Ok(hit);
     }
-    if offline() {
+    if cache_only {
         return Err("offline: the remote resource cache has no copy".into());
     }
     let resource = fetch_network(&url, max_bytes, mode)?;

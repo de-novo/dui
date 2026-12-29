@@ -2,11 +2,11 @@
 //! points.
 
 use crate::{
-    ComputedStyle, LengthValue, RValue, RenderEnv, collect_tokens, compute_style_in,
-    document_inherited_values, drawn_children, effects, expanded_root_font_size, fill_layers,
-    glyph_smoothing, group_opacity, inline_svg, model_root, render_env_for_model,
-    resolve_style_value, settled, shared, simple_inherited, style_issues, svg_declaration,
-    svg_declarations, svg_files, symbol, text_limits,
+    ComputedStyle, LengthValue, RValue, RenderEnv, collect_tokens,
+    computed_style::compute_wanted_style, document_inherited_values, drawn_children, effects,
+    expanded_root_font_size, fill_layers, glyph_smoothing, group_opacity, inline_svg, model_root,
+    render_env_for_model, resolve_style_value, settled, shared, simple_inherited, style_issues,
+    svg_declaration, svg_declarations, svg_files, symbol, text_limits,
 };
 use dui_layout::turns::{finish, turn};
 use serde::Serialize;
@@ -365,6 +365,41 @@ pub(crate) fn vector_style_handled(
     covered
 }
 
+/// Only a report for the matching live layout can use its calculations.
+/// Do not allocate entries for the rest of the page.
+type Insets<'a> = BTreeMap<&'a str, &'a dui_layout::InsetExpressions>;
+
+fn resolved_insets<'a>(
+    tree: Option<(&'a dui_layout::BoxTree, &'a dui_layout::ResolvedInsets)>,
+    env: &RenderEnv,
+) -> Insets<'a> {
+    fn visit<'a>(
+        node: &'a dui_layout::BoxNode,
+        solved: &'a dui_layout::ResolvedInsets,
+        found: &mut Insets<'a>,
+    ) {
+        if let Some(expressions) = solved.get(&node.id)
+            && [node.x, node.y, node.width, node.height]
+                .iter()
+                .all(|v| v.is_finite())
+        {
+            found.insert(&node.id, expressions);
+        }
+        for child in &node.children {
+            visit(child, solved, found);
+        }
+    }
+    let mut found = Insets::new();
+    if let Some((tree, solved)) = tree
+        && !solved.is_empty()
+        && tree.viewport.width == f64::from(env.width)
+        && tree.viewport.height == f64::from(env.height)
+    {
+        visit(&tree.root, solved, &mut found);
+    }
+    found
+}
+
 /// The issues of a node and what is in it, in turns.
 pub(crate) fn collect_report_node<'a>(
     in_svg: bool,
@@ -373,6 +408,7 @@ pub(crate) fn collect_report_node<'a>(
     tokens: &'a BTreeMap<String, Value>,
     env: &'a RenderEnv,
     report: &'a mut RenderReport,
+    insets: &'a Insets<'a>,
 ) -> Pin<Box<dyn Future<Output = ()> + 'a>> {
     Box::pin(async move {
         rest().await;
@@ -381,19 +417,21 @@ pub(crate) fn collect_report_node<'a>(
             Some("element" | "layer")
         ) {
             let around = (in_svg, parent_values);
-            let Some((values, outer)) = report_element(around, node, tokens, env, report) else {
+            let Some((values, outer)) = report_element(around, node, tokens, env, report, insets)
+            else {
                 return;
             };
             let in_svg = in_svg || node["tag"] == "svg";
             let replaced = shared::replaced_element::replaces(node);
             for child in drawn_children(node).filter(|_| !replaced) {
-                collect_report_node(in_svg, child, &values, tokens, env, report).await;
+                collect_report_node(in_svg, child, &values, tokens, env, report, insets).await;
             }
             shared::leave_transform(outer);
         } else {
             let children = node.get("children").and_then(Value::as_array);
             for child in children.into_iter().flatten() {
-                collect_report_node(in_svg, child, parent_values, tokens, env, report).await;
+                collect_report_node(in_svg, child, parent_values, tokens, env, report, insets)
+                    .await;
             }
         }
     })
@@ -416,11 +454,13 @@ fn report_element(
     tokens: &BTreeMap<String, Value>,
     env: &RenderEnv,
     report: &mut RenderReport,
+    insets: &Insets<'_>,
 ) -> Option<(BTreeMap<String, RValue>, shared::Placed)> {
     let start = report.mark();
     // Layout resolves the units of fonts and query containers.
     let units = ElementUnits::Nominal;
-    let computed = compute_style_in(node, parent_values, tokens, env, units);
+    let placed = node["id"].as_str().and_then(|id| insets.get(id)).copied();
+    let computed = compute_wanted_style(node, parent_values, tokens, env, units, &|_| true, placed);
     if node.get("tag").and_then(Value::as_str)
         == Some(dui_core::source_model::GENERATED_FIRST_LINE_TAG)
     {
@@ -593,11 +633,16 @@ pub(crate) fn unproven_color_scheme_issue() -> RenderIssue {
 /// What the painter cannot draw, or draws only in part, in `model`.
 pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
     let env = render_env_for_model(model, env);
-    finish(report_in_turns(model, &env, true))
+    finish(report_in_turns(model, &env, true, None))
 }
 
 /// The same in turns. A model that is settled already does not `settle`.
-pub(crate) async fn report_in_turns(model: &Value, env: &RenderEnv, settles: bool) -> RenderReport {
+pub(crate) async fn report_in_turns(
+    model: &Value,
+    env: &RenderEnv,
+    settles: bool,
+    layout: Option<(&dui_layout::BoxTree, &dui_layout::ResolvedInsets)>,
+) -> RenderReport {
     let settled = settles.then(|| settled::settled(model)).flatten();
     turn().await;
     let own_env = settled
@@ -620,7 +665,17 @@ pub(crate) async fn report_in_turns(model: &Value, env: &RenderEnv, settles: boo
     if let Some(root) = model_root(model) {
         rest().await;
         let document_values = document_inherited_values(model, &tokens, env);
-        collect_report_node(false, root, &document_values, &tokens, env, &mut report).await;
+        let insets = resolved_insets(layout, env);
+        collect_report_node(
+            false,
+            root,
+            &document_values,
+            &tokens,
+            env,
+            &mut report,
+            &insets,
+        )
+        .await;
         rest().await;
         inline_svg::page_references::report(root, &mut report);
     }
@@ -628,5 +683,7 @@ pub(crate) async fn report_in_turns(model: &Value, env: &RenderEnv, settles: boo
     report
 }
 
+#[cfg(test)]
+mod inset_tests;
 #[cfg(test)]
 mod tests;

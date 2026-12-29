@@ -10,10 +10,6 @@ export const FINDINGS: Finding[] = [
     cells: /^style\.elevation=(length:(?!px$|dp$|sp$|pt$|rem$|em$|percent$)|clamp$)/,
   },
   {
-    why: "a percentage of an outer end inset is of the crossing gap there (CSS Gap Decorations 1), and an outer end has none: Chrome paints 30% and 60% exactly as 0px with every break and crossing gap tried (none, intersection, spanning-item; row gaps of 14px and 40px), so the value alone shows nothing",
-    cells: /^style\.(column|row)DividerInsetCap(Start|End)=length:percent$/,
-  },
-  {
     why: "a normal strut line height with a leading in font sizes has no CSS line height, which takes normal only with the font's own leading, so the adapter reports it",
     cells: /^style\.lineStrutLineHeight=normal$/,
   },

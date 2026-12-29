@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { definingInput } from "../../adapters/native-map/inputs.mts";
-import { convertCase, readSurroundings, surroundingFiles, surroundingProofs } from "./surroundings-proofs.mjs";
+import { convertCase, problemOf, readSurroundings, surroundingFiles, surroundingProofs } from "./surroundings-proofs.mjs";
 
 const rules = JSON.parse(readFileSync(new URL("../../rules/input/native-surroundings.v1.json", import.meta.url), "utf8"));
 const element = (platform, facts, around) => convertCase({ platform, facts, around })[0] ?? { style: [] };
@@ -112,4 +112,40 @@ test("a stroke inside a filled shape needs its own node when it is not a plain r
   const convert = (...facts) => convertCase({ platform: "iOS", facts, around: [["SwiftUICore.GeometryProxy.size", { width: 80, height: 50 }]] })[0];
   assert.deepEqual(convert(fill, border({ dash: { value: [4, 2], unit: "dp" } })).open, ["The stroke lies inside the filled shape, so it needs a node of its own"]);
   assert.equal(convert(fill, border({})).open, undefined);
+});
+
+test("native display replay matches SDK placement, named values and omission controls", () => {
+  const operations = new Set([
+    "leastWidth", "floating", "windowInDisplay", "freeWindow", "launcherCells", "cutout", "betweenBars",
+    "fitInside", "fitOutside", "alignPlace", "pages", "windowWidth", "popupPlace", "layoutResult", "tabPlace",
+    "selectionToolbar", "screenPoints", "hairline", "shiftOfAscent", "insets", "cells",
+  ]);
+  const seen = new Set();
+  for (const file of ["android.json", "compose.json", "flutter.json"]) {
+    const { platform, cases } = readSurroundings(file);
+    const { rules: list, values = {}, screen } = rules.platforms[platform];
+    const direct = new Map(list.flatMap((rule) => rule.inputs.map((key) => [key, rule.by])));
+    const physical = new Set(Object.values(screen?.facts ?? {}));
+    for (const entry of cases) {
+      const used = new Set();
+      const visit = (value) => {
+        if (!value || typeof value !== "object") return;
+        const { api } = value;
+        if (typeof api === "string") used.add((values[api] ?? values[api.slice(0, api.lastIndexOf("."))])?.by);
+        for (const child of Object.values(value)) visit(child);
+      };
+      for (const [path, value] of entry.facts) {
+        used.add(direct.get(path));
+        visit(value);
+      }
+      if (entry.around?.some(([path]) => physical.has(path))) used.add("screenPoints");
+      const selected = [...used].filter((name) => operations.has(name));
+      if (!selected.length) continue;
+      const sdk = { platform, ...entry };
+      assert.deepEqual(convertCase(sdk), entry.gives, JSON.stringify(entry.facts));
+      for (const [place, input] of Object.entries(entry.proves)) assert.equal(problemOf(sdk, place), undefined, input);
+      for (const name of selected) seen.add(name);
+    }
+  }
+  assert.deepEqual(seen, operations);
 });

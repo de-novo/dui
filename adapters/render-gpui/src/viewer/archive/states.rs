@@ -169,6 +169,10 @@ mod tests {
             .register_states(&entries)
             .expect("state registration");
         assert!(archive.register_states(&entries).is_err());
+        archive.enable_local_build();
+        archive
+            .replace_picture("screen:app", Archive::read(&text).expect("local result"))
+            .expect("swap");
         let card = &mut archive.cards[0];
         let req = card.variants["empty"].request.clone();
         let loaded = req.read(&text).expect("verified state");
@@ -188,5 +192,7 @@ mod tests {
         }
         card.store_state(&req, loaded).expect("cache");
         assert!(card.variants["empty"].loaded.is_some());
+        archive.restore_preview(0);
+        assert!(archive.cards[0].variants["empty"].loaded.is_some());
     }
 }

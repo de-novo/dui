@@ -6,6 +6,38 @@ use super::{reference, rust_errors};
 use serde_json::{Value, json};
 
 #[test]
+fn image_urls_have_the_same_boundary_in_single_and_layered_paints() {
+    for (url, accepted) in [
+        ("data:image/svg+xml,%3Csvg%2F%3E", true),
+        ("https://example.org/image.png", true),
+        ("http://example.org/image.png", true),
+        ("data:text/plain,example", false),
+        ("file:///local", false),
+    ] {
+        let paint = json!({"kind":"image","reference":{"kind":"external","url":url}});
+        for (property, value) in [
+            ("listStyleImage", json!({"kind":"image","paint":paint})),
+            (
+                "fillLayers",
+                json!({"kind":"fillLayers","layers":[{"paint":paint}]}),
+            ),
+        ] {
+            let mut document = reference();
+            let style = &mut document["components"][0]["root"]["style"][0];
+            style["property"] = json!(property);
+            style["value"] = value;
+            let model = SourceModel::from_json(&document.to_string());
+            assert_eq!(
+                model.is_ok(),
+                accepted,
+                "{property} {url} {:?}",
+                model.err()
+            );
+        }
+    }
+}
+
+#[test]
 fn border_spacing_rejects_percentage_axes() {
     let mut document = reference();
     let location = document["components"][0]["root"]["location"].clone();
@@ -400,6 +432,7 @@ fn the_words_of_a_property_hold_every_word_of_the_model_it_takes() {
         .flat_map(style_keywords)
         .collect();
     for property in properties {
+        assert!(accepts(property, "inherit"), "{property:?}");
         if accepts(property, "zz-any-word") {
             continue;
         }
@@ -411,6 +444,45 @@ fn the_words_of_a_property_hold_every_word_of_the_model_it_takes() {
                 named || !accepts(property, word),
                 "{property:?} takes {word}, which its words do not name"
             );
+        }
+    }
+}
+
+#[test]
+fn structured_inherit_is_an_exact_whole_value() {
+    let mut document = reference();
+    for property in [
+        "filter",
+        "transform",
+        "fillLayers",
+        "maskLayers",
+        "gridTemplateColumns",
+        "gridTemplateRows",
+        "gridAutoColumns",
+        "gridAutoRows",
+    ] {
+        // Keep source text unrelated. Only the typed value makes the request.
+        let target = &mut document["components"][0]["root"]["style"][0];
+        target["property"] = json!(property);
+        target["value"] = json!({"kind":"keyword","value":"inherit"});
+        let model = SourceModel::from_json(&document.to_string()).expect(property);
+        let encoded = model.to_json().expect("serialize keyword");
+        assert_eq!(SourceModel::from_json(&encoded).expect(property), model);
+
+        for bad in [
+            json!({"kind":"keyword","value":"inherit "}),
+            json!({"kind":"keyword","value":"INHERIT"}),
+            json!({"kind":"keyword","value":"none"}),
+            json!({"kind":"keyword","value":"inherit","operations":[]}),
+            json!({"kind":"keyword","value":["inherit"]}),
+            json!({"kind":"number","value":1}),
+            json!({"kind":"tracks","tracks":[]}),
+            json!({"kind":"transforms","operations":[]}),
+            json!({"kind":"filters","operations":["inherit"]}),
+            json!({"kind":"fillLayers","layers":["inherit"]}),
+        ] {
+            document["components"][0]["root"]["style"][0]["value"] = bad.clone();
+            assert!(!rust_errors(&document).is_empty(), "{property}: {bad}");
         }
     }
 }

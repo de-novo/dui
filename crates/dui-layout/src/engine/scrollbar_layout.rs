@@ -421,9 +421,22 @@ pub(super) fn scrollbar_layout_plan(
     let width = scrollbar_width_value(style);
     let gutter = scrollbar_gutter_value(style);
     let overflow_axes = computed_overflow_axes(style);
-    let indicators = Indicators::of(width, gutter, overflow_axes.as_ref());
-    let mut unproven = Unproven::default();
     let own = own_thickness(&style.values, env, font_size);
+    // A horizontal inset bar with its own thickness takes its stable
+    // space on the scrolling axis only. CSS gutters still reserve an
+    // inline edge on overflow-y:hidden, even without a vertical thumb.
+    let horizontal_only = own.is_some()
+        && gutter == ScrollbarGutterValue::Stable
+        && overflow_axes
+            .as_ref()
+            .is_some_and(|[x, y]| x == "scroll" && y == "hidden");
+    let effective = if horizontal_only {
+        ScrollbarGutterValue::Auto
+    } else {
+        gutter
+    };
+    let indicators = Indicators::of(width, effective, overflow_axes.as_ref());
+    let mut unproven = Unproven::default();
     let asked = AskedThickness { width, own };
     let thickness = Thickness::of(asked, environment, indicators, &mut unproven);
     if !matches!(thickness, Thickness::Zero) {

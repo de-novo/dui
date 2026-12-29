@@ -1,3 +1,5 @@
+> 仅用于可选参考验证。默认查看器使用 GPUI。参见[运行约定](roadmap.md)。
+
 # macOS 渲染器证明
 
 > **过期翻译**：本页的英文原文已更新，包含 macOS 共享布局渲染路径。请以[英文原文](../en/render-macos.md)为准。
@@ -48,10 +50,11 @@ cd adapters/render-macos/validator
 cargo build --locked
 ```
 
-重新生成派生单元 fixture：
+在仓库根目录运行命令，将派生单元夹具生成到新目录中。清单保留相对于仓库的路径。在 `b9e984e8f` 上，生成器输出 1,133 个用例，已记录的清单包含 743 个。新增的 390 个用例不计入验证或支持成果。此命令保留现有证据。
 
 ```sh
-node adapters/render-macos/scripts/generate-cell-fixtures.mjs
+out=$(mktemp -d)
+cargo run --locked -p dui-check --example macos-cells -- "$out"
 ```
 
 验证所有 fixture 模型：

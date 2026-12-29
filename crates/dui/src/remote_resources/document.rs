@@ -1,7 +1,7 @@
 //! The remote stylesheets and fonts the initial document loads.
 use super::{
-    RemoteDocumentResources, cross_origin, decode_attribute, font_container, record,
-    unavailable_entry,
+    CacheReads, RemoteDocumentResources, cross_origin, decode_attribute, document_cache::Resource,
+    font_container, record, unavailable_entry,
 };
 use dui_built_css::remote;
 use dui_core::html_parser::{self, HtmlDocument, HtmlNodeKind};
@@ -33,7 +33,7 @@ pub(super) enum InitialStyle {
     /// A linked sheet's absolute URL.
     Link(url::Url),
     /// A `<style>` element's text.
-    Inline(String),
+    Inline(url::Url, String),
 }
 
 /// `link`, `style` and `base` elements outside templates, in document order.
@@ -84,6 +84,7 @@ pub(super) fn initial_styles(source: &str, base: &url::Url) -> Vec<InitialStyle>
                 Some(InitialStyle::Link(url))
             }
             Some("style") => Some(InitialStyle::Inline(
+                document_base.clone(),
                 document.nodes[index]
                     .raw_text_range()
                     .and_then(|(start, end)| source.get(start..end))
@@ -197,6 +198,7 @@ pub(super) fn sheet_references(
 /// Reads one document's stylesheets breadth first, then the fonts their rules name.
 struct DocumentIntake<'a> {
     base: &'a url::Url,
+    reads: Option<&'a mut CacheReads>,
     out: RemoteDocumentResources,
     records: BTreeMap<String, sm::RemoteResource>,
     /// Remote stylesheets to read, with the depth of the `@import` that named each.
@@ -222,25 +224,18 @@ impl DocumentIntake<'_> {
                 if let Some(file) = served_file(artifact_root, &url)
                     && let Ok(css) = fs::read_to_string(file)
                 {
-                    self.local_sheet_references(&url, &css);
+                    self.local_sheet_references(&url, &css, 0);
                 }
             }
-            InitialStyle::Inline(css) if !css.is_empty() => {
-                self.local_sheet_references(self.base, &css);
-            }
-            InitialStyle::Inline(_) => {}
+            InitialStyle::Inline(base, css) => self.local_sheet_references(&base, &css, 0),
         }
     }
 
-    fn local_sheet_references(&mut self, sheet_url: &url::Url, css: &str) {
+    fn local_sheet_references(&mut self, sheet_url: &url::Url, css: &str, depth: usize) {
         let (imports, faces) = sheet_references(sheet_url, css);
         let base = self.base;
-        self.sheets.extend(
-            imports
-                .into_iter()
-                .filter(|import| cross_origin(import, base))
-                .map(|import| (import, 1)),
-        );
+        self.sheets
+            .extend(imports.into_iter().map(|url| (url, depth + 1)));
         self.faces.extend(faces.into_iter().filter_map(|sources| {
             let remote: Vec<_> = sources
                 .into_iter()
@@ -250,10 +245,40 @@ impl DocumentIntake<'_> {
         }));
     }
 
-    fn read_stylesheets(&mut self) {
+    fn read_stylesheets(&mut self, artifact_root: &Path) {
+        let mut local = BTreeSet::new();
         let mut seen = BTreeSet::new();
         while let Some((url, depth)) = self.sheets.pop_front() {
             let key = url.to_string();
+            // A built sheet can import another local sheet before reaching a CDN.
+            // Discover dependencies only. Never send same-origin paths to the
+            // network or count local text as a fetched remote response.
+            if !cross_origin(&url, self.base) {
+                if !matches!(url.scheme(), "http" | "https") || local.contains(&key) {
+                    continue;
+                }
+                if depth > MAX_IMPORT_DEPTH || local.len() >= MAX_STYLESHEETS {
+                    self.out
+                        .unavailable
+                        .push(format!("{key}: local stylesheet import bound exceeded"));
+                    continue;
+                }
+                local.insert(key.clone());
+                if let Some(file) = served_file(artifact_root, &url)
+                    && file
+                        .extension()
+                        .is_some_and(|ext| ext.eq_ignore_ascii_case("css"))
+                    && fs::metadata(&file).is_ok_and(|m| m.len() <= remote::MAX_STYLESHEET_BYTES)
+                    && let Ok(css) = fs::read_to_string(file)
+                {
+                    self.local_sheet_references(&url, &css, depth);
+                } else {
+                    self.out
+                        .unavailable
+                        .push(format!("{key}: local CSS import was not read"));
+                }
+                continue;
+            }
             if !seen.insert(key.clone()) {
                 continue;
             }
@@ -261,11 +286,7 @@ impl DocumentIntake<'_> {
                 self.sheet_unavailable(key, "the remote stylesheet bound was exceeded");
                 continue;
             }
-            match remote::fetch(
-                &key,
-                remote::MAX_STYLESHEET_BYTES,
-                remote::RequestMode::NoCors,
-            ) {
+            match Resource::Stylesheet.read(&key, self.reads.as_deref_mut()) {
                 Ok(resource) => self.stylesheet(key, &url, depth, &resource),
                 Err(reason) => self.sheet_unavailable(key, &reason),
             }
@@ -327,7 +348,7 @@ impl DocumentIntake<'_> {
                     .push(format!("{key}: the remote font bound was exceeded"));
                 return;
             }
-            match remote::fetch(&key, remote::MAX_FONT_BYTES, remote::RequestMode::Cors) {
+            match Resource::Font.read(&key, self.reads.as_deref_mut()) {
                 Ok(resource) => {
                     self.font(key, &resource);
                     return;
@@ -383,11 +404,32 @@ pub fn read_document_resources(
     artifact_root: &Path,
     base_url: &str,
 ) -> RemoteDocumentResources {
+    collect(html, artifact_root, base_url, None)
+}
+
+/// Record both hits and misses on the initial document's resource path.
+/// Discovery never populates the cache.
+pub(crate) fn read_cached_document(
+    html: &Path,
+    artifact_root: &Path,
+    base_url: &str,
+    reads: &mut CacheReads,
+) -> RemoteDocumentResources {
+    collect(html, artifact_root, base_url, Some(reads))
+}
+
+fn collect(
+    html: &Path,
+    artifact_root: &Path,
+    base_url: &str,
+    reads: Option<&mut CacheReads>,
+) -> RemoteDocumentResources {
     let (Ok(base), Ok(source)) = (url::Url::parse(base_url), fs::read_to_string(html)) else {
         return RemoteDocumentResources::default();
     };
     let mut intake = DocumentIntake {
         base: &base,
+        reads,
         out: RemoteDocumentResources::default(),
         records: BTreeMap::new(),
         sheets: VecDeque::new(),
@@ -398,7 +440,7 @@ pub fn read_document_resources(
     for style in initial_styles(&source, &base) {
         intake.initial_style(style, artifact_root);
     }
-    intake.read_stylesheets();
+    intake.read_stylesheets(artifact_root);
     for sources in std::mem::take(&mut intake.faces) {
         intake.read_face(sources);
     }

@@ -1,7 +1,7 @@
 // The performance timeline on the virtual clock.
-import { baseUrl, fixedNow } from '../host/options.mjs';
+import { baseUrl, fixedNow } from '../host/options.mts';
 import { define, window } from '../host/sandbox.mjs';
-import { virtualNow } from './clock.mjs';
+import { virtualNow } from './instant-host.mts';
 
 // Animation libraries rightly use `performance.now()` as their clock. Expose
 // the same virtual clock that schedules their frames; otherwise a fast
@@ -64,7 +64,7 @@ function resolvePerformanceMarkTime(markOrTime, fallback) {
   return fallback;
 }
 function installPerformanceClock() {
-  Object.defineProperty(deterministicPerformance, 'now', { value: () => virtualNow, configurable: true });
+  Object.defineProperty(deterministicPerformance, 'now', { value: () => virtualNow(), configurable: true });
   Object.defineProperty(deterministicPerformance, 'timeOrigin', { value: fixedNow, configurable: true });
   Object.defineProperty(deterministicPerformance, 'toJSON', { value: () => ({ timeOrigin: fixedNow }), configurable: true });
 }
@@ -90,7 +90,7 @@ function installUserTiming() {
     value: (name, options = {}) => {
       const startTime = typeof options?.startTime === 'number' && Number.isFinite(options.startTime)
         ? options.startTime
-        : virtualNow;
+        : virtualNow();
       const entry = {
         name: String(name),
         entryType: 'mark',
@@ -107,7 +107,7 @@ function installUserTiming() {
     configurable: true,
     value: (name, startOrOptions, endMark) => {
       let startTime = 0;
-      let endTime = virtualNow;
+      let endTime = virtualNow();
       let detail = null;
       if (startOrOptions && typeof startOrOptions === 'object') {
         detail = startOrOptions.detail ?? null;
@@ -115,12 +115,12 @@ function installUserTiming() {
         const hasEnd = startOrOptions.end !== undefined;
         const hasDuration = typeof startOrOptions.duration === 'number' && Number.isFinite(startOrOptions.duration);
         if (hasStart) startTime = resolvePerformanceMarkTime(startOrOptions.start, 0);
-        if (hasEnd) endTime = resolvePerformanceMarkTime(startOrOptions.end, virtualNow);
+        if (hasEnd) endTime = resolvePerformanceMarkTime(startOrOptions.end, virtualNow());
         if (hasDuration && hasStart && !hasEnd) endTime = startTime + startOrOptions.duration;
         else if (hasDuration && hasEnd && !hasStart) startTime = endTime - startOrOptions.duration;
       } else {
         if (startOrOptions !== undefined) startTime = resolvePerformanceMarkTime(startOrOptions, 0);
-        if (endMark !== undefined) endTime = resolvePerformanceMarkTime(endMark, virtualNow);
+        if (endMark !== undefined) endTime = resolvePerformanceMarkTime(endMark, virtualNow());
       }
       const entry = {
         name: String(name),

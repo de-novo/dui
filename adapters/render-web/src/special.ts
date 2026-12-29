@@ -100,9 +100,7 @@ function unresolvedCell(cell: Cell): { model: Json; spec: Json } {
   // For the outline properties the unresolved fixture carries the exact `auto` value
   // the cascade produces: the platform focus-ring appearance and accent color are
   // unproven, so `auto` must stay unresolved rather than be guessed (CSS Basic User
-  // Interface 4 §4.3-4.4). Cells that carry their own unresolved value (such as the
-  // decoration thickness keywords) keep it; the outline fallback only applies when the
-  // cell does not name a value of its own.
+  // Interface 4 §4.3-4.4).
   const autoReasons: Record<string, string> = {
     outlineStyle:
       "outline-style auto draws the platform-dependent focus ring whose appearance is not proven",
@@ -136,22 +134,6 @@ const TEXT_DECORATION_LONGHANDS = new Set([
 
 function decorationDecl(property: string, value: Json, shorthand: string): SceneDecl {
   return { property, value, source: `text-decoration:${shorthand};` };
-}
-
-function decorationThickness(keywordValue: string, shorthand: string): SceneDecl {
-  return decorationDecl(
-    "textDecorationThickness",
-    {
-      kind: "unresolved",
-      text: keywordValue,
-      reason:
-        keywordValue === "auto"
-          ? "text-decoration-thickness auto requires user-agent or font metrics to choose a thickness"
-          : "text-decoration-thickness from-font requires first-available-font underline metrics",
-      refinement: { kind: "keyword", value: keywordValue },
-    },
-    shorthand,
-  );
 }
 
 function withoutDecorationLonghands(scene: SceneNode): SceneNode {
@@ -191,7 +173,7 @@ function decorationInputCell(cell: Cell): { model: Json; spec: Json } | undefine
           ),
           decorationDecl("textDecorationStyle", keyword("solid"), shorthand),
           decorationDecl("textDecorationColor", color("#111111"), shorthand),
-          decorationThickness("auto", shorthand),
+          decorationDecl("textDecorationThickness", keyword("auto"), shorthand),
         ];
   const scene = textScene();
   const target = findTarget(scene);

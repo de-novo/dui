@@ -1,0 +1,310 @@
+{
+  "head": "7ffb47631a7ffb45411dd61ff7cf1274ef5b90d7",
+  "chrome": "Google Chrome for Testing 161.0.8219.4",
+  "comparisons": {
+    "390x844": {
+      "maskLayers-inherit": {
+        "before": {
+          "changed": 6144,
+          "overTwo": 6080,
+          "maximum": 65
+        },
+        "after": {
+          "changed": 2368,
+          "overTwo": 0,
+          "maximum": 1
+        },
+        "change": {
+          "changed": 6144,
+          "overTwo": 6080,
+          "maximum": 65
+        },
+        "branchChromeVsReference": {
+          "changed": 0,
+          "overTwo": 0,
+          "maximum": 0
+        }
+      },
+      "maskLayers-literal": {
+        "before": {
+          "changed": 6144,
+          "overTwo": 6080,
+          "maximum": 65
+        },
+        "after": {
+          "changed": 2368,
+          "overTwo": 0,
+          "maximum": 1
+        },
+        "change": {
+          "changed": 6144,
+          "overTwo": 6080,
+          "maximum": 65
+        },
+        "branchChromeVsReference": {
+          "changed": 0,
+          "overTwo": 0,
+          "maximum": 0
+        }
+      },
+      "maskLayers-omitted": {
+        "before": {
+          "changed": 0,
+          "overTwo": 0,
+          "maximum": 0
+        },
+        "after": {
+          "changed": 0,
+          "overTwo": 0,
+          "maximum": 0
+        },
+        "change": {
+          "changed": 0,
+          "overTwo": 0,
+          "maximum": 0
+        },
+        "branchChromeVsReference": {
+          "changed": 0,
+          "overTwo": 0,
+          "maximum": 0
+        }
+      },
+      "offset-literal": {
+        "after": {
+          "changed": 1044,
+          "overTwo": 0,
+          "maximum": 1
+        },
+        "issues": {}
+      },
+      "offset-omitted": {
+        "after": {
+          "changed": 0,
+          "overTwo": 0,
+          "maximum": 0
+        },
+        "issues": {}
+      },
+      "moved-literal": {
+        "after": {
+          "changed": 6296,
+          "overTwo": 0,
+          "maximum": 1
+        },
+        "issues": {
+          "unresolved": [
+            {
+              "property": "opacity",
+              "text": "opacity",
+              "reason": "overlapping paint may fade part by part if the CPU group raster cannot draw the entire subtree",
+              "unrenderable": false
+            }
+          ]
+        }
+      },
+      "moved-omitted": {
+        "after": {
+          "changed": 5792,
+          "overTwo": 0,
+          "maximum": 1
+        },
+        "issues": {
+          "unresolved": [
+            {
+              "property": "opacity",
+              "text": "opacity",
+              "reason": "overlapping paint may fade part by part if the CPU group raster cannot draw the entire subtree",
+              "unrenderable": false
+            }
+          ]
+        }
+      },
+      "turned-literal": {
+        "after": {
+          "changed": 6224,
+          "overTwo": 0,
+          "maximum": 2
+        },
+        "issues": {
+          "unresolved": [
+            {
+              "property": "opacity",
+              "text": "opacity",
+              "reason": "overlapping paint may fade part by part if the CPU group raster cannot draw the entire subtree",
+              "unrenderable": false
+            }
+          ]
+        }
+      },
+      "turned-omitted": {
+        "after": {
+          "changed": 5792,
+          "overTwo": 0,
+          "maximum": 1
+        },
+        "issues": {
+          "unresolved": [
+            {
+              "property": "opacity",
+              "text": "opacity",
+              "reason": "overlapping paint may fade part by part if the CPU group raster cannot draw the entire subtree",
+              "unrenderable": false
+            }
+          ]
+        }
+      }
+    },
+    "1440x920": {
+      "maskLayers-inherit": {
+        "before": {
+          "changed": 6144,
+          "overTwo": 6080,
+          "maximum": 65
+        },
+        "after": {
+          "changed": 2368,
+          "overTwo": 0,
+          "maximum": 1
+        },
+        "change": {
+          "changed": 6144,
+          "overTwo": 6080,
+          "maximum": 65
+        },
+        "branchChromeVsReference": {
+          "changed": 0,
+          "overTwo": 0,
+          "maximum": 0
+        }
+      },
+      "maskLayers-literal": {
+        "before": {
+          "changed": 6144,
+          "overTwo": 6080,
+          "maximum": 65
+        },
+        "after": {
+          "changed": 2368,
+          "overTwo": 0,
+          "maximum": 1
+        },
+        "change": {
+          "changed": 6144,
+          "overTwo": 6080,
+          "maximum": 65
+        },
+        "branchChromeVsReference": {
+          "changed": 0,
+          "overTwo": 0,
+          "maximum": 0
+        }
+      },
+      "maskLayers-omitted": {
+        "before": {
+          "changed": 0,
+          "overTwo": 0,
+          "maximum": 0
+        },
+        "after": {
+          "changed": 0,
+          "overTwo": 0,
+          "maximum": 0
+        },
+        "change": {
+          "changed": 0,
+          "overTwo": 0,
+          "maximum": 0
+        },
+        "branchChromeVsReference": {
+          "changed": 0,
+          "overTwo": 0,
+          "maximum": 0
+        }
+      },
+      "offset-literal": {
+        "after": {
+          "changed": 1044,
+          "overTwo": 0,
+          "maximum": 1
+        },
+        "issues": {}
+      },
+      "offset-omitted": {
+        "after": {
+          "changed": 0,
+          "overTwo": 0,
+          "maximum": 0
+        },
+        "issues": {}
+      },
+      "moved-literal": {
+        "after": {
+          "changed": 6296,
+          "overTwo": 0,
+          "maximum": 1
+        },
+        "issues": {
+          "unresolved": [
+            {
+              "property": "opacity",
+              "text": "opacity",
+              "reason": "overlapping paint may fade part by part if the CPU group raster cannot draw the entire subtree",
+              "unrenderable": false
+            }
+          ]
+        }
+      },
+      "moved-omitted": {
+        "after": {
+          "changed": 5792,
+          "overTwo": 0,
+          "maximum": 1
+        },
+        "issues": {
+          "unresolved": [
+            {
+              "property": "opacity",
+              "text": "opacity",
+              "reason": "overlapping paint may fade part by part if the CPU group raster cannot draw the entire subtree",
+              "unrenderable": false
+            }
+          ]
+        }
+      },
+      "turned-literal": {
+        "after": {
+          "changed": 6224,
+          "overTwo": 0,
+          "maximum": 2
+        },
+        "issues": {
+          "unresolved": [
+            {
+              "property": "opacity",
+              "text": "opacity",
+              "reason": "overlapping paint may fade part by part if the CPU group raster cannot draw the entire subtree",
+              "unrenderable": false
+            }
+          ]
+        }
+      },
+      "turned-omitted": {
+        "after": {
+          "changed": 5792,
+          "overTwo": 0,
+          "maximum": 1
+        },
+        "issues": {
+          "unresolved": [
+            {
+              "property": "opacity",
+              "text": "opacity",
+              "reason": "overlapping paint may fade part by part if the CPU group raster cannot draw the entire subtree",
+              "unrenderable": false
+            }
+          ]
+        }
+      }
+    }
+  }
+}

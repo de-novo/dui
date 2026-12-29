@@ -164,6 +164,9 @@ pub(super) fn attach_canvas_layout_evidence(
                 continue;
             }
             let mut message = format!("unrenderable ({reason}) {size_label}");
+            if let Some(blocker) = object.get("frameUnavailable").and_then(Value::as_str) {
+                message.push_str(&format!("; frame unavailable: {blocker}"));
+            }
             if !unsupported.is_empty() {
                 message.push_str(&format!("; unsupported context requests: {unsupported}"));
             }

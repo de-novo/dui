@@ -6,10 +6,12 @@
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
 //   node scripts/platforms/appkit-controls.mjs (or uikit-, flutter-, compose-, gtk- or android-controls.mjs)
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|appkit-values|uikit|uikit-phone|uikit-values|iphone-values|ios-panels|ipad-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles|compose-styles|gtk-styles]
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|appkit-values|appkit-values-truncation|appkit-values-stripes|swiftui-stripes|swiftui-corners|uikit|uikit-phone|uikit-values|iphone-values|ios-panels|ipad-panels|flutter|compose|gtk|gtk-default|android|android-material|android-material2|android-layouts|flutter-styles|flutter-text-mask|compose-styles|gtk-styles]
 //     [--filter a,b] [--look NAME] [--color N] [--pixels N] [--near N] [--scale N] [--json FILE] [--out DIR]
 //     [--proofs [FILE]] [--seed #RRGGBB]
-// --proofs records in fixtures/platform-verdicts.json (or FILE) what the host's pictures prove
+// For --host flutter-layers, use the pinned Flutter captures and --check-ledger.
+// It always writes a separate proof, and never updates either renderer column.
+// For control hosts, --proofs records in fixtures/platform-verdicts.json (or FILE) what the host's pictures prove
 // of the render cells whose value Chrome cannot draw (platform-proofs.mjs): each equal picture
 // that declares such a value is drawn again without it, and proves the cell when that changes
 // dui's picture. It needs a whole run in the host's own look.
@@ -64,10 +66,10 @@ import { compareTexts, textFrames, textPlaces } from "./picture-texts.mjs";
 import { colorAt, spread } from "./pixels.mts";
 import { readPng } from "./png.mjs";
 import { cellUses, hostFindings, isProof, proofsPath, rewrittenModel, sameValueTries, triedPictures, valueWords, withoutCell, writeHostProofs } from "./platform-proofs.mjs";
-import { tintAt } from "../../../adapters/native-map/app-tint.mjs";
-import { seedColors, withThemeColors } from "../../../adapters/native-map/theme-colors.mjs";
+import { tintAt } from "../../../adapters/native-map/app-tint.mts";
+import { seedColors, withThemeColors } from "../../../adapters/native-map/theme-colors.mts";
 import { valueCases, valueModel } from "./value-models.mjs";
-import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
+import { controlOf, lookTables } from "../../native-map/proof-host.mts";
 import { tableOfMac } from "../../../scripts/platforms/uikit-look.mjs";
 import { SHAPED_BY_PHONE, limitOfMac, limitOfPhone, reasonOfMac } from "../../../scripts/platforms/uikit-look/phone.mjs";
 import { fonts as composeFonts } from "../../../scripts/platforms/compose-controls.mjs";
@@ -78,7 +80,28 @@ const HOLDS_NOTHING = ["divider"];
 /// go; a model holds no such content.
 const hasKnownContent = (one) => Boolean(one.slots) || HOLDS_NOTHING.includes(one.kind) || !one.source.startsWith("SwiftUI.");
 
+// Both hosts record their table's actual row frames on macOS.
+const stripes = (name) => ({
+  measured: `target/${name}/measured.v1.json`,
+  pictures: `target/${name}/pictures`,
+  margin: 8,
+  windowColor: "window",
+  values: "appkit",
+  compared: () => true,
+});
+
 const HOSTS = {
+  "appkit-values-stripes": stripes("appkit-values-stripes"),
+  "swiftui-stripes": stripes("swiftui-stripes"),
+  // SwiftUI ImageRenderer and the same SDK calls as facts, from scripts/platforms/swiftui-corners.swift.
+  "swiftui-corners": {
+    measured: "target/swiftui-corners/measured.v1.json",
+    pictures: "target/swiftui-corners/pictures",
+    margin: 20,
+    windowColor: "window",
+    tree: factTree("macOS"),
+    compared: () => true,
+  },
   appkit: {
     platform: "macos",
     // The app of a seeded run has the color in its bundle.
@@ -134,6 +157,15 @@ const HOSTS = {
     compared: () => true,
     // macOS thickens glyphs for its own screens; an iPhone does not.
     plainGlyphs: true,
+  },
+  // Ordered truncation settings on a macOS CATextLayer.
+  "appkit-values-truncation": {
+    measured: "target/appkit-values-truncation/measured.v1.json",
+    pictures: "target/appkit-values-truncation/pictures",
+    margin: 0,
+    windowColor: "window",
+    values: "appkit",
+    compared: () => true,
   },
   // The same for the values that only AppKit has.
   "appkit-values": {
@@ -275,7 +307,7 @@ HOSTS["android-layouts"] = {
   ...HOSTS.android,
   measured: "rules/controls/measured/android-layouts.v1.json",
   pictures: "target/android-host/layouts/pictures",
-  tree: androidTree,
+  tree: (one, scheme) => androidTree(one, scheme, measured.system, scale),
   environment: androidEnvironment,
 };
 // The cases of the Flutter host that set style values (flutter-controls.mjs --styles).
@@ -286,6 +318,12 @@ HOSTS["flutter-styles"] = {
   tree: factTree("Flutter"),
   environment: factEnvironment,
   selection: factSelection,
+};
+// Unfocused EditableText with explicit custom masks and a plain control.
+HOSTS["flutter-text-mask"] = {
+  ...HOSTS["flutter-styles"],
+  measured: "target/flutter-text-mask/measured.v1.json",
+  pictures: "target/flutter-text-mask/pictures",
 };
 // The composables of the Android host that set style values (android-controls.mjs --compose).
 HOSTS["compose-styles"] = {
@@ -340,9 +378,29 @@ const SLOTS = {
 const ITEMS = { segments: "segment" };
 
 const look = option("--host", "appkit");
+if (look === "appkit-replicators") {
+  const { runReplicators } = await import("./replicators.mts");
+  runReplicators();
+  process.exit(0);
+}
+if (look === "flutter-layers") {
+  const { checkFlutterLayers } = await import("./flutter-layers.mts");
+  await checkFlutterLayers();
+  process.exit(process.exitCode ?? 0);
+}
 // `--seed #2e7d32` compares the cases that the host drew in an app of that color (`--seed` of the
 // host's own script): the colors that Material makes from it, or the tint of an Apple app.
 const seed = option("--seed");
+if (look === "compose-styles" && process.argv.includes("--metric-lengths")) {
+  const { runCompose } = await import("./metric-lengths/compose.mjs");
+  runCompose();
+  process.exit(0);
+}
+if (process.argv.includes("--metric-lengths")) {
+  const { runMetrics } = await import("./metric-lengths.mts");
+  await runMetrics();
+  process.exit(0);
+}
 const host = { ...HOSTS[look], ...(seed ? { measured: `target/${look}-host-seeded/measured.v1.json`, pictures: `target/${look}-host-seeded/pictures` } : {}) };
 /// A Cupertino app has the color itself as its primary color.
 const material = () => ({ colors: seedColors(look, seed), beside: { look: "cupertino", colors: { tint: { light: seed, dark: seed } } } });

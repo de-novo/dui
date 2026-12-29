@@ -1,7 +1,7 @@
 // The bar of an unknown progress. A pill runs through the bar, then through its mirror image.
 // The host records the animations that AppKit gives Core Animation; this turns them into the
 // timing and the keyframes of the model.
-import { round, SIZES, sized, sizeName } from "./facts.mjs";
+import { SIZES, round, sizeName, sized } from "../../../target/look-tools/look-facts.cjs";
 
 const id = (size) => (size === "regular" ? "progress-bar-at-60-regular-indeterminate" : `progress-bar-at-350-${size}-indeterminate`);
 const LINEAR = JSON.stringify([0, 0, 1, 1]);

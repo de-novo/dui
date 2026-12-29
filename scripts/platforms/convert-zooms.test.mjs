@@ -3,8 +3,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { convertMotion } from "./convert-motion.mjs";
-import { between } from "./play-motion.mjs";
+import { convertMotion } from "./convert-motion.mts";
+import { between } from "./play-motion.mts";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const { gaps } = read("rules/input/motion.v1.json");

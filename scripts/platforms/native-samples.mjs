@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
-import { convertElements } from "./convert.mjs";
+import { convertElements } from "../../adapters/native-map/offline-styles.mts";
 import { androidFacts, androidRole, androidSample } from "./android-samples.mjs";
 import { moreFacts } from "./more-samples.mjs";
 import { appleCompanions, appleRole, appleSample, appleSize, structureFor } from "./apple-samples.mjs";
@@ -61,6 +61,7 @@ function scalar(write) {
     case "opacity":
     case "number":
       return { value: 0.5 };
+    case "reactNativeAspectRatio":
     case "positive":
     case "uniformScale":
       return { value: 1.5 };
@@ -79,6 +80,7 @@ function scalar(write) {
     case "family":
     case "composeFamily":
       return { value: "Inter" };
+    case "quotedFamily":
     case "quotedText":
       return { value: "en" };
     case "constant":
@@ -91,10 +93,13 @@ function scalar(write) {
       return { value: 1 };
     case "maskGlyph":
       return { value: "*" };
+    case "flutterShadows":
+      return { value: [{ offset: { dx: -2, dy: 1 }, color: rgba, blurSigma: 2.5 }], unit: "dp" };
     case "families":
       return { value: ["Noto Sans", "serif"] };
     case "fontFeatures":
       return { value: { smcp: true, ss01: 2 } };
+    case "reactNativeFontAxes":
     case "fontAxes":
       return { value: { wght: 450 } };
     case "fontAxis":
@@ -260,7 +265,6 @@ export function factsFor(entry) {
     const { value, unit } =
       {
         composeShadow: { value: { offset: { x: -2, y: 1 }, color: rgba, blurRadius: 5 }, unit: "px" },
-        flutterShadows: { value: [{ offset: { dx: -2, dy: 1 }, color: rgba, blurSigma: 2.5 }], unit: "dp" },
         cssShadows: { value: [{ x: -2, y: 1, color: rgba, blur: 5 }], unit: "px" },
         attributedShadow: {
           value: { shadowOffset: { width: -2, height: 1 }, shadowColor: rgba, shadowBlurRadius: 5 },
@@ -313,9 +317,9 @@ export function companions(entry) {
     .concat(parts);
 }
 
-export function samples() {
+export function sampleRows() {
   const forms = registry.entries.flatMap(formsOf);
-  const rows = forms.flatMap(({ entry, others, parent }) =>
+  return forms.flatMap(({ entry, others, parent }) =>
     factsFor(entry).map(({ platform, path, value, unit, with: more = [], owner, container, ...own }) => {
       // A side the text direction mirrors needs that direction.
       const direction = entry.writes?.some((w) => (w.mirrored && !w.equal) || w.mirroredValues) ? { direction: "ltr" } : {};
@@ -327,12 +331,25 @@ export function samples() {
       return { facts, entry, others, place, value, unit };
     }),
   );
+}
+
+// foldSelection moves the selectedText part onto the element before samples are recorded.
+export function sampleTarget(result, on, state) {
+  if (on === "selectedText")
+    return {
+      style: result.style.filter((item) => item.when?.highlight === "selection"),
+      unresolvedStyle: result.unresolvedStyle,
+    };
+  return on || state
+    ? result.parts?.find((part) => part.on === on && part.state === state)
+    : result;
+}
+
+export function samples() {
+  const rows = sampleRows();
   const results = convertElements(rows.map(({ facts }) => facts));
   return rows.map(({ entry, others, place, value, unit }, index) => {
-    const result = results[index];
-    const { style, unresolvedStyle } = entry.on
-      ? result.parts.find((part) => part.on === entry.on && !part.state)
-      : result;
+    const { style, unresolvedStyle } = sampleTarget(results[index], entry.on);
     return {
       input: entry.input,
       ...(entry.on ? { on: entry.on } : {}),

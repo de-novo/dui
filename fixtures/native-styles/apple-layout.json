@@ -1,0 +1,242 @@
+{
+ "cases": [
+  {
+   "name": "Grid aligns both axes and distinguishes an explicit zero from automatic spacing",
+   "facts": [
+    {
+     "input": "iOS/SwiftUI.Grid.init(alignment:horizontalSpacing:verticalSpacing:content:)",
+     "value": {
+      "alignment": {"value": {"api": "SwiftUICore.Alignment.bottomLeading"}},
+      "horizontalSpacing": {"value": 0, "unit": "dp"},
+      "verticalSpacing": {"value": 13, "unit": "dp"}
+     }
+    }
+   ],
+   "style": [
+    {"property": "display", "value": {"kind": "keyword", "value": "grid"}},
+    {"property": "justifyItems", "value": {"kind": "keyword", "value": "start"}},
+    {"property": "alignItems", "value": {"kind": "keyword", "value": "end"}},
+    {"property": "columnGap", "value": {"kind": "length", "value": 0, "unit": "dp"}},
+    {"property": "rowGap", "value": {"kind": "length", "value": 13, "unit": "dp"}}
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "LazyHGrid places bounded flexible and fixed rows with a separate column gap",
+   "facts": [
+    {
+     "input": "iOS/SwiftUI.LazyHGrid.init(rows:alignment:spacing:pinnedViews:content:)",
+     "value": {
+      "rows": {
+       "value": [
+        {
+         "api": "SwiftUI.GridItem.init(_:spacing:alignment:)",
+         "args": {
+          "size": {
+           "value": {
+            "api": "SwiftUI.GridItem.Size.flexible(minimum:maximum:)",
+            "args": {"minimum": {"value": 8, "unit": "dp"}, "maximum": {"value": 90, "unit": "dp"}}
+           }
+          },
+          "spacing": {"value": 3, "unit": "dp"}
+         }
+        },
+        {
+         "api": "SwiftUI.GridItem.init(_:spacing:alignment:)",
+         "args": {
+          "size": {
+           "value": {"api": "SwiftUI.GridItem.Size.fixed(_:)", "args": {"size": {"value": 56, "unit": "dp"}}}
+          },
+          "spacing": {"value": 22, "unit": "dp"}
+         }
+        }
+       ]
+      },
+      "alignment": {"value": "bottom"},
+      "spacing": {"value": 17, "unit": "dp"}
+     }
+    }
+   ],
+   "style": [
+    {"property": "display", "value": {"kind": "keyword", "value": "grid"}},
+    {"property": "gridAutoFlow", "value": {"kind": "keyword", "value": "column"}},
+    {
+     "property": "gridTemplateRows",
+     "value": {
+      "kind": "tracks",
+      "tracks": [
+       {"min": {"value": 8, "unit": "dp"}, "max": {"value": 90, "unit": "dp"}},
+       {"value": 56, "unit": "dp"}
+      ]
+     }
+    },
+    {"property": "rowGap", "value": {"kind": "length", "value": 3, "unit": "dp"}},
+    {"property": "alignContent", "value": {"kind": "keyword", "value": "end"}},
+    {"property": "columnGap", "value": {"kind": "length", "value": 17, "unit": "dp"}}
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "LazyVGrid uses GridItem defaults and a maximum without an explicit minimum",
+   "facts": [
+    {
+     "input": "iOS/SwiftUI.LazyVGrid.init(columns:alignment:spacing:pinnedViews:content:)",
+     "value": {
+      "columns": {
+       "value": [
+        {
+         "api": "SwiftUI.GridItem.init(_:spacing:alignment:)",
+         "args": {"spacing": {"value": 0, "unit": "dp"}}
+        },
+        {
+         "api": "SwiftUI.GridItem.init(_:spacing:alignment:)",
+         "args": {
+          "size": {
+           "value": {
+            "api": "SwiftUI.GridItem.Size.flexible(minimum:maximum:)",
+            "args": {"maximum": {"value": 66, "unit": "dp"}}
+           }
+          }
+         }
+        }
+       ]
+      },
+      "alignment": {"value": "trailing"},
+      "spacing": {"value": 9, "unit": "dp"}
+     }
+    }
+   ],
+   "style": [
+    {"property": "display", "value": {"kind": "keyword", "value": "grid"}},
+    {
+     "property": "gridTemplateColumns",
+     "value": {
+      "kind": "tracks",
+      "tracks": [
+       {"min": {"value": 10, "unit": "dp"}, "max": {"fr": 1}},
+       {"min": {"value": 10, "unit": "dp"}, "max": {"value": 66, "unit": "dp"}}
+      ]
+     }
+    },
+    {"property": "columnGap", "value": {"kind": "length", "value": 0, "unit": "dp"}},
+    {"property": "justifyContent", "value": {"kind": "keyword", "value": "end"}},
+    {"property": "rowGap", "value": {"kind": "length", "value": 9, "unit": "dp"}}
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "HStack keeps explicit spacing and cross-axis alignment",
+   "facts": [
+    {
+     "input": "iOS/SwiftUICore.HStack.init(alignment:spacing:content:)",
+     "value": {"alignment": {"value": "bottom"}, "spacing": {"value": 0, "unit": "dp"}}
+    }
+   ],
+   "style": [
+    {"property": "direction", "value": {"kind": "keyword", "value": "row"}},
+    {"property": "alignItems", "value": {"kind": "keyword", "value": "end"}},
+    {"property": "gap", "value": {"kind": "length", "value": 0, "unit": "dp"}}
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "VStack keeps explicit spacing and cross-axis alignment",
+   "facts": [
+    {
+     "input": "iOS/SwiftUICore.VStack.init(alignment:spacing:content:)",
+     "value": {"alignment": {"value": "leading"}, "spacing": {"value": 7, "unit": "dp"}}
+    }
+   ],
+   "style": [
+    {"property": "direction", "value": {"kind": "keyword", "value": "column"}},
+    {"property": "alignItems", "value": {"kind": "keyword", "value": "start"}},
+    {"property": "gap", "value": {"kind": "length", "value": 7, "unit": "dp"}}
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "LazyHStack keeps explicit spacing and cross-axis alignment",
+   "facts": [
+    {
+     "input": "iOS/SwiftUICore.LazyHStack.init(alignment:spacing:pinnedViews:content:)",
+     "value": {"alignment": {"value": "top"}, "spacing": {"value": 4, "unit": "dp"}}
+    }
+   ],
+   "style": [
+    {"property": "direction", "value": {"kind": "keyword", "value": "row"}},
+    {"property": "alignItems", "value": {"kind": "keyword", "value": "start"}},
+    {"property": "gap", "value": {"kind": "length", "value": 4, "unit": "dp"}}
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "LazyVStack keeps explicit spacing and cross-axis alignment",
+   "facts": [
+    {
+     "input": "iOS/SwiftUICore.LazyVStack.init(alignment:spacing:pinnedViews:content:)",
+     "value": {"alignment": {"value": "trailing"}, "spacing": {"value": 12, "unit": "dp"}}
+    }
+   ],
+   "style": [
+    {"property": "direction", "value": {"kind": "keyword", "value": "column"}},
+    {"property": "alignItems", "value": {"kind": "keyword", "value": "end"}},
+    {"property": "gap", "value": {"kind": "length", "value": 12, "unit": "dp"}}
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "NSTextBlock absolute width in points",
+   "facts": [
+    {"input": "macOS/AppKit.NSTextBlock.contentWidthValueType", "value": "absoluteValueType"},
+    {"input": "macOS/AppKit.NSTextBlock.contentWidth", "value": 34, "unit": "dp"}
+   ],
+   "style": [
+    {"property": "width", "value": {"kind": "length", "value": 34, "unit": "dp"}}
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "NSTextBlock percentage width with the type following the magnitude",
+   "facts": [
+    {"input": "macOS/AppKit.NSTextBlock.contentWidth", "value": 34},
+    {"input": "macOS/AppKit.NSTextBlock.contentWidthValueType", "value": "percentageValueType"}
+   ],
+   "style": [
+    {"property": "width", "value": {"kind": "length", "value": 34, "unit": "percent"}}
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "A width type alone is a component without its magnitude",
+   "facts": [
+    {"input": "macOS/AppKit.NSTextBlock.contentWidthValueType", "value": "percentageValueType"}
+   ],
+   "style": [
+
+   ],
+   "unresolved": 1
+  },
+  {
+   "name": "An unknown width type cannot stand for points",
+   "facts": [
+    {"input": "macOS/AppKit.NSTextBlock.contentWidthValueType", "value": "futureType"},
+    {"input": "macOS/AppKit.NSTextBlock.contentWidth", "value": 34, "unit": "dp"}
+   ],
+   "style": [
+
+   ],
+   "unresolved": 2
+  },
+  {
+   "name": "An unreadable width does not consume the type",
+   "facts": [
+    {"input": "macOS/AppKit.NSTextBlock.contentWidthValueType", "value": "absoluteValueType"},
+    {"input": "macOS/AppKit.NSTextBlock.contentWidth", "value": 34, "unit": "px"}
+   ],
+   "style": [
+
+   ],
+   "unresolved": 2
+  }
+ ]
+}

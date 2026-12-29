@@ -392,6 +392,48 @@ function clipRows(): Record<string, CellRow> {
   };
 }
 
+// At the container edge a cap has no crossing gap. Keep only the middle
+// segment, with no other visible segment touching either end (CSS Gaps §3.3).
+function interiorCaps(axis: "column" | "row") {
+  const column = axis === "column";
+  return {
+    // The 4px rule loses another 30% of its crossing gap at the contrast value.
+    minDifferentPixels: 4 * (column ? 6 : 9),
+    scene: () =>
+      stage([
+        target(
+          div(
+            {
+              display: "grid",
+              width: "150px",
+              gridTemplateColumns: { kind: "tracks", tracks: [px(30), px(30), px(30)] },
+              gridTemplateRows: { kind: "tracks", tracks: [px(20), px(20), px(20)] },
+              columnGap: "30px",
+              rowGap: "20px",
+              columnDividerVisibility: "between",
+              rowDividerVisibility: "between",
+              columnDividerBreak: "intersection",
+              rowDividerBreak: "intersection",
+              columnDividerStyle: "solid",
+              rowDividerStyle: "solid",
+              columnDividerWidth: "4px",
+              rowDividerWidth: "4px",
+              columnDividerColor: "#0000aa",
+              rowDividerColor: "#cc0000",
+            },
+            [1, 2].map((line) =>
+              div({
+                gridColumnStart: column ? line : 2,
+                gridRowStart: column ? 2 : line,
+                background: line === 1 ? "#ddddff" : "#ffdddd",
+              }),
+            ),
+          ),
+        ),
+      ]),
+  };
+}
+
 function dividerRows(): Record<string, CellRow> {
   const grid =
     (style: Style, items = 6) =>
@@ -459,6 +501,7 @@ function dividerRows(): Record<string, CellRow> {
         contrast: "-4px",
         ...SMALL_LENGTHS,
         scene: grid({ [model("Break")]: "intersection" }),
+        ...(part.startsWith("InsetCap") ? { percentScene: interiorCaps(axis) } : {}),
       });
   }
   out.dividerOverlap = simple("rule-overlap", {

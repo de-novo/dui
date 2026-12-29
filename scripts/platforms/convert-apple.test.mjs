@@ -7,9 +7,9 @@ import apple from "../../rules/input/native-inputs/apple.v1.json" with { type: "
 import measured from "../../rules/input/native-values/apple-measured.v1.json" with { type: "json" };
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import { definingInput, nativeAliases, nativeBundles, nativeGaps, throughFamilies, problemOf } from "../../adapters/native-map/inputs.mts";
-import { nativeValues, resolveValues } from "../../adapters/native-map/native-values.mjs";
-import { ruleFor } from "../../adapters/native-map/style-facts.mjs";
-import { convertElement } from "./convert.mjs";
+import { nativeValues, resolveValues } from "../../adapters/native-map/native-values.mts";
+import { ruleFor } from "../../adapters/native-map/style-facts.mts";
+import { convertElement } from "../../adapters/native-map/offline-styles.mts";
 import { samples } from "./native-samples.mjs";
 
 const from = {
@@ -1097,4 +1097,19 @@ test("a line that is too long wraps, runs on or starts at the left edge by its o
     assert.deepEqual(placed(type, "byTruncatingTail", undefined, platform), ["pre", undefined, "end-filled"]);
     assert.deepEqual(placed(type, "byWordWrapping", undefined, platform), [undefined, undefined, undefined]);
   }
+});
+
+test("macOS alternating row backgrounds preserve an explicit reset and diagnose unknown values", () => {
+  const setter = "macOS/AppKit.NSTableView.usesAlternatingRowBackgroundColors";
+  const modifier = "macOS/SwiftUI.View.alternatingRowBackgrounds(_:)";
+  for (const [input, on, off] of [[setter, true, false], [modifier, "enabled", "disabled"]]) {
+    assert.deepEqual(drawn([[input, on]]), { rowStripeColor: "auto" });
+    assert.deepEqual(drawn([[input, off]]), { rowStripeColor: "none" });
+    const invalid = convertElement([fact(input, "not-a-stripe")]);
+    assert.ok(invalid.unresolvedStyle.length > 0);
+    assert.ok(!invalid.style.some(({ value }) => value.kind === "keyword"));
+  }
+  const reset = convertElement([fact(setter, true), fact(setter, false)]);
+  assert.deepEqual(reset.unresolvedStyle, []);
+  assert.deepEqual(reset.style.map(({ value }) => value.value), ["auto", "none"]);
 });

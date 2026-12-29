@@ -236,13 +236,8 @@
               {
                 "property": "textDecorationThickness",
                 "value": {
-                  "kind": "unresolved",
-                  "text": "auto",
-                  "reason": "text-decoration-thickness auto requires user-agent or font metrics to choose a thickness",
-                  "refinement": {
-                    "kind": "keyword",
-                    "value": "auto"
-                  }
+                  "kind": "keyword",
+                  "value": "auto"
                 },
                 "from": {
                   "syntax": "inline",

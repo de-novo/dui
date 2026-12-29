@@ -1,6 +1,6 @@
 // A field whose words are tokens (`NSTokenField`): each a filled box, or plain words with a comma
 // after each but the last. Every token style keeps the bezel of a text field, in a height of its own.
-import { round, sized } from "./facts.mjs";
+import { round, sized } from "../../../target/look-tools/look-facts.cjs";
 import { field as fieldLook } from "./fields.mjs";
 
 const KIND = "token-field";

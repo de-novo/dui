@@ -909,6 +909,62 @@ fn a_target_that_only_has_to_be_seen_moves_no_further() {
 }
 
 #[test]
+fn initial_offsets_move_nested_content_inside_a_single_hidden_axis() {
+    // The Android layoutlib scroll_initial_{x,y} layouts put a strip in
+    // a 120 by 84 dp frame. Its first colour ends at 42 or 52 dp.
+    let dp = |value| length(value, sm::LengthUnit::Dp);
+    for (overflow, offset, width, height, first, amount) in [
+        (P::OverflowX, P::InitialScrollOffsetX, 178., 84., 42., 27.),
+        (P::OverflowY, P::InitialScrollOffsetY, 120., 156., 52., 41.),
+    ] {
+        let horizontal = overflow == P::OverflowX;
+        for distance in [0., amount] {
+            let strip = styled(
+                element(
+                    "strip",
+                    "div",
+                    children(vec![
+                        block(
+                            "first",
+                            if horizontal { height } else { first },
+                            vec![(P::Width, dp(if horizontal { first } else { width }))],
+                        ),
+                        block("second", 20., vec![(P::Width, dp(20.))]),
+                    ]),
+                ),
+                vec![
+                    (P::Width, dp(width)),
+                    (P::Height, dp(height)),
+                    (P::Display, keyword("flex")),
+                    (
+                        P::Direction,
+                        keyword(if horizontal { "row" } else { "column" }),
+                    ),
+                ],
+            );
+            let port = styled(
+                element("port", "div", children(vec![strip])),
+                vec![
+                    (P::Width, dp(120.)),
+                    (P::Height, dp(84.)),
+                    (overflow, keyword("hidden")),
+                    (offset, dp(distance)),
+                ],
+            );
+            let tree = layout_test_tree(element("root", "div", children(vec![port])));
+            let frame = scrolled(&tree.root);
+            let port = box_by_id_in(&frame, "port");
+            let second = box_by_id_in(&frame, "second");
+            let edge = first - distance;
+            let (x, y) = if horizontal { (edge, 0.) } else { (0., edge) };
+            assert!(close(second.x - port.x, x));
+            assert!(close(second.y - port.y, y));
+            assert_eq!(port.scroll_offset.is_some(), distance != 0.);
+        }
+    }
+}
+
+#[test]
 fn an_offset_across_moves_wide_content_and_is_reported_for_right_to_left_text() {
     let x = (P::InitialScrollOffsetX, px(40.0));
     let row = |more: Vec<(P, sm::StyleValue)>| {

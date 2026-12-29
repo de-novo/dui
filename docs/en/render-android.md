@@ -1,10 +1,14 @@
+> Optional reference only. The default viewer uses GPUI. See the [runtime contract](roadmap.md).
+
 English | [简体中文](../zh-CN/render-android.md) | [한국어](../ko/render-android.md)
 
 # Android render adapter
 
-`adapters/render-android/` is the dui 0.4 G3 adapter scaffold for platform id `android`. It reads a versioned source model and draws it with Jetpack Compose. It does not extract a model from Android source code.
+`adapters/render-android/` is the adapter scaffold for platform id `android`. It reads a versioned source model and draws it with Jetpack Compose. It does not extract a model from Android source code.
 
 ## Status
+
+> The figures below describe the earlier 1,453-cell run. The [column comparison](android-host.md#column) at `68fb2fd41` finds 1,648 entries and the same 217 supported keys. The stored fixtures still cover 1,453. Keep this optional renderer separate from Android app execution.
 
 The official-renderer proof has been run on the Android emulator using native Compose layout. **217 of 1,453 cells are supported**: 211 of 1,428 style cells, all 5 `when` cells, and the single `node.layer` cell. No role or motion cell is proven. The remaining 1,236 cells are unsupported because no complete native-layout semantic probe is implemented.
 

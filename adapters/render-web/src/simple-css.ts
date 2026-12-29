@@ -184,6 +184,7 @@ export function simpleCss(
     fontSynthesisWeight: ["font-synthesis-weight", same],
     fontSynthesisStyle: ["font-synthesis-style", same],
     fontSynthesisSmallCaps: ["font-synthesis-small-caps", same],
+    fontVariantCaps: ["font-variant-caps", same],
     fontSynthesisPosition: ["font-synthesis-position", same],
     fontPalette: ["font-palette", same],
     textAlignLast: ["text-align-last", same],

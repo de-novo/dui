@@ -80,6 +80,68 @@ fn git(dir: &Path, args: &[&str]) -> Option<String> {
     })
 }
 
+/// A saved linked checkout may still execute only while the primary project
+/// names that checkout. Never substitute the primary tree for a missing one.
+pub(crate) fn snapshot_tree<'a>(primary: &'a Path, snapshot: &'a Value) -> Option<&'a Path> {
+    let tree = match snapshot.get("worktree") {
+        None | Some(Value::Null) => return Some(primary),
+        Some(value) => Path::new(value.as_str()?),
+    };
+    if tree.as_os_str().is_empty() || tree == primary {
+        return Some(primary);
+    }
+    if !tree.is_absolute() || tree.canonicalize().ok()? != tree || !tree.is_dir() {
+        return None;
+    }
+    registered_worktree(primary, tree).then_some(tree)
+}
+
+/// Source file paths in a mapped application are relative to the selected
+/// app directory. The archived repository can contain several applications.
+pub(crate) fn snapshot_app_root(project_root: &Path, snapshot: &Value) -> Option<PathBuf> {
+    let app = match snapshot.get("app") {
+        None | Some(Value::Null) => return Some(project_root.to_path_buf()),
+        Some(value) => value.as_str()?,
+    };
+    if app.is_empty() || app == "." {
+        return Some(project_root.to_path_buf());
+    }
+    if app.contains('\\')
+        || !Path::new(app)
+            .components()
+            .all(|part| matches!(part, std::path::Component::Normal(_)))
+    {
+        return None;
+    }
+    let root = project_root.canonicalize().ok()?;
+    let candidate = root.join(app);
+    (candidate.is_dir() && candidate.canonicalize().ok()? == candidate).then_some(candidate)
+}
+
+fn registered_worktree(primary: &Path, tree: &Path) -> bool {
+    // Ask the linked checkout, not just the primary. Its registration can
+    // outlive the .git file or the directory can now belong to another repo.
+    if !tree.join(".git").is_file() {
+        return false;
+    }
+    git(tree, &["worktree", "list", "--porcelain", "-z"])
+        .is_some_and(|listing| lists_checkout(&listing, primary, tree))
+}
+
+fn lists_checkout(listing: &str, primary: &Path, tree: &Path) -> bool {
+    let mut entries = listing.split("\0\0");
+    fn path(field: &str) -> Option<&Path> {
+        field.strip_prefix("worktree ").map(Path::new)
+    }
+    let first = entries.next().and_then(|entry| entry.split('\0').next());
+    first.and_then(path) == Some(primary)
+        && entries.any(|entry| {
+            let mut fields = entry.split('\0');
+            fields.next().and_then(path) == Some(tree)
+                && !fields.any(|field| field == "prunable" || field.starts_with("prunable "))
+        })
+}
+
 pub(crate) fn provenance(project: &Path) -> Result<Value, Error> {
     let app = project
         .canonicalize()
@@ -592,6 +654,20 @@ mod tests {
             project_name(archive.path(), repo.path()).unwrap(),
             "@team/editor"
         );
+    }
+
+    #[test]
+    fn linked_builds_require_a_live_entry_in_the_same_repository() {
+        let listing = concat!(
+            "worktree /primary\0HEAD a\0\0",
+            "worktree /missing\0HEAD b\0prunable missing gitdir\0\0",
+            "worktree /linked name\0HEAD c\0detached\0\0",
+        );
+        let primary = Path::new("/primary");
+        let linked = Path::new("/linked name");
+        assert!(lists_checkout(listing, primary, linked));
+        assert!(!lists_checkout(listing, primary, Path::new("/missing")));
+        assert!(!lists_checkout(listing, Path::new("/other"), linked));
     }
 
     #[test]

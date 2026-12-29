@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 /// One reviewer-supplied or mock state entry from `source-inputs.json`.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SourceInputState {
+    /// The service reads the values from the original archive.
+    pub(super) has_execution: bool,
     pub slots: BTreeMap<String, Value>,
     pub expressions: BTreeMap<String, Value>,
     pub slot_provenance: BTreeMap<String, String>,
@@ -124,6 +126,7 @@ impl SourceInputState {
                 .collect()
         };
         Self {
+            has_execution: entry["execution"].is_object(),
             slots: values("slots"),
             expressions: values("expressions"),
             slot_provenance: provenance("slots"),

@@ -1,5 +1,5 @@
 // Public fixture: a function-local immutable JSX const stays inside both
-// conditional arms. Native Chrome and the mounted archive show the caller
+// conditional arms. Native Chrome and the expanded model show the caller
 // text in the actual submit buttons at 1440×920 and 390×844.
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync, type ChildProcess } from "node:child_process";
@@ -8,7 +8,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { pathToFileURL } from "node:url";
-import { findChrome, withChromiumPage, type ChromiumPage } from "./chromium-page.mts";
+import { findChrome, type ChromiumPage } from "./chromium-page.mts";
+import { withGpuiChromium, gpuiViewports } from "./verify-gpui-viewer.mts";
+import { openFixture, attr, nodes, text, type ModelNode } from "./gpui-fixture.mts";
 
 const root = resolve(import.meta.dirname, "..");
 const binary = resolve(process.env.DUI_BIN ?? join(root, "target/debug/dui"));
@@ -76,13 +78,9 @@ async function evaluate<T>(page: ChromiumPage, expression: string): Promise<T> {
   return result.result?.value as T;
 }
 
-function buttonExpression(mounted: boolean) {
-  const rootExpr = mounted
-    ? `document.querySelector('.approximate-model-content')?.shadowRoot`
-    : `document`;
+function buttonExpression() {
   return `(() => {
-    const root = ${rootExpr};
-    if (!root) return null;
+    const root = document;
     const buttons = [...root.querySelectorAll('button')].map((button) => ({
       type: button.getAttribute('type'),
       text: button.textContent || '',
@@ -91,6 +89,24 @@ function buttonExpression(mounted: boolean) {
     }));
     return { buttons };
   })()`;
+}
+
+function modelButtons(root: ModelNode) {
+  return {
+    buttons: nodes(root, "button").map((button) => {
+      const strong = nodes(button, "strong")[0];
+      assert.equal(
+        nodes(button).some((node) => node.kind === "placeholder"),
+        false,
+      );
+      return {
+        type: attr(button, "type"),
+        text: text(button),
+        smalls: nodes(button, "small").length,
+        strong: strong ? text(strong) : null,
+      };
+    }),
+  };
 }
 
 function expectButtons(view: PageView | null, caller: string, where: string) {
@@ -108,46 +124,6 @@ function expectButtons(view: PageView | null, caller: string, where: string) {
   for (const button of view.buttons) {
     assert.equal(button.text.includes("["), false, `${where} placeholder: ${button.text}`);
     assert.equal(button.text.includes(caller), true, `${where} missing caller text`);
-  }
-}
-
-async function openViewer(
-  page: ChromiumPage,
-  url: string,
-  screen: string,
-  width: number,
-  height: number,
-) {
-  const target = new URL(url);
-  target.searchParams.set("view", "overview");
-  target.searchParams.set("screen", screen);
-  target.searchParams.set("width", String(width));
-  target.searchParams.set("height", String(height));
-  await page.call("Emulation.setDeviceMetricsOverride", {
-    width,
-    height,
-    deviceScaleFactor: 1,
-    mobile: width < 600,
-  });
-  trial(`navigate ${width}x${height}`);
-  await page.call("Page.navigate", { url: String(target) });
-}
-
-async function waitMounted(page: ChromiumPage, caller: string, timeout: number) {
-  const start = performance.now();
-  let last: PageView | null = null;
-  for (;;) {
-    last = await evaluate<PageView | null>(page, buttonExpression(true));
-    if (
-      last?.buttons.length === 2 &&
-      last.buttons.every((button) => button.text.includes(caller))
-    ) {
-      return last;
-    }
-    if (performance.now() - start > timeout) {
-      throw new Error(`mounted buttons did not show ${caller}; last=${JSON.stringify(last)}`);
-    }
-    await new Promise((resolve) => setTimeout(resolve, 40));
   }
 }
 
@@ -271,7 +247,7 @@ try {
     saves: ReturnType<typeof summarize>;
   }[] = [];
 
-  await withChromiumPage(async (page) => {
+  await withGpuiChromium(gpuiViewports[0], async (page) => {
     for (const [width, height, name] of widths) {
       writeFileSync(sourcePath, original);
       await page.call("Emulation.setDeviceMetricsOverride", {
@@ -282,15 +258,16 @@ try {
       });
       trial(`native ${name}`);
       await page.call("Page.navigate", { url: nativeUrl });
-      const native = await evaluate<PageView | null>(page, buttonExpression(false));
+      const native = await evaluate<PageView | null>(page, buttonExpression());
       expectButtons(native, "Send notice", `${name} native`);
       if (evidence) {
         mkdirSync(evidence, { recursive: true });
         await screenshot(page, join(evidence, `reference-${name}.png`));
       }
 
-      await openViewer(page, url, screen, width, height);
-      const before = await waitMounted(page, "Send notice", 20_000);
+      trial(`navigate ${width}x${height}`);
+      const read = await openFixture(page, url, screen, width, height);
+      const before = modelButtons((await read("Send notice", 20_000)).root);
       expectButtons(before, "Send notice", `${name} mounted`);
       if (evidence) await screenshot(page, join(evidence, `before-${name}.png`));
 
@@ -304,12 +281,8 @@ try {
         trial(`save ${name} ${caller}`);
         const started = performance.now();
         writeFileSync(sourcePath, next);
-        after = await waitMounted(page, caller, 8_000);
+        after = modelButtons((await read(caller, 8_000)).root);
         expectButtons(after, caller, `${name} save ${index}`);
-        await evaluate(
-          page,
-          "new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))",
-        );
         samples.push(performance.now() - started);
       }
       await video?.stop();
@@ -332,6 +305,7 @@ try {
     rawTrialLimit: RAW_TRIAL_LIMIT,
     chrome: execFileSync(findChrome(), ["--version"], { encoding: "utf8" }).trim(),
     platform: process.platform,
+    measurement: "Source write to expanded model response, excluding GPUI repaint",
     runs,
   };
   if (evidence) {
@@ -339,7 +313,7 @@ try {
     const lines = [
       "# Function-local JSX constants",
       "",
-      "Public fixture `fixtures/jsx-locals`. Native Chrome and the mounted archive were compared at both viewports. Ten caller-text saves were observed inside both submit buttons.",
+      "Public fixture `fixtures/jsx-locals`. Native Chrome and the expanded model were compared at both viewports. Ten caller-text saves were observed inside both submit buttons.",
       "",
       "| Viewport | Plain button | Stacked button | Saves inside the button | Median / p95 |",
       "| --- | --- | --- | ---: | ---: |",

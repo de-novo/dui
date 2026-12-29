@@ -1,5 +1,119 @@
 [
   {
+    "suite": "archive",
+    "name": "screen destination /elsewhere",
+    "valid": true,
+    "edits": [{"set": "/screens/0/endsAt", "value": "/elsewhere"}]
+  },
+  {
+    "suite": "rejected",
+    "name": "screen destination elsewhere",
+    "valid": false,
+    "edits": [{"set": "/screens/0/endsAt", "value": "elsewhere"}]
+  },
+  {
+    "suite": "archive",
+    "name": "text highlight selection",
+    "valid": true,
+    "edits": [
+      {"set": "/components/0/root/style/0/property", "value": "color"},
+      {"set": "/components/0/root/style/0/value", "value": {"kind": "color", "value": "#62748e"}},
+      {"set": "/components/0/root/style/0/when", "value": {"highlight": "selection"}}
+    ]
+  },
+  {
+    "suite": "archive",
+    "name": "text highlight placeholder",
+    "valid": true,
+    "edits": [
+      {"set": "/components/0/root/style/0/property", "value": "color"},
+      {"set": "/components/0/root/style/0/value", "value": {"kind": "color", "value": "#62748e"}},
+      {"set": "/components/0/root/style/0/when", "value": {"highlight": "placeholder"}}
+    ]
+  },
+  {
+    "suite": "rejected",
+    "name": "text highlight placeHolder",
+    "valid": false,
+    "edits": [
+      {"set": "/components/0/root/style/0/property", "value": "color"},
+      {"set": "/components/0/root/style/0/value", "value": {"kind": "color", "value": "#62748e"}},
+      {"set": "/components/0/root/style/0/when", "value": {"highlight": "placeHolder"}}
+    ]
+  },
+  {
+    "suite": "archive",
+    "name": "listStyleImage data:image/svg+xml,%3Csvg%2F%3E",
+    "valid": true,
+    "edits": [
+      {"set": "/components/0/root/style/0/property", "value": "listStyleImage"},
+      {"set": "/components/0/root/style/0/value", "value": {"kind": "image", "paint": {"kind": "image", "reference": {"kind": "external", "url": "data:image/svg+xml,%3Csvg%2F%3E"}}}}
+    ]
+  },
+  {
+    "suite": "archive",
+    "name": "fillLayers data:image/svg+xml,%3Csvg%2F%3E",
+    "valid": true,
+    "edits": [
+      {"set": "/components/0/root/style/0/property", "value": "fillLayers"},
+      {"set": "/components/0/root/style/0/value", "value": {"kind": "fillLayers", "layers": [{"paint": {"kind": "image", "reference": {"kind": "external", "url": "data:image/svg+xml,%3Csvg%2F%3E"}}}]}}
+    ]
+  },
+  {
+    "suite": "rejected",
+    "name": "listStyleImage data:text/plain,example",
+    "valid": false,
+    "edits": [
+      {"set": "/components/0/root/style/0/property", "value": "listStyleImage"},
+      {"set": "/components/0/root/style/0/value", "value": {"kind": "image", "paint": {"kind": "image", "reference": {"kind": "external", "url": "data:text/plain,example"}}}}
+    ]
+  },
+  {
+    "suite": "rejected",
+    "name": "fillLayers data:text/plain,example",
+    "valid": false,
+    "edits": [
+      {"set": "/components/0/root/style/0/property", "value": "fillLayers"},
+      {"set": "/components/0/root/style/0/value", "value": {"kind": "fillLayers", "layers": [{"paint": {"kind": "image", "reference": {"kind": "external", "url": "data:text/plain,example"}}}]}}
+    ]
+  },
+  {
+    "suite": "rejected",
+    "name": "listStyleImage file:///local",
+    "valid": false,
+    "edits": [
+      {"set": "/components/0/root/style/0/property", "value": "listStyleImage"},
+      {"set": "/components/0/root/style/0/value", "value": {"kind": "image", "paint": {"kind": "image", "reference": {"kind": "external", "url": "file:///local"}}}}
+    ]
+  },
+  {
+    "suite": "rejected",
+    "name": "fillLayers file:///local",
+    "valid": false,
+    "edits": [
+      {"set": "/components/0/root/style/0/property", "value": "fillLayers"},
+      {"set": "/components/0/root/style/0/value", "value": {"kind": "fillLayers", "layers": [{"paint": {"kind": "image", "reference": {"kind": "external", "url": "file:///local"}}}]}}
+    ]
+  },
+  {
+    "suite": "archive",
+    "name": "listStyleImage https://example.org/image.png",
+    "valid": true,
+    "edits": [
+      {"set": "/components/0/root/style/0/property", "value": "listStyleImage"},
+      {"set": "/components/0/root/style/0/value", "value": {"kind": "image", "paint": {"kind": "image", "reference": {"kind": "external", "url": "https://example.org/image.png"}}}}
+    ]
+  },
+  {
+    "suite": "archive",
+    "name": "fillLayers https://example.org/image.png",
+    "valid": true,
+    "edits": [
+      {"set": "/components/0/root/style/0/property", "value": "fillLayers"},
+      {"set": "/components/0/root/style/0/value", "value": {"kind": "fillLayers", "layers": [{"paint": {"kind": "image", "reference": {"kind": "external", "url": "https://example.org/image.png"}}}]}}
+    ]
+  },
+  {
     "suite": "resource",
     "name": "stylesheet",
     "valid": true,

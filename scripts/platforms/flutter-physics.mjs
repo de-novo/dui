@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as flutter from "./flutter-controls.mjs";
-import { convertMotion } from "./convert-motion.mjs";
+import { convertMotion } from "./convert-motion.mts";
 
 const path = (relative) => fileURLToPath(new URL("../../" + relative, import.meta.url));
 const OUTPUT = path("fixtures/native-motion/flutter-physics.json");
@@ -52,7 +52,7 @@ function measure() {
 }
 
 /** How far a place may be off: the keyframes of a simulation keep its way to within 0.05
- * (motion-simulations.mjs), and the host writes places to four decimals. */
+ * (motion-release.mts), and the host writes places to four decimals. */
 const NEAR = 0.06;
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

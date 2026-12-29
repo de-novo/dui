@@ -183,10 +183,15 @@ fn read_node(node: &Value) -> Work<'_, Option<Node>> {
     Box::pin(async move {
         turn().await;
         let fields = node.as_object()?;
-        if !matches!(node["kind"].as_str()?, "fragment" | "element" | "layer") {
-            return Node::deserialize(node).ok();
-        }
-        let mut read: Node = read_fields(fields, |name| name == "children")?;
+        // The tag is already known. Deserializing the internally tagged enum here would
+        // buffer all the declarations and props again while looking for that same tag.
+        let mut read = match node["kind"].as_str()? {
+            "element" => Node::Element(read_variant(fields, true)?),
+            "fragment" => Node::Fragment(read_variant(fields, true)?),
+            "layer" => Node::Layer(read_variant(fields, true)?),
+            "text" => return Some(Node::Text(read_variant(fields, false)?)),
+            _ => return Node::deserialize(node).ok(),
+        };
         let children = children_mut(&mut read)?;
         if let Some(inner) = fields.get("children") {
             for child in inner.as_array()? {
@@ -195,6 +200,22 @@ fn read_node(node: &Value) -> Work<'_, Option<Node>> {
         }
         Some(read)
     })
+}
+
+/// Read the concrete variant, leaving any children for the following turns. A missing
+/// field stays missing so each variant still enforces its own required fields.
+fn read_variant<'a, T: Deserialize<'a>>(
+    fields: &'a Map<String, Value>,
+    split_children: bool,
+) -> Option<T> {
+    let fields = fields
+        .iter()
+        .filter_map(|(name, value)| match name.as_str() {
+            "kind" => None,
+            "children" if split_children => Some(("children", &NO_NODES)),
+            key => Some((key, value)),
+        });
+    T::deserialize(MapDeserializer::<_, serde_json::Error>::new(fields)).ok()
 }
 
 /// The children of a node that has any besides its own fields.
@@ -271,11 +292,38 @@ mod tests {
     }
 
     #[test]
+    fn reading_tagged_nodes_keeps_styles_text_and_order_without_a_whole_tree_retry() {
+        let location = element("root", json!([]))["location"].clone();
+        let from = json!({"syntax": "inline", "text": "fixture", "location": location});
+        let style = json!({"property": "display", "value": {"kind":"keyword","value":"inline"}, "from": from});
+        let mut tree = json!({"kind":"text", "id":"text", "location":location,
+            "parts":[{"kind":"literal", "value":"저장"}]});
+        for index in 0..8 {
+            tree = json!({"kind":"fragment", "id":format!("fragment-{index}"), "location":location,
+                "children":[{"kind":"layer", "id":format!("layer-{index}"), "from":from,
+                    "location":location, "style":[style], "children":[tree]}]});
+            tree = element(
+                &format!("element-{index}"),
+                json!([tree, element("sibling", json!([]))]),
+            );
+            tree["style"] = Value::Array(vec![style.clone(); 40]);
+        }
+        let model = model(tree);
+        let whole = SourceModel::deserialize(&model).expect("source model");
+        assert_eq!(finish(read_parts(&model)).expect("read in turns"), whole);
+    }
+
+    #[test]
     fn what_does_not_parse_is_told_as_before() {
+        let at = element("a", json!([]))["location"].clone();
         for wrong in [
             json!("text"),
             element("a", json!(1)),
             element("a", json!([{ "kind": "none" }])),
+            json!({"kind":"fragment", "id":"f", "location":at}),
+            json!({"kind":"element", "id":"a", "tag":"div", "location":at, "unknown":true}),
+            json!({"kind":"element", "id":"a", "tag":"div", "location":at, "style":[1]}),
+            json!({"kind":"text", "id":"t", "location":at, "parts":[], "children":[]}),
         ] {
             let model = model(wrong);
             let whole = SourceModel::deserialize(&model).expect_err("no model");

@@ -1,6 +1,6 @@
 // What the server said to the page, and what went wrong in the page: an update client shows the one
 // or the other to the developer. A text that quotes neither is not known to be such a message.
-import { errors, loggedErrors } from "../host/errors.mjs";
+import { errors, loggedErrors } from "../host/error-handles.mts";
 
 const MESSAGES_KEPT = 20;
 const LENGTH_KEPT = 200_000;

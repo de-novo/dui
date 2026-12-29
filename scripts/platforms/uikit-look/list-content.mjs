@@ -3,7 +3,7 @@
 // `header()`, `background-clear` for `clear()`. The host draws each content
 // alone and with a picture and a second text. UIKit answers for the room around and between the
 // parts, the labels for their fonts and colors.
-import { round } from "../look-facts.mjs";
+import { round } from "../../../target/look-tools/look-facts.cjs";
 import { cornerAt, label, type } from "./shared.mjs";
 
 const FAMILIES = [

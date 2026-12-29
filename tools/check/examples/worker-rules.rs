@@ -1,0 +1,202 @@
+//! Verify or regenerate the import-free worker modules. Ordinary builds use
+//! the committed result and need neither rustup nor a Wasm compilation target.
+#![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
+use base64::{Engine, engine::general_purpose::STANDARD};
+use std::{fs, path::Path, process::Command};
+
+#[cfg(test)]
+#[path = "../../../adapters/browserless-execute/application_stack.rs"]
+mod application_stack;
+#[path = "worker_rules/bindings.rs"]
+mod bindings;
+#[path = "../../../adapters/browserless-execute/rules/blob_urls.rs"]
+pub mod blob_urls;
+#[path = "../../../adapters/browserless-execute/rules/clock.rs"]
+pub mod clock;
+#[path = "worker_rules/compression.rs"]
+mod compression;
+
+#[path = "../../../adapters/browserless-execute/rules/dedicated.rs"]
+pub mod dedicated;
+#[path = "../../../adapters/browserless-execute/rules/delivery.rs"]
+mod delivery;
+#[path = "../../../adapters/browserless-execute/rules/document.rs"]
+pub mod document;
+#[path = "../../../adapters/browserless-execute/rules/error.rs"]
+pub mod error;
+#[path = "../../../adapters/browserless-execute/rules/font.rs"]
+pub mod font;
+#[path = "../../../adapters/browserless-execute/rules/form_data.rs"]
+pub mod form_data;
+#[path = "../../../adapters/browserless-execute/rules/image.rs"]
+pub mod image;
+#[cfg(test)]
+#[path = "../../../adapters/browserless-execute/rules/instants.rs"]
+mod instants;
+#[path = "../../../adapters/browserless-execute/rules/intersection.rs"]
+pub mod intersection;
+#[path = "../../../adapters/browserless-execute/rules/messages.rs"]
+pub mod messages;
+#[path = "../../../adapters/browserless-execute/rules/moments.rs"]
+pub mod moments;
+#[path = "../../../adapters/browserless-execute/rules/observers.rs"]
+pub mod observers;
+#[path = "../../../adapters/browserless-execute/rules/options.rs"]
+pub mod options;
+#[path = "../../../adapters/browserless-execute/rules/params.rs"]
+pub mod params;
+#[path = "../../../adapters/browserless-execute/rules/protocol.rs"]
+mod protocol;
+#[path = "../../../adapters/browserless-execute/rules/range_input.rs"]
+pub mod range_input;
+#[path = "../../../adapters/browserless-execute/rules/range_state.rs"]
+pub mod range_state;
+#[path = "../../../adapters/browserless-execute/rules/reflection.rs"]
+pub mod reflection;
+#[path = "../../../adapters/browserless-execute/rules/script.rs"]
+pub mod script;
+#[path = "../../../adapters/browserless-execute/utf16.rs"]
+pub mod utf16;
+
+const COMPILER: &str = "1.100.1";
+const SOURCE: &str = "adapters/browserless-execute/rules";
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let write = match args.as_slice() {
+        [] => false,
+        [flag] if flag == "--write" => true,
+        _ => return Err("usage: worker-rules [--write]".into()),
+    };
+    let client = Path::new(SOURCE);
+    artifact(
+        &client.with_file_name("compression-codecs.mts"),
+        compression::bindings()?,
+        write,
+    )?;
+    generate(client, write, client_rules)?;
+    for name in ["server-rules", "input-rules"] {
+        generate(
+            &client.with_file_name(name),
+            write,
+            |bytes| serde_json::json!({"rustc": COMPILER, "wasm": STANDARD.encode(bytes)}),
+        )?;
+    }
+    Ok(())
+}
+
+fn artifact(file: &Path, content: String, write: bool) -> Result<(), Box<dyn std::error::Error>> {
+    if write {
+        fs::write(file, content)?;
+    } else if fs::read_to_string(file)? != content {
+        return Err(format!(
+            "{} changed. Run cargo run --locked -p dui-check --example worker-rules -- --write",
+            file.display()
+        )
+        .into());
+    }
+    Ok(())
+}
+
+fn generate(
+    source: &Path,
+    write: bool,
+    encode: impl FnOnce(&[u8]) -> serde_json::Value,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let target = Path::new("target");
+    fs::create_dir_all(target)?;
+    let output = target
+        .canonicalize()?
+        .join(format!("dui-worker-rules-{}.wasm", std::process::id()));
+    // The input functions operate only on scalar arguments. A default
+    // linear stack would charge another MiB against every worker's cap.
+    let scalar_inputs = source.ends_with("input-rules");
+    let status = Command::new("rustup")
+        .current_dir(source)
+        .args([
+            "run",
+            COMPILER,
+            "rustc",
+            "--edition=2024",
+            "--crate-type=cdylib",
+            "--crate-name=dui_worker_rules",
+            "--target=wasm32-unknown-unknown",
+            "-Copt-level=s",
+            "-Cpanic=abort",
+            "-Cstrip=symbols",
+            "-Clto=fat",
+            "-Ccodegen-units=1",
+        ])
+        .args(scalar_inputs.then_some("-Clink-arg=-zstack-size=0"))
+        .args(["lib.rs", "-o"])
+        .arg(&output)
+        .status()?;
+    if !status.success() {
+        return Err(format!("install the worker compiler with rustup toolchain install {COMPILER} --profile minimal --target wasm32-unknown-unknown").into());
+    }
+    let bytes = fs::read(&output)?;
+    fs::remove_file(&output)?;
+    let encoded = encode(&bytes);
+    let generated = format!("{}\n", serde_json::to_string_pretty(&encoded)?);
+    // The scalar input module owns no text buffers or memory checkpoints.
+    let shared = ["memory.rs", "application_stack.rs", "utf16.rs"]
+        .into_iter()
+        .filter(|_| !scalar_inputs)
+        .map(|file| source.with_file_name(file));
+    let types = bindings::bindings(source, shared)?;
+    artifact(&source.join("compiled.json"), generated, write)?;
+    artifact(&source.join("exports.d.mts"), types, write)?;
+    println!(
+        "{} contains {} bytes of WebAssembly and matching Rust exports",
+        source.display(),
+        bytes.len()
+    );
+    Ok(())
+}
+
+fn client_rules(bytes: &[u8]) -> serde_json::Value {
+    let codes = |pairs: &[(&'static str, u32)]| {
+        pairs
+            .iter()
+            .copied()
+            .collect::<std::collections::BTreeMap<_, _>>()
+    };
+    serde_json::json!({
+        "rustc": COMPILER, "wasm": STANDARD.encode(bytes),
+        "errorEvents": codes(error::CODES),
+        "options": {
+            "keys": options::keys(),
+            "out": "browserless-dom.json",
+            "url": "https://dui.local/",
+            "usage": concat!(
+                "usage: execute-browserless.mjs --html index.html --root DIR ",
+                "[--module assets/x.js] [--state-json state.json] ",
+                "[--bootstrap-js bootstrap.js] --out dom.json"
+            ),
+        },
+        "params": codes(params::CODES),
+        "rangeInput": codes(range_input::CODES),
+        "rangeState": codes(range_state::CODES),
+        "reflection": codes(reflection::CODES), "hiddenKeyword": reflection::KEYWORD,
+        "workers": codes(dedicated::CODES), "workerStatus": dedicated::STATUS,
+        "document": codes(document::CODES),
+        "keyEvents": document::keyboard::key_descriptors().into_iter()
+            .map(|(name, (key, shifted, code, key_code))| (name, serde_json::json!({
+                "key": key, "shifted": shifted, "code": code, "keyCode": key_code,
+            }))).collect::<std::collections::BTreeMap<_, _>>(),
+        "fontDescriptors": font::INITIAL,
+        "formData": codes(form_data::CODES),
+        "images": codes(image::CODES),
+        "mutationFields": document::mutations::FIELDS,
+        "scriptTypes": script::MODULES,
+        "intersection": codes(intersection::CODES),
+        "messages": codes(messages::CODES),
+        "moments": {
+            "quiet": moments::QUIET_MS, "horizon": moments::HORIZON_MS,
+            "max": moments::MAX_STATES, "labels": moments::labels(),
+        },
+        "blobs": codes(blob_urls::CODES),
+        "requestMembers": blob_urls::request::FIELDS,
+        "observers": codes(observers::CODES),
+    })
+}

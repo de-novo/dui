@@ -263,6 +263,7 @@ fn vector_styles_are_reported_only_where_the_rasterizer_cannot_draw_them() {
             &BTreeMap::new(),
             &env(),
             &mut report,
+            &BTreeMap::new(),
         ));
         serde_json::to_string(&report).expect("report")
     };
@@ -291,6 +292,35 @@ fn css_initial_values_produce_no_unrenderable_issues() {
         report.unrenderable.is_empty(),
         "0px letter-spacing must not warn: {report:?}"
     );
+}
+
+#[test]
+fn bounded_opacity_reports_refused_content_even_at_full_opacity() {
+    let paint = decl("background", json!({"kind":"color", "value":"#ff0000"}));
+    for alpha in [0.5, 1.0] {
+        let mut model = proven_model(json!([
+            decl("opacity", json!({"kind":"number","value":alpha})),
+            decl("opacityCompositing", keyword_value("bounded-group")),
+            paint,
+        ]));
+        model["components"][0]["root"]["children"] = json!([
+            {"kind":"element","id":"box","tag":"div","style":[paint],"children":[]}
+        ]);
+        let supported = analyze_model(&model, &env());
+        assert!(supported.unresolved.is_empty(), "{supported:?}");
+        assert!(supported.unrenderable.is_empty(), "{supported:?}");
+
+        model["components"][0]["root"]["children"][0]["tag"] = json!("video");
+        let refused = analyze_model(&model, &env());
+        assert!(
+            refused
+                .unrenderable
+                .iter()
+                .any(|issue| issue.property == "opacityCompositing"
+                    && issue.reason.contains("CPU group raster")),
+            "{refused:?}"
+        );
+    }
 }
 
 #[test]
@@ -484,17 +514,17 @@ fn a_line_thickness_from_the_font_is_resolved_by_the_painter() {
             "{shared:?}"
         );
     }
-    // Another unresolved thickness stays one.
-    let model = proven_model(json!([
-        decl("textDecorationLine", keyword_value("underline")),
-        decl(
-            "textDecorationThickness",
-            json!({
-                "kind": "unresolved", "text": "var(--x)", "reason": "unknown variable"
-            })
-        ),
-    ]));
-    assert_eq!(analyze_model(&model, &env()).unresolved.len(), 1);
+    // Unresolved source text is never a declaration, even when it looks like a keyword.
+    for text in ["var(--x)", "from-font", "auto"] {
+        let model = proven_model(json!([
+            decl("textDecorationLine", keyword_value("underline")),
+            decl(
+                "textDecorationThickness",
+                json!({"kind": "unresolved", "text": text, "reason": "unknown input"}),
+            ),
+        ]));
+        assert_eq!(analyze_model(&model, &env()).unresolved.len(), 1);
+    }
 }
 
 #[test]

@@ -351,6 +351,14 @@ async function checkCell(
       await cdp.evaluate(page, SETTLE_STYLE_ANIMATIONS, true);
       // A supported cell proves nothing with a declaration the browser dropped.
       if (strict) {
+        if (spec.requireResolved) {
+          const reasons = (await cdp.evaluate(
+            page,
+            "window.__duiRenderWeb.unresolvedReasons()",
+          )) as string[];
+          for (const reason of reasons)
+            errors.push(`${view.width}x${view.height} unresolved: ${reason}`);
+        }
         const target = (await cdp.evaluate(page, "window.__duiDroppedCss ?? []")) as string[];
         const reference = (await cdp.evaluate(page, DROPPED_REFERENCE_CSS)) as string[];
         for (const text of target)

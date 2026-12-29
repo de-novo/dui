@@ -2,7 +2,9 @@
 
 use super::{items::InlineToken, line_box::InlineLine};
 use crate::{
-    engine::{bidi, glyph_space, style_values::keyword},
+    engine::{
+        bidi, glyph_space, inline_align::layout_unit, solver::layout_units, style_values::keyword,
+    },
     style::ComputedStyle,
 };
 use dui_core::source_model as sm;
@@ -113,6 +115,20 @@ impl LineAlign {
                 width.max(0.0)
             };
             let free = available - line.width;
+            // Only the aligned line knows how much room remains after rounding each
+            // text run to layout units. Grow the advance, leaving the glyph alone.
+            // Bidi places this space after the marker in logical order.
+            if free > 0.0
+                && free.is_finite()
+                && let Some(marker) = line
+                    .entries
+                    .iter_mut()
+                    .find(|entry| entry.token.is_some_and(|i| tokens[i].flush_suffix))
+            {
+                marker.width += free;
+                line.width = available;
+                continue;
+            }
             // CSS Writing Modes 4 §2.4.3: with `unicode-bidi: plaintext` every line starts on
             // the side its own paragraph starts.
             let rtl =
@@ -132,8 +148,11 @@ impl LineAlign {
                 Overlong::Left if free < 0.0 => None,
                 Overlong::Start | Overlong::Left | Overlong::Aligned => align,
             };
+            // Chrome lays out in units of 1/64 px: the line takes a whole number of them, and
+            // the half of what is left is rounded down to them.
+            let free = available - layout_units(line.width);
             line.x += match align {
-                Some("center") => free / 2.0,
+                Some("center") => layout_unit(free / 2.0),
                 Some("right") => free,
                 _ => 0.0,
             };

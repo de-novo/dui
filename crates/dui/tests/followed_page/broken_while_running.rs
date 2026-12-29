@@ -50,9 +50,22 @@ fn an_error_before_anything_is_drawn_stands_over_the_last_picture_until_the_repa
     assert!(broken.reason.contains("main.ts:5"), "{broken:?}");
     assert_eq!(broken.picture, good.picture, "the last good picture stays");
     // Nothing changes while the error lasts, and the open page hears of the repair by itself.
-    thread::sleep(Duration::from_secs(1));
+    // The error can be published before the first check for missed saves
+    // finishes. Its replies can trigger one more comparison of the scripts.
+    let started = Instant::now();
+    let before = loop {
+        assert!(
+            started.elapsed() < PATIENCE,
+            "opening checks did not settle"
+        );
+        let before = asked(&server);
+        let busy = server.replying();
+        thread::sleep(Duration::from_secs(1));
+        if !busy && !server.replying() && before == asked(&server) {
+            break before;
+        }
+    };
     let openings = server.openings();
-    let before = asked(&server);
     thread::sleep(Duration::from_millis(2500));
     assert_eq!(viewer.card(), broken);
     assert_eq!(server.openings(), openings, "the same would fail again");
@@ -169,6 +182,11 @@ fn a_page_that_draws_an_error_itself_stays_open_for_the_repair() {
     assert!(viewer.picture(&drawn).contains("three notes"));
 
     server.wait_for_the_open_page();
+    assert_eq!(
+        viewer.card(),
+        drawn,
+        "only the opening with the measured height is current"
+    );
     let caught = "console.error(new Error('no notes'));";
     let sorry = part("<h1 style=\"height:90px\">sorry</h1>");
     server.update("/part.js?t=1", &format!("{sorry}\n{caught}"));
@@ -225,4 +243,31 @@ fn a_page_that_logs_the_same_error_at_every_opening_is_opened_again_for_it_once(
     }
     assert!(openings[1] > openings[0], "{openings:?}");
     assert_eq!(openings[1..], [openings[1]; 3], "{openings:?}");
+}
+
+#[test]
+fn a_refused_update_recovers_on_the_next_version_of_the_module() {
+    let server = Server::default();
+    let viewer = Viewer::open(&server, &script("", ""));
+    viewer.until("the page opens", is_current);
+    // A picture can precede the live connection. Confirm the page actually
+    // applied an update before sending the single refusal.
+    server.update(
+        "/part.js",
+        "document.querySelector('main').textContent = 'first notes';",
+    );
+    let good = viewer.until("the page takes updates", |card| {
+        is_current(card) && viewer.picture(card).contains("first notes")
+    });
+    server.give("/part.js?t=1", None);
+    server.tell("/part.js?t=1");
+    let failed = viewer.until("the refusal shows", |card| card.condition == "failed");
+    assert!(failed.reason.contains("/part.js"), "{failed:?}");
+    assert_eq!(failed.picture, good.picture);
+    server.update(
+        "/part.js?t=2",
+        "document.querySelector('main').textContent = 'latest notes';",
+    );
+    let repaired = next(&viewer, "the repaired version shows", &good);
+    assert!(viewer.picture(&repaired).contains("latest notes"));
 }

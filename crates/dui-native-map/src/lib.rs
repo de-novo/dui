@@ -6,11 +6,20 @@
 
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 
+pub mod android;
 mod areas;
+pub mod calendar;
+pub mod constructors;
+pub mod content;
 pub mod drawing;
+pub mod flutter;
 pub mod foundation;
 pub mod inputs;
-pub mod not_ported;
+pub mod motion;
+pub mod placement;
+pub mod preparation;
+pub mod recipes;
+pub mod resolution;
 
 pub use areas::{AREAS, converter};
 pub use foundation::convert::{BuildError, Converter};

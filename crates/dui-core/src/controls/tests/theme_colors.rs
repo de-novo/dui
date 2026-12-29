@@ -78,3 +78,64 @@ fn a_color_of_the_theme_is_a_name_with_a_color() {
         assert!(validate(&model).is_err(), "{colors}");
     }
 }
+
+#[test]
+fn flutter_button_roles_match_the_official_control_in_each_scheme() {
+    let recorded: Value = serde_json::from_str(include_str!(
+        "../../../../../rules/controls/measured/flutter.v1.json"
+    ))
+    .expect("Flutter control measurements");
+    for (scheme, name) in [(ColorScheme::Light, "light"), (ColorScheme::Dark, "dark")] {
+        for suffix in ["", "-disabled", "-pressed", "-hovered", "-focused"] {
+            let case = &recorded["cases"][format!("button-material3{suffix}")];
+            let measured = &case["scenes"][name]["measured"]["style"];
+            let control = json!({"kind":"button", "look":"flutter", "state":case["states"]});
+            let model = themed(control, scheme).expect("the button is drawn");
+            let button = root(&model);
+            assert_eq!(
+                button.control.as_ref().and_then(|c| c.open.as_deref()),
+                Some([].as_slice())
+            );
+            assert_eq!(paint(button), measured["background"]);
+            assert_eq!(
+                value(button, P::FontSize),
+                &V::Length {
+                    value: measured["text"]["fontSize"]
+                        .as_f64()
+                        .expect("button label size"),
+                    unit: LengthUnit::Sp
+                }
+            );
+        }
+    }
+}
+
+#[test]
+fn removing_a_flutter_role_reveals_only_the_missing_measurement() {
+    let base = include_str!("../../../../../rules/controls/material3.v1.json");
+    let flutter = include_str!("../../../../../rules/controls/flutter.v1.json");
+    for (field, role, kind) in [
+        ("colors", "primary", "color"),
+        ("text", "labelLarge", "text style"),
+    ] {
+        let mut look: Value = serde_json::from_str(flutter).expect("Flutter look");
+        let entry = look[field]
+            .as_object_mut()
+            .expect("roles")
+            .remove(role)
+            .expect("measured role");
+        assert_eq!(entry["source"], "flutterTheme");
+        let looks = Looks::parse(&[base, &look.to_string()]).expect("one inherited role");
+        let mut button = model(
+            json!({"kind":"button","look":"flutter"}),
+            &["content"],
+            json!([]),
+        );
+        expand_with(&mut button, &looks, ColorScheme::Light).expect("the button is drawn");
+        let control = root(&button).control.as_ref().expect("button");
+        let expected = format!(
+            "The {kind} {role} comes from the material3 look; it is not measured for flutter"
+        );
+        assert_eq!(control.open.as_deref(), Some([expected].as_slice()));
+    }
+}

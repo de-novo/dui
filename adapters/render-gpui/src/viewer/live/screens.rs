@@ -2,7 +2,7 @@
 
 use super::{LiveCondition, LiveNews, LivePicture};
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::{cell::Cell, collections::BTreeMap};
 
 /// How many lines of the server's reason are shown over a screen.
 const REASON_LINES: usize = 8;
@@ -14,16 +14,33 @@ pub struct LiveScreens(BTreeMap<String, LiveScreen>);
 /// Which picture of a screen is shown, and whether it is what the server has now.
 #[derive(Default)]
 struct LiveScreen {
+    /// The producer is the saved build, so a failure leaves the saved preview.
+    built: bool,
     /// What the server said last.
     said: LiveCondition,
     /// The server has a picture that is not drawn yet.
     awaited: bool,
     number: Option<u64>,
     times: Value,
+    /// The clock that `times` was measured with.
+    now_ms: Option<fn() -> f64>,
+    /// The picture that is on the window, complete.
+    painted: Cell<Option<OnWindow>>,
+    /// Last completed number and its sequence, even while this screen is out of view.
+    /// A jump between reports reveals an intervening picture without retaining frames.
+    last_complete: Cell<Option<(u64, u64)>>,
     /// The picture that is being drawn.
     coming: Option<Coming>,
     /// Why the newest picture of the server is not the shown one, until another one comes.
     refused: Option<String>,
+}
+
+/// A picture that somebody sees.
+#[derive(Clone, Copy)]
+struct OnWindow {
+    number: u64,
+    /// When it was complete, in milliseconds since 1970.
+    since: f64,
 }
 
 struct Coming {
@@ -46,6 +63,8 @@ pub enum LiveNotice {
     Silent(Vec<String>),
     /// The last change does not show.
     Old(Vec<String>),
+    /// The saved preview stands in for a local execution that is unavailable.
+    Preview(Vec<String>),
     /// The server never showed this screen.
     NotShown(Vec<String>),
     /// Nothing runs the app, and something of it is newer than the picture.
@@ -61,6 +80,7 @@ impl LiveNotice {
             Self::Computing => "Still computing, maybe old",
             Self::Silent(_) => "Maybe old: server silent",
             Self::Old(_) => "Old: last change not shown",
+            Self::Preview(_) => "Saved preview",
             Self::NotShown(_) => "Not shown by the server",
             Self::Unbuilt(_) => "Maybe old: source is newer",
         }
@@ -72,6 +92,7 @@ impl LiveNotice {
             Self::Opening(reason)
             | Self::Silent(reason)
             | Self::Old(reason)
+            | Self::Preview(reason)
             | Self::NotShown(reason)
             | Self::Unbuilt(reason) => reason,
         }
@@ -79,6 +100,36 @@ impl LiveNotice {
 }
 
 impl LiveScreens {
+    pub(in crate::viewer) fn forget(&mut self, screen: &str) {
+        self.0.remove(screen);
+    }
+
+    /// A saved build loses its picture as soon as its inputs no longer match.
+    /// A running development server can instead keep its last good frame.
+    pub fn hear_built(&mut self, news: Vec<LiveNews>, mut restore: impl FnMut(&str)) {
+        for update in news {
+            if matches!(
+                update.condition,
+                LiveCondition::Loading | LiveCondition::Failed(_) | LiveCondition::Unbuilt(_)
+            ) && self.0.remove(&update.screen).is_some()
+            {
+                restore(&update.screen);
+            }
+            self.record(update, true);
+        }
+    }
+
+    /// A failed local execution leaves the saved preview on screen.
+    pub fn preview_only(&self, screen: &str) -> bool {
+        self.0.get(screen).is_some_and(|live| {
+            live.number.is_none()
+                && matches!(
+                    live.condition(),
+                    LiveCondition::Failed(_) | LiveCondition::Unbuilt(_)
+                )
+        })
+    }
+
     pub fn clear(&mut self) {
         self.0.clear();
     }
@@ -86,10 +137,15 @@ impl LiveScreens {
     /// Takes in what the server said, before the pictures that go with it are there.
     pub fn hear(&mut self, news: Vec<LiveNews>) {
         for news in news {
-            let live = self.0.entry(news.screen).or_default();
-            live.said = news.condition;
-            live.awaited = news.awaited;
+            self.record(news, false);
         }
+    }
+
+    fn record(&mut self, news: LiveNews, built: bool) {
+        let live = self.0.entry(news.screen).or_default();
+        live.built = built;
+        live.said = news.condition;
+        live.awaited = news.awaited;
     }
 
     /// Takes a picture in, which goes to `draw`; one that cannot be read or drawn leaves the
@@ -142,6 +198,15 @@ impl LiveScreens {
             live.number = Some(coming.number);
             live.times = coming.times;
             live.times["layoutMs"] = json!(now_ms() - coming.since);
+            live.now_ms = Some(now_ms);
+        }
+    }
+
+    /// Notes what a frame showed of `screen`: whether it was its newest picture as it is on a
+    /// resting map; none when it showed no picture.
+    pub fn painted(&self, screen: &str, complete: Option<bool>) {
+        if let Some(live) = self.0.get(screen) {
+            live.note_painted(complete);
         }
     }
 
@@ -213,6 +278,34 @@ impl LiveScreen {
         }
     }
 
+    /// Whether an older picture stands in for one that is not completely painted yet.
+    fn shows_older(&self) -> bool {
+        let painted = self.painted.get();
+        painted.is_some_and(|painted| Some(painted.number) != self.number)
+    }
+
+    /// Another picture than the newest one, or a moved one, leaves what was complete before.
+    fn note_painted(&self, complete: Option<bool>) {
+        let before = self.painted.get();
+        let now = match (complete, self.number, self.now_ms) {
+            (None, _, _) => None,
+            (Some(true), Some(number), Some(now_ms))
+                if before.is_none_or(|before| before.number != number) =>
+            {
+                let sequence = match self.last_complete.get() {
+                    Some((last, sequence)) if last == number => sequence,
+                    Some((_, sequence)) => sequence.saturating_add(1),
+                    None => 1,
+                };
+                self.last_complete.set(Some((number, sequence)));
+                let since = now_ms();
+                Some(OnWindow { number, since })
+            }
+            (Some(_), _, _) => before,
+        };
+        self.painted.set(now);
+    }
+
     fn report(&self, screen: &str) -> Value {
         let condition = self.condition();
         let reason = match &condition {
@@ -222,24 +315,35 @@ impl LiveScreen {
             | LiveCondition::Unbuilt(reason) => Some(reason),
             LiveCondition::Loading | LiveCondition::Computing | LiveCondition::Current => None,
         };
-        json!({
+        let mut report = json!({
             "screen": screen,
             "condition": condition.name(),
             "reason": reason,
             "number": self.number,
+            "paintSequence": self.last_complete.get().map_or(0, |(_, sequence)| sequence),
             "times": self.times,
-        })
+        });
+        if let Some(OnWindow { number, since }) = self.painted.get() {
+            report["painted"] = json!(number);
+            report["paintedAtMs"] = json!(since);
+        }
+        report
     }
 
     fn notice(&self) -> Option<LiveNotice> {
         // While the first picture of the server is on its way, the archived one stands there.
         let any = self.number.is_some() || self.awaited;
         match self.condition() {
-            LiveCondition::Current => None,
+            LiveCondition::Current => self.shows_older().then_some(LiveNotice::Loading),
             LiveCondition::Loading => self.number.map(|_| LiveNotice::Loading),
             LiveCondition::Opening(reason) => Some(LiveNotice::Opening(lines(&reason))),
             LiveCondition::Computing => Some(LiveNotice::Computing),
             LiveCondition::Silent(reason) => Some(LiveNotice::Silent(lines(&reason))),
+            LiveCondition::Failed(reason) | LiveCondition::Unbuilt(reason)
+                if self.built && self.number.is_none() =>
+            {
+                Some(LiveNotice::Preview(lines(&reason)))
+            }
             LiveCondition::Failed(reason) if any => Some(LiveNotice::Old(lines(&reason))),
             LiveCondition::Failed(reason) => Some(LiveNotice::NotShown(lines(&reason))),
             LiveCondition::Unbuilt(reason) => Some(LiveNotice::Unbuilt(lines(&reason))),
@@ -266,6 +370,7 @@ mod tests {
             LiveNotice::Computing,
             LiveNotice::Silent(Vec::new()),
             LiveNotice::Old(Vec::new()),
+            LiveNotice::Preview(Vec::new()),
             LiveNotice::NotShown(Vec::new()),
             LiveNotice::Unbuilt(Vec::new()),
         ];
@@ -316,6 +421,54 @@ mod tests {
         );
         assert_eq!(picture(LiveCondition::Loading, None).notice(), None);
         assert_eq!(picture(LiveCondition::Current, Some(4)).notice(), None);
+    }
+
+    #[test]
+    fn a_local_failure_labels_the_saved_preview_and_keeps_the_reason() {
+        let mut screens = LiveScreens::default();
+        for (condition, reason) in [
+            (
+                LiveCondition::Failed("Script failed".into()),
+                "Script failed",
+            ),
+            (
+                LiveCondition::Unbuilt("Build changed".into()),
+                "Build changed",
+            ),
+        ] {
+            screens.hear_built(
+                vec![LiveNews {
+                    screen: "home".into(),
+                    condition,
+                    awaited: false,
+                }],
+                |_| {},
+            );
+            let notice = screens.notice("home").expect("preview notice");
+            assert_eq!(notice.title(), "Saved preview");
+            assert_eq!(notice.reason(), &[reason]);
+        }
+    }
+
+    #[test]
+    fn a_failed_first_picture_settles_without_an_execution_number() {
+        let mut screens = LiveScreens::default();
+        for (condition, ready) in [
+            (LiveCondition::Loading, false),
+            (LiveCondition::Failed("Missing build".into()), true),
+            (LiveCondition::Unbuilt("New source".into()), true),
+        ] {
+            screens.hear(vec![LiveNews {
+                screen: "home".into(),
+                condition,
+                awaited: false,
+            }]);
+            assert_eq!(screens.preview_only("home"), ready);
+            assert_eq!(screens.settled("home"), None);
+        }
+        screens.forget("home");
+        assert!(!screens.preview_only("home"));
+        assert_eq!(screens.notice("home"), None);
     }
 
     #[test]
@@ -401,6 +554,61 @@ mod tests {
         // Nothing is being drawn now.
         screens.end("home", Err("late".to_owned()), || 0.0);
         assert_eq!(shown(&screens), (None, Some((3, true))));
+    }
+
+    #[test]
+    fn a_picture_is_painted_from_when_it_is_complete_until_it_leaves_the_window() {
+        let mut screens = LiveScreens::default();
+        let draw = |screens: &mut LiveScreens, number, now_ms| {
+            screens.hear(vec![LiveNews {
+                screen: "home".to_owned(),
+                condition: LiveCondition::Current,
+                awaited: true,
+            }]);
+            let picture = LivePicture {
+                screen: "home".to_owned(),
+                number,
+                picture: Ok(()),
+                times: json!({}),
+            };
+            screens.take(picture, now_ms, |_, ()| Ok(()));
+        };
+        let frame = |screens: &LiveScreens, complete: Option<bool>| {
+            screens.painted("home", complete);
+            let report = &screens.report()[0];
+            (report["painted"].as_u64(), report["paintedAtMs"].as_f64())
+        };
+        draw(&mut screens, 1, || 10.0);
+        assert_eq!(frame(&screens, None), (None, None));
+        assert_eq!(frame(&screens, Some(false)), (None, None));
+        assert_eq!(screens.report()[0]["paintSequence"], 0);
+        assert_eq!(frame(&screens, Some(true)), (Some(1), Some(10.0)));
+        assert_eq!(screens.report()[0]["paintSequence"], 1);
+        // The next one is laid out, and the map moves: the one before is still what shows.
+        draw(&mut screens, 2, || 20.0);
+        assert_eq!(frame(&screens, Some(false)), (Some(1), Some(10.0)));
+        assert_eq!(screens.report()[0]["paintSequence"], 1);
+        assert_eq!(screens.notice("home"), Some(LiveNotice::Loading));
+        assert_eq!(frame(&screens, Some(true)), (Some(2), Some(20.0)));
+        assert_eq!(screens.notice("home"), None);
+        assert_eq!(frame(&screens, Some(false)), (Some(2), Some(20.0)));
+        assert_eq!(screens.notice("home"), None, "the map moves");
+        // Another frame of the same picture is not a new one.
+        screens.0.get_mut("home").expect("the screen").now_ms = Some(|| 30.0);
+        assert_eq!(frame(&screens, Some(true)), (Some(2), Some(20.0)));
+        assert_eq!(frame(&screens, None), (None, None));
+        assert_eq!(frame(&screens, Some(true)), (Some(2), Some(30.0)));
+        assert_eq!(screens.report()[0]["paintSequence"], 2);
+        // Even if no report was sampled between two switches, both are visible in the count.
+        for number in [1, 2] {
+            draw(&mut screens, number, || 40.0);
+            screens.painted("home", Some(true));
+        }
+        assert_eq!(screens.report()[0]["paintSequence"], 4);
+        screens.clear();
+        draw(&mut screens, 2, || 50.0);
+        screens.painted("home", Some(true));
+        assert_eq!(screens.report()[0]["paintSequence"], 1);
     }
 
     #[test]

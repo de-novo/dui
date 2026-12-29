@@ -26,7 +26,7 @@ fn drawn(specs: &[Spec<'_>], env: &RenderEnv, side: f32) -> Raster {
         cull: None,
         resampled: false,
     };
-    let group = drawer.group(&mut out, of, inner, true, &mut Blocks);
+    let group = drawer.group(&mut out, of, inner, None, &mut Blocks);
     group.expect("drawn");
     let white = raster::color_pixel(0xffffffff);
     for pixel in &mut out.pixels {

@@ -23,7 +23,10 @@ pub(super) fn open_page(
     };
     let origin = served_page::local_origin(server).map_err(|reason| failure(2, &reason))?;
     let route = arguments.execute.route.as_deref().unwrap_or("/");
-    let page = ServedPage::open(&origin, route).map_err(|reason| failure(3, &reason))?;
+    let limits = (arguments.explore || arguments.replay.is_some())
+        .then(|| super::explore::server_limits(arguments.execute.timeout_ms));
+    let page = ServedPage::open_with_limits(&origin, route, limits)
+        .map_err(|reason| failure(3, &reason))?;
     page.select(&mut arguments.execute);
     Ok(Some(page))
 }
@@ -39,7 +42,7 @@ pub(super) fn follow(
         .ok_or_else(|| failure(2, "--follow requires --out"))?;
     let mut number = 0;
     let end = browserless_expand::served_model(model, request, &mut |step| {
-        let ServedStep::Settled(mut prepared, times) = step else {
+        let ServedStep::Settled(mut prepared, times, _) = step else {
             return true;
         };
         let started = Instant::now();
