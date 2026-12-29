@@ -12,21 +12,6 @@ fn number(value: &Value, key: &str) -> Result<f64> {
     let found = value[key].as_f64();
     found.ok_or_else(|| format!("missing {key}: {value}").into())
 }
-/// Whether two pixels differ. A transparent pixel has no color.
-fn has_ink(png: &[u8]) -> Result<bool> {
-    let mut decoder = png::Decoder::new(std::io::Cursor::new(png));
-    decoder.set_transformations(png::Transformations::normalize_to_color8());
-    let mut reader = decoder.read_info()?;
-    let mut bytes = vec![0; reader.output_buffer_size().ok_or("image is too large")?];
-    let info = reader.next_frame(&mut bytes)?;
-    bytes.truncate(info.buffer_size());
-    let alpha = info.color_type.samples() % 2 == 0;
-    let mut pixels = bytes
-        .chunks_exact(info.color_type.samples())
-        .map(|pixel| (!alpha || pixel.last() != Some(&0)).then_some(pixel));
-    let first = pixels.next();
-    Ok(pixels.any(|pixel| Some(pixel) != first))
-}
 
 pub(in super::super) struct Icon;
 impl Fixture for Icon {
@@ -156,31 +141,8 @@ impl Fixture for Icon {
             .collect();
         ensure!(foreign.is_empty(), "the viewer loaded {foreign:?}");
         let screen = page.screenshot()?;
-        ensure!(has_ink(&screen)?, "the viewer is blank");
+        ensure!(super::super::page::has_ink(&screen)?, "the viewer is blank");
         assert_eq!(super::super::png_size(&screen)?, (width, height));
         Ok(json!({"box":icon}))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_visible_differences_are_ink() {
-        let png = |pixels: [[u8; 4]; 2]| {
-            let mut bytes = Vec::new();
-            let mut encoder = png::Encoder::new(&mut bytes, 2, 1);
-            encoder.set_color(png::ColorType::Rgba);
-            let mut writer = encoder.write_header().expect("header");
-            writer.write_image_data(&pixels.concat()).expect("pixels");
-            writer.finish().expect("end");
-            bytes
-        };
-        let ink = |pixels| has_ink(&png(pixels)).expect("image");
-        assert!(ink([[1, 2, 3, 255], [1, 2, 4, 255]]));
-        assert!(ink([[1, 2, 3, 255], [1, 2, 3, 0]]));
-        assert!(!ink([[1, 2, 3, 0], [9, 9, 9, 0]]));
-        assert!(!ink([[1, 2, 3, 255], [1, 2, 3, 255]]));
     }
 }
