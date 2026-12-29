@@ -5,8 +5,7 @@ pub(super) fn nearest(n: f64) -> f64 {
     let low = n.floor();
     if n - low < 0.5 { low } else { n.ceil() }
 }
-#[unsafe(export_name = "look_round")]
-pub extern "C" fn round(n: f64) -> f64 {
+pub(super) fn round(n: f64) -> f64 {
     nearest(n * 100.) / 100.
 }
 

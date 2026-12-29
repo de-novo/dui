@@ -1,9 +1,11 @@
-//! Geometry and color arithmetic shared by the two GTK look generators.
+//! The looks of GTK 4: `adwaita`, with libadwaita, and `gtk`, GTK's own theme.
 pub(crate) mod cells;
-pub(crate) mod fit;
 pub(crate) mod glyphs;
+pub(crate) mod look;
 pub(crate) mod paint;
 pub(crate) mod shadow;
+pub(crate) mod table;
+mod values;
 pub(crate) mod window;
 
 use dui_native_map::foundation::fact::FactValue as F;

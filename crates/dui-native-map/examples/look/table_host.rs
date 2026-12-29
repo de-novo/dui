@@ -17,7 +17,7 @@ operation!(uikit_names, |_receiver| transfer(&obj! {
     shapedByPhone: uikit::phone::SHAPED_BY_PHONE,
 }));
 operation!(limit_of_phone, |_f, id, one| input_fact(one).map(|one| {
-    limits::of_phone(&id.text(), &one).map_or(Js::UNDEFINED, Js::literal)
+    limits::of_phone(&id.text(), &one).map_or(Js::UNDEFINED, Js::str)
 }));
 operation!(limit_of_mac, |_f, one| input_fact(one).map(|one| {
     limits::of_mac(&one).map_or(Js::UNDEFINED, |reason| Js::str(&reason))

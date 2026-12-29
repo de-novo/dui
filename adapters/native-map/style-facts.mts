@@ -71,8 +71,6 @@ export const ruleFor = (input: string): Record<string, unknown> | undefined =>
 export const unresolvedValue = (from: object, reason: string) =>
   project("unresolvedValue", from, reason);
 export const prepareOptionalRecord = (fact: object) => project("prepareOptionalRecord", fact);
-export const convertNativeStyle = (fact: object, consumed?: Set<unknown>) =>
-  project("convertNativeStyle", fact, consumed);
 export const convertNativeStyles = (
   facts: object[],
   sourceForGroup?: unknown,

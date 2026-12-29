@@ -28,13 +28,13 @@ fn size(f: Js, id: &str) -> Reply {
     Ok(case(f, Js::str(id))?.field("geometry").field("frame"))
 }
 fn label(f: Js, id: &str, at: f64) -> Reply {
-    Ok(required(
+    required(
         case(f, Js::str(id))?
             .field("parts")
             .field("labels")
             .at(n(at)),
         t("frame"),
-    ))
+    )
 }
 fn paint(f: Js, id: &str, key: &str, token: &'static str) -> Reply {
     facts::paint(f, id, key, t(token), NONE)
@@ -217,7 +217,7 @@ fn blocks(f: Js, gtk: bool, full: Js) -> Reply {
     let later = object([("times", t("later"))]);
     let width = percent("unit");
     width.write("plus", later);
-    width.write("floor", Js(2));
+    width.write("floor", Js::TRUE);
     let rules = Js::array();
     let (container, style) = if gtk {
         let fill = paint(f, id, "track", "$gaugeTrough")?;
@@ -334,7 +334,7 @@ fn spinner(f: Js, gtk: bool) -> Reply {
     track.write("arc", arc(0., 1.));
     let segment = only("arc", turning, object([("inset", n(0.))]));
     let active = if gtk { arc(0.5, 0.75) } else { arc(0.72, 0.97) };
-    active.write("round", if gtk { Js(3) } else { Js(2) });
+    active.write("round", if gtk { Js::FALSE } else { Js::TRUE });
     segment.write("arc", active);
     root.write("parts", list([track, segment, cell_wheel(f)?]));
     Ok(measured(
@@ -354,7 +354,7 @@ fn scroll(f: Js, gtk: bool) -> Reply {
         .items()
         .find(|p| p.field("name").text() == "slider")
         .unwrap_or(NONE);
-    let thumb = required(node, t("content"));
+    let thumb = required(node, t("content"))?;
     let inside = Js::object();
     let extent = percent("extent");
     let (style, what) = if gtk {

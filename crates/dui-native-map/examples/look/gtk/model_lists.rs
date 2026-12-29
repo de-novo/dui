@@ -6,7 +6,7 @@ const VIEW: &str = "grid-list-view";
 const TEXT: &str = "grid-list-icons-text";
 fn label(f: Js, id: &'static str) -> Reply {
     let first = case(f, t(id))?.field("parts").field("labels").at(n(0.));
-    Ok(required(first, t("frame")))
+    required(first, t("frame"))
 }
 fn section(f: Js, spec: Js) -> Reply {
     let id = "list-view-sections";
@@ -18,7 +18,7 @@ fn section(f: Js, spec: Js) -> Reply {
     } else {
         color
     };
-    let ink = facts::ink(f, t(id), t("label"), color, n(0.), Js(3))?;
+    let ink = facts::ink(f, t(id), t("label"), color, n(0.), Js::FALSE)?;
     let room = object([
         ("paddingX", title.field("x")),
         ("paddingTop", title.field("y")),
