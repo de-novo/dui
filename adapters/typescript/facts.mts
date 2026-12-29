@@ -40,9 +40,10 @@ import {
 } from "../typescript-compiler-discovery.mjs";
 
 const [root, planPath] = process.argv.slice(2);
-const { compiler: compilerSelection, rules, configs, queries, attributes, literalKinds, controlSymbols, fieldLimit, fieldRules, response, shapeLimits }: {
+const { compiler: compilerSelection, rules, configs, queries, attributes, literalKinds, controlSymbols, fieldLimit, fieldRules, response, shapeLimits, primitiveAdapter }: {
   compiler: TypeScriptCompilerCandidate;
   rules: Rule[];
+  primitiveAdapter: {symbol: string; path: string};
   configs: string[];
   attributes: string[];
   controlSymbols: string[];
@@ -409,13 +410,13 @@ try {
     function stateControlMap(stateFn: Syntax | undefined) {
       const parameter = stateFn?.parameters?.[0]?.name;
       const object = returnedObject(stateFn);
-      if (!parameter || parameter.kind !== K.Identifier || !object) return {};
-      const controls: Record<string, string> = {};
+      if (!parameter || parameter.kind !== K.Identifier || !object) return [];
+      const controls = [];
       for (const prop of object.properties ?? []) {
         if (prop.kind !== K.PropertyAssignment) continue;
         const stateKey = propertyName(prop.name);
         const optionKey = stateKey && firstOptionKey(prop.initializer, parameter.text);
-        if (stateKey && optionKey) controls[stateKey] = optionKey;
+        controls.push([stateKey, optionKey]);
       }
       return controls;
     }
@@ -516,19 +517,12 @@ try {
         site: {
           object: definition?.kind === K.ObjectLiteralExpression,
           shape: stateShape,
-          controls: Object.entries(stateControlMap(stateFn)),
+          controls: stateControlMap(stateFn),
           entries,
         },
       } as Fact;
     }
     function primitiveReference(call: Syntax) {
-      const adapterCallee = symbol(call.expression?.name ?? call.expression);
-      const adapterPath = compiler.declarationPath(adapterCallee?.declarations?.[0]) ?? "";
-      if (
-        adapterCallee?.name !== "usePrimitive" ||
-        !adapterPath.includes("/node_modules/@ui-sdk/react/")
-      )
-        return undefined;
       const expr = call.arguments[0];
       if (!expr || expr.kind !== K.Identifier) return undefined;
       const decl = compiler.declaration(symbol(expr)?.valueDeclaration);
@@ -538,23 +532,16 @@ try {
         return undefined;
       const callee = symbol(init.expression?.name ?? init.expression);
       const path = compiler.declarationPath(callee?.declarations?.[0]) ?? "";
-      const primitiveRule = rules.find(
-        (rule) =>
-          rule.kind === "primitive" &&
-          callee?.name === rule.symbol &&
-          (path.includes("/node_modules/" + rule.package + "/") ||
-            path.includes("/node_modules/@types/" + rule.package + "/")),
-      );
-      if (!primitiveRule) return undefined;
       const declSf = decl.getSourceFile();
-      const file = relative(root, declSf.fileName).split(sep).join("/");
-      if (file.startsWith("..")) return undefined;
-      return `${file}#${init.getStart(declSf)}:${init.end}:primitive`;
+      return {
+        symbol: callee?.name, path, file: relative(root, declSf.fileName).split(sep).join("/"),
+        start: init.getStart(declSf), end: init.end,
+      };
     }
     function primitiveOptions(obj: Syntax | undefined) {
       const object = unwrapAll(obj);
-      if (!object || object.kind !== K.ObjectLiteralExpression) return {};
-      const options: Record<string, { binding: number }> = {};
+      if (!object || object.kind !== K.ObjectLiteralExpression) return [];
+      const options = [];
       for (const prop of object.properties ?? []) {
         const name = propertyName(prop.name);
         const value =
@@ -564,7 +551,7 @@ try {
               ? prop.name
               : undefined;
         const at = value && value.kind === K.Identifier ? binding(value) : null;
-        if (name && at !== null && at !== undefined) options[name] = { binding: at };
+        options.push([name, at]);
       }
       return options;
     }
@@ -727,12 +714,11 @@ try {
           const decl = sym?.valueDeclaration;
           const declPath = compiler.declarationPath(decl);
           recordDep(declPath);
-          if (declPath && !declPath.includes("/node_modules/"))
+          if (declPath)
             facts.push({
               ...base,
-              kind: "renders",
-              label: sym.name,
-              target: relative(root, declPath).split(sep).join("/"),
+              kind: "renderObservation",
+              site: { symbol: sym.name, path: declPath, file: relative(root, declPath).split(sep).join("/") },
             });
         }
         if (n.kind === K.CallExpression) {
@@ -785,19 +771,14 @@ try {
           const sym = symbol(fn.name ?? fn);
           const path = compiler.declarationPath(sym?.declarations?.[0]) ?? "";
           const rule = rules.find(
-            (r) =>
-              sym?.name === r.symbol &&
-              (path.includes("/node_modules/" + r.package + "/") ||
-                path.includes("/node_modules/@types/" + r.package + "/")),
+            (r) => sym?.name === r.symbol && r.paths.some((part) => path.includes(part)),
           );
-          const primitiveTarget = primitiveReference(n);
-          if (primitiveTarget) {
-            facts.push({
+          if (sym?.name === primitiveAdapter.symbol && path.includes(primitiveAdapter.path)) {
+            const target = primitiveReference(n);
+            if (target) facts.push({
               ...base,
-              kind: "primitiveInstance",
-              label: n.arguments[0].getText(),
-              primitive: primitiveTarget,
-              options: Object.entries(primitiveOptions(n.arguments[1])),
+              kind: "instanceObservation",
+              site: { target, options: primitiveOptions(n.arguments[1]) },
             });
           }
           if (rule?.kind === "primitive") {

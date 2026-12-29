@@ -5,7 +5,7 @@ import path from "node:path";
 import { monitorMemory } from "../memory-checkpoint.mts";
 import { rules as memoryRules } from "../worker-rules.mts";
 import { heapCapBytes, out, started } from "./options.mts";
-import { hostTaskBoundary } from "./task-boundary.mjs";
+import { hostTaskBoundary } from "../time/instant-host.mts";
 import { wallClockNow } from "./wall-clock.mts";
 
 export const { memoryEvidence, memoryCheckpoint } = monitorMemory(

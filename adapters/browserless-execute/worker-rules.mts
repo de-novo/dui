@@ -46,6 +46,11 @@ export const workers = source.workers;
 export const messages = source.messages;
 export const moments = source.moments;
 export const tasks = source.tasks;
+export const scheduler = source.scheduler;
+export const posting = source.posting;
+export const animations = source.animations;
+export const userTiming = source.userTiming;
+export const settling = source.settling;
 export const workerStatus = source.workerStatus;
 
 export const { putUnits, readUnits, applicationStack } = bindText(rules);

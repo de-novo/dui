@@ -206,7 +206,7 @@ setTimeout(() => {}, 600);
     );
 }
 
-fn run_sweep_fixture(script: &str, state: serde_json::Value) -> serde_json::Value {
+pub(super) fn run_sweep_fixture(script: &str, state: serde_json::Value) -> serde_json::Value {
     let directory = tempfile::tempdir().expect("fixture");
     let build = directory.path().join("build");
     fs::create_dir_all(&build).expect("build");

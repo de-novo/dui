@@ -2,16 +2,17 @@
 // text, response bodies or live handles. Rust decides what to attempt next.
 import { movedIntersections } from "../layout/past-reads.mts";
 import { sha256Hex } from "../host/digest.mjs";
-import { height, liveResizeEnabled } from "../host/options.mts";
+import { recordUncaughtError } from "../host/error-handles.mts";
+import { height, liveResizeEnabled, probeGlobalName } from "../host/options.mts";
 import { xpath } from "../host/paths.mts";
 import { window } from "../host/sandbox.mjs";
-import { hostTaskBoundary } from "../host/task-boundary.mjs";
+import { hostTaskBoundary } from "../time/instant-host.mts";
 import { trackRequests } from "../network/replay-requests.mts";
 import { currentRectangle } from "../report/replay-time.mts";
 import { drainVirtualTimers } from "../report/time-snapshot.mjs";
 import { nextDeliveries, readDeliveries } from "../time/delivery-host.mts";
 import { virtualNow } from "../time/instant-host.mts";
-import { dom, putUnits, rules, sweep } from "../worker-rules.mts";
+import { dom, putUnits, rules, settling, sweep } from "../worker-rules.mts";
 
 import {
   gestureListener,
@@ -198,4 +199,74 @@ export async function scrollViewportThrough() {
     previous = next;
   }
   return { scrolled: positions > 0, positions, scrollHeight };
+}
+
+// Preserve the last completed observation if a host callback throws.
+export interface Progress {
+  timerDrain: { fired: number; recurringFired?: number; remaining: number; virtualNow: number };
+  viewportScrollThrough: Awaited<ReturnType<typeof scrollViewportThrough>>;
+}
+
+export function settlingProgress(): Progress {
+  return {
+    timerDrain: { fired: 0, remaining: 0, virtualNow: 0 },
+    viewportScrollThrough: { scrolled: false, positions: 0, scrollHeight: 0 },
+  };
+}
+
+async function drainRounds(reached: Progress, steps: number[]) {
+  for (const step of steps) {
+    if (step === settling.operations.BOUNDARY) await hostTaskBoundary();
+    else if (step === settling.operations.DRAIN)
+      reached.timerDrain = await drainVirtualTimers(settling.timers);
+    else throw new Error("Unknown timer step");
+  }
+}
+
+export async function settleDocument(reached: Progress) {
+  try {
+    for (const step of settling.first) {
+      if (step === settling.operations.BOUNDARY) await hostTaskBoundary();
+      else if (step === settling.operations.DRAIN)
+        reached.timerDrain = await drainVirtualTimers(settling.timers);
+      else if (step === settling.operations.SWEEP)
+        reached.viewportScrollThrough = await scrollViewportThrough();
+      else throw new Error("Unknown document step");
+    }
+    await drainRounds(reached, settling.afterScroll);
+  } catch (error) {
+    recordUncaughtError("settle-error", error);
+  }
+}
+
+interface Probe {
+  __duiProbeInternalDrive?: unknown;
+  __duiProbeInternalFinalize?: unknown;
+}
+
+export async function driveRouteProbe(reached: Progress) {
+  try {
+    const target: Probe | null = probeGlobalName ? Reflect.get(window, probeGlobalName) : null;
+    const drive = target?.__duiProbeInternalDrive;
+    if (typeof drive === "function") {
+      const op = settling.operations;
+      let completed = 0;
+      while (rules.dui_probe_next(completed, op.READY) === op.DRIVE) {
+        let outcome: number;
+        try {
+          outcome = rules.dui_probe_next(completed, drive() ? op.ACTION : op.STOP);
+        } catch (error) {
+          outcome = rules.dui_probe_next(completed, op.THREW);
+          if (outcome === op.REPORT) recordUncaughtError("route-probe-drive-error", error);
+        }
+        if (outcome !== op.WAIT) break;
+        await drainRounds(reached, settling.afterAction);
+        completed++;
+      }
+    }
+    const finalize = target?.__duiProbeInternalFinalize;
+    if (typeof finalize === "function") finalize();
+  } catch (error) {
+    recordUncaughtError("route-probe-finalize-error", error);
+  }
 }

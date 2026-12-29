@@ -6,6 +6,8 @@ mod broadcast;
 mod focus;
 #[path = "../../../../fixtures/state-replay/focus_timers.rs"]
 mod focus_timers;
+mod messages;
+mod priority;
 mod queue;
 
 #[test]

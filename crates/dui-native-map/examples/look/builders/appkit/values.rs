@@ -19,7 +19,7 @@ struct Sized {
     changed: Vec<&'static str>,
 }
 
-fn overlay(mut base: F, extra: &F) -> F {
+pub(super) fn overlay(mut base: F, extra: &F) -> F {
     for (key, v) in extra.pairs() {
         base.put(key, v.clone())
     }

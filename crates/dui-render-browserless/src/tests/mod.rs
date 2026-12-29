@@ -22,6 +22,7 @@ mod scheduling;
 mod script_effects;
 mod scroll;
 mod server;
+mod settle;
 mod snapshot;
 mod text_probes;
 mod timers;

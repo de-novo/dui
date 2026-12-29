@@ -29,7 +29,12 @@ fn measured_appkit_controls_keep_geometry_layers_and_motion_order() {
     assert_eq!(title.at("paddingStart").number(), Some(11.));
     assert_eq!(title.at("paddingEnd").number(), Some(7.));
     assert_eq!(
-        root("list-row").at("when").items()[1].at("if"),
+        appkit::row(&f)
+            .expect("base row")
+            .at("root")
+            .at("when")
+            .items()[1]
+            .at("if"),
         &words(&["selected", "inactive"])
     );
     let area = root("text-area");

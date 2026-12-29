@@ -8,7 +8,7 @@ import { dimensionWrites, writesByStyle } from './mutation-handles.mts';
 import { capturingReadTime, unresolvedMeasurementElements } from '../layout/past-reads.mts';
 import { formControlState, snapshotScroll } from './control-handles.mts';
 import { elementProvenance, provenanceFor, shippedPaths } from '../provenance/elements.mjs';
-import { scriptEffectNames } from '../time/script-animations.mjs';
+import { scriptEffectNames } from '../time/opacity.mts';
 import { resetShadowNodeBudget, serializationTimeState, shadowBoundary } from './shadow-trees.mjs';
 
 export function countDocumentElements() {

@@ -8,7 +8,7 @@ import {
   cssomStylesheetText, linkedStylesheetEvidence, styleElementEvidence, stylesheetMedia,
   stylesheetOwner,
 } from '../style/stylesheets.mjs';
-import { scriptEffectNames } from '../time/script-animations.mjs';
+import { scriptEffectNames } from '../time/opacity.mts';
 import {
   hasShadowTree, timeInsertedNodes, timeMutatedElements, timerInsertedNodes, timerMutatedElements,
 } from './mutation-handles.mts';
