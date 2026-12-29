@@ -101,7 +101,7 @@ pub struct Version {
     pub off: V,
 }
 
-pub fn versions(doc: &V, property: &str, r: &V) -> Result<Vec<Version>> {
+pub fn measured(doc: &V, property: &str, r: &V) -> Result<()> {
     ensure!(
         property != "textFitStep",
         "text step requires independent evidence"
@@ -119,7 +119,7 @@ pub fn versions(doc: &V, property: &str, r: &V) -> Result<Vec<Version>> {
         );
         for d in list(&node["style"])? {
             let p = word(&d["property"])?;
-            if p == property {
+            if p == property && targets.last() != Some(&id) {
                 targets.push(id);
             }
             if [
@@ -165,6 +165,13 @@ pub fn versions(doc: &V, property: &str, r: &V) -> Result<Vec<Version>> {
             "wrong root {u}"
         );
     }
+    Ok(())
+}
+
+pub fn versions(doc: &V, property: &str, r: &V) -> Result<Vec<Version>> {
+    measured(doc, property, r)?;
+    let local = field(doc);
+    let own = &r["fontUnits"]["layout.0"];
     let original = specified(local, property)?;
     ensure!(original["unit"] == "dp", "expected dp");
     let n = positive(&original["value"])?;

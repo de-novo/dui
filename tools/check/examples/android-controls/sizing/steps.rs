@@ -3,9 +3,9 @@ pub const ORDINARY: [&str; 22] = [
     "px", "rem", "em", "pt", "dp", "vw", "vh", "svw", "svh", "lvw", "lvh", "dvw", "dvh", "vmin",
     "vmax", "cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax", "clamp",
 ];
-fn equivalent(unit: &str, n: f64, font: f64, root: f64, (w, h, _): Screen) -> Result<V> {
+pub fn equivalent(unit: &str, n: f64, font: f64, root: f64, (w, h, _): Screen) -> Result<V> {
     let amount = match unit {
-        "px" | "dp" => n,
+        "px" | "dp" | "sp" => n,
         "pt" => n * 0.75,
         "rem" => n / root,
         "em" => n / font,
