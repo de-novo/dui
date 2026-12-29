@@ -3,8 +3,7 @@
 // numbers of the row whether a line follows it (`line`), whether it begins or ends a section
 // (`first`, `last`), leaves room for an index (`indexed`), stands under no title (`untitled`) or in a table without lines (`bare`), and what stands before it while the
 // table is edited (`editing` with `delete` or `insert`).
-import { disc, minus, plus, round, cornerAt, uikitLabel as label, uikitPair as pair, uikitText as text, uikitTinted as tinted, uikitType as type, uikitOpen as unmeasured, uikitWeight } from "../../../target/look-tools/look-facts.cjs";
-import { LABEL_COLUMN } from "./layout.mjs";
+import { iconRoom, disc, minus, plus, round, cornerAt, uikitLabel as label, uikitPair as pair, uikitText as text, uikitTinted as tinted, uikitType as type, uikitOpen as unmeasured, uikitWeight } from "../../../target/look-tools/look-facts.cjs";
 
 const GROUPED = "variant:grouped|inset-grouped";
 const STYLES = "variant:plain|grouped|inset-grouped";
@@ -118,7 +117,7 @@ export function rowLine(facts, side, below) {
       { if: [GROUPED], style: { background: ofApp(lineColor(facts, TABLE.grouped)) } },
       { if: ["variant:inset-grouped"], style: { right: right(TABLE.inset, insetSide(facts)) } },
       { if: ["variant:plain", "has:indexed"], style: { right: right(INDEXED) } },
-      { if: ["has:labelled"], style: { left: LABEL_COLUMN.width + LABEL_COLUMN.gap } },
+      { if: ["has:labelled"], style: { left: iconRoom() } },
     ],
   };
 }

@@ -111,6 +111,8 @@ type Operation =
   | "opacity"
   | "corner_at"
   | "size_name"
+  | "uikit_icon_room"
+  | "uikit_switch_overlap"
   | "uikit_label"
   | "uikit_weight"
   | "uikit_font"
@@ -508,3 +510,7 @@ export const swiftUIButtons = (f: Facts) => call("appkit_swift_buttons", f);
 export const paleGlass = (f: Facts) => call("appkit_pale_glass", f);
 export const clearGlass = (f: Facts) => call("appkit_clear_glass", f);
 export const prominentGlass = (f: Facts) => call("appkit_prominent_glass", f);
+
+export const iconRoom = () => call("uikit_icon_room", null);
+export const switchOverlap = (facts: Facts, height: number) =>
+  call("uikit_switch_overlap", facts, height);

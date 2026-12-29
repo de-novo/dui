@@ -16,7 +16,6 @@ import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
 import { backButton, navigationBar, toolbar, toolbarButton } from "./uikit-look/bars.mjs";
 import { button, buttonToggle } from "./uikit-look/buttons.mjs";
 import { findBar } from "./uikit-look/find.mjs";
-import { controlGroup, iconLabel, labeledValue, menuPicker } from "./uikit-look/layout.mjs";
 import { listRow } from "./uikit-look/list.mjs";
 import { colorButton } from "./uikit-look/color-well.mjs";
 import { gauge } from "./uikit-look/meters.mjs";
@@ -27,7 +26,6 @@ import { search, token } from "./uikit-look/search.mjs";
 import { listSection } from "./uikit-look/sections.mjs";
 import { slider } from "./uikit-look/sliders.mjs";
 import { rowCheck, rowHandle } from "./uikit-look/row-marks.mjs";
-import { stepper } from "./uikit-look/steppers.mjs";
 import { tabSidebar, tabSidebarItem } from "./uikit-look/sidebar.mjs";
 import { tabBar, tabBarItem } from "./uikit-look/tabs.mjs";
 import { table as tableControl, tableRow } from "./uikit-look/table.mjs";
@@ -38,15 +36,11 @@ import { SHAPED_BY_PHONE, onPhone } from "./uikit-look/phone.mjs";
 const bindings = {
   backButton,
   button,
-  controlGroup,
   token,
   colorButton,
-  menuPicker,
   expander,
   findBar,
   gauge,
-  iconLabel,
-  labeledValue,
   list,
   listRow,
   listSection,
@@ -59,7 +53,6 @@ const bindings = {
   rowHandle,
   search,
   slider,
-  stepper,
   toggle,
   tabBar,
   tabBarItem,

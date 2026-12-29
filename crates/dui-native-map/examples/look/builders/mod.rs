@@ -25,6 +25,8 @@ fn words(items: &[&str]) -> F {
 pub(super) trait Measurements {
     fn appkit_window(&self) -> Read<[String; 2]>;
     fn glyph(&self, key: &str, shape: F) -> Read<()>;
+    fn unique_glyph(&self, key: &str, shape: F) -> Read<()>;
+    fn mark_color(&self, token: &str, id: &str, key: &str, under: Option<&F>) -> Read<String>;
     fn system_tint(&self) -> Read<(F, String)>;
     fn decoration_color(&self) -> Read<String>;
     fn case(&self, id: &str, paths: &[&str]) -> Read<F>;

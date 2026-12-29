@@ -6,6 +6,7 @@ mod bubble;
 mod color;
 mod files;
 mod formats;
+pub(crate) mod layout;
 mod menu;
 pub(crate) mod pad;
 mod palette;
@@ -63,6 +64,11 @@ pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
         "alert-dialog" => alert::over(f, true),
         "split-view" => pad::split(f),
+        "stepper" => layout::stepper(f),
+        "button-group" => layout::group(f),
+        "drop-down-list" => layout::picker(f),
+        "icon-label" => layout::labeled(f, true),
+        "labeled-value" => layout::labeled(f, false),
         "bottom-sheet" => bottom::build(f),
         "color-picker" => color::build(f),
         "text-format-panel" => formats::panel(f),

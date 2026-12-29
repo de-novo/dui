@@ -233,6 +233,39 @@ impl Measurements for Js {
     fn appkit_window(&self) -> Result<[String; 2], String> {
         Ok(self.field("colors").field("windowBackgroundColor").colors())
     }
+    fn unique_glyph(&self, key: &str, shape: F) -> Result<(), String> {
+        apple::glyph(*self, Js::str(key), transfer(&shape)?)?;
+        Ok(())
+    }
+    fn mark_color(
+        &self,
+        token: &str,
+        id: &str,
+        key: &str,
+        under: Option<&F>,
+    ) -> Result<String, String> {
+        let token = Js::str(token);
+        let system = self.field("system");
+        if under.is_none() {
+            self.write("system", Js::NULL);
+        }
+        let color = apple::color(
+            *self,
+            token,
+            Js::str(id),
+            Js::str(key),
+            Js::literal("color"),
+            under.map(transfer).transpose()?.unwrap_or(Js::UNDEFINED),
+            Js::UNDEFINED,
+        )?;
+        if under.is_none() {
+            self.write("system", system);
+            self.field("tokens")
+                .at(token)
+                .write("author", Js::literal("accentColor"));
+        }
+        Ok(color.text())
+    }
     fn glyph(&self, key: &str, shape: F) -> Result<(), String> {
         let name = Js::str(key);
         if !self.field("glyphs").at(name).yes() {
@@ -542,3 +575,10 @@ operation!(bar_ground, |f, bar| input_fact(bar)
     .and_then(|v| transfer(&phone::ground(&f, v)?)));
 operation!(item_styles, |f, bar, item| input_fact(bar)
     .and_then(|v| transfer(&phone::styled(&f, v, input_fact(item)?)?)));
+
+operation!(uikit_icon_room, |_receiver| Ok(Js::num(
+    builders::panels::layout::ICON_ROOM
+)));
+operation!(uikit_switch_overlap, |f, height| {
+    builders::panels::layout::overlap(&f, 2, height.n()).and_then(|v| transfer(&v))
+});

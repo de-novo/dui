@@ -10,6 +10,12 @@ impl Measurements for Recorded {
     fn appkit_window(&self) -> Read<[String; 2]> {
         Ok(["#ffffff".into(), "#000000".into()])
     }
+    fn unique_glyph(&self, key: &str, shape: F) -> Read<()> {
+        self.glyph(key, shape)
+    }
+    fn mark_color(&self, token: &str, id: &str, key: &str, _: Option<&F>) -> Read<String> {
+        self.color_field(token, id, key, "color")
+    }
     fn glyph(&self, _: &str, _: F) -> Read<()> {
         Ok(())
     }
@@ -78,6 +84,45 @@ fn measured_catalyst_geometry_colors_and_text() {
         tokens: RefCell::default(),
     };
     let root = |kind: &str| build(&f, kind).expect("build control").at("root").clone();
+    let icon = root("icon-label");
+    let icon_width = icon.at("parts").items()[0].at("when").items()[0]
+        .at("style")
+        .at("width")
+        .number()
+        .expect("icon width");
+    let gap = icon.at("when").items()[0]
+        .at("style")
+        .at("gap")
+        .number()
+        .expect("icon gap");
+    assert_eq!(icon_width + gap, panels::layout::ICON_ROOM);
+    assert_eq!(
+        root("labeled-value").at("parts").items()[0]
+            .at("style")
+            .at("grow")
+            .number(),
+        Some(1.)
+    );
+    assert_eq!(
+        root("button-group").at("parts").items()[0]
+            .at("when")
+            .items()[1]
+            .at("if"),
+        &words(&["variant:apart"])
+    );
+    let picker = root("drop-down-list");
+    assert_eq!(
+        picker.at("parts").items()[4].at("parts").items()[0].string("glyph"),
+        Some("picker-up")
+    );
+    let stepper = root("stepper");
+    let parts = stepper.at("parts").items()[1].at("parts").items();
+    assert_eq!(
+        parts[0].at("when").items()[0].at("if"),
+        &words(&["!above:0"])
+    );
+    assert_eq!(parts[1].string("name"), Some("divider"));
+    assert_eq!(parts[2].string("glyph"), Some("stepper-plus"));
     assert_eq!(
         root("text-label").at("style").string("color"),
         Some("$label")
