@@ -27,7 +27,7 @@ fn told<T>(answer: Result<T, String>) -> Result<T, Js> {
     answer.map_err(|message| text(&message))
 }
 pub(super) fn unknown(op: &str) -> Js {
-    failure("Error", &format!("{op} is no operation on dates"))
+    failure("Error", &format!("{op} is no operation of the converters"))
 }
 
 /// The value as the shipped crate reads it. Without a value that is null, a date is its ISO text
@@ -315,11 +315,11 @@ pub(super) fn language_of(locale: Js) -> Outcome {
 }
 /// The region of a locale, or the usual one of its language.
 pub(super) fn region_of(locale: Js) -> Outcome {
-    Ok(text(&known(locale)?.region))
+    Ok(text(&told(language::region(&tag(locale)?))?))
 }
 /// The first day of the week, from 1 for Monday.
 pub(super) fn first_day(locale: Js) -> Outcome {
-    Ok(numeric(f64::from(known(locale)?.first_day)))
+    Ok(numeric(told(language::first_day(&tag(locale)?))?))
 }
 /// None of the recorded languages has capitals of its own.
 pub(super) fn upper(word: Js, locale: Js) -> Outcome {
