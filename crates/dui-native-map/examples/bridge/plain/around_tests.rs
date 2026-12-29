@@ -32,7 +32,7 @@ fn written(v: &Value) -> String {
 fn facts_around_an_element_give_the_recorded_answers() {
     let cases = include_str!("around_cases.txt");
     let lines: Vec<&str> = cases.lines().filter(|line| !line.is_empty()).collect();
-    assert_eq!((lines.len() % 3, lines.len() / 3), (0, 150));
+    assert_eq!((lines.len() % 3, lines.len() / 3), (0, 459));
     let read = |line: &str| serde_json::from_str::<FactValue>(line).expect("a fact");
     for case in lines.chunks(3) {
         let (given, context) = (read(case[0]), read(case[1]));
@@ -69,4 +69,15 @@ fn a_grid_with_more_cells_than_the_limit_is_an_error() {
         grid(1.).err().as_deref(),
         Some("RangeError: 100000 items are too many")
     );
+}
+
+#[test]
+fn a_text_in_the_place_of_the_arguments_of_a_layout_is_named_and_not_dropped() {
+    let fact = serde_json::json!([{"platform":"GTK","path":"Widget.layout-manager",
+        "value":{"api":"Gtk.BoxLayout","args":"-0"}}]);
+    let made = scope(&[marked(&fact)], |args| {
+        around::facts(args[0], NONE).map(|made| written(&value(made)))
+    });
+    let reason = r#""problem":"The arguments of the layout are a text and no record""#;
+    assert!(made.is_ok_and(|made| made.contains(reason)));
 }

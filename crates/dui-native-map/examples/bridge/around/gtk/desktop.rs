@@ -19,6 +19,11 @@ fn hidden(c: Context, targets: Js) -> Outcome {
 fn box_facts(c: Context, fact: Js) -> Outcome {
     let v = fact.field("value");
     let args = or(v.field("args"), fresh());
+    if is_string(args) {
+        return Err(issue(
+            "The arguments of the layout are a text and no record",
+        ));
+    }
     let names = keys(args);
     let params = array();
     let values = array();
