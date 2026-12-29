@@ -19,7 +19,7 @@ mod test_support;
 use candidates::{reachable_router_candidates, router_candidates};
 use dui_core::source_model as sm;
 use merge::merge_executed_routes;
-use probe::execute_probe;
+use probe::{execute_probe, generated::Generated};
 use serde_json::{Value, json};
 use std::path::Path;
 
@@ -59,7 +59,16 @@ pub(crate) fn apply(
         attempted: true,
         ..ExecutedRouteReport::default()
     };
-    let merged = execute_probe(project, source_root, entry, model, &candidates).and_then(|probe| {
+    let mut generated = Vec::new();
+    let merged = execute_probe(
+        project,
+        source_root,
+        entry,
+        model,
+        &candidates,
+        &mut generated,
+    )
+    .and_then(|probe| {
         let merged = merge_executed_routes(&probe, model, source_root)?;
         Ok((probe, merged))
     });
@@ -73,8 +82,25 @@ pub(crate) fn apply(
             report.parameter_inputs = parameter_inputs(&probe);
             report.capture_summaries = capture_summaries(&probe);
             report.session_input_provenance = session_input_provenance(&probe);
+            let unseen = generated_sources(&generated, false);
+            if !unseen.is_empty() {
+                model.diagnostics.push(sm::Diagnostic {
+                    code: "unsupported-dynamic-route-generator".into(),
+                    message: format!(
+                        "Routes from {unseen} can be missing: no source imports it by name, and `import.meta.glob` does not find it. {ONLY_THE_BUILD}"
+                    ),
+                    location: None,
+                });
+            }
         }
         Err(reason) => {
+            let is_limit = dui_render_browserless::budget::resource_limit_of(&reason).is_some();
+            let missing = generated_sources(&generated, true);
+            let reason = if missing.is_empty() || is_limit {
+                reason
+            } else {
+                format!("missing generated source: {missing}. {ONLY_THE_BUILD} ({reason})")
+            };
             model.diagnostics.push(sm::Diagnostic {
                 code: "route-execution-unavailable".into(),
                 message: format!("Using static route discovery: {reason}"),
@@ -84,6 +110,16 @@ pub(crate) fn apply(
         }
     }
     report
+}
+
+const ONLY_THE_BUILD: &str = "Only the project's build writes it, and dui writes nothing into the project. Run the project's build or development server once, then map again.";
+
+fn generated_sources(generated: &[Generated], is_imported: bool) -> String {
+    let chosen = generated
+        .iter()
+        .filter(|one| one.is_imported == is_imported);
+    let paths: Vec<_> = chosen.map(|one| one.path.as_str()).collect();
+    paths.join(", ")
 }
 
 /// The navigations that needed an invented route parameter value.
@@ -281,8 +317,10 @@ mod tests {
         sm::validate(&model).expect("redirect edges validate");
     }
 
-    /// Every file below `root` with its content.
-    fn files(root: &Path) -> std::collections::BTreeMap<std::path::PathBuf, Vec<u8>> {
+    type Files = std::collections::BTreeMap<std::path::PathBuf, (Vec<u8>, std::time::SystemTime)>;
+
+    /// Every file below `root` with its content and the time of its last change.
+    fn files(root: &Path) -> Files {
         let mut found = std::collections::BTreeMap::new();
         let mut folders = vec![root.to_path_buf()];
         while let Some(folder) = folders.pop() {
@@ -292,7 +330,8 @@ mod tests {
                     folders.push(path);
                 } else {
                     let content = std::fs::read(&path).expect("file");
-                    found.insert(path, content);
+                    let changed = std::fs::metadata(&path).and_then(|facts| facts.modified());
+                    found.insert(path, (content, changed.expect("time")));
                 }
             }
         }
@@ -302,7 +341,7 @@ mod tests {
     /// Tailwind CSS 3 finds its configuration in the working directory. Other plugins write
     /// files there.
     #[test]
-    fn the_router_build_works_in_the_project_and_leaves_nothing_there() {
+    fn two_router_runs_work_in_the_project_and_change_nothing_there() {
         let dir = tempfile::tempdir().expect("fixture");
         if !write_router_fixture(dir.path(), true) {
             eprintln!("skipping router build test: repository Vite dependency is not installed");
@@ -320,7 +359,7 @@ const expect = (what, right) => { if (!right) throw Error(`the plugin did not fi
 export default { plugins: [{
   name: "writes-beside-the-sources",
   async configResolved({ root }) {
-    expect("its input in the working directory", readFileSync("brand.txt", "utf8") === "teal");
+    expect("its input in the working directory", readFileSync("brand.txt", "utf8").startsWith("teal"));
     writeFileSync("report.html", "report");
     expect("its report", readFileSync("report.html", "utf8") === "report");
     await mkdir(join(root, "src/generated"), { recursive: true });
@@ -328,19 +367,69 @@ export default { plugins: [{
     await rename(join(root, "src/generated/types.d.ts.tmp"), join(root, "src/generated/types.d.ts"));
     expect("its declarations", existsSync("src/generated/types.d.ts"));
     await appendFile("brand.txt", " and more");
-    expect("what it added", readFileSync("brand.txt", "utf8") === "teal and more");
-    fs.rmSync("src/main.tsx");
+    expect("what it added", readFileSync("brand.txt", "utf8").endsWith(" and more"));
+    fs.rmSync("src/pages/Legacy.tsx");
+    writeFileSync("src/helpers.tsx", readFileSync("helpers.txt"));
+    writeFileSync("src/generated/found.ts", "export const found = true;");
     await new Promise((done) => fs.createWriteStream("stream.txt").end("stream", done));
     const code = (name) => `require("fs").writeFileSync("${name}.txt", "${name}")`;
     execFileSync(process.execPath, ["-e", code("child")]);
     await new Promise((done) => new Worker(code("worker"), { eval: true }).on("exit", done));
     expect("the file of its worker", readFileSync("worker.txt", "utf8") === "worker");
   },
+  buildEnd(error) {
+    const ids = [...this.getModuleIds()];
+    if (!error) expect("src/helpers.tsx in the build", ids.some((id) => id.endsWith("src/helpers.tsx")));
+  },
 }] };
 "#,
         )
         .expect("config");
+        // Only the build writes this source, which the router imports.
+        let helpers = dir.path().join("src/helpers.tsx");
+        std::fs::rename(&helpers, dir.path().join("helpers.txt")).expect("generated source");
         let before = files(dir.path());
+        // The viewer runs the router again after each save. A change here would start it again.
+        for run in ["first", "second"] {
+            let mut model = dui_lang_typescript::extract(dir.path(), Path::new("src/main.tsx"))
+                .expect("static extraction");
+            let report = apply(
+                dir.path(),
+                dir.path(),
+                Path::new("src/main.tsx"),
+                &mut model,
+            );
+            assert!(report.executed, "{run} run failed: {:?}", report.reason);
+            assert!(report.screens > 1, "{run}: {report:?}");
+            let note = "Routes from src/generated/found.ts can be missing";
+            let mut notes = model.diagnostics.iter();
+            assert!(notes.any(|one| one.message.starts_with(note)), "{run}");
+            assert!(
+                files(dir.path()) == before,
+                "the {run} run changed the project: {:?}",
+                files(dir.path()).keys()
+            );
+        }
+    }
+
+    #[test]
+    fn a_map_without_routes_names_the_source_that_only_the_build_writes() {
+        let dir = tempfile::tempdir().expect("fixture");
+        if !write_router_fixture(dir.path(), true) {
+            eprintln!("skipping router build test: repository Vite dependency is not installed");
+            return;
+        }
+        std::fs::remove_file(dir.path().join("src/helpers.tsx")).expect("generated source");
+        std::fs::write(
+            dir.path().join("vite.config.mjs"),
+            r#"import { writeFileSync } from "node:fs";
+export default { plugins: [{ name: "generates", buildStart() {
+  writeFileSync("src/helpers.tsx", "export {};");
+  writeFileSync("src/other.ts", "export {};");
+} }] };
+"#,
+        )
+        .expect("config");
         let mut model = dui_lang_typescript::extract(dir.path(), Path::new("src/main.tsx"))
             .expect("static extraction");
         let report = apply(
@@ -349,13 +438,11 @@ export default { plugins: [{
             Path::new("src/main.tsx"),
             &mut model,
         );
-        assert!(report.executed, "execution failed: {:?}", report.reason);
-        assert!(report.screens > 1, "{report:?}");
-        assert!(
-            files(dir.path()) == before,
-            "the build changed the project: {:?}",
-            files(dir.path()).keys()
-        );
+        assert!(!report.executed, "{report:?}");
+        let reason = report.reason.expect("reason");
+        let expected = "missing generated source: src/helpers.tsx. ";
+        assert!(reason.starts_with(expected), "{reason}");
+        assert!(!dir.path().join("src/helpers.tsx").exists());
     }
 
     #[test]

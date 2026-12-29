@@ -11,6 +11,7 @@ use std::{fs, path::Path, time::Duration};
 mod bindings;
 pub(crate) mod build;
 mod facades;
+pub(super) mod generated;
 mod inputs;
 mod plan;
 mod registration;
@@ -63,6 +64,7 @@ pub(super) fn execute_probe(
     entry: &Path,
     model: &sm::SourceModel,
     candidates: &[RouterCandidate],
+    generated: &mut Vec<generated::Generated>,
 ) -> Result<Value, String> {
     let directory = tempfile::tempdir().map_err(|e| e.to_string())?;
     let _cleanup = crate::interrupt::remove_on_interrupt(directory.path());
@@ -79,7 +81,9 @@ pub(super) fn execute_probe(
         root_candidate.as_deref(),
         candidates,
     )?;
-    let artifact = build::with_registrations(project, source_root, directory.path())?;
+    let built = build::with_registrations(project, source_root, directory.path());
+    *generated = generated::missing(directory.path(), project, source_root, model);
+    let artifact = built?;
     let html = directory.path().join("index.html");
     let (state, session_evidence) = inventory_execution_state(model);
     let execution = execute_browserless_probe_with_state(

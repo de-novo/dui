@@ -6,7 +6,7 @@ use wasm_bindgen_futures::JsFuture;
 
 #[cfg(feature = "checks")]
 pub(crate) mod checks;
-mod writes;
+pub(crate) mod writes;
 
 struct Host {
     modules: JsValue,

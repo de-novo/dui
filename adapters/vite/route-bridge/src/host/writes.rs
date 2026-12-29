@@ -5,7 +5,17 @@
 //! copy of the path inside it, and a later read of that path finds it.
 use crate::{call, get, js_string, object, set};
 use js_sys::{Array, Function, Reflect, Uint8Array};
-use std::cell::Cell;
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
+
+/// The order in which Vite tries the ends of a name.
+const EXTENSIONS: [&str; 7] = [".mjs", ".js", ".mts", ".ts", ".jsx", ".tsx", ".json"];
+
+thread_local! {
+    static GUARD: RefCell<Option<Rc<Guard>>> = const { RefCell::new(None) };
+}
 use wasm_bindgen::prelude::*;
 
 /// What a function does with the path in its first argument.
@@ -66,6 +76,7 @@ struct Guard {
     stat: Function,
     mkdir: Function,
     copy: Function,
+    read_file: Function,
     scratch: String,
     project: [String; 2],
     temporary: String,
@@ -150,21 +161,91 @@ impl Guard {
         Ok(Some(place))
     }
 
+    /// The redirected file that stands for `path`.
+    fn file(&self, path: &str) -> Result<Option<String>, JsValue> {
+        if !self.is_used.get() {
+            return Ok(None);
+        }
+        let place = self.place(path)?;
+        let is_file =
+            |place: &String| Ok::<_, JsValue>(self.is_there(place)? && !self.is_folder(place)?);
+        place
+            .map(|place| Ok(is_file(&place)?.then_some(place)))
+            .transpose()
+            .map(Option::flatten)
+    }
+
+    fn find(&self, id: &str, importer: Option<&str>) -> Result<Option<String>, JsValue> {
+        if !self.is_used.get() {
+            return Ok(None);
+        }
+        let (name, query) = id.split_at(id.find('?').unwrap_or(id.len()));
+        let mut starts = Vec::new();
+        if name.starts_with('.') {
+            let Some(importer) = importer else {
+                return Ok(None);
+            };
+            let importer = importer.split('?').next().unwrap_or(importer);
+            let folder = self.text("dirname", &[importer.into()])?;
+            starts.push(self.text("resolve", &[folder.into(), name.into()])?);
+        } else if call(&self.path, "isAbsolute", &[name.into()])?.is_truthy() {
+            // Vite also takes `/src/a.ts` as a path from the root of the project.
+            let below = self.text("join", &[self.project[0].as_str().into(), name.into()])?;
+            starts.extend([name.to_owned(), below]);
+        }
+        for start in starts {
+            for middle in ["", "/index"] {
+                for end in std::iter::once("").chain(EXTENSIONS) {
+                    let path = format!("{start}{middle}{end}");
+                    if self.is_there(&path)? && !self.is_folder(&path)? {
+                        return Ok(None);
+                    }
+                    if self.file(&path)?.is_some() {
+                        return Ok(Some(path + query));
+                    }
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    fn source(&self, id: &str) -> Result<Option<String>, JsValue> {
+        // Vite reads other files, such as pictures, through `node:fs`.
+        if !EXTENSIONS
+            .iter()
+            .chain(&[".css"])
+            .any(|end| id.ends_with(end))
+        {
+            return Ok(None);
+        }
+        let Some(place) = self.file(id)? else {
+            return Ok(None);
+        };
+        let text = self
+            .read_file
+            .call2(&JsValue::NULL, &place.into(), &"utf8".into())?;
+        Ok(text.as_string())
+    }
+
+    /// The absolute path in an argument. A number is a file that is already open.
+    fn path_of(&self, given: &JsValue) -> Result<Option<String>, JsValue> {
+        let is_url = given.is_object() && get(given, "href")?.is_string();
+        let given = if is_url {
+            self.from_url.call1(&JsValue::NULL, given)?
+        } else if given.is_string() || given.is_instance_of::<Uint8Array>() {
+            js_string(given)?.into()
+        } else {
+            return Ok(None);
+        };
+        self.text("resolve", &[given]).map(Some)
+    }
+
     /// Replaces the paths in the arguments of a call.
     fn apply(&self, usage: Use, args: &Array) -> Result<(), JsValue> {
         let replace = |at: u32, change: &dyn Fn(&str) -> Result<Option<String>, JsValue>| {
-            let given = args.get(at);
-            let is_url = given.is_object() && get(&given, "href")?.is_string();
-            // A number is a file that is already open.
-            if !given.is_string() && !is_url && !given.is_instance_of::<Uint8Array>() {
-                return Ok(());
-            }
-            let given = if is_url {
-                self.from_url.call1(&JsValue::NULL, &given)?
-            } else {
-                js_string(&given)?.into()
-            };
-            if let Some(place) = change(&self.text("resolve", &[given])?)? {
+            if let Some(path) = self.path_of(&args.get(at))?
+                && let Some(place) = change(&path)?
+            {
                 args.set(at, place.into());
             }
             Ok::<(), JsValue>(())
@@ -189,12 +270,33 @@ impl Guard {
             Use::Write => replace(0, &write),
             Use::Change => replace(0, &change),
             Use::Open => by_flags(&args.get(1), "r"),
-            Use::Options(at, key) => by_flags(&crate::optional(&args.get(at), key)?, "w"),
+            Use::Options(at, key) => {
+                // Text here is an encoding.
+                let options = args.get(at);
+                let options = if options.is_object() {
+                    get(&options, key)?
+                } else {
+                    JsValue::UNDEFINED
+                };
+                by_flags(&options, "w")
+            }
             Use::Copy => replace(0, &read).and_then(|()| replace(1, &write)),
             Use::Move => replace(0, &change).and_then(|()| replace(1, &write)),
             Use::Link => replace(1, &write),
         }
     }
+}
+
+/// The path that an import means when only the build wrote the file.
+pub(crate) fn find(id: &str, importer: Option<&str>) -> Result<Option<String>, JsValue> {
+    let guard = GUARD.with_borrow(Clone::clone);
+    guard.map_or(Ok(None), |guard| guard.find(id, importer))
+}
+
+/// The text of a source that the build wrote.
+pub(crate) fn source(id: &str) -> Result<Option<String>, JsValue> {
+    let guard = GUARD.with_borrow(Clone::clone);
+    guard.map_or(Ok(None), |guard| guard.source(id))
 }
 
 /// Keeps what the build writes inside `scratch`. The caller then updates the named exports of
@@ -209,13 +311,14 @@ pub fn keep_writes(modules: &JsValue, project: &str, scratch: &str) -> Result<()
     let path = get(modules, "path")?;
     let written = call(&path, "join", &[scratch.into(), "written".into()])?;
     let is_used = exists.call1(&JsValue::NULL, &written)?.is_truthy();
-    let guard = std::rc::Rc::new(Guard {
+    let guard = Rc::new(Guard {
         path,
         from_url: function(modules, "fileURLToPath")?,
         exists,
         stat: function(&fs, "statSync")?,
         mkdir: function(&fs, "mkdirSync")?,
         copy: function(&fs, "copyFileSync")?,
+        read_file: function(&fs, "readFileSync")?,
         scratch: scratch.into(),
         project: [project.into(), real],
         temporary: js_string(&call(modules, "tmpdir", &[])?)?,
@@ -246,5 +349,6 @@ pub fn keep_writes(modules: &JsValue, project: &str, scratch: &str) -> Result<()
             }
         }
     }
+    GUARD.set(Some(guard));
     Ok(())
 }
