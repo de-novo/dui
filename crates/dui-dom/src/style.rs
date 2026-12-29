@@ -313,23 +313,67 @@ fn media_list(this: u32) -> Answer {
     state(this, |sheet| sheet.media = Some(list))?;
     Ok(Value::Object(list))
 }
-fn media_text(this: u32) -> Answer {
-    let text = dom(|dom| match dom.object(this) {
-        Some(Object::Media(owner)) if dom.rule(*owner).is_ok() => {
-            Ok(dom.rule(*owner)?.head().to_owned())
-        }
-        Some(Object::Media(owner)) => Ok(dom
-            .attribute(*owner, "media")?
-            .unwrap_or_default()
-            .to_owned()),
-        _ => illegal(),
-    })?;
+/// Media queries as a browser writes them.
+fn queries(text: &str) -> Answer<Vec<String>> {
     let screen = media::Screen {
         width: 0.0,
         height: 0.0,
         chosen: &[],
     };
-    Ok(media::matches(&text, &screen)?.0.into())
+    let all = media::split(text).into_iter();
+    all.filter(|one| !one.trim_ascii().is_empty())
+        .map(|one| Ok(media::matches(one, &screen)?.0))
+        .collect()
+}
+impl Dom {
+    /// The queries of a `MediaList`. None if this is another object.
+    pub fn queries(&self, id: u32) -> Option<Answer<Vec<String>>> {
+        let Some(Object::Media(owner)) = self.object(id) else {
+            return None;
+        };
+        let text = match self.rule(*owner) {
+            Ok(rule) => Ok(Some(rule.head())),
+            Err(_) => self.attribute(*owner, "media"),
+        };
+        Some(text.and_then(|text| queries(text.unwrap_or_default())))
+    }
+}
+fn media_text(this: u32) -> Answer {
+    let all = dom(|dom| dom.queries(this)).unwrap_or_else(illegal)?;
+    Ok(all.join(", ").into())
+}
+fn set_media(this: u32, all: &[String]) -> Answer {
+    dom(|dom| {
+        let Some(Object::Media(owner)) = dom.object(this) else {
+            return illegal();
+        };
+        let owner = *owner;
+        if dom.rule(owner).is_err() {
+            return missing("change of the MediaList of a whole sheet");
+        }
+        dom.set_head(owner, all.join(", "))?;
+        Ok(Value::Undefined)
+    })
+}
+/// CSSOM standard, "append a medium" and "delete a medium".
+fn change_medium(this: u32, given: &str, is_new: bool) -> Answer {
+    let mut all = dom(|dom| dom.queries(this)).unwrap_or_else(illegal)?;
+    let given = queries(given)?;
+    let [medium] = &given[..] else {
+        return Ok(Value::Undefined);
+    };
+    let there = all.contains(medium);
+    if is_new && there {
+        return Ok(Value::Undefined);
+    }
+    if is_new {
+        all.push(medium.clone());
+    } else if there {
+        all.retain(|one| one != medium);
+    } else {
+        return Err("NotFoundError: Failed to execute 'deleteMedium' on 'MediaList': Failed to delete the medium.".into());
+    }
+    set_media(this, &all)
 }
 
 const STYLE: &str = "CSSStyleDeclaration";
@@ -369,6 +413,10 @@ pub const MEMBERS: &[Member] = &[
     Member("StyleSheet", "disabled", "b", Set, |this, a| state(this, |sheet| { sheet.disabled = a[0].is_true(); Value::Undefined })),
     Member("StyleSheet", "media", "", Get, |this, _| media_list(this)),
     Member("MediaList", "mediaText", "", Get, |this, _| media_text(this)),
+    Member("MediaList", "toString", "", Call, |this, _| media_text(this)),
+    Member("MediaList", "mediaText", "s", Set, |this, a| set_media(this, &queries(a[0].text())?)),
+    Member("MediaList", "appendMedium", "s", Call, |this, a| change_medium(this, a[0].text(), true)),
+    Member("MediaList", "deleteMedium", "s", Call, |this, a| change_medium(this, a[0].text(), false)),
     Member("StyleSheet", "ownerNode", "", Get, |this, _| owner(this).map(Value::Object)),
     Member("StyleSheet", "parentStyleSheet", "", Get, |_, _| Ok(Value::Null)),
     Member("StyleSheet", "type", "", Get, |_, _| Ok("text/css".into())),

@@ -930,3 +930,34 @@ fn the_rules_that_a_script_changed_live_and_end_with_their_sheet() {
     assert_eq!(left(&[own], &all), all);
     assert!(left(&[], &all).is_empty());
 }
+
+#[test]
+fn a_script_changes_the_media_of_a_rule() {
+    start("<style media=print></style><style>@media (hover: hover){p{color:red}}</style><p>x");
+    let object = |id: u32, name: &str| get(id, name).object().expect("an object");
+    let sheet = object(query("style + style"), "sheet");
+    let rules = object(sheet, "cssRules");
+    let rule = lists::at(rules, 0).expect("a rule").object().expect("one");
+    let media = object(rule, "media");
+    let change = |name: &str, medium: &str| call(media, name, &[medium.into()]);
+    change("appendMedium", "PRINT").expect("a new one");
+    change("appendMedium", "print").expect("no change");
+    change("appendMedium", "a, b").expect("no change for two");
+    assert_eq!(get(media, "mediaText"), "(hover: hover), print".into());
+    assert_eq!(lists::at(media, 1), Ok("print".into()));
+    change("deleteMedium", "(hover:hover)").expect("one less");
+    assert_eq!(lists::length(media), Ok(1));
+    let error = change("deleteMedium", "tv").expect_err("no such medium");
+    assert!(error.starts_with("NotFoundError"), "{error}");
+    set(media, "mediaText", "screen, (hover)".into());
+    let text = get(rule, "cssText");
+    assert_eq!(
+        text,
+        "@media screen, (hover) {\n  p { color: red; }\n}".into()
+    );
+    // The first sheet has the list of its element, and its attribute would stay as it was.
+    let whole = object(object(query("style"), "sheet"), "media");
+    assert_eq!(get(whole, "mediaText"), "print".into());
+    let error = call(whole, "appendMedium", &["tv".into()]).expect_err("not built");
+    assert!(error.contains("MediaList of a whole sheet"), "{error}");
+}

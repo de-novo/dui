@@ -322,6 +322,9 @@ pub fn length(id: u32) -> Answer<usize> {
             let element = *element;
             return Ok(dom.declarations(element)?.len());
         }
+        if let Some(queries) = dom.queries(id) {
+            return Ok(queries?.len());
+        }
         match dom.list(id)?.what {
             What::Tokens(_) => Ok(dom.tokens(id)?.2.len()),
             _ => Ok(dom.items(id)?.len()),
@@ -343,6 +346,9 @@ pub fn at(id: u32, index: usize) -> Answer {
         }
         if matches!(dom.object(id), Some(Object::Storage(_))) {
             return Ok(Value::Undefined);
+        }
+        if let Some(queries) = dom.queries(id) {
+            return Ok(text(queries?.get(index)));
         }
         match dom.list(id)?.what {
             What::Tokens(_) => Ok(text(dom.tokens(id)?.2.get(index))),
@@ -566,8 +572,8 @@ fn count(this: u32, _: &[Value]) -> Answer {
 
 #[rustfmt::skip]
 pub const MEMBERS: &[Member] = &[
-    Member("NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList|CSSRuleList|Storage|CSSStyleDeclaration", "length", "", Get, count),
-    Member("NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList|CSSRuleList", "item", "u", Call, item),
+    Member("NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList|CSSRuleList|MediaList|Storage|CSSStyleDeclaration", "length", "", Get, count),
+    Member("NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList|CSSRuleList|MediaList", "item", "u", Call, item),
     Member("HTMLCollection", "namedItem", "s", Call, |this, a| dom(|dom| Ok(dom.item_named(this, a[0].text())?.into()))),
     Member("DOMTokenList", "add", "+s", Call, |this, a| change(this, a, true)),
     Member("DOMTokenList", "remove", "+s", Call, |this, a| change(this, a, false)),

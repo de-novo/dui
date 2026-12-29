@@ -467,6 +467,10 @@ impl Dom {
         }
         self.rules_changed(container)
     }
+    pub fn set_head(&mut self, rule: u32, head: String) -> Answer<()> {
+        self.rule_mut(rule)?.head = head;
+        self.rules_changed(rule)
+    }
     pub fn set_declarations(&mut self, rule: u32, own: String) -> Answer<()> {
         self.rule_mut(rule)?.own = own;
         self.rules_changed(rule)
@@ -590,8 +594,7 @@ fn set_selectors(this: u32, given: &str) -> Answer {
             Err(error) => return Err(error),
             Ok(_) => {}
         }
-        dom.rule_mut(this)?.head = selectors(given);
-        dom.rules_changed(this)?;
+        dom.set_head(this, selectors(given))?;
         Ok(Value::Undefined)
     })
 }

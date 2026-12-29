@@ -49,6 +49,7 @@ const LISTS: Record<string, boolean> = {
   HTMLCollection: true,
   HTMLFormElement: true,
   HTMLSelectElement: false,
+  MediaList: false,
   NamedNodeMap: true,
   NodeList: false,
   Storage: true,
