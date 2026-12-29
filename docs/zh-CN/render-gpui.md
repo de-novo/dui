@@ -216,6 +216,8 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 
 ## 命令
 
+先运行 `npm run build:native-map` 以准备文本转换器测试。离线命令 `gpui-pictures stripes RUNS HOST`、`gpui-pictures corners RUNS HOST_DIR` 和 `gpui-pictures text RUNS HOST` 检查已保存的平台比较结果，不启动 Chrome。对于 AppKit 文本，`--draw-omissions` 会单独绘制诊断对照图，不写入证据记录。
+
 运行 `cargo test --locked -p dui-check --example gpui-pictures` 可在无显示器的环境中检查比较逻辑。要实际对比图片，请构建 `draw-models` 并安装 Web 渲染器的依赖。如有需要，可用 `DUI_CHROME` 指定参考浏览器。Rust 负责准备模型、运行两个工具、比较 PNG 和合并单元格判定。`adapters/render-web` 中现有的 Node 入口仍负责请求 Chrome 绘制参考图片。默认的查看器和映射命令不会启动浏览器。
 
 首次运行时请为 `--out` 选择空目录。再次运行时，工具会先核对 `.dui-gpui-pictures.json`，再替换旧图片。如果文件被修改，或旧结果没有清单，请改用其他目录。将 `--json` 和 `--verdicts` 保存在 `models/`、`dui/` 和 `chrome/` 之外，并避开任务清单的路径。可以使用 `--out results --json results/rows.json`。请为 `--json` 和 `--verdicts` 指定不同的文件。如果两个名称指向同一文件或没有匹配的图片，命令会在绘制前停止。
