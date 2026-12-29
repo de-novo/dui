@@ -1,8 +1,7 @@
 // What a cell of UIKit shows beside its content while the user edits the list: the circle that says
 // whether the row is one of the chosen, and the handle that moves it. Each is a control of its own in a
 // slot of the row, as an accessory is in its cell.
-import { check, disc, ring as circle, round } from "../../../target/look-tools/look-facts.cjs";
-import { label, tinted } from "./shared.mjs";
+import { check, disc, ring as circle, round, uikitLabel as label, uikitTinted as tinted } from "../../../target/look-tools/look-facts.cjs";
 
 const [OFF, ON, MOVED] = ["list-row.choose", "list-row.choose-on-selected", "list-row.reorder"];
 /// A table (UITableView) puts its marks further from the sides than the cell of a list does.

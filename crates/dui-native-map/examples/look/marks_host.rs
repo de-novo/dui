@@ -13,7 +13,11 @@ fn draw(name: Js, m: Js, source: Js, param: Js) -> Reply {
     let name = name.text();
     let mut runs = [[0.; 2]; 2];
     if name == "question" {
-        let rows = question_runs(param);
+        let rows = param;
+        for row in rows.items() {
+            required_field(row, "start");
+            required_field(row, "end");
+        }
         let dot = rows.at(Js::num(2.));
         required_field(dot, "end");
         for (index, run) in runs.iter_mut().enumerate() {
@@ -72,28 +76,23 @@ operation!(plain_shape, |name, m, source, param| draw(
 unsafe extern "C" {
     safe fn remove(object: Js, key: Js);
     safe fn required(object: Js, key: Js) -> Js;
-    safe fn question_runs(input: Js) -> Js;
+
     safe fn parse_channel(hex: Js, start: u32) -> f64;
 }
 fn rgb(hex: Js) -> [f64; 3] {
     [1, 3, 5].map(|start| parse_channel(hex, start))
 }
-operation!(brightest, |edge, fill| Ok(Js::str(&marks::brightest(
-    rgb(edge),
-    rgb(fill)
-))));
-operation!(edge_light, |token| transfer(
-    &builders::panels::pad::lighting(&token.text())
-));
-operation!(color_byte, |value| Ok(Js::str(&marks::byte(value.n()))));
-operation!(film_color, |grounds, colors| {
-    let read = |pair: Js| [0., 1.].map(|i| rgb(pair.at(Js::num(i))));
-    Ok(Js::str(&marks::between(read(grounds), read(colors))))
-});
-operation!(veil_color, |color| Ok(Js::str(&format!(
-    "#000000{}",
-    marks::byte(255. - parse_channel(color, 1))
-))));
+fn add_light(facts: Js, token: Js, edge: Js, fill: Js) -> Reply {
+    let entry = pair(["light", "dark"].map(|scheme| {
+        Js::str(&marks::brightest(
+            rgb(edge.field(scheme)),
+            rgb(fill.field(scheme)),
+        ))
+    }));
+    entry.write("source", Js::literal("measured"));
+    apple::add(facts, token, entry)?;
+    transfer(&builders::panels::pad::lighting(&token.text()))
+}
 operation!(opacity, |color, seen, window| Ok(Js::num(marks::opacity(
     rgb(color),
     rgb(seen),
@@ -106,7 +105,7 @@ operation!(corner_at, |inset, depth| {
 operation!(size_name, |size| Ok(Js::str(&marks::size_name(
     &size.text()
 ))));
-operation!(size_delta, |regular, own| {
+fn size_delta(regular: Js, own: Js) -> Js {
     let out = Js::object();
     for key in own.keys() {
         let item = own.at(key);
@@ -114,9 +113,9 @@ operation!(size_delta, |regular, own| {
             out.set(key, item)
         }
     }
-    Ok(out)
-});
-operation!(mark_box, |m, end| {
+    out
+}
+fn mark_box(m: Js, end: Js) -> Js {
     let out = Js::object();
     let (x, w, h) = (m.field("x"), m.field("width"), m.field("height"));
     out.write("position", Js::literal("absolute"));
@@ -133,9 +132,9 @@ operation!(mark_box, |m, end| {
         "borderRadius",
         Js::num(round(if radius2 < 0. { 0. } else { radius2.sqrt() })),
     );
-    Ok(out)
-});
-operation!(mark_position, |m, from, end, whole| {
+    out
+}
+fn mark_position_of(m: Js, from: Js, end: Js, whole: bool) -> Js {
     let style = Js::object();
     style.write("position", Js::literal("absolute"));
     let w = m.field("width");
@@ -148,7 +147,7 @@ operation!(mark_position, |m, from, end, whole| {
     };
     let y = m.field("y").n() - from.field("y").n();
     let out = Js::object();
-    if whole.yes() {
+    if whole {
         let [x, width, before, after] = marks::whole(x, w.n());
         let [y, height, top, _] = marks::whole(y, h.n());
         let left = if trailing { after } else { before };
@@ -167,9 +166,9 @@ operation!(mark_position, |m, from, end, whole| {
         style.write("height", h);
     }
     out.write("style", style);
-    Ok(out)
-});
-operation!(size_only, |size, sizes| {
+    out
+}
+fn only(size: Js, sizes: Js) -> Js {
     let size = size.text();
     let condition = if size == "regular" {
         let others = sizes
@@ -182,8 +181,8 @@ operation!(size_only, |size, sizes| {
     } else {
         format!("size:{}", marks::size_name(&size))
     };
-    Ok(Js::str(&condition))
-});
+    Js::str(&condition)
+}
 operation!(mark_note, |what| {
     let out = Js::object();
     out.write("what",Js::str(&format!("{} is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves",what.text())));
@@ -233,3 +232,12 @@ fn replace_glass(f: Js) -> Reply {
     }
     Ok(Js::UNDEFINED)
 }
+
+operation!(size_only, |size| Ok(only(size, apple_sizes_list())));
+#[path = "paint_host.rs"]
+mod paint;
+#[path = "sized_host.rs"]
+mod sized;
+
+#[path = "uikit_host.rs"]
+mod uikit;
