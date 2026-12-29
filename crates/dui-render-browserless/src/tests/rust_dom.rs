@@ -249,13 +249,16 @@ fn a_page_ends_only_for_the_nodes_that_it_still_has() {
         tree.querySelector('ul').addEventListener('told', () => {{ document.body.dataset.told = 'yes'; }});
         const [text] = tree.querySelector('li').childNodes;
         let records;
-        new MutationObserver((all) => {{ records = all; }}).observe(tree, {{ childList: true }});
+        const options = {{ childList: true }};
+        new MutationObserver((all) => {{ records = all; }}).observe(tree, options);
         const gone = document.createElement('b');
         gone.own = 'gone';
         tree.append(gone);
         gone.remove();
         {ends}
         globalThis.look = () => {{
+            // The document dropped the options, and gets them again.
+            new MutationObserver(() => {{}}).observe(document.body, options);
             const list = text.parentNode.parentNode;
             list.dispatchEvent(new Event('told'));
             document.body.dataset.found = [
