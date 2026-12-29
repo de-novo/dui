@@ -688,17 +688,32 @@ export function nativeMotion(facts: any, options: any) {
     try {
       const fact = { from, ...withGiven(written) };
       const kind = own(KINDS, fact.motion) ?? gap("The kind of motion is not known", fact.motion);
-      for (const animation of withFadeCuts(fact.platform, kind(fact, settings)) as Data[]) {
+      const emitted = withFadeCuts(fact.platform, kind(fact, settings)) as Data[];
+      const plans = assemble("output", {
+        start: animations.length,
+        rows: emitted.map(({ part, node, trigger }) => ({
+          part: !!part,
+          node: node != null,
+          trigger: !!trigger,
+        })),
+      });
+      for (const [index, animation] of emitted.entries()) {
+        const plan = plans[index];
         const { trigger, part, node, ...rest } = animation;
-        const id = `${options.target}/motion-${animations.length + 1}`;
-        const target = part ? `${options.target}/${part.id}` : (node ?? options.target);
-        if (part) parts.set(target, { ...part, id: target });
+        const id = `${options.target}${plan.suffix}`;
+        const target =
+          plan.target === "part"
+            ? `${options.target}/${part.id}`
+            : plan.target === "node"
+              ? node
+              : options.target;
+        if (plan.target === "part") parts.set(target, { ...part, id: target });
         animations.push({
           id,
           target,
-          ...(trigger ? { trigger } : {}),
+          ...(plan.trigger ? { trigger } : {}),
           ...rest,
-          order: animations.length,
+          order: plan.order,
           location: from.location,
         });
       }

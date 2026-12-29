@@ -102,6 +102,7 @@ fn held(property: &str, value: F) -> F {
 pub enum Action {
     Widget,
     Endpoints,
+    Output,
     Child,
     Turns,
     Resize,
@@ -127,6 +128,7 @@ impl Action {
         match self {
             Self::Widget => facts::widget(v),
             Self::Endpoints => Ok(facts::endpoints(v)),
+            Self::Output => Ok(facts::output(v)),
             Self::Child => Ok(facts::child(v)),
             Self::Turns => facts::turns(v),
             Self::Resize => Ok(facts::resize(v)),

@@ -5,10 +5,10 @@ import { resolve } from "./style-resolution.mjs";
 import { androidChoices } from "./android-choices.mjs";
 import { appleChoices } from "./apple-styles.mjs";
 import { composeChoices } from "./compose-choices.mjs";
-import { flutterChoices } from "./flutter-choices.mjs";
+import { flutterChoices } from "./flutter-choices.mts";
 import { changeRules } from "./content.mts";
 import { Missing } from "./missing-fact.mjs";
-import { stoppedValue } from "./stopped-animations.mjs";
+import { stoppedValue } from "./stopped-animations.mts";
 
 const isNode = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const valueOf = (item) => (isNode(item) && "value" in item ? item.value : item);

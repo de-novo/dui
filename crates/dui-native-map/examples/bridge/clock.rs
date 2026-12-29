@@ -15,7 +15,7 @@ fn platform_log(x: f64) -> f64 {
     x.ln()
 }
 
-fn along(a: f64, b: f64, t: f64) -> f64 {
+pub(super) fn along(a: f64, b: f64, t: f64) -> f64 {
     3. * a * t * (1. - t).powi(2) + 3. * b * t.powi(2) * (1. - t) + platform_pow(t, 3.)
 }
 

@@ -20,7 +20,7 @@ import { speakerAt, withLanguage, withWords } from "./local-words.mjs";
 import { withRoute, withImpliedParts } from "./route-bars.mjs";
 import { shownParts, withChildParts, controlParts, factsOfInner, factsOfOuter, splitFacts } from "./parts.mts";
 import { atPlace, statesAt, declarations, dialogSlots, offeredRoom, withLastLetter, entryControl, prepare, readControl, withBetween, withFacts } from "./widgets.mts";
-import { withStoppedValues } from "./stopped-animations.mjs";
+import { withStoppedValues } from "./stopped-animations.mts";
 import { withParts } from "./tables.mts";
 
 export { bindingFor, readControl };

@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { complexOf } from "../../adapters/native-map/android-complex.mjs";
+import { stretchReference } from "../../adapters/native-map/rust.mts";
 import { timingOf } from "../../adapters/native-map/motion-timing.mts";
-import { convertMotion } from "./convert-motion.mjs";
+import { convertMotion } from "./convert-motion.mts";
 import { verdictOf } from "./motion-verdicts.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
@@ -564,27 +565,13 @@ function stretches(impact, more) {
 }
 
 test("an edge of Android stretches the content since version 12", () => {
-  // The equation of the spring in small steps, by the numbers of EdgeEffect.
-  const [frequency, ratio, length] = [24.657, 0.98, 2000];
-  const followed = (distance, speed) => {
-    const seen = [];
-    for (let step = 0; step < 200000; step++) {
-      if (step % 10 === 0) seen.push(0.016 * (distance + 1 - Math.exp((-distance * Math.E) / 0.33)));
-      if (speed < 0 && speed * length >= -200 && distance * length < 8) distance = Math.max(distance - (200 / length) * 1e-5, 0);
-      else {
-        speed -= (frequency * frequency * distance + 2 * ratio * frequency * speed) * 1e-5;
-        distance += speed * 1e-5;
-        if (distance > 1) [distance, speed] = [1, 0];
-      }
-    }
-    return (time) => seen[Math.round(time * 10000)];
-  };
+  const length = 2000;
   for (const [impact, start] of [
     [{ velocity: 4000 }, [0, (4000 * 13) / length]],
     [{ velocity: -20000 }, [0, (20000 * 13) / length]],
     [{ pulled: 0.4, velocity: 900 }, [0.4, 0]],
   ]) {
-    const expected = followed(...start);
+    const expected = stretchReference(...start, length);
     for (const { time, x, y } of stretches({ side: "top", length, ...impact })) {
       assert.equal(x, 0);
       assert.ok(Math.abs(y - expected(time)) < 3e-4, `${JSON.stringify(impact)} at ${time}: ${y}, not ${expected(time)}`);

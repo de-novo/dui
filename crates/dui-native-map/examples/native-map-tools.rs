@@ -14,6 +14,12 @@ mod pace;
 mod paint;
 #[path = "bridge/phaseclock.rs"]
 mod phaseclock;
+#[path = "bridge/playback.rs"]
+mod playback;
+#[path = "bridge/projection.rs"]
+mod projection;
+#[path = "bridge/stretch_proof.rs"]
+mod stretch_proof;
 #[path = "bridge/visual.rs"]
 mod visual;
 #[path = "bridge/waves.rs"]
