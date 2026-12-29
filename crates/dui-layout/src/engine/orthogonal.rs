@@ -317,6 +317,7 @@ pub(super) fn lay_out(
                     atomic_probe: false,
                 },
                 line_marks: turned,
+                width_from_contents: auto_inline,
             },
         ))
     };

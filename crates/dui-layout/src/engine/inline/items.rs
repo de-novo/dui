@@ -183,6 +183,9 @@ pub(in crate::engine) struct ReplacedInline {
     /// An axis can carry the measure fallback while still being unproven. These
     /// flags distinguish that fallback evidence from a concrete intrinsic size.
     pub(in crate::engine) width_axis_unproven: bool,
+    /// The width is a percentage and the width the element would have without it is not
+    /// known. `percentage_widths` settles whether the containing block depends on that width.
+    pub(in crate::engine) own_width_unknown: bool,
     /// Top and bottom margin.
     pub(in crate::engine) margins: (f64, f64),
     pub(in crate::engine) baseline: atomic_baseline::Replaced,

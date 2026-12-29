@@ -3,7 +3,8 @@
 mod order;
 
 use super::{ActionKind, ReplayStep};
-use order::{Change, MAX_MOVES, Order};
+pub(super) use order::MAX_MOVES;
+use order::{Change, Order};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]

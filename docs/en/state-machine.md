@@ -348,6 +348,42 @@ The [CLI test](../../crates/dui/tests/browserless_expand_cli/exploration/history
 
 Only same-document history is observed. A blocked destination, an unavailable document or a traversal outside the known list stops the path and leaves the tail unvisited. The server never fetches another document on behalf of the link. See [history evidence](source-model.md#action-replay).
 
+<a id="replay-departure"></a>
+
+### Steps that leave the screen
+
+A replay belongs to one screen of the map. The page before the first step must prove the requested component. A later step never makes up for a first page without it. After each step the [route rule](../../crates/dui-expand/src/replay_route.rs) compares the addresses that the page had with the map. It reads the model and plain addresses only, so any page host can use it.
+
+| Page after the step | Result |
+| --- | --- |
+| The route or route pattern of another screen | A transition to that screen, even while a shared layout keeps the source component mounted |
+| The same screen with another query, fragment or path parameter | A state of the same screen |
+| No screen, and the page still proves the source component | A state of the same screen with another address |
+| No screen, and the page no longer proves the component | An unresolved destination, `unmapped` |
+| Several matching screens | An unresolved destination, `ambiguous` |
+| Another origin, or an address with credentials | An unresolved destination, `external`. The address stays blocked and nothing is fetched |
+| The same address without the component | A state of the same screen with the diagnostic `replay-left-component` |
+
+A redirect ends at its last screen. The addresses passed on the way stay in `via`, and declared redirects of the map are followed too. A link to another document of the application is named in the same way. The runtime holds one document, so the step keeps its outcome `documentUnavailable`.
+
+The step that leaves the screen is recorded as `departure`:
+
+```json
+{
+  "step": 2,
+  "route": "/orders/42",
+  "to": { "kind": "screen", "screen": "route:/orders/:id" },
+  "via": ["/old-orders"],
+  "inputs": { "queryKeys": ["page"], "storage": [], "sessionStorage": ["token"], "cookies": [] }
+}
+```
+
+`step` is the zero-based index in `steps`, which names the action. All later steps are `unvisited`: they belong to a run of the destination. The source keeps the model of its own page before that step. dui runs the steps up to there again and rejects the result when they do not repeat. A graph trace has no page for the step and lists it as a gap with the reason `departure`. Exploration does not continue from it. An archive of all screens names the destination in the diagnostic `browserless-replay-departure`.
+
+`inputs` holds only names. To run the destination with the same values, replay the same steps from `initialState`. `route` and `via` are paths without query or fragment. An external `route` is an origin and path, or only the scheme of an address such as `mailto:`. A path can hold a private value itself, so review it before sharing a model or graph. Coverage reports show [reviewed paths only](web-viewer.md) and do not copy `departure`.
+
+Run `cargo test --locked -p dui --test browserless_expand_cli replay_navigation::` for these cases at 390×844 and 1440×920.
+
 <a id="input-variants"></a>
 
 ## 16. Response and session samples

@@ -364,6 +364,8 @@ impl Probe<'_> {
                     atomic_probe: true,
                 },
                 line_marks: true,
+                // Whether a percentage basis follows the contents is not known here.
+                width_from_contents: self.auto_width() || self.percentage_width(),
             },
         ))
     }

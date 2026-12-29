@@ -127,6 +127,16 @@ cargo test --locked -p dui --bin dui -- astro_map
 
 `cargo test --locked -p dui-check --example worker-rules`로 Rust의 판단을 직접 테스트한다. `cargo test --locked -p dui-render-browserless`로 번들에 포함된 워커가 규칙을 어떻게 적용하는지 확인한다.
 
+**Rust DOM에서 실행하는 문서 워커.** `crates/dui-dom`은 [#2749](https://github.com/de-novo/dui/issues/2749)에서 만드는 Rust DOM의 시작이고 `adapters/rust-dom`은 그 JavaScript 쪽이다. 배포하는 워커는 jsdom을 쓰며 이 코드를 담지 않는다. `dui-render-browserless`를 빌드할 때 `DUI_RUST_DOM=1`을 설정하면 이 DOM에서 페이지를 실행한다. 아직 만들지 않은 API를 쓰는 페이지는 그 API 이름을 알리며 실패한다. 빌드에는 Rust `wasm32-unknown-unknown` 타깃이 필요하다.
+
+```sh
+cargo test --locked -p dui-dom
+DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
+cargo run --locked -p dui-check --example rust-dom -- suites target/dom-suites
+```
+
+마지막 명령은 두 DOM에서 문서 워커 테스트를 실행하고 없는 API를 이름별로 나열한다.
+
 **가져오기 맵.** [Rust 규칙](../../adapters/browserless-execute/rules/import_maps.rs)은 문서의 맵을 병합하고 범위와 지정자를 선택하며 대상 주소를 벗어나는 경로를 거부한다. 성공한 해석 결과는 워커별로 보관한다. 호스트는 JSON 파싱, URL 직렬화, 스크립트 이벤트를 담당한다. 클라이언트 워커를 다시 생성한 뒤 `cargo test --locked -p dui-render-browserless --test import_maps`를 실행한다.
 
 **Canvas 기록.** [Canvas 규칙](../../adapters/browserless-execute/rules/canvas)은 그리기 상태와 경로 인수를 검증하고 아핀 변환을 계산하며 프레임 거부 사유를 선택한다. 워커는 실제 객체를 관리하고 관찰 가능한 JavaScript 변환을 수행하며 래스터화 없이 명령을 기록한다. `cargo test --locked -p dui-render-browserless --test canvas_records`로 번들에 포함된 컨텍스트의 상태와 오류 순서를 확인한다.

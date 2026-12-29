@@ -348,6 +348,42 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 
 只观测同一文档内的历史记录。目标被阻止、文档不可用或遍历超出已知范围时，路径停止，后续操作保持未访问。服务器不会为链接获取其他文档。参见[历史记录证据](source-model.md#action-replay)。
 
+<a id="replay-departure"></a>
+
+### 离开屏幕的步骤
+
+一次重放属于地图中的一个屏幕。第一步之前的页面必须证明所请求的组件。首个页面缺少该组件时，后续步骤不能补证。每一步之后，[路由规则](../../crates/dui-expand/src/replay_route.rs)将页面经过的地址与地图比较。它只读取模型和普通地址，因此任何页面宿主都能使用。
+
+| 步骤之后的页面 | 结果 |
+| --- | --- |
+| 另一屏幕的路由或路由模式 | 转移到该屏幕，即使共享布局仍保留源组件 |
+| 同一屏幕，仅查询、片段或路径参数不同 | 同一屏幕的状态 |
+| 没有匹配的屏幕，但页面仍能证明源组件 | 同一屏幕的状态，仅地址改变 |
+| 没有匹配的屏幕，且页面不再能证明该组件 | 未解析的目标，`unmapped` |
+| 匹配多个屏幕 | 未解析的目标，`ambiguous` |
+| 其他源，或带有凭据的地址 | 未解析的目标，`external`。该地址保持阻止，不获取任何内容 |
+| 地址相同但组件消失 | 同一屏幕的状态，附带诊断 `replay-left-component` |
+
+重定向以最后的屏幕为终点。途经的地址保留在 `via` 中，地图中声明的重定向也会被跟随。指向应用中其他文档的链接以相同方式记录目标。运行时只持有一个文档，因此该步骤的结果仍为 `documentUnavailable`。
+
+离开屏幕的步骤记录为 `departure`：
+
+```json
+{
+  "step": 2,
+  "route": "/orders/42",
+  "to": { "kind": "screen", "screen": "route:/orders/:id" },
+  "via": ["/old-orders"],
+  "inputs": { "queryKeys": ["page"], "storage": [], "sessionStorage": ["token"], "cookies": [] }
+}
+```
+
+`step` 是 `steps` 中从 0 开始的索引，用来指明操作。之后的步骤全部为 `unvisited`，它们属于目标屏幕的运行。源屏幕保留该步骤之前自己页面的模型。dui 会重新执行此前的步骤，如果结果不能重复则拒绝。图轨迹中该步骤没有页面，而是列为原因是 `departure` 的缺口。探索不会从这里继续。包含所有屏幕的归档通过诊断 `browserless-replay-departure` 说明目标。
+
+`inputs` 只包含名称。若要用相同的值运行目标，请从 `initialState` 重放相同的步骤。`route` 和 `via` 是不含查询和片段的路径。外部 `route` 是源加路径，或者像 `mailto:` 那样只有地址的方案。路径本身可能含有私密值，因此在共享模型或图之前请先审查。覆盖率报告[只显示已审查的路径](web-viewer.md)，且不复制 `departure`。
+
+运行 `cargo test --locked -p dui --test browserless_expand_cli replay_navigation::`，在 390×844 和 1440×920 下检查这些案例。
+
 <a id="input-variants"></a>
 
 ## 16. 响应和会话样例
