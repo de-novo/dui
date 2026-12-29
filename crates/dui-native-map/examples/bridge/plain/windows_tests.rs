@@ -10,7 +10,7 @@ fn found() -> Value {
     of(json!({"slots":{},"numbers":{},"children":[],"style":[]}))
 }
 fn acted(op: &str, read: Json, context: &Value) -> Result<(Json, Json), String> {
-    let made = window(op, &found(), &of(read), context);
+    let made = added(op, &found(), &of(read), context);
     made.map(|(found, answer)| (found.json(), answer.json()))
 }
 

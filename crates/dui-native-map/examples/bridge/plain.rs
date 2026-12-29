@@ -3,7 +3,7 @@
 #[path = "values.rs"]
 mod values;
 use actions::run as operation;
-use actions::said;
+use actions::{said, slot};
 use dates as live_dates;
 use returned::returned;
 use values::*;
@@ -32,6 +32,11 @@ mod easing;
 mod language;
 #[path = "plain/motion.rs"]
 mod motion;
+#[path = "surroundings/navigation/mod.rs"]
+mod navigation;
+#[cfg(test)]
+#[path = "plain/navigation_tests.rs"]
+mod navigation_tests;
 #[path = "plain/projection.rs"]
 mod projection;
 #[path = "readers/returned.rs"]
@@ -245,14 +250,27 @@ pub(crate) fn content(op: &str, read: &Value, context: &Value) -> Result<Value, 
     })
 }
 
-/// Run a rule of the windows, sheets and tables on a control that has some parts already: those
-/// parts with what the rule adds, and its answer.
-pub(crate) fn window(op: &str, found: &Value, read: &Value, context: &Value) -> Outcomes {
+/// Run a rule of the navigation, or of the windows, sheets and tables, on a control that has some
+/// parts already: those parts with what the rule adds, and its answer.
+pub(crate) fn added(op: &str, found: &Value, read: &Value, context: &Value) -> Outcomes {
     scope(&[found.clone(), read.clone(), context.clone()], |args| {
-        let answer = windows::act(op, args[0], args[1], args[2]).map_err(string_value)?;
+        let act = if NAVIGATION.contains(&op) {
+            navigation::act
+        } else {
+            windows::act
+        };
+        let answer = act(op, args[0], args[1], args[2]).map_err(string_value)?;
         Ok((value(args[0]), value(answer)))
     })
 }
+const NAVIGATION: [&str; 6] = [
+    "accessories",
+    "buttons",
+    "outline",
+    "pagePictures",
+    "stack",
+    "tabs",
+];
 type Outcomes = Result<(Value, Value), String>;
 
 /// Call an operation that a converter gave out.
