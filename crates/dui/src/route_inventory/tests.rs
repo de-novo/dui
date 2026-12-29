@@ -142,6 +142,87 @@ fn route_inventory_adapter_reads_compiled_stacks_metadata() {
     );
 }
 
+/// A project beside the workspace packages, so that it finds a bundler.
+fn project(files: &[(&str, &str)]) -> tempfile::TempDir {
+    let parent =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/framework-route-inventory-tests");
+    fs::create_dir_all(&parent).expect("fixture parent");
+    let project = tempfile::tempdir_in(parent).expect("fixture directory");
+    for (path, text) in files {
+        let path = project.path().join(path);
+        fs::create_dir_all(path.parent().expect("folder")).expect("folder");
+        fs::write(path, text).expect("project file");
+    }
+    project
+}
+
+#[test]
+fn a_long_route_table_keeps_every_route_and_a_default_export() {
+    let project = project(&[
+        (
+            "package.json",
+            r#"{"dependencies":{"@angular/router":"21"}}"#,
+        ),
+        (
+            "src/app/app.routes.ts",
+            r#"export const routes = [
+  { path: "default", loadComponent: () => import("./whole.component") },
+  { path: "named", loadComponent: () => import("./named.component").then((m) => m.Named) },
+  ...Array.from({ length: 600 }, (_, index) => ({ path: "page" + index })),
+];"#,
+        ),
+        (
+            "src/app/whole.component.ts",
+            "export default class Whole {}\n",
+        ),
+        (
+            "src/app/named.component.ts",
+            "// 가\nexport class Named {}\n",
+        ),
+    ]);
+    let (model, _) = extract(project.path(), probe_budget())
+        .expect("a map")
+        .expect("a router");
+    assert_eq!(model.screens.len(), 602);
+    let component = |route: &str| {
+        let mut screens = model.screens.iter();
+        let screen = screens.find(|screen| screen.route.as_deref() == Some(route));
+        let screen = screen.expect("screen");
+        let at = &screen.location;
+        (screen.component.as_str(), at.line, at.column, at.start)
+    };
+    let whole = "src/app/whole.component.ts#whole.component";
+    assert_eq!(component("/default"), (whole, 1, 1, 0));
+    // The Korean letter has three bytes.
+    let named = "src/app/named.component.ts#Named";
+    assert_eq!(component("/named"), (named, 2, 1, 7));
+}
+
+#[test]
+fn only_a_route_with_a_pattern_has_a_matcher() {
+    let project = project(&[
+        (
+            "package.json",
+            r#"{"devDependencies":{"@sveltejs/kit":"3"}}"#,
+        ),
+        ("src/routes/+page.svelte", "<main></main>"),
+        (
+            ".svelte-kit/output/server/manifest.js",
+            r#"export const manifest = { routes: [
+  { id: "/", page: { leaf: 1 } },
+  { id: "/[id]", pattern: /^\/([^/]+?)$/, params: [{ name: "id" }], page: { leaf: 2 } },
+] };"#,
+        ),
+    ]);
+    let (model, discovery) = extract(project.path(), probe_budget())
+        .expect("a map")
+        .expect("a route table");
+    assert_eq!(model.screens.len(), 2);
+    let matcher =
+        json!({"regex":r"^\/([^/]+?)$","flags":"","params":[{"name":"id"}],"page":"/[id]"});
+    assert_eq!(discovery["routeMatchers"], json!({"/[id]":matcher}));
+}
+
 #[test]
 fn static_documents_stay_in_the_build_and_share_a_byte_budget() {
     let project = tempfile::tempdir().expect("fixture");
