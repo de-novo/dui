@@ -269,6 +269,33 @@ fn content_alignment_moves_what_is_in_a_grid() {
 }
 
 #[test]
+fn a_grid_row_that_takes_the_rest_leaves_nothing_to_center() {
+    let found = |rows: serde_json::Value| {
+        let mut read = block("read", "div", PAGE.read, vec![]);
+        xpath(&mut read, READ);
+        let mut unknown = block("unknown", "div", &[], vec![]);
+        unresolved_style(&mut unknown, P::Height, "height", "var(--h)");
+        let styles = [
+            (P::Display, "grid"),
+            (P::Height, "5000px"),
+            (P::AlignContent, "center"),
+        ];
+        let children = vec![
+            block("beside", "div", PAGE.beside, vec![]),
+            block("wrapper", "div", &[], vec![read, unknown]),
+        ];
+        let mut main = block("main", "main", &styles, children);
+        keyword_style(&mut main, P::GridTemplateRows, "test", "none");
+        let rows = serde_json::json!({"kind": "tracks", "tracks": rows});
+        main.style.last_mut().expect("rows").value = serde_json::from_value(rows).expect("tracks");
+        answer(main)
+    };
+    let rest = serde_json::json!({"fr": 1.0});
+    assert_eq!(found(serde_json::json!(["auto", "auto"])), Answer::SizeOnly);
+    assert_eq!(found(serde_json::json!(["auto", rest])), Answer::Known);
+}
+
+#[test]
 fn alignment_moves_what_is_in_a_table_cell() {
     let found = |align: Styles| {
         let mut read = block("read", "div", &[(P::Height, "100px")], vec![]);
