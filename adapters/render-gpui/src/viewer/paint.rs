@@ -53,6 +53,16 @@ fn missing_label(error: &str) -> &'static str {
     }
 }
 
+/// The removed card still identifies the route the viewer selected.
+/// Its picture already explains why the route is no longer available.
+fn missing_caption<'a>(error: &str, route: &'a str) -> &'a str {
+    if error == REMOVED && !route.is_empty() {
+        route
+    } else {
+        missing_label(error)
+    }
+}
+
 pub fn bounds(node: &BoxNode) -> Rect {
     Rect {
         origin: point(px(node.x as f32), px(node.y as f32)),
@@ -561,7 +571,7 @@ impl Viewer {
     /// The caption under a screen; none where it would not be readable.
     fn screen_label(&self, card: &Card, rect: Rect) -> Option<String> {
         let text = match &card.frame {
-            Err(err) => missing_label(err),
+            Err(err) => missing_caption(err, &card.route),
             Ok(_) if self.archive.is_replay() => card
                 .name
                 .split_once(" · ")
@@ -593,7 +603,15 @@ impl Viewer {
 
 #[cfg(test)]
 mod tests {
-    use super::shortened;
+    use super::{REMOVED, WAITING, missing_caption, missing_label, shortened};
+
+    #[test]
+    fn the_removal_notice_keeps_the_selected_address_in_the_caption() {
+        assert_eq!(missing_label(REMOVED), REMOVED);
+        assert_eq!(missing_caption(REMOVED, "/library"), "/library");
+        assert_eq!(missing_caption(REMOVED, ""), REMOVED);
+        assert_eq!(missing_caption(WAITING, "/library"), WAITING);
+    }
 
     #[test]
     fn a_reason_ends_in_an_ellipsis_inside_its_card() {
