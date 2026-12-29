@@ -650,7 +650,23 @@ v1 스키마는 `backgroundClip`과 최대 512자의 선택 문자열 `unmodeled
 
 ## 8. 엣지
 
-`kind`는 `link`(`<Link>`, `NavigationLink` 같은 선언적 링크), `navigate`(명령형 호출), `present`(현재 화면 위의 시트나 대화상자) 중 하나다. `to`는 `screen`, 모델의 어떤 화면에도 맞지 않는 `route` 경로, 또는 `opaque` 표현식이다. 엣지는 자신을 트리거하는 노드에서 시작한다. 엣지의 화면은 그 노드를 그리는 화면에서 정해지며, 컴포넌트 인스턴스를 거친 경우도 포함한다(`SourceModel::screen_edges`).
+`kind`는 `link`(`<Link>`, `NavigationLink` 같은 선언적 링크), `navigate`(명령형 호출), `present`(현재 화면 위의 시트나 대화상자) 중 하나다. `to`는 `screen`, 알려진 화면으로 이어지지 않는 `route` 경로, 또는 `opaque` 표현식이다. 엣지는 자신을 트리거하는 노드에서 시작한다. 엣지의 화면은 그 노드를 그리는 화면에서 정해지며, 컴포넌트 인스턴스를 거친 경우도 포함한다(`SourceModel::screen_edges`).
+
+**링크가 이어지는 화면.** `dui map`과 저장할 때마다 모든 경로를 안 뒤에 링크를 해석한다. [재생과 같은 규칙](state-machine.md#replay-departure)을 쓴다. 경로가 정확히 같은 화면, 선언된 리디렉션의 끝, 경로 패턴이 맞는 화면 순서다. `/orders/ord-1001` 링크는 `/orders/:id` 화면으로 이어진다. 끝의 슬래시, 쿼리, 프래그먼트는 결과를 바꾸지 않는다. `#/` 뒤의 경로는 경로로 보고, 인코딩된 문자는 원래 문자와 같게 본다. 대소문자는 구분한다. 주소는 요소의 `href`, `to` 또는 핸들러의 리터럴에 남는다.
+
+여러 경로가 맞으면 라우터의 문서화된 순서만 결정한다.
+
+| 라우터 | 순서 | 출처 |
+| --- | --- | --- |
+| React Router | 가장 가까운 경로 | [Ranking routes](https://reactrouter.com/6.30.0/start/concepts#ranking-routes) |
+| Next.js | 가장 가까운 경로 | [Route sorting](https://github.com/vercel/next.js/blob/v16.0.0/packages/next/src/shared/lib/router/utils/sorted-routes.ts) |
+| SvelteKit | 가장 가까운 경로 | [Sorting](https://svelte.dev/docs/kit/advanced-routing#Sorting) |
+| Angular | 먼저 선언된 경로 | [How Angular matches URLs](https://angular.dev/guide/routing/define-routes#how-angular-matches-urls) |
+| 그 밖 | 알 수 없음 | |
+
+가장 가까운 경로는 모든 세그먼트를 다른 경로만큼 또는 더 가깝게 가리키고, 그중 하나는 더 가깝게 가리킨다. 고정 세그먼트가 매개변수보다, 매개변수가 나머지 경로보다 가깝다. 다른 경우는 라우터마다 순위가 달라 dui가 고르지 않는다. 와일드카드처럼 라우터에는 있지만 맵에 없는 경로도 함께 비교한다.
+
+맞는 경로가 없으면 링크는 `route`로 남는다. 순서를 모르거나, 경로가 매개변수를 알 수 없는 방식으로 검사하거나, 리디렉션의 끝을 모르거나, 주소를 간직한 요소가 없을 때도 `route`로 남고 진단 `unresolved-link`가 붙는다. 마지막 경우는 경로 패턴으로 가는 SvelteKit과 Angular 링크에 해당한다. 이들의 컴포넌트는 모델에 요소가 없기 때문이다. 진단은 주소가 아니라 경로 패턴과 소스 위치를 적는다. 기본 경로(base path)는 떼지 않으므로, 이를 포함한 주소는 어디로도 이어지지 않는다.
 
 ## 9. 모션
 

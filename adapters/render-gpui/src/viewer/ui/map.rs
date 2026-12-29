@@ -16,6 +16,7 @@ impl Render for Viewer {
         let map = self.map_layer(cx);
         let header = self.header(window, cx);
         let tools = self.map_tools(window, cx);
+        let link_bar = self.link_bar(window, cx);
         div()
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key))
@@ -54,6 +55,7 @@ impl Render for Viewer {
                 s.child(self.screen_tools(corner, cx))
             })
             .child(tools)
+            .children(link_bar)
             .when_some(self.selected.filter(|_| self.inspector_open), |s, i| {
                 s.child(self.inspector(window, cx, i))
             })
@@ -83,6 +85,7 @@ impl Viewer {
             .absolute()
             .inset_0()
             .overflow_hidden()
+            .when(self.click_goes(), |map| map.cursor_pointer())
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|this, e: &MouseDownEvent, window, cx| {
@@ -121,6 +124,7 @@ impl Viewer {
             self.camera.fitted = false;
             cx.notify();
         }
+        self.hover((!e.dragging()).then_some(e.position), cx);
     }
 
     fn scrolled(&mut self, e: &ScrollEvent, _: &mut Window, cx: &mut Context<Self>) {

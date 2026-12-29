@@ -1,17 +1,36 @@
 //! The arrow from one card of the map to another.
 
+use super::links::Evidence;
 use gpui::{Bounds, PathBuilder, Pixels, Point, Window, point, px, rgb};
 
-/// Paints an arrow between two card frames.
-pub(super) fn paint(from: Bounds<Pixels>, to: Bounds<Pixels>, ink: u32, window: &mut Window) {
+/// Paints an arrow between two card frames: dashed for a link that nobody followed. `anchor` is a
+/// point that moves with the map, and `view` the part of it that shows.
+pub(super) fn paint(
+    from: Bounds<Pixels>,
+    to: Bounds<Pixels>,
+    evidence: Evidence,
+    (anchor, view): (Point<Pixels>, Bounds<Pixels>),
+    ink: u32,
+    window: &mut Window,
+) {
     let route = route(from, to);
     let [.., before, tip] = route[..] else {
         return;
     };
     let mut line = PathBuilder::stroke(px(1.5));
-    line.move_to(route[0]);
-    for &corner in &route[1..] {
-        line.line_to(corner);
+    match evidence {
+        Evidence::Observed => {
+            line.move_to(route[0]);
+            for &corner in &route[1..] {
+                line.line_to(corner);
+            }
+        }
+        Evidence::Discovered => {
+            for (start, end) in dashes(&route, (5., 4.), anchor, view) {
+                line.move_to(start);
+                line.line_to(end);
+            }
+        }
     }
     let head = (tip.x - before.x).clamp(px(-5.), px(5.));
     line.move_to(tip - point(head, px(4.)));
@@ -20,6 +39,43 @@ pub(super) fn paint(from: Bounds<Pixels>, to: Bounds<Pixels>, ink: u32, window: 
     if let Ok(path) = line.build() {
         window.paint_path(path, rgb(ink));
     }
+}
+
+/// The dashes of a line that runs along the axes, as far as `view` shows it. They lie at the same
+/// distances from `anchor` on every line, so lines on each other do not fill each other's gaps.
+pub fn dashes(
+    corners: &[Point<Pixels>],
+    (dash, gap): (f32, f32),
+    anchor: Point<Pixels>,
+    view: Bounds<Pixels>,
+) -> Vec<(Point<Pixels>, Point<Pixels>)> {
+    let step = dash + gap;
+    let mut dashes = Vec::new();
+    for pair in corners.windows(2) {
+        let (low, high) = (pair[0].min(&pair[1]), pair[0].max(&pair[1]));
+        let across = high.x - low.x >= high.y - low.y;
+        let along = |at: Point<Pixels>| f32::from(if across { at.x } else { at.y });
+        let zero = along(anchor);
+        let start = along(low).max(along(view.origin)) - zero;
+        let end = along(high).min(along(view.bottom_right())) - zero;
+        let at = |along: f32| {
+            let along = px(zero + along);
+            if across {
+                point(along, low.y)
+            } else {
+                point(low.x, along)
+            }
+        };
+        let mut dash_start = (start / step).floor() * step;
+        while dash_start < end {
+            let (from, to) = (dash_start.max(start), (dash_start + dash).min(end));
+            if from < to {
+                dashes.push((at(from), at(to)));
+            }
+            dash_start += step;
+        }
+    }
+    dashes
 }
 
 /// The corners of the arrow. Neighbours in a row get a straight line. Any other arrow leaves to the
@@ -61,7 +117,7 @@ fn route(from: Bounds<Pixels>, to: Bounds<Pixels>) -> Vec<Point<Pixels>> {
 
 #[cfg(test)]
 mod tests {
-    use super::route;
+    use super::{dashes, route};
     use gpui::{Bounds, Pixels, point, px, size};
 
     /// The frame of a card in a map with a gutter of 22 between columns and 11 between rows.
@@ -69,6 +125,22 @@ mod tests {
         Bounds {
             origin: point(px(142. * column as f32), px(277. * row as f32)),
             size: size(px(120.), px(266.)),
+        }
+    }
+
+    #[test]
+    fn lines_on_each_other_have_their_dashes_at_the_same_places() {
+        let at = |x: f32, y: f32| point(px(x), px(y));
+        let view = Bounds::from_corners(at(0., 0.), at(100., 60.));
+        let long = [at(-500., 20.), at(70., 20.), at(70., 900.)];
+        let long = dashes(&long, (5., 4.), at(2., 3.), view);
+        let short = [at(70., 20.), at(31., 20.)];
+        let short = dashes(&short, (5., 4.), at(2., 3.), view);
+        let whole = |(a, b): &&(_, _)| *b - *a == at(5., 0.);
+        assert!(short.iter().filter(whole).count() > 2);
+        assert!(short.iter().filter(whole).all(|dash| long.contains(dash)));
+        for (start, end) in long {
+            assert!(view.contains(&start) && end.x <= px(100.) && end.y <= px(60.));
         }
     }
 
