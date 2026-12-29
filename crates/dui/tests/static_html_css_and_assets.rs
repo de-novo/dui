@@ -451,6 +451,7 @@ fn html_viewport_example_keeps_the_gutter_free_and_the_fields_on_their_lines() {
                 ("tall", field, 32.0, column - 48.0, 48.0),
                 ("name", field, 40.0, column - 48.0, 32.0),
                 ("half", 0.0, 80.0, page / 2.0, 8.0),
+                ("half-vw", 0.0, 88.0, page / 2.0, 8.0),
             ] {
                 let element = find_by_id(root, id).expect(id);
                 let node = find_box(&tree.root, &element.id).expect(id);

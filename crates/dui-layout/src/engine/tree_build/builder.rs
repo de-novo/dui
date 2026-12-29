@@ -14,9 +14,7 @@ use crate::{
         optical_insets::OpticalInsets,
         orthogonal,
         output::LayoutFacts,
-        safe_area,
-        scrollbar_layout::ViewportGutter,
-        slot_placement, static_position, table, units, vertical_reach,
+        safe_area, slot_placement, static_position, table, units, vertical_reach,
         writing_mode::{WritingModeOrientation, collect_writing_mode_evidence},
     },
     measure::TextMeasurer,
@@ -103,7 +101,7 @@ pub(in crate::engine) struct Builder<'a> {
     pub(in crate::engine) scrollbar_gutter_risks: BTreeMap<String, ScrollbarGutterRisk>,
     pub(in crate::engine) scrollbar_environment: Option<sm::ScrollbarEnvironment>,
     /// The gutter the root element asks of the viewport.
-    pub(in crate::engine) viewport_gutter: Option<ViewportGutter>,
+    pub(in crate::engine) viewport_gutter: Option<sm::ViewportGutter>,
     /// The overflow of the body is that of the viewport.
     pub(in crate::engine) body_scrolls_viewport: bool,
     /// Absolutely positioned boxes met after inline content, by model id: what their static
