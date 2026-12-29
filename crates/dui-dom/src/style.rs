@@ -139,18 +139,8 @@ impl Dom {
     fn styled(&self, style: u32) -> Answer<u32> {
         match self.object(style) {
             Some(Object::Style(element)) => Ok(*element),
-            Some(Object::Computed(_)) => {
-                Err("NoModificationAllowedError: These styles are computed and read-only.".into())
-            }
             _ => illegal(),
         }
-    }
-    /// The value of a property in a style, which may be a computed one.
-    fn style_value(&self, style: u32, name: &str) -> Answer<String> {
-        if let Some(Object::Computed(own)) = self.object(style) {
-            return self.resolved(own, name);
-        }
-        value(&self.declarations(self.styled(style)?)?, name)
     }
     /// The sheet of a style element or a link, which it has in the document.
     pub fn sheet(&mut self, id: u32) -> Answer<Option<u32>> {
@@ -173,8 +163,6 @@ impl Dom {
         if !(self.is(id, "style") || link && is_sheet && self.has(id, "href"))
             || !css
             || !self.is_connected(id)
-            // A link has no sheet before it comes, and none if it fails.
-            || link && !matches!(self.styles.linked.get(&id), Some(Some(_)))
         {
             return Ok(None);
         }
@@ -202,7 +190,10 @@ pub fn write(this: u32, name: &str, value: &str) -> Answer {
 }
 /// `style.name`.
 pub fn read(this: u32, name: &str) -> Answer {
-    dom(|dom| dom.style_value(this, &css_name(name)).map(Value::from))
+    dom(|dom| {
+        let element = dom.styled(this)?;
+        value(&dom.declarations(element)?, &css_name(name)).map(Value::from)
+    })
 }
 fn value(all: &[Declaration], name: &str) -> Answer<String> {
     if let Some((_, (value, _))) = all.iter().find(|(own, _)| own == name) {
@@ -234,34 +225,6 @@ fn inline(this: u32) -> Answer {
         dom.element_mut(this)?.style = Some(style);
         Ok(Value::Object(style))
     })
-}
-/// `getComputedStyle(element, pseudo)` (CSSOM §9).
-fn computed(_: u32, a: &[Value]) -> Answer {
-    let element = a[0].object().filter(|id| dom(|dom| dom.is_element(*id)));
-    let Some(element) = element else {
-        return Err("TypeError: The first argument is not of type 'Element'.".into());
-    };
-    let pseudo = match &a[1] {
-        Value::Text(text) if text.starts_with(':') => {
-            let name = text.trim_start_matches(':').to_ascii_lowercase();
-            if ![
-                "before",
-                "after",
-                "placeholder",
-                "marker",
-                "selection",
-                "backdrop",
-            ]
-            .contains(&name.as_str())
-            {
-                return missing(&format!("computed style of {text}"));
-            }
-            Some(name)
-        }
-        _ => None,
-    };
-    let style = Object::Computed(super::computed::Styled { element, pseudo });
-    Ok(Value::Object(dom(|dom| dom.add(style))))
 }
 fn set_text(element: u32, new: &str) -> Answer {
     dom(|dom| dom.set_attribute(element, "style", text(&parse(new))))?;
@@ -324,15 +287,14 @@ const STYLE: &str = "CSSStyleDeclaration";
 pub const MEMBERS: &[Member] = &[
     Member("HTMLElement|SVGElement", "style", "", Get, |this, _| inline(this)),
     Member("HTMLElement|SVGElement", "style", "s", Set, |this, a| set_text(this, a[0].text())),
-    Member(STYLE, "cssText", "", Get, |this, _| dom(|dom| { if matches!(dom.object(this), Some(Object::Computed(_))) { return Ok("".into()); } let element = dom.styled(this)?; Ok(text(&dom.declarations(element)?).into()) })),
+    Member(STYLE, "cssText", "", Get, |this, _| dom(|dom| { let element = dom.styled(this)?; Ok(text(&dom.declarations(element)?).into()) })),
     Member(STYLE, "cssText", "z", Set, |this, a| set_text(dom(|dom| dom.styled(this))?, a[0].text())),
     Member(STYLE, "cssFloat", "", Get, |this, _| read(this, "cssFloat")),
     Member(STYLE, "cssFloat", "z", Set, |this, a| write(this, "cssFloat", a[0].text())),
     Member(STYLE, "parentRule", "", Get, |_, _| Ok(Value::Null)),
     Member(STYLE, "item", "u", Call, |this, a| { let own = super::lists::at(this, a[0].number() as usize)?; Ok(if own == Value::Undefined { "".into() } else { own }) }),
-    Member(STYLE, "getPropertyValue", "s", Call, |this, a| dom(|dom| dom.style_value(this, &property(a[0].text())).map(Value::from))),
+    Member(STYLE, "getPropertyValue", "s", Call, |this, a| dom(|dom| { let element = dom.styled(this)?; value(&dom.declarations(element)?, &property(a[0].text())).map(Value::from) })),
     Member(STYLE, "getPropertyPriority", "s", Call, |this, a| dom(|dom| {
-        if matches!(dom.object(this), Some(Object::Computed(_))) { return Ok("".into()); }
         let element = dom.styled(this)?;
         let name = property(a[0].text());
         Ok(if dom.declarations(element)?.iter().any(|(own, (_, important))| *own == name && *important) { "important" } else { "" }.into())
@@ -350,7 +312,6 @@ pub const MEMBERS: &[Member] = &[
         dom.declare(element, &name, "", false)?;
         Ok(old.into())
     })),
-    Member("Window", "getComputedStyle", "oN", Call, computed),
     Member("HTMLStyleElement|HTMLLinkElement", "sheet", "", Get, |this, _| dom(|dom| Ok(dom.sheet(this)?.into()))),
     Member("StyleSheet", "disabled", "", Get, |this, _| state(this, |sheet| sheet.disabled.into())),
     Member("StyleSheet", "disabled", "b", Set, |this, a| state(this, |sheet| { sheet.disabled = a[0].is_true(); Value::Undefined })),

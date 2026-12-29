@@ -176,8 +176,6 @@ fn retained_external_bytes_fail_after_the_handler_and_match_the_last_sample() {
     assert_eq!(last["checkpoint"], error["checkpoint"]);
     assert_eq!(last["measuredBytes"], error["measuredBytes"]);
     assert_eq!(last, &output["memory"]["peak"]);
-    // A server entry keeps its collection at every checkpoint.
-    assert!(checks.iter().all(|sample| sample["collected"] == true));
     let external = last["externalBytes"].as_u64().expect("external");
     assert!(external >= job.memory_cap_bytes);
     assert_eq!(

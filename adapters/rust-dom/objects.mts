@@ -173,7 +173,6 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       },
       throw: () => void (thrown = read()),
       lose_focus: () => worker.loseFocus(),
-      full: () => worker.refused(new Error("the Rust DOM cannot get more memory")),
       not_implemented: () => worker.notImplemented(read() as string),
     },
   }).exports as unknown as Rust;
@@ -668,8 +667,6 @@ export function createDocument(wasm: Uint8Array<ArrayBuffer>, realm: vm.Context,
       return own === name;
     },
     refuse,
-    /** The bytes that Rust uses. */
-    used: () => rust.used(),
     /** Calls one function of `wasm.rs` with values in the slots. */
     call: (name: string, handles: number[], ...values: unknown[]) =>
       ask(() => rust[name](...handles), ...values),

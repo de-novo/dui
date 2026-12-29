@@ -295,9 +295,6 @@ pub fn length(id: u32) -> Answer<usize> {
         if let Some(Object::Storage(entries)) = dom.object(id) {
             return Ok(entries.len());
         }
-        if matches!(dom.object(id), Some(Object::Computed(_))) {
-            return super::missing("list of all computed properties");
-        }
         if let Some(Object::Style(element)) = dom.object(id) {
             let element = *element;
             return Ok(dom.declarations(element)?.len());
@@ -312,9 +309,6 @@ pub fn at(id: u32, index: usize) -> Answer {
     dom(|dom| {
         let text =
             |text: Option<&String>| text.map_or(Value::Undefined, |text| text.as_str().into());
-        if matches!(dom.object(id), Some(Object::Computed(_))) {
-            return super::missing("list of all computed properties");
-        }
         if let Some(Object::Style(element)) = dom.object(id) {
             let element = *element;
             return Ok(text(

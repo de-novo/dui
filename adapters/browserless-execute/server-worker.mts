@@ -44,11 +44,10 @@ const { memoryCheckpoint, memoryEvidence } = monitorMemory(
   memoryRules,
   heapCapBytes,
   () => new Promise((resolve) => setImmediate(resolve)),
-  () => true,
   writeMemoryCapFailure,
 );
 function writeMemoryCapFailure(
-  entry: Parameters<Parameters<typeof monitorMemory>[4]>[0],
+  entry: Parameters<Parameters<typeof monitorMemory>[3]>[0],
   message: string,
 ): never {
   const report = {
