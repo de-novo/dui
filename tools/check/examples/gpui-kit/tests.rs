@@ -17,7 +17,7 @@ struct Break {
 /// A session that follows the documented protocol, without a native window.
 struct Fake {
     home: TempDir,
-    broken: Option<Break>,
+    broken: Vec<Break>,
     code: Option<(&'static str, i32)>,
     calls: RefCell<Vec<(String, Value)>>,
     values: RefCell<Value>,
@@ -39,7 +39,7 @@ impl Fake {
         let view = json!({ "enabled": false, "density": "compact" });
         Ok(Self {
             home,
-            broken: None,
+            broken: Vec::new(),
             code: None,
             calls: RefCell::default(),
             values: RefCell::new(json!({ "primary": view, "secondary": view })),
@@ -49,7 +49,7 @@ impl Fake {
 
     fn broken(call: &'static str, path: &'static str, value: Value) -> Result<Self> {
         let mut fake = Self::new()?;
-        fake.broken = Some(Break { call, path, value });
+        fake.broken.push(Break { call, path, value });
         Ok(fake)
     }
 
@@ -136,9 +136,10 @@ impl Fake {
                     return json!({ "error": "stale-revision" });
                 }
                 let slot = request["slot"].as_str().unwrap_or_default();
-                let value = match request.get("value") {
-                    Some(value) => value.clone(),
-                    None => json!(false),
+                let value = match (request["op"].as_str(), request.get("value")) {
+                    (Some("set"), Some(value)) => value.clone(),
+                    (Some("reset"), None) => json!(false),
+                    _ => return json!({ "error": "invalid-value" }),
                 };
                 let view = request["instance"].as_str().unwrap_or_default();
                 self.values.borrow_mut()[view][slot] = value.clone();
@@ -205,43 +206,41 @@ impl Dui for Fake {
             name = format!("inspect-{}", repeated + 1);
         }
 
-        let mut code = if name == "run-no-render" { 5 } else { 0 };
+        let code = if name == "run-no-render" { 5 } else { 0 };
         let mut body = match name.as_str() {
             "run" => self.report(),
             "run-no-render" => Self::unrendered(),
             "history" => json!({ "snapshots": [{ "output": self.output() }] }),
             _ => self.live(&request),
         };
-        if body.get("error").is_some() {
-            code = 2;
-        }
-        let broken = self.broken.as_ref().filter(|broken| broken.call == name);
-        if let Some(broken) = broken.filter(|broken| !broken.path.starts_with("/result")) {
-            if broken.path == "stdout" {
-                let stdout = broken.value.as_str().unwrap_or_default().into();
-                return Ok(Output {
-                    code,
-                    stdout,
-                    stderr: "the reason".into(),
-                });
-            }
-            put(&mut body, broken.path, &broken.value);
-        }
-        if let Some((_, wrong)) = self.code.filter(|(call, _)| *call == name) {
-            code = wrong;
-        }
-        if over_mcp {
-            let content = json!([{ "type": "text", "text": body.to_string() }]);
-            body = json!({ "id": 1, "result": { "isError": code != 0, "content": content } });
-            code = self.code.map_or(0, |_| code);
-            if let Some(broken) = broken.filter(|broken| broken.path.starts_with("/result")) {
+        let refused = body.get("error").is_some();
+        let broken = || self.broken.iter().filter(|broken| broken.call == name);
+        for broken in broken().filter(|broken| broken.path.starts_with('/')) {
+            if !broken.path.starts_with("/result") {
                 put(&mut body, broken.path, &broken.value);
             }
         }
+        if over_mcp {
+            let content = json!([{ "type": "text", "text": body.to_string() }]);
+            body = json!({ "id": 1, "result": { "isError": refused, "content": content } });
+            for broken in broken().filter(|broken| broken.path.starts_with("/result")) {
+                put(&mut body, broken.path, &broken.value);
+            }
+        }
+        let mut stdout = format!("{body}\n");
+        if let Some(broken) = broken().find(|broken| broken.path == "stdout") {
+            stdout = broken.value.as_str().unwrap_or_default().into();
+        }
+        let wrong = self.code.filter(|(call, _)| *call == name);
+        let code = match wrong {
+            Some((_, wrong)) => wrong,
+            None if refused && !over_mcp => 2,
+            None => code,
+        };
         Ok(Output {
             code,
-            stdout: format!("{body}\n"),
-            stderr: String::new(),
+            stdout,
+            stderr: "the reason".into(),
         })
     }
 }
@@ -285,53 +284,207 @@ fn capture_reports_both_states_and_the_missing_environment() -> Result {
 
 #[test]
 fn every_wrong_capture_answer_fails() -> Result {
-    for (call, path, value) in [
-        ("run", "/runtime", json!("web")),
-        ("run", "/os", json!("")),
-        ("run", "/toolchain/rustc", json!("1.90.0")),
-        ("run", "/toolchain/cargo", json!("rustc 1.90.0")),
-        ("run", "/versions/gpui-kit", json!("0.10.1")),
-        ("run", "/versions/gpui-pre", json!("0.4.0")),
-        ("run", "/versions/gpui-pre", Value::Null),
-        ("run", "/renderPath", json!("software")),
-        ("run", "/widths", json!([480, 800])),
-        ("run", "/elementTreeAvailable", json!(false)),
-        ("run", "/coverage/verified", json!(1)),
-        ("run", "/coverage/unrenderable", json!(1)),
-        ("run", "/cells", json!([])),
-        ("run", "/output", json!("/elsewhere")),
-        ("run", "/output", json!("/none/.dui/projects/kit")),
-        ("run", "/cells/1/status", json!("unverified")),
-        ("run", "/cells/1/image", Value::Null),
-        ("run", "/cells/1/image", json!("missing.png")),
-        ("run", "/cells/1/image", json!("text.png")),
-        ("run", "/cells/1/image", json!("a.png")),
-        ("run", "/cells/1/elementTreeAvailable", json!(false)),
-        ("run", "/cells/1/observation", Value::Null),
+    for (call, path, value, reason) in [
+        (
+            "run",
+            "/runtime",
+            json!("web"),
+            r#"Expected runtime to be "gpui-kit", got "web""#,
+        ),
+        ("run", "/os", json!(""), "Expected text in os"),
+        (
+            "run",
+            "/toolchain/rustc",
+            json!("1.90.0"),
+            "Unexpected rustc version: 1.90.0",
+        ),
+        (
+            "run",
+            "/toolchain/cargo",
+            json!("rustc 1.90.0"),
+            "Unexpected cargo version: rustc 1.90.0",
+        ),
+        (
+            "run",
+            "/versions/gpui-kit",
+            json!("0.10.1"),
+            r#"Expected gpui-kit to be "0.10.0", got "0.10.1""#,
+        ),
+        (
+            "run",
+            "/versions/gpui-pre",
+            json!("0.4.0"),
+            "Unexpected gpui-pre version: 0.4.0",
+        ),
+        (
+            "run",
+            "/versions/gpui-pre",
+            Value::Null,
+            "Expected text in gpui-pre",
+        ),
+        (
+            "run",
+            "/renderPath",
+            json!("software"),
+            "Unexpected render path: software",
+        ),
+        (
+            "run",
+            "/widths",
+            json!([480, 800]),
+            "Expected widths to be [480], got [480,800]",
+        ),
+        (
+            "run",
+            "/elementTreeAvailable",
+            json!(false),
+            "Expected elementTreeAvailable to be true, got false",
+        ),
+        (
+            "run",
+            "/coverage/verified",
+            json!(1),
+            "Expected coverage.verified to be 2, got 1",
+        ),
+        (
+            "run",
+            "/coverage/unrenderable",
+            json!(1),
+            "Expected coverage.unrenderable to be 0, got 1",
+        ),
+        ("run", "/cells", json!([]), "Expected 2 cells, got 0"),
+        (
+            "run",
+            "/output",
+            json!("/elsewhere"),
+            "Archive outside the home folder: /elsewhere",
+        ),
+        (
+            "run",
+            "/output",
+            json!("/none/.dui/projects/kit"),
+            "Missing report.json",
+        ),
+        (
+            "run",
+            "/cells/1/status",
+            json!("unverified"),
+            r#"Expected status to be "verified", got "unverified""#,
+        ),
+        (
+            "run",
+            "/cells/1/image",
+            Value::Null,
+            "Expected text in image",
+        ),
+        (
+            "run",
+            "/cells/1/image",
+            json!("missing.png"),
+            "missing.png:",
+        ),
+        ("run", "/cells/1/image", json!("text.png"), "Not a PNG"),
+        (
+            "run",
+            "/cells/1/image",
+            json!("a.png"),
+            "Two distinct GPUI states must produce distinct PNGs",
+        ),
+        (
+            "run",
+            "/cells/1/elementTreeAvailable",
+            json!(false),
+            "Expected elementTreeAvailable to be true, got false",
+        ),
+        (
+            "run",
+            "/cells/1/observation",
+            Value::Null,
+            "Expected a list in observation.assertions",
+        ),
         (
             "run",
             "/cells/1/observation/assertions/1/passed",
             json!(false),
+            "Failed element assertions",
         ),
-        ("run", "stdout", json!("  \n")),
-        ("run", "stdout", json!("not JSON")),
-        ("history", "/snapshots", json!([])),
-        ("history", "/snapshots/0/output", json!("/another/run")),
-        ("run-no-render", "/coverage/verified", json!(1)),
-        ("run-no-render", "/coverage/unrenderable", json!(1)),
-        ("run-no-render", "/elementTreeAvailable", json!(true)),
-        ("run-no-render", "/cells/1/status", json!("verified")),
-        ("run-no-render", "/cells/1/reason", json!("timeout")),
-        ("run-no-render", "/cells/1/image", json!("a.png")),
+        (
+            "run",
+            "stdout",
+            json!("  \n"),
+            "Empty stdout for run /kit /kit/dui.json: the reason",
+        ),
+        (
+            "run",
+            "stdout",
+            json!("not JSON"),
+            "run /kit /kit/dui.json: expected ident at line 1 column 2",
+        ),
+        (
+            "history",
+            "/snapshots",
+            json!([]),
+            "The history omits this run",
+        ),
+        (
+            "history",
+            "/snapshots/0/output",
+            json!("/another/run"),
+            "The history omits this run",
+        ),
+        (
+            "run-no-render",
+            "/cells",
+            json!([]),
+            "Expected 2 cells, got 0",
+        ),
+        (
+            "run-no-render",
+            "/coverage/verified",
+            json!(1),
+            "Expected coverage.verified to be 0, got 1",
+        ),
+        (
+            "run-no-render",
+            "/coverage/unrenderable",
+            json!(1),
+            "Expected coverage.unrenderable to be 2, got 1",
+        ),
+        (
+            "run-no-render",
+            "/elementTreeAvailable",
+            json!(true),
+            "Expected elementTreeAvailable to be false, got true",
+        ),
+        (
+            "run-no-render",
+            "/cells/1/status",
+            json!("verified"),
+            r#"Expected status to be "unrenderable", got "verified""#,
+        ),
+        (
+            "run-no-render",
+            "/cells/1/reason",
+            json!("timeout"),
+            r#"Expected reason to be "no-render-env", got "timeout""#,
+        ),
+        (
+            "run-no-render",
+            "/cells/1/image",
+            json!("a.png"),
+            "An unrendered cell names an image",
+        ),
         (
             "run-no-render",
             "/cells/1/elementTreeAvailable",
             json!(true),
+            "Expected elementTreeAvailable to be false, got true",
         ),
     ] {
         let case = format!("{call} {path} = {value}");
         let fake = Fake::broken(call, path, value)?;
-        failure(capture::check(&fake, Path::new("/kit")), &case);
+        let error = failure(capture::check(&fake, Path::new("/kit")), &case);
+        assert!(error.contains(reason), "{case}: {error}");
         assert_eq!(
             fake.calls.borrow().last().map(|last| last.0.as_str()),
             Some(call),
@@ -339,9 +492,12 @@ fn every_wrong_capture_answer_fails() -> Result {
         );
     }
     for (call, code) in [("run", 1), ("history", 1), ("run-no-render", 0)] {
-        failure(
-            capture::check(&Fake::failing(call, code)?, Path::new("/kit")),
-            call,
+        let fake = Fake::failing(call, code)?;
+        let error = failure(capture::check(&fake, Path::new("/kit")), call);
+        assert!(error.contains(&code.to_string()), "{call}: {error}");
+        assert_eq!(
+            fake.calls.borrow().last().map(|last| last.0.as_str()),
+            Some(call)
         );
     }
     for name in ["report.json", "graph.json", "snapshot.json"] {
@@ -362,7 +518,7 @@ fn every_wrong_capture_answer_fails() -> Result {
 fn a_silent_command_reports_its_error_output() -> Result {
     let fake = Fake::broken("run", "stdout", json!(""))?;
     let error = failure(capture::check(&fake, Path::new("/kit")), "silence");
-    assert_eq!(error, "Empty stdout for run: the reason");
+    assert_eq!(error, "Empty stdout for run /kit /kit/dui.json: the reason");
     Ok(())
 }
 
@@ -386,42 +542,89 @@ fn live_edits_keep_views_apart_and_close_the_session() -> Result {
     assert_eq!(summary, expected);
 
     let calls = fake.calls.borrow();
-    let names: Vec<&str> = calls.iter().map(|call| call.0.as_str()).collect();
-    let expected = [
-        "run",
-        "gpui-open-1",
-        "inspect",
-        "mcp-inspect",
-        "mcp-edit-primary-enabled-1",
-        "edit-primary-enabled-1",
-        "inspect",
-        "edit-secondary-enabled-1",
-        "reset-primary-enabled-1",
-        "inspect",
-        "edit-missing-evidence",
-        "edit-mismatch-evidence",
-    ];
-    assert_eq!(names[..12], expected);
-    assert_eq!((names[12], names[41]), ("bench-0", "bench-29"));
-    assert_eq!(names[42..], ["gpui-save-1", "close"]);
     let cell = json!({ "state": "state-compact-disabled", "width": 480 });
     let open = json!({
         "op": "open", "project": "/kit", "manifest": "/kit/dui.json", "run": fake.output(),
         "cell": cell, "requestId": "gpui-open-1",
     });
-    assert_eq!(calls[1].1, open);
-    let first = json!({
-        "op": "set", "session": "s1", "cell": cell, "instance": "primary", "slot": "enabled",
-        "value": true, "expectedRevision": 0, "requestId": "edit-primary-enabled-1",
-        "expect": { "label": "Primary alerts", "checked": true },
-    });
-    assert_eq!(
-        (&calls[4].1, &calls[5].1),
-        (&first, &first),
-        "the repeat must be identical"
+    let request = |op: &str, more: Value| {
+        let mut request = json!({ "op": op, "session": "s1", "cell": cell });
+        for (name, value) in more.as_object().into_iter().flatten() {
+            request[name] = value.clone();
+        }
+        request
+    };
+    let inspect = request("inspect", json!({}));
+    // Views, slots, values, revisions and evidence of the edits before the benchmark.
+    let first = request(
+        "set",
+        json!({
+            "instance": "primary", "slot": "enabled", "value": true, "expectedRevision": 0,
+            "requestId": "edit-primary-enabled-1",
+            "expect": { "label": "Primary alerts", "checked": true },
+        }),
     );
-    assert_eq!(calls[10].1.get("expect"), None);
-    assert_eq!(calls[43].1, json!({ "op": "close", "session": "s1" }));
+    let second = request(
+        "set",
+        json!({
+            "instance": "secondary", "slot": "enabled", "value": true, "expectedRevision": 1,
+            "requestId": "edit-secondary-enabled-1",
+            "expect": { "label": "Secondary alerts", "checked": true },
+        }),
+    );
+    let reset = request(
+        "reset",
+        json!({
+            "instance": "primary", "slot": "enabled", "expectedRevision": 2,
+            "requestId": "reset-primary-enabled-1",
+            "expect": { "label": "Primary alerts", "checked": false },
+        }),
+    );
+    let missing = request(
+        "set",
+        json!({
+            "instance": "primary", "slot": "density", "value": "expanded", "expectedRevision": 3,
+            "requestId": "edit-missing-evidence",
+        }),
+    );
+    let mismatch = request(
+        "set",
+        json!({
+            "instance": "primary", "slot": "density", "value": "compact", "expectedRevision": 4,
+            "requestId": "edit-mismatch-evidence",
+            "expect": { "label": "Primary density: expanded" },
+        }),
+    );
+    let mut expected = vec![
+        (
+            "run".to_owned(),
+            json!({ "args": ["run", "/kit", "/kit/dui.json"] }),
+        ),
+        ("gpui-open-1".into(), open),
+        ("inspect".into(), inspect.clone()),
+        ("mcp-inspect".into(), inspect.clone()),
+        ("mcp-edit-primary-enabled-1".into(), first.clone()),
+        ("edit-primary-enabled-1".into(), first),
+        ("inspect".into(), inspect.clone()),
+        ("edit-secondary-enabled-1".into(), second),
+        ("reset-primary-enabled-1".into(), reset),
+        ("inspect".into(), inspect),
+        ("edit-missing-evidence".into(), missing),
+        ("edit-mismatch-evidence".into(), mismatch),
+    ];
+    expected.extend((0..30).map(|index| {
+        let (id, value) = (format!("bench-{index}"), index % 2 == 0);
+        let edit = json!({
+            "instance": "primary", "slot": "enabled", "value": value,
+            "expectedRevision": index + 5, "requestId": id,
+            "expect": { "label": "Primary alerts", "checked": value },
+        });
+        (id, request("set", edit))
+    }));
+    let save = json!({ "expectedRevision": 35, "requestId": "gpui-save-1" });
+    expected.push(("gpui-save-1".into(), request("save", save)));
+    expected.push(("close".into(), json!({ "op": "close", "session": "s1" })));
+    assert_eq!(*calls, expected);
     Ok(())
 }
 
@@ -429,60 +632,219 @@ fn live_edits_keep_views_apart_and_close_the_session() -> Result {
 fn every_wrong_live_answer_fails_after_closing_the_session() -> Result {
     let launches =
         |builds: u8, native: u8| json!({ "hostBuilds": builds, "nativeLaunches": native });
-    for (call, path, value) in [
-        ("gpui-open-1", "/revision", json!(1)),
-        ("gpui-open-1", "/launches/browserLaunches", json!(1)),
-        ("gpui-open-1", "/launches/nativeLaunches", json!(0)),
-        ("inspect-1", "/controls/1/value", json!("expanded")),
-        ("mcp-inspect", "/controls/1/value", json!("expanded")),
-        ("mcp-inspect", "/result/isError", json!(true)),
-        ("mcp-edit-primary-enabled-1", "/result/isError", json!(true)),
-        ("mcp-edit-primary-enabled-1", "/result/content", json!([])),
-        ("mcp-edit-primary-enabled-1", "stdout", json!("")),
-        ("mcp-edit-primary-enabled-1", "/status", json!("unverified")),
-        ("mcp-edit-primary-enabled-1", "/observedValue", json!(false)),
-        ("mcp-edit-primary-enabled-1", "/revision", json!(2)),
-        ("edit-primary-enabled-1", "/revision", json!(2)),
-        ("inspect-2", "/controls/0/value", json!(false)),
-        ("inspect-2", "/controls/2/value", json!(true)),
-        ("edit-secondary-enabled-1", "/status", json!("unverified")),
-        ("edit-secondary-enabled-1", "/observedValue", json!(false)),
-        ("reset-primary-enabled-1", "/status", json!("unverified")),
-        ("reset-primary-enabled-1", "/observedValue", json!(true)),
-        ("inspect-3", "/controls/0/value", json!(true)),
-        ("inspect-3", "/controls/2/value", json!(false)),
-        ("inspect-3", "/controls/2/slot", json!("other")),
-        ("edit-missing-evidence", "/status", json!("verified")),
+    for (call, path, value, reason) in [
+        (
+            "gpui-open-1",
+            "/revision",
+            json!(1),
+            "Expected revision to be 0, got 1",
+        ),
+        (
+            "gpui-open-1",
+            "/launches/browserLaunches",
+            json!(1),
+            "Expected launches.browserLaunches to be 0, got 1",
+        ),
+        (
+            "gpui-open-1",
+            "/launches/nativeLaunches",
+            json!(0),
+            "Expected launches.nativeLaunches to be 1, got 0",
+        ),
+        (
+            "inspect-1",
+            "/controls/1/value",
+            json!("expanded"),
+            "The CLI and MCP report different controls",
+        ),
+        (
+            "mcp-inspect",
+            "/controls/1/value",
+            json!("expanded"),
+            "The CLI and MCP report different controls",
+        ),
+        (
+            "mcp-inspect",
+            "/result/isError",
+            json!(true),
+            "Expected result.isError to be false, got true",
+        ),
+        (
+            "mcp-edit-primary-enabled-1",
+            "/result/isError",
+            json!(true),
+            "Expected result.isError to be false, got true",
+        ),
+        (
+            "mcp-edit-primary-enabled-1",
+            "/result/content",
+            json!([]),
+            "Expected text in result.content.0.text",
+        ),
+        (
+            "mcp-edit-primary-enabled-1",
+            "stdout",
+            json!(""),
+            "EOF while parsing a value at line 1 column 0",
+        ),
+        (
+            "mcp-edit-primary-enabled-1",
+            "/status",
+            json!("unverified"),
+            r#"Expected status to be "verified", got "unverified""#,
+        ),
+        (
+            "mcp-edit-primary-enabled-1",
+            "/observedValue",
+            json!(false),
+            "Expected observedValue to be true, got false",
+        ),
+        (
+            "mcp-edit-primary-enabled-1",
+            "/revision",
+            json!(2),
+            "Expected revision to be 1, got 2",
+        ),
+        (
+            "edit-primary-enabled-1",
+            "/revision",
+            json!(2),
+            "Expected revision to be 1, got 2",
+        ),
+        (
+            "inspect-2",
+            "/controls/0/value",
+            json!(false),
+            "View primary must keep its own state. Expected value to be true, got false",
+        ),
+        (
+            "inspect-2",
+            "/controls/2/value",
+            json!(true),
+            "View secondary must keep its own state. Expected value to be false, got true",
+        ),
+        (
+            "edit-secondary-enabled-1",
+            "/status",
+            json!("unverified"),
+            r#"Expected status to be "verified", got "unverified""#,
+        ),
+        (
+            "edit-secondary-enabled-1",
+            "/observedValue",
+            json!(false),
+            "Expected observedValue to be true, got false",
+        ),
+        (
+            "reset-primary-enabled-1",
+            "/status",
+            json!("unverified"),
+            r#"Expected status to be "verified", got "unverified""#,
+        ),
+        (
+            "reset-primary-enabled-1",
+            "/observedValue",
+            json!(true),
+            "Expected observedValue to be false, got true",
+        ),
+        (
+            "inspect-3",
+            "/controls/0/value",
+            json!(true),
+            "View primary must keep its own state. Expected value to be false, got true",
+        ),
+        (
+            "inspect-3",
+            "/controls/2/value",
+            json!(false),
+            "View secondary must keep its own state. Expected value to be true, got false",
+        ),
+        (
+            "inspect-3",
+            "/controls/2/slot",
+            json!("other"),
+            "No enabled control for secondary",
+        ),
+        (
+            "edit-missing-evidence",
+            "/status",
+            json!("verified"),
+            r#"Expected status to be "unverified", got "verified""#,
+        ),
         (
             "edit-missing-evidence",
             "/reason",
             json!("semantic-mismatch"),
+            r#"Expected reason to be "missing-semantic-evidence", got "semantic-mismatch""#,
         ),
-        ("edit-missing-evidence", "/observedValue", json!("compact")),
-        ("edit-mismatch-evidence", "/status", json!("verified")),
+        (
+            "edit-missing-evidence",
+            "/observedValue",
+            json!("compact"),
+            r#"Expected observedValue to be "expanded", got "compact""#,
+        ),
+        (
+            "edit-mismatch-evidence",
+            "/status",
+            json!("verified"),
+            r#"Expected status to be "unverified", got "verified""#,
+        ),
         (
             "edit-mismatch-evidence",
             "/reason",
             json!("missing-semantic-evidence"),
+            r#"Expected reason to be "semantic-mismatch", got "missing-semantic-evidence""#,
         ),
         (
             "edit-mismatch-evidence",
             "/observedValue",
             json!("expanded"),
+            r#"Expected observedValue to be "compact", got "expanded""#,
         ),
-        ("bench-7", "/status", json!("unverified")),
-        ("bench-7", "/observedValue", json!(true)),
-        ("bench-7", "/elapsedMs", Value::Null),
-        ("bench-7", "/revision", json!(1)),
-        ("bench-29", "/launches", launches(2, 1)),
-        ("bench-29", "/launches", launches(1, 2)),
-        ("gpui-save-1", "/status", json!("unverified")),
-        ("gpui-save-1", "/image", json!("missing.png")),
-        ("gpui-save-1", "/image", json!("text.png")),
+        (
+            "bench-7",
+            "/status",
+            json!("unverified"),
+            r#"Expected status to be "verified", got "unverified""#,
+        ),
+        (
+            "bench-7",
+            "/observedValue",
+            json!(true),
+            "Expected observedValue to be false, got true",
+        ),
+        ("bench-7", "/elapsedMs", Value::Null, "No edit time"),
+        ("bench-7", "/revision", json!(1), r#"Live "set" failed (2)"#),
+        (
+            "bench-29",
+            "/launches",
+            launches(2, 1),
+            "Expected no hostBuilds during warm edits, got 1",
+        ),
+        (
+            "bench-29",
+            "/launches",
+            launches(1, 2),
+            "Expected no nativeLaunches during warm edits, got 1",
+        ),
+        (
+            "gpui-save-1",
+            "/status",
+            json!("unverified"),
+            r#"Expected status to be "verified", got "unverified""#,
+        ),
+        (
+            "gpui-save-1",
+            "/image",
+            json!("missing.png"),
+            "missing.png:",
+        ),
+        ("gpui-save-1", "/image", json!("text.png"), "Not a PNG"),
     ] {
         let case = format!("{call} {path} = {value}");
         let fake = Fake::broken(call, path, value)?;
-        failure(live::check(&fake, Path::new("/kit")), &case);
+        let error = failure(live::check(&fake, Path::new("/kit")), &case);
+        assert!(error.contains(reason), "{case}: {error}");
         assert_eq!(
             fake.named("close"),
             1,
@@ -502,20 +864,44 @@ fn every_wrong_live_answer_fails_after_closing_the_session() -> Result {
         "gpui-save-1",
     ] {
         let fake = Fake::failing(call, 1)?;
-        failure(live::check(&fake, Path::new("/kit")), call);
+        let error = failure(live::check(&fake, Path::new("/kit")), call);
+        let reason = if call.starts_with("mcp") {
+            "MCP exited 1: the reason"
+        } else {
+            "failed (1)"
+        };
+        assert!(error.contains(reason), "{call}: {error}");
         assert_eq!(
             fake.named("close"),
             1,
             "{call} must still close the session"
         );
     }
-    let mut fake = Fake::new()?;
-    fake.broken = Some(Break {
-        call: "inspect-1",
-        path: "/controls",
-        value: json!([{ "instance": "primary", "slot": "enabled", "value": false }]),
-    });
-    failure(live::check(&fake, Path::new("/kit")), "one control");
+    // The CLI and MCP agree on these wrong answers.
+    let one = json!([{ "instance": "primary", "slot": "enabled", "value": false }]);
+    for (path, value, reason) in [
+        ("/controls", one, "Expected 4 controls, got 1"),
+        (
+            "/controls/0/value",
+            json!(true),
+            "View primary must keep its own state.",
+        ),
+        (
+            "/controls/2/value",
+            json!(true),
+            "View secondary must keep its own state.",
+        ),
+    ] {
+        let mut fake = Fake::broken("inspect-1", path, value.clone())?;
+        fake.broken.push(Break {
+            call: "mcp-inspect",
+            path,
+            value,
+        });
+        let error = failure(live::check(&fake, Path::new("/kit")), path);
+        assert!(error.starts_with(reason), "{path}: {error}");
+        assert_eq!(fake.named("close"), 1);
+    }
     Ok(())
 }
 
@@ -576,4 +962,24 @@ fn arguments_name_one_check() {
         let args: Vec<String> = args.iter().map(ToString::to_string).collect();
         assert_eq!(failure(crate::run(&args), "arguments"), crate::USAGE);
     }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_command_runs_in_its_own_home_with_the_callers_toolchain() -> Result {
+    let cli = crate::Cli::new("/bin/sh".into(), "/isolated".into());
+    let script = r#"cat; echo "$HOME|$EXTRA|$RUSTUP_HOME|$CARGO_HOME"; echo why >&2; exit 5"#;
+    let output = cli.call(&["-c", script], &[("EXTRA", "1")], "input\n")?;
+    let tool = |name: &str, folder: &str| match std::env::var(name) {
+        Ok(path) => path,
+        Err(_) => format!("{}/{folder}", std::env::var("HOME").unwrap_or_default()),
+    };
+    let (rustup, cargo) = (tool("RUSTUP_HOME", ".rustup"), tool("CARGO_HOME", ".cargo"));
+    assert_eq!(
+        output.stdout,
+        format!("input\n/isolated|1|{rustup}|{cargo}\n")
+    );
+    assert_eq!((output.code, output.stderr.as_str()), (5, "why\n"));
+    assert_eq!(cli.call(&["-c", "kill -9 $$"], &[], "")?.code, 1);
+    Ok(())
 }

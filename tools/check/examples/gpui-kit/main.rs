@@ -34,7 +34,7 @@ trait Dui {
     fn json(&self, args: &[&str], env: &[(&str, &str)]) -> Result<(i32, Value)> {
         let output = self.call(args, env, "")?;
         let text = output.stdout.trim();
-        let name = args.first().copied().unwrap_or_default();
+        let name = args.join(" ");
         ensure(!text.is_empty(), || {
             format!("Empty stdout for {name}: {}", output.stderr)
         })?;
@@ -82,7 +82,7 @@ impl Dui for Cli {
         let output = child.wait_with_output()?;
         Ok(Output {
             code: output.status.code().unwrap_or(1),
-            stdout: String::from_utf8(output.stdout)?,
+            stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
             stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
         })
     }
@@ -160,9 +160,9 @@ fn run(args: &[String]) -> Result<Value> {
         _ => return Err(USAGE.into()),
     };
     let stage = tempfile::Builder::new().prefix("dui-gpui-").tempdir()?;
-    let result = check(&Cli::new(binary, stage.path().join("home")), &fixture()?);
+    let summary = check(&Cli::new(binary, stage.path().join("home")), &fixture()?)?;
     stage.close()?;
-    result
+    Ok(summary)
 }
 
 fn main() -> ExitCode {

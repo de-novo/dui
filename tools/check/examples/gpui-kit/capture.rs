@@ -4,8 +4,15 @@ use crate::{Dui, Result, ensure, expect, field, list, png, text, utf8};
 use serde_json::{Map, Value, json};
 use std::path::Path;
 
-/// The image names of the two verified states.
-fn rendered(report: &Value) -> Result<Vec<&str>> {
+fn both_cells(report: &Value) -> Result<&[Value]> {
+    let cells = list(report, "cells")?;
+    ensure(cells.len() == 2, || {
+        format!("Expected 2 cells, got {}", cells.len())
+    })?;
+    Ok(cells)
+}
+
+fn rendered(report: &Value) -> Result {
     expect(report, "runtime", "gpui-kit")?;
     text(report, "os")?;
     for tool in ["rustc", "cargo"] {
@@ -27,10 +34,7 @@ fn rendered(report: &Value) -> Result<Vec<&str>> {
     expect(report, "elementTreeAvailable", true)?;
     expect(report, "coverage.verified", 2)?;
     expect(report, "coverage.unrenderable", 0)?;
-    let cells = list(report, "cells")?;
-    ensure(cells.len() == 2, || {
-        format!("Expected 2 cells, got {}", cells.len())
-    })?;
+    let cells = both_cells(report)?;
 
     let output = Path::new(text(report, "output")?);
     ensure(
@@ -57,15 +61,14 @@ fn rendered(report: &Value) -> Result<Vec<&str>> {
     let images = images?;
     ensure(images[0] != images[1], || {
         "Two distinct GPUI states must produce distinct PNGs".into()
-    })?;
-    Ok(images)
+    })
 }
 
 fn unrendered(report: &Value) -> Result {
     expect(report, "coverage.verified", 0)?;
     expect(report, "coverage.unrenderable", 2)?;
     expect(report, "elementTreeAvailable", false)?;
-    for cell in list(report, "cells")? {
+    for cell in both_cells(report)? {
         expect(cell, "status", "unrenderable")?;
         expect(cell, "reason", "no-render-env")?;
         ensure(cell.get("image").is_none(), || {
