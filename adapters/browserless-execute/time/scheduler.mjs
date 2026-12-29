@@ -4,7 +4,7 @@ import { define, window } from '../host/sandbox.mjs';
 import {
   TASK_KIND_SCHEDULER, TASK_KIND_SCHEDULER_DELAY, TASK_PRIORITY_BACKGROUND,
   TASK_PRIORITY_USER_BLOCKING, TASK_PRIORITY_USER_VISIBLE, enqueueVirtualTask, removeTask,
-} from './virtual-tasks.mts';
+} from './timer-arguments.mts';
 
 // Prioritized Task Scheduling. Scheduler tasks share the virtual task queue
 // with timers and posted messages; effective priorities only choose between

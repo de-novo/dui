@@ -208,6 +208,10 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
         "tasks": {
             "recurring": tasks::MAX_RECURRING,
             "callbacks": tasks::MAX_CALLBACKS,
+            "priorities": codes(tasks::kinds::PRIORITIES),
+            "kinds": tasks::kinds::KINDS.iter().copied().collect::<std::collections::BTreeMap<_,_>>(),
+            "frameMs": tasks::kinds::FRAME_MS,
+            "effects": codes(tasks::drive::CODES),
         },
         "moments": {
             "quiet": moments::QUIET_MS, "horizon": moments::HORIZON_MS,

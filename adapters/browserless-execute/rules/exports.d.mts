@@ -45,7 +45,6 @@ export interface Rules {
     now: number,
     cancel: boolean,
   ): number;
-  dui_delivery_read(row: number, field: number): number;
   dui_delivery_snapshot(): number;
   dui_delivery_timer(channel: number, repeat: boolean, now: number, delay: number): void;
   dui_document_argument(key: number): number;
@@ -468,35 +467,37 @@ export interface Rules {
   dui_target_status(): number;
   dui_target_x(): number;
   dui_target_y(): number;
+  dui_task_abort(): void;
   dui_task_add(
+    callable: boolean,
     delay: number,
     priority: number,
-    idle: boolean,
     blocks_idle: boolean,
     repeat: boolean,
-    frame: boolean,
     recurring: boolean,
+    timer: boolean,
     same_callback: boolean,
-    scrolling: boolean,
-    sweeping: boolean,
+    host_completion: boolean,
+    exposed: boolean,
   ): number;
-  dui_task_capture_rest(): number;
+  dui_task_begin(recurring: number, limit: number): number;
+  dui_task_cancel(id: number, same_realm: boolean, dropping: boolean): number;
   dui_task_count(): number;
-  dui_task_delay(id: number): number;
-  dui_task_due(id: number): number;
-  dui_task_end(): void;
-  dui_task_fired(): number;
-  dui_task_focus_fixup(): void;
+  dui_task_frame(): number;
+  dui_task_id(): number;
   dui_task_idle_deadline(): number;
-  dui_task_next(): number;
-  dui_task_observation(): number;
-  dui_task_pass(recurring_limit: number, limit: number): void;
+  dui_task_journal(active: boolean): void;
   dui_task_pending(): number;
   dui_task_priority(id: number, priority: number): void;
-  dui_task_recurring(): number;
   dui_task_remove(id: number): void;
-  dui_task_start(): number;
-  dui_task_take(id: number): number;
+  dui_task_repeat(): number;
+  dui_task_report(): number;
+  dui_task_resume(moved: boolean): number;
+  dui_task_scroll(active: boolean): void;
+  dui_task_sweep(active: boolean): void;
+  dui_task_timed(): number;
+  dui_task_value(): number;
+  dui_task_wait(): number;
   dui_text_capacity(): number;
   dui_time_beyond(): number;
   dui_time_capped(unfinished: number): number;

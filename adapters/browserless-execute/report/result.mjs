@@ -40,7 +40,7 @@ import { clockReads } from '../time/instant-host.mts';
 import { randomReads, unseededOperations } from '../time/randomness.mts';
 import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
 import { SETTLE_QUIET_MS, settleTime } from '../time/time-states.mts';
-import { pendingTasks } from '../time/virtual-tasks.mts';
+import { pendingTasks } from '../time/timer-arguments.mts';
 import { bindReadsToNodes, measurementReport, textProbeReport } from './measurement-report.mjs';
 import { currentErrors, failedScripts } from './page-errors.mts';
 import { probeOutput } from './probe-output.mjs';

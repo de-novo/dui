@@ -7,7 +7,7 @@ import {
 import {
   idleDeadline, TASK_KIND_IDLE, TASK_KIND_IDLE_TIMEOUT, TASK_PRIORITY_BACKGROUND,
   enqueueVirtualTask, removeTask,
-} from './virtual-tasks.mts';
+} from './timer-arguments.mts';
 
 // Idle callbacks use the same virtual clock. The deterministic idle-period
 // policy above is deliberately conservative: short gaps before already queued

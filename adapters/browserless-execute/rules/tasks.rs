@@ -6,6 +6,12 @@ use std::collections::BTreeMap;
 
 #[path = "tasks/bindings.rs"]
 mod bindings;
+#[path = "tasks/drive.rs"]
+pub mod drive;
+#[path = "tasks/kinds.rs"]
+pub mod kinds;
+
+use kinds::Kind;
 #[cfg(test)]
 #[path = "tasks/tests.rs"]
 mod tests;
@@ -17,6 +23,8 @@ const MAX_DISTANT_DEPTH: u32 = 512;
 
 #[derive(Clone, Copy, Default)]
 struct Request {
+    kind: Kind,
+    host_completion: bool,
     delay: f64,
     priority: i32,
     idle: bool,
@@ -31,6 +39,8 @@ struct Request {
 
 #[derive(Clone, Copy)]
 struct Job {
+    kind: Kind,
+    host_completion: bool,
     id: u32,
     order: u64,
     due: f64,
@@ -90,6 +100,9 @@ impl Pass {
 
 #[derive(Default)]
 struct Queue {
+    journal: bool,
+    scrolling: bool,
+    sweeping: bool,
     next: u32,
     sequence: u64,
     jobs: BTreeMap<u32, Job>,
@@ -119,6 +132,8 @@ impl Queue {
         });
         let in_frame = parent.is_some_and(|p| p.frame);
         self.enqueue(Job {
+            kind: req.kind,
+            host_completion: req.host_completion,
             id,
             order: 0,
             due,

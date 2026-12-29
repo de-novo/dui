@@ -2,6 +2,7 @@
 
 use super::*;
 
+mod broadcast;
 mod queue;
 
 #[test]

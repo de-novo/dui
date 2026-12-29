@@ -13,7 +13,7 @@ import {
   hasShadowTree, timeInsertedNodes, timeMutatedElements, timerInsertedNodes, timerMutatedElements,
 } from './mutation-handles.mts';
 import { settleTime } from '../time/time-states.mts';
-import { pendingTasks } from '../time/virtual-tasks.mts';
+import { pendingTasks } from '../time/timer-arguments.mts';
 import { formControlState } from './control-handles.mts';
 
 // Snapshot the boundary together with the light tree. Never serialize closed

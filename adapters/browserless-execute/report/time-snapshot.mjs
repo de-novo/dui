@@ -27,6 +27,7 @@ import { network } from '../network/ledger.mts';
 import { captureReplayTime, markRestCaptured, restCaptured, selectedTimeSnapshot } from './replay-time.mts';
 import { runtimeStorageReads } from '../storage/web-storage.mjs';
 import { collectStylesheets } from '../style/stylesheets.mjs';
+import { deliverTimers } from '../time/delivery-host.mts';
 import { lastMutationTime } from '../time/instant-host.mts';
 import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
 import { restingChange } from '../time/shown-time.mts';
@@ -124,3 +125,5 @@ export function captureLastChange(timeMs) {
   // answering that read. They are no part of the shown page.
   selectedTimeSnapshot.tree = serializeDocumentTree();
 }
+
+export const drainVirtualTimers = deliverTimers.bind(null, captureRequestedTimeSnapshot, captureRest);

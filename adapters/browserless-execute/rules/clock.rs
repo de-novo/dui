@@ -58,4 +58,14 @@ mod tests {
         assert_eq!(rest(&[2000., 1000.], 0., 3000.), None);
         assert_eq!(rest(&[10., f64::NAN], 0., 3000.), None);
     }
+
+    #[test]
+    fn regular_repetitions_leave_less_than_a_round_at_the_horizon() {
+        for every in (1_500..=10_000).step_by(500) {
+            let changes: Vec<_> = (1..=10_000 / every)
+                .map(|round| f64::from(500 + round * every))
+                .collect();
+            assert_eq!(rest(&changes, 500.0, 10_000.0), None, "{every}");
+        }
+    }
 }

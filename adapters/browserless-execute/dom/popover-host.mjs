@@ -2,7 +2,7 @@
 import { installPopoverInterfaces, installPopoverSupport } from '../popover.mts';
 import { define, window } from '../host/sandbox.mjs';
 import { noteControlStateChange } from '../style/cssom-writes.mjs';
-import { enqueueVirtualTask, removeTask } from '../time/virtual-tasks.mts';
+import { enqueueVirtualTask, removeTask } from '../time/timer-arguments.mts';
 
 const hooksOf = (target) => ({
   enqueueTask: (callback) => enqueueVirtualTask(callback, { kind: 'popover-toggle', owner: target }),

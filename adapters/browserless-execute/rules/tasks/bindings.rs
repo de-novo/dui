@@ -1,7 +1,7 @@
 //! The worker supplies live identity comparisons and current task priorities.
 //! The Wasm instance owns all deadlines, queue order and execution bounds.
-use super::super::{instants, moments};
-use super::{MAX_DISTANT_DEPTH, Pass, Queue, Request};
+use super::super::{delivery, instants, moments};
+use super::{Kind, MAX_DISTANT_DEPTH, Pass, Queue, Request};
 use std::cell::RefCell;
 
 thread_local! {
@@ -9,31 +9,114 @@ thread_local! {
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn dui_task_journal(active: bool) {
+    QUEUE.with_borrow_mut(|q| q.journal = active);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_task_scroll(active: bool) {
+    QUEUE.with_borrow_mut(|q| q.scrolling = active);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_task_sweep(active: bool) {
+    QUEUE.with_borrow_mut(|q| q.sweeping = active);
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn dui_task_add(
+    callable: bool,
     delay: f64,
-    priority: i32,
-    idle: bool,
+    priority: f64,
     blocks_idle: bool,
     repeat: bool,
-    frame: bool,
     recurring: bool,
+    timer: bool,
     same_callback: bool,
-    scrolling: bool,
-    sweeping: bool,
+    host_completion: bool,
+    exposed: bool,
 ) -> u32 {
-    let req = Request {
-        delay,
-        priority,
-        idle,
-        blocks_idle,
-        repeat,
-        frame,
-        recurring,
-        same_callback,
-        scrolling,
-        sweeping,
-    };
-    QUEUE.with_borrow_mut(|q| q.push(instants::dui_clock_now(), moments::settlement(), req))
+    if !callable {
+        return 0;
+    }
+    let kind = Kind::read();
+    let now = instants::dui_clock_now();
+    QUEUE.with_borrow_mut(|q| {
+        let req = Request {
+            kind,
+            host_completion,
+            delay,
+            priority: if priority.is_nan() {
+                super::kinds::DEFAULT_PRIORITY
+            } else {
+                priority as i32
+            },
+            idle: kind.is("idle"),
+            blocks_idle,
+            repeat,
+            frame: kind.is("animation-frame"),
+            recurring,
+            same_callback: timer && same_callback,
+            scrolling: q.scrolling,
+            sweeping: q.sweeping,
+        };
+        let id = q.push(now, moments::settlement(), req);
+        if exposed
+            && q.journal
+            && let Some(job) = q.jobs.get(&id)
+        {
+            delivery::dui_delivery_timer(id, job.repeat, now, job.delay);
+        }
+        id
+    })
+}
+
+pub(super) fn queued(id: u32) -> bool {
+    QUEUE.with_borrow(|q| q.jobs.contains_key(&id))
+}
+
+pub(super) fn abandon() {
+    QUEUE.with_borrow_mut(|q| {
+        q.taken = None;
+        q.running = None;
+    });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_task_cancel(id: u32, same_realm: bool, dropping: bool) -> bool {
+    if !same_realm {
+        return false;
+    }
+    let kind = (!dropping).then(Kind::read);
+    QUEUE.with_borrow_mut(|q| {
+        if !q
+            .jobs
+            .get(&id)
+            .is_some_and(|job| kind.is_none_or(|k| job.kind.matches(k)))
+        {
+            return false;
+        }
+        if q.journal {
+            delivery::dui_delivery_finish(0, id, 0, instants::dui_clock_now(), true);
+        }
+        q.jobs.remove(&id);
+        true
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_task_repeat() -> bool {
+    QUEUE.with_borrow(|q| q.running.is_some_and(|job| job.repeat))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_task_frame() -> bool {
+    QUEUE.with_borrow(|q| q.running.is_some_and(|job| job.frame))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_task_wait() -> bool {
+    QUEUE.with_borrow(|q| q.running.is_some_and(|job| job.host_completion))
 }
 
 #[unsafe(no_mangle)]
@@ -69,8 +152,7 @@ pub extern "C" fn dui_task_idle_deadline() -> f64 {
     QUEUE.with_borrow(|q| q.idle_deadline(instants::dui_clock_now()))
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_task_pass(recurring_limit: u32, limit: u32) {
+pub(super) fn dui_task_pass(recurring_limit: u32, limit: u32) {
     QUEUE.with_borrow_mut(|q| {
         q.pass = Pass {
             recurring_limit,
@@ -80,23 +162,19 @@ pub extern "C" fn dui_task_pass(recurring_limit: u32, limit: u32) {
     });
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_task_fired() -> u32 {
+pub(super) fn dui_task_fired() -> u32 {
     QUEUE.with_borrow(|q| q.pass.fired)
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_task_recurring() -> u32 {
+pub(super) fn dui_task_recurring() -> u32 {
     QUEUE.with_borrow(|q| q.pass.recurring)
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_task_focus_fixup() {
+pub(super) fn dui_task_focus_fixup() {
     QUEUE.with_borrow_mut(|q| q.pass.count(true));
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_task_next() -> u32 {
+pub(super) fn dui_task_next() -> u32 {
     QUEUE.with_borrow(|q| {
         if !q.pass.ready() {
             return 0;
@@ -113,18 +191,11 @@ pub extern "C" fn dui_task_next() -> u32 {
     })
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_task_delay(id: u32) -> f64 {
-    QUEUE.with_borrow(|q| q.jobs.get(&id).map_or(f64::NAN, |job| job.delay))
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_task_due(id: u32) -> f64 {
+pub(super) fn dui_task_due(id: u32) -> f64 {
     QUEUE.with_borrow(|q| q.jobs.get(&id).map_or(f64::NAN, |job| job.due))
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_task_take(id: u32) -> bool {
+pub(super) fn dui_task_take(id: u32) -> bool {
     QUEUE.with_borrow_mut(|q| {
         q.taken = q.jobs.remove(&id);
         q.taken.is_some_and(|job| {
@@ -134,26 +205,26 @@ pub extern "C" fn dui_task_take(id: u32) -> bool {
     })
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_task_capture_rest() -> bool {
+pub(super) fn dui_task_capture_rest() -> bool {
     QUEUE.with_borrow(|q| {
         q.taken
             .is_some_and(|job| moments::dui_time_distant(job.state_time))
     })
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_task_start() -> bool {
+pub(super) fn dui_task_start() -> bool {
     QUEUE.with_borrow_mut(|q| {
         if let Some(job) = q.taken {
             instants::dui_clock_advance(job.due);
+            if q.journal {
+                delivery::dui_delivery_finish(0, job.id, 0, instants::dui_clock_now(), false);
+            }
         }
         q.start(instants::dui_clock_now(), moments::settlement())
     })
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_task_observation() -> f64 {
+pub(super) fn dui_task_observation() -> f64 {
     QUEUE.with_borrow(|q| {
         q.running
             .and_then(|job| job.observed(moments::settlement()))
@@ -161,7 +232,6 @@ pub extern "C" fn dui_task_observation() -> f64 {
     })
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_task_end() {
+pub(super) fn dui_task_end() {
     QUEUE.with_borrow_mut(|q| q.running = None);
 }

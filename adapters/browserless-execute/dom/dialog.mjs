@@ -3,7 +3,7 @@ import { html } from '../host/artifacts.mjs';
 import { sha256Hex } from '../host/digest.mjs';
 import { documentScriptsMode } from '../host/options.mts';
 import { dom, window } from '../host/sandbox.mjs';
-import { enqueueVirtualTask, removeTask } from '../time/virtual-tasks.mts';
+import { enqueueVirtualTask, removeTask } from '../time/timer-arguments.mts';
 
 // The DOM reflects dialog.open but lacks the non-modal close algorithm.
 // Closing an already closed dialog is common during initial rendering.

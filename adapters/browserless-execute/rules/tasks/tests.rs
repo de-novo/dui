@@ -174,7 +174,7 @@ fn reaching_either_limit_leaves_the_next_task_queued() {
     assert!(!pass.ready());
     bindings::dui_task_pass(1, 3);
     let id = bindings::dui_task_add(
-        44., 2, false, true, false, false, false, false, false, false,
+        true, 44., 2.0, true, false, false, false, false, false, false,
     );
     bindings::dui_task_focus_fixup();
     assert_eq!(bindings::dui_task_next(), 0);
@@ -190,18 +190,18 @@ fn the_first_unbounded_link_blocks_later_deadlines_across_passes() {
     for _ in 0..MAX_DISTANT_DEPTH {
         bindings::dui_task_pass(1, 1);
         let id = bindings::dui_task_add(
-            11000., 2, false, true, false, false, false, false, false, false,
+            true, 11000., 2.0, true, false, false, false, false, false, false,
         );
         assert_eq!(bindings::dui_task_next(), id);
         assert!(!bindings::dui_task_take(id));
         assert!(bindings::dui_task_start());
     }
     bindings::dui_task_add(
-        11000., 2, false, true, false, false, false, false, false, false,
+        true, 11000., 2.0, true, false, false, false, false, false, false,
     );
     bindings::dui_task_end();
     bindings::dui_task_add(
-        12000., 2, false, true, false, false, false, false, false, false,
+        true, 12000., 2.0, true, false, false, false, false, false, false,
     );
     bindings::dui_task_pass(2, 2);
     assert_eq!(bindings::dui_task_next(), 0);
