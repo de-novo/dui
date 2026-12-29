@@ -121,6 +121,7 @@ impl Renderer for BrowserlessRenderer {
         job: &BrowserlessExecutionJob,
         measure: Option<&mut dui_ports::ResizeMeasurement<'_>>,
     ) -> Result<BrowserlessExecutionOutput, Box<dyn Error>> {
+        trace("OPENS a page once");
         client::execute(&self.node(), job, measure, self.opening.as_ref(), None)
     }
 
@@ -143,3 +144,22 @@ impl Renderer for BrowserlessRenderer {
 
 #[cfg(test)]
 mod tests;
+
+/// Only for measuring.
+pub fn trace(text: &str) {
+    use std::io::Write as _;
+    let Some(file) = std::env::var_os("DUI_TRACE_FILE") else {
+        return;
+    };
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default();
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(file)
+    {
+        let line = format!("{:.3} dui {text}\n", now.as_secs_f64());
+        let _ = file.write_all(line.as_bytes());
+    }
+}

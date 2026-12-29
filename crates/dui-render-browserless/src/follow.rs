@@ -145,6 +145,7 @@ pub(crate) fn follow(
     take: &mut dyn FnMut(FollowStep) -> bool,
 ) -> Result<FollowEnd, Box<dyn Error>> {
     let directory = worker_directory(job)?;
+    crate::trace("OPENS the page that stays open");
     let mut command = worker_command(node, job, directory.path());
     // Standalone hosts use EOF. The Unix CLI owns the process group even during startup.
     command
@@ -220,6 +221,19 @@ fn take_facts(
         });
         let steps = last.into_iter().chain(listens).chain(heard);
         for step in steps.chain(computing) {
+            crate::trace(&match &step {
+                FollowStep::Settled(_, revision) => {
+                    format!("settled, messages {:?}", revision.updates())
+                }
+                FollowStep::Unchanged(revision) => {
+                    format!("unchanged, messages {:?}", revision.updates())
+                }
+                FollowStep::Heard => "heard".to_owned(),
+                FollowStep::Listens => "listens".to_owned(),
+                FollowStep::Broken { .. }
+                | FollowStep::Stuck { .. }
+                | FollowStep::Computing { .. } => "other".to_owned(),
+            });
             if !take(step) {
                 return Ok(FollowEnd::Stopped);
             }

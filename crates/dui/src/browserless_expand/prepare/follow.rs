@@ -259,6 +259,10 @@ impl<'a> ServedDocument<'a> {
                     FollowStep::Heard => take(ServedStep::Heard),
                     FollowStep::Listens => take(ServedStep::Listens),
                     FollowStep::Unchanged(revision) => {
+                        if replaying {
+                            let through = revision.updates();
+                            dui_render_browserless::trace(&format!("RECHECKS the replay, messages {through:?}"));
+                        }
                         if replaying
                             && (!confirms_replay(observation.as_ref(), || {
                                 dui_render_browserless::BrowserlessRenderer::new()

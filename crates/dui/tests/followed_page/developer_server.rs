@@ -112,6 +112,9 @@ impl Server {
         let mut asked = self.asked.lock().expect("asked");
         *asked.entry(path.clone()).or_default() += 1;
         drop(asked);
+        if !(identity && close) {
+            trace(&format!("page asks for {path}"));
+        }
         self.wait_for_release(&path);
         if path == "/events" {
             let head = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n: open\n\n";
@@ -211,6 +214,7 @@ impl Server {
             before = self.openings();
             thread::sleep(Duration::from_secs(1));
         }
+        trace(&format!("quiet for one second, openings {before}"));
     }
 
     /// How many pages were opened: each of them listens once.
@@ -220,6 +224,7 @@ impl Server {
 
     /// Sends `word` to all open pages.
     pub fn tell(&self, word: &str) {
+        trace(&format!("server says {word}"));
         for stream in self.streams.lock().expect("streams").iter_mut() {
             let message = format!("data: {word}\n\n");
             stream.write_all(message.as_bytes()).unwrap_or_default();
@@ -646,4 +651,21 @@ fn a_validation_between_script_loads_only_increments_the_total() {
     assert_eq!(server.worker_requests(path), 2);
     assert_eq!(server.questions(path), 3);
     server.stop();
+}
+
+/// Only for measuring.
+pub fn trace(text: &str) {
+    let Some(file) = std::env::var_os("DUI_TRACE_FILE") else {
+        return;
+    };
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("time");
+    let mut file = fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(file)
+        .expect("trace");
+    file.write_all(format!("{:.3} test {text}\n", now.as_secs_f64()).as_bytes())
+        .expect("trace");
 }

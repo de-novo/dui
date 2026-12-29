@@ -1,0 +1,52 @@
+name: Measure the openings of a replay
+on:
+  push:
+    branches: [measure/replay-openings]
+permissions:
+  contents: read
+env:
+  CARGO_PROFILE_DEV_DEBUG: "0"
+jobs:
+  rounds:
+    name: ${{ matrix.copies }} at a time
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        copies: [1, 4, 8]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: rustup update stable --no-self-update && rustup default stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          key: dui
+          save-if: false
+      - name: Repeat the test 100 times
+        shell: bash
+        env:
+          COPIES: ${{ matrix.copies }}
+        run: |
+          cargo test --locked -p dui --test followed_page --no-run 2>&1 | tee build.log
+          binary="$PWD/$(sed -n 's/.*Executable.*(\(.*\)).*/\1/p' build.log)"
+          mkdir -p "$PWD/out"; out="$PWD/out"; cd crates/dui
+          seq 100 | xargs -P "$COPIES" -I{} bash -c \
+            'DUI_TRACE_FILE='"$out"'/{}.trace '"$binary"' --exact action_replay::a_handler_only_edit_replays_the_case_from_its_start > '"$out"'/{}.log 2>&1 || touch '"$out"'/{}.failed'
+          cd "$out"
+          echo "failed: $(ls -- *.failed 2>/dev/null | wc -l) of $(ls -- *.log | wc -l)"
+          for failed in *.failed; do
+            [ -e "$failed" ] || continue
+            echo "== $failed"; grep -A3 panicked "${failed%.failed}.log"; sort -s -n -k1,1 "${failed%.failed}.trace"
+          done
+          echo "== one that passed"
+          for log in *.log; do [ -e "${log%.log}.failed" ] || { sort -s -n -k1,1 "${log%.log}.trace"; break; }; done
+          echo "== rechecks before the heartbeat, per run"
+          for trace in *.trace; do sort -s -n -k1,1 "$trace" | awk '/says heartbeat/{print n+0; exit} /RECHECKS/{n++}'; done | sort | uniq -c
+          echo "== widest gap between two openings before the heartbeat, above 1 s"
+          for trace in *.trace; do sort -s -n -k1,1 "$trace" | awk '/says heartbeat/{print m; exit} /asks for \/events/{if(p&&$1-p>m)m=$1-p; p=$1}'; done | sort -n | awk '{a[NR]=$1} END{print "median",a[int((NR+1)/2)],"max",a[NR]}'
