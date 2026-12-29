@@ -14,7 +14,9 @@ use crate::{
         optical_insets::OpticalInsets,
         orthogonal,
         output::LayoutFacts,
-        safe_area, slot_placement, static_position, table, units, vertical_reach,
+        safe_area,
+        scrollbar_layout::ViewportGutter,
+        slot_placement, static_position, table, units, vertical_reach,
         writing_mode::{WritingModeOrientation, collect_writing_mode_evidence},
     },
     measure::TextMeasurer,
@@ -100,6 +102,10 @@ pub(in crate::engine) struct Builder<'a> {
     pub(in crate::engine) writing_mode_reach: BTreeMap<String, &'static str>,
     pub(in crate::engine) scrollbar_gutter_risks: BTreeMap<String, ScrollbarGutterRisk>,
     pub(in crate::engine) scrollbar_environment: Option<sm::ScrollbarEnvironment>,
+    /// The gutter the root element asks of the viewport.
+    pub(in crate::engine) viewport_gutter: Option<ViewportGutter>,
+    /// The overflow of the body is that of the viewport.
+    pub(in crate::engine) body_scrolls_viewport: bool,
     /// Absolutely positioned boxes met after inline content, by model id: what their static
     /// position needs once the lines are laid out.
     pub(in crate::engine) inline_static: BTreeMap<String, static_position::Hypothetical>,
@@ -182,6 +188,8 @@ impl<'a> Builder<'a> {
             writing_mode_reach: writing_modes.reach,
             scrollbar_gutter_risks: BTreeMap::new(),
             scrollbar_environment,
+            viewport_gutter: None,
+            body_scrolls_viewport: false,
             inline_static: BTreeMap::new(),
         };
         builder.tree.disable_rounding();
