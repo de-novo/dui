@@ -1,5 +1,5 @@
 // Runs the virtual task queue until it is empty or reaches a bound.
-import { recordThrown } from '../host/errors.mjs';
+import { recordThrown } from '../host/error-handles.mts';
 import { runWithWorker } from '../dedicated/rejections.mts';
 import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
@@ -10,7 +10,7 @@ import { runFocusFixups } from './focus-host.mts';
 import { attributeTimeMutations, timeObserver, timeObserverOptions } from '../document/mutation-handles.mts';
 import {
   SETTLE_QUIET_MS, beyondHorizon, markTimeStateBeyondHorizon, notePostSettleTime, settleAfterQuiet, settleTime,
-} from './time-states.mjs';
+} from './time-states.mts';
 import {
   MAX_DISTANT_TIMER_DEPTH, beginVirtualTask, chooseVirtualTask, endVirtualTask,
   runningCallbackStateTime, virtualTimers,

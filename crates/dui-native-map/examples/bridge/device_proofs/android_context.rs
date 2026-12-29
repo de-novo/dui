@@ -300,3 +300,17 @@ fn registered_android_parts_include_the_flutter_overlay_proofs() {
         assert_eq!(actual, expected, "replay query {i}")
     }
 }
+
+#[test]
+fn repeated_invalid_positions_do_not_exhaust_the_wasm_stack() {
+    let mut requests = vec![request(json!([["thumbPosition", "outside"]]), json!([])); 8192];
+    requests.push(request(json!([["thumbPosition", "inside"]]), json!([])));
+    let rows = run(requests);
+    for row in &rows[..8192] {
+        assert_eq!(
+            row[0]["open"][0],
+            "The place of the handle is not one of midpoint and inside"
+        );
+    }
+    assert_eq!(rows[8192], json!([]));
+}

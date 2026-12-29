@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import Ajv2020 from "ajv/dist/2020.js";
 import { calendarFacts, dateOf } from "../../adapters/native-map/calendar-values.mts";
-import { acceleratorKeys } from "../../adapters/native-map/accelerators.mjs";
-import { controlTree } from "../../adapters/native-map/controls.mjs";
+import { acceleratorKeys } from "../../adapters/native-map/shortcut-host.mts";
+import { controlTree } from "../../adapters/native-map/controls.mts";
 import { placesOfItems } from "./look-places.mjs";
 import { convertWidget, proofFiles, proofOf, provenInputs, readCases } from "./input-proofs.mjs";
 

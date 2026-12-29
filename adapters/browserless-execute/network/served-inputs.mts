@@ -3,7 +3,7 @@
 // else by now.
 import { appendFileSync } from "node:fs";
 import { sha256Hex } from "../host/digest.mjs";
-import { out } from "../host/options.mjs";
+import { out } from "../host/options.mts";
 
 export type ServedInput = { url: string; destination: string; sha256: string | null };
 

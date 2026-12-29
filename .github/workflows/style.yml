@@ -79,6 +79,8 @@ jobs:
           for look in uikit appkit adwaita gtk android android-material android-material2 compose; do
             node "scripts/platforms/$look-look.mjs"
           done
+      - name: Test offline script packaging
+        run: cargo test --locked -p dui-check --example package-viewer-scripts
       - name: Test the scripts
         run: node --test scripts/*.test.m?s scripts/lib/*.test.mts adapters/route-inventory/*.test.mts
       - name: Test the browserless runtime
@@ -150,9 +152,7 @@ jobs:
             adapters/render-gpui -> target
       - uses: ./.github/actions/setup-trunk
       - name: Build GPUI WebAssembly bundle
-        working-directory: adapters/render-gpui
-        run: |
-          trunk build --release --locked --cargo-profile release-wasm --public-url ./ --dist target/web
+        run: cargo run --locked -p dui-check -- gpui-web-build --viewer
       - run: npm ci
       - run: npm ci --prefix fixtures/replay
       - run: npm ci --prefix fixtures/toggle
@@ -166,6 +166,7 @@ jobs:
           export PATH="$PWD/node_modules/.bin:$PATH"
           tsc --project scripts
           cargo build --locked
+          DUI_BIN="$PWD/target/debug/dui" cargo test --locked -p dui-check --example package-viewer-scripts -- --ignored
           node scripts/check-inspect.mts
           node scripts/check-m1-gates.mts
           node scripts/check-i18n.mts

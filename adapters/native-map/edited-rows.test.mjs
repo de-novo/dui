@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { controlTree } from "./controls.mjs";
+import { controlTree } from "./controls.mts";
 
 const location = { file: "a.swift", line: 1, column: 1 };
 const tree = (widget) => controlTree({ platform: "ios", location, ...widget }, () => ({}));

@@ -252,5 +252,39 @@ pub extern "C" fn surrounding_finish() -> u32 {
 }
 mod android;
 mod choices;
+mod gtk;
 mod state_blocks;
 mod visual;
+
+// A thrown host exception bypasses Wasm stack cleanup. Return the original
+// exception handle to the outermost JS caller after all Rust frames unwind.
+type Outcome = Result<Js, Js>;
+fn callback(f: Js, args: &[Js]) -> Outcome {
+    let reply = invoke(f, list(args));
+    if reply.yes("failed") {
+        Err(reply)
+    } else {
+        Ok(reply.field("value"))
+    }
+}
+fn single(f: Js, a: Js) -> Outcome {
+    callback(f, &[a])
+}
+fn pair(f: Js, a: Js, b: Js) -> Outcome {
+    callback(f, &[a, b])
+}
+fn triple(f: Js, a: Js, b: Js, c: Js) -> Outcome {
+    callback(f, &[a, b, c])
+}
+fn reply(result: Outcome) -> u32 {
+    match result {
+        Ok(v) => wrap(v),
+        Err(error) => error,
+    }
+    .0
+}
+mod constructors;
+mod content;
+mod dialogs;
+mod shortcuts;
+mod windows;

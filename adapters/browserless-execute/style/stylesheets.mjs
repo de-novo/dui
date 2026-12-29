@@ -3,7 +3,7 @@ import { remoteStylesheetDecision } from '../remote-rules.mjs';
 import { xpath } from '../host/paths.mts';
 import { html, readArtifact } from '../host/artifacts.mjs';
 import { isElement } from '../host/node-type.mts';
-import { baseUrl } from '../host/options.mjs';
+import { baseUrl } from '../host/options.mts';
 import { dom, window } from '../host/sandbox.mjs';
 import { initialSheetOwners, styleSourceRanges } from './style-blocks.mts';
 import {

@@ -1,7 +1,7 @@
 // The dialog close algorithm and the activation of one mapped dialog.
 import { html } from '../host/artifacts.mjs';
 import { sha256Hex } from '../host/digest.mjs';
-import { documentScriptsMode } from '../host/options.mjs';
+import { documentScriptsMode } from '../host/options.mts';
 import { dom, window } from '../host/sandbox.mjs';
 import { enqueueVirtualTask, virtualTimers } from '../time/virtual-tasks.mjs';
 

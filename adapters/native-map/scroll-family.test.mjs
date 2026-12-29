@@ -3,11 +3,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { convertMotion } from "../../scripts/platforms/convert-motion.mts";
-import { controlTree } from "./controls.mjs";
+import { controlTree } from "./controls.mts";
 import { Missing } from "./missing-fact.mts";
 import { scrollToMotion, scrolled as phases } from "./motion-solvers.mts";
-import { scrolled } from "./scroll-position.mjs";
-import { scrollViewActions } from "./scroll-views.mjs";
+import { scrolled, scrollViewActions } from "./window-host.mts";
 
 const rule = { scrollers: { down: "v", across: "h", hides: "auto", frame: "frame", document: "doc", knobStyle: "ink" } };
 const child = { type: "document", read: () => 42 };

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ACTIONS } from "./content-actions.mjs";
+import { ACTIONS } from "./content-actions.mts";
 import { formatted, withClockText } from "./calendar-host.mts";
-import { clearOf } from "./prepared-values.mjs";
-import { withLanguage } from "./local-words.mjs";
+import { clearOf } from "./native-values.mts";
+import { withLanguage } from "./local-words.mts";
 
 const fresh = () => ({ children: [], numbers: {}, slots: {}, unresolved: [], uncalled: [] });
 const node = (type, args) => ({ type, arguments: args });

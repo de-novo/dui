@@ -4,12 +4,12 @@ import { classicScriptUrl, recordedScripts } from '../document-scripts.mjs';
 import { executableClassicScript } from './module-types.mts';
 import { observeMount } from '../document/mount-handles.mts';
 import { artifactReads, assetPrefix, state } from '../host/artifacts.mjs';
-import { moduleError, serializeError, setModuleError } from '../host/errors.mjs';
+import { moduleError, serializeError, setModuleError } from '../host/error-handles.mts';
 import { tellException } from '../host/error-events.mts';
 import { memoryCheckpoint } from '../host/memory.mts';
 import {
   baseUrl, documentScriptsMode, htmlPath, servedMode, shellClassicScriptsMode,
-} from '../host/options.mjs';
+} from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
 import { documentBaseUrl } from '../network/served-resources.mjs';

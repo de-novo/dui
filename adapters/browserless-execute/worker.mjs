@@ -12,7 +12,7 @@ import { endWithCaller } from './host/caller.mts';
 import './host/memory.mts';
 import { reportAbsentWindowApi, window } from './host/sandbox.mjs';
 import { installObservers } from './host/observers.mts';
-import { installHostErrorHandlers, installWindowErrorHandlers } from './host/errors.mjs';
+import { installHostErrorHandlers, installWindowErrorHandlers } from './host/error-handles.mts';
 import { routeWorkerRejection, workerRejectionHandled } from './dedicated/rejections.mts';
 import { installMissingAccessorProbes, installMissingBrowserApiProbes } from './host/missing-apis.mjs';
 import { installCrypto, installPlatformGlobals } from './host/platform-globals.mjs';
@@ -68,7 +68,7 @@ import { installSvgMeasurementBridge } from './svg/svg-geometry.mjs';
 import { installCanvasContexts, installCanvasElements } from './canvas/canvas-elements.mjs';
 import { runDocument } from './run/page.mts';
 import { installNavigation } from './run/navigation.mts';
-import { servedMode } from './host/options.mjs';
+import { servedMode } from './host/options.mts';
 
 endWithCaller();
 installObservers(window);

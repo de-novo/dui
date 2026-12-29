@@ -7,8 +7,8 @@ import apple from "../../rules/input/native-inputs/apple.v1.json" with { type: "
 import measured from "../../rules/input/native-values/apple-measured.v1.json" with { type: "json" };
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import { definingInput, nativeAliases, nativeBundles, nativeGaps, throughFamilies, problemOf } from "../../adapters/native-map/inputs.mts";
-import { nativeValues, resolveValues } from "../../adapters/native-map/native-values.mjs";
-import { ruleFor } from "../../adapters/native-map/style-facts.mjs";
+import { nativeValues, resolveValues } from "../../adapters/native-map/native-values.mts";
+import { ruleFor } from "../../adapters/native-map/style-facts.mts";
 import { convertElement } from "./convert.mjs";
 import { samples } from "./native-samples.mjs";
 

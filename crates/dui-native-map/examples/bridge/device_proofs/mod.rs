@@ -41,4 +41,17 @@ fn composed_rows_keep_the_control_and_callback_on_the_correct_side() {
     );
     assert_eq!(rows[3][1], true);
 }
+mod compose;
+mod content;
+mod declarations;
+mod dialogs;
+mod frames;
+mod gtk;
+mod inheritance;
+mod rich;
+mod sdk;
+mod shortcuts;
 mod visual;
+mod windows;
+mod windows_tree;
+mod words;

@@ -135,10 +135,25 @@ type Projection =
   | "outer_modifiers"
   | "painted_facts"
   | "mask_facts"
+  | "gtk_context"
   | "visual_context"
   | "visual_edit"
   | "visual_gray"
   | "android_context"
+  | "compose_choice"
+  | "shortcut_label"
+  | "shortcut_action"
+  | "dialog_action"
+  | "sdk_constructor"
+  | "named_values"
+  | "window_content"
+  | "widget_content"
+  | "control_screen"
+  | "speaker"
+  | "inherited_theme"
+  | "style_records"
+  | "view_geometry"
+  | "rich_content"
   | "android_change"
   | "surrounding_index"
   | "surrounding_round"
@@ -977,4 +992,31 @@ export function project(operation: Projection, ...args: unknown[]) {
   } finally {
     handles = prior;
   }
+}
+
+// Return from Wasm before rethrowing a callback failure so Rust can restore its stack.
+export function checkedProject(
+  operation:
+    | "shortcut_label"
+    | "shortcut_action"
+    | "dialog_action"
+    | "sdk_constructor"
+    | "named_values"
+    | "window_content"
+    | "widget_content"
+    | "control_screen"
+    | "speaker"
+    | "inherited_theme"
+    | "style_records"
+    | "view_geometry"
+    | "rich_content"
+    | "compose_choice"
+    | "gtk_context"
+    | "android_context"
+    | "android_change",
+  ...args: unknown[]
+) {
+  const reply = project(operation, ...args);
+  if (reply.failed) throw reply.error;
+  return reply.value;
 }

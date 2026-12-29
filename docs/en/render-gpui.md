@@ -30,6 +30,10 @@ cargo run --manifest-path adapters/render-gpui/Cargo.toml --locked --bin dui-ren
 
 Trunk writes the single-threaded application to the ignored `site/demo/` directory with relative asset URLs. The static landing page (`site/src/pages/index.astro`) displays real GPUI captures and links to `./demo/`. The [Pages contract](web-viewer.md#github-pages-demo) describes the exported evidence and controls.
 
+Run `cargo run --locked -p dui-check -- gpui-web-build --viewer` from the repository root to replace `adapters/render-gpui/target/web` without writing a report. Use `--pages` instead of `--viewer` to replace `site/demo` before preparing its archives. With neither flag the command builds the local viewer and writes `adapters/render-gpui/evidence/web-build.json` with elapsed seconds, the selected Wasm path, bytes and the size after level 9 gzip compression. Add `--offline` to use cached tools and dependencies.
+
+The Rust command runs Trunk with relative URLs. It checks the generated imports and their integrity values in a staging directory before replacing a working viewer. A failed build or invalid bundle leaves the previous directory in place.
+
 <a id="serve-a-saved-run"></a>
 ### Serve a saved run
 
@@ -37,7 +41,7 @@ Release builds (`scripts/package-release.mts`, with `DUI_EMBED_GPUI_WASM=1`) emb
 
 ```sh
 rustup target add wasm32-unknown-unknown
-(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
+cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
 target/debug/dui map adapters/render-gpui/fixtures/workspace --entry App.tsx
 DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-browser RUN_DIR
@@ -73,7 +77,7 @@ A static host never receives the `/api/diff` request. It keeps the manifest's `d
 Run the gate check from the repository root after building the bundle and the CLI. It needs Chromium; set `DUI_CHROMIUM` if it is outside the default paths.
 
 ```sh
-(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
+cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
 node adapters/render-gpui/scripts/verify-gates.mjs
 ```

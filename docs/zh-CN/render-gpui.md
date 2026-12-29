@@ -32,6 +32,10 @@ cargo run --manifest-path adapters/render-gpui/Cargo.toml --locked --bin dui-ren
 
 Trunk 使用相对资源 URL 将单线程应用输出到被忽略的 `site/demo/` 目录。静态落地页（`site/src/pages/index.astro`）展示真实 GPUI 截图并链接至 `./demo/`。导出的证据和交互说明见 [Pages 约定](web-viewer.md#github-pages-demo)。
 
+在仓库根目录运行 `cargo run --locked -p dui-check -- gpui-web-build --viewer` 可替换 `adapters/render-gpui/target/web`，且不写入报告。准备归档前，将 `--viewer` 换成 `--pages` 可替换 `site/demo`。省略这两个选项时，命令会构建本地查看器，并将耗时（秒）、选中的 Wasm 路径、字节数及使用级别 9 的 gzip 压缩后的大小写入 `adapters/render-gpui/evidence/web-build.json`。添加 `--offline` 可使用已缓存的工具和依赖。
+
+Rust 命令用相对 URL 运行 Trunk。替换现有查看器之前，命令会在暂存目录检查生成的模块引用及其完整性值。构建失败或产物无效时会保留原目录。
+
 <a id="serve-a-saved-run"></a>
 ### 打开已保存的运行
 
@@ -39,7 +43,7 @@ Trunk 使用相对资源 URL 将单线程应用输出到被忽略的 `site/demo/
 
 ```sh
 rustup target add wasm32-unknown-unknown
-(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
+cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
 target/debug/dui map adapters/render-gpui/fixtures/workspace --entry App.tsx
 DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-browser RUN_DIR
@@ -70,7 +74,7 @@ DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-brow
 构建好包与 CLI 后，在仓库根目录运行闸门检查。需要 Chromium；若不在默认路径中，请设置 `DUI_CHROMIUM`。
 
 ```sh
-(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
+cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
 node adapters/render-gpui/scripts/verify-gates.mjs
 ```

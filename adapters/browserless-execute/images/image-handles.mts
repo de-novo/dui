@@ -1,6 +1,6 @@
 // The worker owns the bytes, live picture tree and realm. Rust consumes
 // their values and returns an outcome plus three numbers for the host.
-import { height, width } from "../host/options.mjs";
+import { height, width } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import { images, putUnits, rules } from "../worker-rules.mts";
 

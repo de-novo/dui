@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { controlTree } from "../../adapters/native-map/controls.mjs";
+import { controlTree } from "../../adapters/native-map/controls.mts";
 import { convertElement } from "./convert.mjs";
 import { convertCase } from "./surroundings-proofs.mjs";
 

@@ -57,12 +57,9 @@ function buildViewer() {
     throw new Error(`Run rustup target add ${wasmTarget} or set DUI_GPUI_WEB_DIR`);
   }
   execFileSync(
-    "trunk",
-    ["build", "--release", "--locked", "--cargo-profile", "release-wasm", "--public-url", "./"],
-    {
-      cwd: adapter,
-      stdio: "inherit",
-    },
+    "cargo",
+    ["run", "--locked", "-p", "dui-check", "--", "gpui-web-build", "--viewer"],
+    { stdio: "inherit" },
   );
   return join(adapter, "target/web");
 }

@@ -7,3 +7,5 @@
 # 样式支持矩阵
 
 表中的内容和数值由代码及受版本管理的规则数据生成。生成结果只维护一种语言，因此最新表见[英文样式支持矩阵](../en/support-matrix.md)。
+
+[项目对比](state-machine.md#project-replay)在 `projectReplayCases` 中列出固定的输入与预期路径。显式运行检查会将观测结果保存到独立的私有目录。

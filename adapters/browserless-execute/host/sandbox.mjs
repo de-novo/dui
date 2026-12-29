@@ -13,7 +13,7 @@ import { parseStyleBlocksWhenRead, trackStyleLocations } from '../style/style-bl
 import { installSvgFontSizes } from '../style/svg-font-size.mjs';
 import { fixStyleFacts } from '../style/window-facts/style-facts.mts';
 import { html, readArtifact, servedContentType, state } from './artifacts.mjs';
-import { baseUrl, documentScriptsMode } from './options.mjs';
+import { baseUrl, documentScriptsMode } from './options.mts';
 import { fixEventTimes } from './event-times.mjs';
 import { fixHardware } from './hardware.mts';
 import { nameInterface } from './interface-name.mts';

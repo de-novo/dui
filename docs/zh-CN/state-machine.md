@@ -468,3 +468,35 @@ DUI_REPLAY_PICTURES=$(mktemp -d) cargo test --locked --manifest-path apps/deskto
 DUI_REPLAY_WEB_PICTURES=$(mktemp -d) cargo test --locked -p dui --bin dui \
   -- visit_tour --ignored --test-threads=1
 ```
+
+<a id="project-replay"></a>
+
+## 19. 用独立观测对比回放
+
+[用例文件](../../fixtures/state-replay/projects.json)固定构建版本、锁文件、会话、操作顺序和预期结果，末屏控件矩形的每个分量允许 2 个 CSS 像素的误差。运行环境需要[查看器构建工具](web-viewer.md)、桌面 GPU 或支持的软件后端、Chrome 和 pnpm 10.34.10。如果 Chrome 不在常用路径中，请设置 `DUI_CHROMIUM`。只有 `--reference` 会启动浏览器。输出目录包含本地存档、构建文件和截图，请保持私有。
+
+在[搜索示例](../../fixtures/state-replay/client.ts)上运行访客和失败恢复路径。仪表盘使用编译后的构建产物，本次检查不使用其源代码编译器提供的类型。两个引擎都使用同一份仅含注释的固定远程样式表。独立检查执行原生聚焦、输入和点击，读取无障碍树和控件几何信息。CLI 记录有界执行，从头回放并恢复每次访问。每次访问都比较显示的结果或选中的选项卡，以及控件的名称、角色、选中状态、可用性和焦点。即使文字不变，也检查完整的操作记录。再将最终布局与全新运行的结果比较，并拒绝过期的版本和修改过的边。
+
+```sh
+npm ci
+root=$(mktemp -d)
+git clone https://github.com/satnaing/shadcn-admin.git "$root/project"
+git -C "$root/project" checkout --detach e16c87f213a5ba5e45964e9b67c792105ec74d26
+(cd "$root/project" && pnpm install --frozen-lockfile && pnpm run build)
+cargo build --locked --manifest-path apps/desktop/Cargo.toml
+(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./ --dist target/web)
+export DUI_DESKTOP_BIN="$PWD/apps/desktop/target/debug/dui-desktop"
+export DUI_GPUI_WEB_DIR="$PWD/adapters/render-gpui/target/web"
+cargo run --locked -p dui-check -- replay-project --reference "$root/project" "$root/evidence"
+cargo run --locked -p dui-check -- replay-project --check "$root/evidence"
+cp -R "$root/evidence" "$root/wrong"
+case_dir="$root/wrong/web.replay.project.guest.390x844"
+cp "$case_dir/invalid-edge.json" "$case_dir/graph.json"
+cargo run --locked -p dui-check -- replay-project --check "$root/wrong"
+```
+
+前两次检查应成功，最后一条命令应在修改过的副本上失败。`--check` 无需重新构建即可把保留的证据与 `project-replay.json` 再次比较。缺少观测、输入变化或报告不符都会导致失败。逐行检查文件哈希、尝试次数、搜索和恢复耗时、保留的图字节数及工作进程峰值 RSS。各查看器必须重现自身冷启动时绘制的画面。分别比较控件位置与问题数量。每种尺寸连续保存 5 次，统计到对应编号的 WebAssembly 画面绘制完成为止的中位数和最近秩 p95 耗时。遗漏更新会使检查失败。
+
+查看问题总数时也要查看 `knownGaps`。搜索示例可能出现一项仅限 Web 的[系统字体替换](web-viewer.md#system-ui-line-break)。查看器在 `firstUnrenderable` 中记录首条较短的报告项。出现该差异时，属性、值和原因都必须与 `catalogWebFont` 完全一致。只有数量、替换方式不同或另有失败都会使比较失败。仪表盘没有此例外。
+
+`web.replay.project` 在 390×844 和 1440×920 下记录 3 条路径。尝试操作禁用控件不会产生出边。画面不变的操作仍可能改变下一步选择。CLI 固定时钟和种子。独立观测仅覆盖指定步骤，可能的操作总数仍未知。这些结果无法认证 Web，也不能证明两个查看器的像素一致。
