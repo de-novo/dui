@@ -28,6 +28,9 @@ pub(crate) struct Language {
     pub(crate) zero: char,
     names: Vec<Vec<String>>,
     formats: BTreeMap<String, Vec<Part>>,
+    /// Two dates of a format as one text, by the first field in which they differ. Dates that
+    /// differ in another field only are written as one date.
+    ranges: BTreeMap<String, BTreeMap<String, Vec<Part>>>,
 }
 #[derive(Clone, Copy, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -45,6 +48,9 @@ enum Part {
         /// What the language writes after a number, as in 3월.
         #[serde(default)]
         suffix: String,
+        /// Of the second date of a range.
+        #[serde(default)]
+        end: bool,
     },
 }
 #[derive(Clone, Copy, Deserialize)]
@@ -139,7 +145,11 @@ pub(crate) fn midnight(year: f64, month: f64, day: f64) -> f64 {
     let from_march = months.rem_euclid(12);
     let days = march(months.div_euclid(12)) + (153 * from_march + 2) / 5 + day as i64 - 1;
     let time = (days * DAY) as f64;
-    if time.abs() > FARTHEST { f64::NAN } else { time }
+    if time.abs() > FARTHEST {
+        f64::NAN
+    } else {
+        time
+    }
 }
 
 /// A language by its tag. A private part makes no difference. A calendar and digits do, except
@@ -167,12 +177,21 @@ impl Language {
 
 /// What a format can ask for, in the order of the recorded names.
 const OPTIONS: [&str; 9] = [
-    "weekday", "year", "month", "day", "hour", "minute", "second", "hourCycle", "timeStyle",
+    "weekday",
+    "year",
+    "month",
+    "day",
+    "hour",
+    "minute",
+    "second",
+    "hourCycle",
+    "timeStyle",
 ];
 #[derive(Clone)]
 pub(crate) struct Writer {
     language: &'static Language,
     parts: &'static [Part],
+    format: String,
     zone: Option<String>,
     is_half_day: bool,
 }
@@ -185,17 +204,34 @@ impl Writer {
         }
         let given = |name: &str| {
             let mut options = options.iter();
-            options.find(|(known, _)| known == name).map(|(_, value)| value)
+            options
+                .find(|(known, _)| known == name)
+                .map(|(_, value)| value)
         };
-        let format = OPTIONS.iter().filter_map(|name| Some(format!("{name}:{}", given(name)?)));
+        let format = OPTIONS
+            .iter()
+            .filter_map(|name| Some(format!("{name}:{}", given(name)?)));
         let format = format.collect::<Vec<_>>().join(" ");
         let parts = language.formats.get(&format);
-        let parts = parts.ok_or_else(|| format!("the format [{format}] of {tag} is not recorded"))?;
+        let parts =
+            parts.ok_or_else(|| format!("the format [{format}] of {tag} is not recorded"))?;
         let is_half_day = parts.iter().any(|part| {
-            matches!(part, Part::Field { field: Field::Hour(Hours::Half | Hours::HalfTwo), .. })
+            matches!(
+                part,
+                Part::Field {
+                    field: Field::Hour(Hours::Half | Hours::HalfTwo),
+                    ..
+                }
+            )
         });
         let zone = given("timeZone").cloned();
-        Ok(Self { language, parts, zone, is_half_day })
+        Ok(Self {
+            language,
+            parts,
+            format,
+            zone,
+            is_half_day,
+        })
     }
     /// Whether the hours count to 12 only.
     pub(crate) fn is_half_day(&self) -> bool {
@@ -220,13 +256,53 @@ impl Writer {
             None => Err("a date needs a time zone".into()),
         }
     }
+    fn at(&self, time: f64) -> Result<Fields, String> {
+        fields(self.local(time)?).ok_or_else(|| "RangeError: Invalid time value".into())
+    }
     pub(crate) fn parts(&self, time: f64) -> Result<Vec<(&'static str, String)>, String> {
-        let at = fields(self.local(time)?).ok_or("RangeError: Invalid time value")?;
-        let parts = self.parts.iter();
-        Ok(parts.map(|part| (part.kind(), part.text(&at, self.language))).collect())
+        let at = self.at(time)?;
+        Ok(self.written(self.parts, [&at, &at]))
+    }
+    /// Two dates as one text, with what both share left out.
+    pub(crate) fn range(&self, from: f64, to: f64) -> Result<Vec<(&'static str, String)>, String> {
+        let known = self.language.ranges.get(&self.format);
+        let known = known
+            .ok_or_else(|| format!("a range of the format [{}] is not recorded", self.format))?;
+        let ends = [&self.at(from)?, &self.at(to)?];
+        let split = |at: &Fields| {
+            let half = i64::from(at.hour >= 12);
+            let day = [at.year, at.month, at.day, half];
+            [day, [at.hour, at.minute, at.second, 0]].concat()
+        };
+        let names = [
+            "year",
+            "month",
+            "day",
+            "dayPeriod",
+            "hour",
+            "minute",
+            "second",
+        ];
+        let place = split(ends[0])
+            .iter()
+            .zip(split(ends[1]))
+            .position(|(from, to)| *from != to);
+        let level = place.and_then(|place| known.get(*names.get(place)?));
+        Ok(self.written(level.map_or(self.parts, Vec::as_slice), ends))
+    }
+    fn written(&self, parts: &[Part], ends: [&Fields; 2]) -> Vec<(&'static str, String)> {
+        let one = |part: &Part| {
+            let at = ends[usize::from(part.is_end())];
+            (part.kind(), part.text(at, self.language))
+        };
+        parts.iter().map(one).collect()
     }
     pub(crate) fn text(&self, time: f64) -> Result<String, String> {
-        Ok(self.parts(time)?.into_iter().map(|(_, text)| text).collect())
+        Ok(self
+            .parts(time)?
+            .into_iter()
+            .map(|(_, text)| text)
+            .collect())
     }
 }
 impl Width {
@@ -238,6 +314,9 @@ impl Width {
     }
 }
 impl Part {
+    fn is_end(&self) -> bool {
+        matches!(self, Part::Field { end: true, .. })
+    }
     fn kind(&self) -> &'static str {
         match self {
             Part::Literal(_) => "literal",
@@ -256,7 +335,7 @@ impl Part {
     fn text(&self, at: &Fields, language: &Language) -> String {
         let (field, suffix) = match self {
             Part::Literal(text) => return text.clone(),
-            Part::Field { field, suffix } => (field, suffix),
+            Part::Field { field, suffix, .. } => (field, suffix),
         };
         let name = |list: usize, place: i64| language.names[list][place as usize].clone();
         let half = (at.hour + 11) % 12 + 1;

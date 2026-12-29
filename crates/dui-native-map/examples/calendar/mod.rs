@@ -1,5 +1,7 @@
 //! Run after npm run build:native-map. Batch by subject so each test
 //! exercises the same module instance and object boundaries as the converter.
+//! A batch that only asks for dates runs in Rust and needs neither Node nor the build.
+use crate::plain;
 use serde_json::{Value as V, json};
 use std::{
     io::Write,
@@ -10,7 +12,49 @@ pub(super) fn run(requests: Vec<V>) -> Vec<V> {
     checked(requests, |_| {})
 }
 
+/// The operations on dates by their names.
+const DATES: [&str; 17] = [
+    "calendarFacts",
+    "calendarOf",
+    "closedDays",
+    "dateIn",
+    "dateOf",
+    "daysAround",
+    "daysOf",
+    "decorationsOf",
+    "following",
+    "isCalendarValue",
+    "numbersAround",
+    "secondsOf",
+    "weekOf",
+    "weekStartOf",
+    "weekdayNames",
+    "wheelsOf",
+    "yearsOf",
+];
+fn on_dates(request: &V) -> Option<plain::Value> {
+    let name = request[0].as_str().filter(|name| DATES.contains(name))?;
+    let args = request[1].as_array().expect("arguments").iter();
+    let args: Vec<_> = args.map(plain::marked).collect();
+    let made = plain::date(name, &args);
+    Some(made.unwrap_or_else(|failed| panic!("{request}: {failed}")))
+}
+
 fn checked(requests: Vec<V>, inspect: impl FnOnce(&[u8])) -> Vec<V> {
+    let made: Option<Vec<_>> = requests.iter().map(on_dates).collect();
+    let Some(made) = made else {
+        return through_node(requests, inspect);
+    };
+    let facts: Vec<_> = made.iter().map(plain::ordered).collect();
+    inspect(&serde_json::to_vec(&facts).expect("ordered results"));
+    made.iter()
+        .map(|made| match made {
+            plain::Value::Missing => json!({"$undefined":true}),
+            made => made.json(),
+        })
+        .collect()
+}
+fn through_node(requests: Vec<V>, inspect: impl FnOnce(&[u8])) -> Vec<V> {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut host = Command::new("node")
         .arg("adapters/native-map/widget-proofs.mts")
