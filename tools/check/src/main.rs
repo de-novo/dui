@@ -11,6 +11,7 @@ mod gpui_web_build;
 mod icon_tables;
 mod independence;
 mod inventory;
+mod json_schema;
 mod licenses;
 mod matrix;
 mod pages;
@@ -121,6 +122,10 @@ struct Package {
 struct Dependency {
     name: String,
     kind: Option<String>,
+    #[serde(default)]
+    uses_default_features: bool,
+    #[serde(default)]
+    features: Vec<String>,
 }
 
 fn output(command: &mut Command) -> Result<String> {

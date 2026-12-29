@@ -359,12 +359,9 @@ pub fn retained_translation_timing(raw: &str) -> Option<SingleAnimationTiming> {
         && timing.iteration_count == AnimationIterationCount::Finite(1.0)
         && timing.direction == AnimationDirection::Normal
         && timing.play_state == AnimationPlayState::Running
-        && timing.delay_ms == 0.0
-        && matches!(
-            timing.fill_mode,
-            AnimationFillMode::Both | AnimationFillMode::Forwards
-        ))
-    .then(|| timing.clone())
+        && (timing.delay_ms == 0.0 && timing.fill_mode == AnimationFillMode::Forwards
+            || timing.delay_ms >= 0.0 && timing.fill_mode == AnimationFillMode::Both))
+        .then(|| timing.clone())
 }
 
 fn simple_animation_list(raw: &str) -> Option<Vec<&str>> {

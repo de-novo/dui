@@ -5,8 +5,7 @@
 
 use dui_core::{
     model::{
-        BlobId, CacheInputs, CellId, Comment, CommentTarget, EdgeId, ProjectId, RunId, ScreenId,
-        StateId, Width,
+        BlobId, CacheInputs, CellId, Comment, EdgeId, ProjectId, RunId, ScreenId, StateId, Width,
     },
     storage::{
         ArtifactStore, CacheRepository, CommentRepository, RunRepository, StoreResult,
@@ -598,7 +597,7 @@ pub trait AppStore:
         state: Option<&str>,
         width: u32,
     ) -> StoreResult<Option<CellId>>;
-    fn describe_comment_target(&self, target: &CommentTarget) -> Value;
+    fn describe_comment_target(&self, comment: &Comment) -> Value;
     fn list_comments_by_project(&self, project_id: &ProjectId) -> StoreResult<Vec<Comment>>;
     fn list_all_comments(&self) -> StoreResult<Vec<Comment>>;
 }

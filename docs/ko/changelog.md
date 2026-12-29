@@ -8,5 +8,6 @@
 ## [Unreleased] — v0.0.1
 
 - `dialog` 안에 다른 `dialog`가 있거나, 두 `dialog`의 화면 이름이 같아지거나, 읽을 수 없는 스타일시트(없는 파일의 `@import`, HTTP·HTTPS가 아닌 주소)가 있어도 정적 HTML 사이트를 더 이상 거부하지 않습니다. 그런 스타일시트는 이유와 함께 읽지 못한 것으로 표시합니다. `rel="STYLESHEET"`도 `rel="stylesheet"`와 똑같이 읽습니다.
+- `/orders/:id`처럼 경로에 매개변수가 있는 화면을 이제 컴포넌트 이름이 아니라 그 경로로 표시하고, `dui desktop`도 이 화면을 그립니다. 예전에 저장한 실행도 같은 방식으로 읽으며 댓글도 따라옵니다. 한 실행에서 두 화면의 이름이 같으면 예전 그대로 둡니다. 브라우저 뷰어에서 이런 화면에 저장한 값 세트는 새 경로에 나타나지 않습니다.
 
 [Unreleased]: https://github.com/de-novo/dui/commits/main
