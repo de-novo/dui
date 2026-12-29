@@ -213,7 +213,7 @@ jobs:
           node scripts/check-electron.mts
           node scripts/check-radix-nextjs.mts
           node scripts/check-box-model.mts
-          node scripts/check-compiler-oracles.mts
+          cargo run --locked -p dui-check --example compiler-oracles
           node scripts/check-reliability.mts
           node scripts/check-settle.mts
           node scripts/check-browserless-map.mts

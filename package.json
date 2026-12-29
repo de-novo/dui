@@ -47,7 +47,7 @@
     "check:electron": "tsc --project scripts && cargo build --locked && node scripts/check-electron.mts",
     "check:radix-nextjs": "tsc --project scripts && cargo build --locked && node scripts/check-radix-nextjs.mts",
     "check:box-model": "tsc --project scripts && cargo build --locked && node scripts/check-box-model.mts",
-    "check:compiler-oracles": "tsc --project scripts && cargo build --locked && node scripts/check-compiler-oracles.mts",
+    "check:compiler-oracles": "tsc --project scripts && cargo build --locked && cargo run --locked -p dui-check --example compiler-oracles",
     "check:reliability": "tsc --project scripts && cargo build --locked && node scripts/check-reliability.mts",
     "check:settle": "tsc --project scripts && cargo build --locked && node scripts/check-settle.mts",
     "check:tsx-model": "tsc --project scripts && cargo build --locked -p dui && node scripts/check-tsx-model.mts",
