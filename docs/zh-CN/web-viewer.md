@@ -534,6 +534,29 @@ GitHub 的 **Compare base and head captures** 检查在 PR 打开或更新时运
 
 使用[共享调色板](../../apps/desktop/src/tokens.rs)和 GPUI 控件。为图标按钮提供无障碍名称，关闭详情时恢复键盘焦点。在 390×844 和 1440×920 下检查两种主题的导航和界面间连线，确保标签清晰，控件无遮挡。
 
+<a id="document-preview-scheme"></a>
+
+### 重新打开屏幕时的文档颜色
+
+每张卡片打开时都会使用 `documentStyle.colorScheme` 中保存的[文档配色方案](source-model.md)。如果配色方案未经证实，卡片使用浅色并将 `colorScheme` 报告为未确定。查看器的初始主题不能证明文档的配色方案。在 WebAssembly 查看器中选择主题会覆盖预览设置，直至关闭查看器。重新选择浅色也会保留该显式选择。保存的模型保持不变。
+
+执行 `npm ci` 后，将 `DUI_GPUI_WEB_DIR` 指向构建好的查看器。在[搜索示例](state-machine.md)中加入一条不指定配色方案的[已编译规则](../../fixtures/state-replay/scheme.built.css)。
+
+```sh
+cargo build --locked -p dui
+app=$(mktemp -d)
+cp fixtures/state-replay/index.html "$app/"
+cat fixtures/state-replay/catalog.built.css fixtures/state-replay/scheme.built.css > "$app/catalog.built.css"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/client.ts
+home=$(mktemp -d)
+run=$(HOME="$home" target/debug/dui --offline map "$app" | jq -r .output)
+HOME="$home" target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --inputs fixtures/state-replay/inputs.json --execute --width 390 --height 844 --out "$run/expanded-model.json"
+HOME="$home" target/debug/dui --offline serve "$run" --port 0 --viewer gpui --no-execute
+```
+
+在输出的地址后附加 `?reports=all` 并打开。在 390×844 下检查，然后在 1440×920 下重复。初始报告有 2 个未确定项。聚焦主题按钮并按 Enter，再点击该按钮。两次选择后都只剩下 `rootFontSize` 这 1 个未确定项。作为对照，仅使用 `catalog.built.css`。该文件指定浅色，因此初始报告有 1 个未确定项。将[两个查看器的报告](https://github.com/de-novo/dui/issues/2320)与图像相似度分开比较。
+
 <a id="portable-source-map"></a>
 
 ### 在地图中查看组件源码预览

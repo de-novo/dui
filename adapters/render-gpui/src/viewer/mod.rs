@@ -345,7 +345,7 @@ impl Viewer {
         if projects[active_project].entry.built_execution {
             archive.enable_local_build();
         }
-        let mut env = RenderEnv::default();
+        let mut env = RenderEnv::viewer();
         if let Some((w, h)) = archive.active_viewport {
             env.width = w as f32;
             env.height = h as f32;

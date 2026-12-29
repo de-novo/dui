@@ -534,6 +534,29 @@ GitHub의 **Compare base and head captures** 검사는 PR이 열리거나 갱신
 
 [공통 색상표](../../apps/desktop/src/tokens.rs)와 GPUI 컨트롤을 사용한다. 아이콘 버튼에 접근 가능한 이름을 지정하고 상세 화면을 닫을 때 키보드 포커스를 복원한다. 두 테마 모두 390×844와 1440×920에서 탐색과 화면 간 연결을 확인한다. 레이블을 읽을 수 있고 조작 요소가 가려지지 않아야 한다.
 
+<a id="document-preview-scheme"></a>
+
+### 화면을 다시 열 때의 문서 색상
+
+각 카드는 `documentStyle.colorScheme`에 저장된 [문서 색상 모드](source-model.md)를 따른다. 색상 모드가 확인되지 않으면 밝은 색상으로 표시하고 `colorScheme`을 미확정 항목으로 보고한다. 뷰어의 초기 테마만으로 문서의 색상 모드를 판단하지 않는다. WebAssembly 뷰어에서 테마를 선택하면 뷰어를 닫을 때까지 미리보기에 그 선택을 적용한다. 밝은 테마를 다시 선택해도 명시적으로 선택한 설정이 유지된다. 저장된 모델은 바뀌지 않는다.
+
+`npm ci`를 실행한 뒤 `DUI_GPUI_WEB_DIR`에 빌드된 뷰어 경로를 지정한다. [검색 예제](state-machine.md)에 색상 모드를 지정하지 않는 [컴파일된 규칙](../../fixtures/state-replay/scheme.built.css)을 추가한다.
+
+```sh
+cargo build --locked -p dui
+app=$(mktemp -d)
+cp fixtures/state-replay/index.html "$app/"
+cat fixtures/state-replay/catalog.built.css fixtures/state-replay/scheme.built.css > "$app/catalog.built.css"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/client.ts
+home=$(mktemp -d)
+run=$(HOME="$home" target/debug/dui --offline map "$app" | jq -r .output)
+HOME="$home" target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --inputs fixtures/state-replay/inputs.json --execute --width 390 --height 844 --out "$run/expanded-model.json"
+HOME="$home" target/debug/dui --offline serve "$run" --port 0 --viewer gpui --no-execute
+```
+
+출력된 주소에 `?reports=all`을 붙여 연다. 390×844에서 확인한 뒤 1440×920에서 반복한다. 첫 보고서의 미확정 항목은 2개다. 테마 버튼에 포커스를 두고 Enter 키를 누른 다음 버튼을 클릭한다. 두 번 모두 미확정 항목은 `rootFontSize` 1개만 남는다. 대조군으로 `catalog.built.css`만 사용한다. 이 파일은 밝은 색상 모드를 지정하므로 처음부터 미확정 항목이 1개다. 이미지 유사도와 별도로 [두 뷰어의 보고서](https://github.com/de-novo/dui/issues/2320)를 비교한다.
+
 <a id="portable-source-map"></a>
 
 ### 지도에서 컴포넌트 소스 미리보기
