@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { convertWidget } from "../../adapters/native-map/proof-host.mts";
-import { convertCase } from "./surroundings-proofs.mjs";
+import { convertCase } from "../../adapters/native-map/context-proof.mts";
 
 const converted = (type, args) => convertWidget("flutter", { type, arguments: args });
 const text = (data) => ({ type: "widgets.Text", arguments: { data } });

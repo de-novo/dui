@@ -2,7 +2,7 @@
 // views of a stack. What a filter mixes was measured with CARenderer on macOS 26.5.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { convertCase } from "./surroundings-proofs.mjs";
+import { convertCase } from "../../adapters/native-map/context-proof.mts";
 
 function converted(path, value, around = [], platform = "macOS", more = {}) {
   const [{ style = [], open = [] } = {}] = convertCase({ platform, facts: [[path, value, more]], around });
