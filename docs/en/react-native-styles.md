@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/react-native-styles.md) | [한국어](../ko/re
 
 # React Native style declaration and conversion map
 
-[UI map](react-native-ui.md) · [Screen props](react-native-props.md) · [Style scenarios](react-native-style-cases.md) · [SDK sources](react-native-entry.md#inputs)
+[UI map](react-native-ui.md) · [Screen props](react-native-props.md) · [Style scenarios](react-native-style-cases.md) · [SDK sources](react-native-entry.md#inputs) · [Style handoff](react-native-style-admission.md)
 
 Use `0.89.1` and [dui `0d2c221f5`](https://github.com/de-novo/dui/blob/0d2c221f513986378a7378bc096552c2b4f87983/rules/input/native.v1.json). Start with the component's declared style record. Look up its field in [receivers](../evidence/react-native/0.89.1/style/receivers.tsv), then use `path` in the [inventory](../evidence/react-native/0.89.1/style/inventory.tsv). Check the [value](../evidence/react-native/0.89.1/style/atoms.tsv) before following [writes](../evidence/react-native/0.89.1/style/writes.tsv) and [candidate destinations](../evidence/react-native/0.89.1/style/links.tsv). Preserve the actual input, direction, order and unresolved reason with the screen.
 

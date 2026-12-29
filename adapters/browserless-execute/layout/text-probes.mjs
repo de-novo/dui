@@ -2,7 +2,7 @@
 import { hostObserver } from '../host/observers.mts';
 import { isText } from '../host/node-type.mts';
 import { sha256Hex } from '../host/digest.mjs';
-import { liveResizeEnabled } from '../host/options.mjs';
+import { liveResizeEnabled } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { scrollStyleRevision } from '../style/cssom-writes.mjs';
 import { limitCompactLayouts, rectangleLayouts, spendRectangleAttempt } from './live-rectangles.mjs';

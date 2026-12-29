@@ -1,7 +1,7 @@
 // Observe the browserless realm's own session entries. An address lives
 // only until the next observation. Neither it nor history.state is exported.
 import { pageAddress } from "../document/address-reads.mts";
-import { baseUrl } from "../host/options.mjs";
+import { baseUrl } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import { dom, rules } from "../worker-rules.mts";
 import { bindEntryHandles, type EntryHandles } from "./navigation.mts";

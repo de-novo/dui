@@ -3,12 +3,9 @@
 // here where only the colors differ, which it checks against the pictures of this theme.
 import { alertDialog, menuBarItem } from "../gtk-look/overlays.mjs";
 import { paneDivider, statusBar } from "../gtk-look/panes.mjs";
-import { GLYPHS as PLAIN } from "../gtk-look/glyphs.mjs";
 import { aboutCredit, aboutDialog } from "../gtk-look/about.mjs";
-import { appPicker, appRow } from "../gtk-look/app-picker.mjs";
 import { fontPicker } from "../gtk-look/font-picker.mjs";
 import { grid, gridCell, sectionTitle, treeExpander } from "../gtk-look/model-lists.mjs";
-import { withLock } from "../gtk-look/lock.mjs";
 import { button, colorButton, dialogAction, dropDown, link, menuButton, volumeButton } from "./buttons.mjs";
 import { checkbox, radio, segment, segments, toggle } from "./choices.mjs";
 import { numberField, passwordField, searchField, textArea, textField } from "./fields.mjs";
@@ -18,7 +15,7 @@ import { divider, expander, groupBox, image, label, messageBar, page, sidebar, s
 import { calendar, palette } from "./pickers.mjs";
 import { shortcutLabel, shortcutsColumn, shortcutsGroup, shortcutsRow, shortcutsSection, shortcutsWindow } from "../gtk-look/shortcuts.mjs";
 import { mark } from "../gtk-look/shared.mjs";
-import { appWindow, tooltip } from "../gtk-look/window.mjs";
+import { gtkAppPicker, gtkAppRow, gtkWithLock as withLock, gtkWindow as appWindow, gtkTooltip as tooltip } from "../../../target/look-tools/look-facts.cjs";
 import { EDGE, SHADOW, flat, graded } from "./boxes.mjs";
 import { gauge, progress, scrollbar, slider, spinner } from "./ranges.mjs";
 
@@ -66,15 +63,8 @@ export const CONTROLS = {
   window: (facts) => appWindow(facts, { ...windowParts(facts), bare: true }),
   "about-credit": (facts) => aboutCredit(facts, LINK),
   "about-dialog": (facts) => aboutDialog(facts, { ...windowParts(facts), edge: "$line", ink: "$viewText", link: LINK }),
-  "app-picker": (facts) => appPicker(facts, { edge: facts.paint("app-picker-all", "edge", "$line"), ink: "$viewText" }),
-  "app-row": (facts) => appRow(facts, {
-    ink: facts.ink("app-picker-all", "label", "$viewText", 3),
-    chosen: [
-      { if: ["selected"], style: { background: facts.paint("app-picker-all", "chosen", "$tableSelected"), color: facts.ink("app-picker-all", "label", "$onAccent", 1) } },
-      // The list that has the focus shows its row in the color of the app.
-      { if: ["selected", "focused"], style: { background: facts.paint("app-picker-dialog", "chosen", "$accent", { inactive: true }) } },
-    ],
-  }),
+  "app-picker": (facts) => gtkAppPicker(facts, true),
+  "app-row": (facts) => gtkAppRow(facts, true),
   "alert-dialog": alertDialog,
   button: (facts) => withLock(facts, button(facts)),
   calendar,
@@ -152,13 +142,4 @@ export const CONTROLS = {
   "tree-item": treeItem,
   "volume-button": volumeButton,
   "window-controls": windowControls,
-};
-
-/// The marks of ../gtk-look but for those in a check button, which this theme draws in a box of
-/// 16 points: a wide check and a dash with round ends, as plain geometry.
-export const GLYPHS = {
-  ...PLAIN,
-  check: { viewBox: "0 0 16 16", d: "M3.7 7.1L7.2 10.5L13.9 4.7", source: "drawn", stroke: 3 },
-  chosen: PLAIN.check,
-  dash: { viewBox: "0 0 16 16", d: "M4 6H10A2 2 0 0 1 10 10H4A2 2 0 0 1 4 6Z", source: "drawn" },
 };

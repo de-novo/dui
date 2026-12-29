@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
-import { convertElements } from "./convert.mjs";
+import { convertElements } from "../../adapters/native-map/offline-styles.mts";
 import { androidFacts, androidRole, androidSample } from "./android-samples.mjs";
 import { moreFacts } from "./more-samples.mjs";
 import { appleCompanions, appleRole, appleSample, appleSize, structureFor } from "./apple-samples.mjs";

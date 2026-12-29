@@ -1,5 +1,5 @@
 //! The kinds of value that belong to no platform: lengths in a unit the rule states, numbers in
-//! a range, colors as RGBA tuples, family names and keywords. As style-facts.mjs converts them.
+//! a range, colors as RGBA tuples, family names and keywords. As style-facts.mts converts them.
 
 use super::fact::{FactUnit, FactValue, Unit};
 use super::reason::Reason;

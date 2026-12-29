@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { convertElement } from "../../scripts/platforms/convert.mjs";
-import { controlScreen } from "./controls.mjs";
+import { convertElement } from "./offline-styles.mts";
+import { controlScreen } from "./controls.mts";
 
 const location = { file: "Screen", line: 12, column: 3, start: 54, end: 56 };
 const screen = (platform, type, args) => controlScreen({ platform, type, arguments: args, location }, convertElement).node;

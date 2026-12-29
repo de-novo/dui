@@ -4,10 +4,10 @@
 import { state } from "../host/artifacts.mjs";
 import { window } from "../host/sandbox.mjs";
 import { pageAddress } from "../document/address-reads.mts";
-import { network, type NetworkFact } from "../network/ledger.mjs";
+import { network, type NetworkFact } from "../network/ledger.mts";
 import { signInAttempt } from "../network/sign-in-attempt.mts";
 import { storedEntries, type StoredEntries } from "../storage/web-storage.mjs";
-import { settleAgain } from "../time/time-states.mjs";
+import { settleAgain } from "../time/time-states.mts";
 import { settleDocument } from "./settle.mjs";
 
 type Outcome =

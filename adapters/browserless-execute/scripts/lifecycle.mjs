@@ -9,10 +9,10 @@ import { tellException } from '../host/error-events.mts';
 import { memoryCheckpoint } from '../host/memory.mts';
 import {
   baseUrl, documentScriptsMode, htmlPath, servedMode, shellClassicScriptsMode,
-} from '../host/options.mjs';
+} from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
-import { documentBaseUrl } from '../network/served-resources.mjs';
+import { documentBaseUrl } from '../network/served-resources.mts';
 import {
   documentScriptFailures, executeExternalClassicScript, executeInlineScript, readScriptRecord,
 } from './classic-scripts.mjs';

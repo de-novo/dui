@@ -6,13 +6,13 @@ import { assetPrefix, readArtifact, rootReal, servedContentType } from '../host/
 import { isElement } from '../host/node-type.mts';
 import { missingBrowserApis, window } from '../host/sandbox.mjs';
 import { computeIntersection } from '../layout/intersection-observer.mjs';
-import { network } from '../network/ledger.mjs';
-import { elementRequestFacts, ineligibleRemoteRequestReason } from '../network/request-facts.mjs';
-import { answerDeclaredResource } from '../network/responses.mjs';
+import { network } from '../network/ledger.mts';
+import { elementRequestFacts, ineligibleRemoteRequestReason } from '../network/request-facts.mts';
+import { answerDeclaredResource } from '../network/responses.mts';
 import {
   absoluteRequestUrl, documentBaseUrl, executedOrigin, remoteResourceEntry, resolveLocal,
   resourceEntry,
-} from '../network/served-resources.mjs';
+} from '../network/served-resources.mts';
 import { noteStyleInputChange } from '../time/instant-host.mts';
 import { scheduleVirtual } from '../time/virtual-tasks.mjs';
 import { inspectImage, selectImageSource } from './image-handles.mts';

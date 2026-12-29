@@ -1,6 +1,6 @@
 // Moves the viewport over the whole document so intersections are observed.
 import { xpath } from '../host/paths.mts';
-import { height, liveResizeEnabled } from '../host/options.mjs';
+import { height, liveResizeEnabled } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
 import { drainVirtualTimers } from '../time/drain.mjs';

@@ -1,8 +1,7 @@
 // The lists of SwiftUI: the list, its sections and their rows. What stands behind the rows and
 // the lines between them belong to the list and the section, because a chosen row joins the
 // next one and hides the lines beside it; a row places and colors its content.
-import { row } from "./containers.mjs";
-import { round } from "../../../target/look-tools/look-facts.cjs";
+import { appkitBuilder, round } from "../../../target/look-tools/look-facts.cjs";
 import { ICONS_HANDED, background, badge, bands, sizedRows, wordsOverBackground, wordsStart } from "./list-rows.mjs";
 import { CARDS_HANDED, IN_CARD, cardRow, cardSection, inCardRow } from "./swiftui-forms.mjs";
 import { bandCorner } from "./tables.mjs";
@@ -255,7 +254,7 @@ function rowEnd(facts, id) {
 
 /// A row of a table view, or of a list, which says its style.
 export function listRow(facts) {
-  const base = row(facts);
+  const base = appkitBuilder("list-row")(facts);
   const [selection, content] = base.root.parts;
   const styles = Object.entries(STYLES).map(([variant, id]) => {
     const start = labels(facts, "list")[0];

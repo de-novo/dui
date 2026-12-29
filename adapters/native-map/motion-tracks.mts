@@ -1,7 +1,7 @@
 type Data = Record<string, any>;
 // The values an animation writes: one track per style property (source model §9).
 import { added, placed } from "./motion-layers.mts";
-import { inputWrites } from "./style-facts.mjs";
+import { inputWrites } from "./style-facts.mts";
 import { stretchFilter } from "./motion-solvers.mts";
 import { gap, prepare, numberOf, ruleOf } from "./motion-table.mts";
 

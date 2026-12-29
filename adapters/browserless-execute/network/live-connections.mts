@@ -1,12 +1,12 @@
 // WebSocket and EventSource of a page of a running local server, to that one origin only. A
 // message waits in line until the document takes it: the page never runs in the middle of a drain.
 import http from "node:http";
-import { followMode, servedMode } from "../host/options.mjs";
+import { followMode, servedMode } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import { noteServerWords } from "../run/server-words.mts";
 import { noteUpdateClient } from "../run/update-client.mts";
 import { EventStreamParser, type StreamEvent } from "./event-stream.mts";
-import { network } from "./ledger.mjs";
+import { network } from "./ledger.mts";
 import { signInAttempt } from "./sign-in-attempt.mts";
 import { pinLocalhost, sameAddress } from "./served-address.mts";
 import { servedOrigin } from "./served-origin.mts";

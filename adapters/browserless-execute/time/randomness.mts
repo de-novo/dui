@@ -1,6 +1,6 @@
 // The seeded randomness an application draws from, and how often it did.
 import { createSeededPrng } from "../determinism.mts";
-import { seed } from "../host/options.mjs";
+import { seed } from "../host/options.mts";
 
 export let randomReads = 0;
 export function noteRandomRead() {

@@ -6,11 +6,11 @@ import vm from 'node:vm';
 import {
   assetPrefix, insideRoot, moduleFileError, moduleLoadError, mountedAsset, readArtifact, rootReal,
 } from '../host/artifacts.mjs';
-import { baseUrl, htmlPath, root } from '../host/options.mjs';
+import { baseUrl, htmlPath, root } from '../host/options.mts';
 import { context } from '../host/sandbox.mjs';
-import { network } from '../network/ledger.mjs';
+import { network } from '../network/ledger.mts';
 import { requestServed, scriptAddresses, servedAt, servedOrigin } from '../network/served-origin.mts';
-import { documentBaseUrl } from '../network/served-resources.mjs';
+import { documentBaseUrl } from '../network/served-resources.mts';
 import { hasImportMap, moduleAddress } from './document-import-map.mts';
 import { dataModule, moduleDestination, moduleType } from './module-types.mts';
 import { servedImport } from './served-imports.mts';

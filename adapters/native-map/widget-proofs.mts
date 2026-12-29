@@ -1,3 +1,5 @@
+import { inputWrites, convertNativeStyles } from "./style-facts.mts";
+import { anchoredViews, withOwnConstraints } from "./geometry.mts";
 import { iconSymbol } from "./icon-host.mts";
 import { pangoMarkup, annotatedTextActions } from "./rich-text.mts";
 import { readContent } from "./content-host.mts";
@@ -7,8 +9,8 @@ import { pagedRowsActions } from "./tables.mts";
 // Test transport for live Node dates, Intl, callbacks and the installed
 // native-map Wasm module. Rust supplies every input and checks every reply.
 import { readFileSync } from "node:fs";
-import { resolveValues, sdkTags } from "./native-values.mts";
-import { convertElement } from "../../scripts/platforms/convert.mjs";
+import { factProblem, resolveValues, sdkTags } from "./native-values.mts";
+import { convertElement, foldSelection } from "./offline-styles.mts";
 function observeSdk(raw: string) {
   const facts = JSON.parse(raw, (_, v) => (v?.$bigint !== undefined ? BigInt(v.$bigint) : v));
   const values = resolveValues(facts) as { value: unknown; unit?: string }[];
@@ -34,8 +36,8 @@ import {
   weekdayNames,
 } from "./calendar-interop.mts";
 import { numbersAround, wheelsOf } from "./wheel-rows.mts";
-import { controlTree } from "./controls.mjs";
-import { convertWidget } from "../../scripts/platforms/input-proofs.mjs";
+import { controlTree, controlScreen } from "./controls.mts";
+import { convertWidget } from "./proof-host.mts";
 
 import { composedArguments } from "./device.mts";
 import { layout } from "./tree.mts";
@@ -52,7 +54,7 @@ import {
   gtkAppsActions,
   shortcutActions,
 } from "./shortcut-host.mts";
-import { speakerAt } from "./local-words.mjs";
+import { speakerAt } from "./local-words.mts";
 import { gtkAboutActions, gtkFontsActions, fontOf } from "./dialog-host.mts";
 const contentActions = {
   ...gtkAppsActions,
@@ -61,8 +63,44 @@ const contentActions = {
   ...gtkFontsActions,
 };
 import { framed, sheetNumbers, scrollViewActions } from "./window-host.mts";
-import { contentRules } from "./content.mts";
+import { contentRules, changeRules } from "./content.mts";
 const api = {
+  observeHighlight(input: any) {
+    const [part, selected] = input.parts;
+    const color = selected.style[0];
+    const result = foldSelection(input);
+    return [
+      result,
+      result.style[0].from === color.from,
+      result.unresolvedStyle[1] === selected.unresolvedStyle[0],
+      result.parts?.[0] === part,
+      color.when,
+    ];
+  },
+  controlScreen,
+  usualLabel: (key: string) => speakerAt({}, {}, changeRules("flutter").words).say(key),
+  inputWrites,
+  orderedProblem(api: string, pairs: [string, unknown][]) {
+    return factProblem(
+      resolveValues([{ platform: "iOS", value: { api, args: Object.fromEntries(pairs) } }])[0],
+    );
+  },
+  observeStyle(facts: { from: { location: object } }[]) {
+    const writes = convertNativeStyles(facts);
+    const origins = writes.map(
+      (r: { style?: { from: object }; unresolvedStyle?: { location: object } }) =>
+        facts.findIndex((f) =>
+          r.style ? f.from === r.style.from : f.from.location === r.unresolvedStyle?.location,
+        ),
+    );
+    return { writes, origins };
+  },
+  anchorBindings(elements: object[], direction: string, types: unknown[]) {
+    const { constraints, inBar } = anchoredViews(elements, [direction], types);
+    return [[...constraints], [...inBar]];
+  },
+  withOwnConstraints,
+  convertElement,
   iconSymbol,
   pangoMarkup,
   markupReferences(first: string, second: string) {
