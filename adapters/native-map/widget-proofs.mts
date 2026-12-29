@@ -96,7 +96,8 @@ const api = {
     ];
   },
   controlScreen,
-  usualLabel: (key: string) => speakerAt({}, {}, content("catalog.changes", "flutter").words).say(key),
+  usualLabel: (key: string) =>
+    speakerAt({}, {}, content("catalog.changes", "flutter").words).say(key),
   inputWrites,
   orderedProblem(api: string, pairs: [string, unknown][]) {
     return content(
@@ -164,8 +165,7 @@ const api = {
   },
   observeSdk,
   recordedSdk,
-  fontOf: (value: unknown) =>
-    checkedProject("dialog_action", "fontOf", {}, value, {}),
+  fontOf: (value: unknown) => checkedProject("dialog_action", "fontOf", {}, value, {}),
   contentAction(name: string, value: unknown, rule: object, given: object) {
     const found = { slots: {}, numbers: {}, children: [] };
     const answer = ACTIONS[name](found, value, { rule, given });

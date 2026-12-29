@@ -160,11 +160,7 @@ pub(in super::super) fn bar(rules: Js, node: Js, name_of: Js) -> Result<Js, Js> 
     };
     let input = fresh();
     for key in args.fields() {
-        set(
-            input,
-            key,
-            or(keep(refs, get(args, key)), builtins::nil()),
-        )
+        set(input, key, or(keep(refs, get(args, key)), builtins::nil()))
     }
     let reply = plan(
         "bar",

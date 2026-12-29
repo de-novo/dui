@@ -61,8 +61,7 @@ type ShortNode = {
 export const convertWidget = (
   platform: string,
   widget: Widget,
-): ShortNode & { textSelection?: object } =>
-  project("widget", platform, widget);
+): ShortNode & { textSelection?: object } => project("widget", platform, widget);
 export const proofOf = (entry: object, path: string) => project("proof", entry, path);
 export const proofFiles = (): string[] => project("files");
 export const readCases = (name: string) => project("cases", name);

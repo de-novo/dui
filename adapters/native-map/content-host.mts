@@ -21,9 +21,7 @@ export const readControl = bind("widgets.control");
 export const resolveValues = bind("sdk.resolve");
 export const seedColors = bind("themes.seed");
 export const siblingFacts = bind("geometry.siblingFacts");
-export const tintAt = bind("moments.tint");
 export const withOwnConstraints = bind("geometry.withOwnConstraints");
-export const withThemeColors = bind("themes.apply");
 export const controlTree = (root: object, convert: unknown) =>
   content("screen.screen", root, convert).node;
 /** What each content rule does with a value, by its name. */

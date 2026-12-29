@@ -42,9 +42,7 @@ fn put(v: Js, k: &str, x: Js) {
     set(v, text(k), x)
 }
 fn plan(kind: &str, data: Js) -> Js {
-    let plan = builtins::lasting("device plan", || {
-        Ok(builtins::bound("plans.control", &[]))
-    });
+    let plan = builtins::lasting("device plan", || Ok(builtins::bound("plans.control", &[])));
     apply_pair(plan.unwrap_or(NONE), text(kind), data)
 }
 pub(super) use route::{bar, route};
