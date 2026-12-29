@@ -103,6 +103,8 @@ cargo test --locked -p dui --test framework_route_inventory
 
 运行 `cargo test --locked -p dui-check --example worker-rules` 直接测试 Rust 决策。运行 `cargo test --locked -p dui-render-browserless` 检查打包的工作线程如何应用这些规则。
 
+**Rust DOM 试验。** `adapters/rust-dom-trial` 在用 Rust 实现的 DOM 上运行一个已记录的 React 页面，见 [#2713](https://github.com/de-novo/dui/issues/2713)。产品路径不使用它，它也不支持该页面以外的内容。调用其他 API 会失败，并给出该 API 的名称。安装 Rust 的 `wasm32-unknown-unknown` 目标和 npm 依赖后，运行 `cargo test --locked -p dui-check --example rust-dom` 进行测试。
+
 **导入映射。** [Rust 规则](../../adapters/browserless-execute/rules/import_maps.rs)合并文档映射，选择作用域和说明符，拒绝越出目标地址的路径，并为每个工作线程保存成功的解析结果。宿主负责 JSON 解析、URL 序列化和脚本事件。重新生成客户端工作线程后运行 `cargo test --locked -p dui-render-browserless --test import_maps`。
 
 **Canvas 记录。** [Canvas 规则](../../adapters/browserless-execute/rules/canvas)验证绘图状态和路径参数，计算仿射变换并选择拒绝帧的原因。工作线程管理运行时对象，执行可观察的 JavaScript 转换并记录命令，不进行栅格化。运行 `cargo test --locked -p dui-render-browserless --test canvas_records`，通过打包后的上下文检查状态和错误顺序。

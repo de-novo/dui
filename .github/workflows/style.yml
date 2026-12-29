@@ -107,6 +107,8 @@ jobs:
         run: cargo test --locked -p dui-check --example release
       - name: Check polling with the browser runtime
         run: cargo test --locked -p dui-check --example vite-probes
+      - name: Test the Rust DOM trial
+        run: cargo test --locked -p dui-check --example rust-dom
       - name: Test the scripts
         run: node --test scripts/*.test.m?s scripts/lib/*.test.mts
       - name: Test framework links and Vue compiler evidence
