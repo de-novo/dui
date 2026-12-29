@@ -253,7 +253,11 @@ pub(super) fn decorator(source: &str, requested: &str) -> Option<Decorator> {
     };
     let mut offset = base;
     let mut depth = 0;
-    for (i, c) in mask[base..end].bytes().chain([b',']).enumerate() {
+    for (i, c) in mask[base..end]
+        .bytes()
+        .chain(std::iter::once(b','))
+        .enumerate()
+    {
         match c {
             b'(' | b'[' | b'{' => depth += 1,
             b')' | b']' | b'}' => depth -= 1,
