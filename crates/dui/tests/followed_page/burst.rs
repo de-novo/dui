@@ -4,6 +4,14 @@ use super::{
     developer_server::{Server, Viewer, is_current},
     routes::wait_until,
 };
+use dui_ports::FOLLOW_PATIENCE;
+use std::{
+    thread,
+    time::{Duration, Instant},
+};
+
+/// How often somebody saves. The page takes in none of the saves before the next one is there.
+const SAVE_PAUSE: Duration = Duration::from_millis(250);
 
 struct Held<'a>(&'a Server, &'static str);
 
@@ -20,8 +28,10 @@ impl Drop for Held<'_> {
     }
 }
 
+/// A picture that was finished before a queued save is held back for that one. When nothing could be
+/// shown for a while, the newest finished one is shown all the same, as an old one.
 #[test]
-fn queued_saves_show_at_most_the_in_flight_picture_then_the_latest() {
+fn queued_saves_show_a_picture_once_in_a_while_and_then_the_latest() {
     let server = Server::default();
     let viewer = Viewer::open(
         &server,
@@ -41,12 +51,13 @@ new EventSource('/events').onmessage = ({data}) => import(data);
     let initial = viewer.until("the page opens", is_current);
     let mut previous = "/save.js?1".to_owned();
     server.hold(&[&previous]);
+    let started = Instant::now();
     server.update(&previous, "applySave(1);");
 
     // A request acknowledges delivery. Queue the next event before allowing
     // this module to finish, including a final event with no DOM change.
-    let mut pictures = std::collections::BTreeSet::new();
-    let mut intermediate = None;
+    let mut pictures = Vec::new();
+    let mut last = initial.picture;
     for n in 2..=21 {
         let path = format!("/save.js?{n}");
         let script = if n == 21 {
@@ -57,9 +68,12 @@ new EventSource('/events').onmessage = ({data}) => import(data);
         server.give(&path, Some(script));
         server.hold(&[&path]);
         server.tell(&path);
+        thread::sleep(SAVE_PAUSE);
         let card = viewer.card();
-        if card.picture != initial.picture && pictures.insert(card.picture) {
-            intermediate = Some(viewer.picture(&card));
+        if card.picture != last {
+            last = card.picture;
+            assert!(!is_current(&card), "save {n} waits: {card:?}");
+            pictures.push(viewer.picture(&card));
         }
         server.release(&previous);
         wait_until(&path, || server.questions(&path) > 0);
@@ -74,14 +88,23 @@ new EventSource('/events').onmessage = ({data}) => import(data);
     });
     let model = viewer.picture(&latest);
     assert!(model.contains(r#""color":"rgb(18, 52, 86)""#), "{model}");
-    pictures.insert(latest.picture);
-    assert!(pictures.len() <= 2, "{pictures:?}");
-    if let Some(earlier) = intermediate {
-        assert!(
-            earlier.contains("saves 1 clock 0"),
-            "a queued save was published"
-        );
-    }
+    // One was in flight when the first save came.
+    let most = 1 + started.elapsed().as_secs() / FOLLOW_PATIENCE.as_secs();
+    assert!(pictures.len() as u64 <= most, "{pictures:?} in {most}");
+    let shown: Vec<_> = pictures.iter().map(|picture| applied(picture)).collect();
+    assert!(shown.is_sorted_by(|one, next| one < next), "{shown:?}");
+}
+
+/// How many saves a picture shows. They are the first ones, in order.
+fn applied(picture: &str) -> usize {
+    let (_, rest) = picture.split_once("saves ").expect("saves");
+    let (saves, _) = rest.split_once(" clock 0").expect("the same clock");
+    let saves: Vec<usize> = saves
+        .split(',')
+        .map(|save| save.parse().expect("number"))
+        .collect();
+    assert!(saves.iter().copied().eq(1..=saves.len()), "{saves:?}");
+    saves.len()
 }
 
 /// Each save comes before the page has taken in the one before, so no picture is ever the latest.

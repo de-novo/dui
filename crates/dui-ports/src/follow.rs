@@ -10,6 +10,9 @@ use std::{
 /// takes longer to draw than the next save takes to come would show nothing until the saves stop.
 pub const FOLLOW_PATIENCE: Duration = Duration::from_secs(3);
 
+/// How long an open document says nothing until that is told once, as [`crate::FollowStep::Quiet`].
+pub const FOLLOW_QUIET: Duration = Duration::from_secs(2);
+
 #[derive(Debug, Default)]
 struct Arrivals {
     count: u64,

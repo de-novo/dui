@@ -1,7 +1,7 @@
 //! Takes in what the page of the shown screen says while it is opened and stays open.
 
 use super::{
-    Inner, LiveState, Openness, Outcome, ended,
+    Condition, Inner, LiveState, Openness, Outcome, ended,
     kept::Restylable,
     missed::missed_answers,
     page::PageStep,
@@ -11,7 +11,7 @@ use crate::{
     served_changes::ServedChanges,
     served_inputs::{ServedFacts, ServedInput, ServedInputs},
 };
-use dui_ports::{FOLLOW_PATIENCE, FollowRevision};
+use dui_ports::{FOLLOW_PATIENCE, FOLLOW_QUIET, FollowRevision};
 use serde_json::{Value, json};
 use std::{
     cell::Cell,
@@ -130,6 +130,29 @@ impl Refused {
     }
 }
 
+/// A page that listens, and that a save came for before it did. The server says nothing of that
+/// save any more, but the next one of the same file brings the page all of it.
+struct Behind {
+    missed: ServedInputs,
+    since: Instant,
+}
+
+impl Behind {
+    /// Leaves out the files that a page which had `loaded` others has in another version by now.
+    fn read(&mut self, loaded: &ServedInputs, now: &ServedInputs) {
+        self.missed.retain(|file, _| {
+            let versions = |of: &ServedInputs| -> Vec<Option<String>> {
+                let versions = of.iter().filter(|(input, _)| input.is_version_of(file));
+                versions.map(|(_, answer)| answer.clone()).collect()
+            };
+            let old = versions(loaded);
+            !versions(now)
+                .iter()
+                .any(|answer| answer.is_some() && !old.contains(answer))
+        });
+    }
+}
+
 /// One opening of the page of `screen`.
 pub(super) struct Follower<'a> {
     inner: &'a Inner,
@@ -152,6 +175,10 @@ pub(super) struct Follower<'a> {
     start: Option<ServedInputs>,
     /// The server has another version of something that the page loaded.
     is_behind: bool,
+    /// What the open page still has to read before a picture of it is accepted.
+    behind: Option<Behind>,
+    /// It takes in something that the server said.
+    hears: bool,
     has_opened: bool,
     pub(super) found: Found,
 }
@@ -179,6 +206,8 @@ impl<'a> Follower<'a> {
             listens: false,
             start: None,
             is_behind: false,
+            behind: None,
+            hears: false,
             has_opened: false,
             found: Found::default(),
         }
@@ -206,10 +235,30 @@ impl<'a> Follower<'a> {
     /// False when the page has to end. A page for which `known` answers were missed before ends
     /// only for others: the server can answer it and dui differently.
     pub(super) fn take(&mut self, step: PageStep, known: &ServedInputs) -> bool {
+        if matches!(step, PageStep::Settled(..) | PageStep::Unchanged(_)) {
+            self.hears = false;
+        }
         match step {
-            PageStep::Heard => self.change(LiveState::server_heard),
+            PageStep::Heard => {
+                self.hears = true;
+                self.change(LiveState::server_heard)
+            }
+            PageStep::Quiet => self.behind.is_none() || self.hears || self.gives_up(),
+            PageStep::Unchanged(_) if self.behind.is_some() => self.stays_behind(),
             PageStep::Unchanged(revision) => self.publish(Some(revision), Update::Unchanged),
             PageStep::Settled(outcome, sheets, revision) => {
+                if let Some(behind) = &mut self.behind {
+                    behind.read(&self.loaded, &outcome.inputs);
+                    if outcome.picture.is_err() {
+                        // A fresh page tells whether that is so with the missed save as well.
+                        return self.gives_up();
+                    }
+                    if !behind.missed.is_empty() {
+                        return self.stays_behind();
+                    }
+                    self.behind = None;
+                    self.hears_all();
+                }
                 if !self.has_opened && self.is_overtaken_by_now(&outcome, known) {
                     return self.show_behind(outcome);
                 }
@@ -234,20 +283,58 @@ impl<'a> Follower<'a> {
                 self.publish(Some(revision), Update::Confirm(facts))
             }
             PageStep::Listens => {
-                self.found.missed = self.missed_programs(known);
-                if self.is_behind {
+                let missed = self.missed_programs(known);
+                if missed.is_none() && self.is_behind {
                     // The picture was not accepted, so another page has to come to it.
-                    self.found.missed.get_or_insert_default();
+                    self.found.missed = Some(ServedInputs::new());
+                    return false;
                 }
-                self.listens = self.found.missed.is_none();
-                self.found.is_whole = self.listens;
-                self.listens
-                    && self.change(|state| {
-                        state.page = Openness::Listening;
-                        state.listen_afresh();
-                    })
+                self.loaded = self.loaded_now().clone();
+                let is_behind = missed.is_some();
+                self.behind = missed.map(|missed| Behind {
+                    missed,
+                    since: Instant::now(),
+                });
+                if is_behind {
+                    self.pending = None;
+                } else {
+                    self.hears_all();
+                }
+                self.change(|state| {
+                    if is_behind {
+                        let revision = state.revision;
+                        let loading = Condition::Loading;
+                        state.screens.set_condition(self.screen, loading, revision);
+                    }
+                    state.page = Openness::Listening;
+                    state.listen_afresh();
+                })
             }
         }
+    }
+
+    fn hears_all(&mut self) {
+        self.listens = true;
+        self.found.is_whole = true;
+    }
+
+    /// The page took in what the server said, and it was not all that it missed. It is not waited
+    /// for long: nothing says that another save of the same file comes.
+    fn stays_behind(&mut self) -> bool {
+        if self
+            .behind
+            .as_ref()
+            .is_some_and(|it| it.since.elapsed() >= FOLLOW_QUIET)
+        {
+            return self.gives_up();
+        }
+        self.change(LiveState::server_spoke)
+    }
+
+    /// Ends the page, and a fresh one reads what this one missed.
+    fn gives_up(&mut self) -> bool {
+        self.found.missed = self.behind.take().map(|behind| behind.missed);
+        false
     }
 
     /// Whether a page that goes on beside newer saves came to a picture of an older one.
@@ -293,13 +380,16 @@ impl<'a> Follower<'a> {
     }
 
     fn missed_programs(&self, known: &ServedInputs) -> Option<ServedInputs> {
+        self.missed_of(self.loaded_now(), known)
+    }
+
+    fn loaded_now(&self) -> &ServedInputs {
         // A page may already be listening while its opening is awaiting confirmation.
-        let loaded = match &self.pending {
+        match &self.pending {
             Some((_, Update::Picture(outcome, _))) => &outcome.inputs,
             Some((_, Update::Confirm(Some(facts)))) => &facts.inputs,
             Some((_, Update::Confirm(None) | Update::Unchanged)) | None => &self.loaded,
-        };
-        self.missed_of(loaded, known)
+        }
     }
 
     /// A file that only names others by newer addresses is what the page loaded.

@@ -28,7 +28,7 @@ use std::{
 pub use dui_core::page_requests;
 
 mod follow;
-pub use follow::{FOLLOW_PATIENCE, FollowQueue, FollowRevision};
+pub use follow::{FOLLOW_PATIENCE, FOLLOW_QUIET, FollowQueue, FollowRevision};
 
 pub type Reply = Result<Value, (u8, Value)>;
 
@@ -290,6 +290,8 @@ pub enum FollowStep {
         output: Value,
         over: Arc<AtomicBool>,
     },
+    /// Nothing came for [`FOLLOW_QUIET`]. This comes once, until there is something else.
+    Quiet,
 }
 
 /// Why a followed document ended.

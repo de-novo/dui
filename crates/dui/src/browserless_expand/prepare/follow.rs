@@ -55,6 +55,8 @@ pub enum ServedStep<'a> {
         inputs: ServedInputs,
         over: Arc<AtomicBool>,
     },
+    /// The page has said nothing for a while.
+    Quiet,
 }
 
 impl ServedStep<'_> {
@@ -244,6 +246,7 @@ impl<'a> ServedDocument<'a> {
                     FollowStep::Settled(result, revision) => settled(result, revision),
                     FollowStep::Heard => take(ServedStep::Heard),
                     FollowStep::Listens => take(ServedStep::Listens),
+                    FollowStep::Quiet => take(ServedStep::Quiet),
                     FollowStep::Unchanged(revision) => {
                         if replaying
                             && (!confirms_replay(observation.as_ref(), || {

@@ -46,6 +46,8 @@ pub(super) enum PageStep {
         inputs: ServedInputs,
         over: Arc<AtomicBool>,
     },
+    /// It has said nothing for a while.
+    Quiet,
 }
 
 pub(super) type TakeStep<'t> = &'t mut dyn FnMut(PageStep) -> bool;
@@ -359,6 +361,7 @@ impl Page {
         match step {
             ServedStep::Heard => PageStep::Heard,
             ServedStep::Listens => PageStep::Listens,
+            ServedStep::Quiet => PageStep::Quiet,
             ServedStep::Opened(facts, revision) => PageStep::Opened(facts, revision),
             ServedStep::Unchanged(revision) => PageStep::Unchanged(revision),
             ServedStep::Computing { inputs, over } => PageStep::Computing { inputs, over },

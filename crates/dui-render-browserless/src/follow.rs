@@ -5,8 +5,8 @@ use crate::client::{worker_command, worker_directory};
 use crate::running;
 use crate::stuck::{self, Found, Work};
 use dui_ports::{
-    BrowserlessExecutionJob, BrowserlessExecutionOutput, FOLLOW_PATIENCE, FollowEnd, FollowQueue,
-    FollowRevision, FollowStep,
+    BrowserlessExecutionJob, BrowserlessExecutionOutput, FOLLOW_PATIENCE, FOLLOW_QUIET, FollowEnd,
+    FollowQueue, FollowRevision, FollowStep,
 };
 use serde_json::Value;
 use std::{
@@ -166,7 +166,21 @@ pub(crate) fn follow(
     let watch = Arc::clone(&worker.watch);
     thread::spawn(move || read_facts(lines, &folder, &watch, &sender));
     let mut deferred = None;
-    while let Ok(first) = facts.recv() {
+    let mut is_quiet = false;
+    loop {
+        let next = match is_quiet {
+            true => facts
+                .recv()
+                .map_err(|_| mpsc::RecvTimeoutError::Disconnected),
+            false => facts.recv_timeout(FOLLOW_QUIET),
+        };
+        is_quiet = matches!(next, Err(mpsc::RecvTimeoutError::Timeout));
+        let first = match next {
+            Ok(first) => first,
+            Err(mpsc::RecvTimeoutError::Timeout) if take(FollowStep::Quiet) => continue,
+            Err(mpsc::RecvTimeoutError::Timeout) => return Ok(FollowEnd::Stopped),
+            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+        };
         let (said, renewed) = Said::drain(first, &facts, &mut deferred, Instant::now());
         if job
             .cancellation
