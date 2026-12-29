@@ -83,6 +83,42 @@ export interface Rules {
   dui_delivery_read(row: number, field: number): number;
   dui_delivery_snapshot(): number;
   dui_delivery_timer(channel: number, repeat: boolean, now: number, delay: number): void;
+  dui_dialog_activated(): number;
+  dui_dialog_binding(
+    dialog: boolean,
+    open: boolean,
+    location: boolean,
+    triggers: number,
+    ids: number,
+  ): number;
+  dui_dialog_clicked(open: boolean, native: boolean, matches: boolean): void;
+  dui_dialog_close(open: boolean, after: boolean, pending: boolean): number;
+  dui_dialog_closed(connected: boolean): number;
+  dui_dialog_commit(proceed: boolean, open: boolean, connected: boolean): number;
+  dui_dialog_event(
+    open: boolean,
+    click: boolean,
+    inside: boolean,
+    escape: boolean,
+    prevented: boolean,
+  ): number;
+  dui_dialog_evidence(
+    open: boolean,
+    connected: boolean,
+    same_id: boolean,
+    same_target: boolean,
+  ): number;
+  dui_dialog_modal(): number;
+  dui_dialog_opened(): void;
+  dui_dialog_show(target: boolean, connected: boolean, open: boolean): number;
+  dui_dialog_source(scripts: boolean, digest: boolean): number;
+  dui_dialog_trigger(
+    open: boolean,
+    connected: boolean,
+    disabled: boolean,
+    hidden: boolean,
+    controls: boolean,
+  ): number;
   dui_document_argument(key: number): number;
   dui_document_number(key: number, number: number, fallback: number): number;
   dui_dom_add(
@@ -228,13 +264,15 @@ export interface Rules {
   dui_font_css_length(len: number): number;
   dui_font_decode(first: boolean, length: number): number;
   dui_font_events(set: number): number;
-  dui_font_evidence(used: number, len: number): number;
+  dui_font_evidence(len: number): number;
   dui_font_fields(count: number): number;
   dui_font_hint(): number;
+  dui_font_id(sequence: number): number;
   dui_font_indexes(): number;
   dui_font_keyword(): number;
   dui_font_match(family_count: number): number;
   dui_font_remote(fetched: boolean, origin: boolean, wildcard: boolean): number;
+  dui_font_reportable(added: boolean, requested: boolean): number;
   dui_font_route(
     local: boolean,
     supported: boolean,
@@ -244,6 +282,7 @@ export interface Rules {
     file: boolean,
   ): number;
   dui_font_set(ready: boolean): number;
+  dui_font_snapshot(): void;
   dui_font_sources(): number;
   dui_font_stop(loaded: boolean, pending: boolean): number;
   dui_font_tech(): number;
@@ -255,6 +294,8 @@ export interface Rules {
   dui_form_fields(kind: number): number;
   dui_form_markup(field: number, present: boolean, equal: boolean, set: boolean): number;
   dui_form_owner(select: boolean, group: boolean, enclosing_select: boolean): number;
+  dui_frame_change(previous: boolean, current: boolean, same: boolean): number;
+  dui_frame_global(defined: boolean, language: boolean): number;
   dui_gesture_check(
     kind: number,
     source: number,
@@ -371,6 +412,7 @@ export interface Rules {
   dui_popover_focus(dialog: boolean, autofocus: boolean): number;
   dui_popover_hide_stacks(doc: number, id: number): number;
   dui_popover_ids(): number;
+  dui_popover_inspect(present: boolean, showing: boolean, expected: boolean): number;
   dui_popover_layer(doc: number, op: number, id: number, mode: number, ancestor: number): void;
   dui_popover_mode(): number;
   dui_popover_nth(a: number, b: number, index: number): number;

@@ -2,7 +2,8 @@
 // control group and the split view. Their gaps and sizes come from where the host's pictures
 // show ink: `segments` are the runs of ink along one row.
 import { chevron, round } from "../../../target/look-tools/look-facts.cjs";
-import { IN_BAR, sharedGlass } from "./bars.mjs";
+import { IN_BAR } from "./bars.mjs";
+import { sharedGlass } from "../../../target/look-tools/look-facts.cjs";
 import { roomInRow } from "./in-row.mjs";
 import { placed, text, tinted, unmeasured } from "./shared.mjs";
 

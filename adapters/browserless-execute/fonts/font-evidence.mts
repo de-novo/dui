@@ -3,13 +3,13 @@ import { sha256Hex } from "../host/digest.mjs";
 import { FONT_FACE_MAX_SOURCES } from "./font-descriptors.mts";
 import { runtimeFontFaces } from "./font-face-state.mts";
 
+import { readFontText } from "./font-handles.mts";
 import { rules } from "../worker-rules.mts";
 
-function serializeFontSourceEvidence(bytes: Uint8Array | null, bodyBudget: { used: number }) {
+function serializeFontSourceEvidence(bytes: Uint8Array | null) {
   if (!bytes) return {};
   const sha256 = sha256Hex(bytes);
-  if (rules.dui_font_evidence(bodyBudget.used, bytes.length)) {
-    bodyBudget.used += bytes.length;
+  if (rules.dui_font_evidence(bytes.length)) {
     return {
       sha256,
       bytes: bytes.length,
@@ -23,14 +23,12 @@ function serializeFontSourceEvidence(bytes: Uint8Array | null, bodyBudget: { use
   };
 }
 export function fontFaceEvidence() {
-  const bodyBudget = { used: 0 };
+  rules.dui_font_snapshot();
   return runtimeFontFaces
-    .filter((internal) => internal.everAdded || internal.loadCalled)
+    .filter((internal) => rules.dui_font_reportable(internal.everAdded, internal.loadCalled))
     .map((internal) => {
       const binary =
-        internal.sourceKind === "binary"
-          ? serializeFontSourceEvidence(internal.bytes, bodyBudget)
-          : null;
+        internal.sourceKind === "binary" ? serializeFontSourceEvidence(internal.bytes) : null;
       let loadedSource: Record<string, unknown> | null = null;
       if (internal.loadEvidence.source) {
         const source = internal.loadEvidence.source;
@@ -45,7 +43,7 @@ export function fontFaceEvidence() {
           ...(source.format ? { format: source.format } : {}),
         };
         if (source.sourceKind !== "binary") {
-          Object.assign(loadedSource, serializeFontSourceEvidence(source.bytes, bodyBudget));
+          Object.assign(loadedSource, serializeFontSourceEvidence(source.bytes));
         } else if (internal.bytes) {
           loadedSource.sha256 = sha256Hex(internal.bytes);
           loadedSource.bytes = internal.bytes.length;
@@ -54,7 +52,7 @@ export function fontFaceEvidence() {
       const text = internal.sourceText ?? "";
       const limit = rules.dui_font_css_length(text.length);
       return {
-        id: `browserless-runtime-fontface/fontface-${String(internal.sequence).padStart(6, "0")}`,
+        id: readFontText(rules.dui_font_id(internal.sequence)),
         family: internal.family,
         style: internal.style,
         weight: internal.weight,

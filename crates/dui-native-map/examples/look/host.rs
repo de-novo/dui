@@ -190,6 +190,9 @@ fn transfer(value: &F) -> Result<Js, String> {
     Ok(unsafe { parse(Js::str(&text)) })
 }
 impl Measurements for Js {
+    fn inactive_token(&self, key: &str, twin: &str) {
+        self.field("inactive").set(Js::str(key), Js::str(twin))
+    }
     fn panel_tint(&self, token: &str, id: &str, name: &str) -> Result<String, String> {
         let color = self.panel_color(token, id, name, None, true)?;
         self.field("tokens")
@@ -446,13 +449,10 @@ operation!(panel_system, |facts| {
     Ok(copy)
 });
 
-operation!(control_registry, |_f, panels| {
-    let rows = if panels.yes() {
-        builders::PANELS
-    } else {
-        builders::CONTROLS
-    };
-    let pairs = rows
+operation!(panel_table, |f| builders::panel_table(&f)
+    .and_then(|table| transfer(&table)));
+operation!(control_registry, |_f| {
+    let pairs = builders::CONTROLS
         .iter()
         .map(|&(kind, binding)| F::List(vec![F::Text(kind.into()), F::Text(binding.into())]))
         .collect();
@@ -491,3 +491,37 @@ operation!(apple_cell, |_receiver| {
     style.write("textWidthRounding", Js::literal("none"));
     Ok(style)
 });
+
+fn input_fact(input: Js) -> Result<F, String> {
+    serde_json::from_str(&unsafe { stringify(input) }.text()).map_err(|e| e.to_string())
+}
+operation!(shared_glass, |f| builders::panels::pad::shared(&f)
+    .and_then(|v| transfer(&v)));
+operation!(pad_columns, |f, surface, base| input_fact(surface)
+    .and_then(|glass| {
+        let value = builders::panels::pad::wide(&f, &glass, &input_fact(base)?)?;
+        transfer(&value)
+    }));
+operation!(pad_tabs, |f, bar, item| input_fact(bar).and_then(|bar| {
+    let result = builders::panels::pad::top(&f, bar, input_fact(item)?)?;
+    transfer(&result)
+}));
+
+use builders::panels::phone;
+operation!(phone_bars, |f, controls| {
+    let selected = Js::object();
+    for name in [
+        "navigation-bar",
+        "toolbar-button",
+        "back-button",
+        "tab-bar",
+        "tab-bar-item",
+    ] {
+        selected.write(name, controls.field(name));
+    }
+    input_fact(selected).and_then(|base| transfer(&phone::bars(&f, &base)?))
+});
+operation!(bar_ground, |f, bar| input_fact(bar)
+    .and_then(|v| transfer(&phone::ground(&f, v)?)));
+operation!(item_styles, |f, bar, item| input_fact(bar)
+    .and_then(|v| transfer(&phone::styled(&f, v, input_fact(item)?)?)));
