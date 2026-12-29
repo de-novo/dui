@@ -8,8 +8,9 @@ use super::{
         backend_requests::{REQUEST_STATES, offered_states},
         evidence_values::record_evidence,
         page_errors::{has_failed, page_error_first},
-        probe::{converted_output, execution_job},
+        probe::{converted_output, execute_probe_detailed, execution_job},
         probe_context::{ProbeContext, ProbeFailure},
+        replay_departure,
         request::{ExecutionPreparation, PrepareModelRequest},
         runtime_fonts,
         shown_state::{note_empty_page, note_unmounted_page},
@@ -191,9 +192,9 @@ impl<'a> ServedDocument<'a> {
         if let Some(output) = &drawn {
             fonts.take_in(runtime_fonts::blobs(output));
         }
-        let mut layout = self.layout(drawn.as_ref().unwrap_or(&Value::Null), &fonts);
         let shown_replay = drawn.as_ref().and_then(|o| o.get("replay")).cloned();
-        let drawn = drawn.map(|output| document_text(&output));
+        let shown = drawn;
+        let drawn = shown.as_ref().map(document_text);
         let folder = tempfile::tempdir().map_err(|error| error.to_string())?;
         let given = self.given(folder.path())?;
         let mut is_opening = true;
@@ -201,7 +202,15 @@ impl<'a> ServedDocument<'a> {
         let mut replay_again = false;
         let mut observation = None;
         let replaying = self.active.state.get(action_replay::BINDING).is_some();
-        let job = execution_job(self.active, given);
+        // The page that stays open is the screen, so it takes no step that leaves it.
+        let earlier = shown_replay
+            .as_ref()
+            .and_then(|replay| replay_departure::context_of_drawn(self.active, replay));
+        let active = earlier.as_ref().unwrap_or(self.active);
+        let mut layout = self.layout(active, shown.as_ref().unwrap_or(&Value::Null), &fonts);
+        // The page stays open for long, and the report is large.
+        drop(shown);
+        let job = execution_job(active, given);
         let end = dui_render_browserless::BrowserlessRenderer::new()
             .follow_browserless(&job, layout.as_mut().map(|it| it as _), &mut |step| {
                 let opening = is_opening;
@@ -210,7 +219,7 @@ impl<'a> ServedDocument<'a> {
                     // draws until then has other sizes.
                     let waits_for_repair = opened_well && has_failed(&result.output);
                     let same_fonts = fonts.take_in(runtime_fonts::blobs(&result.output));
-                    let step = self.changed(result).through(revision);
+                    let step = self.changed(active, result).through(revision);
                     if !same_fonts {
                         let reason = "the page loaded a font after it measured itself";
                         self.known().refuted.get_or_insert_with(|| reason.to_owned());
@@ -225,7 +234,8 @@ impl<'a> ServedDocument<'a> {
                 };
                 match step {
                     FollowStep::Settled(result, _)
-                        if action_replay::needs_fresh_page(&self.active.state, &result.output) =>
+                        if action_replay::needs_fresh_page(&active.state, &result.output)
+                            || self.leaves_unseen(active, &result.output) =>
                     {
                         replay_again = true;
                         false
@@ -236,7 +246,7 @@ impl<'a> ServedDocument<'a> {
                         }
                         let is_drawn = drawn.as_ref() == Some(&document_text(&result.output))
                             && action_replay::matches_opening(
-                                &self.active.state,
+                                &active.state,
                                 shown_replay.as_ref(),
                                 &result.output,
                             );
@@ -249,12 +259,13 @@ impl<'a> ServedDocument<'a> {
                     FollowStep::Listens => take(ServedStep::Listens),
                     FollowStep::Unchanged(revision) => {
                         if replaying
-                            && !confirms_replay(observation.as_ref(), || {
+                            && (!confirms_replay(observation.as_ref(), || {
                                 dui_render_browserless::BrowserlessRenderer::new()
                                     .execute_browserless(&job)
                                     .ok()
                                     .map(|fresh| fresh.output)
-                            })
+                            }) || earlier.is_some()
+                                && !self.leaves_again(shown_replay.as_ref()))
                         {
                             replay_again = true;
                             return false;
@@ -288,15 +299,20 @@ impl<'a> ServedDocument<'a> {
     }
 
     /// Answers what the page measures while it stays open. `output` is what it came to before.
-    fn layout<'l>(&'l self, output: &Value, loaded: &'l LoadedFonts) -> Option<OpenDocument<'l>> {
+    fn layout<'l>(
+        &'l self,
+        active: &'l ProbeContext,
+        output: &Value,
+        loaded: &'l LoadedFonts,
+    ) -> Option<OpenDocument<'l>> {
         let options = self.request.expand_options?;
         let (model_path, component) = (self.request.model_path, self.request.component);
         let given = &self.known().given;
         Some(OpenDocument {
-            context: self.active,
+            context: active,
             source: self.model,
-            routes: snapshot_routes(self.model, component, self.active, output),
-            options: layout_options(options, self.active, self.plan.color_scheme),
+            routes: snapshot_routes(self.model, component, active, output),
+            options: layout_options(options, active, self.plan.color_scheme),
             model_path,
             loaded,
             compact: (given.as_ref()).is_some_and(|given| given["compactFeedback"] == true),
@@ -304,7 +320,36 @@ impl<'a> ServedDocument<'a> {
         })
     }
 
-    fn changed(&self, result: BrowserlessExecutionOutput) -> ServedStep<'a> {
+    /// Whether the steps of a page that was opened without a picture left its screen. A fresh
+    /// opening then runs the steps that stay.
+    fn leaves_unseen(&self, active: &ProbeContext, output: &Value) -> bool {
+        let has_moves = output["replayMoves"]
+            .as_array()
+            .is_some_and(|moves| !moves.is_empty());
+        has_moves
+            && replay_departure::steps_before(
+                active,
+                self.model,
+                self.request.component,
+                &mut output.clone(),
+            )
+            .is_ok_and(|earlier| earlier.is_some())
+    }
+
+    /// Whether all steps still lead to the same place. The open page stops before the last one.
+    fn leaves_again(&self, shown: Option<&Value>) -> bool {
+        execute_probe_detailed(
+            self.active,
+            self.model,
+            self.request.component,
+            None,
+            self.plan.input_provenance,
+            None,
+        )
+        .is_ok_and(|(output, _)| output.get("replay") == shown)
+    }
+
+    fn changed(&self, active: &ProbeContext, result: BrowserlessExecutionOutput) -> ServedStep<'a> {
         // Neither is a picture, whatever else the document came to.
         let facts = ServedFacts::of(&result.output);
         let refused_script =
@@ -315,7 +360,7 @@ impl<'a> ServedDocument<'a> {
         let received = Instant::now();
         let worker = result.output["metrics"]["follow"].clone();
         let converted = converted_output(
-            self.active,
+            active,
             self.model,
             self.request.component,
             result.output,

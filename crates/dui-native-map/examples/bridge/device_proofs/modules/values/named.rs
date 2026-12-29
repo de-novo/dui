@@ -18,7 +18,7 @@ fn a_named_constructor_makes_the_control_of_its_class() {
             json!({"child":"Go","sizeStyle":"CupertinoButtonSize.small"}),
         ),
         call(
-            "controls.bindingFor",
+            "@catalog.binding",
             json!(["flutter", "material.TabBar.secondary"]),
         ),
     ]);

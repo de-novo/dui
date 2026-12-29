@@ -29,7 +29,7 @@ fn theme_fallback_preserves_callback_identity_false_and_zero_through_a_merged_pa
     let app = node("App", json!({"theme":theme,"child":child}));
     let rows = run(vec![
         hold("callback", unused()),
-        call_as("result", "theme-arguments.themed", json!([app, rules])),
+        call_as("result", "actions.themes.tree", json!([app, rules])),
         same(
             reference("result.arguments.child.arguments.child.arguments.callback"),
             reference("callback"),
@@ -52,7 +52,7 @@ fn unknown_seed_contrasts_stay_unread_while_an_independent_color_survives() {
         json!({"seedColor":"#aabbcc","contrastLevel":1}),
     );
     let rows = run(vec![call(
-        "theme-colors.themeColors",
+        "actions.themes.colors",
         json!(["flutter",{"colorScheme":scheme,"disabledColor":"#113355ff"},"material.ThemeData"]),
     )]);
     let result = value(&rows[0]);
@@ -151,16 +151,13 @@ fn a_failed_direct_theme_seed_retains_its_brightness_and_does_not_claim_the_seed
     let colors = |given: V| {
         call_as(
             "result",
-            "theme-colors.themeColors",
+            "actions.themes.colors",
             json!(["flutter", given, "material.ThemeData"]),
         )
     };
     let mut steps = Steps::default();
     let plain = steps.add(colors(json!({"colorSchemeSeed":"unknown"})));
-    let seed = steps.add(call(
-        "theme-colors.seedColors",
-        json!(["flutter", "unknown"]),
-    ));
+    let seed = steps.add(call("actions.themes.seed", json!(["flutter", "unknown"])));
     let kept = [
         json!(false),
         json!(0),
@@ -192,7 +189,7 @@ fn an_incomparable_brightness_never_selects_the_surrounding_tint() {
     let around =
         json!([{"scheme":number("NaN"),"colors":{"primary":"#334455"},"read":["colorScheme"]}]);
     let rows = run(vec![
-        call_as("readers", "theme-colors.colorReaders", json!(["flutter"])),
+        call_as("readers", "actions.themes.readers", json!(["flutter"])),
         invoke(None, reference("readers.inside"), json!([{}, around])),
     ]);
     assert_eq!(

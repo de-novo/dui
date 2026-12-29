@@ -165,8 +165,8 @@ fn place(map: Js, i: u32, v: Js, direction: Js, anchor: Option<&str>) -> Outcome
     Ok(NONE)
 }
 pub(super) fn views(elements: Js, directions: Js, types: Js) -> Outcome {
-    let constraints = callback(port("map"), &[])?;
-    let bar = callback(port("map"), &[])?;
+    let constraints = builtins::new_map()?;
+    let bar = builtins::new_map()?;
     for (i, v) in populated(elements) {
         let parent = v.field("parent");
         if !get(elements, parent).is("tag", PARENT) {

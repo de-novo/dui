@@ -58,7 +58,7 @@ pub(super) fn swipe(value: Js, given: Js) -> Outcome {
         ("declares", declarations),
         ("children", Js(2).field("children")),
     ]);
-    let overlay = pair(port("overlay"), text("behind"), items)?;
+    let overlay = overlay("behind", items)?;
     set(Js(2), text("children"), list(&[overlay, row]));
     append(Js(2).field("style"), relative());
     Ok(NONE)

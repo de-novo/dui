@@ -3,7 +3,7 @@
 use super::*;
 use crate::observations::Observation;
 use serde_json::Value as V;
-pub(super) fn returned(value: Js) -> Js {
+pub(in super::super::super::super) fn returned(value: Js) -> Js {
     if is_object(value) && own(value, text("result")) {
         value.field("result")
     } else if is_string(value) {
@@ -62,7 +62,7 @@ pub(super) fn callback_result(context: Js) -> Outcome {
     if !truth(axis) {
         return missing(message(&plan, "missing"));
     }
-    let name = add(single(port("string"), rule.field("each"))?, text("-"));
+    let name = add(builtins::written(rule.field("each"))?, text("-"));
     let gives = mapped(result, |i, item| {
         let place = object([
             ("on", add(name, text(&(i + 1).to_string()))),
@@ -79,7 +79,7 @@ pub(super) fn point(context: Js) -> Outcome {
         return Ok(fresh());
     }
     let result = value.field("result");
-    let gives = single(port("string"), context.field("rule").field("gives"))?;
+    let gives = builtins::written(context.field("rule").field("gives"))?;
     let plan = Observation::Point {
         path: string_value(gives),
         valid: finite(result.field("dx")) && finite(result.field("dy")),
@@ -124,7 +124,7 @@ pub(super) fn placed(rows: Js, like: Js, original: Js) -> Outcome {
     Ok(object([("gives", gives)]))
 }
 pub(super) fn replaced(rows: Js) -> Outcome {
-    let map = single(port("map"), wire::accept(rows)?)?;
+    let map = builtins::construct(builtins::global("Map"), &[wire::accept(rows)?])?;
     Ok(object([("instead", map)]))
 }
 /// `refuse` throws the caller's own class of missing fact, when it has one.
@@ -145,7 +145,7 @@ pub(super) fn notch(context: Js, refuse: Js) -> Outcome {
             text("the place of the floating button in the bar"),
         )?
     } else {
-        port("none")
+        builtins::nil()
     };
     let margin = text("notchMargin");
     let near = single(context.field("near"), margin)?;

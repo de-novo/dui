@@ -40,6 +40,12 @@ fn main() {
         "Install the project's browserless runtime dependencies with npm ci"
     );
     let bundled = out_dir.join("browserless-worker.js");
+    println!("cargo:rustc-check-cfg=cfg(rust_dom)");
+    println!("cargo:rerun-if-env-changed=DUI_RUST_DOM");
+    if env::var_os("DUI_RUST_DOM").is_some_and(|value| value == "1") {
+        rust_dom(&root, &esbuild, &out_dir, &bundled);
+        return bundle_server(&root, &esbuild, &out_dir);
+    }
     bundle(&esbuild, &worker, &bundled, &["--external:canvas"]);
     let license = fs::read_to_string(root.join("node_modules/jsdom/LICENSE.txt"))
         .expect("jsdom license text");
@@ -49,9 +55,48 @@ fn main() {
     source.push_str("\n*/\n");
     fs::write(&bundled, source).expect("write licensed browserless worker");
 
+    bundle_server(&root, &esbuild, &out_dir);
+}
+
+/// The document worker on the DOM in Rust, for developers who set `DUI_RUST_DOM=1`. No release
+/// sets it. jsdom is not reachable from this bundle.
+fn rust_dom(root: &Path, esbuild: &Path, out_dir: &Path, bundled: &Path) {
+    println!("cargo:rustc-cfg=rust_dom");
+    for folder in ["adapters/rust-dom", "crates/dui-dom", "crates/dui-core"] {
+        println!("cargo:rerun-if-changed={}", root.join(folder).display());
+    }
+    let target = out_dir.join("rust-dom");
+    let cargo = env::var_os("CARGO").expect("CARGO");
+    let status = Command::new(cargo)
+        .args(["rustc", "--locked", "--release", "--package", "dui-dom"])
+        .args(["--lib", "--crate-type", "cdylib"])
+        .args(["--target", "wasm32-unknown-unknown", "--target-dir"])
+        .arg(&target)
+        // The whole document of a page stays below 64 MiB.
+        .args(["--", "-Clink-arg=--max-memory=67108864"])
+        .current_dir(root)
+        // Those of this build are for another target.
+        .env_remove("CARGO_ENCODED_RUSTFLAGS")
+        .env_remove("RUSTFLAGS")
+        .status()
+        .expect("could not run cargo for the DOM in Rust");
+    assert!(status.success(), "the DOM in Rust did not compile");
+    let wasm = target.join("wasm32-unknown-unknown/release/dui_dom.wasm");
+    let wasm = format!("--alias:dui-dom.wasm={}", wasm.display());
+    let worker = root.join("adapters/rust-dom/worker.mts");
+    let none = "--alias:jsdom=./no-jsdom-in-this-worker";
+    bundle(
+        esbuild,
+        &worker,
+        bundled,
+        &["--loader:.wasm=binary", &wasm, none],
+    );
+}
+
+fn bundle_server(root: &Path, esbuild: &Path, out_dir: &Path) {
     let server_worker = root.join("adapters/browserless-execute/server-worker.mts");
     let server_bundled = out_dir.join("browserless-server-worker.js");
-    bundle(&esbuild, &server_worker, &server_bundled, &[]);
+    bundle(esbuild, &server_worker, &server_bundled, &[]);
 }
 
 /// Bundles one worker with everything it imports into one file.

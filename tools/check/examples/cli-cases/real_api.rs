@@ -164,12 +164,15 @@ impl App<'_> {
         let file = project.join(format!("dui.{name}.json"));
         fs::write(&file, manifest.to_string())?;
         let home = self.c.home(home);
-        let env = [
+        let mut env = vec![
             ("HOME", home.as_str()),
             ("DUI_TEST_AUTH_HEADER", TOKEN),
             ("DUI_TEST_API_BASE", &self.api),
-            ("DUI_EXPECTED_AUTH", TOKEN),
         ];
+        // The same-origin server asks for the header only where the manifest supplies it.
+        if manifest.get("apiHeaderEnv").is_some() {
+            env.push(("DUI_EXPECTED_AUTH", TOKEN));
+        }
         let args = ["run", path(project), path(&file)];
         let mut report = self.c.execute(&env, &args)?.json()?;
         let output = report["output"]

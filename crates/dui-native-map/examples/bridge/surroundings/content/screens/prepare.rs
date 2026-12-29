@@ -28,14 +28,17 @@ pub(super) struct Prepared {
 }
 pub(super) fn prepare(item: Js, parent: Js, screen: Js, location: Js) -> Result<Prepared, Js> {
     let platform = parent.field("platform");
-    let names = pair(port("bind"), text("catalog.name"), platform)?;
-    let theme = triple(port("tintAt"), platform, item, parent.field("theme"))?;
+    let names = builtins::bound("catalog.name", &[platform]);
+    let theme = call("moments.tint", &[platform, item, parent.field("theme")])?;
     let rules = call("catalog.changes", &[platform])?;
     let still = call(
         "tree.context",
         &[
             platform,
-            pair(port("withStoppedValues"), rules.field("animations"), item)?,
+            call(
+                "moments.withStoppedValues",
+                &[rules.field("animations"), item],
+            )?,
         ],
     )?;
     let route = rules.field("routeBars");
@@ -51,17 +54,15 @@ pub(super) fn prepare(item: Js, parent: Js, screen: Js, location: Js) -> Result<
     set(input, text("location"), location);
     let words = rules.field("words");
     let environment = parent.field("environment");
-    let spoken = triple(port("withLanguage"), input, environment, words)?;
+    let spoken = call("words.withLanguage", &[input, environment, words])?;
     let placed = write(
         call("widgets.place", &[spoken, environment, platform])?,
         "speaker",
         NONE,
     );
-    let speaker = triple(
-        port("speakerAt"),
-        placed.field("environment"),
-        screen,
-        words,
+    let speaker = call(
+        "words.speakerAt",
+        &[placed.field("environment"), screen, words],
     )?;
     set(placed, text("speaker"), speaker);
     let implied = call(

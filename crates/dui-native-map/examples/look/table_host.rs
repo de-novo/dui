@@ -1,13 +1,7 @@
-//! Whole tables for the scripts of the measuring hosts: measured files in, a look out.
+//! What the comparison of pictures asks of the looks.
 use super::*;
-use crate::{appkit, limits, native::obj, uikit};
+use crate::{limits, native::obj, uikit};
 
-operation!(appkit_table, |measured| input_fact(measured)
-    .and_then(|measured| appkit::table(&measured))
-    .and_then(|look| transfer(&look)));
-operation!(uikit_table, |files| input_fact(files)
-    .and_then(|files| uikit::table(&files))
-    .and_then(|look| transfer(&look)));
 operation!(uikit_table_of_mac, |files| input_fact(files)
     .and_then(|files| uikit::table_of_mac(&files))
     .and_then(|look| transfer(&look)));

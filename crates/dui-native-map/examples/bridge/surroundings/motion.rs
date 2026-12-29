@@ -2,8 +2,10 @@
 //! conversion of style facts and unreadable source values stay with the caller.
 use super::*;
 use dui_native_map::FactValue as F;
-use dui_native_map::motion::native::{self, Cx, HANDLE, Host, Math, Segments, parts};
-use std::cell::{Cell, RefCell};
+use dui_native_map::motion::native::{
+    self as motion_facts, Cx, HANDLE, Host, Math, Segments, parts,
+};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 
 mod math {
@@ -38,6 +40,7 @@ fn handle(v: Js) -> F {
 struct Source {
     known: RefCell<Vec<(F, Js)>>,
     words: RefCell<HashMap<String, Js>>,
+    null: OnceCell<Js>,
 }
 impl Source {
     fn word(&self, word: &str) -> Js {
@@ -116,11 +119,10 @@ impl Source {
         }
         fields
     }
-    /// The value for the caller: its own object where the value is still what was read. Slot 1 of
-    /// every call holds the null that can not be made here.
+    /// The value for the caller: its own object where the value is still what was read.
     fn written(&self, v: &F) -> Js {
         match v {
-            F::Null => Js(1),
+            F::Null => *self.null.get_or_init(builtins::nil),
             F::Bool(flag) => boolean(*flag),
             F::Number(n) => numeric(n.value),
             F::Text(s) => self.word(s),
@@ -151,6 +153,24 @@ impl Source {
     }
 }
 
+/// What the documentation or the model does not decide. It is the reason why a motion input
+/// stays unresolved.
+fn gap(reason: Js) -> Js {
+    builtins::noted("motion gaps", reason)
+}
+pub(super) fn is_gap(error: Js) -> bool {
+    builtins::is_noted("motion gaps", error)
+}
+/// An answer of the motion converter that needs no live object.
+pub(super) fn plain(action: Js, value: Js) -> Outcome {
+    let reply = builtins::wire(object([("motion", action), ("value", value)]))?;
+    let refused = reply.field("Err");
+    if refused == NONE {
+        Ok(reply.field("Ok"))
+    } else {
+        Err(gap(refused))
+    }
+}
 /// The two functions of the caller, and the first failure of one of them.
 struct Caller<'a> {
     source: &'a Source,
@@ -200,29 +220,34 @@ fn around(host: &dyn Host, options: Js) -> Cx<'_> {
     }
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn native_motion() -> u32 {
-    let (facts, options, writes) = (Js(2), Js(3), Js(4));
+/// The animations of one element and the nodes that the platform adds for them:
+/// `{ animations, parts, unresolved }`. `options.convert` converts the style facts of one
+/// element, `target` is its node, `direction` its writing direction, `transformOrigin` its own
+/// origin as shares of its size, and `ownTransform` says that its style has a transform.
+fn native(facts: Js, options: Js) -> Outcome {
     let source = Source::default();
     let caller = Caller {
         source: &source,
         convert: options.field("convert"),
-        writes,
+        writes: builtins::bound("styles.inputWrites", &[]),
         failed: Cell::new(None),
     };
     let facts: Vec<F> = entries(facts).map(|v| source.fact(v)).collect();
     let target = string_value(js_string(options.field("target")));
-    let out = native::native_motion(&around(&caller, options), &target, &facts);
-    reply(match caller.failed.get() {
+    let out = motion_facts::native_motion(&around(&caller, options), &target, &facts);
+    match caller.failed.get() {
         Some(error) => Err(error),
         None => Ok(source.written(&out)),
-    })
+    }
 }
 
-/// One answer about motion that another converter asks for, or the `gap` that it leaves.
-#[unsafe(no_mangle)]
-pub extern "C" fn motion_part() -> u32 {
-    let (name, first, second, third) = (string_value(Js(2)), Js(3), Js(4), Js(5));
+/// One answer about motion that another converter asks for, or the gap that it leaves.
+pub(super) fn apply(name: &str, [first, second, third, ..]: [Js; 5]) -> Outcome {
+    match name {
+        "native" => return native(first, second),
+        "plain" => return plain(first, second),
+        _ => {}
+    }
     let source = Source::default();
     let caller = Caller {
         source: &source,
@@ -230,7 +255,7 @@ pub extern "C" fn motion_part() -> u32 {
         writes: NONE,
         failed: Cell::new(None),
     };
-    let answer = match name.as_str() {
+    let answer = match name {
         "bodyPlaces" => {
             let steps = as_number(second).ceil().max(0.) as usize;
             parts::body_places(MATH, &source.fact(first), steps)
@@ -263,9 +288,5 @@ pub extern "C" fn motion_part() -> u32 {
             .map(|moves| list(&[source.written(&moves)])),
         _ => Err(format!("No motion answer has the name {name}")),
     };
-    wrap(match answer {
-        Ok(value) => wrap(value),
-        Err(reason) => object([("gap", text(&reason))]),
-    })
-    .0
+    answer.map_err(|reason| gap(text(&reason)))
 }

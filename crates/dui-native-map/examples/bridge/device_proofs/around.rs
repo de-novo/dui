@@ -6,6 +6,12 @@ use serde_json::{Value as V, json};
 fn call(export: &str, args: V) -> V {
     json!(["$call", [null, { "$export": export }, args]])
 }
+/// Call an operation of Rust, such as `moments.eased`.
+fn operation(name: &str, args: V) -> V {
+    let mut all = vec![json!(name)];
+    all.extend(args.as_array().expect("arguments").iter().cloned());
+    call("content-host.content", json!(all))
+}
 fn undefined() -> V {
     json!({"$undefined":true})
 }
@@ -19,7 +25,7 @@ fn message(row: &V) -> &str {
 #[test]
 fn easings_keep_a_share_and_name_an_unknown_curve() {
     let points = json!([{"input":0,"output":5},{"input":0.5,"output":6}]);
-    let eased = |easing: V, share: V| call("eased-shares.eased", json!([easing, share]));
+    let eased = |easing: V, share: V| operation("moments.eased", json!([easing, share]));
     let rows = run(vec![
         eased(json!(null), json!(0.3)),
         eased(json!({"kind":"linear","points":points}), json!(0.25)),
@@ -49,7 +55,7 @@ fn stopped_values_follow_their_parents_and_keep_an_unmoved_widget() {
     });
     let made = |kind: &str, args: V| json!({"type":format!("animation.{kind}"),"arguments":args});
     let still = |v: V| made("Still", json!({"value":v}));
-    let value = |v: V| call("stopped-animations.stoppedValue", json!([rules, v]));
+    let value = |v: V| operation("moments.stoppedValue", json!([rules, v]));
     let tween = |args: V| value(made("Tween", args));
     let ends = |begin: V, end: V| json!({"begin":begin,"end":end,"parent":still(json!(0.5))});
     let rows = run(vec![
@@ -62,10 +68,10 @@ fn stopped_values_follow_their_parents_and_keep_an_unmoved_widget() {
         tween(ends(json!(0), json!(null))),
         value(made("Most", json!({}))),
         json!(["$let", ["plain", {"arguments":{"a":1}}]]),
-        json!(["$call", ["same", {"$export":"stopped-animations.withStoppedValues"}, [rules, {"$ref":"plain"}]]]),
+        json!(["$call", ["same", {"$export":"content-host.content"}, ["moments.withStoppedValues", rules, {"$ref":"plain"}]]]),
         json!(["$same", [{"$ref":"plain"}, {"$ref":"same"}]]),
-        call(
-            "stopped-animations.withStoppedValues",
+        operation(
+            "moments.withStoppedValues",
             json!([rules, {"arguments":{"a":still(json!(3)),"b":made("Most", json!({}))}}]),
         ),
     ]);

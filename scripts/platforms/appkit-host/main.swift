@@ -28,7 +28,7 @@ let scales: [CGFloat] = {
 let only = arguments.firstIndex(of: "--only").map { arguments[$0 + 1].split(separator: ",") }
 /// With `--skip a,b` it leaves out the cases of these kinds.
 let skip = arguments.firstIndex(of: "--skip").map { arguments[$0 + 1].split(separator: ",").map(String.init) } ?? []
-// A host in a bundle draws in the accent color of an app (appkit-tints.mjs). AppKit orders windows
+// A host in a bundle draws in the accent color of an app (`apple-looks -- tints appkit`). AppKit orders windows
 // in at other moments there, so each one is transparent from its making.
 if Bundle.main.bundleIdentifier != nil { keepWindowsUnseen() }
 let part: (index: Int, count: Int) = {

@@ -17,7 +17,7 @@ fn placeholder(options: Js, platform: Js, key: &str) -> Outcome {
     } else {
         options.field(key)
     };
-    single(port("string"), fallback(value, || text("")))
+    builtins::written(fallback(value, || text("")))
 }
 /// Replace each `{word}` with a member of the rule.
 fn template(names: &str, options: Js, platform: Js) -> Outcome {
@@ -84,7 +84,7 @@ fn element(kind: &str, options: Js, context: Js) -> Outcome {
 }
 /// Resolve SDK identity and source handles before the declaration reader
 /// selects the shape conversion and the model property together.
-pub(super) fn shape(kind: Js, value: Js, unit: Js, options: Js, binding: Js) -> Outcome {
+pub(in super::super) fn shape(kind: Js, value: Js, unit: Js, options: Js, binding: Js) -> Outcome {
     let name = string_value(kind);
     // A graphics context call carries the typed filter alongside its options.
     let subject = if name == "contextFilter" {
@@ -93,7 +93,11 @@ pub(super) fn shape(kind: Js, value: Js, unit: Js, options: Js, binding: Js) -> 
         value
     };
     let context = element(&name, options, options)?;
-    set(context, text("sdkType"), single(port("typeOf"), subject)?);
+    set(
+        context,
+        text("sdkType"),
+        single(builtins::host("typeOf"), subject)?,
+    );
     let request = object([
         ("reader", declaration("write")),
         (
@@ -113,12 +117,15 @@ pub(super) fn shape(kind: Js, value: Js, unit: Js, options: Js, binding: Js) -> 
         ),
     ]);
     let encode = match name.as_str() {
-        "shapePath" | "outlineClip" | "outlineBox" => port("withTypes"),
+        "shapePath" | "outlineClip" | "outlineBox" => builtins::host("withTypes"),
         _ => NONE,
     };
-    Ok(fallback(pair(port("call"), request, encode)?, || NONE))
+    Ok(fallback(
+        pair(builtins::host("call"), request, encode)?,
+        || NONE,
+    ))
 }
-pub(super) fn declaration(action: &str) -> Js {
+pub(in super::super) fn declaration(action: &str) -> Js {
     object([("op", text("declaration")), ("action", text(action))])
 }
 pub(super) fn combine(kind: Js, items: Js) -> Outcome {
@@ -144,40 +151,44 @@ fn add_group(out: Js, name: &str, combine: Js, unresolved: &str) {
 pub(super) fn input_groups() -> Outcome {
     let out = fresh();
     for group in AREA.groups {
-        let combine = pair(port("bind"), text("inputGroup"), text(group.name))?;
+        let combine = builtins::bound("readers.inputGroup", &[text(group.name)]);
         add_group(out, group.name, combine, group.unresolved)
     }
     Ok(out)
 }
-pub(super) fn style_groups(relative: Js, registry: Js) -> Outcome {
-    let bind = |op: &str, value: Js| pair(port("bind"), text(op), value);
+pub(in super::super) fn style_groups() -> Outcome {
     let out = input_groups()?;
     // Use the same projections for a resolved drawable and its separate fields.
     let background = text("Android/R.attr.background");
-    let writes = entries(registry)
+    let writes = entries(styles::registry()?)
         .find(|rule| equal(rule.field("input"), background))
         .unwrap_or(NONE)
         .field("writes");
     add_group(
         out,
         "androidDrawable",
-        bind("androidDrawable", writes)?,
+        builtins::bound("readers.androidDrawable", &[writes]),
         "The drawable needs its owning shape, resolved fields and compatible geometry",
     );
     add_group(
         out,
         "layerTransform",
-        single(port("bind"), text("layerTransform"))?,
+        builtins::bound("readers.layerTransform", &[]),
         "Native transform parts are invalid or compose in an undocumented order",
     );
-    assign(out, relative);
+    add_group(
+        out,
+        "siblingEdges",
+        builtins::bound("geometry.siblingEdges", &[]),
+        "The other child of the layout, or a margin, is not known",
+    );
     for group in GROUPS {
-        let combine = bind("drawingGroup", text(group.name))?;
+        let combine = builtins::bound("readers.drawingGroup", &[text(group.name)]);
         add_group(out, group.name, combine, group.unresolved)
     }
     Ok(out)
 }
-pub(super) fn outline_gap(record: Js, size: Js) -> Outcome {
+pub(in super::super) fn outline_gap(record: Js, size: Js) -> Outcome {
     let types = array();
     if !absent(record) {
         for key in record.fields() {
@@ -185,7 +196,7 @@ pub(super) fn outline_gap(record: Js, size: Js) -> Outcome {
             append(
                 types,
                 if truth(value) {
-                    single(port("typeOf"), value)?
+                    single(builtins::host("typeOf"), value)?
                 } else {
                     value
                 },

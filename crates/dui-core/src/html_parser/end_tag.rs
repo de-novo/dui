@@ -1,12 +1,12 @@
 //! What an end tag closes, and the unmatched ends with a proven effect.
 
-use super::HtmlRecovery;
 use super::elements::{
     is_formatting_element, is_head_content_element, is_optional_end_tag, is_p_closing_tag,
     is_rawtext_element, is_rcdata_element, is_void_element,
 };
 use super::foreign::Namespace;
 use super::tree::Parser;
+use super::{HtmlNodeKind, HtmlRecovery};
 
 impl Parser {
     // In body, a stray paragraph end creates an empty paragraph. Limit
@@ -159,6 +159,19 @@ impl Parser {
         if is_formatting_element(&tag) && match_pos + 1 != self.stack.len() {
             // Crossing a formatting element requires the adoption agency algorithm.
             self.note_error(token_start);
+        }
+        if let Some(body) = self.body_index
+            && matches!(tag.as_str(), "body" | "html")
+            && self.nodes[body].tag() == Some("body")
+            && self.stack_contains(body)
+        {
+            let parent = self.current_parent();
+            let last = self.nodes[parent].children.last();
+            let text = last.is_some_and(|&last| {
+                matches!(self.nodes[last].kind, HtmlNodeKind::Text { .. })
+                    && self.nodes[last].end == token_start
+            });
+            self.body_end = Some((parent, text));
         }
         for index in (match_pos + 1..self.stack.len()).rev() {
             if !is_optional_end_tag(&self.stack[index].tag) {

@@ -94,7 +94,7 @@ pub(super) fn tables(ports: Js) -> Js {
         ("clear", live("clear")),
         ("defaults", live("defaults")),
         ("channels", live("channels")),
-        ("isMissing", host("isMissing")),
+        ("isMissing", builtins::bound("moments.isMissing", &[])),
         ("eachRow", live("eachRow")),
         ("drop", live("drop")),
     ]);

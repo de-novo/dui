@@ -10,7 +10,7 @@ fn keyword(value: &str) -> V {
 fn view(name: &str, kind: &str, value: V, unit: V, options: V) -> V {
     call_as(
         name,
-        "android-host.convertView",
+        "@readers.convertView",
         json!([kind, value, unit, options]),
     )
 }

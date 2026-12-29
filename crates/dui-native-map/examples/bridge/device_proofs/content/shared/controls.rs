@@ -3,7 +3,7 @@ use super::*;
 use std::collections::BTreeSet;
 #[test]
 fn flutter_library_variants_and_unknown_constants() {
-    let control = |kind: &str, args: V| json!(["adapters/native-map/controls.mts#readControl",[{"platform":"flutter","type":kind,"arguments":args}]]);
+    let control = |kind: &str, args: V| json!(["@widgets.control",[{"platform":"flutter","type":kind,"arguments":args}]]);
     let banner = |where_: &str| control("widgets.Banner", json!({"message":"A","location":where_}));
     let r = run(vec![
         control("material.Switch", json!({"value":true,"onChanged":null})),
@@ -99,10 +99,7 @@ fn kinds(v: &V, look: &str, out: &mut BTreeSet<(String, String)>) {
 #[test]
 fn bound_kinds_are_drawn_or_documented() {
     let bindings = read("rules/controls/bindings.v1.json");
-    let tables = run(vec![json!([
-        "adapters/native-map/content.mts#platforms",
-        []
-    ])]);
+    let tables = run(vec![json!(["@catalog.platforms", []])]);
     let mut names = BTreeSet::new();
     let mut looks = BTreeSet::new();
     for (platform, table) in bindings["platforms"].as_object().expect("platforms") {
@@ -217,7 +214,7 @@ fn declared_colors_and_drawings_resolve_through_inheritance() {
 }
 #[test]
 fn gtk_group_membership_changes_check_button_kind() {
-    let read = |args: V| json!(["adapters/native-map/controls.mts#readControl",[{"platform":"gtk","type":"GtkCheckButton","arguments":args}]]);
+    let read = |args: V| json!(["@widgets.control",[{"platform":"gtk","type":"GtkCheckButton","arguments":args}]]);
     let r = run(vec![
         read(json!({"active":true})),
         read(json!({"group":"other"})),

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "The objects of Flutter that hold a value which moves (stopped-animations.mts). Each has the `value` that the app gives for the moment on show, or takes it from the objects named in `from`: `does` says how. `is`: a constant. `driven`: an object only with the animation that drives it.",
+  "description": "The objects of Flutter that hold a value which moves (around/stopped.rs). Each has the `value` that the app gives for the moment on show, or takes it from the objects named in `from`: `does` says how. `is`: a constant. `driven`: an object only with the animation that drives it.",
   "sources": [
     {
       "platform": "flutter",

@@ -47,7 +47,7 @@ pub(super) fn replace(rules: Js, node: Js, name_of: Js) -> Outcome {
     if !truth(rules) || !is_object(map) {
         return Ok(node);
     }
-    let source = pair(port("omit"), args, key)?;
+    let source = builtins::without(args, list(&[key]))?;
     let holder = fresh();
     let root = text("arguments");
     let mut todo = vec![(holder, root, source, false)];
@@ -81,7 +81,7 @@ pub(super) fn replace(rules: Js, node: Js, name_of: Js) -> Outcome {
             }
         }
         if active.iter().any(|&a| equal(a, item)) {
-            return callback(port("cycle"), &[]);
+            return Err(builtins::cycle());
         }
         active.push(item);
         todo.push((parent, key, item, true));
