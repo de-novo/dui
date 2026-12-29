@@ -39,16 +39,16 @@ import { preferredColorScheme } from '../style/window-facts/selected-media.mts';
 import { clockReads } from '../time/instant-host.mts';
 import { randomReads, unseededOperations } from '../time/randomness.mts';
 import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
-import { SETTLE_QUIET_MS, settleTime } from '../time/time-states.mjs';
+import { SETTLE_QUIET_MS, settleTime } from '../time/time-states.mts';
 import { virtualTimers } from '../time/virtual-tasks.mjs';
 import { bindReadsToNodes, measurementReport, textProbeReport } from './measurement-report.mjs';
 import { currentErrors, failedScripts } from './page-errors.mts';
 import { probeOutput } from './probe-output.mjs';
-import { selectedTimeSnapshot } from './time-snapshot.mjs';
+import { captureLastChange, selectedTimeSnapshot } from './time-snapshot.mjs';
 import {
   chooseShownMoment, earliestUnfinishedStateTime, offerTimeStates, timeStateReport,
   timeStateSelectionError,
-} from './time-state-report.mjs';
+} from './time-state-report.mts';
 
 function inputReport() {
   return {
@@ -135,8 +135,8 @@ export function executionResult(dialog, progress) {
     tree: serializeDocumentTree(),
   };
   const offered = offerTimeStates(incompleteFrom);
-  const shown = chooseShownMoment(offered, incompleteFrom);
-  const selectionError = timeStateSelectionError(offered.times);
+  const shown = chooseShownMoment(offered, incompleteFrom, captureLastChange);
+  const selectionError = timeStateSelectionError(incompleteFrom);
   const snapshot = selectionError === null ? selectedTimeSnapshot : null;
   const report = documentReport(snapshot, final);
   const fatalError = currentErrors([moduleError, ...runtimeFaults].filter(Boolean))[0] ?? null;
