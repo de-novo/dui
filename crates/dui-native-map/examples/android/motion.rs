@@ -53,6 +53,7 @@ fn any(_: &[f64]) -> bool {
 
 fn frames(take: &V) -> Vec<Vec<f64>> {
     let rows = list(&take["frames"]).iter();
+    assert!(rows.len() > 0, "no frames");
     rows.map(|row| list(row).iter().map(num).collect())
         .collect()
 }

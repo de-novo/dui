@@ -60,7 +60,7 @@ fn batch(calls: Vec<V>) -> Vec<V> {
     host.output.read_line(&mut reply).expect("read replies");
     assert!(
         !reply.is_empty(),
-        "the host stopped; build it first with npm run build:native-map"
+        "the host stopped with the error above; it needs npm run build:native-map first"
     );
     let rows: Vec<V> = serde_json::from_str(&reply).expect("replies");
     assert_eq!(rows.len(), calls.len());
@@ -71,6 +71,11 @@ fn batch(calls: Vec<V>) -> Vec<V> {
 
 fn call(name: &str, args: V) -> V {
     batch(vec![json!([name, args])]).remove(0)
+}
+
+/// An object whose keys keep this order in the host. A JSON map here sorts them.
+fn ordered(rows: &[(&str, V)]) -> V {
+    json!({"$ordered": rows})
 }
 
 fn undef() -> V {
@@ -164,12 +169,16 @@ fn says(text: &V, parts: &[&str]) {
 }
 
 /// The last declaration of a property, which wins.
+#[track_caller]
 fn last<'a>(node: &'a V, property: &str) -> &'a V {
+    assert!(node.is_object(), "no node with {property}");
     let mut styles = list(&node["style"]).iter().rev();
     styles.find(|d| d["property"] == property).unwrap_or(&NULL)
 }
 
+#[track_caller]
 fn first<'a>(node: &'a V, property: &str) -> &'a V {
+    assert!(node.is_object(), "no node with {property}");
     let mut styles = list(&node["style"]).iter();
     styles.find(|d| d["property"] == property).unwrap_or(&NULL)
 }
@@ -181,13 +190,16 @@ fn plain(value: &V) -> V {
 }
 
 /// The last value of each property.
+#[track_caller]
 fn styles(node: &V, value: impl Fn(&V) -> V) -> V {
+    assert!(node.is_object(), "no node");
     let rows = list(&node["style"]).iter();
     rows.map(|d| (word(&d["property"]).to_owned(), value(&d["value"])))
         .collect::<Map<_, _>>()
         .into()
 }
 
+#[track_caller]
 fn style_of(node: &V) -> V {
     styles(node, |value| value["value"].clone())
 }
@@ -199,7 +211,9 @@ fn each(rows: &V, path: &str) -> V {
         .collect()
 }
 
+#[track_caller]
 fn reasons(node: &V) -> V {
+    assert!(node.is_object(), "no node");
     each(&node["unresolvedStyle"], "/reason")
 }
 

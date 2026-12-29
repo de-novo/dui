@@ -380,10 +380,19 @@ fn the_recorded_bitmaps_are_converted_as_they_are_now() {
     let rows = batch(vec![
         json!([format!("{module}#CASES"), []]),
         json!([format!("{module}#converted"), []]),
+        json!(["keys", [{"$reply": [0]}]]),
     ]);
     let names = |v: &V| -> Vec<String> { v.as_object().expect("cases").keys().cloned().collect() };
     let cases = &recorded["cases"];
     assert_eq!(names(cases), names(&rows[0]));
+    // Both name the cases in the same order.
+    let order: Vec<_> = list(&rows[2])
+        .iter()
+        .map(|name| format!("{name}:"))
+        .collect();
+    let order: Vec<_> = order.iter().map(String::as_str).collect();
+    let recorded_text = text("fixtures/native-drawing/compose-bitmaps.json");
+    says(&recorded_text.replace(": ", ":").into(), &order);
     for name in names(cases) {
         check(&cases[&name]["facts"], &rows[0][&name], &name);
         check(&cases[&name]["commands"], &rows[1][&name], &name);
@@ -430,6 +439,7 @@ fn every_fact_of_the_style_cases_is_converted() {
         .collect();
     let mut open = vec![];
     for (name, tree) in names.iter().zip(style_trees(&names)) {
+        assert!(tree.is_object(), "{name}");
         let mut nodes = vec![];
         every(&tree, &mut nodes);
         let rows = nodes.iter().flat_map(|node| list(&node["unresolvedStyle"]));

@@ -56,6 +56,7 @@ fn bar(kind: &str, state: Option<V>, case: Case) -> V {
         Some(unit) => format!("{}{unit}", value["value"]).into(),
         None => or(&value["operations"], &value["value"]).clone(),
     });
+    assert!(node["control"].is_object(), "no control");
     json!({
         "variant": node["control"]["variant"], "numbers": node["control"]["numbers"],
         "style": style, "open": or(&reasons(&node), &json!([]))

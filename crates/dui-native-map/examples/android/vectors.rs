@@ -23,7 +23,9 @@ fn convert(fact: &V) -> V {
 
 #[test]
 fn the_converter_writes_the_animations_that_the_sampler_is_compared_with() {
-    for row in list(&rows()) {
+    let rows = rows();
+    assert!(!list(&rows).is_empty());
+    for row in list(&rows) {
         let converted = convert(&row["fact"]);
         let name = word(&row["name"]);
         check(&converted["unresolved"], &json!([]), name);

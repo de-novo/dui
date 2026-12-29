@@ -55,6 +55,7 @@ fn convert(facts: &[V]) -> V {
 
 /// The element and its parts.
 fn elements(made: &V) -> impl Iterator<Item = &V> {
+    assert!(made["style"].is_array(), "no element");
     std::iter::once(made).chain(list(&made["parts"]))
 }
 

@@ -109,7 +109,6 @@ import { colorsOf } from "./look-colors.mts";
 const api = {
   held: (value: unknown) => value,
   keys: (value: object) => Object.keys(value),
-  entries: (rows: [string, unknown][]) => Object.fromEntries(rows),
   invoke: (call: (...args: unknown[]) => unknown, ...args: unknown[]) => call(...args),
   androidTable: androidLook.bind(undefined, "table"),
   paletteItems: (...args: Parameters<typeof colorsOf>) => Array.from(colorsOf(...args)),
@@ -285,7 +284,8 @@ const api = {
   wheelsOf,
   controlTree,
   convertedTree: (root: Parameters<typeof controlTree>[0]) => controlTree(root, convertElement),
-  convertedScreen: (root: Parameters<typeof controlScreen>[0]) => controlScreen(root, convertElement),
+  convertedScreen: (root: Parameters<typeof controlScreen>[0]) =>
+    controlScreen(root, convertElement),
   convertWidget,
 };
 type Query = [string, unknown[]];
@@ -296,6 +296,7 @@ function live(_: string, v: any) {
   if (v?.$date !== undefined) return new Date(v.$date);
   if (v?.$intl) return new Intl.DateTimeFormat(v.$intl, { timeZone: "UTC" });
   if (v?.$callback) return () => v.$callback;
+  if (v?.$ordered) return Object.fromEntries(v.$ordered);
   if (v?.$lookup) return (key: string) => v.$lookup[key];
   if (v?.$number) return v.$number === "infinity" ? Infinity : NaN;
   return v;
@@ -309,9 +310,11 @@ function linked(value: any, replies: unknown[]): unknown {
 }
 // A name with `#` is an export of the module at that path from the repository root.
 async function exported(name: string) {
-  const [module, member] = name.split("#");
-  if (member === undefined) return api[name as keyof typeof api];
-  return (await import(new URL(`../../${module}`, import.meta.url).href))[member];
+  const [module, member = name] = name.split("#");
+  const from: Record<string, unknown> =
+    member === name ? api : await import(new URL(`../../${module}`, import.meta.url).href);
+  if (!Object.hasOwn(from, member)) throw new Error(`No export ${name}`);
+  return from[member];
 }
 // Each line is one batch and gets one line of replies.
 for await (const line of createInterface({ input: process.stdin })) {

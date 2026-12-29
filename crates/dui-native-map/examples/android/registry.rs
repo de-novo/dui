@@ -414,9 +414,12 @@ fn a_style_resource_and_a_value_object_pass_each_member_to_its_own_input() {
 fn the_inputs_values_and_gaps_of_the_android_files_name_each_input_once() {
     let registry = registry();
     let mut seen: HashSet<_> = registry.at.keys().cloned().collect();
-    for group in list(&inputs()) {
+    let inputs = inputs();
+    assert!(!list(&inputs).is_empty());
+    for group in list(&inputs) {
         let platform = word(&group["platform"]);
         for rows in ["aliases", "bundles", "unconverted"] {
+            assert!(group[rows].is_array(), "{platform} {rows}");
             for row in list(&group[rows]) {
                 for path in list(&row["inputs"]) {
                     let input = format!("{platform}/{}", word(path));

@@ -155,8 +155,13 @@ fn an_item_of_the_app_has_its_own_entry() {
 #[test]
 fn the_menu_of_a_button_group_has_the_icon_of_a_button_before_its_label() {
     let button = |label: &str| {
-        let given = json!({"label": label, "checked": true, "icon": icon("Check")});
-        view("ButtonGroupScope.toggleableItem", given)
+        // The app names the icon last.
+        let given = [
+            ("label", json!(label)),
+            ("checked", json!(true)),
+            ("icon", icon("Check")),
+        ];
+        view("ButtonGroupScope.toggleableItem", ordered(&given))
     };
     let group = |more: V| {
         let content = json!({"content": [button("Day"), button("Week")]});

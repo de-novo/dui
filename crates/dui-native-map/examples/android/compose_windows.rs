@@ -76,21 +76,11 @@ fn a_component_that_is_a_dialog_itself_has_no_page_behind_it() {
 #[test]
 fn the_buttons_of_a_dialog_stand_in_one_order_whichever_the_app_names_first() {
     let (ok, cancel) = (label("OK"), label("Cancel"));
-    let location = json!({"file": "Main.kt", "line": 1, "column": 1, "start": 0, "end": 1});
-    // A map of JSON sorts its keys here, so the text of the call holds their order.
-    for (first, second) in [
-        (("confirmButton", &ok), ("dismissButton", &cancel)),
-        (("dismissButton", &cancel), ("confirmButton", &ok)),
-    ] {
-        let entries = json!([[first.0, first.1], [second.0, second.1]]);
-        let rows = batch(vec![
-            json!(["entries", [entries]]),
-            json!(["convertedTree", [{
-                "platform": "compose", "location": location, "type": "AlertDialog",
-                "arguments": {"$reply": [0]}
-            }]]),
-        ]);
-        same!(words(&rows[1]), ["Cancel", "OK"]);
+    let named = [("confirmButton", ok), ("dismissButton", cancel)];
+    let [confirm, dismiss] = named.clone();
+    for rows in [named, [dismiss, confirm]] {
+        let node = compose(view("AlertDialog", ordered(&rows)));
+        same!(words(&node), ["Cancel", "OK"]);
     }
 }
 
@@ -218,9 +208,12 @@ fn an_open_drawer_lies_over_a_dimmed_page() {
         let state = json!({"initialValue": "DrawerValue.Closed"});
         let state = with(view("rememberDrawerState", state), more);
         let sheet = view("ModalDrawerSheet", json!({"content": [label("Mail")]}));
-        let given =
-            json!({"drawerContent": sheet, "content": label("Inbox"), "drawerState": state});
-        compose(view("ModalNavigationDrawer", given))
+        let given = [
+            ("drawerContent", sheet),
+            ("content", label("Inbox")),
+            ("drawerState", state),
+        ];
+        compose(view("ModalNavigationDrawer", ordered(&given)))
     };
     let open = drawer(json!({"calls": [{"name": "open"}]}));
     same!(tags(&open), ["Text", "scrim", "overlay"]);
@@ -300,13 +293,18 @@ const RAIL: &str = "rememberWideNavigationRailState";
 
 #[test]
 fn a_modal_rail_is_a_rail_of_the_page_until_it_is_expanded_over_it() {
-    let variants = |expanded: bool, more: V| {
-        let mut given = json!({"header": label("Menu"), "content": [label("Home")]});
+    let variants = |expanded: bool, hide: Option<bool>| {
+        // The app names the header before the content.
+        let mut given = vec![
+            ("header", label("Menu")),
+            ("content", json!([label("Home")])),
+        ];
         if expanded {
             let calls = json!({"calls": [{"name": "expand"}]});
-            given["state"] = with(view(RAIL, json!({})), calls);
+            given.push(("state", with(view(RAIL, json!({})), calls)));
         }
-        let rail = view("ModalWideNavigationRail", with(given, more));
+        given.extend(hide.map(|hide| ("hideOnCollapse", json!(hide))));
+        let rail = view("ModalWideNavigationRail", ordered(&given));
         let node = compose(boxed(json!([rail])));
         ["WideNavigationRail", "ModalWideNavigationRail"].map(|kind| {
             let rails = all(&node, kind);
@@ -316,15 +314,11 @@ fn a_modal_rail_is_a_rail_of_the_page_until_it_is_expanded_over_it() {
                 .collect::<V>()
         })
     };
-    let hidden = json!({"hideOnCollapse": true});
     let over = json!([["wide-modal", ["Home", "Menu"]]]);
-    same!(
-        variants(false, json!({})),
-        [[["wide", ["Home", "Menu"]]], []]
-    );
-    same!(variants(false, hidden.clone()), [[], []]);
-    same!(variants(true, json!({})), [[["wide", ["Menu"]]], over]);
-    same!(variants(true, hidden), [[], over]);
+    same!(variants(false, None), [[["wide", ["Home", "Menu"]]], []]);
+    same!(variants(false, Some(true)), [[], []]);
+    same!(variants(true, None), [[["wide", ["Menu"]]], over]);
+    same!(variants(true, Some(true)), [[], over]);
 }
 
 #[test]
