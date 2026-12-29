@@ -29,6 +29,7 @@ mod protocol;
 pub mod range_input;
 pub mod range_state;
 pub mod reflection;
+mod renewal;
 pub mod script;
 pub mod utf16;
 

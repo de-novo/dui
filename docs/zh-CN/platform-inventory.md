@@ -6,6 +6,8 @@
 
 [Flutter 移动端分析](flutter-audit.md) · [React Native 移动端 UI](react-native-ui.md) · [iOS UI](ios-ui.md)
 
+[iOS 面板核对](ios-controls.md#panels)区分已有测量但仍有限制的 7 种类型和缺少基本外观的 5 种类型。
+
 [参考输入](../../scripts/platforms/sources.json)定义采集范围，不依赖演示项目的使用情况。可选的快照步骤需要 Python 3.10 以上版本、Xcode SDK 26.5、Cargo 缓存中的 GPUI 0.3.0、JDK 17（`javap`）和 Gradle 缓存中的 `androidx.compose.material3:material3-android:1.5.0`。已有文件会跳过。更新时请使用新目录。SDK 数据保留在本地。
 
 运行 `cargo run --locked -p dui-check -- icon-tables --check DIR` 比对 6 张[图标表](../../rules/icons)。省略 `--check` 可重新生成。两种模式都会将缺失的固定版本源文件下载至 `DIR`（默认为 `target/icon-sources`）。[缺少 6 条移动指令](flutter-animated-icons.md)的问题仍未解决。

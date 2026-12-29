@@ -1,7 +1,7 @@
 // The command line of one execution. Everything the host decides reaches the worker here.
 import path from 'node:path';
-import { defaultNow, defaultSeed } from '../determinism.mjs';
-import { wallClockNow } from './wall-clock.mjs';
+import { defaultNow, defaultSeed } from '../determinism.mts';
+import { wallClockNow } from './wall-clock.mts';
 
 function opt(name) {
   const i = process.argv.indexOf(name);

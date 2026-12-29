@@ -6,7 +6,7 @@ import { observeMount } from '../document/mount-handles.mts';
 import { artifactReads, assetPrefix, state } from '../host/artifacts.mjs';
 import { moduleError, serializeError, setModuleError } from '../host/errors.mjs';
 import { tellException } from '../host/error-events.mts';
-import { memoryCheckpoint } from '../host/memory.mjs';
+import { memoryCheckpoint } from '../host/memory.mts';
 import {
   baseUrl, documentScriptsMode, htmlPath, servedMode, shellClassicScriptsMode,
 } from '../host/options.mjs';

@@ -1,4 +1,5 @@
 // Synchronous calls for the Node proof tools. The shipped CLI does not load this module.
+import { isDeepStrictEqual } from "node:util";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -9,6 +10,51 @@ function load() {
     const module = new WebAssembly.Module(new Uint8Array(readFileSync(file)));
     // Use the same scalar math as the host that records the platform animations.
     return new WebAssembly.Instance(module, {
+      objects: {
+        fresh: () => hold({}),
+        array: () => hold([]),
+        append: (a: number, v: number) => handles[a].push(handles[v]),
+        keys: (a: number) => hold(Object.keys(handles[a])),
+        length: (a: number) => handles[a].length,
+        at: (a: number, i: number) => hold(handles[a][i]),
+        strict_get: (a: number, k: number) => hold(handles[a][handles[k]]),
+        get: (a: number, k: number) => hold(handles[a]?.[handles[k]]),
+        set: (a: number, k: number, v: number) => {
+          handles[a][handles[k]] = handles[v];
+        },
+        own: (a: number, k: number) => Object.hasOwn(handles[a], handles[k]),
+        has: (a: number, k: number) =>
+          handles[a] !== null && typeof handles[a] === "object" && handles[k] in handles[a],
+        equal: (a: number, b: number) => handles[a] === handles[b],
+        truth: (a: number) => !!handles[a],
+        null: (a: number) => handles[a] === null,
+        finite: (a: number) => Number.isFinite(handles[a]),
+        is_array: (a: number) => Array.isArray(handles[a]),
+        boolean: (a: number) => hold(!!a),
+        numeric: hold,
+        add: (a: number, b: number) => hold(handles[a] + handles[b]),
+        deep_equal: (a: number, b: number) => isDeepStrictEqual(handles[a], handles[b]),
+        array_length: (a: number) => {
+          // Let the JS array length setter enforce the host's RangeError boundary.
+          const probe: unknown[] = [];
+          probe.length = Math.max(0, Math.trunc(Number(handles[a])) || 0);
+          return probe.length;
+        },
+        is_string: (a: number) => typeof handles[a] === "string",
+        as_number: (a: number) => +handles[a],
+        clone_value: (a: number) => hold(structuredClone(handles[a])),
+        extend: (a: number, b: number) => handles[a].push(...handles[b]),
+        assign: (a: number, b: number) => Object.assign(handles[a], handles[b]),
+        slice: (a: number, start: number, end: number) => hold(handles[a].slice(start, end)),
+        byte_length: (a: number) => Buffer.byteLength(String(handles[a])),
+        read_bytes: (a: number, ptr: number, len: number) =>
+          Buffer.from(wasm.memory.buffer).write(String(handles[a]), ptr, len, "utf8"),
+
+        copy: (a: number) => hold({ ...handles[a] }),
+        spread: (a: number, b: number) => hold({ ...handles[a], ...handles[b] }),
+        string: (start: number, len: number) =>
+          hold(decoder.decode(new Uint8Array(wasm.memory.buffer, start, len))),
+      },
       groups: {
         list: (value: number) => hold([handles[value] ?? []].flat()),
         count: (list: number) => handles[list].length,
@@ -42,7 +88,37 @@ function load() {
     throw new Error("Build the converter first with npm run build:native-map", { cause });
   }
 }
-const wasm = load().exports as {
+type Projection =
+  | "theme_source"
+  | "theme_result"
+  | "theme_unread"
+  | "tint_observations"
+  | "tint_result"
+  | "project_view"
+  | "project_edges"
+  | "project_weight"
+  | "stroke_arguments"
+  | "stroke_writes"
+  | "project_style"
+  | "project_label"
+  | "lookup_key"
+  | "view_input"
+  | "receiver"
+  | "effects"
+  | "foreground"
+  | "current_color"
+  | "project_named_style"
+  | "frame_sources"
+  | "frame_observations"
+  | "collection_columns"
+  | "grid_observations"
+  | "collection_items"
+  | "layout_args"
+  | "grid_layout"
+  | "apply_layout"
+  | "ordered_views"
+  | "cell_rows";
+const wasm = load().exports as Record<Projection, () => number> & {
   memory: WebAssembly.Memory;
   expand_groups(): void;
   exceptional_dimension(value: number): boolean;
@@ -803,6 +879,18 @@ export function expandGroups(entries: unknown, groups: object) {
   try {
     wasm.expand_groups();
     return result;
+  } finally {
+    handles = prior;
+  }
+}
+
+// Callback results and nested SDK arguments can be cyclic or shared. Rust
+// assembles output records through call-local references, without JSON.
+export function project(operation: Projection, ...args: unknown[]) {
+  const prior = handles;
+  handles = [undefined, ...args];
+  try {
+    return handles[wasm[operation]()];
   } finally {
     handles = prior;
   }

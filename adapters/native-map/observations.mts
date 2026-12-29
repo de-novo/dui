@@ -74,8 +74,10 @@ export function prepareValue<K extends keyof CalendarRequests>(
 export function prepareValue(preparation: string, value: unknown) {
   return call({ preparation, value }) ?? undefined;
 }
-export const resolve = (resolution: object, value: unknown) =>
-  call({ resolution, value }) ?? undefined;
+export const resolve = (
+  resolution: object | "palette" | "pair" | "seed" | "beside" | "inside" | "outside" | "used",
+  value: unknown,
+) => call({ resolution, value }) ?? undefined;
 type CalendarPart =
   | "self"
   | "head"

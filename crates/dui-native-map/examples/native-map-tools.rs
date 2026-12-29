@@ -8,6 +8,8 @@ mod clock;
 mod dynamics;
 #[path = "bridge/inputs.rs"]
 mod inputs;
+#[path = "bridge/look_palette.rs"]
+mod look_palette;
 #[path = "bridge/observations.rs"]
 mod observations;
 #[path = "bridge/pace.rs"]
@@ -22,6 +24,8 @@ mod playback;
 mod projection;
 #[path = "bridge/stretch_proof.rs"]
 mod stretch_proof;
+#[path = "bridge/views.rs"]
+mod views;
 #[path = "bridge/visual.rs"]
 mod visual;
 #[path = "bridge/waves.rs"]
@@ -51,6 +55,7 @@ struct Input {
     #[serde(default)]
     unit: FactUnit,
     reader: Option<inputs::Reader>,
+    palette: Option<look_palette::Query>,
     observation: Option<observations::Observation>,
     placement: Option<dui_native_map::placement::Action>,
     resolution: Option<dui_native_map::resolution::Action>,
@@ -98,6 +103,9 @@ fn host_sin_cos(angle: f64) -> (f64, f64) {
 }
 
 fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
+    if let Some(query) = input.palette {
+        return serde_json::to_vec(&query.reply(input.value));
+    }
     if let Some(action) = input.android {
         return action.reply(input.value.as_ref().unwrap_or(&FactValue::Null));
     }

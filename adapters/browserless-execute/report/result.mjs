@@ -1,7 +1,7 @@
 // The execution result: every piece of evidence, assembled and written once.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { defaultLocale, defaultTimezone, determinismSchemaVersion } from '../determinism.mjs';
+import { defaultLocale, defaultTimezone, determinismSchemaVersion } from '../determinism.mts';
 import { collectCanvases } from '../canvas/canvas-elements.mjs';
 import { documentMutationEvidence } from '../document/mutation-handles.mts';
 import { countDocumentElements, serializeDocumentTree } from '../document/document-tree.mjs';
@@ -14,13 +14,13 @@ import { clipboard, secureContext } from '../dom/clipboard.mjs';
 import { fontFaceEvidence } from '../fonts/font-evidence.mjs';
 import { artifactConflict, artifactReads, assetPrefix, state } from '../host/artifacts.mjs';
 import { errors, loggedErrors, moduleError, reportedErrors, runtimeFaults, uncaughtErrors } from '../host/errors.mjs';
-import { memoryCheckpoint, memoryEvidence } from '../host/memory.mjs';
+import { memoryCheckpoint, memoryEvidence } from '../host/memory.mts';
 import {
   baseUrl, documentScriptsMode, fixedNow, height, htmlPath, out, projectRoot, root, seed,
   servedMode, shellClassicScriptsMode, started, width,
 } from '../host/options.mjs';
 import { missingBrowserApis, window } from '../host/sandbox.mjs';
-import { wallClockNow } from '../host/wall-clock.mjs';
+import { wallClockNow } from '../host/wall-clock.mts';
 import { settledBoxLookups } from '../layout/box-lookups.mjs';
 import { dimensionWrites } from '../layout/dimension-writes.mjs';
 import { readTimeSnapshot } from '../layout/live-rectangles.mjs';
@@ -37,7 +37,7 @@ import { runtimeStorageReads } from '../storage/web-storage.mjs';
 import { collectStylesheets } from '../style/stylesheets.mjs';
 import { preferredColorScheme } from '../style/window-facts/selected-media.mts';
 import { clockReads } from '../time/instant-host.mts';
-import { randomReads, unseededOperations } from '../time/randomness.mjs';
+import { randomReads, unseededOperations } from '../time/randomness.mts';
 import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
 import { SETTLE_QUIET_MS, settleTime } from '../time/time-states.mjs';
 import { virtualTimers } from '../time/virtual-tasks.mjs';

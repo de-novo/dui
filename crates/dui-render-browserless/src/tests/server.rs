@@ -147,6 +147,7 @@ fn server_worker_memory_cap_reports_the_measured_heap_and_checkpoint() {
     let output = renderer
         .render_browserless_server(&job)
         .expect("structured memory failure");
+    super::limits::check_memory_evidence(&output.output);
     let error = output.output["error"].as_object().expect("memory error");
     assert_eq!(error["code"], "memory-cap-exceeded", "{error:?}");
     assert_eq!(error["capBytes"], 1024 * 1024, "{error:?}");
@@ -185,6 +186,7 @@ fn server_worker_renders_node_style_route_html_in_process() {
     let output = renderer
         .render_browserless_server(&job)
         .expect("server render");
+    super::limits::check_memory_evidence(&output.output);
     assert_eq!(output.output["status"], 200);
     assert!(
         output.output["html"]

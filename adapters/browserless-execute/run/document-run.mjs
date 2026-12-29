@@ -4,7 +4,7 @@ import { observeMount } from '../document/mount-handles.mts';
 import { archivedClassicBoot } from '../document/observations.mts';
 import { assetPrefix, moduleLoadError, readArtifact, state } from '../host/artifacts.mjs';
 import { serializeError, setModuleError } from '../host/errors.mjs';
-import { memoryCheckpoint } from '../host/memory.mjs';
+import { memoryCheckpoint } from '../host/memory.mts';
 import {
   bootstrapPath, documentScriptsMode, entryOverride, servedMode, shellClassicScriptsMode,
 } from '../host/options.mjs';

@@ -3,7 +3,7 @@
 // `{ api, args }`, as every named value of an SDK.
 import { resolve } from "./observations.mts";
 import { androidChoices } from "./android-choices.mjs";
-import { appleChoices } from "./apple-styles.mjs";
+import { appleChoices } from "./appearance.mts";
 import { composeChoices } from "./compose-choices.mjs";
 import { flutterChoices } from "./flutter-choices.mts";
 import { changeRules } from "./content.mts";

@@ -14,3 +14,5 @@ export declare const fixedNow: number;
 export declare const seed: number;
 export declare const height: number;
 export declare const callerProcess: number;
+export declare const heapCapBytes: number;
+export declare const started: number;

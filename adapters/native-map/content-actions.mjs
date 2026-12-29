@@ -1,5 +1,5 @@
 // What each kind of rule in rules/input/content.v1.json does with the value of an argument.
-import { appearance } from "./appearance.mjs";
+import { appearance } from "./appearance.mts";
 import { plan } from "./observations.mts";
 import { column, panes, selects, selectsTexts, groundActions } from "./tree.mts";
 import { meshView, partImageActions, particles } from "./drawing.mts";
@@ -14,7 +14,7 @@ import { calendarParts, isCalendarValue } from "./calendar-values.mts";
 import { preparedActions } from "./prepared-widgets.mjs";
 import { contentValue } from "./content-values.mts";
 import { iconSymbol } from "./icon-names.mjs";
-import { grid } from "./cell-grids.mjs";
+import { grid, collectionActions } from "./collections.mts";
 import { stack } from "./page-bars.mjs";
 import { cellPulseActions } from "./cell-pulses.mjs";
 import { gtkAboutActions } from "./gtk-about.mjs";
@@ -30,7 +30,6 @@ import { sharedItems } from "./shared-items.mjs";
 import { card, sharePreview } from "./share-previews.mjs";
 import { sheetActions } from "./sheet-detents.mjs";
 import { outline } from "./snapshot-rows.mjs";
-import { collectionActions } from "./collection-grids.mjs";
 import { edgeActions } from "./edge-rooms.mjs";
 import { sizingActions, maskActions, hiddenTextActions } from "./widgets.mts";
 import { stripActions } from "./strip-items.mjs";

@@ -5,15 +5,13 @@ import { Readable, Writable } from 'node:stream';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import Module, { createRequire, registerHooks } from 'node:module';
-import vm from 'node:vm';
 import { applicationStack } from './application-stack.mjs';
-import { wallClockNow } from './host/wall-clock.mjs';
-import { createMemoryCheckpoint } from './memory-checkpoint.mts';
+import { wallClockNow } from './host/wall-clock.mts';
+import { monitorMemory } from './memory-checkpoint.mts';
 import { rules as memoryRules } from './server-rules.mts';
 import { trackHostWork } from './server-host-work.mts';
 import { fixServerInputs } from './server-inputs.mts';
 import { endlessTimers, entryIsIdle, stopServerTimers } from './server-timers.mts';
-import { setFlagsFromString } from 'node:v8';
 
 function opt(name) {
   const i = process.argv.indexOf(name);
@@ -53,34 +51,17 @@ const originalFs = {
   mkdirSync: fs.mkdirSync,
 };
 
-// The server handler runs in this worker's main context, which never receives the temporary
-// GC global. Capture the hook in a host-only context before turning the V8 flag back off.
-setFlagsFromString('--expose-gc');
-const gcHookContext = vm.createContext({});
-const collectGarbageNow = vm.runInContext('gc', gcHookContext);
-setFlagsFromString('--no-expose-gc');
-const memoryCheckpoints = [];
-function memoryEvidence() {
-  if (!heapCapBytes) return undefined;
-  const peak = memoryCheckpoints.reduce(
-    (largest, entry) => (entry.measuredBytes > largest.measuredBytes ? entry : largest),
-    { measuredBytes: 0, checkpoint: 'none' },
-  );
-  return {
-    measured: 'v8-heap-used-plus-external-after-forced-gc',
-    capBytes: heapCapBytes,
-    peak,
-    checkpoints: memoryCheckpoints,
-  };
-}
-function writeMemoryCapFailure(entry) {
+const { memoryCheckpoint, memoryEvidence } = monitorMemory(
+  memoryRules, heapCapBytes, () => new Promise((resolve) => setImmediate(resolve)), writeMemoryCapFailure,
+);
+function writeMemoryCapFailure(entry, message) {
   const report = {
     status: 0,
     headers: {},
     html: '',
     diagnostics,
     error: {
-      message: `heap+external ${entry.measuredBytes} bytes exceeds ${entry.capBytes} bytes at checkpoint ${entry.checkpoint}`,
+      message,
       code: 'memory-cap-exceeded',
       measuredBytes: entry.measuredBytes,
       capBytes: entry.capBytes,
@@ -96,11 +77,6 @@ function writeMemoryCapFailure(entry) {
   originalFs.writeFileSync(out, `${JSON.stringify(report)}\n`);
   process.exit(0);
 }
-const memoryCheckpoint = createMemoryCheckpoint(
-  memoryRules,
-  heapCapBytes, collectGarbageNow, () => new Promise((resolve) => setImmediate(resolve)),
-  memoryCheckpoints, writeMemoryCapFailure,
-);
 const readRoots = (Array.isArray(state.serverReadRoots) ? state.serverReadRoots : [root])
   .map((value) => path.resolve(String(value)))
   .map((value) => {

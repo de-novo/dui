@@ -6,6 +6,9 @@ use serde_json::{Value, json};
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase")]
 pub(super) enum Observation {
+    Appearance {
+        request: super::views::Request,
+    },
     Returned {
         own: bool,
         source: bool,
@@ -41,6 +44,7 @@ pub(super) enum Observation {
 impl Observation {
     pub(super) fn reply(self) -> Value {
         match self {
+            Self::Appearance { request } => request.reply(),
             Self::Returned { own, source } => json!(if own {
                 "result"
             } else if source {
