@@ -43,6 +43,17 @@ impl Args {
         Ok(parsed)
     }
 
+    /// Refuses the options of another mode and a wrong number of remaining values, so that a
+    /// contradictory command never starts.
+    pub(crate) fn expect(&self, options: &[&str], values: usize) -> Result {
+        let mut names = self.values.keys().chain(&self.flags);
+        ensure!(
+            self.rest.len() == values && names.all(|name| options.contains(&name.as_str())),
+            "{USAGE}"
+        );
+        Ok(())
+    }
+
     pub(crate) fn flag(&self, name: &str) -> bool {
         self.flags.iter().any(|s| s == name)
     }

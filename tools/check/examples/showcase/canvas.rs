@@ -236,11 +236,7 @@ pub(crate) fn run(args: &[String]) -> Result {
         &["capture", "check"],
     )?;
     if args.flag("capture") {
-        ensure!(
-            args.rest.is_empty() && args.get("install").is_none() && !args.flag("check"),
-            "{}",
-            crate::USAGE
-        );
+        args.expect(&["capture", "projects", "out", "only"], 0)?;
         let (projects, out) = (args.required("projects")?, args.required("out")?);
         args.required("only")?;
         for spec in catalog::select(catalog::projects()?, args.only())? {
@@ -248,6 +244,12 @@ pub(crate) fn run(args: &[String]) -> Result {
         }
         return Ok(());
     }
+    let mode = if args.flag("check") {
+        "check"
+    } else {
+        "install"
+    };
+    args.expect(&[mode], 2)?;
     let [key, dir] = &args.rest[..] else {
         return Err(crate::USAGE.into());
     };

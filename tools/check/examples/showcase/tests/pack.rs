@@ -465,3 +465,17 @@ fn blank_transparent_and_differently_sized_screens_are_refused() {
         .expect("image");
     refused(pixels::measure(&bytes, None), "Expected opaque viewport");
 }
+
+#[test]
+fn an_invalid_run_entry_is_refused_before_an_archive_changes() {
+    let archive = tempfile::tempdir().expect("archive");
+    let root = repository().join("fixtures/showcase");
+    let catalog = catalog::comparisons().expect("catalog");
+    for entry in [Value::Null, json!([]), "run".into()] {
+        refused(
+            pack::install(archive.path(), &mut vec![entry], &root, &catalog),
+            "invalid entry",
+        );
+        assert_eq!(archive.path().read_dir().expect("archive").count(), 0);
+    }
+}
