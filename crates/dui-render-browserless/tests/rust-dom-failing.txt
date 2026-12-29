@@ -33,8 +33,6 @@ src/lib.rs: tests::popover::removal_without_toggle
 src/lib.rs: tests::popover::validity_force_cancel_and_reflection
 src/lib.rs: tests::popover::visibility_selectors_styles_and_tree
 src/lib.rs: tests::rendered_text::fragment_offsets_preserve_surrogates
-src/lib.rs: tests::rust_dom::a_page_reads_the_cookies_of_its_state
-src/lib.rs: tests::rust_dom::an_api_that_is_not_built_fails_with_its_name
 src/lib.rs: tests::scheduling::focus::a_detached_shadow_tree_cannot_postpone_the_documents_quiet_time
 src/lib.rs: tests::scheduling::focus::an_explicit_blur_abort_after_a_scheduled_response_is_not_a_timeout
 src/lib.rs: tests::scheduling::focus::reattaching_a_shadow_host_keeps_its_observer_and_restarts_quiet_time
@@ -272,5 +270,7 @@ tests/worker_rejections.rs: trusted_rejection_keeps_worker_objects_and_handler_c
 tests/worker_rejections.rs: uncanceled_worker_exception_is_recorded_without_a_live_window_exception
 tests/worker_rejections.rs: uncanceled_worker_rejections_keep_bounded_text_without_coercing_live_objects
 # These pass, and ask on purpose for something that is refused:
-# It checks that a question about CSS without a measured answer ends the run.
+# they check that the run ends with the name of what is missing.
 src/lib.rs: tests::rust_dom::a_page_asks_what_css_the_browser_has
+src/lib.rs: tests::rust_dom::a_page_reads_the_cookies_of_its_state
+src/lib.rs: tests::rust_dom::an_api_that_is_not_built_fails_with_its_name
