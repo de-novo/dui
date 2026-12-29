@@ -12,8 +12,6 @@ import { gauge, rating } from "./levels.mjs";
 import { menu, menuItem, menuSeparator, popover } from "./menus.mjs";
 import { menuPalette, menuSwatch } from "./palettes.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
-import { splitView } from "./splits.mjs";
-import { tabSidebar, tabSidebarItem } from "./tab-sidebar.mjs";
 import { page, tabBar, tabItem } from "./tabs.mjs";
 import { colorPanel } from "./color-panel.mjs";
 import { fontPanel } from "./font-panel.mjs";
@@ -77,7 +75,7 @@ export const CONTROLS = {
   "segmented-control": segmentedControl,
   slider: appkitBuilder("slider"),
   "split-button": splitButton,
-  "split-view": splitView,
+  "split-view": appkitBuilder("split-view"),
   stepper: appkitBuilder("stepper"),
   suggestion: appkitBuilder("suggestion"),
   "swipe-action": appkitBuilder("swipe-action"),
@@ -87,8 +85,8 @@ export const CONTROLS = {
   switch: toggle,
   "tab-bar": tabBar,
   "tab-bar-item": tabItem,
-  "tab-sidebar": tabSidebar,
-  "tab-sidebar-item": tabSidebarItem,
+  "tab-sidebar": appkitBuilder("tab-sidebar"),
+  "tab-sidebar-item": appkitBuilder("tab-sidebar-item"),
   table: appkitBuilder("table"),
   "table-column": appkitBuilder("table-column"),
   "table-row": appkitBuilder("table-row"),

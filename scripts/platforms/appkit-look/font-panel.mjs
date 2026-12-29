@@ -1,8 +1,7 @@
 // The font panel before a font is chosen: a sheet of glass for the families, the tools over the
 // page, and what the app adds under the page.
-import { DRAWN, cellWidth, castShadow, appkitGlassEdge as glassEdge } from "../../../target/look-tools/look-facts.cjs";
+import { appkitBuilder, DRAWN, cellWidth, castShadow, appkitGlassEdge as glassEdge } from "../../../target/look-tools/look-facts.cjs";
 import { panelLine, toolLights } from "./color-panel.mjs";
-import { sidebarGlass } from "./splits.mjs";
 
 const PLAIN = "font-picker";
 /// The bar of the tools, the sheet under it, and the page beside the sheet.
@@ -39,7 +38,7 @@ function tools(facts) {
 
 export function fontPanel(facts) {
   const { width, height } = facts.frame(PLAIN);
-  const glass = sidebarGlass(facts, castShadow(facts, PLAIN, { top: BAR, bottom: height - SHEET.inset }, "sheet"));
+  const glass = appkitBuilder("font-sheet")(facts);
   return {
     source: "fontPanel",
     open: [

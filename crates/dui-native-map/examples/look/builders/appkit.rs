@@ -9,6 +9,7 @@ pub(crate) const SELECTION_STATES: [(&str, &str, &str); 2] = [
     ("scheme:dark", "color", "#ffffff"),
 ];
 mod browser;
+mod glass;
 mod image;
 mod lists;
 mod ring;
@@ -23,6 +24,10 @@ pub(crate) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
         "form" | "icon-label" | "radio-group" | "card-section" | "card-row" | "card-switch" => {
             values::forms::build(f, kind)
+        }
+        "split-view" | "tab-sidebar" | "tab-sidebar-item" | "sidebar-shadow" | "font-sheet"
+        | "beside-sidebar" | "page-corner" | "find-corner" | "replace-corner" => {
+            glass::build(f, kind)
         }
         "button-capsule" => options::capsule(f),
         "button-tinted" => options::tinted(f),

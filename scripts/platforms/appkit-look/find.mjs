@@ -1,7 +1,6 @@
 // The find bar over a text: small controls in a row, and a second row to replace what is found.
-import { DRAWN, chevron, cross, magnifier, round } from "../../../target/look-tools/look-facts.cjs";
+import { appkitBuilder, DRAWN, chevron, cross, magnifier, round } from "../../../target/look-tools/look-facts.cjs";
 import { radiusAt } from "./fields.mjs";
-import { corner } from "./splits.mjs";
 
 const BAR = "find-bar";
 const REPLACE = "find-bar-replace";
@@ -70,7 +69,7 @@ function steps(facts) {
   return {
     name: "steps",
     source: "measured",
-    style: { position: "relative", shrink: 0, width: track.width, height: track.height, borderRadius: corner(facts, BAR, "track", 4, "light"), background: "$segmentTrack" },
+    style: { position: "relative", shrink: 0, width: track.width, height: track.height, borderRadius: appkitBuilder("find-corner")(facts), background: "$segmentTrack" },
     parts: [
       arrow(facts, "previous", "left", track, color),
       { name: "line", source: "measured", style: { position: "absolute", left: line.x - track.x, top: "50%", marginTop: round(-line.height / 2), width: line.width, height: round(line.height), background: "$segmentLine" } },
@@ -85,7 +84,7 @@ const segment = (label) => ({ name: "segment", style: { alignSelf: "stretch", di
 export function findBar(facts) {
   const { width } = facts.frame(BAR);
   const track = facts.probe(REPLACE, "replaceTrack");
-  const corners = corner(facts, REPLACE, "replaceTrack", 4, "light");
+  const corners = appkitBuilder("replace-corner")(facts);
   const beside = facts.probe(BAR, "track").x;
   const checkbox = (state) => ({ name: "replace", only: [state.length ? "has:replaces" : "!has:replaces"], style: { shrink: 0 }, use: small("checkbox", { state, texts: { label: "Replace" } }) });
   return {

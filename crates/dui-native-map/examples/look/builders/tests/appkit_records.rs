@@ -1,7 +1,7 @@
 use super::*;
 
 // The final color and typography passes insert inactive variants and line
-// heights after building the list. Match the original entries in their order.
+// heights after building the control. Match the original entries in their order.
 fn compare(actual: &F, recorded: &F) {
     match actual {
         F::Record(fields) => {
@@ -9,10 +9,14 @@ fn compare(actual: &F, recorded: &F) {
                 if key == "when" {
                     let mut expected = recorded.at(key).items().iter().peekable();
                     for entry in v.items() {
-                        while expected
-                            .peek()
-                            .is_some_and(|next| next.at("if") != entry.at("if"))
-                        {
+                        while expected.peek().is_some_and(|next| {
+                            next.at("if") != entry.at("if")
+                                || entry
+                                    .at("style")
+                                    .pairs()
+                                    .iter()
+                                    .any(|(k, _)| next.at("style").field(k).is_none())
+                        }) {
                             let extra = expected.next().expect("extra rule");
                             assert!(extra.at("if").items().contains(&text("inactive")));
                         }
@@ -111,5 +115,34 @@ fn table_headers_rows_filling_columns_and_outline_glyphs_match_the_host() {
     assert_eq!(
         appkit::build(&f, "table-column").expect_err("missing sort reference"),
         "no measured case table-ascending"
+    );
+}
+
+#[test]
+fn measured_split_panes_and_sidebar_surfaces_share_the_same_rim() {
+    let (mut f, table) = records();
+    let controls = table.at("controls");
+    for kind in ["split-view", "tab-sidebar", "tab-sidebar-item"] {
+        let look = appkit::build(&f, kind).expect("recorded sidebar");
+        compare(&look, controls.at(kind));
+    }
+    let font = appkit::build(&f, "font-sheet").expect("font picker sheet");
+    let panel = &controls.at("font-picker").at("root").at("parts").items()[3];
+    for (key, v) in font.at("style").pairs() {
+        assert_eq!(v, panel.at("style").at(key), "{key}");
+    }
+    assert_eq!(
+        appkit::build(&f, "beside-sidebar").expect("page offset"),
+        number(148.)
+    );
+    assert_eq!(
+        f.tokens.borrow().get("sidebarGlassLight"),
+        Some(table.at("colors").at("sidebarGlassLight"))
+    );
+    assert!(!f.tokens.borrow().contains_key("sidebarGlassLightInactive"));
+    f.cases.assign("split-view-sidebar", None);
+    assert_eq!(
+        appkit::build(&f, "tab-sidebar").expect_err("missing glass"),
+        "no measured case split-view-sidebar"
     );
 }
