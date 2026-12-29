@@ -19,7 +19,8 @@ pub(super) fn origin() -> Js {
     zero
 }
 
-operation!(apple_sized, |style, sizes| {
+operation!(apple_sized, |style| {
+    let sizes = apple_sizes_list();
     let regular = invoke(style, array_of([Js::literal("regular")]));
     let entries = Js::array();
     for size in sizes.items().filter(|size| size.text() != "regular") {
@@ -120,7 +121,15 @@ fn measured(f: Js, spec: Js, sizes: Js, draw: bool) -> Reply {
     }
     Ok(parts)
 }
-operation!(apple_boxes, |f, spec, sizes| measured(
-    f, spec, sizes, false
+operation!(apple_boxes, |f, spec| measured(
+    f,
+    spec,
+    apple_sizes_list(),
+    false
 ));
-operation!(apple_marks, |f, spec, sizes| measured(f, spec, sizes, true));
+operation!(apple_marks, |f, spec| measured(
+    f,
+    spec,
+    apple_sizes_list(),
+    true
+));

@@ -82,13 +82,6 @@ unsafe extern "C" {
 fn rgb(hex: Js) -> [f64; 3] {
     [1, 3, 5].map(|start| parse_channel(hex, start))
 }
-operation!(brightest, |edge, fill| Ok(Js::str(&marks::brightest(
-    rgb(edge),
-    rgb(fill)
-))));
-operation!(edge_light, |facts, token, edge, fill| add_light(
-    facts, token, edge, fill
-));
 fn add_light(facts: Js, token: Js, edge: Js, fill: Js) -> Reply {
     let entry = pair(["light", "dark"].map(|scheme| {
         Js::str(&marks::brightest(
@@ -100,15 +93,6 @@ fn add_light(facts: Js, token: Js, edge: Js, fill: Js) -> Reply {
     apple::add(facts, token, entry)?;
     transfer(&builders::panels::pad::lighting(&token.text()))
 }
-operation!(color_byte, |value| Ok(Js::str(&marks::byte(value.n()))));
-operation!(film_color, |grounds, colors| {
-    let read = |pair: Js| [0., 1.].map(|i| rgb(pair.at(Js::num(i))));
-    Ok(Js::str(&marks::between(read(grounds), read(colors))))
-});
-operation!(veil_color, |color| Ok(Js::str(&format!(
-    "#000000{}",
-    marks::byte(255. - parse_channel(color, 1))
-))));
 operation!(opacity, |color, seen, window| Ok(Js::num(marks::opacity(
     rgb(color),
     rgb(seen),
@@ -249,13 +233,7 @@ fn replace_glass(f: Js) -> Reply {
     Ok(Js::UNDEFINED)
 }
 
-operation!(mark_position, |m, from, end, whole| Ok(mark_position_of(
-    m,
-    from,
-    end,
-    whole.yes()
-)));
-operation!(size_only, |size, sizes| Ok(only(size, sizes)));
+operation!(size_only, |size| Ok(only(size, apple_sizes_list())));
 #[path = "paint_host.rs"]
 mod paint;
 #[path = "sized_host.rs"]

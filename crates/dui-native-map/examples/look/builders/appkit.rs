@@ -2,7 +2,7 @@
 //! selected-row ink. Keep the row available to the SwiftUI list builder.
 use super::*;
 
-const SIZES: [&str; 5] = ["mini", "small", "regular", "large", "extraLarge"];
+pub(crate) const SIZES: [&str; 5] = ["mini", "small", "regular", "large", "extraLarge"];
 pub(crate) const SELECTION_STATES: [(&str, &str, &str); 2] = [
     ("inactive", "background", "$unemphasizedSelectedText"),
     ("scheme:dark", "color", "#ffffff"),

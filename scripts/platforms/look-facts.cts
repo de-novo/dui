@@ -103,11 +103,6 @@ type Operation =
   | "gtk_shown"
   | "gtk_box"
   | "plain_shape"
-  | "brightest"
-  | "edge_light"
-  | "color_byte"
-  | "film_color"
-  | "veil_color"
   | "opacity"
   | "corner_at"
   | "size_name"
@@ -133,7 +128,7 @@ type Operation =
   | "apple_boxes"
   | "apple_marks"
   | "apple_placed"
-  | "mark_position"
+  | "apple_sizes"
   | "size_only"
   | "mark_note"
   | "mac_reason_for"
@@ -150,7 +145,6 @@ type Operation =
   | "appkit_cast"
   | "appkit_glass"
   | "appkit_word"
-  | "appkit_through"
   | "appkit_palette"
   | "appkit_finish_palette"
   | "appkit_twins"
@@ -385,26 +379,15 @@ export const ring = (mark: object, source: unknown) => call("plain_shape", "ring
 export const star = (mark: object, side: number, source: unknown) =>
   call("plain_shape", "star", mark, source, side);
 
-export const brightest = (edge: string, fill: string): string => call("brightest", edge, fill);
-type Pair = { light: string; dark: string };
-export function edgeLight(facts: Facts, token: string, edge: Pair, fill: Pair) {
-  return call("edge_light", facts, token, edge, fill);
-}
-export const byte = (value: number): string => call("color_byte", value);
-export const between = (grounds: string[], colors: string[]): string =>
-  call("film_color", grounds, colors);
-export const veilColor = (color: string): string => call("veil_color", color);
 export const opacity = (color: string, seen: string, window: string): number =>
   call("opacity", color, seen, window);
 export const cornerAt = (inset: number, depth: number): number => call("corner_at", inset, depth);
-export const phonePosition = (mark: object, from: object) =>
-  call("mark_position", mark, from, undefined, false).style;
-export const SIZES = ["mini", "small", "regular", "large", "extraLarge"];
+export const appleSizes = (): string[] => call("apple_sizes", null);
 export const sizeName = (size: string): string => call("size_name", size);
-export const only = (size: string): string => call("size_only", size, SIZES);
+export const only = (size: string): string => call("size_only", size);
 export const DRAWN = (what: string) => call("mark_note", what);
 export function sized(style: (size: string) => object) {
-  return call("apple_sized", style, SIZES);
+  return call("apple_sized", style);
 }
 type Origin = { x: number; y: number };
 export function placed(
@@ -430,14 +413,14 @@ type MarkPart = Part & {
   origin?: (size: string) => Origin;
   conditions?: string[];
 };
-export const boxParts = (facts: Facts, spec: Part) => call("apple_boxes", facts, spec, SIZES);
-export const markParts = (facts: Facts, spec: MarkPart) => call("apple_marks", facts, spec, SIZES);
+export const boxParts = (facts: Facts, spec: Part) => call("apple_boxes", facts, spec);
+export const markParts = (facts: Facts, spec: MarkPart) => call("apple_marks", facts, spec);
 export const appkitBuilder = (kind: string) => (facts: Facts) =>
   call("appkit_control", facts, kind);
 
 export const withInactive = (part: object, twins: object) => call("apple_inactive", part, twins);
 export const rounded = (kind: string, look: object) => call("apple_rounded", kind, look);
-export const plain = (entries: object[]) => call("apple_plain", entries, SIZES);
+export const plain = (entries: object[]) => call("apple_plain", entries);
 export const without = (style: object, ...keys: string[]) => call("apple_without", style, keys);
 export const text = (name: string, slot: string) => call("apple_text", name, slot);
 export const selectable = (part: object) => call("apple_selectable", part);
@@ -473,8 +456,6 @@ export const appkitGlassEdge = (
 ) => call("appkit_glass", facts, token, id, fill, edge);
 export const wordColor = (facts: Facts, token: string, id: string, suffix?: string) =>
   call("appkit_word", facts, token, id, suffix);
-export const throughGray = (facts: Facts, token: string, window: object, proofs: object) =>
-  call("appkit_through", facts, token, window, proofs);
 export const uikitLabel = (f: Facts, id: string, words: string) =>
   call("uikit_label", f, id, words);
 export const uikitWeight = (name: string) => call("uikit_weight", name);

@@ -1,5 +1,5 @@
 // Buttons: a flat bezel around a title.
-import { appkitBuilder, bordered, clearGlass, likeSystem, paleGlass, prominentGlass, swiftUIButtons, DRAWN, SIZES, chevron, markParts, only, plain, question, round, sized, text, without, castShadow, appkitGlassEdge as glassEdge, wordColor } from "../../../target/look-tools/look-facts.cjs";
+import { appkitBuilder, bordered, clearGlass, likeSystem, paleGlass, prominentGlass, swiftUIButtons, DRAWN, appleSizes, chevron, markParts, only, plain, question, round, sized, text, without, castShadow, appkitGlassEdge as glassEdge, wordColor } from "../../../target/look-tools/look-facts.cjs";
 
 /// The room of a bezel around its title: AppKit places a title on whole points, or above the
 /// middle, and the rest of the room is on its other side.
@@ -309,7 +309,7 @@ function pictured(facts) {
     const { paddingTop, paddingBottom } = titleRoom(facts, name);
     return { top: round(image.y - paddingTop - (height - paddingTop - paddingBottom - image.height) / 2), left: round((width - cellSize.width) / 2) };
   };
-  const shifted = SIZES.filter((size) => facts.cell(`button-picture-${size}`).imageRect.y % 1).map((size) => ({ if: [beside, only(size)], style: { ...shift(size), pixelSnapping: "none" } }));
+  const shifted = appleSizes().filter((size) => facts.cell(`button-picture-${size}`).imageRect.y % 1).map((size) => ({ if: [beside, only(size)], style: { ...shift(size), pixelSnapping: "none" } }));
   // Side by side in the middle of a wider button, each of them goes to its own whole point.
   const hugging = "has:hugging";
   const [close, { width }] = [facts.cell("button-hugging"), facts.frame("button-hugging")];

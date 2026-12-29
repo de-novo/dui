@@ -525,8 +525,13 @@ operation!(apple_inactive, |part, twins| inactive_host::expand(
 operation!(apple_rounded, |kind, look| inactive_host::rounded(
     kind, look
 ));
-operation!(apple_plain, |entries, sizes| inactive_host::plain(
-    entries, sizes
+fn apple_sizes_list() -> Js {
+    array_of(builders::appkit::SIZES.map(Js::literal))
+}
+operation!(apple_sizes, |_receiver| Ok(apple_sizes_list()));
+operation!(apple_plain, |entries| inactive_host::plain(
+    entries,
+    apple_sizes_list()
 ));
 operation!(apple_without, |style, keys| inactive_host::without(
     style, keys

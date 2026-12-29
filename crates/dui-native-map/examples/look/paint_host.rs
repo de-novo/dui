@@ -266,9 +266,5 @@ fn through(f: Js, token: Js, window: Js, proofs: Js) -> Reply {
     }
     Ok(Js::UNDEFINED)
 }
-operation!(appkit_through, |f, token, window, proofs| through(
-    f, token, window, proofs
-));
-
 #[path = "button_host.rs"]
 mod button;
