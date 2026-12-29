@@ -223,12 +223,7 @@ fn reply(register: &Register, input: Input) -> serde_json::Result<Vec<u8>> {
     };
     let kind = input.rule.kind.as_deref().unwrap_or_default();
     match kind {
-        "$particle" => serde_json::to_vec(&value.and_then(drawing::particle_image)),
         "$mesh" => serde_json::to_vec(&value.and_then(drawing::compose_mesh)),
-        "$parse" => match path::parse(value.and_then(FactValue::text).unwrap_or_default()) {
-            Ok(nodes) => serde_json::to_vec(&nodes),
-            Err(reason) => serde_json::to_vec(&reason),
-        },
         "$segments" => {
             match path::segments(value.unwrap_or(&FactValue::Null), &mut path::Pen::default()) {
                 Ok(segments) => serde_json::to_vec(&segments),
@@ -290,11 +285,6 @@ pub extern "C" fn convert_value() -> usize {
 #[unsafe(no_mangle)]
 pub extern "C" fn result() -> *const u8 {
     BUFFER.with_borrow(|bytes| bytes.as_ptr())
-}
-
-#[unsafe(no_mangle)]
-pub extern "C" fn six_decimals(n: f64) -> f64 {
-    dui_native_map::foundation::number::six_decimals(n)
 }
 
 #[test]

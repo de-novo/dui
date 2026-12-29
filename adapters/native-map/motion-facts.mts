@@ -20,9 +20,6 @@ export function motion(action: string | Data, value?: unknown) {
   const { Ok: found, Err: gap } = call({ motion: action, value });
   return answered({ value: found, gap });
 }
-export const motionTable = (platform: string) => motion("table", { platform });
-export const ruleOf = (platform: string, group: string, name: string) =>
-  motion("rule", { platform, group, name }) ?? undefined;
 export const complexOf = (value: unknown, scale = 1) =>
   motion({ prepare: "complex" }, { value, scale });
 export const approximated = (value: unknown, near: number) =>

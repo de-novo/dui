@@ -4,28 +4,6 @@ use super::*;
 pub(super) fn operation(name: &str, args: &[Js]) -> Outcome {
     answer(object([("drawing", text(name)), ("value", list(args))]))
 }
-pub(super) fn fades(platform: Js, items: Js) -> Outcome {
-    let changes = operation("withFadeCuts", &[platform, items])?;
-    if length(changes) == 0 {
-        return Ok(items);
-    }
-    let out = slice(items, 0., f64::INFINITY);
-    for change in entries(changes) {
-        let index = change.field("index");
-        let item = get(items, index);
-        let geometry = change.field("geometry");
-        let next = if truth(geometry) {
-            write(item, "geometry", spread(item.field("geometry"), geometry))
-        } else {
-            let tracks = array();
-            extend_array(tracks, item.field("tracks"));
-            append(tracks, change.field("track"));
-            write(item, "tracks", tracks)
-        };
-        set(out, index, next)
-    }
-    Ok(out)
-}
 pub(super) fn layers(items: Js, pass: Js) -> Outcome {
     if !populated(items).any(|(_, item)| names::may_have_layer(item.field("input"))) {
         return Ok(items);

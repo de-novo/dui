@@ -30,7 +30,7 @@ cargo test -p dui-native-map --example native-map-tools
 cargo test -p dui-core --test native_style_fixtures
 ```
 
-Rust 选择规则文件，检查周围事实并生成内容和动画报告。`context-proof.mts` 绑定运行中的转换器和 Node 文件 API。`verdict-host.mts` 提供已安装的回调、原生异常和控制台输出。`motion-report.mts` 选择同一 Node 宿主的动画入口。Wasm 构建没有文件系统或模块加载器。只有完全匹配的 `--write` 参数才会启用周围事实样例更新。
+Rust 选择规则文件并检查周围事实。`context-proof.mts` 绑定运行中的转换器和 Node 文件 API。Wasm 构建没有文件系统或模块加载器。只有完全匹配的 `--write` 参数才会启用周围事实样例更新。
 
 Rust [GTK 外观工具](../../crates/dui-native-map/examples/look/gtk) 为两种 GTK 主题生成调色板、标记、窗口边框、标题栏、工具提示、菜单、弹出框、对话框、日历、颜色和字体选择器、键盘快捷键、列表、网格、表格和树。同一注册表还生成按钮、选择控件、文本框、窗格、滑块和进度指示器。工具按顺序对照已记录的场景检查绘制颜色和文本颜色。Node 通过现有 WebAssembly 绑定传递测量对象。运行 `node scripts/platforms/adwaita-look.mjs` 和 `node scripts/platforms/gtk-look.mjs` 即可比较两张表，无需重新采集。
 
