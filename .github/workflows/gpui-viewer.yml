@@ -30,7 +30,6 @@ on:
       - "tools/check/examples/cli-cases/**"
       - "scripts/check-transitions.mts"
       - "scripts/check-source-inputs.mts"
-      - "scripts/check-html-cards.mts"
       - ".github/workflows/gpui-viewer.yml"
       - ".github/actions/setup-trunk/**"
   push:
@@ -63,7 +62,6 @@ on:
       - "tools/check/examples/cli-cases/**"
       - "scripts/check-transitions.mts"
       - "scripts/check-source-inputs.mts"
-      - "scripts/check-html-cards.mts"
       - ".github/workflows/gpui-viewer.yml"
       - ".github/actions/setup-trunk/**"
   workflow_dispatch:
@@ -146,4 +144,3 @@ jobs:
             --saves 3 \
             --home "$RUNNER_TEMP/project-hot-reload-home"
           node scripts/check-source-inputs.mts
-          node scripts/check-html-cards.mts

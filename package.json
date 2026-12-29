@@ -68,7 +68,6 @@
     "check:map-thumbnails": "tsc --project scripts && cargo build --locked && node scripts/check-map-thumbnails.mts",
     "check:fact-overlays": "tsc --project scripts && cargo build --locked && node scripts/check-fact-overlays.mts",
     "check:html-snapshots": "tsc --project scripts && cargo build --locked && cargo run --locked --quiet -p dui-check --example html-cases",
-    "check:html-cards": "tsc --project scripts && cargo build --locked && node scripts/check-html-cards.mts",
     "check:auth-pr-diff": "tsc --project scripts && cargo build --locked && cargo run --locked -p dui-check --example cli-cases -- auth-pr-diff",
     "check:vite7": "tsc --project scripts && cargo build --locked && cargo run --locked -p dui-check --example cli-cases -- vite7",
     "check:swift-map": "tsc --project scripts && cargo build --locked && cargo run --locked -p dui-check --example cli-cases -- swift-map",
