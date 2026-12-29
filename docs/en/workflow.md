@@ -139,11 +139,17 @@ Other labels are not used, including GitHub's defaults such as `documentation`, 
 
 ### 4.3 Keep issues current
 
-Decided 2026-12-30. An issue must let someone who has read nothing else continue the work. Whoever causes one of these events updates the issue at that time, not at the end of the day.
+Decided 2026-12-30. dui is open source, and work is driven by issues.
+
+- No work starts without an issue, small changes and agent tasks included. Every PR names its issue with `Closes #N` or `Refs #N`.
+- The issue is the public record. The plan, decisions with their reasons, measured results and remaining gaps go there. Chats and agent threads are not visible to contributors.
+- Never write private paths, machine names, costs or account data into an issue.
+
+An issue must let someone who has read nothing else continue the work. Whoever causes one of these events updates the issue at that time, not at the end of the day.
 
 | When | Update |
 |---|---|
-| Work starts or changes owner | Board status and assignee or owner thread. Check that the baseline and the done criteria still hold on current `main` |
+| Work starts or changes owner | Board status, and the assignee or a comment that says the work is taken. Check that the baseline and the done criteria still hold on current `main` |
 | The scope, order or approach changes | Edit the issue body so that it states only what is valid now. Add a dated comment with what changed, why, and the maintainer's words if they decided it |
 | A decision replaces another issue's plan | Link both issues. Park or close the replaced one with the reason |
 | A PR opens | `Closes #N` for the full task, `Refs #N` for a part. Move the board status |
