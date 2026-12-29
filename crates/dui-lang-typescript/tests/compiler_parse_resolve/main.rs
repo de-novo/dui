@@ -1,6 +1,7 @@
 //! Compiler-first TypeScript parsing, type-only syntax recovery, module resolution,
 //! and explicit no-compiler fallback reporting (#849).
 
+mod json_files;
 mod session_facts;
 
 use dui_core::source_model as m;
