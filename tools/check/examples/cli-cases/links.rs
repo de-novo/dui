@@ -272,7 +272,7 @@ fn is_drawn(walk: &mut Walk, there: &Value, link: &ParameterLink) -> Result {
     // The heading stands in the upper part of the page, right of the menu.
     let mut read = Vec::new();
     for down in [0.155, 0.14, 0.17, 0.125, 0.185, 0.2] {
-        let at = [x + width * 0.56, y + height * down];
+        let at = [x + width * 0.76, y + height * down];
         let pressed = walk.press(at, if walk.touch { 0 } else { ALT })?;
         assert_eq!(route(&pressed), link.to, "the heading is no link");
         let text = string(&pressed["selection"]["text"]);
