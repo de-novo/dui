@@ -1,6 +1,6 @@
 //! What an open page is told when a save makes it measure an element that it already had.
 
-use super::developer_server::{Server, Viewer, is_current, next};
+use super::developer_server::{Card, Server, Viewer, is_current, next};
 
 /// The first load has 160px. Only an update counts, and a page that opens again is told of none of
 /// them, so the second count shows that the page stayed open.
@@ -139,6 +139,39 @@ fn more_layouts_than_an_update_may_have_leave_the_rest_unknown() {
     );
     assert!(shown.contains("Known true unknown true all 20"), "{shown}");
     assert!(shown.contains("layout-read"), "{shown}");
+}
+
+/// The open page cannot hear of the second save while it waits for the layouts of the first one.
+/// Their limits end that wait, and each message has its own.
+#[test]
+fn a_newer_save_shows_after_the_limited_wait_of_the_one_before() {
+    let (server, viewer) = opened("", SCRIPT);
+    let card = viewer.until("the page opens", is_current);
+    server.wait_for_the_open_page();
+    server.update(
+        "/update.js?1",
+        "const box = document.querySelector('main div');
+         for (let width = 101; width <= 160; width += 1) {
+           box.style.width = `${width}px`;
+           globalThis.unanswered = Number.isNaN(box.getBoundingClientRect().width);
+         }
+         box.textContent = `Older ${unanswered}`;",
+    );
+    server.update(
+        "/update.js?2",
+        "const box = document.querySelector('main div');
+         box.style.width = '180px';
+         const { width } = box.getBoundingClientRect();
+         box.textContent = `Newer ${width} after unanswered ${unanswered}`;",
+    );
+    let newest = |card: &Card| {
+        is_current(card)
+            && viewer
+                .picture(card)
+                .contains("Newer 180 after unanswered true")
+    };
+    let shown = viewer.until("the newer save shows", newest);
+    assert_ne!(shown.picture, card.picture);
 }
 
 #[test]
