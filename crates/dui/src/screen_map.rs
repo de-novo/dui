@@ -492,6 +492,8 @@ fn vite_discovery(project: &Path) -> Reply {
         return Ok(routed);
     }
     let work = tempfile::tempdir().map_err(io)?;
+    crate::typescript::write_vite_selection(project, &project.join("dui.json"), work.path())
+        .map_err(io)?;
     let vite_dir = work.path().join("vite");
     fs::create_dir_all(&vite_dir).map_err(io)?;
     let discover = vite_dir.join("discover.mjs");

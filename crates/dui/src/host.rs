@@ -331,15 +331,16 @@ impl Host for ViteHost {
         let file = |name: &str| work.path().join(name);
         fs::create_dir_all(file("vite")).map_err(|e| failure(3, &e.to_string()))?;
         write_host_program(work.path(), facts)?;
+        let project = project
+            .canonicalize()
+            .map_err(|_| failure(2, "invalid project"))?;
+        crate::typescript::write_vite_selection(&project, spec, work.path())
+            .map_err(|e| failure(3, &e.to_string()))?;
         let log = fs::File::create(file("host.log")).map_err(|e| failure(3, &e.to_string()))?;
         let child = Command::new("node")
             .current_dir(work.path())
             .arg(file("vite/host.mjs"))
-            .arg(
-                project
-                    .canonicalize()
-                    .map_err(|_| failure(2, "invalid project"))?,
-            )
+            .arg(&project)
             .arg(
                 spec.canonicalize()
                     .map_err(|_| failure(2, "invalid manifest"))?,

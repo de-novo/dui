@@ -165,7 +165,7 @@ pub(super) fn prepare(root: &Path, path: &Path, dir: &Path) -> Reply {
     let plan = json!({
         "controlSymbols":symbols,
         "scopes":scopes, "queries":report["queries"].is_array(), "rules":rules,
-        "literalKinds":super::controls::LITERALS, "attributes":super::controls::attributes(), "compiler":discovery["compiler"]
+        "literalKinds":super::controls::LITERALS, "attributes":super::controls::attributes(), "compiler":dui_lang_typescript::discovery::loader(&discovery)
     });
     fs::write(dir.join("plan.json"), plan.to_string()).map_err(|e| failure(3, &e.to_string()))?;
     Ok(report)
