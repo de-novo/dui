@@ -163,7 +163,7 @@ fn a_waiting_transform_names_the_one_declaration_that_gives_it() {
              .panel {{ animation: in 1s paused; {rest} }}"
         );
         let panel = keyframe_var_panel(&keyframe_var_source(&css));
-        match style_value(&panel, sm::StyleProperty::Transform) {
+        match style_value(&panel, sm::StyleProperty::Transform).cloned() {
             Some(sm::StyleValue::Unresolved { text, .. }) => text,
             other => panic!("{other:?}"),
         }
