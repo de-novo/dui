@@ -41,12 +41,15 @@ fn prominence(v: &F, optional: bool) -> Result<&str, F> {
 }
 fn label(v: &F, level: usize) -> Plan {
     let rule = v.at("rule");
+    let style = |key| {
+        rule.at(key)
+            .items()
+            .get(level)
+            .ok_or_else(|| fail("The label style for this level is not given"))
+    };
     match prominence(v, false)? {
-        "standard" => Ok(api(&rule.at("labels").items()[level])),
-        "increased" => Ok(F::object([(
-            "style",
-            rule.at("prominent").items()[level].clone(),
-        )])),
+        "standard" => Ok(api(style("labels")?)),
+        "increased" => Ok(F::object([("style", style("prominent")?.clone())])),
         name => Err(fail(&format!(
             "The background prominence {name} is not known"
         ))),
@@ -118,7 +121,10 @@ fn usual(v: &F, name: &str, r: &F, level: usize) -> Plan {
             LEVELS[level]
         )));
     }
-    Ok(thin(api(&colors[0]), level))
+    let first = colors
+        .first()
+        .ok_or_else(|| fail("The usual style for this role is not given"))?;
+    Ok(thin(api(first), level))
 }
 pub(super) fn resolve(v: &F) -> Plan {
     let rule = v.at("rule");

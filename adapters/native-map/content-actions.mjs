@@ -1,5 +1,5 @@
 // What each kind of rule in rules/input/content.v1.json does with the value of an argument.
-import { appearance } from "./appearance.mjs";
+import { appearance } from "./appearance.mts";
 import { plan } from "./observations.mts";
 import { column, panes, selects, selectsTexts, groundActions } from "./tree.mts";
 import { meshView, partImageActions, particles } from "./drawing.mts";

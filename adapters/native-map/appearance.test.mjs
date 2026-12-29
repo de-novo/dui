@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { tintAt } from "./app-tint.mjs";
-import { appleImageRules } from "./apple-images.mjs";
-import { appleSizeRules } from "./apple-sizes.mjs";
+import { appleImageRules, appleSizeRules } from "./appearance.mts";
 import { appleMaskRules } from "./apple-masks.mjs";
 import { collectionActions } from "./collection-grids.mjs";
 import { ACTIONS } from "./content-actions.mjs";

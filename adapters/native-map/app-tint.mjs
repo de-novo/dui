@@ -2,7 +2,7 @@
 // controls inside draw with it, each with the shades its look makes of it. The nearest one wins,
 // and none (`null`) brings the color of the system back. rules/input/app-tint.v1.json names where a
 // platform says it and the colors of a look that change with it.
-import { appearance } from "./appearance.mjs";
+import { appearance } from "./appearance.mts";
 import rules from "../../rules/input/app-tint.v1.json" with { type: "json" };
 
 export const shadeOf = (shade, tint) => appearance("shade", { shade, tint });

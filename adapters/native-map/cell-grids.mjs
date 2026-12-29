@@ -1,6 +1,6 @@
 // A grid of cells that one view draws, such as NSMatrix: every cell has the same size, and the
 // view knows which of them is chosen.
-import { appearance } from "./appearance.mjs";
+import { appearance } from "./appearance.mts";
 import { isDeepStrictEqual } from "node:util";
 
 const isNode = (value) => !!value && typeof value === "object" && typeof value.type === "string";

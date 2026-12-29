@@ -22,6 +22,8 @@ mod playback;
 mod projection;
 #[path = "bridge/stretch_proof.rs"]
 mod stretch_proof;
+#[path = "bridge/views.rs"]
+mod views;
 #[path = "bridge/visual.rs"]
 mod visual;
 #[path = "bridge/waves.rs"]

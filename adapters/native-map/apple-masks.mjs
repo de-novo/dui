@@ -4,7 +4,7 @@
 // opaque color is a clip, and a gradient over the whole view a mask layer. Another view paints
 // a picture that the model has no mask for.
 import { Missing } from "./missing-fact.mts";
-import { plan } from "./appearance.mjs";
+import { plan } from "./appearance.mts";
 import { resolveValues } from "./native-values.mjs";
 import { pathOutline } from "./drawing.mts";
 
