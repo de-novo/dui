@@ -65,7 +65,45 @@ const contentActions = {
 };
 import { framed, sheetNumbers, scrollViewActions } from "./window-host.mts";
 import { contentRules, changeRules } from "./content.mts";
+import {
+  proofFiles,
+  proofOf,
+  provenInputs,
+  readCases,
+  placesOfItems,
+  proofPorts,
+} from "./proof-host.mts";
+import { isDeepStrictEqual } from "node:util";
+import { validateNode } from "./offline-styles.mts";
+// Keep JSON property order and undefined values until Node has compared
+// each live result. The Rust suite checks the observations.
+function recordedContent(name: string) {
+  return readCases(name).cases.map(
+    (entry: { platform: string; widget: Parameters<typeof convertWidget>[1]; gives: unknown }) => {
+      const { platform, widget, gives } = entry;
+      const root = {
+        platform,
+        ...widget,
+        location: { file: "app", line: 1, column: 1, start: 0, end: 1 },
+      };
+      const node = controlTree(root, proofPorts.empty);
+      return {
+        entry,
+        node,
+        matches: isDeepStrictEqual(convertWidget(platform, widget), gives),
+        valid: validateNode(node),
+      };
+    },
+  );
+}
+
 const api = {
+  proofFiles,
+  recordedContent,
+  proofOf,
+  itemPlaces: (control: object) => [...placesOfItems(control)],
+  provenInput: (key: string) => provenInputs().get(key),
+  emptyControl: (root: Parameters<typeof controlTree>[0]) => controlTree(root, proofPorts.empty),
   verdictOf,
   unproven: (rows: string[][]) => verdicts(rows, new Map()),
   proven: (rows: string[][], key: string, where: string) =>
