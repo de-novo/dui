@@ -403,6 +403,7 @@ fn an_item_before_the_wrapper_that_flexes_moves_it() {
     assert_eq!(found("500px", &[], tall), Answer::SizeOnly);
     assert_eq!(found("5000px", &[], growing), Answer::SizeOnly);
     assert_eq!(found("500px", &[], rigid), Answer::Known);
+    // The room as it was laid out counts. #2844 is about an unknown box that needs more.
     assert_eq!(found("1400px", &[], tall), Answer::Known);
     // A wrapper that is too high for the first column goes to the second one.
     let wrap = &[(P::Wrap, "wrap")];
@@ -500,4 +501,15 @@ fn a_wrapper_as_wide_as_its_contents_gives_its_width_to_the_block() {
         Answer::Known
     );
     assert_eq!(found(&[], &[], free, WIDTH), Answer::Known);
+}
+
+/// The first block shrinks for a wrapper that needs more than the 100 px that are left.
+#[test]
+#[ignore = "#2844: the room in a flex line counts as it was laid out"]
+fn a_box_larger_than_the_room_in_its_line_moves_the_block() {
+    let page = Page {
+        main: &column("1400px", &[]),
+        ..PAGE
+    };
+    assert_ne!(page.answer(), Answer::Known);
 }
