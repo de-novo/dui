@@ -1,6 +1,7 @@
 //! The confined server worker.
 
 mod compression;
+mod entry;
 mod inputs;
 mod request;
 use super::run_timer_fixture;
