@@ -122,6 +122,10 @@ pub extern "C" fn dui_declared_answer(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_stylesheet_known(known: bool, css: bool, quirks: bool, mode: bool) -> u32 {
+    stylesheet_known(known, css, quirks, mode)
+}
+
+pub fn stylesheet_known(known: bool, css: bool, quirks: bool, mode: bool) -> u32 {
     if !known {
         0
     } else if css || quirks {
