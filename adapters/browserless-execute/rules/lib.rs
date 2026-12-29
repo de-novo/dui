@@ -20,10 +20,10 @@ pub mod geometry;
 pub mod image;
 mod instants;
 pub mod intersection;
+pub mod measurement;
 mod media;
 #[path = "../memory.rs"]
 mod memory;
-pub mod measurement;
 pub mod messages;
 pub mod moments;
 mod month;
