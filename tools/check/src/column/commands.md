@@ -44,10 +44,4 @@ cargo run --locked -p dui-check --example gpui-fixtures
 
 # Optional native windows for logical bounds at 390x844.
 cargo run --locked -p dui-check --example gpui-fixtures -- --layout
-
-# Capture the smoke fixture manually.
-node adapters/render-gpui/scripts/capture.mjs \
-  --input adapters/render-gpui/fixtures/basic.json \
-  --width 390 --height 844 \
-  --out adapters/render-gpui/target/basic-390x844.png
 ```

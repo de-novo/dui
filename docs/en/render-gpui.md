@@ -6,7 +6,7 @@
 > Status: Experimental implementation for the cell-proof column (7690 of 8941 cells are proven: dui paints 5921 of their models as Chrome does and 1769 as a platform host's toolkit does; 0 differ from Chrome's pictures; 688 cannot be proven by a picture of Chrome or a host, which says nothing about whether dui draws them; 563 are unresolved values drawn as placeholders) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
 <!-- gpui-column:status:end -->
 
-The GPUI renderer adapter is a standalone Rust crate in [`adapters/render-gpui/`](../../adapters/render-gpui/). It reads a schema v1 source model and draws it with GPUI, Zed's official UI framework. Its single-threaded WebAssembly build is the shipped browser viewer for `dui.sh/demo/` and `dui open`. Separately, the cell-proof harness opens a real on-screen GPUI window on macOS, identifies that process-owned window directly, captures the window with macOS `screencapture`, converts the PNG to sRGB, and checks exact capture-scale pixel assertions. That macOS window-capture harness is not a reimplementation of GPUI painting and is not part of the default `dui` render path.
+The GPUI renderer adapter is a standalone Rust crate in [`adapters/render-gpui/`](../../adapters/render-gpui/). It reads a schema v1 source model and draws it with GPUI, Zed's official UI framework. Its single-threaded WebAssembly build is the shipped browser viewer for `dui.sh/demo/` and `dui open`. Pictures that prove a cell come from [`gpui-pictures`](../../tools/check/examples/gpui-pictures/main.rs), which draws models without a window and is not part of the default `dui` render path.
 
 <a id="pages-and-local-archives"></a>
 ## Pages and local archives
@@ -73,7 +73,7 @@ The web viewer reads these query parameters next to `?manifest=` and `?archive=`
 
 Keys must be letters, digits, `-`, `_` or `.` and at most 128 characters. Other values are ignored.
 
-The page's state (`data-dui-gpui`) counts the screens with a finished report as `reported`. `unresolved` and `unrenderable` count what the finished reports say (`unrenderable` also the screens and page parts that failed), so a check that reads these counts opens the page with `?reports=all` and waits until `reported` is the number of its cards, as `capture-web.mjs` does.
+The page's state (`data-dui-gpui`) counts the screens with a finished report as `reported`. `unresolved` and `unrenderable` count what the finished reports say (`unrenderable` also the screens and page parts that failed), so a check that reads these counts opens the page with `?reports=all` and waits until `reported` is the number of its cards.
 
 A static host never receives the `/api/diff` request. It keeps the manifest's `diff.json`.
 
@@ -207,11 +207,7 @@ The vector checks draw one inline SVG per value and sample points where the resu
 
 SVG filter primitives work in the colour space of `filterColorSpace`. `auto` is drawn in sRGB, as Chrome draws it; the spec lets a user agent choose ([`svg_style.rs`](../../crates/dui-layout/src/svg_style.rs)). In linear light the light colour of `feDiffuseLighting` and `feSpecularLighting` is converted before it lights the surface (Filter Effects 1 §15.11). The rasterizer would use the sRGB values as linear ones, so the painter hands it the converted colour ([`lighting.rs`](../../adapters/render-gpui/src/shared/lighting.rs)).
 
-`node adapters/render-gpui/scripts/compare-chrome-boxes.mjs` compares geometry with Chrome without drawing anything. It lays out every web renderer cell fixture with `dui-layout`, measures the same model in Chrome through the web renderer, and lists each model whose boxes differ with the side that differs most. Build the helper first with `cargo build --manifest-path adapters/render-gpui/Cargo.toml --bin layout-boxes`. `--filter`, `--dir`, `--width`, `--height` and `--tolerance` select the models, the viewport and the allowed difference. `--line-height` hides differences that come only from font metrics.
-
 `cargo run --locked -q -p dui-check --example gpui-pictures --` compares the painted result the same way. A small tool of its own, `adapters/render-gpui/tools/draw-models`, paints every model with the real GPU renderer without opening a window; Chrome paints the same models through the web renderer. Each model whose picture differs is listed with the number of differing pixels, where they are, and what the renderer reported for it. Antialiasing does not count: a pixel differs only when its color lies outside the colors next to it in the other picture. The web renderer stands in for the source page here, so a style it does not write cannot be judged by this comparison.
-
-`node adapters/render-gpui/scripts/compare-canvas-pages.mjs` compares a whole canvas path end to end. Each page in `adapters/render-gpui/fixtures/canvas-pages` is a script that draws on a 300×150 canvas. dui runs it in the browserless runtime (`dui expand --execute`), turns the recorded frame into a drawing, and `draw-models` paints the expanded model; Chrome runs the same script on a plain page. Pixels are counted as above, and the reasons a canvas was not recorded or not drawn are listed with the page.
 
 `node adapters/render-gpui/scripts/compare-html-defaults.mjs` checks what an app without styles shows. Each line of `adapters/render-gpui/fixtures/html-defaults/pages.tsv` is a small HTML page: one element, or one form control in one state. dui maps, expands and paints the page, Chrome opens the same HTML, and the pictures are compared as above. A page that differs is printed with what dui reports as not drawn, or with `not reported` when dui says nothing. `--filter` selects pages by name and `--json` saves the result. dui expands the pages with the environment of the headless Chrome, whose smallest text is 6 px; the Chrome of a Mac, which dui follows by default, stops at 9 or 10 px. A page with a time in its fourth column moves, and both sides are drawn at that moment: dui with `--at-time`, and Chrome with its animations stopped there and its clock run on virtual time. The moments of the marquees put the text on whole pixels: between them Chrome mixes the pixels of a finished picture of the text, and dui draws the glyphs at their place, which is sharper. A document in the `srcdoc` of a frame is laid out and painted as a card of its own inside the frame ([`embedded_document.rs`](../../adapters/render-gpui/src/shared/embedded_document.rs)); frames that load a file or an address are reported.
 
@@ -225,8 +221,6 @@ HTML leaves the look of `<audio controls>` and `<video controls>` to the browser
 - **Video.** The menu always shows, play from 122px on, the loudspeaker from 170, full screen from 197 and the time from 245. The bar has one look in both color schemes and lies over the `poster`.
 - **`muted`** shows the crossed loudspeaker.
 - **Not drawn.** What depends on a loaded file: the length, the position, the loaded part of the track, captions and casting. The model has none of these states for the elements.
-
-Only a cell whose fixture passes at both 390×844 and 1440×920 is marked `supported`. Passing proof means that the exact window capture has the expected backing dimensions and every assertion sample matches its expected sRGB color with maximum RGB channel difference at most 2. Geometry assertions are probe recipes materialized from the shared `dui-layout` box tree exported by the same fixture run; the fixture supplies declared facts such as node identifiers, colors, text, and non-layout paint inputs. Every asserted straight edge is bracketed exactly at the recorded backing scale factor 2: the last inside backing pixel and the first outside backing pixel are adjacent samples. Curved radius assertions solve the elliptical border-edge equation and compare normal-offset inside and outside samples far enough from the antialiased transition to remain exact.
 
 The current proof coverage is intentionally narrow. It covers exact length and clamp resolution for width, height, width/height min/max constraints, logical row/column padding and margins in the LTR fixture direction, flex gaps, simple flex container alignment/distribution/wrapping/growth, inline-axis `justifyItems` (`start`/`center`/`end`/`stretch`) and `justifySelf` (`auto`/`start`/`center`/`end`/`stretch`) painted at precomputed `dui-layout` geometry (inline-axis `baseline` remains explicitly unsupported), solid uniform borders, border radii including percentage radii, opacity, line-height-driven text layout, and one sRGB background-color fixture. Border-width and border-color fixtures declare `borderStyle: solid` because those cells test width or color, not absent-style behavior. It does not imply support for shorthand values, intrinsic sizing keywords, RTL writing, grid tracks, transforms, interactions, or motion.
 
@@ -279,7 +273,7 @@ Every viewer draws a screen through one library API, [`card.rs`](../../adapters/
 | [`crates/dui/src/chromium/replay_reference/viewer/gates.rs`](../../crates/dui/src/chromium/replay_reference/viewer/gates.rs) | Explicit [viewer switch gate](#viewer-switch-gates) check: static and `dui open` hosts, both viewports, keyboard, Korean IME, selection, accessibility, themes, deep links, live comments and the reload signal. |
 | [`adapters/render-gpui/evidence/map-viewer.md`](../../adapters/render-gpui/evidence/map-viewer.md) | WebAssembly + native interactive map viewer verification, showcase evidence, and measurements (WebGPU & WebGL2 at 1440×920 and 390×844). |
 | [`adapters/render-gpui/src/bin/validate-fixture.rs`](../../adapters/render-gpui/src/bin/validate-fixture.rs) | Canonical fixture validator using `dui-core` parsing and validation. |
-| [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | Schema v1 smoke fixture used by the capture harness. |
+| [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | Schema v1 smoke fixture. |
 | [`npm run check:column -- --list`](../../tools/check/src/column/mod.rs) | The render-cell inventory of the GPUI column: the ids of the web column in `rules/render/web.json`. |
 | [`npm run generate:column`](../../tools/check/src/column/mod.rs) | Regenerates `rules/render/gpui.json` from the web column, the picture verdicts and the platform hosts' proofs. |
 | [`npm run check:column`](../../tools/check/src/column/mod.rs) | Validates the column against `rules/render/schema.json`, checks for missing, duplicate, or extra cells, and recomputes every row from the verdicts without drawing. |
@@ -290,10 +284,6 @@ Every viewer draws a screen through one library API, [`card.rs`](../../adapters/
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | The committed proofs of the platform hosts, with each host's version and options. |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | Writes the generated parts of these documents between their `gpui-column` markers; `--check` fails when they are stale. |
 | [`gpui-fixtures`](../../tools/check/examples/gpui-fixtures/main.rs) | Checks source models and viewer metadata with `validate-fixture` (`GPUI_VALIDATOR`). Add `--layout` to open native windows with `dui-render-gpui` (`GPUI_BINARY`) and verify wrapping, maximum width and inherited links from fresh logical bounds at 390×844. This check does not compare pixels. |
-| [`adapters/render-gpui/scripts/capture.mjs`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver. It requires a built fixture binary and Screen Recording permission. |
-| [`adapters/render-gpui/scripts/window-id.swift`](../../adapters/render-gpui/scripts/window-id.swift) | CoreGraphics window-list probe used to identify the process-owned on-screen GPUI window. |
-| [`adapters/render-gpui/scripts/oracle-assertions.mjs`](../../adapters/render-gpui/scripts/oracle-assertions.mjs) | Materializes compact probe recipes against shared-layout evidence before pixel checking. |
-| [`adapters/render-gpui/scripts/assert-capture.mjs`](../../adapters/render-gpui/scripts/assert-capture.mjs) | Pixel assertion runner for captured PNGs: exact dimensions and RGB samples/regions with channel tolerance ≤ 2 by default. |
 | [`rules/render/gpui.json`](../../rules/render/gpui.json) | The GPUI platform column: renderer environment plus all cell results as JSON data. |
 
 ## Commands
@@ -351,12 +341,6 @@ cargo run --locked -p dui-check --example gpui-fixtures
 
 # Optional native windows for logical bounds at 390x844.
 cargo run --locked -p dui-check --example gpui-fixtures -- --layout
-
-# Capture the smoke fixture manually.
-node adapters/render-gpui/scripts/capture.mjs \
-  --input adapters/render-gpui/fixtures/basic.json \
-  --width 390 --height 844 \
-  --out adapters/render-gpui/target/basic-390x844.png
 ```
 <!-- gpui-column:commands:end -->
 
