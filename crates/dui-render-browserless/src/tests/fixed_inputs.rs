@@ -1,23 +1,7 @@
 //! Fixed inputs as observed from the bundled document and its frames.
-use super::{run_timer_fixture, tree_node_with_id};
+use super::{evaluate, run_timer_fixture};
 use serde_json::{Value, json};
 const NOW: u64 = 1_735_689_600_000;
-
-fn evaluate(script: &str) -> Value {
-    let report = run_timer_fixture(&format!(
-        r#"
-      const result = document.createElement('main');
-      result.id = 'fixed-input';
-      document.body.appendChild(result);
-      (async () => {{ {script} }})().then(value => result.setAttribute('data-value', JSON.stringify(value)));
-    "#
-    ));
-    let node = tree_node_with_id(&report["tree"], "fixed-input").expect("result");
-    let value = node["attributes"]["data-value"]
-        .as_str()
-        .unwrap_or_else(|| panic!("{report}"));
-    serde_json::from_str(value).expect("serialized value")
-}
 
 #[test]
 fn time_origin() {
