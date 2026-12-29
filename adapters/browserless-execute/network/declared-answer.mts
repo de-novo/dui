@@ -1,5 +1,7 @@
 // An answer that a state writes down: body, status and headers, as a server would send them.
 
+import { rules } from "../worker-rules.mts";
+
 export type WrittenAnswer = {
   body?: unknown;
   status?: number;
@@ -16,9 +18,6 @@ export type AnswerParts = {
   headers: Headers;
   body: Uint8Array | null;
 };
-
-/** Statuses whose answers never have a body (Fetch §2.2.3). */
-const BODILESS_STATUSES: ReadonlySet<number> = new Set([204, 205, 304]);
 
 export function isWrittenAnswer(entry: unknown): entry is WrittenAnswer {
   return typeof entry === "object" && entry !== null && ("body" in entry || "status" in entry);
@@ -39,12 +38,16 @@ export function answerParts(answer: WrittenAnswer, method = "GET"): AnswerParts 
   const status = answer.status ?? 200;
   const { body } = answer;
   const text = typeof body === "string" ? body : JSON.stringify(body);
-  const hasBody = text !== undefined && !BODILESS_STATUSES.has(status);
+  const entity = rules.dui_http_entity(
+    typeof status === "number" ? status : NaN,
+    text !== undefined,
+    method === "HEAD",
+  );
   return {
     status,
     statusText: answer.statusText ?? "",
-    headers: writtenHeaders(answer, hasBody),
+    headers: writtenHeaders(answer, entity !== 0),
     // A HEAD request receives the headers of the answer alone.
-    body: hasBody && method !== "HEAD" ? new TextEncoder().encode(text) : null,
+    body: entity === 2 ? new TextEncoder().encode(text) : null,
   };
 }

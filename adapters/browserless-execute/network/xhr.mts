@@ -1,5 +1,6 @@
 // XMLHttpRequest, as the standard describes it (https://xhr.spec.whatwg.org/), over the answers of
 // the selected state and the build. A request that nothing answers stays in flight.
+import { putUnits, rules } from "../worker-rules.mts";
 import { define, window } from "../host/sandbox.mjs";
 import type { AnswerParts } from "./declared-answer.mts";
 import { handlerAttributes } from "./handler-attributes.mts";
@@ -16,7 +17,6 @@ const { DOMException, Event } = window;
 
 const STATES = { UNSENT: 0, OPENED: 1, HEADERS_RECEIVED: 2, LOADING: 3, DONE: 4 } as const;
 const { UNSENT, OPENED, HEADERS_RECEIVED, LOADING, DONE } = STATES;
-const RESPONSE_TYPES = ["", "arraybuffer", "blob", "document", "json", "text"];
 
 const invalidState = (message: string) => new DOMException(message, "InvalidStateError");
 const invalidAccess = (message: string) => new DOMException(message, "InvalidAccessError");
@@ -159,7 +159,8 @@ class DocumentXMLHttpRequest extends XhrEventTarget {
   set responseType(value: string) {
     if (this.#state >= LOADING) throw invalidState("The response has already arrived.");
     if (this.#opened?.sync) throw invalidAccess("A synchronous request has no response type.");
-    if (RESPONSE_TYPES.includes(String(value))) this.#responseType = String(value);
+    putUnits(String(value));
+    if (rules.dui_xhr_response_type()) this.#responseType = String(value);
   }
   get responseText() {
     if (this.#responseType !== "" && this.#responseType !== "text") {

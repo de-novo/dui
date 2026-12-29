@@ -17,6 +17,7 @@ pub mod error;
 mod event_stream;
 pub mod font;
 pub mod form_data;
+mod http;
 pub mod image;
 mod instants;
 pub mod intersection;

@@ -287,6 +287,7 @@ export interface Rules {
   dui_history_position(): number;
   dui_history_request(action: number): number;
   dui_history_start(length: number): void;
+  dui_http_entity(status: number, defined: boolean, head: boolean): number;
   dui_idb_advance(index: number, count: number): number;
   dui_idb_bound(order: number, lower: boolean, open: boolean): number;
   dui_idb_number(a: number, b: number): number;
@@ -553,4 +554,8 @@ export interface Rules {
   ): number;
   dui_worker_location(length: number): number;
   dui_worker_rejection(signal: number, alive: boolean, queued: boolean, notified: boolean): number;
+  dui_xhr_bom(first: number, second: number, third: number): number;
+  dui_xhr_header(split: number): number;
+  dui_xhr_method(): number;
+  dui_xhr_response_type(): number;
 }
