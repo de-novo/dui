@@ -20,6 +20,15 @@ Adopt a dependency only when its maintainers provide reliable support and integr
 
 When proposing a dependency, document the boundary and cost, measure performance and check [clean-room provenance](../../CONTRIBUTING.md#2-clean-room-rule) and [direct and transitive licenses](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation). Preserve fixed inputs, isolation, network blocking, resource limits, browserless defaults and the single-binary goal without external Node. Verify behavior through the shipped CLI and independent browsers. [Full Web acceptance](roadmap.md#web-qualification) still applies. A library or demo cannot establish support. These examples grant no approval or license exception.
 
+<a id="layout-text-data"></a>
+
+**Layout text data.** The [Rust generator](../../tools/check/examples/text-data/main.rs) checks each input against its [pinned digest](../../tools/check/examples/text-data/pins.rs). `dui-layout` reads the packed word dictionaries and hyphenation patterns under `rules/text`. Only the generator can download these inputs. To verify local copies, put the original `<script>dict.txt` and `hyph-<name>.tex` files in `DIR` and run both commands below. Omit `--from DIR` to fetch the pinned files over HTTPS. Omit `--check` to regenerate the selected group and its license notices after validation.
+
+```sh
+cargo run --locked -p dui-check --example text-data -- words --from DIR --check
+cargo run --locked -p dui-check --example text-data -- hyphenation --from DIR --check
+```
+
 [Module boundaries and versions](modules.md)
 
 <a id="engine-boundaries"></a>

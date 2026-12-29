@@ -1054,60 +1054,25 @@ function dui(binary: string, args: string[], env: NodeJS.ProcessEnv) {
 }
 
 async function dogfoodAudit(port: number) {
-  const binary = [process.env.DUI_BIN, "target/release/dui", "target/debug/dui"]
-    .filter((candidate): candidate is string => Boolean(candidate))
-    .map((candidate) => path.resolve(root, candidate))
-    .find((candidate) => fs.existsSync(candidate));
-  if (!binary) throw new Error("Build dui before verifying Pages: the self-audit runs it");
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), "dui-dogfood-home-"));
-  const project = fs.mkdtempSync(path.join(os.tmpdir(), "dui-dogfood-"));
-  // The viewer plugin's keyboard rules need the Tab walk, which dui only records on request.
-  const env = { ...process.env, HOME: home, DUI_KEYBOARD_EVIDENCE: "1" };
-  const failures: string[] = [];
-  let cells = 0;
-  const routes = new Set(
-    fs
-      .readdirSync(siteDir)
-      .filter((file) => file.endsWith(".html"))
-      .map((file) => "/" + file),
+  const result = await dui(
+    "cargo",
+    [
+      "run",
+      "--quiet",
+      "--locked",
+      "-p",
+      "dui-check",
+      "--example",
+      "viewer-check",
+      "--",
+      "--pages",
+      siteDir,
+      String(port),
+    ],
+    process.env,
   );
-  // The design audit checks HTML. GPUI has its own frame and input probes above.
-  try {
-    fs.writeFileSync(path.join(project, "dui.json"), JSON.stringify({ maxRoutes: 1 }));
-    for (const key of routes) {
-      const url = "http://127.0.0.1:" + port + key;
-      const mapped = await dui(binary, ["map", project, "--url", url, "--capture"], env);
-      if (mapped.status !== 0 && !mapped.stdout.trim())
-        throw new Error(`dui map failed for ${key}: ${mapped.stderr}`);
-      const run = JSON.parse(mapped.stdout);
-      cells += run.coverage.attempted;
-      if (run.coverage.attempted < 2 || run.coverage.verified !== run.coverage.attempted)
-        failures.push(`${key}: ${run.coverage.verified}/${run.coverage.attempted} cells verified`);
-      const audit = await dui(
-        binary,
-        ["audit", run.output, "--design", path.join(root, "scripts/lib/audit/dui.json")],
-        env,
-      );
-      if (audit.status === 5) {
-        const report = JSON.parse(audit.stdout).designAudit;
-        for (const finding of report.findings)
-          failures.push(
-            `${key} ${finding.cell.path} @${finding.cell.width}: ${finding.rule} ${finding.nodeId} (${finding.measured})`,
-          );
-        for (const reason of report.unverified ?? [])
-          failures.push(
-            `${key}: unverified ${typeof reason === "string" ? reason : JSON.stringify(reason)}`,
-          );
-      } else if (audit.status !== 0) {
-        throw new Error(`dui audit failed for ${key}: ${audit.stderr || audit.stdout}`);
-      }
-    }
-  } finally {
-    fs.rmSync(home, { recursive: true, force: true });
-    fs.rmSync(project, { recursive: true, force: true });
-  }
-  if (failures.length) throw new Error("dui self-audit:\n" + failures.slice(0, 40).join("\n"));
-  return { pages: routes.size, cells };
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  return JSON.parse(result.stdout) as { pages: number; cells: number };
 }
 
 async function verifyPages(port: number) {

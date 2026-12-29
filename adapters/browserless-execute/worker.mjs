@@ -42,7 +42,7 @@ import { installBlobStreams } from './dom/blob-streams.mjs';
 import { installClipboard, installEditingCommandProbe, installSecureContext } from './dom/clipboard.mjs';
 import { indexShippedElements, installCreationProvenance } from './provenance/elements.mjs';
 import { noteDrawing } from './run/page-scripts.mts';
-import { installFontLoading } from './fonts/font-faces.mjs';
+import { installFontLoading } from './fonts/font-faces.mts';
 import { installGeometryInterfaces } from './canvas/geometry-interfaces.mjs';
 import { installCanvasInterfaces } from './canvas/canvas-objects.mjs';
 import { installScriptObserver } from './scripts/classic-scripts.mjs';

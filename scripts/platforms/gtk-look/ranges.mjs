@@ -1,8 +1,7 @@
 // Controls that show a number as a length.
 import { FAINT, HALF_ON, KNOB_EDGE, KNOB_SHADOW, look, ringOutside } from "./shared.mjs";
-import { round } from "../../../target/look-tools/look-facts.cjs";
+import { round, gtkCellBar as cellBar, gtkCellWheel as cellWheel } from "../../../target/look-tools/look-facts.cjs";
 import { disabled } from "./buttons.mjs";
-import { bouncingBlock, cellWheel } from "./cells.mjs";
 
 const VALUES = ["top", "bottom", "left", "right"];
 const caseOf = (side) => `slider-value-${side}-value-${side}-1`;
@@ -193,23 +192,7 @@ function bar(facts, id, conditions, whens = []) {
   };
 }
 
-/// The bar in a cell of a tree view fills the cell but for a gap at its sides. Its text stands
-/// where the app puts it: two shares of the room that is left, across and down.
-export function cellBar(facts) {
-  const id = "tree-progress-center";
-  const cover = { position: "absolute", top: 0, bottom: 0, left: 0 };
-  const room = (name, after) => ({ name: `${after ? "after" : "before"}-${name}`, style: { grow: after ? { times: name, by: -1, plus: 1 } : { times: name } } });
-  const words = { name: "words", type: "body", style: { whiteSpace: "nowrap" }, slot: "text", copies: true };
-  const place = [room("textY", false), { name: "line", parts: [room("textX", false), words, room("textX", true)] }, room("textY", true)];
-  // The text again in white, as wide as the cell, cut where the part that is done ends.
-  const white = { name: "white", style: { ...cover, direction: "column", width: { times: "whole", percent: 100 }, color: "$onAccent" }, when: [swapped("left")], parts: place };
-  return [
-    { name: "cell", only: [CELL], style: { ...cover, right: 0, background: facts.paint(id, "track", "$text/0.1", { ground: "$view" }) } },
-    { name: "place", only: [CELL], style: { direction: "column", grow: 1 }, parts: place },
-    { name: "done", only: [CELL, "has:value|complete", "!has:pulsing", "!indeterminate"], style: { ...cover, width: share, overflow: "hidden", background: facts.paint(id, "fill", "$accent") }, when: [swapped("left"), { if: ["has:complete"], style: { width: "100%" } }], parts: [white] },
-    { ...bouncingBlock(cover, "$accent", place), only: [CELL, "has:bounce"] },
-  ];
-}
+export { cellBar };
 export const CELL = "variant:cell";
 
 /// A cell without a size of its own is as high as its text. In a row that is higher the bar fills

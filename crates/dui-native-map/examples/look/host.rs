@@ -134,6 +134,8 @@ fn finish(result: Reply) -> u32 {
         }
     }
 }
+#[path = "gtk/host.rs"]
+mod gtk_bindings;
 #[path = "marks_host.rs"]
 mod mark_bindings;
 operation!(lookup, |f, id| case(f, id));
