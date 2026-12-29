@@ -81,19 +81,9 @@ operation!(brightest, |edge, fill| Ok(Js::str(&marks::brightest(
     rgb(edge),
     rgb(fill)
 ))));
-operation!(edge_light, |token| {
-    let style = Js::object();
-    style.write("surfaceLighting",Js::literal("\"distant -1 -1 0 color #ffffff intensity 1, distant 1 1 0 color #ffffff intensity 1\""));
-    style.write(
-        "surfaceRelief",
-        Js::str(&format!("\"convex 0 {}\"", marks::BEVEL)),
-    );
-    style.write(
-        "surfaceReflection",
-        Js::str(&format!("\"diffuse ${}\"", token.text())),
-    );
-    Ok(style)
-});
+operation!(edge_light, |token| transfer(
+    &builders::panels::pad::lighting(&token.text())
+));
 operation!(color_byte, |value| Ok(Js::str(&marks::byte(value.n()))));
 operation!(film_color, |grounds, colors| {
     let read = |pair: Js| [0., 1.].map(|i| rgb(pair.at(Js::num(i))));

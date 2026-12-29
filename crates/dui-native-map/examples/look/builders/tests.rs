@@ -37,6 +37,7 @@ impl Measurements for Recorded {
     fn system_background(&self) -> Read<String> {
         Ok("#ffffff".to_owned())
     }
+    fn inactive_token(&self, _: &str, _: &str) {}
     fn panel_tint(&self, token: &str, id: &str, name: &str) -> Read<String> {
         self.color(token, id, name)
     }
@@ -625,4 +626,45 @@ fn panel_table_preserves_shared_measurement_order_and_format_layers() {
     assert_eq!(stops.len(), 25);
     assert_eq!(stops[0].at("color"), stops[24].at("color"));
     assert!(f.tokens.borrow().contains_key("formatPale"));
+}
+
+#[test]
+fn tablet_columns_reuse_the_catalyst_inspector_and_exclude_bottom_tabs() {
+    let load = |name: &str| {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(format!("../../rules/controls/measured/{name}.v1.json"));
+        let data: F = serde_json::from_slice(&std::fs::read(path).expect("read measurements"))
+            .expect("decode measurements");
+        Recorded {
+            cases: data.at("cases").clone(),
+            tokens: RefCell::default(),
+        }
+    };
+    let mac = load("uikit");
+    let pad = load("ipad-panels");
+    let split = build(&mac, "split-view").expect("split view");
+    let glass = panels::pad::shared(&mac).expect("shared bar glass");
+    let wide = panels::pad::columns::wide(&pad, &glass, &split).expect("wide columns");
+    let parts = wide.at("root").at("parts").items();
+    assert_eq!(parts[5].string("source"), Some("catalyst"));
+    assert_eq!(
+        parts[5].at("style"),
+        split.at("root").at("parts").items()[2].at("style")
+    );
+    assert_eq!(
+        parts[7].at("when").items()[2].at("style").string("left"),
+        Some("auto")
+    );
+    let part = F::object([("only", words(&["selected"]))]);
+    let base = F::object([("root", F::object([("parts", list([part]))]))]);
+    let tabs = panels::pad::tabs::top(&pad, base.clone(), base).expect("top tabs");
+    let item = tabs.at("tab-bar-item").at("root");
+    assert_eq!(
+        item.at("parts").items()[2].at("only"),
+        &words(&["selected", "!has:top-tabs"])
+    );
+    assert_eq!(
+        item.at("when").items()[1].at("style").at("width").number(),
+        Some(50.)
+    );
 }

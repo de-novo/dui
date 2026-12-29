@@ -7,6 +7,7 @@ mod color;
 mod files;
 mod formats;
 mod menu;
+pub(crate) mod pad;
 mod palette;
 mod paste;
 mod popover;
@@ -60,6 +61,7 @@ fn gap(conditions: &[&str], what: &str) -> F {
 pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
         "alert-dialog" => alert::over(f, true),
+        "split-view" => pad::split(f),
         "bottom-sheet" => bottom::build(f),
         "color-picker" => color::build(f),
         "text-format-panel" => formats::panel(f),
@@ -103,6 +105,9 @@ fn shape(m: &F, draw: &str) -> Read<F> {
     directed_shape(m, draw, "right")
 }
 fn directed_shape(m: &F, draw: &str, direction: &str) -> Read<F> {
+    mark_shape(m, draw, direction, 0.)
+}
+fn mark_shape(m: &F, draw: &str, direction: &str, arg: f64) -> Read<F> {
     let x = n(m, "x")?;
     let y = n(m, "y")?;
     let width = n(m, "width")?;
@@ -117,7 +122,7 @@ fn directed_shape(m: &F, draw: &str, direction: &str) -> Read<F> {
         top: optional("topX") - x,
         bottom: optional("bottomX") - x,
     }
-    .draw(draw, direction, 0., [[0.; 2]; 2])?;
+    .draw(draw, direction, arg, [[0.; 2]; 2])?;
     let mut shape = F::object([
         ("viewBox", text(&glyph.view)),
         ("d", text(&glyph.path)),

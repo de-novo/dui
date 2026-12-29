@@ -40,7 +40,7 @@ pub(in super::super) const CONTROLS: &[(&str, &str)] = &[
     ("segment", ""),
     ("segmented-control", ""),
     ("slider", "slider"),
-    ("split-view", "splitView"),
+    ("split-view", ""),
     ("stepper", "stepper"),
     ("switch", "toggle"),
     ("tab-bar", "tabBar"),

@@ -30,6 +30,7 @@ pub(super) trait Measurements {
     fn case(&self, id: &str, paths: &[&str]) -> Read<F>;
     fn labeled_case(&self, id: &str, paths: &[&str], labels: &[&str]) -> Read<F>;
     fn color(&self, token: &str, id: &str, probe: &str) -> Read<String>;
+    fn inactive_token(&self, key: &str, twin: &str);
     fn panel_tint(&self, token: &str, id: &str, name: &str) -> Read<String>;
     fn panel_color(
         &self,
@@ -96,7 +97,7 @@ mod containers;
 mod empty;
 mod fields;
 mod live;
-mod panels;
+pub(crate) mod panels;
 mod plain;
 mod segments;
 mod wheels;

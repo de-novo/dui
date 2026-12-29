@@ -186,6 +186,9 @@ type Operation =
   | "control_registry"
   | "panel_system"
   | "panel_table"
+  | "shared_glass"
+  | "pad_columns"
+  | "pad_tabs"
   | "lookup"
   | "read_channels"
   | "is_near"
@@ -574,3 +577,9 @@ export const text = (name: string, slot: string) => call("apple_text", name, slo
 export const selectable = (part: object) => call("apple_selectable", part);
 export const labelWidth = () => call("apple_label_width", null);
 export const cellWidth = () => call("apple_cell", null);
+
+export const sharedGlass = (facts: Facts) => call("shared_glass", facts);
+export const wideColumns = (facts: Facts, glass: object, base: object) =>
+  call("pad_columns", facts, glass, base);
+export const withTopTabs = (facts: Facts, bar: object, item: object) =>
+  call("pad_tabs", facts, bar, item);

@@ -8,7 +8,7 @@ const ASKED: &str = "confirmation-dialog";
 const TWO: &[&str] = &["more:actions=1", "!more:actions=2"];
 const ANCHOR: &[&str] = &["has:anchored"];
 
-fn word(f: &impl Measurements, id: &str, name: &str) -> Read<F> {
+pub(super) fn word(f: &impl Measurements, id: &str, name: &str) -> Read<F> {
     let case = f.labeled_case(id, &[], &[name])?;
     case.at("parts")
         .at("labels")
@@ -18,7 +18,7 @@ fn word(f: &impl Measurements, id: &str, name: &str) -> Read<F> {
         .cloned()
         .ok_or_else(|| format!("{id} has no label {name}"))
 }
-fn font(label: &F) -> Read<F> {
+pub(super) fn font(label: &F) -> Read<F> {
     let face = label.at("font");
     Ok(F::object([
         ("fontSize", face.at("pointSize").clone()),

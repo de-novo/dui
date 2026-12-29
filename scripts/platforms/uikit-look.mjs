@@ -9,11 +9,11 @@
 //
 //   node scripts/platforms/uikit-look.mjs            compare with the recorded table
 //   node scripts/platforms/uikit-look.mjs --write    write the table
-import { Facts, controlRegistry, panelSystem, panelTable, shadesOfTint, withInactive } from "../../target/look-tools/look-facts.cjs";
+import { Facts, controlRegistry, panelSystem, panelTable, sharedGlass, wideColumns, withTopTabs, shadesOfTint, withInactive } from "../../target/look-tools/look-facts.cjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
-import { backButton, navigationBar, sharedGlass, toolbar, toolbarButton } from "./uikit-look/bars.mjs";
+import { backButton, navigationBar, toolbar, toolbarButton } from "./uikit-look/bars.mjs";
 import { button, buttonToggle } from "./uikit-look/buttons.mjs";
 import { findBar } from "./uikit-look/find.mjs";
 import { controlGroup, iconLabel, labeledValue, menuPicker } from "./uikit-look/layout.mjs";
@@ -27,7 +27,6 @@ import { search, token } from "./uikit-look/search.mjs";
 import { listSection } from "./uikit-look/sections.mjs";
 import { slider } from "./uikit-look/sliders.mjs";
 import { rowCheck, rowHandle } from "./uikit-look/row-marks.mjs";
-import { splitView } from "./uikit-look/split.mjs";
 import { stepper } from "./uikit-look/steppers.mjs";
 import { tabSidebar, tabSidebarItem } from "./uikit-look/sidebar.mjs";
 import { tabBar, tabBarItem } from "./uikit-look/tabs.mjs";
@@ -36,8 +35,6 @@ import { list, sectionHeader } from "./uikit-look/tables.mjs";
 import { progress, toggle } from "./uikit-look/values.mjs";
 import { onGround } from "./uikit-look/bar-ground.mjs";
 import { withItemStyles } from "./uikit-look/tab-item-styles.mjs";
-import { withTopTabs } from "./uikit-look/top-tabs.mjs";
-import { wideColumns } from "./uikit-look/columns.mjs";
 import { phoneBars, phoneGlass } from "./uikit-look/phone-bars.mjs";
 import { SHAPED_BY_PHONE, onPhone } from "./uikit-look/phone.mjs";
 
@@ -65,7 +62,6 @@ const bindings = {
   rowHandle,
   search,
   slider,
-  splitView,
   stepper,
   toggle,
   tabBar,
