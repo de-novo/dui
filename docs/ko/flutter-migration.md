@@ -4,20 +4,21 @@
 
 [#2033](https://github.com/de-novo/dui/issues/2033), [#2038](https://github.com/de-novo/dui/issues/2038)의 [대조 판본](https://github.com/de-novo/dui/tree/63b769c91f46447a412049166a4da6426f56e856)이다. CLI에 Flutter 경로 탐색이 있고 네이티브 스타일 변환기에는 별도 입증 경로가 있다. 탐색 보고서와 입증 도구 연결부 모두 실행된 Flutter 화면을 배포 렌더러에 공급하지 않는다. 소스와 매니페스트를 정적으로 검토했다.
 
+[후속 대조 · 아이콘 방향](#icon-direction) · [첫 모바일 동작](mobile-comparison.md#trials)
 
 ## CLI와 입증 도구
 
 
-- [지도 명령 분기](../../crates/dui/src/screen_map.rs)는 명시 대상이 없으면 [네이티브 경로 탐색](../../crates/dui/src/native_map.rs)을 선택할 수 있다. 프로필 제외 조건과 앱 루트를 먼저 확인한다. 같은 위치에 `pubspec.yaml`과 해당하는 네이티브 자바스크립트 패키지가 있으면 후자가 우선할 수 있다. [Dart 도구](../../adapters/native-map/flutter/bin/discover.dart)는 Flutter SDK 의존성을 요구하며 `lib` 아래 Dart 파일을 훑는다.
-- [탐색 매니페스트](../../adapters/native-map/flutter/pubspec.yaml)는 analyzer 14.7.0을 고정한다. [SDK 조사](flutter-declarations.md)는 14.8.0을 쓴다. 실행 파일, 도구 잠금과 패키지 구성을 각각 기록한다. CLI는 Dart 버전 출력과 내장 파일을 해시하고 오프라인으로 잠긴 의존성 복원을 시도한 뒤 네트워크로 재시도할 수 있다. 빈 캐시는 별도 준비 조건이다. 이번 조사에서 두 복원 모두 실행하지 않았다.
+- [지도 명령 분기](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/crates/dui/src/screen_map.rs)는 명시 대상이 없으면 [네이티브 경로 탐색](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/crates/dui/src/native_map.rs)을 선택할 수 있다. 프로필 제외 조건과 앱 루트를 먼저 확인한다. 같은 위치에 `pubspec.yaml`과 해당하는 네이티브 자바스크립트 패키지가 있으면 후자가 우선할 수 있다. [Dart 도구](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/adapters/native-map/flutter/bin/discover.dart)는 Flutter SDK 의존성을 요구하며 `lib` 아래 Dart 파일을 훑는다.
+- [탐색 매니페스트](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/adapters/native-map/flutter/pubspec.yaml)는 analyzer 14.7.0을 고정한다. [SDK 조사](flutter-declarations.md)는 14.8.0을 쓴다. 실행 파일, 도구 잠금과 패키지 구성을 각각 기록한다. CLI는 Dart 버전 출력과 내장 파일을 해시하고 오프라인으로 잠긴 의존성 복원을 시도한 뒤 네트워크로 재시도할 수 있다. 빈 캐시는 별도 준비 조건이다. 이번 조사에서 두 복원 모두 실행하지 않았다.
 - 아카이브에는 선언된 화면, 해결·미해결 관계, 한계와 별도 소스 미리보기가 들어간다. 이 경로의 `report.json`은 `cells` 목록이 비어 있다. 화면 선언만으로는 실행 상태, 확정 장식, 적중 결과와 픽셀 근거를 얻지 못한다.
-- 모든 [워크스페이스 구성원](../../Cargo.toml)에서 [dui](../../crates/dui/Cargo.toml)로부터 일반·빌드 로컬 의존성을 전이적으로 따른다. 선택 및 대상별 항목도 포함하고 개발 의존성은 제외한다. 이 넓은 범위에서도 17개 중 14개에 도달하며 [dui-native-map](../../crates/dui-native-map/Cargo.toml)은 빠진다. 바이너리 검사와 동적 실행은 하지 않았다.
-- 입증 도구의 [오프라인 변환](../../scripts/platforms/convert.mjs)은 입력 순서, 맥락과 출처를 연결한다. [스타일 처리](../../adapters/native-map/style-facts.mts)와 [객체 전달](../../adapters/native-map/inputs.mts)은 [WASM 연결부](../../adapters/native-map/rust.mts)와 [예시 진입점](../../crates/dui-native-map/examples/native-map-tools.rs)을 쓴다. 정확한 경로는 [Rust 선택과 쓰기](../../crates/dui-native-map/src/inputs/declarations/write.rs)를 따른다. 무단위, 알 수 없는 단위, 값 생략, 명시적 null, 불투명한 콜백과 미해결 결과는 표현이 다르다.
+- 모든 [워크스페이스 구성원](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/Cargo.toml)에서 [dui](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/crates/dui/Cargo.toml)로부터 일반·빌드 로컬 의존성을 전이적으로 따른다. 선택 및 대상별 항목도 포함하고 개발 의존성은 제외한다. 이 넓은 범위에서도 17개 중 14개에 도달하며 [dui-native-map](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/crates/dui-native-map/Cargo.toml)은 빠진다. 바이너리 검사와 동적 실행은 하지 않았다.
+- 입증 도구의 [오프라인 변환](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/scripts/platforms/convert.mjs)은 입력 순서, 맥락과 출처를 연결한다. [스타일 처리](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/adapters/native-map/style-facts.mjs)와 [객체 전달](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/adapters/native-map/inputs.mts)은 [WASM 연결부](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/adapters/native-map/rust.mts)와 [예시 진입점](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/crates/dui-native-map/examples/native-map-tools.rs)을 쓴다. 정확한 경로는 [Rust 선택과 쓰기](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/crates/dui-native-map/src/inputs/declarations/write.rs)를 따른다. 무단위, 알 수 없는 단위, 값 생략, 명시적 null, 불투명한 콜백과 미해결 결과는 표현이 다르다.
 
 ## 맥락 처리 동작
 
 
-[주변 조건](../../rules/input/native-surroundings.v1.json)에서 분기 판단은 표와 동작, 연결은 동작과 전체 입력 경로, 구현은 파일과 함수로 식별한다. 옵션, 활성 조건, 기본값, 출력과 실패를 따로 남긴다. Rust로 옮길 때 고정된 동일 사례에서 기존 경로와 대체 경로를 비교한다. 제품 연결과 독립 비교를 추가 요건으로 기록한다. [스타일 리더 57개](flutter-conversion.md)와 별도 판단이다.
+[주변 조건](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/rules/input/native-surroundings.v1.json)에서 분기 판단은 표와 동작, 연결은 동작과 전체 입력 경로, 구현은 파일과 함수로 식별한다. 옵션, 활성 조건, 기본값, 출력과 실패를 따로 남긴다. Rust로 옮길 때 고정된 동일 사례에서 기존 경로와 대체 경로를 비교한다. 제품 연결과 독립 비교를 추가 요건으로 기록한다. [스타일 리더 57개](flutter-conversion.md)와 별도 판단이다.
 
 규칙 388개가 고유 입력 경로 427개에 대해 동작 74개를 고른다. 이 중 205개는 연결, 216개는 직접 변환 밖 판정, 3개는 쓰기 없는 등록, 3개는 스타일 목록 밖이다. `safeArea`는 Compose와, `barBackground`는 Android와 공유한다. 동작당 판단은 하나씩 두고 플랫폼 옵션을 붙인다.
 
@@ -26,7 +27,7 @@
 ## Rust 진입점
 
 
-[Flutter 분기표](../../crates/dui-native-map/src/flutter/mod.rs)는 [연결부](../../adapters/native-map/flutter.mts)를 통해 경로 265개에서 쓰는 동작 40개를 담는다. 함수는 고유 38개다. `limitWhenOpen`과 `sizeWhenOpen`, `flutterOpenType`과 `flutterTextStyle`이 각각 함수를 공유한다. 인자별 판단은 따로 확인한다.
+[Flutter 분기표](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/crates/dui-native-map/src/flutter/mod.rs)는 [연결부](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/adapters/native-map/flutter.mts)를 통해 경로 265개에서 쓰는 동작 40개를 담는다. 함수는 고유 38개다. `limitWhenOpen`과 `sizeWhenOpen`, `flutterOpenType`과 `flutterTextStyle`이 각각 함수를 공유한다. 인자별 판단은 따로 확인한다.
 
 | 동작 | 진입점 | ID | 연결 | 별도 판정 | 첫 표기 |
 | --- | --- | --- | --- | --- | --- |
@@ -74,7 +75,7 @@
 ## 입증 스크립트의 진입점
 
 
-나머지 경로 162개의 동작 34개는 [스크립트 처리기](../../adapters/native-map/surroundings.mts)에서 시작한다. [그리기](../../adapters/native-map/drawing.mts)의 `notchedBar`, [컨트롤 해석](../../adapters/native-map/control-resolution.mjs)의 방향 계산 등 위임 호출도 따른다. 스크립트에 진입점이 있어도 동작 전체가 이전 대상으로 남는다고 볼 수 없다.
+나머지 경로 162개의 동작 34개는 [스크립트 처리기](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/adapters/native-map/surroundings.mjs#L26-L55)에서 시작한다. [그리기](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/adapters/native-map/drawing.mts#L127-L140)의 `notchedBar`, [컨트롤 해석](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/adapters/native-map/control-resolution.mjs#L1-L5)의 방향 계산 등 위임 호출도 따른다. 스크립트에 진입점이 있어도 동작 전체가 이전 대상으로 남는다고 볼 수 없다.
 
 | 동작 | 진입점 | ID | 연결 | 별도 판정 | 첫 표기 |
 | --- | --- | --- | --- | --- | --- |
@@ -116,7 +117,7 @@
 ## 다른 판단과 남은 과제
 
 
-[값 선택](../../crates/dui-native-map/examples/bridge/surroundings/choices.rs)은 직접 목록 밖의 고유 키 8개와 동작 6개다. `animation`은 선택자 이름 공간이다. 표본마다 실제 API를 기록한다.
+[값 선택](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/adapters/native-map/chosen-values.mjs#L54-L63)은 직접 목록 밖의 고유 키 8개와 동작 6개다. `animation`은 선택자 이름 공간이다. 표본마다 실제 API를 기록한다.
 
 | 진입점 | 입력 |
 | --- | --- |
@@ -127,7 +128,7 @@
 | [`bySystem`](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/adapters/native-map/chosen-values.mjs#L47) | `dart:ui.SystemColorPalette` |
 | [`byTheme`](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/adapters/native-map/flutter-choices.mjs#L24) | `material.ThemeData`, `material.ColorScheme` |
 
-[그리기](../../scripts/platforms/drawing.mjs)에는 Flutter ID 38개와 [동작](../../rules/input/drawing.v1.json) 25개가 있다. 별도 판정된 셰이더 콜백 두 개가 스타일 목록과 겹치고 36개가 밖에 있다. 이 세 집합인 맥락, 선택과 그리기의 고유 키는 473개다. 값 선택자 등을 포함한 47개는 스타일 표기 3,740개 밖의 키다. 분석 단위가 다르다.
+[그리기](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/scripts/platforms/drawing.mjs)에는 Flutter ID 38개와 [동작](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/rules/input/drawing.v1.json) 25개가 있다. 별도 판정된 셰이더 콜백 두 개가 스타일 목록과 겹치고 36개가 밖에 있다. 이 세 집합인 맥락, 선택과 그리기의 고유 키는 473개다. 값 선택자 등을 포함한 47개는 스타일 표기 3,740개 밖의 키다. 분석 단위가 다르다.
 
 | 동작 | 입력 |
 | --- | --- |
@@ -157,4 +158,26 @@
 | `translate` | `dart:ui.Canvas.translate` |
 | `vertices` | `dart:ui.Canvas.drawVertices` |
 
-[내용 동작](../../crates/dui-native-map/src/flutter/controls.rs) 7개(`tabItems`, `lying`, `fieldLines`, `spelling`, `panels`, `treeRows`, `wheelBands`)와 [컨트롤 대응](flutter-bindings.md), [모션](flutter-motion.md), [그리기 동작](flutter-paint.md), [의미 동작](flutter-semantics.md)은 따로 둔다. 이 기준은 분기와 구현 위치를 식별한다. 리더, 스크립트, 콜백과 렌더러 내부의 개별 조건에 대해 공통 이전·실행 판정은 아직 없다.
+[내용 동작](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/crates/dui-native-map/src/flutter/controls.rs) 7개(`tabItems`, `lying`, `fieldLines`, `spelling`, `panels`, `treeRows`, `wheelBands`)와 [컨트롤 대응](flutter-bindings.md), [모션](flutter-motion.md), [그리기 동작](flutter-paint.md), [의미 동작](flutter-semantics.md)은 따로 둔다. 이 기준은 분기와 구현 위치를 식별한다. 리더, 스크립트, 콜백과 렌더러 내부의 개별 조건에 대해 공통 이전·실행 판정은 아직 없다.
+
+<a id="icon-direction"></a>
+
+## 판독기 변경 전후의 뒤로 가기 화살표
+
+위 표는 `63b769c91` 기준이다. 2026-12-29에 [`b6b67dd71`](https://github.com/de-novo/dui/tree/b6b67dd712a0822a1ef06f6228658c6e9181d36e)와 대조했다. [고정 입력](../evidence/flutter/3.50.4/effects/facts.tsv)이 같아도 다른 판독기를 거칠 수 있다. 후속 판본의 [`Cargo.toml`](https://github.com/de-novo/dui/blob/b6b67dd712a0822a1ef06f6228658c6e9181d36e/Cargo.toml#L1-L22)에서 [`dui`](https://github.com/de-novo/dui/blob/b6b67dd712a0822a1ef06f6228658c6e9181d36e/crates/dui/Cargo.toml#L1-L17)를 시작점으로 같은 방식으로 의존성을 따라가도 구성원 17개 중 14개에 도달하며 `dui-native-map`은 빠진다. [`native-source`](https://github.com/de-novo/dui/blob/b6b67dd712a0822a1ef06f6228658c6e9181d36e/crates/dui/src/native_map.rs#L222-L280) 기록과 증명 도구, 실행 중인 앱을 구별한다.
+
+1. **선언.** Flutter 3.50.4의 [`Icons.arrow_back`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/material/icons.dart#L2290-L2294)과 [해당 글꼴](flutter-icons.md)을 사용한다. [`Icon.textDirection`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/icon.dart#L260-L265)을 생략하면 주변 방향을 따른다. [`IconData`](https://api.flutter.dev/flutter/widgets/IconData/matchTextDirection.html)의 [`matchTextDirection`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/icon_data.dart#L43-L55) 기본값은 `false`이며 이 화살표는 `true`를 지정한다. 방향을 따르는 아이콘의 유효 방향이 RTL일 때만 중심 기준 [`Transform`](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/icon.dart#L328-L352)을 적용한다. 좌우 반전은 입력 판정에 적용하지 않는다. 같은 코드 포인트와 글꼴로 이 값을 끈 경우도 대조한다.
+
+2. **변환.** 이전 [`ownPicture`](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/adapters/native-map/own-direction.mjs#L48-L55) 처리기는 계산을 [`direction::plan`](https://github.com/de-novo/dui/blob/63b769c91f46447a412049166a4da6426f56e856/crates/dui-native-map/src/resolution/controls/direction.rs#L70-L100)에 맡겼다. 두 판본에서 계산 파일은 바이트까지 같다. 후속 경로에서는 [`directionRules`](https://github.com/de-novo/dui/blob/b6b67dd712a0822a1ef06f6228658c6e9181d36e/adapters/native-map/visual-context.mts#L40-L46)에서 [`visual_context`](https://github.com/de-novo/dui/blob/b6b67dd712a0822a1ef06f6228658c6e9181d36e/adapters/native-map/visual-context.mts#L11-L22)를 호출한다. Rust가 주변 [`direction`](https://github.com/de-novo/dui/blob/b6b67dd712a0822a1ef06f6228658c6e9181d36e/crates/dui-native-map/examples/bridge/surroundings/visual/direction.rs#L167-L202)을 확인하고 마지막 [`.matchTextDirection`](https://github.com/de-novo/dui/blob/b6b67dd712a0822a1ef06f6228658c6e9181d36e/crates/dui-native-map/examples/bridge/surroundings/visual/direction.rs#L116-L143) 입력을 찾는다. 반전이 켜진 상태에서 두 방향이 다르면 [`direction::plan`](https://github.com/de-novo/dui/blob/b6b67dd712a0822a1ef06f6228658c6e9181d36e/crates/dui-native-map/src/resolution/controls/direction.rs#L70-L100)에서는 내부가 RTL일 때 중심 기준 좌우 반전을 요청하고 LTR일 때 추가 변환을 요청하지 않는다. 두 경우 모두 [`visual_edit`](https://github.com/de-novo/dui/blob/b6b67dd712a0822a1ef06f6228658c6e9181d36e/crates/dui-native-map/examples/bridge/surroundings/visual/direction.rs#L215-L229)에서 해당 입력의 반전 표시를 끈다. 자식이 두 번째 값을 제공할 때 특히 어느 입력이 변경됐는지 확인한다. 값 선택은 별도의 [`select`](https://github.com/de-novo/dui/blob/b6b67dd712a0822a1ef06f6228658c6e9181d36e/crates/dui-native-map/examples/bridge/surroundings/choices.rs#L66-L122)에서 시작한다.
+
+3. **모델과 그리기.** [등록표](../evidence/flutter/3.50.4/registry/receivers.tsv)의 `fr3289`는 [`ownPicture`](https://github.com/de-novo/dui/blob/b6b67dd712a0822a1ef06f6228658c6e9181d36e/rules/input/native-surroundings.v1.json#L39-L41)을 거치고 `fr3293`은 [`contentMirroring`](https://github.com/de-novo/dui/blob/b6b67dd712a0822a1ef06f6228658c6e9181d36e/rules/input/native.v1.json#L15419-L15426)을 기록할 수 있다. 별도 [글리프 대조](flutter-icons.md)의 예상 키워드는 [`rtl`](https://github.com/de-novo/dui/blob/b6b67dd712a0822a1ef06f6228658c6e9181d36e/scripts/platforms/content.test.mjs#L90-L95)이다. GPUI는 [`symbol`](https://github.com/de-novo/dui/blob/b6b67dd712a0822a1ef06f6228658c6e9181d36e/adapters/render-gpui/src/shared/symbol_image.rs#L62-L78)을 준비해 [`image_content::apply`](https://github.com/de-novo/dui/blob/b6b67dd712a0822a1ef06f6228658c6e9181d36e/adapters/render-gpui/src/shared/symbol_image.rs#L125-L144)를 적용한다. 내용 조정에는 `writingDirection`, 이 키워드, [`imageOrientation`](https://github.com/de-novo/dui/blob/b6b67dd712a0822a1ef06f6228658c6e9181d36e/adapters/render-gpui/src/shared/image_content.rs#L121-L142)의 반전이 관여한다. 단위 검사는 [`flip`](https://github.com/de-novo/dui/blob/b6b67dd712a0822a1ef06f6228658c6e9181d36e/adapters/render-gpui/src/shared/image_content.rs#L278-L287)에 의한 상쇄를 다룬다. 바깥쪽 변환을 별도로 확인한다. 두 번 반전되면 원래 방향으로 보일 수 있다.
+
+### 빠진 방향 조합 검증
+
+[`FX47` 고정 사례](flutter-context-boxes.md#fx47) 4개는 모두 바깥쪽이 `ltr`, 내부가 `rtl`이며 반전을 허용한다. [`SC041`](https://github.com/de-novo/dui/blob/b6b67dd712a0822a1ef06f6228658c6e9181d36e/fixtures/native-surroundings/flutter.json#L44-L46), `SC042`, `SC043`은 각각 아이콘, 렌더 이미지, 이미지 구성을 사용한다. [`SC177`](https://github.com/de-novo/dui/blob/b6b67dd712a0822a1ef06f6228658c6e9181d36e/fixtures/native-surroundings/flutter.json#L180-L180)은 애니메이션 아이콘이다. 이 중 아이콘만 [시험 계획 12개](../evidence/flutter/3.50.4/direction/trials.tsv)의 `FX47-I05`와 대응한다. `ambient`는 별도의 내부 방향 지정이 없는 조건이다. [출처 판본](../evidence/flutter/3.50.4/direction/sources.tsv)을 고정해 대조한다.
+
+- **`FX47-I05`.** [선언 6개](../evidence/flutter/3.50.4/effects/targets.tsv)의 순서를 보존한다. 원점의 두 축 모두 `0dp`에서 시작한다. 좌우 반전 뒤 두 축에 `50%`가 기록되고 `contentMirroring`에는 `none`이 들어간다. 크기가 있는 박스에서 최종 원점과 오른쪽을 향한 화살표를 대조한다. 고정 사례는 예상값만 제공한다.
+
+- **`FX47-I07 → FX47-I09 → FX47-I11`.** 주변 RTL과 반전 허용을 유지한다. 상속, LTR 지정, RTL 지정 순으로 바꾼다. 오른쪽 → 왼쪽 → 오른쪽을 예상한다. `FX47-I09`에서는 자동 반전이 남는지 확인한다. 반전 허용을 끄면 6개 경우 모두 왼쪽을 예상한다. 별도로 증명 입력에서 주변 방향을 제거해 누락된 맥락을 기록한다.
+
+- **독립 검증.** 먼저 방향을 따로 지정하지 않고 글리프와 방향을 확인한다. OS별로 같은 활성 뒤로 가기 컨트롤에 아이콘을 둔다. 경계를 고정해 레이블, 입력 영역과 실제 이동 대상을 대조한 뒤 비활성화한다. 같은 판본에서 원본 빌드와 GPUI 두 경로를 비교한다. 아이콘 자체에는 뒤로 가기 동작이 없다. 새 사례의 관측, 입력 전달, 렌더링과 반복 재현은 모두 `unverified`다.
