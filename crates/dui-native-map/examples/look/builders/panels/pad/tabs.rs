@@ -66,7 +66,7 @@ fn below(root: &F) -> Vec<F> {
         })
         .collect()
 }
-fn append(object: &mut F, key: &str, entry: F) {
+pub(crate) fn append(object: &mut F, key: &str, entry: F) {
     let mut items = object.at(key).items().to_vec();
     items.push(entry);
     object.put(key, F::List(items));

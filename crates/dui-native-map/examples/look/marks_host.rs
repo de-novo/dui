@@ -70,6 +70,7 @@ operation!(plain_shape, |name, m, source, param| draw(
 
 #[link(wasm_import_module = "objects")]
 unsafe extern "C" {
+    safe fn remove(object: Js, key: Js);
     safe fn required(object: Js, key: Js) -> Js;
     safe fn question_runs(input: Js) -> Js;
     safe fn parse_channel(hex: Js, start: u32) -> f64;
@@ -188,3 +189,47 @@ operation!(mark_note, |what| {
     out.write("what",Js::str(&format!("{} is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves",what.text())));
     Ok(out)
 });
+
+// Token objects are shared with the Catalyst generator. Remove the original
+// before sampling so the replacement occupies the same position on failure too.
+operation!(phone_glass, |f| replace_glass(f));
+fn replace_glass(f: Js) -> Reply {
+    let tokens = f.field("tokens");
+    let original = tokens.field("barFill");
+    remove(tokens, Js::literal("barFill"));
+    let a = case(f, Js::literal("navigation-bar-line"))?;
+    let b = case(f, Js::literal("navigation-bar-color"))?;
+    let fill = |scheme: &'static str, base: f64| {
+        let colors = [a, b].map(|c| {
+            let glass = c
+                .field("scenes")
+                .field(scheme)
+                .field("measured")
+                .field("glass");
+            let color = required_field(glass, "color");
+            rgb(if color == Js::UNDEFINED { glass } else { color })
+        });
+        Js::str(&marks::between([[base; 3], [51., 102., 255.]], colors))
+    };
+    let entry = pair([fill("light", 255.), fill("dark", 0.)]);
+    entry.write("source", Js::literal("measured"));
+    apple::add(f, Js::literal("barFill"), entry)?;
+    for key in tokens.keys() {
+        if key.text() != "barFill" && tokens.at(key).same_colors(original) {
+            tokens.set(key, entry.copy());
+        }
+    }
+    let tabs = case(f, Js::literal("tab-bar"))?.field("scenes");
+    for (token, name) in [
+        ("tabSelected", "selected"),
+        ("tabChosen", "chosen"),
+        ("tabItem", "item"),
+    ] {
+        for scheme in ["light", "dark"] {
+            tokens
+                .field(token)
+                .write(scheme, tabs.field(scheme).field("measured").field(name));
+        }
+    }
+    Ok(Js::UNDEFINED)
+}

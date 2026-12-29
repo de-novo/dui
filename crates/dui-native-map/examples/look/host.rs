@@ -506,3 +506,22 @@ operation!(pad_tabs, |f, bar, item| input_fact(bar).and_then(|bar| {
     let result = builders::panels::pad::top(&f, bar, input_fact(item)?)?;
     transfer(&result)
 }));
+
+use builders::panels::phone;
+operation!(phone_bars, |f, controls| {
+    let selected = Js::object();
+    for name in [
+        "navigation-bar",
+        "toolbar-button",
+        "back-button",
+        "tab-bar",
+        "tab-bar-item",
+    ] {
+        selected.write(name, controls.field(name));
+    }
+    input_fact(selected).and_then(|base| transfer(&phone::bars(&f, &base)?))
+});
+operation!(bar_ground, |f, bar| input_fact(bar)
+    .and_then(|v| transfer(&phone::ground(&f, v)?)));
+operation!(item_styles, |f, bar, item| input_fact(bar)
+    .and_then(|v| transfer(&phone::styled(&f, v, input_fact(item)?)?)));

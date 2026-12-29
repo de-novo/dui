@@ -668,3 +668,61 @@ fn tablet_columns_reuse_the_catalyst_inspector_and_exclude_bottom_tabs() {
         Some(50.)
     );
 }
+
+#[test]
+fn phone_bars_keep_page_outside_ground_and_order_selected_styles() {
+    let f = phone_panels();
+    let label = F::object([
+        ("name", text("label")),
+        ("style", F::object([("top", number(22.))])),
+        ("when", list([])),
+    ]);
+    let part = F::object([
+        ("name", text("item")),
+        ("style", F::object([("padding", number(4.))])),
+    ]);
+    let tabs = F::object([("name", text("tabs")), ("parts", list([part]))]);
+    let page = slot("content", F::object([]));
+    let root = F::object([
+        ("style", F::object([("height", number(44.))])),
+        ("parts", list([label, tabs, page.clone()])),
+        ("when", list([])),
+    ]);
+    let base = F::object([("root", root), ("open", list([]))]);
+    let controls = F::object(
+        [
+            "navigation-bar",
+            "toolbar-button",
+            "back-button",
+            "tab-bar",
+            "tab-bar-item",
+        ]
+        .map(|key| (key, base.clone())),
+    );
+    let bars = panels::phone::bars(&f, &controls).expect("phone bars");
+    let nav = panels::phone::ground(&f, bars.at("navigation-bar").clone()).expect("ground");
+    let rows = nav.at("root").at("parts").items();
+    assert_eq!(rows[1], page);
+    assert_eq!(
+        rows[0].at("parts").items()[2].string("name"),
+        Some("own-line")
+    );
+    let styled = panels::phone::styled(
+        &f,
+        bars.at("tab-bar").clone(),
+        bars.at("tab-bar-item").clone(),
+    )
+    .expect("item styles");
+    let rules = styled.at("tab-bar-item").at("root").at("parts").items()[0]
+        .at("when")
+        .items();
+    assert_eq!(rules.len(), 4);
+    assert_eq!(
+        rules[3].at("if"),
+        &words(&["has:compact-items", "selected"])
+    );
+    assert_eq!(
+        styled.at("tab-bar").at("hands"),
+        &words(&["number:inline-items", "number:compact-items"])
+    );
+}

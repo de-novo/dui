@@ -52,6 +52,9 @@ const objects = {
   put(value: number, key: number, item: number) {
     values[value][values[key]] = values[item];
   },
+  remove(value: number, key: number) {
+    delete values[value][values[key]];
+  },
   keys: (value: number) => handle(Object.keys(values[value])),
   object: () => handle({}),
   array: () => handle([]),
@@ -186,6 +189,10 @@ type Operation =
   | "control_registry"
   | "panel_system"
   | "panel_table"
+  | "phone_bars"
+  | "phone_glass"
+  | "bar_ground"
+  | "item_styles"
   | "shared_glass"
   | "pad_columns"
   | "pad_tabs"
@@ -578,6 +585,11 @@ export const selectable = (part: object) => call("apple_selectable", part);
 export const labelWidth = () => call("apple_label_width", null);
 export const cellWidth = () => call("apple_cell", null);
 
+export const phoneBars = (facts: Facts, controls: object) => call("phone_bars", facts, controls);
+export const phoneGlass = (facts: Facts) => call("phone_glass", facts);
+export const onGround = (facts: Facts, bar: object) => call("bar_ground", facts, bar);
+export const withItemStyles = (facts: Facts, bar: object, item: object) =>
+  call("item_styles", facts, bar, item);
 export const sharedGlass = (facts: Facts) => call("shared_glass", facts);
 export const wideColumns = (facts: Facts, glass: object, base: object) =>
   call("pad_columns", facts, glass, base);

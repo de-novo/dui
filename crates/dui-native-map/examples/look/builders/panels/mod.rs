@@ -8,6 +8,7 @@ mod files;
 mod formats;
 mod menu;
 pub(crate) mod pad;
+pub(crate) mod phone;
 mod palette;
 mod paste;
 mod popover;
