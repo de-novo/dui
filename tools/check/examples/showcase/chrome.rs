@@ -17,7 +17,7 @@ use tempfile::TempDir;
 const ANSWER: Duration = Duration::from_secs(15);
 const START: Duration = Duration::from_secs(30);
 
-fn find() -> Result<PathBuf> {
+pub(crate) fn find() -> Result<PathBuf> {
     env::var_os("DUI_CHROMIUM")
         .filter(|s| !s.is_empty())
         .map(PathBuf::from)
@@ -35,15 +35,15 @@ fn find() -> Result<PathBuf> {
         .ok_or_else(|| "Chrome/Chromium binary not found; set DUI_CHROMIUM".into())
 }
 
-pub(crate) struct Event {
-    pub(crate) method: String,
-    pub(crate) params: Value,
+pub struct Event {
+    pub method: String,
+    pub params: Value,
 }
 
 /// Answers the page's events while a command waits, for example its requests.
 pub(crate) type Handler<'a> = Box<dyn FnMut(&Event) -> Result<Option<(&'static str, Value)>> + 'a>;
 
-pub(crate) struct Page<'a> {
+pub struct Page<'a> {
     chrome: Child,
     input: Option<ChildStdin>,
     messages: Receiver<Value>,
@@ -201,15 +201,13 @@ impl<'a> Page<'a> {
             "Runtime.evaluate",
             json!({"expression":expression,"awaitPromise":true,"returnByValue":true}),
         )?;
-        ensure!(
-            reply.get("exceptionDetails").is_none(),
-            "{}",
-            reply["exceptionDetails"]
-        );
+        if let Some(exception) = reply.get("exceptionDetails") {
+            return Err(exception.to_string().into());
+        }
         Ok(reply["result"]["value"].take())
     }
 
-    pub(crate) fn screenshot(&mut self) -> Result<Vec<u8>> {
+    pub fn screenshot(&mut self) -> Result<Vec<u8>> {
         use base64::{Engine, engine::general_purpose::STANDARD};
         let reply = self.call(
             "Page.captureScreenshot",

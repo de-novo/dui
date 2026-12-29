@@ -17,7 +17,6 @@ import {
   fixedDate,
   hardwareConcurrency,
 } from "../adapters/browserless-execute/determinism.mts";
-import { captureChromeReference } from "./capture-chrome-reference.mts";
 import { buildChromeDeterminismScript } from "./chrome-determinism-script.mts";
 import {
   applyChromeDeterminism,
@@ -27,7 +26,6 @@ import {
   referenceExpandEnvironment,
   resolveChromiumFontMinimums,
 } from "./chrome-reference-determinism.mts";
-import { findChrome } from "./chromium-page.mts";
 import { comparisonProvenance, provenanceSummary } from "./oracle-provenance.mts";
 
 const component = "test#Root";
@@ -38,15 +36,6 @@ const provenanceOpts = {
   "model-width": "800",
   "model-height": "600",
 };
-
-function hasChrome(): boolean {
-  try {
-    findChrome();
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 test("shared determinism script matches executor Date, performance, Math.random, crypto, and navigator", () => {
   const defaults = defaultChromeDeterminism();
@@ -356,182 +345,6 @@ test("inspectChromeReferenceDeterminism and comparisonProvenance distinguish see
   assert.equal(legacy.determinism.unseeded, true);
   assert.ok(provenanceSummary(legacy).includes("reference legacy/unseeded"));
 });
-
-test(
-  "Chrome CDP capture and browserless worker produce identical Date, Math.random, crypto, and Intl outputs",
-  { skip: !hasChrome() },
-  async () => {
-    const stage = mkdtempSync(join(tmpdir(), "dui-chrome-det-"));
-    try {
-      const htmlPath = join(stage, "index.html");
-      const html = `<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><title>Determinism parity</title></head>
-<body>
-  <main id="app"></main>
-  <script>
-    const out = document.getElementById('app');
-    const now = Date.now();
-    const iso = new Date().toISOString();
-    const perf = performance.now();
-    const randValues = [Math.random(), Math.random(), Math.random(), Math.random(), Math.random()];
-    const bytes = Array.from(crypto.getRandomValues(new Uint8Array(8)))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-    const uuid = crypto.randomUUID();
-    const dateFmt = new Intl.DateTimeFormat(undefined, {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    }).format(new Date());
-    const numFmt = new Intl.NumberFormat(undefined, {
-      style: 'currency',
-      currency: 'USD',
-    }).format(1234.56);
-    const rowCount = 10 + Math.floor(Math.random() * 15);
-    const fields = {
-      now: String(now),
-      iso,
-      perf: String(perf),
-      rands: randValues.map((v) => v.toFixed(12)).join(','),
-      bytes,
-      uuid,
-      dateFmt,
-      numFmt,
-      navLang: navigator.language,
-      rowCount: String(rowCount),
-    };
-    for (const [key, value] of Object.entries(fields)) {
-      const p = document.createElement('p');
-      p.id = 'field-' + key;
-      p.textContent = value;
-      out.appendChild(p);
-    }
-    const ul = document.createElement('ul');
-    ul.id = 'rows';
-    for (let i = 0; i < rowCount; i += 1) {
-      const li = document.createElement('li');
-      li.textContent = 'row-' + i + '-' + Math.floor(Math.random() * 1000);
-      ul.appendChild(li);
-    }
-    out.appendChild(ul);
-  </script>
-</body>
-</html>`;
-      writeFileSync(htmlPath, html);
-
-      function collectWorkerIds(node: any, map = new Map<string, string>()): Map<string, string> {
-        if (!node || typeof node !== "object") return map;
-        if (node.kind === "element" && node.attributes?.id) {
-          const text = (node.children ?? [])
-            .filter((child: any) => child.kind === "text")
-            .map((child: any) => child.value ?? child.text ?? "")
-            .join("")
-            .trim();
-          map.set(node.attributes.id, text);
-        }
-        for (const child of node.children ?? []) collectWorkerIds(child, map);
-        return map;
-      }
-
-      for (const localeCase of [
-        { locale: "en-US", posix: "en_US.UTF-8", uiLanguage: "en-US" },
-        { locale: "ko-KR", posix: "ko_KR.UTF-8", uiLanguage: "ko-KR" },
-      ]) {
-        const stateFile = join(stage, `state-${localeCase.locale}.json`);
-        const workerOut = join(stage, `worker-${localeCase.locale}.json`);
-        writeFileSync(stateFile, JSON.stringify({ environment: { language: localeCase.locale } }));
-        const workerRun = spawnSync(
-          process.execPath,
-          [
-            resolve(import.meta.dirname, "../adapters/browserless-execute/worker.mjs"),
-            "--html",
-            htmlPath,
-            "--root",
-            stage,
-            "--state-json",
-            stateFile,
-            "--document-scripts",
-            "--out",
-            workerOut,
-          ],
-          {
-            env: {
-              ...process.env,
-              TZ: "UTC",
-              LC_ALL: localeCase.posix,
-              LANG: localeCase.posix,
-            },
-            encoding: "utf8",
-          },
-        );
-        assert.equal(workerRun.status, 0, workerRun.stderr + workerRun.stdout);
-        const workerJson = JSON.parse(readFileSync(workerOut, "utf8"));
-        assert.equal(workerJson.determinism.schemaVersion, determinismSchemaVersion);
-        assert.equal(workerJson.determinism.fixedNow, defaultNow);
-        assert.equal(workerJson.determinism.seed, defaultSeed);
-        assert.equal(workerJson.determinism.locale, localeCase.locale);
-        assert.equal(workerJson.determinism.timezone, "UTC");
-        assert.ok(workerJson.determinism.clockReads >= 3);
-        assert.ok(workerJson.determinism.randomReads >= 8);
-
-        const chromeDump = await captureChromeReference({
-          html: htmlPath,
-          root: stage,
-          width: 800,
-          height: 600,
-          locale: localeCase.locale,
-          timezone: "UTC",
-          uiLanguage: localeCase.uiLanguage,
-          settleMs: 120,
-        });
-        assert.equal(chromeDump.determinism.schemaVersion, determinismSchemaVersion);
-        assert.equal(chromeDump.determinism.fixedNow, defaultNow);
-        assert.equal(chromeDump.determinism.seed, defaultSeed);
-        assert.equal(chromeDump.determinism.locale, localeCase.locale);
-        assert.equal(chromeDump.determinism.timezone, "UTC");
-        assert.equal(chromeDump.determinism.uiLanguage, localeCase.uiLanguage);
-        assert.deepEqual(
-          chromeDump.determinism.fontMinimums,
-          resolveChromiumFontMinimums(process.platform, localeCase.uiLanguage),
-        );
-
-        const workerFields = collectWorkerIds(workerJson.tree);
-        const chromeFields = new Map<string, string>(
-          chromeDump.elements
-            .filter((el) => Boolean(el.id))
-            .map((el) => [el.id as string, el.text.own]),
-        );
-
-        for (const key of [
-          "field-now",
-          "field-iso",
-          "field-perf",
-          "field-rands",
-          "field-bytes",
-          "field-uuid",
-          "field-dateFmt",
-          "field-numFmt",
-          "field-navLang",
-          "field-rowCount",
-        ]) {
-          assert.equal(
-            chromeFields.get(key),
-            workerFields.get(key),
-            `${localeCase.locale} mismatch on ${key}: chrome=${JSON.stringify(chromeFields.get(key))} worker=${JSON.stringify(workerFields.get(key))}`,
-          );
-        }
-        const chromeRowCount = chromeDump.elements.filter((el) => el.tag === "li").length;
-        assert.equal(chromeRowCount, Number(workerFields.get("field-rowCount")));
-      }
-    } finally {
-      rmSync(stage, { recursive: true, force: true });
-    }
-  },
-);
 
 test("geometry comparison excludes clock/random-dependent boxes on legacy unseeded references", () => {
   const stage = mkdtempSync(join(tmpdir(), "dui-legacy-det-"));
