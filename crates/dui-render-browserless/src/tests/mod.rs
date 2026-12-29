@@ -19,6 +19,7 @@ mod resources;
 mod scheduling;
 mod script_effects;
 mod server;
+mod settle;
 mod snapshot;
 mod timers;
 mod viewport;
@@ -64,6 +65,15 @@ fn run_selected_fixture(
     state: serde_json::Value,
     files: &[(&str, &[u8])],
 ) -> serde_json::Value {
+    run_observed_fixture(script, state, files, None)
+}
+
+fn run_observed_fixture(
+    script: &str,
+    state: serde_json::Value,
+    files: &[(&str, &[u8])],
+    probe: Option<&str>,
+) -> serde_json::Value {
     let directory = tempfile::tempdir().expect("fixture");
     let build = directory.path().join("build");
     fs::create_dir_all(&build).expect("build");
@@ -95,7 +105,7 @@ fn run_selected_fixture(
         state,
         bootstrap_js: None,
         measurement_feedback: None,
-        probe_global: None,
+        probe_global: probe.map(str::to_owned),
         document_scripts: true,
         shell_classic_scripts: false,
         timeout: Duration::from_secs(10),

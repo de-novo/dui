@@ -12,6 +12,7 @@ mod controls;
 pub mod dedicated;
 mod delivery;
 pub mod document;
+pub mod effects;
 mod email_input;
 pub mod error;
 pub mod font;
@@ -40,6 +41,7 @@ pub mod reflection;
 mod renewal;
 pub mod scheduler;
 pub mod script;
+pub mod settling;
 pub mod tasks;
 pub mod user_timing;
 #[path = "../utf16.rs"]
