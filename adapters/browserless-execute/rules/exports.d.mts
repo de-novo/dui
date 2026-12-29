@@ -471,6 +471,13 @@ export interface Rules {
   dui_storage_equals(start: number, end: number): number;
   dui_storage_named(): number;
   dui_storage_read(): number;
+  dui_stream_close(handle: number): void;
+  dui_stream_last_id(handle: number): number;
+  dui_stream_push(handle: number): number;
+  dui_stream_reset(handle: number): void;
+  dui_stream_result(): number;
+  dui_stream_retry(handle: number): number;
+  dui_stream_start(): number;
   dui_stylesheet_known(known: boolean, css: boolean, quirks: boolean, mode: boolean): number;
   dui_submit_action(): number;
   dui_submit_begin(): void;

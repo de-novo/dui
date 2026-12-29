@@ -14,6 +14,7 @@ mod delivery;
 pub mod document;
 mod email_input;
 pub mod error;
+mod event_stream;
 pub mod font;
 pub mod form_data;
 pub mod image;

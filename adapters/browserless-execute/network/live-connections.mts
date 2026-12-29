@@ -194,7 +194,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
     readyState = 0;
     withCredentials = false;
     url: string;
-    #parser = new EventStreamParser();
+    readonly #parser!: EventStreamParser;
     #request: http.ClientRequest | null = null;
     constructor(url: string) {
       super();
@@ -204,6 +204,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
       const target = new URL(String(url), window.document.baseURI);
       this.url = target.href;
       if (!isOwnServer(target) || signInAttempt.running) return new PendingEventSource(url);
+      this.#parser = new EventStreamParser();
       connections.opened += 1;
       noteUpdateClient();
       network.answered.push({ url: target.href, type: "EventSource", source: "local-server" });
@@ -265,11 +266,13 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
     #fail() {
       if (this.readyState === 2) return;
       this.readyState = 2;
+      this.#parser.close();
       this.dispatchEvent(new window.Event("error"));
     }
     close() {
       if (this.readyState === 1) ended(true);
       this.readyState = 2;
+      this.#parser.close();
       this.#request?.destroy();
     }
   }
