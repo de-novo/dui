@@ -62,7 +62,13 @@ fn main() {
 /// sets it. jsdom is not reachable from this bundle.
 fn rust_dom(root: &Path, esbuild: &Path, out_dir: &Path, bundled: &Path) {
     println!("cargo:rustc-cfg=rust_dom");
-    for folder in ["adapters/rust-dom", "crates/dui-dom", "crates/dui-core"] {
+    let crates = [
+        "crates/dui-dom",
+        "crates/dui-core",
+        "crates/dui-css",
+        "rules",
+    ];
+    for folder in ["adapters/rust-dom"].into_iter().chain(crates) {
         println!("cargo:rerun-if-changed={}", root.join(folder).display());
     }
     let target = out_dir.join("rust-dom");

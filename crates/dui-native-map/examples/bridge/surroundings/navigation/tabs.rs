@@ -1,31 +1,27 @@
 //! Build entries and present the selected page. Rules decide visibility
 //! through the existing Rust control plans, never by serializing live pages.
 use super::*;
-#[path = "dots.rs"]
-mod dots;
-#[path = "sidebar.rs"]
-mod sidebar;
-fn items(values: Js) -> impl Iterator<Item = Js> {
+pub(super) fn items(values: Js) -> impl Iterator<Item = Js> {
     let n = if is_array(values) { length(values) } else { 0 };
     (0..n).map(move |i| at(values, i))
 }
-fn own_value(v: Js, key: Js) -> Js {
+pub(super) fn own_value(v: Js, key: Js) -> Js {
     if truth(v) && own(v, key) {
         get(v, key)
     } else {
         NONE
     }
 }
-fn default(v: Js, fallback: Js) -> Js {
+pub(super) fn default(v: Js, fallback: Js) -> Js {
     if v == NONE { fallback } else { v }
 }
-fn has_value(values: Js, v: Js) -> bool {
+pub(super) fn has_value(values: Js, v: Js) -> bool {
     !absent(values) && includes(values, v)
 }
-fn has_suffix(v: Js, end: &str) -> bool {
+pub(super) fn has_suffix(v: Js, end: &str) -> bool {
     valid_node(v) && string_value(v.field("type")).ends_with(end)
 }
-fn remove(given: Js, names: &[Js]) -> Js {
+pub(super) fn remove(given: Js, names: &[Js]) -> Js {
     let out = fresh();
     if !absent(given) {
         for k in given.fields() {
@@ -36,37 +32,34 @@ fn remove(given: Js, names: &[Js]) -> Js {
     }
     out
 }
-fn flat(v: Js) -> Js {
+pub(super) fn flat(v: Js) -> Js {
     flat_one(list(&[v]))
 }
-fn holds(when: Js, given: Js) -> bool {
-    truth(port("holds", object([("when", when)]), given))
+pub(super) fn holds(when: Js, given: Js) -> Checked {
+    meets(object([("when", when)]), given)
 }
-fn plan(key: &str, v: Js) -> Js {
-    port("plan", text(key), v)
-}
-fn pages(v: Js) -> bool {
+pub(super) fn pages(v: Js) -> bool {
     is_array(v) && items(v).all(valid_node)
 }
-fn entry(page: Js, rule: Js) -> bool {
+pub(super) fn entry(page: Js, rule: Js) -> bool {
     equal(page.field("type"), rule.field("type"))
         || has_value(rule.field("same"), page.field("type"))
 }
-fn group(page: Js, rule: Js) -> bool {
+pub(super) fn group(page: Js, rule: Js) -> bool {
     has_value(rule.field("groups"), page.field("type"))
 }
-fn inner(page: Js, rule: Js) -> Js {
+pub(super) fn inner(page: Js, rule: Js) -> Js {
     own_value(page.field("arguments"), rule.field("group"))
 }
-fn replace_group(page: Js, rule: Js, children: Js) -> Js {
+pub(super) fn replace_group(page: Js, rule: Js, children: Js) -> Js {
     let given = copy(page.field("arguments"));
     set(given, rule.field("group"), children);
     spread(page, object([("arguments", given)]))
 }
-fn content_key(rule: Js) -> Js {
+pub(super) fn content_key(rule: Js) -> Js {
     default(rule.field("page"), text("content"))
 }
-fn entry_of(page: Js, rule: Js) -> Js {
+pub(super) fn entry_of(page: Js, rule: Js) -> Js {
     let given = args(page);
     let is_entry = entry(page, rule);
     let named = or(
@@ -103,7 +96,7 @@ fn entry_of(page: Js, rule: Js) -> Js {
         ),
     ])
 }
-fn tab(page: Js, rule: Js, selected: bool) -> Js {
+pub(super) fn tab(page: Js, rule: Js, selected: bool) -> Js {
     let entry = entry_of(page, rule);
     if entry == NONE {
         return NONE;
@@ -118,10 +111,10 @@ fn tab(page: Js, rule: Js, selected: bool) -> Js {
     }
     spread(entry, object([("arguments", args)]))
 }
-fn choose(pages: Js, wanted: Js, by: Js, stated: Js) -> Js {
+pub(super) fn choose(pages: Js, wanted: Js, by: Js, stated: Js) -> Outcome {
     if wanted == NONE {
         if !truth(stated) {
-            return numeric(0.);
+            return Ok(numeric(0.));
         }
         let states = items(pages)
             .map(|page| own_value(page.field("arguments"), at(stated, 0)))
@@ -132,11 +125,11 @@ fn choose(pages: Js, wanted: Js, by: Js, stated: Js) -> Js {
         );
     }
     if integer(wanted) && length(by) == 0 {
-        return wanted;
+        return Ok(wanted);
     }
     let index = (0..length(pages)).find(|&i| {
         let page = at(pages, i);
-        collection::deep_equal(page, wanted)
+        deep_equal(page, wanted)
             || items(by).any(|key| equal(get(page.field("arguments"), key), wanted))
     });
     plan(
@@ -144,38 +137,33 @@ fn choose(pages: Js, wanted: Js, by: Js, stated: Js) -> Js {
         object([("match", numeric(index.map_or(-1., f64::from)))]),
     )
 }
-fn chosen(pages: Js, wanted: Js, rule: Js) -> Js {
+pub(super) fn chosen(pages: Js, wanted: Js, rule: Js) -> Outcome {
     choose(pages, wanted, rule.field("by"), rule.field("stated"))
 }
-fn leaves(all: Js, rule: Js) -> Js {
+pub(super) fn leaves(all: Js, rule: Js) -> Js {
     let out = array();
     for page in items(all) {
         if group(page, rule) {
-            collection::extend(out, leaves(inner(page, rule), rule))
+            extend_array(out, leaves(inner(page, rule), rule))
         } else {
             append(out, page)
         }
     }
     out
 }
-fn shown(all: Js, given: Js, rule: Js) -> Js {
+pub(super) fn shown(all: Js, given: Js, rule: Js) -> Outcome {
     let every = leaves(all, rule);
     let wanted = own_value(given, rule.field("selected"));
-    let top = get(all, chosen(all, wanted, rule));
+    let top = get(all, chosen(all, wanted, rule)?);
     if has_value(every, top) {
-        return get(every, chosen(every, wanted, rule));
+        return Ok(get(every, chosen(every, wanted, rule)?));
     }
     let sub = leaves(list(&[top]), rule);
-    get(
-        sub,
-        chosen(
-            sub,
-            own_value(strict_get(top, text("arguments")), text("selectedChild")),
-            rule,
-        ),
-    )
+    let inside = builtins::required(top, "arguments")?;
+    let place = chosen(sub, own_value(inside, text("selectedChild")), rule)?;
+    Ok(get(sub, place))
 }
-fn side(rule: Js, given: Js) -> Js {
+pub(super) fn side(rule: Js, given: Js) -> Outcome {
     let sides = rule.field("sides");
     let by = if truth(sides) {
         items(flat(sides.field("by")))
@@ -201,7 +189,7 @@ fn side(rule: Js, given: Js) -> Js {
         ]),
     )
 }
-fn text_only(entry: Js, bare: Js) -> Js {
+pub(super) fn text_only(entry: Js, bare: Js) -> Js {
     if absent(bare) || length(bare) == 0 {
         return entry;
     }
@@ -215,7 +203,7 @@ fn text_only(entry: Js, bare: Js) -> Js {
     }
     spread(entry, object([("arguments", args)]))
 }
-fn variant(entry: Js, name: &str) -> Js {
+pub(super) fn variant(entry: Js, name: &str) -> Js {
     spread(
         entry,
         object([(
@@ -224,7 +212,7 @@ fn variant(entry: Js, name: &str) -> Js {
         )]),
     )
 }
-// Remember wrappers by JS identity. The same entry can appear more than once.
+// Remember wrappers by the identity of the entry. The same entry can appear more than once.
 #[derive(Default)]
 struct Boxes(Vec<(Js, Vec<Js>)>);
 impl Boxes {
@@ -266,9 +254,9 @@ impl Boxes {
         node
     }
 }
-fn bar(found: Js, all: Js, rule: Js, given: Js, boxes: &Boxes) -> bool {
+fn bar(found: Js, all: Js, rule: Js, given: Js, boxes: &Boxes) -> Checked {
     let top = rule.field("top");
-    let above = truth(top) && truth(port("holds", top, given));
+    let above = truth(top) && meets(top, given)?;
     let mut pages = all;
     let mut numbers = NONE;
     let pinned = array();
@@ -281,9 +269,9 @@ fn bar(found: Js, all: Js, rule: Js, given: Js, boxes: &Boxes) -> bool {
             object([
                 ("hidden", top.field("hidden")),
                 ("places", list(&places)),
-                ("opens", boolean(holds(top.field("opens"), given))),
+                ("opens", boolean(holds(top.field("opens"), given)?)),
             ]),
-        );
+        )?;
         pages = array();
         for i in items(layout.field("order")) {
             append(pages, get(all, i))
@@ -293,14 +281,14 @@ fn bar(found: Js, all: Js, rule: Js, given: Js, boxes: &Boxes) -> bool {
         }
         numbers = layout.field("numbers")
     }
-    let selected = get(all, chosen(all, get(given, rule.field("selected")), rule));
+    let selected = get(all, chosen(all, get(given, rule.field("selected")), rule)?);
     let search = rule.field("search");
     let entries = array();
     let slots = fresh();
     for page in items(pages) {
         let mut named = tab(page, rule, equal(page, selected));
         if named == NONE {
-            return false;
+            return Ok(false);
         }
         named = text_only(named, rule.field("bare"));
         if includes(pinned, page) {
@@ -314,7 +302,7 @@ fn bar(found: Js, all: Js, rule: Js, given: Js, boxes: &Boxes) -> bool {
                 || holds(
                     or(search.field("when"), object([("role", text("\0"))])),
                     args(page),
-                ))
+                )?)
         {
             set(slots, text("search"), list(&[variant(named, "search")]))
         } else {
@@ -326,10 +314,10 @@ fn bar(found: Js, all: Js, rule: Js, given: Js, boxes: &Boxes) -> bool {
         set(slots, text("accessory"), flat(accessory))
     }
     let bar = own_value(given, rule.field("itself")).field("arguments");
-    let numbers = spread(port("tabItemNumbers", bar, NONE), numbers);
+    let numbers = spread(operation("tree.tabNumbers", &[bar])?, numbers);
     let control = spread(
         object([("kind", or(rule.field("bar"), text("tab-bar")))]),
-        side(rule, given).field("look"),
+        side(rule, given)?.field("look"),
     );
     if numbers.fields().next().is_some() {
         set(control, text("numbers"), numbers)
@@ -339,37 +327,37 @@ fn bar(found: Js, all: Js, rule: Js, given: Js, boxes: &Boxes) -> bool {
         if above { "top-tabs" } else { "tab-bar" },
         object([("control", control), ("content", entries), ("slots", slots)]),
     );
-    true
+    Ok(true)
 }
-pub(super) fn tabs(found: Js, wrapped: Js, rule: Js, given: Js) -> bool {
+pub(super) fn tabs(found: Js, wrapped: Js, rule: Js, given: Js) -> Checked {
     if !pages(wrapped) {
-        return false;
+        return Ok(false);
     }
     let mut boxes = Boxes::default();
     let all = boxes.unwrap_all(wrapped, rule);
     let sidebar = rule.field("sidebar");
-    let show_sidebar = truth(sidebar) && truth(port("holds", sidebar, given));
+    let show_sidebar = truth(sidebar) && meets(sidebar, given)?;
     if !show_sidebar && items(all).any(|v| has_value(rule.field("split"), v.field("type"))) {
-        return false;
+        return Ok(false);
     }
     let page = if length(all) > 0 {
-        shown(all, given, rule)
+        shown(all, given, rule)?
     } else {
         NONE
     };
     if show_sidebar {
-        sidebar::show(found, all, page, rule, given)
+        sidebar::show(found, all, page, rule, given)?
     } else if dots::swiped(rule, given) {
-        dots::show(found, all, rule, given)
-    } else if !side(rule, given).yes("isHidden") && !bar(found, all, rule, given, &boxes) {
-        return false;
+        dots::show(found, all, rule, given)?
+    } else if !side(rule, given)?.yes("isHidden") && !bar(found, all, rule, given, &boxes)? {
+        return Ok(false);
     }
     if page != NONE {
         let given = args(page);
         let key = rule.field("entry");
         let target = slot(found, text("content"));
         if entry(page, rule) && !truth(own_value(given, key)) {
-            collection::extend(target, flat(or(get(given, content_key(rule)), array())))
+            extend_array(target, flat(or(get(given, content_key(rule)), array())))
         } else {
             let mut skip = vec![key, text("badge")];
             skip.extend(items(rule.field("by")));
@@ -384,18 +372,18 @@ pub(super) fn tabs(found: Js, wrapped: Js, rule: Js, given: Js) -> bool {
             )
         }
     }
-    true
+    Ok(true)
 }
-pub(super) fn buttons(found: Js, all: Js, rule: Js, given: Js) -> bool {
+pub(super) fn buttons(found: Js, all: Js, rule: Js, given: Js) -> Checked {
     if !pages(all) {
-        return false;
+        return Ok(false);
     }
     let selected = choose(
         all,
         get(given, rule.field("selected")),
         list(&[rule.field("by")]),
         NONE,
-    );
+    )?;
     let target = slot(found, text("content"));
     let skip = items(rule.field("without")).collect::<Vec<_>>();
     for i in 0..length(all) {
@@ -408,6 +396,5 @@ pub(super) fn buttons(found: Js, all: Js, rule: Js, given: Js) -> bool {
             object([("type", rule.field("buttons")), ("arguments", values)]),
         )
     }
-    true
+    Ok(true)
 }
-pub(super) use sidebar::listed;

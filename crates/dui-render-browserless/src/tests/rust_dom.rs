@@ -132,6 +132,28 @@ fn a_page_reads_the_cookies_of_its_state() {
 }
 
 #[test]
+fn a_page_asks_what_css_the_browser_has() {
+    let script = r#"
+        document.body.dataset.told = [
+            CSS.supports("display", "grid"), CSS.supports("(display: block) and (display: grid)"),
+            CSS.supports("not (display: grid"),
+            CSS.supports("-webkit-backdrop-filter", "none"), CSS.escape("a.b"),
+            CSS.supports("selector(:active-view-transition-type(a)"),
+        ].join();
+    "#;
+    let result = page(script, json!({})).expect("a result");
+    let html = result["html"].as_str().expect("markup");
+    assert!(
+        html.contains(r#"told="true,true,false,false,a\.b,true""#),
+        "{html}"
+    );
+    fails(
+        "CSS.supports('color', 'lab(50% 0 0)');",
+        "CSS.supports for 'color: lab(50% 0 0)'",
+    );
+}
+
+#[test]
 fn a_page_hears_of_its_own_error() {
     let script = r#"
         addEventListener("error", (event) => {

@@ -1,5 +1,20 @@
-//! Regression cases go through the same Node handle table as content actions.
-use super::*;
+//! Regression cases of the navigation rules, on plain values.
+use crate::plain;
+use serde_json::{Value, json};
+/// Run each action on an empty record. A row holds the answer and the record.
+fn run(cases: Value) -> Vec<Value> {
+    let cases = cases.as_array().expect("cases");
+    let rows = cases.iter().map(|case| {
+        let found = json!({"numbers":{},"slots":{},"style":[],"states":[],"children":[]});
+        let context = json!({"rule":case[2],"given":case[3]});
+        let action = case[0].as_str().expect("action");
+        let [found, read, context] = [&found, &case[1], &context].map(plain::marked);
+        let (found, answer) = plain::added(action, &found, &read, &context)
+            .unwrap_or_else(|failed| panic!("{case}: {failed}"));
+        json!([answer.json(), found.json()])
+    });
+    rows.collect()
+}
 #[test]
 fn outline_requires_expanded_ancestors_and_valid_hidden_descendants() {
     let row = |s: &str, children: Value| json!({"item":s,"cell":s,"items":children});

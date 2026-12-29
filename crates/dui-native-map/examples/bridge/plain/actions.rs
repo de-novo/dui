@@ -32,7 +32,7 @@ fn transfer(action: Js, value: Js) -> Outcome {
     transferred(reader, value)
 }
 /// The items of a slot of the control. A slot without a list gets one.
-fn slot(found: Js, key: Js) -> Js {
+pub(super) fn slot(found: Js, key: Js) -> Js {
     let slots = found.field("slots");
     let known = get(slots, key);
     if !absent(known) {
@@ -64,9 +64,18 @@ fn call(name: &str, args: &[Js]) -> Outcome {
         Some(("flutter", op)) => flutter::apply(op, all),
         Some(("tables", op)) => tables::apply(op, all),
         Some(("values", _)) => values::apply(all),
-        Some(("tree", "overlay")) => {
-            let request = object([("place", arg(0)), ("items", arg(1))]);
-            transfer(object([("tree", text("overlay"))]), request)
+        Some(("plans", "control")) => {
+            let resolution = object([("control", arg(0))]);
+            builtins::answer(object([("resolution", resolution), ("value", arg(1))]))
+        }
+        Some(("navigation", "listed")) => navigation::listed(arg(0), arg(1), arg(2)),
+        Some(("tree", op @ ("overlay" | "top" | "tabNumbers"))) => {
+            let request = match op {
+                "overlay" => object([("place", arg(0)), ("items", arg(1))]),
+                "top" => object([("items", arg(0)), ("bar", arg(1))]),
+                _ => object([("bar", arg(0))]),
+            };
+            transfer(object([("tree", text(op))]), request)
         }
         Some(("windows", op)) => windows::act(op, fresh(), arg(0), arg(1)),
         Some(("widgets", op)) => widgets::apply(op, all),
