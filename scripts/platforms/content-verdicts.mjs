@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { contentRule, contentRules, inputs } from "../../adapters/native-map/content.mts";
 import { bindingFor } from "../../adapters/native-map/controls.mjs";
-import { iconSymbol } from "../../adapters/native-map/icon-names.mjs";
+import { iconSymbol } from "../../adapters/native-map/icon-host.mts";
 import { provenInputs } from "./input-proofs.mjs";
 import { verdictOf as motionVerdict } from "./motion-verdicts.mjs";
 import { SILENT } from "./swift-labels.mjs";

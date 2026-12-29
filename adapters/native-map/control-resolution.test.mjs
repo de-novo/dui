@@ -3,7 +3,7 @@ import test from "node:test";
 import surroundings from "../../rules/input/native-surroundings.v1.json" with { type: "json" };
 import { changeRules, contentRules } from "./content.mts";
 import { controlTree } from "./controls.mjs";
-import { ACTIONS } from "./content-actions.mjs";
+import { ACTIONS } from "./content-actions.mts";
 import { withSelected } from "./content-host.mts";
 import { calendarParts } from "./calendar-values.mts";
 import { withStateBlocks } from "./surroundings.mts";

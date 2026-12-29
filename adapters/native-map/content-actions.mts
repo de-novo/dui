@@ -16,12 +16,12 @@ import { column, panes, selects, selectsTexts, groundActions } from "./tree.mts"
 import { meshView, partImageActions, particles } from "./drawing.mts";
 import { isDeepStrictEqual } from "node:util";
 import { shortcutActions } from "./shortcut-host.mts";
-import { annotatedTextActions } from "./annotated-texts.mjs";
+import { annotatedTextActions } from "./rich-text.mts";
 import { flutterActions } from "./flutter.mts";
 import { calendarParts, isCalendarValue } from "./calendar-values.mts";
 import { preparedActions } from "./prepared-host.mts";
 import { contentValue } from "./content-values.mts";
-import { iconSymbol } from "./icon-names.mjs";
+import { iconSymbol } from "./icon-host.mts";
 import { grid, collectionActions } from "./collections.mts";
 import {
   cellPulseActions,
@@ -38,46 +38,36 @@ import {
 } from "./content-items.mts";
 import { gtkAboutActions, gtkFontsActions } from "./dialog-host.mts";
 import { gtkAppsActions } from "./shortcut-host.mts";
-import { pangoMarkup } from "./pango-markup.mjs";
+
 import { sizingActions, maskActions, hiddenTextActions } from "./widgets.mts";
 import { columns, rows, table, pagedRowsActions } from "./tables.mts";
 
-const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
-const isText = (value) => typeof value === "string";
-const isNode = (value) => !!value && typeof value === "object" && isText(value.type);
-const put = (found, slot, items) => (found.slots[slot] ??= []).push(...items);
-
-// The value of a rule for this class: arguments that change how a name reads.
-const optionsOf = (rule, given) =>
-  Object.fromEntries(
-    Object.entries(rule.options ?? {}).map(([option, argument]) => [option, given[argument]]),
-  );
-
-const text = (value) => (typeof value === "number" ? String(value) : value);
-
-function firstPicture(found, value, context) {
-  const items = (Array.isArray(value) ? value : [value]).map(text);
-  const first = appearance("content", {
-    action: "first",
-    items: items.map((item) => ({
-      null: item === null,
-      text: isText(item) ? item : undefined,
-      node: isNode(item),
-      control: !!item?.control,
-    })),
-  });
-  return first === undefined ? false : ACTIONS.image(found, items[first], context);
-}
-
-// A part of a control that the platform makes itself, such as one segment. `controlTree`
-// gives it the look of the control around it. `part` is its kind, or its kind and variant.
-export const partOf = (item, part, state = []) => ({
-  control: { ...(isText(part) ? { kind: part } : part), ...(state.length ? { state } : {}) },
-  content: [item],
-});
-
-// The item that carries a value of the application: a part made for it, such as a segment, holds it.
-const carrierOf = (item) => (item.control && item.content?.length === 1 ? item.content[0] : item);
+import { rich, textPorts } from "./rich-text.mts";
+const ports = {
+  ...textPorts,
+  appearance,
+  plan,
+  meshView,
+  particles,
+  iconSymbol,
+  isCalendarValue,
+  calendarParts,
+  equal: isDeepStrictEqual,
+  children: contentValue("children"),
+  string: String,
+  control: (item: { control?: unknown }) => item.control,
+  argumentsOf: ({ arguments: tick }: { arguments?: object }) => tick,
+  typeOf: (value: unknown) => typeof value,
+  fixed: (value: number, digits: number) => value.toFixed(digits),
+  predicate:
+    (mode: string, value: unknown, values: unknown[], key: string) =>
+    (item: unknown, index: number): unknown =>
+      rich("testSelection", { mode, value, values, key }, item, index, ports),
+};
+const action = (name: string) => (found: object, value: unknown, context?: object) =>
+  rich(name, found, value, context, ports);
+export const partOf = (item: unknown, part: unknown, state: unknown[] = []) =>
+  rich("partOf", item, part, state, ports);
 
 /** What each rule does with a value. An action adds to `found` and answers `false` for a value
  * it does not understand. `read` reads the content of a widget inside the value. */
@@ -115,52 +105,12 @@ export const ACTIONS = {
   // A bar that takes room from what the widget shows, at the edge that another argument names.
   barAt: contentValue("barAt"),
   // Several children in one object, such as a list delegate.
-  inline(found, value, { platform, read }) {
-    if (!isNode(value)) return ACTIONS.children(found, value);
-    const inner = read({ platform, ...value });
-    // Only children move over: an object that holds anything else is not such a list.
-    if (
-      !appearance("content", {
-        action: "inline",
-        slots: !!Object.keys(inner.slots).length,
-        rest: !!Object.keys(inner.rest).length,
-        unresolved: !!inner.unresolved.length,
-        picture: !!(inner.symbol || inner.image),
-      })
-    )
-      return false;
-    found.children.push(...inner.children);
-  },
+  inline: action("inline"),
   // A class that shows every picture as an icon (`asIcon`) has a size of its own for it.
-  image(found, value, { platform, rule, read }) {
-    if (isNode(value)) {
-      const inner = read({ platform, ...value });
-      const picture = !!(inner.image || inner.symbol);
-      const styles = appearance("content", {
-        action: "image",
-        picture,
-        icon: picture && !!rule.asIcon,
-        properties: picture ? inner.style.map(([property]) => property) : [],
-      });
-      if (!styles) return false;
-      Object.assign(found, { image: inner.image, symbol: inner.symbol });
-      found.style.push(...styles.map((i) => inner.style[i]));
-      found.unresolved.push(...inner.unresolved);
-    } else {
-      if (!isText(value) || !value) return false;
-      found.image = value;
-    }
-  },
+  image: action("image"),
   // The first picture of a sequence, which shows while the sequence has not begun.
-  firstPicture,
-  symbol(found, value, { platform, rule, given, apple, read }) {
-    if (isNode(value)) return ACTIONS.image(found, value, { platform, rule, read });
-    // `Icons.adaptive` has two icons for a name: `apple` says the app runs on iOS or macOS.
-    const icon = iconSymbol(rule.symbol, value, { ...optionsOf(rule, given), apple });
-    if (!icon) return false;
-    found.symbol = icon.symbol;
-    if (icon.mirrored) found.style.push(["contentMirroring", "rtl"]);
-  },
+  firstPicture: action("firstPicture"),
+  symbol: action("symbol"),
   glyph: contentValue("glyph"),
   // The one child that shows, by its place.
   pick: contentValue("pick"),
@@ -176,23 +126,9 @@ export const ACTIONS = {
   color: contentValue("color"),
   // A number written as text, with as many decimals as another argument says, or `else`. It
   // is the value itself or the argument `of`, and it can give the control a `variant`.
-  written(found, value, { rule, given }) {
-    const number = rule.of ? given[rule.of] : value;
-    if (!Number.isFinite(number)) return false;
-    put(found, rule.written, [number.toFixed(given[rule.decimals] ?? rule.else ?? 0)]);
-    if (rule.variant) found.variant ??= rule.variant;
-  },
+  written: action("written"),
   // A text in the markup of Pango, or a plain one while the argument `by` is not true.
-  markup(found, value, { rule, given }) {
-    if (!isText(value)) return false;
-    const read = rule.by && given[rule.by] !== true ? [value] : pangoMarkup(value);
-    if (!read) return false;
-    const items = read.every(isText)
-      ? [read.join("")]
-      : [{ type: "markup", declares: [["display", "block"]], children: read }];
-    if (rule.markup === "children") found.children.push(...items);
-    else put(found, rule.markup, items);
-  },
+  markup: action("markup"),
   // One of several icons, by where the value of the control lies in its range: the first for
   // the lowest value, the second for the highest, and the others evenly between them.
   icons: contentValue("icons"),
@@ -241,26 +177,7 @@ export const ACTIONS = {
   exceeds: contentValue("exceeds"),
   // The marks of a slider, each with its value, its side and perhaps a text in markup. The first
   // on a side is the number `NAME-1` of the control, and its text the slot of that name.
-  ticks(found, value, { rule, given }) {
-    if (!Array.isArray(value)) return false;
-    const names = appearance("content", {
-      action: "ticks",
-      sides: rule.ticks,
-      items: value.map((item) => ({
-        key: String(item?.arguments?.[rule.at]),
-        valid: Number.isFinite(item?.arguments?.value),
-      })),
-    });
-    let index = 0;
-    for (const { arguments: tick } of value) {
-      const name = names[index++];
-      if (!name) return false;
-      found.numbers[name] = tick.value;
-      const text = tick[rule.text];
-      if (text != null && ACTIONS.markup(found, text, { rule: { markup: name }, given }) === false)
-        return false;
-    }
-  },
+  ticks: action("ticks"),
   // A named entry of the platform, with the text, the icon, the numbers, the variant or the part
   // of a date control it always has. Several arguments can take their names from one list of the platform.
   stands: contentValue("stands"),
@@ -280,43 +197,11 @@ export const ACTIONS = {
   // argument that it is multiplied by, with the usual value of that one; none is no number then.
   amount: contentValue("amount"),
   // A date or a time. What it shows depends on the other ones (calendar-values.mts).
-  calendar(found, value, { rule }) {
-    if (!isCalendarValue(rule.calendar, value)) return false;
-    Object.assign(found.calendar, calendarParts(rule.calendar, value));
-  },
+  calendar: action("calendar"),
   // The item of the control that is selected: by its place, by its value or by a list that
   // says it for each one.
-  select(found, value, { rule }) {
-    const values = [value].flat();
-    const mode = plan("selection", {
-      array: Array.isArray(value),
-      items: values.map((one) => (isNode(one) ? "node" : typeof one)),
-      index: Number.isInteger(value),
-      none: value === null,
-    });
-    if (!mode) return false;
-    if (mode === "nodes") Object.assign(found.numbers, rule.numbers);
-    const is =
-      mode === "flags"
-        ? (_, index) => value[index]
-        : mode === "index"
-          ? (_, index) => index === value
-          : (item) => values.some((one) => isDeepStrictEqual(item, one));
-    found.select = { rule, is };
-  },
-  selectBy(found, value, { rule, given }) {
-    const values = [value].flat();
-    // What the group says about its selected items, such as the icon they show.
-    const more = Object.fromEntries(
-      (rule.with ?? [])
-        .filter((name) => own(given, name) != null)
-        .map((name) => [name, given[name]]),
-    );
-    found.select = {
-      rule: { select: rule.is, on: rule.on, more },
-      is: (item) => values.includes(carrierOf(item).arguments?.[rule.selectBy]),
-    };
-  },
+  select: action("select"),
+  selectBy: action("selectBy"),
   // How many parts a place of the control has: those the application left out are empty.
   length: contentValue("length"),
   // A map from values to the content of each segment.
@@ -324,15 +209,6 @@ export const ACTIONS = {
   // A closed list shows the item that is chosen, by its value or its place.
   chosen: contentValue("chosen"),
   rows,
-  mesh(found, value, { given }) {
-    const layers = meshView(given);
-    if (layers) found.style.push(["fillLayers", layers]);
-    return Boolean(layers);
-  },
-  particles(found, value, { given, platform }) {
-    const read = particles(given, platform);
-    if (!read) return false;
-    found.particles = read.particles;
-    found.unresolved.push(...read.unresolved);
-  },
+  mesh: action("mesh"),
+  particles: action("particles"),
 };

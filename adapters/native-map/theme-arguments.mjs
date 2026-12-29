@@ -126,7 +126,7 @@ const lookOf = (looks) => {
   return { colors: colorPairs(looks), scheme: schemes.size === 1 ? [...schemes][0] : undefined };
 };
 
-/** The member of a theme that says what its icons look like (icon-theme.mjs). */
+/** The member of a theme that says what its icons look like (icon-host.mts). */
 const ICONS = "iconTheme";
 
 /** The colors at a place, the scheme when the themes there have only one, and what the theme says
