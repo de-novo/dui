@@ -312,5 +312,7 @@ mod tints;
 #[path = "viewport.rs"]
 mod viewport;
 
+#[path = "content_items.rs"]
+mod content_items;
 #[path = "value_cases/mod.rs"]
 mod value_cases;

@@ -32,6 +32,11 @@ function load() {
         integer: (a: number) => Number.isInteger(handles[a]),
         negative_zero: (a: number) => Object.is(handles[a], -0),
         is_object: (a: number) => handles[a] !== null && typeof handles[a] === "object",
+        parse_float: (a: number) => hold(Number.parseFloat(handles[a])),
+        fixed: (a: number, b: number) => hold(handles[a].toFixed(handles[b])),
+        js_string: (a: number) => hold(String(handles[a])),
+        url_host: (a: number) => hold(URL.canParse(handles[a]) ? new URL(handles[a]).host : ""),
+        apply_one: (a: number, b: number) => hold((0, handles[a])(handles[b])),
         is_number: (a: number) => typeof handles[a] === "number",
         invoke: (f: number, args: number) => {
           try {
@@ -106,6 +111,7 @@ type Projection =
   | "case_dp"
   | "case_rect"
   | "case_view"
+  | "content_item"
   | "case_layer"
   | "case_colors"
   | "value_inputs"
