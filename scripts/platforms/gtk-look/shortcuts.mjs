@@ -1,8 +1,7 @@
 // The window that lists an app's keyboard shortcuts: a page of groups in columns, whose rows show
 // a key or the picture of a gesture beside its title.
-import { GESTURES, gestureGlyph } from "./gestures.mjs";
+import { gtkFrame as framed, gtkMarks } from "../../../target/look-tools/look-facts.cjs";
 import { FAINT, look, mark, standsInFor, text } from "./shared.mjs";
-import { framed } from "./window-frame.mjs";
 
 const PAGE = "keyboard-shortcuts-window-height-12";
 const PAGES = "keyboard-shortcuts-window-height-6";
@@ -80,7 +79,7 @@ export function shortcutsRow(facts, cap) {
   const cell = { if: [IN_GROUP], style: { display: "table-cell", verticalAlign: "middle", paddingTop: betweenRows } };
   const lines = [text("title"), { name: "subtitle", style: { whiteSpace: "nowrap", opacity: FAINT }, slot: "subtitle" }, { name: "content", slot: "content" }];
   const side = { square: image.width };
-  const drawn = GESTURES.map((name) => ({ name, only: [`variant:${name}`, "!slot:icon"], style: side, glyph: gestureGlyph(name) }));
+  const drawn = gtkMarks().gestures.map(({ name, glyph }) => ({ name, only: [`variant:${name}`, "!slot:icon"], style: side, glyph }));
   return look(
     {
       name: "row",

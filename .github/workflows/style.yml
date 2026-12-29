@@ -88,6 +88,8 @@ jobs:
       - run: python3 -B scripts/platforms/test_catalog.py
       - name: Test the native viewer audit rules and staged manifest
         run: cargo test --locked -p dui-check --example viewer-check
+      - name: Test layout dictionary and hyphenation generation offline
+        run: cargo test --locked -p dui-check --example text-data
       - name: Test icon table generation offline
         run: cargo test --locked -p dui-check icon_tables
       - name: Verify controls borrowed from parent looks

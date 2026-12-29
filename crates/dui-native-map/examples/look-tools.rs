@@ -3,6 +3,8 @@
 
 #[path = "look/builders/mod.rs"]
 mod builders;
+#[path = "look/gtk/mod.rs"]
+mod gtk;
 #[cfg(target_arch = "wasm32")]
 #[path = "look/host.rs"]
 mod host;
