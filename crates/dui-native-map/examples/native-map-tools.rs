@@ -336,3 +336,6 @@ mod device_proofs;
 #[cfg(test)]
 #[path = "bridge/mesh_proof.rs"]
 mod mesh_proof;
+#[cfg(test)]
+#[path = "bridge/readers/proofs.rs"]
+mod reader_proofs;

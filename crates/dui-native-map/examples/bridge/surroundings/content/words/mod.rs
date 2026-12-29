@@ -1,5 +1,8 @@
 //! Platform control labels, translation fallback and screen provenance.
+use super::live_dates::{construct, failure, intl, method, prepared, read, week_start};
 use super::*;
+use dui_native_map::{FactValue, preparation::Action as Text};
+use std::{cell::RefCell, collections::HashMap};
 mod dates;
 mod language;
 fn member(v: Js, key: Js) -> Js {
@@ -9,24 +12,57 @@ fn member(v: Js, key: Js) -> Js {
         NONE
     }
 }
-fn prepare(op: &str, v: Js) -> Outcome {
-    pair(port("prepareValue"), text(op), v)
+/// The names under which a locale can have words, the closest one first.
+#[derive(Clone, Default)]
+struct Names {
+    all: Vec<String>,
+    regional: String,
+    language: String,
 }
-fn locale_names(locale: Js) -> Outcome {
-    let cache = port("cache");
-    if is_string(locale) && own(cache, locale) {
-        return Ok(get(cache, locale));
+thread_local! {
+    static NAMES: RefCell<HashMap<String, Names>> = RefCell::default();
+}
+fn locale_names(locale: Js) -> Result<Names, Js> {
+    let key = is_string(locale).then(|| string_value(locale));
+    if let Some(known) = key
+        .as_ref()
+        .and_then(|key| NAMES.with(|cache| cache.borrow().get(key).cloned()))
+    {
+        return Ok(known);
     }
-    let value = prepare("localeNames", locale)?;
-    if is_string(locale) && length(keys(cache)) < 256 {
-        define(cache, locale, value)
+    let found = read(locale, |fact| Text::LocaleNames.read(fact))?;
+    let names = found.map_or_else(Names::default, |v| Names {
+        all: v
+            .at("names")
+            .items()
+            .iter()
+            .filter_map(FactValue::text)
+            .map(str::to_owned)
+            .collect(),
+        regional: v.string("regional").unwrap_or_default().to_owned(),
+        language: v.string("language").unwrap_or_default().to_owned(),
+    });
+    if let Some(key) = key {
+        NAMES.with(|cache| {
+            let mut cache = cache.borrow_mut();
+            if cache.len() < 256 {
+                cache.insert(key, names.clone());
+            }
+        })
     }
-    Ok(value)
+    Ok(names)
 }
 fn names(locale: Js) -> Result<Vec<Js>, Js> {
-    Ok(entries(locale_names(locale)?.field("names"))
+    let all = locale_names(locale)?.all;
+    Ok(all
+        .iter()
+        .map(|name| text(name))
         .filter(|&name| truth(member(port("languages"), name)))
         .collect())
+}
+/// A host function that runs `op` later, with these arguments before its own.
+fn bound(op: &str, held: &[Js]) -> Outcome {
+    pair(port("bound"), text(op), list(held))
 }
 fn lookup(locale: Js, label: Js) -> Js {
     let key = string_value(label);
@@ -79,7 +115,7 @@ fn say(state: Js, label: Js, values: Js) -> Outcome {
         return Ok(text(""));
     }
     if !is_string(value) {
-        return single(port("invalidText"), value);
+        return without_placeholders(value);
     }
     if !truth(values) || !string_value(value).contains('$') {
         return Ok(value);
@@ -95,8 +131,8 @@ fn say(state: Js, label: Js, values: Js) -> Outcome {
         let dollar = i;
         i += 1;
         while i < length(value) {
-            let code = as_number(apply_pair(port("code"), value, numeric(f64::from(i)))) as u16;
-            if code > 127 || !(code as u8).is_ascii_alphanumeric() && code != 95 {
+            let is_name = |c: char| c.is_ascii_alphanumeric() || c == '_';
+            if !string_value(at(value, i)).chars().all(is_name) {
                 break;
             }
             i += 1
@@ -114,36 +150,53 @@ fn say(state: Js, label: Js, values: Js) -> Outcome {
         start = i;
     }
     append(pieces, slice(value, f64::from(start), f64::INFINITY));
-    pair(port("join"), pieces, text(""))
+    method(pieces, "join", &[text("")])
+}
+// Only an object with a method of that name can stand in for a text here.
+fn without_placeholders(value: Js) -> Outcome {
+    if absent(value.field("replaceAll")) {
+        return Err(failure("TypeError", "text.replaceAll is not a function"));
+    }
+    let names = construct(port("RegExp"), &[text(r"\$(\w+)"), text("g")])?;
+    method(value, "replaceAll", &[names, text("")])
 }
 fn create(env: Js, screen: Js, rules: Js) -> Outcome {
     let locale = env.field("locale");
     let translated =
-        locale != NONE && (env.yes("isGlobal") || !locale_names(locale)?.is("language", "en"));
-    Ok(object([
+        locale != NONE && (env.yes("isGlobal") || locale_names(locale)?.language != "en");
+    let target = env.field("targetPlatform");
+    let state = object([
         ("locale", locale),
         ("words", env.field("words")),
-        ("targetPlatform", env.field("targetPlatform")),
         ("isTranslated", boolean(translated)),
         ("screen", screen),
         ("rules", rules),
+    ]);
+    // The speaker crosses other host modules, so its members are functions.
+    let act = |op| bound(op, &[state]);
+    Ok(object([
+        ("say", act("say")?),
+        ("isKnown", act("known")?),
+        ("targetPlatform", target),
+        ("dates", act("dates")?),
+        ("complete", act("complete")?),
     ]))
 }
-fn dispatch() -> Outcome {
-    let (a, b, c) = (Js(2), Js(3), Js(4));
-    match string_value(Js(1)).as_str() {
-        "language" => language::apply(a, b, c),
-        "words" => language::slots(a, b, c),
+fn or_empty(v: Js) -> Js {
+    if v == NONE { fresh() } else { v }
+}
+pub(super) fn run(op: &str, args: Js) -> Outcome {
+    let (a, b, c) = (at(args, 0), at(args, 1), at(args, 2));
+    match op {
+        "withLanguage" => language::apply(a, or_empty(b), or_empty(c)),
+        "withWords" => language::slots(a, b, c, or_empty(at(args, 3))),
+        "speakerAt" => create(or_empty(a), or_empty(b), or_empty(c)),
         "complete" => language::complete(a, b, c),
-        "speaker" => create(a, b, c),
-        "say" => say(a, b, c),
+        "say" => say(a, b, or_empty(c)),
+        "error" => say(a, b, fresh()),
         "known" => Ok(boolean(known(a, b))),
-        "count" => dates::count(a, b, c),
+        "count" => dates::count(a, b, c, at(args, 3)),
         "dates" => dates::read(a, b),
         _ => Ok(NONE),
     }
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn speaker() -> u32 {
-    reply(dispatch())
 }

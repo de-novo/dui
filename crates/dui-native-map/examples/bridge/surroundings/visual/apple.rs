@@ -146,6 +146,25 @@ fn shadow(value: Js) -> Js {
         ("y", dp(numeric(-as_number(height)))),
     ]))
 }
+/// Whether a text begins in a script that runs from right to left. Its first
+/// letter decides, and so does a mark of such a script before that letter.
+fn right_to_left(written: &str) -> bool {
+    use unicode_properties::{GeneralCategoryGroup, UnicodeGeneralCategory};
+    use unicode_script::{Script, UnicodeScript};
+    const SCRIPTS: [Script; 6] = [
+        Script::Hebrew,
+        Script::Arabic,
+        Script::Syriac,
+        Script::Thaana,
+        Script::Nko,
+        Script::Adlam,
+    ];
+    let letter = |c: &char| c.general_category_group() == GeneralCategoryGroup::Letter;
+    let before = written.chars().take_while(|c| !letter(c));
+    before
+        .chain(written.chars().find(letter))
+        .any(|c| SCRIPTS.contains(&c.script()))
+}
 fn side(natural: bool) -> Js {
     let value = if natural { first() } else { last() }.field("value");
     if !equal(value, boolean(natural)) {
@@ -160,10 +179,8 @@ fn side(natural: bool) -> Js {
         if equal(dir, text("leftToRight")) || equal(dir, text("rightToLeft")) {
             return emit(text("natural"));
         }
-        truth(apply_one(
-            port("rtl"),
-            around("text", "the text of the field"),
-        ))
+        let written = js_string(around("text", "the text of the field"));
+        right_to_left(&string_value(written))
     } else {
         equal(
             around("direction", "the direction of the language of the user"),
