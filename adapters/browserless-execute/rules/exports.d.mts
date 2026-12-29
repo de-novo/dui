@@ -287,6 +287,11 @@ export interface Rules {
   dui_history_position(): number;
   dui_history_request(action: number): number;
   dui_history_start(length: number): void;
+  dui_idb_advance(index: number, count: number): number;
+  dui_idb_bound(order: number, lower: boolean, open: boolean): number;
+  dui_idb_number(a: number, b: number): number;
+  dui_idb_slice(size: number, count: number): number;
+  dui_idb_units(split: number): number;
   dui_image_bytes(length: number): number;
   dui_image_header(local: boolean, density: number): number;
   dui_image_result(): number;
@@ -462,6 +467,10 @@ export interface Rules {
   dui_script_mime(classic: boolean, no_module: boolean): number;
   dui_served_destination(): number;
   dui_served_import(key_len: number, requested: number, cached: boolean): number;
+  dui_storage_cookie(start: number): number;
+  dui_storage_equals(start: number, end: number): number;
+  dui_storage_named(): number;
+  dui_storage_read(): number;
   dui_stylesheet_known(known: boolean, css: boolean, quirks: boolean, mode: boolean): number;
   dui_submit_action(): number;
   dui_submit_begin(): void;

@@ -1,19 +1,19 @@
 // Declared storage and cookies, and what the application read from them.
+import { rules, putUnits } from '../worker-rules.mts';
 import { state } from '../host/artifacts.mjs';
 import { window } from '../host/sandbox.mjs';
 
 export const runtimeStorageReads = [];
-const runtimeStorageReadIndexes = new Map();
 function recordRuntimeStorageRead(area, key, value) {
   const valueType = value === null ? 'null' : typeof value;
   const recordKey = `${area}\u0000${key ?? ''}\u0000${valueType}\u0000${value != null}`;
-  const existing = runtimeStorageReadIndexes.get(recordKey);
-  if (existing !== undefined) {
+  putUnits(recordKey);
+  const existing = rules.dui_storage_read();
+  if (existing >= 0) {
     runtimeStorageReads[existing].count += 1;
     return;
   }
-  if (runtimeStorageReads.length >= 512) return;
-  runtimeStorageReadIndexes.set(recordKey, runtimeStorageReads.length);
+  if (existing === -2) return;
   runtimeStorageReads.push({
     area,
     key: key == null ? null : String(key),
@@ -42,10 +42,16 @@ export function seedStorage() {
 /** What the page has stored so far, by the names that a state uses. Looking is no read of the page. */
 export function storedEntries() {
   const cookie = readCookies ? readCookies.call(window.document) : window.document.cookie;
-  const cookies = cookie.split('; ').filter(Boolean).map((pair) => {
-    const at = pair.indexOf('=');
-    return at < 0 ? ['', pair] : [pair.slice(0, at), pair.slice(at + 1)];
-  });
+  putUnits(cookie);
+  const cookies = [];
+  for (let start = 0; start < cookie.length;) {
+    const end = rules.dui_storage_cookie(start);
+    if (end > start) {
+      const at = rules.dui_storage_equals(start, end);
+      cookies.push(at < 0 ? ['', cookie.slice(start, end)] : [cookie.slice(start, at), cookie.slice(at + 1, end)]);
+    }
+    start = end + 2;
+  }
   const entries = (property) => {
     const area = backings[property] ?? window[property];
     return Object.fromEntries(Array.from({ length: area.length }, (_, index) => {
@@ -63,7 +69,11 @@ export function storedEntries() {
 const backings = {};
 let readCookies = null;
 function instrumentedStorageArea(area, backing) {
-  const standardProperties = new Set(['constructor', 'key', 'getItem', 'setItem', 'removeItem', 'clear', 'length']);
+  function named(property) {
+    if (typeof property !== 'string') return false;
+    putUnits(property);
+    return rules.dui_storage_named();
+  }
   return new Proxy(backing, {
     get(target, property) {
       if (property === 'getItem') {
@@ -75,20 +85,20 @@ function instrumentedStorageArea(area, backing) {
       }
       const value = Reflect.get(target, property, target);
       if (typeof value === 'function' && property !== 'constructor') return value.bind(target);
-      if (typeof property === 'string' && !standardProperties.has(property)) {
+      if (named(property)) {
         recordRuntimeStorageRead(area, property, value);
       }
       return value;
     },
     set(target, property, value) {
-      if (typeof property === 'string' && !standardProperties.has(property)) {
+      if (named(property)) {
         target.setItem(property, String(value));
         return true;
       }
       return Reflect.set(target, property, value);
     },
     deleteProperty(target, property) {
-      if (typeof property === 'string' && !standardProperties.has(property)) {
+      if (named(property)) {
         target.removeItem(property);
         return true;
       }
