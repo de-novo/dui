@@ -283,3 +283,84 @@ fn unselected_values_need_no_control_or_node_lookup() {
     assert_eq!(selected[1], undefined());
     assert_eq!(rows[2], true);
 }
+
+#[test]
+fn the_first_letter_of_a_field_or_a_mark_before_it_decides_its_side() {
+    // (text, whether it runs from right to left)
+    let texts = [
+        ("Hello", false),
+        ("\u{5e9}\u{5dc}", true),
+        ("123 - \u{627}", true),
+        ("a \u{5e9}", false),
+        ("\u{5e9} a", true),
+        // A Hebrew point is no letter, but it belongs to the script.
+        ("\u{5b0}a", true),
+        ("\u{7ca}", true),
+        ("\u{710}", true),
+        ("\u{780}", true),
+        ("\u{1e900}", true),
+        ("\u{65e5} \u{5e9}", false),
+        ("12:30", false),
+        ("", false),
+    ];
+    let batch = texts
+        .iter()
+        .map(|(written, _)| {
+            json!(["convertCase", [{"platform":"macOS",
+                "facts":[["AppKit.NSTextField.resolvesNaturalAlignmentWithBaseWritingDirection",
+                    true,{"direction":"ltr"}]],
+                "around":[["AppKit.NSControl.stringValue",written]]}]])
+        })
+        .collect();
+    for ((written, right), row) in texts.iter().zip(run(batch)) {
+        let side = if *right { "end" } else { "start" };
+        assert_eq!(
+            row[0]["style"],
+            json!([["textAlign",{"kind":"keyword","value":side}]]),
+            "{written:?}: {row}"
+        );
+    }
+}
+
+#[test]
+fn a_host_exception_gives_the_wasm_stack_back() {
+    // These used to break every later call after about 7,000 exceptions.
+    let found = || json!({"style":[],"slots":{},"numbers":{}});
+    let broken = call(
+        "content-items.edgeActions.offsets",
+        json!([found(), 1, {"rule":{"offsets":{"b":1},"by":"x"},"given":undefined()}]),
+    );
+    let mut batch = vec![broken; 16_384];
+    batch.push(call(
+        "content-items.plainButtonActions.insets",
+        json!([found(), {"top":dp(3)}, {"rule":{},"given":{}}]),
+    ));
+    let rows = run(batch);
+    let (last, failed) = rows.split_last().expect("rows");
+    for row in failed {
+        assert_eq!(
+            message(row),
+            "Cannot read properties of undefined (reading 'x')"
+        );
+    }
+    value(last);
+}
+
+#[test]
+fn a_wheel_whose_delegate_is_no_widget_does_not_stop_the_conversion() {
+    let batch = [json!(null), json!(7), json!("zz"), json!([])]
+        .map(|delegate| {
+            call(
+                "proof-host.convertWidget",
+                json!(["flutter", {"type":"cupertino.CupertinoPicker",
+                    "arguments":{"childDelegate":delegate}}]),
+            )
+        })
+        .to_vec();
+    let rows = run(batch);
+    let shown = [json!(null), json!(["7"]), json!(["zz"]), json!(null)];
+    for (row, content) in rows.iter().zip(shown) {
+        assert_eq!(value(row)["control"]["kind"], "picker-wheel");
+        assert_eq!(value(row)["content"], content);
+    }
+}
