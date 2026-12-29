@@ -7,177 +7,6 @@ fn node_available() -> bool {
         .is_ok_and(|output| output.status.success())
 }
 
-fn fixture(script: &str) -> (tempfile::TempDir, tempfile::TempDir) {
-    let project = tempfile::tempdir().expect("project");
-    let home = tempfile::tempdir().expect("home");
-    std::fs::write(project.path().join("tsconfig.json"), "{}").expect("tsconfig");
-    std::fs::write(home.path().join("service.mjs"), script).expect("script");
-    (project, home)
-}
-
-fn start_test_service(
-    project: &Path,
-    script: &str,
-    timeout: Duration,
-    cap: u64,
-) -> Option<TypeScriptSemanticSession> {
-    TypeScriptSemanticSession::start(project, Path::new("tsconfig.json"), cap, timeout, script)
-        .expect("service start result")
-}
-
-#[test]
-fn startup_timeout_is_unavailable_evidence() {
-    if !node_available() {
-        return;
-    }
-    let script = "setInterval(()=>{},1000);\n";
-    let (project, _) = fixture(script);
-    assert!(
-        start_test_service(project.path(), script, Duration::from_millis(30), u64::MAX).is_none()
-    );
-}
-
-#[test]
-fn query_timeout_is_unavailable_evidence() {
-    if !node_available() {
-        return;
-    }
-    let script = r#"console.log(JSON.stringify({status:"ready",protocol:1,memoryBytes:1}));
-setInterval(()=>{},1000);
-"#;
-    let (project, _) = fixture(script);
-    let mut service =
-        start_test_service(project.path(), script, Duration::from_millis(500), u64::MAX)
-            .expect("ready fake service");
-    assert!(
-        service
-            .query_types(&[], &[], false)
-            .expect_err("query must time out")
-            .contains("timed out")
-    );
-}
-
-#[test]
-fn warmup_does_not_block_service_startup_and_preserves_query_order() {
-    if !node_available() {
-        return;
-    }
-    let script = r#"import { appendFileSync, existsSync, writeFileSync, writeSync } from "node:fs";
-import readline from "node:readline";
-
-const eventsPath = __EVENTS_PATH__;
-const releasePath = __RELEASE_PATH__;
-const warmupSentPath = __WARMUP_SENT_PATH__;
-const event = (name) => appendFileSync(eventsPath, name + "\n");
-const send = (value) => writeSync(1, JSON.stringify(value) + "\n");
-send({ status: "ready", protocol: 1, memoryBytes: 1 });
-
-const pending = [];
-let busy = false;
-function processNext() {
-  if (busy || pending.length === 0) return;
-  const request = pending.shift();
-  if (request.op === "close") process.exit(0);
-  busy = true;
-  if (request.op === "query" && Array.isArray(request.queries) && request.queries.length === 0) {
-    event("warmup-received");
-    let polls = 0;
-    const timer = setInterval(() => {
-      polls += 1;
-      const released = existsSync(releasePath);
-      if (!released && polls < 2000) return;
-      clearInterval(timer);
-      if (!released) event("warmup-release-missing");
-      writeFileSync(warmupSentPath, "sent");
-      send({ id: request.id, status: "ok", inputTypes: [], memoryBytes: 1 });
-      event("warmup-sent");
-      busy = false;
-      processNext();
-    }, 5);
-    return;
-  }
-  event("query-received");
-  send({
-    id: request.id,
-    status: "ok",
-    inputTypes: [{ id: "probe", type: "after-warmup" }],
-    memoryBytes: 1,
-  });
-  busy = false;
-  processNext();
-}
-
-readline.createInterface({ input: process.stdin, terminal: false }).on("line", (line) => {
-  if (!line.trim()) return;
-  pending.push(JSON.parse(line));
-  processNext();
-});
-"#;
-    let (project, home) = fixture(script);
-    let events_path = home.path().join("events.log");
-    let release_path = home.path().join("release-warmup");
-    let warmup_sent_path = home.path().join("warmup-sent");
-    let script = script
-        .replace(
-            "__EVENTS_PATH__",
-            &json!(events_path.to_string_lossy()).to_string(),
-        )
-        .replace(
-            "__RELEASE_PATH__",
-            &json!(release_path.to_string_lossy()).to_string(),
-        )
-        .replace(
-            "__WARMUP_SENT_PATH__",
-            &json!(warmup_sent_path.to_string_lossy()).to_string(),
-        );
-    let mut service = start_test_service(
-        project.path(),
-        &script,
-        Duration::from_millis(500),
-        u64::MAX,
-    )
-    .expect("ready fake service");
-    assert!(
-        !warmup_sent_path.exists(),
-        "startup returned before warmup completed"
-    );
-    std::fs::write(&release_path, "release").expect("warmup release");
-    let result = service
-        .query_types(
-            &[json!({"id":"probe","file":"index.ts","start":0,"end":1})],
-            &[],
-            false,
-        )
-        .expect("ordered warm and caller query responses");
-    assert_eq!(result["inputTypes"][0]["type"], json!("after-warmup"));
-
-    let events = std::fs::read_to_string(&events_path).expect("event log contents");
-    let order = events.lines().collect::<Vec<_>>();
-    assert!(
-        order.starts_with(&["warmup-received", "warmup-sent", "query-received"]),
-        "the first caller query is processed after warmup: {order:?}"
-    );
-}
-
-#[test]
-fn health_false_is_reported_without_inventing_evidence() {
-    if !node_available() {
-        return;
-    }
-    let script = r#"console.log(JSON.stringify({status:"ready",protocol:1,memoryBytes:1}));
-(await import("node:readline")).createInterface({input:process.stdin}).on("line",(line)=>{
-  const request=JSON.parse(line);
-  console.log(JSON.stringify({id:request.id,status:"ok",health:{ok:false,memoryBytes:1,capabilities:[]},memoryBytes:1}));
-});
-"#;
-    let (project, _) = fixture(script);
-    let mut service =
-        start_test_service(project.path(), script, Duration::from_millis(500), u64::MAX)
-            .expect("ready fake service");
-    let health = service.health().expect("health response");
-    assert!(!health.ok);
-}
-
 #[test]
 fn unstable_compiler_end_to_end_literal_domain() {
     if !node_available() {
@@ -216,7 +45,6 @@ fn unstable_compiler_end_to_end_literal_domain() {
         Path::new("tsconfig.json"),
         512 * 1024 * 1024,
         Duration::from_secs(10),
-        SERVICE_SOURCE,
     )
     .expect("service start result")
     .expect("official compiler service");
@@ -301,7 +129,6 @@ const bag = makeBag();
         Path::new("tsconfig.json"),
         1024 * 1024 * 1024,
         Duration::from_secs(10),
-        SERVICE_SOURCE,
     )
     .expect("service start result")
     .expect("official compiler service");
@@ -394,7 +221,6 @@ export const store = new Store();
             Path::new("tsconfig.json"),
             1024 * 1024 * 1024,
             Duration::from_secs(10),
-            SERVICE_SOURCE,
         )
         .expect("service start result")
         .expect("official compiler service");
@@ -418,34 +244,6 @@ export const store = new Store();
     assert!(
         names.iter().all(|name| !name.starts_with("__#")),
         "compiler-private symbol ids must not leak: {names:?}"
-    );
-}
-
-#[test]
-fn memory_cap_is_unavailable_evidence() {
-    if !node_available() {
-        return;
-    }
-    let script = r#"console.log(JSON.stringify({status:"ready",protocol:1,memoryBytes:1}));
-(await import("node:readline")).createInterface({input:process.stdin}).on("line",(line)=>{
-  const request=JSON.parse(line);
-  console.log(JSON.stringify({id:request.id,status:"ok",health:{ok:true,memoryBytes:2048,capabilities:[]},memoryBytes:2048}));
-});
-"#;
-    let (project, _) = fixture(script);
-    let mut service = start_test_service(project.path(), script, Duration::from_millis(500), 1024)
-        .expect("ready fake service");
-    assert!(
-        service
-            .health()
-            .expect_err("memory cap must fail the service")
-            .contains("memory cap")
-    );
-    assert!(
-        service
-            .health()
-            .expect_err("subsequent calls must retain the original memory cap error")
-            .contains("memory cap")
     );
 }
 
@@ -683,12 +481,13 @@ export default function App(){return <><R.Outlet/><G/><O/><Widget/><div/></>}
     ] {
         std::fs::write(project.path().join(file), contents).expect("write source");
     }
-    let mut session = start_test_service(
+    let mut session = TypeScriptSemanticSession::start(
         project.path(),
-        SERVICE_SOURCE,
-        Duration::from_secs(15),
+        Path::new("tsconfig.json"),
         u64::MAX,
+        Duration::from_secs(15),
     )
+    .expect("service start result")
     .expect("compiler");
     let items = ["view.tsx", "broken.ts", "view.tsx"].map(|file| CompilerFileRequest {
         file: file.into(),
@@ -746,4 +545,225 @@ export default function App(){return <><R.Outlet/><G/><O/><Widget/><div/></>}
         .expect("view");
     assert_eq!(view.session_reads, facts.session_reads);
     assert_eq!(view.fetch_reads, facts.fetch_reads);
+}
+
+// Exercise the real line writer, warmup queue and deadline without a JavaScript
+// test server. The two channels expose requests and replies independently.
+struct Frames(mpsc::Sender<Value>);
+
+impl Write for Frames {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        let request = serde_json::from_slice(bytes)?;
+        self.0
+            .send(request)
+            .map_err(|_| std::io::ErrorKind::BrokenPipe)?;
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+struct Host {
+    requests: Receiver<Value>,
+    replies: mpsc::Sender<std::io::Result<String>>,
+}
+
+impl Host {
+    fn reply(&self, value: Value) {
+        self.replies
+            .send(Ok(value.to_string()))
+            .expect("response receiver");
+    }
+
+    fn next(&self) -> Value {
+        self.requests
+            .recv_timeout(Duration::from_secs(1))
+            .expect("command")
+    }
+
+    fn probe(&self) {
+        let methods: Vec<Value> = serde_json::from_str(&protocol::descriptors()).expect("methods");
+        self.reply(json!({
+            "probe":{"methods":vec![true; methods.len()], "api":true, "syntax":true,
+                "syncExportName":"sync","astExportName":"ast","selected":true},
+            "compilerDiscovery":{"status":"selected"}, "compiler":"7.1.2",
+            "compilerProvenance":{"directory":"alias"}, "enums":{}
+        }));
+    }
+}
+
+fn transport() -> (TypeScriptSemanticSession, Host) {
+    let (out, requests) = mpsc::channel();
+    let (replies, responses) = mpsc::channel();
+    let temp = tempfile::tempdir().expect("session");
+    (
+        TypeScriptSemanticSession {
+            root: temp.path().into(),
+            samples: memory::Samples::default(),
+            enums: Value::Null,
+            startup: Value::Null,
+            sampled: None,
+            deadline: None,
+            child: None,
+            stdin: Box::new(Frames(out)),
+            responses,
+            next_id: 0,
+            timeout: Duration::from_secs(1),
+            memory_cap_bytes: u64::MAX,
+            failed: false,
+            last_error: None,
+            _temp: temp,
+        },
+        Host { requests, replies },
+    )
+}
+
+fn ready() -> (TypeScriptSemanticSession, Host) {
+    let (session, host) = transport();
+    host.probe();
+    host.reply(json!({"id":0,"rss":11}));
+    let session = session.await_ready().service.expect("startup");
+    assert_eq!(host.next(), json!({"op":"start","id":0,"sample":true}));
+    (session, host)
+}
+
+#[test]
+fn startup_timeout_is_unavailable_evidence() {
+    let (mut service, _host) = transport();
+    service.timeout = Duration::ZERO;
+    assert_eq!(
+        service.await_ready().unavailable_reason.as_deref(),
+        Some("compiler service startup timed out")
+    );
+}
+
+#[test]
+fn constructor_exception_keeps_discovery_and_skips_warmup() {
+    let (service, host) = transport();
+    host.probe();
+    host.reply(json!({"id":0,"error":"Error: constructor"}));
+    let start = service.await_ready();
+    assert!(start.service.is_none());
+    assert_eq!(
+        start.unavailable_reason.as_deref(),
+        Some("compiler service did not start: Error: constructor")
+    );
+    assert_eq!(
+        start.startup.expect("probe")["compilerProvenance"]["directory"],
+        "alias"
+    );
+    assert_eq!(host.next()["op"], "start");
+    assert!(host.requests.try_recv().is_err());
+}
+
+#[test]
+fn query_timeout_is_unavailable_evidence() {
+    let (mut service, _host) = ready();
+    service.timeout = Duration::ZERO;
+    assert_eq!(
+        service.query_types(&[], &[], false).expect_err("timeout"),
+        "compiler service query timed out"
+    );
+}
+
+#[test]
+fn warmup_does_not_block_service_startup_and_preserves_query_order() {
+    let (mut service, host) = ready();
+    let warmup = host.next();
+    assert_eq!(warmup["id"], 1);
+    assert_eq!(warmup["op"], "open");
+    assert_eq!(warmup["queries"], json!([]));
+    host.reply(json!({"id":1,"error":"warmup"}));
+    host.reply(json!({"id":2}));
+    host.reply(json!({"id":2,"value":"after-warmup"}));
+    host.reply(json!({"id":2}));
+    let response = service
+        .batch(json!({"op":"query"}), |api, reply| {
+            reply["answer"] = api.try_call("probe", 0, Value::Null)?;
+            Ok(())
+        })
+        .expect("batch");
+    assert_eq!(response["answer"], "after-warmup");
+    assert_eq!(response["compilerProvenance"]["directory"], "alias");
+    for op in ["open", "call", "finish"] {
+        let frame = host.next();
+        assert_eq!(frame["op"], op);
+        assert_eq!(frame["id"], 2);
+        if op == "call" {
+            assert!(frame.get("sample").is_none());
+        }
+    }
+    drop(service);
+    assert_eq!(host.next(), json!({"op":"close"}));
+}
+
+#[test]
+fn failed_call_finishes_handles_before_next_request() {
+    let (mut service, host) = ready();
+    host.next();
+    host.reply(json!({"id":2}));
+    host.reply(json!({"id":2,"error":"Error: checker"}));
+    host.reply(json!({"id":2,"error":"Error: cleanup"}));
+    let result = service.batch(json!({"op":"inspectFiles"}), |api, _| {
+        api.get("required", 1);
+        api.get("suppressed", 2);
+        Ok(())
+    });
+    assert_eq!(result.expect_err("checker"), "Error: checker");
+    for op in ["open", "call", "finish"] {
+        assert_eq!(host.next()["op"], op);
+    }
+    host.reply(json!({"id":3,"rss":12}));
+    let health = service.health().expect("still live");
+    assert!(health.ok);
+    assert_eq!(host.next(), json!({"id":3,"op":"health","sample":true}));
+}
+
+#[test]
+fn health_false_is_reported_without_inventing_evidence() {
+    let (mut service, host) = ready();
+    host.reply(json!({"id":2}));
+    assert!(!service.health().expect("health").ok);
+}
+
+#[test]
+fn memory_cap_is_unavailable_evidence() {
+    let (mut service, host) = ready();
+    service.memory_cap_bytes = 1024;
+    host.reply(json!({"id":2,"rss":2048}));
+    let reason = service.health().expect_err("memory cap");
+    assert!(reason.contains("memory cap"));
+    assert_eq!(service.health().expect_err("sticky failure"), reason);
+}
+
+#[test]
+fn missing_start_ack_cannot_report_a_ready_compiler() {
+    let (service, host) = transport();
+    host.probe();
+    host.reply(json!({"id":0}));
+    let start = service.await_ready();
+    assert!(start.service.is_none());
+    let evidence = start.startup.expect("probe");
+    assert_eq!(evidence["status"], "unavailable");
+    assert_eq!(evidence["reason"], "compiler service did not report ready");
+}
+
+#[test]
+fn invalid_operation_does_not_spend_an_id_or_consume_warmup() {
+    let (mut service, host) = ready();
+    assert_eq!(
+        service.request(json!({"op":"bogus"})).expect_err("unknown"),
+        "unknown operation"
+    );
+    assert_eq!(host.next()["id"], 1);
+    assert!(host.requests.try_recv().is_err());
+    host.reply(json!({"id":1,"rss":73}));
+    host.reply(json!({"id":2}));
+    let response = service
+        .request(json!({"op":"inspectProgramFiles"}))
+        .expect("open");
+    assert_eq!(response["id"], 2);
+    assert_eq!(response["memoryBytes"], 73);
 }

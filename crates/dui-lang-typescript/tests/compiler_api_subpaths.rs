@@ -7,9 +7,7 @@
 use serde_json::Value;
 use std::{
     fs,
-    io::Write,
     path::{Path, PathBuf},
-    process::{Command, Stdio},
 };
 
 fn workspace() -> PathBuf {
@@ -171,49 +169,30 @@ export const NodeFlags = {};
 }
 
 fn boot_and_query(root: &Path) -> Vec<Value> {
-    let service = workspace().join("adapters/typescript/semantic-service.mts");
-    let mut child = Command::new("node")
-        .arg(service)
-        .arg(root)
-        .arg(root.join("tsconfig.json"))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("spawn compiler service");
-    child
-        .stdin
-        .as_mut()
-        .expect("service stdin")
-        .write_all(
-            br#"{"id":1,"op":"close"}
-"#,
+    let start = dui_lang_typescript::semantic_oracle::TypeScriptSemanticOracle
+        .type_service_detailed(
+            root,
+            Path::new("tsconfig.json"),
+            u64::MAX,
+            std::time::Duration::from_secs(10),
         )
-        .expect("write service requests");
-    let output = child.wait_with_output().expect("service output");
-    assert!(
-        output.status.success(),
-        "compiler service failed: {}\n{}",
-        String::from_utf8_lossy(&output.stderr),
-        String::from_utf8_lossy(&output.stdout)
+        .expect("start");
+    let mut lines = vec![start.startup.expect("compiler startup evidence")];
+    assert_eq!(lines[0]["protocol"], 1);
+    assert_eq!(
+        start.service.is_some(),
+        lines[0]["status"] == "ready",
+        "{lines:?}"
     );
-    let mut lines: Vec<Value> = String::from_utf8(output.stdout)
-        .expect("service stdout utf8")
-        .lines()
-        .take(1)
-        .map(|line| serde_json::from_str(line).expect("startup"))
-        .collect();
     if lines[0]["status"] == "ready" {
-        let mut service = dui_lang_typescript::semantic_oracle::TypeScriptSemanticOracle
-            .type_service_detailed(
-                root,
-                Path::new("tsconfig.json"),
-                u64::MAX,
-                std::time::Duration::from_secs(10),
-            )
-            .expect("start")
-            .service
-            .expect("compiler session");
+        let mut service = start.service.expect("compiler session");
+        let health = service.health().expect("live compiler health");
+        assert!(health.ok);
+        assert_eq!(health.compiler.as_deref(), lines[0]["compiler"].as_str());
+        assert_eq!(
+            serde_json::json!(health.capabilities),
+            lines[0]["capabilities"]
+        );
         let queries = [serde_json::json!({"id":"value","file":"src/index.ts","start":13,"end":18})];
         lines.push(
             service

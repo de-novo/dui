@@ -1,6 +1,5 @@
-//! The host samples its own RSS and runs ps inside the service timeout.
+//! The host reports its own RSS. Rust samples descendants within the request budget.
 //! Only a total crosses the TypeOracle boundary, never the raw process list.
-use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn descendant_bytes(root: u32, table: &str) -> u64 {
@@ -30,29 +29,71 @@ fn descendant_bytes(root: u32, table: &str) -> u64 {
     bytes
 }
 
+// Drain stdout concurrently so a full pipe cannot stall the deadline. A failed
+// or oversized process listing leaves only Node's own RSS, as on Windows.
+fn process_table(deadline: std::time::Instant) -> Option<String> {
+    use std::{
+        io::Read,
+        process::{Command, Stdio},
+        sync::mpsc,
+        thread,
+        time::{Duration, Instant},
+    };
+    if cfg!(windows) || Instant::now() >= deadline {
+        return None;
+    }
+    let end = deadline.min(Instant::now() + Duration::from_secs(1));
+    let mut child = Command::new("ps")
+        .args(["-eo", "pid=,ppid=,rss="])
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .stdout(Stdio::piped())
+        .spawn()
+        .ok()?;
+    let stdout = child.stdout.take().expect("piped ps output");
+    let (sender, receiver) = mpsc::channel();
+    const LIMIT: u64 = 1024 * 1024;
+    thread::spawn(move || {
+        let mut table = String::new();
+        if stdout.take(LIMIT + 1).read_to_string(&mut table).is_ok()
+            && table.len() <= LIMIT as usize
+        {
+            let _ = sender.send(table);
+        }
+    });
+    let table = receiver
+        .recv_timeout(end.saturating_duration_since(Instant::now()))
+        .ok();
+    while table.is_some() && Instant::now() < end {
+        match child.try_wait() {
+            Ok(Some(status)) => return table.filter(|_| status.success()),
+            Ok(None) => thread::sleep(Duration::from_millis(1)),
+            Err(_) => break,
+        }
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    None
+}
+
 #[derive(Default)]
 pub(super) struct Samples {
     last: u64,
 }
 
 impl Samples {
-    pub(super) fn normalize(&mut self, root: u32, reply: &mut Value) {
-        let body = if reply.get("health").is_some() {
-            &mut reply["health"]
-        } else {
-            reply
-        };
-        let Some(sample) = body
-            .as_object_mut()
-            .and_then(|object| object.remove("memorySample"))
-        else {
-            return;
-        };
-        if let Some(rss) = sample["rss"].as_u64() {
-            let table = sample["processes"].as_str().unwrap_or("");
-            self.last = rss.saturating_add(descendant_bytes(root, table));
+    pub(super) fn observe(
+        &mut self,
+        root: Option<u32>,
+        raw: &mut serde_json::Value,
+        deadline: std::time::Instant,
+    ) {
+        if let Some(rss) = raw["rss"].as_u64() {
+            let descendants = root
+                .and_then(|pid| process_table(deadline).map(|table| descendant_bytes(pid, &table)));
+            self.last = rss.saturating_add(descendants.unwrap_or_default());
         }
-        body["memoryBytes"] = self.last.into();
+        raw["memoryBytes"] = self.last.into();
     }
 }
 
@@ -73,14 +114,15 @@ mod tests {
     #[test]
     fn warmup_sample_is_consumed_before_reuse_and_health_can_refresh() {
         let mut samples = Samples::default();
-        let mut warm = json!({"memorySample":{"rss":11,"processes":"7 2 3"}});
-        samples.normalize(2, &mut warm);
-        assert_eq!(warm, json!({"memoryBytes":3083}));
-        let mut cached = json!({"memorySample":null});
-        samples.normalize(2, &mut cached);
-        assert_eq!(warm, cached);
-        let mut health = json!({"health":{"memorySample":{"rss":5}}});
-        samples.normalize(2, &mut health);
-        assert_eq!(health, json!({"health":{"memoryBytes":5}}));
+        let deadline = std::time::Instant::now();
+        let mut warm = json!({"rss":11});
+        samples.observe(Some(2), &mut warm, deadline);
+        assert_eq!(warm["memoryBytes"], 11);
+        let mut cached = json!({});
+        samples.observe(Some(2), &mut cached, deadline);
+        assert_eq!(cached["memoryBytes"], 11);
+        let mut health = json!({"rss":5});
+        samples.observe(Some(2), &mut health, deadline);
+        assert_eq!(health["memoryBytes"], 5);
     }
 }
