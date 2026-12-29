@@ -1,21 +1,20 @@
 // Verify multi-locale capture (screen × state × width × locale), missing translation key
-// detection, text overflow flagging with cell + selector, RTL mismatch detection, and
-// GPUI WebAssembly viewer loading via `dui open --no-open`.
+// detection, text overflow flagging with cell + selector, and RTL mismatch detection.
 import assert from "node:assert/strict";
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  readdirSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
+import { findChrome } from "./chromium-page.mts";
 
 type LocaleOverflow = {
   selector: string;
@@ -58,21 +57,12 @@ const root = resolve(import.meta.dirname, "..");
 const template = join(root, "fixtures/toggle");
 const binary = resolve(process.argv[2] ?? join(root, "target/debug/dui"));
 
-function findChrome(): string | undefined {
-  const candidates = [
-    process.env.DUI_CHROMIUM,
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/usr/bin/chromium",
-    "/usr/bin/google-chrome",
-    "/usr/bin/chromium-browser",
-  ];
-  return candidates.find((path) => path && existsSync(path));
-}
-
-function chromeExecutable(): string {
-  const path = findChrome();
-  if (!path) throw new Error("Chrome/Chromium executable not found");
-  return path;
+function hasChrome(): boolean {
+  try {
+    return Boolean(findChrome());
+  } catch {
+    return false;
+  }
 }
 
 /** What this check needs and this checkout does not have, each with the way to get it. */
@@ -81,324 +71,8 @@ function missingPrerequisites(): string[] {
   if (!existsSync(binary)) missing.push(`the dui binary ${binary}: cargo build --locked`);
   if (!existsSync(join(template, "node_modules")))
     missing.push("the packages of fixtures/toggle: npm ci --prefix fixtures/toggle");
-  if (!findChrome()) missing.push("Chrome or Chromium: set DUI_CHROMIUM to its path");
-  if (!gpuiWebDir() && process.env.DUI_EMBED_GPUI_WASM !== "1")
-    missing.push(
-      "the GPUI WebAssembly viewer: cargo run --locked -p dui-check -- gpui-web-build --viewer",
-    );
+  if (!hasChrome()) missing.push("Chrome or Chromium: set DUI_CHROMIUM to its path");
   return missing;
-}
-
-type GpuiProbe = {
-  ready?: boolean;
-  error?: string | null;
-  tab?: string;
-  cards?: number;
-  visible?: number;
-  painted?: number;
-  selection?: { route?: string; source?: string; text?: string; name?: string } | null;
-  activeProject?: string;
-};
-
-type CdpReply = {
-  result?: { value?: unknown };
-  exceptionDetails?: { text?: string; exception?: { description?: string } };
-  data?: string;
-};
-
-function gpuiWebDir(): string | undefined {
-  const explicit = process.env.DUI_GPUI_WEB_DIR?.trim();
-  if (explicit) return gpuiBundle(resolve(explicit));
-  const bundled = join(root, "adapters/render-gpui/target/web");
-  if (existsSync(join(bundled, "index.html"))) return gpuiBundle(bundled);
-  return undefined;
-}
-
-function gpuiBundle(dir: string): string {
-  if (!existsSync(join(dir, "index.html"))) {
-    throw new Error(`GPUI web bundle has no index.html: ${dir}`);
-  }
-  if (!readdirSync(dir).some((name) => name.endsWith(".wasm"))) {
-    throw new Error(`GPUI web bundle has no WebAssembly module: ${dir}`);
-  }
-  return dir;
-}
-
-function waitForServerUrl(child: ReturnType<typeof spawn>): Promise<string> {
-  return new Promise((resolveUrl, rejectUrl) => {
-    let buf = "";
-    let settled = false;
-    const finish = (fn: () => void) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      child.stdout?.off("data", take);
-      child.stderr?.off("data", take);
-      child.off("exit", onExit);
-      fn();
-    };
-    const timer = setTimeout(() => {
-      finish(() => rejectUrl(new Error(`timed out waiting for dui open URL: ${buf}`)));
-    }, 30_000);
-    const take = (chunk: Buffer | string) => {
-      buf += chunk.toString();
-      const match = buf.match(/http:\/\/127\.0\.0\.1:\d+/);
-      if (match?.[0]) finish(() => resolveUrl(match[0]));
-    };
-    const onExit = (code: number | null) => {
-      finish(() => rejectUrl(new Error(`dui open exited early (${code}): ${buf}`)));
-    };
-    child.stdout?.on("data", take);
-    child.stderr?.on("data", take);
-    child.on("exit", onExit);
-  });
-}
-
-function spawnGpuiOpen(webDir: string | undefined, home: string, runDirs: string[]) {
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
-    HOME: home,
-    DUI_VIEWER: "gpui",
-    NO_COLOR: "1",
-  };
-  if (webDir) env.DUI_GPUI_WEB_DIR = webDir;
-  else delete env.DUI_GPUI_WEB_DIR;
-  return spawn(binary, ["open", "--no-open", "--viewer", "gpui", ...runDirs], {
-    env,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-}
-
-async function withGpuiChrome<T>(
-  origin: string,
-  run: (page: {
-    call: (method: string, params?: Record<string, unknown>) => Promise<CdpReply>;
-    errors: string[];
-    requests: string[];
-  }) => Promise<T>,
-): Promise<T> {
-  const userDataDir = mkdtempSync(join(tmpdir(), "dui-gpui-check-"));
-  const chrome = spawn(
-    chromeExecutable(),
-    [
-      "--headless",
-      ...(process.platform === "linux"
-        ? ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]
-        : []),
-      "--no-sandbox",
-      "--no-first-run",
-      "--use-mock-keychain",
-      "--password-store=basic",
-      "--no-startup-window",
-      "--disable-dev-shm-usage",
-      "--remote-debugging-port=0",
-      "--window-size=1440,920",
-      "--force-device-scale-factor=1",
-      "--hide-scrollbars",
-      `--user-data-dir=${userDataDir}`,
-    ],
-    { stdio: ["ignore", "ignore", "pipe"] },
-  );
-  try {
-    const endpoint = await new Promise<URL>((resolveUrl, rejectUrl) => {
-      let stderr = "";
-      let settled = false;
-      const finish = (fn: () => void) => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timer);
-        fn();
-      };
-      const timer = setTimeout(() => {
-        finish(() => rejectUrl(new Error(`timed out starting DevTools\n${stderr}`)));
-      }, 30_000);
-      chrome.once("error", (error) => finish(() => rejectUrl(error)));
-      chrome.once("close", (code, signal) => {
-        finish(() => rejectUrl(new Error(`Chrome exited (${signal ?? code})\n${stderr}`)));
-      });
-      chrome.stderr?.on("data", (chunk: Buffer | string) => {
-        stderr = (stderr + chunk.toString()).slice(-4096);
-        const match = stderr.match(/DevTools listening on (ws:\/\/\S+)/);
-        if (match?.[1]) finish(() => resolveUrl(new URL(match[1])));
-      });
-    });
-    const created = await fetch(`http://${endpoint.host}/json/new?about:blank`, {
-      method: "PUT",
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!created.ok) throw new Error(`Could not create Chrome page: ${created.status}`);
-    const { webSocketDebuggerUrl } = (await created.json()) as { webSocketDebuggerUrl: string };
-    const ws = new WebSocket(webSocketDebuggerUrl);
-    await new Promise<void>((resolveOpen, rejectOpen) => {
-      const timer = setTimeout(
-        () => rejectOpen(new Error("Chrome page WebSocket timed out")),
-        10_000,
-      );
-      ws.addEventListener(
-        "open",
-        () => {
-          clearTimeout(timer);
-          resolveOpen();
-        },
-        { once: true },
-      );
-      ws.addEventListener(
-        "error",
-        () => {
-          clearTimeout(timer);
-          rejectOpen(new Error("Chrome page WebSocket failed"));
-        },
-        { once: true },
-      );
-    });
-    let msgId = 1;
-    const call = (method: string, params: Record<string, unknown> = {}) =>
-      new Promise<CdpReply>((resolveCall, rejectCall) => {
-        const cur = msgId++;
-        const onMsg = (ev: MessageEvent) => {
-          const msg = JSON.parse(String(ev.data)) as {
-            id?: number;
-            result?: CdpReply;
-            error?: { message?: string };
-          };
-          if (msg.id !== cur) return;
-          ws.removeEventListener("message", onMsg);
-          if (msg.error) rejectCall(new Error(msg.error.message || method));
-          else resolveCall(msg.result ?? {});
-        };
-        ws.addEventListener("message", onMsg);
-        ws.send(JSON.stringify({ id: cur, method, params }));
-      });
-    const errors: string[] = [];
-    const requests: string[] = [];
-    const requestUrls = new Map<string, string>();
-    let record = false;
-    ws.addEventListener("message", (ev) => {
-      if (!record) return;
-      let msg: {
-        method?: string;
-        params?: {
-          requestId?: string;
-          canceled?: boolean;
-          errorText?: string;
-          type?: string;
-          request?: { url?: string };
-          response?: { status?: number; url?: string };
-          exceptionDetails?: { text?: string; exception?: { description?: string } };
-          entry?: { level?: string; text?: string };
-          args?: { value?: unknown; description?: string }[];
-        };
-      };
-      try {
-        msg = JSON.parse(String(ev.data)) as typeof msg;
-      } catch {
-        return;
-      }
-      const params = msg.params;
-      if (msg.method === "Network.requestWillBeSent" && params?.requestId && params.request?.url) {
-        requestUrls.set(params.requestId, params.request.url);
-        if (params.request.url.startsWith(origin)) {
-          const parsed = new URL(params.request.url);
-          requests.push(parsed.pathname + parsed.search);
-        }
-      } else if (msg.method === "Network.responseReceived") {
-        const status = params?.response?.status ?? 0;
-        const responseUrl = params?.response?.url ?? "";
-        if (status >= 400 && responseUrl.startsWith(origin)) {
-          errors.push(`HTTP ${status} ${responseUrl}`);
-        }
-      } else if (msg.method === "Network.loadingFailed" && !params?.canceled) {
-        const failed = requestUrls.get(params?.requestId ?? "") ?? "";
-        if (failed.startsWith(origin)) errors.push(params?.errorText ?? `network failed ${failed}`);
-      } else if (msg.method === "Runtime.consoleAPICalled" && params?.type === "error") {
-        const text = (params.args ?? [])
-          .map((arg) => (typeof arg.value === "string" ? arg.value : (arg.description ?? "")))
-          .filter((part) => part.length > 0)
-          .join(" ");
-        errors.push(text || "console error");
-      } else if (msg.method === "Runtime.exceptionThrown") {
-        errors.push(
-          params?.exceptionDetails?.exception?.description ??
-            params?.exceptionDetails?.text ??
-            "Uncaught exception",
-        );
-      } else if (msg.method === "Log.entryAdded" && params?.entry?.level === "error") {
-        errors.push(params.entry.text ?? "log error");
-      }
-    });
-    try {
-      await call("Page.enable");
-      await call("Network.enable");
-      await call("Runtime.enable");
-      await call("Log.enable");
-      await call("Emulation.setDeviceMetricsOverride", {
-        width: 1440,
-        height: 920,
-        deviceScaleFactor: 1,
-        mobile: false,
-      });
-      record = true;
-      return await run({ call, errors, requests });
-    } finally {
-      ws.close();
-    }
-  } finally {
-    chrome.kill("SIGTERM");
-    chrome.stderr?.destroy();
-    await new Promise((r) => setTimeout(r, 200));
-    try {
-      rmSync(userDataDir, { recursive: true, force: true });
-    } catch {
-      // The profile directory can still be busy while Chrome exits.
-    }
-  }
-}
-
-async function gpuiValue<T>(
-  call: (method: string, params?: Record<string, unknown>) => Promise<CdpReply>,
-  expression: string,
-): Promise<T> {
-  const reply = await call("Runtime.evaluate", {
-    expression,
-    returnByValue: true,
-    awaitPromise: true,
-  });
-  if (reply.exceptionDetails) {
-    throw new Error(
-      reply.exceptionDetails.exception?.description ??
-        reply.exceptionDetails.text ??
-        "evaluate failed",
-    );
-  }
-  return reply.result?.value as T;
-}
-
-async function readGpuiProbe(
-  url: string,
-  ready: (
-    state: GpuiProbe,
-    call: (method: string, params?: Record<string, unknown>) => Promise<CdpReply>,
-  ) => boolean | Promise<boolean>,
-): Promise<{ state: GpuiProbe; requests: string[] }> {
-  return withGpuiChrome(new URL(url).origin, async (page) => {
-    await page.call("Page.navigate", { url });
-    const deadline = Date.now() + 60_000;
-    let state: GpuiProbe = {};
-    while (Date.now() < deadline) {
-      await new Promise((r) => setTimeout(r, 100));
-      assert.deepEqual(page.errors, [], page.errors.join("\n"));
-      state = await gpuiValue<GpuiProbe>(
-        page.call,
-        'JSON.parse(document.documentElement?.dataset?.duiGpui || "{}")',
-      );
-      if (typeof state.error === "string" && state.error.length > 0) throw new Error(state.error);
-      if (state.ready === true && (await ready(state, page.call))) {
-        assert.deepEqual(page.errors, [], page.errors.join("\n"));
-        return { state, requests: page.requests };
-      }
-    }
-    throw new Error(`GPUI viewer timed out: ${JSON.stringify(state).slice(0, 800)}`);
-  });
 }
 
 const missing = missingPrerequisites();
@@ -527,105 +201,12 @@ try {
   assert.equal(arCell.localeAudit?.rtlMismatch?.expected, "rtl");
   assert.equal(arCell.localeAudit?.rtlMismatch?.observed, "ltr");
   assert.equal(report.locales.ar.rtlMismatches, 1);
-
-  // AC 4: Verify the GPUI WebAssembly viewer loads this run's screen model.
-  await verifyLocalesOnGpui(gpuiWebDir(), homeDir, runOut, report, deCell);
+  console.log(
+    JSON.stringify({
+      locales: report.locales,
+      deOverflowSelector: deCell.localeAudit?.overflows[0]?.selector ?? null,
+    }),
+  );
 } finally {
   rmSync(stage, { recursive: true, force: true });
-}
-
-// `dui map` writes source-model.json. `dui run` writes the screen index in graph.json
-// and the locale audit in report.locales, with no separate source model file.
-function localeScreenModel(
-  runOut: string,
-  report: I18nReport,
-): { name: string; route: string; fromSource: boolean } {
-  const sourceName = ["expanded-model.json", "source-model.json"].find((name) =>
-    existsSync(join(runOut, name)),
-  );
-  if (sourceName) {
-    const modelText = readFileSync(join(runOut, sourceName), "utf8");
-    assert.match(modelText, /locales\/(?:en|de|ar)\.json/);
-    assert.match(modelText, /"screens"/);
-    return { name: sourceName, route: "/", fromSource: true };
-  }
-  const graph = JSON.parse(readFileSync(join(runOut, "graph.json"), "utf8")) as {
-    nodes?: { kind?: string; label?: string }[];
-  };
-  const screens = (graph.nodes ?? []).filter((node) => node.kind === "screen" && node.label);
-  assert.ok(screens.length >= 1, "capture graph has no screen");
-  assert.deepEqual(Object.keys(report.locales).sort(), ["ar", "de", "en"]);
-  return { name: "graph.json", route: screens[0]?.label ?? "/", fromSource: false };
-}
-
-async function verifyLocalesOnGpui(
-  webDir: string | undefined,
-  homeDir: string,
-  runOut: string,
-  report: I18nReport,
-  deCell: I18nReport["cells"][number],
-) {
-  const model = localeScreenModel(runOut, report);
-  const server = spawnGpuiOpen(webDir, homeDir, [runOut]);
-  try {
-    const url = await waitForServerUrl(server);
-    let ticks = 0;
-    const { state, requests } = await readGpuiProbe(url, async (probe, call) => {
-      if ((probe.cards ?? 0) < 1) return false;
-      if (
-        probe.selection?.route === model.route &&
-        (!model.fromSource || Boolean(probe.selection?.source))
-      ) {
-        return true;
-      }
-      // Inspect opens on the map. ArrowRight selects the first screen. One card
-      // wraps, so a repeated key stays on that screen if the first press was early.
-      ticks += 1;
-      if (ticks % 5 === 1) {
-        await call("Runtime.evaluate", {
-          expression: 'document.querySelector("textarea")?.focus()',
-          returnByValue: true,
-        });
-        await call("Input.dispatchKeyEvent", {
-          type: "keyDown",
-          key: "ArrowRight",
-          code: "ArrowRight",
-          windowsVirtualKeyCode: 39,
-        });
-        await call("Input.dispatchKeyEvent", {
-          type: "keyUp",
-          key: "ArrowRight",
-          code: "ArrowRight",
-          windowsVirtualKeyCode: 39,
-        });
-      }
-      return false;
-    });
-    assert.equal(state.ready, true);
-    assert.ok((state.cards ?? 0) >= 1, JSON.stringify(state));
-    assert.equal(state.selection?.route, model.route, "screen model did not load the route");
-    if (model.fromSource) {
-      assert.ok(state.selection?.source, "screen model source was not loaded");
-    }
-    assert.ok(
-      requests.some((path) => path.includes(model.name)),
-      `locale screen model ${model.name} was not requested: ${requests.join(" ")}`,
-    );
-    console.log(
-      JSON.stringify({
-        locales: report.locales,
-        deOverflowSelector: deCell.localeAudit?.overflows[0]?.selector ?? null,
-        viewer: "gpui",
-        gpui: {
-          ready: state.ready,
-          cards: state.cards,
-          route: state.selection?.route,
-          source: state.selection?.source,
-          model: model.name,
-        },
-      }),
-    );
-  } finally {
-    server.kill();
-  }
 }

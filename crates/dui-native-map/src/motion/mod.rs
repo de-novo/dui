@@ -175,9 +175,7 @@ pub enum Action {
     Assemble(assembly::Action),
     Scroll(scroll::Action),
     Solve(solvers::Solver),
-    Table,
     Gaps,
-    Rule,
     Arguments,
     Number,
     Curve,
@@ -196,13 +194,6 @@ impl Action {
             Self::Scroll(action) => action.read(input),
             Self::Solve(action) => action.read(input),
             Self::Gaps => Ok(data()?.at("gaps").clone()),
-            Self::Table => table(platform).cloned(),
-            Self::Rule => Ok(rule(
-                platform,
-                input.string("group").unwrap_or_default(),
-                input.string("name").unwrap_or_default(),
-            )?
-            .unwrap_or(F::Null)),
             Self::Arguments => arguments::plan(input),
             Self::Number => numeric(platform, value, input.string("what").unwrap_or_default())
                 .map(timing::amount),

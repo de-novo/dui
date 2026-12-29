@@ -23,7 +23,7 @@ const OUTPUT = path("rules/controls/measured/flutter.v1.json");
 const STYLE_OUTPUT = path("rules/controls/measured/flutter-styles.v1.json");
 const HOST = path("scripts/platforms/flutter-host/");
 /// `--seed #2e7d32` draws the cases in an app whose color scheme Flutter makes from that color.
-/// The pictures and the facts stay in a folder of their own, for compare-platform-pictures.mjs
+/// The pictures and the facts stay in a folder of their own, for gpui-pictures platform
 /// with the same option, and nothing is recorded.
 const SEED = process.argv.includes("--seed") ? process.argv[process.argv.indexOf("--seed") + 1] : undefined;
 const TARGET = path(SEED ? "target/flutter-host-seeded/" : "target/flutter-host/");

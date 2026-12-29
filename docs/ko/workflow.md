@@ -213,14 +213,6 @@ flowchart LR
 
 **로컬에서 PR 캡처 비교하기**. 변경 사항이 없는 기준 체크아웃에서 `dui`를 빌드합니다. 비교할 체크아웃에서 `cargo run --locked -p dui-check --example pr-captures -- DUI BASE_DIR HEAD_DIR BASE_SHA HEAD_SHA`를 실행합니다. 기준 실행 파일, 두 체크아웃 경로와 두 커밋의 전체 ID를 순서대로 전달합니다. 이 검증을 선택해 실행할 때 `DUI_CHROMIUM`을 설정합니다. Rust 도구는 양쪽에 같은 실행 파일을 사용하고 Git 인덱스에 있는 파일로 Workspace를 빌드하며 각 아카이브를 별도의 새 홈 디렉터리에서 확인합니다. 종료 코드 `0`은 새 회귀 없음, `2`는 판정 불가, `5`는 회귀를 뜻합니다. 한쪽에만 있는 프로젝트는 따로 표시합니다. 오프라인 사례는 `cargo test --locked -p dui-check --example pr-captures`로 확인합니다.
 
-**읽기 전용 병합 사전 검증** ([#2530](https://github.com/de-novo/dui/issues/2530)). Linux의 신뢰하는 체크아웃에서 용량을 제한한 디스크의 전용 디렉터리, Bubblewrap, Git, Node 26, `wasm32-unknown-unknown`을 설치한 Rust 1.101.0과 변경하지 않는 공개 입력을 준비한다. 새 공개 Cargo 레지스트리에서 `cargo fetch --locked` 실행 후 `SEED/cache`와 `SEED/index`를 채운다. 새 공개 npm 캐시에서 `npm ci --ignore-scripts` 실행 후 `SEED/_cacache`를 채우고 신뢰하는 npm 배포본을 `SEED/npm`에 둔다. 홈 디렉터리나 비공개 레지스트리를 사용하지 않는다. 큐 변경 시와 병합 후 한 번씩 실행한다.
-
-`cargo run --locked -p dui-check --example merge-train -- QUEUE PRIVATE_STATE RUST_SYSROOT SEED`
-
-`order`와 `active`를 읽고 공개 main과 FIFO 순서의 최대 4개 head를 고정해 누적 트리를 병렬 검사한다. 네트워크가 차단된 개별 샌드박스에서 오프라인 npm 설치, 네이티브 맵 WebAssembly 빌드와 native-map-tools 테스트를 실행한다. 선행 검사 실패 시 후속 결과를 무효화한다. 입력이 바뀌면 결과를 폐기하고 최대 3회까지 다시 계획한다. 다음 실행에서 실제 부모 커밋 순서와 트리를 대조한다. 직렬 병합 담당자만 큐 실행권을 얻고 최신 PR 상태, 리뷰, 필수 검사와 정확한 base/head 증빙을 확인해 병합한다. 사전 검증 결과로 통과를 판정하지 않는다.
-
-한 프로세스가 전용 상태 디렉터리를 잠근다. 공개 다운로드는 읽기 전용이다. 빌드 산물은 선행 목록 전체와 트리, 환경, 도구 버전별로 분리하고 성공 후 해시를 저장한다. 4 GiB와 24시간을 한도로 정리한다. 손상된 캐시는 폐기한다. 디스크와 프로세스 제한은 외부에서 적용한다. 공개 입력이 부족하면 신뢰하는 원본에서 갱신한다. 오프라인 테스트는 `cargo test --locked -p dui-check --example merge-train`으로 실행한다. 부모가 둘인 공개 병합을 검사하려면 `TRAIN_TEST_MERGE`, `TRAIN_TEST_SEED`와 디스크의 `TMPDIR`를 설정하고 명령 끝에 `cold_warm_public_merge -- --ignored --nocapture`를 붙인다.
-
 **PR 검증 편집(2026-12-12 결정, [#1041](https://github.com/de-novo/dui/issues/1041))** — `.github/workflows/pr-verification.yml`은 트리거 유형에 `pull_request` `edited`를 유지하고, `permissions: contents: read`와 건너뛰지 않는 단일 `Compare base and head captures` 작업을 그대로 둔다. GitHub에는 기준 브랜치 변경 전용 트리거가 없고 작성자가 `title`, `body`, `base`를 한 번에 바꿀 수 있다. `edited`를 빼면 기준 브랜치 변경 커버리지를 잃고, 워크플로 수준 동시성 제어는 작업 조건보다 먼저 적용되며, 조건부 `skipped` 작업은 통과로 집계돼 이전 실패를 가릴 수 있고, `contents: read` 권한만으로는 동시 실행·재시도·기준 브랜치 전진·포크 PR 전반에서 `(PR, base ref, base SHA, head SHA, verifier)`의 권위 있는 판정을 원자적으로 증명하고 재사용할 수 없다.
 
 게이트를 약화하지 않고 불필요한 재시작을 줄이는 방법:

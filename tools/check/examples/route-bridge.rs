@@ -2,8 +2,10 @@
 #![deny(clippy::unwrap_used, clippy::wildcard_enum_match_arm)]
 
 use base64::{Engine, engine::general_purpose::STANDARD};
+use regex::bytes::{Captures, Regex};
 use serde::Serialize;
 use std::{
+    collections::BTreeMap,
     env,
     error::Error,
     fs,
@@ -104,11 +106,15 @@ fn main() -> Result<(), Box<dyn Error>> {
     if checks {
         return exercise(scratch.path());
     }
+    let [glue, wasm] = number_crates([
+        fs::read(scratch.path().join("bridge.js"))?,
+        fs::read(scratch.path().join("bridge_bg.wasm"))?,
+    ])?;
     let bridge = Bridge {
         rustc: RUSTC,
         bindgen: BINDGEN,
-        glue: fs::read_to_string(scratch.path().join("bridge.js"))?,
-        wasm: STANDARD.encode(fs::read(scratch.path().join("bridge_bg.wasm"))?),
+        glue: String::from_utf8(glue)?,
+        wasm: STANDARD.encode(wasm),
     };
     let generated = format!("{}\n", serde_json::to_string_pretty(&bridge)?);
     let file = source.join("compiled.json");
@@ -121,6 +127,42 @@ fn main() -> Result<(), Box<dyn Error>> {
         )
         .into());
     }
+    Ok(())
+}
+
+/// wasm-bindgen names its closure exports after the crates of their types, as in
+/// `js_sys_b49e8bb316fc304b___Function`. Cargo derives that hash from the host too, so the same
+/// source gives other names on macOS than on Linux. Number the hashes in the order they appear,
+/// in both files alike and at the same length, which keeps the sizes inside the Wasm right.
+fn number_crates(files: [Vec<u8>; 2]) -> Result<[Vec<u8>; 2], regex::Error> {
+    let name = Regex::new("([a-z]_)([0-9a-f]{16})___")?;
+    let mut numbers = BTreeMap::new();
+    Ok(files.map(|file| {
+        name.replace_all(&file, |found: &Captures| {
+            let next = numbers.len();
+            let number = *numbers.entry(found[2].to_vec()).or_insert(next);
+            [&found[1], format!("{number:016x}___").as_bytes()].concat()
+        })
+        .into_owned()
+    }))
+}
+
+#[test]
+fn crate_hashes_do_not_depend_on_the_host() -> Result<(), regex::Error> {
+    let files = |bindgen: &str, js_sys: &str| {
+        [
+            format!("a.wasm_bindgen_{bindgen}___invoke___js_sys_{js_sys}___Function();"),
+            format!("\0js_sys_{js_sys}___Function\0wasm_bindgen_{bindgen}___invoke\0"),
+        ]
+        .map(String::into_bytes)
+    };
+    let mac = number_crates(files("60506e06aec5f652", "b49e8bb316fc304b"))?;
+    let linux = number_crates(files("5bfe96f7b8525ae9", "fa5ee7a9a2129f07"))?;
+    assert_eq!(mac, linux);
+    assert_eq!(mac, files("0000000000000000", "0000000000000001"));
+    // Another name, order or constant is still a change.
+    let other = [b"1234567890abcdef".to_vec(), b"x_1234567890abcdef".to_vec()];
+    assert_eq!(number_crates(other.clone())?, other);
     Ok(())
 }
 

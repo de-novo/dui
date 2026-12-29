@@ -51,7 +51,9 @@ fn map_value(v: Js, pixels: bool) -> Js {
         return if pixels {
             apply_one(Js(5).field("measurement"), v)
         } else if finite(v) {
-            numeric(crate::six_decimals(as_number(v)))
+            numeric(dui_native_map::foundation::number::six_decimals(as_number(
+                v,
+            )))
         } else {
             v
         };

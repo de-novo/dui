@@ -9,7 +9,7 @@
 //   … --host UIKIT-HOST                               with a Catalyst host that is built already
 //
 // The pictures of the first tint stay in target/uikit-host-seeded and target/uikit-phone-seeded,
-// where compare-platform-pictures.mjs --host uikit (or uikit-phone) --seed #2e7d32 reads them.
+// where gpui-pictures platform --host uikit (or uikit-phone) --seed #2e7d32 reads them.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

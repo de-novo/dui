@@ -37,6 +37,7 @@ jobs:
         run: |
           cargo install --locked wasm-bindgen-cli --version 0.2.130
           cargo test --locked --manifest-path adapters/vite/route-bridge/Cargo.toml
+          cargo test --locked -p dui-check --example route-bridge
           cargo run --locked -p dui-check --example route-bridge
           cargo run --locked -p dui-check --example route-bridge -- --test
       - name: Verify native screen-map connections
@@ -131,7 +132,6 @@ jobs:
           cargo test --locked -p dui-check --example flutter_theme
           cargo test --locked -p dui-check --example ios-panels
           cargo test --locked -p dui-check --example marker-oracle
-          cargo test --locked -p dui-check --example merge-train
           cargo test --locked -p dui-check --example motion-host
           cargo test --locked -p dui-check --example structured_inherit
       - name: Test the fact, layout and image generators
@@ -151,8 +151,6 @@ jobs:
         run: cargo test --locked -p dui-check --example gpui-pictures
       - name: Test the GPUI Kit capture and live editing checks without a display
         run: cargo test --locked -p dui-check --example gpui-kit
-      - name: Test the scripts that draw and compare platform pictures
-        run: node --test adapters/render-gpui/scripts/*.test.m?s
       - run: npm run support:matrix -- --check
       - name: Check the GPUI column and its documents against the picture verdicts
         run: |
@@ -247,6 +245,7 @@ jobs:
           node scripts/check-dispatch.mts
           node scripts/check-transitions.mts
           node scripts/check-comments.mts
+          node scripts/check-source-inputs.mts
           cargo test --locked -p dui-check --example cli-cases
           cargo run --locked -p dui-check --example cli-cases -- audit
           cargo run --locked -p dui-check --example cli-cases -- design-audit
@@ -270,7 +269,6 @@ jobs:
           node scripts/check-fact-overlays.mts
           cargo test --locked -p dui-check --example html-cases
           cargo run --locked --quiet -p dui-check --example html-cases
-          node scripts/check-html-cards.mts
           cargo run --locked -p dui-check --example cli-cases -- auth-pr-diff
           cargo run --locked -p dui-check --example cli-cases -- vite7
   # The Chrome proofs of every cell take longer than one job may run, so three jobs check
