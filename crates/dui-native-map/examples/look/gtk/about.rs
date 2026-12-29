@@ -341,6 +341,17 @@ fn dialog(f: Js, spec: Js) -> Reply {
         ("root", root),
     ]))
 }
-operation!(gtk_about_credit, |f, link| places(f)
-    .map(|p| credit(p, link)));
-operation!(gtk_about_dialog, |f, spec| dialog(f, spec));
+pub(super) fn build_about_credit(f: Js, gtk: bool) -> Reply {
+    let link = t(if gtk { "$link" } else { "$linkInText" });
+    places(f).map(|p| credit(p, link))
+}
+pub(super) fn build_about_dialog(f: Js, gtk: bool) -> Reply {
+    let spec = bars::window_parts(f, gtk)?;
+    spec.write(
+        "edge",
+        t(if gtk { "$line" } else { "$border over $window" }),
+    );
+    spec.write("ink", t(if gtk { "$viewText" } else { "$text" }));
+    spec.write("link", t(if gtk { "$link" } else { "$linkInText" }));
+    dialog(f, spec)
+}

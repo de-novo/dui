@@ -2,7 +2,7 @@
 
 # Android Views · 屏幕场景
 
-[SDK 清单](android-sdk.md) · [各场景源码行](../evidence/android/sdk/references.tsv) · [XML 所有者计数](../evidence/android/sdk/probes.tsv) · [宿主](android-host.md) · [控件](android-controls.md) · [Material 与 AndroidX](android-libraries.md)
+[SDK 清单](android-sdk.md) · [各场景源码行](../evidence/android/sdk/references.tsv) · [XML 所有者计数](../evidence/android/sdk/probes.tsv) · [宿主](android-host.md) · [控件](android-controls.md) · [Material 与 AndroidX](android-libraries.md) · [属性使用方](android-attribute-owners.md)
 
 以下场景针对 SDK 37.2 框架。在应用路径上均**未验证**。下文的默认值指受样式、主题、监听器、恢复操作或程序赋值影响前的源码回退值。区分省略、显式赋值、清除值和未解析输入。为场景选择的值是测试输入。
 

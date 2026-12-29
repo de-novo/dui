@@ -122,7 +122,7 @@ operation!(gtk_shows, |facts, color, seen, scheme| resolve(
 operation!(gtk_dims, |facts, id, color, opacity| dims(
     facts, id, color, opacity
 ));
-fn dims(facts: Js, id: Js, color: Js, opacity: Js) -> Reply {
+pub(super) fn dims(facts: Js, id: Js, color: Js, opacity: Js) -> Reply {
     let id = id.text();
     for scheme in SCHEMES {
         let seen = probe(facts, &id, "strength", scheme)?;

@@ -17,7 +17,13 @@ pub(super) fn frame(facts: Js, id: &str, above: Js, spec: Js) -> Result<Frame, S
         inside: inside.text(),
     })
 }
-operation!(gtk_window, |facts, spec| app_window(facts, spec));
+pub(super) fn build_window(f: Js, gtk: bool) -> Reply {
+    let spec = bars::window_parts(f, gtk)?;
+    if gtk {
+        spec.write("bare", Js(2))
+    }
+    app_window(f, spec)
+}
 fn app_window(facts: Js, spec: Js) -> Reply {
     let id = "window-plain";
     let above = node(
@@ -28,9 +34,11 @@ fn app_window(facts: Js, spec: Js) -> Reply {
     )?;
     transfer(&frame(facts, id, above, spec)?.window(spec.field("bare").yes()))
 }
-operation!(gtk_tooltip, |facts, fill, scale| tooltip(
-    facts, fill, scale
-));
+pub(super) fn build_tooltip(f: Js, gtk: bool) -> Reply {
+    let fill = Js::literal(if gtk { "#000000cc" } else { "#000006cc" });
+    let scale = f.field("radiusScale");
+    tooltip(f, fill, scale)
+}
 fn tooltip(facts: Js, fill: Js, scale: Js) -> Reply {
     let id = Js::literal("tooltip");
     let first = case(facts, id)?

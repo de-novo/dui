@@ -1,0 +1,11 @@
+file	sha256	source
+docs/evidence/android/entry/archives.tsv	9851909cf429c23999aaa0e2448940dc84075aaf860a9c150e3589f4faad2410	https://github.com/de-novo/dui/blob/34ba9592be59d174866332416a0fbcdf07c081f2/docs/evidence/android/entry/archives.tsv
+docs/evidence/android/sdk/attributes.tsv	1290c58b7b24356c743bd59539224241ac011291c253f136975e20af620fe635	https://github.com/de-novo/dui/blob/34ba9592be59d174866332416a0fbcdf07c081f2/docs/evidence/android/sdk/attributes.tsv
+docs/evidence/android/sdk/classes.tsv	03bdfbf2ed2ce5fc54b45719416c3baea16540ee87f09c1d5f6e1f8b9b8ff9ae	https://github.com/de-novo/dui/blob/34ba9592be59d174866332416a0fbcdf07c081f2/docs/evidence/android/sdk/classes.tsv
+docs/evidence/android/sdk/dui.tsv	53757cf1f913430408317183566a3d84009b38c85343d2098a072cde462d057e	https://github.com/de-novo/dui/blob/34ba9592be59d174866332416a0fbcdf07c081f2/docs/evidence/android/sdk/dui.tsv
+docs/evidence/android/sdk/members.tsv	25a03ad9a536d33bd9fd1edddfecffb8b7e326398729d4fc516ddee906f86607	https://github.com/de-novo/dui/blob/34ba9592be59d174866332416a0fbcdf07c081f2/docs/evidence/android/sdk/members.tsv
+docs/evidence/android/sdk/options.tsv	0b6d95814c1c9b726bc7a41480c0c24babf153db8183da976dded0f4aee674bc	https://github.com/de-novo/dui/blob/34ba9592be59d174866332416a0fbcdf07c081f2/docs/evidence/android/sdk/options.tsv
+docs/evidence/android/sdk/owners.tsv	60cc55202c7dc9221756924f76c0be62b19f4f4ad1a697d7cb3da4c3342de698	https://github.com/de-novo/dui/blob/34ba9592be59d174866332416a0fbcdf07c081f2/docs/evidence/android/sdk/owners.tsv
+docs/evidence/android/sdk/patterns.tsv	c4e08ab7fa88e16fba8d3f1b70c557da8ada3b4857515ad307c18bf963c334ef	https://github.com/de-novo/dui/blob/34ba9592be59d174866332416a0fbcdf07c081f2/docs/evidence/android/sdk/patterns.tsv
+docs/evidence/android/sdk/probes.tsv	4377ab7755e3fc55d34694e51ea2967f91ad30b8b24dc209c8d3aed6b95bab78	https://github.com/de-novo/dui/blob/34ba9592be59d174866332416a0fbcdf07c081f2/docs/evidence/android/sdk/probes.tsv
+docs/evidence/android/sdk/sources.tsv	8099e31d858176b50a201d09cffc205419ac8e9d7b1a91427eaf248749778086	https://github.com/de-novo/dui/blob/34ba9592be59d174866332416a0fbcdf07c081f2/docs/evidence/android/sdk/sources.tsv

@@ -2,7 +2,7 @@
 
 # Android Views · 화면 시나리오
 
-[SDK 인벤토리](android-sdk.md) · [사례별 소스 행](../evidence/android/sdk/references.tsv) · [XML 소유자 집계](../evidence/android/sdk/probes.tsv) · [호스트](android-host.md) · [컨트롤](android-controls.md) · [Material과 AndroidX](android-libraries.md)
+[SDK 인벤토리](android-sdk.md) · [사례별 소스 행](../evidence/android/sdk/references.tsv) · [XML 소유자 집계](../evidence/android/sdk/probes.tsv) · [호스트](android-host.md) · [컨트롤](android-controls.md) · [Material과 AndroidX](android-libraries.md) · [속성 사용 위치](android-attribute-owners.md)
 
 SDK 37.2 프레임워크에 대한 시나리오다. 앱 경로에서는 모두 **미검증**이다. 아래 기본값은 적용 가능한 스타일, 테마, 리스너, 복원, 코드 대입으로 값이 달라지기 전의 소스 기준 대체값이다. 생략, 명시값, 해제한 값, 미해결 입력을 구분한다. 사례에 지정한 값은 검사용 입력이다.
 

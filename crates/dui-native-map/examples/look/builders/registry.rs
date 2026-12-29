@@ -40,7 +40,7 @@ pub(in super::super) const CONTROLS: &[(&str, &str)] = &[
     ("segment", ""),
     ("segmented-control", ""),
     ("slider", "slider"),
-    ("split-view", "splitView"),
+    ("split-view", ""),
     ("stepper", "stepper"),
     ("switch", "toggle"),
     ("tab-bar", "tabBar"),
@@ -61,7 +61,11 @@ pub(in super::super) const CONTROLS: &[(&str, &str)] = &[
 #[test]
 fn registry_has_unique_names() {
     let mut seen = std::collections::BTreeSet::new();
-    for &(kind, _) in CONTROLS.iter().chain(PANELS) {
+    for kind in CONTROLS
+        .iter()
+        .map(|row| row.0)
+        .chain(PANELS.iter().copied())
+    {
         assert!(seen.insert(kind));
     }
     assert_eq!(seen.len(), 78);
@@ -69,28 +73,28 @@ fn registry_has_unique_names() {
 
 // Panels draw against the phone window and share one ordered table of tokens
 // and glyphs. In particular menu items establish the inks used by swatches.
-pub(in super::super) const PANELS: &[(&str, &str)] = &[
-    ("action-sheet", ""),
-    ("alert-dialog", ""),
-    ("dialog-action", ""),
-    ("sheet-action", ""),
-    ("bottom-sheet", "bottomSheet"),
-    ("color-picker", "colorSheet"),
-    ("font-picker", ""),
-    ("dictionary-panel", ""),
-    ("menu", ""),
-    ("menu-item", ""),
-    ("menu-palette", ""),
-    ("menu-separator", ""),
-    ("menu-swatch", ""),
-    ("paste-button", ""),
-    ("text-selection-toolbar", ""),
-    ("popover", ""),
-    ("share-sheet", ""),
-    ("file-picker", ""),
-    ("document-launch-screen", ""),
-    ("text-format-panel", "formatPanel"),
-    ("text-format-row", "formatRow"),
-    ("text-format-item", "formatItem"),
-    ("text-format-style", "formatStyle"),
+pub(in super::super) const PANELS: &[&str] = &[
+    "action-sheet",
+    "alert-dialog",
+    "dialog-action",
+    "sheet-action",
+    "bottom-sheet",
+    "color-picker",
+    "font-picker",
+    "dictionary-panel",
+    "menu",
+    "menu-item",
+    "menu-palette",
+    "menu-separator",
+    "menu-swatch",
+    "paste-button",
+    "text-selection-toolbar",
+    "popover",
+    "share-sheet",
+    "file-picker",
+    "document-launch-screen",
+    "text-format-panel",
+    "text-format-row",
+    "text-format-item",
+    "text-format-style",
 ];
