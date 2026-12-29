@@ -117,6 +117,10 @@ pub(super) struct ElementTree {
     pub(super) container_inline_sizes: BTreeMap<usize, f64>,
     #[serde(skip)]
     pub(super) font_minimums: Option<sm::FontSizeMinimums>,
+    /// The rem basis known before the cascade. Media queries always use
+    /// the initial font, including when a caller supplies this value.
+    #[serde(skip)]
+    pub(super) root_font_size: Option<f64>,
     /// Proven scroll-indicator facts of the expansion environment. Overlay scrollbars
     /// prove that no gutter can consume layout space; absent facts keep that unproven.
     #[serde(skip)]

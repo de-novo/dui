@@ -419,7 +419,7 @@ fn model_value(
     };
     let decision = initial_transform_none_decision(decision);
     let decision = initial_grid_template_none_decision(decision, property);
-    let decision = project_shared_css_declaration(decision, property, ctx.viewport);
+    let decision = project_shared_css_declaration(decision, property, ctx.lengths(property));
     let decision = derive_grid_span_decision(decision, property);
     let decision = resolve_colors(decision);
     let decision = if property == sm::StyleProperty::TextDecorationLine {

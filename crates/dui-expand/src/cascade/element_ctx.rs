@@ -14,6 +14,22 @@ pub(super) struct ElementCascadeCtx<'a> {
 }
 
 impl ElementCascadeCtx<'_> {
+    pub(super) fn lengths(self, property: sm::StyleProperty) -> super::calc::LengthContext {
+        let element = self.tree.element(self.element);
+        let root_px = if property == sm::StyleProperty::FontSize
+            && element.parent.is_none()
+            && element.tag == "html"
+        {
+            Some(self.viewport.map_or(16.0, |v| v.initial_font_size))
+        } else {
+            self.tree.root_font_size
+        };
+        super::calc::LengthContext {
+            viewport: self.viewport,
+            root_px,
+        }
+    }
+
     pub(super) fn at(self, element: usize) -> Self {
         Self { element, ..self }
     }

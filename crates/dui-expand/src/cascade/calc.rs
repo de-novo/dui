@@ -5,6 +5,14 @@ use crate::options::Viewport;
 use dui_core::source_model as sm;
 use dui_core::source_model::calculation;
 
+/// Substitution can run before the document has proved its rem basis.
+/// Keep such lengths relative until the selected root is known.
+#[derive(Clone, Copy, Default)]
+pub(super) struct LengthContext {
+    pub(super) viewport: Option<Viewport>,
+    pub(super) root_px: Option<f64>,
+}
+
 pub(super) fn parse_length_text(text: &str) -> Option<sm::StyleValue> {
     let text = text.trim();
     if let Some(sm::Length { value, unit }) = dui_css::value::numeric_length(text) {
@@ -263,12 +271,9 @@ impl CssCalcParser<'_> {
             return Some((sm::LengthUnit::Px, scale));
         }
         Some(match unit {
-            "rem" => (
-                sm::LengthUnit::Px,
-                self.root_font_px
-                    .or_else(|| self.viewport.map(|viewport| viewport.initial_font_size))
-                    .unwrap_or(16.0),
-            ),
+            "rem" => self
+                .root_font_px
+                .map_or((sm::LengthUnit::Rem, 1.0), |px| (sm::LengthUnit::Px, px)),
             "vw" | "svw" | "lvw" | "dvw" => (sm::LengthUnit::Px, self.viewport?.width / 100.0),
             "vh" | "svh" | "lvh" | "dvh" => (sm::LengthUnit::Px, self.viewport?.height? / 100.0),
             "vmin" => (
@@ -331,8 +336,8 @@ fn evaluate_calc_text_with_font_references(
     })
 }
 
-pub(super) fn evaluate_calc_text(text: &str, viewport: Option<Viewport>) -> Option<CalcNumber> {
-    evaluate_calc_text_with_font_references(text, viewport, None, None, None)
+pub(super) fn evaluate_calc_text(text: &str, lengths: LengthContext) -> Option<CalcNumber> {
+    evaluate_calc_text_with_font_references(text, lengths.viewport, None, None, lengths.root_px)
 }
 
 /// Evaluate a font-relative calculation after resolving its references. The first pass
@@ -390,9 +395,6 @@ fn calc_style_value(number: CalcNumber) -> Option<sm::StyleValue> {
     }
 }
 
-pub(super) fn parse_calc_length_viewport(
-    text: &str,
-    viewport: Option<Viewport>,
-) -> Option<sm::StyleValue> {
-    evaluate_calc_text(text, viewport).and_then(calc_style_value)
+pub(super) fn parse_calc_length(text: &str, lengths: LengthContext) -> Option<sm::StyleValue> {
+    evaluate_calc_text(text, lengths).and_then(calc_style_value)
 }

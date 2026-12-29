@@ -2,6 +2,7 @@
 //! declarations.
 
 use super::cache::CANDIDATE_RULE_IDS_CACHE;
+use super::calc::LengthContext;
 use super::corner_radius;
 use super::evidence::{CandidateRuleIds, Decision};
 use super::identity::intern_candidate_rule_ids;
@@ -9,7 +10,6 @@ use super::property_names::model_properties_for_css_property;
 use super::shadow::declaration_value_without_importance;
 use super::substituted_value::evaluate_shorthand_components;
 use super::value_text::style_value_css_text;
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeSet;
 use std::rc::Rc;
@@ -29,7 +29,7 @@ fn prefixed_axis_longhand(css_property: &str) -> bool {
 pub(super) fn project_shared_css_declaration(
     decision: Decision,
     property: sm::StyleProperty,
-    viewport: Option<Viewport>,
+    lengths: LengthContext,
 ) -> Decision {
     let Decision::Winner {
         value,
@@ -60,7 +60,7 @@ pub(super) fn project_shared_css_declaration(
     {
         return Decision::Absent;
     }
-    if let Some(radius) = corner_radius::project(property, &value, viewport) {
+    if let Some(radius) = corner_radius::project(property, &value, lengths) {
         return radius.map_or(Decision::Absent, |value| Decision::Winner {
             value,
             from,
@@ -86,7 +86,7 @@ pub(super) fn project_shared_css_declaration(
         };
     };
     let raw = declaration_value_without_importance(&raw).trim().to_owned();
-    let evaluated = evaluate_shorthand_components(&raw, viewport);
+    let evaluated = evaluate_shorthand_components(&raw, lengths);
     let projected =
         dui_css::value::shorthand(&declaration_css_property, &evaluated).and_then(|parts| {
             parts

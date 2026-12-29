@@ -269,6 +269,7 @@ pub(super) fn next_evaluation_scope() -> usize {
 
 pub(super) fn cascade_environment_key(
     viewport: Option<Viewport>,
+    root_font_size: Option<f64>,
     color_scheme: Option<sm::ColorScheme>,
     scrollbar: Option<&sm::ScrollbarEnvironment>,
     proven_container_inline_sizes: &BTreeMap<String, f64>,
@@ -278,5 +279,5 @@ pub(super) fn cascade_environment_key(
         .map(|(id, width)| format!("{id}={}", width.to_bits()))
         .collect::<Vec<_>>()
         .join(",");
-    format!("{viewport:?}:{color_scheme:?}:{scrollbar:?}:{sizes}")
+    format!("{viewport:?}:{root_font_size:?}:{color_scheme:?}:{scrollbar:?}:{sizes}")
 }
