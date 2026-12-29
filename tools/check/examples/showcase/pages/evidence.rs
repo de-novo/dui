@@ -1,10 +1,12 @@
 //! Require an executed result for every staged state.
 use super::{required, rows, string, text};
 use crate::{Result, files};
+use regex::Regex;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
-const FALLBACK: &str = ": execution unavailable or failed, static fallback";
+/// A screen ID and its outcome. The ID is not empty and stays on one line.
+const OUTCOME: &str = r"^([^\n\r\x{2028}\x{2029}]+): (executed|executed, unverified|execution unavailable or failed, static fallback)$";
 
 /// The digest in the name of an executed document file.
 fn document_digest(file: &str) -> Option<&str> {
@@ -19,6 +21,7 @@ fn outcomes<'a>(
     model: &'a Value,
     label: &str,
 ) -> Result<BTreeMap<&'a str, bool>> {
+    let pattern = Regex::new(OUTCOME)?;
     let mut outcomes = BTreeMap::new();
     for diagnostic in rows(model, "diagnostics")? {
         let (code, message) = (string(diagnostic, "code")?, string(diagnostic, "message")?);
@@ -26,18 +29,11 @@ fn outcomes<'a>(
             code != "execution-failed",
             "{label} static fallback {message}"
         );
-        let (id, unverified) = if let Some(id) = message.strip_suffix(": executed, unverified") {
-            (id, true)
-        } else if let Some(id) = message.strip_suffix(": executed") {
-            (id, false)
-        } else {
+        let Some((_, [id, outcome])) = pattern.captures(message).map(|found| found.extract())
+        else {
             ensure!(
                 code != "browserless-execution",
                 "{label} malformed execution status"
-            );
-            ensure!(
-                !message.ends_with(FALLBACK),
-                "{label} invalid outcome {message}"
             );
             continue;
         };
@@ -49,11 +45,13 @@ fn outcomes<'a>(
             diagnostic.get("location") == screen.get("location"),
             "{label} misassigned outcome {id}"
         );
+        let unverified = outcome == "executed, unverified";
+        let blank = |c: char| c.is_whitespace() || c == '\u{feff}';
         ensure!(
             if unverified {
-                !code.trim().is_empty() && code != "browserless-execution"
+                !code.chars().all(blank) && code != "browserless-execution"
             } else {
-                code == "browserless-execution"
+                outcome == "executed" && code == "browserless-execution"
             },
             "{label} invalid outcome {id}"
         );
@@ -172,9 +170,10 @@ pub(crate) fn state_file(width: u64, state: &str, screen: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{check_state_bytes, require_executed};
+    use super::{check_state_bytes, outcomes, require_executed};
     use crate::files;
     use serde_json::{Value, json};
+    use std::collections::BTreeMap;
 
     fn source() -> Vec<Value> {
         ["route:/", "route:/#overlay:details"]
@@ -315,6 +314,69 @@ mod tests {
                 require_executed(&source(), &model, "future").is_err(),
                 "accepted {name} evidence"
             );
+        }
+    }
+
+    /// Every branch of an execution message: its two outcomes, the fallback and other notes.
+    #[test]
+    fn an_outcome_names_one_screen_on_one_line() {
+        const RUN: &str = "browserless-execution";
+        const NOTE: &str = "dialog-presentation-unverified";
+        const FALLBACK: &str = "execution unavailable or failed, static fallback";
+        let read = |id: &str, message: &str, code: &str| {
+            let screen = json!({"id":id});
+            let model = json!({"diagnostics":[{"code":code,"message":message}]});
+            outcomes(&BTreeMap::from([(id, &screen)]), &model, "site")
+                .map(|found| found.get(id).copied())
+                .map_err(|error| error.to_string())
+        };
+        let refused = |id: &str, message: &str, code: &str, reason: &str| {
+            let error = read(id, message, code).expect_err(message);
+            assert!(error.contains(reason), "{message:?}: {error}");
+        };
+        for id in [
+            "route:/",
+            "route:/a: b",
+            ": executed",
+            "route:/: executed",
+            "route:/: executed, unverified",
+            " ",
+            "\u{85}",
+        ] {
+            let [executed, unverified, fallback] =
+                ["executed", "executed, unverified", FALLBACK].map(|end| format!("{id}: {end}"));
+            assert_eq!(read(id, &executed, RUN), Ok(Some(false)));
+            assert_eq!(read(id, &unverified, NOTE), Ok(Some(true)));
+            refused(id, &executed, NOTE, "invalid outcome");
+            for code in [RUN, "", " ", "\u{feff}"] {
+                refused(id, &unverified, code, "invalid outcome");
+            }
+            for code in [RUN, NOTE] {
+                refused(id, &fallback, code, "invalid outcome");
+                refused("other", &executed, code, "unexpected");
+            }
+        }
+        // These name no screen, so they are ordinary notes and never evidence.
+        for id in ["", "\n", "a\nb", "a\rb", "a\u{2028}b", "a\u{2029}b", "a\n"] {
+            for end in ["executed", "executed, unverified", FALLBACK] {
+                let message = format!("{id}: {end}");
+                refused(id, &message, RUN, "malformed execution status");
+                assert_eq!(read(id, &message, NOTE), Ok(None), "{message:?}");
+            }
+        }
+        for message in [
+            "",
+            "note",
+            "a:executed",
+            "a: Executed",
+            "a: executed\n",
+            "a: executed.",
+        ] {
+            refused("a", message, RUN, "malformed execution status");
+            assert_eq!(read("a", message, NOTE), Ok(None), "{message:?}");
+        }
+        for message in ["note", "a: executed"] {
+            refused("a", message, "execution-failed", "static fallback");
         }
     }
 
