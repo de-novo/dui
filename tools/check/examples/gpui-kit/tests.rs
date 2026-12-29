@@ -182,7 +182,17 @@ impl Dui for Fake {
     fn call(&self, args: &[&str], env: &[(&str, &str)], input: &str) -> Result<Output> {
         let over_mcp = args == ["mcp"];
         let request: Value = match args {
-            ["mcp"] => serde_json::from_str::<Value>(input)?["params"]["arguments"].clone(),
+            ["mcp"] => {
+                let mut call: Value = serde_json::from_str(input)?;
+                let request = call["params"]["arguments"].take();
+                let envelope = json!({
+                    "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                    "params": { "name": "live", "arguments": null },
+                });
+                assert_eq!(call, envelope);
+                assert!(input.ends_with('\n'), "the server reads whole lines");
+                request
+            }
             ["live", request] => serde_json::from_str(request)?,
             _ => json!({ "args": args }),
         };
@@ -967,19 +977,22 @@ fn arguments_name_one_check() {
 #[cfg(unix)]
 #[test]
 fn a_command_runs_in_its_own_home_with_the_callers_toolchain() -> Result {
-    let cli = crate::Cli::new("/bin/sh".into(), "/isolated".into());
-    let script = r#"cat; echo "$HOME|$EXTRA|$RUSTUP_HOME|$CARGO_HOME"; echo why >&2; exit 5"#;
-    let output = cli.call(&["-c", script], &[("EXTRA", "1")], "input\n")?;
-    let tool = |name: &str, folder: &str| match std::env::var(name) {
-        Ok(path) => path,
-        Err(_) => format!("{}/{folder}", std::env::var("HOME").unwrap_or_default()),
+    let sh = |known: bool, script: &str| {
+        let cli = crate::Cli::new("/bin/sh".into(), "/isolated".into(), |_| known);
+        cli.call(&["-c", script], &[("EXTRA", "1")], "input\n")
     };
-    let (rustup, cargo) = (tool("RUSTUP_HOME", ".rustup"), tool("CARGO_HOME", ".cargo"));
-    assert_eq!(
-        output.stdout,
-        format!("input\n/isolated|1|{rustup}|{cargo}\n")
-    );
+    let output = sh(true, "cat; echo $HOME $EXTRA; echo why >&2; exit 5")?;
+    assert_eq!(output.stdout, "input\n/isolated 1\n");
     assert_eq!((output.code, output.stderr.as_str()), (5, "why\n"));
-    assert_eq!(cli.call(&["-c", "kill -9 $$"], &[], "")?.code, 1);
+    assert_eq!(sh(true, "kill -9 $$")?.code, 1);
+    assert_eq!(sh(true, r"printf '\377'")?.stdout, "\u{fffd}");
+
+    let tools = "echo $RUSTUP_HOME; echo $CARGO_HOME";
+    let user = std::env::home_dir().ok_or("no home folder")?;
+    let defaults = format!("{0}/.rustup\n{0}/.cargo\n", user.display());
+    assert_eq!(sh(false, tools)?.stdout, defaults);
+    let own = |name| std::env::var(name).unwrap_or_default();
+    let kept = format!("{}\n{}\n", own("RUSTUP_HOME"), own("CARGO_HOME"));
+    assert_eq!(sh(true, tools)?.stdout, kept);
     Ok(())
 }

@@ -51,11 +51,12 @@ struct Cli {
 }
 
 impl Cli {
-    fn new(binary: PathBuf, home: PathBuf) -> Self {
+    /// `known` says which variables the caller already sets.
+    fn new(binary: PathBuf, home: PathBuf, known: impl Fn(&str) -> bool) -> Self {
         let mut env = vec![("HOME", home)];
         if let Some(user) = env::home_dir() {
             for (name, folder) in [("RUSTUP_HOME", ".rustup"), ("CARGO_HOME", ".cargo")] {
-                if env::var_os(name).is_none() {
+                if !known(name) {
                     env.push((name, user.join(folder)));
                 }
             }
@@ -160,7 +161,9 @@ fn run(args: &[String]) -> Result<Value> {
         _ => return Err(USAGE.into()),
     };
     let stage = tempfile::Builder::new().prefix("dui-gpui-").tempdir()?;
-    let summary = check(&Cli::new(binary, stage.path().join("home")), &fixture()?)?;
+    let known = |name: &str| env::var_os(name).is_some();
+    let cli = Cli::new(binary, stage.path().join("home"), known);
+    let summary = check(&cli, &fixture()?)?;
     stage.close()?;
     Ok(summary)
 }
