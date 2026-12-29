@@ -5,6 +5,8 @@ mod values;
 use values::*;
 #[path = "around/easing.rs"]
 mod easing;
+#[path = "plain/language.rs"]
+mod language;
 #[path = "plain/projection.rs"]
 mod projection;
 #[path = "plain/sampler.rs"]
