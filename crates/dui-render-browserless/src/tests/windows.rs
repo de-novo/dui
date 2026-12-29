@@ -403,3 +403,25 @@ fn activation_requires_matching_source_and_modal_handler() {
     );
     assert!(out.get("dialogActivation").is_none());
 }
+
+#[test]
+fn canceled_beforetoggle_leaves_the_source_unactivated() {
+    let out = dialog(
+        "modal.addEventListener('beforetoggle',e=>e.preventDefault());modal.showModal();window.__probe.open=modal.open",
+        "",
+        "fad1a5d14f74d4d38a1e277e53d32938738b848d021ee4e99e67f6d8304a772d",
+    );
+    assert_eq!(out["probe"]["open"], false);
+    assert!(out.get("dialogActivation").is_none());
+}
+
+#[test]
+fn canceled_escape_keeps_the_open_evidence() {
+    let out = dialog(
+        "modal.addEventListener('cancel',e=>e.preventDefault());modal.showModal();document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));window.__probe.open=modal.open",
+        "",
+        "03bfd1c240c498e5145fd2b64b438e5db6c42cdc040b86055b49151fe7f16470",
+    );
+    assert_eq!(out["probe"]["open"], true);
+    assert_eq!(out["dialogActivation"]["id"], "info");
+}

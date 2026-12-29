@@ -26,6 +26,11 @@ pub const ERRORS: [&str; 7] = [
     "A fullscreen element cannot be shown as a popover.",
 ];
 
+pub fn toggle_states(state: u32) -> (&'static str, &'static str) {
+    let name = |open: bool| if open { "open" } else { "closed" };
+    (name(state & OPEN != 0), name(state & 4 != 0))
+}
+
 fn keyword(f: impl FnOnce(&str) -> u32) -> u32 {
     utf16::read(|s| f(&String::from_utf16_lossy(s).to_ascii_lowercase()))
 }
@@ -61,6 +66,19 @@ pub extern "C" fn dui_popover_button(input: bool, command: bool, in_select: bool
 /// A repeated method call is a no-op even on a disconnected element. Check
 /// attribute presence first, including after a beforetoggle callback.
 #[unsafe(no_mangle)]
+pub extern "C" fn dui_popover_inspect(present: bool, showing: bool, expected: bool) -> bool {
+    present && showing == expected
+}
+
+pub fn exception(code: u32) -> &'static str {
+    if code == MISSING {
+        "NotSupportedError"
+    } else {
+        "InvalidStateError"
+    }
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn dui_popover_valid(
     present: bool,
     showing: bool,
@@ -72,7 +90,7 @@ pub extern "C" fn dui_popover_valid(
 ) -> u32 {
     if !present {
         MISSING
-    } else if showing != expected {
+    } else if !dui_popover_inspect(present, showing, expected) {
         SKIP
     } else if !expected && !connected {
         DISCONNECTED
@@ -126,6 +144,7 @@ pub extern "C" fn dui_popover_candidate(
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_popover_toggle(previous: u32, opening: bool) -> u32 {
     PENDING
+        | (u32::from(opening) << 2)
         | if previous & PENDING != 0 {
             previous & OPEN
         } else if opening {
@@ -418,7 +437,9 @@ mod tests {
         for opening in [true, false] {
             let first = dui_popover_toggle(0, opening);
             assert_eq!(first & OPEN, u32::from(!opening));
-            assert_eq!(dui_popover_toggle(first, !opening), first);
+            let next = dui_popover_toggle(first, !opening);
+            assert_eq!(next & OPEN, first & OPEN);
+            assert_eq!(next >> 2, u32::from(!opening));
         }
     }
     #[test]

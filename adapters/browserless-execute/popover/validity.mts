@@ -1,5 +1,5 @@
 import { type Realm, elementState, mode, implementation } from "./state.mts";
-import { rules, popover as p, popoverErrors } from "../worker-rules.mts";
+import { rules, popover as p, popoverErrors, popoverExceptions } from "../worker-rules.mts";
 export function checkPopoverValidity(
   window: Realm,
   element: HTMLElement,
@@ -8,7 +8,7 @@ export function checkPopoverValidity(
 ) {
   const present = mode(element) !== p.NONE;
   const showing = present && elementState(element).showing;
-  const inspect = present && showing === expected;
+  const inspect = !!rules.dui_popover_inspect(present, showing, expected);
   const code = rules.dui_popover_valid(
     present,
     showing,
@@ -20,10 +20,7 @@ export function checkPopoverValidity(
   );
   if (code === p.SKIP) return false;
   if (code === p.VALID) return true;
-  throw new window.DOMException(
-    popoverErrors[code],
-    code === p.MISSING ? "NotSupportedError" : "InvalidStateError",
-  );
+  throw new window.DOMException(popoverErrors[code], popoverExceptions[code]);
 }
 export function valid(
   window: Realm,

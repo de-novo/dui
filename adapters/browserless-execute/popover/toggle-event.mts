@@ -1,4 +1,4 @@
-import { rules, popover as p } from "../worker-rules.mts";
+import { rules, popoverTransitions } from "../worker-rules.mts";
 import { type Realm, type Define, type Host, elementState } from "./state.mts";
 import { retarget } from "./tree.mts";
 
@@ -43,8 +43,7 @@ export function queueToggle(
     if (face.toggle?.task === task) face.toggle = null;
     element.dispatchEvent(
       new window.ToggleEvent("toggle", {
-        oldState: state & p.OPEN ? "open" : "closed",
-        newState: opening ? "open" : "closed",
+        ...popoverTransitions[state],
         source,
       }),
     );
