@@ -16,6 +16,9 @@ mod memory;
 #[path = "../utf16.rs"]
 pub mod utf16;
 
+#[path = "confine.rs"]
+mod confine;
+
 const MAX_IMMEDIATES: u32 = 10_000;
 const MAX_RECURRING: u32 = 512;
 const MAX_CALLBACKS: u32 = 8192;
@@ -206,9 +209,21 @@ pub extern "C" fn dui_server_time_at(host_time: f64) -> f64 {
     SERVER.with_borrow(|s| s.time_at(host_time) as f64)
 }
 
+// `process.hrtime` splits the time since an earlier reading. The nanoseconds
+// stay positive when that reading lies in the future.
+fn elapsed(seconds: f64, nanos: f64) -> (f64, f64) {
+    let elapsed = SERVER.with_borrow(|s| s.now as f64) * 1e6 - seconds * 1e9 - nanos;
+    ((elapsed / 1e9).floor(), ((elapsed % 1e9) + 1e9) % 1e9)
+}
+
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_server_elapsed(seconds: f64, nanos: f64) -> f64 {
-    dui_server_now() * 1e6 - seconds * 1e9 - nanos
+pub extern "C" fn dui_server_elapsed_seconds(seconds: f64, nanos: f64) -> f64 {
+    elapsed(seconds, nanos).0
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_server_elapsed_nanos(seconds: f64, nanos: f64) -> f64 {
+    elapsed(seconds, nanos).1
 }
 
 #[cfg(test)]

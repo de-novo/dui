@@ -60,3 +60,18 @@ fn cancellation_reference_changes_and_pending_promises_reset_idle_observations()
     assert_eq!(dui_server_step(false, 1.), 0);
     assert_eq!(dui_server_now(), 0.);
 }
+
+#[test]
+fn an_earlier_reading_is_subtracted_in_seconds_and_positive_nanoseconds() {
+    dui_server_schedule(1, 2500., false, true);
+    assert_eq!(dui_server_step(false, 0.), 1);
+    for (seconds, nanos, expected) in [
+        (0., 0., (2., 5e8)),
+        (2., 5e8, (0., 0.)),
+        (1., 6e8, (0., 9e8)),
+        (3., 0., (-1., 5e8)),
+    ] {
+        assert_eq!(dui_server_elapsed_seconds(seconds, nanos), expected.0);
+        assert_eq!(dui_server_elapsed_nanos(seconds, nanos), expected.1);
+    }
+}
