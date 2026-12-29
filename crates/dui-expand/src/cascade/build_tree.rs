@@ -10,6 +10,7 @@ use super::evidence::{ClassEvidence, Tri};
 use super::inline_evidence::{
     InlinePossible, inline_animation_declarations, inline_custom_properties, literal,
 };
+use super::page_gutter::PageGutter;
 use super::presentation::{html_presentation_rule, svg_presentation_rule};
 use super::source_index::{SourceElementKey, source_element_key};
 use crate::cascade::{directionality, generated, namespace};
@@ -259,6 +260,7 @@ impl TreeBuilder<'_> {
             font_minimums: None,
             root_font_size: None,
             scrollbar: None,
+            viewport_gutter: PageGutter::NONE,
             execution_quiet_ms: None,
             scroll_markers: Default::default(),
         }
