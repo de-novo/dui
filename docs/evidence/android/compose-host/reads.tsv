@@ -1,0 +1,4 @@
+module	reader	method	signature	pool	offset	instruction	owner	name	descriptor	line
+ui-android	androidx.compose.ui.platform.AndroidComposeView	handleRotaryFocusNavigationEvent	(Landroid/view/MotionEvent;)Z	3521	48	getstatic	android.os.Build$VERSION	SDK_INT_FULL	I	2942
+ui-android	androidx.compose.ui.platform.AndroidComposeView	dispatchOnScrollChanged-Uv8p0NA	(Landroidx/compose/ui/node/LayoutNode;J)V	3521	17	getstatic	android.os.Build$VERSION	SDK_INT_FULL	I	3761
+core	androidx.core.os.BuildCompat	isAtLeastB_1	()Z	165	8	getstatic	android.os.Build$VERSION	SDK_INT_FULL	I	338

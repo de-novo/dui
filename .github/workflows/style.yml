@@ -31,6 +31,12 @@ jobs:
         run: |
           rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
           cargo run --locked -p dui-check --example worker-rules
+      - name: Verify the route probe and its generated bindings
+        run: |
+          cargo install --locked wasm-bindgen-cli --version 0.2.130
+          cargo test --locked --manifest-path adapters/vite/route-bridge/Cargo.toml
+          cargo run --locked -p dui-check --example route-bridge
+          cargo run --locked -p dui-check --example route-bridge -- --test
       - name: Verify native screen-map connections
         run: |
           rustc --edition=2024 --test apps/desktop/src/screen_graph.rs -o "$RUNNER_TEMP/screen-graph-tests"
@@ -90,6 +96,8 @@ jobs:
         run: |
           cargo test --locked -p dui-check --example showcase
           cargo run --locked -p dui-check --example showcase -- site --check
+      - name: Test local archive and release metadata
+        run: cargo test --locked -p dui-check --example release
       - name: Test the scripts
         run: node --test scripts/*.test.m?s scripts/lib/*.test.mts adapters/route-inventory/*.test.mts
       - name: Test the browserless runtime

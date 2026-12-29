@@ -14,7 +14,7 @@ import {
   resourceEntry,
 } from '../network/served-resources.mts';
 import { noteStyleInputChange } from '../time/instant-host.mts';
-import { scheduleVirtual } from '../time/virtual-tasks.mjs';
+import { scheduleVirtual } from '../time/timer-arguments.mts';
 import { inspectImage, selectImageSource } from './image-handles.mts';
 import { missingFile } from './missing-files.mts';
 import { pendingImages } from './pending.mts';
