@@ -148,31 +148,35 @@ pub(super) fn label(
 }
 
 /// Notes in a run that its page has nothing to see, and what it waits for. `layout` is the
-/// finished one of the page. The reason comes back for a page of a running server, whose picture
-/// would be blank.
+/// finished one of the page.
 pub(super) fn note_empty_page(
     output: &mut Value,
     model: &SourceModel,
     options: &ExpandOptions,
     layout: Option<&BoxTree>,
-) -> Option<String> {
-    // A later step of a replay may come to an empty page, which is what the action did.
-    let must_draw = is_served(output) && output["replay"].is_null();
-    // Of a build, only another answer of a backend could draw more. A script that broke has its
-    // own reason.
-    if !must_draw && output[REQUEST_STATES].is_null() || threw(output) {
-        return None;
+) {
+    // A script that broke has its own reason.
+    if threw(output) {
+        return;
     }
     let is_empty = match layout {
         Some(layout) => layout_draws_nothing(model, &options.component, layout),
         None => draws_nothing(model, &Page::of(options)),
     };
-    if !is_empty {
-        return None;
+    if is_empty {
+        let reason = empty_page_reason(output);
+        record_evidence(output, DRAWS_NOTHING, json!(reason));
     }
-    let reason = empty_page_reason(output);
-    record_evidence(output, DRAWS_NOTHING, json!(reason));
-    must_draw.then(|| format!("{MOUNT_UNPROVEN}: nothing in the body can be seen; {reason}"))
+}
+
+/// Why `request` gets no picture of a page that has nothing to see. A caller that asks for the
+/// model of a build gets it, because that says more than a blank picture.
+pub(super) fn blank_picture(output: &Value, request: &PrepareModelRequest<'_>) -> Option<String> {
+    let reason = output[DRAWS_NOTHING].as_str()?;
+    let is_picture = request.options.needs_picture || is_served(output);
+    // A later step of a replay may come to an empty page, which is what the action did.
+    (is_picture && output["replay"].is_null())
+        .then(|| format!("{MOUNT_UNPROVEN}: nothing in the body can be seen; {reason}"))
 }
 
 /// The same for a run that failed because its client drew nothing at all, with the states that
