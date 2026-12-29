@@ -5,6 +5,7 @@ import {
   aboutCredit, aboutDialog,
   gtkTitleBar, gtkToolbar, gtkWindowControls, gtkWindowParts,
   gtkCalendar, gtkChooser,
+  gtkTextField, gtkNumberField, gtkPasswordField, gtkSearchField, gtkTextArea,
   gtkToggle, gtkCheckbox, gtkRadio, gtkSegment, gtkSegments,
   gtkMenu, gtkMenuBar, gtkMenuItem, gtkMenuSeparator, gtkPopover, gtkMenuBarItem, gtkAlertDialog,
   gtkList, gtkListRow, gtkTree, gtkTreeItem, gtkTable, gtkTableRow,
@@ -15,7 +16,6 @@ import {
 } from "../../../target/look-tools/look-facts.cjs";
 import { paneDivider, statusBar } from "../gtk-look/panes.mjs";
 import { button, colorButton, dialogAction, dropDown, link, menuButton, volumeButton } from "./buttons.mjs";
-import { numberField, passwordField, searchField, textArea, textField } from "./fields.mjs";
 import { divider, expander, groupBox, image, label, messageBar, page, sidebar, sidebarItem, tab, tabStrip } from "./panes.mjs";
 import { gauge, progress, scrollbar, slider, spinner } from "./ranges.mjs";
 
@@ -63,16 +63,16 @@ export const CONTROLS = {
   "message-bar": messageBar,
   "navigation-sidebar": sidebar,
   "navigation-sidebar-item": sidebarItem,
-  "number-field": numberField,
+  "number-field": (facts) => gtkNumberField(facts, true),
   page,
   "pane-divider": (facts) => paneDivider(facts, "$line"),
-  "password-field": passwordField,
+  "password-field": (facts) => gtkPasswordField(facts, true),
   popover: (facts) => gtkPopover(facts, true),
   "progress-bar": progress,
   "progress-ring": spinner,
   "radio-button": (facts) => gtkRadio(facts, true),
   scrollbar,
-  "search-field": searchField,
+  "search-field": (facts) => gtkSearchField(facts, true),
   segment: (facts) => gtkSegment(facts, true),
   "segmented-control": (facts) => gtkSegments(facts, true),
   slider,
@@ -82,8 +82,8 @@ export const CONTROLS = {
   "tab-strip": tabStrip,
   table: (facts) => gtkTable(facts, true),
   "table-row": (facts) => gtkTableRow(facts, true),
-  "text-area": textArea,
-  "text-field": textField,
+  "text-area": (facts) => gtkTextArea(facts, true),
+  "text-field": (facts) => gtkTextField(facts, true),
   "text-label": label,
   "title-bar": (facts) => gtkTitleBar(facts, true),
   "toggle-button": (facts) => button(facts),

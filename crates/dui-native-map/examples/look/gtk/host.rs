@@ -15,6 +15,8 @@ mod choices;
 mod chooser;
 #[path = "facts.rs"]
 mod facts;
+#[path = "fields.rs"]
+mod fields;
 #[path = "font.rs"]
 mod font;
 #[path = "model_lists.rs"]

@@ -47,7 +47,7 @@ pub(super) fn copied(items: Js) -> Js {
 
 // Editors start selected. Adwaita paints the selection over its letters,
 // while GTK's own theme positions the letters above the selection.
-fn selected(only: Js, under: bool) -> Js {
+pub(super) fn selected(only: Js, under: bool) -> Js {
     let selection = part(
         "selection",
         object([

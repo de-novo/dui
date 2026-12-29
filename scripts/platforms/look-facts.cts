@@ -148,6 +148,11 @@ type Operation =
   | "gtk_segments"
   | "gtk_segment"
   | "gtk_button_states"
+  | "gtk_text_field"
+  | "gtk_number_field"
+  | "gtk_password_field"
+  | "gtk_search_field"
+  | "gtk_text_area"
   | "gtk_palette"
   | "gtk_calendar"
   | "gtk_chooser"
@@ -582,3 +587,8 @@ export const gtkRadio = (facts: GtkFacts, gtk: boolean) => call("gtk_radio", fac
 export const gtkSegments = (facts: GtkFacts, gtk: boolean) => call("gtk_segments", facts, gtk);
 export const gtkSegment = (facts: GtkFacts, gtk: boolean) => call("gtk_segment", facts, gtk);
 export const gtkButtonStates = (facts: GtkFacts) => call("gtk_button_states", facts);
+export const gtkTextField = (facts: GtkFacts, gtk: boolean) => call("gtk_text_field", facts, gtk);
+export const gtkNumberField = (facts: GtkFacts, gtk: boolean) => call("gtk_number_field", facts, gtk);
+export const gtkPasswordField = (facts: GtkFacts, gtk: boolean) => call("gtk_password_field", facts, gtk);
+export const gtkSearchField = (facts: GtkFacts, gtk: boolean) => call("gtk_search_field", facts, gtk);
+export const gtkTextArea = (facts: GtkFacts, gtk: boolean) => call("gtk_text_area", facts, gtk);

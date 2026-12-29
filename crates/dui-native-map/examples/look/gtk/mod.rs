@@ -131,3 +131,18 @@ mod tests {
         }
     }
 }
+
+pub(crate) fn check_steps(left: f64, right: f64, width: f64) -> Result<(), String> {
+    if right - left != width {
+        return Err("the buttons of a spin button do not touch".into());
+    }
+    Ok(())
+}
+#[test]
+fn spin_buttons_share_an_edge() {
+    assert_eq!(check_steps(7., 19., 12.), Ok(()));
+    assert_eq!(
+        check_steps(7., 19.5, 12.),
+        Err("the buttons of a spin button do not touch".into())
+    );
+}
