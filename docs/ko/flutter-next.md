@@ -2,7 +2,7 @@
 
 # 다음 버전의 Flutter 의사결정
 
-[종합 결과](flutter-audit.md) · [주제별 근거](flutter-topics.md) · [시나리오 색인](flutter-scenario-index.md) · [첫 대조](flutter-evidence.md)
+[종합 결과](flutter-audit.md) · [주제별 근거](flutter-topics.md) · [시나리오 색인](flutter-scenario-index.md) · [첫 대조](flutter-evidence.md) · [스타일 목록 밖의 입력](flutter-public-inputs.md)
 
 **Flutter 기본 경로는 정적 분석으로 유지한다.** [로드맵](roadmap.md)의 Web 우선, Flutter 차순위를 따른다. 통합에 앞서 공식 호스트의 경계를 결정한다. 배포는 계속 보류한다. SDK 검토로 소스 근거와 검증 설계를 제공한다. 실행, 통합과 플랫폼 승인 여부는 미결이다.
 

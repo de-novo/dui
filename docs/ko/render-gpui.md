@@ -195,7 +195,7 @@ Chrome 그림과 다른 셀은 없습니다.
 | [`adapters/render-gpui/scripts/platform-proofs.mjs`](../../adapters/render-gpui/scripts/platform-proofs.mjs) | Chrome이 그릴 수 없는 값을 플랫폼 호스트의 그림이 증명하는지 정합니다(`compare-platform-pictures.mjs --proofs`). |
 | [`adapters/render-gpui/fixtures/platform-verdicts.json`](../../adapters/render-gpui/fixtures/platform-verdicts.json) | 커밋된 플랫폼 호스트 증명과 각 호스트의 버전 및 옵션입니다. |
 | [`npm run docs:column`](../../tools/check/src/column/docs.rs) | 이 문서의 생성 부분을 `gpui-column` 표시 사이에 씁니다. `--check`는 오래된 부분이 있으면 실패합니다. |
-| [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 소스 모델은 `dui-core`로, 아카이브 메타데이터는 GPUI 뷰어의 파서로 검사합니다. |
+| [`gpui-fixtures`](../../tools/check/examples/gpui-fixtures/main.rs) | `validate-fixture`(`GPUI_VALIDATOR`)로 소스 모델과 뷰어 메타데이터를 검사합니다. `--layout`을 추가하면 `dui-render-gpui`(`GPUI_BINARY`)가 네이티브 창을 열고 390×844에서 새로 기록한 논리 좌표로 줄바꿈, 최대 너비, 링크 상속을 검증합니다. 픽셀은 비교하지 않습니다. |
 | [`adapters/render-gpui/scripts/capture.mjs`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver. 빌드된 fixture binary와 Screen Recording 권한이 필요합니다. |
 | [`adapters/render-gpui/scripts/window-id.swift`](../../adapters/render-gpui/scripts/window-id.swift) | 프로세스가 소유한 화면상 GPUI 창을 식별하는 CoreGraphics window-list probe입니다. |
 | [`adapters/render-gpui/scripts/oracle-assertions.mjs`](../../adapters/render-gpui/scripts/oracle-assertions.mjs) | pixel 검사 전에 compact probe recipe를 shared-layout evidence에 대해 구체화합니다. |
@@ -247,7 +247,10 @@ npm run support:matrix -- --check
 
 # Build the standalone fixture crate and validate the models and viewer metadata.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
-node adapters/render-gpui/scripts/check-fixtures.mjs
+cargo run --locked -p dui-check --example gpui-fixtures
+
+# Optional native windows for logical bounds at 390x844.
+cargo run --locked -p dui-check --example gpui-fixtures -- --layout
 
 # Capture the smoke fixture manually.
 node adapters/render-gpui/scripts/capture.mjs \
