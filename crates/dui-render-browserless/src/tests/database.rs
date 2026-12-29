@@ -1,5 +1,7 @@
 //! Observe the worker from the built page. Request handlers can post more
 //! work or finish a transaction before its queued idle check.
+mod traversal;
+
 use super::evaluate;
 use serde_json::json;
 
