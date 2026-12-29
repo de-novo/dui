@@ -33,15 +33,12 @@ import { fontPanel } from "./font-panel.mjs";
 import { formEntry } from "./forms.mjs";
 import { cardField, form } from "./swiftui-forms.mjs";
 import { colorWell } from "./colors.mjs";
-import { statusItem } from "./status-item.mjs";
 import { suggestion, suggestionList, suggestionSection, withSuggestions } from "./suggestions.mjs";
 import { swipeAction, swipeActions, withSwipeActions } from "./swipes.mjs";
-import { textArea } from "./text-area.mjs";
 import { tokenField } from "./token-field.mjs";
 import { touchBar, touchBarItem } from "./touch-bar.mjs";
 import { navigationBar, toolbar, window } from "./window-bar.mjs";
-import { circularSlider } from "./circular-slider.mjs";
-import { progress, ring, slider } from "./values.mjs";
+import { progress, slider } from "./values.mjs";
 
 export const CONTROLS = {
   "alert-dialog": alert,
@@ -58,7 +55,7 @@ export const CONTROLS = {
   divider: appkitBuilder("divider"),
   expander,
   "drop-down-list": (facts) => conditionMenu(popup(facts), facts),
-  "circular-slider": circularSlider,
+  "circular-slider": appkitBuilder("circular-slider"),
   "column-browser": columnBrowser,
   "browser-column": browserColumn,
   "browser-row": browserRow,
@@ -84,7 +81,7 @@ export const CONTROLS = {
   "path-item": pathItem,
   popover,
   "progress-bar": progress,
-  "progress-ring": ring,
+  "progress-ring": appkitBuilder("progress-ring"),
   "radio-button": radio,
   "radio-group": radioGroup,
   "radio-item": radioItem,
@@ -114,12 +111,12 @@ export const CONTROLS = {
   table,
   "table-column": tableColumn,
   "table-row": (facts) => withSwipeActions(tableRow(facts), facts),
-  "text-area": textArea,
+  "text-area": appkitBuilder("text-area"),
   "text-field": (facts) => cardField(withSuggestions(formEntry(conditionField(textField(facts)), facts), facts)),
   "text-label": (facts) => conditionLabel(label(facts), facts),
   "toggle-button": toggleButton,
   toolbar,
-  "status-item": statusItem,
+  "status-item": appkitBuilder("status-item"),
   "color-button": colorWell,
   "color-picker": colorPanel,
   "font-picker": fontPanel,

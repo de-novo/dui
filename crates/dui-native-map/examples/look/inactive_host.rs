@@ -204,10 +204,7 @@ pub(super) fn selectable(part: Js) -> Reply {
     for entry in part.field("when").items() {
         push(when, entry)
     }
-    for (test, key, color) in [
-        ("inactive", "background", "$unemphasizedSelectedText"),
-        ("scheme:dark", "color", "#ffffff"),
-    ] {
+    for (test, key, color) in builders::appkit::SELECTION_STATES {
         let entry = Js::object();
         entry.write("if", appended(Js::UNDEFINED, test));
         entry.write("selection", selection(key, color));

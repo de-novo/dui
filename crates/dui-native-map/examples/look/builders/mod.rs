@@ -23,6 +23,7 @@ fn words(items: &[&str]) -> F {
 }
 
 pub(super) trait Measurements {
+    fn appkit_window(&self) -> Read<[String; 2]>;
     fn glyph(&self, key: &str, shape: F) -> Read<()>;
     fn system_tint(&self) -> Read<(F, String)>;
     fn decoration_color(&self) -> Read<String>;

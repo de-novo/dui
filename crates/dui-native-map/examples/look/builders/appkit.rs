@@ -2,9 +2,21 @@
 //! selected-row ink. Keep the row available to the SwiftUI list builder.
 use super::*;
 
+const SIZES: [&str; 5] = ["mini", "small", "regular", "large", "extraLarge"];
+pub(crate) const SELECTION_STATES: [(&str, &str, &str); 2] = [
+    ("inactive", "background", "$unemphasizedSelectedText"),
+    ("scheme:dark", "color", "#ffffff"),
+];
 mod image;
+mod ring;
+mod slider;
+mod text;
 pub(crate) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
+        "text-area" => text::area(f),
+        "progress-ring" => ring::ring(f),
+        "status-item" => text::status(f),
+        "circular-slider" => slider::circular(f),
         "divider" => divider(f),
         "group-box" => group(f),
         "list-row" => row(f),

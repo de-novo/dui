@@ -188,6 +188,9 @@ fn transfer(value: &F) -> Result<Js, String> {
     Ok(unsafe { parse(Js::str(&text)) })
 }
 impl Measurements for Js {
+    fn appkit_window(&self) -> Result<[String; 2], String> {
+        Ok(self.field("colors").field("windowBackgroundColor").colors())
+    }
     fn glyph(&self, key: &str, shape: F) -> Result<(), String> {
         let name = Js::str(key);
         if !self.field("glyphs").at(name).yes() {

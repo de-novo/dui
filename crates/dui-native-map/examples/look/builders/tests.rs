@@ -7,6 +7,9 @@ struct Recorded {
 }
 
 impl Measurements for Recorded {
+    fn appkit_window(&self) -> Read<[String; 2]> {
+        Ok(["#ffffff".into(), "#000000".into()])
+    }
     fn glyph(&self, _: &str, _: F) -> Read<()> {
         Ok(())
     }
@@ -345,6 +348,43 @@ fn appkit_boxes_row_and_image_frame_keep_measured_order() {
         root("list-row").at("when").items()[1].at("if"),
         &words(&["selected", "inactive"])
     );
+    let area = root("text-area");
+    assert_eq!(
+        area.at("when").items()[0]
+            .at("style")
+            .at("marginTop")
+            .number(),
+        Some(-1.)
+    );
+    let item = root("status-item");
+    assert_eq!(
+        item.at("parts").items()[0].at("when").items()[0]
+            .at("style")
+            .at("opacity")
+            .number(),
+        Some(0.4)
+    );
+    let slider = root("circular-slider");
+    assert_eq!(
+        slider.at("parts").items()[0].at("parts").items()[0]
+            .at("style")
+            .at("left")
+            .number(),
+        Some(11.)
+    );
+    let ring = root("progress-ring");
+    let spokes = ring
+        .at("parts")
+        .items()
+        .last()
+        .expect("spinner")
+        .at("parts")
+        .items();
+    assert_eq!(spokes.len(), 8);
+    let frames = spokes[0].at("moves").items()[0].at("keyframes").items();
+    assert_eq!(frames.len(), 24);
+    assert_eq!(frames[23].at("offset").number(), Some(0.958333));
+    assert_eq!(frames[23].at("easing").string("position"), Some("jumpEnd"));
     let image = root("image-view");
     let parts = image.at("parts").items();
     assert_eq!(parts.len(), 19);
