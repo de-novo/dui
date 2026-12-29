@@ -219,6 +219,7 @@ fn render(built: &Built, width: u32, padding: u32) -> Result {
             "--disable-background-networking",
             "--allow-file-access-from-files",
             "--no-first-run",
+            "--disable-extensions",
             "--use-mock-keychain",
             "--password-store=basic",
         ])

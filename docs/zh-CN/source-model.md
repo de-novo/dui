@@ -260,7 +260,7 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 
 v1 可选字段 `builtCssCascade.keyframes[].unconditionalEndTranslation` 记录编译后无条件定义中唯一显式 `to` 或 `100%` 端点的完整变换。`x` 和 `y` 均为有限的 `px` 长度。旧模型等缺少该字段时，端点仍未证实。提取器仅接受单个平移，且只允许写入 transform 和 opacity。条件定义、重复端点或不完整定义均省略此字段。 可选字段 `executionTimeState.quietMs` 表示截至该次捕获的已证实静默时长（毫秒），不能证明更早读取时的动画阶段。
 
-v1 可选字段 `builtCssCascade.keyframes[].unconditionalStartTranslation` 记录具有已证实终点的单个显式 `from` 或 `0%` 位移，单位为 `px` 或 `rem`。仅当初始缓动连续，且没有延迟或延迟由填充模式 `both` 覆盖时，虚拟文档时间零点的实时相交读取才能使用它。它不提供不透明度或之后的几何信息。未被移动的目标，如果其稳定后的盒子没有视觉矩形，也会在该时刻进行实时读取。`--execute-virtual-clock` 只改变页面从时钟读到的值，因此不影响结果。元素移动期间的检查保持未知。
+v1 可选字段 `builtCssCascade.keyframes[].unconditionalStartTranslation` 记录具有已证实终点的单个显式 `from` 或 `0%` 位移，单位为 `px` 或 `rem`。仅当初始缓动从零开始时（`step-start` 以外的关键字或 `cubic-bezier()`），虚拟文档时间零点的实时相交读取才能使用它。它不提供不透明度或之后的几何信息。暂停的动画进度为零，因此同样适用。起始位置会取代元素自身的 `transform`，除非该声明为 important。在没有向后填充的正延迟期间动画不生效，位置由自身的 `transform` 决定。当所有可能的胜出声明给出相同位置时，接受单独的 `animation-delay` 和 `animation-play-state` 声明。没有持续时间且不大于零的 `transition-delay` 不会启动过渡。任何其他过渡声明都会使位置保持未知。未被移动的目标，如果其稳定后的盒子没有视觉矩形，也会在该时刻进行实时读取。`--execute-virtual-clock` 只改变页面从时钟读到的值，因此不影响结果。元素移动期间的检查保持未知。
 
 仅当文档时间轴上运行的单个动画具有唯一定义、方向为 normal、迭代 1 次、合成为 replace、延迟和时长均为 0、填充为 forwards 或 both 时，视觉测量才可将平移与祖先矩阵合成。此时结束后阶段始于时间 0。内联时长 0 可以覆盖已证实为普通优先级的样式表简写。变换冲突、时间或胜出声明不确定时，视觉几何仍未知。平移与原点无关。不透明度、滚动溢出和其他关键帧效果仍未经验证。
 

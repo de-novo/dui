@@ -56,6 +56,7 @@ mod transform;
 pub mod transition;
 #[cfg(feature = "sheets")]
 pub mod ua;
+pub mod ua_text;
 pub mod value;
 pub mod wrap_shape;
 
