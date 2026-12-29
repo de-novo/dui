@@ -39,6 +39,8 @@ pub struct LaunchOptions {
     pub viewport_height: u32,
     /// Draw this list of models instead of opening a window (`--draw-cards`).
     pub draw_cards: Option<PathBuf>,
+    /// Open the verified models of a local replay archive.
+    pub replay_view: Option<PathBuf>,
     /// Draw the window offscreen into this PNG (`--snapshot-out`).
     pub snapshot_out: Option<PathBuf>,
     /// How many pictures of the followed screen to draw into PNGs (`--snapshot-pictures`).
@@ -64,6 +66,7 @@ impl Default for LaunchOptions {
             viewport_width: 1440,
             viewport_height: 900,
             draw_cards: None,
+            replay_view: None,
             snapshot_out: None,
             snapshot_pictures: 1,
             live: None,
@@ -111,6 +114,7 @@ impl LaunchOptions {
                     set(&mut opts.dark, light.map(|light| !light));
                 }
                 "--lang" => set(&mut opts.lang, args.next().map(|v| UiLang::parse(&v))),
+                "--replay-view" => set(&mut opts.replay_view, args.next().map(|v| Some(v.into()))),
                 "--draw-cards" => set(&mut opts.draw_cards, args.next().map(|v| Some(v.into()))),
                 "--snapshot-out" => {
                     set(&mut opts.snapshot_out, args.next().map(|v| Some(v.into())));
@@ -144,6 +148,17 @@ mod tests {
         assert!(opts.full_1x && !opts.dark);
         assert_eq!((opts.viewport_width, opts.viewport_height), (390, 900));
         assert_eq!(opts.run_id.as_deref(), Some("r1"));
+    }
+
+    #[test]
+    fn replay_uses_the_supplied_archive_and_window_dimensions() {
+        let opts = parse("--replay-view views/first --width 390 --height 844");
+        assert_eq!(
+            opts.replay_view.as_deref(),
+            Some(std::path::Path::new("views/first"))
+        );
+        assert_eq!((opts.viewport_width, opts.viewport_height), (390, 844));
+        assert_eq!(opts.live, None);
     }
 
     #[test]
