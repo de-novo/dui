@@ -1,6 +1,30 @@
 [
   {
     "suite": "archive",
+    "name": "screen shown state",
+    "valid": true,
+    "edits": [{"set": "/screens/0/shownState", "value": {"name": "@empty", "reason": "it draws nothing while it waits for GET /orders"}}]
+  },
+  {
+    "suite": "rejected",
+    "name": "screen shown state without reason",
+    "valid": false,
+    "edits": [{"set": "/screens/0/shownState", "value": {"name": "@empty"}}]
+  },
+  {
+    "suite": "rejected",
+    "name": "screen shown state with empty name",
+    "valid": false,
+    "edits": [{"set": "/screens/0/shownState", "value": {"name": "", "reason": "it draws nothing while it waits for GET /orders"}}]
+  },
+  {
+    "suite": "rejected",
+    "name": "screen shown state with another field",
+    "valid": false,
+    "edits": [{"set": "/screens/0/shownState", "value": {"name": "@empty", "reason": "it draws nothing while it waits for GET /orders", "kind": "x"}}]
+  },
+  {
+    "suite": "archive",
     "name": "screen destination /elsewhere",
     "valid": true,
     "edits": [{"set": "/screens/0/endsAt", "value": "/elsewhere"}]
