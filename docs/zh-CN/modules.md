@@ -19,7 +19,7 @@
 | CLI / MCP | `dui`, `dui-app` | CLI 连接适配器，应用层协调用例。检查命令和工具输出。 |
 | 验证 | `tools/check`, `tools/live-check` | 对照独立证据。测试能否发现刻意引入的差异和过期结果。 |
 
-运行实测外观生成器前，先安装 Rust 的 `wasm32-unknown-unknown` 目标并运行 `npm run build:native-map`。Rust 示例 `look-tools` 读取 Apple 探针数据、检查颜色令牌并推断色调。它根据已记录的测量值生成 UIKit 分页圆点、分页指示器、刷新指示器、滚动条和文本光标。它还生成 UIKit 分段控件、AppKit 方框、行选择区域、图片边框、文本区域、状态项、滑块、进度条和进度环，并在两个表中展开非活动状态的颜色和动画条件。Rust 还负责确定 UIKit 面板的生成顺序、选择不透明的系统颜色，并生成提醒框、操作表、菜单、弹出框、词典和字体面板、粘贴按钮、共享表单、文件选择器和文稿启动画面。Rust 还生成其余的底部表单、颜色选择器和文本格式项，再根据测量值应用分栏视图、导航背景以及手机和平板电脑的标签页样式。Rust 还根据尺寸选择 Apple 控件的样式覆盖项，组装实测字形图层，计算 AppKit 阴影分布和按钮状态，验证颜色，并生成 UIKit 行和步进器的样式。其 TypeScript 绑定让 Wasm 访问 Node 构建器共享的实时对象。运行 `node scripts/platforms/uikit-look.mjs` 可将生成的表与已记录的表进行比较，不会写入文件。
+运行实测外观生成器前，先安装 Rust 的 `wasm32-unknown-unknown` 目标并运行 `npm run build:native-map`。Rust 示例 `look-tools` 读取 Apple 探针数据、检查颜色令牌并推断色调。它根据已记录的测量值生成 UIKit 分页圆点、分页指示器、刷新指示器、滚动条和文本光标。它还生成 UIKit 分段控件、AppKit 方框、行选择区域、图片边框、文本区域、状态项、滑块、进度条和进度环，并在两个表中展开非活动状态的颜色和动画条件。Rust 还负责确定 UIKit 面板的生成顺序、选择不透明的系统颜色，并生成提醒框、操作表、菜单、弹出框、词典和字体面板、粘贴按钮、共享表单、文件选择器和文稿启动画面。Rust 还生成其余的底部表单、颜色选择器和文本格式项，再根据测量值应用分栏视图、导航背景以及手机和平板电脑的标签页样式。Rust 还根据尺寸选择 Apple 控件的样式覆盖项，组装实测字形图层，计算 AppKit 阴影分布和按钮状态，验证颜色，并生成 UIKit 行和步进器的样式。其 TypeScript 绑定让 Wasm 访问 Node 构建器共享的实时对象。示例 [`apple-looks`](../../crates/dui-native-map/examples/apple-looks.rs) 用 Rust 生成完整的 UIKit 表，包括合并 iPhone 与 Mac Catalyst 的案例、行高以及色调的深浅。它不需要 Node，也不需要 Wasm 构建。运行 `cargo run -p dui-native-map --example apple-looks -- uikit` 可将生成的表与已记录的表进行比较，不会写入文件。
 
 Rust 根据记录的测量值生成 AppKit 列浏览器、标尺和滑动选择器。运行 `node scripts/platforms/appkit-look.mjs` 可比较完整的表格，无需写入文件。
 
@@ -110,6 +110,8 @@ cargo test --locked -p dui --test framework_route_inventory
 **HTTP 正文与响应。** [交换规则](../../adapters/browserless-execute/network/exchange/mod.rs)限制并解码请求正文证据，选择页面可见的录制字段，选择默认内容类型，并决定实时更新的重定向和标头。宿主读取实际的正文、标头列表和响应对象，并传入其字节和字符串。运行 `cargo test --locked -p dui-render-browserless --test http_exchange`，通过打包后的工作线程检查正文类型、流、编码、错误和中止。
 
 **存储与页面请求。** [存储规则](../../adapters/browserless-execute/rules/storage.rs)跟踪首次读取、Cookie 边界和键比较。[事件流解析器](../../adapters/browserless-execute/rules/event_stream.rs)保留未完成的行和重连状态。[HTTP 规则](../../adapters/browserless-execute/rules/http.rs)判断请求方法、请求头、响应正文和缓存指令。工作线程保留运行中的对象，派发事件并读取本地响应。使用 Node 和 OpenSSL 运行 `cargo test --locked -p dui-render-browserless --test page_network` 来检查原始文档工作线程和环回测试用例。这些检查无法证明与强制垃圾回收时的打包工作线程等效。
+
+**由种子生成的密钥。** [密钥规则](../../adapters/browserless-execute/key-rules/lib.rs)决定替换应用的哪些密钥、签名和加密消息，并根据种子计算它们。规则需要 OpenSSL 的素性检验、摘要或曲线上的点时会暂停。宿主给出答案、执行 RSA 幂运算并保存活动的密钥对象。运行 `cargo test --locked -p dui-render-browserless --test document_worker seeded_keys`，将字节与记录的摘要进行比较。
 
 **应用错误。** [堆栈过滤器](../../adapters/browserless-execute/application_stack.rs) 从文档和服务器调用栈中移除工作线程的栈帧。只有加载器能确认依赖项缺失。将导入失败与具有相同消息的应用异常进行比较。[文档规则](../../adapters/browserless-execute/rules/error.rs) 区分两者的来源。
 

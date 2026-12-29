@@ -131,19 +131,33 @@ pub(super) fn encode(state: &Value) -> serde_json::Result<Vec<u8>> {
 mod tests {
     use super::*;
 
-    fn plan_of(state: &Value) -> Value {
-        let sent: Value = serde_json::from_slice(&encode(state).expect("request")).expect("state");
-        sent[1].clone()
-    }
-
     #[test]
     fn a_state_without_a_request_still_gives_a_complete_plan() {
-        let plan = plan_of(&json!({
+        let state = json!({
+            "serverContract": {"export": "handler", "construct": "direct", "invoke": "node"},
             "serverRoute": "/",
             "serverRouteMatcher": {"page": "/", "regex": "^/$", "namedRegex": "^/(?<a>)$", "routeKeys": {}},
-        }));
+        });
+        let sent: Value = serde_json::from_slice(&encode(&state).expect("request")).expect("state");
         assert_eq!(
-            plan,
+            sent[0]["contract"],
+            json!({
+                "export": ["handler"],
+                "construct": "direct",
+                "invoke": "node",
+                "node": true,
+                "initialize": false,
+                "assetReader": false,
+                "assetRoots": [""],
+                "manifest": null,
+            })
+        );
+        for name in ["env", "workingDirectory", "readRoots"] {
+            assert!(sent[0][name].is_null(), "{name}");
+        }
+        assert_eq!(sent[2], json!({}));
+        assert_eq!(
+            sent[1],
             json!({
                 "method": "GET",
                 "headers": [

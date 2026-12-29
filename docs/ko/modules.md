@@ -19,7 +19,7 @@
 | CLI / MCP | `dui`, `dui-app` | CLI가 어댑터를 연결하고 앱이 실행 절차를 조율한다. 명령과 도구 출력을 검사한다. |
 | 검증 | `tools/check`, `tools/live-check` | 독립 근거와 대조한다. 의도한 불일치와 오래된 결과를 탐지하는지 검사한다. |
 
-실측 룩 생성기를 실행하기 전에 Rust의 `wasm32-unknown-unknown` 대상을 설치하고 `npm run build:native-map`을 실행한다. Rust 예제 `look-tools`는 Apple 측정값을 읽고 색상 토큰을 검사하며 틴트를 추론한다. 기록된 측정값으로 UIKit 페이지 점, 페이지 표시기, 새로고침 표시기, 스크롤 막대와 텍스트 커서를 생성한다. UIKit 세그먼트, AppKit 상자, 행 선택 영역, 이미지 프레임, 텍스트 영역, 상태 항목, 슬라이더, 진행 막대와 진행 링을 만들고 두 표에서 비활성 색상과 모션 조건을 확장한다. Rust는 UIKit 패널의 생성 순서를 정하고 불투명한 시스템 색상을 선택하며 알림창, 액션 시트, 메뉴, 팝오버, 사전 및 글꼴 패널, 붙여넣기 버튼, 공유 시트, 파일 선택기와 문서 시작 화면을 생성한다. Rust는 나머지 하단 시트, 색상 선택기와 텍스트 서식 항목을 생성한 뒤 측정값에 따라 분할 화면, 내비게이션 배경과 휴대전화 및 태블릿 탭 스타일을 적용한다. Rust는 Apple 컨트롤의 크기별 변경 사항을 판정하고 실측 글리프 레이어를 조립한다. AppKit 그림자 분포와 버튼 상태를 계산하고 색상을 검증하며 UIKit 행과 스테퍼 스타일을 생성한다. TypeScript 바인딩을 통해 Wasm이 Node 빌더가 공유하는 객체에 접근한다. `node scripts/platforms/uikit-look.mjs`를 실행하면 파일을 쓰지 않고 생성한 표를 저장된 표와 비교한다.
+실측 룩 생성기를 실행하기 전에 Rust의 `wasm32-unknown-unknown` 대상을 설치하고 `npm run build:native-map`을 실행한다. Rust 예제 `look-tools`는 Apple 측정값을 읽고 색상 토큰을 검사하며 틴트를 추론한다. 기록된 측정값으로 UIKit 페이지 점, 페이지 표시기, 새로고침 표시기, 스크롤 막대와 텍스트 커서를 생성한다. UIKit 세그먼트, AppKit 상자, 행 선택 영역, 이미지 프레임, 텍스트 영역, 상태 항목, 슬라이더, 진행 막대와 진행 링을 만들고 두 표에서 비활성 색상과 모션 조건을 확장한다. Rust는 UIKit 패널의 생성 순서를 정하고 불투명한 시스템 색상을 선택하며 알림창, 액션 시트, 메뉴, 팝오버, 사전 및 글꼴 패널, 붙여넣기 버튼, 공유 시트, 파일 선택기와 문서 시작 화면을 생성한다. Rust는 나머지 하단 시트, 색상 선택기와 텍스트 서식 항목을 생성한 뒤 측정값에 따라 분할 화면, 내비게이션 배경과 휴대전화 및 태블릿 탭 스타일을 적용한다. Rust는 Apple 컨트롤의 크기별 변경 사항을 판정하고 실측 글리프 레이어를 조립한다. AppKit 그림자 분포와 버튼 상태를 계산하고 색상을 검증하며 UIKit 행과 스테퍼 스타일을 생성한다. TypeScript 바인딩을 통해 Wasm이 Node 빌더가 공유하는 객체에 접근한다. 예제 [`apple-looks`](../../crates/dui-native-map/examples/apple-looks.rs)는 iPhone과 Mac Catalyst 사례의 병합, 줄 높이와 틴트 음영을 포함한 UIKit 표 전체를 Rust로 생성한다. Node와 Wasm 빌드가 필요 없다. `cargo run -p dui-native-map --example apple-looks -- uikit`를 실행하면 파일을 쓰지 않고 생성한 표를 저장된 표와 비교한다.
 
 Rust는 기록된 측정값으로 AppKit 열 브라우저, 눈금자, 스크러버를 생성한다. `node scripts/platforms/appkit-look.mjs`를 실행하면 파일을 쓰지 않고 전체 표를 비교한다.
 
@@ -110,6 +110,8 @@ cargo test --locked -p dui --test framework_route_inventory
 **HTTP 본문과 응답.** [교환 규칙](../../adapters/browserless-execute/network/exchange/mod.rs)은 요청 본문 증거의 크기를 제한하고 디코딩하며, 기록된 응답에서 페이지에 보일 필드를 고른다. 기본 콘텐츠 유형을 선택하고 실시간 업데이트의 리디렉션과 헤더를 결정한다. 호스트는 실제 본문, 헤더 목록과 응답 객체를 읽어 바이트와 문자열로 전달한다. `cargo test --locked -p dui-render-browserless --test http_exchange`로 번들에 포함된 워커의 본문 종류, 스트림, 인코딩, 오류와 중단 처리를 확인한다.
 
 **저장소와 페이지 요청.** [저장소 규칙](../../adapters/browserless-execute/rules/storage.rs)은 최초 읽기, 쿠키 경계와 키 비교를 처리한다. [이벤트 스트림 파서](../../adapters/browserless-execute/rules/event_stream.rs)는 미완성 줄과 재연결 상태를 유지한다. [HTTP 규칙](../../adapters/browserless-execute/rules/http.rs)은 요청 메서드와 헤더, 응답 본문과 캐시 지시문을 판정한다. 워커는 실행 중인 객체를 유지하고 이벤트를 전달하며 로컬 응답을 읽는다. Node와 OpenSSL이 있는 환경에서 `cargo test --locked -p dui-render-browserless --test page_network`로 기존 문서 워커와 루프백 픽스처를 검사한다. 이 검사만으로 강제 가비지 컬렉션을 적용한 번들 워커와의 동등성을 입증할 수 없다.
+
+**시드로 만든 키.** [키 규칙](../../adapters/browserless-execute/key-rules/lib.rs)은 애플리케이션의 키, 서명, 암호화된 메시지 가운데 무엇을 바꿀지 정하고 시드에서 값을 계산합니다. 규칙은 OpenSSL의 소수 판정, 다이제스트, 곡선 위의 점이 필요하면 멈춥니다. 호스트는 그 답을 주고 RSA 거듭제곱을 적용하며 살아 있는 키 객체를 보관합니다. `cargo test --locked -p dui-render-browserless --test document_worker seeded_keys`를 실행해 바이트를 기록된 다이제스트와 비교하세요.
 
 **애플리케이션 오류.** [스택 필터](../../adapters/browserless-execute/application_stack.rs)는 문서와 서버의 호출 스택에서 워커 프레임을 제거한다. 누락된 의존성은 로더만 확인할 수 있다. 가져오기에 실패한 경우와 애플리케이션에서 같은 메시지로 예외를 발생시킨 경우를 비교한다. [문서 규칙](../../adapters/browserless-execute/rules/error.rs)은 두 오류의 출처를 구분한다.
 

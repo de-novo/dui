@@ -40,16 +40,9 @@ export function createSeededPrng(seed = defaultSeed, { onRandom }: { onRandom?: 
   };
 }
 
-/** The text form of 16 bytes (RFC 9562 §4). */
-export function formatUuid(bytes: Uint8Array) {
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return [
-    hex.slice(0, 8),
-    hex.slice(8, 12),
-    hex.slice(12, 16),
-    hex.slice(16, 20),
-    hex.slice(20),
-  ].join("-");
+/** The text of the identifier that the input rules wrote. */
+export function readUuid(address: number) {
+  return String.fromCharCode(...new Uint8Array(inputs.memory.buffer, address, 36));
 }
 
 /** Fills a view with the next words of a seeded generator, low byte first. */
@@ -104,10 +97,8 @@ export function createDeterministicCrypto(
   }
 
   function randomUUID() {
-    const bytes = getRandomValues(new Uint8Array(16));
-    bytes[6] = inputs.dui_version(bytes[6], 4);
-    bytes[8] = inputs.dui_variant(bytes[8]);
-    return formatUuid(bytes);
+    if (typeof onRandom === "function") onRandom();
+    return readUuid(inputs.dui_uuid(nextUint32(), nextUint32(), nextUint32(), nextUint32()));
   }
 
   return {

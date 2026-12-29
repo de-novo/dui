@@ -200,11 +200,23 @@ mod tests {
     fn the_host_checks_both_names_of_a_blocked_module_and_every_operation_once() {
         let sent: Value =
             serde_json::from_slice(&encode(&json!({}), json!(null)).expect("state")).expect("JSON");
-        let blocked = sent[0]["blocked"].as_array().expect("names");
-        assert_eq!(blocked.len(), 20);
-        for name in ["net", "node:net", "dns/promises", "node:dns/promises"] {
-            assert!(blocked.contains(&json!(name)), "{name}");
-        }
+        let names = [
+            "net",
+            "tls",
+            "http",
+            "https",
+            "http2",
+            "dns",
+            "dns/promises",
+            "child_process",
+            "worker_threads",
+            "dgram",
+        ];
+        let both: Vec<_> = names
+            .iter()
+            .flat_map(|name| [(*name).to_owned(), format!("node:{name}")])
+            .collect();
+        assert_eq!(sent[0]["blocked"], json!(both));
         let operations = &sent[0]["filesystem"];
         for table in [operations, &operations["promises"]] {
             let names: Vec<_> = ["read", "write"]

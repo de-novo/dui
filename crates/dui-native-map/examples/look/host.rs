@@ -140,13 +140,6 @@ mod gtk_bindings;
 #[path = "marks_host.rs"]
 mod mark_bindings;
 operation!(lookup, |f, id| case(f, id));
-operation!(read_channels, |_f, a| {
-    let out = Js::array();
-    for (i, v) in channels(&a.text()).into_iter().enumerate() {
-        out.set(Js::num(i as f64), Js::num(v.into()))
-    }
-    Ok(out)
-});
 operation!(is_near, |_f, a, b| Ok(
     if near(channels(&a.text()), channels(&b.text())) {
         Js(2)
@@ -173,9 +166,6 @@ operation!(changed, |_f, usual, own, noise| apple::changed(
     usual,
     own,
     noise.n()
-));
-operation!(shades, |_f, colors, tints, options| apple::shades(
-    colors, tints, options
 ));
 // Only the requested parts of a case cross the boundary. Registration
 // still targets the same JS objects as the other builders, including panel twins.
@@ -432,64 +422,14 @@ impl Measurements for Js {
         Ok(format!("${token}"))
     }
 }
-operation!(build_control, |f, kind| builders::build(&f, &kind.text())
-    .and_then(|entry| transfer(&entry)));
 
 fn mac_reason(one: Js) -> Option<&'static str> {
     super::selection::reason(&one.field("kind").text(), &one.field("variant").text())
 }
 
-// Keep both enumeration orders. An answer from the phone replaces the entire
-// Catalyst case, so do not traverse and recolor the discarded measurement.
-fn sources(mac: Js, phone: Js) -> Js {
-    let answered = Js::object();
-    for id in phone.keys() {
-        let one = phone.at(id);
-        if mac_reason(one).is_none() {
-            answered.set(id, one)
-        }
-    }
-    let inherited = Js::object();
-    for id in mac.keys() {
-        if answered.at(id) == Js::UNDEFINED {
-            inherited.set(id, mac.at(id))
-        }
-    }
-    let out = Js::object();
-    out.write("answered", answered);
-    out.write("inherited", inherited);
-    out
-}
 operation!(mac_reason_for, |_f, one| Ok(
     mac_reason(one).map_or(Js::UNDEFINED, Js::literal)
 ));
-operation!(case_sources, |_f, mac, phone| Ok(sources(mac, phone)));
-
-// Only opaque system colors can be identified from a picture without knowing
-// the window behind the panel. Retain references to the original token pairs.
-operation!(panel_system, |facts| {
-    let system = facts.field("system");
-    let copy = Js::object();
-    for key in system.keys() {
-        copy.set(key, system.at(key));
-    }
-    let tokens = system.field("tokens");
-    let opaque = Js::object();
-    for key in tokens.keys() {
-        let pair = tokens.at(key);
-        if ["light", "dark"]
-            .iter()
-            .all(|scheme| pair.field(scheme).field("length").n() == 7.)
-        {
-            opaque.set(key, pair);
-        }
-    }
-    copy.write("tokens", opaque);
-    Ok(copy)
-});
-
-operation!(panel_table, |f| builders::panel_table(&f)
-    .and_then(|table| transfer(&table)));
 #[link(wasm_import_module = "objects")]
 unsafe extern "C" {
     safe fn invoke(callback: Js, args: Js) -> Js;
@@ -501,23 +441,6 @@ fn array_of<const N: usize>(items: [Js; N]) -> Js {
     }
     array
 }
-operation!(control_registry, |bindings, factory| {
-    let rows = Js::array();
-    for &(kind, binding) in builders::CONTROLS {
-        let key = Js::literal(kind);
-        let builder = if binding.is_empty() {
-            invoke(factory, array_of([key]))
-        } else {
-            bindings.field(binding)
-        };
-        rows.set(rows.field("length"), array_of([key, builder]));
-    }
-    Ok(rows)
-});
-
-#[path = "scenes.rs"]
-mod scenes;
-operation!(phone_scenes, |_f, phone, mac| Ok(scenes::merge(phone, mac)));
 
 operation!(appkit_control, |f, kind| builders::appkit::build(
     &f,
@@ -561,40 +484,6 @@ operation!(appkit_layer, |f, kind, look| input_fact(look)
 fn input_fact(input: Js) -> Result<F, String> {
     serde_json::from_str(&unsafe { stringify(input) }.text()).map_err(|e| e.to_string())
 }
-operation!(shared_glass, |f| builders::panels::pad::shared(&f)
-    .and_then(|v| transfer(&v)));
-operation!(pad_columns, |f, surface, base| input_fact(surface)
-    .and_then(|glass| {
-        let value = builders::panels::pad::wide(&f, &glass, &input_fact(base)?)?;
-        transfer(&value)
-    }));
-operation!(pad_tabs, |f, bar, item| input_fact(bar).and_then(|bar| {
-    let result = builders::panels::pad::top(&f, bar, input_fact(item)?)?;
-    transfer(&result)
-}));
 
-use builders::panels::phone;
-operation!(phone_bars, |f, controls| {
-    let selected = Js::object();
-    for name in [
-        "navigation-bar",
-        "toolbar-button",
-        "back-button",
-        "tab-bar",
-        "tab-bar-item",
-    ] {
-        selected.write(name, controls.field(name));
-    }
-    input_fact(selected).and_then(|base| transfer(&phone::bars(&f, &base)?))
-});
-operation!(bar_ground, |f, bar| input_fact(bar)
-    .and_then(|v| transfer(&phone::ground(&f, v)?)));
-operation!(item_styles, |f, bar, item| input_fact(bar)
-    .and_then(|v| transfer(&phone::styled(&f, v, input_fact(item)?)?)));
-
-operation!(uikit_icon_room, |_receiver| Ok(Js::num(
-    builders::panels::layout::ICON_ROOM
-)));
-operation!(uikit_switch_overlap, |f, height| {
-    builders::panels::layout::overlap(&f, 2, height.n()).and_then(|v| transfer(&v))
-});
+#[path = "table_host.rs"]
+mod table_host;

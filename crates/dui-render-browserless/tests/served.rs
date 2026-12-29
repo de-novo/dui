@@ -39,6 +39,8 @@ use server::Server;
 mod errors;
 #[path = "served/follow.rs"]
 mod follow;
+#[path = "served/interfaces.rs"]
+mod interfaces;
 #[path = "served/live.rs"]
 mod live;
 #[path = "served/navigation.rs"]
