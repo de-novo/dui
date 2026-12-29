@@ -1,3 +1,0 @@
-theme	file	selection	width	height	chunks	transparent	partial	opaque	alphaValues	alphaSha256	rgbaSha256
-dark	packages/new-app-screen/src/assets/react-dark.png	packages/new-app-screen/src/NewAppScreen.js#L72	600	600	IHDR|IDAT|IDAT|IEND	251579	11485	96936	256	1cbb2a1492af0669e896afb19dfc2d3f340b3f4ae175018f9cdc76d69c85afa1	f115d90decb28cab9b2040c75e712e4c89b3adfb44611e8292d2f5451f7af35f
-light	packages/new-app-screen/src/assets/react-light.png	packages/new-app-screen/src/NewAppScreen.js#L73	600	600	IHDR|IDAT|IDAT|IEND	251579	11485	96936	256	1cbb2a1492af0669e896afb19dfc2d3f340b3f4ae175018f9cdc76d69c85afa1	156c6034dbeebffcf10308666a558f7ba11711c8b4a33a4691c44cb77d7c5d05

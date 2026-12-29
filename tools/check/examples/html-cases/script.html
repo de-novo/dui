@@ -1,7 +1,0 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Script</title>
-<style>body{margin:0;font-family:sans-serif} nav{padding:16px;background:#642;color:#fff} .rows div{background:#edd;margin:16px;height:80px}</style></head>
-<body><nav id="nav"></nav><main class="rows" id="rows"></main><script>
-const narrow = innerWidth < 700;
-document.getElementById("nav").textContent = narrow ? "Menu" : "Shop · Orders · Reports";
-document.getElementById("rows").innerHTML = Array.from({ length: narrow ? 2 : 6 }, (_, i) => "<div>Order " + i + "</div>").join("");
-</script></body></html>
