@@ -1,6 +1,7 @@
 // Draws the model's drawing commands (docs/en/source-model.md, Drawings) with Core Graphics, one
 // pixel a unit, so that a host can lay them beside what the platform's own calls draw. Only
-// what the cases of drawing-calls.mjs need: a command it does not know stops the run.
+// what the cases of fixtures/native-drawing/apple-calls.json need: a command it does not
+// know stops the run.
 import CoreGraphics
 import Foundation
 
