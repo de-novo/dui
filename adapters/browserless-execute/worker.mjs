@@ -68,7 +68,7 @@ import { installSvgMeasurementBridge } from './svg/svg-geometry.mjs';
 import { installCanvasContexts, installCanvasElements } from './canvas/canvas-elements.mjs';
 import { runDocument } from './run/page.mts';
 import { installNavigation } from './run/navigation.mts';
-import { servedMode } from './host/options.mjs';
+import { servedMode } from './host/options.mts';
 
 endWithCaller();
 installObservers(window);

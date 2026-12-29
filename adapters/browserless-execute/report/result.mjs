@@ -18,7 +18,7 @@ import { memoryCheckpoint, memoryEvidence } from '../host/memory.mts';
 import {
   baseUrl, documentScriptsMode, fixedNow, height, htmlPath, out, projectRoot, root, seed,
   servedMode, shellClassicScriptsMode, started, width,
-} from '../host/options.mjs';
+} from '../host/options.mts';
 import { missingBrowserApis, window } from '../host/sandbox.mjs';
 import { wallClockNow } from '../host/wall-clock.mts';
 import { settledBoxLookups } from '../layout/box-lookups.mjs';

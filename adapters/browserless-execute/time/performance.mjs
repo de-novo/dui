@@ -1,5 +1,5 @@
 // The performance timeline on the virtual clock.
-import { baseUrl, fixedNow } from '../host/options.mjs';
+import { baseUrl, fixedNow } from '../host/options.mts';
 import { define, window } from '../host/sandbox.mjs';
 import { virtualNow } from './instant-host.mts';
 

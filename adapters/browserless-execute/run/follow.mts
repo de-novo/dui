@@ -1,7 +1,7 @@
 // Keeps the settled document of a running local server open: the page's own update client gets
 // what the server sends, applies it, and every settled change is written as a new result.
 import { hostObserver } from "../host/observers.mts";
-import { out } from "../host/options.mjs";
+import { out } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import { wallClockNow } from "../host/wall-clock.mts";
 import { endOpening, forgetPastReads } from "../layout/past-reads.mts";

@@ -4,7 +4,7 @@ import parseDataUrl from 'data-urls';
 import { corsDecision } from '../remote-rules.mjs';
 import { state } from '../host/artifacts.mjs';
 import { observingReplay } from './replay-requests.mts';
-import { servedMode } from '../host/options.mjs';
+import { servedMode } from '../host/options.mts';
 import { define, window } from '../host/sandbox.mjs';
 import { isWrittenAnswer } from './declared-answer.mts';
 import { network } from './ledger.mjs';

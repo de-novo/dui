@@ -10,7 +10,7 @@ import { errors, recordThrown, serializeError } from '../host/error-handles.mts'
 import { isElement } from '../host/node-type.mts';
 import {
   baseUrl, documentScriptsMode, htmlPath, servedMode, shellClassicScriptsMode,
-} from '../host/options.mjs';
+} from '../host/options.mts';
 import { context, window } from '../host/sandbox.mjs';
 import { network } from '../network/ledger.mjs';
 import { scriptAddresses, servedAt } from '../network/served-origin.mts';

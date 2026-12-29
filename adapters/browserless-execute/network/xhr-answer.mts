@@ -1,6 +1,6 @@
 // What answers an XMLHttpRequest: a written answer, a file of the build, or a recorded response.
 import { corsDecision, remoteBodyBytes } from "../remote-rules.mjs";
-import { servedMode } from "../host/options.mjs";
+import { servedMode } from "../host/options.mts";
 import { readArtifact, servedContentType } from "../host/artifacts.mjs";
 import { answerParts, type AnswerParts } from "./declared-answer.mts";
 import { localRequestFile } from "./fetch.mjs";

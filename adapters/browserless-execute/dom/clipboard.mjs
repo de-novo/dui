@@ -1,5 +1,5 @@
 // Editing command probes, the secure context flag and the asynchronous clipboard.
-import { baseUrl } from '../host/options.mjs';
+import { baseUrl } from '../host/options.mts';
 import { define, recordMissingBrowserApi, window } from '../host/sandbox.mjs';
 import { trustworthyOrigin } from '../worker-rules.mts';
 

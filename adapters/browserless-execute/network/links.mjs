@@ -4,7 +4,7 @@ import { statSync } from 'node:fs';
 import idlUtils from 'jsdom/lib/generated/idl/utils.js';
 import { asciiLowercase, spaceSeparatedTokens } from '../dom/token-lists.mjs';
 import { isElement } from '../host/node-type.mts';
-import { servedMode } from '../host/options.mjs';
+import { servedMode } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { scheduleVirtual } from '../time/virtual-tasks.mjs';
 import { network } from './ledger.mjs';

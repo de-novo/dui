@@ -13,7 +13,7 @@ import {
   root,
   servedAddress,
   servedMode,
-} from "../host/options.mjs";
+} from "../host/options.mts";
 import { wallClockNow } from "../host/wall-clock.mts";
 import { network } from "./ledger.mjs";
 import { noteServedInput } from "./served-inputs.mts";
