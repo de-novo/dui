@@ -135,6 +135,8 @@ type Projection =
   | "outer_modifiers"
   | "painted_facts"
   | "mask_facts"
+  | "android_context"
+  | "android_change"
   | "surrounding_index"
   | "surrounding_round"
   | "surrounding_like"
