@@ -269,7 +269,10 @@ pub(super) fn record(
     fs::create_dir(&copy).map_err(io)?;
     let copy = copy.join(source.file_name().ok_or("missing file name")?);
     fs::write(&copy, text).map_err(io)?;
-    let component = compile(&copy, entry, &root)?;
+    // The folder is gone afterwards and has another name each time.
+    let folder = format!("{}/", root.display());
+    let local = |reason: Error| reason.replace(&folder, "");
+    let component = compile(&copy, entry, &root).map_err(local)?;
     let frames = explore(|path| {
         let mut command = Command::new(&component.program);
         command
@@ -277,7 +280,8 @@ pub(super) fn record(
             .args(&component.args)
             .args(path.iter().map(usize::to_string));
         run(&mut command, OBSERVE)
-    })?;
+    })
+    .map_err(local)?;
     Ok(json!({"version":1,"entry":entry,"sourceSha256":digest,"frames":frames}))
 }
 

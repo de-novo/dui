@@ -135,6 +135,7 @@ pub(super) fn check(c: &Case) -> Result<Value> {
         assert_eq!(preview["status"], "unsupported", "{file}: {preview}");
         let told = string(&preview["reason"]);
         assert!(told.contains(reason), "{file}: {told}");
+        assert!(!told.contains("dui-source-preview-"), "{file}: {told}");
     }
 
     // Edit the same files. The next map holds the new content.
