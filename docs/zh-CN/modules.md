@@ -25,7 +25,7 @@ Rust 根据记录的测量值生成 AppKit 列浏览器、标尺和滑动选择�
 
 Rust AppKit 生成器根据测量边界计算展开标记、路径箭头和规则编辑器按钮。测试将 13 个字形与已记录的 AppKit 表进行比较。
 
-Rust 示例 `native-map-tools` 根据已记录的测量值生成 Android 框架控件以及 Material Components 的两种设计，即 Material 3 及其之前的设计。运行 `node adapters/native-map/look-colors.mts android-material` 或 `android-material2`，可在不写入文件的情况下将相应的表与已记录的表进行比较。
+Rust 示例 `native-map-tools` 根据已记录的测量值生成 Android 框架控件以及 Material Components 的两种设计，即 Material 3 及其之前的设计，还生成 Jetpack Compose 的外观。运行 `node adapters/native-map/look-colors.mts` 并指定 `android-views`、`android-material`、`android-material2` 或 `compose`，可在不写入文件的情况下将相应的表与已记录的表进行比较。
 
 运行 `cargo run --locked -p dui-check -- borrowed-controls` 列出从父级外观继承的控件。添加 `--write` 可更新 `scripts/platforms/borrowed-controls.json`。若出现新的未验证控件，工具会拒绝写入。CI 将完整清单与记录文件进行比对。
 
@@ -113,6 +113,8 @@ cargo test --locked -p dui --test framework_route_inventory
 
 **由种子生成的密钥。** [密钥规则](../../adapters/browserless-execute/key-rules/lib.rs)决定替换应用的哪些密钥、签名和加密消息，并根据种子计算它们。规则需要 OpenSSL 的素性检验、摘要或曲线上的点时会暂停。宿主给出答案、执行 RSA 幂运算并保存活动的密钥对象。运行 `cargo test --locked -p dui-render-browserless --test document_worker seeded_keys`，将字节与记录的摘要进行比较。
 
+**专用 Worker。** [Worker 规则](../../adapters/browserless-execute/rules/dedicated.rs)确定生命周期和端口的顺序，检查每个脚本的来源并在没有来源时给出原因，列出全局操作，并决定该 Worker 是否为安全上下文。规则在不运行拒绝值代码的情况下选择描述文字。宿主保留 VM 上下文、消息和 Promise。分别在 HTTPS 页面和普通 HTTP 页面中从 blob 启动 Worker，并将 `isSecureContext` 与页面比较。运行 `cargo test --locked -p dui-render-browserless --test dedicated_workers`。
+
 **应用错误。** [堆栈过滤器](../../adapters/browserless-execute/application_stack.rs) 从文档和服务器调用栈中移除工作线程的栈帧。只有加载器能确认依赖项缺失。将导入失败与具有相同消息的应用异常进行比较。[文档规则](../../adapters/browserless-execute/rules/error.rs) 区分两者的来源。
 
 **运行输入。** [文档选项](../../adapters/browserless-execute/rules/options.rs) 选取重复参数中首次出现的值。用缺失值和重复值检查选定的视口及执行模式。宿主在原运行时中解析路径并转换数值。
@@ -129,4 +131,8 @@ cargo test --locked -p dui --test framework_route_inventory
 
 **操作之间的回放。** 提交一个延迟任务并更改其优先级，然后在排队的事件执行前关闭消息端口。将下一屏可用的操作与全新运行的结果比较。[调度器](../../adapters/browserless-execute/rules/scheduler.rs)使用任务就绪时的实际优先级。[消息规则](../../adapters/browserless-execute/rules/posting.rs)在投递时再次检查接收端口。[稳定规则](../../adapters/browserless-execute/rules/settling.rs)在各步骤之间处理宿主回调和计时器，并在步骤失败时保留最后一次完成的观测。一次探测最多执行 128 个操作。
 
-**计时和动画。** [计时查询](../../adapters/browserless-execute/rules/user_timing.rs)读取尚未清除的最新标记。页面的访问器可以在查询过程中改变记录。[脚本动画规则](../../adapters/browserless-execute/rules/effects.rs)计算偏移量、生成关键帧并决定完成后保留哪些效果。提前结束动画，再次打开之前的画面。检查该画面记录的开始时间是否保持不变。活动的 Promise、访问器、信号和事件目标保留在原来的 JavaScript 执行域中。
+**回放目标。** [遍历规则](../../adapters/browserless-execute/rules/document/survey.rs)限制对实时树的一次遍历，决定哪些 id 可以标识目标，并按原因统计未列出的元素。[样式规则](../../adapters/browserless-execute/rules/document/painted.rs)根据计算值判断可见性、裁剪和遮挡，[手势规则](../../adapters/browserless-execute/rules/document/gesture.rs)选择每个事件及其特性。宿主遍历树、测量盒子并派发事件。在页面中再添加一个 id 相同的元素，检查其目标是否从该 id 变为树中的位置。
+
+**打开和跟随的页面。** [页面规则](../../adapters/browserless-execute/rules/page.rs)确定启动步骤的顺序及其失败，将脚本对应到所提供的文件，识别更新客户端的消息，并决定登录表单能否提交以及提交的结果。宿主保留元素、Promise 和表单值。让一个启动步骤失败，检查报告是否指出该步骤，以及之后的脚本是否都没有运行。
+
+**计时和动画。** [计时查询](../../adapters/browserless-execute/rules/user_timing.rs)读取尚未清除的最新标记。页面的访问器可以在查询过程中改变记录。[脚本动画规则](../../adapters/browserless-execute/rules/effects.rs)计算偏移量、生成关键帧并决定完成后保留哪些效果。[轨道规则](../../adapters/browserless-execute/rules/effects/track.rs)将不透明度关键帧转换为用于采样的数值。提前结束动画，再次打开之前的画面。检查该画面记录的开始时间是否保持不变。活动的 Promise、访问器、信号和事件目标保留在原来的 JavaScript 执行域中。

@@ -3,16 +3,10 @@
 import { pageAddress } from "../document/address-reads.mts";
 import { baseUrl } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
-import { dom, rules } from "../worker-rules.mts";
+import { dom, replay, rules } from "../worker-rules.mts";
 import { bindEntryHandles, type EntryHandles } from "./navigation.mts";
 
-const kinds = new Map([
-  [dom.HISTORY_PUSH, "push"],
-  [dom.HISTORY_REPLACE, "replace"],
-  [dom.HISTORY_FRAGMENT, "fragment"],
-  [dom.REPLAY_BACK, "back"],
-  [dom.REPLAY_FORWARD, "forward"],
-]);
+const kinds: Readonly<Record<number, string>> = replay.moves;
 type Position = { document: number; entry: number; index: number; length: number };
 type Change = {
   kind: string;
@@ -59,15 +53,11 @@ function recorder() {
     }
     const current = new URL(original.URL);
     const blocked = rules.dui_link_default(
-      !!target &&
-        target.origin === current.origin &&
-        target.origin !== "null" &&
-        !target.username &&
-        !target.password,
-      !!target &&
-        target.href.includes("#") &&
-        target.pathname === current.pathname &&
-        target.search === current.search,
+      target?.origin === current.origin,
+      target?.origin === "null",
+      !!(target?.username || target?.password),
+      !!target?.href.includes("#"),
+      target?.pathname === current.pathname && target?.search === current.search,
       alternate,
     );
     failed ||= blocked;
@@ -99,7 +89,7 @@ function recorder() {
       fragmentChanged,
     );
     if (!code) return;
-    const kind = kinds.get(code);
+    const kind = kinds[code];
     if (!kind) {
       linked = false;
       failed ||= code;

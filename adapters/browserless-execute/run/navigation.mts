@@ -5,6 +5,7 @@ import idlUtils from "jsdom/lib/generated/idl/utils.js";
 import { setTimeout as nextTask } from "node:timers/promises";
 import { window } from "../host/sandbox.mjs";
 import { hostWork } from "../time/instant-host.mts";
+import { page, putUnits, rules } from "../worker-rules.mts";
 
 /** `url` is absent when the page asked for itself again. */
 export type NextDocument = { url?: string };
@@ -24,10 +25,12 @@ export function installNavigation() {
   const navigate = inside._locationObjectNavigate;
   inside._locationObjectNavigate = function (record: object, options?: object) {
     const url = String(new window.URL(serialized(record)));
-    const sameDocument =
-      url.includes("#") && withoutFragment(url) === withoutFragment(document.URL);
-    if (sameDocument || !/^https?:/.test(url)) return navigate.call(this, record, options);
-    next = url === document.URL ? {} : { url };
+    const current = document.URL;
+    // One more unit than the document's address tells the two apart. The rest can be a whole file.
+    putUnits(current + url.slice(0, current.length + 1));
+    const goes = rules.dui_navigation(current.length);
+    if (goes === page.opening.STAY) return navigate.call(this, record, options);
+    next = goes === page.opening.AGAIN ? {} : { url };
   };
 }
 
@@ -76,16 +79,12 @@ export function bindEntryHandles(
     const name =
       link.getAttribute("target") ??
       link.ownerDocument.querySelector("base[target]")?.getAttribute("target");
-    if (
-      link.hasAttribute("href") &&
-      block(
-        link.href,
-        link.hasAttribute("download") ||
-          link.ownerDocument !== document ||
-          (!!name && name.toLowerCase() !== "_self"),
-      )
-    )
-      return;
+    putUnits(name ?? "");
+    const elsewhere = rules.dui_link_elsewhere(
+      link.hasAttribute("download"),
+      link.ownerDocument !== document,
+    );
+    if (link.hasAttribute("href") && block(link.href, !!elsewhere)) return;
     const result = Reflect.apply(activate, this, arguments);
     navigationTasks();
     return result;

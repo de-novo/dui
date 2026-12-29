@@ -25,7 +25,7 @@ Rust는 기록된 측정값으로 AppKit 열 브라우저, 눈금자, 스크러�
 
 Rust AppKit 생성기는 측정된 경계에서 펼침 표시, 경로 화살표와 규칙 편집기 버튼을 계산한다. 테스트는 글리프 13개를 기록된 AppKit 표와 비교한다.
 
-Rust 예제 `native-map-tools`는 기록된 측정값으로 Android 프레임워크 컨트롤과 Material Components의 두 디자인, 곧 Material 3와 그 이전 디자인을 생성한다. `node adapters/native-map/look-colors.mts android-material` 또는 `android-material2`를 실행하면 파일을 쓰지 않고 해당 표를 기록된 표와 비교한다.
+Rust 예제 `native-map-tools`는 기록된 측정값으로 Android 프레임워크 컨트롤과 Material Components의 두 디자인, 곧 Material 3와 그 이전 디자인, 그리고 Jetpack Compose의 룩을 생성한다. `node adapters/native-map/look-colors.mts`에 `android-views`, `android-material`, `android-material2`, `compose` 중 하나를 주어 실행하면 파일을 쓰지 않고 해당 표를 기록된 표와 비교한다.
 
 `cargo run --locked -p dui-check -- borrowed-controls`로 상위 룩에서 상속한 컨트롤을 확인한다. `--write`를 추가하면 `scripts/platforms/borrowed-controls.json`을 갱신한다. 새로 미검증 상태가 된 컨트롤이 있으면 갱신을 거부한다. CI는 전체 목록을 기록된 파일과 대조한다.
 
@@ -113,6 +113,8 @@ cargo test --locked -p dui --test framework_route_inventory
 
 **시드로 만든 키.** [키 규칙](../../adapters/browserless-execute/key-rules/lib.rs)은 애플리케이션의 키, 서명, 암호화된 메시지 가운데 무엇을 바꿀지 정하고 시드에서 값을 계산합니다. 규칙은 OpenSSL의 소수 판정, 다이제스트, 곡선 위의 점이 필요하면 멈춥니다. 호스트는 그 답을 주고 RSA 거듭제곱을 적용하며 살아 있는 키 객체를 보관합니다. `cargo test --locked -p dui-render-browserless --test document_worker seeded_keys`를 실행해 바이트를 기록된 다이제스트와 비교하세요.
 
+**전용 워커.** [워커 규칙](../../adapters/browserless-execute/rules/dedicated.rs)은 수명 주기와 포트의 순서를 정하고, 각 스크립트의 출처를 확인해 없으면 이유를 밝히며, 전역 연산을 나열하고 워커가 보안 컨텍스트인지 결정한다. 거부된 값의 코드를 실행하지 않고 설명할 말을 고른다. 호스트는 VM 컨텍스트, 메시지와 Promise를 보관한다. HTTPS 페이지와 일반 HTTP 페이지에서 각각 blob으로 워커를 시작하고 `isSecureContext`를 페이지와 비교한다. `cargo test --locked -p dui-render-browserless --test dedicated_workers`를 실행한다.
+
 **애플리케이션 오류.** [스택 필터](../../adapters/browserless-execute/application_stack.rs)는 문서와 서버의 호출 스택에서 워커 프레임을 제거한다. 누락된 의존성은 로더만 확인할 수 있다. 가져오기에 실패한 경우와 애플리케이션에서 같은 메시지로 예외를 발생시킨 경우를 비교한다. [문서 규칙](../../adapters/browserless-execute/rules/error.rs)은 두 오류의 출처를 구분한다.
 
 **실행 입력.** [문서 옵션](../../adapters/browserless-execute/rules/options.rs)은 중복 인자 중 처음 등장한 값을 선택한다. 값이 빠지거나 반복될 때 뷰포트와 실행 모드가 어떻게 선택되는지 확인한다. 호스트가 기존 런타임에서 경로를 해석하고 숫자를 변환한다.
@@ -129,4 +131,8 @@ cargo test --locked -p dui --test framework_route_inventory
 
 **동작 사이의 재생.** 지연 작업을 등록하고 우선순위를 바꾼 다음, 대기 중인 이벤트가 실행되기 전에 메시지 포트를 닫는다. 다음 화면에서 가능한 동작을 새 실행과 비교한다. [스케줄러](../../adapters/browserless-execute/rules/scheduler.rs)는 작업을 실행할 수 있게 된 시점의 우선순위를 사용한다. [메시지 규칙](../../adapters/browserless-execute/rules/posting.rs)은 전달 시점에 수신 포트를 다시 확인한다. [안정화 규칙](../../adapters/browserless-execute/rules/settling.rs)은 단계 사이에 호스트 콜백과 타이머를 처리하고, 한 단계가 실패하면 마지막으로 완료한 관측을 유지한다. 한 번의 탐색에서 최대 128개 동작을 실행한다.
 
-**시간 측정과 애니메이션.** [시간 기록 조회](../../adapters/browserless-execute/rules/user_timing.rs)는 남아 있는 표식 중 가장 최근 것을 읽는다. 조회 도중 페이지의 접근자가 기록을 바꿀 수 있다. [스크립트 애니메이션 규칙](../../adapters/browserless-execute/rules/effects.rs)은 오프셋을 계산하고 키프레임을 생성하며 완료 후 유지할 효과를 결정한다. 애니메이션을 일찍 끝낸 뒤 이전 화면을 다시 연다. 그 화면에 기록된 시작 시각이 바뀌지 않았는지 확인한다. 사용 중인 Promise, 접근자, 신호와 이벤트 대상은 원래의 JavaScript 실행 영역에 둔다.
+**재생 대상.** [탐색 규칙](../../adapters/browserless-execute/rules/document/survey.rs)은 실제 트리를 한 번 순회하는 범위를 제한하고, 어떤 id가 대상을 가리킬 수 있는지 정하며, 제외한 요소를 이유별로 센다. [스타일 규칙](../../adapters/browserless-execute/rules/document/painted.rs)은 계산된 값에서 표시 여부, 잘림과 가림을 판단하고, [제스처 규칙](../../adapters/browserless-execute/rules/document/gesture.rs)은 각 이벤트와 그 특성을 고른다. 호스트는 트리를 순회하고 상자를 측정하며 이벤트를 보낸다. 페이지에 같은 id를 가진 요소를 하나 더 추가하고, 대상이 그 id에서 트리 안의 위치로 바뀌는지 확인한다.
+
+**열린 페이지와 따라가는 페이지.** [페이지 규칙](../../adapters/browserless-execute/rules/page.rs)은 시작 단계의 순서와 실패를 정하고, 스크립트를 제공된 파일에 연결하며, 업데이트 클라이언트의 메시지를 식별하고, 로그인 양식을 제출할 수 있는지와 그 결과를 결정한다. 호스트는 요소, Promise와 양식 값을 보관한다. 시작 단계 하나를 실패시키고, 보고서가 그 단계를 밝히는지와 이후 스크립트가 실행되지 않았는지 확인한다.
+
+**시간 측정과 애니메이션.** [시간 기록 조회](../../adapters/browserless-execute/rules/user_timing.rs)는 남아 있는 표식 중 가장 최근 것을 읽는다. 조회 도중 페이지의 접근자가 기록을 바꿀 수 있다. [스크립트 애니메이션 규칙](../../adapters/browserless-execute/rules/effects.rs)은 오프셋을 계산하고 키프레임을 생성하며 완료 후 유지할 효과를 결정한다. [트랙 규칙](../../adapters/browserless-execute/rules/effects/track.rs)은 불투명도 키프레임을 표본 계산용 숫자로 변환한다. 애니메이션을 일찍 끝낸 뒤 이전 화면을 다시 연다. 그 화면에 기록된 시작 시각이 바뀌지 않았는지 확인한다. 사용 중인 Promise, 접근자, 신호와 이벤트 대상은 원래의 JavaScript 실행 영역에 둔다.

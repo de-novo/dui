@@ -20,7 +20,14 @@ protocol! {
 
     CREDENTIALS = 0, TYPE = 1, SCHEME = 2, SPECIFIER = 3, SCRIPT_MIME = 4,
     REJECT = 0, ACCEPT = 1, CLASSIC = 2, MODULE = 3, SECURE = 4,
-    TRUST = 5, IMPORT_TYPE = 6,
+    TRUST = 5, IMPORT_TYPE = 6, CONTEXT = 7,
+
+    SCRIPT_ORIGIN = 1, SCRIPT_FILE = 2, SCRIPT_TYPE = 3, SCRIPT_READ = 4,
+    SCRIPT_UNSUPPLIED = 5, SCRIPT_MISSING = 6, SCRIPT_WRONG_TYPE = 7,
+
+    REASON_ERROR = 1, REASON_OBJECT = 2, REASON_BIGINT = 3, REASON_OTHER = 4,
+    WORDS_MESSAGE = 0, WORDS_UNHANDLED = 1, WORDS_BIGINT = 2, WORDS_TEXT = 3,
+    BIGINT_BITS = 256,
 
     SKIP = 0, INVOKE = 1, REMOVE = 2, PASSIVE = 4,
 
@@ -41,6 +48,73 @@ pub fn rejection(signal: u32, alive: bool, queued: bool, notified: bool) -> u32 
         NOTIFY if !notified => DISPATCH,
         HANDLED if notified => ENQUEUE,
         _ => DISCARD,
+    }
+}
+
+/// The operations of the global object by name: whether each is inherited
+/// from `WorkerGlobalScope`, and its number of required arguments.
+/// https://html.spec.whatwg.org/multipage/workers.html#the-workerglobalscope-common-interface
+pub const OPERATIONS: &[(&str, bool, u32)] = &[
+    ("importScripts", true, 0),
+    ("fetch", true, 1),
+    ("structuredClone", true, 1),
+    ("queueMicrotask", true, 1),
+    ("reportError", true, 1),
+    ("setTimeout", true, 1),
+    ("setInterval", true, 1),
+    ("clearTimeout", true, 0),
+    ("clearInterval", true, 0),
+    ("postMessage", false, 1),
+    ("close", false, 0),
+    ("requestAnimationFrame", false, 1),
+    ("cancelAnimationFrame", false, 1),
+];
+
+/// What the report says of a rejection without a text of its own.
+pub const REASONS: &[(u32, &str)] = &[
+    (WORDS_UNHANDLED, "Unhandled worker rejection"),
+    (WORDS_BIGINT, "BigInt"),
+];
+
+/// Which words describe a rejection. Diagnostics must not run code of an
+/// object, nor write out an integer of any length.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_worker_words(kind: u32, own_message: bool, beyond: bool) -> u32 {
+    match kind {
+        REASON_ERROR if own_message => WORDS_MESSAGE,
+        REASON_ERROR | REASON_OBJECT => WORDS_UNHANDLED,
+        REASON_BIGINT if beyond => WORDS_BIGINT,
+        _ => WORDS_TEXT,
+    }
+}
+
+/// Why a script has no source: the reason in the network report, which an
+/// unsupplied script has none of, and the message of the exception.
+pub const SCRIPT_FAILURES: &[(u32, Option<&str>, &str)] = &[
+    (SCRIPT_UNSUPPLIED, None, "unsupplied worker script"),
+    (
+        SCRIPT_MISSING,
+        Some("worker-script-missing"),
+        "No local worker script at ",
+    ),
+    (
+        SCRIPT_WRONG_TYPE,
+        Some("worker-script-type"),
+        "Worker script requires a JavaScript MIME type.",
+    ),
+];
+
+/// The next check of a worker script, or why it has no source. A live server
+/// is never asked, so only a file of the build can follow the origin.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_worker_script(check: u32, passes: bool) -> u32 {
+    match (check, passes) {
+        (SCRIPT_ORIGIN, true) => SCRIPT_FILE,
+        (SCRIPT_FILE, true) => SCRIPT_TYPE,
+        (SCRIPT_TYPE, true) => SCRIPT_READ,
+        (SCRIPT_FILE, false) => SCRIPT_MISSING,
+        (SCRIPT_TYPE, false) => SCRIPT_WRONG_TYPE,
+        _ => SCRIPT_UNSUPPLIED,
     }
 }
 
@@ -106,6 +180,27 @@ fn trustworthy(input: &[u8]) -> bool {
     }
 }
 
+/// Whether a worker is a secure context. A script from a blob has the origin
+/// of the page that made it. The input is the scheme and hostname of the
+/// script, a line end and its origin.
+fn secure_context(input: &[u8]) -> bool {
+    let Some((script, origin)) = std::str::from_utf8(input)
+        .ok()
+        .and_then(|text| text.split_once('\n'))
+    else {
+        return false;
+    };
+    if !script.starts_with("blob:") {
+        return trustworthy(script.as_bytes());
+    }
+    // A colon inside brackets belongs to an IPv6 address.
+    let site = match origin.rsplit_once(':') {
+        Some((site, port)) if !port.is_empty() && port.bytes().all(|b| b.is_ascii_digit()) => site,
+        _ => origin,
+    };
+    trustworthy(site.as_bytes())
+}
+
 // DOM §2.9. Each at-target phase takes its own listener snapshot. Removal
 // and abortion during an earlier callback still affect that snapshot.
 pub fn listener(
@@ -135,6 +230,7 @@ pub fn classify(field: u32, text: Option<&[u8]>) -> u32 {
         (SCHEME, b"https:") => SECURE,
         (SCHEME, b"http:") => ACCEPT,
         (TRUST, input) if trustworthy(input) => SECURE,
+        (CONTEXT, input) if secure_context(input) => SECURE,
         // The default JS type cannot be requested with a type attribute.
         // CSSStyleSheet is not exposed in this realm. Other valid module
         // formats need an explicit unavailable outcome until we load them.
@@ -281,6 +377,77 @@ mod tests {
             assert_eq!(classify(TRUST, Some(input.as_bytes())), REJECT, "{input}");
         }
         assert_eq!(classify(TRUST, None), REJECT);
+    }
+
+    #[test]
+    fn a_blob_worker_is_as_secure_as_the_origin_that_made_it() {
+        for (input, secure) in [
+            ("https://a.test\nhttps://a.test", true),
+            ("http://a.test\nhttp://a.test", false),
+            ("http://localhost\nhttp://localhost:8080", true),
+            ("blob://\nhttps://a.test:8443", true),
+            ("blob://\nhttp://localhost:3000", true),
+            ("blob://\nhttp://127.0.0.1", true),
+            ("blob://\nhttp://[::1]:80", true),
+            ("blob://\nhttp://[::1]", true),
+            ("blob://\nhttp://a.test:443", false),
+            ("blob://\nnull", false),
+            ("blob://\n", false),
+            ("https://a.test", false),
+        ] {
+            let context = classify(CONTEXT, Some(input.as_bytes()));
+            assert_eq!(context == SECURE, secure, "{input:?}");
+        }
+    }
+
+    #[test]
+    fn a_script_is_read_only_after_every_check() {
+        let mut check = SCRIPT_ORIGIN;
+        for failure in [SCRIPT_UNSUPPLIED, SCRIPT_MISSING, SCRIPT_WRONG_TYPE] {
+            assert_eq!(dui_worker_script(check, false), failure);
+            assert!(SCRIPT_FAILURES.iter().any(|(code, ..)| *code == failure));
+            check = dui_worker_script(check, true);
+        }
+        assert_eq!(check, SCRIPT_READ);
+        assert_eq!(dui_worker_script(0, true), SCRIPT_UNSUPPLIED);
+    }
+
+    #[test]
+    fn a_rejection_is_described_without_running_its_code() {
+        assert_eq!(dui_worker_words(REASON_ERROR, true, false), WORDS_MESSAGE);
+        assert_eq!(
+            dui_worker_words(REASON_ERROR, false, false),
+            WORDS_UNHANDLED
+        );
+        assert_eq!(
+            dui_worker_words(REASON_OBJECT, true, false),
+            WORDS_UNHANDLED
+        );
+        assert_eq!(dui_worker_words(REASON_BIGINT, false, true), WORDS_BIGINT);
+        assert_eq!(dui_worker_words(REASON_BIGINT, false, false), WORDS_TEXT);
+        assert_eq!(dui_worker_words(REASON_OTHER, true, true), WORDS_TEXT);
+        let named = |code| REASONS.iter().any(|(known, _)| *known == code);
+        assert!(named(WORDS_UNHANDLED) && named(WORDS_BIGINT));
+        assert!(!named(WORDS_MESSAGE) && !named(WORDS_TEXT));
+    }
+
+    #[test]
+    fn the_global_object_owns_only_the_members_of_a_dedicated_worker() {
+        let own: Vec<_> = OPERATIONS
+            .iter()
+            .filter(|entry| !entry.1)
+            .map(|entry| entry.0)
+            .collect();
+        assert_eq!(
+            own,
+            [
+                "postMessage",
+                "close",
+                "requestAnimationFrame",
+                "cancelAnimationFrame"
+            ]
+        );
+        assert!(OPERATIONS.iter().all(|(_, _, required)| *required <= 1));
     }
 
     #[test]
