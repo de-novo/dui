@@ -97,7 +97,9 @@ for (const read of [2, 3, 4]) {
   result.push(same(() => new ImageData(new Pixels(4), 1), () => 4n / 4), count);
 }
 const missing = new WeakMap();
-result.push(same(() => DOMMatrix.prototype.multiply.call({}), () => missing.get({})[0]));
+for (const method of ['multiply', 'multiplySelf', 'preMultiplySelf']) {
+  result.push(same(() => DOMMatrix.prototype[method].call({}), () => missing.get({})[0]));
+}
 for (const method of ['inverse', 'transformPoint']) {
   result.push(same(() => DOMMatrix.prototype[method].call({}), () => {
     const [a, b, c, d, e, f] = missing.get({});
@@ -106,5 +108,8 @@ for (const method of ['inverse', 'transformPoint']) {
 return result;
 "#,
     );
-    assert_eq!(actual, json!([true, 2, true, 3, true, 4, true, true, true]));
+    assert_eq!(
+        actual,
+        json!([true, 2, true, 3, true, 4, true, true, true, true, true])
+    );
 }

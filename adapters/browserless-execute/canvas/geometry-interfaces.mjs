@@ -38,7 +38,7 @@ function coordinates(length) {
 }
 
 export function multiply2D(left, right) {
-  putNumbers([left[0], left[1], left[2], left[3], left[4], left[5], ...right]);
+  putNumbers([left[0], left[1], left[2], left[3], left[4], left[5], right[0], right[1], right[2], right[3], right[4], right[5]]);
   rules.dui_canvas_multiply();
   return coordinates(6);
 }
