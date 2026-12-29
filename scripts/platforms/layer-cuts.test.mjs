@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { nativeMotion } from "../../adapters/native-map/motion-facts.mjs";
+import { nativeMotion } from "../../adapters/native-map/motion-facts.mts";
 import { convertElement } from "./convert.mjs";
 
 const { layerCuts: measured, fadeCuts: faded, sharedCuts: shared } = JSON.parse(readFileSync(new URL("../../fixtures/native-motion/samples.json", import.meta.url))).compose;

@@ -78,6 +78,54 @@ pub extern "C" fn picture_offsets() -> f64 {
     })
 }
 
+/// Area, center and moment about the center in vertex order. The existing
+/// coordinate allocation receives the four aggregate values after reading.
+#[unsafe(no_mangle)]
+pub extern "C" fn body_outline(count: usize) -> bool {
+    POINTS.with_borrow_mut(|all| {
+        if count > all.len() / 2 || all.len() < 4 {
+            return false;
+        }
+        let points = &all[..count * 2];
+        let (mut area, mut x, mut y, mut turning) = (0., 0., 0., 0.);
+        for i in 0..count {
+            let j = (i + 1) % count;
+            let (a, b, c, d) = (
+                points[2 * i],
+                points[2 * i + 1],
+                points[2 * j],
+                points[2 * j + 1],
+            );
+            let cross = a * d - c * b;
+            area += cross;
+            x += (a + c) * cross;
+            y += (b + d) * cross;
+            turning += cross * (a * a + a * c + c * c + b * b + b * d + d * d);
+        }
+        area /= 2.;
+        x /= 6. * area;
+        y /= 6. * area;
+        all[..4].copy_from_slice(&[area.abs(), x, y, turning / 12. / area - x * x - y * y]);
+        true
+    })
+}
+
+#[cfg(test)]
+#[test]
+fn center_and_area_do_not_depend_on_winding() {
+    for corners in [
+        vec![0., 0., 4., 0., 4., 2., 0., 2.],
+        vec![0., 2., 4., 2., 4., 0., 0., 0.],
+    ] {
+        POINTS.set(corners);
+        assert!(body_outline(4));
+        POINTS.with_borrow(|v| {
+            assert_eq!(&v[..3], &[8., 2., 1.]);
+            assert!((v[3] - 5. / 3.).abs() < 1e-12);
+        });
+        assert!(!body_outline(5));
+    }
+}
 #[cfg(test)]
 #[test]
 fn picture_starts_keep_zero_length_images() {

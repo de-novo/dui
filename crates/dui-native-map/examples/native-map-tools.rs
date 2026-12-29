@@ -4,12 +4,16 @@
 mod bridge;
 #[path = "bridge/clock.rs"]
 mod clock;
+#[path = "bridge/dynamics.rs"]
+mod dynamics;
 #[path = "bridge/inputs.rs"]
 mod inputs;
 #[path = "bridge/pace.rs"]
 mod pace;
 #[path = "bridge/paint.rs"]
 mod paint;
+#[path = "bridge/phaseclock.rs"]
+mod phaseclock;
 #[path = "bridge/visual.rs"]
 mod visual;
 #[path = "bridge/waves.rs"]
