@@ -63,6 +63,59 @@ const wasm = load().exports as {
   layer_count(duration: number, repeat: number, count: number, alternate: boolean): number;
   removal_time(end: number, delay: number): number;
   removal_cut(left: number, duration: number, iterations: number, infinite: boolean): boolean;
+  bar_flight(
+    rtl: number,
+    label: number,
+    arrives: number,
+    below: number,
+    above: number,
+    x: number,
+    width: number,
+    to: number,
+    target: number,
+    top: number,
+    high: number,
+    end: number,
+    low: number,
+  ): number;
+  bar_middle(rtl: number, bar: number, x: number, width: number): number;
+  symbol_wave(
+    index: number,
+    count: number,
+    fade: number,
+    spread: number,
+    cumulative: number,
+    reversing: number,
+    trail: number,
+    span: number,
+    low: number,
+    paused: number,
+    rest: number,
+    rounds: number,
+    ending: number,
+  ): number;
+  ink_round(value: number): number;
+  ink_curve(a: number, b: number, c: number, d: number): number;
+  ink_radius(
+    radius: number,
+    beyond: number,
+    start: number,
+    at: number,
+    free: number,
+    automatic: number,
+  ): number;
+  symbol_offset(
+    order: number,
+    at: number,
+    end: number,
+    last: number,
+    finalPoint: number,
+    index: number,
+    count: number,
+    step: number,
+  ): number;
+  symbol_time(frame: number, speed: number): number;
+  picture_offsets(): number;
   pace_reserve(length: number): number;
   pace_offsets(width: number): number;
   window_map(...values: number[]): number;
@@ -360,3 +413,32 @@ export function marqueeClock(...args: Parameters<typeof wasm.marquee_clock>) {
   // Destructure synchronously before any other host call can reuse this slot.
   return new Float64Array(wasm.memory.buffer, ptr, 4);
 }
+
+export const paint = {
+  ink_round: wasm.ink_round,
+  ink_radius: wasm.ink_radius,
+  symbol_offset: wasm.symbol_offset,
+  symbol_time: wasm.symbol_time,
+  bar_middle: wasm.bar_middle,
+  flight(...args: Parameters<typeof wasm.bar_flight>) {
+    const address = wasm.bar_flight(...args);
+    return new Float64Array(wasm.memory.buffer, address, 9);
+  },
+  wave(...args: Parameters<typeof wasm.symbol_wave>) {
+    const address = wasm.symbol_wave(...args);
+    const size = new Float64Array(wasm.memory.buffer, address, 1)[0];
+    return new Float64Array(wasm.memory.buffer, address, size);
+  },
+  split(a: number, b: number, c: number, d: number) {
+    const address = wasm.ink_curve(a, b, c, d);
+    return Array.from(new Float64Array(wasm.memory.buffer, address, 9));
+  },
+  pictures(lengths: number[]) {
+    const address = wasm.pace_reserve(lengths.length);
+    if (!address) throw new RangeError("Cannot allocate picture times");
+    const times = new Float64Array(wasm.memory.buffer, address, lengths.length);
+    times.set(lengths);
+    const durationMs = wasm.picture_offsets();
+    return { durationMs, starts: times.slice() };
+  },
+};

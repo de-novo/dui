@@ -62,6 +62,29 @@ pub extern "C" fn pace_offsets(width: usize) -> bool {
     POINTS.with_borrow_mut(|v| offsets(v, width))
 }
 
+/// Replace lengths by their normalized prefix sums. The allocation belongs
+/// to the host call, just as for paced keyframes.
+#[unsafe(no_mangle)]
+pub extern "C" fn picture_offsets() -> f64 {
+    POINTS.with_borrow_mut(|values| {
+        let total = values.iter().fold(0., |sum, &duration| sum + duration);
+        let mut start = 0.;
+        for duration in values {
+            let next = start + *duration;
+            *duration = start / total;
+            start = next;
+        }
+        total
+    })
+}
+
+#[cfg(test)]
+#[test]
+fn picture_starts_keep_zero_length_images() {
+    POINTS.set(vec![0., 1., 2., 1.]);
+    assert_eq!(picture_offsets(), 4.);
+    POINTS.with_borrow(|v| assert_eq!(v, &[0., 0., 0.25, 0.75]));
+}
 #[cfg(test)]
 mod tests {
     use super::*;

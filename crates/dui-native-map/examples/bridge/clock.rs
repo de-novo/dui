@@ -3,11 +3,11 @@
 #[cfg(target_arch = "wasm32")]
 #[link(wasm_import_module = "math")]
 unsafe extern "C" {
-    safe fn platform_pow(x: f64, y: f64) -> f64;
+    pub(super) safe fn platform_pow(x: f64, y: f64) -> f64;
     safe fn platform_log(x: f64) -> f64;
 }
 #[cfg(not(target_arch = "wasm32"))]
-fn platform_pow(x: f64, y: f64) -> f64 {
+pub(super) fn platform_pow(x: f64, y: f64) -> f64 {
     x.powf(y)
 }
 #[cfg(not(target_arch = "wasm32"))]

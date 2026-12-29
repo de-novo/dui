@@ -24,8 +24,8 @@
 // - `started`: the application starts, snaps, stops or seeks a value with `call`, and the facts
 //   around it give the values on both sides (motion-started.mjs);
 // - `pictures`: a sequence of `pictures` takes the place of the element's own, or of its background
-//   with `asBackground` (motion-pictures.mjs);
-// - `symbol`: an `effect` of Apple's symbols (motion-symbols.mjs);
+//   with `asBackground` (motion-pictures.mts);
+// - `symbol`: an `effect` of Apple's symbols (motion-symbols.mts);
 // - `animatedVector`: the animators of an Android animated vector run on the nodes of its vector
 //   (motion-assembly.mts), and `animatedSelector`: an Android animated selector runs the transition
 //   between the items its view changes between (motion-assembly.mts);
@@ -51,18 +51,18 @@ import { grouped, madeInput, piledUp } from "./motion-layers.mts";
 import { smoothFrames } from "./motion-outlines.mts";
 import { markMotion } from "./motion-marks.mts";
 import { bent, boxChange, changedBox, heldMotion, isShared, raisedMotion, sharedElement } from "./motion-shared.mts";
-import { flyingBarMotion } from "./motion-flying-bars.mjs";
+import { flyingBarMotion } from "./motion-flying-bars.mts";
 import { alongPath, scrolled, scrollToMotion, framesAlong, layoutStart } from "./motion-solvers.mts";
-import { pictureMotion, progressMotion } from "./motion-pictures.mjs";
+import { pictureMotion, progressMotion } from "./motion-pictures.mts";
 import { routeMotion } from "./motion-routes.mts";
 import { phaseMotion } from "./motion-phases.mjs";
 import { startedMotion } from "./motion-started.mjs";
 import { builtEffects } from "./motion-builders.mts";
 import { marqueeMotion, levelMotion } from "./motion-visual.mts";
-import { sparkleMotion } from "./motion-sparkles.mjs";
-import { splashMotion } from "./motion-splashes.mjs";
+import { sparkleMotion } from "./motion-sparkles.mts";
+import { splashMotion } from "./motion-splashes.mts";
 import { changeTiming, timingOf } from "./motion-timing.mts";
-import { symbolMotion } from "./motion-symbols.mjs";
+import { symbolMotion } from "./motion-symbols.mts";
 import { takenOver } from "./motion-geometry.mts";
 import { changedProperties, partTrack, tracksOf } from "./motion-tracks.mts";
 import { rotateTracks, scaleTracks, transitionEffects } from "./motion-transitions.mts";
