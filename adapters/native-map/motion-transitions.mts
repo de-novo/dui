@@ -17,7 +17,6 @@ import {
   isRecord,
   motionTable,
   numberOf,
-  own,
   prepare,
   ruleOf,
 } from "./motion-table.mts";
