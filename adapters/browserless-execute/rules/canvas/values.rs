@@ -1,6 +1,6 @@
 //! State setters receive the result of JavaScript coercion. Unknown values
 //! leave the previous drawing state untouched.
-use crate::{TEXT, utf16};
+use super::super::{TEXT, utf16};
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_canvas_length(value: f64, fallback: f64) -> f64 {

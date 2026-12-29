@@ -1,6 +1,6 @@
 //! Only primitive facts cross the recording boundary. In particular a
 //! non-finite numeric path is ignored before arity and radius validation.
-use crate::{TEXT, VALUES};
+use super::super::{TEXT, VALUES};
 
 fn bounded(n: f64) -> bool {
     n.abs() <= 65536.

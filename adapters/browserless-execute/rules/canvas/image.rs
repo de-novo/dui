@@ -1,6 +1,6 @@
 //! Preserve overload and error order. In the typed-array overload width
 //! and byte length must pass before the host may coerce an explicit height.
-use crate::VALUES;
+use super::super::VALUES;
 
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_canvas_width(width: f64) -> bool {

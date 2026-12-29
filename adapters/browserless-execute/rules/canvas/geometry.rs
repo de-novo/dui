@@ -1,6 +1,6 @@
 //! Affine matrices use [a, b, c, d, e, f], with translations in points.
 //! JavaScript reads getters and coerces arguments before writing the buffer.
-use crate::VALUES;
+use super::super::VALUES;
 type Matrix = [f64; 6];
 fn product([a, b, c, d, e, f]: Matrix, [g, h, i, j, k, l]: Matrix) -> Matrix {
     [
