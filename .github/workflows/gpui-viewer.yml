@@ -15,19 +15,12 @@ on:
       - "scripts/check-viewer.mts"
       - "scripts/check-viewer-renders.mts"
       - "scripts/png-ink.mts"
-      - "scripts/gpui-fixture.mts"
-      - "scripts/check-astro-hot-reload.mts"
-      - "scripts/check-factory-defaults.mts"
-      - "scripts/check-field-shape.mts"
-      - "scripts/check-jsx-locals.mts"
-      - "scripts/check-shadow-host-boundaries.mts"
-      - "scripts/check-state-attributes.mts"
-      - "scripts/check-svg-card-geometry.mts"
       - "scripts/check-viewer-at-rest.mts"
       - "scripts/check-diff.mts"
       - "scripts/check-i18n.mts"
       - "scripts/check-comments.mts"
       - "tools/check/examples/cli-cases/**"
+      - "tools/check/examples/showcase/chrome.rs"
       - "scripts/check-transitions.mts"
       - "scripts/check-source-inputs.mts"
       - "scripts/check-html-cards.mts"
@@ -48,19 +41,12 @@ on:
       - "scripts/check-viewer.mts"
       - "scripts/check-viewer-renders.mts"
       - "scripts/png-ink.mts"
-      - "scripts/gpui-fixture.mts"
-      - "scripts/check-astro-hot-reload.mts"
-      - "scripts/check-factory-defaults.mts"
-      - "scripts/check-field-shape.mts"
-      - "scripts/check-jsx-locals.mts"
-      - "scripts/check-shadow-host-boundaries.mts"
-      - "scripts/check-state-attributes.mts"
-      - "scripts/check-svg-card-geometry.mts"
       - "scripts/check-viewer-at-rest.mts"
       - "scripts/check-diff.mts"
       - "scripts/check-i18n.mts"
       - "scripts/check-comments.mts"
       - "tools/check/examples/cli-cases/**"
+      - "tools/check/examples/showcase/chrome.rs"
       - "scripts/check-transitions.mts"
       - "scripts/check-source-inputs.mts"
       - "scripts/check-html-cards.mts"
@@ -121,13 +107,13 @@ jobs:
           cargo build --locked
           node scripts/check-viewer.mts
           node scripts/check-viewer-renders.mts
-          node scripts/check-astro-hot-reload.mts
-          node scripts/check-factory-defaults.mts
-          node scripts/check-field-shape.mts
-          node scripts/check-jsx-locals.mts
-          node scripts/check-shadow-host-boundaries.mts
-          node scripts/check-state-attributes.mts
-          node scripts/check-svg-card-geometry.mts
+          cargo run --locked -p dui-check --example cli-cases -- astro-hot-reload
+          cargo run --locked -p dui-check --example cli-cases -- factory-defaults
+          cargo run --locked -p dui-check --example cli-cases -- field-shape
+          cargo run --locked -p dui-check --example cli-cases -- jsx-locals
+          cargo run --locked -p dui-check --example cli-cases -- shadow-host-boundaries
+          cargo run --locked -p dui-check --example cli-cases -- state-attributes
+          cargo run --locked -p dui-check --example cli-cases -- svg-card-geometry
           node scripts/check-viewer-at-rest.mts
           node scripts/check-diff.mts
           node scripts/check-i18n.mts
