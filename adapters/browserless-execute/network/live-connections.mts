@@ -5,6 +5,7 @@ import { followMode, servedMode } from "../host/options.mts";
 import { window } from "../host/sandbox.mjs";
 import { noteServerWords } from "../run/server-words.mts";
 import { noteUpdateClient } from "../run/update-client.mts";
+import { rules } from "../worker-rules.mts";
 import { EventStreamParser, type StreamEvent } from "./event-stream.mts";
 import { network } from "./ledger.mts";
 import { signInAttempt } from "./sign-in-attempt.mts";
@@ -50,6 +51,16 @@ export function serverSpoke(): Promise<void> {
       resolve();
     };
   });
+}
+/** Whether the server sends something within `ms`. */
+export async function serverSpokeWithin(ms: number): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  const silence = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, ms);
+  });
+  await Promise.race([serverSpoke(), silence]);
+  clearTimeout(timer);
+  return waiting.length > 0;
 }
 /** Runs what the server sent so far, in order. Returns how many events that were. */
 export async function takeServerEvents(): Promise<number> {
@@ -174,6 +185,7 @@ export function liveConnections(PendingWebSocket: any, PendingEventSource: any) 
         network.pending.push({ url: this.url, type: "WebSocket" });
         return;
       }
+      rules.dui_held_sends();
       this.#socket.send(data);
     }
     close(code?: number, reason?: string) {

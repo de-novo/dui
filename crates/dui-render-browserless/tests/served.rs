@@ -34,11 +34,15 @@ fn execute(server: &Server, project: Option<&Path>) -> (Value, Vec<String>) {
 }
 #[path = "served/server.rs"]
 mod server;
+#[path = "served/socket.rs"]
+mod socket;
 use server::Server;
 #[path = "served/errors.rs"]
 mod errors;
 #[path = "served/follow.rs"]
 mod follow;
+#[path = "served/held.rs"]
+mod held;
 #[path = "served/interfaces.rs"]
 mod interfaces;
 #[path = "served/live.rs"]

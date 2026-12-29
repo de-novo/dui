@@ -35,6 +35,8 @@ pub struct Server {
     worker_requests: Arc<Mutex<BTreeMap<String, usize>>>,
     listening: Arc<Mutex<Vec<SocketAddr>>>,
     replying: Arc<AtomicUsize>,
+    /// What it answers when a page tells it something over a two-way connection.
+    pub replies: Arc<Mutex<BTreeMap<String, String>>>,
     held: Arc<(Mutex<BTreeSet<String>>, Condvar)>,
 }
 
@@ -91,6 +93,7 @@ impl Server {
         // client cannot silently hide an extra application request.
         let mut identity = false;
         let mut close = false;
+        let mut key = None;
         for line in lines
             .map_while(Result::ok)
             .take_while(|line| !line.is_empty())
@@ -101,6 +104,7 @@ impl Server {
             match name.to_ascii_lowercase().as_str() {
                 "accept-encoding" => identity = value.trim().eq_ignore_ascii_case("identity"),
                 "connection" => close = value.trim().eq_ignore_ascii_case("close"),
+                "sec-websocket-key" => key = Some(value.trim().to_owned()),
                 _ => {}
             }
         }
@@ -113,6 +117,9 @@ impl Server {
         *asked.entry(path.clone()).or_default() += 1;
         drop(asked);
         self.wait_for_release(&path);
+        if let Some(key) = key {
+            return self.talk(stream, &key);
+        }
         if path == "/events" {
             let head = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n: open\n\n";
             // Who reads that the stream is open is told of every save from then on.
@@ -142,6 +149,25 @@ impl Server {
             "HTTP/1.1 {status}\r\ncontent-type: text/{kind}\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{text}"
         );
         stream.write_all(answer.as_bytes()).unwrap_or_default();
+    }
+
+    /// Answers what a page says over a two-way connection, as long as that stays open.
+    fn talk(&self, mut stream: TcpStream, key: &str) {
+        let accept = socket::accept(key);
+        let head = format!(
+            "HTTP/1.1 101 Switching Protocols\r\nupgrade: websocket\r\nconnection: upgrade\r\nsec-websocket-accept: {accept}\r\n\r\n"
+        );
+        stream.write_all(head.as_bytes()).unwrap_or_default();
+        while let Some(word) = socket::read(&mut stream) {
+            let mut asked = self.asked.lock().expect("asked");
+            *asked.entry(word.clone()).or_default() += 1;
+            drop(asked);
+            let reply = self.replies.lock().expect("replies").get(&word).cloned();
+            if let Some(reply) = reply {
+                self.wait_for_release(&word);
+                stream.write_all(&socket::frame(&reply)).unwrap_or_default();
+            }
+        }
     }
 
     /// Gives `text` as the script from now on and has the open pages load themselves again.
@@ -193,7 +219,7 @@ impl Server {
         loads.get(path).copied().unwrap_or_default()
     }
 
-    /// How often `path` was asked for.
+    /// How often `path` was asked for, or said over a two-way connection.
     pub fn questions(&self, path: &str) -> usize {
         let asked = self.asked.lock().expect("asked");
         asked.get(path).copied().unwrap_or_default()
@@ -612,6 +638,8 @@ pub fn is_current(card: &Card) -> bool {
 }
 
 mod built;
+#[path = "../../../dui-render-browserless/tests/served/socket.rs"]
+mod socket;
 
 #[test]
 fn a_validation_between_script_loads_only_increments_the_total() {
