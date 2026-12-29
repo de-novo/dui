@@ -28,6 +28,7 @@
 [应用专有视图、标签与嵌套根视图](react-native-app-views.md)
 [宿主字段与视图配置](react-native-host-inputs.md)
 [Android 视图更新](react-native-android-writes.md)
+[iOS Fabric 更新](react-native-ios-writes.md)
 
 <a id="layers"></a>
 
