@@ -1,4 +1,5 @@
 // Evidence for browser APIs and accessors the application asked for and this runtime lacks.
+import { dom, rules } from '../worker-rules.mts';
 import browserWindowApiCatalog from '../../../rules/browser-window-apis.v1.json' with { type: 'json' };
 import webidlAccessorCatalog from '../../../rules/webidl-accessors.v1.json' with { type: 'json' };
 import { missingBrowserApis, recordMissingBrowserApi, window } from './sandbox.mjs';
@@ -15,12 +16,12 @@ export function installMissingBrowserApiProbes() {
   Object.setPrototypeOf(prototype, new Proxy(namedProperties, {
     has(target, name) {
       const present = Reflect.has(target, name);
-      if (!present && catalog.has(name)) recordMissingBrowserApi(name);
+      if (rules.dui_window_miss(catalog.has(name), present)) recordMissingBrowserApi(name);
       return present;
     },
     get(target, name, receiver) {
       const value = Reflect.get(target, name, receiver);
-      if (value === undefined && catalog.has(name) && !Reflect.has(target, name)) {
+      if (value === undefined && catalog.has(name) && rules.dui_window_miss(true, Reflect.has(target, name))) {
         recordMissingBrowserApi(name);
       }
       return value;
@@ -32,8 +33,8 @@ export function installMissingBrowserApiProbes() {
 // An assignment to an accessor the standard defines but this runtime lacks
 // otherwise becomes a silent expando. Installing a recording setter makes the
 // write observable evidence instead. The setter is non-enumerable and adds no
-// getter, so reads keep their previous undefined result; it never stores the
-// value, because the runtime cannot honor the accessor's behavior. Where the
+// getter, so reads keep their previous undefined result; the write creates an
+// ordinary own property on the receiver. Where the
 // runtime has a real implementation anywhere on the prototype chain, the
 // closer implementation always wins and no probe is installed.
 // The probe is observation-only: the write must behave exactly as it would
@@ -62,8 +63,7 @@ export function installMissingAccessorProbes() {
     // instance state, conditionally installed secure-context members — so
     // intercepting them would both corrupt the implementations and report
     // evidence no application write produced.
-    const members = (facts.attributes ?? []).map((name) => [name, false]);
-    for (const [name, readonly] of members) {
+    for (const name of facts.attributes ?? []) {
       try {
         let owner;
         let descriptor;
@@ -74,15 +74,14 @@ export function installMissingAccessorProbes() {
             descriptor = own;
           }
         }
-        if (descriptor) {
-          if (typeof descriptor.set === 'function' || 'value' in descriptor) continue;
-          if (readonly && typeof descriptor.get === 'function') continue;
-          // A readwrite accessor the runtime answers only halfway still drops
-          // writes silently. Keep the real getter and record the writes.
-          if (!descriptor.configurable) {
-            recordMissingBrowserApi(`${interfaceName}.${name}`);
-            continue;
-          }
+        const action = rules.dui_accessor_probe(!!descriptor, typeof descriptor?.set === 'function',
+          !!descriptor && 'value' in descriptor, !!descriptor?.configurable);
+        if (action === dom.ACCESS_KEEP) continue;
+        if (action === dom.ACCESS_REPORT) {
+          recordMissingBrowserApi(`${interfaceName}.${name}`);
+          continue;
+        }
+        if (action === dom.ACCESS_WRAP) {
           Object.defineProperty(owner, name, {
             configurable: true,
             enumerable: descriptor.enumerable ?? false,

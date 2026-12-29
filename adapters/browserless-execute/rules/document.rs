@@ -5,6 +5,8 @@
 
 use super::protocol::protocol;
 
+#[path = "document/accessors.rs"]
+pub mod accessors;
 #[path = "document/fields.rs"]
 pub mod fields;
 #[path = "document/gesture.rs"]
@@ -21,6 +23,8 @@ pub mod mount;
 pub mod mutations;
 #[path = "document/paths.rs"]
 pub mod paths;
+#[path = "document/rendered_text.rs"]
+pub mod rendered_text;
 #[path = "document/replay.rs"]
 pub mod replay;
 #[path = "document/routing.rs"]
@@ -31,10 +35,9 @@ pub mod targets;
 pub mod traversal;
 #[path = "document/window.rs"]
 pub mod window;
-#[path = "document/rendered_text.rs"]
-pub mod rendered_text;
 
 protocol! {
+    ACCESS_KEEP=0, ACCESS_INSTALL=1, ACCESS_WRAP=2, ACCESS_REPORT=3,
     TEXT_EMPTY=0, TEXT_CONTENT=1, TEXT_FRAME=2, TEXT_MEASURE=3, TEXT_UNKNOWN=4,
     FRAME_DISPOSE = 1, FRAME_ATTACH = 2,
     DIALOG_IGNORE = 0, DIALOG_THROW = 1, DIALOG_BEFORE = 2, DIALOG_OPEN = 3,
