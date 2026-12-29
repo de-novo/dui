@@ -10,9 +10,12 @@ use std::{
     path::Path,
 };
 
-/// The tests that still fail on the DOM in Rust, by suite and name. All others must pass.
+/// The tests that still fail on the DOM in Rust, by suite and name. All others must pass. Those
+/// after the line [`REFUSES`] pass although an API was missing, because they ask for that.
 pub const FILE: &str = "crates/dui-render-browserless/tests/rust-dom-failing.txt";
 const LEAST: &str = "# Tests that start a page, at least: ";
+
+const REFUSES: &str = "# These pass, and ask on purpose for something that is refused:";
 
 type Key = (String, String);
 
@@ -52,7 +55,7 @@ pub fn run(folder: &Path, write: bool) -> Result {
 struct Report {
     /// Tests that fail and are not listed, with the APIs that they missed.
     lost: BTreeMap<Key, String>,
-    /// Listed tests that pass.
+    /// Listed tests that pass, and those that no longer ask for something that is refused.
     gained: BTreeSet<Key>,
     /// Listed tests that no program has.
     gone: BTreeSet<Key>,
@@ -80,27 +83,44 @@ fn compare(names: &BTreeSet<Key>, results: &BTreeMap<Key, Test>, list: &str) -> 
             .parse()?,
         ..Report::default()
     };
-    let mut listed = BTreeSet::new();
-    for text in list.lines().filter(|line| !line.starts_with('#')) {
+    let (mut listed, mut refuses) = (BTreeSet::new(), BTreeSet::new());
+    let mut on_purpose = false;
+    for text in list.lines() {
+        on_purpose |= text == REFUSES;
+        if text.starts_with('#') {
+            continue;
+        }
         let (suite, name) = text
             .split_once(": ")
             .ok_or_else(|| format!("{FILE}: \"{text}\" is not `suite: test`"))?;
-        listed.insert((suite.to_owned(), name.to_owned()));
+        let key = (suite.to_owned(), name.to_owned());
+        if on_purpose {
+            refuses.insert(key);
+        } else {
+            listed.insert(key);
+        }
     }
-    report.gone = listed.difference(names).cloned().collect();
+    let both: Vec<_> = listed.intersection(&refuses).map(line).collect();
+    if !both.is_empty() {
+        return Err(format!("{FILE} has two lines for {}", both.join(", ")).into());
+    }
+    let gone = listed.union(&refuses).filter(|key| !names.contains(*key));
+    report.gone = gone.cloned().collect();
     for key in names {
         let Some(test) = results.get(key) else {
             report.unanswered.insert(key.clone());
             continue;
         };
         let missing = suites::missing(&test.output);
-        // Some tests expect an error. A missing API is not the one that they mean.
-        let passed = test.passed && missing.is_empty();
+        // Some tests expect an error. A missing API is not the one that they mean, unless the list
+        // says so.
+        let refused = refuses.contains(key);
+        let passed = test.passed && (missing.is_empty() || refused);
         let page = test.output.contains(suites::RUNS);
         report.passed += usize::from(passed);
         report.pages += usize::from(page);
         report.passed_pages += usize::from(page && passed);
-        if passed && listed.contains(key) {
+        if passed && (listed.contains(key) || refused && missing.is_empty()) {
             report.gained.insert(key.clone());
         } else if !passed && !listed.contains(key) {
             let missing: Vec<_> = missing.into_iter().collect();
@@ -148,7 +168,7 @@ impl Report {
                 lost.collect(),
             ),
             (
-                "Gained: passes, take it out of the list",
+                "Gained: passes without a missing API, take it out of the list",
                 plain(&self.gained),
             ),
             ("Gone: in the list, but no such test", plain(&self.gone)),
@@ -237,6 +257,34 @@ mod tests {
             text.contains("- `src/lib.rs: old`: no Element.animate\n"),
             "{text}"
         );
+    }
+
+    #[test]
+    fn a_test_may_ask_for_a_refusal_when_the_list_says_so() {
+        let failing = LIST.replace("src/lib.rs: old\n", "");
+        let list = format!("{failing}{REFUSES}\nsrc/lib.rs: old\n");
+        let good = report(&log("ok", "ok", SERVED), &list);
+        assert!(good.passed(), "{good:?}");
+        assert_eq!((good.passed_pages, good.pages), (2, 2));
+        // It still has to pass.
+        let lost = report(&log("ok", "FAILED", SERVED), &list);
+        assert_eq!(lost.lost.len(), 1);
+    }
+
+    #[test]
+    fn a_test_that_no_longer_asks_for_a_refusal_loses_its_line() {
+        let list = format!("{LIST}{REFUSES}\n");
+        let more = format!("{list}src/lib.rs: steady\n");
+        let report = report(&log("ok", "FAILED", SERVED), &more);
+        assert!(!report.passed());
+        assert_eq!(report.gained.len(), 1);
+        assert_eq!(report.list(&more), list);
+    }
+
+    #[test]
+    fn a_test_has_one_line() {
+        let twice = format!("{LIST}{REFUSES}\nsrc/lib.rs: old\n");
+        assert!(compare(&BTreeSet::new(), &BTreeMap::new(), &twice).is_err());
     }
 
     #[test]

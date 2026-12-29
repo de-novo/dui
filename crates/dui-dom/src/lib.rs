@@ -7,6 +7,7 @@ mod address;
 mod attributes;
 mod controls;
 mod cookies;
+mod css;
 mod document;
 pub mod events;
 pub mod focus;

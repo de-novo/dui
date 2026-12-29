@@ -3,6 +3,7 @@
 //! The data is deliberately sparse: only exact normalized facts listed in the clean-room
 //! data file are proven. Everything else stays unknown rather than being approximated.
 
+use crate::grammar::{GrammarVerdict, validate_value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
@@ -511,6 +512,29 @@ pub fn evaluate_supports(query: &str) -> SupportFact {
     evaluate(&strip_comments(query), 0)
 }
 
+/// Whether the fixed Chromium support baseline takes a declaration that a script asks for
+/// (CSS Conditional 3 §6, the form of `CSS.supports` with two arguments). The name is taken as it
+/// is, without escapes and white space. A value outside the grammar of its property is no value.
+pub fn declaration_support(property: &str, value: &str) -> SupportFact {
+    let value = strip_comments(value);
+    let count = |mark| value.matches(mark).count();
+    if property.contains(|c: char| c == '\\' || c.is_whitespace()) && !property.starts_with("--") {
+        return SupportFact::No;
+    }
+    if value.contains(['!', ';', '{', '}']) || count('(') != count(')') {
+        return SupportFact::Unknown;
+    }
+    let fact = declaration_fact(property, &value);
+    // The grammar comes from the standards, which do not have what one engine adds.
+    if fact == SupportFact::Unknown
+        && !value.contains("-webkit-")
+        && validate_value(property, &value) == GrammarVerdict::Invalid
+    {
+        return SupportFact::No;
+    }
+    fact
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -587,6 +611,30 @@ mod tests {
             ("(height: -1px)", SupportFact::Unknown),
         ] {
             assert_eq!(evaluate_supports(query), fact, "{query}");
+        }
+    }
+
+    #[test]
+    fn a_script_learns_what_a_declaration_does() {
+        for (property, value, fact) in [
+            ("display", "grid", SupportFact::Yes),
+            ("DISPLAY", "Grid", SupportFact::Yes),
+            ("--x", "anything", SupportFact::Yes),
+            ("color", "var(--x)", SupportFact::Yes),
+            ("display", "nonsense", SupportFact::No),
+            ("-webkit-backdrop-filter", "none", SupportFact::No),
+            (" display", "grid", SupportFact::No),
+            ("\\64 isplay", "grid", SupportFact::No),
+            ("color", "lab(50% 0 0)", SupportFact::Unknown),
+            ("color", "var(--x) !important", SupportFact::Unknown),
+            (
+                "background-image",
+                "-webkit-unlisted(red)",
+                SupportFact::Unknown,
+            ),
+        ] {
+            let found = declaration_support(property, value);
+            assert_eq!(found, fact, "{property}: {value}");
         }
     }
 

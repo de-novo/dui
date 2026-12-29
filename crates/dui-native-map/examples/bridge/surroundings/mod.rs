@@ -288,10 +288,13 @@ fn reply(result: Outcome) -> u32 {
 #[path = "../around/mod.rs"]
 mod around;
 pub(super) mod builtins;
+use crate::views::live::collection::deep_equal;
+use content::actions::call as operation;
 pub(super) use content::{actions::said, readers::callbacks::returned};
 mod constructors;
 mod content;
 mod dialogs;
 mod motion;
+mod navigation;
 mod shortcuts;
 mod windows;
