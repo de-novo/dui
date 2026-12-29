@@ -6,7 +6,7 @@ import { serializeMediaEvidence } from '../document/media-evidence.mjs';
 import { mountEvidence } from '../document/mount-handles.mts';
 import { documentRouting } from '../document/address-handles.mts';
 import { pageAddress } from '../document/address-reads.mts';
-import { fontFaceEvidence } from '../fonts/font-evidence.mjs';
+import { fontFaceEvidence } from '../fonts/font-evidence.mts';
 import { baseUrl } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { hostTaskBoundary } from '../host/task-boundary.mjs';
