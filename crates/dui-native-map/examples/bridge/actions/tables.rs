@@ -6,7 +6,8 @@ fn read(action: &str, value: Js) -> Outcome {
     transfer(object([("tables", text(action))]), value)
 }
 fn parts(widget: Js) -> Outcome {
-    let rule = catalog::exact(widget.field("platform"), widget.field("type"))?;
+    let class = fallback(widget.field("type"), || text(""));
+    let (rule, _) = catalog::rules(widget.field("platform"), class, text(""))?;
     if !truth(rule) {
         return Ok(widget);
     }

@@ -2,15 +2,24 @@
 //! one source file: here it finds the same names with [`values`] behind them.
 #[path = "values.rs"]
 mod values;
+use actions::said;
 use dates as live_dates;
+use returned::returned;
 use values::*;
 pub(crate) use values::{Operation, Value};
+#[path = "plain/actions.rs"]
+mod actions;
 #[path = "plain/builtins.rs"]
 mod builtins;
 #[path = "plain/date_host.rs"]
 mod date_host;
 #[path = "dates/mod.rs"]
 mod dates;
+#[path = "device/mod.rs"]
+mod device;
+#[cfg(test)]
+#[path = "plain/device_tests.rs"]
+mod device_tests;
 #[path = "surroundings/dialogs/mod.rs"]
 mod dialogs;
 #[path = "around/easing.rs"]
@@ -19,6 +28,8 @@ mod easing;
 mod language;
 #[path = "plain/projection.rs"]
 mod projection;
+#[path = "readers/returned.rs"]
+mod returned;
 #[path = "plain/sampler.rs"]
 pub(crate) mod sampler;
 #[path = "surroundings/shortcuts/mod.rs"]
@@ -96,6 +107,21 @@ fn extend_array(out: Js, items: Js) {
         append(out, item)
     }
 }
+/// Add the items of a list to another one.
+fn extend(out: Js, items: Js) {
+    extend_array(out, items)
+}
+fn valid_node(v: Js) -> bool {
+    is_object(v) && is_string(v.field("type"))
+}
+/// The last part of a name with dots. Any other value stays as it is.
+fn last_name(v: Js) -> Js {
+    if !is_string(v) {
+        return v;
+    }
+    let name = string_value(v);
+    text(name.rsplit('.').next().unwrap_or_default())
+}
 fn single(operation: Js, item: Js) -> Outcome {
     callback(operation, &[item])
 }
@@ -127,6 +153,26 @@ pub(crate) fn word(op: &str, args: &[Value]) -> Result<Value, String> {
     })
 }
 
+/// Run an operation of the tables or of the device rules by its name, such as `catalog.name`.
+pub(crate) fn content_operation(name: &str, args: &[Value]) -> Result<Value, String> {
+    scope(args, |args| {
+        actions::run(name, args).map(value).map_err(string_value)
+    })
+}
+/// Whether two values are the same one, not only equal in content.
+pub(crate) fn same(a: &Value, b: &Value) -> bool {
+    scope(&[a.clone(), b.clone()], |args| equal(args[0], args[1]))
+}
+/// A list of two values.
+pub(crate) fn pair(a: &Value, b: &Value) -> Value {
+    scope(&[a.clone(), b.clone()], |args| value(list(args)))
+}
+/// A member by its path, with a dot between the names.
+pub(crate) fn part(owner: &Value, path: &str) -> Value {
+    scope(std::slice::from_ref(owner), |args| {
+        value(path.split('.').fold(args[0], Js::field))
+    })
+}
 /// Run an operation on the labels of keyboard shortcuts by its name.
 pub(crate) fn label(op: &str, args: &[Value]) -> Result<Value, String> {
     scope(args, |args| {
