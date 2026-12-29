@@ -470,6 +470,7 @@ export interface Rules {
   dui_script_mime(classic: boolean, no_module: boolean): number;
   dui_served_destination(): number;
   dui_served_import(key_len: number, requested: number, cached: boolean): number;
+  dui_stream_end(offset: number, length: number): number;
   dui_stylesheet_known(known: boolean, css: boolean, quirks: boolean, mode: boolean): number;
   dui_submit_action(): number;
   dui_submit_begin(): void;

@@ -29,6 +29,8 @@ pub mod rendered_text;
 pub mod replay;
 #[path = "document/routing.rs"]
 pub mod routing;
+#[path = "document/stream.rs"]
+pub mod stream;
 #[path = "document/targets.rs"]
 pub mod targets;
 #[path = "document/traversal.rs"]
