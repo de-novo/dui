@@ -12,6 +12,7 @@ mod lists;
 mod material;
 mod panels;
 mod registry;
+mod surfaces;
 mod table;
 mod theme;
 mod tokens;
@@ -94,6 +95,7 @@ fn dispatch() -> Outcome {
         ),
         op if op.starts_with("window-") => windows::apply(op, a),
         "media-panel" => panels::panel(a),
+        op if op.starts_with("surface-") => surfaces::apply(op, a),
         op if op.starts_with("list-") => lists::apply(op, a),
         op if op.starts_with("field-") => fields::apply(op, a, b),
         op if op.starts_with("fact-") => facts::apply(op, a, b, c, d),

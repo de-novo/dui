@@ -121,7 +121,7 @@ pub(super) fn facts(measured: Js, colors: Js) -> Outcome {
 }
 pub(super) fn controls() -> Outcome {
     let callbacks = fresh();
-    for name in ["pickers", "ranges", "surfaces"] {
+    for name in ["pickers", "ranges"] {
         assign(callbacks, module(&format!("android-look/{name}"))?)
     }
     expose(
@@ -131,6 +131,13 @@ pub(super) fn controls() -> Outcome {
             ("menu", "window-menu"),
             ("menuItem", "window-item"),
             ("dialog", "window-dialog"),
+            ("avatar", "surface-avatar"),
+            ("popover", "surface-popover"),
+            ("toast", "surface-toast"),
+            ("link", "surface-link"),
+            ("menuSeparator", "surface-separator"),
+            ("scrollbar", "surface-scrollbar"),
+            ("carousel", "surface-carousel"),
             ("divider", "list-divider"),
             ("list", "list-rows"),
             ("listRow", "list-row"),
