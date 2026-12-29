@@ -44,7 +44,14 @@ import { composedArguments } from "./device.mts";
 import { layout } from "./tree.mts";
 import { androidLayout } from "../../scripts/platforms/android.mjs";
 import { androidPartRules } from "./android-context.mts";
-import { convertCase, problemOf } from "./context-proof.mts";
+import { definingInput } from "./inputs.mts";
+import {
+  convertCase,
+  problemOf,
+  surroundingProofs,
+  surroundingFiles,
+  readSurroundings,
+} from "./context-proof.mts";
 import { applePlaceRules, transformedColorRules, grayOf } from "./visual-context.mts";
 const visualRules = { ...applePlaceRules, ...transformedColorRules };
 import {
@@ -98,6 +105,21 @@ function recordedContent(name: string) {
 }
 
 const api = {
+  definingInput,
+  surroundingFiles,
+  surroundingEntries: () => [...surroundingProofs()],
+  contextResults: (name: string) => {
+    const { platform, cases } = readSurroundings(name);
+    return {
+      platform,
+      cases: cases.map(
+        (entry: Omit<Parameters<typeof convertCase>[0], "platform"> & { gives: unknown }) => ({
+          entry,
+          matches: isDeepStrictEqual(convertCase({ platform, ...entry }), entry.gives),
+        }),
+      ),
+    };
+  },
   proofFiles,
   recordedContent,
   proofOf,

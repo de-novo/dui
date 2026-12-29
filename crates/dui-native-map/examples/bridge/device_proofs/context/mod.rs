@@ -38,3 +38,6 @@ fn malformed_draw_calls_are_open_and_conversion_recovers() {
     assert_eq!(rows[3], json!([]));
     assert_eq!(values(&rows[4], "", &["opacity"])[0], 0.6);
 }
+
+mod records;
+mod screen;
