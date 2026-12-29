@@ -125,6 +125,10 @@ impl Viewer {
                 Err(message) => body.child(message.clone()),
             };
         }
+        if let Some((title, reason)) = self.live_reason(card) {
+            let reason: Vec<&str> = reason.iter().map(String::as_str).collect();
+            body = body.children(notes_section(title, &reason, &p));
+        }
         body = body.children(notes_section("Unverified", &card.unverified(), &p));
         body = body.children(notes_section("Page errors", &card.page_errors(), &p));
         body = body.children(mocked_section(&card.mocked_data(), &p));
@@ -417,15 +421,10 @@ impl Viewer {
             ))
             .children(source.map(|source| div().text_color(rgb(p.secondary)).child(source)));
         if let Some(link) = self.travel.link.as_ref().and_then(|id| self.leads_to(id)) {
-            let conflict = link.conflict.as_ref();
             body = body
                 .child(heading("Link", p.secondary))
                 .child(p.notice(12., self.destination_label(&link)))
-                .children(conflict.map(|address| {
-                    let text =
-                        format!("Its own address says {address}. The source's link decides.");
-                    p.notice(12., text)
-                }));
+                .children(link.address_note().map(|text| p.notice(12., text)));
         }
         for Line { text, tone } in self.node_issues(card, frame, &node.unresolved) {
             let line = div().child(text);

@@ -101,7 +101,7 @@ cargo test --locked -p dui --bin dui -- host:: universal_web::
 npm run check:capture
 ```
 
-Vite route discovery is owned by `crates/dui/src/vite_routes`. It selects the files, reads the declarations and assembles the capture manifest. The binding `adapters/vite/discover.mts` parses the named files with the project’s Vite, or with its official TypeScript for Vite 7, and lists the nodes.
+Vite route discovery is owned by `crates/dui/src/vite_routes`. It selects the files, reads the declarations and assembles the capture manifest. The binding `adapters/vite/discover.mts` parses the named files with the project’s Vite and lists the nodes. Vite 7 has no parser, so `crates/dui/src/vite_typescript.rs` asks the project’s official TypeScript and gives its nodes the same names. `crates/dui/src/vite_package.rs` finds the installed Vite and checks its version. Vue routes and models are read by `crates/dui/src/vue`, with the project’s Vue compiler behind `adapters/vue/model.mts` and its official TypeScript for scripts and expressions.
 
 ```sh
 cargo test --locked -p dui --bin dui -- vite_routes::
