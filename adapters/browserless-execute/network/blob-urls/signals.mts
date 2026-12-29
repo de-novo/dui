@@ -49,11 +49,7 @@ export function installSignalReaders(page: typeof globalThis) {
           const handle = idl.implForWrapper(signal);
           const abort = () => handle._signalAbort(native.reason);
           if (native.aborted) abort();
-          else {
-            native.addEventListener("abort", abort, { once: true });
-            // Node's Request follows its source weakly, so a collection can lose the abort.
-            rules.dui_memory_observed();
-          }
+          else native.addEventListener("abort", abort, { once: true });
           return signal;
         },
       }),
@@ -70,6 +66,8 @@ export function signalValue(value: unknown, Type: TypeErrorConstructor) {
   // The DOM abort steps precede event dispatch. A synthetic event must
   // neither cancel the request nor consume its actual cancellation hook.
   const controller = new Controller();
+  // Node's Request follows this signal weakly, so a collection can lose the abort.
+  rules.dui_memory_observed();
   const abort = () => controller.abort(handle.reason);
   if (handle.aborted) abort();
   else handle._addAlgorithm(abort);

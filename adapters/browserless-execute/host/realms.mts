@@ -11,7 +11,7 @@ import { fixedNow, seed } from "./options.mts";
 /** The globals of the language itself, as a new context has them. */
 export const languageGlobals = new Set<string>();
 
-// These objects let a page see when its garbage goes. So can the signal of a Request.
+// These objects let a page see when its garbage goes. So can a Request with a signal.
 function noticeCollectionObservers(realm: typeof globalThis) {
   for (const name of ["WeakRef", "FinalizationRegistry"] as const) {
     const native = realm[name];
