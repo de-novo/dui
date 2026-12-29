@@ -203,13 +203,72 @@ fn empty_page_reason(output: &Value) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::others;
-    use serde_json::json;
+    use super::{super::visible::LAYOUTS, DRAWS_NOTHING, note_empty_page, others};
+    use dui_core::source_model::SourceModel;
+    use dui_expand::{ExpandOptions, InputValues, Viewport};
+    use dui_layout::{DeterministicTextMeasurer, LayoutInput, layout_model};
+    use serde_json::{Value, json};
 
     #[test]
     fn a_card_tries_the_empty_lists_before_the_error_and_never_the_loading() {
         let offered = json!({"requestStates":["a@loading","a@error","a@empty"]});
         assert_eq!(others(&offered), ["a@empty", "a@error"]);
         assert!(others(&json!({})).is_empty());
+    }
+
+    fn page(children: Value) -> SourceModel {
+        let location = json!({"file":"a.html","line":1,"column":1,"start":0,"end":1});
+        serde_json::from_value(json!({
+            "schemaVersion":1,
+            "extractor":{"name":"test","version":"0"},
+            "files":[],
+            "components":[{"id":"page","name":"page","location":location,"root":{
+                "kind":"element","id":"body@0","tag":"body","location":location,
+                "children":children
+            }}]
+        }))
+        .expect("model")
+    }
+
+    #[test]
+    fn a_page_with_a_layout_gets_no_second_one_for_the_question() {
+        let location = json!({"file":"a.html","line":1,"column":1,"start":0,"end":1});
+        let text = json!([{"kind":"text","id":"text@0","location":location,
+            "parts":[{"kind":"literal","value":"Orders"}]}]);
+        let options = ExpandOptions {
+            component: "page".to_owned(),
+            values: InputValues::default(),
+            viewport: Some(Viewport {
+                width: 390.0,
+                height: Some(844.0),
+                initial_font_size: 16.0,
+                color_scheme: None,
+                media: Default::default(),
+            }),
+            root_font_size: None,
+            settled_execution: true,
+            proven_container_inline_sizes: Default::default(),
+        };
+        let input = LayoutInput {
+            component: "page".to_owned(),
+            width: 390.0,
+            height: 844.0,
+            root_font_size: None,
+            font_scale: None,
+            zoom: None,
+            color_scheme: None,
+        };
+        for (children, reason) in [(json!([]), json!("it draws nothing")), (text, Value::Null)] {
+            let model = page(children);
+            let mut measurer = DeterministicTextMeasurer::default();
+            let layout = layout_model(&model, &input, &mut measurer).expect("layout");
+            for (layout, own_layouts) in [(Some(&layout), 0), (None, 1)] {
+                let mut run = json!({"served":{},"metrics":{}});
+                let before = LAYOUTS.get();
+                note_empty_page(&mut run, &model, &options, layout);
+                assert_eq!(LAYOUTS.get() - before, own_layouts, "{reason}");
+                assert_eq!(run["metrics"][DRAWS_NOTHING], reason);
+            }
+        }
     }
 }
