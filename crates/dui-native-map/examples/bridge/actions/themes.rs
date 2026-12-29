@@ -266,7 +266,6 @@ pub(super) fn applied(control: Js, around: Js) -> Outcome {
 pub(super) fn apply(op: &str, [a, b, c, d, _]: [Js; 5]) -> Outcome {
     match op {
         "colors" => colors(a, b, c, d),
-        "look" => look(a),
         "beside" => companion(a, b, c, NONE),
         "inside" => inside(a, b, c),
         "outside" => outside(a, b, c),

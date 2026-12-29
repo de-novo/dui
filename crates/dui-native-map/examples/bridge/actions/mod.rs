@@ -125,7 +125,6 @@ fn run(name: &str, args: [Js; 5]) -> Outcome {
         "icons" | "texts" => rich::apply(op, a, b, c),
         "looks" => palette::run(text(op), a, b, c),
         "moments" => around::moment(op, a, b, c),
-        "groups" => groups::expand(a, b),
         "plans" => planned(op, a, b),
         "readers" => {
             let given = list(&[text(op)]);
@@ -168,7 +167,6 @@ fn planned(op: &str, a: Js, b: Js) -> Outcome {
     match op {
         "control" => plan(a, b),
         "resolve" => resolved(a, b),
-        "prepare" => prepared_value(a, b),
         "bundle" => Ok(member(names()?.field("bundles"), a)),
         "expandBundles" => pair(port("transfer"), object([("op", text("expand"))]), a),
         _ => Err(unknown(op)),
