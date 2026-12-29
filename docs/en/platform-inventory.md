@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/platform-inventory.md) | [한국어](../ko/pla
 
 # Platform inventory
 
-[Flutter mobile audit](flutter-audit.md) · [React Native mobile UI](react-native-ui.md)
+[Flutter mobile audit](flutter-audit.md) · [React Native mobile UI](react-native-ui.md) · [iOS UI](ios-ui.md)
 
 [Reference inputs](../../scripts/platforms/sources.json) define the collection scope independently of demo usage. The optional snapshot step needs Python 3.10+, Xcode SDK 26.5, GPUI 0.3.0 in the Cargo cache, JDK 17 (`javap`) and `androidx.compose.material3:material3-android:1.5.0` in the Gradle cache. It skips existing inputs. Use a fresh directory to refresh moving references. Keep SDK data local.
 

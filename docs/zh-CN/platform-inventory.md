@@ -4,7 +4,7 @@
 
 # 平台清单
 
-[Flutter 移动端分析](flutter-audit.md) · [React Native 移动端 UI](react-native-ui.md)
+[Flutter 移动端分析](flutter-audit.md) · [React Native 移动端 UI](react-native-ui.md) · [iOS UI](ios-ui.md)
 
 [参考输入](../../scripts/platforms/sources.json)定义采集范围，不依赖演示项目的使用情况。可选的快照步骤需要 Python 3.10 以上版本、Xcode SDK 26.5、Cargo 缓存中的 GPUI 0.3.0、JDK 17（`javap`）和 Gradle 缓存中的 `androidx.compose.material3:material3-android:1.5.0`。已有文件会跳过。更新时请使用新目录。SDK 数据保留在本地。
 
