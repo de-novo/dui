@@ -44,7 +44,7 @@ pub(crate) fn run_bounded(
     let stdout = child.stdout.take().expect("piped stdout");
     let stderr = child.stderr.take().expect("piped stderr");
     let stdout_reader = std::thread::spawn(move || pipe::drain(deadline, stdout, 64 << 20));
-    let stderr_reader = std::thread::spawn(move || pipe::drain(deadline, stderr, 1 << 20));
+    let stderr_reader = std::thread::spawn(move || pipe::diagnostics(deadline, stderr));
     let waited = budget::wait_within(&mut child, limits, None);
     // A Vite plugin may have spawned a helper which still owns both output pipes.
     drop(group);
@@ -71,10 +71,7 @@ pub(crate) fn run_bounded(
             "output-size-cap-exceeded: toolchain stdout exceeds 64 MiB ({label})"
         ));
     }
-    let (mut stderr, truncated) = stderr.map_err(|e| e.to_string())?;
-    if truncated {
-        stderr.extend_from_slice(b"\n[diagnostics truncated at 1 MiB]");
-    }
+    let stderr = stderr.map_err(|e| e.to_string())?;
     Ok(std::process::Output {
         status,
         stdout,

@@ -78,3 +78,39 @@ pub(super) fn drain(
     let discarded = io::copy(&mut pipe, &mut io::sink())?;
     Ok((bytes, discarded != 0))
 }
+
+/// Preserve the beginning and the final failure of a verbose toolchain.
+/// The second half of the retained bytes acts as a ring until EOF.
+pub(super) fn diagnostics(deadline: Deadline, source: impl Read + AsRawFd) -> io::Result<Vec<u8>> {
+    const HALF: usize = 512 << 10;
+    let mut input = deadline.pipe(source)?;
+    let mut bytes = Vec::new();
+    (&mut input)
+        .take((2 * HALF) as u64)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() < 2 * HALF {
+        return Ok(bytes);
+    }
+    let tail = &mut bytes[HALF..];
+    let mut next = 0;
+    let mut truncated = false;
+    loop {
+        match input.read(&mut tail[next..]) {
+            Ok(0) => break,
+            Ok(count) => {
+                truncated = true;
+                next = (next + count) % HALF;
+            }
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(error),
+        }
+    }
+    if truncated {
+        tail.rotate_left(next);
+        bytes.splice(
+            HALF..HALF,
+            b"\n[diagnostics truncated at 1 MiB]\n".iter().copied(),
+        );
+    }
+    Ok(bytes)
+}
