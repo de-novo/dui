@@ -113,6 +113,8 @@ mod tests {
         assert_eq!(play_interval(-0., 0., 1.).to_bits(), 0_u64);
         assert!(play_interval(0., 0., 0.).is_nan());
         assert_eq!(play_elastic(1.2, 0.3), 1.);
-        assert_eq!(play_cubic(0., 0., 1., 1., 0.5), 0.49999999999863576);
+        // The lower bound after forty steps. The power can differ by a bit between systems.
+        let half = play_cubic(0., 0., 1., 1., 0.5);
+        assert!((half - 0.49999999999863576).abs() < 1e-15, "{half}");
     }
 }

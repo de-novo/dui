@@ -1,5 +1,8 @@
 //! Sample the offline comparisons. The production sampler lives in dui-core and is checked
 //! independently.
+//!
+//! `sin`, `cos` and `exp` differ by a bit between systems, and so do the samples. Compare them
+//! within a tolerance, and write none of them into a recorded file without a check of that file.
 use super::{projection as project, *};
 use crate::playback::*;
 use serde_json::Value as Json;

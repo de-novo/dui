@@ -46,7 +46,8 @@ mod tests {
     }
     #[test]
     fn axis_direction_and_neutral_scale() {
-        assert_eq!(rotate_about([1., 0., 0., 1.], 90., [0., 0., 2.])[1], 1.);
+        let turned = rotate_about([1., 0., 0., 1.], 90., [0., 0., 2.]);
+        assert!((turned[1] - 1.).abs() < 1e-15, "{turned:?}");
         assert_eq!(scale([2., 4., 0., 1.], [2., 1.5]), [4., 6., 0., 1.]);
     }
 }
