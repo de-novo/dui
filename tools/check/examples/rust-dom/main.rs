@@ -37,9 +37,9 @@ fn main() -> ExitCode {
     }
 }
 
-/// The npm dependencies of the repository have TypeScript's DOM library.
+/// The npm dependencies of the repository have jsdom.
 #[test]
-fn the_names_follow_typescript_and_the_browser_list() {
+fn the_names_are_those_of_jsdom() {
     // Cargo runs the tests in the package's folder.
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
     env::set_current_dir(root).expect("the repository");

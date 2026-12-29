@@ -1,6 +1,7 @@
 //! Keyboard labels for menus, shortcut rows and Apple key equivalents.
 use super::*;
 mod actions;
+pub(super) use actions::act;
 fn word(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '_'
 }
@@ -32,6 +33,17 @@ fn gtk_key(key: &str) -> Option<String> {
         .to_owned(),
     )
 }
+/// The labels as one text. A label that is missing leaves its place empty.
+fn joined_by(labels: impl Iterator<Item = Js>, separator: &str) -> Js {
+    let labels = labels.map(|label| {
+        if label == NONE || null(label) {
+            String::new()
+        } else {
+            string_value(js_string(label))
+        }
+    });
+    text(&labels.collect::<Vec<_>>().join(separator))
+}
 fn accelerator(input: Js) -> Js {
     if !is_string(input) {
         return NONE;
@@ -53,8 +65,6 @@ fn accelerator(input: Js) -> Js {
             "super" => text("Super"),
             "meta" => text("Meta"),
             "hyper" => text("Hyper"),
-            // The original lookup also exposed inherited members on its JS object.
-            "constructor" | "__proto__" => get(fresh(), text(&name.to_ascii_lowercase())),
             _ => return NONE,
         };
         append(result, key);
@@ -256,15 +266,15 @@ fn flutter(value: Js, speaker: Js) -> Outcome {
         }
     }
     append(names, last);
-    let separator = text(if apple { " " } else { "+" });
-    builtins::method(names, "join", &[separator])
+    Ok(joined_by(entries(names), if apple { " " } else { "+" }))
 }
 /// The signs or the words that a platform shows for a key and what is held.
 pub(super) fn label(op: &str, value: Js, options: Js) -> Outcome {
+    let held = |usual: Js| if options == NONE { usual } else { options };
     match op {
         "acceleratorKeys" => Ok(accelerator(value)),
-        "acceleratorOf" => gdk(value, options),
-        "keySigns" => signs(value, options),
+        "acceleratorOf" => gdk(value, held(array())),
+        "keySigns" => signs(value, held(list(&[text("command")]))),
         "shortcutText" => flutter(value, options),
         _ => Ok(NONE),
     }

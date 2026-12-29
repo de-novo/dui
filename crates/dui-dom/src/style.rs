@@ -1,12 +1,19 @@
-//! Inline styles, and the one computed value that the recorded screens read.
-use super::selector::Selector;
+//! Inline styles and the objects of style sheets (CSSOM standard). The worker reads the rules of a
+//! sheet from its text.
+use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
-use super::{Dom, Object, dom, host, missing};
+use super::{Dom, Object, dom, illegal, media, missing, tree};
 
-/// `animationName` as `animation-name`. A custom property stays.
+/// A declaration: its name, its value and whether it is important.
+pub type Declaration = (String, (String, bool));
+
+/// `animationName` as `animation-name`.
 fn css_name(name: &str) -> String {
     if name == "cssFloat" {
         return "float".into();
+    }
+    if name.contains('-') {
+        return name.to_owned();
     }
     let mut out = String::new();
     for c in name.chars() {
@@ -15,28 +22,24 @@ fn css_name(name: &str) -> String {
         }
         out.push(c.to_ascii_lowercase());
     }
-    let vendor = ["webkit-", "moz-", "ms-"]
-        .iter()
-        .any(|start| out.starts_with(start));
-    if vendor { format!("-{out}") } else { out }
+    if out.starts_with("webkit-") {
+        format!("-{out}")
+    } else {
+        out
+    }
 }
 
 /// Lengths of zero get their unit and integers their limit, as a browser writes them. Other
 /// values stay as given.
 fn written(name: &str, value: &str) -> String {
-    const LENGTHS: [&str; 9] = [
-        "top",
-        "right",
-        "bottom",
-        "left",
-        "width",
-        "height",
-        "min-width",
-        "min-height",
-        "margin",
-    ];
+    const LENGTHS: &str = " top right bottom left width height min-width min-height max-width \
+        max-height margin padding inset gap ";
+    let is_length = LENGTHS.contains(&format!(" {name} "))
+        || ["margin-", "padding-", "inset-"]
+            .iter()
+            .any(|start| name.starts_with(start));
     match (name, value) {
-        (name, "0") if LENGTHS.contains(&name) => "0px".into(),
+        (_, "0") if is_length => "0px".into(),
         // An integer has 32 bits.
         ("z-index", _) if value.parse::<f64>().is_ok_and(|n| n > f64::from(i32::MAX)) => {
             i32::MAX.to_string()
@@ -45,248 +48,282 @@ fn written(name: &str, value: &str) -> String {
     }
 }
 
-impl Dom {
-    fn declarations(&mut self, element: u32) -> Result<&mut Vec<(String, String)>, String> {
-        let element = self.get_mut(element)?;
-        if element.styles.is_empty() && element.attribute("style").is_some_and(|s| !s.is_empty()) {
-            return missing("reading a style attribute that the page wrote as text");
+/// The declarations of a style attribute. Quotes and brackets hide a semicolon.
+fn parse(text: &str) -> Vec<Declaration> {
+    let mut all: Vec<Declaration> = Vec::new();
+    let (mut start, mut depth, mut quote) = (0, 0, None);
+    let mut ends = Vec::new();
+    let mut escaped = false;
+    for (at, c) in text.char_indices() {
+        match (quote, c) {
+            _ if escaped => escaped = false,
+            (_, '\\') => escaped = true,
+            (Some(open), _) => quote = quote.filter(|_| c != open),
+            (None, '"' | '\'') => quote = Some(c),
+            (None, '(' | '[' | '{') => depth += 1,
+            (None, ')' | ']' | '}') => depth -= 1,
+            (None, ';') if depth <= 0 => ends.push(at),
+            _ => {}
         }
-        Ok(&mut element.styles)
     }
-    /// Sets or removes one declaration and writes the attribute.
-    fn declare(&mut self, element: u32, name: &str, value: &str) -> Result<(), String> {
+    ends.push(text.len());
+    for end in ends {
+        let part = &text[start..end];
+        start = (end + 1).min(text.len());
+        let Some((name, value)) = part.split_once(':') else {
+            continue;
+        };
+        let name = name.trim_ascii();
+        let name = if name.starts_with("--") {
+            name.to_owned()
+        } else {
+            name.to_ascii_lowercase()
+        };
         let value = value.trim_ascii();
-        if value.contains(['!', ';', '{', '}']) {
-            return missing(&format!("style value {value}"));
+        let (value, important) = important(value);
+        let good = !name.is_empty() && !name.contains(|c: char| c.is_ascii_whitespace());
+        if good && (!value.is_empty() || name.starts_with("--")) {
+            all.retain(|(own, _)| *own != name);
+            let value = written(&name, value);
+            all.push((name, (value, important)));
         }
-        let all = self.declarations(element)?;
-        let at = all.iter().position(|(other, _)| other == name);
-        match (at, value.is_empty()) {
-            (None, true) => return Ok(()),
-            (Some(at), true) => drop(all.remove(at)),
-            (Some(at), false) => all[at].1 = written(name, value),
-            (None, false) => all.push((name.to_owned(), written(name, value))),
-        }
-        let text: Vec<_> = all
-            .iter()
-            .map(|(name, value)| format!("{name}: {value};"))
-            .collect();
-        self.get_mut(element)?.set("style", text.join(" "));
-        Ok(())
     }
-    fn styled(&self, style: u32) -> Result<u32, String> {
-        match self.objects.get(style as usize) {
-            Some(Object::Style(element)) => Ok(*element),
-            _ => Err("Illegal invocation: a style expected".into()),
+    all
+}
+fn important(value: &str) -> (&str, bool) {
+    let found = value.rsplit_once('!');
+    match found.filter(|(_, word)| word.trim_ascii().eq_ignore_ascii_case("important")) {
+        Some((value, _)) => (value.trim_ascii_end(), true),
+        None => (value, false),
+    }
+}
+fn text(all: &[Declaration]) -> String {
+    let all: Vec<_> = all
+        .iter()
+        .map(|(name, (value, important))| {
+            format!(
+                "{name}: {value}{};",
+                if *important { " !important" } else { "" }
+            )
+        })
+        .collect();
+    all.join(" ")
+}
+
+impl Dom {
+    pub fn declarations(&self, element: u32) -> Answer<Vec<Declaration>> {
+        Ok(parse(self.attribute(element, "style")?.unwrap_or_default()))
+    }
+    fn declare(&mut self, element: u32, name: &str, value: &str, priority: bool) -> Answer<()> {
+        let value = value.trim_ascii();
+        let mut all = self.declarations(element)?;
+        let at = all.iter().position(|(own, _)| own == name);
+        if value.is_empty() {
+            let Some(at) = at else { return Ok(()) };
+            all.remove(at);
+        } else {
+            // A value with a mark of its own or an open bracket is no value.
+            let depth = value.matches('(').count() == value.matches(')').count();
+            if !depth || value.contains(['!', ';', '{', '}']) && !value.contains(['"', '\'']) {
+                return Ok(());
+            }
+            let new = (written(name, value), priority);
+            match at {
+                Some(at) if all[at].1 == new => return Ok(()),
+                Some(at) => all[at].1 = new,
+                None => all.push((name.to_owned(), new)),
+            }
         }
+        self.set_attribute(element, "style", text(&all))
+    }
+    fn styled(&self, style: u32) -> Answer<u32> {
+        match self.object(style) {
+            Some(Object::Style(element)) => Ok(*element),
+            _ => illegal(),
+        }
+    }
+    /// The sheet of a style element or a link, which it has in the document.
+    pub fn sheet(&mut self, id: u32) -> Answer<Option<u32>> {
+        let link = self.is(id, "link");
+        let rel = self
+            .attribute(id, "rel")
+            .ok()
+            .flatten()
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        let is_sheet = rel
+            .split_ascii_whitespace()
+            .any(|word| word == "stylesheet");
+        let kind = self
+            .attribute(id, "type")
+            .ok()
+            .flatten()
+            .unwrap_or_default();
+        let css = kind.is_empty() || kind.eq_ignore_ascii_case("text/css");
+        if !(self.is(id, "style") || link && is_sheet && self.has(id, "href"))
+            || !css
+            || !self.is_connected(id)
+        {
+            return Ok(None);
+        }
+        if let Some(sheet) = self.element(id)?.sheet {
+            return Ok(Some(sheet.id));
+        }
+        let sheet = self.add(Object::Sheet(id));
+        let new = tree::Sheet {
+            id: sheet,
+            disabled: false,
+            media: None,
+        };
+        self.element_mut(id)?.sheet = Some(new);
+        Ok(Some(sheet))
     }
 }
 
-/// `style.setProperty(name, value)`.
-pub fn set_property(this: u32, arguments: &[Value]) -> Answer {
-    let [Value::Text(name), value] = arguments else {
-        return missing("setProperty with a priority");
-    };
-    let value = if *value == Value::Null {
-        String::new()
-    } else {
-        value.text()?
-    };
-    dom(|dom| {
-        let element = dom.styled(this)?;
-        dom.declare(element, name, &value)?;
-        Ok(Value::Undefined)
-    })
-}
 /// `style.name = value`.
-pub fn write(this: u32, name: &str, value: &Value) -> Result<(), String> {
-    let value = if *value == Value::Null {
-        String::new()
-    } else {
-        value.text()?
-    };
+pub fn write(this: u32, name: &str, value: &str) -> Answer {
     dom(|dom| {
         let element = dom.styled(this)?;
-        dom.declare(element, &css_name(name), &value)
+        dom.declare(element, &css_name(name), value, false)?;
+        Ok(Value::Undefined)
     })
 }
 /// `style.name`.
 pub fn read(this: u32, name: &str) -> Answer {
     dom(|dom| {
         let element = dom.styled(this)?;
-        let name = css_name(name);
-        let all = dom.declarations(element)?;
-        let own = all.iter().find(|(other, _)| *other == name);
-        // A shorthand could give the value.
-        let short = |other: &str| {
-            name.strip_prefix(other)
-                .is_some_and(|rest| rest.starts_with('-'))
-        };
-        if own.is_none()
-            && all
-                .iter()
-                .any(|(other, _)| !other.starts_with("--") && short(other))
-        {
-            return missing(&format!("style.{name} beside its shorthand"));
-        }
-        Ok(Value::Text(
-            own.map(|(_, value)| value.clone()).unwrap_or_default(),
-        ))
+        value(&dom.declarations(element)?, &css_name(name)).map(Value::from)
     })
 }
-
-/// One rule that says something about `animation-name`.
-pub struct Rule {
-    selector: String,
-    value: String,
-    /// The rule applies only under a condition that has no rule here.
-    condition: Option<String>,
-}
-/// The animation rules and the names of the keyframes of a compiled sheet.
-pub type Animations = (Vec<Rule>, Vec<String>);
-fn animations(css: &str) -> Animations {
-    let mut text = String::new();
-    let mut rest = css;
-    while let Some((before, comment)) = rest.split_once("/*") {
-        text.push_str(before);
-        rest = comment.split_once("*/").map_or("", |(_, after)| after);
+fn value(all: &[Declaration], name: &str) -> Answer<String> {
+    if let Some((_, (value, _))) = all.iter().find(|(own, _)| own == name) {
+        return Ok(value.clone());
     }
-    text.push_str(rest);
-    let mut open: Vec<String> = Vec::new();
-    let (mut rules, mut names) = (Vec::new(), Vec::new());
-    let mut start = 0;
-    let mut quote = None;
-    let mut end = |open: &[String], text: &str| {
-        let Some(selector) = open.last().filter(|text| !text.starts_with('@')) else {
-            return;
-        };
-        let above = &open[..open.len() - 1];
-        if above
-            .iter()
-            .any(|at| at.starts_with("@keyframes") || at.starts_with("@-webkit-key"))
-        {
-            return;
-        }
-        let plain = |at: &&String| !at.starts_with("@layer");
-        if let Some((name, value)) = text.split_once(':')
-            && ["animation", "animation-name"].contains(&name.trim_ascii())
-        {
-            rules.push(Rule {
-                selector: selector.clone(),
-                value: value.trim_ascii().to_owned(),
-                condition: above.iter().find(plain).cloned(),
-            });
-        }
+    // A shorthand could give the value.
+    let short = |own: &str| {
+        name.strip_prefix(own)
+            .is_some_and(|rest| rest.starts_with('-'))
     };
-    let bytes = text.as_bytes();
-    let mut at = 0;
-    while at < bytes.len() {
-        match (quote, bytes[at]) {
-            (_, b'\\') => at += 1,
-            (Some(open), c) if c == open => quote = None,
-            (Some(_), _) => {}
-            (None, c @ (b'"' | b'\'')) => quote = Some(c),
-            (None, b'{') => {
-                let prelude = text[start..at].trim_ascii().to_owned();
-                if let Some(name) = prelude.strip_prefix("@keyframes ") {
-                    names.push(name.trim_ascii().to_owned());
-                }
-                open.push(prelude);
-                start = at + 1;
-            }
-            (None, b';') => {
-                end(&open, &text[start..at]);
-                start = at + 1;
-            }
-            (None, b'}') => {
-                end(&open, &text[start..at]);
-                open.pop();
-                start = at + 1;
-            }
-            (None, _) => {}
-        }
-        at += 1;
+    if !name.starts_with("--") && all.iter().any(|(own, _)| short(own)) {
+        return missing(&format!("style.{name} beside its shorthand"));
     }
-    (rules, names)
+    Ok(String::new())
 }
-
-/// The computed `animation-name`: `none` when no rule sets it. Two rules for one element would
-/// need the cascade, and a condition or a variable would need its value. Those are refused.
-pub fn animation_name(this: u32) -> Answer {
-    let wanted = dom(|dom| {
-        let all = dom.linked_sheets();
-        all.into_iter()
-            .filter(|href| !dom.sheets.contains_key(href))
-            .collect::<Vec<_>>()
-    });
-    for href in wanted {
-        let css = host(|host| host.file(&href))?;
-        let Some(css) = css else {
-            return missing(&format!("style sheet {href}"));
-        };
-        dom(|dom| dom.sheets.insert(href, animations(&css)));
+fn property(name: &str) -> String {
+    if name.starts_with("--") {
+        name.to_owned()
+    } else {
+        name.to_ascii_lowercase()
     }
+}
+fn inline(this: u32) -> Answer {
     dom(|dom| {
-        let Some(Object::Computed(element)) = dom.objects.get(this as usize) else {
-            return Err("Illegal invocation: a computed style expected".into());
-        };
-        let element = *element;
-        let inline = &dom.get(element)?.styles;
-        if inline
-            .iter()
-            .any(|(name, _)| name == "animation" || name == "animation-name")
-        {
-            return missing("computed animation-name of an inline style");
+        if let Some(style) = dom.element(this)?.style {
+            return Ok(Value::Object(style));
         }
-        let mut found = Vec::new();
-        let mut names = Vec::new();
-        let inline = dom.written_sheets();
-        let inline: Vec<_> = inline.iter().map(|css| animations(css)).collect();
-        for (rules, own) in dom.sheets.values().chain(&inline) {
-            names.extend(own);
-            for rule in rules {
-                for selector in Selector::list(&rule.selector) {
-                    if selector.matches(dom, element)? {
-                        found.push((rule.value.clone(), rule.condition.clone()));
-                        break;
-                    }
-                }
-            }
-        }
-        match &found[..] {
-            [] => Ok(Value::Text("none".into())),
-            [(value, None)] => {
-                let mut words = value.split([' ', ',']);
-                match words.find(|word| names.iter().any(|name| *name == word)) {
-                    Some(name) if !value.contains(',') || value.contains('(') => {
-                        Ok(Value::Text(name.to_owned()))
-                    }
-                    _ => missing(&format!("computed animation-name of {value}")),
-                }
-            }
-            _ => missing("computed animation-name from several or conditional rules"),
-        }
+        let style = dom.add(Object::Style(this));
+        dom.element_mut(this)?.style = Some(style);
+        Ok(Value::Object(style))
     })
 }
-
-/// The two media features that the recorded screens ask for.
-pub fn media(query: &str) -> Result<bool, String> {
-    let inside = query
-        .trim_ascii()
-        .strip_prefix('(')
-        .and_then(|text| text.strip_suffix(')'));
-    match inside.and_then(|text| text.split_once(':')) {
-        Some(("prefers-color-scheme", scheme)) => Ok(scheme.trim_ascii() == "light"),
-        Some(("max-width", width)) => {
-            let width = width
-                .trim_ascii()
-                .strip_suffix("px")
-                .and_then(|text| text.parse().ok());
-            width.map_or_else(
-                || missing(query),
-                |width: f64| Ok(dom(|dom| dom.width) <= width),
-            )
-        }
-        _ => missing(&format!("media query {query}")),
-    }
+fn set_text(element: u32, new: &str) -> Answer {
+    dom(|dom| dom.set_attribute(element, "style", text(&parse(new))))?;
+    Ok(Value::Undefined)
 }
+fn owner(this: u32) -> Answer<u32> {
+    dom(|dom| match dom.object(this) {
+        Some(Object::Sheet(owner)) => Ok(*owner),
+        _ => illegal(),
+    })
+}
+fn sheet_attribute(this: u32, name: &str) -> Answer {
+    let owner = owner(this)?;
+    dom(|dom| {
+        Ok(dom
+            .attribute(owner, name)?
+            .map(str::to_owned)
+            .filter(|text| !text.is_empty())
+            .into())
+    })
+}
+/// The sheet of an element and that element.
+fn state<T>(this: u32, read: impl FnOnce(&mut tree::Sheet) -> T) -> Answer<T> {
+    let owner = owner(this)?;
+    dom(|dom| {
+        dom.element_mut(owner)?
+            .sheet
+            .as_mut()
+            .map(read)
+            .map_or_else(illegal, Ok)
+    })
+}
+fn media_list(this: u32) -> Answer {
+    if let Some(list) = state(this, |sheet| sheet.media)? {
+        return Ok(Value::Object(list));
+    }
+    let owner = owner(this)?;
+    let list = dom(|dom| dom.add(Object::Media(owner)));
+    state(this, |sheet| sheet.media = Some(list))?;
+    Ok(Value::Object(list))
+}
+fn media_text(this: u32) -> Answer {
+    let text = dom(|dom| match dom.object(this) {
+        Some(Object::Media(owner)) => Ok(dom
+            .attribute(*owner, "media")?
+            .unwrap_or_default()
+            .to_owned()),
+        _ => illegal(),
+    })?;
+    let screen = media::Screen {
+        width: 0.0,
+        height: 0.0,
+        chosen: &[],
+    };
+    Ok(media::matches(&text, &screen)?.0.into())
+}
+
+const STYLE: &str = "CSSStyleDeclaration";
+#[rustfmt::skip]
+pub const MEMBERS: &[Member] = &[
+    Member("HTMLElement|SVGElement", "style", "", Get, |this, _| inline(this)),
+    Member("HTMLElement|SVGElement", "style", "s", Set, |this, a| set_text(this, a[0].text())),
+    Member(STYLE, "cssText", "", Get, |this, _| dom(|dom| { let element = dom.styled(this)?; Ok(text(&dom.declarations(element)?).into()) })),
+    Member(STYLE, "cssText", "z", Set, |this, a| set_text(dom(|dom| dom.styled(this))?, a[0].text())),
+    Member(STYLE, "cssFloat", "", Get, |this, _| read(this, "cssFloat")),
+    Member(STYLE, "cssFloat", "z", Set, |this, a| write(this, "cssFloat", a[0].text())),
+    Member(STYLE, "parentRule", "", Get, |_, _| Ok(Value::Null)),
+    Member(STYLE, "item", "u", Call, |this, a| { let own = super::lists::at(this, a[0].number() as usize)?; Ok(if own == Value::Undefined { "".into() } else { own }) }),
+    Member(STYLE, "getPropertyValue", "s", Call, |this, a| dom(|dom| { let element = dom.styled(this)?; value(&dom.declarations(element)?, &property(a[0].text())).map(Value::from) })),
+    Member(STYLE, "getPropertyPriority", "s", Call, |this, a| dom(|dom| {
+        let element = dom.styled(this)?;
+        let name = property(a[0].text());
+        Ok(if dom.declarations(element)?.iter().any(|(own, (_, important))| *own == name && *important) { "important" } else { "" }.into())
+    })),
+    Member(STYLE, "setProperty", "szZ", Call, |this, a| dom(|dom| {
+        let element = dom.styled(this)?;
+        let priority = a[2].text().to_ascii_lowercase();
+        if priority.is_empty() || priority == "important" { dom.declare(element, &property(a[0].text()), a[1].text(), !priority.is_empty())?; }
+        Ok(Value::Undefined)
+    })),
+    Member(STYLE, "removeProperty", "s", Call, |this, a| dom(|dom| {
+        let element = dom.styled(this)?;
+        let name = property(a[0].text());
+        let old = value(&dom.declarations(element)?, &name)?;
+        dom.declare(element, &name, "", false)?;
+        Ok(old.into())
+    })),
+    Member("HTMLStyleElement|HTMLLinkElement", "sheet", "", Get, |this, _| dom(|dom| Ok(dom.sheet(this)?.into()))),
+    Member("StyleSheet", "disabled", "", Get, |this, _| state(this, |sheet| sheet.disabled.into())),
+    Member("StyleSheet", "disabled", "b", Set, |this, a| state(this, |sheet| { sheet.disabled = a[0].is_true(); Value::Undefined })),
+    Member("StyleSheet", "media", "", Get, |this, _| media_list(this)),
+    Member("MediaList", "mediaText", "", Get, |this, _| media_text(this)),
+    Member("StyleSheet", "ownerNode", "", Get, |this, _| owner(this).map(Value::Object)),
+    Member("StyleSheet", "parentStyleSheet", "", Get, |_, _| Ok(Value::Null)),
+    Member("StyleSheet", "type", "", Get, |_, _| Ok("text/css".into())),
+    Member("StyleSheet", "title", "", Get, |this, _| sheet_attribute(this, "title")),
+    Member("StyleSheet", "href", "", Get, |this, _| {
+        let Value::Text(href) = sheet_attribute(this, "href")? else { return Ok(Value::Null) };
+        let base = dom(|dom| dom.base(super::DOCUMENT));
+        Ok(super::address::resolve(&href, &base)?.into())
+    }),
+];
