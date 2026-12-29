@@ -91,3 +91,27 @@ operation!(gtk_marks, |_receiver| {
     out.write("gtk", gtk);
     Ok(out)
 });
+
+operation!(gtk_cell_bar, |facts| cell_bar(facts));
+fn cell_bar(facts: Js) -> Reply {
+    let id = "tree-progress-center";
+    let ground = object([("ground", Js::literal("$view"))]);
+    facts::paint(facts, id, "track", Js::literal("$text/0.1"), ground)?;
+    facts::paint(facts, id, "fill", Js::literal("$accent"), Js::UNDEFINED)?;
+    transfer(&crate::gtk::cells::bar())
+}
+operation!(gtk_cell_wheel, |facts| cell_wheel(facts));
+fn cell_wheel(facts: Js) -> Reply {
+    let ground = object([("ground", Js::literal("$view"))]);
+    let wheel = crate::gtk::cells::wheel(|i, color| {
+        facts::paint(
+            facts,
+            "tree-spinner-0",
+            &format!("spokes.{i}"),
+            Js::str(color),
+            ground,
+        )?;
+        Ok(())
+    })?;
+    transfer(&wheel)
+}

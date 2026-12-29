@@ -1,7 +1,25 @@
 //! Geometry and color arithmetic shared by the two GTK look generators.
+pub(crate) mod cells;
 pub(crate) mod glyphs;
 pub(crate) mod paint;
 pub(crate) mod window;
+
+use dui_native_map::foundation::fact::FactValue as F;
+fn obj<const N: usize>(fields: [(&str, F); N]) -> F {
+    F::object(fields)
+}
+fn n(v: f64) -> F {
+    F::numeric(v)
+}
+fn t(s: &str) -> F {
+    F::Text(s.into())
+}
+fn words(names: &[&str]) -> F {
+    F::List(names.iter().map(|s| t(s)).collect())
+}
+fn when(states: &[&str], style: F) -> F {
+    obj([("if", words(states)), ("style", style)])
+}
 
 // The last pixel lies a quarter point above the edge. Ignore single-byte noise.
 pub(crate) fn endpoint(low: f64, last: f64) -> f64 {

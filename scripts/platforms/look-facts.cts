@@ -90,6 +90,8 @@ function load() {
 type Operation =
   | "gtk_app_picker"
   | "gtk_app_row"
+  | "gtk_cell_bar"
+  | "gtk_cell_wheel"
   | "gtk_frame"
   | "gtk_frame_width"
   | "gtk_window"
@@ -203,6 +205,8 @@ class Cases {
 
 export const gtkAppPicker = (facts: GtkFacts, gtk: boolean) => call("gtk_app_picker", facts, gtk);
 export const gtkAppRow = (facts: GtkFacts, gtk: boolean) => call("gtk_app_row", facts, gtk);
+export const gtkCellBar = (facts: GtkFacts) => call("gtk_cell_bar", facts);
+export const gtkCellWheel = (facts: GtkFacts) => call("gtk_cell_wheel", facts);
 export const gtkPalette = (facts: GtkFacts, gtk: boolean) => call("gtk_palette", facts, gtk);
 export const gtkFrameWidth = () => call("gtk_frame_width", null);
 export const gtkFrame = (facts: GtkFacts, id: string, spec: object) =>

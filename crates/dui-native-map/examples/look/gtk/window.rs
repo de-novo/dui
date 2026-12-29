@@ -1,25 +1,9 @@
 //! Window decorations in paint order, including the solid frame used without a compositor.
-use dui_native_map::foundation::fact::FactValue as F;
-fn obj<const N: usize>(fields: [(&str, F); N]) -> F {
-    F::object(fields)
-}
-fn n(v: f64) -> F {
-    F::numeric(v)
-}
+use super::{F, n, obj, t, when, words};
 const SOLID: &str = "has:solid";
 const EDGE: f64 = 1.;
 const INNER: f64 = 3.;
 pub(crate) const FRAME: f64 = EDGE + INNER + EDGE;
-fn t(s: &str) -> F {
-    F::Text(s.into())
-}
-fn words(names: &[&str]) -> F {
-    F::List(names.iter().map(|s| t(s)).collect())
-}
-fn when(states: &[&str], style: F) -> F {
-    obj([("if", words(states)), ("style", style)])
-}
-
 pub(crate) struct Frame {
     pub x: f64,
     pub y: f64,
