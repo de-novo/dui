@@ -489,6 +489,7 @@ pub(crate) fn run(args: &[String]) -> Result {
         &["check"],
     )?;
     if args.flag("check") {
+        ensure!(args.get("install").is_none(), "{}", crate::USAGE);
         let [key, dir] = &args.rest[..] else {
             return Err(crate::USAGE.into());
         };
@@ -497,6 +498,8 @@ pub(crate) fn run(args: &[String]) -> Result {
         }
         return Ok(());
     }
+    // A stray key must not widen a write to every project.
+    ensure!(args.rest.is_empty(), "{}", crate::USAGE);
     if let Some(archive) = args.get("install") {
         let mut runs: Vec<Value> = serde_json::from_reader(io::stdin().lock())?;
         // A filtered Pages build also names projects outside this catalog.

@@ -101,3 +101,38 @@ fn the_catalog_rejects_duplicate_invalid_and_escaping_pins() {
 fn the_published_gallery_matches_the_catalog() {
     site::run(&["--check".to_owned()]).expect("current gallery");
 }
+
+#[test]
+fn a_command_that_writes_refuses_unexpected_values_before_it_starts() {
+    let directory = tempfile::tempdir().expect("directory");
+    let out = directory.path().join("out");
+    let path = out.to_str().expect("path");
+    let common = ["--projects", "missing", "--out", path, "coreui-charts"];
+    type Command = fn(&[String]) -> Result;
+    let cases: [(Command, &[&str]); 7] = [
+        (crate::pack::run, &["--input", "missing"]),
+        (crate::pack::run, &["--install", path]),
+        (crate::pack::run, &["--check", "--install", path]),
+        (crate::canvas::run, &["--capture", "--only", "excalidraw"]),
+        (crate::reference::run, &["--capture"]),
+        (
+            crate::reconstruct::run,
+            &["--capture", "--reference", "missing"],
+        ),
+        (crate::site::run, &["--check"]),
+    ];
+    for (run, options) in cases {
+        // Only the options that the command knows, so that the stray value is what it refuses.
+        let args = if options == ["--check"] {
+            vec!["--check", "coreui-charts"]
+        } else if options.contains(&"--install") {
+            [options, &["coreui-charts"]].concat()
+        } else {
+            [options, &common[..]].concat()
+        };
+        let args: Vec<_> = args.into_iter().map(ToOwned::to_owned).collect();
+        let error = run(&args).expect_err("refusal").to_string();
+        assert_eq!(error, crate::USAGE, "{args:?}");
+        assert!(!out.exists(), "{args:?}");
+    }
+}
