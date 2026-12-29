@@ -59,3 +59,39 @@ fn malformed_scripts_are_atomic_and_nested_imports_use_the_referrer() {
         "{report}"
     );
 }
+
+#[test]
+fn an_entry_without_a_usable_address_blocks_its_specifier() {
+    let root = tempfile::tempdir().expect("built modules");
+    let html = root.path().join("index.html");
+    fs::write(
+        &html,
+        r#"<!doctype html><body>
+<script type="importmap">{"imports":{"none":null,"bare":"other"}}</script>
+<script type="module">
+for (const load of [() => import("none"), () => import("bare")])
+  await load().catch((error) => document.body.append(`[${error.name}: ${error.message}]`));
+</script>"#,
+    )
+    .expect("document");
+    let report = BrowserlessRenderer::new()
+        .execute_browserless(&BrowserlessExecutionJob {
+            artifact_root: root.path().to_owned(),
+            html,
+            base_url: "https://dui.local/".into(),
+            document_scripts: true,
+            state: json!({}),
+            ..BrowserlessExecutionJob::default()
+        })
+        .expect("document execution")
+        .output;
+    let page = report["html"].as_str().expect("page");
+    for name in ["none", "bare"] {
+        assert!(
+            page.contains(&format!(
+                r#"[TypeError: The import map blocks the specifier "{name}"]"#
+            )),
+            "{report}"
+        );
+    }
+}

@@ -55,46 +55,46 @@ pub extern "C" fn dui_resource_relative() -> i32 {
     input(|s| address::relative_path(s).map_or(-1, |p| result(&p) as i32))
 }
 
+// Whether a recording can answer this address. The host keeps the address and
+// removes its fragment, because an inline image can be many megabytes long.
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_resource_recording(blob: bool) -> i32 {
-    input(|href| {
-        declared::recording(
-            Some(declared::Parsed {
-                href,
-                protocol: if blob { "blob:" } else { "" },
-                pathname: "",
-                search: "",
-                same_origin: false,
-            }),
-            |key| Some(result(key) as i32),
-        )
-        .unwrap_or(-1)
-    })
+pub extern "C" fn dui_resource_recording(blob: bool) -> bool {
+    declared::recording(
+        Some(declared::Parsed {
+            href: "",
+            protocol: if blob { "blob:" } else { "" },
+            pathname: "",
+            search: "",
+            same_origin: false,
+        }),
+        |_| Some(()),
+    )
+    .is_some()
 }
 
-// Return keys in precedence order. Raw input is a separate handle so that
-// invalid URLs and isolated UTF-16 surrogates never have to round-trip.
+// Which spellings to look up, in precedence order: `h` is the absolute address,
+// `p` its path, `pq` its path with the query and `r` the raw input. Only these
+// names cross, so the host never copies the address itself.
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_resource_keys(blob: bool, same_origin: bool) -> i32 {
-    if blob {
-        return -1;
-    }
-    input(|s| {
-        let mut parts = s.split('\0');
-        let url = declared::Parsed {
-            protocol: "",
-            href: parts.next().unwrap_or_default(),
-            pathname: parts.next().unwrap_or_default(),
-            search: parts.next().unwrap_or_default(),
-            same_origin,
-        };
-        let mut keys = Vec::new();
-        declared::select("", Some(url), |key| {
-            keys.push(key.to_owned());
-            None::<()>
-        });
-        result(&keys.join("\0")) as i32
-    })
+pub extern "C" fn dui_resource_keys(
+    parsed: bool,
+    blob: bool,
+    query: bool,
+    same_origin: bool,
+) -> usize {
+    let url = parsed.then_some(declared::Parsed {
+        protocol: if blob { "blob:" } else { "" },
+        href: "h",
+        pathname: "p",
+        search: if query { "q" } else { "" },
+        same_origin,
+    });
+    let mut keys = Vec::new();
+    declared::select("r", url, |key| {
+        keys.push(key.to_owned());
+        None::<()>
+    });
+    result(&keys.join(" "))
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_resource_headers() -> usize {
