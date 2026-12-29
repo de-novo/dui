@@ -1,6 +1,6 @@
 // The host owns live objects and schedules the tasks requested by the Rust set.
 import { window } from "../host/sandbox.mjs";
-import { enqueueVirtualTask } from "../time/virtual-tasks.mjs";
+import { enqueueVirtualTask } from "../time/timer-arguments.mts";
 import { rules, fontActions as action, fontStatus } from "../worker-rules.mts";
 import { fontDomException, type Source } from "./font-descriptors.mts";
 import type { Descriptor } from "./font-handles.mts";

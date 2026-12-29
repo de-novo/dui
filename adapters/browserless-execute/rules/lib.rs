@@ -38,6 +38,7 @@ pub mod range_state;
 pub mod reflection;
 mod renewal;
 pub mod script;
+pub mod tasks;
 #[path = "../utf16.rs"]
 pub mod utf16;
 

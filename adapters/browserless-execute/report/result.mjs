@@ -40,7 +40,7 @@ import { clockReads } from '../time/instant-host.mts';
 import { randomReads, unseededOperations } from '../time/randomness.mts';
 import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
 import { SETTLE_QUIET_MS, settleTime } from '../time/time-states.mts';
-import { virtualTimers } from '../time/virtual-tasks.mjs';
+import { pendingTasks } from '../time/timer-arguments.mts';
 import { bindReadsToNodes, measurementReport, textProbeReport } from './measurement-report.mjs';
 import { currentErrors, failedScripts } from './page-errors.mts';
 import { probeOutput } from './probe-output.mjs';
@@ -179,7 +179,7 @@ export function executionResult(dialog, progress) {
     fontFaces: snapshot?.fontFaces ?? fontFaceEvidence(),
     measurementReads: measurementReport(snapshot, lookups, reads),
     timerDrain: progress.timerDrain,
-    settle: { quietMs: SETTLE_QUIET_MS, virtualTime: settleTime, pendingTimers: virtualTimers.size },
+    settle: { quietMs: SETTLE_QUIET_MS, virtualTime: settleTime, pendingTimers: pendingTasks() },
     timeStates: timeStateReport(snapshot, offered, selectionError, incompleteFrom, shown),
     viewportScrollThrough: progress.viewportScrollThrough,
     shellScripts: shellScriptReport(),
