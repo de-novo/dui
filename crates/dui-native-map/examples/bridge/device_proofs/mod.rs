@@ -45,6 +45,7 @@ mod compose;
 mod content;
 mod dialogs;
 mod gtk;
+mod rich;
 mod sdk;
 mod shortcuts;
 mod visual;

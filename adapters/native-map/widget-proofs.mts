@@ -1,3 +1,5 @@
+import { iconSymbol } from "./icon-host.mts";
+import { pangoMarkup, annotatedTextActions } from "./rich-text.mts";
 import { readContent } from "./content-host.mts";
 import { sharedItems } from "./content-items.mts";
 import { preparedActions } from "./prepared-host.mts";
@@ -61,6 +63,18 @@ const contentActions = {
 import { framed, sheetNumbers, scrollViewActions } from "./window-host.mts";
 import { contentRules } from "./content.mts";
 const api = {
+  iconSymbol,
+  pangoMarkup,
+  markupReferences(first: string, second: string) {
+    const a = pangoMarkup(first)[0].declares;
+    const b = pangoMarkup(second)[0].declares;
+    return [a[0] === b[0], a[1] === b[1], a[1][1] === b[1][1]];
+  },
+  richAction(name: keyof typeof annotatedTextActions, value: unknown, rule: object, given: object) {
+    const found = { children: [] };
+    const answer = annotatedTextActions[name](found, value, { rule, given });
+    return { found, answer };
+  },
   readContent,
   prepared(
     name: keyof typeof preparedActions | "sharedItems",

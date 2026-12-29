@@ -4,7 +4,7 @@ import { tintAt } from "./app-tint.mts";
 import { appleImageRules, appleSizeRules } from "./appearance.mts";
 import { appleMaskRules } from "./modifiers.mts";
 import { collectionActions } from "./collections.mts";
-import { ACTIONS } from "./content-actions.mjs";
+import { ACTIONS } from "./content-actions.mts";
 
 const like = (path, value, rest) => ({ path, value, ...rest });
 const unused = () => assert.fail("unexpected observation");
