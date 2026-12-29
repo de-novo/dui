@@ -219,6 +219,8 @@ const wasm = load().exports as {
   group_offset(parent: number, child: number): number;
   group_path(delay: number, repeated: number, same: number): number;
   body_outline(count: number): number;
+  stretch_reference(distance: number, speed: number, length: number): number;
+  stretch_index(time: number): number;
   play_cubic(x1: number, y1: number, x2: number, y2: number, share: number): number;
   play_path(
     x0: number,
@@ -755,3 +757,10 @@ export const play = {
     return Array.from(new Float64Array(wasm.memory.buffer, ptr, 2));
   },
 };
+
+// Each comparison holds its own independent reference across all samples.
+export function stretchReference(distance: number, speed: number, length: number) {
+  const address = wasm.stretch_reference(distance, speed, length);
+  const samples = new Float64Array(wasm.memory.buffer, address, 20_000).slice();
+  return (time: number) => samples[wasm.stretch_index(time)];
+}

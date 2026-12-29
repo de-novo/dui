@@ -18,6 +18,8 @@ mod phaseclock;
 mod playback;
 #[path = "bridge/projection.rs"]
 mod projection;
+#[path = "bridge/stretch_proof.rs"]
+mod stretch_proof;
 #[path = "bridge/visual.rs"]
 mod visual;
 #[path = "bridge/waves.rs"]

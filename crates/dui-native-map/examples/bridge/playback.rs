@@ -14,10 +14,10 @@ pub(super) fn sin_cos(t: f64) -> (f64, f64) {
 #[cfg(target_arch = "wasm32")]
 #[link(wasm_import_module = "math")]
 unsafe extern "C" {
-    safe fn platform_exp(x: f64) -> f64;
+    pub(super) safe fn platform_exp(x: f64) -> f64;
 }
 #[cfg(not(target_arch = "wasm32"))]
-fn platform_exp(t: f64) -> f64 {
+pub(super) fn platform_exp(t: f64) -> f64 {
     t.exp()
 }
 
@@ -66,13 +66,8 @@ pub extern "C" fn play_fraction(t: f64, start: f64, end: f64) -> f64 {
 #[unsafe(no_mangle)]
 pub extern "C" fn play_interval(t: f64, start: f64, end: f64) -> f64 {
     let p = play_fraction(t, start, end);
-    if p <= 0. {
-        0.
-    } else if p >= 1. {
-        1.
-    } else {
-        p
-    }
+    // Math.max(-0, 0) normalizes the sign. clamp alone retains -0.
+    p.clamp(0., 1.) + 0.
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn play_split(t: f64, at: f64, first: bool) -> f64 {
