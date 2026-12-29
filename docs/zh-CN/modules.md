@@ -61,6 +61,14 @@ npm run check:deps
 npm run support:matrix -- --check
 ```
 
+`crates/dui/src/vue` 负责 Vue 路由选择、模板转换和表格证据。项目编译器绑定提供语法树。Node 按已安装的区域设置排列路由名称。`crates/dui/src/route_inventory/navigation` 解析 Svelte 和 Angular 的声明式链接，将动态调用记录为不透明的语法证据。框架准备和路由清单组装仍使用现有宿主。
+
+```sh
+npm ci --prefix fixtures/web-frameworks/vue
+cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests:: --include-ignored
+cargo test --locked -p dui --test framework_route_inventory
+```
+
 <a id="web-worker-evidence"></a>
 
 ## 验证 Web 工作线程的决策
