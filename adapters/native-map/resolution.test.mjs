@@ -3,7 +3,7 @@ import test from "node:test";
 import { convertElement } from "../../scripts/platforms/convert.mjs";
 import { themed } from "./theme-arguments.mjs";
 import { colorReaders, seedColors, themeColors } from "./theme-colors.mts";
-import { composeModifiers } from "./native-modifiers.mjs";
+import { composeModifiers } from "./modifiers.mts";
 
 const node = (type, args) => ({ type, arguments: args });
 const from = (line) => ({ syntax: "inline", text: "x", location: { file: "a", line, column: 1, start: 0, end: 1 } });

@@ -7,7 +7,7 @@ import { ACTIONS } from "./content-actions.mjs";
 import { withSelected } from "./content-facts.mjs";
 import { calendarParts } from "./calendar-values.mts";
 import { withStateBlocks } from "./state-blocks.mjs";
-import { withImpliedParts } from "./route-bars.mjs";
+import { withImpliedParts } from "./device.mts";
 import { directionRules } from "./own-direction.mjs";
 import { pagesInSidebar } from "./navigation.mts";
 

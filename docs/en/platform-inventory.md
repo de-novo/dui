@@ -477,9 +477,9 @@ A composed SwiftUI shape becomes the outline that its own `path(in:)` gives ([`s
 
 Views, layers and images of Apple need more than one of their facts. The rules were measured on Mac Catalyst and macOS 26.5:
 
-- The views of one SwiftUI `overlay` or `background` form a stack that is aligned as a whole over or behind the view. A style of `background()` is the nearest `backgroundStyle` around it. An overlay that is a paint goes to the part `overlay` of the element ([`apple-backgrounds.mjs`](../../adapters/native-map/apple-backgrounds.mjs)).
+- The views of one SwiftUI `overlay` or `background` form a stack that is aligned as a whole over or behind the view. A style of `background()` is the nearest `backgroundStyle` around it. An overlay that is a paint goes to the part `overlay` of the element ([`modifiers.rs`](../../crates/dui-native-map/examples/bridge/device/modifiers.rs)).
 - `opacity` of SwiftUI fades each drawing by itself (`opacityCompositing: per-draw`), and after `compositingGroup()` or `drawingGroup()` the view as one picture.
-- `mask` of a view or a layer is a clip when it is an outline or a box in one opaque color, and a mask layer when it is a gradient over the whole view ([`apple-masks.mjs`](../../adapters/native-map/apple-masks.mjs)). On macOS its `yAxis` has to be `down`.
+- `mask` of a view or a layer is a clip when it is an outline or a box in one opaque color, and a mask layer when it is a gradient over the whole view ([`modifiers.rs`](../../crates/dui-native-map/examples/bridge/device/modifiers.rs)). On macOS its `yAxis` has to be `down`.
 - `CALayer.isGeometryFlipped` mirrors the content of the layer, and `NSView.boundsRotation` turns it about the corner that the y axis starts from ([`appearance.mts`](../../adapters/native-map/appearance.mts)).
 - Cap insets need the size of the image in points (`UIImage.size`, `NSImage.size`) and become an `imageSlice` ([`appearance.mts`](../../adapters/native-map/appearance.mts)). UIKit and SwiftUI repeat from the left and the top, AppKit from the left and the bottom. An image view that keeps the ratio of its image cuts the caps in the box of the image, which the model cannot say, and one that keeps the size does not stretch. `NSImageView.imageScaling` is a needed fact, as its usual value does not stretch the image.
 - `imageOrientation` turns an image as its name says; `withHorizontallyFlippedOrientation()` needs the orientation that it starts from.
@@ -1513,7 +1513,7 @@ Some views of Compose stand in the tree of the page and show in a window of thei
 
 The carousels of Compose at rest have large, medium and small items by the width of the row ([`carousel.rs`](../../crates/dui-native-map/src/content/widgets/carousel.rs), [`keylines.rs`](../../crates/dui-native-map/src/content/widgets/keylines.rs), rules `compose-carousels.v1.json`). `laidOut: {width}` gives that width when the modifier does not. The items at the start, at the end and between were compared with the Compose host. A carousel between two items is reported.
 
-The bars of Flutter take parts from the route they are on ([`route-bars.mjs`](../../adapters/native-map/route-bars.mjs), rules `flutter-routes.v1.json`): the way back, the button of a drawer and the title of a `CupertinoPageRoute`.
+The bars of Flutter take parts from the route they are on ([`route.rs`](../../crates/dui-native-map/examples/bridge/device/route.rs), rules `flutter-routes.v1.json`): the way back, the button of a drawer and the title of a `CupertinoPageRoute`.
 
 - The app gives `canPop` or `isFirst` as an argument of the route, or the `pages` of its `Navigator`. Without them the way back stays open, and a bar without any route shows none.
 - `AppBar` shows a back button, or a close button on a full-screen dialog. The bars of Cupertino show an arrow with the title of the page below, or "Cancel" in the language of the app. What the app gives itself (`leading`, `middle`) stands instead of it, also of `previousPageTitle`.

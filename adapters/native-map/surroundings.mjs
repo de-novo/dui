@@ -7,9 +7,8 @@
 import rules from "../../rules/input/native-surroundings.v1.json" with { type: "json" };
 import { androidPartRules } from "./android-parts.mjs";
 import { androidWindowRules } from "./android-windows.mjs";
-import { appleBackgroundRules } from "./apple-backgrounds.mjs";
+import { appleBackgroundRules, appleMaskRules } from "./modifiers.mts";
 import { appleFilterRules, appleImageRules, appleSizeRules, appleStrokeRules, appleViewRules, appleWeightRules } from "./appearance.mts";
-import { appleMaskRules } from "./apple-masks.mjs";
 import { applePlaceRules } from "./apple-places.mjs";
 import { callbackRules, display, measurement } from "./observations.mts";
 import { withChosen } from "./chosen-values.mjs";

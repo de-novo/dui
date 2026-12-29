@@ -16,7 +16,16 @@ import { numbersAround, wheelsOf } from "./wheel-rows.mts";
 import { controlTree } from "./controls.mjs";
 import { convertWidget } from "../../scripts/platforms/input-proofs.mjs";
 
+import { composedArguments } from "./device.mts";
+import { layout } from "./tree.mts";
+import { androidLayout } from "../../scripts/platforms/android.mjs";
 const api = {
+  layout,
+  androidLayout,
+  composed(node: { arguments: object }) {
+    const value = composedArguments(node);
+    return [value, value === node.arguments];
+  },
   calendarFacts,
   calendarOf,
   isCalendarValue,
@@ -39,6 +48,9 @@ const api = {
 };
 type Query = [keyof typeof api, unknown[]];
 const batch: Query[] = JSON.parse(readFileSync(0, "utf8"), (_, v) => {
+  if (v && typeof v === "object") {
+    for (const key of Object.keys(v)) if (v[key]?.$undefined === true) v[key] = undefined;
+  }
   if (v?.$date !== undefined) return new Date(v.$date);
   if (v?.$intl) return new Intl.DateTimeFormat(v.$intl, { timeZone: "UTC" });
   if (v?.$callback) return () => v.$callback;
