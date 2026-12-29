@@ -12,6 +12,14 @@ fn main() -> std::io::Result<()> {
         .and_then(|s| s.to_str())
         .expect("fixture command")
     {
+        "node" if args.get(1).is_some_and(|s| s == "-p") => println!("26"),
+        "node" => {
+            use std::os::unix::process::CommandExt;
+            return Err(std::process::Command::new(key("TEST_NODE"))
+                .args(&args[1..])
+                .exec());
+        }
+        "curl" => panic!("installer attempted to download a dependency"),
         "git" => {
             let dest = Path::new(args.last().expect("clone destination"));
             fs::create_dir_all(dest.join("crates/dui"))?;

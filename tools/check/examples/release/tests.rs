@@ -3,17 +3,42 @@ use sha2::{Digest, Sha256};
 use tempfile::tempdir;
 
 fn inputs(dir: &Path, v: &str) -> Result<Options> {
-    for t in TARGETS {
+    for (t, digit) in TARGETS.into_iter().zip(["A", "B", "C"]) {
         let name = format!("dui-{v}-{t}.tar.gz");
         fs::write(
             dir.join(format!("{name}.sha256")),
-            format!("{}  {name}\n", "A".repeat(64)),
+            format!("{}  {name}\n", digit.repeat(64)),
         )?;
     }
     Ok(Options::from([
         ("version".into(), v.into()),
         ("checksum-dir".into(), dir.display().to_string()),
     ]))
+}
+
+// Use Cargo's reported path even with custom targets or profiles.
+fn release_cli() -> Result<Command> {
+    let messages = output(
+        Command::new(env!("CARGO"))
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .args([
+                "build",
+                "--locked",
+                "--offline",
+                "--example",
+                "release",
+                "--message-format=json",
+            ]),
+    )?;
+    for line in messages.lines() {
+        let message: serde_json::Value = serde_json::from_str(line)?;
+        if message["target"]["name"] == "release"
+            && let Some(path) = message["executable"].as_str()
+        {
+            return Ok(Command::new(path));
+        }
+    }
+    Err("Cargo did not report the release example executable".into())
 }
 
 #[test]
@@ -25,11 +50,38 @@ fn formula_matches_original_and_ruby() -> Result {
     assert_eq!(formula(&opts)?, text);
     assert_eq!(
         format!("{:x}", Sha256::digest(&text)),
-        "6ba23047bacdd75b8137f764186fc6037a56d5bb7b68f3b2297557d9654e0f51"
+        "a79285a6fba76b98f6820e1d2ee071c9e01c01fbfa7b469a310021c7ed76927d"
     );
-    if Command::new("ruby").arg("--version").output().is_ok() {
-        let path = d.path().join("dui.rb");
-        fs::write(&path, text)?;
+    let path = d.path().join("Formula/dui.rb");
+    run(release_cli()?.current_dir(d.path()).args([
+        "formula",
+        "--version",
+        "v0.2.1",
+        "--checksum-dir",
+        ".",
+        "--out",
+        "Formula/dui.rb",
+    ]))?;
+    assert_eq!(fs::read_to_string(&path)?, text);
+    for (target, hash) in [
+        ("aarch64-apple-darwin", "a"),
+        ("x86_64-apple-darwin", "b"),
+        ("x86_64-unknown-linux-gnu", "c"),
+    ] {
+        assert!(
+            text.contains(&format!(
+                r#"dui-0.2.1-{target}.tar.gz"
+      sha256 "{}""#,
+                hash.repeat(64)
+            )),
+            "{target}"
+        );
+    }
+    if Command::new("ruby")
+        .arg("--version")
+        .output()
+        .is_ok_and(|out| out.status.success())
+    {
         assert!(output(Command::new("ruby").arg("-wc").arg(path))?.contains("Syntax OK"));
     }
     Ok(())
@@ -100,12 +152,13 @@ fn manual_dispatch_defaults_to_preview() -> Result {
     let d = tempdir()?;
     fs::create_dir_all(d.path().join("dist/assets"))?;
     let out = d.path().join("output");
-    assets("0.2.1", d.path(), |key| match key {
-        "EVENT_NAME" => "workflow_dispatch".into(),
-        "INPUT_TAG" => "v0.2.1".into(),
-        "GITHUB_OUTPUT" => out.display().to_string(),
-        _ => String::new(),
-    })?;
+    run(release_cli()?
+        .current_dir(d.path())
+        .env_clear()
+        .env("EVENT_NAME", "workflow_dispatch")
+        .env("INPUT_TAG", "v0.2.1")
+        .env("GITHUB_OUTPUT", &out)
+        .args(["assets", "0.2.1"]))?;
     assert_eq!(
         fs::read_to_string(out)?,
         "version=0.2.1\ntag=v0.2.1\npublish=false\nchannel=preview\n"
@@ -202,7 +255,8 @@ fn installer_preserves_existing_binary_and_selects_viewer_dependencies() -> Resu
         .arg(src)
         .arg("-o")
         .arg(&tool))?;
-    for name in ["git", "npm", "rustc", "cargo"] {
+    let node = output(Command::new("node").args(["-p", "process.execPath"]))?;
+    for name in ["git", "npm", "rustc", "cargo", "node", "curl"] {
         fs::hard_link(&tool, root.join(name))?;
     }
     let read = |name: &str| fs::read_to_string(root.join(name));
@@ -217,6 +271,7 @@ fn installer_preserves_existing_binary_and_selects_viewer_dependencies() -> Resu
                 .env_clear()
                 .env("HOME", root)
                 .env("PATH", format!("{}:{}", root.display(), env::var("PATH")?))
+                .env("TEST_NODE", node.trim())
                 .env("DUI_TAG", "example")
                 .env("DUI_INSTALL_DIR", root)
                 .env("DUI_NO_MODIFY_PATH", "1")
