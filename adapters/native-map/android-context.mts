@@ -1,6 +1,6 @@
 // Preserve live SDK callbacks, source objects and Missing exceptions. The
 // JS iterator and method ports also preserve native malformed-input errors.
-import { project } from "./rust.mts";
+import { checkedProject } from "./rust.mts";
 import { Missing } from "./missing-fact.mts";
 import { selection } from "./android-host.mts";
 import { display, measurement, placed } from "./observations.mts";
@@ -19,12 +19,13 @@ const ports = {
   },
   invalidStates: (states: unknown[]) => states.flatMap((value) => value),
 };
+
 function operation(name: string) {
   return (context: object) => {
-    const result = project("android_context", name, context, ports, null);
+    const result = checkedProject("android_context", name, context, ports, null);
     if (result.error) throw new Missing(result.error);
     if (!("theme" in result) && !result.drop) return result;
-    const change = (fact: object) => project("android_change", result, fact, ports, null);
+    const change = (fact: object) => checkedProject("android_change", result, fact, ports, null);
     return result.drop ? { gives: result.gives, change } : { change };
   };
 }

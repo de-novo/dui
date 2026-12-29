@@ -135,6 +135,7 @@ type Projection =
   | "outer_modifiers"
   | "painted_facts"
   | "mask_facts"
+  | "gtk_context"
   | "visual_context"
   | "visual_edit"
   | "visual_gray"
@@ -977,4 +978,14 @@ export function project(operation: Projection, ...args: unknown[]) {
   } finally {
     handles = prior;
   }
+}
+
+// Return from Wasm before rethrowing a callback failure so Rust can restore its stack.
+export function checkedProject(
+  operation: "gtk_context" | "android_context" | "android_change",
+  ...args: unknown[]
+) {
+  const reply = project(operation, ...args);
+  if (reply.failed) throw reply.error;
+  return reply.value;
 }

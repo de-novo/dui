@@ -5,7 +5,7 @@ mod views;
 mod windows;
 #[link(wasm_import_module = "objects")]
 unsafe extern "C" {
-    safe fn apply_three(f: Js, a: Js, b: Js, c: Js) -> Js;
+
     safe fn negative_zero(v: Js) -> bool;
 }
 fn port(name: &str) -> Js {
@@ -17,28 +17,28 @@ fn context(name: &str) -> Js {
 fn rule(k: &str) -> Js {
     context("rule").field(k)
 }
-fn given(k: &str) -> Js {
-    apply_one(context("given"), text(k))
+fn given(k: &str) -> Outcome {
+    single(context("given"), text(k))
 }
-fn near(k: &str) -> Js {
-    apply_one(context("near"), text(k))
+fn near(k: &str) -> Outcome {
+    single(context("near"), text(k))
 }
-fn read(k: Js, what: &str) -> Js {
-    apply_pair(context("around"), k, text(what))
+fn read(k: Js, what: &str) -> Outcome {
+    pair(context("around"), k, text(what))
 }
-fn around(k: &str, what: &str) -> Js {
+fn around(k: &str, what: &str) -> Outcome {
     read(rule(k), what)
 }
-fn number(v: Js, what: Js) -> Js {
-    apply_pair(port("numberOf"), v, what)
+fn number(v: Js, what: Js) -> Outcome {
+    pair(port("numberOf"), v, what)
 }
-fn measure(v: Js) -> Js {
-    apply_one(port("measurement"), v)
+fn measure(v: Js) -> Outcome {
+    single(port("measurement"), v)
 }
-fn select(op: Js, input: Js) -> Js {
-    apply_pair(port("selection"), object([("part", op)]), input)
+fn select(op: Js, input: Js) -> Outcome {
+    pair(port("selection"), object([("part", op)]), input)
 }
-fn plan(op: &str, input: Js) -> Js {
+fn plan(op: &str, input: Js) -> Outcome {
     select(object([("write", text(op))]), input)
 }
 fn put(v: Js, k: &str, x: Js) {
@@ -59,20 +59,20 @@ fn fallback(v: Js, f: impl FnOnce() -> Js) -> Js {
 fn last() -> Js {
     entries(context("read")).next_back().unwrap_or(NONE)
 }
-fn original(kind: &str, source: Js, face: Js, observed: Js) -> Js {
-    match kind {
+fn original(kind: &str, source: Js, face: Js, observed: Js) -> Outcome {
+    Ok(match kind {
         "barDivider" => last(),
-        "behindWindow" => wrap(around("wallpaper", "the picture of the wallpaper")),
-        "rightToLeft" => wrap(around("direction", "the direction of the user's language")),
+        "behindWindow" => wrap(around("wallpaper", "the picture of the wallpaper")?),
+        "rightToLeft" => wrap(around("direction", "the direction of the user's language")?),
         "stateAnimator" => get(observed, source),
         "plainRows" => observed,
-        "foundLinks" => wrap(around("color", "the color of links")),
+        "foundLinks" => wrap(around("color", "the color of links")?),
         "fontFile" => wrap(read(
             field_name(rule("name"), "@", face),
             &format!("the family name in the font {}", string_value(face)),
-        )),
+        )?),
         _ => NONE,
-    }
+    })
 }
 fn more(row: Js) -> Js {
     let more = fresh();
@@ -100,14 +100,14 @@ fn restore(model: Js) {
         }
     }
 }
-fn writes(kind: &str, input: Js, observed: Js) -> Js {
-    let mut reply = plan(kind, input);
+fn writes(kind: &str, input: Js, observed: Js) -> Outcome {
+    let mut reply = plan(kind, input)?;
     if reply.yes("needDark") {
-        let dark = apply_one(
+        let dark = single(
             port("channels"),
-            around("dark", "the dark neutral color of the system"),
-        );
-        reply = plan(kind, spread(input, object([("dark", dark)])));
+            around("dark", "the dark neutral color of the system")?,
+        )?;
+        reply = plan(kind, spread(input, object([("dark", dark)])))?;
     }
     let facts = if is_array(reply) {
         reply
@@ -115,7 +115,7 @@ fn writes(kind: &str, input: Js, observed: Js) -> Js {
         reply.field("facts")
     };
     if !truth(facts) {
-        return fresh();
+        return Ok(fresh());
     }
     let gives = array();
     for row in entries(facts) {
@@ -123,7 +123,7 @@ fn writes(kind: &str, input: Js, observed: Js) -> Js {
         let mut value = row.field("value");
         let source = row.field("source");
         if source != NONE {
-            let entry = original(kind, source, row.field("face"), observed);
+            let entry = original(kind, source, row.field("face"), observed)?;
             value = strict_get(entry, text("value"));
             if row.yes("useState") {
                 put(more, "state", entry.field("state"))
@@ -138,41 +138,41 @@ fn writes(kind: &str, input: Js, observed: Js) -> Js {
         restore(more.field("model").field("value"));
         append(
             gives,
-            apply_three(context("like"), row.field("path"), value, more),
+            triple(context("like"), row.field("path"), value, more)?,
         );
     }
     let result = object([("gives", gives)]);
     if reply.field("drop").yes("length") {
         put(result, "drop", reply.field("drop"))
     }
-    result
+    Ok(result)
 }
-fn write(kind: &str, input: Js) -> Js {
+fn write(kind: &str, input: Js) -> Outcome {
     writes(kind, input, NONE)
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn android_context() -> u32 {
-    let kind = string_value(Js(1));
-    views::apply(&kind)
-        .unwrap_or_else(|| windows::apply(&kind))
-        .0
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn android_change() -> u32 {
+fn change() -> Outcome {
     let (change, fact) = (Js(1), Js(2));
     if change.yes("drop") {
         if includes(change.field("drop"), fact.field("path")) {
-            return spread(fact, object([("dropped", boolean(true))])).0;
+            return Ok(spread(fact, object([("dropped", boolean(true))])));
         }
     } else if truth(plan(
         "themeScope",
         object([("scope", change.field("scope")), ("on", fact.field("on"))]),
-    )) {
-        return spread(
+    )?) {
+        return Ok(spread(
             fact,
-            wrap(views::pick(fact.field("value"), change.field("theme"))),
-        )
-        .0;
+            wrap(views::pick(fact.field("value"), change.field("theme"))?),
+        ));
     }
-    fact.0
+    Ok(fact)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn android_context() -> u32 {
+    reply(views::apply(&string_value(Js(1))))
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn android_change() -> u32 {
+    reply(change())
 }
