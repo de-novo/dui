@@ -8,13 +8,16 @@ env:
   CARGO_PROFILE_DEV_DEBUG: "0"
 jobs:
   rounds:
-    name: ${{ matrix.copies }} at a time
+    name: ${{ matrix.copies }} at a time${{ matrix.twice && ', a needless comparison' || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         copies: [1, 4, 8]
+        rounds: [100]
+        include:
+          - { copies: 3, rounds: 20, twice: 1 }
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
@@ -28,15 +31,17 @@ jobs:
           prefix-key: v1-rust
           key: dui
           save-if: false
-      - name: Repeat the test 100 times
+      - name: Repeat the test
         shell: bash
         env:
           COPIES: ${{ matrix.copies }}
+          ROUNDS: ${{ matrix.rounds }}
+          DUI_COMPARE_TWICE: ${{ matrix.twice }}
         run: |
           cargo test --locked -p dui --test followed_page --no-run 2>&1 | tee build.log
           binary="$PWD/$(sed -n 's/.*Executable.*(\(.*\)).*/\1/p' build.log)"
           mkdir -p "$PWD/out"; out="$PWD/out"; cd crates/dui
-          seq 100 | xargs -P "$COPIES" -I{} bash -c \
+          seq "$ROUNDS" | xargs -P "$COPIES" -I{} bash -c \
             'DUI_TRACE_FILE='"$out"'/{}.trace '"$binary"' --exact action_replay::a_handler_only_edit_replays_the_case_from_its_start > '"$out"'/{}.log 2>&1 || touch '"$out"'/{}.failed'
           cd "$out"
           echo "failed: $(ls -- *.failed 2>/dev/null | wc -l) of $(ls -- *.log | wc -l)"

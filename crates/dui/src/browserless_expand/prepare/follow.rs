@@ -263,6 +263,9 @@ impl<'a> ServedDocument<'a> {
                             let through = &revision;
                             dui_render_browserless::trace(&format!("RECHECKS the replay, messages {through:?}"));
                         }
+                        if replaying && std::env::var("DUI_COMPARE_TWICE").is_ok_and(|it| it == "1") {
+                            drop(dui_render_browserless::BrowserlessRenderer::new().execute_browserless(&job));
+                        }
                         if replaying
                             && (!confirms_replay(observation.as_ref(), || {
                                 dui_render_browserless::BrowserlessRenderer::new()
