@@ -98,7 +98,7 @@ pub extern "C" fn dui_resource_keys(blob: bool, same_origin: bool) -> i32 {
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_resource_headers() -> usize {
-    input(|s| result(&headers::request_headers(s)[0].1))
+    input(|s| result(headers::request_headers(s)[0].1))
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_resource_sheet_owner() -> bool {
