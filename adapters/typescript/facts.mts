@@ -40,10 +40,13 @@ import {
 
 type Query = { id: string; file: string; start: number; end: number };
 const [root, planPath] = process.argv.slice(2);
-const { compiler: compilerSelection, rules, scopes, queries }: {
+const { compiler: compilerSelection, rules, scopes, queries, attributes, literalKinds, controlSymbols }: {
   compiler: TypeScriptCompilerCandidate;
   rules: Rule[];
   scopes: Scope[];
+  attributes: string[];
+  controlSymbols: string[];
+  literalKinds: (keyof typeof K)[];
   queries: [string, Query[]][] | null;
 } = JSON.parse(readFileSync(planPath, "utf8"));
 const compilerRequire = createTypeScriptCompilerRequire(compilerSelection);
@@ -140,6 +143,7 @@ async function openCompiler() {
 const compiler = await openCompiler();
 const { SymbolFlags, TypeFlags, SignatureKind } = compiler.enums;
 const { SyntaxKind: K, NodeFlags } = compiler.ast;
+const literalNames = new Map(literalKinds.map((name) => [K[name], name]));
 
 // Browserless source-input type queries. This mode still uses only the project's official
 // TypeScript compiler; it never falls back to a reimplemented checker.
@@ -523,60 +527,25 @@ try {
       const returns = (body.statements ?? []).filter((stmt) => stmt.kind === K.ReturnStatement);
       return returns.length === 1 ? unwrapAll(returns[0].expression) : undefined;
     }
-    function analyzePresence(fn: Syntax, stateKeys: Set<string>) {
+    function presenceObservation(fn: Syntax) {
       const parameter = fn.parameters?.[0]?.name;
-      if (!parameter || parameter.kind !== K.Identifier) {
-        return {
-          status: "unresolved",
-          reason: "presence predicate does not expose a state parameter",
-        };
-      }
       const expr = presenceBody(fn);
-      if (!expr) {
-        return {
-          status: "unresolved",
-          reason: "presence predicate body is not a single expression",
-        };
-      }
-      let key = stateKeyAccess(expr, parameter.text);
-      let operator = "truthy";
-      let value: unknown;
-      if (!key && expr.kind === K.PrefixUnaryExpression && expr.operator === K.ExclamationToken) {
-        key = stateKeyAccess(expr.operand, parameter.text);
-        operator = "falsy";
-      }
-      if (!key && expr.kind === K.BinaryExpression) {
-        const op = expr.operatorToken.kind;
-        if ([K.EqualsEqualsEqualsToken, K.ExclamationEqualsEqualsToken].includes(op)) {
-          for (const flip of [false, true]) {
-            const access = flip ? expr.right : expr.left;
-            const literalNode = flip ? expr.left : expr.right;
-            key = stateKeyAccess(access, parameter.text);
-            if (!key) continue;
-            value = literalAt(literalNode);
-            if (value === undefined) key = undefined;
-            else operator = op === K.EqualsEqualsEqualsToken ? "eq" : "neq";
-            if (key) break;
-          }
-        }
-      }
-      if (!key) {
-        return {
-          status: "unresolved",
-          reason:
-            "presence predicate is not a state key, its negation, or a strict literal equality",
-        };
-      }
-      if (stateKeys.size && !stateKeys.has(key)) {
-        return {
-          status: "unresolved",
-          reason: `presence predicate reads ${key}, which is absent from the inferred state shape`,
-        };
-      }
+      if (!parameter || parameter.kind !== K.Identifier) return {};
+      if (!expr) return { parameter: parameter.text };
+      const left = stateKeyAccess(expr.left, parameter.text);
+      const right = stateKeyAccess(expr.right, parameter.text);
       return {
-        status: "resolved",
-        predicate:
-          operator === "eq" || operator === "neq" ? { operator, key, value } : { operator, key },
+        parameter: parameter.text,
+        body: {
+          key: stateKeyAccess(expr, parameter.text),
+          unary: expr.kind === K.PrefixUnaryExpression && K[expr.operator],
+          operand: stateKeyAccess(expr.operand, parameter.text),
+          binary: expr.kind === K.BinaryExpression && K[expr.operatorToken.kind],
+          left,
+          right,
+          leftLiteral: right ? literalAt(expr.left) : undefined,
+          rightLiteral: left ? literalAt(expr.right) : undefined,
+        },
       };
     }
     function primitiveFact(call: Syntax, sf: SourceFile, filename: string, packageName: string) {
@@ -588,7 +557,6 @@ try {
         end: call.end,
         line: sf.getLineAndCharacterOfPosition(start).line + 1,
       };
-      const limitations: Record<string, unknown>[] = [];
       const definition = unwrapAll(call.arguments[0]);
       const nameProp = definition && objectProperty(definition, "name");
       const nameInitial =
@@ -599,94 +567,43 @@ try {
         nameInitial && nameInitial.kind === K.StringLiteral && nameInitial.text.length > 0
           ? nameInitial.text
           : undefined;
-      if (definition?.kind !== K.ObjectLiteralExpression) {
-        limitations.push({ reason: "definePrimitive argument is not an object literal" });
-      }
-      if (!primitiveName) {
-        limitations.push({ reason: "primitive name is not a string literal" });
-      }
       const stateFn = functionValue(definition && objectProperty(definition, "state"));
-      let stateShape: Shape = { kind: "unknown" };
-      let controls: Record<string, string> = {};
-      if (!stateFn) {
-        limitations.push({ reason: "state is not a function literal" });
-      } else {
+      let stateShape: Shape | undefined;
+      if (stateFn) {
         const fnType = checker.getTypeAtLocation(stateFn);
         const signature = fnType && checker.getSignaturesOfType(fnType, SignatureKind.Call)[0];
         stateShape = objectShape(signatureReturnType(signature), stateFn);
-        if (stateShape.kind !== "object") {
-          limitations.push({ reason: "state return type is not an object shape" });
-        }
-        controls = stateControlMap(stateFn);
-        if (!Object.keys(controls).length) {
-          limitations.push({
-            reason: "state return does not map state keys directly from options",
-          });
-        }
       }
-      const stateKeys = new Set(
-        stateShape.kind === "object" ? stateShape.fields.map((field) => field.name) : [],
-      );
-      const slots: Record<string, unknown>[] = [];
       const slotsFn = functionValue(definition && objectProperty(definition, "slots"));
       const slotsObject = returnedObject(slotsFn);
-      if (!slotsObject) {
-        limitations.push({ reason: "slots does not return one object literal" });
-      } else {
-        for (const slotProp of slotsObject.properties ?? []) {
-          if (slotProp.kind !== K.PropertyAssignment) {
-            limitations.push({ reason: "a slots entry is not a direct property assignment" });
-            continue;
-          }
-          const slotName = propertyName(slotProp.name);
-          const slotCall = unwrapAll(slotProp.initializer);
-          const slotDef = unwrapAll(slotCall?.arguments?.[0]);
-          const slotStart = slotProp.getStart(sf);
-          if (
-            !slotName ||
-            slotCall?.kind !== K.CallExpression ||
-            slotDef?.kind !== K.ObjectLiteralExpression
-          ) {
-            limitations.push({
-              slot: slotName,
-              reason: "slot is not a direct slot({ ... }) call",
-              line: sf.getLineAndCharacterOfPosition(slotStart).line + 1,
-            });
-            continue;
-          }
-          const presentProp = objectProperty(slotDef, "present");
-          const presentFn = functionValue(presentProp);
-          const entry: Record<string, unknown> = {
-            name: slotName,
-            start: slotStart,
-            end: slotProp.end,
-            line: sf.getLineAndCharacterOfPosition(slotStart).line + 1,
-          };
-          if (presentProp && !presentFn) {
-            entry.present = { status: "unresolved", reason: "present is not a function literal" };
-            limitations.push({ slot: slotName, reason: "present is not a function literal" });
-          } else if (presentFn) {
-            entry.present = analyzePresence(presentFn, stateKeys);
-            if ((entry.present as { status?: string }).status !== "resolved") {
-              limitations.push({
-                slot: slotName,
-                reason: (entry.present as { reason?: string }).reason,
-                line: entry.line,
-              });
-            }
-          }
-          slots.push(entry);
-        }
-      }
+      const entries = slotsObject?.properties?.map((prop) => {
+        if (prop.kind !== K.PropertyAssignment) return {};
+        const call = unwrapAll(prop.initializer);
+        const argument = unwrapAll(call?.arguments?.[0]);
+        const present = argument && objectProperty(argument, "present");
+        const fn = functionValue(present);
+        const start = prop.getStart(sf);
+        return {
+          name: propertyName(prop.name),
+          start,
+          end: prop.end,
+          line: sf.getLineAndCharacterOfPosition(start).line + 1,
+          call: call?.kind === K.CallExpression,
+          object: argument?.kind === K.ObjectLiteralExpression,
+          present: fn ? presenceObservation(fn) : present ? null : undefined,
+        };
+      });
       return {
         ...base,
-        kind: "primitive",
+        kind: "primitiveObservation",
         package: packageName,
-        label: primitiveName ?? "definePrimitive",
         primitive: primitiveName,
-        state: { shape: stateShape, controls: Object.entries(controls) },
-        slots,
-        limitations,
+        site: {
+          object: definition?.kind === K.ObjectLiteralExpression,
+          shape: stateShape,
+          controls: Object.entries(stateControlMap(stateFn)),
+          entries,
+        },
       } as Fact;
     }
     function primitiveReference(call: Syntax) {
@@ -1126,207 +1043,44 @@ try {
           const tagText = tagNode ? tagNode.getText() : "";
           const tagSym = tagNode ? symbol(tagNode.name ?? tagNode) : null;
           const tagPath = compiler.declarationPath(tagSym?.declarations?.[0]) ?? "";
-          const controlRule = rules.find(
-            (r) =>
-              r.kind === "control" &&
-              tagSym?.name === r.symbol &&
-              (tagPath.includes("/node_modules/" + r.package + "/") ||
-                tagPath.includes("/node_modules/@types/" + r.package + "/")),
-          );
-          const attrNodes = n.attributes?.properties ?? [];
-          // A dialog-like element whose open state dui can set: the probe passes the prop
-          // through, so a capture can render the dialog open without clicking a trigger.
-          const pushOverlay = (pkg: string, prop: string, insertProp: boolean) => {
-            if (!tagNode) return;
-            const attr = attrNodes.find(
-              (a) => a.kind === K.JsxAttribute && a.name?.getText() === prop,
-            );
-            const init = attr?.initializer;
-            const expr =
-              init && init.kind === K.JsxExpression && init.expression
-                ? init.expression
-                : undefined;
-            if (attr && !expr) return;
-            if (!attr && !insertProp) return;
-            facts.push({
-              ...base,
-              kind: "overlay",
-              package: pkg,
-              label: tagText,
-              prop,
-              ...(expr ? { expr: [expr.getStart(sf), expr.end] } : { insertAt: tagNode.end }),
-            });
-          };
-          let ariaRole: string | undefined;
-          for (const attr of attrNodes) {
-            if (attr.kind !== K.JsxAttribute || !attr.name || attr.name.getText() !== "role") {
-              continue;
-            }
+          const requested = controlSymbols.includes(tagSym?.name ?? "");
+          const observations = [];
+          for (const attr of n.attributes?.properties ?? []) {
+            if (attr.kind !== K.JsxAttribute || !attr.name) continue;
+            const name = attr.name.getText();
+            if (!attributes.includes(name)) continue;
             const init = attr.initializer;
-            if (init?.kind === K.StringLiteral) {
-              ariaRole = init.text;
-            } else if (
-              init?.kind === K.JsxExpression &&
-              init.expression?.kind === K.StringLiteral
-            ) {
-              ariaRole = init.expression.text;
+            const expr = init?.kind === K.JsxExpression ? init.expression : undefined;
+            const value = init?.kind === K.JsxExpression ? expr : init;
+            let inner = value;
+            while (inner && inner.kind === K.ParenthesizedExpression && inner.expression) {
+              inner = inner.expression;
             }
+            const syntax = inner && literalNames.get(inner.kind);
+            const type = value && (requested || (expr && !syntax))
+              ? checker.getTypeAtLocation(value)
+              : undefined;
+            observations.push({
+              name,
+              expr: expr && [expr.getStart(sf), expr.end],
+              syntax,
+              literal: value && value.kind === K.StringLiteral ? value.text : undefined,
+              type: type && checker.typeToString(type),
+              shape: type && shape(type),
+            });
           }
-          if (controlRule) {
-            const stateProps = [
-              "open",
-              "defaultOpen",
-              "visible",
-              "value",
-              "defaultValue",
-              "checked",
-              "defaultChecked",
-            ];
-            const fields: { name: string; type: string; shape: Shape }[] = [];
-            const seenProps = new Set<string>();
-            for (const attr of attrNodes) {
-              if (attr.kind !== K.JsxAttribute || !attr.name) continue;
-              const propName = attr.name.getText();
-              if (!stateProps.includes(propName) || seenProps.has(propName)) continue;
-              seenProps.add(propName);
-              const init = attr.initializer;
-              const expr = init?.kind === K.JsxExpression ? init.expression : init;
-              const t = expr ? checker.getTypeAtLocation(expr) : null;
-              fields.push({
-                name: propName,
-                type: t ? checker.typeToString(t) : "boolean",
-                shape: t ? shape(t) : { kind: "boolean" },
-              });
-            }
-            if (fields.length === 0) {
-              // Default to boolean open/checked state for uncontrolled Radix primitives when props omitted
-              const defaultProp =
-                controlRule.package.includes("tabs") ||
-                controlRule.package.includes("select") ||
-                controlRule.package.includes("accordion")
-                  ? "value"
-                  : controlRule.package.includes("switch") ||
-                      controlRule.package.includes("checkbox")
-                    ? "checked"
-                    : "open";
-              fields.push({
-                name: defaultProp,
-                type: defaultProp === "value" ? "string" : "boolean",
-                shape: defaultProp === "value" ? { kind: "string" } : { kind: "boolean" },
-              });
-            }
+          if (requested || observations.length) {
             facts.push({
               ...base,
-              kind: "control",
-              package: controlRule.package,
-              label: tagText || controlRule.symbol,
-              ...(ariaRole ? { ariaRole } : {}),
-              fields,
+              kind: "jsxObservation",
+              site: {
+                tag: tagText,
+                tagEnd: tagNode?.end,
+                symbol: tagSym?.name,
+                declaration: tagPath,
+                attributes: observations,
+              },
             });
-            if (
-              /dialog|popover/.test(controlRule.package) &&
-              /^(Root|Dialog|AlertDialog|Popover)$/.test(controlRule.symbol)
-            )
-              pushOverlay(controlRule.package, "open", true);
-            else if (controlRule.package === "react-native" && controlRule.symbol === "Modal")
-              pushOverlay(controlRule.package, "visible", false);
-          } else if (tagText) {
-            // Framework-level UI control extraction: works for any React component or native
-            // HTML/WAI-ARIA element without coupling to a specific UI component library.
-            const reactStateProps = new Set([
-              "open",
-              "defaultOpen",
-              "isOpen",
-              "visible",
-              "checked",
-              "defaultChecked",
-              "selected",
-              "disabled",
-              "loading",
-              "expanded",
-              "value",
-              "defaultValue",
-              "status",
-              "variant",
-              "size",
-              "mode",
-              "activeTab",
-              "state",
-            ]);
-            const ariaStateAttrs = new Set([
-              "aria-expanded",
-              "aria-selected",
-              "aria-checked",
-              "aria-pressed",
-              "aria-disabled",
-              "aria-hidden",
-              "aria-invalid",
-              "aria-current",
-              "aria-busy",
-              "data-state",
-            ]);
-            const htmlStateAttrs: Record<string, Set<string>> = {
-              dialog: new Set(["open"]),
-              details: new Set(["open"]),
-              input: new Set(["checked", "defaultChecked", "disabled", "value", "defaultValue"]),
-              select: new Set(["disabled", "value", "defaultValue"]),
-              textarea: new Set(["disabled", "value", "defaultValue"]),
-              button: new Set(["disabled"]),
-              fieldset: new Set(["disabled"]),
-            };
-            const isReactComponent = /^[A-Z]/.test(tagText);
-            const lowerTag = tagText.toLowerCase();
-            const allowedHtmlProps = htmlStateAttrs[lowerTag];
-            const isStaticLiteral = (node: Syntax): boolean => {
-              let cur = node;
-              while (cur.kind === K.ParenthesizedExpression && cur.expression) {
-                cur = cur.expression;
-              }
-              return (
-                cur.kind === K.StringLiteral ||
-                cur.kind === K.NoSubstitutionTemplateLiteral ||
-                cur.kind === K.NumericLiteral ||
-                cur.kind === K.TrueKeyword ||
-                cur.kind === K.FalseKeyword ||
-                cur.kind === K.NullKeyword
-              );
-            };
-            const fields: { name: string; type: string; shape: Shape }[] = [];
-            const seenProps = new Set<string>();
-            for (const attr of attrNodes) {
-              if (attr.kind !== K.JsxAttribute || !attr.name) continue;
-              const propName = attr.name.getText();
-              if (seenProps.has(propName)) continue;
-              const matchesProp = isReactComponent
-                ? reactStateProps.has(propName) || ariaStateAttrs.has(propName)
-                : ariaStateAttrs.has(propName) || Boolean(allowedHtmlProps?.has(propName));
-              if (!matchesProp) continue;
-              const init = attr.initializer;
-              if (!init || init.kind !== K.JsxExpression || !init.expression) continue;
-              if (isStaticLiteral(init.expression)) continue;
-              seenProps.add(propName);
-              const t = checker.getTypeAtLocation(init.expression);
-              fields.push({
-                name: propName,
-                type: t ? checker.typeToString(t) : "unknown",
-                shape: t ? shape(t) : { kind: "unknown" },
-              });
-            }
-            if (fields.length > 0) {
-              facts.push({
-                ...base,
-                kind: "control",
-                package: isReactComponent ? "react" : "html-aria",
-                label: tagText,
-                ...(ariaRole ? { ariaRole } : {}),
-                fields,
-              });
-              const openProp = fields.find((f) =>
-                isReactComponent ? f.name === "open" || f.name === "isOpen" : f.name === "open",
-              );
-              if (openProp && (isReactComponent || lowerTag === "dialog"))
-                pushOverlay(isReactComponent ? "react" : "html-aria", openProp.name, false);
-            }
           }
         }
         n.forEachChild((child) => {
