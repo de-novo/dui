@@ -5,8 +5,7 @@
 // A rule puts facts that the registry converts in their place. What is not given is an error
 // with its name, never a guess.
 import rules from "../../rules/input/native-surroundings.v1.json" with { type: "json" };
-import { androidPartRules } from "./android-parts.mjs";
-import { androidWindowRules } from "./android-windows.mjs";
+import { androidPartRules, androidWindowRules } from "./android-context.mts";
 import { appleBackgroundRules, appleMaskRules } from "./modifiers.mts";
 import {
   appleChoices,

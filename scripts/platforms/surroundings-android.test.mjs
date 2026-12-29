@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { convertCase, problemOf, readSurroundings } from "./surroundings-proofs.mjs";
-import { androidPartRules } from "../../adapters/native-map/android-parts.mjs";
+import { androidPartRules } from "../../adapters/native-map/android-context.mts";
 import { surroundingRule } from "../../adapters/native-map/surroundings.mts";
 
 const named = ([path, ...more]) => [path.includes(".") ? path : `R.attr.${path}`, ...more];

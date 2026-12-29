@@ -3,7 +3,7 @@ import test from "node:test";
 import { convertView, NOTHING } from "./android-host.mts";
 import { arrangeModifiers } from "./modifiers.mts";
 import { androidParentRules } from "./scroll-facts.mts";
-import { androidPartRules } from "./android-parts.mjs";
+import { androidPartRules } from "./android-context.mts";
 import { withSurroundings } from "./surroundings.mts";
 
 const like = (path, value, more) => ({ path, value, ...more });
