@@ -9,6 +9,7 @@ pub(crate) const SELECTION_STATES: [(&str, &str, &str); 2] = [
     ("scheme:dark", "color", "#ffffff"),
 ];
 mod browser;
+mod find;
 mod glass;
 mod image;
 mod lists;
@@ -26,9 +27,11 @@ pub(crate) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
             values::forms::build(f, kind)
         }
         "split-view" | "tab-sidebar" | "tab-sidebar-item" | "sidebar-shadow" | "font-sheet"
-        | "beside-sidebar" | "page-corner" | "find-corner" | "replace-corner" => {
-            glass::build(f, kind)
-        }
+        | "beside-sidebar" | "page-corner" => glass::build(f, kind),
+        "font-picker" => find::font::panel(f),
+        "alert-dialog" => find::alert::panel(f),
+        "bottom-sheet" => find::sheet(f),
+        "find-bar" => find::bar(f),
         "button-capsule" => options::capsule(f),
         "button-tinted" => options::tinted(f),
         "button-hover-border" => Ok(options::hover()),

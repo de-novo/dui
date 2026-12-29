@@ -146,3 +146,40 @@ fn measured_split_panes_and_sidebar_surfaces_share_the_same_rim() {
         "no measured case split-view-sidebar"
     );
 }
+
+#[test]
+fn find_buttons_sheet_sizes_font_panel_and_alert_drawing_match_records() {
+    let (mut f, table) = records();
+    for kind in ["alert-dialog", "bottom-sheet", "find-bar", "font-picker"] {
+        let look = appkit::build(&f, kind).expect("measured panel");
+        compare(&look, table.at("controls").at(kind));
+    }
+    let tokens = f.tokens.borrow();
+    for name in [
+        "find-cross",
+        "find-previous",
+        "find-next",
+        "find-magnifier",
+        "find-menuArrow",
+        "font-magnifier",
+    ] {
+        assert_eq!(
+            tokens.get(name),
+            Some(table.at("glyphs").at(name)),
+            "{name}"
+        );
+    }
+    drop(tokens);
+    for (kind, id) in [
+        ("alert-dialog", "alert-dialog-stacked"),
+        ("bottom-sheet", "bottom-sheet-form"),
+        ("find-bar", "find-bar-replace"),
+        ("font-picker", "font-picker-accessory"),
+    ] {
+        f.cases.assign(id, None);
+        assert_eq!(
+            appkit::build(&f, kind).expect_err("missing measurement"),
+            format!("no measured case {id}")
+        );
+    }
+}

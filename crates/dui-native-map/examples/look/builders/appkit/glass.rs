@@ -22,15 +22,19 @@ pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
             Ok(number(glass.inset + width(f)?))
         }
         "page-corner" => corner(f, "page", "box", 2., "light"),
-        "find-corner" => corner(f, "find-bar", "track", 4., "light"),
-        "replace-corner" => corner(f, "find-bar-replace", "replaceTrack", 4., "light"),
         _ => Err(format!("unknown sidebar measurement {kind}")),
     }
 }
 fn width(f: &impl Measurements) -> Read<f64> {
     Ok(value(&sample(f, PAGE, "glass")?, "width")? + 2.)
 }
-fn corner(f: &impl Measurements, id: &str, key: &str, count: f64, scheme: &str) -> Read<F> {
+pub(super) fn corner(
+    f: &impl Measurements,
+    id: &str,
+    key: &str,
+    count: f64,
+    scheme: &str,
+) -> Read<F> {
     let case = f.case(id, &[&format!("scenes/{scheme}/measured/{key}")])?;
     let m = case
         .at("scenes")
@@ -44,7 +48,13 @@ fn corner(f: &impl Measurements, id: &str, key: &str, count: f64, scheme: &str) 
     )))
 }
 
-fn cast(f: &impl Measurements, id: &str, prefix: &str, top: f64, bottom: f64) -> Read<F> {
+pub(super) fn cast(
+    f: &impl Measurements,
+    id: &str,
+    prefix: &str,
+    top: f64,
+    bottom: f64,
+) -> Read<F> {
     let case = f.case(id, &["points", "scenes/light/measured"])?;
     let mut profile = Vec::new();
     for (key, point) in case.at("points").pairs() {
@@ -75,7 +85,13 @@ fn shadow(f: &impl Measurements) -> Read<F> {
     )
 }
 
-fn lighting(f: &impl Measurements, token: &str, id: &str, fill: &str, edge: &str) -> Read<F> {
+pub(super) fn lighting(
+    f: &impl Measurements,
+    token: &str,
+    id: &str,
+    fill: &str,
+    edge: &str,
+) -> Read<F> {
     let name = format!("{token}Light");
     for suffix in ["-inactive", ""] {
         let mut changed = false;
@@ -128,7 +144,7 @@ fn sheet(f: &impl Measurements, shadow: F) -> Read<Sheet> {
     )]);
     Ok(Sheet { inset, style, when })
 }
-fn font_sheet(f: &impl Measurements) -> Read<F> {
+pub(super) fn font_sheet(f: &impl Measurements) -> Read<F> {
     let id = "font-picker";
     let height = value(frame(&f.case(id, &["geometry/frame"])?), "height")?;
     let glass = sheet(f, cast(f, id, "sheet", 38., height - 8.)?)?;

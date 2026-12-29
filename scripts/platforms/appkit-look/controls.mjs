@@ -5,24 +5,21 @@ import { buttonGroup, toolbarButton, withToolbarSearch } from "./bars.mjs";
 import { button, popup, pullDown, toggleButton } from "./buttons.mjs";
 import { checkbox, radio, toggle } from "./choices.mjs";
 import { calendar, dateField, datePicker } from "./dates.mjs";
-import { alert } from "./dialogs.mjs";
 import { combo, field, inSidebar, label, passwordField, search, textField } from "./fields.mjs";
-import { findBar, sheet } from "./find.mjs";
 import { gauge, rating } from "./levels.mjs";
 import { menu, menuItem, menuSeparator, popover } from "./menus.mjs";
 import { menuPalette, menuSwatch } from "./palettes.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
 import { page, tabBar, tabItem } from "./tabs.mjs";
 import { colorPanel } from "./color-panel.mjs";
-import { fontPanel } from "./font-panel.mjs";
 import { colorWell } from "./colors.mjs";
 import { touchBar, touchBarItem } from "./touch-bar.mjs";
 import { navigationBar, toolbar, window } from "./window-bar.mjs";
 
 export const CONTROLS = {
-  "alert-dialog": alert,
+  "alert-dialog": appkitBuilder("alert-dialog"),
   "autocomplete-field": combo,
-  "bottom-sheet": sheet,
+  "bottom-sheet": appkitBuilder("bottom-sheet"),
   button,
   "button-group": buttonGroup,
   calendar,
@@ -38,7 +35,7 @@ export const CONTROLS = {
   "column-browser": appkitBuilder("column-browser"),
   "browser-column": appkitBuilder("browser-column"),
   "browser-row": appkitBuilder("browser-row"),
-  "find-bar": findBar,
+  "find-bar": appkitBuilder("find-bar"),
   form: appkitBuilder("form"),
   gauge,
   "group-box": appkitBuilder("group-box"),
@@ -98,7 +95,7 @@ export const CONTROLS = {
   "status-item": appkitBuilder("status-item"),
   "color-button": colorWell,
   "color-picker": colorPanel,
-  "font-picker": fontPanel,
+  "font-picker": appkitBuilder("font-picker"),
   drawer: appkitBuilder("drawer"),
   "token-field": (facts) => appkitLayer(facts, "token-field", field(facts)),
   "touch-bar": touchBar,

@@ -41,6 +41,8 @@ Rust 对表头和行使用相同的列测量值。记录比对涵盖分配宽度
 
 分栏窗格和标签侧边栏共享测得的玻璃边缘和阴影分布。比对还会检查字体面板单独的阴影。
 
+AppKit 面板检查比对查找与替换行、表单尺寸、字体工具以及严重警告的绘制命令。
+
 AppKit 外观生成器根据记录的案例生成抽屉边框、轻扫操作和建议列表。构建原生映射后，运行 `node scripts/platforms/appkit-look.mjs` 比较完整表格。
 
 在仓库根目录比对原生渲染器的元素边界。Android 和 iOS 的 HTML 导出及 GTK 的模型导出会显式启动 Chrome 参考宿主。请先运行 `npm --prefix adapters/render-web run build`。SwiftUI 比较仅读取文件并报告超过 2 像素的差异。这些诊断无法单独证明像素一致。
