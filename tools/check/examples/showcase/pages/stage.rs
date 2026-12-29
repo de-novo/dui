@@ -10,9 +10,9 @@ const MARKER: &str = "data-install-ref>main</span>";
 
 fn check_states(directory: &Path) -> Result {
     let graph: Value = files::json(&directory.join("graph.json"))?;
-    for viewport in rows(&graph["viewportModels"]) {
+    for viewport in rows(&graph, "viewportModels")? {
         let mut seen = BTreeSet::new();
-        for entry in rows(&viewport["stateModels"]) {
+        for entry in rows(viewport, "stateModels")? {
             let (state, id) = (text(entry, "state"), text(entry, "screenId"));
             ensure!(seen.insert((state, id)), "Duplicate state entry");
             let width = viewport["width"].as_u64().ok_or("Missing viewport width")?;
@@ -23,7 +23,7 @@ fn check_states(directory: &Path) -> Result {
                 entry["expandedModel"]
             );
             let source: Value = files::json(&directory.join("source-model.json"))?;
-            let screen = rows(&source["screens"])
+            let screen = rows(&source, "screens")?
                 .iter()
                 .find(|screen| screen["id"] == *id)
                 .ok_or("Missing state screen")?;
@@ -102,8 +102,37 @@ pub(crate) fn run(args: &[String]) -> Result {
 
 #[cfg(test)]
 mod tests {
-    use super::stage;
+    use super::{check_states, stage};
+    use serde_json::{Value, json};
     use std::fs;
+
+    #[test]
+    fn a_malformed_state_list_cannot_skip_its_evidence() {
+        let directory = tempfile::tempdir().expect("directory");
+        let check = |graph: &Value| {
+            fs::write(directory.path().join("graph.json"), graph.to_string()).expect("graph");
+            check_states(directory.path())
+        };
+        for graph in [
+            json!({}),
+            json!({"viewportModels":null}),
+            json!({"viewportModels":[]}),
+            json!({"viewportModels":[{"width":390}]}),
+            json!({"viewportModels":[{"width":390,"stateModels":null}]}),
+            json!({"viewportModels":[{"width":390,"stateModels":[]}]}),
+        ] {
+            check(&graph).expect("no states");
+        }
+        for malformed in [json!({}), json!("state"), json!(1), json!(false)] {
+            for graph in [
+                json!({"viewportModels":malformed}),
+                json!({"viewportModels":[{"width":390,"stateModels":malformed}]}),
+            ] {
+                let error = check(&graph).expect_err("refusal").to_string();
+                assert!(error.contains("Expected a list"), "{graph}: {error}");
+            }
+        }
+    }
 
     #[test]
     fn staging_is_explicit_and_never_copies_a_partial_demo() {

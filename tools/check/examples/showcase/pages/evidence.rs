@@ -20,7 +20,7 @@ fn outcomes<'a>(
     label: &str,
 ) -> Result<BTreeMap<&'a str, bool>> {
     let mut outcomes = BTreeMap::new();
-    for diagnostic in rows(&model["diagnostics"]) {
+    for diagnostic in rows(model, "diagnostics")? {
         let (code, message) = (text(diagnostic, "code"), text(diagnostic, "message"));
         ensure!(
             code != "execution-failed",
@@ -71,7 +71,7 @@ fn root_file<'a>(root: &'a Value, original: &Value, label: &str) -> Result<&'a s
     }
     // Fragment expansion wraps the settled siblings in a source-owned container. A single
     // unrelated DOM node in a static tree cannot establish execution.
-    let children = rows(&root["children"]);
+    let children = rows(root, "children")?;
     ensure!(
         root["tag"] == "div"
             && root["role"] == "container"
@@ -232,7 +232,7 @@ mod tests {
     #[test]
     fn incomplete_or_contradictory_evidence_is_refused() {
         type Change = fn(&mut Value);
-        let changes: [(&str, Change); 14] = [
+        let changes: [(&str, Change); 15] = [
             ("dropped", |m| drop(list(m, "screens").pop())),
             ("duplicate", |m| {
                 let first = m["screens"][0].clone();
@@ -269,6 +269,9 @@ mod tests {
             ("absent", |m| drop(list(m, "files").pop())),
             ("mismatch", |m| {
                 m["files"][0]["sha256"] = m["files"][1]["sha256"].clone();
+            }),
+            ("unlisted", |m| {
+                m["diagnostics"] = json!({});
             }),
             ("placeholder", |m| {
                 m["components"][1]["root"]["kind"] = "placeholder".into();
