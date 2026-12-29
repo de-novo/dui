@@ -1,3 +1,4 @@
+import { pagedRowsActions } from "./tables.mts";
 // Test transport for live Node dates, Intl, callbacks and the installed
 // native-map Wasm module. Rust supplies every input and checks every reply.
 import { readFileSync } from "node:fs";
@@ -54,7 +55,29 @@ const contentActions = {
   ...gtkAboutActions,
   ...gtkFontsActions,
 };
+import { framed, sheetNumbers, scrollViewActions } from "./window-host.mts";
+import { contentRules } from "./content.mts";
 const api = {
+  sheetNumbers,
+  pictureFrame(view: { type: string }) {
+    const result = framed(view, contentRules("macos", view.type, "").exact.$frame);
+    return { result, same: result === view };
+  },
+  tablePage(source: object, given: object, environment: object) {
+    const found = { numbers: {}, slots: {} };
+    const result = pagedRowsActions.pagedRows(found, source, {
+      platform: "flutter",
+      rule: { pagedRows: { rows: ["child"], cells: "cells" } },
+      given,
+      speaker: speakerAt(environment),
+    });
+    return { result, found };
+  },
+  windowScroll(style: string, rule: object, given: object) {
+    const found = { children: [{ type: "document", arguments: {} }], style: [] };
+    scrollViewActions.scrollers(found, style, { rule, given });
+    return found;
+  },
   observeSdk,
   recordedSdk,
   fontOf,

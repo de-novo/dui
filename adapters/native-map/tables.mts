@@ -1,9 +1,9 @@
+import { checkedProject } from "./rust.mts";
 // A single reader handles the whole table, including hidden columns and
 // descendants. Only framing and scrolling have separate preparation steps.
 import { contentRules } from "./content.mts";
 import { transfer } from "./inputs.mts";
-import { framed } from "./framed-pictures.mjs";
-import { scrolled } from "./scroll-position.mjs";
+import { framed, scrolled } from "./window-host.mts";
 import { Missing } from "./missing-fact.mts";
 
 type Action = "rows" | "columns" | "table";
@@ -52,3 +52,21 @@ function action(op: Action) {
 export const rows = action("rows");
 export const columns = action("columns");
 export const table = action("table");
+
+// JS call spread preserves the host's array length and argument limits.
+const pagePorts = {
+  apply: Reflect.apply,
+  rows,
+  fill: (content: unknown[], length: number, template: { control: object; platform: unknown }) =>
+    content.push(
+      ...Array.from({ length }, () => ({
+        control: { ...template.control },
+        content: [],
+        platform: template.platform,
+      })),
+    ),
+};
+export const pagedRowsActions = {
+  pagedRows: (found: object, value: unknown, context: object) =>
+    checkedProject("window_content", "pagedRows", found, value, context, pagePorts),
+};
