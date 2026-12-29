@@ -102,7 +102,7 @@ export function deterministicTextWidth(
 
 export function parseCanvasFontSize(font: unknown) {
   putUnits(String(font ?? ""));
-  const value = rules.dui_canvas_font();
+  const value = rules.dui_measure_canvas_font_size();
   return Number.isNaN(value) ? null : value;
 }
 

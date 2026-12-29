@@ -146,7 +146,7 @@ pub extern "C" fn dui_svg_font_size(computed: bool) -> f64 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_canvas_font() -> f64 {
+pub extern "C" fn dui_measure_canvas_font_size() -> f64 {
     utf16::read(|units| canvas_font(&String::from_utf16_lossy(units)).unwrap_or(f64::NAN))
 }
 #[unsafe(no_mangle)]
@@ -307,7 +307,7 @@ mod tests {
             ("bold 16px", 16.),
         ] {
             utf16::write(font);
-            assert_eq!(dui_canvas_font(), expected);
+            assert_eq!(dui_measure_canvas_font_size(), expected);
         }
         for font in [
             "0px 13px", "-3pt", "1.px", "12px/", "13%", "foo15px", "1e3px",

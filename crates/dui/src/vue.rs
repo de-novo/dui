@@ -1,13 +1,31 @@
-//! Vue CSR source extraction and archive integration. Extraction runs in the Vue adapter;
-//! this shell only dispatches to it and writes validated neutral model facts.
+//! Vue CSR discovery, syntax-only source extraction and archive integration.
+mod bindings;
+mod compiler;
+mod discovery;
+mod expressions;
+mod model;
+mod routes;
+mod table;
+mod template;
+#[cfg(test)]
+mod tests;
+
 use crate::{Reply, analysis, failure, replay::io};
 use dui_core::source_model::SourceModel;
 use serde_json::{Value, json};
-use std::{fs, path::Path, process::Command};
+use std::{fs, path::Path};
 
 fn package_has_vue(package: &Value) -> bool {
     crate::stacks::by_adapter("vue")
         .any(|stack| crate::stacks::package_declares_any(package, &stack.packages, false))
+}
+
+fn configured_root(profile: &Value) -> Result<&str, String> {
+    match &profile["appRoot"] {
+        Value::Null => Ok("."),
+        Value::String(path) => Ok(path),
+        _ => Err("appRoot must be a string".into()),
+    }
 }
 
 fn app_root(project: &Path) -> std::path::PathBuf {
@@ -15,9 +33,10 @@ fn app_root(project: &Path) -> std::path::PathBuf {
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
         .unwrap_or_else(|| json!({}));
-    profile["appRoot"]
-        .as_str()
-        .map_or_else(|| project.to_path_buf(), |rel| project.join(rel))
+    profile["appRoot"].as_str().map_or_else(
+        || project.to_path_buf(),
+        |rel| discovery::resolve(project, rel),
+    )
 }
 
 pub(crate) fn is_vue_project(project: &Path) -> bool {
@@ -55,42 +74,33 @@ pub(crate) fn is_vue_project(project: &Path) -> bool {
     })
 }
 
-pub(crate) fn write_routes_module(work: &Path) -> Result<(), (u8, Value)> {
-    fs::write(
-        work.join("routes.mjs"),
-        include_str!(concat!(env!("OUT_DIR"), "/vue/routes.mjs")),
-    )
-    .map_err(io)
+pub(crate) fn discover(project: &Path) -> Reply {
+    let root = project.canonicalize().map_err(io)?;
+    discovery::discover(&root, |paths| {
+        if paths.len() < 2 {
+            return Ok(paths.into_iter().map(str::to_owned).collect());
+        }
+        let mut host = compiler::Host::start(&root, true)?;
+        let ordered = host.call(json!({"op":"locale","paths":paths}))?;
+        serde_json::from_value(ordered).map_err(|e| e.to_string())
+    })
+    .map_err(|message| failure(3, &message))
 }
 
 pub(crate) fn extract_source_model(project: &Path) -> Result<SourceModel, (u8, Value)> {
-    let work = tempfile::tempdir().map_err(io)?;
-    write_routes_module(work.path())?;
-    let script = work.path().join("model.mjs");
-    fs::write(
-        &script,
-        include_str!(concat!(env!("OUT_DIR"), "/vue/model.mjs")),
-    )
-    .map_err(io)?;
-    let output = Command::new("node")
-        .arg(script)
-        .arg(
-            project
-                .canonicalize()
-                .map_err(|_| failure(2, "invalid project"))?,
-        )
-        .output()
-        .map_err(io)?;
-    if !output.status.success() {
-        return Err(failure(
-            3,
-            &format!(
-                "Vue source extraction failed: {}",
-                String::from_utf8_lossy(&output.stderr)
-            ),
-        ));
+    let project = project
+        .canonicalize()
+        .map_err(|_| failure(2, "invalid project"))?;
+    let project = project.as_path();
+    let profile = project.join("dui.json");
+    if profile.exists() {
+        let parsed = serde_json::from_slice::<Value>(&fs::read(profile).map_err(io)?)
+            .map_err(|e| failure(3, &format!("Vue source extraction failed: {e}")))?;
+        configured_root(&parsed).map_err(|e| failure(3, &e))?;
     }
-    let text = String::from_utf8(output.stdout).map_err(|e| failure(3, &e.to_string()))?;
+    let text = model::extract(&app_root(project))
+        .map_err(|e| failure(3, &format!("Vue source extraction failed: {e}")))?
+        .to_string();
     let mut model = SourceModel::from_json(&text).map_err(|errors| {
         failure(
             3,

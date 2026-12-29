@@ -19,7 +19,7 @@
 | CLI / MCP | `dui`, `dui-app` | CLI 连接适配器，应用层协调用例。检查命令和工具输出。 |
 | 验证 | `tools/check`, `tools/live-check` | 对照独立证据。测试能否发现刻意引入的差异和过期结果。 |
 
-运行实测外观生成器前，先安装 Rust 的 `wasm32-unknown-unknown` 目标并运行 `npm run build:native-map`。Rust 示例 `look-tools` 读取 Apple 探针数据、检查颜色令牌并推断色调。它根据已记录的测量值生成 UIKit 分页圆点、分页指示器、刷新指示器、滚动条和文本光标。它还生成 UIKit 分段控件、AppKit 方框、行选择区域、图片边框、文本区域、状态项、滑块、进度条和进度环，并在两个表中展开非活动状态的颜色和动画条件。Rust 还负责确定 UIKit 面板的生成顺序、选择不透明的系统颜色，并生成提醒框、操作表、菜单、弹出框、词典和字体面板、粘贴按钮、共享表单、文件选择器和文稿启动画面。Rust 还生成其余的底部表单、颜色选择器和文本格式项，再根据测量值应用分栏视图、导航背景以及手机和平板电脑的标签页样式。其 TypeScript 绑定让 Wasm 访问 Node 构建器共享的实时对象。运行 `node scripts/platforms/uikit-look.mjs` 可将生成的表与已记录的表进行比较，不会写入文件。
+运行实测外观生成器前，先安装 Rust 的 `wasm32-unknown-unknown` 目标并运行 `npm run build:native-map`。Rust 示例 `look-tools` 读取 Apple 探针数据、检查颜色令牌并推断色调。它根据已记录的测量值生成 UIKit 分页圆点、分页指示器、刷新指示器、滚动条和文本光标。它还生成 UIKit 分段控件、AppKit 方框、行选择区域、图片边框、文本区域、状态项、滑块、进度条和进度环，并在两个表中展开非活动状态的颜色和动画条件。Rust 还负责确定 UIKit 面板的生成顺序、选择不透明的系统颜色，并生成提醒框、操作表、菜单、弹出框、词典和字体面板、粘贴按钮、共享表单、文件选择器和文稿启动画面。Rust 还生成其余的底部表单、颜色选择器和文本格式项，再根据测量值应用分栏视图、导航背景以及手机和平板电脑的标签页样式。Rust 还根据尺寸选择 Apple 控件的样式覆盖项，组装实测字形图层，计算 AppKit 阴影分布和按钮状态，验证颜色，并生成 UIKit 行和步进器的样式。其 TypeScript 绑定让 Wasm 访问 Node 构建器共享的实时对象。运行 `node scripts/platforms/uikit-look.mjs` 可将生成的表与已记录的表进行比较，不会写入文件。
 
 运行 `cargo run --locked -p dui-check -- borrowed-controls` 列出从父级外观继承的控件。添加 `--write` 可更新 `scripts/platforms/borrowed-controls.json`。若出现新的未验证控件，工具会拒绝写入。CI 将完整清单与记录文件进行比对。
 
@@ -53,10 +53,20 @@ cargo run --locked -p dui-check --example platform-bounds -- compare web.json Sw
 
 使用 Rust 2024 实现。仅在 Rust 之外保留必要的宿主绑定。移除旧实现前比较输出、失败行为、资源限制和性能。运行下列适用检查以及所改 crate 的测试。
 
+对于观测到的 GraphQL 请求，`crates/dui/src/graphql_shape` 扫描项目文件、比较模式并按请求顺序证明响应结构。现有的 `adapters/graphql-shape/proof.mts` 绑定加载随附的 GraphQL 库，用于解析、内省和验证。`dui` 分别以直接子进程运行三个阶段，共享 10 秒 CPU 预算。即使扩展数据深度嵌套，等价的 JSON 键 `__schema` 写法也提供相同的证据。若有效模式的结果不一致，响应仍未得到证明。运行 `cargo test --locked -p dui --test browserless_expand_cli graphql_mocks` 验证。
+
 ```sh
 npm run check:version
 npm run check:deps
 npm run support:matrix -- --check
+```
+
+`crates/dui/src/vue` 负责 Vue 路由选择、模板转换和表格证据。项目编译器绑定提供语法树。Node 按已安装的区域设置排列路由名称。`crates/dui/src/route_inventory/navigation` 解析 Svelte 和 Angular 的声明式链接，将动态调用记录为不透明的语法证据。框架准备和路由清单组装仍使用现有宿主。
+
+```sh
+npm ci --prefix fixtures/web-frameworks/vue
+cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests:: --include-ignored
+cargo test --locked -p dui --test framework_route_inventory
 ```
 
 <a id="web-worker-evidence"></a>
@@ -64,6 +74,10 @@ npm run support:matrix -- --check
 ## 验证 Web 工作线程的决策
 
 运行 `cargo test --locked -p dui-check --example worker-rules` 直接测试 Rust 决策。运行 `cargo test --locked -p dui-render-browserless` 检查打包的工作线程如何应用这些规则。
+
+**Canvas 记录。** [Canvas 规则](../../adapters/browserless-execute/rules/canvas)验证绘图状态和路径参数，计算仿射变换并选择拒绝帧的原因。工作线程管理运行时对象，执行可观察的 JavaScript 转换并记录命令，不进行栅格化。运行 `cargo test --locked -p dui-render-browserless --test canvas_records`，通过打包后的上下文检查状态和错误顺序。
+
+**存储与页面请求。** [存储规则](../../adapters/browserless-execute/rules/storage.rs)跟踪首次读取、Cookie 边界和键比较。[事件流解析器](../../adapters/browserless-execute/rules/event_stream.rs)保留未完成的行和重连状态。[HTTP 规则](../../adapters/browserless-execute/rules/http.rs)判断请求方法、请求头、响应正文和缓存指令。工作线程保留运行中的对象，派发事件并读取本地响应。使用 Node 和 OpenSSL 运行 `cargo test --locked -p dui-render-browserless --test page_network` 来检查原始文档工作线程和环回测试用例。这些检查无法证明与强制垃圾回收时的打包工作线程等效。
 
 **应用错误。** [堆栈过滤器](../../adapters/browserless-execute/application_stack.rs) 从文档和服务器调用栈中移除工作线程的栈帧。只有加载器能确认依赖项缺失。将导入失败与具有相同消息的应用异常进行比较。[文档规则](../../adapters/browserless-execute/rules/error.rs) 区分两者的来源。
 

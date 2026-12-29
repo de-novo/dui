@@ -94,6 +94,8 @@ Rust [글꼴 로딩 규칙](../../adapters/browserless-execute/rules/font/loadin
 
 [팝오버 규칙](../../adapters/browserless-execute/rules/popover.rs)은 문서별 최상위 레이어를 관리하고 표시·숨김 요청을 검증하며 포커스, 선택자 탐색 및 대기 중인 토글 전이를 결정한다. 호스트는 실제 노드 핸들을 찾고 일반 조건은 해당 실행 환경의 선택자 매처로 검사하며 이벤트를 전달한 뒤 콜백 후 문서를 다시 확인한다. [번들 워커 테스트](../../crates/dui-render-browserless/src/tests/popover.rs)는 선택자와 스타일 변화, 직렬화된 표시 상태, 중첩 힌트, 취소, 포커스 복원 및 이벤트 순서를 검증한다.
 
+[진단 예제](../../crates/dui-render-browserless/examples/execute-browserless/runner.rs)는 독립 실험 스크립트를 대체한다. `cargo run --locked -p dui-render-browserless --example execute-browserless -- --html dist/index.html --root dist --out report.json`을 실행한다. 번들 워커와 해당 프로세스 한도를 사용한다. 선택 입력은 `--module`, `--state-json`, `--bootstrap-js`, `--base-url`, `--width`, `--height`, `--fixed-now`, `--seed`이다. 예제는 관측된 트리에서 `elements`를 만들고 제공된 `debugY`를 유지하며 워커의 안정 상태를 `workerSettled`로 보고한다. 모듈 실패 시 `settled`는 거짓이다. 요청에는 해석된 URL과 근거가 포함된다. [회귀 사례](../../crates/dui-render-browserless/tests/experimental_runner.rs)는 입력, 콜백 순서, 오류 및 응답 부재를 검사한다.
+
 [창 규칙](../../adapters/browserless-execute/rules/document/window.rs)은 프레임이 상속할 전역 값과 실행 환경을 해제하거나 연결할 시점을 결정한다. 매핑된 대화상자는 소스 해시가 일치하고 제어 요소와 대상이 각각 하나이며 모달 열기가 관측되어야 한다. 호스트는 이벤트를 전달하고 콜백 후 실제 노드를 다시 읽는다. [워커 테스트](../../crates/dui-render-browserless/src/tests/windows.rs)는 프레임 격리, 취소, 포커스 복원과 오래된 바인딩을 검사한다. 전체 포커스 탐색과 합성은 아직 검증되지 않았다.
 
 [렌더링 텍스트 규칙](../../adapters/browserless-execute/rules/document/rendered_text.rs)은 `innerText`와 `outerText`의 UTF-16 입력을 분리하며 짝이 없는 서로게이트를 유지한다. CR, LF, CRLF는 각각 줄바꿈 하나가 된다. 자식이 있는 요소는 문서와 연결되지 않았거나 문서에 창이 없거나 측정 결과가 숨김일 때만 하위 텍스트를 반환할 수 있다. [워커 테스트](../../crates/dui-render-browserless/src/tests/rendered_text.rs)는 노드 순서와 미해결 읽기를 확인한다.
@@ -178,6 +180,14 @@ GPUI 클라이언트는 `/archive/runs.json` 배열을 읽는다. 각 항목은 
 **지도는 기본으로 브라우저를 띄우지 않는다 (2026-11-27 결정, 앞선 기본 캡처 결정을 대체. [절대 금지](../../AGENTS.md#never) 참고).** `dui map`은 화면·상태·폭을 캡처 없이 계획한다. 각 셀은 사유 `not-rendered`인 `unverified`로 남고 커버리지에 캡처로 세지 않는다. 리포트는 `planned`, `captured`, `verified` 개수를 제공한다. 검증 커버리지는 캡처된 렌더 가능 칸인 `capturedRenderable`을 분모로 한다. `renderable`은 계획한 모든 렌더 가능 칸을 세는 기존 호환 값이고, `attempted`는 `captured`의 기존 별칭이다. CLI 요약, 감사 출력, 뷰어는 이 분모를 캡처된 렌더 가능 칸으로 표시한다. 뷰어는 카드와 칸 상태에서 **캡처되지 않음**과 **캡처 후 미검증**을 구분한다. 링크 탐색은 도달한 페이지마다 앱 서버가 보내는 HTML을 스크립트 실행 없이 한 번 읽는다. 정적 산출물은 dui의 임시 프로세스 내 루프백 파일 서버가 제공하고 `--url`의 앱은 이미 실행 중이어야 한다. 기본 지도는 애플리케이션 명령이나 dev 서버를 시작하지 않는다. 그래서 스크립트만 추가하는 링크는 빠지고, `screenDiscovery.limitations`가 이를 알린다. Vite 앱의 화면은 라우터에서 온다. `--no-capture`는 기본값을 명시한다. `dui map . --capture`는 픽셀 검증을 위해 계획한 모든 셀을 캡처하므로, 뷰어는 저장된 PNG와 HTML 스냅샷을 보는 사람의 브라우저로 그리고 실행 중인 앱이 필요 없다. 실행 중인 앱에서 소스로 렌더링하는 일은 요청할 때만 한다. 캡처가 없는 카드는 **소스에서 렌더링**을 제공하고, 폭 미리보기와 반응형 미리보기는 열려 있는 동안 렌더링한다. 렌더 소유 프로세스는 마지막 세션 뒤 20초간 남는다. `dui run`과 `capture: true`를 명시한 MCP map 호출은 계획한 모든 셀을 캡처하며, 캡처 캐시 덕분에 바뀌지 않은 셀은 비용이 없다.
 
 `dui map . --entry src/App.tsx`는 TSX 소스 모델에서 화면과 이동 관계를 추출한다. 아카이브에는 `source-model.json`, 뷰어 그래프, 소스 위치와 미해결 이동 정보가 저장된다. 서버, 앱 빌드, 브라우저 없이 실행된다. `dui.json`이 없으면 `src/App.tsx` 또는 `App.tsx` 중 유일한 후보를 자동 선택한다. 해당 후보가 없으면 프로젝트 루트와 `src/` 바로 아래의 TSX 모듈이 하나일 때 이를 선택한다. 픽셀 증거는 실행 가능한 앱에서 `dui map . --capture`로 수집한다. `source-model.json`, `source-inputs.json`, `graph.json`, `report.json`은 compact JSON이다. `dui show RUN_DIR FILE`로 그중 아무 파일이나 사람이 읽기 쉬운 형태로 출력할 수 있다.
+
+라우트 탐색을 재현하려면 `npm ci --prefix fixtures/large-router`와 `dui map fixtures/large-router`를 차례로 실행한다. `screenDiscovery.routeExecution`, `source-model.json`의 소스 위치, `source-inputs.json`의 입력을 확인한다. 빌드 도구가 없거나 빌드가 중단되면 정적 결과와 사유가 남는다. 빌드 성공만으로는 픽셀 증거를 얻을 수 없다.
+
+Rust가 진입점과 라우터 연결을 계획한다. 같은 Vite 인스턴스에서 두 차례 빌드하는 사이에 동일한 `dui` 바이너리의 보조 프로세스가 첫 번째 빌드의 `.js.map` 파일을 하위 디렉터리 4단계까지 읽는다. 실제 경로가 프로젝트 안에 있고 `node_modules` 밖에 있는 모듈을 고른다. 같은 컴포넌트가 여러 모듈에 있으면 등록 순서를 보존한다. Rust WebAssembly 모듈은 프로젝트에 설치된 Vite를 호출하고 호스트 로캘에 따라 이름을 정렬한다. 같은 컴포넌트 객체와 지연 로더, 등록 내역, 탐색, 실패를 추적한다. 생성된 ECMAScript 모듈은 가져온 객체와 JavaScript 호출 스택을 전달해 소스 위치가 프로젝트를 가리키도록 한다. 이 빌드 경로는 아직 기존 TypeScript 패키지 탐색기에 의존한다. 격리된 워커는 두 번째 빌드가 완료된 번들만 실행한다. 두 빌드와 탐색이 CPU 시간 20초와 경과 시간 120초 한도를 공유한다. 탐색 한도는 맵당 32 MiB, 전체 128 MiB, 디렉터리 항목 100,000개, 소스 100,000개, 등록 목록 8 MiB다. 한도를 넘으면 계획 전체를 폐기한다.
+
+라우트 검사, 프레임워크 목록 수집, GraphQL 응답 구조 검사에 같은 프로세스 실행기를 사용한다. 실행기는 두 출력 파이프가 닫히거나 실행 시간이 끝날 때까지 읽는다. 표준 출력이 64 MiB를 넘으면 `output-size-cap-exceeded`로 결과를 거부한다. 표준 오류가 1 MiB를 넘으면 마지막 빌드 오류를 확인할 수 있도록 처음과 끝의 512 KiB씩을 남기고 그 사이에 생략 표시를 넣는다.
+
+내장 경로 탐색 모듈을 검증하려면 Rust `1.100.1`, `wasm32-unknown-unknown` 대상, `wasm-bindgen-cli 0.2.130`, Node `26`을 준비한다. `cargo run --locked -p dui-check --example route-bridge`로 생성한 바인딩과 모듈을 바이트 단위로 비교한다. `-- --test`를 붙이면 Rust 사례를 각각 새 Node 프로세스에서 실행한다. 모듈을 바꾼 뒤 생성 파일을 갱신할 때만 `-- --write`를 사용한다.
 
 정적 HTML 사이트에서 `dui map .`은 먼저 문서에 명시된 링크를 따라갑니다. 루트 `index.html`의 canonical 링크 또는 `og:url`이 해당 사이트의 공개 루트 URL을 가리키면 링크가 없는 하위 디렉터리의 인덱스도 검사합니다. 문서 head의 직계 자식인 모든 URL 선언이 같은 HTTP(S) 출처를 가리키고 마지막 슬래시를 제외한 경로가 파일의 디렉터리와 일치해야 합니다. 정적 문서만 추가하며 이동 관계, 실제 배포 여부와 픽셀 일치는 추정하지 않습니다. 프레임워크가 명시한 진입점 목록의 범위는 유지합니다. 브라우저 없이 실행할 때 디렉터리 경로가 해당 `index.html`과 유일하게 일치하면 마지막 슬래시를 유지해 그 디렉터리를 기준으로 상대경로 에셋을 찾습니다.
 
@@ -755,13 +765,14 @@ CLI와 MCP 라이브 세션에서도 같은 값을 측정할 수 있다. 열린 
 ```sh
 work=$(mktemp -d)
 key=preact-www
-node scripts/prepare-showcase.mts --root "$work/projects" --build "$key"
-node scripts/showcase-reference.mts --capture --projects "$work/projects" --out "$work/reference" --only "$key"
-node scripts/showcase-reconstruct.mts --capture --projects "$work/projects" --reference "$work/reference" --out "$work/reconstructed" --only "$key"
-node scripts/showcase-pack.mts --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
-node scripts/showcase-site.mts
+cargo run --locked -p dui-check --example showcase -- prepare --root "$work/projects" --build "$key"
+cargo run --locked -p dui-check --example showcase -- reference --capture --projects "$work/projects" --out "$work/reference" --only "$key"
+cargo run --locked -p dui-check --example showcase -- reconstruct --capture --projects "$work/projects" --reference "$work/reference" --out "$work/reconstructed" --only "$key"
+cargo run --locked -p dui-check --example showcase -- pack --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
+cargo run --locked -p dui-check --example showcase -- site
+cargo test --locked -p dui-check --example showcase
 node --test scripts/*showcase*.test.mts
-node scripts/showcase-site.mts --check
+cargo run --locked -p dui-check --example showcase -- site --check
 ```
 
 비교 항목에 `chartCount`를 지정하면 Canvas 2D 영역 1–8개를 요구합니다. 원본 캡처는 해당 개수를 기다리고 필요하면 첫 차트로 스크롤합니다. 재구성은 기본 Canvas 2D 프레임 기록에 의존하고 `--execute-virtual-clock`을 적용하며 기록된 차트가 누락되면 거부합니다. 갤러리의 차트 전용 비교는 두 캔버스의 비트맵을 원래 크기에서 비교합니다. 주변 페이지의 정확성은 보장하지 않으며 전체 화면 캡처 검사도 그대로 유지합니다.
@@ -775,10 +786,10 @@ node scripts/showcase-site.mts --check
 `/`에서 시작하는 정적 앱은 위 절차에 따라 깨끗한 환경에서 고정된 버전을 준비합니다. 새 출력 디렉터리를 지정해 다음 명령을 실행합니다.
 
 ```sh
-node scripts/showcase-canvas.mts --capture --projects "$work/projects" --out "$work/canvases" --only "$key"
+cargo run --locked -p dui-check --example showcase -- canvas --capture --projects "$work/projects" --out "$work/canvases" --only "$key"
 ```
 
-PNG 두 장, 그래프, 라이선스 고지문을 검토한 후 해당 디렉터리를 `fixtures/showcase/$key`에 복사합니다. 출력된 그래프 해시를 `canvasSha256`으로 지정하고 `archive`는 생략한 뒤 `node scripts/showcase-site.mts`로 갤러리를 다시 생성합니다. 그래프에는 빌드와 이미지의 해시가 기록됩니다. Pages는 고정된 버전과 해시, 고지문, 경로, 크기, 요소 트리를 검증한 후 파일을 설치하고 개요를 생성합니다. 원본 앱은 다시 빌드하지 않습니다.
+PNG 두 장, 그래프, 라이선스 고지문을 검토한 후 해당 디렉터리를 `fixtures/showcase/$key`에 복사합니다. 출력된 그래프 해시를 `canvasSha256`으로 지정하고 `archive`는 생략한 뒤 `cargo run --locked -p dui-check --example showcase -- site`로 갤러리를 다시 생성합니다. 그래프에는 빌드와 이미지의 해시가 기록됩니다. Pages는 고정된 버전과 해시, 고지문, 경로, 크기, 요소 트리를 검증한 후 파일을 설치하고 개요를 생성합니다. 원본 앱은 다시 빌드하지 않습니다.
 
 ### 소스 컴파일러 없이 빌드 진입점 확인하기
 

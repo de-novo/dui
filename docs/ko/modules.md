@@ -19,7 +19,7 @@
 | CLI / MCP | `dui`, `dui-app` | CLI가 어댑터를 연결하고 앱이 실행 절차를 조율한다. 명령과 도구 출력을 검사한다. |
 | 검증 | `tools/check`, `tools/live-check` | 독립 근거와 대조한다. 의도한 불일치와 오래된 결과를 탐지하는지 검사한다. |
 
-실측 룩 생성기를 실행하기 전에 Rust의 `wasm32-unknown-unknown` 대상을 설치하고 `npm run build:native-map`을 실행한다. Rust 예제 `look-tools`는 Apple 측정값을 읽고 색상 토큰을 검사하며 틴트를 추론한다. 기록된 측정값으로 UIKit 페이지 점, 페이지 표시기, 새로고침 표시기, 스크롤 막대와 텍스트 커서를 생성한다. UIKit 세그먼트, AppKit 상자, 행 선택 영역, 이미지 프레임, 텍스트 영역, 상태 항목, 슬라이더, 진행 막대와 진행 링을 만들고 두 표에서 비활성 색상과 모션 조건을 확장한다. Rust는 UIKit 패널의 생성 순서를 정하고 불투명한 시스템 색상을 선택하며 알림창, 액션 시트, 메뉴, 팝오버, 사전 및 글꼴 패널, 붙여넣기 버튼, 공유 시트, 파일 선택기와 문서 시작 화면을 생성한다. Rust는 나머지 하단 시트, 색상 선택기와 텍스트 서식 항목을 생성한 뒤 측정값에 따라 분할 화면, 내비게이션 배경과 휴대전화 및 태블릿 탭 스타일을 적용한다. TypeScript 바인딩을 통해 Wasm이 Node 빌더가 공유하는 객체에 접근한다. `node scripts/platforms/uikit-look.mjs`를 실행하면 파일을 쓰지 않고 생성한 표를 저장된 표와 비교한다.
+실측 룩 생성기를 실행하기 전에 Rust의 `wasm32-unknown-unknown` 대상을 설치하고 `npm run build:native-map`을 실행한다. Rust 예제 `look-tools`는 Apple 측정값을 읽고 색상 토큰을 검사하며 틴트를 추론한다. 기록된 측정값으로 UIKit 페이지 점, 페이지 표시기, 새로고침 표시기, 스크롤 막대와 텍스트 커서를 생성한다. UIKit 세그먼트, AppKit 상자, 행 선택 영역, 이미지 프레임, 텍스트 영역, 상태 항목, 슬라이더, 진행 막대와 진행 링을 만들고 두 표에서 비활성 색상과 모션 조건을 확장한다. Rust는 UIKit 패널의 생성 순서를 정하고 불투명한 시스템 색상을 선택하며 알림창, 액션 시트, 메뉴, 팝오버, 사전 및 글꼴 패널, 붙여넣기 버튼, 공유 시트, 파일 선택기와 문서 시작 화면을 생성한다. Rust는 나머지 하단 시트, 색상 선택기와 텍스트 서식 항목을 생성한 뒤 측정값에 따라 분할 화면, 내비게이션 배경과 휴대전화 및 태블릿 탭 스타일을 적용한다. Rust는 Apple 컨트롤의 크기별 변경 사항을 판정하고 실측 글리프 레이어를 조립한다. AppKit 그림자 분포와 버튼 상태를 계산하고 색상을 검증하며 UIKit 행과 스테퍼 스타일을 생성한다. TypeScript 바인딩을 통해 Wasm이 Node 빌더가 공유하는 객체에 접근한다. `node scripts/platforms/uikit-look.mjs`를 실행하면 파일을 쓰지 않고 생성한 표를 저장된 표와 비교한다.
 
 `cargo run --locked -p dui-check -- borrowed-controls`로 상위 룩에서 상속한 컨트롤을 확인한다. `--write`를 추가하면 `scripts/platforms/borrowed-controls.json`을 갱신한다. 새로 미검증 상태가 된 컨트롤이 있으면 갱신을 거부한다. CI는 전체 목록을 기록된 파일과 대조한다.
 
@@ -53,10 +53,20 @@ PR 근거에 모듈, 플랫폼, 사례, 리비전, 명령, 결과, 공백, 다�
 
 Rust 2024로 구현한다. Rust 밖에는 필수 호스트 연결부만 둔다. 기존 구현을 제거하기 전에 결과, 실패 동작, 자원 제한, 성능을 대조한다. 아래에서 해당하는 검사와 변경한 크레이트의 테스트를 실행한다.
 
+관측된 GraphQL 요청에 대해 `crates/dui/src/graphql_shape`가 프로젝트 파일을 탐색하고 스키마를 비교한 뒤 요청 순서대로 응답 구조를 증명합니다. 기존 `adapters/graphql-shape/proof.mts` 바인딩은 번들에 포함된 GraphQL 라이브러리를 불러와 파싱, 인트로스펙션, 검증을 수행합니다. `dui`는 세 단계를 각각 직접 자식 프로세스로 실행하고 전체에 CPU 시간 10초를 할당합니다. 확장 데이터가 깊게 중첩되어도 JSON에서 같은 키로 해석되는 `__schema` 표기는 동일한 근거를 제공합니다. 유효한 스키마가 서로 다른 결과를 내면 응답은 미증명 상태로 남습니다. `cargo test --locked -p dui --test browserless_expand_cli graphql_mocks`로 확인합니다.
+
 ```sh
 npm run check:version
 npm run check:deps
 npm run support:matrix -- --check
+```
+
+`crates/dui/src/vue`에서 Vue 라우트 선택, 템플릿 변환, 표 근거 처리를 수행합니다. 프로젝트 컴파일러 바인딩이 구문 트리를 제공하고 Node가 설치된 로캘에 따라 라우트 이름을 정렬합니다. `crates/dui/src/route_inventory/navigation`은 Svelte와 Angular의 선언형 링크를 해석하고 동적 호출을 불투명한 구문 근거로 기록합니다. 프레임워크 준비와 라우트 목록 조립은 기존 호스트에 남아 있습니다.
+
+```sh
+npm ci --prefix fixtures/web-frameworks/vue
+cargo test --locked -p dui --bin dui -- route_inventory::navigation:: vue::tests:: --include-ignored
+cargo test --locked -p dui --test framework_route_inventory
 ```
 
 <a id="web-worker-evidence"></a>
@@ -64,6 +74,10 @@ npm run support:matrix -- --check
 ## Web 워커의 판단 검증
 
 `cargo test --locked -p dui-check --example worker-rules`로 Rust의 판단을 직접 테스트한다. `cargo test --locked -p dui-render-browserless`로 번들에 포함된 워커가 규칙을 어떻게 적용하는지 확인한다.
+
+**Canvas 기록.** [Canvas 규칙](../../adapters/browserless-execute/rules/canvas)은 그리기 상태와 경로 인수를 검증하고 아핀 변환을 계산하며 프레임 거부 사유를 선택한다. 워커는 실제 객체를 관리하고 관찰 가능한 JavaScript 변환을 수행하며 래스터화 없이 명령을 기록한다. `cargo test --locked -p dui-render-browserless --test canvas_records`로 번들에 포함된 컨텍스트의 상태와 오류 순서를 확인한다.
+
+**저장소와 페이지 요청.** [저장소 규칙](../../adapters/browserless-execute/rules/storage.rs)은 최초 읽기, 쿠키 경계와 키 비교를 처리한다. [이벤트 스트림 파서](../../adapters/browserless-execute/rules/event_stream.rs)는 미완성 줄과 재연결 상태를 유지한다. [HTTP 규칙](../../adapters/browserless-execute/rules/http.rs)은 요청 메서드와 헤더, 응답 본문과 캐시 지시문을 판정한다. 워커는 실행 중인 객체를 유지하고 이벤트를 전달하며 로컬 응답을 읽는다. Node와 OpenSSL이 있는 환경에서 `cargo test --locked -p dui-render-browserless --test page_network`로 기존 문서 워커와 루프백 픽스처를 검사한다. 이 검사만으로 강제 가비지 컬렉션을 적용한 번들 워커와의 동등성을 입증할 수 없다.
 
 **애플리케이션 오류.** [스택 필터](../../adapters/browserless-execute/application_stack.rs)는 문서와 서버의 호출 스택에서 워커 프레임을 제거한다. 누락된 의존성은 로더만 확인할 수 있다. 가져오기에 실패한 경우와 애플리케이션에서 같은 메시지로 예외를 발생시킨 경우를 비교한다. [문서 규칙](../../adapters/browserless-execute/rules/error.rs)은 두 오류의 출처를 구분한다.
 

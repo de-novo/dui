@@ -1,7 +1,8 @@
-//! Browserless framework route-inventory archives. Framework-specific extraction lives in
-//! the TypeScript adapter; this shell validates the neutral model and publishes it.
+//! Join bounded framework route observations with source navigation, validate the
+//! neutral model and publish the archive. Build-tool preparation remains in the adapter.
 
 mod graph;
+mod navigation;
 mod prerender;
 mod probe;
 mod typescript_facts;
@@ -87,12 +88,14 @@ fn extract(
         probe_budget,
     )?;
 
-    let body = checked_body(run_inventory_step(
+    let mut body = checked_body(run_inventory_step(
         &script,
         project,
         work.path(),
         "finalize",
     )?)?;
+    navigation::attach(&mut body)
+        .map_err(|e| failure(3, &format!("framework route inventory failed: {e}")))?;
     let model = inventory_model(&body["model"])?;
     Ok(Some((model, body["discovery"].clone())))
 }

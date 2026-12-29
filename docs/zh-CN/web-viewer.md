@@ -94,6 +94,8 @@ Rust [字体加载规则](../../adapters/browserless-execute/rules/font/loading.
 
 [弹出层规则](../../adapters/browserless-execute/rules/popover.rs) 维护每个文档的顶层，验证显示和隐藏请求，并决定焦点、选择器遍历和排队的切换状态。宿主解析实时节点句柄，使用当前执行环境的选择器匹配器检查普通条件，派发事件并在回调后重新检查文档。[打包后的工作线程测试](../../crates/dui-render-browserless/src/tests/popover.rs) 验证选择器和样式变化、序列化的可见性、嵌套提示、取消、焦点恢复和事件顺序。
 
+[诊断示例](../../crates/dui-render-browserless/examples/execute-browserless/runner.rs) 替代独立实验脚本。运行 `cargo run --locked -p dui-render-browserless --example execute-browserless -- --html dist/index.html --root dist --out report.json`。它使用打包的工作线程及其进程限制。可选输入为 `--module`、`--state-json`、`--bootstrap-js`、`--base-url`、`--width`、`--height`、`--fixed-now` 和 `--seed`。示例从观测到的树生成 `elements`，保留给定的 `debugY`，并以 `workerSettled` 报告工作线程的稳定状态。模块失败时 `settled` 为假。请求包含解析后的 URL 和证据。[回归用例](../../crates/dui-render-browserless/tests/experimental_runner.rs) 检查输入、回调顺序、错误和缺少响应的情况。
+
 [窗口规则](../../adapters/browserless-execute/rules/document/window.rs) 决定框架继承哪些全局值，以及何时释放或连接执行环境。映射的对话框需要匹配的源摘要、唯一的控件和目标，并且必须观测到模态打开。宿主派发事件并在回调后重新读取实时节点。[工作线程测试](../../crates/dui-render-browserless/src/tests/windows.rs) 检查框架隔离、取消、焦点恢复和过期绑定。完整的焦点遍历与合成仍未验证。
 
 [渲染文本规则](../../adapters/browserless-execute/rules/document/rendered_text.rs) 拆分 `innerText` 和 `outerText` 的 UTF-16 输入，保留孤立的代理码元。每个 CR、LF 或 CRLF 产生一个换行。对于有子节点的元素，只有断开连接、文档没有窗口或测量结果为隐藏时，才能返回后代文本。[工作线程测试](../../crates/dui-render-browserless/src/tests/rendered_text.rs) 检查节点顺序与未解析的读取。
@@ -178,6 +180,14 @@ GPUI 客户端读取 `/archive/runs.json` 数组。每个条目包含稳定的�
 **地图默认不启动浏览器（2026-11-27 决定，取代此前默认截图的决定；参见[禁止事项](../../AGENTS.md#never)）。** `dui map` 规划界面、状态和宽度但不截图：每个格子保持原因为 `not-rendered` 的 `unverified`，覆盖率不计为已捕获。报告给出 `planned`、`captured` 与 `verified` 数量。验证覆盖率以 `capturedRenderable`（已捕获且可渲染的格子）为分母；`renderable` 仍表示全部计划可渲染格子的兼容计数，`attempted` 仍是 `captured` 的兼容别名。CLI 摘要、审计输出和查看器都把该分母标为已捕获可渲染。查看器在卡片和格子状态中区分开 **未捕获** 与 **捕获后未验证**。链接发现对每个可达页面读取一次应用服务器发送的 HTML，不运行脚本。静态产物由 dui 的临时进程内回环文件服务器提供，`--url` 指向的应用必须已经在运行；默认地图不会启动应用命令或开发服务器。只由脚本添加的链接会缺失，`screenDiscovery.limitations` 会说明这一点。Vite 应用的界面来自其路由器。`--no-capture` 表示默认行为。`dui map . --capture` 为像素验证截取所有计划的格子，因此查看器用浏览者的浏览器绘制已保存的 PNG 和 HTML 快照，无需运行中的应用。只有在请求时才在运行中的应用里从源码渲染：没有截图的卡片提供 **从源码渲染**，宽度预览和响应式预览在打开期间渲染。渲染所有者进程在最后一个会话后保留 20 秒。`dui run` 和显式设置 `capture: true` 的 MCP map 调用截取所有计划的格子；截图缓存使未变化的格子没有开销。
 
 运行 `dui map . --entry src/App.tsx` 从 TSX 源模型提取界面和导航关系。归档保存 `source-model.json`、查看器图、源码位置和未解析的导航。该路径无需服务器、构建产物或浏览器。没有 `dui.json` 时，自动选择 `src/App.tsx` 或 `App.tsx` 中唯一存在的入口。若均不存在，则选择项目根目录及 `src/` 直属目录中唯一的 TSX 模块。在可运行的应用上使用 `dui map . --capture` 获取像素证据。`source-model.json`、`source-inputs.json`、`graph.json` 和 `report.json` 使用紧凑 JSON；`dui show RUN_DIR FILE` 可以按易读形式打印其中任意文件。
+
+依次运行 `npm ci --prefix fixtures/large-router` 和 `dui map fixtures/large-router` 可复现路由检查。检查 `screenDiscovery.routeExecution`、`source-model.json` 中的源码位置和 `source-inputs.json` 中的输入。缺少构建工具或构建中断时，保留静态结果并说明原因。仅凭构建成功无法获得像素证据。
+
+Rust 规划入口和路由绑定。同一 Vite 实例的两次构建之间，同一个 `dui` 二进制文件启动的辅助进程读取首次构建的 `.js.map` 文件，最多深入 4 层子目录。它根据真实路径选择项目中位于 `node_modules` 之外的模块，并在多个模块共享组件标识时保留注册顺序。Rust WebAssembly 模块调用项目安装的 Vite，按宿主环境的区域设置对名称排序，并跟踪组件对象的标识、延迟加载器、注册、导航和失败。生成的 ECMAScript 模块传递导入的对象和 JavaScript 调用栈，使源位置仍指向项目。该构建路径仍依赖现有的 TypeScript 包解析器。隔离的工作进程只执行第二次构建完成的包。两次构建和扫描共用 20 秒 CPU 时间和 120 秒总时限。扫描限制为每个映射文件 32 MiB、总计 128 MiB、100,000 个目录项、100,000 个源条目和 8 MiB 注册列表。超出限制则丢弃整个计划。
+
+路由探测、框架清单和 GraphQL 响应结构检查共用同一个有资源限制的进程执行器。它会读取两个输出管道，直到管道关闭或达到实际时间上限。标准输出超过 64 MiB 时，执行器会以 `output-size-cap-exceeded` 拒绝结果。标准错误超过 1 MiB 时，执行器保留开头和末尾各 512 KiB，在中间标记省略的内容，以便查看最后的构建错误。
+
+使用 Rust `1.100.1`、`wasm32-unknown-unknown` 目标、`wasm-bindgen-cli 0.2.130` 和 Node `26` 验证内嵌路由模块。运行 `cargo run --locked -p dui-check --example route-bridge` 逐字节比较生成的绑定和模块。追加 `-- --test` 可在独立的 Node 进程中逐一运行 Rust 用例。仅在改动模块后需要更新生成文件时使用 `-- --write`。
 
 对静态 HTML 站点，`dui map .` 先跟踪文档中的字面链接。如果根目录的 `index.html` 通过 canonical 链接或 `og:url` 指明本站的公开根 URL，dui 还会检查未链接的目录索引。文档 head 直属的所有此类声明必须指向同一 HTTP(S) 来源，并匹配本地目录路径，末尾斜杠可选。只添加静态文档，不推断导航关系、实际部署或像素一致性。框架明确指定的入口列表保持原有范围。无浏览器执行时，若目录路由与其 `index.html` 唯一匹配，则保留末尾斜杠，以便在该目录内解析相对资源。
 
@@ -755,13 +765,14 @@ CLI 与 MCP 实时会话使用相同的测量方式。向已打开的会话发�
 ```sh
 work=$(mktemp -d)
 key=preact-www
-node scripts/prepare-showcase.mts --root "$work/projects" --build "$key"
-node scripts/showcase-reference.mts --capture --projects "$work/projects" --out "$work/reference" --only "$key"
-node scripts/showcase-reconstruct.mts --capture --projects "$work/projects" --reference "$work/reference" --out "$work/reconstructed" --only "$key"
-node scripts/showcase-pack.mts --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
-node scripts/showcase-site.mts
+cargo run --locked -p dui-check --example showcase -- prepare --root "$work/projects" --build "$key"
+cargo run --locked -p dui-check --example showcase -- reference --capture --projects "$work/projects" --out "$work/reference" --only "$key"
+cargo run --locked -p dui-check --example showcase -- reconstruct --capture --projects "$work/projects" --reference "$work/reference" --out "$work/reconstructed" --only "$key"
+cargo run --locked -p dui-check --example showcase -- pack --projects "$work/projects" --input "$work" --out fixtures/showcase --only "$key"
+cargo run --locked -p dui-check --example showcase -- site
+cargo test --locked -p dui-check --example showcase
 node --test scripts/*showcase*.test.mts
-node scripts/showcase-site.mts --check
+cargo run --locked -p dui-check --example showcase -- site --check
 ```
 
 比较条目中的 `chartCount` 指定必须存在的 1–8 个 Canvas 2D 画布。原始捕获会等待指定数量，必要时滚动到第一个图表。重建依赖默认的 Canvas 2D 帧记录并启用 `--execute-virtual-clock`，缺少已记录的图表时拒绝重建。图库中仅展示图表的示例按原始尺寸比较两张画布位图。它不验证周围页面，也不替代全屏捕获检查。
@@ -775,10 +786,10 @@ node scripts/showcase-site.mts --check
 对于以 `/` 为入口的静态应用，在干净的环境中按上述步骤准备固定版本。指定新的输出目录并运行以下命令。
 
 ```sh
-node scripts/showcase-canvas.mts --capture --projects "$work/projects" --out "$work/canvases" --only "$key"
+cargo run --locked -p dui-check --example showcase -- canvas --capture --projects "$work/projects" --out "$work/canvases" --only "$key"
 ```
 
-检查两张 PNG、图数据和许可证声明后，将审查过的目录复制到 `fixtures/showcase/$key`。将输出的图哈希填入 `canvasSha256`，省略 `archive`，再用 `node scripts/showcase-site.mts` 重新生成图库。图数据记录构建摘要和图片哈希。Pages 在安装文件和生成概览前验证固定版本、哈希、声明、路径、尺寸和元素树，无需重新构建上游应用。
+检查两张 PNG、图数据和许可证声明后，将审查过的目录复制到 `fixtures/showcase/$key`。将输出的图哈希填入 `canvasSha256`，省略 `archive`，再用 `cargo run --locked -p dui-check --example showcase -- site` 重新生成图库。图数据记录构建摘要和图片哈希。Pages 在安装文件和生成概览前验证固定版本、哈希、声明、路径、尺寸和元素树，无需重新构建上游应用。
 
 ### 无需源码编译器检查构建入口
 
