@@ -8,6 +8,7 @@ mod canvas;
 mod clock;
 mod controls;
 pub mod dedicated;
+mod delivery;
 pub mod document;
 mod email_input;
 pub mod font;

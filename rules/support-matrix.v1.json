@@ -84437,7 +84437,7 @@
   "replayCases": {
     "command": "cargo test --locked -p dui --test browserless_expand_cli exploration::",
     "fixture": "fixtures/state-replay",
-    "fixtureSha256": "827dd2a58c8269ca66cbd968c0d758d5b8e6b4e025fe1b004b6822203b464ffe",
+    "fixtureSha256": "44495ad4c27270892e1a22cab2969498ba7336f56bf62647b815bdc7c756c48b",
     "platform": "web",
     "rows": [
       {
@@ -85119,6 +85119,36 @@
         "session": "sample",
         "status": "unverified",
         "test": "crates/dui/tests/browserless_expand_cli/exploration/variants.rs",
+        "viewport": [
+          1440,
+          920
+        ]
+      },
+      {
+        "actions": [
+          "click start",
+          "click listen"
+        ],
+        "caseId": "web.catalog.schedule.390x844",
+        "expectedText": "tick tick timeout abort retry left right feed news offline feed restored socket update closed socket online",
+        "session": "sample",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/schedule.rs",
+        "viewport": [
+          390,
+          844
+        ]
+      },
+      {
+        "actions": [
+          "click start",
+          "click listen"
+        ],
+        "caseId": "web.catalog.schedule.1440x920",
+        "expectedText": "tick tick timeout abort retry left right feed news offline feed restored socket update closed socket online",
+        "session": "sample",
+        "status": "unverified",
+        "test": "crates/dui/tests/browserless_expand_cli/exploration/schedule.rs",
         "viewport": [
           1440,
           920

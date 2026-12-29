@@ -381,6 +381,13 @@ impl<'r> RoutedRequest<'r> {
         )
         .map_err(|reason| Stop::fallback(format!("execution-input-missing: {reason}")))?;
         if self.options.exploration.is_some()
+            && let Some(raw) = self.execution.get("schedule")
+        {
+            let schedule = crate::source_inputs::schedule::prepare(raw)
+                .map_err(|reason| Stop::fallback(format!("execution-input-missing: {reason}")))?;
+            state[super::super::action_replay::BINDING]["schedule"] = schedule;
+        }
+        if self.options.exploration.is_some()
             && let Some(raw) = self.execution.get("variants")
         {
             let samples = crate::source_inputs::variants::parse(Some(raw))

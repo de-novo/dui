@@ -7,6 +7,7 @@ mod history;
 mod keyboard;
 mod live;
 mod pointer;
+mod schedule;
 mod targets;
 mod variants;
 

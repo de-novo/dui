@@ -125,7 +125,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 
 ## 8. 재현 사례와 근거
 
-[사례 파일](../../fixtures/state-replay/cases.json)은 [예제](../../fixtures/state-replay/inputs.json)에서 동작 인덱스를 선택한다. [Rust 매트릭스](../../rules/support-matrix.v1.json)의 `replayCases`에 `web.catalog.<id>.<width>x<height>`와 픽스처 해시, 참조 리비전, [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration.rs)를 기록한다. `npm run support:matrix -- --check`와 §6의 테스트를 실행한다. 19개 사례를 390×844 및 1440×920에서 검사해 예상 결과 38개를 확인한다. 이 결과만으로 웹 지원을 인증할 수 없다.
+[사례 파일](../../fixtures/state-replay/cases.json)은 [예제](../../fixtures/state-replay/inputs.json)에서 동작 인덱스를 선택한다. [Rust 매트릭스](../../rules/support-matrix.v1.json)의 `replayCases`에 `web.catalog.<id>.<width>x<height>`와 픽스처 해시, 참조 리비전, [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration.rs)를 기록한다. `npm run support:matrix -- --check`와 §6의 테스트를 실행한다. 20개 사례를 390×844 및 1440×920에서 검사해 예상 결과 40개를 확인한다. 이 결과만으로 웹 지원을 인증할 수 없다.
 
 | ID | 세션 | 예상 결과 |
 | --- | --- | --- |
@@ -149,6 +149,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 | `pointer` | guest | `open close grab release grab cancel drop touch scroll resize done` |
 | `history` | guest | `Cart` |
 | `variants` | sample | `Ready` |
+| `schedule` | sample | `tick tick timeout abort retry left right feed news offline feed restored socket update closed socket online` |
 
 [빌드된 스타일시트](../../fixtures/state-replay/catalog.built.css)는 비대칭 모서리, 상속된 텍스트, 잘림과 비활성 컨트롤을 다룬다. `caret-animation: manual`은 `unmodeledStyle`에 남는다. [스타일 매트릭스](support-matrix.md)는 스타일 근거를 따로 집계한다. 루트 글꼴 크기, 버튼 텍스트 측정, 신뢰된 입력, 전체 상호작용 범위와 다른 플랫폼은 미검증 상태다.
 
@@ -372,3 +373,28 @@ target/debug/dui --offline expand "$run/source-model.json" --component 'index.ht
 기준 경로가 정확히 일치하는 동일 출처 경로를 요청하거나 지정한 저장소 키를 모두 읽으면 해당 예제 입력을 시도합니다. 쿠키 읽기는 쿠키 모음에 접근했다는 근거만 제공합니다. `waiting`과 `failure`는 기존의 전체 요청 모드를 선택합니다. `response`는 선언한 리소스 하나를 대체합니다. `session`은 문자열로 키 값을 제공하고 `null`로 키를 제거합니다. 합성 값만 사용합니다. 각 분기는 같은 동작 순서로 처음부터 실행합니다. 예제 입력이 있는 변경 추적 세션은 탐색을 다시 실행하고 결과가 같으면 갱신을 생략합니다.
 
 `cargo test --locked -p dui --bin dui chromium::replay_reference::variants:: -- --ignored --nocapture`로 [통제한 HTTP와 브라우저 저장소](../../crates/dui/src/chromium/replay_reference/variants.rs)를 [관측한 동작](../../fixtures/state-replay/variants-expected.json)과 비교합니다. [근거와 한도](source-model.md#action-replay)를 참고하세요.
+
+<a id="ordered-deliveries"></a>
+
+## 17. 전달 순서, 취소와 재연결
+
+§6에 따라 [클라이언트](../../fixtures/state-replay/schedule.ts)를 빌드하고 [시간표](../../fixtures/state-replay/schedule.json)로 실행합니다. 앱이 반복 타이머를 시작하고 시간 제한 콜백에서 이전 요청을 취소합니다. 재시도 후 두 응답 중 마지막에 도착한 응답에 따라 확인할 수 있는 결과가 달라집니다.
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/schedule.html "$app/index.html"
+cp fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/schedule.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/schedule.json \
+  --explore --explore-runs 1 --out "$run/schedule-graph.json"
+jq '.replays[0].trace.pages[] | {timeMs, deliveries}' "$run/schedule-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/schedule.json \
+  --replay "$run/schedule-graph.json" --replay-id r0 --out "$run/schedule-model.json"
+```
+
+12 ms에 앱이 요청을 취소합니다. 30 ms에 `inspect-right`와 `listen`이 나타납니다. 입력 사본에서 `delayMs` 값 6과 14를 맞바꾸고 다시 탐색하면 `inspect-left`가 나타납니다. `listen`으로 EventSource를 다시 연결하고 첫 번째 WebSocket이 닫힌 뒤 두 번째 WebSocket을 엽니다. 48 ms의 다음 동작은 `done`입니다. 기록은 반복 타이머에서 취소한 세 번째 호출과 열지 않은 채널을 구분합니다. [회귀 테스트](../../crates/dui/tests/browserless_expand_cli/exploration/schedule.rs)는 시간표가 맞지 않아도 마지막으로 검증한 화면이 유지되는지 확인합니다.
+
+Chromium과 `openssl`이 있는 환경에서 `cargo test --locked -p dui --bin dui chromium::replay_reference::schedule:: -- --ignored --nocapture`를 실행합니다. [명시적으로 켜는 루프백 서버](../../crates/dui/src/chromium/replay_reference/schedule.rs)는 첫 결과를 관측한 뒤 두 번째 응답을 보냅니다. 워커의 가상 시각과 독립적으로 [앱 이벤트와 다음 동작](../../fixtures/state-replay/schedule-expected.json)을 확인합니다. [근거와 한도](source-model.md#action-replay)를 참고하세요.

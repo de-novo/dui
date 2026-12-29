@@ -29,6 +29,7 @@ fn seed() -> Trace {
             controls: controls.into(),
             omissions: vec![],
             omitted_controls: 0,
+            deliveries: None,
             requests: vec![],
         }],
     }

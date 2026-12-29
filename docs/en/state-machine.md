@@ -125,7 +125,7 @@ cargo test --locked -p dui --test browserless_expand_cli exploration::cached::
 
 ## 8. Replay cases and evidence
 
-The [case file](../../fixtures/state-replay/cases.json) selects action indices from the [example](../../fixtures/state-replay/inputs.json). The [Rust matrix](../../rules/support-matrix.v1.json) indexes `web.catalog.<id>.<width>x<height>` under `replayCases` with the fixture digest, reference revision and [regression](../../crates/dui/tests/browserless_expand_cli/exploration.rs). Run `npm run support:matrix -- --check` and the test in §6. The 19 cases at 390×844 and 1440×920 give 38 expectations. None establishes Web qualification.
+The [case file](../../fixtures/state-replay/cases.json) selects action indices from the [example](../../fixtures/state-replay/inputs.json). The [Rust matrix](../../rules/support-matrix.v1.json) indexes `web.catalog.<id>.<width>x<height>` under `replayCases` with the fixture digest, reference revision and [regression](../../crates/dui/tests/browserless_expand_cli/exploration.rs). Run `npm run support:matrix -- --check` and the test in §6. The 20 cases at 390×844 and 1440×920 give 40 expectations. None establishes Web qualification.
 
 | ID | Session | Expected output |
 | --- | --- | --- |
@@ -149,6 +149,7 @@ The [case file](../../fixtures/state-replay/cases.json) selects action indices f
 | `pointer` | guest | `open close grab release grab cancel drop touch scroll resize done` |
 | `history` | guest | `Cart` |
 | `variants` | sample | `Ready` |
+| `schedule` | sample | `tick tick timeout abort retry left right feed news offline feed restored socket update closed socket online` |
 
 The [built sheet](../../fixtures/state-replay/catalog.built.css) exercises asymmetric corners, inherited text, clipping and disabled controls. `caret-animation: manual` stays in `unmodeledStyle`. The [style matrix](support-matrix.md) counts style evidence separately. Root font size, button text metrics, trusted input, complete interaction coverage and other platforms remain unverified.
 
@@ -372,3 +373,28 @@ The control shows `Ready` and offers `open`. Waiting shows `Loading` and offers 
 A variant can start after the control actually requests its exact same-origin path or reads all its selected storage keys. A cookie read establishes access to the jar only. `waiting` and `failure` select the existing whole-request mode for that run. `response` overrides one declared resource. A `session` entry can supply or remove keys with strings or `null`. Use synthetic values only. Every branch starts fresh with the same action prefix. A follow session with variants recomputes the search and suppresses identical results.
 
 Compare [controlled HTTP and browser storage](../../crates/dui/src/chromium/replay_reference/variants.rs) with the [observed actions](../../fixtures/state-replay/variants-expected.json) using `cargo test --locked -p dui --bin dui chromium::replay_reference::variants:: -- --ignored --nocapture`. See [evidence and limits](source-model.md#action-replay).
+
+<a id="ordered-deliveries"></a>
+
+## 17. Order, cancellation and reconnection
+
+After §6, build the [client](../../fixtures/state-replay/schedule.ts) and try the [schedule](../../fixtures/state-replay/schedule.json). The application starts its own interval and aborts a stale request from a timeout. After the retry, the last of two responses determines which result can be inspected.
+
+```sh
+app=$(mktemp -d)
+cp fixtures/state-replay/schedule.html "$app/index.html"
+cp fixtures/state-replay/catalog.built.css "$app/"
+node_modules/.bin/tsc --ignoreConfig --target es2022 --module esnext --skipLibCheck --outDir "$app" fixtures/state-replay/schedule.ts
+run=$(target/debug/dui --offline map "$app" | jq -r .output)
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/schedule.json \
+  --explore --explore-runs 1 --out "$run/schedule-graph.json"
+jq '.replays[0].trace.pages[] | {timeMs, deliveries}' "$run/schedule-graph.json"
+target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
+  --execute --width 390 --height 844 --inputs fixtures/state-replay/schedule.json \
+  --replay "$run/schedule-graph.json" --replay-id r0 --out "$run/schedule-model.json"
+```
+
+At 12 ms the application aborts the request. At 30 ms the screen offers `inspect-right` and `listen`. Exchange `delayMs` values 6 and 14 in a copy of the input and explore again to see `inspect-left`. `listen` reconnects an EventSource and opens a second WebSocket after the first closes. At 48 ms the next action is `done`. The first interval’s cancelled third tick and an unopened channel remain distinct. The [regression](../../crates/dui/tests/browserless_expand_cli/exploration/schedule.rs) also checks that an incompatible schedule preserves the last verified screen.
+
+Run `cargo test --locked -p dui --bin dui chromium::replay_reference::schedule:: -- --ignored --nocapture` with Chromium and `openssl` available. The [opt-in loopback origin](../../crates/dui/src/chromium/replay_reference/schedule.rs) releases the second reply after observing the first. It checks [application events and next actions](../../fixtures/state-replay/schedule-expected.json) independently of the worker’s virtual timestamps. See [evidence and limits](source-model.md#action-replay).
