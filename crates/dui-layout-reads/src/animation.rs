@@ -633,8 +633,42 @@ fn moved_otherwise(element: &sm::Element) -> bool {
         matches!(
             property,
             "all" | "transform" | "translate" | "rotate" | "scale"
-        ) || property.starts_with("transition")
+        ) || property.starts_with("transition") && !no_transition(d)
     })
+}
+
+/// Whether a declaration alone starts no transition. One starts only when its duration and
+/// delay together are above zero (CSS Transitions 1 §3), and the initial duration is zero.
+fn no_transition(declaration: &sm::UnmodeledStyle) -> bool {
+    unprefixed(&declaration.css_property) == "transition-delay"
+        && winner_value(declaration)
+            .and_then(|value| dui_css::animation::animation_delay_values(&value))
+            .is_some_and(|delays| delays.iter().all(|delay| *delay <= 0.0))
+}
+
+/// The rules that decide about an element's own `transform`, collected once for a table.
+pub(super) struct TransformRules<'t> {
+    /// An important declaration stands above every animation (CSS Cascade 5 §6.1). An important
+    /// `none` leaves no trace in an element's style, so one anywhere counts.
+    important: bool,
+    declared: Vec<&'t sm::BuiltCssDeclaration>,
+}
+
+impl<'t> TransformRules<'t> {
+    pub(super) fn of(table: &'t sm::BuiltCssCascade) -> Self {
+        let mut rules = Self {
+            important: false,
+            declared: Vec::new(),
+        };
+        for declaration in table.rules.iter().flat_map(|rule| &rule.declarations) {
+            let property = unprefixed(&declaration.css_property);
+            rules.important |= declaration.important && matches!(property, "all" | "transform");
+            if declaration.css_property == "transform" {
+                rules.declared.push(declaration);
+            }
+        }
+        rules
+    }
 }
 
 fn animation_entries(element: &sm::Element) -> Vec<&sm::UnmodeledStyle> {
@@ -709,7 +743,7 @@ fn plain_offset(translation: &sm::TranslateAxes, rem: f64) -> Option<(f64, f64)>
 
 /// The move by the element's own `transform` where no animation applies. A keyframe value may
 /// stand in the element's style by now, so only the rule that declares it can tell.
-fn own_offset(element: &sm::Element, table: &sm::BuiltCssCascade, rem: f64) -> Option<(f64, f64)> {
+fn own_offset(element: &sm::Element, rules: &TransformRules<'_>, rem: f64) -> Option<(f64, f64)> {
     let mut own = (element.style.iter()).filter(|d| d.property == sm::StyleProperty::Transform);
     let Some(transform) = own.next() else {
         return Some((0.0, 0.0));
@@ -719,8 +753,7 @@ fn own_offset(element: &sm::Element, table: &sm::BuiltCssCascade, rem: f64) -> O
     if !waits || own.next().is_some() || transform.when.is_some() {
         return None;
     }
-    let mut declared = (table.rules.iter().flat_map(|rule| &rule.declarations))
-        .filter(|d| d.css_property == "transform" && d.from == transform.from);
+    let mut declared = (rules.declared.iter()).filter(|d| d.from == transform.from);
     let value = match declared.next()?.longhands.as_slice() {
         [only] => &only.value,
         _ => return None,
@@ -738,15 +771,10 @@ fn own_offset(element: &sm::Element, table: &sm::BuiltCssCascade, rem: f64) -> O
     }
 }
 
-/// An important declaration stands above every animation (CSS Cascade 5 §6.1). An important
-/// `none` leaves no trace in the element's style, so no rule at all may have one.
-fn important_transform(element: &sm::Element, table: &sm::BuiltCssCascade) -> bool {
-    let inline = (element.style.iter()).any(|d| {
+fn inline_transform(element: &sm::Element) -> bool {
+    (element.style.iter()).any(|d| {
         d.property == sm::StyleProperty::Transform && d.from.syntax != sm::StyleSyntax::Stylesheet
-    });
-    inline
-        || (table.rules.iter().flat_map(|rule| &rule.declarations))
-            .any(|d| d.important && matches!(unprefixed(&d.css_property), "all" | "transform"))
+    })
 }
 
 /// Only the document-clock origin proves zero progress. A paused animation is there as well.
@@ -757,11 +785,13 @@ fn important_transform(element: &sm::Element, table: &sm::BuiltCssCascade) -> bo
 pub(super) fn first_frame(
     element: &sm::Element,
     table: &sm::BuiltCssCascade,
+    rules: &TransformRules<'_>,
     rem: f64,
 ) -> Option<(f64, f64)> {
     if !table.unknown_sheets.is_empty()
         || moved_otherwise(element)
-        || important_transform(element, table)
+        || rules.important
+        || inline_transform(element)
         || !(rem.is_finite() && rem > 0.0)
     {
         return None;
@@ -801,7 +831,7 @@ pub(super) fn first_frame(
     let place = |delay: f64| match delay {
         delay if delay.is_nan() || delay < 0.0 => None,
         delay if delay == 0.0 || fills => Some(start),
-        _ => own_offset(element, table, rem),
+        _ => own_offset(element, rules, rem),
     };
     let first = place(timing.delay_ms)?;
     (separate_delay.is_none_or(|delay| place(delay) == Some(first))).then_some(first)

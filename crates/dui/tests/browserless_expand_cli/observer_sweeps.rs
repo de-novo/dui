@@ -856,6 +856,22 @@ fn an_entrance_animation_that_waits_for_its_check_is_checked_where_it_starts() {
             "animation:enter 1s both;animation-delay:-.1s".into(),
             None,
         ),
+        // Without a duration a transition starts only after a delay above zero.
+        (
+            "12px",
+            "animation:enter 1s both;transition-delay:0s".into(),
+            Some(12.0),
+        ),
+        (
+            "12px",
+            "animation:enter 1s both;transition-delay:.1s".into(),
+            None,
+        ),
+        (
+            "12px",
+            "animation:enter 1s both;transition:all .3s 0s".into(),
+            None,
+        ),
         // An important declaration stands above the animation.
         (
             "12px",
