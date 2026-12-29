@@ -47,16 +47,25 @@ fn sveltekit_navigation_extracts_provable_links_and_keeps_dynamic_and_script_unr
         model.edges.iter().any(|edge| {
             edge.kind == m::EdgeKind::Link
                 && edge.location.file == "src/routes/(app)/+page.svelte"
-                && matches!(&edge.to, m::EdgeTarget::Route { route } if route == "/users/42")
+                && edge.address.as_deref() == Some("/users/42")
+                && matches!(&edge.to, m::EdgeTarget::Screen { screen } if screen == "route:/users/[id]")
         }),
-        "no element keeps this address, so it stays on the edge: {:?}",
+        "no element keeps this address, so the edge does: {:?}",
         model.edges
     );
-    let reasons: Vec<_> = (model.diagnostics.iter())
-        .filter(|one| one.code == "unresolved-link")
-        .collect();
-    assert_eq!(reasons.len(), 1, "{reasons:?}");
-    assert!(reasons[0].message.contains("keeps the address"));
+    assert_eq!(
+        (model.edges.iter())
+            .filter(|edge| edge.address.is_some())
+            .count(),
+        1,
+        "only that link needs it: {:?}",
+        model.edges
+    );
+    assert!(
+        !(model.diagnostics.iter()).any(|one| one.code == "unresolved-link"),
+        "{:?}",
+        model.diagnostics
+    );
     assert!(
         model.edges.iter().any(|edge| {
             edge.kind == m::EdgeKind::Link
@@ -104,8 +113,8 @@ fn sveltekit_navigation_extracts_provable_links_and_keeps_dynamic_and_script_unr
         .expect("unresolvedRelations");
     assert_eq!(
         unresolved.len(),
-        3,
-        "address without an element + dynamic href + goto remain unresolved: {unresolved:?}"
+        2,
+        "dynamic href + goto remain unresolved: {unresolved:?}"
     );
 }
 
@@ -242,7 +251,7 @@ fn angular_takes_the_first_declared_route_that_fits() {
             "function Component(_meta: Record<string, unknown>) {\n",
             "  return (target: unknown) => target;\n",
             "}\n",
-            "@Component({ selector: 'app-dashboard', template: `<a routerLink=\"/library/list\">All</a>` })\n",
+            "@Component({ selector: 'app-dashboard', template: `<a routerLink=\"/library/list\">All</a><a routerLink=\"/library/42\">One</a>` })\n",
             "export class DashboardComponent {}\n",
         ),
     )
@@ -263,6 +272,14 @@ fn angular_takes_the_first_declared_route_that_fits() {
             screen: "route:/library/list".into()
         }
     );
+    assert!(
+        model.edges.iter().any(|edge| {
+            edge.address.as_deref() == Some("/library/42")
+                && matches!(&edge.to, m::EdgeTarget::Screen { screen } if screen == "route:/library/:id")
+        }),
+        "{:?}",
+        model.edges
+    );
 
     let (first, second) = ("path: \"list\"", "path: \":id\"");
     let swapped = declared
@@ -276,7 +293,7 @@ fn angular_takes_the_first_declared_route_that_fits() {
         m::EdgeTarget::Route {
             route: "/library/list".into()
         },
-        "/library/:id takes the address, and no element keeps it"
+        "/library/:id takes the address, and the source may write it otherwise"
     );
     assert!(
         model

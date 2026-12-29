@@ -28,6 +28,7 @@ pub(super) fn call_edges<'a>(
             from: from.into(),
             kind: m::EdgeKind::Navigate,
             to: destination(files, file, argument),
+            address: None,
             origin: m::Origin::Syntax,
             location: file.loc(call),
         }

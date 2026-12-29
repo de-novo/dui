@@ -39,9 +39,11 @@ fn simple_inline_content(items: &[InlineItem], tokens: &[InlineToken]) -> bool {
             && t.segments.iter().all(|s| {
                 s.style.white_space == "normal"
                     && s.style.overflow_wrap == "normal"
-                    && s.style
-                        .line_height
-                        .is_some_and(|h| h.is_finite() && h > 0.0)
+                    && match s.style.line_height {
+                        Some(height) => height.is_finite() && height > 0.0,
+                        // `normal`: every line of plain text takes its height from one font.
+                        None => items.is_empty(),
+                    }
             })
     })
 }

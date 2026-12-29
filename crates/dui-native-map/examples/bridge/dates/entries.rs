@@ -4,7 +4,7 @@ use super::*;
 
 /// The date a text names in the order of the locale's own short date.
 pub(super) fn date_in(text: Js, writer: Js) -> Outcome {
-    let sample = method(writer, "formatToParts", &[date_at(numeric(0.))?])?;
+    let sample = written_parts(writer, date_at(numeric(0.))?)?;
     let fields = plan(
         Calendar::EnteredDate,
         object([("text", text), ("parts", sample)]),
@@ -12,12 +12,8 @@ pub(super) fn date_in(text: Js, writer: Js) -> Outcome {
     if !truth(fields) {
         return Ok(NONE);
     }
-    // Date.UTC would move a year below 100 into the last century.
-    let date = date_at(numeric(0.))?;
     let month = numeric(as_number(fields.field("month")) - 1.);
-    let parts = [fields.field("year"), month, fields.field("day")];
-    method(date, "setUTCFullYear", &parts)?;
-    Ok(date)
+    day_of(fields.field("year"), month, fields.field("day"))
 }
 
 fn say(values: Js, name: &str) -> Outcome {
@@ -29,7 +25,7 @@ fn say(values: Js, name: &str) -> Outcome {
     if absent(errors.field(name)) {
         return Ok(NONE);
     }
-    method(errors, name, &[])
+    callback(errors.field(name), &[])
 }
 
 /// What a dialog with these entries shows. `values` keeps the original dates

@@ -1,85 +1,66 @@
-//! The names that a web page finds, so that the document can refuse an API that it lacks by name.
+//! The APIs that a page finds on jsdom, so that the document can refuse one that it lacks by name.
+//! What jsdom lacks as well stays absent, and the worker reports it as it does today.
 use crate::Result;
-use regex::Regex;
-use serde_json::Value;
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    fs,
-    path::Path,
-};
+use std::process::Command;
 
 pub const FILE: &str = "crates/dui-dom/src/names.txt";
-/// Chrome's own list of globals. It has APIs that TypeScript does not declare.
-const GLOBALS: &str = "rules/browser-window-apis.v1.json";
 
-/// TypeScript's DOM library, whichever platform package npm installed.
-fn library() -> Result<String> {
-    let packages = Path::new("node_modules/@typescript");
-    for entry in fs::read_dir(packages)? {
-        let file = entry?.path().join("lib/lib.dom.d.ts");
-        if file.is_file() {
-            return Ok(fs::read_to_string(file)?);
-        }
-    }
-    Err("install the repository's npm dependencies with npm ci".into())
+/// Only the engine itself can say what it defines. One line for each interface, parents first:
+/// `Interface:Parent` and its own members. `name/2` is a function of two arguments, `^name/2` one
+/// of the interface object, `name` an accessor, `name=` one with a setter and `NAME:1` a number.
+/// `Name=Interface` is a second constructor.
+const SCRIPT: &str = r#"
+const { JSDOM } = require("jsdom");
+const vm = require("node:vm");
+const page = new JSDOM("", { url: "https://dui.test/", pretendToBeVisual: true, runScripts: "outside-only" }).window;
+const language = new Set(vm.runInNewContext("Object.getOwnPropertyNames(globalThis)"));
+const members = (target, mark = "", skip = () => false) =>
+  Object.getOwnPropertyNames(target).sort().flatMap((name) => {
+    if (!/^[A-Za-z]/.test(name) || name === "constructor" || skip(name)) return [];
+    const { value, get, set, writable } = Object.getOwnPropertyDescriptor(target, name);
+    if (typeof value === "function") return [`${mark}${name}/${value.length}`];
+    if (typeof value === "number" && !writable) return [`${mark}${name}:${value}`];
+    return get || !mark ? [`${mark}${name}${set || writable ? "=" : ""}`] : [];
+  });
+const interfaces = new Map();
+const others = [];
+for (const name of Object.getOwnPropertyNames(page)) {
+  const { value } = Object.getOwnPropertyDescriptor(page, name);
+  if (language.has(name) || !/^[A-Z]/.test(name) || !value?.prototype) continue;
+  if (interfaces.has(value) || ["Image", "Option", "Audio"].includes(name)) {
+    others.push([name, interfaces.get(value.prototype.constructor)]);
+  } else interfaces.set(value, name);
 }
+const written = new Set();
+function write(value, name) {
+  if (written.has(name)) return;
+  written.add(name);
+  const parent = interfaces.get(Object.getPrototypeOf(value));
+  if (parent) write(Object.getPrototypeOf(value), parent);
+  const own = members(value.prototype);
+  // These belong to each object, not to the prototype.
+  if (name === "Location") own.push(...members(page.location));
+  if (name === "Document") own.push(...members(page.document));
+  if (name === "Window") {
+    // `webkitURL` is another name of a class that the worker's URL library defines.
+    const known = (name) => language.has(name) || /^[A-Z]|^webkitURL$/.test(name);
+    own.push(...members(page, "", known));
+  }
+  const skip = (name) => ["length", "name", "prototype"].includes(name) || name in value.prototype;
+  own.push(...members(value, "^", skip));
+  console.log(`${name}:${name === "Window" ? "EventTarget" : (parent ?? "")} ${own.join(" ")}`);
+}
+for (const [value, name] of interfaces) write(value, name);
+for (const [name, value] of others) console.log(`${name}=${value}`);
+const constants = members(page.NodeFilter, "^").filter((name) => name.includes(":"));
+console.log(`NodeFilter: ${constants.join(" ")}`);
+console.log(`CSS: ${members(page.CSS).join(" ")}`);
+"#;
 
-/// One line for each interface of the document: its own members and those of its mixins.
 pub fn names() -> Result<String> {
-    let library = library()?;
-    let head = Regex::new(r"^interface (\w+)(?:<[^{]*>)?(?: extends ([^{]+))? \{$")?;
-    let member =
-        Regex::new(r#"^    (?:readonly |get |set |function )?"?([A-Za-z_]\w*)"?\??[(:<]"#)?;
-    let global = Regex::new(r"^declare (?:var|function) (\w+)")?;
-    let mut own: BTreeMap<&str, (Vec<&str>, BTreeSet<&str>)> = BTreeMap::new();
-    let mut globals = BTreeSet::new();
-    let mut open = None;
-    for line in library.lines() {
-        if line == "declare namespace CSS {" {
-            open = Some("CSS");
-        } else if let Some(found) = head.captures(line) {
-            let name = found.get(1).ok_or("a name")?.as_str();
-            let parents = found.get(2).map_or("", |list| list.as_str());
-            let entry = own.entry(name).or_default();
-            entry.0.extend(parents.split(',').filter_map(|parent| {
-                let parent = parent.trim().split('<').next()?;
-                (!parent.is_empty()).then_some(parent)
-            }));
-            open = Some(name);
-        } else if line == "}" {
-            open = None;
-        } else if let (Some(name), Some(found)) = (open, member.captures(line)) {
-            let member = found.get(1).ok_or("a member")?.as_str();
-            own.entry(name).or_default().1.insert(member);
-        } else if let Some(found) = global.captures(line) {
-            globals.insert(found.get(1).ok_or("a global")?.as_str().to_owned());
-        }
+    let ran = Command::new("node").args(["-e", SCRIPT]).output()?;
+    if !ran.status.success() {
+        return Err(String::from_utf8_lossy(&ran.stderr).into());
     }
-    let chrome: Value = serde_json::from_slice(&fs::read(GLOBALS)?)?;
-    let chrome = chrome["globals"].as_array().ok_or("a list of globals")?;
-    globals.extend(chrome.iter().filter_map(Value::as_str).map(str::to_owned));
-
-    let mut out = String::new();
-    for &(interface, _) in dui_dom::api::INTERFACES {
-        let mut all = BTreeSet::new();
-        let mut next = vec![interface];
-        while let Some(name) = next.pop() {
-            let Some((parents, members)) = own.get(name) else {
-                continue;
-            };
-            all.extend(members.iter().copied());
-            // A parent that has a line of its own is looked up there.
-            next.extend(parents.iter().filter(|parent| {
-                !dui_dom::api::INTERFACES
-                    .iter()
-                    .any(|(own, _)| own == *parent)
-            }));
-        }
-        all.remove("constructor");
-        let all: Vec<_> = all.into_iter().collect();
-        out += &format!("{interface}: {}\n", all.join(" "));
-    }
-    let globals: Vec<_> = globals.into_iter().collect();
-    out += &format!("globals: {}\n", globals.join(" "));
-    Ok(out)
+    Ok(String::from_utf8(ran.stdout)?)
 }

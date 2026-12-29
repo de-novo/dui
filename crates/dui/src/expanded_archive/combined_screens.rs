@@ -173,10 +173,10 @@ impl<'a> CombinedScreens<'a> {
             .iter()
             .map(|screen| (screen.id.as_str(), screen.component.as_str()))
             .collect();
-        let mut linked: BTreeSet<(String, String)> = self
+        let mut linked: BTreeSet<(String, String, Option<String>)> = self
             .edges
             .values()
-            .filter_map(|edge| Some((edge.from.clone(), target_screen(edge)?.to_owned())))
+            .filter_map(|edge| Some(link_key(&edge.from, target_screen(edge)?, edge)))
             .collect();
         for relation in self.model.screen_edges() {
             let Some(original) = originals.get(relation.edge.as_str()).copied() else {
@@ -191,7 +191,7 @@ impl<'a> CombinedScreens<'a> {
             else {
                 continue;
             };
-            if linked.insert((from.clone(), target.to_owned())) {
+            if linked.insert(link_key(&from, target, original)) {
                 self.add_edge(sm::Edge {
                     from,
                     ..original.clone()
@@ -227,6 +227,11 @@ impl<'a> CombinedScreens<'a> {
         }
         (!style.is_empty()).then_some(style)
     }
+}
+
+/// What makes two links to a screen the same one. Two addresses are two links.
+fn link_key(from: &str, target: &str, edge: &sm::Edge) -> (String, String, Option<String>) {
+    (from.to_owned(), target.to_owned(), edge.address.clone())
 }
 
 fn target_screen(edge: &sm::Edge) -> Option<&str> {

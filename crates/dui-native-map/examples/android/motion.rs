@@ -1,6 +1,7 @@
 //! What the framework's own classes did on the Android host (android-motion.mjs). These are the
 //! facts that its reference does not state, or that differ from the constants it publishes.
 use super::*;
+use crate::plain::sampler;
 use std::f64::consts::{E, PI};
 
 pub(super) fn takes() -> V {
@@ -91,12 +92,9 @@ fn runs(
     rows: impl Fn(&[f64]) -> bool,
 ) {
     let series = series(take, name, rows);
-    let progress = "scripts/platforms/play-motion.mts#progressAt";
-    let calls = series.iter();
-    let calls = calls.map(|(time, _)| json!([progress, [animation, clock(*time)]]));
-    let progress = batch(calls.collect());
-    for ((time, measured), progress) in series.iter().zip(&progress) {
-        let expected = value(*time, num(progress));
+    for (time, measured) in &series {
+        let progress = sampler::progress_at(animation, clock(*time)).expect("a share");
+        let expected = value(*time, progress);
         near(*measured, expected, tolerance, &format!("{name} at {time}"));
     }
 }

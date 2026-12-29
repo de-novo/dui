@@ -434,6 +434,7 @@ impl<'a> Site<'a> {
                     from: link.node,
                     kind: EdgeKind::Link,
                     to,
+                    address: None,
                     origin: Origin::Syntax,
                     location: link.location,
                 };

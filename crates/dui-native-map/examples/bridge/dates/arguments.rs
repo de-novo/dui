@@ -150,7 +150,7 @@ pub(super) fn parts(name: Js, value: Js) -> Outcome {
             "self" => value,
             "head" => {
                 let first = at(value, 0);
-                if absent(first) { nothing()? } else { first }
+                if absent(first) { nothing() } else { first }
             }
             "tail" => slice(value, 1., f64::INFINITY),
             "0" | "1" => get(value, key),
