@@ -24,11 +24,11 @@ use crate::archive_text::FontSession;
 use dui_core::source_model::SourceModel;
 use dui_expand::ExpandOptions;
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::{collections::BTreeSet, fs, path::PathBuf, sync::Arc};
 
 mod exploration;
-pub(super) use exploration::first_candidate_run;
+pub(super) use exploration::{first_candidate_run, targets_are_measured};
 
 /// Changes when the meaning of an entry does.
 const FOLDER: &str = "layout-answers/v1";
@@ -160,20 +160,6 @@ impl StartingAnswers {
             compact_retry: self.measurements()["compactFeedback"] == true,
             reply_paths: &self.kept.reply_paths,
         };
-        let mut answer = |snapshot: &Value| layout.answer(snapshot);
-        if super::super::action_replay::exploring(&context.state) {
-            // Only the observer of the replay asks for the current layout.
-            let mut probe = context.clone();
-            probe.state[super::super::action_replay::BINDING]["measureTargets"] = json!(true);
-            return execute_probe_detailed(
-                &probe,
-                source,
-                component,
-                None,
-                input_provenance,
-                Some(&mut answer),
-            );
-        }
         let unusable = |error: String| {
             ProbeFailure::without_output(format!("execution-input-missing: {error}"))
         };
@@ -188,7 +174,7 @@ impl StartingAnswers {
             component,
             Some(file),
             input_provenance,
-            Some(&mut answer),
+            Some(&mut |snapshot: &Value| layout.answer(snapshot)),
         )
     }
 
@@ -281,6 +267,7 @@ fn page_extent(boxes: &Value) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     const PATH: &str = "/html[1]/p[1]";
 

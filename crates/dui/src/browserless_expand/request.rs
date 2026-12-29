@@ -43,7 +43,8 @@ pub struct ExecuteOptions {
     /// The caller expands the executed model itself, so a stored expansion does not do.
     pub keep_model: bool,
     /// The first run of an explored path measures its targets in the document of each visit.
-    pub measure_targets: bool,
+    /// One search shares this. It turns false once that did not do for a path.
+    pub measure_targets: Option<Arc<AtomicBool>>,
     /// Preserve a default navigation as the result of its requested archive card.
     pub archive_navigation: bool,
     /// Media selections also apply to script when no static width was supplied.

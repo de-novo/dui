@@ -3,6 +3,7 @@
 use super::{
     super::{
         super::{
+            action_replay::exploring,
             live_snapshots::{SnapshotRoutes, measure_read_time},
             measurement_feedback::{
                 MeasurementViewport, feedback_boxes, measurement_feedback, rectangle_request,
@@ -18,7 +19,7 @@ use super::{
         answers::{refuted_answer, told_at_the_opening},
         bridge_report::{MAX_ROUNDS, round_evidence},
         first_run::ExecutedRun,
-        kept_answers::{KeptAnswers, confirms},
+        kept_answers::{KeptAnswers, confirms, targets_are_measured},
         measurement_schedule::MeasuredRound,
         round_expansion::{RoundExpansion, RoundInput, has_pending_observer},
     },
@@ -362,12 +363,13 @@ impl LayoutBridge<'_> {
     fn start_is_confirmed(&self, round: &MeasuredRound<'_>, run: &ExecutedRun) -> bool {
         // Its live layouts did not have the fonts that it loads itself.
         runtime_fonts::blobs(&run.output).is_empty()
-            // Each target of an explored path has the layout of its own document already.
-            && (super::super::super::action_replay::exploring(&self.context.state)
-                || self
-                .start
-                .as_ref()
-                .is_some_and(|start| start.are_confirmed(round.reads, round.lookups, round.boxes)))
+            && self.start.as_ref().is_some_and(|start| {
+                if exploring(&self.context.state) {
+                    targets_are_measured(round.reads)
+                } else {
+                    start.are_confirmed(round.reads, round.lookups, round.boxes)
+                }
+            })
     }
 
     /// Whether another run would be told to do the same, and would read the same.

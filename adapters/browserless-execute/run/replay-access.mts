@@ -52,7 +52,7 @@ export function accessReader(survey: Survey) {
       const current = rules.dui_geometry_target(measures, !!found.disconnected)
         ? liveMetric(node, found)
         : found;
-      result = measuredRectFrom(node, api, { ...current, probe: true });
+      result = measuredRectFrom(node, api, { ...(current.box ? current : found), probe: true });
       boxes.set(node, result);
     }
     return result;

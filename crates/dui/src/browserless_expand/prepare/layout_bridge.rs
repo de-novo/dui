@@ -2,6 +2,7 @@
 
 use super::{
     super::{
+        action_replay::exploring,
         canvas_sizes::attach_canvas_layout_evidence,
         grid_preview::preview_grid_slots,
         live_snapshots::SnapshotRoutes,
@@ -288,12 +289,10 @@ impl<'a> LayoutBridge<'a> {
                     expansion,
                     reply_paths,
                 } => {
-                    // A run that measured its targets has nothing to tell another one.
-                    // Let settle begin this path again.
-                    if self.start.is_some()
-                        && super::super::action_replay::exploring(&self.context.state)
-                    {
-                        return Ok(None);
+                    if exploring(&self.context.state) {
+                        // The next run measures its targets too. It gets these answers for the
+                        // ones that have none of their own moment.
+                        self.start = None;
                     }
                     let bytes = serde_json::to_vec(&feedback).map_err(internal)?;
                     fs::write(feedback_path, bytes).map_err(internal)?;

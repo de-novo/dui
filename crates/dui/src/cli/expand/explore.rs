@@ -173,13 +173,14 @@ fn search(
     let worker_ms = request.options.timeout_ms.unwrap_or(10_000).max(1);
     let follow = refresh.is_some();
     let samples = samples::Samples::read(request).map_err(|s| failure(2, s))?;
+    let measure_targets = Arc::new(AtomicBool::new(true));
     let execute =
         |revision: &Revision, suffix: Vec<Action>, sample: Option<usize>, left: Duration| {
             let supplied = samples.apply(request.inputs, sample)?;
             let mut options = request.options.clone();
             options.keep_model = true;
             options.exploration = Some(suffix);
-            options.measure_targets = !follow;
+            options.measure_targets = (!follow).then(|| measure_targets.clone());
             options.timeout_ms = Some(worker_ms.min(left.as_millis() as u64).max(1));
             let run = || {
                 browserless_expand::prepare_model(
