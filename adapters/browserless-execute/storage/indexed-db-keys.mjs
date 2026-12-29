@@ -22,6 +22,9 @@ export function idbCompareKeys(left, right) {
   if (leftRank === 1) {
     const a = left.getTime();
     const b = right.getTime();
+    // An overridden getTime can return a non-number. Preserve strict
+    // equality and the realm's relational coercion in that case.
+    if (typeof a !== 'number' || typeof b !== 'number') return a === b ? 0 : a < b ? -1 : 1;
     return rules.dui_idb_number(a, b);
   }
   if (leftRank === 2) return compareStrings(left, right);
@@ -58,11 +61,11 @@ export class SandboxIDBKeyRange {
   includes(key) {
     if (this.lower !== undefined) {
       const cmp = idbCompareKeys(key, this.lower);
-      if (!rules.dui_idb_bound(cmp, true, cmp === 0 && this.lowerOpen)) return false;
+      if (!rules.dui_idb_bound(cmp, true, cmp === 0 && Boolean(this.lowerOpen))) return false;
     }
     if (this.upper !== undefined) {
       const cmp = idbCompareKeys(key, this.upper);
-      if (!rules.dui_idb_bound(cmp, false, cmp === 0 && this.upperOpen)) return false;
+      if (!rules.dui_idb_bound(cmp, false, cmp === 0 && Boolean(this.upperOpen))) return false;
     }
     return true;
   }

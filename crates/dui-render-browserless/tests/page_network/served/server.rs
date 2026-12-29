@@ -23,7 +23,14 @@ pub(super) struct Server {
 }
 impl Drop for Server {
     fn drop(&mut self) {
-        self.stop();
+        if thread::panicking() {
+            self.stop.store(true, Ordering::Release);
+            if let Some(worker) = self.worker.take() {
+                let _ = worker.join();
+            }
+        } else {
+            self.stop();
+        }
     }
 }
 impl Server {

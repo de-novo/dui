@@ -45,3 +45,20 @@ fn observation_limit_keeps_the_first_position_and_counts_later_reads() {
     assert!(reads[2]["keyUnproven"].is_string());
     assert_eq!(reads[511]["key"], "key508");
 }
+
+#[test]
+fn date_overrides_and_writable_range_flags_keep_js_coercion() {
+    let actual = evaluate(
+        r#"
+const date = value => Object.assign(new Date(0), {getTime: () => value});
+const range = IDBKeyRange.bound(1, 3);
+range.lowerOpen = "true";
+range.upperOpen = {};
+return [indexedDB.cmp(date("10"),date("2")), indexedDB.cmp(date(1n),date(2n)),
+        indexedDB.cmp(date(1n),date(1n)), [1,2,3].map(k => range.includes(k))];
+"#,
+        json!({}),
+        &[],
+    );
+    assert_eq!(actual, json!([-1, -1, 0, [false, true, false]]));
+}
