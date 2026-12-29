@@ -79,6 +79,7 @@ impl DuiDesktopView {
             .when(!screen.cells.is_empty(), |panel| {
                 self.inspector_widths(panel, screen, cx)
             })
+            .children(self.notice_box(run, screen))
             .children(self.change_box(screen))
             .children(self.evidence_box(screen))
             .children(self.element_box(screen, cx))
@@ -101,6 +102,16 @@ impl DuiDesktopView {
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_scroll(|_, _, cx| cx.stop_propagation())
             .child(panel)
+    }
+
+    /// The whole reason of the notice on the card, which has less room for it.
+    fn notice_box(&self, run: &RunItem, screen: &ScreenItem) -> Option<Div> {
+        let p = self.pal();
+        let notice = self.live_notice(run, screen, self.card_viewport_width(screen))?;
+        let reason = notice.reason().iter();
+        let title = small(self.lang.live_notice(&notice), p.removed);
+        let lines = reason.map(|line| small(line.clone(), p.foreground));
+        Some(column().gap_1().child(title).children(lines))
     }
 
     fn inspector_header(&self, screen: &ScreenItem, cx: &mut Context<Self>) -> Div {

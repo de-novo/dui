@@ -14,14 +14,23 @@ use crate::{
 use dui_layout::turns::{finish, turn};
 use gpui::{App, Bounds, IntoElement, Pixels, Point, Styled, Window, WindowTextSystem};
 use serde_json::Value;
-use std::{borrow::Cow, cell::RefCell, collections::BTreeMap, path::PathBuf, rc::Rc, sync::Arc};
+use std::{
+    borrow::Cow,
+    cell::{OnceCell, RefCell},
+    collections::BTreeMap,
+    path::PathBuf,
+    rc::Rc,
+    sync::Arc,
+};
 
 mod moving;
 mod report_on_demand;
 mod unfinished;
+mod words_place;
 pub use moving::Pace;
 pub use report_on_demand::UnfinishedReport;
 pub use unfinished::Unfinished;
+pub use words_place::WordsPlace;
 
 /// The archived files a viewer read itself, by asset name. A card given them reads no other
 /// file.
@@ -39,6 +48,8 @@ pub struct Card {
     pub background: u32,
     /// What it does not show, once somebody has asked.
     report: RefCell<Option<Rc<RenderReport>>>,
+    /// Where it shows something, once words are to be written beside it.
+    rows: OnceCell<words_place::Rows>,
     /// What it drew last, to draw it again while it moves.
     kept: RefCell<moving::Kept>,
 }
@@ -138,6 +149,7 @@ impl Card {
             context,
             env,
             report: RefCell::default(),
+            rows: OnceCell::new(),
             kept: RefCell::default(),
         })
     }
