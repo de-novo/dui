@@ -45,11 +45,19 @@ Rust 命令用相对 URL 运行 Trunk。替换现有查看器之前，命令会�
 rustup target add wasm32-unknown-unknown
 cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
+npm ci --prefix adapters/render-gpui/fixtures/workspace
+npm run build --prefix adapters/render-gpui/fixtures/workspace
 target/debug/dui map adapters/render-gpui/fixtures/workspace --entry App.tsx
 DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-browser RUN_DIR
 ```
 
-将 `RUN_DIR` 替换为 `map` 结果的 `output` 目录。对比时传入同一项目的两次运行，最新的在前。打开打印出的 URL，或在具备 Chromium 的环境中运行 `node adapters/render-gpui/scripts/verify-dui-open.mjs URL`。需要时可通过 `DUI_CHROMIUM` 指定浏览器可执行文件。该检查会验证两种视口、展开模型、屏幕选择、检查器标签页、评审请求以及非共享 WebAssembly 内存。将 `DUI_OPEN_FRAMES` 设为已存在目录可保存渲染帧。
+将 `RUN_DIR` 替换为 `map` 结果的 `output` 目录。对比时传入同一项目的两次运行，最新的在前。要验证 Workspace 示例，请保持服务器运行，在另一个终端中将下面的 `URL` 替换为打印出的 `http://127.0.0.1` 地址。此可选的 Rust 测试会启动 Chromium。需要时可通过 `DUI_CHROMIUM` 指定可执行文件。
+
+```sh
+DUI_OPEN_URL="URL" cargo test --locked -p dui --bin dui chromium::replay_reference::viewer::open::workspace -- --ignored --exact --nocapture
+```
+
+该检查在 1440×920 和 390×844 下等待四张卡片全部绘制完毕，并验证展开模型、评论和对比请求、屏幕和状态选择、检查器标签页、主题、控件边界及非共享 WebAssembly 内存。启用本地执行时，检查会等待所选屏幕的版本号与实际绘制的版本号一致。使用 `--no-execute` 时仅验证保存的预览。将 `DUI_OPEN_FRAMES` 设为私有输出目录可保存渲染帧。
 
 要将预构建目录打包进二进制，运行 `DUI_EMBED_GPUI_WASM=1 cargo build -p dui --locked`。构建默认读取 `adapters/render-gpui/target/web`，可通过 `DUI_GPUI_WEB_DIR` 覆盖。构建时的相对路径以仓库根目录为基准，运行时的相对路径以当前工作目录为基准。参见[本地查看器选择与归档 URL](web-viewer.md#local-viewer)。
 
@@ -71,15 +79,19 @@ DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-brow
 <a id="viewer-switch-gates"></a>
 ### 查看器切换闸门
 
-构建好包与 CLI 后，在仓库根目录运行闸门检查。需要 Chromium；若不在默认路径中，请设置 `DUI_CHROMIUM`。
+在仓库根目录显式运行此 Rust 测试。它需要 Chromium 和 `ffmpeg`。如果浏览器不在默认路径中，请设置 `DUI_CHROMIUM`。
 
 ```sh
 cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
-node adapters/render-gpui/scripts/verify-gates.mjs
+npm ci --prefix adapters/render-gpui/fixtures/workspace
+npm run build --prefix adapters/render-gpui/fixtures/workspace
+cargo test --locked -p dui --bin dui chromium::replay_reference::viewer::gates::switch -- --ignored --exact --nocapture
 ```
 
-[脚本](../../adapters/render-gpui/scripts/verify-gates.mjs)在临时 `HOME` 中运行。它对 [Workspace 夹具](../../adapters/render-gpui/fixtures/workspace/App.tsx)执行三次映射并启动 `dui open --no-browser`，同时将包与一份按 Pages 结构导出的运行以静态方式提供服务，然后在 1440×920 和 390×844 下驱动无头 Chromium。任何 400 及以上的 HTTP 状态码、控制台错误或未捕获异常都会导致运行失败。脚本会生成 [`gates.json`](../../adapters/render-gpui/evidence/gates.json)、[1440×920](../../adapters/render-gpui/evidence/gpui-gates-1440x920.png) 与 [390×844](../../adapters/render-gpui/evidence/gpui-gates-390x844.png) 截图，以及[视频](../../adapters/render-gpui/evidence/gpui-gates.mp4)。
+[测试](../../crates/dui/src/chromium/replay_reference/viewer/gates.rs)在独立的 `HOME` 中映射 [Workspace 夹具](../../adapters/render-gpui/fixtures/workspace/App.tsx)三次，然后启动 `dui open --no-browser`。另一个静态服务器提供一次导出的运行。测试使用 Chromium 在 1440×920 和 390×844 下检查两个服务器。Rust 直接读取浏览器事件来验证韩语输入法的组合过程和短暂的复制提示。出现 HTTP 错误、控制台错误、未捕获异常或缺少必要的观测结果都会导致测试失败。
+
+使用 `DUI_BIN` 和 `DUI_GPUI_WEB_DIR` 指定其他 CLI 和查看器构建。报告、截图和视频保存在 `adapters/render-gpui/target/gates` 或 `DUI_GATES_OUT`。首帧耗时测至全部 40 张卡片绘制完毕后读取合成画面的时刻。即使原始文件相同，Rust 编码器生成的 gzip 大小也可能不同。下方的历史运行记录包含 [`gates.json`](../../adapters/render-gpui/evidence/gates.json)、[1440×920](../../adapters/render-gpui/evidence/gpui-gates-1440x920.png) 与 [390×844](../../adapters/render-gpui/evidence/gpui-gates-390x844.png) 截图，以及[视频](../../adapters/render-gpui/evidence/gpui-gates.mp4)。
 
 结果记录于 2026-12-20，环境为 arm64 macOS 26.5.2、Chrome for Testing 161.0.8219.4（device scale 1）、Node 26.15.0、Trunk 0.22.2。以下每项检查在两种视口下均通过。
 
@@ -182,7 +194,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | [`adapters/render-gpui/src/main.rs`](../../adapters/render-gpui/src/main.rs) | 实验性 GPUI model viewer（`--input` 单帧捕获模式和 `--map` 交互式多项目界面地图）。 |
 | [`adapters/render-gpui/src/bin/dui-render-gpui-web.rs`](../../adapters/render-gpui/src/bin/dui-render-gpui-web.rs) | 支持 `?manifest=`（`projects.json` / `runs.json`）、`?archive=`（`graph.json` / `overview.json` / `source-model.json`）、[深层链接](#deep-links-and-live-comments)（`?run=`、`?project=`、`?view=compare`、`?compare=`）及内置多项目展示的单线程 GPUI WebAssembly 查看器入口。 |
 | [`adapters/render-gpui/src/viewer/`](../../adapters/render-gpui/src/viewer/) | 共享 GPUI 交互式查看器（桌面 + WASM）：多项目切换器、已声明状态/槽位/浮层切换、检查器标签页（`Inspect` / `Diff` / `Comments`）、镜头/筛选/搜索，以及基于 `dui-layout` 的画布绘制。 |
-| [`adapters/render-gpui/scripts/verify-gates.mjs`](../../adapters/render-gpui/scripts/verify-gates.mjs) | 显式[查看器切换闸门](#viewer-switch-gates)检查：静态与 `dui open` 宿主、两种视口、键盘、韩语 IME、文本选择、无障碍、主题、深层链接、实时评论与重载信号。 |
+| [`crates/dui/src/chromium/replay_reference/viewer/gates.rs`](../../crates/dui/src/chromium/replay_reference/viewer/gates.rs) | 显式[查看器切换闸门](#viewer-switch-gates)检查：静态与 `dui open` 宿主、两种视口、键盘、韩语 IME、文本选择、无障碍、主题、深层链接、实时评论与重载信号。 |
 | [`adapters/render-gpui/evidence/map-viewer.md`](../../adapters/render-gpui/evidence/map-viewer.md) | WebAssembly + 原生交互式地图查看器验证、展示证据及测量值（1440×920 与 390×844 下的 WebGPU 与 WebGL2）。 |
 | [`adapters/render-gpui/src/bin/validate-fixture.rs`](../../adapters/render-gpui/src/bin/validate-fixture.rs) | 使用 `dui-core` parsing 和 validation 的 canonical fixture validator。 |
 | [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | capture harness 使用的 schema v1 smoke fixture。 |

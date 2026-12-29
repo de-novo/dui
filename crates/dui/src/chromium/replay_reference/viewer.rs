@@ -1,4 +1,6 @@
 //! Opt-in checks of a local GPUI WebAssembly viewer served by the shipped CLI.
+mod gates;
+mod open;
 mod routes;
 mod visits;
 use super::{Path, Reference, Result, Value, json};
@@ -15,12 +17,15 @@ use std::{
 };
 use url::Url;
 
-pub(super) struct Serving(Child);
+pub(super) struct Serving {
+    child: Child,
+    _on_interrupt: crate::interrupt::Guard,
+}
 
 impl Drop for Serving {
     fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
+        let _ = self.child.kill();
+        let _ = self.child.wait();
     }
 }
 
@@ -53,13 +58,19 @@ impl Serving {
         } else {
             command.arg("--no-execute");
         }
-        let mut process = Self(
-            command
-                .stdin(Stdio::null())
-                .stdout(Stdio::piped())
-                .spawn()?,
-        );
-        let log = process.0.stdout.take().ok_or("no viewer output")?;
+        Self::spawn(&mut command)
+    }
+
+    fn spawn(command: &mut Command) -> Result<(Self, Url)> {
+        let child = command
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .spawn()?;
+        let mut process = Self {
+            _on_interrupt: crate::interrupt::kill_on_interrupt(child.id()),
+            child,
+        };
+        let log = process.child.stdout.take().ok_or("no viewer output")?;
         let (sender, receiver) = mpsc::sync_channel(1);
         thread::spawn(move || {
             let mut lines = BufReader::new(log).lines();
@@ -102,7 +113,9 @@ pub(super) fn state(page: &mut Reference<'_>) -> Result<Option<Value>> {
     attrs["attributes"]
         .as_array()
         .ok_or("missing root attributes")?
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .find(|pair| pair[0] == "data-dui-gpui")
         .map(|pair| {
             Ok(serde_json::from_str(

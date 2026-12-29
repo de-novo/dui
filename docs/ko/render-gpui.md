@@ -45,11 +45,19 @@ Rust 명령은 상대 URL로 Trunk를 실행합니다. 기존 뷰어를 교체�
 rustup target add wasm32-unknown-unknown
 cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
+npm ci --prefix adapters/render-gpui/fixtures/workspace
+npm run build --prefix adapters/render-gpui/fixtures/workspace
 target/debug/dui map adapters/render-gpui/fixtures/workspace --entry App.tsx
 DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-browser RUN_DIR
 ```
 
-`RUN_DIR`은 `map` 결과의 `output` 디렉터리로 바꿉니다. 비교하려면 같은 프로젝트의 실행 두 개를 최신 순으로 전달합니다. 출력된 URL을 열거나 Chromium이 있는 환경에서 `node adapters/render-gpui/scripts/verify-dui-open.mjs URL`을 실행합니다. 필요하면 `DUI_CHROMIUM`에 실행 파일 경로를 지정합니다. 이 검사는 두 뷰포트, 확장 모델, 화면 선택, 인스펙터 탭, 리뷰 요청, 비공유 WebAssembly 메모리를 검증합니다. 프레임을 저장하려면 기존 디렉터리를 `DUI_OPEN_FRAMES`에 지정합니다.
+`RUN_DIR`은 `map` 결과의 `output` 디렉터리로 바꿉니다. 비교하려면 같은 프로젝트의 실행 두 개를 최신 순으로 전달합니다. Workspace 예제를 검증하려면 서버를 실행한 채 다른 터미널에서 아래 `URL`을 출력된 `http://127.0.0.1` 주소로 바꿉니다. 이 선택적 Rust 테스트는 Chromium을 실행합니다. 필요하면 `DUI_CHROMIUM`에 실행 파일 경로를 지정합니다.
+
+```sh
+DUI_OPEN_URL="URL" cargo test --locked -p dui --bin dui chromium::replay_reference::viewer::open::workspace -- --ignored --exact --nocapture
+```
+
+1440×920과 390×844에서 카드 네 개가 모두 그려질 때까지 기다린 뒤 확장 모델, 댓글·비교 요청, 화면·상태 선택, 인스펙터 탭, 테마, 컨트롤 경계와 비공유 WebAssembly 메모리를 확인합니다. 로컬 실행이 켜져 있으면 선택한 화면의 갱신 번호와 실제로 그려진 번호가 일치할 때까지 기다립니다. `--no-execute`를 쓰면 저장된 미리보기만 검증합니다. 프레임을 저장하려면 `DUI_OPEN_FRAMES`에 비공개 출력 디렉터리를 지정합니다.
 
 미리 빌드한 디렉터리를 바이너리에 패키징하려면 `DUI_EMBED_GPUI_WASM=1 cargo build -p dui --locked`를 실행합니다. 빌드는 기본적으로 `adapters/render-gpui/target/web`을 읽으며, `DUI_GPUI_WEB_DIR`로 덮어쓸 수 있습니다. 빌드 시 상대 경로는 저장소 루트에서, 런타임 경로는 작업 디렉터리에서 시작합니다. [로컬 뷰어 선택과 아카이브 URL](web-viewer.md#local-viewer)을 참고하세요.
 
@@ -71,15 +79,19 @@ DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-brow
 <a id="viewer-switch-gates"></a>
 ### 뷰어 전환 게이트
 
-번들과 CLI를 빌드한 뒤 저장소 루트에서 게이트 검사를 실행합니다. Chromium이 필요하며 기본 경로 밖에 있으면 `DUI_CHROMIUM`을 설정합니다.
+저장소 루트에서 이 Rust 테스트를 명시적으로 실행합니다. Chromium과 `ffmpeg`가 필요합니다. 브라우저가 기본 경로 밖에 있으면 `DUI_CHROMIUM`을 설정합니다.
 
 ```sh
 cargo run --locked -p dui-check -- gpui-web-build --viewer
 cargo build -p dui --locked
-node adapters/render-gpui/scripts/verify-gates.mjs
+npm ci --prefix adapters/render-gpui/fixtures/workspace
+npm run build --prefix adapters/render-gpui/fixtures/workspace
+cargo test --locked -p dui --bin dui chromium::replay_reference::viewer::gates::switch -- --ignored --exact --nocapture
 ```
 
-[스크립트](../../adapters/render-gpui/scripts/verify-gates.mjs)는 임시 `HOME`에서 실행됩니다. [Workspace 픽스처](../../adapters/render-gpui/fixtures/workspace/App.tsx)를 세 번 매핑하고 `dui open --no-browser`를 시작합니다. 또한 Pages와 같은 형태로 내보낸 실행 하나와 함께 번들을 정적으로 제공합니다. 그다음 1440×920과 390×844에서 헤드리스 Chromium을 구동합니다. 400 이상 HTTP 상태, 콘솔 오류, 미처리 예외가 발생하면 실행이 실패합니다. [`gates.json`](../../adapters/render-gpui/evidence/gates.json), [1440×920](../../adapters/render-gpui/evidence/gpui-gates-1440x920.png) 및 [390×844](../../adapters/render-gpui/evidence/gpui-gates-390x844.png) 스크린샷, [동영상](../../adapters/render-gpui/evidence/gpui-gates.mp4)을 기록합니다.
+[테스트](../../crates/dui/src/chromium/replay_reference/viewer/gates.rs)는 격리된 `HOME`에서 [Workspace 픽스처](../../adapters/render-gpui/fixtures/workspace/App.tsx)를 세 번 매핑하고 `dui open --no-browser`를 시작합니다. 내보낸 실행 하나는 별도의 정적 서버에서 제공합니다. 두 서버를 Chromium으로 1440×920과 390×844에서 검사합니다. Rust가 브라우저 이벤트를 직접 읽어 한글 조합과 잠깐 표시되는 복사 알림을 확인합니다. HTTP 오류, 콘솔 오류, 미처리 예외가 발생하거나 필요한 관찰 결과가 없으면 검사에 실패합니다.
+
+다른 CLI와 뷰어 빌드는 `DUI_BIN`과 `DUI_GPUI_WEB_DIR`로 지정합니다. 보고서, 스크린샷, 동영상은 `adapters/render-gpui/target/gates` 또는 `DUI_GATES_OUT`에 저장합니다. 첫 프레임 시간은 카드 40개를 모두 그린 뒤 합성된 화면을 읽는 시점까지 측정합니다. 원본 파일이 같아도 Rust 인코더의 gzip 크기는 다를 수 있습니다. 아래의 이전 실행 기록에는 [`gates.json`](../../adapters/render-gpui/evidence/gates.json), [1440×920](../../adapters/render-gpui/evidence/gpui-gates-1440x920.png) 및 [390×844](../../adapters/render-gpui/evidence/gpui-gates-390x844.png) 스크린샷과 [동영상](../../adapters/render-gpui/evidence/gpui-gates.mp4)이 있습니다.
 
 2026-12-20 arm64 macOS 26.5.2, Chrome for Testing 161.0.8219.4(device scale 1), Node 26.15.0, Trunk 0.22.2에서 기록한 결과입니다. 아래 모든 검사가 두 뷰포트에서 통과했습니다.
 
@@ -182,7 +194,7 @@ Chrome 그림과 다른 셀은 없습니다.
 | [`adapters/render-gpui/src/main.rs`](../../adapters/render-gpui/src/main.rs) | 실험용 GPUI model viewer(`--input` 단일 프레임 캡처 모드와 `--map` 대화형 다중 프로젝트 화면 지도). |
 | [`adapters/render-gpui/src/bin/dui-render-gpui-web.rs`](../../adapters/render-gpui/src/bin/dui-render-gpui-web.rs) | `?manifest=`(`projects.json` / `runs.json`), `?archive=`(`graph.json` / `overview.json` / `source-model.json`), [딥 링크](#deep-links-and-live-comments)(`?run=`, `?project=`, `?view=compare`, `?compare=`) 및 내장 다중 프로젝트 쇼케이스를 지원하는 단일 스레드 GPUI WebAssembly 뷰어 진입점입니다. |
 | [`adapters/render-gpui/src/viewer/`](../../adapters/render-gpui/src/viewer/) | 공유 GPUI 대화형 뷰어(데스크톱 + WASM): 다중 프로젝트 전환기, 선언된 상태·슬롯·오버레이 전환, 인스펙터 탭(`Inspect` / `Diff` / `Comments`), 카메라·필터·검색, `dui-layout` 기반 캔버스 페인팅. |
-| [`adapters/render-gpui/scripts/verify-gates.mjs`](../../adapters/render-gpui/scripts/verify-gates.mjs) | 명시적 [뷰어 전환 게이트](#viewer-switch-gates) 검사: 정적 및 `dui open` 호스트, 두 뷰포트, 키보드, 한국어 IME, 선택, 접근성, 테마, 딥 링크, 실시간 코멘트 및 갱신 신호. |
+| [`crates/dui/src/chromium/replay_reference/viewer/gates.rs`](../../crates/dui/src/chromium/replay_reference/viewer/gates.rs) | 명시적 [뷰어 전환 게이트](#viewer-switch-gates) 검사: 정적 및 `dui open` 호스트, 두 뷰포트, 키보드, 한국어 IME, 선택, 접근성, 테마, 딥 링크, 실시간 코멘트 및 갱신 신호. |
 | [`adapters/render-gpui/evidence/map-viewer.md`](../../adapters/render-gpui/evidence/map-viewer.md) | WebAssembly + 네이티브 대화형 지도 뷰어 검증, 쇼케이스 근거 및 측정값(1440×920 및 390×844에서 WebGPU 및 WebGL2). |
 | [`adapters/render-gpui/src/bin/validate-fixture.rs`](../../adapters/render-gpui/src/bin/validate-fixture.rs) | `dui-core` parsing과 validation을 사용하는 canonical fixture validator입니다. |
 | [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | capture harness가 사용하는 schema v1 smoke fixture입니다. |
