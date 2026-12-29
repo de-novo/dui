@@ -2,7 +2,7 @@
 
 # Android XML · 从使用方追踪到屏幕
 
-[SDK](android-sdk.md) · [视图用例](android-views.md) · [宿主限制](android-host.md) · [控件](android-controls.md)
+[SDK](android-sdk.md) · [视图用例](android-views.md) · [宿主限制](android-host.md) · [控件](android-controls.md) · [程序调用](android-view-calls.md)
 
 从 [`uses.tsv`](../evidence/android/attribute-owners/uses.tsv) 中的 `onClick` 开始。第 1380 和 1381 行指向不同处理函数。按属性名**和使用方**查找下方 `trial`，再按首次偏差定位视图用例中的 `probe`。排除独立声明后仍有 157 个名称跨多个用例。这里给出比较计划，应用结果均未验证。
 
