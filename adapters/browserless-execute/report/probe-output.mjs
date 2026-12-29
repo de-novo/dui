@@ -3,7 +3,7 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { insideRoot, readArtifact } from '../host/artifacts.mjs';
-import { probeGlobalName, root } from '../host/options.mjs';
+import { probeGlobalName, root } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
 import { lookupOriginal } from '../provenance/source-maps.mjs';
 

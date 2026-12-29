@@ -64,3 +64,5 @@ npm run support:matrix -- --check
 `cargo test --locked -p dui-check --example worker-rules`로 Rust의 판단을 직접 테스트한다. `cargo test --locked -p dui-render-browserless`로 번들에 포함된 워커가 규칙을 어떻게 적용하는지 확인한다.
 
 **애플리케이션 오류.** [스택 필터](../../adapters/browserless-execute/application_stack.rs)는 문서와 서버의 호출 스택에서 워커 프레임을 제거한다. 누락된 의존성은 로더만 확인할 수 있다. 가져오기에 실패한 경우와 애플리케이션에서 같은 메시지로 예외를 발생시킨 경우를 비교한다. [문서 규칙](../../adapters/browserless-execute/rules/error.rs)은 두 오류의 출처를 구분한다.
+
+**실행 입력.** [문서 옵션](../../adapters/browserless-execute/rules/options.rs)은 중복 인자 중 처음 등장한 값을 선택한다. 값이 빠지거나 반복될 때 뷰포트와 실행 모드가 어떻게 선택되는지 확인한다. 호스트가 기존 런타임에서 경로를 해석하고 숫자를 변환한다.

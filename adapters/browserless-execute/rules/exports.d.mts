@@ -33,6 +33,8 @@ export interface Rules {
   dui_delivery_read(row: number, field: number): number;
   dui_delivery_snapshot(): number;
   dui_delivery_timer(channel: number, repeat: boolean, now: number, delay: number): void;
+  dui_document_argument(key: number): number;
+  dui_document_number(key: number, number: number, fallback: number): number;
   dui_dom_add(
     kind: number,
     body: boolean,

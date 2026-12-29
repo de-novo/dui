@@ -2,7 +2,7 @@
 import path from "node:path";
 import vm from "node:vm";
 import { errors, serializeError } from "../host/error-handles.mts";
-import { htmlPath, servedMode } from "../host/options.mjs";
+import { htmlPath, servedMode } from "../host/options.mts";
 import { context } from "../host/sandbox.mjs";
 import { documentBaseUrl } from "../network/served-resources.mjs";
 import { moduleAddress } from "./document-import-map.mts";

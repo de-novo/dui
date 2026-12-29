@@ -1,5 +1,5 @@
 // Viewport and element scrolling (CSSOM View).
-import { height, width } from '../host/options.mjs';
+import { height, width } from '../host/options.mts';
 import { define, window } from '../host/sandbox.mjs';
 import {
   dispatchingViewportScroll, scheduleVirtual, setDispatchingViewportScroll, setSweepScrollDispatch,

@@ -3,7 +3,7 @@
 import path from "node:path";
 import { errors as raised, loggedErrors, moduleError } from "../host/error-handles.mts";
 import type { ErrorEvidence } from "../host/error-handles.mts";
-import { projectRoot } from "../host/options.mjs";
+import { projectRoot } from "../host/options.mts";
 import { isReplaced, servedAt, servedStatistics } from "../network/served-origin.mts";
 import { artifactFrames } from "../provenance/frames.mts";
 import { placeOfFrames } from "../provenance/written-places.mts";
