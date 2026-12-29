@@ -9,7 +9,7 @@ pub(crate) const ICON_ROOM: f64 = ICON + GAP;
 fn space(f: &impl Measurements, id: &str) -> Read<F> {
     let segments = sample(f, id, "segments")?;
     let [first, second, ..] = segments.items() else {
-        return Err("Cannot read properties of undefined (reading '0')".into());
+        return Err(f.missing_property("0"));
     };
     let at = |item: &F, index: usize| {
         item.items()
@@ -29,7 +29,7 @@ fn room(f: &impl Measurements, index: usize) -> Read<f64> {
         .at("rows")
         .items()
         .get(index)
-        .ok_or("Cannot read properties of undefined (reading 'height')")?;
+        .ok_or_else(|| f.missing_property("height"))?;
     Ok(round(
         value(place, "height")? - value(margins, "top")? - value(margins, "bottom")?,
     ))
@@ -149,12 +149,12 @@ pub(super) fn group(f: &impl Measurements) -> Read<F> {
 pub(super) fn picker(f: &impl Measurements) -> Read<F> {
     let id = "drop-down-list";
     let form = f.case(FORM, &["parts/labels", "parts/pictures"])?;
-    let first = |key: &str| {
+    let first = |key: &str, property: &str| {
         form.at("parts")
             .at(key)
             .items()
             .first()
-            .ok_or("Cannot read properties of undefined (reading 'width')")
+            .ok_or_else(|| f.missing_property(property))
     };
     let case = f.case(id, &["geometry/frame"])?;
     let width = value(frame(&case), "width")?;
@@ -162,7 +162,7 @@ pub(super) fn picker(f: &impl Measurements) -> Read<F> {
     let up = sample(f, id, "up")?;
     let down = sample(f, id, "down")?;
     let words = sample(f, id, "words.text")?;
-    let picture = first("pictures")?;
+    let picture = first("pictures", "width")?;
     let w = value(picture, "width")?;
     let h = value(picture, "height")?;
     let x = n(&up, "x")? + (n(&up, "width")? - w) / 2.;
@@ -178,7 +178,7 @@ pub(super) fn picker(f: &impl Measurements) -> Read<F> {
             y,
         )?);
     }
-    let title = first("labels")?.at("frame");
+    let title = first("labels", "frame")?.at("frame");
     let style = F::object([
         ("alignItems", text("center")),
         ("height", number(height)),

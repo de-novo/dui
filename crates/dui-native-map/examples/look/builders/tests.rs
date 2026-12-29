@@ -813,3 +813,50 @@ fn button_variants_keep_regular_geometry_and_inactive_overrides_first() {
     assert!(checkbox.at("box").items()[0].at("style").has("marginTop"));
     assert!(variant("switch-gap").number().is_some());
 }
+
+#[test]
+fn missing_row_evidence_reports_the_first_property_read() {
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../rules/controls/measured/uikit.v1.json");
+    let table: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(file).expect("read cases")).expect("decode cases");
+    for (kind, path, value, key) in [
+        (
+            "labeled-value",
+            "/labeled-value/scenes/light/measured/segments",
+            serde_json::json!([[1, 2]]),
+            "0",
+        ),
+        (
+            "drop-down-list",
+            "/list.inset-grouped.form/parts/labels",
+            serde_json::json!([]),
+            "frame",
+        ),
+        (
+            "drop-down-list",
+            "/list.inset-grouped.form/parts/pictures",
+            serde_json::json!([]),
+            "width",
+        ),
+        (
+            "drop-down-list",
+            "/list.inset-grouped.form/parts/places/rows",
+            serde_json::json!([]),
+            "height",
+        ),
+    ] {
+        let mut cases = table["cases"].clone();
+        *cases.pointer_mut(path).expect("existing evidence") = value;
+        let f = Recorded {
+            cases: serde_json::from_value(cases).expect("measurements"),
+            tokens: RefCell::default(),
+        };
+        assert_eq!(
+            build(&f, kind),
+            Err(format!(
+                "Cannot read properties of undefined (reading '{key}')"
+            ))
+        );
+    }
+}

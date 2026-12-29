@@ -23,6 +23,9 @@ fn words(items: &[&str]) -> F {
 }
 
 pub(super) trait Measurements {
+    fn missing_property(&self, key: &str) -> String {
+        format!("Cannot read properties of undefined (reading '{key}')")
+    }
     fn appkit_window(&self) -> Read<[String; 2]>;
     fn glyph(&self, key: &str, shape: F) -> Read<()>;
     fn unique_glyph(&self, key: &str, shape: F) -> Read<()>;

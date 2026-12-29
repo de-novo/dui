@@ -25,6 +25,7 @@ unsafe extern "C" {
     fn length(value: Js) -> usize;
     fn copy_bytes(value: Js, ptr: *mut u8, len: usize);
     fn failure(value: Js);
+    safe fn required(object: Js, key: Js) -> Js;
 }
 
 // The paired TS imports only index this call's handle table. String transfers
@@ -190,6 +191,11 @@ fn transfer(value: &F) -> Result<Js, String> {
     Ok(unsafe { parse(Js::str(&text)) })
 }
 impl Measurements for Js {
+    fn missing_property(&self, key: &str) -> String {
+        // Let the actual host throw the property access TypeError.
+        required(Js::UNDEFINED, Js::str(key));
+        unreachable!("reading a property of undefined must throw")
+    }
     fn inactive_token(&self, key: &str, twin: &str) {
         self.field("inactive").set(Js::str(key), Js::str(twin))
     }
