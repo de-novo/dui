@@ -8,7 +8,7 @@ pub(crate) use process::child;
 use crate::session_state::{
     GraphqlProofMap, GraphqlResponseProof, ObservedGraphqlRequest, ObservedRequest,
 };
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -222,7 +222,7 @@ mod tests {
         assert_eq!(proof.schema_path, "a");
         assert_eq!(
             proof.shape["fields"][0]["shape"]["fields"][0]["shape"]["fields"],
-            json!([
+            serde_json::json!([
                 {"name":"a","shape":{"kind":"string"}},
                 {"name":"active","shape":{"kind":"boolean"}}
             ])
