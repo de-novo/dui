@@ -29,6 +29,20 @@ impl DuiDesktopView {
                 cx.stop_propagation();
                 return;
             }
+            // Only the view itself has these keys, not a button or a text field on it.
+            "l" | "enter" | "backspace"
+                if on_map
+                    && !(held.platform || held.control || held.alt)
+                    && self.focus_handle.is_focused(window) =>
+            {
+                match (event.keystroke.key.as_str(), held.shift) {
+                    ("l", true) => self.step_link(-1),
+                    ("l", false) => self.step_link(1),
+                    ("enter", _) => self.follow_link(),
+                    (_, true) => self.travel(true),
+                    (_, false) => self.travel(false),
+                }
+            }
             "escape" => self.step_back(),
             "+" | "=" if on_map => self.adjust_zoom(1.25),
             "-" if on_map => self.adjust_zoom(0.8),

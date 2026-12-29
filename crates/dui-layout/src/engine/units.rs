@@ -125,6 +125,8 @@ pub(super) struct Outer<'a> {
     /// The line height and the font units of the root element.
     pub line_height: Option<f64>,
     pub font: RootFontUnits,
+    /// The gutter of the viewport around the page.
+    pub viewport_gutter: f64,
 }
 
 impl<'a> Outer<'a> {
@@ -133,6 +135,7 @@ impl<'a> Outer<'a> {
             inherited,
             line_height: env.font.rlh,
             font: env.font.root,
+            viewport_gutter: env.viewport_gutter,
         }
     }
 }

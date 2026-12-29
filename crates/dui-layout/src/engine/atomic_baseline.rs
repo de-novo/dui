@@ -3,6 +3,7 @@
 
 use super::{
     inline::items::InlineItem,
+    inline_align,
     output::{BoxNode, LayoutFacts, NodeLayoutFacts, TextLineFragment},
     style_values::keyword,
 };
@@ -257,14 +258,23 @@ impl Replaced {
             line_height: None,
             ..style.clone()
         };
-        measurer.first_available_font_metrics(&natural).map_or(
-            Self::MarginEdge,
-            |(ascent, descent)| Self::Text {
-                ascent: ascent.round(),
-                descent: descent.round(),
-                inset,
-            },
-        )
+        let (ascent, descent) = inline_align::first_font_extent(&natural, measurer);
+        Self::Text {
+            ascent: ascent.round(),
+            descent: descent.round(),
+            inset,
+        }
+    }
+
+    /// Why the baseline is not proven: it is that of a text whose font the measurer is
+    /// responsible for and cannot read. A measurer on its documented fallback has no reason.
+    pub fn unproven(self, style: &TextStyle, measurer: &mut dyn TextMeasurer) -> Option<String> {
+        match self {
+            Self::MarginEdge | Self::BorderEdge | Self::AboveEdge(_) => None,
+            Self::Text { .. } => measurer
+                .first_available_font_metrics_unknown_reason(style)
+                .map(|reason| format!("controlBaseline: {reason}")),
+        }
     }
 
     /// How far a border box of this height reaches below its baseline.

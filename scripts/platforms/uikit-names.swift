@@ -1,6 +1,6 @@
 // What UIKit itself shows for the names an application writes: the title and the symbol of
 // each system tab item, and the symbols of the accessories of a list cell. Prints JSON for
-// uikit-names.mjs. The name of a symbol is in the description of its image.
+// tools/check/examples/motion/recorders.rs. The name of a symbol is in the description of its image.
 import UIKit
 
 struct Entry: Encodable {

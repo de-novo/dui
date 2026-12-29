@@ -285,6 +285,7 @@ mod tests {
         let env = LayoutEnvironment {
             width: 1440.0,
             height: 920.0,
+            viewport_gutter: 0.0,
             root_font_size: 16.0,
             font_scale: 1.0,
             zoom: 1.0,
