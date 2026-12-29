@@ -54,7 +54,7 @@ fn made(
     json!([
         MADE,
         with(
-            json!({"view1": {"value": view1}, "attr1": {"value": attr1}, "relation": {"value": relation}, "view2": {"value": view2}, "attr2": {"value": attr2}, "multiplier": {"value": multiplier}, "c": dp(&c)}),
+            json!({"view1": {"value": view1}, "attr1": {"value": attr1}, "relation": {"value": relation}, "view2": {"value": view2}, "attr2": {"value": attr2}, "multiplier": {"value": multiplier}, "c": dp(c)}),
             more.clone()
         )
     ])

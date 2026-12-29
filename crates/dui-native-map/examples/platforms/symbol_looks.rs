@@ -124,8 +124,7 @@ pub(super) fn symbol_differences(
     });
     let single = json!(["symbol"]);
     let nodes = list(or(layers, &single));
-    // The delays are all quarters of a frame, so most times come up more than once.
-    let quarter = |frame: f64| (frame * 4.).round() as i64;
+    // Many delays lead to the same time.
     let lates = quarters(began.first, began.last);
     let agos = quarters(0., began.behind);
     let mut places = BTreeMap::new();
@@ -135,14 +134,14 @@ pub(super) fn symbol_differences(
             .flat_map(|late| agos.iter().map(move |ago| (late, ago)))
         {
             let frame = num(&seen[0]) - late - ago;
-            places.insert(quarter(frame), frame);
+            places.insert(frame.to_bits(), frame);
         }
     }
     let times: Vec<_> = places.values().map(|frame| frame * 1000. / 60.).collect();
     let shown = given(animations, &times);
     let shown: BTreeMap<_, _> = places.into_keys().zip(shown).collect();
     let off_at = |frame: f64, parts: &V| {
-        let values = &shown[&quarter(frame)];
+        let values = &shown[&frame.to_bits()];
         let mut off = Vec::new();
         for (index, node) in nodes.iter().enumerate() {
             let (node, seen) = (word(node), &parts[index]);

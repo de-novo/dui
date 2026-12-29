@@ -15,7 +15,10 @@ mod observations;
 #[path = "bridge/playback.rs"]
 #[cfg_attr(
     not(target_arch = "wasm32"),
-    expect(dead_code, reason = "the sampler of the Wasm binding calls most of these")
+    expect(
+        dead_code,
+        reason = "the sampler of the Wasm binding calls most of these"
+    )
 )]
 mod playback;
 #[path = "bridge/projection.rs"]

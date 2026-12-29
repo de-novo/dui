@@ -44,14 +44,10 @@ pub fn play_cubic(x1: f64, y1: f64, x2: f64, y2: f64, share: f64) -> f64 {
     along(y1, y2, low)
 }
 pub fn play_path(
-    x0: f64,
-    y0: f64,
-    x1: f64,
-    y1: f64,
-    x2: f64,
-    y2: f64,
-    x: f64,
-    y: f64,
+    [x0, y0]: [f64; 2],
+    [x1, y1]: [f64; 2],
+    [x2, y2]: [f64; 2],
+    [x, y]: [f64; 2],
     share: f64,
 ) -> f64 {
     let u = |a: f64| (a - x0) / (x - x0);
