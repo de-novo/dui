@@ -1,6 +1,10 @@
 //! The same application input runs in the worker and Chrome.
 use super::*;
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, process::Command};
+
+fn repository() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
 
 const HTML: &str = r#"<!doctype html>
 <html lang="en">
