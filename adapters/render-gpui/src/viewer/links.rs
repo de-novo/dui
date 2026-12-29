@@ -137,6 +137,14 @@ pub struct ModelLinks {
     departure: Option<(String, Target)>,
 }
 
+/// The route of a screen, or its template.
+fn address_of(screen: &Screen) -> Option<String> {
+    screen
+        .route
+        .clone()
+        .or_else(|| screen.route_template.clone())
+}
+
 /// An element and what the model says of it.
 struct Element<'a> {
     id: &'a str,
@@ -155,7 +163,7 @@ impl ModelLinks {
             let target = match &edge.to {
                 EdgeTarget::Screen { screen } => {
                     let found = screens.iter().find(|s| s.id == *screen);
-                    Target::Screen(screen.clone(), found.and_then(|s| s.route.clone()))
+                    Target::Screen(screen.clone(), found.and_then(address_of))
                 }
                 EdgeTarget::Route { route } => Target::Address(route.clone()),
                 EdgeTarget::Opaque {
@@ -186,7 +194,13 @@ impl ModelLinks {
             let target = match &departure.to {
                 action_replay::Destination::Screen { screen } => {
                     let found = screens.iter().find(|s| s.id == *screen);
-                    let known = found.and_then(|s| s.route.clone());
+                    let known = found.and_then(address_of).or_else(|| {
+                        // The replayed model can be of one screen. The ID of another still says
+                        // its address.
+                        let id = screen.strip_prefix("route-template:");
+                        let id = id.or_else(|| screen.strip_prefix("route:"))?;
+                        Some(id.to_owned())
+                    });
                     Target::Screen(screen.clone(), Some(known.unwrap_or(route)))
                 }
                 action_replay::Destination::Unresolved { reason } => {

@@ -25,8 +25,7 @@ fn fact_of(name: impl Js) -> V {
     find(rows(), |row| equal(&row["name"], &name))["facts"][0].clone()
 }
 fn value_at(animation: &V, time: &V) -> V {
-    let name = "scripts/platforms/play-motion.mts#valueAt";
-    call(name, json!([animation, time]))
+    sampler::value_at(animation, num(time)).expect("a value")
 }
 #[test]
 fn the_views_have_the_values_that_uikit_shows() {

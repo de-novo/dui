@@ -263,7 +263,6 @@ export function textRectangle(element: Element, key: string, text: string) {
 
 // One answer belongs to a specific live document. Paths from earlier visits
 // can prioritize a reply, but never change its key or supply the answer.
-import { state } from "../host/artifacts.mjs";
 import { virtualNow } from "../time/instant-host.mts";
 import {
   clearSiblingLayout,
@@ -383,7 +382,7 @@ function layoutRequest(snapshot: Snapshot, bytes: string, key: string, purpose: 
     !!layoutMeasurements.followRectangleReads,
     rectanglePaths.has(key),
     scheduledRectangles.has(key),
-    purpose === code.INTERSECTION && state.virtualClock === true && virtualNow() === 0,
+    virtualNow() === 0,
   );
   if (!flags) return bytes;
   return rectangleBytes({

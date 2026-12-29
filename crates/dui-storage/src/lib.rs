@@ -36,6 +36,7 @@ use std::{
 pub struct SqliteStore {
     conn: Connection,
     blobs_dir: PathBuf,
+    projects_dir: PathBuf,
 }
 
 impl SqliteStore {
@@ -52,7 +53,13 @@ impl SqliteStore {
             .create(&blobs_dir)
             .map_err(db_err)?;
         let (conn, applied) = open_database(dui_home)?;
-        Ok((Self { conn, blobs_dir }, applied))
+        let projects_dir = dui_home.join("projects");
+        let store = Self {
+            conn,
+            blobs_dir,
+            projects_dir,
+        };
+        Ok((store, applied))
     }
 }
 
@@ -102,8 +109,8 @@ impl dui_ports::AppStore for SqliteStore {
         SqliteStore::find_cell_id(self, run_id, path, state, width)
     }
 
-    fn describe_comment_target(&self, target: &dui_core::model::CommentTarget) -> Value {
-        SqliteStore::describe_comment_target(self, target)
+    fn describe_comment_target(&self, comment: &Comment) -> Value {
+        SqliteStore::describe_comment_target(self, comment)
     }
 
     fn list_comments_by_project(&self, project_id: &ProjectId) -> StoreResult<Vec<Comment>> {

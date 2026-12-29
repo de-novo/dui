@@ -10,7 +10,7 @@ use gpui_kit::{
     MouseUpEvent, PlatformInput, Point, WindowHandle, point, px, size, test::TestWindowExt as _,
 };
 use serde_json::{Value, json};
-use std::cell::RefCell;
+use std::{cell::RefCell, collections::BTreeMap};
 
 const DESKTOP: (f32, f32) = (1440.0, 920.0);
 const PHONE: (f32, f32) = (390.0, 844.0);
@@ -82,9 +82,12 @@ impl Map {
         Self::of(&app(), size)
     }
 
-    fn of(model: &str, (width, height): (f32, f32)) -> Self {
+    fn of(model: &str, size: (f32, f32)) -> Self {
+        Self::show(Archive::read(model).expect("a model"), size)
+    }
+
+    fn show(archive: Archive, (width, height): (f32, f32)) -> Self {
         let mut cx = snapshot::undrawn_app();
-        let archive = Archive::read(model).expect("a model");
         let window = cx
             .open_window(size(px(width), px(height)), |window, cx| {
                 let input = Ok((archive, "test".to_owned()));
@@ -378,4 +381,42 @@ fn a_picture_of_one_screen_leads_to_the_screens_of_the_map() {
     assert_eq!(said["links"]["label"], "/settings · Observed");
     assert_eq!(steps(&map.press("enter")), [2, 1, 0]);
     assert_eq!(steps(&map.press("backspace")), [0, 0, 1]);
+}
+
+/// Runs stored before #2775 have the component's name as the label of such a screen.
+#[test]
+fn a_screen_with_only_a_template_is_named_by_it() {
+    let id = "route-template:/orders/:id";
+    let mut model: Value = serde_json::from_str(&app()).expect("a model");
+    let orders = &mut model["screens"][1];
+    orders["id"] = json!(id);
+    orders["routeTemplate"] = json!("/orders/:id");
+    orders.as_object_mut().expect("a screen").remove("route");
+    let screens = model["screens"].as_array_mut().expect("screens");
+    screens.sort_by_key(|screen| screen["id"].to_string());
+    model["edges"] = json!([{"id": "e", "from": "a-home:0", "kind": "link", "origin": "syntax",
+        "to": {"kind": "screen", "screen": id}, "location": place(2)}]);
+    // The address of the first link is that of no screen, as in a real app.
+    model["components"][0]["root"]["children"][0]["props"]["href"]["value"] = json!("/orders/42");
+    for label in ["b-orders", "/orders/:id"] {
+        let nodes = json!([
+            {"kind": "screen", "id": "route:/", "label": "/", "name": "a-home",
+                "component": "a-home"},
+            {"kind": "screen", "id": id, "label": label, "name": "b-orders",
+                "component": "b-orders", "routeTemplate": "/orders/:id"},
+        ]);
+        let graph = json!({"sourceModel": "source-model.json", "nodes": nodes,
+            "edges": [{"kind": "linksTo", "source": "route:/", "target": id}]});
+        for size in [DESKTOP, PHONE] {
+            let read = Archive::read(&model.to_string());
+            let models = BTreeMap::from([("source-model.json".to_owned(), read)]);
+            let archive = Archive::from_run(&graph, &models).expect("a run");
+            let mut map = Map::show(archive, size);
+            let said = map.press("right l");
+            assert_eq!(said["links"]["label"], "/orders/:id · Discovered");
+            let said = map.press("enter");
+            assert_eq!(said["selected"], 1);
+            assert_eq!(said["selection"]["route"], "/orders/:id");
+        }
+    }
 }

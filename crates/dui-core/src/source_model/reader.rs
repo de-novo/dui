@@ -35,6 +35,8 @@ pub enum ReaderFeature {
     ScreenShownState,
     FontSizeEvidence,
     RedirectEdge,
+    /// `Edge.address`.
+    EdgeAddress,
     JustifyContentStretch,
     FlexWrapReverse,
     FlexWrapBalance,
@@ -199,6 +201,7 @@ impl ReaderCapabilities {
             ReaderFeature::ScreenShownState,
             ReaderFeature::FontSizeEvidence,
             ReaderFeature::RedirectEdge,
+            ReaderFeature::EdgeAddress,
             ReaderFeature::JustifyContentStretch,
             ReaderFeature::FlexWrapReverse,
             ReaderFeature::FlexWrapBalance,
