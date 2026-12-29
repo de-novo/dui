@@ -7,6 +7,39 @@ use super::{
 use std::{thread, time::Duration};
 
 #[test]
+fn switching_size_moves_both_loaders_and_keeps_the_first_picture() {
+    let server = Server::default();
+    server.give("/part.js", Some(part("three notes")));
+    server.hold(&OTHERS);
+    let viewer = open(&server);
+    let first = viewer.until("the first size opens", is_current);
+    // The host asks for the document before the worker starts. Held
+    // documents have no recorded inputs that a freshness check can read.
+    let starts = || OTHERS.map(|path| server.questions(path));
+    wait_until("both loaders start at the first size", || {
+        starts().into_iter().filter(|count| *count > 0).count() >= 2
+    });
+    let before = starts();
+
+    // One window moves. The retained size has no other window. Both
+    // loaders should be available even before the old pictures expire.
+    viewer.live_at(900);
+    wait_until("both loaders start at the new size", || {
+        starts()
+            .into_iter()
+            .zip(before)
+            .filter(|(now, old)| *old != 0 && *now > *old)
+            .count()
+            >= 2
+    });
+    for other in OTHERS {
+        server.release(other);
+    }
+    assert_eq!(viewer.card().picture, first.picture);
+    viewer.until_all("the map resumes after switching back", is_current);
+}
+
+#[test]
 fn a_save_on_the_shown_screen_goes_before_every_first_picture_that_has_not_started() {
     let server = Server::default();
     server.give("/part.js", Some(part("three notes")));

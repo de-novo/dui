@@ -502,11 +502,15 @@ impl Viewer {
 
     /// What the viewer hears, with the selected card shown.
     pub(super) fn live(&self) -> Value {
+        self.live_at(400)
+    }
+
+    pub(super) fn live_at(&self, width: u32) -> Value {
         let run = &self.run;
         let screen = self.screen.borrow();
         let name = self.name;
         let query =
-            format!("/api/live?run={run}&screen={screen}&width=400&height=300&viewer={name}");
+            format!("/api/live?run={run}&screen={screen}&width={width}&height=300&viewer={name}");
         self.get(&query)
     }
 

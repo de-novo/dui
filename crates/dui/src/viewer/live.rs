@@ -70,7 +70,7 @@ struct Common {
     origin: Url,
     /// The last revision of any size, so that none has the number of a picture of another.
     revision: AtomicU64,
-    /// How many sizes there are.
+    /// Sizes whose windows still need the background loaders.
     sizes: AtomicUsize,
 }
 
@@ -100,6 +100,9 @@ struct LiveState {
     /// The screen whose page stays open.
     shown: String,
     screens: Screens,
+    /// The viewer can switch back to a size and find its pictures again.
+    paused: bool,
+    taken: rest::Taken,
     map: Map,
     turns: Turns,
     /// How far the page of the shown screen is.
@@ -192,13 +195,22 @@ impl LiveServer {
 
     fn show_in(&self, views: &mut Views<Drawn>, shown: &Shown) -> bool {
         let now = Instant::now();
-        let known = views.ask(&shown.frame, now).map(|drawn| {
-            if drawn.selections.ask(&shown.viewer, &shown.screen, now) {
-                drawn.show(&shown.screen);
+        let Some(drawn) = views.ask(&shown.frame, now) else {
+            return false;
+        };
+        let show = drawn.selections.ask(&shown.viewer, &shown.screen, now);
+        let mut active = 0;
+        for (frame, size) in views.sizes() {
+            if *frame != shown.frame && size.selections.leave(&shown.viewer) {
+                size.pause();
             }
-        });
-        self.common.sizes.store(views.len(), Ordering::SeqCst);
-        known.is_some()
+            active += usize::from(size.selections.has_viewer());
+        }
+        self.common.sizes.store(active, Ordering::SeqCst);
+        if show && let Some(drawn) = views.ask(&shown.frame, now) {
+            drawn.show(&shown.screen);
+        }
+        true
     }
 
     /// Draws the screens of `source` from now on, beside those of the other sizes.
@@ -265,6 +277,8 @@ impl Drawn {
             revision,
             shown: String::new(),
             screens: Screens::new(source.names(), revision),
+            paused: false,
+            taken: rest::Taken::default(),
             map: Map::default(),
             turns: Turns::default(),
             page: Openness::Opening,
@@ -295,10 +309,25 @@ impl Drawn {
         }
     }
 
+    // Keep the open page and the cached cards for the ordinary grace period.
+    // The last window moved away, so stop starting other pages for this size.
+    fn pause(&self) {
+        if let Some(mut state) = self.inner.lock() {
+            state.paused = true;
+            state.taken.clear();
+            self.inner.changed.notify_all();
+        }
+    }
+
     fn show(&mut self, screen: &str) {
         let Some(mut state) = self.inner.lock() else {
             return;
         };
+        if state.paused {
+            state.paused = false;
+            state.turns.ask();
+            self.inner.changed.notify_all();
+        }
         // The viewer can keep the last id in the query while the map has
         // no routes. Cancel its page and remain subscribed to source edits.
         if !state.screens.contains(screen) {

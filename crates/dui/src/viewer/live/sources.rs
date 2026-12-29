@@ -34,7 +34,10 @@ impl ServedPictures for Inner {
     fn are_at_work(&self) -> bool {
         self.lock().is_some_and(|state| {
             let is_opening = !state.shown.is_empty() && state.page == Openness::Opening;
-            is_opening || !state.turns.are_free(Instant::now()) || state.screens.is_any_loading()
+            !state.paused
+                && (is_opening
+                    || !state.turns.are_free(Instant::now())
+                    || state.screens.is_any_loading())
         })
     }
 
@@ -48,6 +51,8 @@ impl ServedPictures for Inner {
                 && state.map.take(map, state.revision)
             {
                 state.screens.follow_map(map, state.revision);
+                // A long server check must not delay the first load of a new route.
+                super::rest::make_way(self, state);
             }
             state.screens.take_sources(model, state.revision);
         });

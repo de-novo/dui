@@ -21,6 +21,21 @@ struct Selection {
 }
 
 impl Selections {
+    /// An identified window asked for another size. Anonymous requests
+    /// can be from different windows so they never evict one another.
+    pub(super) fn leave(&mut self, viewer: &str) -> bool {
+        if viewer.is_empty() {
+            return false;
+        }
+        let before = self.known.len();
+        self.known.retain(|other| other.viewer != viewer);
+        before > 0 && self.known.is_empty()
+    }
+
+    pub(super) fn has_viewer(&self) -> bool {
+        !self.known.is_empty()
+    }
+
     /// Whether `screen` is to stay open from `now` on, because `viewer` selected it just now or
     /// nobody uses the viewer that selected the last one.
     pub(super) fn ask(&mut self, viewer: &str, screen: &str, now: Instant) -> bool {
@@ -45,6 +60,25 @@ impl Selections {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn moving_a_window_only_pauses_the_size_it_leaves_empty() {
+        let mut selections = Selections::default();
+        let now = Instant::now();
+        assert!(selections.ask("first", "/", now));
+        assert!(selections.ask("second", "/tasks", now));
+        assert!(!selections.leave("second"));
+        assert!(selections.ask("first", "/", now));
+        assert!(selections.leave("first"));
+        assert!(!selections.has_viewer());
+        assert!(!selections.leave("first"));
+        assert!(selections.ask("first", "/", now));
+        assert!(selections.has_viewer());
+        assert!(selections.ask("", "/settings", now));
+        assert!(!selections.leave("first"));
+        assert!(!selections.leave(""));
+        assert!(selections.has_viewer());
+    }
 
     #[test]
     fn two_viewers_that_ask_in_turn_do_not_take_the_page_from_each_other() {

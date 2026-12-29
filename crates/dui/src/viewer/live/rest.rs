@@ -5,7 +5,7 @@ use crate::{served_changes::ServedChanges, served_inputs::ServedInputs};
 use std::{
     collections::BTreeMap,
     sync::{
-        Arc, Mutex, MutexGuard,
+        Arc, MutexGuard,
         atomic::{AtomicBool, Ordering},
     },
     thread,
@@ -22,21 +22,20 @@ const CANCELLATION_CHECK: Duration = Duration::from_millis(200);
 const ECHO_PAUSES: [Duration; 2] = [Duration::from_millis(250), Duration::from_secs(1)];
 
 /// The screens that load now. A change that reaches one of them ends its loading.
-type Taken = Mutex<BTreeMap<String, Cancel>>;
+pub(super) type Taken = BTreeMap<String, Cancel>;
 
 pub(super) fn start(inner: &Arc<Inner>, cancel: &Arc<AtomicBool>) {
-    let taken = Arc::new(Taken::default());
     for loader in 0..LOADERS {
-        let (inner, cancel, taken) = (Arc::clone(inner), Arc::clone(cancel), Arc::clone(&taken));
-        thread::spawn(move || while load_next(&inner, loader, &cancel, &taken) {});
+        let (inner, cancel) = (Arc::clone(inner), Arc::clone(cancel));
+        thread::spawn(move || while load_next(&inner, loader, &cancel) {});
     }
     let (inner, cancel) = (Arc::clone(inner), Arc::clone(cancel));
     thread::spawn(move || {
         let mut changes = ServedChanges::with(&inner.texts);
         let mut pause = Duration::ZERO;
-        while let Some(words) = next_words(&inner, &cancel, &taken, Instant::now() + pause) {
+        while let Some(words) = next_words(&inner, &cancel, Instant::now() + pause) {
             let started = Instant::now();
-            let found_news = look_at_all(&inner, &cancel, &taken, &mut changes);
+            let found_news = look_at_all(&inner, &cancel, &mut changes);
             pause = pause_after(pause, found_news);
             inner.change(&cancel, |state| state.turns.look(words, started));
         }
@@ -71,21 +70,20 @@ fn wait<'a>(
 
 /// The words that nobody looked at all screens for, not before `earliest`. Until they come, new
 /// screens get the place of others.
-fn next_words(inner: &Inner, cancel: &AtomicBool, taken: &Taken, earliest: Instant) -> Option<u64> {
+fn next_words(inner: &Inner, cancel: &AtomicBool, earliest: Instant) -> Option<u64> {
     wait_for(inner, cancel, |state| {
-        make_way(inner, state, taken);
+        make_way(inner, state);
         let now = Instant::now();
         state.turns.due(now).filter(|_| now >= earliest)
     })
 }
 
 /// Ends the loading of one screen when somebody waits for a new one and none is free to load it.
-fn make_way(inner: &Inner, state: &LiveState, taken: &Taken) {
-    let Ok(mut taken) = taken.lock() else {
-        return;
-    };
+pub(super) fn make_way(inner: &Inner, state: &mut LiveState) {
+    let taken = &mut state.taken;
+    taken.retain(|name, _| state.screens.contains(name));
     let is_full = taken.len() >= loaders(inner.common.sizes.load(Ordering::SeqCst));
-    if is_full && let Some(screen) = state.screens.giving_way(&state.shown, &taken) {
+    if is_full && let Some(screen) = state.screens.giving_way(&state.shown, taken) {
         taken.remove(&screen);
     }
 }
@@ -107,12 +105,7 @@ fn pause_after(last: Duration, found_news: bool) -> Duration {
 
 /// Finds out which screens the server answers differently for by now. False when it answers all as
 /// it did at the last look.
-fn look_at_all(
-    inner: &Inner,
-    cancel: &AtomicBool,
-    taken: &Taken,
-    changes: &mut ServedChanges,
-) -> bool {
+fn look_at_all(inner: &Inner, cancel: &AtomicBool, changes: &mut ServedChanges) -> bool {
     let Some((shown, recorded, sheets, before)) = inner.lock().map(|state| {
         let recorded = state.screens.recorded();
         let before = state.answers.clone();
@@ -124,10 +117,12 @@ fn look_at_all(
     // its first picture even during a burst. Check what it read at completion.
     let make_room = |now: &ServedInputs| {
         if differs(&before, now)
-            && let Some(state) = inner.lock()
-            && let Ok(mut taken) = taken.lock()
+            && let Some(mut state) = inner.lock()
         {
-            taken.retain(|name, _| state.screens.first_load(name).is_some());
+            let state = &mut *state;
+            state
+                .taken
+                .retain(|name, _| state.screens.first_load(name).is_some());
         }
     };
     let origin = &inner.common.origin;
@@ -159,42 +154,36 @@ fn loaders(sizes: usize) -> usize {
 
 /// Draws the next waiting screen, after the shown one had its turn. A new one is drawn beside it:
 /// somebody waits for both. False when the work ended.
-fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool, taken: &Taken) -> bool {
+fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
     let next = wait_for(inner, cancel, |state| {
         let waits = loader >= loaders(inner.common.sizes.load(Ordering::SeqCst));
-        if waits {
+        if waits || state.paused {
             return None;
         }
-        let mut taken = taken.lock().ok()?;
         let (screen, job) = {
             let is_busy = !may_load(state);
             let screens = &state.screens;
-            screens.next(&state.shown, &state.answers, &taken, is_busy)?
+            screens.next(&state.shown, &state.answers, &state.taken, is_busy)?
         };
         let mine = Cancel::new();
         let flag = Arc::clone(&mine.0);
-        taken.insert(screen.clone(), mine);
+        state.taken.insert(screen.clone(), mine);
         let first = state.screens.first_load(&screen);
         Some((screen, job, flag, first))
     });
     let Some((screen, job, flag, first)) = next else {
         // Ends the loading that other loaders still do for it.
-        if let Ok(mut taken) = taken.lock() {
-            taken.clear();
+        if let Some(mut state) = inner.lock() {
+            state.taken.clear();
         }
         return false;
     };
     let is_shown = |state: &LiveState| state.shown == screen;
-    let forget = || {
-        if let Ok(mut taken) = taken.lock() {
-            taken.remove(&screen);
-        }
-    };
     match job {
         Job::Restyle(page, swaps) => {
             let picture = page.restyled(&swaps);
             inner.change(&flag, |state| {
-                forget();
+                state.taken.remove(&screen);
                 if !is_shown(state) {
                     let revision = state.revision;
                     state.screens.restyled(&screen, picture, revision);
@@ -204,7 +193,7 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool, taken: &Taken) -
         Job::Load => {
             let outcome = page::load(inner, &screen, &flag);
             inner.change(&flag, |state| {
-                forget();
+                state.taken.remove(&screen);
                 if is_shown(state)
                     || !state.screens.contains(&screen)
                     || first != state.screens.first_load(&screen)
