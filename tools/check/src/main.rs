@@ -5,6 +5,7 @@ mod borrowed_controls;
 mod catalog;
 mod column;
 mod deps;
+mod example_tests;
 mod gpui_style;
 mod gpui_web_build;
 mod icon_tables;
@@ -100,10 +101,12 @@ fn run() -> Result {
         Some("licenses") => licenses::check(),
         Some("style") => {
             version::check(false)?;
+            example_tests::check()?;
             independence::check()
         }
+        Some("example-tests") => example_tests::check(),
         Some("independence") => independence::check(),
-        _ => Err(format!("usage: dui-check borrowed-controls [--write] | icon-tables [--check] [DIR] | version [--published] | style | inventory <input> <output> | rust-policy <base> | {} | review-inventory <file|-> | {} | matrix [--check] | model | gpui-web-build [--pages | --viewer] [--offline] | demo-routes <site> | additive | gpui-style [--record] | custom-arrows [--record] | shape-controls [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | independence | catalog [--write] | licenses", web_api::USAGE, replay_project::USAGE).into()),
+        _ => Err(format!("usage: dui-check borrowed-controls [--write] | icon-tables [--check] [DIR] | version [--published] | style | inventory <input> <output> | rust-policy <base> | {} | review-inventory <file|-> | {} | matrix [--check] | model | gpui-web-build [--pages | --viewer] [--offline] | demo-routes <site> | additive | gpui-style [--record] | custom-arrows [--record] | shape-controls [--record] | apple-controls [--record] | apple-safe [--record] | column [--write | --list] | column-docs [--check] | deps | example-tests | independence | catalog [--write] | licenses", web_api::USAGE, replay_project::USAGE).into()),
     }
 }
 
