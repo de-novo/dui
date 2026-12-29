@@ -66,7 +66,7 @@ impl Dashboard {
         prepare(input, &project)?;
         let cache = dashboard_cache(&project, home)?;
         let port = TcpListener::bind(("127.0.0.1", 0))?.local_addr()?.port();
-        let mut server = Serving(
+        let mut server = Serving::guard(
             Command::new("node")
                 .current_dir(&project)
                 .arg("node_modules/vite/bin/vite.js")
@@ -78,7 +78,7 @@ impl Dashboard {
         );
         let deadline = Instant::now() + Duration::from_secs(30);
         while TcpStream::connect(("127.0.0.1", port)).is_err() {
-            if Instant::now() >= deadline || server.0.try_wait()?.is_some() {
+            if Instant::now() >= deadline || server.child.try_wait()?.is_some() {
                 return Err("the fixture server did not start".into());
             }
             thread::sleep(Duration::from_millis(50));
