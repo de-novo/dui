@@ -37,6 +37,7 @@ impl Measurements for Recorded {
     fn system_background(&self) -> Read<String> {
         Ok("#ffffff".to_owned())
     }
+    fn inactive_token(&self, _: &str, _: &str) {}
     fn panel_tint(&self, token: &str, id: &str, name: &str) -> Read<String> {
         self.color(token, id, name)
     }
@@ -526,4 +527,202 @@ fn document_panels_scale_the_same_recents_page() {
         assert_eq!(bar.at("parts").items().len(), 4);
     }
     assert!(f.tokens.borrow().contains_key("launchSheet"));
+}
+
+#[test]
+fn panel_sheet_keeps_pixel_rims_and_corner_override_order() {
+    let f = phone_panels();
+    let result = build(&f, "bottom-sheet").expect("bottom sheet");
+    let parts = result.at("root").at("parts").items();
+    let rings = parts[1].at("parts").items();
+    for (layer, inset) in rings.iter().zip([0.3333, 0.6666, 1., 1.]) {
+        assert_eq!(layer.at("style").at("left").number(), Some(inset));
+    }
+    let changes = parts[2].at("when").items();
+    assert_eq!(
+        changes.last().expect("custom corners last").at("if"),
+        &words(&["has:corner"])
+    );
+    let pull = &parts[3].at("parts").items()[0];
+    assert_eq!(pull.at("style").string("blendMode"), Some("plus-darker"));
+    assert_eq!(
+        pull.at("when").items()[0].at("style").string("blendMode"),
+        Some("plus-lighter")
+    );
+}
+
+#[test]
+fn panel_color_grid_keeps_twelve_hard_stops_and_optional_opacity() {
+    let f = phone_panels();
+    let result = build(&f, "color-picker").expect("color panel");
+    let parts = result.at("root").at("parts").items();
+    let rows = parts[2].at("parts").items()[0].at("parts").items();
+    assert_eq!(rows.len(), 10);
+    for (i, row) in rows.iter().enumerate() {
+        let style = row.at("style");
+        assert_eq!(
+            style.at("height").number(),
+            Some(if i % 2 == 0 { 31. } else { 30.67 })
+        );
+        let stops = style.at("fillLayers").at("layers").items()[0]
+            .at("paint")
+            .at("stops")
+            .items();
+        assert_eq!(stops.len(), 12);
+        for pair in stops.windows(2) {
+            assert_eq!(pair[0].at("end"), pair[1].at("start"));
+        }
+    }
+    assert_eq!(parts[3].at("only"), &words(&["!has:opaque"]));
+    assert_eq!(parts[5].at("parts").items().len(), 7);
+}
+
+#[test]
+fn panel_table_preserves_shared_measurement_order_and_format_layers() {
+    let f = phone_panels();
+    let table = panel_table(&f).expect("complete phone panel table");
+    let kinds = table
+        .pairs()
+        .iter()
+        .map(|(key, _)| key.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(kinds.len(), 23);
+    assert_eq!(
+        &kinds[..4],
+        [
+            "action-sheet",
+            "alert-dialog",
+            "dialog-action",
+            "sheet-action"
+        ]
+    );
+    assert_eq!(
+        &kinds[19..],
+        [
+            "text-format-panel",
+            "text-format-row",
+            "text-format-item",
+            "text-format-style"
+        ]
+    );
+    let items = table.at("text-format-item").at("root").at("parts").items();
+    assert_eq!(items.len(), 13);
+    assert_eq!(items[1].at("parts").items().len(), 4);
+    assert_eq!(items[2].at("parts").items().len(), 3);
+    let underline = &items[1].at("parts").items()[2].at("parts").items()[0];
+    assert_eq!(
+        underline.at("parts").items()[1].string("glyph"),
+        Some("format-underline1")
+    );
+    let well = &items[0].at("parts").items()[0];
+    let stops = well.at("parts").items()[0]
+        .at("style")
+        .at("fillLayers")
+        .at("layers")
+        .items()[0]
+        .at("paint")
+        .at("stops")
+        .items();
+    assert_eq!(stops.len(), 25);
+    assert_eq!(stops[0].at("color"), stops[24].at("color"));
+    assert!(f.tokens.borrow().contains_key("formatPale"));
+}
+
+#[test]
+fn tablet_columns_reuse_the_catalyst_inspector_and_exclude_bottom_tabs() {
+    let load = |name: &str| {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join(format!("../../rules/controls/measured/{name}.v1.json"));
+        let data: F = serde_json::from_slice(&std::fs::read(path).expect("read measurements"))
+            .expect("decode measurements");
+        Recorded {
+            cases: data.at("cases").clone(),
+            tokens: RefCell::default(),
+        }
+    };
+    let mac = load("uikit");
+    let pad = load("ipad-panels");
+    let split = build(&mac, "split-view").expect("split view");
+    let glass = panels::pad::shared(&mac).expect("shared bar glass");
+    let wide = panels::pad::columns::wide(&pad, &glass, &split).expect("wide columns");
+    let parts = wide.at("root").at("parts").items();
+    assert_eq!(parts[5].string("source"), Some("catalyst"));
+    assert_eq!(
+        parts[5].at("style"),
+        split.at("root").at("parts").items()[2].at("style")
+    );
+    assert_eq!(
+        parts[7].at("when").items()[2].at("style").string("left"),
+        Some("auto")
+    );
+    let part = F::object([("only", words(&["selected"]))]);
+    let base = F::object([("root", F::object([("parts", list([part]))]))]);
+    let tabs = panels::pad::tabs::top(&pad, base.clone(), base).expect("top tabs");
+    let item = tabs.at("tab-bar-item").at("root");
+    assert_eq!(
+        item.at("parts").items()[2].at("only"),
+        &words(&["selected", "!has:top-tabs"])
+    );
+    assert_eq!(
+        item.at("when").items()[1].at("style").at("width").number(),
+        Some(50.)
+    );
+}
+
+#[test]
+fn phone_bars_keep_page_outside_ground_and_order_selected_styles() {
+    let f = phone_panels();
+    let label = F::object([
+        ("name", text("label")),
+        ("style", F::object([("top", number(22.))])),
+        ("when", list([])),
+    ]);
+    let part = F::object([
+        ("name", text("item")),
+        ("style", F::object([("padding", number(4.))])),
+    ]);
+    let tabs = F::object([("name", text("tabs")), ("parts", list([part]))]);
+    let page = slot("content", F::object([]));
+    let root = F::object([
+        ("style", F::object([("height", number(44.))])),
+        ("parts", list([label, tabs, page.clone()])),
+        ("when", list([])),
+    ]);
+    let base = F::object([("root", root), ("open", list([]))]);
+    let controls = F::object(
+        [
+            "navigation-bar",
+            "toolbar-button",
+            "back-button",
+            "tab-bar",
+            "tab-bar-item",
+        ]
+        .map(|key| (key, base.clone())),
+    );
+    let bars = panels::phone::bars(&f, &controls).expect("phone bars");
+    let nav = panels::phone::ground(&f, bars.at("navigation-bar").clone()).expect("ground");
+    let rows = nav.at("root").at("parts").items();
+    assert_eq!(rows[1], page);
+    assert_eq!(
+        rows[0].at("parts").items()[2].string("name"),
+        Some("own-line")
+    );
+    let styled = panels::phone::styled(
+        &f,
+        bars.at("tab-bar").clone(),
+        bars.at("tab-bar-item").clone(),
+    )
+    .expect("item styles");
+    let rules = styled.at("tab-bar-item").at("root").at("parts").items()[0]
+        .at("when")
+        .items();
+    assert_eq!(rules.len(), 4);
+    assert_eq!(
+        rules[3].at("if"),
+        &words(&["has:compact-items", "selected"])
+    );
+    assert_eq!(
+        styled.at("tab-bar").at("hands"),
+        &words(&["number:inline-items", "number:compact-items"])
+    );
 }

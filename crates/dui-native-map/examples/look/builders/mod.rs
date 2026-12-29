@@ -30,6 +30,7 @@ pub(super) trait Measurements {
     fn case(&self, id: &str, paths: &[&str]) -> Read<F>;
     fn labeled_case(&self, id: &str, paths: &[&str], labels: &[&str]) -> Read<F>;
     fn color(&self, token: &str, id: &str, probe: &str) -> Read<String>;
+    fn inactive_token(&self, key: &str, twin: &str);
     fn panel_tint(&self, token: &str, id: &str, name: &str) -> Read<String>;
     fn panel_color(
         &self,
@@ -91,12 +92,12 @@ mod area;
 mod calendar;
 mod registry;
 #[cfg(target_arch = "wasm32")]
-pub(super) use registry::{CONTROLS, PANELS};
+pub(super) use registry::CONTROLS;
 mod containers;
 mod empty;
 mod fields;
 mod live;
-mod panels;
+pub(crate) mod panels;
 mod plain;
 mod segments;
 mod wheels;
@@ -127,3 +128,13 @@ pub(super) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
 
 #[cfg(test)]
 mod tests;
+
+// Complete the panel table in measurement order. Earlier builders establish
+// the glyphs and tokens referenced by later entries.
+pub(super) fn panel_table(f: &impl Measurements) -> Read<F> {
+    let mut table = F::object([]);
+    for &kind in registry::PANELS {
+        table.put(kind, panels::build(f, kind)?);
+    }
+    Ok(table)
+}
