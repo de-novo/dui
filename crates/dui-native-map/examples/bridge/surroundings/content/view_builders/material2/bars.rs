@@ -1,5 +1,7 @@
 //! Bars at the edges of a page, tabs and the drawer.
 use super::*;
+use material3::bar_cut::*;
+use material3::toolbar_insets::{Start, with_insets};
 
 /// How opaque the ripple of a bar is on its ground: a pressed place less than one with the focus.
 fn quiet() -> Outcome {
@@ -80,7 +82,7 @@ pub(super) fn navigation_bar(from: Js, facts: Facts) -> Outcome {
         put(titles.need("style"), "paddingStart", alone);
         let centered = on!(["variant:centered"], { alignItems: "center" });
         put(titles, "when", js!([centered]));
-        shared("menu-actions", "withOwnView", &[root])?;
+        menu_actions::with_own_view(root)?;
         let subtitle = named(root, "subtitle")?;
         let below = facts.ink("navigation-bar-subtitle", "$textSecondary", 1)?;
         put(subtitle.need("style"), "color", below);
@@ -99,13 +101,13 @@ pub(super) fn navigation_bar(from: Js, facts: Facts) -> Outcome {
         extend_array(change(actions, "when"), inked);
         Ok(())
     })?;
-    let insets = js!({
-        titles: "titles",
-        property: "paddingStart",
-        lead: (need(back, "width")),
-        navigation: (need(facts.frame(led, 0)?, "x")),
-    });
-    shared("toolbar-insets", "withInsets", &[base, insets])
+    let lead = number(back, "width");
+    let start = Start {
+        lead,
+        button: lead,
+        navigation: facts.frame(led, 0)?.need("x"),
+    };
+    with_insets(base, start)
 }
 
 pub(super) fn tab_bar(facts: Facts) -> Outcome {
@@ -396,11 +398,8 @@ pub(super) fn tab(facts: Facts) -> Outcome {
 }
 
 /// The cut around a round button, whose middle stands on the edge of the bar.
-fn cut() -> Outcome {
-    shared("bar-cut", "cutFor", &[js!({ size: 56, room: 5, edge: 8 })])
-}
-pub(super) fn cut_glyph() -> Outcome {
-    shared("bar-cut", "cutGlyph", &[cut()?])
+pub(super) fn cut() -> Cut {
+    Cut::new(56., 28., 5., 8., 0.)
 }
 
 /// The bar below a page: a button at its start and its actions at its end.
@@ -417,12 +416,18 @@ pub(super) fn toolbar(from: Js, facts: Facts) -> Outcome {
         width: "fill",
         color: "$textSecondary",
     });
-    let cut = cut()?;
+    let cut = &cut();
     // The bar stands 8dp over the page: how far its own shadow reaches and lies below it.
-    let shadow = js!({ reach: 6, down: 2 });
+    let shadow = Shadow {
+        reach: 6.,
+        down: 2.,
+    };
     let bars = js!(["variant:bottom|bottom-primary|bottom-primary-surface"]);
     let ground = facts.paint(id, "fill", "$bar")?;
-    let others = js!([[[colored], accent], [[surface, "!scheme:dark"], accent]]);
+    let others = [
+        (js!([colored]), accent),
+        (js!([surface, "!scheme:dark"]), accent),
+    ];
     let leading = js!({
         name: "leading",
         only: ["slot:leading"],
@@ -434,19 +439,15 @@ pub(super) fn toolbar(from: Js, facts: Facts) -> Outcome {
         slot: "leading",
     });
     let parts = joined(&[
-        js!([(shared("bar-cut", "barShadow", &[shadow, cut, bars])?)]),
-        shared(
-            "bar-cut",
-            "barGround",
-            &[ground, others, cut, text("barCut"), array()],
-        )?,
+        js!([bar_shadow(shadow, cut, bars)]),
+        bar_ground(ground, &others, cut, "barCut", array()),
         js!([
             leading,
             { name: "items", style: { alignItems: "center", grow: 1 }, slot: "content" },
-            (shared("bar-cut", "beforeActions", &[js!(["!slot:content"])])?),
+            before_actions(js!(["!slot:content"])),
             { name: "actions", style: (centered()), slot: "actions" },
             { name: "action", slot: "action" },
-            (shared("bar-cut", "buttonInCut", &[cut, array()])?),
+            button_in_cut(cut, array()),
         ]),
     ]);
     let when = js!([

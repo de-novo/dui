@@ -3,15 +3,12 @@ import { createHash } from "node:crypto";
 import { compareDeterminismInputs } from "./chrome-reference-determinism.mts";
 import { type Json } from "./oracle-alignment.mts";
 
-export type ProvenanceArgs = {
+type ProvenanceArgs = {
   "model-build-sha256"?: string;
   "chrome-build-sha256"?: string;
   "model-width"?: string;
   "model-height"?: string;
 };
-
-export const provenanceUsage =
-  "[--model-build-sha256 HEX] [--chrome-build-sha256 HEX] [--model-width PX] [--model-height PX]";
 
 function digest(value?: string) {
   return value && /^[a-f0-9]{64}$/i.test(value) ? value.toLowerCase() : null;

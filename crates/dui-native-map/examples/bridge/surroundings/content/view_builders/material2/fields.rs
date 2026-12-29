@@ -152,10 +152,5 @@ pub(super) fn text_field(from: Js, facts: Facts) -> Outcome {
 
 pub(super) fn drop_down_list(from: Js, facts: Facts) -> Outcome {
     let field = text_field(from, facts)?;
-    let colors = ["$onSurface/0.6", "$onSurface/0.38"].map(text);
-    shared(
-        "fields",
-        "withArrow",
-        &[field, facts.0, colors[0], colors[1]],
-    )
+    material3::fields::with_arrow(field, facts, "$onSurface/0.6", "$onSurface/0.38")
 }
