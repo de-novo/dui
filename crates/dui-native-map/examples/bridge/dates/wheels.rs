@@ -3,6 +3,9 @@
 use super::*;
 use std::cell::Cell;
 
+/// The longest text of the host.
+const LONGEST: f64 = 536_870_888.;
+
 /// Writes the numbers of one column. Its formatter is made for the first
 /// number that needs one.
 pub(super) struct Digits {
@@ -24,15 +27,11 @@ impl Digits {
             return Ok(literal);
         }
         if self.writer.get() == NONE {
-            let options = object([
-                ("minimumIntegerDigits", self.form.field("digits")),
-                ("useGrouping", boolean(false)),
-            ]);
             self.writer
-                .set(intl("NumberFormat", &[self.locale, options])?)
+                .set(counter(self.locale, self.form.field("digits"))?)
         }
         let part = |key| fallback(self.form.field(key), || text(""));
-        let number = method(self.writer.get(), "format", &[value])?;
+        let number = counted(self.writer.get(), value)?;
         Ok(add(add(part("prefix"), number), part("suffix")))
     }
 }
@@ -60,9 +59,8 @@ pub(super) fn numbers(rule: Js, values: Js) -> Outcome {
 }
 
 pub(super) fn places(format: Js, locale: Js) -> Outcome {
-    let writer = writers::zoned(locale, format)?;
-    let parts = method(writer, "formatToParts", &[numeric(0.)])?;
-    let types = mapped(parts, |_, part| Ok(part.field("type")))?;
+    let writer = zoned(locale, format)?;
+    let types = part_types(writer)?;
     plan(
         Calendar::Places,
         object([("format", format), ("types", types)]),
@@ -72,9 +70,9 @@ pub(super) fn places(format: Js, locale: Js) -> Outcome {
 // Date.UTC treats the years 0 to 99 in a special way. Take the boundaries
 // from it before the visible rows and closed runs are selected.
 fn boundaries(columns: Js, selected: Js) -> Outcome {
-    let year = part_number(selected, "FullYear")?;
-    let month = part_number(selected, "Month")?;
-    let day = part_number(selected, "Date")?;
+    let year = part_number(selected, Part::Year)?;
+    let month = part_number(selected, Part::Month)?;
+    let day = part_number(selected, Part::Day)?;
     let years = fresh();
     let mut months = NONE;
     for name in columns.fields() {
@@ -105,11 +103,11 @@ fn boundaries(columns: Js, selected: Js) -> Outcome {
         ("months", months),
         ("selected", instant(selected)?),
         ("start", utc(&[year, month])?),
-        ("days", utc_part(last, "Date")?),
+        ("days", part_of(last, Part::Day)?),
         ("midnight", utc(&[year, month, day])?),
-        ("hour", utc_part(selected, "Hours")?),
-        ("minute", utc_part(selected, "Minutes")?),
-        ("second", utc_part(selected, "Seconds")?),
+        ("hour", part_of(selected, Part::Hour)?),
+        ("minute", part_of(selected, Part::Minute)?),
+        ("second", part_of(selected, Part::Second)?),
     ]))
 }
 
@@ -117,7 +115,7 @@ fn boundaries(columns: Js, selected: Js) -> Outcome {
 fn date_text(style: Js, writer: Js, locale: Js, time: Js) -> Outcome {
     let months = style.field("months");
     if truth(months) {
-        let word = get(months, utc_part(date_at(time)?, "Month")?);
+        let word = get(months, part_of(date_at(time)?, Part::Month)?);
         return if style.yes("capital") {
             writers::capital(word, locale)
         } else {
@@ -126,15 +124,24 @@ fn date_text(style: Js, writer: Js, locale: Js, time: Js) -> Outcome {
     }
     let join = style.field("join");
     if join == NONE {
-        return method(writer, "format", &[time]);
+        return written_date(writer, time);
     }
     let words = array();
-    for part in entries(method(writer, "formatToParts", &[time])?) {
+    for part in entries(written_parts(writer, time)?) {
         if !part.is("type", "literal") {
             append(words, part.field("value"))
         }
     }
     joined(words, join)
+}
+
+/// A number with zeros before it. A text can only be so long.
+fn padded(number: Js, digits: f64) -> Outcome {
+    if digits > LONGEST {
+        return Err(failure("RangeError", "Invalid string length"));
+    }
+    let number = string_value(js_string(number));
+    Ok(text(&format!("{number:0>width$}", width = digits as usize)))
 }
 
 fn dated_rows(slots: Js, name: Js, rows: Js, style: Js, today: Js, locale: Js) -> Outcome {
@@ -210,10 +217,7 @@ pub(super) fn wheels(columns: Js, values: Js, locale: Js) -> Outcome {
             let digits = Digits::new(style.field("number"), locale);
             set(slots, name, mapped(column, |_, n| digits.write(n))?)
         } else if truth(pad) {
-            // The host enforces its own limit on the length of a string.
-            let shown = mapped(column, |_, n| {
-                method(js_string(n), "padStart", &[pad, text("0")])
-            })?;
+            let shown = mapped(column, |_, n| padded(n, as_number(pad)))?;
             set(slots, name, shown)
         } else if style.yes("format") || style.yes("months") {
             dated_rows(slots, name, column, style, words.field("today"), locale)?;
@@ -225,12 +229,6 @@ pub(super) fn wheels(columns: Js, values: Js, locale: Js) -> Outcome {
         ("slots", slots),
         ("numbers", found.field("numbers")),
     ]))
-}
-
-fn is_day_long(locale: Js) -> Result<bool, Js> {
-    let writer = writers::zoned(locale, object([("hour", text("numeric"))]))?;
-    let options = method(writer, "resolvedOptions", &[])?;
-    Ok(options.is("hourCycle", "h23") || options.is("hourCycle", "h24"))
 }
 
 /// The wheels whose columns the rule names. With `units` they count a
@@ -271,7 +269,7 @@ pub(super) fn dated(rule: Js, values: Js, locale: Js) -> Outcome {
             ("side", side),
             ("units", units),
             ("slots", slots),
-            ("hour", utc_part(date, "Hours")?),
+            ("hour", part_of(date, Part::Hour)?),
             ("is24Hour", is_long),
         ]),
     )
@@ -302,7 +300,7 @@ pub(super) fn timer(rule: Js, values: Js, columns: Js, locale: Js) -> Outcome {
     for column in labels.fields() {
         let request = get(labels, column);
         let name = if truth(names) {
-            method(names, &string_value(column), &[request.field("value")])?
+            callback(get(names, column), &[request.field("value")])?
         } else {
             request.field("usual")
         };

@@ -22,7 +22,7 @@ pub(super) fn count(state: Js, label: Js, plural: Js, n: Js) -> Outcome {
     if is_string(explicit) {
         return Ok(explicit);
     }
-    let category = method(plural, "select", &[n])?;
+    let category = super::plural(plural, n)?;
     let form = FORMS
         .into_iter()
         .find(|s| s.eq_ignore_ascii_case(&string_value(category)))
@@ -41,8 +41,8 @@ fn timer(state: Js, columns: Js) -> Outcome {
     let widest = fresh();
     for key in columns.fields() {
         let label = get(columns, key);
-        let plural = intl("PluralRules", &[tag(fallback(locale, || text("en")))])?;
-        define(out, key, bound("words.count", &[state, label, plural]))
+        let plural = plurals(tag(fallback(locale, || text("en"))))?;
+        define(out, key, bound(Speech::Count, &[state, label, plural]))
     }
     for key in columns.fields() {
         let label = get(columns, key);
@@ -57,15 +57,26 @@ fn timer(state: Js, columns: Js) -> Outcome {
             }
         }
         let distinct = array();
-        for value in entries(items(values, "values is not iterable", None)?) {
+        for value in each(values)? {
             if !includes(distinct, value) {
                 append(distinct, value)
             }
         }
-        define(widest, key, method(distinct, "join", &[text("\n")])?)
+        define(widest, key, joined(distinct, text("\n"))?)
     }
     set(out, text("widest"), widest);
     Ok(out)
+}
+/// The items of a list, or the letters of a text.
+fn each(values: Js) -> Result<Vec<Js>, Js> {
+    if is_string(values) {
+        let words = string_value(values);
+        return Ok(words.chars().map(|c| text(&c.to_string())).collect());
+    }
+    if !is_array(values) {
+        return Err(failure("TypeError", "values is not iterable"));
+    }
+    Ok(entries(values).collect())
 }
 fn region_zero(locale: Js, zeros: Js) -> Outcome {
     if locale == NONE {
@@ -78,7 +89,7 @@ fn region_zero(locale: Js, zeros: Js) -> Outcome {
 }
 pub(super) fn read(state: Js, keys: Js) -> Outcome {
     let rules = state.field("rules");
-    let rule = member(rules.field("dates"), method(keys, "join", &[text("/")])?);
+    let rule = member(rules.field("dates"), joined(keys, text("/"))?);
     if !truth(rule) {
         return Ok(fresh());
     }
@@ -167,7 +178,7 @@ pub(super) fn read(state: Js, keys: Js) -> Outcome {
                 out,
                 name,
                 if key == "errors" {
-                    bound("words.error", &[state, value])
+                    bound(Speech::Error, &[state, value])
                 } else {
                     labels(value)?
                 },

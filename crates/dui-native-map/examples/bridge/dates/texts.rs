@@ -42,7 +42,7 @@ fn range(rule: Js, values: Js, locale: Js) -> Outcome {
             "dated"
         };
         let writer = writers::utc_writer(locale, rule.field(form))?;
-        method(writer, "format", &[date])
+        written_date(writer, date)
     };
     joined(list(&[written(selected, 0)?, written(end, 1)?]), join)
 }
@@ -56,14 +56,14 @@ pub(super) fn fields(rule: Js, values: Js, locale: Js) -> Outcome {
     }
     let format = writers::with_hour(rule.field("format"), locale)?;
     let writer = writers::utc_writer(locale, format)?;
-    let is_short = method(writer, "resolvedOptions", &[])?.yes("hour12");
+    let is_short = is_half_day(writer)?;
     plan(
         Calendar::Fields,
         object([
             ("fields", rule.field("fields")),
             ("long", boolean(!is_short)),
-            ("parts", method(writer, "formatToParts", &[date])?),
-            ("language", writers::language_of(locale)?),
+            ("parts", written_parts(writer, date)?),
+            ("language", language_of(locale)?),
         ]),
     )
 }
@@ -84,16 +84,16 @@ pub(super) fn date(rule: Js, values: Js, locale: Js) -> Outcome {
     let end = values.field("end");
     // A range is written once, with what both ends share left out.
     let parts = if rule.yes("range") && join == NONE && truth(end) {
-        method(writer, "formatRangeToParts", &[date, end])?
+        written_range(writer, date, end)?
     } else {
-        method(writer, "formatToParts", &[date])?
+        written_parts(writer, date)?
     };
     let spaced = plan(
         Calendar::Written,
         object([
             ("parts", parts),
             ("join", join),
-            ("language", writers::language_of(locale)?),
+            ("language", language_of(locale)?),
             ("narrow", boolean(rule.yes("narrow"))),
         ]),
     )?;
