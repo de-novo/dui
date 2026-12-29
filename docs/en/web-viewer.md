@@ -276,6 +276,39 @@ Run `dui map attach SOURCE_RUN recordings.json` against the original local sourc
 
 For iOS evidence, install the app’s simulator build on an iPhone simulator and capture a route after checking that its expected content is visible. Record the logical width, PNG dimensions, route and app revision. The simulator checks use public sample data. A standard run verifies the images on the runner. Explicitly requested fixture exports contain PNGs and expire after one day.
 
+### Following links in a card
+
+A link in the selected card leads to its screen on the map. The browser viewer and `dui desktop` share the [rules](../../adapters/render-gpui/src/viewer/links.rs) and have their own controls ([browser](../../adapters/render-gpui/src/viewer/travel.rs), [desktop](../../apps/desktop/src/view/travel.rs)).
+
+| Input | Effect |
+|---|---|
+| First click or tap on a card | Selects the card |
+| Click or tap on a link in the selected card | Moves to the screen and selects it |
+| Alt+click on a link | Inspects the link |
+| **Click: go** or **Tap: go** in the bar | Switches to **inspect**, so a click or tap inspects. A phone needs no Alt key |
+| `L`, `Shift+L` | Chooses the next or previous link and brings it into view |
+| `Enter`, **Go** | Follows the chosen link |
+| `Backspace`, **Back** | Returns to the previous screen with its state, its chosen element and the position of the map |
+| `Shift+Backspace`, **Forward** | Repeats a move that Back undid. A new move clears these steps |
+
+The keys do nothing special while a text field has the focus. A drag still moves the map. The history keeps 100 steps and skips screens that are gone.
+
+The bar below the selected card describes the link under the pointer, which has a thin outline, or the chosen one, which has a thick outline:
+
+| Text | Meaning |
+|---|---|
+| `<route> · Discovered` | The model declares the link. Its line on the map is dashed |
+| `<route> · Observed` | A run made this transition. Its line is solid |
+| `Stays on this screen` | The address is the card's own route, also with another query or fragment |
+| `Unresolved, no screen · <address>` | No screen of the map has this address |
+| `Unresolved, several screens match · <address>` | A replay came to this address and several screens match it |
+| `Unresolved · address computed at run time` | The model has no literal address |
+| `External, not opened · <address>` | The viewer never opens or requests it |
+
+An address must match a route of the map. The viewer resolves a relative address against the card's route. It compares the whole address first, then without the fragment, then without the query. A trailing slash does not matter. Case does. A base path stays part of the address, `<base href>` is not read and every absolute URL is external. The viewer matches no route pattern: a link to `/orders/1` stays unresolved when the map only has `/orders/:id`. If several screens have the address, the first in map order is used and the bar says `first of <N> screens`. If an edge of the model and the address of the element disagree, the edge wins and **Inspect** shows both.
+
+A [step that left the screen](state-machine.md#replay-departure) in a replay decides before the edges of the model and the address of its element, and is always observed. The viewer reads it from the executed model of that screen. A saved map of all screens keeps only a diagnostic, so its links are `Discovered`. A step whose target is a tree address (`scoped`) is tied to no element. In a narrow `dui desktop` window the inspector covers the map until a link is chosen or followed. A tap on the card beside its links opens the inspector again. Screen readers do not hear the text of the bar.
+
 ### Read-only viewer coverage
 
 Use an existing built project and save the following as `viewer.json` outside the project being inspected. Run the commands from the repository root with the specification and reports there, or adjust the paths. Set `DUI_BIN` to the same executable used for mapping (default `target/debug/dui`). Only the replay runs the built client. Each execution uses an isolated temporary home with `DUI_OFFLINE=1`. Source files and archives stay unchanged.
@@ -695,9 +728,9 @@ In a trusted local project, declare self-contained SwiftUI or Compose source ent
 }
 ```
 
-Run `dui map .`, then `dui open`. Cards show the source declaration and stay unverified. Select a card to operate its observed switches in the inspector. Mapping needs Node 26 and Swift 6 or Kotlin 2 with a JDK. Opening the saved map only needs the viewer. The archive stores the source SHA-256, layout primitives and observed transitions. The viewer redraws those primitives as HTML text and controls and says so. This is not the native iOS or Android screen. Show a native screen on the card by attaching a simulator or device recording with `dui map attach`.
+Run `dui map .`, then `dui open`. Cards show the source declaration and stay unverified. `dui map` compiles the component and stores its layout primitives and observed transitions with the source SHA-256. The viewer does not show that preview or its switches yet ([#2781](https://github.com/de-novo/dui/issues/2781)). Mapping needs Node 26 and Swift 6 or Kotlin 2 with a JDK. Opening the saved map only needs the viewer. The stored preview is not the native iOS or Android screen. Show a native screen on the card by attaching a simulator or device recording with `dui map attach`.
 
-Each card is scoped to its project, source file and qualified entry. A missing source or unsupported call leaves a reason on its card. Opening the archive from the corresponding local project also checks the current declarations and source digests. Run `dui map .` again after changes. Previews contribute zero native capture attempts or verifications. A native recording uses the existing `dui map attach` workflow with the exact snapshot and screen IDs. A native source card without a capture at the selected width shows its recording at the recording's own width. The repository fixture shows this. The **Source preview native captures** workflow builds `fixtures/source-preview/Settings.swift` with SwiftUI and `Settings.kt` with Jetpack Compose, both unchanged. It captures them on an iPhone simulator and an Android emulator. Each image is stored in `fixtures/source-preview-native/recordings/` with its source, host and image SHA-256, device, OS and workflow run. The Pages demo attaches them and fails if a source changed after its capture.
+Each card is scoped to its project, source file and qualified entry. For a missing source or unsupported call the archive stores the reason, which the viewer does not show yet either. Opening the archive from the corresponding local project also checks the current declarations and source digests. Run `dui map .` again after changes. Previews contribute zero native capture attempts or verifications. A native recording uses the existing `dui map attach` workflow with the exact snapshot and screen IDs. A native source card without a capture at the selected width shows its recording at the recording's own width. The repository fixture shows this. The **Source preview native captures** workflow builds `fixtures/source-preview/Settings.swift` with SwiftUI and `Settings.kt` with Jetpack Compose, both unchanged. It captures them on an iPhone simulator and an Android emulator. Each image is stored in `fixtures/source-preview-native/recordings/` with its source, host and image SHA-256, device, OS and workflow run. The Pages demo attaches them and fails if a source changed after its capture.
 
 ## 2. Modules and dependencies
 

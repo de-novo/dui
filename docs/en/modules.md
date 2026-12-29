@@ -33,6 +33,8 @@ Run `cargo test --locked -p dui-check --example apple-proofs` to check the recor
 
 The Rust `gpui-pictures platform` example compares what dui paints of platform controls with the recorded pictures of each host. It judges the texts, their colors and places, and writes what the pictures prove with `--proofs`. `--metric-lengths` replays lengths written in other units. `gpui-pictures sizes MODELS` checks the size an AppKit control takes by itself, on macOS only. The converters of native inputs still run in Node through `adapters/native-map/widget-proofs.mts`. The scripts left in `adapters/render-gpui/scripts` serve recorded evidence, other platform scripts and the two opt-in Chrome comparisons.
 
+The Rust `motion-host` example records small measurements of Apple's own frameworks. On macOS with Xcode, run `cargo run --locked -p dui-check --example motion-host -- record NAME --write` with `copy-delay`, `tile-fade`, `glass-joins`, `continuous-corners`, `swiftui-shapes` or `appkit-frames` to refresh one fixture. `appkit-frames` writes without the flag. `uikit-names` compares the content table with UIKit and writes nothing.
+
 For opt-in iOS panel references, run `cargo run --locked -p dui-check --example ios-panels -- capture` on macOS with Xcode. Set `DUI_SIMULATOR` to the UDID of an already booted simulator with English as its first language before capture. The Swift host presents UIKit panels. Run `cargo run --locked -p dui-check --example ios-panels -- measure` offline to replace the crops and update the iPhone and iPad tables. A missing light or dark picture keeps the previous measurement. The tables retain their historical source identifier.
 
 Rust uses the recorded form and radio group frames to place titles, controls and card rows. Token fields measure each style against the plain text baseline at the same size.
@@ -124,6 +126,16 @@ cargo test --locked -p dui --bin dui -- astro_map
 ## Verify Web worker decisions
 
 Run `cargo test --locked -p dui-check --example worker-rules` to test the Rust decisions directly. Run `cargo test --locked -p dui-render-browserless` to check how the bundled workers apply them.
+
+**Document worker on a DOM in Rust.** `crates/dui-dom` is the start of a DOM in Rust for [#2749](https://github.com/de-novo/dui/issues/2749), and `adapters/rust-dom` is its JavaScript side. The shipped worker uses jsdom and contains none of it. Set `DUI_RUST_DOM=1` while building `dui-render-browserless` to run pages on it. A page that uses an API that is not built fails with the name of that API. The build needs the Rust `wasm32-unknown-unknown` target.
+
+```sh
+cargo test --locked -p dui-dom
+DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
+cargo run --locked -p dui-check --example rust-dom -- suites target/dom-suites
+```
+
+The last command runs the tests of the document worker on both DOMs and lists the missing APIs by name.
 
 **Import maps.** The [Rust rules](../../adapters/browserless-execute/rules/import_maps.rs) merge document maps, select scopes and specifiers, reject escaping addresses and retain successful resolutions per worker. The host supplies JSON parsing, URL serialization and script events. Run `cargo test --locked -p dui-render-browserless --test import_maps` after regenerating the client worker.
 

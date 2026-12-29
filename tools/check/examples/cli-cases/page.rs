@@ -18,6 +18,8 @@ struct Watch {
     /// The viewer's server. An app's own files from elsewhere may be missing.
     origin: String,
     urls: BTreeMap<String, String>,
+    /// When a filmed page changed, in seconds, and its JPEG.
+    film: Vec<(f64, String)>,
     problems: Vec<String>,
     images: Vec<String>,
     /// The status and type of each WebAssembly file.
@@ -34,6 +36,10 @@ impl Watch {
         let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
         let id = text(&params["requestId"]);
         match event.method.as_str() {
+            "Page.screencastFrame" => {
+                let at = params["metadata"]["timestamp"].as_f64().unwrap_or_default();
+                self.film.push((at, text(&params["data"])));
+            }
             "Network.requestWillBeSent" => {
                 self.urls.insert(id, text(&params["request"]["url"]));
             }
@@ -82,6 +88,17 @@ pub(super) struct Map {
     pub picture: Vec<u8>,
 }
 
+/// A phone draws two pixels for each one of the page.
+fn ratio(width: u32) -> u32 {
+    if width < 600 { 2 } else { 1 }
+}
+/// Whether the viewer shows this many cards, or any.
+fn shows(state: &Value, cards: Option<usize>) -> bool {
+    let count = state["cards"].as_u64().unwrap_or(0);
+    let expected = cards.map_or(count > 0, |cards| count == cards as u64);
+    expected && (count == 0 || state["visible"].as_u64() > Some(0))
+}
+
 pub(super) struct Page(chrome::Page<'static>, Rc<RefCell<Watch>>);
 impl Page {
     /// GPUI paints with WebGPU or WebGL2, so the page needs a graphics backend.
@@ -115,7 +132,11 @@ impl Page {
         let seen = Rc::clone(&watch);
         let handler = move |event: &chrome::Event| {
             seen.borrow_mut().see(event);
-            Ok(None)
+            // Chrome sends the next picture after this answer.
+            Ok((event.method == "Page.screencastFrame").then(|| {
+                let session = json!({"sessionId":event.params["sessionId"]});
+                ("Page.screencastFrameAck", session)
+            }))
         };
         let page = chrome::Page::launch(&options, Box::new(handler), true)?;
         Ok(Self(page, watch))
@@ -123,15 +144,17 @@ impl Page {
     /// Open a map in a Chrome of its own and wait until it shows its cards: `cards` of them, or
     /// any number.
     pub(super) fn map(url: &str, size: (u32, u32), cards: Option<usize>) -> Result<Map> {
-        Self::map_until(url, size, |state| {
-            let count = state["cards"].as_u64().unwrap_or(0);
-            let expected = cards.map_or(count > 0, |cards| count == cards as u64);
-            expected && (count == 0 || state["visible"].as_u64() > Some(0))
-        })
+        Self::map_until(url, size, |state| shows(state, cards))
+    }
+    /// The page of an open map and the state it reports.
+    pub(super) fn show(url: &str, size: (u32, u32), cards: Option<usize>) -> Result<(Self, Value)> {
+        let (page, state, _) = Self::show_until(url, size, |state| shows(state, cards))?;
+        Ok((page, state))
     }
     /// Record what the viewer of this address fails to load, logs or throws, at a screen size.
     pub(super) fn watch(&mut self, url: &str, (width, height): (u32, u32)) -> Result {
         let phone = width < 600;
+        let ratio = ratio(width);
         self.1.borrow_mut().origin = url::Url::parse(url)?.origin().ascii_serialization();
         for (method, params) in [
             ("Network.enable", json!({})),
@@ -140,7 +163,7 @@ impl Page {
             ("Log.enable", json!({})),
             (
                 "Emulation.setDeviceMetricsOverride",
-                json!({"width":width,"height":height,"deviceScaleFactor":if phone { 2 } else { 1 },"mobile":phone}),
+                json!({"width":width,"height":height,"deviceScaleFactor":ratio,"mobile":phone}),
             ),
         ] {
             self.0.call(method, params)?;
@@ -150,11 +173,25 @@ impl Page {
     /// Open a map in a Chrome of its own and wait until it reports an accepted state.
     pub(super) fn map_until(
         url: &str,
-        (width, height): (u32, u32),
+        size: (u32, u32),
         accept: impl Fn(&Value) -> bool,
     ) -> Result<Map> {
+        let (page, state, picture) = Self::show_until(url, size, accept)?;
+        let images = std::mem::take(&mut page.1.borrow_mut().images);
+        Ok(Map {
+            state,
+            images,
+            picture,
+        })
+    }
+    fn show_until(
+        url: &str,
+        (width, height): (u32, u32),
+        accept: impl Fn(&Value) -> bool,
+    ) -> Result<(Self, Value, Vec<u8>)> {
         let label = format!("{url} at {width}x{height}");
-        let mut page = Self::open()?;
+        let (wide, high, _) = VIEWPORTS[0];
+        let mut page = Self::sized((wide, high), ratio(width))?;
         page.watch(url, (width, height))?;
         page.navigate(url)?;
         let deadline = Instant::now() + Duration::from_secs(90);
@@ -167,6 +204,7 @@ impl Page {
             ensure!(error.is_empty(), "{label}: {error}");
             if state["ready"] == true && seen["controls"] == true && accept(state) {
                 assert_eq!(state["renderer"], "gpui", "{label}");
+                assert_eq!(state["width"], f64::from(width), "{label}");
                 assert!(seen["overflow"].as_i64() <= Some(0), "{label}: {seen}");
                 break seen["state"].take();
             }
@@ -180,12 +218,40 @@ impl Page {
         let blank = state["cards"] != 0 && !has_ink(&picture)?;
         ensure!(!blank, "{label}: blank canvas");
         page.healthy(&label)?;
-        let images = std::mem::take(&mut page.1.borrow_mut().images);
-        Ok(Map {
-            state,
-            images,
-            picture,
-        })
+        Ok((page, state, picture))
+    }
+    /// The state that the viewer reports, once it stays the same.
+    pub(super) fn settled(&mut self) -> Result<Value> {
+        let deadline = Instant::now() + Duration::from_secs(60);
+        let mut last = Value::Null;
+        loop {
+            self.wait(Duration::from_millis(400))?;
+            let mut seen = self.evaluate(OPENED)?;
+            assert!(seen["overflow"].as_i64() <= Some(0), "{seen}");
+            if seen["state"]["ready"] == true && seen == last {
+                return Ok(seen["state"].take());
+            }
+            ensure!(
+                Instant::now() < deadline,
+                "the viewer kept changing: {seen}"
+            );
+            last = seen;
+        }
+    }
+    pub(super) fn send(&mut self, method: &str, params: Value) -> Result {
+        self.call(method, params).map(drop)
+    }
+    /// Start to film the page, or stop and take the pictures.
+    pub(super) fn film(&mut self, on: bool) -> Result<Vec<(f64, String)>> {
+        if on {
+            self.send(
+                "Page.startScreencast",
+                json!({"format":"jpeg","quality":90}),
+            )?;
+        } else {
+            self.send("Page.stopScreencast", json!({}))?;
+        }
+        Ok(std::mem::take(&mut self.1.borrow_mut().film))
     }
     pub(super) fn healthy(&self, label: &str) -> Result {
         let problems = &self.1.borrow().problems;
@@ -280,5 +346,21 @@ mod tests {
         assert!(ink([[1, 2, 3, 255], [1, 2, 3, 0]]));
         assert!(!ink([[1, 2, 3, 0], [9, 9, 9, 0]]));
         assert!(!ink([[1, 2, 3, 255], [1, 2, 3, 255]]));
+    }
+
+    #[test]
+    fn an_uncaught_exception_is_a_problem() {
+        let mut watch = Watch::default();
+        let mut see = |method: &str, params| {
+            watch.see(&chrome::Event {
+                method: method.into(),
+                params,
+            });
+            watch.problems.len()
+        };
+        assert_eq!(see("Runtime.consoleAPICalled", json!({"type":"log"})), 0);
+        let details = json!({"exceptionDetails":{"text":"Uncaught","lineNumber":3}});
+        assert_eq!(see("Runtime.exceptionThrown", details), 1);
+        assert!(watch.problems[0].contains("Uncaught"));
     }
 }

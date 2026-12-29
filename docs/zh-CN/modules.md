@@ -33,6 +33,8 @@ Rust 示例 `native-map-tools` 根据已记录的测量值生成 Android 框架�
 
 Rust 示例 `gpui-pictures platform` 将 dui 绘制的平台控件与各宿主记录的图片进行比较。它判定文本及其颜色和位置，并用 `--proofs` 写入图片所证明的内容。`--metric-lengths` 重放以其他单位书写的长度。`gpui-pictures sizes MODELS` 检查 AppKit 控件自身占用的尺寸，仅能在 macOS 上运行。原生输入的转换器仍通过 `adapters/native-map/widget-proofs.mts` 在 Node 中运行。`adapters/render-gpui/scripts` 中剩余的脚本用于已记录的证据、其他平台脚本以及两项可选的 Chrome 比较。
 
+Rust 示例 `motion-host` 记录 Apple 自身框架的小型测量值。在安装了 Xcode 的 macOS 上运行 `cargo run --locked -p dui-check --example motion-host -- record NAME --write`，并指定 `copy-delay`、`tile-fade`、`glass-joins`、`continuous-corners`、`swiftui-shapes` 或 `appkit-frames`，即可更新一个 fixture。`appkit-frames` 无需该标志也会写入。`uikit-names` 将内容表与 UIKit 进行比较，不写入任何文件。
+
 如需采集 iOS 面板参考图，请在安装了 Xcode 的 macOS 上启动首选语言为英语的模拟器，将 `DUI_SIMULATOR` 设为其 UDID，然后运行 `cargo run --locked -p dui-check --example ios-panels -- capture`。Swift 宿主显示 UIKit 面板。离线运行 `cargo run --locked -p dui-check --example ios-panels -- measure` 可替换裁剪图并更新 iPhone 和 iPad 表格。缺少浅色或深色图片时保留之前的测量值。表格沿用原有的来源标识。
 
 Rust 根据记录的表单和单选按钮组边框放置标题、控件和卡片行。令牌字段以相同尺寸的纯文本基线为参照测量各样式。
@@ -124,6 +126,16 @@ cargo test --locked -p dui --bin dui -- astro_map
 ## 验证 Web 工作线程的决策
 
 运行 `cargo test --locked -p dui-check --example worker-rules` 直接测试 Rust 决策。运行 `cargo test --locked -p dui-render-browserless` 检查打包的工作线程如何应用这些规则。
+
+**在 Rust DOM 上运行的文档工作线程。** `crates/dui-dom` 是 [#2749](https://github.com/de-novo/dui/issues/2749) 中 Rust DOM 的起点，`adapters/rust-dom` 是它的 JavaScript 一侧。发布的工作线程使用 jsdom，不包含这些代码。构建 `dui-render-browserless` 时设置 `DUI_RUST_DOM=1`，页面便在此 DOM 上运行。页面若使用尚未实现的 API，会失败并给出该 API 的名称。构建需要 Rust 的 `wasm32-unknown-unknown` 目标。
+
+```sh
+cargo test --locked -p dui-dom
+DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
+cargo run --locked -p dui-check --example rust-dom -- suites target/dom-suites
+```
+
+最后一条命令在两种 DOM 上运行文档工作线程的测试，并按名称列出缺少的 API。
 
 **导入映射。** [Rust 规则](../../adapters/browserless-execute/rules/import_maps.rs)合并文档映射，选择作用域和说明符，拒绝越出目标地址的路径，并为每个工作线程保存成功的解析结果。宿主负责 JSON 解析、URL 序列化和脚本事件。重新生成客户端工作线程后运行 `cargo test --locked -p dui-render-browserless --test import_maps`。
 

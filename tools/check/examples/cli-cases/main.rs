@@ -46,6 +46,7 @@ mod hosts;
 mod html;
 mod interact;
 mod ios;
+mod links;
 mod locales;
 mod map_url;
 mod maps;
@@ -557,6 +558,7 @@ fn main() -> Result<()> {
         "vite7" => vite7::check(&c)?,
         "viewer" => embedded::check(&c)?,
         "viewer-at-rest" => rest::check(&c)?,
+        "viewer-links" => links::check(&c)?,
         "viewer-renders" => maps::renders(&c)?,
         "web-frameworks" => {
             frameworks::check(&c, Path::new(&folder.ok_or("missing Astro toolchain")?))?

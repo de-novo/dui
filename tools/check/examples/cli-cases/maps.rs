@@ -31,7 +31,7 @@ fn site(dir: &Path, pages: usize, body: impl Fn(usize, &str) -> String) -> Resul
 }
 
 /// Serve an archive. The key names its only run.
-fn serve(c: &Case, home: &str, archive: &str) -> Result<(Running, String, String)> {
+pub(super) fn serve(c: &Case, home: &str, archive: &str) -> Result<(Running, String, String)> {
     let mut command = c.command(&[("HOME", home)], &["open", "--no-open", archive]);
     let (server, url) = viewer::start(&mut command, Duration::from_secs(30))?;
     let runs = viewer::read(&format!("{url}/archive/runs.json"))?;

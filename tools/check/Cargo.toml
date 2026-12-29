@@ -20,6 +20,7 @@ ureq.workspace = true
 
 [dev-dependencies]
 dui-core.workspace = true
+dui-dom.workspace = true
 rusqlite.workspace = true
 syn.workspace = true
 tempfile.workspace = true

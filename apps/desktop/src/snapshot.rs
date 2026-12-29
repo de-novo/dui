@@ -1,6 +1,8 @@
 //! `--snapshot-out`: draws the window offscreen into a PNG and reports what it shows.
 
 #[cfg(test)]
+mod link_pictures;
+#[cfg(test)]
 mod replay_tests;
 use crate::{options::LaunchOptions, tokens, view::DuiDesktopView};
 use gpui_kit::{

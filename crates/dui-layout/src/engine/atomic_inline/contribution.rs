@@ -12,6 +12,14 @@ pub(in crate::engine) struct Contribution {
 }
 
 impl Contribution {
+    /// The same smallest width, with another preferred width.
+    pub(in crate::engine) fn preferring(smallest: f64, preferred: f64) -> Self {
+        Self {
+            smallest,
+            preferred,
+        }
+    }
+
     /// The widths of the border box of an item with its margins.
     pub(in crate::engine) fn of(item: &InlineItem, (smallest, preferred): (f64, f64)) -> Self {
         let margins = item.margin_left + item.margin_right;

@@ -902,17 +902,33 @@ fn inline_percent_width_uses_the_definite_content_box_without_a_natural_size() {
     }
 }
 
+/// CSS 2.1 §10.2 and §10.4. The page is 500 px wide and the host keeps 20 px for its padding,
+/// also out of a share of the page: 80% of it is 400 px with the padding inside.
+#[test]
+fn inline_percent_width_uses_the_used_width_of_an_automatic_or_percentage_block() {
+    use sm::StyleProperty as P;
+    let percent = |value| length(value, sm::LengthUnit::Percent);
+    let least = vec![declaration(P::MinWidth, px(160.))];
+    for (basis, extra, width) in [
+        (None, vec![], 240.),
+        (Some(percent(80.)), vec![], 190.),
+        (Some(px(240.)), least, 160.),
+    ] {
+        let tree = inline_percent_control(basis, Some(px(32.)), "border-box", extra);
+        let field = box_by_id(&tree, "field");
+        assert_eq!((field.width, field.height), (width, 32.), "{field:?}");
+        assert!(field.unresolved.is_empty(), "{field:?}");
+    }
+    // An automatic height is one line of 1.2 times 16 px here, with 4 px of padding.
+    let tree = inline_percent_control(Some(px(240.)), None, "border-box", vec![]);
+    let field = box_by_id(&tree, "field");
+    assert!((field.width - 110.).abs() < 0.01 && (field.height - 23.2).abs() < 0.01);
+}
+
 #[test]
 fn inline_percent_width_keeps_unproven_bases_and_constraints_unknown() {
     use sm::StyleProperty as P;
     for (basis, height, extra) in [
-        (None, Some(px(32.)), vec![]),
-        (
-            Some(length(80., sm::LengthUnit::Percent)),
-            Some(px(32.)),
-            vec![],
-        ),
-        (Some(px(240.)), None, vec![]),
         (
             Some(px(240.)),
             Some(px(32.)),
@@ -920,11 +936,6 @@ fn inline_percent_width_keeps_unproven_bases_and_constraints_unknown() {
                 P::PaddingBottom,
                 length(10., sm::LengthUnit::Percent),
             )],
-        ),
-        (
-            Some(px(240.)),
-            Some(px(32.)),
-            vec![declaration(P::MinWidth, px(160.))],
         ),
         (
             Some(px(240.)),

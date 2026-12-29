@@ -1,5 +1,5 @@
 // The frames that AppKit's compositional layout gives the views of the layouts in a file, for
-// scripts/platforms/appkit-frames.mjs. The window of each collection view is never shown.
+// tools/check/examples/motion/recorders.rs. The window of each collection view is never shown.
 import AppKit
 typealias J = [String: Any]
 let input = try! JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))) as! J

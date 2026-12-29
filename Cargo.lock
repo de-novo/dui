@@ -327,6 +327,7 @@ version = "0.0.1"
 dependencies = [
  "base64 0.22.1",
  "dui-core",
+ "dui-dom",
  "flate2",
  "glob",
  "png",
@@ -363,6 +364,13 @@ dependencies = [
  "sha2",
  "tree-sitter",
  "tree-sitter-css",
+]
+
+[[package]]
+name = "dui-dom"
+version = "0.0.1"
+dependencies = [
+ "dui-core",
 ]
 
 [[package]]
