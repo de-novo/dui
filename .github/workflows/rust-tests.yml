@@ -47,6 +47,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # Most of the compile time went into writing and linking debug information that no check reads.
+  # Debug assertions and overflow checks stay on.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
 jobs:
   parts:
     name: cargo test ${{ matrix.part }}
