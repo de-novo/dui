@@ -133,9 +133,10 @@ cargo test --locked -p dui --bin dui -- astro_map
 cargo test --locked -p dui-dom
 DUI_RUST_DOM=1 cargo test --locked -p dui-render-browserless --lib rust_dom
 cargo run --locked -p dui-check --example rust-dom -- suites target/dom-suites
+cargo run --locked -p dui-check --example rust-dom -- compare fixtures/large-router/dist
 ```
 
-最后一条命令在两种 DOM 上运行文档工作线程的测试，并按名称列出缺少的 API。
+`suites` 命令在两种 DOM 上运行文档工作线程的测试，并按名称列出缺少的 API。最后一条命令比较已构建应用的首屏在两种 DOM 上的结果，除时间和内存外有任何差异即失败。请先构建应用：`npm ci --prefix fixtures/large-router && npm run build --prefix fixtures/large-router`。
 
 **导入映射。** [Rust 规则](../../adapters/browserless-execute/rules/import_maps.rs)合并文档映射，选择作用域和说明符，拒绝越出目标地址的路径，并为每个工作线程保存成功的解析结果。宿主负责 JSON 解析、URL 序列化和脚本事件。重新生成客户端工作线程后运行 `cargo test --locked -p dui-render-browserless --test import_maps`。
 
