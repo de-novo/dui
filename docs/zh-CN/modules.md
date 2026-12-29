@@ -47,6 +47,8 @@ AppKit 面板检查比对查找与替换行、表单尺寸、字体工具以及�
 
 AppKit 仪表读取记录的刻度尺寸，检查两个方向的阈值，并与另一 Apple 宿主共享附件形状。
 
+Rust 使用共用尺寸测量值生成 AppKit 分段控件、拆分按钮和标签页视图。记录的用例用于比对组合按钮箭头、窗口光照和各方向的页面边距。
+
 AppKit 外观生成器根据记录的案例生成抽屉边框、轻扫操作和建议列表。构建原生映射后，运行 `node scripts/platforms/appkit-look.mjs` 比较完整表格。
 
 在仓库根目录比对原生渲染器的元素边界。Android 和 iOS 的 HTML 导出及 GTK 的模型导出会显式启动 Chrome 参考宿主。请先运行 `npm --prefix adapters/render-web run build`。SwiftUI 比较仅读取文件并报告超过 2 像素的差异。这些诊断无法单独证明像素一致。

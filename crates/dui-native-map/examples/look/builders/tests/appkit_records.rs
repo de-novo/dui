@@ -276,3 +276,46 @@ fn level_tick_rounding_tiered_thresholds_and_rating_mark_match_records() {
         "no measured case gauge.continuous-none"
     );
 }
+
+#[test]
+fn segment_dividers_combo_arrows_and_tab_orientations_match_records() {
+    let (mut f, table) = records();
+    for kind in [
+        "segmented-control",
+        "segment",
+        "split-button",
+        "tab-bar",
+        "tab-bar-item",
+        "page",
+    ] {
+        let look = appkit::build(&f, kind).expect("segmented control or tab view");
+        compare(&look, table.at("controls").at(kind));
+    }
+    let tokens = f.tokens.borrow();
+    for size in ["mini", "small", "regular", "large", "extra-large"] {
+        let name = format!("combo-arrow-{size}");
+        assert_eq!(
+            tokens.get(&name),
+            Some(table.at("glyphs").at(&name)),
+            "{name}"
+        );
+    }
+    for name in ["sideTabTrack", "windowTabLight"] {
+        assert_eq!(
+            tokens.get(name),
+            Some(table.at("colors").at(name)),
+            "{name}"
+        );
+    }
+    drop(tokens);
+    f.cases.assign("page.bottom-small", None);
+    assert_eq!(
+        appkit::build(&f, "page").expect_err("no bottom box"),
+        "no measured case page.bottom-small"
+    );
+    f.cases.assign("segmented-control-mini", None);
+    assert_eq!(
+        appkit::build(&f, "segment").expect_err("missing control"),
+        "no measured case segmented-control-mini"
+    );
+}
