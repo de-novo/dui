@@ -10,6 +10,8 @@ use std::{cell::RefCell, collections::BTreeSet};
 #[derive(Default)]
 struct Selection {
     opening: Option<(u32, u32)>,
+    /// The caller lays out the document whenever a read asks for it.
+    live: bool,
     bound: u32,
     statements: BTreeSet<Vec<u16>>,
     asked: BTreeSet<u32>,
@@ -37,8 +39,17 @@ thread_local! {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_read_opened(reads: u32, lookups: u32) {
-    SELECTED.with_borrow_mut(|selection| selection.opening = Some((reads, lookups)));
+pub extern "C" fn dui_read_opened(reads: u32, lookups: u32, live: bool) {
+    SELECTED.with_borrow_mut(|selection| {
+        selection.opening = Some((reads, lookups));
+        selection.live = live;
+    });
+}
+
+/// Whether the document is open for good and can be laid out at any time. It is
+/// not executed again, so no layout of an earlier moment can answer it any more.
+pub fn is_open() -> bool {
+    SELECTED.with_borrow(|selection| selection.live)
 }
 
 #[unsafe(no_mangle)]
@@ -111,7 +122,7 @@ mod tests {
     #[test]
     fn the_first_report_is_complete_and_later_ones_keep_the_opening_prefix() {
         assert!(!dui_read_select());
-        dui_read_opened(1, 2);
+        dui_read_opened(1, 2, false);
         assert!(dui_read_select());
         utf16::write("same");
         assert!(dui_read_needed(0, -1, true));
@@ -131,7 +142,7 @@ mod tests {
 
     #[test]
     fn later_prefix_matches_protect_reads_even_if_the_element_is_gone() {
-        dui_read_opened(0, 0);
+        dui_read_opened(0, 0, false);
         assert!(super::super::lookup::dui_lookup_advance(
             true, true, false, false
         ));
@@ -157,7 +168,7 @@ mod tests {
             assert!(dui_lookup_keep(i));
         }
         // Everything except the last saved node belongs to the opening.
-        dui_read_opened(READ_LIMIT - 1, LOOKUP_LIMIT - 1);
+        dui_read_opened(READ_LIMIT - 1, LOOKUP_LIMIT - 1, false);
         assert!(dui_read_select());
         utf16::write("removed");
         assert!(!dui_read_needed(

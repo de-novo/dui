@@ -1,5 +1,6 @@
 //! Project a measured target into its current viewport. A moved observer
 //! may read its own visual sample but cannot update the settled rectangle.
+use super::super::readback::retention;
 use super::{AFTER_RESIZE, INITIAL, LAYOUT_BOX, LIVE_READ, MARK_INTERSECTION, NO_BOX, VISUAL_BOX};
 use std::cell::Cell;
 
@@ -76,15 +77,16 @@ pub extern "C" fn dui_intersection_read(
     delivery: bool,
     flow: bool,
 ) -> u32 {
-    if !observer {
-        return 0;
-    }
-    let mut flags = MARK_INTERSECTION;
-    if resized {
-        flags |= AFTER_RESIZE;
-    }
-    if live && moved && !disconnected && !delivery && !flow {
+    let open = retention::is_open();
+    let mut flags = 0;
+    if live && (open || observer && moved) && !disconnected && !delivery && !flow {
         flags |= LIVE_READ;
+    }
+    if observer {
+        flags |= MARK_INTERSECTION;
+        if resized {
+            flags |= AFTER_RESIZE;
+        }
     }
     flags
 }

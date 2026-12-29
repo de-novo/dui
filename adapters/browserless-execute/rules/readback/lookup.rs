@@ -1,8 +1,8 @@
 //! Replay only the matching prefix. A rejected repeat invalidates its
 //! raw path even if the next document has a perfectly valid box there.
 use super::{
-    CHECK_REPEAT, COUNTS, LIVE_FLOW, LOOKUP_LIMIT, MISSING_FLOW, NO_FLOW, PRIOR, REMEMBER, USE_BOX,
-    USE_SIZE, increment, utf16,
+    CHECK_REPEAT, COUNTS, LIVE_FLOW, LIVE_LATER, LIVE_RECTANGLE, LIVE_SIZE, LOOKUP_LIMIT,
+    MISSING_FLOW, NO_FLOW, PRIOR, REMEMBER, STORED, USE_BOX, USE_SIZE, increment, utf16,
 };
 use std::{cell::RefCell, collections::BTreeSet};
 
@@ -203,6 +203,22 @@ pub extern "C" fn dui_lookup_fallback(bounds: bool, rects: bool) -> bool {
     !dui_lookup_miss(false, bounds || rects)
 }
 
+/// Which layout answers a lookup. A document that stays open is laid out at the
+/// read itself. An observer asks for its own kind of sample after the lookup,
+/// and a resize callback already has the layout of its delivery.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_lookup_live(read: bool, allow_size: bool, delivery: bool) -> u32 {
+    if delivery || !super::retention::is_open() {
+        STORED
+    } else if !read {
+        LIVE_LATER
+    } else if allow_size {
+        LIVE_SIZE
+    } else {
+        LIVE_RECTANGLE
+    }
+}
+
 /// A settled flow only schedules a live check. A resize registration
 /// needs the settled box itself, and delivery already uses its own box.
 #[unsafe(no_mangle)]
@@ -287,6 +303,19 @@ mod tests {
         for value in [0., -0., -2.5, 1.25] {
             assert_eq!(dui_lookup_round(value).to_bits(), value.to_bits());
         }
+    }
+
+    #[test]
+    fn only_a_document_that_stays_open_is_laid_out_at_every_read() {
+        use super::super::retention::dui_read_opened;
+        assert_eq!(dui_lookup_live(true, false, false), STORED);
+        dui_read_opened(0, 0, false);
+        assert_eq!(dui_lookup_live(true, false, false), STORED);
+        dui_read_opened(0, 0, true);
+        assert_eq!(dui_lookup_live(true, false, false), LIVE_RECTANGLE);
+        assert_eq!(dui_lookup_live(true, true, false), LIVE_SIZE);
+        assert_eq!(dui_lookup_live(false, false, false), LIVE_LATER);
+        assert_eq!(dui_lookup_live(true, false, true), STORED);
     }
 
     #[test]
