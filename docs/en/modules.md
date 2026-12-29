@@ -33,6 +33,8 @@ For opt-in iOS panel references, run `cargo run --locked -p dui-check --example 
 
 Rust uses the recorded form and radio group frames to place titles, controls and card rows. Token fields measure each style against the plain text baseline at the same size.
 
+Rust checks the recorded scroller orientation, knob position and opacity before generating the two axes. The stepper preserves the separate divider colors at each limit.
+
 The AppKit look builder derives drawer bevels, swipe actions and suggestion lists from the recorded cases. Compare the full table with `node scripts/platforms/appkit-look.mjs` after the native map build.
 
 Compare native renderer bounds from the repository root. The Android and iOS HTML export and the GTK model export explicitly launch the Chrome reference host. Build it first with `npm --prefix adapters/render-web run build`. The SwiftUI comparison reads files only and reports differences over 2 pixels. These diagnostics do not establish pixel fidelity.

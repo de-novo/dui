@@ -38,9 +38,9 @@ pub(crate) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
             )?))
         }
         "slider" => values::slider(f),
-        "expander" | "path-control" | "path-item" | "rule-editor" | "rule-editor-row" => {
-            values::marks::build(f, kind)
-        }
+        "scrollbar" => values::scrollbar(f),
+        "stepper" | "expander" | "path-control" | "path-item" | "rule-editor"
+        | "rule-editor-row" => values::marks::build(f, kind),
         "progress-bar" => values::bar(f),
         "plain-bar" => values::plain_bar(f),
         "text-area" => text::area(f),

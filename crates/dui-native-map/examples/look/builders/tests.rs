@@ -8,6 +8,10 @@ struct Recorded {
 
 impl Measurements for Recorded {
     fn appkit_window(&self) -> Read<[String; 2]> {
+        if let Some(window) = self.cases.field("windowBackgroundColor") {
+            return Ok(["light", "dark"]
+                .map(|key| window.at(key).text().expect("window color").to_owned()));
+        }
         Ok(["#ffffff".into(), "#000000".into()])
     }
     fn unique_glyph(&self, key: &str, shape: F) -> Read<()> {
@@ -867,3 +871,4 @@ fn missing_row_evidence_reports_the_first_property_read() {
 }
 mod appkit_forms;
 mod appkit_panels;
+mod appkit_ranges;
