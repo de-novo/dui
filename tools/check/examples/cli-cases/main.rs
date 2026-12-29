@@ -525,6 +525,12 @@ fn main() -> Result<()> {
         "map-url" => map_url::check(&c)?,
         "native-map-viewer" => maps::native(&c, Path::new(&folder.ok_or("missing archive")?))?,
         "p2-rules" => rules::check(&c)?,
+        "probe" => {
+            let mut page = page::Page::sized((1440, 920), 1)?;
+            page.navigate("data:text/html,<canvas width=1200 height=800></canvas>")?;
+            page.wait(Duration::from_millis(500))?;
+            page.evaluate(include_str!("probe.js"))?
+        }
         "query-params" => query(&c)?,
         "radix-nextjs" => next::check(&c)?,
         "real-api" => real_api::check(&c)?,

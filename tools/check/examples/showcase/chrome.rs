@@ -61,6 +61,7 @@ impl<'a> Page<'a> {
     }
 
     pub(crate) fn launch(options: &[&str], handler: Handler<'a>, gpu: bool) -> Result<Self> {
+        let born = Instant::now();
         let profile = tempfile::Builder::new()
             .prefix("dui-viewer-verify-")
             .tempdir()?;
@@ -122,6 +123,7 @@ impl<'a> Page<'a> {
                 .to_owned(),
         );
         page.call("Page.enable", json!({}))?;
+        eprintln!("probe: page ready after {:?}", born.elapsed());
         Ok(page)
     }
 
@@ -223,12 +225,18 @@ impl<'a> Page<'a> {
 
 impl Drop for Page<'_> {
     fn drop(&mut self) {
+        let closing = Instant::now();
         // Chrome exits when its pipe closes. Its helpers can still write the profile briefly.
         self.input = None;
         let deadline = Instant::now() + Duration::from_secs(5);
         while Instant::now() < deadline && matches!(self.chrome.try_wait(), Ok(None)) {
             thread::sleep(Duration::from_millis(20));
         }
+        eprintln!(
+            "probe: exited by itself {:?} after {:?}",
+            self.chrome.try_wait(),
+            closing.elapsed()
+        );
         let _ = self.chrome.kill();
         let _ = self.chrome.wait();
         for _ in 0..20 {
@@ -242,5 +250,6 @@ impl Drop for Page<'_> {
             thread::sleep(Duration::from_millis(100));
         }
         self.profile = None;
+        eprintln!("probe: closed after {:?}", closing.elapsed());
     }
 }
