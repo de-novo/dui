@@ -1,5 +1,5 @@
 // Standard global objects the DOM engine lacks, taken from Node.
-import { trackCompression } from '../compression-streams.mjs';
+import { trackCompression } from '../compression-streams.mts';
 import { createDeterministicCrypto } from '../determinism.mjs';
 import { noteRandomRead, seededUint32 } from '../time/randomness.mjs';
 import { define, window } from './sandbox.mjs';

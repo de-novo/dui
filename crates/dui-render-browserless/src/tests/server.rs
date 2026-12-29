@@ -1,5 +1,6 @@
 //! The confined server worker.
 
+mod compression;
 mod inputs;
 use super::run_timer_fixture;
 use crate::BrowserlessRenderer;

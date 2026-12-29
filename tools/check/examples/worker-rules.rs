@@ -8,6 +8,8 @@ use std::{fs, path::Path, process::Command};
 mod bindings;
 #[path = "../../../adapters/browserless-execute/rules/blob_urls.rs"]
 pub mod blob_urls;
+#[path = "worker_rules/compression.rs"]
+mod compression;
 
 #[path = "../../../adapters/browserless-execute/rules/dedicated.rs"]
 pub mod dedicated;
@@ -54,6 +56,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         _ => return Err("usage: worker-rules [--write]".into()),
     };
     let client = Path::new(SOURCE);
+    artifact(
+        &client.with_file_name("compression-codecs.mts"),
+        compression::bindings()?,
+        write,
+    )?;
     let server = client.with_file_name("server-rules");
     generate(client, write, client_rules)?;
     generate(
@@ -61,6 +68,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         write,
         |bytes| serde_json::json!({"rustc": COMPILER, "wasm": STANDARD.encode(bytes)}),
     )
+}
+
+fn artifact(file: &Path, content: String, write: bool) -> Result<(), Box<dyn std::error::Error>> {
+    if write {
+        fs::write(file, content)?;
+    } else if fs::read_to_string(file)? != content {
+        return Err(format!(
+            "{} changed. Run cargo run --locked -p dui-check --example worker-rules -- --write",
+            file.display()
+        )
+        .into());
+    }
+    Ok(())
 }
 
 fn generate(
@@ -101,18 +121,8 @@ fn generate(
     let encoded = encode(&bytes);
     let generated = format!("{}\n", serde_json::to_string_pretty(&encoded)?);
     let types = bindings::bindings(source)?;
-    for (name, content) in [("compiled.json", generated), ("exports.d.mts", types)] {
-        let file = source.join(name);
-        if write {
-            fs::write(&file, content)?;
-        } else if fs::read_to_string(&file)? != content {
-            return Err(format!(
-                "{} changed. Run cargo run --locked -p dui-check --example worker-rules -- --write",
-                file.display()
-            )
-            .into());
-        }
-    }
+    artifact(&source.join("compiled.json"), generated, write)?;
+    artifact(&source.join("exports.d.mts"), types, write)?;
     println!(
         "{} contains {} bytes of WebAssembly and matching Rust exports",
         source.display(),
