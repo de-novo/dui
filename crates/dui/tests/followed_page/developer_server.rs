@@ -5,7 +5,7 @@ use std::{
     cell::RefCell,
     collections::{BTreeMap, BTreeSet},
     fs,
-    io::{BufRead as _, BufReader, Read as _, Write as _},
+    io::{BufRead as _, BufReader, ErrorKind, Read as _, Write as _},
     net::{SocketAddr, TcpListener, TcpStream},
     path::{Path, PathBuf},
     process::{Child, Command, ExitStatus, Stdio},
@@ -220,6 +220,23 @@ impl Server {
     /// How many pages were opened: each of them listens once.
     pub fn openings(&self) -> usize {
         self.streams.lock().expect("streams").len()
+    }
+
+    /// The openings whose pages are still there, counted from 0. A page that is executed once ends
+    /// its connection, and one that stays open keeps it.
+    pub fn pages(&self) -> Vec<usize> {
+        let streams = self.streams.lock().expect("streams");
+        let is_open = |stream: &TcpStream| {
+            stream.set_nonblocking(true).expect("connection");
+            let end = stream.peek(&mut [0]);
+            stream.set_nonblocking(false).expect("connection");
+            end.is_err_and(|error| error.kind() == ErrorKind::WouldBlock)
+        };
+        let pages = streams.iter().enumerate();
+        pages
+            .filter(|(_, stream)| is_open(stream))
+            .map(|(page, _)| page)
+            .collect()
     }
 
     /// Sends `word` to all open pages.

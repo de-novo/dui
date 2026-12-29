@@ -1,6 +1,9 @@
 //! A followed build can change the next click without changing the open DOM.
 
-use super::developer_server::{PATIENCE, Server, Viewer, is_current, next};
+use super::{
+    developer_server::{PATIENCE, Server, Viewer, is_current, next},
+    routes::wait_until,
+};
 use serde_json::json;
 use std::{
     thread,
@@ -39,19 +42,25 @@ new EventSource('/events').onmessage = ({data}) => { if (data !== 'heartbeat') i
     let original = viewer.picture(&first);
     assert!(original.contains("Plum"), "{original}");
     assert!(original.contains("check-retry"), "missing replay evidence");
-    server.wait_for_the_open_page();
-    // One fresh comparison for a heartbeat must leave both the picture
-    // and the subscription alone. A permanent reconnect would repeat it.
+    // The page that stays open connects to the server, which changes nothing in it. So its replay is
+    // compared once with a fresh page, and that one has ended when this goes on.
+    wait_until(
+        "the page that stays open is compared",
+        || matches!(server.pages()[..], [page] if page + 1 < server.openings()),
+    );
+    let page = server.pages();
     let before = server.openings();
-    server.tell("heartbeat");
-    let since = Instant::now();
-    while server.openings() == before {
-        assert!(since.elapsed() < PATIENCE, "missing bounded replay check");
-        thread::sleep(Duration::from_millis(25));
+    // One fresh comparison for a heartbeat must leave both the picture and the subscription alone.
+    // They are done one after another, so a needless one after the first heartbeat is counted when
+    // the comparison for the second one has ended.
+    for heartbeat in 1..=2 {
+        server.tell("heartbeat");
+        wait_until("one comparison ends and the page stays", || {
+            server.openings() >= before + heartbeat && server.pages() == page
+        });
     }
-    server.wait_for_the_open_page();
+    assert_eq!(server.openings(), before + 2);
     assert_eq!(viewer.card().picture, first.picture);
-    assert_eq!(server.openings(), before + 1);
     // The module edits only the handler, never the text of the already
     // clicked control. A clean run at the new revision shows a new value.
     server.give("/main.js", Some(script.replace("Plum", "Apple")));

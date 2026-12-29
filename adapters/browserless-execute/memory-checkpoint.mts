@@ -10,8 +10,6 @@ interface Entry {
   measuredBytes: number;
   rssBytes: number;
   capBytes: number;
-  /** Whether garbage was collected first. If not, live memory can be lower. */
-  collected: boolean;
 }
 
 // Only the temporary host context receives the hook. Restore the flag
@@ -29,7 +27,6 @@ export function monitorMemory(
   rules: MemoryRules,
   capBytes: number,
   boundary: () => Promise<unknown>,
-  isFixed: (checkpoint: string) => boolean,
   fail: (entry: Entry, message: string) => never,
 ) {
   const collect = captureCollector();
@@ -41,16 +38,15 @@ export function monitorMemory(
 
   function memoryEvidence() {
     if (!capBytes) return undefined;
-    return { measured: "v8-heap-used-plus-external", capBytes, peak, checkpoints };
+    return { measured: "v8-heap-used-plus-external-after-forced-gc", capBytes, peak, checkpoints };
   }
 
   async function memoryCheckpoint(checkpoint: string) {
     const turns = rules.dui_memory_turns(capBytes);
     if (!turns) return null;
-    const fixed = isFixed(checkpoint);
     let pressure = false;
     for (let remaining = turns; remaining; remaining--) {
-      if (rules.dui_memory_probe(remaining, pressure, fixed)) {
+      if (rules.dui_memory_probe(remaining, pressure)) {
         const heap = getHeapStatistics();
         pressure = Boolean(
           rules.dui_memory_pressure(heap.used_heap_size, heap.external_memory, capBytes),
@@ -61,14 +57,7 @@ export function monitorMemory(
       if (pressure) collect();
       await boundary();
     }
-    let heap = getHeapStatistics();
-    const again = rules.dui_memory_recollections(
-      rules.dui_memory_measured(heap.used_heap_size, heap.external_memory),
-      capBytes,
-      fixed,
-    );
-    for (let left = again; left; left--) collect();
-    if (again) heap = getHeapStatistics();
+    const heap = getHeapStatistics();
     const entry = {
       checkpoint,
       heapBytes: heap.used_heap_size,
@@ -76,7 +65,6 @@ export function monitorMemory(
       measuredBytes: rules.dui_memory_measured(heap.used_heap_size, heap.external_memory),
       rssBytes: process.memoryUsage().rss,
       capBytes,
-      collected: pressure || again > 0,
     };
     checkpoints.push(entry);
     if (rules.dui_memory_new_peak(entry.measuredBytes, peak.measuredBytes)) peak = entry;

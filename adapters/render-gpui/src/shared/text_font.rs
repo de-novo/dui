@@ -657,7 +657,7 @@ fn typographic_descent(data: &[u8], index: u32) -> Option<f32> {
     let table = table_offset(data, index, b"OS/2")?;
     let (up, down) = (short(table + 68)?, short(table + 70)?);
     let (up, down) = (f32::from(up), -f32::from(down));
-    (up + down > 0.0).then(|| down / (up + down))
+    (up + down > 0.0).then_some(down / (up + down))
 }
 
 /// The style of text that a box has no laid out line for, such as the value of a field.
