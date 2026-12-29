@@ -108,43 +108,54 @@ export function parseFontSrcList(input: unknown) {
   };
   const out: Source[] = [];
   for (const entry of entries) {
-    if (!meaningful(entry) || out.length >= FONT_FACE_MAX_SOURCES) continue;
-    if (!Array.isArray(entry) && entry.name === "local") {
-      const family = cssFamilyName(entry.value) ?? functionValue(entry);
-      if (family) out.push({ kind: "local", family });
-      continue;
-    }
-    const parts = (Array.isArray(entry) ? entry : [entry]).filter(meaningful);
-    const urlNode = parts.find((part) => part?.types?.includes("<url>") || part?.name === "url");
-    if (!urlNode) continue;
-    const raw =
-      typeof urlNode.value === "string"
-        ? urlNode.value
-        : Array.isArray(urlNode.value) && typeof urlNode.value[0]?.value === "string"
-          ? urlNode.value[0].value
-          : null;
-    if (raw === null) continue;
-    let format = null;
-    const tech = [];
+    if (out.length >= FONT_FACE_MAX_SOURCES) break;
+    const parts: CssPart[] = (Array.isArray(entry) ? entry : [entry]).filter(meaningful);
+    const strings: string[] = [];
+    const handle = (value: string | null) => (value === null ? 0 : strings.push(value));
+    let names = "";
+    const fields: number[] = [];
     for (const part of parts) {
-      if (part === urlNode) continue;
-      if (part?.name === "format") {
-        const value = functionValue(part);
-        if (value) format = value;
-      } else if (part?.name === "tech") {
-        const values = Array.isArray(part.value) ? part.value : [part.value];
-        for (const item of values) {
-          const value = cssAtomicText(item) ?? cssFamilyName(item);
-          if (value) tech.push(value);
-        }
-      }
+      const name = part.name ?? "";
+      names += name;
+      const raw =
+        typeof part.value === "string"
+          ? part.value
+          : Array.isArray(part.value) && typeof part.value[0]?.value === "string"
+            ? part.value[0].value
+            : null;
+      const family = name === "local" ? (cssFamilyName(part.value) ?? functionValue(part)) : null;
+      const text = name === "format" ? functionValue(part) : null;
+      const items = name === "tech" ? (Array.isArray(part.value) ? part.value : [part.value]) : [];
+      fields.push(
+        name.length,
+        Number(!!part.types?.includes("<url>")),
+        handle(raw),
+        handle(family || null),
+        handle(text || null),
+        items.length,
+      );
+      for (const item of items)
+        fields.push(handle((cssAtomicText(item) ?? cssFamilyName(item)) || null));
     }
-    out.push({
-      kind: "url",
-      url: raw,
-      ...(format ? { format } : {}),
-      ...(tech.length ? { tech } : {}),
-    });
+    putUnits(names);
+    const address = rules.dui_font_fields(fields.length);
+    if (!address) throw new RangeError("Font source buffer unavailable");
+    new Uint32Array(rules.memory.buffer, address, fields.length).set(fields);
+    const count = rules.dui_font_source(!Array.isArray(entry), out.length);
+    if (!count) continue;
+    const indexes = rules.dui_font_indexes();
+    const [first, format, ...tech] = Array.from(
+      new Uint32Array(rules.memory.buffer, indexes, count),
+      (i) => strings[i - 1],
+    );
+    if (count === 1) out.push({ kind: "local", family: first });
+    else
+      out.push({
+        kind: "url",
+        url: first,
+        ...(format ? { format } : {}),
+        ...(tech.length ? { tech } : {}),
+      });
   }
   if (!out.length)
     throw fontSyntaxError("FontFace source contains no usable local() or url() source");
@@ -188,18 +199,17 @@ export function parseFontShorthand(input: unknown) {
     if (family) familyList.push(family);
   }
   if (!familyList.length) throw fontSyntaxError(`${text} does not contain a font family`);
-  const values = { style: "normal", variant: "normal", weight: "normal", width: "normal" };
+  const values = { style: "normal", weight: "normal", width: "normal" };
   if (Array.isArray(settings)) {
     for (const part of settings.slice(0, 4)) {
       const types = part?.types ?? [];
       const value = cssAtomicText(part) ?? cssFamilyName(part);
       if (!value) continue;
-      if (types.includes("<'font-style'>")) values.style = serializedCssValue(part, value);
-      else if (types.includes("<font-variant-css2>")) values.variant = value;
-      else if (types.includes("<'font-weight'>") || types.includes("<font-weight-absolute>"))
-        values.weight = value;
-      else if (types.includes("<font-width-css3>") || types.includes("<'font-width'>"))
-        values.width = value;
+      putUnits(types.join("\0"));
+      const slot = rules.dui_font_setting();
+      if (slot === 1) values.style = serializedCssValue(part, value);
+      if (slot === 2) values.weight = value;
+      if (slot === 3) values.width = value;
     }
   }
   return {

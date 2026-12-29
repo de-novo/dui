@@ -18,12 +18,12 @@ pub(in crate::builders) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
         _ => Err(format!("unknown AppKit control {kind}")),
     }
 }
-fn note(what: &str) -> F {
+pub(in crate::builders::appkit) fn note(what: &str) -> F {
     text(&format!(
         "{what} is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
     ))
 }
-fn sample(f: &impl Measurements, id: &str, key: &str) -> Read<F> {
+pub(in crate::builders::appkit) fn sample(f: &impl Measurements, id: &str, key: &str) -> Read<F> {
     let case = f.case(id, &[&format!("scenes/light/measured/{key}")])?;
     let mut mark = probe(&case, id, key)?.clone();
     // The host rounds direct numeric fields, leaving nested bounds untouched.
@@ -36,10 +36,15 @@ fn sample(f: &impl Measurements, id: &str, key: &str) -> Read<F> {
     }
     Ok(mark)
 }
-fn ink(f: &impl Measurements, token: &str, id: &str, name: &str) -> Read<F> {
+pub(in crate::builders::appkit) fn ink(
+    f: &impl Measurements,
+    token: &str,
+    id: &str,
+    name: &str,
+) -> Read<F> {
     f.color_field(token, id, name, "color").map(F::Text)
 }
-fn shape(m: &F, draw: &str, direction: &str) -> Read<F> {
+pub(in crate::builders::appkit) fn shape(m: &F, draw: &str, direction: &str) -> Read<F> {
     let x = value(m, "x")?;
     let y = value(m, "y")?;
     let n = |key| m.at(key).number().unwrap_or(f64::NAN);
@@ -63,7 +68,13 @@ fn shape(m: &F, draw: &str, direction: &str) -> Read<F> {
     }
     Ok(shape)
 }
-fn placed(f: &impl Measurements, key: &str, m: &F, mut shape: F, origin: [f64; 2]) -> Read<F> {
+pub(in crate::builders::appkit) fn placed(
+    f: &impl Measurements,
+    key: &str,
+    m: &F,
+    mut shape: F,
+    origin: [f64; 2],
+) -> Read<F> {
     let [x, w, left, _] = crate::marks::whole(value(m, "x")? - origin[0], value(m, "width")?);
     let [y, h, top, _] = crate::marks::whole(value(m, "y")? - origin[1], value(m, "height")?);
     let view = [-left, -top, w, h].map(|v| js_text(round(v))).join(" ");

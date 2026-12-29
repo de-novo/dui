@@ -4,6 +4,8 @@
 pub mod binary;
 #[path = "font/loading.rs"]
 pub mod loading;
+#[path = "font/sources.rs"]
+mod sources;
 use super::utf16;
 use std::cell::RefCell;
 

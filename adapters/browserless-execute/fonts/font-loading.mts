@@ -20,8 +20,6 @@ type Common = { kind: "url"; url: string; resolvedUrl: string; formatHint?: stri
 type Result = Attempt | (Loaded & { outcome: "loaded" });
 import { parseFontData } from "./font-binary.mts";
 
-const fontNetworkLedger = new Set();
-
 export function copyBufferSource(source: unknown) {
   if (ArrayBuffer.isView(source)) {
     return Buffer.from(new Uint8Array(source.buffer, source.byteOffset, source.byteLength));
@@ -41,8 +39,8 @@ function noteFontNetwork(
   extra: Partial<NetworkFact> = {},
 ) {
   const key = `${status}\0${url}\0${extra.source ?? ""}\0${extra.sha256 ?? ""}`;
-  if (fontNetworkLedger.has(key)) return;
-  fontNetworkLedger.add(key);
+  putUnits(key);
+  if (!rules.dui_font_first_observation()) return;
   network[status].push({ url, type: "font", ...extra });
 }
 function fontRequestFact() {

@@ -20,9 +20,9 @@ for w in 390 1440; do
     done
   done
 done
-node "$s/android-lengths/check.mts" --out "$work/android" --tool "$tool" --proofs "$work/ledger"
+cargo run --locked -q -p dui-check --example android-controls -- check --out "$work/android" --tool "$tool" --proofs "$work/ledger"
 for f in "$e"/android-lengths/dui/*/*/*.png; do
   cmp "$f" "$work"/android/proof-*/"${f#*/dui/}"
 done
 cmp "$work/ledger" "$ledger"
-node "$s/android-lengths/registration.mts"
+cargo run --locked -q -p dui-check --example android-controls -- registration

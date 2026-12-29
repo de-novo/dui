@@ -15,6 +15,7 @@ mod ring;
 mod ruler;
 mod scrubber;
 mod slider;
+mod tables;
 mod text;
 mod values;
 use values::options;
@@ -57,6 +58,8 @@ pub(crate) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
         "divider" => divider(f),
         "group-box" => group(f),
         "list" | "list-section" | "list-row" => lists::build(f, kind),
+        "table" | "table-column" => tables::build(f, kind),
+        "table-row" => layer(f, kind, tables::build(f, kind)?),
         "image-view" => image::view(f),
         "column-browser" => browser::browser(f),
         "browser-column" => browser::column(f),
