@@ -9,7 +9,7 @@ import { preparedActions } from "./prepared-host.mts";
 import { pagedRowsActions } from "./tables.mts";
 // Test transport for live Node dates, Intl, callbacks and the installed
 // native-map Wasm module. Rust supplies every input and checks every reply.
-import { readFileSync } from "node:fs";
+import { createInterface } from "node:readline";
 import { factProblem, resolveValues, sdkTags } from "./native-values.mts";
 import { convertElement, foldSelection } from "./offline-styles.mts";
 function observeSdk(raw: string) {
@@ -105,6 +105,10 @@ function recordedContent(name: string) {
 }
 
 const api = {
+  held: (value: unknown) => value,
+  keys: (value: object) => Object.keys(value),
+  entries: (rows: [string, unknown][]) => Object.fromEntries(rows),
+  invoke: (call: (...args: unknown[]) => unknown, ...args: unknown[]) => call(...args),
   definingInput,
   surroundingFiles,
   surroundingEntries: () => [...surroundingProofs()],
@@ -277,21 +281,45 @@ const api = {
   wheelsOf,
   controlTree,
   convertedTree: (root: Parameters<typeof controlTree>[0]) => controlTree(root, convertElement),
+  convertedScreen: (root: Parameters<typeof controlScreen>[0]) => controlScreen(root, convertElement),
   convertWidget,
 };
-type Query = [keyof typeof api, unknown[]];
-const batch: Query[] = JSON.parse(readFileSync(0, "utf8"), (_, v) => {
+type Query = [string, unknown[]];
+function live(_: string, v: any) {
   if (v && typeof v === "object") {
     for (const key of Object.keys(v)) if (v[key]?.$undefined === true) v[key] = undefined;
   }
   if (v?.$date !== undefined) return new Date(v.$date);
   if (v?.$intl) return new Intl.DateTimeFormat(v.$intl, { timeZone: "UTC" });
   if (v?.$callback) return () => v.$callback;
-  if (v?.$number === "infinity") return Infinity;
+  if (v?.$lookup) return (key: string) => v.$lookup[key];
+  if (v?.$number) return v.$number === "infinity" ? Infinity : NaN;
   return v;
-});
-const replies = batch.map(([name, args]) => {
-  const value = Reflect.apply(api[name], undefined, args);
-  return value === undefined ? { $undefined: true } : value;
-});
-process.stdout.write(JSON.stringify(replies));
+}
+// `$reply` passes a live result of the same batch, with its functions and identities.
+function linked(value: any, replies: unknown[]): unknown {
+  if (value?.$reply) return value.$reply.reduce((at: any, key: string) => at[key], replies);
+  if (value && typeof value === "object")
+    for (const key of Object.keys(value)) value[key] = linked(value[key], replies);
+  return value;
+}
+// A name with `#` is an export of the module at that path from the repository root.
+async function exported(name: string) {
+  const [module, member] = name.split("#");
+  if (member === undefined) return api[name as keyof typeof api];
+  return (await import(new URL(`../../${module}`, import.meta.url).href))[member];
+}
+// Each line is one batch and gets one line of replies.
+for await (const line of createInterface({ input: process.stdin })) {
+  const replies: unknown[] = [];
+  for (const [name, args] of JSON.parse(line, live) as Query[]) {
+    const found = await exported(name);
+    replies.push(
+      typeof found === "function"
+        ? Reflect.apply(found, undefined, linked(args, replies) as unknown[])
+        : found,
+    );
+  }
+  const told = replies.map((value) => (value === undefined ? { $undefined: true } : value));
+  process.stdout.write(JSON.stringify(told) + "\n");
+}
