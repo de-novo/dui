@@ -98,8 +98,12 @@ function legs(platform: string, rule: Data, values: Data, alternate: boolean, du
   if (rule.unit === "timeSpan" && typeof value === "string" && value.includes(":"))
     return milliseconds(platform, value, rule.unit, rule.count) / durationMs;
   const count = numberOf(platform, value === -1 ? "infinite" : value, rule.count);
-  if (rule.counting === "again") return count + 1;
-  return rule.counting === "cycles" && alternate ? count * 2 : count;
+  return clock.motion_legs(
+    count,
+    rule.counting === "again",
+    rule.counting === "cycles",
+    !!alternate,
+  );
 }
 
 function base(platform: string, rule: Data, values: Data) {
@@ -113,14 +117,7 @@ function base(platform: string, rule: Data, values: Data) {
 // UIKit lists the curve and the repeat switches in one option set.
 function optionsOf(platform: string, rule: Data, value: any) {
   const list = [value].flat().map((option: any) => String(option).replace(/^\./, ""));
-  const flag = (name: string) => list.some((option: any) => option.split(".").at(-1) === name);
-  const isCurve = (option: any) =>
-    ruleOf(platform, "curves", option) ??
-    ruleOf(platform, "curves", "UIView.AnimationOptions." + option);
-  const curve = list.find(isCurve);
-  const named =
-    curve && (ruleOf(platform, "curves", curve) ? curve : "UIView.AnimationOptions." + curve);
-  return { repeat: flag(rule.flags.repeat), alternate: flag(rule.flags.alternate), curve: named };
+  return prepare("timingOptions", { list, flags: rule.flags, platform });
 }
 
 const FILLS: Data = {
@@ -404,7 +401,7 @@ export const hasWayBack = (platform: string, spec: any) =>
   isNode(spec) && !!ruleOf(platform, "timings", spec.type)?.back;
 
 /** The timing of a change in the direction it runs. */
-export function changeTiming(platform: string, spec: any, backwards: any): Data {
+export function changeTiming(platform: string, spec: any, backwards?: boolean): Data {
   if (!hasWayBack(platform, spec)) return timingOf(platform, spec);
   if (backwards === undefined) gap("direction");
   return backwards ? timingBack(platform, spec) : timingOf(platform, spec);

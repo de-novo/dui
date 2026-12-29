@@ -10,6 +10,7 @@ mod geometry;
 mod layers;
 mod level;
 mod overlay;
+mod scene;
 mod sequence;
 mod tracks;
 
@@ -45,6 +46,13 @@ fn list(v: &F) -> Read<&[F]> {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Action {
+    Scene,
+    NamedTransition,
+    GlyphRanges,
+    BuilderEnd,
+    RouteFollow,
+    SharedFit,
+    TimingOptions,
     ProgressClip,
     Previous,
     Mark,
@@ -82,6 +90,13 @@ pub enum Action {
 impl Action {
     pub(super) fn read(self, v: &F) -> Read<F> {
         match self {
+            Self::TimingOptions => scene::options(v),
+            Self::Scene => scene::read(v),
+            Self::NamedTransition => scene::named(v),
+            Self::GlyphRanges => scene::glyphs(v),
+            Self::BuilderEnd => scene::builder(v),
+            Self::RouteFollow => scene::route(v),
+            Self::SharedFit => scene::fit(v),
             Self::ProgressClip => level::clip(v),
             Self::Previous => sequence::previous(v),
             Self::Mark => sequence::mark(v),

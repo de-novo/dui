@@ -7,7 +7,7 @@ import { added, grouped, piledUp } from "./motion-layers.mts";
 import { pointOf } from "./motion-solvers.mts";
 import { MotionGap } from "./motion-table.mts";
 import { partTrack, partValue } from "./motion-tracks.mts";
-import { rotateTracks, scaleTracks } from "./motion-transitions.mjs";
+import { rotateTracks, scaleTracks } from "./motion-transitions.mts";
 import { colorOf } from "./motion-assembly.mts";
 
 test("preparation preserves recorded transform, transition, repeat and color results", () => {

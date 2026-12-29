@@ -11,8 +11,8 @@
 //   `once` (motion-phases.mjs);
 // - `group`: several `animations`, each an `animate` fact, run by the clock of `spec`;
 // - `transition`: `transition` says how the element appears and goes away; a piece of `glass` has
-//   the other pieces around it (motion-glass.mjs), and a text whose `glyphs` change has those of
-//   both texts (motion-glyphs.mjs);
+//   the other pieces around it (motion-glass.mts), and a text whose `glyphs` change has those of
+//   both texts (motion-glyphs.mts);
 // - `widget`: a widget of the platform animates its content by itself;
 // - `shared`: the element comes from the box of `matched` on another screen, and `cutBy` is the
 //   nearest shared element around it with a cut of its own;
@@ -30,7 +30,7 @@
 //   (motion-assembly.mts), and `animatedSelector`: an Android animated selector runs the transition
 //   between the items its view changes between (motion-assembly.mts);
 // - `route`: the page of a Flutter page route that is pushed, or the page below it, moves by the
-//   transition its route and theme choose (motion-routes.mjs);
+//   transition its route and theme choose (motion-routes.mts);
 // - `bodies`: physics move the element among other items (motion-bodies.mjs);
 // - `navigation`: an Android window or fragment comes or goes by its window animation style
 //   (motion-assembly.mts), `navigationBackdrop`: the screen under the windows of a navigation
@@ -50,14 +50,14 @@ import { removedAfter, withGiven } from "./motion-given.mts";
 import { grouped, madeInput, piledUp } from "./motion-layers.mts";
 import { smoothFrames } from "./motion-outlines.mts";
 import { markMotion } from "./motion-marks.mts";
-import { bent, boxChange, changedBox, heldMotion, isShared, raisedMotion, sharedElement } from "./motion-shared.mjs";
+import { bent, boxChange, changedBox, heldMotion, isShared, raisedMotion, sharedElement } from "./motion-shared.mts";
 import { flyingBarMotion } from "./motion-flying-bars.mjs";
 import { alongPath, scrolled, scrollToMotion, framesAlong, layoutStart } from "./motion-solvers.mts";
 import { pictureMotion, progressMotion } from "./motion-pictures.mjs";
-import { routeMotion } from "./motion-routes.mjs";
+import { routeMotion } from "./motion-routes.mts";
 import { phaseMotion } from "./motion-phases.mjs";
 import { startedMotion } from "./motion-started.mjs";
-import { builtEffects } from "./motion-builders.mjs";
+import { builtEffects } from "./motion-builders.mts";
 import { marqueeMotion, levelMotion } from "./motion-visual.mts";
 import { sparkleMotion } from "./motion-sparkles.mjs";
 import { splashMotion } from "./motion-splashes.mjs";
@@ -65,7 +65,7 @@ import { changeTiming, timingOf } from "./motion-timing.mts";
 import { symbolMotion } from "./motion-symbols.mjs";
 import { takenOver } from "./motion-geometry.mts";
 import { changedProperties, partTrack, tracksOf } from "./motion-tracks.mts";
-import { rotateTracks, scaleTracks, transitionEffects } from "./motion-transitions.mjs";
+import { rotateTracks, scaleTracks, transitionEffects } from "./motion-transitions.mts";
 
 /** The timing of an effect that is not inside a repetition holds its ends, unless the spec
  * says otherwise. */
