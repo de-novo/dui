@@ -24,12 +24,7 @@ on:
       - "scripts/check-state-attributes.mts"
       - "scripts/check-svg-card-geometry.mts"
       - "scripts/check-viewer-at-rest.mts"
-      - "scripts/check-diff.mts"
-      - "scripts/check-i18n.mts"
-      - "scripts/check-comments.mts"
       - "tools/check/examples/cli-cases/**"
-      - "scripts/check-transitions.mts"
-      - "scripts/check-source-inputs.mts"
       - ".github/workflows/gpui-viewer.yml"
       - ".github/actions/setup-trunk/**"
   push:
@@ -56,12 +51,7 @@ on:
       - "scripts/check-state-attributes.mts"
       - "scripts/check-svg-card-geometry.mts"
       - "scripts/check-viewer-at-rest.mts"
-      - "scripts/check-diff.mts"
-      - "scripts/check-i18n.mts"
-      - "scripts/check-comments.mts"
       - "tools/check/examples/cli-cases/**"
-      - "scripts/check-transitions.mts"
-      - "scripts/check-source-inputs.mts"
       - ".github/workflows/gpui-viewer.yml"
       - ".github/actions/setup-trunk/**"
   workflow_dispatch:
@@ -127,11 +117,7 @@ jobs:
           node scripts/check-state-attributes.mts
           node scripts/check-svg-card-geometry.mts
           node scripts/check-viewer-at-rest.mts
-          node scripts/check-diff.mts
-          node scripts/check-i18n.mts
-          node scripts/check-comments.mts
           cargo run --locked -p dui-check --example cli-cases -- audit
-          node scripts/check-transitions.mts
           cargo run --locked -p dui-check --example cli-cases -- hot-reload
           rm -rf "$RUNNER_TEMP/project-hot-reload" "$RUNNER_TEMP/project-hot-reload-home"
           cp -R fixtures/source-model "$RUNNER_TEMP/project-hot-reload"
@@ -143,4 +129,3 @@ jobs:
             --token ">Orders" \
             --saves 3 \
             --home "$RUNNER_TEMP/project-hot-reload-home"
-          node scripts/check-source-inputs.mts

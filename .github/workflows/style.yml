@@ -249,6 +249,7 @@ jobs:
           node scripts/check-dispatch.mts
           node scripts/check-transitions.mts
           node scripts/check-comments.mts
+          node scripts/check-source-inputs.mts
           cargo test --locked -p dui-check --example cli-cases
           cargo run --locked -p dui-check --example cli-cases -- audit
           cargo run --locked -p dui-check --example cli-cases -- design-audit

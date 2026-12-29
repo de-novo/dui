@@ -35,6 +35,8 @@ type GpuiState = {
   theme?: string;
   viewport?: [number, number];
   filter?: string;
+  tab?: string;
+  selection?: { route?: string };
 };
 
 type ControlBox = {
@@ -492,6 +494,18 @@ async function verifyViewport(
   }
   const settled = await layout();
   assertLayout(settled);
+  if (!viewport.mobile) {
+    await evaluate(`document.querySelector("textarea").focus()`);
+    const press = async (key: string, code: string) => {
+      const text = key.length === 1 ? key : "";
+      await page.call("Input.dispatchKeyEvent", { type: "keyDown", key, code, text });
+      await page.call("Input.dispatchKeyEvent", { type: "keyUp", key, code });
+    };
+    await press("ArrowRight", "ArrowRight");
+    await waitFor("arrow selects a screen", (s) => Boolean(s.selection?.route), 5000);
+    await press("3", "Digit3");
+    await waitFor("comments tab", (s) => s.tab === "comments", 5000);
+  }
   assert.deepEqual([...problems], []);
   return {
     width: viewport.width,

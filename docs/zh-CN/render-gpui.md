@@ -131,7 +131,7 @@ cargo test --locked -p dui --bin dui chromium::replay_reference::viewer::gates::
 
 WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`。React 行仅作体积对比，未在同一张 40 卡片地图上测量 React 的首帧时间和内存。
 
-在 pull request 和 `main` 推送上，[`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml) 会构建 GPUI WebAssembly 包与 `dui` CLI，并以 `DUI_VIEWER=gpui` 和 `DUI_GPUI_WEB_DIR` 运行 10 个验证脚本套件（`check:viewer`、`check:viewer-renders`、`check:diff`、`check:i18n`、`check:comments`、`check:audit`、`check:transitions`、`check:hot-reload`、`cli-cases -- project-hot-reload`、`check:source-inputs`）。无头 GPUI PNG 输出（[#1494](https://github.com/de-novo/dui/issues/1494) 第 6 步）仍作为单独的后续事项跟踪。
+在 pull request 和 `main` 推送上，[`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml) 会构建 GPUI WebAssembly 包与 `dui` CLI，并以 `DUI_VIEWER=gpui` 和 `DUI_GPUI_WEB_DIR` 运行 5 个验证脚本套件（`check:viewer`、`check:viewer-renders`、`check:audit`、`check:hot-reload`、`cli-cases -- project-hot-reload`）。无头 GPUI PNG 输出（[#1494](https://github.com/de-novo/dui/issues/1494) 第 6 步）仍作为单独的后续事项跟踪。
 
 ## 渲染器环境
 
