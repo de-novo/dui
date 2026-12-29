@@ -42,6 +42,7 @@ export class List {
 
 /** The interfaces whose objects have indexes, and names if the second value says so. */
 const LISTS: Record<string, boolean> = {
+  CSSRuleList: false,
   CSSStyleDeclaration: false,
   DOMStringMap: true,
   DOMTokenList: false,

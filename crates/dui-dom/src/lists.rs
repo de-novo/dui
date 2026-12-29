@@ -566,8 +566,8 @@ fn count(this: u32, _: &[Value]) -> Answer {
 
 #[rustfmt::skip]
 pub const MEMBERS: &[Member] = &[
-    Member("NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList|Storage|CSSStyleDeclaration", "length", "", Get, count),
-    Member("NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList", "item", "u", Call, item),
+    Member("NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList|CSSRuleList|Storage|CSSStyleDeclaration", "length", "", Get, count),
+    Member("NodeList|HTMLCollection|NamedNodeMap|DOMTokenList|StyleSheetList|CSSRuleList", "item", "u", Call, item),
     Member("HTMLCollection", "namedItem", "s", Call, |this, a| dom(|dom| Ok(dom.item_named(this, a[0].text())?.into()))),
     Member("DOMTokenList", "add", "+s", Call, |this, a| change(this, a, true)),
     Member("DOMTokenList", "remove", "+s", Call, |this, a| change(this, a, false)),
