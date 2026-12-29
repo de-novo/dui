@@ -430,10 +430,11 @@ function intersectionSample(element: Element, key: string) {
 }
 
 function intersectionRectFor(element: Element, api: string, client?: { box?: Client }) {
-  const found = measurementBoxFor(element);
+  const observes = api === "IntersectionObserver";
+  const found = measurementBoxFor(element, false, undefined, undefined, observes);
   const row = boxLookups[found.lookupIndex];
   const read = rules.dui_intersection_read(
-    api === "IntersectionObserver",
+    observes,
     resizeDelivered,
     liveResizeEnabled,
     movedIntersections.has(found.key),

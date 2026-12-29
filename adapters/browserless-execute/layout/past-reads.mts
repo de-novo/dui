@@ -227,6 +227,7 @@ export function measurementBoxFor(
   allowSizeOnly = false,
   readApi?: string,
   registration?: number,
+  intersection = false,
 ): Found & { lookupIndex: number } {
   const bounds = readApi === spec.bounding;
   const rects = readApi === spec.rects;
@@ -298,6 +299,8 @@ export function measurementBoxFor(
     : path === null
       ? null
       : layoutMeasurements.boxes[path];
+  if (!delivery && box?.afterFrame && rules.dui_lookup_after_frame(intersection))
+    box = box.afterFrame;
   const flow = rules.dui_lookup_flow(
     !!delivery,
     !!box?.scrollFlow,

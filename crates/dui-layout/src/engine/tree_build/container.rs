@@ -257,6 +257,9 @@ impl Builder<'_> {
         if containment.layout || element.tag == "svg" {
             self.layout_contained.insert(element.id.clone());
         }
+        if let Some(height) = containment.skipped_height {
+            self.skipped_heights.insert(element.id.clone(), height);
+        }
         if let Some(trim) = margin_trim::Trim::of(&style.values) {
             self.margin_trims.push((node, trim));
         }

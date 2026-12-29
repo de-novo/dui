@@ -274,9 +274,11 @@ const op = scroll.codes;
 export let unresolvedScrolls = 0;
 const numeric = (value: unknown) => (typeof value === "number" ? value : NaN);
 
-export function pageScrollExtent(axis: "x" | "y", size: "width" | "height") {
+export function pageScrollExtent(axis: "x" | "y", size: "width" | "height", observed = false) {
+  const drawn = rules.dui_lookup_after_frame(observed);
   let extent = 0;
-  for (const box of Object.values(layoutMeasurements.boxes)) {
+  for (const answer of Object.values(layoutMeasurements.boxes)) {
+    const box = (drawn && answer?.afterFrame) || answer;
     extent = rules.dui_scroll_extent(
       extent,
       !!box?.hidden,

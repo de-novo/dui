@@ -8,6 +8,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
 };
 
+#[derive(Clone)]
 pub(super) struct ElementEntry<'a> {
     pub(super) element: &'a sm::Element,
     pub(super) parent: Option<String>,
@@ -28,9 +29,40 @@ pub struct MeasurementElements<'a> {
     pub(super) container_query_effects_accounted: bool,
     pub inline_containment: BTreeSet<String>,
     pub(super) proofs: Option<super::LayoutProofs>,
+    /// Sections with `contentVisibility: auto` whose contents count as laid out.
+    pub(super) shown_sections: BTreeSet<String>,
 }
 
-impl MeasurementElements<'_> {
+impl<'a> MeasurementElements<'a> {
+    /// The document that `ctx` proved something about.
+    pub(super) fn of(ctx: super::context::Context<'a>) -> Self {
+        Self {
+            elements: ctx.elements,
+            children: ctx.children,
+            query_containers: ctx.query_containers,
+            animation_effects: ctx.animation_effects,
+            quote_content_elements: ctx.quote_content_elements,
+            quote_content_unknown: ctx.quote_content_unknown,
+            container_query_effects_accounted: ctx.container_query_effects_accounted,
+            ..Self::default()
+        }
+    }
+
+    /// The same document with the contents of `sections` laid out, and nothing proven yet.
+    pub(super) fn showing(&self, sections: &BTreeSet<String>) -> Self {
+        Self {
+            elements: self.elements.clone(),
+            children: self.children.clone(),
+            query_containers: self.query_containers.clone(),
+            animation_effects: self.animation_effects.clone(),
+            quote_content_elements: self.quote_content_elements.clone(),
+            quote_content_unknown: self.quote_content_unknown,
+            container_query_effects_accounted: self.container_query_effects_accounted,
+            shown_sections: sections.clone(),
+            ..Self::default()
+        }
+    }
+
     /// Only for the same expanded page, cascade decisions, boxes and text
     /// measurements that supplied these proofs to the container pass.
     pub fn resume(&mut self, proofs: super::LayoutProofs) {

@@ -281,6 +281,15 @@ pub extern "C" fn dui_lookup_answer(
     }
 }
 
+/// Whether a question may be answered with the box that an element has only once the page was
+/// drawn for the first time. A browser calls an observer of intersections after that. Any
+/// other read can come before, in the same document, and find another size. The box holds for
+/// a page that was at its top when it was drawn.
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_lookup_after_frame(intersection: bool) -> bool {
+    intersection && !super::super::scroll::scrolled_by_the_page()
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_lookup_intersection(
     moved: bool,
@@ -434,6 +443,19 @@ mod tests {
         assert_eq!(source(LIVE_FLOW, true), USE_BOX);
         assert_eq!(source(MISSING_FLOW, true), 0);
         assert_eq!(source(NO_FLOW, false), USE_BOX);
+    }
+
+    #[test]
+    fn a_box_of_the_drawn_page_is_for_observers_of_a_page_at_its_top() {
+        use super::super::super::{scroll, tasks};
+        assert!(dui_lookup_after_frame(true));
+        assert!(!dui_lookup_after_frame(false));
+        tasks::dui_task_sweep(true);
+        scroll::dui_scroll_viewport(0., 400., scroll::INSTANT);
+        tasks::dui_task_sweep(false);
+        assert!(dui_lookup_after_frame(true));
+        scroll::dui_scroll_viewport(0., 0., scroll::INSTANT);
+        assert!(!dui_lookup_after_frame(true));
     }
 
     #[test]

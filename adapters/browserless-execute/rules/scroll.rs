@@ -20,6 +20,13 @@ protocol! {
 thread_local! {
     static VIEW: Cell<[f64;2]>=const {Cell::new([0.,0.])};
     static UNRESOLVED: Cell<u32>=const {Cell::new(0)};
+    static SCROLLED: Cell<bool>=const {Cell::new(false)};
+}
+
+/// Whether the page itself has scrolled the viewport. The visit of the whole page for its
+/// observers comes after it was drawn and does not count.
+pub(super) fn scrolled_by_the_page() -> bool {
+    SCROLLED.get()
 }
 
 /// Zero arguments use an empty dictionary. The two-coordinate overload
@@ -112,6 +119,9 @@ pub extern "C" fn dui_scroll_viewport(x: f64, y: f64, behavior: u32) -> u32 {
         return UNKNOWN;
     }
     VIEW.set(next);
+    if !super::tasks::sweeping() {
+        SCROLLED.set(true);
+    }
     MOVE
 }
 

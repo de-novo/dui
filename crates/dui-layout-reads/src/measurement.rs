@@ -37,50 +37,92 @@ pub struct MeasurementInputs<'a> {
 pub fn measurement_boxes_with_invariance(
     index: MeasurementElements<'_>,
     inputs: &MeasurementInputs<'_>,
-    verify: impl FnMut(&str, &BoxNode, bool) -> bool,
+    mut verify: impl FnMut(&str, &BoxNode, bool) -> bool,
 ) -> (Map<String, Value>, Vec<Value>, Value) {
-    let mut ctx = measurement_context(
-        index,
-        inputs.tree,
-        inputs.facts,
-        inputs.estimated_advances_only,
-        inputs.cascade,
-    );
-    let flow_boxes = ctx.verify_scroll_flows();
-    let ids = ctx
-        .elements
-        .iter()
-        .filter_map(|(id, entry)| entry.xpath.clone().map(|xpath| (id.clone(), xpath)))
-        .collect::<Vec<_>>();
-    let mut measurement = Measurement {
-        ctx,
-        inputs,
-        verify,
-        flow_boxes,
-        transformed: transformed_boxes(&inputs.tree.root),
-        boxes: Map::new(),
-        unresolved: Vec::new(),
-        contained_subtrees: BTreeSet::new(),
-        trace_budget: 16_384,
-        id_bytes: 64 * 1024,
-    };
-    for (id, xpath) in ids {
-        if !measurement.boxes.contains_key(&xpath) {
-            measurement.answer(&id, xpath);
+    let mut first = Measurement::of(index, inputs, &mut verify);
+    let sections = first.ctx.sections(inputs.tree);
+    first.answer_all();
+    for row in &mut first.unresolved {
+        let id = row["xpath"].as_str().and_then(|path| first.ids.get(path));
+        if let Some(why) = id.and_then(|id| sections.others.get(id))
+            && let Some(reasons) = row["reasons"].as_array_mut()
+        {
+            reasons.push(json!(why));
         }
     }
     let invariance = build_invariance(
-        measurement.contained_subtrees,
+        first.contained_subtrees,
         inputs.cascade,
         inputs.empty_cascade_complete,
-        measurement.ctx.elements.values().map(|entry| entry.element),
+        first.ctx.elements.values().map(|entry| entry.element),
     )
     .to_json();
-    (measurement.boxes, measurement.unresolved, invariance)
+    let (mut boxes, unresolved) = (first.boxes, first.unresolved);
+    if !sections.near.is_empty() {
+        let elements = MeasurementElements::of(first.ctx);
+        for (xpath, later) in boxes_after_the_first_frame(&elements, inputs, sections.near, verify)
+        {
+            let entry = boxes.entry(xpath).or_insert_with(|| json!({}));
+            if entry["hidden"] != true && !entry["x"].is_number() {
+                entry["afterFrame"] = later;
+            }
+        }
+    }
+    (boxes, unresolved, invariance)
+}
+
+/// The rectangles that are proven once the contents of the sections in `near` are laid out.
+fn boxes_after_the_first_frame(
+    elements: &MeasurementElements<'_>,
+    inputs: &MeasurementInputs<'_>,
+    mut near: BTreeSet<String>,
+    mut verify: impl FnMut(&str, &BoxNode, bool) -> bool,
+) -> Vec<(String, Value)> {
+    // A section is near only where its own start is proven. One that is not can move the
+    // sections after it, so they are asked again without it.
+    while !near.is_empty() {
+        let mut later = Measurement::of(elements.showing(&near), inputs, &mut verify);
+        let count = near.len();
+        near.retain(|id| later.ctx.proof(id) == Proof::Proven);
+        if near.len() == count {
+            later.answer_all();
+            let rectangles = later.boxes.into_iter().filter_map(|(xpath, value)| {
+                let whole = value["x"].is_number() && value["sizeOnly"] != true;
+                whole.then(|| (xpath, rectangle_only(value)))
+            });
+            return rectangles.collect();
+        }
+    }
+    Vec::new()
+}
+
+/// What an observer of intersections reads of a box.
+fn rectangle_only(mut value: Value) -> Value {
+    const READ: [&str; 13] = [
+        "x",
+        "y",
+        "width",
+        "height",
+        "visualX",
+        "visualY",
+        "visualWidth",
+        "visualHeight",
+        "visualStatus",
+        "visualRectRequired",
+        "viewportAnchored",
+        "insideScrollport",
+        "inline",
+    ];
+    if let Some(fields) = value.as_object_mut() {
+        fields.retain(|name, _| READ.contains(&name.as_str()));
+    }
+    value
 }
 
 struct Measurement<'a, F> {
     ctx: Context<'a>,
+    /// Element ids by xpath.
+    ids: BTreeMap<String, String>,
     inputs: &'a MeasurementInputs<'a>,
     verify: F,
     flow_boxes: BTreeSet<String>,
@@ -92,7 +134,45 @@ struct Measurement<'a, F> {
     id_bytes: usize,
 }
 
-impl<F: FnMut(&str, &BoxNode, bool) -> bool> Measurement<'_, F> {
+impl<'a, F: FnMut(&str, &BoxNode, bool) -> bool> Measurement<'a, F> {
+    fn of(index: MeasurementElements<'a>, inputs: &'a MeasurementInputs<'a>, verify: F) -> Self {
+        let mut ctx = measurement_context(
+            index,
+            inputs.tree,
+            inputs.facts,
+            inputs.estimated_advances_only,
+            inputs.cascade,
+        );
+        let flow_boxes = ctx.verify_scroll_flows();
+        let ids = ctx.elements.iter();
+        let ids = ids.filter_map(|(id, entry)| Some((entry.xpath.clone()?, id.clone())));
+        Self {
+            ids: ids.collect(),
+            ctx,
+            inputs,
+            verify,
+            flow_boxes,
+            transformed: transformed_boxes(&inputs.tree.root),
+            boxes: Map::new(),
+            unresolved: Vec::new(),
+            contained_subtrees: BTreeSet::new(),
+            trace_budget: 16_384,
+            id_bytes: 64 * 1024,
+        }
+    }
+
+    fn answer_all(&mut self) {
+        let elements = self.ctx.elements.iter();
+        let ids = elements
+            .filter_map(|(id, entry)| entry.xpath.clone().map(|xpath| (id.clone(), xpath)))
+            .collect::<Vec<_>>();
+        for (id, xpath) in ids {
+            if !self.boxes.contains_key(&xpath) {
+                self.answer(&id, xpath);
+            }
+        }
+    }
+
     fn answer(&mut self, id: &str, xpath: String) {
         if self.answer_svg(id, &xpath) || self.answer_split_inline(id, &xpath) {
             return;

@@ -296,6 +296,17 @@ impl<'a> Context<'a> {
                     .map(|style| style.css_property.clone()),
             );
         }
+        // The one winner is `auto`, and what it skips is laid out.
+        if self.shown_sections.contains(id)
+            && let [_] = entry
+                .element
+                .unmodeled_style
+                .iter()
+                .filter(|style| style.css_property == "content-visibility")
+                .collect::<Vec<_>>()[..]
+        {
+            out.insert("content-visibility".to_owned());
+        }
         if !matches!(
             self.animation_effects
                 .get(id)

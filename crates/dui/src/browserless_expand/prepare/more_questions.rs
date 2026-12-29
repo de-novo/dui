@@ -3,6 +3,7 @@
 //! run answers that from the boxes of the page as it was, by the path of the element at that
 //! moment; the next one would do so from the boxes of this run, in the order of its questions.
 
+use super::super::measurement_reads::answers_no_read;
 use serde_json::Value;
 use std::collections::BTreeSet;
 
@@ -71,7 +72,9 @@ fn leaves_one_open(added: &[Value], reads: &Value, now: &Value) -> bool {
     rows(reads)
         .filter(|read| read["status"] == "unknown")
         .filter_map(|read| Some((read["api"] == "ResizeObserver", read["xpath"].as_str()?)))
-        .any(|(observes, path)| (observes || paths.contains(path)) && !now[path].is_null())
+        .any(|(observes, path)| {
+            (observes || paths.contains(path)) && !answers_no_read(now.get(path))
+        })
 }
 
 fn rows(reads: &Value) -> impl Iterator<Item = &Value> {

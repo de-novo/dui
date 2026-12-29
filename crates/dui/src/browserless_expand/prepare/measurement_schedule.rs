@@ -2,8 +2,8 @@
 
 use super::{
     super::measurement_reads::{
-        repeated_transient_sizes, schedule_lost_intersections, schedule_moved_intersections,
-        schedule_moved_metrics,
+        answers_no_read, repeated_transient_sizes, schedule_lost_intersections,
+        schedule_moved_intersections, schedule_moved_metrics,
     },
     first_run::RecoveredReads,
 };
@@ -149,7 +149,7 @@ impl MeasurementSchedule {
                 && settled != path
                 && settled
                     .as_str()
-                    .is_none_or(|path| round.boxes.get(path).is_none())
+                    .is_none_or(|path| answers_no_read(round.boxes.get(path)))
             {
                 self.rectangles.insert(path.to_owned());
             }

@@ -791,6 +791,7 @@ export interface Rules {
     served: boolean,
     exact: boolean,
   ): number;
+  dui_lookup_after_frame(intersection: boolean): number;
   dui_lookup_aligned(): number;
   dui_lookup_answer(
     flow: number,
