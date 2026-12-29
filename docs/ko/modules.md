@@ -111,6 +111,8 @@ cargo test --locked -p dui --test framework_route_inventory
 
 **저장소와 페이지 요청.** [저장소 규칙](../../adapters/browserless-execute/rules/storage.rs)은 최초 읽기, 쿠키 경계와 키 비교를 처리한다. [이벤트 스트림 파서](../../adapters/browserless-execute/rules/event_stream.rs)는 미완성 줄과 재연결 상태를 유지한다. [HTTP 규칙](../../adapters/browserless-execute/rules/http.rs)은 요청 메서드와 헤더, 응답 본문과 캐시 지시문을 판정한다. 워커는 실행 중인 객체를 유지하고 이벤트를 전달하며 로컬 응답을 읽는다. Node와 OpenSSL이 있는 환경에서 `cargo test --locked -p dui-render-browserless --test page_network`로 기존 문서 워커와 루프백 픽스처를 검사한다. 이 검사만으로 강제 가비지 컬렉션을 적용한 번들 워커와의 동등성을 입증할 수 없다.
 
+**시드로 만든 키.** [키 규칙](../../adapters/browserless-execute/key-rules/lib.rs)은 애플리케이션의 키, 서명, 암호화된 메시지 가운데 무엇을 바꿀지 정하고 시드에서 값을 계산합니다. 규칙은 OpenSSL의 소수 판정, 다이제스트, 곡선 위의 점이 필요하면 멈춥니다. 호스트는 그 답을 주고 RSA 거듭제곱을 적용하며 살아 있는 키 객체를 보관합니다. `cargo test --locked -p dui-render-browserless --test document_worker seeded_keys`를 실행해 바이트를 기록된 다이제스트와 비교하세요.
+
 **애플리케이션 오류.** [스택 필터](../../adapters/browserless-execute/application_stack.rs)는 문서와 서버의 호출 스택에서 워커 프레임을 제거한다. 누락된 의존성은 로더만 확인할 수 있다. 가져오기에 실패한 경우와 애플리케이션에서 같은 메시지로 예외를 발생시킨 경우를 비교한다. [문서 규칙](../../adapters/browserless-execute/rules/error.rs)은 두 오류의 출처를 구분한다.
 
 **실행 입력.** [문서 옵션](../../adapters/browserless-execute/rules/options.rs)은 중복 인자 중 처음 등장한 값을 선택한다. 값이 빠지거나 반복될 때 뷰포트와 실행 모드가 어떻게 선택되는지 확인한다. 호스트가 기존 런타임에서 경로를 해석하고 숫자를 변환한다.

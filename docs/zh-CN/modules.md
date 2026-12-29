@@ -111,6 +111,8 @@ cargo test --locked -p dui --test framework_route_inventory
 
 **存储与页面请求。** [存储规则](../../adapters/browserless-execute/rules/storage.rs)跟踪首次读取、Cookie 边界和键比较。[事件流解析器](../../adapters/browserless-execute/rules/event_stream.rs)保留未完成的行和重连状态。[HTTP 规则](../../adapters/browserless-execute/rules/http.rs)判断请求方法、请求头、响应正文和缓存指令。工作线程保留运行中的对象，派发事件并读取本地响应。使用 Node 和 OpenSSL 运行 `cargo test --locked -p dui-render-browserless --test page_network` 来检查原始文档工作线程和环回测试用例。这些检查无法证明与强制垃圾回收时的打包工作线程等效。
 
+**由种子生成的密钥。** [密钥规则](../../adapters/browserless-execute/key-rules/lib.rs)决定替换应用的哪些密钥、签名和加密消息，并根据种子计算它们。规则需要 OpenSSL 的素性检验、摘要或曲线上的点时会暂停。宿主给出答案、执行 RSA 幂运算并保存活动的密钥对象。运行 `cargo test --locked -p dui-render-browserless --test document_worker seeded_keys`，将字节与记录的摘要进行比较。
+
 **应用错误。** [堆栈过滤器](../../adapters/browserless-execute/application_stack.rs) 从文档和服务器调用栈中移除工作线程的栈帧。只有加载器能确认依赖项缺失。将导入失败与具有相同消息的应用异常进行比较。[文档规则](../../adapters/browserless-execute/rules/error.rs) 区分两者的来源。
 
 **运行输入。** [文档选项](../../adapters/browserless-execute/rules/options.rs) 选取重复参数中首次出现的值。用缺失值和重复值检查选定的视口及执行模式。宿主在原运行时中解析路径并转换数值。
