@@ -5,12 +5,21 @@ use std::path::PathBuf;
 
 #[derive(Deserialize)]
 pub struct Plan {
-    /// Where `dui serve` listens; its first run is the one to check.
+    /// Where `dui serve` listens; its first run is the one to check. Not in a plan that the
+    /// check itself sets up ([`crate::start`]).
+    #[serde(default)]
     pub viewer: String,
     pub width: u32,
     pub height: u32,
     /// The folder of the app.
+    #[serde(default)]
     pub app: PathBuf,
+    /// The command that starts the local server of the app at `{port}`, for a set-up.
+    #[serde(default)]
+    pub server: Vec<String>,
+    /// What `dui map` gets beside the folder, for a set-up.
+    #[serde(default)]
+    pub map: Vec<String>,
     /// The screen that the developer looks at.
     pub shown: String,
     /// A text of the shown screen.
@@ -23,13 +32,29 @@ pub struct Plan {
     pub reload: Change,
     /// Changes of a stylesheet, and another dui to compare the pictures after them with.
     pub fresh: Option<Fresh>,
+    pub seen: Option<Seen>,
+}
+
+/// The viewer measurement is opt-in. Existing delivery-only plans need no Chrome.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Seen {
+    pub shown_ms: u64,
+    pub last_ms: u64,
+    pub calm_load: f64,
+    pub heading: String,
+    pub size: Change,
+    pub runtime: Change,
+    pub other: Change,
 }
 
 #[derive(Deserialize)]
 pub struct Fresh {
     /// Starts a second `dui serve` of the same run and server.
+    #[serde(default)]
     pub command: Vec<String>,
     /// Where it listens.
+    #[serde(default)]
     pub viewer: String,
     /// They are saved one after another, each on top of the others.
     pub styles: Vec<Change>,

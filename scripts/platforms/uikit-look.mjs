@@ -20,10 +20,8 @@ import { findBar } from "./uikit-look/find.mjs";
 import { controlGroup, iconLabel, labeledValue, menuPicker } from "./uikit-look/layout.mjs";
 import { listRow } from "./uikit-look/list.mjs";
 import { colorButton } from "./uikit-look/color-well.mjs";
-import { loadingRing, scrollIndicator, textCursor } from "./uikit-look/live.mjs";
 import { gauge } from "./uikit-look/meters.mjs";
 import { expander } from "./uikit-look/outline.mjs";
-import { pageDot, pageIndicator } from "./uikit-look/page-dots.mjs";
 import { plainButton } from "./uikit-look/plain-buttons.mjs";
 import { progressRing } from "./uikit-look/ring.mjs";
 import { search, token } from "./uikit-look/search.mjs";
@@ -63,15 +61,11 @@ const bindings = {
   listSection,
   sectionHeader,
   navigationBar,
-  pageDot,
-  pageIndicator,
   plainButton,
   progress,
   progressRing,
-  loadingRing,
   rowCheck,
   rowHandle,
-  scrollIndicator,
   search,
   segment,
   segmentedControl,
@@ -85,7 +79,6 @@ const bindings = {
   tabSidebarItem,
   table: tableControl,
   tableRow,
-  textCursor,
   toolbar,
   buttonToggle,
   toolbarButton,
