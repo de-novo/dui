@@ -49,7 +49,6 @@ import { withFadeCuts } from "./drawing.mts";
 import { removedAfter, withGiven } from "./motion-given.mts";
 import { grouped, madeInput, piledUp } from "./motion-layers.mts";
 import { smoothFrames } from "./motion-outlines.mts";
-import { levelMotion } from "./motion-level.mjs";
 import { markMotion } from "./motion-marks.mts";
 import { bent, boxChange, changedBox, heldMotion, isShared, raisedMotion, sharedElement } from "./motion-shared.mjs";
 import { flyingBarMotion } from "./motion-flying-bars.mjs";
@@ -59,7 +58,7 @@ import { routeMotion } from "./motion-routes.mjs";
 import { phaseMotion } from "./motion-phases.mjs";
 import { startedMotion } from "./motion-started.mjs";
 import { builtEffects } from "./motion-builders.mjs";
-import { marqueeMotion } from "./motion-marquee.mjs";
+import { marqueeMotion, levelMotion } from "./motion-visual.mts";
 import { sparkleMotion } from "./motion-sparkles.mjs";
 import { splashMotion } from "./motion-splashes.mjs";
 import { changeTiming, timingOf } from "./motion-timing.mts";
@@ -249,7 +248,7 @@ function widget(fact, options) {
     return change({ platform, inputs: inputs.map((name) => `${rule.animates}.${name}`), spec: { type: "ImplicitlyAnimatedWidget", arguments: given } });
   }
   if (handler === "mark") return [holding(platform, markMotion(platform, rule, given, { filled, trigger: fact.trigger, isShown: fact.isShown }))];
-  if (handler === "level") return [levelMotion(platform, rule, given, { picture: fact.picture, filled, origin: options.transformOrigin, rtl: isRtl(options) })];
+  if (handler === "level") return [levelMotion(platform, rule, given, { picture: fact.picture, filled, rotateTracks, origin: options.transformOrigin, rtl: isRtl(options) })];
   if (handler === "marquee") return marqueeMotion(platform, rule, given, fact, isRtl(options)).map((animation) => holding(platform, animation));
   if (handler === "glow" || handler === "stretch") return overscrollMotion(platform, rule, given, fact);
   if (handler === "bounce") return bounceMotion(platform, values, fact, (zoomScale, to) => timingOf(platform, { type: rule.zooms, arguments: { zoomScale, to } }).timing);

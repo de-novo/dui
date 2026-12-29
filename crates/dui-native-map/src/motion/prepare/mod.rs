@@ -8,6 +8,7 @@ mod clocks;
 pub(in crate::motion) mod effects;
 mod geometry;
 mod layers;
+mod level;
 mod overlay;
 mod sequence;
 mod tracks;
@@ -44,6 +45,7 @@ fn list(v: &F) -> Read<&[F]> {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Action {
+    ProgressClip,
     Previous,
     Mark,
     Steps,
@@ -80,6 +82,7 @@ pub enum Action {
 impl Action {
     pub(super) fn read(self, v: &F) -> Read<F> {
         match self {
+            Self::ProgressClip => level::clip(v),
             Self::Previous => sequence::previous(v),
             Self::Mark => sequence::mark(v),
             Self::Steps => bodies::steps(v),

@@ -8,6 +8,8 @@ mod clock;
 mod inputs;
 #[path = "bridge/pace.rs"]
 mod pace;
+#[path = "bridge/visual.rs"]
+mod visual;
 #[path = "bridge/window.rs"]
 mod window;
 use dui_native_map::drawing::{self, path};

@@ -8,7 +8,7 @@ import { glyphEffects } from "./motion-glyphs.mjs";
 import { pointOf, veilEffect } from "./motion-solvers.mts";
 import { roundsEffect, zoomEffects } from "./motion-outlines.mts";
 import { partTrack } from "./motion-tracks.mts";
-import { partway } from "./motion-partway.mjs";
+import { partway } from "./motion-visual.mts";
 import { argumentsOf, gap, isNode, isRecord, motionTable, numberOf, own, prepare, ruleOf } from "./motion-table.mts";
 
 const CENTER = [0.5, 0.5];
