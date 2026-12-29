@@ -1,11 +1,16 @@
 mod compiler_check;
 mod controls;
+mod definitions;
+mod extract;
 mod facts;
+mod host;
 mod observations;
 mod primitives;
-mod queries;
+mod responses;
 mod scan_plan;
+mod shapes;
 mod sources;
+mod syntax;
 mod versions;
 
 pub(crate) use compiler_check::{scan, write_vite_selection};
@@ -30,10 +35,10 @@ impl TypeOracle for TypeScript {
         let temp = tempfile::tempdir().map_err(|e| failure(3, &e.to_string()))?;
         let adapter_dir = temp.path().join("typescript");
         fs::create_dir_all(&adapter_dir).map_err(|e| failure(3, &e.to_string()))?;
-        let script = adapter_dir.join("facts.mjs");
+        let script = adapter_dir.join("compiler-host.mjs");
         fs::write(
             &script,
-            include_str!(concat!(env!("OUT_DIR"), "/typescript/facts.mjs")),
+            include_str!(concat!(env!("OUT_DIR"), "/typescript/compiler-host.mjs")),
         )
         .and_then(|_| {
             fs::write(
@@ -63,13 +68,12 @@ impl TypeOracle for TypeScript {
         let mut command = Command::new("node");
         command
             .arg(script)
-            .arg(root)
+            .arg(&root)
             .arg(temp.path().join("plan.json"));
-        let mut result = queries::run(&mut command, &report, temp.path())?;
+        let mut result = host::run(&mut command, temp.path(), |host| {
+            extract::run(host, &root, &report)
+        })?;
         facts::assemble(&mut result, report)?;
-        if result.get("inputTypes").is_some() {
-            return Ok(result);
-        }
         if let Some(facts) = result["facts"].as_array_mut() {
             for f in facts.iter_mut().filter(|f| f["kind"] != "httpResponse") {
                 if !f["shape"].is_null() {
