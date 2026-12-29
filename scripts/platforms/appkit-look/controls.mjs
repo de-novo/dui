@@ -38,7 +38,6 @@ import { swipeAction, swipeActions, withSwipeActions } from "./swipes.mjs";
 import { tokenField } from "./token-field.mjs";
 import { touchBar, touchBarItem } from "./touch-bar.mjs";
 import { navigationBar, toolbar, window } from "./window-bar.mjs";
-import { progress, slider } from "./values.mjs";
 
 export const CONTROLS = {
   "alert-dialog": alert,
@@ -80,7 +79,7 @@ export const CONTROLS = {
   "path-control": pathControl,
   "path-item": pathItem,
   popover,
-  "progress-bar": progress,
+  "progress-bar": appkitBuilder("progress-bar"),
   "progress-ring": appkitBuilder("progress-ring"),
   "radio-button": radio,
   "radio-group": radioGroup,
@@ -94,7 +93,7 @@ export const CONTROLS = {
   "search-field": (facts) => withSuggestions(withToolbarSearch(inSidebar(search(facts), facts), facts), facts, "search", ["size", "variant"]),
   segment,
   "segmented-control": segmentedControl,
-  slider,
+  slider: appkitBuilder("slider"),
   "split-button": splitButton,
   "split-view": splitView,
   stepper,

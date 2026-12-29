@@ -11,8 +11,12 @@ mod image;
 mod ring;
 mod slider;
 mod text;
+mod values;
 pub(crate) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
+        "slider" => values::slider(f),
+        "progress-bar" => values::bar(f),
+        "plain-bar" => values::plain_bar(f),
         "text-area" => text::area(f),
         "progress-ring" => ring::ring(f),
         "status-item" => text::status(f),
