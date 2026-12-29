@@ -17,6 +17,7 @@ mod stopped;
 mod surrounded;
 mod tint;
 mod views;
+mod visual;
 use steps::*;
 #[link(wasm_import_module = "objects")]
 unsafe extern "C" {
@@ -100,6 +101,7 @@ pub(super) fn run(op: &str, held: Js, args: Js) -> Outcome {
             match family {
                 "android" => android::apply(name, held, a),
                 "moving" => moving::apply(name, a),
+                "visual" => visual::apply(name, held, a),
                 "views" => views::apply(name, held, a),
                 "scroll" => scroll::apply(name, held, a),
                 "platforms" => platforms::apply(name, held, a),

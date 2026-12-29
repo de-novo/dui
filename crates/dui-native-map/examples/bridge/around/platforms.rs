@@ -40,29 +40,6 @@ const GTK_DESKTOP: [&str; 12] = [
     "treeIndent",
     "iconFile",
 ];
-const APPLE_PLACES: [&str; 12] = [
-    "scenePadding",
-    "unclipped",
-    "borderType",
-    "disabledText",
-    "highlightedText",
-    "barButtonFont",
-    "viewShadow",
-    "strokeOutset",
-    "marginInsets",
-    "naturalSide",
-    "languageSide",
-    "renderingAttribute",
-];
-const DIRECTIONS: [&str; 6] = [
-    "ownSides",
-    "ownOrder",
-    "ownColumns",
-    "ownPicture",
-    "ownOffset",
-    "scrollbarSide",
-];
-
 pub(super) fn gtk_tables(given: Js) -> Outcome {
     let paths = placement("gtk", text("enumPaths"), nil())?;
     let ports = spread(
@@ -109,37 +86,6 @@ fn uniform(widths: Js) -> bool {
     let nan = |v: Js| is_number(v) && as_number(v).is_nan();
     length(widths) > 0 && entries(widths).all(|v| equal(v, first) || nan(v) && nan(first))
 }
-pub(super) fn visual_tables(ports: Js) -> Js {
-    let table = |names: &[&str]| rules("platforms.visual", ports, names);
-    let places = table(&APPLE_PLACES);
-    let margins = list(&[text("marginInsets"), numeric(0.)]);
-    set(places, text("marginInsets"), bind("views.view", margins));
-    object([
-        ("applePlaceRules", places),
-        ("transformedColorRules", table(&["transformedColor"])),
-        ("directionRules", table(&DIRECTIONS)),
-        ("edgeRules", table(&["constraints", "guides", "anchors"])),
-    ])
-}
-fn visual_rule(name: Js, ports: Js, context: Js) -> Outcome {
-    let result = enter("visual_context", &[name, context, ports])?;
-    if result.yes("error") {
-        return Err(missing(result.field("error")));
-    }
-    let edit = text("edit");
-    if !has(result, edit) {
-        return Ok(result);
-    }
-    let out = fresh();
-    for key in result.fields() {
-        if !equal(key, edit) {
-            define(out, key, get(result, key))
-        }
-    }
-    let held = list(&[name, context, ports, get(result, edit)]);
-    set(out, text("change"), bind("platforms.visualChange", held));
-    Ok(out)
-}
 pub(super) fn apply(name: &str, held: Js, a: Js) -> Outcome {
     let (first, second) = if is_array(held) {
         (at(held, 0), at(held, 1))
@@ -160,8 +106,6 @@ pub(super) fn apply(name: &str, held: Js, a: Js) -> Outcome {
                 Err(failed)
             }
         }
-        "visual" => visual_rule(first, second, a),
-        "visualChange" => enter("visual_edit", &[first, second, at(held, 2), at(held, 3), a]),
         _ => Err(failure("Error", text("Unknown platform rule"))),
     }
 }

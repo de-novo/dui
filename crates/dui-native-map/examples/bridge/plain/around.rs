@@ -21,6 +21,8 @@ mod steps;
 mod surrounded;
 #[path = "../around/views/mod.rs"]
 mod views;
+#[path = "../around/visual/mod.rs"]
+mod visual;
 use std::rc::Rc;
 use steps::*;
 use steps::{
@@ -50,7 +52,7 @@ fn world() -> Outcome {
         let android = android::tables();
         let apple = views::tables()?;
         let (modules, choices) = (array(), fresh());
-        for group in [apple, android, scroll::tables()] {
+        for group in [apple, visual::tables(), scroll::tables(), android] {
             for name in group.fields() {
                 let table = get(group, name);
                 if string_value(name).ends_with("Choices") {
@@ -79,6 +81,7 @@ pub(super) fn run(op: &str, held: Js, args: Js) -> Outcome {
         "same" => Ok(a),
         "android" => android::apply(name, held, a),
         "moving" => moving::apply(name, a),
+        "visual" => visual::apply(name, held, a),
         "views" => views::apply(name, held, a),
         "scroll" => scroll::apply(name, held, a),
         "surrounded" => surrounded::apply(name, held, args),

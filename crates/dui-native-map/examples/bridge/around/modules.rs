@@ -155,8 +155,8 @@ fn surroundings(found: Js) -> Outcome {
 }
 fn modules() -> Outcome {
     let ports = shared();
-    let visual = platforms::visual_tables(ports);
-    set(visual, text("grayOf"), bind("modules.gray", NONE));
+    let visual = visual::tables();
+    set(visual, text("grayOf"), bind("visual.gray", NONE));
     let found = object([
         ("appearance", views::apply("tables", NONE, NONE)?),
         ("visual-context", visual),
@@ -167,15 +167,6 @@ fn modules() -> Outcome {
     ]);
     set(found, text("surroundings"), surroundings(found)?);
     Ok(found)
-}
-fn four(color: Js) -> Outcome {
-    let parts = builtins::parted(color, 4)?;
-    Ok(list(&[
-        at(parts, 0),
-        at(parts, 1),
-        at(parts, 2),
-        at(parts, 3),
-    ]))
 }
 pub(super) fn apply(name: &str, held: Js, args: Js) -> Outcome {
     let (a, b) = (at(args, 0), at(args, 1));
@@ -189,7 +180,6 @@ pub(super) fn apply(name: &str, held: Js, args: Js) -> Outcome {
         "map" => builtins::construct(global("Map"), &[a]),
         "lookup" => builtins::method(a, "get", &[b]),
         "kind" => Ok(builtins::kind(a)),
-        "gray" => enter("visual_gray", &[four(a)?]),
         "inner" => enter("inner_modifiers", &[a, held]),
         "outer" => enter("outer_modifiers", &[a, held, b]),
         "painted" => {
