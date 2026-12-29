@@ -65,6 +65,8 @@ npm run support:matrix -- --check
 
 Run `cargo test --locked -p dui-check --example worker-rules` to test the Rust decisions directly. Run `cargo test --locked -p dui-render-browserless` to check how the bundled workers apply them.
 
+**Canvas recording.** The [canvas rules](../../adapters/browserless-execute/rules/canvas) validate drawing state and path arguments, calculate affine transforms and select frame rejection reasons. The worker owns live objects, performs observable JavaScript conversions and records commands without rasterizing. Run `cargo test --locked -p dui-render-browserless --test canvas_records` to check state and error order through the bundled context.
+
 **Application errors.** The [stack filter](../../adapters/browserless-execute/application_stack.rs) removes worker frames from document and server traces. Only the loader can confirm a missing dependency. Compare a failed import with an application exception that has the same message. The [document rules](../../adapters/browserless-execute/rules/error.rs) keep their origins distinct.
 
 **Run inputs.** The [document options](../../adapters/browserless-execute/rules/options.rs) select the first occurrence of a repeated argument. Verify the selected viewport and execution mode with missing and repeated values. The host resolves paths and converts numbers in the original runtime.

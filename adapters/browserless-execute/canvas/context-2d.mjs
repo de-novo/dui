@@ -1,4 +1,5 @@
 // The recording 2D context.
+import { rules, putNumbers } from '../worker-rules.mts';
 import { hostObserver } from '../host/observers.mts';
 import { isElement } from '../host/node-type.mts';
 import { CanvasFrame } from '../canvas-frame.mjs';
@@ -20,10 +21,7 @@ import {
   normalizeContextAttributes, recordCanvasCall, resetCanvasContextBitmap,
 } from './canvas-records.mjs';
 import {
-  CANVAS_COMPOSITE_OPS, CANVAS_DIRECTIONS, CANVAS_FONT_KERNINGS, CANVAS_FONT_STRETCHES,
-  CANVAS_FONT_VARIANT_CAPS, CANVAS_LINE_CAPS, CANVAS_LINE_JOINS, CANVAS_MAX_STATE_STACK,
-  CANVAS_PATTERN_REPETITIONS, CANVAS_SMOOTHING_QUALITIES, CANVAS_TEXT_ALIGNS, CANVAS_TEXT_BASELINES,
-  CANVAS_TEXT_RENDERINGS, CANVAS_TOKEN, isValidCanvasFont,
+  CANVAS_MAX_STATE_STACK, CANVAS_TOKEN, isValidCanvasFont, keyword, scalar,
 } from './canvas-values.mjs';
 import { RecordingDOMMatrix, multiply2D, normalizeMatrix2D } from './geometry-interfaces.mjs';
 
@@ -75,42 +73,42 @@ export function createRecordingContext2DClass(tagName) {
     get globalAlpha() { return contextInternals.get(this).state.globalAlpha; }
     set globalAlpha(value) {
       const n = Number(value);
-      if (Number.isFinite(n) && n >= 0 && n <= 1) contextInternals.get(this).state.globalAlpha = n;
+      if (scalar('globalAlpha', n)) contextInternals.get(this).state.globalAlpha = n;
     }
     get globalCompositeOperation() { return contextInternals.get(this).state.globalCompositeOperation; }
     set globalCompositeOperation(value) {
       const s = String(value);
-      if (CANVAS_COMPOSITE_OPS.has(s)) contextInternals.get(this).state.globalCompositeOperation = s;
+      if (keyword('globalCompositeOperation', s)) contextInternals.get(this).state.globalCompositeOperation = s;
     }
     get lineWidth() { return contextInternals.get(this).state.lineWidth; }
     set lineWidth(value) {
       const n = Number(value);
-      if (Number.isFinite(n) && n > 0) contextInternals.get(this).state.lineWidth = n;
+      if (scalar('lineWidth', n)) contextInternals.get(this).state.lineWidth = n;
     }
     get lineCap() { return contextInternals.get(this).state.lineCap; }
     set lineCap(value) {
       const s = String(value);
-      if (CANVAS_LINE_CAPS.has(s)) contextInternals.get(this).state.lineCap = s;
+      if (keyword('lineCap', s)) contextInternals.get(this).state.lineCap = s;
     }
     get lineJoin() { return contextInternals.get(this).state.lineJoin; }
     set lineJoin(value) {
       const s = String(value);
-      if (CANVAS_LINE_JOINS.has(s)) contextInternals.get(this).state.lineJoin = s;
+      if (keyword('lineJoin', s)) contextInternals.get(this).state.lineJoin = s;
     }
     get miterLimit() { return contextInternals.get(this).state.miterLimit; }
     set miterLimit(value) {
       const n = Number(value);
-      if (Number.isFinite(n) && n > 0) contextInternals.get(this).state.miterLimit = n;
+      if (scalar('miterLimit', n)) contextInternals.get(this).state.miterLimit = n;
     }
     get lineDashOffset() { return contextInternals.get(this).state.lineDashOffset; }
     set lineDashOffset(value) {
       const n = Number(value);
-      if (Number.isFinite(n)) contextInternals.get(this).state.lineDashOffset = n;
+      if (scalar('lineDashOffset', n)) contextInternals.get(this).state.lineDashOffset = n;
     }
     get shadowBlur() { return contextInternals.get(this).state.shadowBlur; }
     set shadowBlur(value) {
       const n = Number(value);
-      if (Number.isFinite(n) && n >= 0) contextInternals.get(this).state.shadowBlur = n;
+      if (scalar('shadowBlur', n)) contextInternals.get(this).state.shadowBlur = n;
     }
     get shadowColor() { return contextInternals.get(this).state.shadowColor; }
     set shadowColor(value) {
@@ -120,12 +118,12 @@ export function createRecordingContext2DClass(tagName) {
     get shadowOffsetX() { return contextInternals.get(this).state.shadowOffsetX; }
     set shadowOffsetX(value) {
       const n = Number(value);
-      if (Number.isFinite(n)) contextInternals.get(this).state.shadowOffsetX = n;
+      if (scalar('shadowOffsetX', n)) contextInternals.get(this).state.shadowOffsetX = n;
     }
     get shadowOffsetY() { return contextInternals.get(this).state.shadowOffsetY; }
     set shadowOffsetY(value) {
       const n = Number(value);
-      if (Number.isFinite(n)) contextInternals.get(this).state.shadowOffsetY = n;
+      if (scalar('shadowOffsetY', n)) contextInternals.get(this).state.shadowOffsetY = n;
     }
     get font() { return contextInternals.get(this).state.font; }
     set font(value) {
@@ -135,17 +133,17 @@ export function createRecordingContext2DClass(tagName) {
     get textAlign() { return contextInternals.get(this).state.textAlign; }
     set textAlign(value) {
       const s = String(value);
-      if (CANVAS_TEXT_ALIGNS.has(s)) contextInternals.get(this).state.textAlign = s;
+      if (keyword('textAlign', s)) contextInternals.get(this).state.textAlign = s;
     }
     get textBaseline() { return contextInternals.get(this).state.textBaseline; }
     set textBaseline(value) {
       const s = String(value);
-      if (CANVAS_TEXT_BASELINES.has(s)) contextInternals.get(this).state.textBaseline = s;
+      if (keyword('textBaseline', s)) contextInternals.get(this).state.textBaseline = s;
     }
     get direction() { return contextInternals.get(this).state.direction; }
     set direction(value) {
       const s = String(value);
-      if (CANVAS_DIRECTIONS.has(s)) contextInternals.get(this).state.direction = s;
+      if (keyword('direction', s)) contextInternals.get(this).state.direction = s;
     }
     get letterSpacing() { return contextInternals.get(this).state.letterSpacing; }
     set letterSpacing(value) {
@@ -160,29 +158,29 @@ export function createRecordingContext2DClass(tagName) {
     get fontKerning() { return contextInternals.get(this).state.fontKerning; }
     set fontKerning(value) {
       const s = String(value);
-      if (CANVAS_FONT_KERNINGS.has(s)) contextInternals.get(this).state.fontKerning = s;
+      if (keyword('fontKerning', s)) contextInternals.get(this).state.fontKerning = s;
     }
     get fontStretch() { return contextInternals.get(this).state.fontStretch; }
     set fontStretch(value) {
       const s = String(value);
-      if (CANVAS_FONT_STRETCHES.has(s)) contextInternals.get(this).state.fontStretch = s;
+      if (keyword('fontStretch', s)) contextInternals.get(this).state.fontStretch = s;
     }
     get fontVariantCaps() { return contextInternals.get(this).state.fontVariantCaps; }
     set fontVariantCaps(value) {
       const s = String(value);
-      if (CANVAS_FONT_VARIANT_CAPS.has(s)) contextInternals.get(this).state.fontVariantCaps = s;
+      if (keyword('fontVariantCaps', s)) contextInternals.get(this).state.fontVariantCaps = s;
     }
     get textRendering() { return contextInternals.get(this).state.textRendering; }
     set textRendering(value) {
       const s = String(value);
-      if (CANVAS_TEXT_RENDERINGS.has(s)) contextInternals.get(this).state.textRendering = s;
+      if (keyword('textRendering', s)) contextInternals.get(this).state.textRendering = s;
     }
     get imageSmoothingEnabled() { return contextInternals.get(this).state.imageSmoothingEnabled; }
     set imageSmoothingEnabled(value) { contextInternals.get(this).state.imageSmoothingEnabled = Boolean(value); }
     get imageSmoothingQuality() { return contextInternals.get(this).state.imageSmoothingQuality; }
     set imageSmoothingQuality(value) {
       const s = String(value);
-      if (CANVAS_SMOOTHING_QUALITIES.has(s)) contextInternals.get(this).state.imageSmoothingQuality = s;
+      if (keyword('imageSmoothingQuality', s)) contextInternals.get(this).state.imageSmoothingQuality = s;
     }
     get filter() { return contextInternals.get(this).state.filter; }
     set filter(value) {
@@ -279,7 +277,7 @@ export function createRecordingContext2DClass(tagName) {
       const parsed = [];
       for (const item of segments) {
         const n = Number(item);
-        if (!Number.isFinite(n) || n < 0) return;
+        if (!scalar('dash', n)) return;
         parsed.push(n);
       }
       internal.state.lineDash = parsed.length % 2 === 1 ? parsed.concat(parsed) : parsed;
@@ -360,7 +358,8 @@ export function createRecordingContext2DClass(tagName) {
       const internal = contextInternals.get(this);
       recordCanvasCall(internal.record, 'style', 'createLinearGradient');
       const nums = [x0, y0, x1, y1].map(Number);
-      if (!nums.every(Number.isFinite)) {
+      const result = rules.dui_canvas_gradient(putNumbers(nums));
+      if (result === 1) {
         throw new window.TypeError("Failed to execute 'createLinearGradient': arguments must be finite.");
       }
       return new RecordingCanvasGradient(CANVAS_TOKEN, 'linear', nums);
@@ -369,10 +368,11 @@ export function createRecordingContext2DClass(tagName) {
       const internal = contextInternals.get(this);
       recordCanvasCall(internal.record, 'style', 'createRadialGradient');
       const nums = [x0, y0, r0, x1, y1, r1].map(Number);
-      if (!nums.every(Number.isFinite)) {
+      const result = rules.dui_canvas_gradient(putNumbers(nums));
+      if (result === 1) {
         throw new window.TypeError("Failed to execute 'createRadialGradient': arguments must be finite.");
       }
-      if (nums[2] < 0 || nums[5] < 0) {
+      if (result === 2) {
         throw new window.DOMException('The radius provided is negative.', 'IndexSizeError');
       }
       return new RecordingCanvasGradient(CANVAS_TOKEN, 'radial', nums);
@@ -381,7 +381,8 @@ export function createRecordingContext2DClass(tagName) {
       const internal = contextInternals.get(this);
       recordCanvasCall(internal.record, 'style', 'createConicGradient');
       const nums = [startAngle, x, y].map(Number);
-      if (!nums.every(Number.isFinite)) {
+      const result = rules.dui_canvas_gradient(putNumbers(nums));
+      if (result === 1) {
         throw new window.TypeError("Failed to execute 'createConicGradient': arguments must be finite.");
       }
       return new RecordingCanvasGradient(CANVAS_TOKEN, 'conic', nums);
@@ -390,7 +391,7 @@ export function createRecordingContext2DClass(tagName) {
       const internal = contextInternals.get(this);
       recordCanvasCall(internal.record, 'style', 'createPattern');
       const rep = repetition === null ? 'repeat' : String(repetition);
-      if (!CANVAS_PATTERN_REPETITIONS.has(rep)) {
+      if (!keyword('repetition', rep)) {
         throw new window.DOMException(`The provided repetition '${rep}' is invalid.`, 'SyntaxError');
       }
       return image ? new RecordingCanvasPattern(CANVAS_TOKEN) : null;
