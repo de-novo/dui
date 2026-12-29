@@ -47,6 +47,7 @@ pub(super) struct Context<'a> {
     pub(super) flow_rows: BTreeMap<String, usize>,
     pub(super) no_effect_cache: BTreeMap<String, std::collections::BTreeSet<String>>,
     pub(super) proofs: BTreeMap<String, Proof>,
+    pub(super) shown_sections: BTreeSet<String>,
 }
 
 impl<'a> Context<'a> {

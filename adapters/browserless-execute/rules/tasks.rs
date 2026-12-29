@@ -11,6 +11,9 @@ pub mod drive;
 #[path = "tasks/kinds.rs"]
 pub mod kinds;
 
+#[cfg(test)]
+pub(super) use bindings::dui_task_sweep;
+pub(super) use bindings::sweeping;
 use kinds::Kind;
 #[cfg(test)]
 #[path = "tasks/tests.rs"]

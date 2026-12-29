@@ -36,6 +36,16 @@ pub(super) fn repeated_transient_sizes(reads: &Value, scheduled: &BTreeSet<Strin
     false
 }
 
+/// Whether an entry of a layout answer has nothing for a read in the document as it is. One
+/// with only `afterFrame` answers the observers of a drawn page and nobody else.
+pub(super) fn answers_no_read(entry: Option<&Value>) -> bool {
+    entry.is_none_or(|entry| {
+        entry
+            .as_object()
+            .is_some_and(|fields| fields.keys().all(|name| name == "afterFrame"))
+    })
+}
+
 // A size read can first appear after a rectangle was delivered. If the
 // node moved without a proven box or was removed before settle, request
 // live geometry. Only explicit null means removal. An absent field does not.
@@ -53,7 +63,9 @@ pub(super) fn schedule_moved_metrics(paths: &mut BTreeSet<String>, reads: &Value
             && path.len() <= 512
             && match read.get("settledXpath") {
                 Some(Value::Null) => true,
-                Some(Value::String(settled)) => path != settled && boxes.get(settled).is_none(),
+                Some(Value::String(settled)) => {
+                    path != settled && answers_no_read(boxes.get(settled))
+                }
                 _ => false,
             }
         {
@@ -96,6 +108,9 @@ fn intersection_box_lost(entry: Option<&Value>) -> bool {
     let Some(entry) = entry else {
         return true;
     };
+    if entry["afterFrame"].is_object() {
+        return false;
+    }
     entry["sizeOnly"] == true
         || (entry["visualRectRequired"] == true && entry["visualStatus"] == "unresolved")
 }
@@ -285,6 +300,20 @@ mod tests {
         schedule_moved_metrics(&mut paths, &json!({"reads":many}), &boxes);
         assert_eq!(paths.len(), 128);
         assert!(paths.contains("/moved"));
+    }
+
+    #[test]
+    fn a_box_of_the_drawn_page_answers_no_other_read() {
+        let later = json!({"afterFrame": {"x": 0, "y": 0, "width": 9, "height": 700}});
+        let mut sized = later.clone();
+        sized["sizeOnly"] = json!(true);
+        assert!(answers_no_read(None));
+        assert!(answers_no_read(Some(&later)));
+        assert!(!answers_no_read(Some(&sized)));
+        assert!(!answers_no_read(Some(&json!({"hidden": true}))));
+        // The observer still has its box, so nothing was lost.
+        assert!(!intersection_box_lost(Some(&later)));
+        assert!(!intersection_box_lost(Some(&sized)));
     }
 
     #[test]

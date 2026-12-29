@@ -59,6 +59,7 @@ mod query_containers;
 mod rects;
 mod scroll_extent;
 mod scroll_flow;
+mod shown_sections;
 mod style_values;
 mod svg;
 #[cfg(test)]

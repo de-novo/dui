@@ -5,6 +5,7 @@ use super::{
     executed_model::model_with_executed_root,
     execution_evidence::bind_executed_styles,
     measurement_feedback::{MeasurementViewport, measurement_feedback},
+    measurement_reads::answers_no_read,
     probe_context::ProbeContext,
     shadow_evidence::validate_shadow_boundaries,
 };
@@ -476,7 +477,7 @@ pub(super) fn measure_read_time(
     let reads = json!({"reads":[{"status":"unknown","xpath":path,"api":request["api"]}]});
     let feedback = snapshot_feedback(snapshot, reads, context, model, routes, fonts, options)?;
     let rect = feedback["boxes"].get(path)?;
-    if rect["sizeOnly"] == true || rect["hidden"] == true {
+    if rect["sizeOnly"] == true || rect["hidden"] == true || answers_no_read(Some(rect)) {
         return None;
     }
     let mut result = request.clone();
@@ -485,6 +486,7 @@ pub(super) fn measure_read_time(
         && let Some(previous) = feedback["boxes"].get(other)
         && previous["sizeOnly"] != true
         && previous["hidden"] != true
+        && !answers_no_read(Some(previous))
     {
         result["previousBox"] = previous.clone();
     }

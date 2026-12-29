@@ -260,12 +260,16 @@ fn moved_paths(lookups: &Value) -> impl Iterator<Item = &str> {
         .filter_map(|lookup| lookup["settledXpath"].as_str())
 }
 
-/// How far down the boxes reach, as the worker reckons it.
+/// How far down the boxes reach, as the worker reckons it for observers.
 fn page_extent(boxes: &Value) -> f64 {
     let boxes = boxes
         .as_object()
         .into_iter()
-        .flat_map(|boxes| boxes.values());
+        .flat_map(|boxes| boxes.values())
+        .map(|entry| match &entry["afterFrame"] {
+            Value::Object(_) => &entry["afterFrame"],
+            _ => entry,
+        });
     boxes
         .filter(|entry| entry["hidden"] != true && entry["insideScrollport"] != true)
         .filter_map(|entry| Some(entry["y"].as_f64()? + entry["height"].as_f64()?))
@@ -359,6 +363,20 @@ mod tests {
         };
         assert!(seen(500.0));
         assert!(!seen(900.0));
+    }
+
+    #[test]
+    fn a_box_of_the_drawn_page_confirms_only_the_same_one() {
+        let entry = |height: f64| json!({"afterFrame": {"y": 0.0, "height": height}});
+        let api = "IntersectionObserver";
+        assert!(holds(api, entry(700.0), entry(700.0)));
+        assert!(!holds(api, entry(700.0), entry(300.0)));
+        assert!(!holds(
+            api,
+            entry(700.0),
+            json!({"y": 0.0, "height": 700.0})
+        ));
+        assert_eq!(page_extent(&json!({PATH: entry(700.0)})), 700.0);
     }
 
     #[test]

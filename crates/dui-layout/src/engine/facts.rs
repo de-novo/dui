@@ -93,6 +93,7 @@ fn record_facts(
             .contains(&u64::from(record.taffy)),
         inline_size_contained: builder.contained.contains(&record.model_id),
         layout_contained: builder.layout_contained.contains(&record.model_id),
+        skipped_height: builder.skipped_heights.get(&record.model_id).copied(),
         inline_size_input_proven: container_type_establishes(
             record.container_type.as_deref(),
             ContainerAxis::Inline,
@@ -144,6 +145,7 @@ fn item_facts(item: &InlineItem) -> NodeLayoutFacts {
         pretty_wrapped: false,
         inline_size_contained: false,
         layout_contained: false,
+        skipped_height: None,
         capped_column_minimum: false,
         inline_size_input_proven: false,
         textarea_style: None,

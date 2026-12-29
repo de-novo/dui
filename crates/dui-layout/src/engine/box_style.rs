@@ -32,6 +32,9 @@ pub(super) struct BoxContainment {
     pub(super) size: Option<Size<Option<f64>>>,
     /// Inline-size containment: the width the contents count as, empty without a given one.
     pub(super) inline: Option<f64>,
+    /// The height the contents count as while an automatic `contentVisibility` skips them,
+    /// infinite when the given one is not known. `None` without such a value.
+    pub(super) skipped_height: Option<f64>,
 }
 
 impl BoxContainment {
@@ -64,6 +67,14 @@ impl BoxContainment {
             }),
             inline: (kinds.contains(&"inline-size") || container == "inline-size")
                 .then(|| intrinsic(P::ContainedIntrinsicWidth).unwrap_or(0.0)),
+            skipped_height: shown.then(|| {
+                let given = style.values.contains_key(&P::ContainedIntrinsicHeight);
+                intrinsic(P::ContainedIntrinsicHeight).unwrap_or(if given {
+                    f64::INFINITY
+                } else {
+                    0.0
+                })
+            }),
         }
     }
 }

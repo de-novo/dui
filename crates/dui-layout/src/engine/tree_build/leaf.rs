@@ -390,6 +390,9 @@ impl Builder<'_> {
         if containment.layout {
             self.layout_contained.insert(id.clone());
         }
+        if let Some(height) = containment.skipped_height {
+            self.skipped_heights.insert(id.clone(), height);
+        }
         let no_lines = text.is_empty() && inline_tokens.is_empty() && inline_items.is_empty();
         let context = LeafContext {
             text,

@@ -3,7 +3,9 @@
 use super::{
     canvas_sizes::collect_canvas_laid_out_sizes,
     container_fixed_point::cascade_decisions,
-    measurement_reads::{limit_measurement_evidence, mark_absent_read_paths, unknown_read_target},
+    measurement_reads::{
+        answers_no_read, limit_measurement_evidence, mark_absent_read_paths, unknown_read_target,
+    },
     model_queries::{collect_expanded_elements, element_style_value, literal_string},
     page_layout::PageLayout,
     visual_rects::{VisualRect, collect_visual_rects},
@@ -336,10 +338,18 @@ pub(super) fn measurement_feedback(
         .values()
         .filter(|entry| entry["sizeOnly"] == true)
         .count();
-    let known = boxes.len() - size_only;
+    let open = boxes
+        .values()
+        .filter(|entry| answers_no_read(Some(entry)))
+        .count();
+    let known = boxes.len() - size_only - open;
+    let after_frame = boxes
+        .values()
+        .filter(|entry| entry["afterFrame"].is_object())
+        .count();
     let unresolved_count = unresolved.len();
     limit_measurement_evidence(&mut unresolved, reads);
-    let answers = json!({
+    let mut answers = json!({
         "version": 2,
         "viewport": {"width": viewport.width, "height": viewport.height},
         "boxes": boxes,
@@ -348,6 +358,9 @@ pub(super) fn measurement_feedback(
         "unresolved": unresolved,
         "counts": {"known": known, "sizeOnly": size_only, "unresolved": unresolved_count},
     });
+    if after_frame > 0 {
+        answers["counts"]["afterFrame"] = json!(after_frame);
+    }
     layout.texts = measurer.into_texts();
     Ok(MeasurementFeedback {
         answers,
@@ -445,7 +458,7 @@ pub(super) fn rectangle_request(
     let rows = reads["reads"].as_array()?;
     let last = rows.get(index)?;
     let target = unknown_read_target(last)?;
-    if boxes.get(target).is_some() || write.get("snapshotXpath").is_none() {
+    if !answers_no_read(boxes.get(target)) || write.get("snapshotXpath").is_none() {
         return None;
     }
     let pair = last["api"] == "getClientRects"
@@ -470,7 +483,7 @@ pub(super) fn rectangle_request(
         let other = &rows[first - 1];
         if other["api"] == api
             && other["xpath"] != last["xpath"]
-            && unknown_read_target(other).is_some_and(|path| boxes.get(path).is_none())
+            && unknown_read_target(other).is_some_and(|path| answers_no_read(boxes.get(path)))
         {
             request["previousXpath"] = other["xpath"].clone();
         }

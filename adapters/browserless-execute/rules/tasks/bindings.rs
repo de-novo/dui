@@ -26,6 +26,10 @@ pub extern "C" fn dui_task_sweep(active: bool) {
     QUEUE.with_borrow_mut(|q| q.sweeping = active);
 }
 
+pub(in super::super) fn sweeping() -> bool {
+    QUEUE.with_borrow(|q| q.sweeping)
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_task_add(
     callable: bool,

@@ -107,7 +107,8 @@ fn read_page_in(
     let mut measurer = LiberationSans::default();
     let (tree, facts) =
         dui_layout::layout_model_with_facts(&model, &input, &mut measurer).expect("a page");
-    let index = measurement_elements(&model.components[0].root, None, None, None);
+    let evidence = crate::geometry_evidence(&model.components[0].root);
+    let index = measurement_elements(&evidence, None, None, None);
     measurement_boxes(
         index,
         &tree,
@@ -117,6 +118,57 @@ fn read_page_in(
         None,
         &BTreeSet::from([BEFORE, AFTER, path.as_str()]),
     )
+}
+
+/// The section of #2762 below a block of 1200 px, with `placeholder` as its given height.
+#[test]
+fn a_near_section_has_its_box_only_after_the_first_frame() {
+    use sm::StyleProperty as P;
+    let section = |visibility: &str, placeholder: f64| {
+        let mut content = element("content", "div", vec![]);
+        px_style(&mut content, P::Height, 700.0);
+        let mut section = element("section", "section", vec![sm::Node::Element(content)]);
+        keyword_style(
+            &mut section,
+            P::ContentVisibility,
+            "content-visibility",
+            visibility,
+        );
+        px_style(&mut section, P::ContainedIntrinsicHeight, placeholder);
+        section
+    };
+    const SECTION: &str = "/html[1]/body[1]/main[1]/section[1]";
+    for size in [(390.0, 844.0), (1440.0, 920.0)] {
+        let (boxes, unknown) = read_page(section("auto", 200.0), size);
+        assert!(known(&boxes, BEFORE).is_some());
+        for (path, expected) in [
+            (SECTION, (0.0, 1200.0, size.0, 700.0)),
+            (AFTER, (0.0, 1900.0, size.0, 1200.0)),
+        ] {
+            assert!(known(&boxes, path).is_none(), "{path}: {boxes:?}");
+            assert_eq!(place(&boxes[path]["afterFrame"]), expected, "{path}");
+        }
+        assert!(unknown.iter().any(|row| row["xpath"] == SECTION));
+        // The page is as high as its contents, which is not known before the first frame.
+        assert_eq!(metric(&boxes["/html[1]"]["afterFrame"], "height"), 3100.0);
+
+        // Its own placeholder does not move a section, only what comes after it.
+        let (boxes, _) = read_page(section("auto", 9000.0), size);
+        assert_eq!(metric(&boxes[SECTION]["afterFrame"], "height"), 700.0);
+
+        let (boxes, _) = read_page(section("hidden", 200.0), size);
+        assert_eq!(
+            known(&boxes, SECTION).map(place),
+            Some((0.0, 1200.0, size.0, 200.0))
+        );
+        assert!(boxes.values().all(|entry| entry["afterFrame"].is_null()));
+    }
+    // A window so low that the section starts further down than 2.5 of its heights.
+    let (boxes, unknown) = read_page(section("auto", 200.0), (1440.0, 480.0));
+    assert!(boxes.values().all(|entry| entry["afterFrame"].is_null()));
+    let row = unknown.iter().find(|row| row["xpath"] == SECTION);
+    let reasons = row.expect("a reason")["reasons"].to_string();
+    assert!(reasons.contains("2.50 viewport heights"), "{reasons}");
 }
 
 fn known<'a>(boxes: &'a Map<String, Value>, path: &str) -> Option<&'a Value> {

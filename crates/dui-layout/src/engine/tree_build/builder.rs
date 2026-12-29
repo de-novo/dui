@@ -58,6 +58,8 @@ pub(in crate::engine) struct Builder<'a> {
     pub(in crate::engine) inline_contained: BTreeMap<u64, f64>,
     /// The boxes with layout containment, by model id.
     pub(in crate::engine) layout_contained: BTreeSet<String>,
+    /// `BoxContainment::skipped_height` by element.
+    pub(in crate::engine) skipped_heights: BTreeMap<String, f64>,
     /// Block containers with `marginTrim`, in tree order.
     pub(in crate::engine) margin_trims: Vec<(NodeId, margin_trim::Trim)>,
     /// The elements that extend into the safe area, by model id.
@@ -162,6 +164,7 @@ impl<'a> Builder<'a> {
             contained: BTreeSet::new(),
             inline_contained: BTreeMap::new(),
             layout_contained: BTreeSet::new(),
+            skipped_heights: BTreeMap::new(),
             margin_trims: Vec::new(),
             safe_area_ignores: BTreeMap::new(),
             edge_constraints: BTreeMap::new(),

@@ -171,6 +171,7 @@ pub(super) fn dependency_context<'a>(root: &'a sm::Node, facts: &'a LayoutFacts)
         flow_rows: BTreeMap::new(),
         no_effect_cache: BTreeMap::new(),
         proofs: BTreeMap::new(),
+        shown_sections: BTreeSet::new(),
     }
 }
 

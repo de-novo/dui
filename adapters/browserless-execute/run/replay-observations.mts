@@ -172,7 +172,7 @@ export async function scrollViewportThrough() {
   if (source === op.SKIP) return { scrolled: false, positions: 0, scrollHeight: 0 };
   const checkpoint =
     source === op.LIVE && root ? currentRectangle(root, xpath(root), "extent") : null;
-  const scrollHeight = checkpoint ?? pageScrollExtent("y", "height");
+  const scrollHeight = checkpoint ?? pageScrollExtent("y", "height", observed);
   let positions = 0;
   let previous = -1;
   for (;;) {

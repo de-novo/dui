@@ -29,6 +29,8 @@ export type Box = {
   visualRectRequired?: boolean;
   visualStatus?: string;
   initialVisual?: number[];
+  /** The rectangle once the page was drawn for the first time. Only for intersections. */
+  afterFrame?: Box;
   pageExtent?: number;
   rectSize?: { width?: number; height?: number };
   scrollFlow?: unknown;

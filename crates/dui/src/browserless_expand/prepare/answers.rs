@@ -4,7 +4,7 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// What the rectangle of an element and its place in the viewport are made of.
-const RECTANGLE: [&str; 13] = [
+const RECTANGLE: [&str; 14] = [
     "x",
     "y",
     "width",
@@ -15,6 +15,7 @@ const RECTANGLE: [&str; 13] = [
     "visualHeight",
     "visualStatus",
     "initialVisual",
+    "afterFrame",
     "hidden",
     "sizeOnly",
     "rectSize",

@@ -395,6 +395,10 @@ pub struct NodeLayoutFacts {
     /// Layout containment hides the baselines of the box from the box around it.
     #[serde(skip)]
     pub layout_contained: bool,
+    /// The height the contents of an element with `contentVisibility: auto` count as while
+    /// they are skipped, infinite when it is not known. The box itself has its contents.
+    #[serde(skip)]
+    pub skipped_height: Option<f64>,
     /// A full-height flex item reached its definite automatic minimum.
     #[serde(skip)]
     pub capped_column_minimum: bool,

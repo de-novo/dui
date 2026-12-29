@@ -320,6 +320,7 @@ pub(super) fn measurement_context<'a>(
         flow_rows: proofs.flow_rows,
         no_effect_cache: proofs.no_effect_cache,
         proofs: BTreeMap::new(),
+        shown_sections: index.shown_sections,
     };
     collect_boxes(&tree.root, None, &mut ctx.boxes, &mut ctx.box_parents);
     if prepared {
