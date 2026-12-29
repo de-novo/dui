@@ -24,16 +24,6 @@ fn fonts(f: &impl Measurements) -> Read<Sized> {
         )]))
     })
 }
-fn variant(test: &str, group: Sized) -> Vec<F> {
-    let mut out = vec![condition(&[test], group.regular)];
-    for mut entry in group.entries {
-        let mut tests = vec![text(test)];
-        tests.extend_from_slice(entry.at("if").items());
-        entry.put("if", F::List(tests));
-        out.push(entry);
-    }
-    out
-}
 fn arrows(f: &impl Measurements, color: F) -> Read<Vec<F>> {
     let mut parts = Vec::new();
     for size in MEASURED {
@@ -86,8 +76,8 @@ pub(super) fn control(f: &impl Measurements) -> Read<F> {
         ink(f, "pathStep", "path-control-texts-regular", "ink")?,
     );
     let mut when = standard.entries;
-    when.extend(variant("slot:placeholder", empty));
-    when.extend(variant(POP, popup));
+    when.extend(prefixed("slot:placeholder", empty));
+    when.extend(prefixed(POP, popup));
     when.push(condition(
         &[POP],
         F::object([(

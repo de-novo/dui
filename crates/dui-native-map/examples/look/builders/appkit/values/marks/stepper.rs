@@ -7,31 +7,11 @@ const LOWER: &str = "!less:minimum=value";
 
 fn bezel(f: &impl Measurements, size: &str) -> Read<F> {
     let id = format!("stepper-{size}");
-    let case = f.case(
-        &id,
-        &[
-            "geometry/frame",
-            "scenes/light/measured/shape",
-            "scenes/dark/measured/shape",
-        ],
-    )?;
-    let radius = |scheme: &str| -> Read<f64> {
-        let m = case
-            .at("scenes")
-            .at(scheme)
-            .at("measured")
-            .field("shape")
-            .ok_or_else(|| format!("{id} has no shape in {scheme}"))?;
-        let area = metric(m, "width")? * metric(m, "height")? - metric(m, "area")?;
-        Ok((area.max(0.) / (4. - std::f64::consts::PI)).sqrt())
-    };
+    let case = f.case(&id, &["geometry/frame"])?;
     Ok(F::object([
         ("width", number(value(frame(&case), "width")?)),
         ("height", number(value(frame(&case), "height")?)),
-        (
-            "borderRadius",
-            number(round(radius("light")?.min(radius("dark")?))),
-        ),
+        ("borderRadius", number(shape_radius(f, &id)?)),
     ]))
 }
 fn divider(f: &impl Measurements, row: Option<usize>) -> Read<Sized> {

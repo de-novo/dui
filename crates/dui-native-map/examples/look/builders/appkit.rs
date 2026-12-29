@@ -38,6 +38,9 @@ pub(crate) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
         }
         "rating-bar" => values::levels::rating(f),
         "gauge-input" => values::levels::accessory_input(f),
+        "segment" | "segmented-control" | "split-button" | "tab-bar" | "tab-bar-item" | "page" => {
+            values::segments::build(f, kind)
+        }
         "button-capsule" => options::capsule(f),
         "button-tinted" => options::tinted(f),
         "button-hover-border" => Ok(options::hover()),

@@ -7,8 +7,6 @@ import { checkbox, radio, toggle } from "./choices.mjs";
 import { calendar, dateField, datePicker } from "./dates.mjs";
 import { combo, field, inSidebar, label, passwordField, search, textField } from "./fields.mjs";
 import { ACCESSORY, ACCESSORY_OPEN, accessoryGauges } from "../accessory-gauge.mjs";
-import { segment, segmentedControl, splitButton } from "./segments.mjs";
-import { page, tabBar, tabItem } from "./tabs.mjs";
 import { colorPanel } from "./color-panel.mjs";
 import { colorWell } from "./colors.mjs";
 import { touchBar, touchBarItem } from "./touch-bar.mjs";
@@ -53,10 +51,10 @@ export const CONTROLS = {
   "menu-separator": appkitBuilder("menu-separator"),
   "menu-swatch": appkitBuilder("menu-swatch"),
   "navigation-bar": navigationBar,
-  page,
+  page: appkitBuilder("page"),
+  "password-field": (facts) => appkitLayer(facts, "card-field", passwordField(facts)),
   "path-control": appkitBuilder("path-control"),
   "path-item": appkitBuilder("path-item"),
-  "password-field": (facts) => appkitLayer(facts, "card-field", passwordField(facts)),
   popover: appkitBuilder("popover"),
   "progress-bar": appkitBuilder("progress-bar"),
   "progress-ring": appkitBuilder("progress-ring"),
@@ -70,10 +68,10 @@ export const CONTROLS = {
   "ruler-marker": appkitBuilder("ruler-marker"),
   scrollbar: appkitBuilder("scrollbar"),
   "search-field": (facts) => appkitLayer(facts, "search-field", withToolbarSearch(inSidebar(search(facts), facts), facts)),
-  segment,
-  "segmented-control": segmentedControl,
+  segment: appkitBuilder("segment"),
+  "segmented-control": appkitBuilder("segmented-control"),
   slider: appkitBuilder("slider"),
-  "split-button": splitButton,
+  "split-button": appkitBuilder("split-button"),
   "split-view": appkitBuilder("split-view"),
   stepper: appkitBuilder("stepper"),
   suggestion: appkitBuilder("suggestion"),
@@ -82,16 +80,16 @@ export const CONTROLS = {
   "suggestion-list": appkitBuilder("suggestion-list"),
   "suggestion-section": appkitBuilder("suggestion-section"),
   switch: toggle,
-  "tab-bar": tabBar,
-  "tab-bar-item": tabItem,
+  "tab-bar": appkitBuilder("tab-bar"),
+  "tab-bar-item": appkitBuilder("tab-bar-item"),
   "tab-sidebar": appkitBuilder("tab-sidebar"),
   "tab-sidebar-item": appkitBuilder("tab-sidebar-item"),
   table: appkitBuilder("table"),
   "table-column": appkitBuilder("table-column"),
   "table-row": appkitBuilder("table-row"),
   "text-area": appkitBuilder("text-area"),
-  "text-label": (facts) => appkitLayer(facts, "condition-label", label(facts)),
   "text-field": (facts) => appkitLayer(facts, "field-variants", textField(facts)),
+  "text-label": (facts) => appkitLayer(facts, "condition-label", label(facts)),
   "toggle-button": toggleButton,
   toolbar,
   "status-item": appkitBuilder("status-item"),
