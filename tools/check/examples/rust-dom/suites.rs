@@ -70,23 +70,30 @@ fn tests(log: &str) -> BTreeMap<(String, String), Test> {
 /// The APIs that a test needed and did not find, without the stack.
 fn missing(output: &str) -> BTreeSet<&str> {
     let after = output.split(MISSING).skip(1);
-    after.filter_map(|text| text.lines().next()).collect()
+    // A panic shows the message with its line ends written out.
+    after
+        .filter_map(|text| text.split(['\n', '\\']).next())
+        .collect()
 }
 
 pub fn table(jsdom: &str, rust: &str) -> String {
     let (jsdom, rust) = (tests(jsdom), tests(rust));
-    // A test that starts no page says nothing about a DOM.
-    let pages = rust.iter().filter(|(_, test)| test.output.contains(RUNS));
+    // A test that starts no page says nothing about a DOM. One that shares the page of another test
+    // does not print that it runs, but it fails with it.
+    let pages = rust.iter().filter_map(|(key, test)| {
+        let before = jsdom.get(key)?.passed;
+        let page = test.output.contains(RUNS) || before && !test.passed;
+        page.then_some((key, test, before))
+    });
     let (mut before, mut now, mut both) = (0, 0, 0);
     let mut all = 0;
     let mut names: BTreeMap<&str, usize> = BTreeMap::new();
     let mut only = Vec::new();
-    for (key, test) in pages {
+    for (key, test, passed_before) in pages {
         all += 1;
         let gone = missing(&test.output);
         // Some tests expect an error. A missing API is not the one that they mean.
         let passed = test.passed && gone.is_empty();
-        let passed_before = jsdom.get(key).is_some_and(|test| test.passed);
         before += usize::from(passed_before);
         now += usize::from(passed);
         both += usize::from(passed && passed_before);
@@ -101,7 +108,7 @@ pub fn table(jsdom: &str, rust: &str) -> String {
         "{all} tests start a page. {} start none and are not counted.\n\
          jsdom: {before} passed, {} failed\n\
          Rust DOM: {now} passed, {} failed. {both} of them pass on both.\n",
-        rust.len() - all,
+        jsdom.len() - all,
         all - before,
         all - now,
     );
@@ -120,9 +127,9 @@ pub fn table(jsdom: &str, rust: &str) -> String {
 #[test]
 fn a_test_counts_when_it_starts_a_page_and_misses_no_api() {
     let jsdom = "     Running unittests src/lib.rs (target/a)\n\
-        test one ... ok\ntest two ... ok\ntest three ... FAILED\ntest four ... ok\n";
+        test one ... ok\ntest two ... ok\ntest three ... FAILED\ntest four ... ok\ntest six ... ok\n";
     let rust = "     Running unittests src/lib.rs (target/b)\n\
-        test one ... ok\ntest two ... ok\ntest three ... ok\ntest four ... ok\ntest five ... ignored\n\n\
+        test one ... ok\ntest two ... ok\ntest three ... ok\ntest four ... ok\ntest five ... ok\ntest six ... FAILED\n\n\
         successes:\n\n\
         ---- one stdout ----\na page runs on the Rust DOM\n\n\
         ---- two stdout ----\na page runs on the Rust DOM\n\
@@ -132,9 +139,9 @@ fn a_test_counts_when_it_starts_a_page_and_misses_no_api() {
     let table = table(jsdom, rust);
     assert!(
         table.starts_with(
-            "3 tests start a page. 1 start none and are not counted.\n\
-             jsdom: 2 passed, 1 failed\n\
-             Rust DOM: 2 passed, 1 failed. 1 of them pass on both.\n"
+            "4 tests start a page. 1 start none and are not counted.\n\
+             jsdom: 3 passed, 1 failed\n\
+             Rust DOM: 2 passed, 2 failed. 1 of them pass on both.\n"
         ),
         "{table}"
     );
