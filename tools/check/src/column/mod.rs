@@ -314,7 +314,7 @@ fn derive<'a>(cell: &'a str, web: &Value, verdicts: &Verdicts, proofs: &Proofs) 
             ),
             fixture: web["fixture"].as_str().map(str::to_owned),
             check: Some(format!(
-                "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs {} --filter {name}.json",
+                "cargo run --locked -q -p dui-check --example gpui-pictures -- {} --filter {name}.json",
                 verdicts.options.join(" ")
             )),
             reason: None,
@@ -567,7 +567,7 @@ mod tests {
         assert_eq!(
             row.check.as_deref(),
             Some(
-                "node adapters/render-gpui/scripts/compare-chrome-pictures.mjs --line-height 24 --filter style.color@hover--red.json"
+                "cargo run --locked -q -p dui-check --example gpui-pictures -- --line-height 24 --filter style.color@hover--red.json"
             )
         );
         verdicts
