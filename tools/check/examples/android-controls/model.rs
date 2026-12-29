@@ -27,6 +27,15 @@ pub fn batch(calls: &[V]) -> Result<Vec<Box<RawValue>>> {
 }
 
 pub fn convert(res: &Path, resources: &Resources, density: Option<u32>) -> Result<Inputs> {
+    convert_with_hashes(res, resources, density).map(|(inputs, _)| inputs)
+}
+
+pub fn convert_with_hashes(
+    res: &Path,
+    resources: &Resources,
+    density: Option<u32>,
+) -> Result<(Inputs, BTreeMap<String, String>)> {
+    let mut hashes = BTreeMap::new();
     let mut calls = vec![json!([
         "scripts/platforms/android-app.mjs#appResources",
         [res.canonicalize()?]
@@ -49,13 +58,14 @@ pub fn convert(res: &Path, resources: &Resources, density: Option<u32>) -> Resul
     let rows = batch(&calls)?;
     let mut result = Inputs::new();
     for ((name, xml), node) in resources.layouts.iter().zip(rows.iter().skip(2).step_by(2)) {
+        hashes.insert(name.clone(), hash(node.get().as_bytes()));
         let data = entry(xml, node)?;
         ensure!(
             result.insert(name.clone(), data).is_none(),
             "duplicate layout {name}"
         );
     }
-    Ok(result)
+    Ok((result, hashes))
 }
 
 pub fn entry(xml: &str, node: &RawValue) -> Result<(V, String)> {
@@ -69,15 +79,15 @@ pub fn entry(xml: &str, node: &RawValue) -> Result<(V, String)> {
     Ok((data, hash(serialized.as_bytes())))
 }
 
-fn location() -> V {
+pub fn location() -> V {
     json!({"file":"host","line":1,"column":1,"start":0,"end":1})
 }
 
-fn declare(property: &str, value: V) -> V {
+pub fn declare(property: &str, value: V) -> V {
     json!({"property":property,"value":value,"from":{"syntax":"inline","text":"host","location":location()}})
 }
 
-fn keyword(property: &str, value: &str) -> V {
+pub fn keyword(property: &str, value: &str) -> V {
     declare(property, json!({"kind":"keyword","value":value}))
 }
 

@@ -202,7 +202,6 @@ fn windows(dir: &Path, view: &str, kind: &str) -> Result {
 }
 
 fn android(out: &Path, tool: &Path) -> Result {
-    let scripts = Path::new("adapters/render-gpui/scripts/android-shapes");
     let dir = out.join("shapes");
     let resets = out.join("resets");
     fs::create_dir(&dir)?;
@@ -218,15 +217,28 @@ fn android(out: &Path, tool: &Path) -> Result {
         if name == "findings" {
             fs::copy(resets.join("resets.json"), dir.join("resets.json"))?;
         }
-        let mut node = Command::new("node");
-        node.arg(scripts.join(format!("{name}.mts"))).arg(base);
+        let mut replay = Command::new("cargo");
+        replay
+            .args([
+                "run",
+                "--locked",
+                "--quiet",
+                "-p",
+                "dui-check",
+                "--example",
+                "android-controls",
+                "--",
+            ])
+            .arg(format!("shapes-{name}"))
+            .arg(base);
         if draw {
-            node.arg("--tool")
+            replay
+                .arg("--tool")
                 .arg(tool)
                 .env("DUI_DRAW_BOXES", "1")
                 .env("DUI_DRAW_FONT_UNITS", "1");
         }
-        execute(&mut node)?;
+        execute(&mut replay)?;
     }
     android::read(&dir)?;
     for file in [

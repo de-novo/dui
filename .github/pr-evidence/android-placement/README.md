@@ -1,6 +1,6 @@
 # Android container placement
 
-The [fixtures](../../../adapters/render-gpui/scripts/android-placement/controls.mts) vary one public XML attribute at a time. Each group has an original, an alternate and an omission at 390×844 and 1440×920, each at 1× and 2×. Layoutlib 17.1.1 inflates complete layouts in the light device theme. The XML reader takes the same resources through the pinned native-map WebAssembly build. The model alone goes through control expansion and GPUI. No SDK measurement or pixel enters the model.
+The [fixtures](../../../tools/check/examples/android-controls/placement/controls.rs) vary one public XML attribute at a time. Each group has an original, an alternate and an omission at 390×844 and 1440×920, each at 1× and 2×. Layoutlib 17.1.1 inflates complete layouts in the light device theme. The XML reader takes the same resources through the pinned native-map WebAssembly build. The model alone goes through control expansion and GPUI. No SDK measurement or pixel enters the model.
 
 ## What the XML can establish
 
@@ -30,7 +30,7 @@ The three entries of `change` count unequal SDK pixels for original versus alter
 
 The [61 groups](groups.tsv) have 732 SDK windows. GPUI drew 708 of them. The 24 bitmap-wrapper windows have SDK evidence only. Of the 468 exact windows without diagnostics, 432 belong to 36 groups with distinct original, alternate and omitted pictures at both sizes and both densities. The other 36 match all three variants, but the two linked anchors produce identical cropped content. Separate chain fixtures make those three rules observable.
 
-Of the original 504 windows, 220 matched exactly without diagnostics before these changes and 324 match now. Pixel differences decreased in 112 and increased in zero. The [regression check](../../../adapters/render-gpui/scripts/android-placement/regression.mts) compares each variant and its SDK control differences to the first pass.
+Of the original 504 windows, 220 matched exactly without diagnostics before these changes and 324 match now. Pixel differences decreased in 112 and increased in zero. The [regression check](../../../tools/check/examples/android-controls/placement/audit.rs) compares each variant and its SDK control differences to the first pass.
 
 - Without sibling links, a relative layout still places each child against the parent. Frame children share a grid cell. Center gravity applies the remaining half of the opposing margin difference after centering the margin box.
 - A non-text leaf can supply a baseline to a row, a selected child or an edge constraint. Solid ImageViews isolate this placement. The sampled bitmap version still differs.

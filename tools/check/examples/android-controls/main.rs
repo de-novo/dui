@@ -30,14 +30,17 @@ macro_rules! ensure {
 mod ledger;
 mod lengths;
 mod model;
+mod placement;
 mod registration;
 mod render;
 mod resources;
+mod shapes;
 mod sizing;
 mod tables;
 #[cfg(test)]
 mod tests;
 mod variants;
+mod wire;
 use model::*;
 use render::*;
 use resources::*;
@@ -113,11 +116,17 @@ fn platform() -> PathBuf {
         .unwrap_or_else(|| root().join("target/android-host"))
 }
 
-fn capture(out: &Path, metrics: bool) -> Result<()> {
+fn capture(out: &Path, mode: &str) -> Result<()> {
     let java =
         PathBuf::from(env::var_os("JAVA_HOME").ok_or("JAVA_HOME must name a JDK 21")?).join("bin");
     let res = out.join("res");
-    if metrics { sizing()? } else { lengths()? }.write(&res)?;
+    match mode {
+        "lengths-host" => lengths()?.write(&res)?,
+        "sizing-host" => sizing()?.write(&res)?,
+        "placement-host" => placement::controls::write(&res)?,
+        "shapes-host" | "shapes-reset-host" => shapes::resources(out, mode == "shapes-reset-host")?,
+        _ => return Err("unknown Android capture".into()),
+    }
     let files = |dir: PathBuf| -> Result<Vec<PathBuf>> {
         let mut paths = fs::read_dir(dir)?
             .map(|r| r.map(|e| e.path()))
@@ -148,7 +157,9 @@ fn capture(out: &Path, metrics: bool) -> Result<()> {
         .arg(platform().join("platform"))
         .arg(res)
         .arg(out.join("sdk"));
-    if metrics {
+    if mode.starts_with("shapes-") {
+        cmd.arg("--shapes");
+    } else if mode == "sizing-host" {
         cmd.arg("--metrics");
     }
     run(&mut cmd)
@@ -172,8 +183,10 @@ fn main() -> Result<()> {
     };
     match args {
         [mode] if mode == "registration" => registration::audit(),
-        [mode, out] if mode == "lengths-host" || mode == "sizing-host" => {
-            capture(&std::path::absolute(out)?, mode == "sizing-host")
+        [mode, out] if mode.ends_with("-host") => capture(&std::path::absolute(out)?, mode),
+        [mode, dir] if mode.starts_with("shapes-") => shapes::run(mode, Path::new(dir), &renderer),
+        [mode, dir] if mode.starts_with("placement-") => {
+            placement::run(mode, Path::new(dir), &renderer)
         }
         [mode, source, out, extra @ ..] if mode == "direct" && extra.len() <= 1 => {
             lengths::direct(

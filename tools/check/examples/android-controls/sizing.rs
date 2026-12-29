@@ -1,7 +1,7 @@
 use super::*;
 mod dashes;
 mod steps;
-pub use steps::ORDINARY;
+pub use steps::{ORDINARY, equivalent};
 pub struct Window<'a> {
     renderer: &'a Renderer,
     inputs: &'a Inputs,
