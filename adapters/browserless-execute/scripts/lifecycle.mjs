@@ -4,7 +4,7 @@ import { classicScriptUrl, recordedScripts } from '../document-scripts.mjs';
 import { executableClassicScript } from './module-types.mts';
 import { observeMount } from '../document/mount-handles.mts';
 import { artifactReads, assetPrefix, state } from '../host/artifacts.mjs';
-import { moduleError, serializeError, setModuleError } from '../host/errors.mjs';
+import { moduleError, serializeError, setModuleError } from '../host/error-handles.mts';
 import { tellException } from '../host/error-events.mts';
 import { memoryCheckpoint } from '../host/memory.mts';
 import {

@@ -1,8 +1,8 @@
 // The errors of the page as evidence: where the developer finds each one, and only those that still
 // say something about the scripts that the page runs now.
 import path from "node:path";
-import { errors as raised, loggedErrors, moduleError } from "../host/errors.mjs";
-import type { ErrorEvidence } from "../host/errors.mjs";
+import { errors as raised, loggedErrors, moduleError } from "../host/error-handles.mts";
+import type { ErrorEvidence } from "../host/error-handles.mts";
 import { projectRoot } from "../host/options.mjs";
 import { isReplaced, servedAt, servedStatistics } from "../network/served-origin.mts";
 import { artifactFrames } from "../provenance/frames.mts";

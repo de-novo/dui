@@ -56,3 +56,11 @@ npm run check:version
 npm run check:deps
 npm run support:matrix -- --check
 ```
+
+<a id="web-worker-evidence"></a>
+
+## Verify Web worker decisions
+
+Run `cargo test --locked -p dui-check --example worker-rules` to test the Rust decisions directly. Run `cargo test --locked -p dui-render-browserless` to check how the bundled workers apply them.
+
+**Application errors.** The [stack filter](../../adapters/browserless-execute/application_stack.rs) removes worker frames from document and server traces. Only the loader can confirm a missing dependency. Compare a failed import with an application exception that has the same message. The [document rules](../../adapters/browserless-execute/rules/error.rs) keep their origins distinct.
