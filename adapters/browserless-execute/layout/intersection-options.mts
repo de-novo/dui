@@ -3,7 +3,6 @@
 import ElementIDL from "jsdom/lib/generated/idl/Element.js";
 import DocumentIDL from "jsdom/lib/generated/idl/Document.js";
 import ExceptionIDL from "jsdom/lib/generated/idl/DOMException.js";
-import { state } from "../host/artifacts.mjs";
 import { sha256Hex } from "../host/digest.mjs";
 import { recordThrown } from "../host/error-handles.mts";
 import { hostObserver } from "../host/observers.mts";
@@ -409,7 +408,6 @@ function intersectionSample(element: Element, key: string) {
     viewportScroll.x,
     viewportScroll.y,
     !!box?.viewportAnchored,
-    state.virtualClock === true,
     virtualNow(),
     initial?.length ?? 0,
     numeric(initial?.[0]),
@@ -442,6 +440,8 @@ function intersectionRectFor(element: Element, api: string, client?: { box?: Cli
     !!found.disconnected,
     !!found.deliveryTime,
     !!found.flowRead,
+    found.box?.visualStatus === "unresolved",
+    virtualNow(),
   );
   if (row && read & op.AFTER_RESIZE) row.afterResize = true;
   if (read & op.LIVE_READ) {

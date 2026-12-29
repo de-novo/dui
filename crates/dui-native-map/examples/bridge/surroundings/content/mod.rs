@@ -169,6 +169,7 @@ fn written(op: &str, a: Js, b: Js, c: Js) -> Outcome {
     }
 }
 mod convert;
+mod date_host;
 mod geometry;
 mod groups;
 #[path = "../../dates/mod.rs"]
