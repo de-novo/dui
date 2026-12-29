@@ -328,8 +328,8 @@ pub fn convert_length_unit(left: &mut m::Length, right: &mut m::Length) -> bool 
     match (left.unit, right.unit) {
         (U::Pt, U::Px) => right.value *= 72.0 / 96.0,
         (U::Px, U::Pt) => right.value *= 96.0 / 72.0,
-        (U::Rem, U::Px) => right.value /= 16.,
-        (U::Px, U::Rem) => right.value *= 16.,
+        // Relative units have no fixed ratio to CSS pixels. Leave a
+        // mixed calculation to the document that supplies its basis.
         _ => return false,
     }
     right.unit = left.unit;

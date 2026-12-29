@@ -111,7 +111,7 @@ fn expand_root_font_model(
 }
 
 #[test]
-fn proven_document_root_font_size_drives_rem_media_and_is_recorded() {
+fn the_recorded_root_size_does_not_change_rem_media_bounds() {
     let expanded = expand_root_font_model(390.0, vec![font_style(13.0, None)], None);
     assert_eq!(
         expanded
@@ -124,9 +124,21 @@ fn proven_document_root_font_size_drives_rem_media_and_is_recorded() {
     );
     let root = root_component(&expanded.model).root.clone();
     let sm::Node::Element(root) = root else {
-        panic!("the proven 30rem width query must select the element arm: {root:?}");
+        panic!("the 30rem width query must select a branch: {root:?}");
     };
-    assert_eq!(root.tag, "strong");
+    assert_eq!(root.tag, "em");
+
+    // A font override still applies to the document. The same 30rem
+    // query switches at 480px on either side of the initial 16px font.
+    for (width, expected) in [(479.0, "em"), (480.0, "strong")] {
+        for override_px in [Some(12.0), Some(22.0), None] {
+            let expanded = expand_root_font_model(width, vec![font_style(13.0, None)], override_px);
+            let sm::Node::Element(root) = &root_component(&expanded.model).root else {
+                panic!("expected a viewport branch");
+            };
+            assert_eq!(root.tag, expected, "{width}, {override_px:?}");
+        }
+    }
 }
 
 #[test]
@@ -190,7 +202,7 @@ fn explicit_root_font_size_override_wins_over_the_model() {
     );
     let root = root_component(&expanded.model).root.clone();
     let sm::Node::Element(root) = root else {
-        panic!("the explicit 15px root must make 30rem false at 390px: {root:?}");
+        panic!("30rem must be false at 390px: {root:?}");
     };
     assert_eq!(root.tag, "em");
 }
@@ -699,7 +711,7 @@ fn a_document_with_only_font_palettes_keeps_them() {
 }
 
 #[test]
-fn css_points_in_document_defaults_scale_before_root_font_and_rem_selection() {
+fn css_points_in_document_defaults_scale_independently_of_rem_media_bounds() {
     let mut root = font_style(
         15.0,
         Some(sm::Condition {
@@ -718,9 +730,12 @@ fn css_points_in_document_defaults_scale_before_root_font_and_rem_selection() {
     root.value = dui_css::value::length("15pt").expect("absolute CSS length");
     root.from.text = "font-size:15pt".into();
     for (width, expected, tag) in [
-        (390.0, 13.0, "strong"),
+        (390.0, 13.0, "em"),
+        (413.0, 13.0, "em"),
         (414.0, 20.0, "em"),
-        (599.0, 20.0, "em"),
+        (479.0, 20.0, "em"),
+        (480.0, 20.0, "strong"),
+        (599.0, 20.0, "strong"),
         (600.0, 20.0, "strong"),
     ] {
         let expanded =

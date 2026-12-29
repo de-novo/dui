@@ -140,7 +140,11 @@ pub(in crate::cascade) fn spec_initial_model_projection(
         rule_id: "css:initial".into(),
         declaration_css_property: css_property.into(),
     };
-    let decision = project_shared_css_declaration(decision, property, viewport);
+    let lengths = crate::cascade::calc::LengthContext {
+        viewport,
+        root_px: viewport.map(|v| v.initial_font_size),
+    };
+    let decision = project_shared_css_declaration(decision, property, lengths);
     let decision = derive_grid_span_decision(decision, property);
     let decision = derive_fill_scalar_decision(decision, property);
     let decision = derive_shadow_scalar_decision(decision, property);

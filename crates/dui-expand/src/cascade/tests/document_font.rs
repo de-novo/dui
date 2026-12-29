@@ -198,6 +198,172 @@ fn root_winners_remain_specific_to_the_selected_viewport() {
 }
 
 #[test]
+fn substituted_lengths_use_the_document_basis_and_keep_media_bounds_independent() {
+    let model = source(
+        "html { font-size: 19px } body { --step: 0.25rem }
+         @media (min-width: 20em) { body { padding-inline: calc(var(--step) * 4) } }",
+    );
+    for (override_px, expected) in [(Some(22.0), 22.0), (None, 19.0)] {
+        let result = expand(&model, true, override_px, 390.0);
+        assert_eq!(basis(&result), Some(expected));
+        let body = find_by_id(&result.model.components[0].root, "child");
+        for side in [
+            sm::StyleProperty::PaddingStart,
+            sm::StyleProperty::PaddingEnd,
+        ] {
+            let length = body
+                .style
+                .iter()
+                .find(|s| s.property == side)
+                .map(|s| &s.value);
+            let expected = if override_px.is_some() {
+                sm::StyleValue::Length {
+                    value: expected,
+                    unit: sm::LengthUnit::Px,
+                }
+            } else {
+                // The root wins after substitution. Keep the typed unit
+                // until the consumer can read the final document size.
+                sm::StyleValue::Length {
+                    value: 1.0,
+                    unit: sm::LengthUnit::Rem,
+                }
+            };
+            assert_eq!(length, Some(&expected), "{side:?} with {override_px:?}");
+        }
+    }
+}
+
+#[test]
+fn substituted_mixed_lengths_match_an_earlier_proof_on_each_expansion() {
+    let model = source(
+        "html { font-size: 19px } body { --step: 1rem;
+         backdrop-filter: blur(calc(var(--step) + 2px));
+         padding-inline: calc(var(--step) + 2px) }",
+    );
+    for (override_px, expected) in [
+        (Some(19.0), 21.0),
+        (None, 21.0),
+        (Some(22.0), 24.0),
+        (None, 21.0),
+    ] {
+        let result = expand(&model, true, override_px, 390.0);
+        let body = find_by_id(&result.model.components[0].root, "child");
+        for property in [
+            sm::StyleProperty::BackdropBlur,
+            sm::StyleProperty::PaddingStart,
+            sm::StyleProperty::PaddingEnd,
+        ] {
+            let length = body
+                .style
+                .iter()
+                .find(|s| s.property == property)
+                .map(|s| &s.value);
+            assert_eq!(
+                length,
+                Some(&sm::StyleValue::Length {
+                    value: expected,
+                    unit: sm::LengthUnit::Px
+                }),
+                "{property:?} with {override_px:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn svg_strokes_use_the_selected_document_size_for_mixed_math() {
+    for px in [16.0, 19.0] {
+        let css = format!(
+            "html {{ font-size: {px}px }} body {{
+            stroke-width: calc(2px + 1rem);
+            stroke-dashoffset: calc(2px - 1rem)
+        }}"
+        );
+        let result = run(&css, true, None);
+        let body = find_by_id(&result.model.components[0].root, "child");
+        for (property, value) in [
+            (sm::StyleProperty::StrokeWidth, 2.0 + px),
+            (sm::StyleProperty::StrokeDashOffset, 2.0 - px),
+        ] {
+            let length = body
+                .style
+                .iter()
+                .find(|s| s.property == property)
+                .map(|s| &s.value);
+            assert_eq!(
+                length,
+                Some(&sm::StyleValue::Length {
+                    value,
+                    unit: sm::LengthUnit::Px
+                }),
+                "{property:?} with {px}px root"
+            );
+        }
+    }
+    let result = run(
+        "html {font-size: 16px} body {stroke-width: calc(1rem - 20px)}",
+        true,
+        None,
+    );
+    let body = find_by_id(&result.model.components[0].root, "child");
+    assert!(
+        body.style
+            .iter()
+            .any(|style| style.property == sm::StyleProperty::StrokeWidth
+                && style.value
+                    == sm::StyleValue::Length {
+                        value: 0.0,
+                        unit: sm::LengthUnit::Px
+                    })
+    );
+}
+
+#[test]
+fn media_bounds_use_the_initial_font_even_when_the_document_basis_is_known() {
+    for unit in ["em", "rem"] {
+        let mut model = source(&format!(
+            "html {{ font-size: 1rem }} @media (min-width: 20{unit}) {{ html {{ font-size: 27px }} }}"
+        ));
+        let declaration = super::support::style_decl(
+            "fontSize",
+            serde_json::json!({"kind":"length", "unit":"px", "value":21}),
+            "font-size: 21px",
+        );
+        model.document_style = Some(sm::DocumentStyle {
+            root: Some(sm::DocumentElementStyle {
+                style: vec![serde_json::from_value(declaration).expect("document root")],
+            }),
+            ..Default::default()
+        });
+        for override_px in [Some(22.0), None] {
+            for (initial, width, expected) in [
+                (16.0, 390.0, 27.0),
+                (16.0, 319.0, 16.0),
+                (18.0, 359.0, 18.0),
+                (18.0, 360.0, 27.0),
+            ] {
+                let mut opts = options(true, override_px, width);
+                opts.viewport.as_mut().expect("viewport").initial_font_size = initial;
+                let result = crate::expand_model(&model, &opts).expect("expand");
+                assert_eq!(basis(&result), Some(override_px.unwrap_or(21.0)));
+                let root = find_by_id(&result.model.components[0].root, "doc");
+                let size = root
+                    .style
+                    .iter()
+                    .find(|s| s.property == sm::StyleProperty::FontSize)
+                    .and_then(|s| s.font_size_evidence)
+                    .expect("root font");
+                assert_eq!(
+                    size.specified_px, expected,
+                    "{unit}, {width}px, {override_px:?}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn a_valid_earlier_document_size_and_the_explicit_override_take_priority() {
     let mut model = source("html { font-size: 19px }");
     let declaration = super::support::style_decl(

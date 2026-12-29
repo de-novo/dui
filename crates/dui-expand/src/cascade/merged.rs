@@ -190,6 +190,7 @@ fn decision_tree(
             mount_ancestors,
         );
         tree.font_minimums = options.fonts.minimums;
+        tree.root_font_size = options.fonts.root;
         tree.scrollbar = options.scrollbar;
         tree.subject_index = Some(SubjectIndex::new(table));
         tree.table_identity = table_id;
@@ -229,6 +230,7 @@ fn decision_tree(
         table_id,
         cascade_environment_key(
             options.viewport,
+            options.fonts.root,
             options.color_scheme,
             options.scrollbar.as_ref(),
             options.proven_container_inline_sizes,

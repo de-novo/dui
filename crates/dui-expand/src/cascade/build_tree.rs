@@ -257,6 +257,7 @@ impl TreeBuilder<'_> {
             evaluation_scope: 0,
             container_inline_sizes: BTreeMap::new(),
             font_minimums: None,
+            root_font_size: None,
             scrollbar: None,
             execution_quiet_ms: None,
             scroll_markers: Default::default(),

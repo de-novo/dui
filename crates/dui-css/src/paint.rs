@@ -111,13 +111,31 @@ pub fn stroke_width_or_offset_value(raw: &str, nonnegative: bool) -> V {
         };
     }
     let trimmed = raw.trim();
-    match stroke_length(trimmed) {
-        Some(length) if !nonnegative || length.value >= 0.0 => V::Length {
+    if let Some(length) = stroke_length(trimmed) {
+        if nonnegative && length.value < 0.0 {
+            return unresolved(trimmed, "Unsupported SVG stroke length value");
+        }
+        return V::Length {
             value: length.value,
             unit: length.unit,
-        },
-        _ => unresolved(trimmed, "Unsupported SVG stroke length value"),
+        };
     }
+    let Ok(expression) = crate::math::length_expression(trimmed) else {
+        return unresolved(trimmed, "Unsupported SVG stroke length value");
+    };
+    // CSS Values 4 §10.12 checks the range of a math function after
+    // calculation. Offsets keep their sign.
+    let expression = if nonnegative {
+        m::LengthExpressionNode::Max {
+            values: vec![
+                m::LengthExpressionNode::dimension(0.0, m::LengthUnit::Px),
+                expression,
+            ],
+        }
+    } else {
+        expression
+    };
+    V::LengthExpression { expression }
 }
 
 /// SVG 2 §13.5.4 stroke-linecap.

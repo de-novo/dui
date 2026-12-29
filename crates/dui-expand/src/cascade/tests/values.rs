@@ -102,7 +102,7 @@ fn canonical_single_layer_projects_scalar_parts() {
 }
 
 fn length(text: &str) -> Option<(f64, sm::LengthUnit)> {
-    let number = evaluate_calc_text(text, None)?;
+    let number = evaluate_calc_text(text, Default::default())?;
     let CalcDimension::Length(unit) = number.dimension else {
         return None;
     };
@@ -139,8 +139,8 @@ fn whitespace_only_custom_property_text_stays_schema_valid() {
 
 #[test]
 fn incommensurate_font_relative_calc_stays_unresolved() {
-    assert!(evaluate_calc_text("calc(1ch + 1ex)", None).is_none());
-    assert!(evaluate_calc_text("min(1ch, 1px)", None).is_none());
+    assert!(evaluate_calc_text("calc(1ch + 1ex)", Default::default()).is_none());
+    assert!(evaluate_calc_text("min(1ch, 1px)", Default::default()).is_none());
 }
 
 #[test]
@@ -157,7 +157,7 @@ fn container_query_calc_stays_symbolic_in_expansion() {
     );
     // Mixing container units with other length bases cannot evaluate without a
     // query container; the original text must survive for layout resolution.
-    assert!(evaluate_calc_text("calc(10cqw + 4px)", None).is_none());
-    assert!(evaluate_calc_text("min(80cqw, 150px)", None).is_none());
-    assert!(evaluate_calc_text("calc(1cqw + 1cqh)", None).is_none());
+    assert!(evaluate_calc_text("calc(10cqw + 4px)", Default::default()).is_none());
+    assert!(evaluate_calc_text("min(80cqw, 150px)", Default::default()).is_none());
+    assert!(evaluate_calc_text("calc(1cqw + 1cqh)", Default::default()).is_none());
 }

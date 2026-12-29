@@ -341,6 +341,7 @@ fn with_uncertain_attributes(tree: &ElementTree, element: usize) -> ElementTree 
         evaluation_scope: next_evaluation_scope(),
         container_inline_sizes: tree.container_inline_sizes.clone(),
         font_minimums: tree.font_minimums,
+        root_font_size: tree.root_font_size,
         scrollbar: tree.scrollbar,
         execution_quiet_ms: tree.execution_quiet_ms,
         scroll_markers: tree.scroll_markers.clone(),

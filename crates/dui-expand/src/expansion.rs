@@ -97,10 +97,9 @@ impl DocumentDefaults {
     fn applied_to(&self, requested: &ExpandOptions) -> ExpandOptions {
         let mut options = requested.clone();
         if let Some(viewport) = &mut options.viewport {
+            // Media Queries 4 §1.3 resolves em and rem in queries from the
+            // initial font size. The root basis travels separately.
             viewport.color_scheme = self.color_scheme;
-            if let Some(root_font_size) = self.root_font_size {
-                viewport.initial_font_size = root_font_size.px();
-            }
         }
         options
     }

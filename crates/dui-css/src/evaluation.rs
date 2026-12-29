@@ -121,6 +121,20 @@ mod tests {
     }
 
     #[test]
+    fn mixed_root_and_absolute_units_wait_for_the_document() {
+        for text in ["calc(1rem + 2px)", "calc(2px + 1rem)", "max(1rem, 2px)"] {
+            assert!(calc_value(text, &BTreeMap::new()).is_none(), "{text}");
+            assert!(
+                matches!(
+                    crate::value::length(text),
+                    Some(m::StyleValue::LengthExpression { .. })
+                ),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
     fn calc_keeps_incommensurate_font_units_unresolved() {
         assert!(calc_value("calc(1ch + 1ex)", &BTreeMap::new()).is_none());
         assert!(calc_value("min(1ch, 1px)", &BTreeMap::new()).is_none());

@@ -62,6 +62,7 @@ fn inherited_keywords_follow_the_parent_chain_at_any_depth() {
             evaluation_scope: crate::cascade::identity::next_evaluation_scope(),
             container_inline_sizes: std::collections::BTreeMap::new(),
             font_minimums: None,
+            root_font_size: None,
             scrollbar: None,
             execution_quiet_ms: None,
             scroll_markers: Default::default(),

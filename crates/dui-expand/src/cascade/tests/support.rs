@@ -91,6 +91,7 @@ pub(super) fn measured_tree(table_identity: usize) -> ElementTree {
         evaluation_scope: next_evaluation_scope(),
         container_inline_sizes: std::collections::BTreeMap::new(),
         font_minimums: None,
+        root_font_size: None,
         scrollbar: None,
         execution_quiet_ms: None,
         scroll_markers: Default::default(),
