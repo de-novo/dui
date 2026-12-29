@@ -133,12 +133,13 @@ fn a_page_asks_what_css_the_browser_has() {
             CSS.supports("display", "grid"), CSS.supports("(display: block) and (display: grid)"),
             CSS.supports("not (display: grid"),
             CSS.supports("-webkit-backdrop-filter", "none"), CSS.escape("a.b"),
+            CSS.supports("selector(:active-view-transition-type(a)"),
         ].join();
     "#;
     let result = page(script, json!({})).expect("a result");
     let html = result["html"].as_str().expect("markup");
     assert!(
-        html.contains(r#"told="true,true,false,false,a\.b""#),
+        html.contains(r#"told="true,true,false,false,a\.b,true""#),
         "{html}"
     );
     fails(
