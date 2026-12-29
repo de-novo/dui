@@ -276,6 +276,39 @@ Run `dui map attach SOURCE_RUN recordings.json` against the original local sourc
 
 For iOS evidence, install the app’s simulator build on an iPhone simulator and capture a route after checking that its expected content is visible. Record the logical width, PNG dimensions, route and app revision. The simulator checks use public sample data. A standard run verifies the images on the runner. Explicitly requested fixture exports contain PNGs and expire after one day.
 
+### Following links in a card
+
+A link in the selected card leads to its screen on the map. The browser viewer and `dui desktop` share the [rules](../../adapters/render-gpui/src/viewer/links.rs) and have their own controls ([browser](../../adapters/render-gpui/src/viewer/travel.rs), [desktop](../../apps/desktop/src/view/travel.rs)).
+
+| Input | Effect |
+|---|---|
+| First click or tap on a card | Selects the card |
+| Click or tap on a link in the selected card | Moves to the screen and selects it |
+| Alt+click on a link | Inspects the link |
+| **Click: go** or **Tap: go** in the bar | Switches to **inspect**, so a click or tap inspects. A phone needs no Alt key |
+| `L`, `Shift+L` | Chooses the next or previous link and brings it into view |
+| `Enter`, **Go** | Follows the chosen link |
+| `Backspace`, **Back** | Returns to the previous screen with its state, its chosen element and the position of the map |
+| `Shift+Backspace`, **Forward** | Repeats a move that Back undid. A new move clears these steps |
+
+The keys do nothing special while a text field has the focus. A drag still moves the map. The history keeps 100 steps and skips screens that are gone.
+
+The bar below the selected card describes the link under the pointer, which has a thin outline, or the chosen one, which has a thick outline:
+
+| Text | Meaning |
+|---|---|
+| `<route> · Discovered` | The model declares the link. Its line on the map is dashed |
+| `<route> · Observed` | A run made this transition. Its line is solid |
+| `Stays on this screen` | The address is the card's own route, also with another query or fragment |
+| `Unresolved, no screen · <address>` | No screen of the map has this address |
+| `Unresolved, several screens match · <address>` | A replay came to this address and several screens match it |
+| `Unresolved · address computed at run time` | The model has no literal address |
+| `External, not opened · <address>` | The viewer never opens or requests it |
+
+An address must match a route of the map. The viewer resolves a relative address against the card's route. It compares the whole address first, then without the fragment, then without the query. A trailing slash does not matter. Case does. A base path stays part of the address, `<base href>` is not read and every absolute URL is external. The viewer matches no route pattern: a link to `/orders/1` stays unresolved when the map only has `/orders/:id`. If several screens have the address, the first in map order is used and the bar says `first of <N> screens`. If an edge of the model and the address of the element disagree, the edge wins and **Inspect** shows both.
+
+A [step that left the screen](state-machine.md#replay-departure) in a replay decides before the edges of the model and the address of its element, and is always observed. The viewer reads it from the executed model of that screen. A saved map of all screens keeps only a diagnostic, so its links are `Discovered`. A step whose target is a tree address (`scoped`) is tied to no element. In a narrow `dui desktop` window the inspector covers the map until a link is chosen or followed. A tap on the card beside its links opens the inspector again. Screen readers do not hear the text of the bar.
+
 ### Read-only viewer coverage
 
 Use an existing built project and save the following as `viewer.json` outside the project being inspected. Run the commands from the repository root with the specification and reports there, or adjust the paths. Set `DUI_BIN` to the same executable used for mapping (default `target/debug/dui`). Only the replay runs the built client. Each execution uses an isolated temporary home with `DUI_OFFLINE=1`. Source files and archives stay unchanged.
@@ -572,6 +605,8 @@ The `chrome-oracle geometry` report stores each model element with unverified re
 
 A count grouped by nearest source tells how many rows point to it. If another source remains on a path, clearing the nearest one alone leaves that row excluded from page measurement. Even clearing the last source cannot establish that a box is correct. Rerun the comparison to measure it.
 
+An unreadable stylesheet can leave the `display` of any element unresolved. Layout then uses the default of the [HTML Standard §15.3.1](https://html.spec.whatwg.org/multipage/rendering.html#hidden-elements) for elements that HTML hides, such as `head`, `style`, `script`, `title` and `template`, so their source text is not drawn. This is no proof: the value stays unresolved, the sheet stays reported and the source text stays in the model. A proven `display`, as in `style { display: block }`, still shows the element. An element that HTML does not hide keeps its box.
+
 ### Reference comparison provenance
 
 Before using `chrome-oracle audit` or `chrome-oracle geometry` as regression evidence, check the report’s `provenance`. Both tools accept the same optional evidence without changing scores or exclusions. Run the style audit with:
@@ -600,9 +635,9 @@ For an opt-in Chrome geometry dump, build the web renderer and import `settleSty
 
 Both reports retain the mode and counts in `provenance.chrome.styleAnimations`. Check that `failed` and `running` are both zero. A held loop has no settled end state. A zero-scale frame can have no visible box, so compare denominators as well as error counts. Older dumps lack this evidence. Animation timing does not change the provenance verdict, exclusions or scoring rules.
 
-Opt-in Chrome oracle references captured for comparison must share the browserless executor's deterministic environment (`adapters/browserless-execute/determinism.mts` via `applyChromeDeterminism` in `scripts/chrome-reference-determinism.mts` or `cargo run --locked -p dui-check --example capture-chrome-reference -- --capture`, [#998](https://github.com/de-novo/dui/issues/998)). Before navigation, the capture helper sets `Accept-Language`, `Emulation.setLocaleOverride`, `Emulation.setTimezoneOverride` (`UTC` by default), and `Page.addScriptToEvaluateOnNewDocument` injecting the executor's `Date` (`fixedNow`, default `1735689600000`), `performance.now()`/`timeOrigin`, seeded `Math.random()`, `crypto.getRandomValues()`/`crypto.randomUUID()` (`seed`, default `0x762762`), `navigator.language`/`languages` and `navigator.hardwareConcurrency` (8). Reference JSON files record those inputs in `determinism` (`schemaVersion`, `fixedNow`, `seed`, `locale`, `timezone`, `acceptLanguage`, plus the capture browser's `uiLanguage` and effective `fontMinimums`). When expanding a model against a reference, derive `dui expand` language and `fontMinimums` from `determinism.uiLanguage` / `determinism.fontMinimums` (`referenceExpandEnvironment`) rather than the document's `lang` attribute.
+Opt-in Chrome oracle references captured for comparison must share the browserless executor's deterministic environment (`cargo run --locked -p dui-check --example capture-chrome-reference -- --capture`, [#998](https://github.com/de-novo/dui/issues/998)). Before navigation, the capture helper sets `Accept-Language`, `Emulation.setLocaleOverride`, `Emulation.setTimezoneOverride` (`UTC` by default), and `Page.addScriptToEvaluateOnNewDocument` injecting the executor's `Date` (`fixedNow`, default `1735689600000`), `performance.now()`/`timeOrigin`, seeded `Math.random()`, `crypto.getRandomValues()`/`crypto.randomUUID()` (`seed`, default `0x762762`), `navigator.language`/`languages` and `navigator.hardwareConcurrency` (8). Reference JSON files record those inputs in `determinism` (`schemaVersion`, `fixedNow`, `seed`, `locale`, `timezone`, `acceptLanguage`, plus the capture browser's `uiLanguage` and effective `fontMinimums`). When expanding a model against a reference, derive `dui expand` language and `fontMinimums` from `determinism.uiLanguage` / `determinism.fontMinimums` rather than the document's `lang` attribute.
 
-`scripts/oracle-provenance.mts`, `chrome-oracle audit` and `chrome-oracle geometry` validate `determinism` inputs across model and reference:
+`chrome-oracle audit` and `chrome-oracle geometry` validate `determinism` inputs across model and reference:
 
 - A reference with matching `fixedNow`, `seed`, `locale` and `timezone` reports `provenance.determinism.status: "matched"` and compares every row normally.
 - Conflicting recorded values mark `provenance.determinism.status: "mismatched"` and `provenance.status: "inconsistent"` (`exploratory: true`).

@@ -26,7 +26,7 @@ pub struct SharedPaintContext {
     pub(super) opacities: BTreeMap<String, f32>,
     pub(crate) styles: super::style_table::StyleTable,
     /// The element that holds each element and text node.
-    pub(super) parents: BTreeMap<String, String>,
+    pub(crate) parents: BTreeMap<String, String>,
     /// The boxes whose decoration lines cross each text node, outermost first.
     pub(super) decorations: BTreeMap<String, Vec<Rc<DecoratingBox>>>,
     /// The model comes from web sources: see [`text_font::is_web`].

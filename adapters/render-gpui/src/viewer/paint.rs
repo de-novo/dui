@@ -1,10 +1,11 @@
 //! Paints the map: the screens, their links, badges and captions.
 
 use super::{
-    Rect, Viewer,
+    Pos, Rect, Viewer,
     archive::{Card, Drawing, Frame, NO_ROOM, REMOVED, WAITING},
     caption::{Beside, caption_text, cut},
     edge,
+    links::{Evidence, outline, outset},
     rest::{a_while, idle},
     ui::Palette,
 };
@@ -100,6 +101,11 @@ fn painted_corners(root: &BoxNode, id: &str) -> Option<[(f64, f64); 4]> {
     Some(corners)
 }
 
+/// The place on the window of a point of the screen that is painted at `origin`.
+pub(super) fn on_map((x, y): (f64, f64), origin: Pos, zoom: f32) -> Pos {
+    origin + point(px(x as f32), px(y as f32)) * zoom
+}
+
 pub fn find<'a>(node: &'a BoxNode, id: &str) -> Option<&'a BoxNode> {
     if node.id == id {
         Some(node)
@@ -148,8 +154,15 @@ fn caption(text: &str, rect: Rect, ink: u32, window: &mut Window, cx: &mut App) 
     let _ = line.paint(origin, px(16.), TextAlign::Left, None, window, cx);
 }
 
-/// Lines over the top of a screen whose picture is not what the source says.
-fn notice(lines: &[String], rect: Rect, colors: &Palette, window: &mut Window, cx: &mut App) {
+/// Lines over the top of a screen whose picture is not what the source says, or over its bottom.
+fn notice(
+    lines: &[String],
+    rect: Rect,
+    low: bool,
+    colors: &Palette,
+    window: &mut Window,
+    cx: &mut App,
+) {
     const LINE: f32 = 18.;
     const EDGE: f32 = 8.;
     let width = f32::from(rect.size.width) - 2. * EDGE;
@@ -157,13 +170,15 @@ fn notice(lines: &[String], rect: Rect, colors: &Palette, window: &mut Window, c
         return;
     }
     let height = px(LINE * lines.len() as f32 + EDGE);
+    let down = rect.size.height - height;
+    let place = point(px(0.), if low { down.max(px(0.)) } else { px(0.) });
     let band = Rect {
-        origin: rect.origin,
+        origin: rect.origin + place,
         size: size(rect.size.width, height),
     };
     window.paint_quad(fill(band, rgb(colors.surface)));
     let mark = Rect {
-        origin: rect.origin,
+        origin: band.origin,
         size: size(px(3.), height),
     };
     window.paint_quad(fill(mark, rgb(colors.removed)));
@@ -172,7 +187,7 @@ fn notice(lines: &[String], rect: Rect, colors: &Palette, window: &mut Window, c
             f32::from(label_line(text, 12., colors.text, window).width)
         });
         let line = label_line(&text, 12., colors.text, window);
-        let origin = rect.origin + point(px(EDGE), px(EDGE * 0.5 + LINE * row as f32));
+        let origin = band.origin + point(px(EDGE), px(EDGE * 0.5 + LINE * row as f32));
         let _ = line.paint(origin, px(LINE), TextAlign::Left, None, window, cx);
     }
 }
@@ -344,11 +359,27 @@ impl Viewer {
         };
         window.with_content_mask(Some(ContentMask { bounds: canvas }), |window| {
             self.paint_dots(canvas, window);
-            let ends = self.archive.ends();
-            for &(a, b) in self.archive.edges.iter().chain(&ends) {
+            // The visits of a replay follow each other because a run went there, and so do the
+            // screens where another one ended and where a step of its replay led. The other links
+            // are only in the source.
+            let known = if self.archive.is_replay() {
+                Evidence::Observed
+            } else {
+                Evidence::Discovered
+            };
+            let links = self.archive.edges.iter().map(|&edge| (edge, known));
+            let left = self.archive.cards.iter().enumerate();
+            let left = left.filter_map(|(i, card)| {
+                let links = card.links();
+                links.has_departure().then_some(())?;
+                Some((i, links.went_to(&self.screens(i))?))
+            });
+            let went = self.archive.ends().into_iter().chain(left);
+            for ((a, b), evidence) in links.chain(went.map(|edge| (edge, Evidence::Observed))) {
                 if let (Some(from), Some(to)) = (rects[a], rects[b]) {
                     let (from, to) = (self.camera.frame(from), self.camera.frame(to));
-                    edge::paint(from, to, colors.link, window);
+                    let view = (self.camera.origin, canvas);
+                    edge::paint(from, to, evidence, view, colors.link, window);
                 }
             }
             for (i, rect) in rects.iter().enumerate() {
@@ -449,8 +480,10 @@ impl Viewer {
             }
         }
         self.paint_badges(card, rect, &colors, window);
+        // The links of a page are mostly at its top. The chosen one is always in sight.
+        let low = self.selected == Some(i) && !self.link_is_low();
         window.with_content_mask(Some(ContentMask { bounds: rect }), |window| {
-            notice(&self.live_notice(card), rect, &colors, window, cx);
+            notice(&self.live_notice(card), rect, low, &colors, window, cx);
         });
         if let Some(label) = self.screen_label(card, rect) {
             window.with_content_mask(Some(ContentMask { bounds: shell }), |window| {
@@ -529,11 +562,32 @@ impl Viewer {
                 painted_corners(&frame.context.scrolled_root(&frame.layout.tree.root), id)
         {
             let mut line = PathBuilder::stroke(px(1.));
-            let corners = corners
-                .map(|(x, y)| rect.origin + point(px(x as f32), px(y as f32)) * self.camera.zoom);
+            let corners = corners.map(|corner| on_map(corner, rect.origin, self.camera.zoom));
             line.add_polygon(&corners, true);
             if let Ok(path) = line.build() {
                 window.paint_path(path, rgb(Palette::new(self.dark()).accent));
+            }
+        }
+        if self.selected == Some(i) {
+            self.outline_links(frame, rect.origin, window);
+        }
+    }
+
+    /// A line around the link under the pointer and a heavier one around the chosen link. The
+    /// lighter line under them keeps them apart from any page.
+    fn outline_links(&self, frame: &Frame, origin: Pos, window: &mut Window) {
+        let colors = Palette::new(self.dark());
+        for (link, width) in [(&self.travel.hovered, 1.), (&self.travel.link, 2.)] {
+            for corners in link.iter().flat_map(|link| outline(frame, link)) {
+                let corners = corners.map(|corner| on_map(corner, origin, self.camera.zoom));
+                let corners = outset(corners);
+                for (width, color) in [(width + 2., colors.surface), (width, colors.text)] {
+                    let mut line = PathBuilder::stroke(px(width));
+                    line.add_polygon(&corners, true);
+                    if let Ok(path) = line.build() {
+                        window.paint_path(path, rgb(color));
+                    }
+                }
             }
         }
     }

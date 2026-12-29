@@ -1,9 +1,14 @@
 //! Compare the shipped converter and playback host with the original toolkit recordings.
-use crate::android_proofs::{batch, call, check, list, near, num, read, with, word};
+use crate::android_proofs::{call, check, list, near, num, read, with, word};
+use crate::plain::sampler;
 use serde_json::{Value as V, json};
 
 const CONVERT: &str = "scripts/platforms/convert-motion.mts#convertMotion";
-const SHOWN: &str = "scripts/platforms/play-motion.mts#shownAt";
+
+/// How the card looks at a time.
+fn shown_at(animations: V, time: f64, size: &V) -> V {
+    sampler::shown_at(&animations, time, size).expect("a look")
+}
 
 fn source(syntax: &str) -> V {
     json!({"syntax":syntax,"text":"sample","location":{"file":"a","line":1,"column":1,"start":0,"end":6}})
@@ -123,11 +128,8 @@ fn transitions(file: &str) {
             .collect();
         let samples = list(&row["at"]);
         assert!(!samples.is_empty(), "{name}");
-        let calls = samples
-            .iter()
-            .map(|s| json!([SHOWN, [phase, s[0], facts[0]["size"]]]))
-            .collect();
-        for (shown, sample) in batch(calls).iter().zip(samples) {
+        for sample in samples {
+            let shown = shown_at(json!(phase), num(&sample[0]), &facts[0]["size"]);
             let note = format!("{name} at {} ms", sample[0]);
             let expected = &sample[1];
             close(&shown["opacity"], &expected["opacity"], STEP, &note);
@@ -147,7 +149,7 @@ fn transitions(file: &str) {
                     .flat_map(|p| list(p).iter().map(num))
                     .collect::<Vec<_>>()
             };
-            let (actual, want) = (corners(shown), corners(expected));
+            let (actual, want) = (corners(&shown), corners(expected));
             assert_eq!((actual.len(), want.len()), (8, 8), "{note}");
             for (a, b) in actual.into_iter().zip(want) {
                 near(a, b, num(&row["tolerance"]), &note);
@@ -174,13 +176,9 @@ fn swiftui_scrolls() {
 
 #[test]
 fn playback_boundaries_and_part_order() {
-    let progress = "scripts/platforms/play-motion.mts#progressAt";
     let timing = json!({"durationMs":100,"delayMs":-25,"paused":true,"direction":"reverse"});
-    check(
-        &call(progress, json!([{"timing":timing},200])),
-        &json!(0.75),
-        "paused reverse",
-    );
+    let paused = sampler::progress_at(&json!({"timing":timing}), 200.);
+    assert_eq!(paused, Ok(0.75), "paused reverse");
     let ops = json!([{"translate":{"x":{"value":50,"unit":"percent"},"y":{"value":4}}}]);
     let tracks = json!([
         {"property":"transform","part":"translate","keyframes":[{"offset":0},{"offset":1,"value":{"operations":ops}}]},
@@ -188,13 +186,13 @@ fn playback_boundaries_and_part_order() {
     ]);
     let card = json!({"target":"card","timing":{"durationMs":100},"tracks":tracks});
     let size = json!({"width":20,"height":10});
-    let shown = call(SHOWN, json!([[card], 50, size]));
+    let shown = shown_at(json!([card]), 50., &size);
     check(
         &shown["corners"],
         &json!([[-15, -3], [25, -3], [25, 7], [-15, 7]]),
         "scale before translation",
     );
-    let expired = call(SHOWN, json!([[card], 101, size]));
+    let expired = shown_at(json!([card]), 101., &size);
     check(
         &expired["corners"],
         &json!([[-10, -5], [10, -5], [10, 5], [-10, 5]]),
@@ -212,38 +210,16 @@ fn repeated_color_and_duplicate_offsets_use_the_active_segment() {
     ]);
     let animation =
         json!({"timing":{"durationMs":100,"iterations":3},"tracks":[{"keyframes":frames}]});
-    let samples = batch(
-        [125, 150, 175, 200]
-            .map(|t| json!(["scripts/platforms/play-motion.mts#valueAt", [animation, t]]))
-            .to_vec(),
-    );
+    let samples =
+        [125., 150., 175., 200.].map(|time| sampler::value_at(&animation, time).expect("a value"));
     for (value, alpha) in samples.iter().zip([0.5, 0., 0.5, 0.]) {
         assert_eq!(num(&value["alpha"]), alpha);
     }
 }
 
 #[test]
-fn unsupported_transform_preserves_the_host_type_error() {
-    // The proof process exits on an unhandled exception. Isolate this negative case
-    // so it cannot terminate another test's shared converter.
-    use std::io::Write;
-    use std::process::{Command, Stdio};
-    let mut child = Command::new("node")
-        .arg("adapters/native-map/widget-proofs.mts")
-        .current_dir(crate::android_proofs::root())
-        .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("proof host");
-    let request =
-        json!([["scripts/platforms/play-motion.mts#pointAt",[[{"unknown":{}}],[1,2],{}]]]);
-    writeln!(child.stdin.take().expect("input"), "{request}").expect("send unknown transform");
-    let result = child.wait_with_output().expect("host error");
-    let error = String::from_utf8_lossy(&result.stderr);
-    assert!(!result.status.success());
-    assert!(
-        error.contains("TypeError: MOVES[name] is not a function"),
-        "{error}"
-    );
+fn an_unsupported_transform_is_an_error() {
+    let made = sampler::point_at(&json!([{"unknown":{}}]), [1., 2.], &json!({}));
+    let error = made.expect_err("no such transform");
+    assert_eq!(error, "TypeError: no such transform: unknown");
 }

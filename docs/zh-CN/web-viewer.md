@@ -242,6 +242,39 @@ SvelteKit 的服务清单可能省略已生成静态 HTML 的页面。对于 `pr
 
 收集 iOS 证据时，将应用的模拟器构建安装到 iPhone 模拟器，确认路由的预期内容可见后截图。记录逻辑宽度、PNG 尺寸、实际路由和应用修订版本。模拟器测试使用公开样本数据。默认在运行器上验证图像。只有明确请求时才导出 PNG，保留一天。
 
+### 跟随卡片中的链接
+
+选中卡片中的链接会移动到地图上对应的屏幕。浏览器查看器和 `dui desktop` 共用[规则](../../adapters/render-gpui/src/viewer/links.rs)，各自实现操作（[浏览器](../../adapters/render-gpui/src/viewer/travel.rs)、[桌面](../../apps/desktop/src/view/travel.rs)）。
+
+| 输入 | 结果 |
+|---|---|
+| 首次点击或轻触卡片 | 选中卡片 |
+| 点击或轻触选中卡片中的链接 | 移动到该屏幕并选中它 |
+| Alt+点击链接 | 检查链接 |
+| 底栏的 **Click: go** 或 **Tap: go** | 切换为 **inspect**，点击或轻触即可检查。手机无需 Alt 键 |
+| `L`、`Shift+L` | 选择下一个或上一个链接，并移入可见范围 |
+| `Enter`、**Go** | 跟随所选链接 |
+| `Backspace`、**Back** | 返回上一个屏幕，恢复其状态、所选元素和地图位置 |
+| `Shift+Backspace`、**Forward** | 重做 Back 撤销的移动。新的移动会清除这些步骤 |
+
+文本框获得焦点时，这些按键没有特殊作用。拖动仍会移动地图。历史保留 100 步，并跳过已消失的屏幕。
+
+选中卡片下方的底栏描述指针所指的链接（细轮廓）或所选链接（粗轮廓）：
+
+| 文字 | 含义 |
+|---|---|
+| `<route> · Discovered` | 模型声明了该链接。地图连线为虚线 |
+| `<route> · Observed` | 某次运行执行了该转换。连线为实线 |
+| `Stays on this screen` | 地址是卡片自身的路由，包括仅查询或片段不同的地址 |
+| `Unresolved, no screen · <address>` | 地图中没有该地址的屏幕 |
+| `Unresolved, several screens match · <address>` | 某次回放到达该地址，有多个屏幕与之匹配 |
+| `Unresolved · address computed at run time` | 模型中没有字面地址 |
+| `External, not opened · <address>` | 查看器从不打开或请求该地址 |
+
+地址必须与地图中的路由匹配。相对地址以卡片的路由为基准解析。查看器先比较完整地址，再去掉片段比较，最后去掉查询比较。忽略末尾斜杠，区分大小写。基路径保留在地址中，不读取 `<base href>`，所有绝对 URL 均视为外部地址。查看器不匹配路由模式：如果地图只有 `/orders/:id`，指向 `/orders/1` 的链接保持未解析。如果多个屏幕具有同一地址，则使用地图顺序中的第一个，底栏显示 `first of <N> screens`。如果模型的边与元素的地址不一致，以边为准，**Inspect** 同时显示两者。
+
+回放中[离开屏幕的步骤](state-machine.md#replay-departure)优先于模型的边和元素的地址，并始终标为已观测。查看器从该屏幕的已执行模型中读取它。包含所有屏幕的已保存地图只保留诊断，因此其链接为 `Discovered`。目标为树地址（`scoped`）的步骤不关联任何元素。在较窄的 `dui desktop` 窗口中，检查器会遮住地图，直到选择或跟随某个链接。轻触卡片上链接以外的位置会重新打开检查器。屏幕阅读器不会读出底栏的文字。
+
 ### 只读查看器覆盖情况
 
 使用已构建的项目，将以下内容保存到被检查项目以外的 `viewer.json`。将规范和报告放在仓库根目录并在那里运行以下命令，或调整路径。将 `DUI_BIN` 设为生成地图时使用的可执行文件（默认为 `target/debug/dui`）。仅在回放时执行构建好的客户端。每次执行都使用独立的临时主目录和 `DUI_OFFLINE=1`。源文件和归档保持不变。
@@ -531,6 +564,8 @@ GitHub 的 **Compare base and head captures** 检查在 PR 打开或更新时运
 在 `chrome-oracle geometry` 的报告中，渲染器定位未验证的每个模型元素在 `positioningSources` 中按节点 ID 存储一次。每条记录包含 `reason`、`approximation`、`properties` 和 `parentSourceNodeId`。从 `positioningExclusions` 或 `rows[].positionUncertainty` 中的 `sourceNodeId` 开始，沿 `parentSourceNodeId` 查找到 `null`，即可按由近到远的顺序列出定位不确定的元素。如果受影响的元素自身定位不确定，就从它开始。没有匹配 Chrome 元素的祖先也会列出。`relativeRows` 和 `relativeExclusions` 中的 `rootNodeId` 指向同一个最近来源。
 
 按最近来源分组统计得到的是指向该来源的行数。如果路径上还有其他来源，仅消除最近来源的不确定性后，该行仍会被排除在页面坐标测量之外。即使消除了最后一个来源的不确定性，也不能证明框的几何信息正确。请重新运行比较进行测量。
+
+无法读取样式表时，任何元素的 `display` 都可能保持未解析。此时，对于 `head`、`style`、`script`、`title`、`template` 等由 HTML 隐藏的元素，布局采用 [HTML 标准 §15.3.1](https://html.spec.whatwg.org/multipage/rendering.html#hidden-elements) 的默认值，因此不会绘制其源文本。这并不是证明：该值仍为未解析，样式表仍会被报告，源文本也保留在模型中。如果有已证明的 `display`，例如 `style { display: block }`，元素仍会显示。HTML 不隐藏的元素保留其盒子。
 
 ### 参考比较的来源证据
 

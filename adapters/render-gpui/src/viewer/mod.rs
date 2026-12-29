@@ -11,6 +11,7 @@ mod followed_map;
 mod glyph_fonts;
 mod images;
 mod launch;
+pub mod links;
 pub mod live;
 mod load;
 pub mod manifest;
@@ -19,8 +20,10 @@ mod page_font_files;
 mod paint;
 mod rest;
 mod status;
+mod travel;
 mod ui;
 pub mod value_sets;
+pub use edge::dashes;
 pub use fixture::demo;
 pub use glyph_fonts::GlyphFonts;
 pub use launch::{LaunchOptions, is_safe_key};
@@ -215,6 +218,14 @@ enum Action {
     State(usize),
     Overlay(Option<usize>),
     SelectScreen(usize),
+    /// Go where the chosen link leads.
+    Follow,
+    Back,
+    Forward,
+    /// Choose another link of the screen.
+    Link(isize),
+    /// Switch between going and inspecting when a link is clicked.
+    ClickMode,
     CopyLocation(String),
     ReplaySource,
 }
@@ -256,6 +267,7 @@ pub struct Viewer {
     columns: Option<usize>,
     selected: Option<usize>,
     node: Option<String>,
+    travel: travel::Travel,
     tab: InspectorTab,
     comment_source: Option<String>,
     drag: Option<(Pos, Pos)>,
@@ -386,6 +398,7 @@ impl Viewer {
             area: Rect::default(),
             selected: None,
             node: None,
+            travel: Default::default(),
             tab: InspectorTab::Inspect,
             comment_source: None,
             drag: None,
@@ -661,11 +674,14 @@ impl Viewer {
             8.
         };
         let bottom = if small && focus {
-            60. + if self.inspecting() {
-                f32::from(self.sheet_height(window))
-            } else {
-                0.
-            }
+            60. + ui::LINK_BAR
+                + if self.inspecting() {
+                    f32::from(self.sheet_height(window))
+                } else {
+                    0.
+                }
+        } else if focus {
+            INSET + ui::LINK_BAR
         } else {
             INSET
         };
@@ -910,6 +926,7 @@ impl Viewer {
         self.searching = false;
         self.selected = None;
         self.node = None;
+        self.travel.reset();
         self.comment_source = None;
         self.overview = None;
         self.tab = InspectorTab::Inspect;
@@ -990,6 +1007,7 @@ impl Viewer {
         }
         self.selected = Some(i);
         self.node = None;
+        self.travel.deselect();
         self.comment_source = None;
         self.searching = false;
         self.focus_card(i, window);
@@ -1013,6 +1031,7 @@ impl Viewer {
         }
         self.selected = None;
         self.node = None;
+        self.travel.deselect();
         self.comment_source = None;
         self.area = self.map_area(window);
         if let Some(saved) = self.overview.take() {
@@ -1067,7 +1086,9 @@ impl Viewer {
         });
         if let Some((i, rect)) = hit {
             let local = (event.position - rect.origin) * (1. / self.camera.zoom);
-            if self.selected != Some(i) || self.camera.fitted {
+            // The first click only selects the screen. A click on a link then goes.
+            let chosen = self.selected == Some(i) && !self.camera.fitted;
+            if !chosen {
                 self.select(i, window);
             }
             if let Ok(frame) = &self.archive.cards[i].frame {
@@ -1076,6 +1097,16 @@ impl Viewer {
                     .hit(&frame.context.scrolled_root(&frame.layout.tree.root), local)
                     .map(|n| n.id.clone());
                 self.comment_source = None;
+            }
+            // The first click moves the screen, so ask for the place that was clicked on it.
+            let clicked = self.archive.cards[i].frame.as_ref().ok();
+            let link = clicked
+                .and_then(|frame| links::under(frame, local))
+                .and_then(|id| self.leads_to(&id));
+            self.travel.hovered = None;
+            self.travel.link = link.map(|link| link.element);
+            if chosen && self.travel.follows && !event.modifiers.alt {
+                self.action(Action::Follow, window, cx);
             }
         } else {
             self.close(window);
