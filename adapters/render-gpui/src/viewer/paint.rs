@@ -1,10 +1,11 @@
 //! Paints the map: the screens, their links, badges and captions.
 
 use super::{
-    Rect, Viewer,
+    Pos, Rect, Viewer,
     archive::{Card, Drawing, Frame, NO_ROOM, REMOVED, WAITING},
     caption::{Beside, caption_text, cut},
     edge,
+    links::{Evidence, outline, outset},
     rest::{a_while, idle},
     ui::Palette,
 };
@@ -98,6 +99,11 @@ fn painted_corners(root: &BoxNode, id: &str) -> Option<[(f64, f64); 4]> {
         }
     }
     Some(corners)
+}
+
+/// The place on the window of a point of the screen that is painted at `origin`.
+pub(super) fn on_map((x, y): (f64, f64), origin: Pos, zoom: f32) -> Pos {
+    origin + point(px(x as f32), px(y as f32)) * zoom
 }
 
 pub fn find<'a>(node: &'a BoxNode, id: &str) -> Option<&'a BoxNode> {
@@ -344,11 +350,20 @@ impl Viewer {
         };
         window.with_content_mask(Some(ContentMask { bounds: canvas }), |window| {
             self.paint_dots(canvas, window);
-            let ends = self.archive.ends();
-            for &(a, b) in self.archive.edges.iter().chain(&ends) {
+            // The visits of a replay follow each other because a run went there, and so does
+            // the screen where another one ended. The other links are only in the source.
+            let known = if self.archive.is_replay() {
+                Evidence::Observed
+            } else {
+                Evidence::Discovered
+            };
+            let links = self.archive.edges.iter().map(|&edge| (edge, known));
+            let ends = self.archive.ends().into_iter();
+            for ((a, b), evidence) in links.chain(ends.map(|edge| (edge, Evidence::Observed))) {
                 if let (Some(from), Some(to)) = (rects[a], rects[b]) {
                     let (from, to) = (self.camera.frame(from), self.camera.frame(to));
-                    edge::paint(from, to, colors.link, window);
+                    let view = (self.camera.origin, canvas);
+                    edge::paint(from, to, evidence, view, colors.link, window);
                 }
             }
             for (i, rect) in rects.iter().enumerate() {
@@ -529,11 +544,32 @@ impl Viewer {
                 painted_corners(&frame.context.scrolled_root(&frame.layout.tree.root), id)
         {
             let mut line = PathBuilder::stroke(px(1.));
-            let corners = corners
-                .map(|(x, y)| rect.origin + point(px(x as f32), px(y as f32)) * self.camera.zoom);
+            let corners = corners.map(|corner| on_map(corner, rect.origin, self.camera.zoom));
             line.add_polygon(&corners, true);
             if let Ok(path) = line.build() {
                 window.paint_path(path, rgb(Palette::new(self.dark()).accent));
+            }
+        }
+        if self.selected == Some(i) {
+            self.outline_links(frame, rect.origin, window);
+        }
+    }
+
+    /// A line around the link under the pointer and a heavier one around the chosen link. The
+    /// lighter line under them keeps them apart from any page.
+    fn outline_links(&self, frame: &Frame, origin: Pos, window: &mut Window) {
+        let colors = Palette::new(self.dark());
+        for (link, width) in [(&self.travel.hovered, 1.), (&self.travel.link, 2.)] {
+            for corners in link.iter().flat_map(|link| outline(frame, link)) {
+                let corners = corners.map(|corner| on_map(corner, origin, self.camera.zoom));
+                let corners = outset(corners);
+                for (width, color) in [(width + 2., colors.surface), (width, colors.text)] {
+                    let mut line = PathBuilder::stroke(px(width));
+                    line.add_polygon(&corners, true);
+                    if let Ok(path) = line.build() {
+                        window.paint_path(path, rgb(color));
+                    }
+                }
             }
         }
     }

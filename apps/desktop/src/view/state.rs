@@ -65,6 +65,7 @@ impl DuiDesktopView {
 
     pub(super) fn select_run(&mut self, idx: usize, cx: &mut Context<Self>) {
         self.selected_run = idx;
+        self.travel.reset();
         self.render_trees_run = None;
         self.ensure_render_trees();
         self.selected_screen = 0;
@@ -286,6 +287,9 @@ impl DuiDesktopView {
 
     /// Select another screen without leaving the current view.
     pub(super) fn show_screen(&mut self, index: usize) {
+        if self.selected_screen != index {
+            self.travel.deselect();
+        }
         self.selected_screen = index;
         self.sync_cell_to_width();
         self.comment_target = CommentTargetChoice::Screen;

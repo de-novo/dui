@@ -7,6 +7,7 @@ use super::{
     kept_model::KeptModel,
     node_facts::NodeFacts,
 };
+use crate::viewer::links::ModelLinks;
 use dui_core::source_model::{
     Component, EdgeKind, EdgeTarget, ItemSchema, ModelError, Screen, SourceModel, shares_styles,
     unshare_styles,
@@ -88,6 +89,7 @@ impl Archive {
     pub fn read(text: &str) -> Result<Self, String> {
         let (mut model, mut shared) = Self::validated(text)?;
         let (edges, present_edges) = screen_links(&model);
+        let links = Rc::new(ModelLinks::new(&model.edges, &model.screens));
         let item_schemas = Rc::new(
             model
                 .item_schemas
@@ -109,6 +111,7 @@ impl Archive {
                 None => shared_metadata(model)?,
             }),
             item_schemas,
+            links,
             kept: (!values.is_empty())
                 .then(|| KeptModel::new(text).map(Rc::new))
                 .flatten(),
@@ -186,6 +189,7 @@ fn first_error(errors: Vec<ModelError>) -> String {
 /// What every card of one model shares.
 struct Document {
     metadata: Rc<Value>,
+    links: Rc<ModelLinks>,
     item_schemas: Rc<BTreeMap<String, ItemSchema>>,
     /// The components as the text had them, when it was canonical.
     values: BTreeMap<String, Rc<Value>>,
@@ -238,6 +242,7 @@ impl Document {
             .find_map(|at| place(&at.file, at.line.into(), at.column.into()));
         Ok(Card {
             metadata: self.metadata.clone(),
+            links: self.links.clone(),
             item_schemas: self.item_schemas.clone(),
             choices,
             lists: facts.lists,

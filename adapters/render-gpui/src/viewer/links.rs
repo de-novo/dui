@@ -1,0 +1,490 @@
+//! Where an element of a screen leads, and the way back.
+//!
+//! The links come from the model's edges and from the address on the element itself. Nothing here
+//! matches a route: an address leads to the screen that has the same one, or to none.
+
+use super::archive::location;
+use crate::Card;
+use dui_core::source_model::{Edge, EdgeTarget, Expr, Screen, normalize_route};
+use dui_layout::{
+    BoxNode,
+    transform::{Homography, map_point},
+};
+use gpui::{Pixels, Point, point, px};
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// The elements around another one that are looked at. A page is less deep.
+const DEEPEST: usize = 512;
+
+/// The most moves that can be taken back.
+const MOVES: usize = 100;
+
+/// How it is known that one screen leads to another.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Evidence {
+    /// The source or the built page has the link. Nobody went there.
+    Discovered,
+    /// A run went from one screen to the other.
+    Observed,
+}
+
+/// The screens of the viewer that an element can lead to.
+pub struct Screens<'a> {
+    /// The number, the id and the address of each, in the order of the map.
+    pub all: Vec<(usize, &'a str, &'a str)>,
+    /// The number of the screen that the element is on.
+    pub here: usize,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Destination {
+    /// The first of the screens `of` that have the address.
+    Screen {
+        screen: usize,
+        of: usize,
+    },
+    /// The screen that the element is on.
+    Here,
+    /// Another site or application.
+    External(String),
+    Unresolved(Unresolved),
+}
+
+/// Why nobody can say which screen it is.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Unresolved {
+    /// No screen has this address.
+    NoScreen(String),
+    /// The page computes the address while it runs.
+    Computed,
+    /// The element has several links that lead to different places.
+    Several,
+}
+
+impl Destination {
+    fn is_known(&self) -> bool {
+        !matches!(self, Self::Unresolved(_))
+    }
+}
+
+/// What an element leads to.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Link {
+    /// The element with the link, which can be around the one that was asked for.
+    pub element: String,
+    pub to: Destination,
+    pub evidence: Evidence,
+    /// The address on the element when it leads elsewhere. The link of the source decides.
+    pub conflict: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum Target {
+    /// The id of a screen and its address.
+    Screen(String, Option<String>),
+    Address(String),
+    Computed,
+}
+
+/// The links that one model has, by the element and by the place in the source they come from.
+#[derive(Debug, Default)]
+pub struct ModelLinks {
+    of_element: BTreeMap<String, Vec<(String, Target)>>,
+    at_place: BTreeMap<String, Vec<Target>>,
+}
+
+/// An element and what the model says of it.
+struct Element<'a> {
+    id: &'a str,
+    place: Option<String>,
+    address: Option<&'a str>,
+    outermost: bool,
+}
+
+impl ModelLinks {
+    pub fn new(edges: &[Edge], screens: &[Screen]) -> Self {
+        let mut links = Self::default();
+        for edge in edges {
+            let at = &edge.location;
+            let place = format!("{}:{}:{}", at.file, at.line, at.column);
+            let target = match &edge.to {
+                EdgeTarget::Screen { screen } => {
+                    let found = screens.iter().find(|s| s.id == *screen);
+                    Target::Screen(screen.clone(), found.and_then(|s| s.route.clone()))
+                }
+                EdgeTarget::Route { route } => Target::Address(route.clone()),
+                EdgeTarget::Opaque {
+                    expr: Expr::Literal { value },
+                } if value.is_string() => {
+                    Target::Address(value.as_str().unwrap_or_default().to_owned())
+                }
+                EdgeTarget::Opaque { .. } => Target::Computed,
+            };
+            let of_element = links.of_element.entry(edge.from.clone()).or_default();
+            of_element.push((place.clone(), target.clone()));
+            links.at_place.entry(place).or_default().push(target);
+        }
+        links
+    }
+
+    /// The links of this very element. A call that nobody could tie to an element starts at the
+    /// outermost one, which it says nothing about.
+    fn own(&self, element: &Element) -> Vec<&Target> {
+        let own = self.of_element.get(element.id).into_iter().flatten();
+        own.filter(|(place, _)| !element.outermost || element.place.as_ref() == Some(place))
+            .map(|(_, target)| target)
+            .collect()
+    }
+
+    /// The links that the source has where the element was written. A list writes many elements at
+    /// one place.
+    fn written(&self, element: &Element) -> Vec<&Target> {
+        let place = element.place.as_ref();
+        let links = place.and_then(|place| self.at_place.get(place));
+        links.into_iter().flatten().collect()
+    }
+
+    fn is_link(&self, element: &Element) -> bool {
+        element.address.is_some()
+            || !self.own(element).is_empty()
+            || !self.written(element).is_empty()
+    }
+
+    /// Where a link leads. The source's link of this element decides, then the address on the
+    /// element, then what the source has at the element's place.
+    fn follow(&self, element: &Element, screens: &Screens) -> Link {
+        let own = one(self.own(element).into_iter().map(|t| t.find(screens)));
+        let written = one(self.written(element).into_iter().map(|t| t.find(screens)));
+        let address = element.address.map(|address| find(address, screens));
+        let mut conflict = None;
+        if let (Some(own), Some(said)) = (&own, &address)
+            && own.is_known()
+            && said != own
+        {
+            conflict = element.address.map(str::to_owned);
+        }
+        let found: Vec<_> = [own, address, written].into_iter().flatten().collect();
+        let known = found.iter().find(|to| to.is_known());
+        let named = || {
+            let named = |to: &&Destination| **to != Destination::Unresolved(Unresolved::Computed);
+            found.iter().find(named)
+        };
+        let to = known.or_else(named).cloned();
+        Link {
+            element: element.id.to_owned(),
+            to: to.unwrap_or(Destination::Unresolved(Unresolved::Computed)),
+            evidence: Evidence::Discovered,
+            conflict,
+        }
+    }
+
+    /// Where the element `id` of a card leads: what the nearest link around it says. `None` when
+    /// it is in no link.
+    pub fn leads_to(&self, card: &Card, id: &str, screens: &Screens) -> Option<Link> {
+        around(card, id)
+            .map(|id| element(card, id))
+            .find(|element| self.is_link(element))
+            .map(|link| self.follow(&link, screens))
+    }
+
+    /// The elements of a card that are links, in the order of the page.
+    pub fn all(&self, card: &Card) -> Vec<String> {
+        let mut known = BTreeMap::new();
+        let mut all = Vec::new();
+        let mut seen = BTreeSet::new();
+        let mut boxes = vec![&card.layout.tree.root];
+        while let Some(node) = boxes.pop() {
+            let owners = node.text_lines.iter().filter_map(|l| l.node_id.as_deref());
+            for id in std::iter::once(node.id.as_str()).chain(owners) {
+                let link = around(card, id).find(|id| {
+                    *known
+                        .entry(*id)
+                        .or_insert_with(|| self.is_link(&element(card, id)))
+                });
+                if let Some(link) = link.filter(|link| seen.insert(*link)) {
+                    all.push(link.to_owned());
+                }
+            }
+            boxes.extend(node.children.iter().rev());
+        }
+        all
+    }
+}
+
+/// The one destination that all of them name.
+fn one(found: impl Iterator<Item = Destination>) -> Option<Destination> {
+    let mut found: Vec<_> = found.collect();
+    if found.iter().any(Destination::is_known) {
+        found.retain(Destination::is_known);
+    }
+    let first = found.first()?.clone();
+    Some(if found.iter().all(|to| *to == first) {
+        first
+    } else {
+        Destination::Unresolved(Unresolved::Several)
+    })
+}
+
+impl Target {
+    fn find(&self, screens: &Screens) -> Destination {
+        match self {
+            Self::Screen(id, address) => {
+                let found = screens.all.iter().find(|(_, known, _)| known == id);
+                match (found, address) {
+                    (Some((screen, ..)), _) if *screen == screens.here => Destination::Here,
+                    (Some((screen, ..)), _) => Destination::Screen {
+                        screen: *screen,
+                        of: 1,
+                    },
+                    (None, Some(address)) => find(address, screens),
+                    (None, None) => Destination::Unresolved(Unresolved::NoScreen(id.clone())),
+                }
+            }
+            Self::Address(address) => find(address, screens),
+            Self::Computed => Destination::Unresolved(Unresolved::Computed),
+        }
+    }
+}
+
+/// The screen with an address: the same one, else without its fragment, else also without its
+/// query. A slash at the end makes no difference. A base path stays part of the address.
+fn find(address: &str, screens: &Screens) -> Destination {
+    let address = address.trim();
+    if is_external(address) {
+        return Destination::External(address.to_owned());
+    }
+    let here = screens.all.iter().find(|(i, ..)| *i == screens.here);
+    let full = here.and_then(|(.., here)| joined(here, address));
+    let whole = full.as_deref().unwrap_or(address);
+    let page = whole.split('#').next().unwrap_or(whole);
+    let path = page.split('?').next().unwrap_or(page);
+    for wanted in [address, whole, page, path] {
+        let has = |(.., known): &&(usize, &str, &str)| {
+            !wanted.is_empty() && normalize_route(known) == normalize_route(wanted)
+        };
+        let found: Vec<_> = screens.all.iter().filter(has).map(|(i, ..)| *i).collect();
+        if found.contains(&screens.here) {
+            return Destination::Here;
+        }
+        if let Some(&screen) = found.first() {
+            let of = found.len();
+            return Destination::Screen { screen, of };
+        }
+    }
+    // These name a part of the page that they are on, whatever its address is.
+    if address.is_empty() || address.starts_with(['#', '?']) {
+        return Destination::Here;
+    }
+    Destination::Unresolved(Unresolved::NoScreen(address.to_owned()))
+}
+
+/// Whether an address names its own scheme or host.
+fn is_external(address: &str) -> bool {
+    let scheme = address.split_once(':').map(|(scheme, _)| scheme);
+    address.starts_with("//")
+        || scheme.is_some_and(|scheme| {
+            scheme.starts_with(|c: char| c.is_ascii_alphabetic())
+                && scheme
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
+        })
+}
+
+/// A relative address on the page `here`, from the root. `None` when it is from there already.
+fn joined(here: &str, address: &str) -> Option<String> {
+    if address.starts_with('/') || !here.starts_with('/') {
+        return None;
+    }
+    let page = here.split('#').next().unwrap_or(here);
+    let path = page.split('?').next().unwrap_or(page);
+    match address.chars().next() {
+        None => return Some(page.to_owned()),
+        Some('#') => return Some(format!("{page}{address}")),
+        Some('?') => return Some(format!("{path}{address}")),
+        Some(_) => {}
+    }
+    let end = address.find(['?', '#']).unwrap_or(address.len());
+    let (relative, rest) = address.split_at(end);
+    let mut parts: Vec<_> = path.split('/').skip(1).collect();
+    parts.pop();
+    for part in relative.split('/') {
+        match part {
+            "." => {}
+            ".." => {
+                parts.pop();
+            }
+            part => parts.push(part),
+        }
+    }
+    Some(format!("/{}{rest}", parts.join("/")))
+}
+
+/// The address that a link has on itself, as the page was built. Of the elements of HTML only
+/// these two lead anywhere. A component names it as its framework does.
+pub(crate) fn own_address(node: &Value) -> Option<String> {
+    let tag = node.get("tag")?.as_str()?;
+    let html = |name: &str| tag.eq_ignore_ascii_case(name);
+    let is_component = tag.contains(|c: char| c.is_ascii_uppercase() || c == '-');
+    let address = if html("a") || html("area") {
+        crate::string_prop(node, "href")?
+    } else if is_component {
+        crate::string_prop(node, "href").or_else(|| crate::string_prop(node, "to"))?
+    } else {
+        return None;
+    };
+    // This runs a script and leads nowhere.
+    let script = address.trim_start().to_ascii_lowercase();
+    (!script.starts_with("javascript:")).then_some(address)
+}
+
+fn element<'a>(card: &'a Card, id: &'a str) -> Element<'a> {
+    let node = card.context.nodes.get(id);
+    Element {
+        id,
+        place: node.and_then(|node| location(&node["location"])),
+        address: node.and_then(|node| node["address"].as_str()),
+        outermost: !card.context.parents.contains_key(id),
+    }
+}
+
+/// An element and those around it, from the inside out.
+fn around<'a>(card: &'a Card, id: &'a str) -> impl Iterator<Item = &'a str> {
+    let parents = &card.context.parents;
+    std::iter::successors(Some(id), |id| parents.get(*id).map(String::as_str)).take(DEEPEST)
+}
+
+/// The innermost element under a point of a card. A link in the middle of a text has no box of
+/// its own, so its words answer for it.
+pub fn under(card: &Card, at: Point<Pixels>) -> Option<String> {
+    let root = card.context.scrolled_root(&card.layout.tree.root);
+    let (node, at) = card.context.hit_at(&root, at)?;
+    let (x, y) = (f64::from(at.x) - node.x, f64::from(at.y) - node.y);
+    let holds = |x0: f64, y0: f64, w: f64, h: f64| x >= x0 && y >= y0 && x < x0 + w && y < y0 + h;
+    let mut words = node.text_lines.iter().rev();
+    let owner = words
+        .find(|line| holds(line.x, line.y, line.width, line.height))
+        .and_then(|line| line.node_id.clone());
+    Some(owner.unwrap_or_else(|| node.id.clone()))
+}
+
+/// The corners of an element on its card, once for each part that it has on another line.
+pub fn outline(card: &Card, id: &str) -> Vec<[(f64, f64); 4]> {
+    let root = card.context.scrolled_root(&card.layout.tree.root);
+    let mut parts = Vec::new();
+    let mut boxes: Vec<(&BoxNode, Option<&Homography>)> = vec![(&root, None)];
+    while let Some((node, page)) = boxes.pop() {
+        let page = node.transform.as_ref().map(|t| &t.page).or(page);
+        if node.id == id {
+            // Its words stand in the lines around it too.
+            parts.clear();
+        }
+        let mut add = |x: f64, y: f64, width: f64, height: f64| {
+            let (left, top) = (node.x + x, node.y + y);
+            let (right, bottom) = (left + width, top + height);
+            let corners = [(left, top), (right, top), (right, bottom), (left, bottom)];
+            let shown = corners.map(|(x, y)| page.map_or(Some((x, y)), |p| map_point(p, x, y)));
+            if let [Some(a), Some(b), Some(c), Some(d)] = shown {
+                parts.push([a, b, c, d]);
+            }
+        };
+        if node.id == id {
+            for part in &node.inline_fragments {
+                add(part.x, part.y, part.width, part.height);
+            }
+            if node.inline_fragments.is_empty() {
+                add(0., 0., node.width, node.height);
+            }
+            return parts;
+        }
+        for line in &node.text_lines {
+            let owner = line.node_id.as_deref().filter(|owner| *owner != node.id);
+            if owner.is_some_and(|owner| {
+                around(card, owner)
+                    .take_while(|around| *around != node.id)
+                    .any(|around| around == id)
+            }) {
+                add(line.x, line.y, line.width, line.height);
+            }
+        }
+        boxes.extend(node.children.iter().map(|child| (child, page)));
+    }
+    parts
+}
+
+/// The corners of an outline that leaves what it goes around free.
+pub fn outset(corners: [Point<Pixels>; 4]) -> [Point<Pixels>; 4] {
+    const ROOM: Pixels = px(3.);
+    let middle = corners.iter().fold(Point::default(), |sum, at| sum + *at) * 0.25;
+    let out = |at: Pixels, middle: Pixels| if at < middle { at - ROOM } else { at + ROOM };
+    corners.map(|at| point(out(at.x, middle.x), out(at.y, middle.y)))
+}
+
+/// The places that links left, to go back to and forth again.
+#[derive(Debug)]
+pub struct History<T> {
+    back: Vec<T>,
+    forward: Vec<T>,
+}
+
+impl<T> Default for History<T> {
+    fn default() -> Self {
+        Self {
+            back: Vec::new(),
+            forward: Vec::new(),
+        }
+    }
+}
+
+impl<T> History<T> {
+    /// A link leads away from `left`. What was taken back before cannot be done again.
+    pub fn leave(&mut self, left: T) {
+        self.forward.clear();
+        self.back.push(left);
+        let extra = self.back.len().saturating_sub(MOVES);
+        self.back.drain(..extra);
+    }
+
+    /// The place before the last move, unless none is left that still `exists`. `here` is what
+    /// going forward comes back to.
+    pub fn back(&mut self, here: Option<T>, exists: impl Fn(&T) -> bool) -> Option<T> {
+        Self::turn(&mut self.back, &mut self.forward, here, exists)
+    }
+
+    /// The place that the last step back left.
+    pub fn forward(&mut self, here: Option<T>, exists: impl Fn(&T) -> bool) -> Option<T> {
+        Self::turn(&mut self.forward, &mut self.back, here, exists)
+    }
+
+    fn turn(
+        from: &mut Vec<T>,
+        to: &mut Vec<T>,
+        here: Option<T>,
+        exists: impl Fn(&T) -> bool,
+    ) -> Option<T> {
+        while let Some(place) = from.pop() {
+            if exists(&place) {
+                to.extend(here);
+                return Some(place);
+            }
+        }
+        None
+    }
+
+    /// How many steps there are back and forward.
+    pub fn len(&self) -> (usize, usize) {
+        (self.back.len(), self.forward.len())
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == (0, 0)
+    }
+
+    pub fn clear(&mut self) {
+        *self = Self::default();
+    }
+}
+
+#[cfg(all(test, not(target_family = "wasm")))]
+#[path = "links_tests.rs"]
+mod tests;

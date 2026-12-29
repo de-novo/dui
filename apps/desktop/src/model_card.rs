@@ -16,7 +16,8 @@
 //! resolve or draw is listed in [`PaintedCard::unverified`].
 
 use crate::i18n::UiLang;
-use dui_core::source_model::{Screen, SourceModel};
+use dui_core::source_model::{Edge, Screen, SourceModel};
+use dui_render_gpui::viewer::links::ModelLinks;
 use dui_render_gpui::{Card, RenderEnv, card_env, screen_model_owned};
 use gpui_kit::WindowTextSystem;
 use serde_json::Value;
@@ -42,6 +43,7 @@ pub struct RunDocument {
     head: Value,
     components: BTreeMap<String, Box<str>>,
     pub screens: Vec<ScreenRef>,
+    links: Arc<ModelLinks>,
 }
 
 /// A screen of a model: what a desktop screen row is matched against, and its component.
@@ -72,6 +74,11 @@ impl RunDocument {
                 Some((id, component.to_string().into_boxed_str()))
             })
             .collect();
+        // The document was checked, so its links are readable.
+        let edges = head.get_mut("edges").map(Value::take);
+        let edges = edges.and_then(|edges| serde_json::from_value::<Vec<Edge>>(edges).ok());
+        let links = ModelLinks::new(&edges.unwrap_or_default(), screens);
+        head["edges"] = Value::Array(Vec::new());
         let screens = screens
             .iter()
             .map(|screen| ScreenRef {
@@ -85,6 +92,7 @@ impl RunDocument {
             head,
             components,
             screens,
+            links: Arc::new(links),
         }
     }
 
@@ -232,6 +240,8 @@ pub struct ChosenScreen {
 pub struct PaintedCard {
     pub card: Rc<Card>,
     pub origin: ModelOrigin,
+    /// Where the elements of the card lead, by its model.
+    pub links: Arc<ModelLinks>,
     /// What the renderer could not resolve or draw, and how the model was chosen.
     pub unverified: Vec<String>,
 }
@@ -364,6 +374,7 @@ pub fn card_for_screen(
             CardModel::Painted(Rc::new(PaintedCard {
                 card: Rc::new(card),
                 origin: chosen.origin,
+                links: chosen.document.links.clone(),
                 unverified,
             }))
         }

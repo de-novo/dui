@@ -33,7 +33,7 @@ impl DuiDesktopView {
             return None;
         }
         let unrelated = frame.related.as_ref().is_some_and(|r| !r.contains(&idx));
-        let picture = self.map_picture(frame, screen, place, change);
+        let picture = self.map_picture(frame, screen, place, change, cx);
         let (heavy, line) = self.card_line(frame, idx, change);
         let line_width = if heavy { 2.0 } else { 1.0 };
         let card = column()
@@ -101,6 +101,7 @@ impl DuiDesktopView {
         screen: &ScreenItem,
         place: &CardBox,
         change: Option<&DiffCellEntry>,
+        cx: &mut Context<Self>,
     ) -> AnyElement {
         let width = (frame.card.width - frame.card.padding * 2.0).max(1.0);
         let height = place.frame_height;
@@ -114,11 +115,13 @@ impl DuiDesktopView {
         }
         let aspect = place.layout_height / frame.card_width.max(1.0);
         let visual = self.card_visual(&frame.run, screen, width, height, aspect, true);
+        let links = self.link_layer(&frame.run, screen, aspect, cx);
         div()
             .relative()
             .w(px(width))
             .h(px(height))
             .child(visual)
+            .children(links)
             .children(badge)
             .into_any_element()
     }

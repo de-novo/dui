@@ -71,6 +71,7 @@ impl DuiDesktopView {
             card_width: card.width,
             metrics: layout.metrics,
             zoom: self.zoom,
+            pan: (self.pan_x, self.pan_y),
             colors: p,
         };
         let related = selection.map(|selected| {
@@ -115,6 +116,15 @@ impl DuiDesktopView {
             (node.screen_idx, place)
         };
         layout.nodes.iter().map(place).collect()
+    }
+
+    /// The left, top, right and bottom of a card on the map.
+    pub(super) fn card_sides(&self, idx: usize) -> Option<[f32; 4]> {
+        let layout = self.current_layout();
+        let card = layout.painted(self.zoom);
+        let place = self.card_boxes(&layout, &card).remove(&idx)?;
+        let (left, top) = (place.left, place.top);
+        Some([left, top, left + card.width, top + place.height])
     }
 
     /// Only cards in view are built, so a card off screen is never laid out.

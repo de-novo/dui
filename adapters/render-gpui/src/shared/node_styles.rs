@@ -62,6 +62,9 @@ pub(super) fn paint_node(node: &Value) -> Value {
                     .map(|value| ((*key).to_owned(), value.clone()))
             })
             .collect();
+    if let Some(address) = crate::viewer::links::own_address(node) {
+        kept.insert("address".into(), address.into());
+    }
     if tag == "fieldset" {
         // A disabled fieldset disables its controls, but not those of its first legend.
         let legend = crate::drawn_children(node)

@@ -218,10 +218,7 @@ impl DuiDesktopView {
             line(format!("insp-edge-{idx}"), &p)
                 .child(short(format!("↗ {}", edge.to_path), p.foreground))
                 .when_some(target, |el, target| {
-                    el.on_mouse_down(
-                        MouseButton::Left,
-                        act(cx, move |this| this.show_screen(target)),
-                    )
+                    el.on_mouse_down(MouseButton::Left, act(cx, move |this| this.go_to(target)))
                 })
         }))
     }
