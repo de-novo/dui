@@ -90,6 +90,8 @@ jobs:
           done
       - name: Test offline script packaging
         run: cargo test --locked -p dui-check --example package-viewer-scripts
+      - name: Test the viewer coverage, readiness, measurement and load tools
+        run: cargo test --locked -p dui-check --example viewer-evidence
       - name: Test PR capture preparation and verdicts
         run: cargo test --locked -p dui-check --example pr-captures
       - name: Test the showcase catalog, packs and gallery
@@ -202,6 +204,7 @@ jobs:
           tsc --project scripts
           cargo build --locked
           DUI_BIN="$PWD/target/debug/dui" cargo test --locked -p dui-check --example package-viewer-scripts -- --ignored
+          DUI_BIN="$PWD/target/debug/dui" cargo test --locked -p dui-check --example viewer-evidence -- --ignored
           cargo run --locked -p dui-check --example vite-probes
           node scripts/check-inspect.mts
           node scripts/check-m1-gates.mts
