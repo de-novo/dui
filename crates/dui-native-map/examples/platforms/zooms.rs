@@ -43,22 +43,10 @@ fn values_at(animations: &V, nodes: &[&str], times: &[f64]) -> Vec<Look> {
     let tracks: Vec<_> = own
         .flat_map(|one| list(&one["tracks"]).iter().map(move |track| (one, track)))
         .collect();
-    let held: Vec<_> = tracks
-        .iter()
-        .flat_map(|(one, track)| [*track, &one["timing"]])
-        .collect();
-    let refs = |time: f64| {
-        (0..tracks.len()).map(move |at| {
-            let [track, timing] = [2 * at, 2 * at + 1].map(|at| format!("held{at}"));
-            json!([{"$ref": track}, {"$ref": timing}, time])
-        })
-    };
-    let calls = times.iter().flat_map(|time| refs(*time));
-    let found = replayed("play-motion.between", &held, calls);
-    let looks = found.chunks(tracks.len()).map(|row| {
-        let named = tracks.iter().zip(row).map(|((one, track), value)| {
+    let looks = times.iter().map(|time| {
+        let named = tracks.iter().map(|(one, track)| {
             let name = (say(&one["target"]), say(&track["property"]));
-            (name, value.clone())
+            (name, between(track, &one["timing"], time))
         });
         named.collect()
     });

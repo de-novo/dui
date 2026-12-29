@@ -171,7 +171,6 @@ fn capture(
     url: &Url,
     html: &[u8],
     [width, height]: [u32; 2],
-    inputs: &determinism::Inputs,
 ) -> Result<Capture> {
     let mut served = Served::new(spec, build, url, html)?;
     let mut page = Page::open(&[], Box::new(move |event| Ok(served.answer(event))))?;
@@ -179,7 +178,7 @@ fn capture(
         "Emulation.setDeviceMetricsOverride",
         json!({"width":width,"height":height,"mobile":false,"deviceScaleFactor":1}),
     )?;
-    let determinism = inputs.apply(&mut page)?;
+    let determinism = determinism::apply(&mut page)?;
     page.call(
         "Emulation.setEmulatedMedia",
         json!({"features":[
@@ -222,12 +221,7 @@ fn capture(
 }
 
 /// Both sizes of one project. Returns whether each of them was captured.
-fn reference(
-    spec: &Project,
-    projects: &Path,
-    out: &Path,
-    inputs: &determinism::Inputs,
-) -> Result<bool> {
+fn reference(spec: &Project, projects: &Path, out: &Path) -> Result<bool> {
     let key = &spec.key;
     ensure!(
         !spec.has_initial_storage(),
@@ -268,7 +262,7 @@ fn reference(
             "nodes": 0,
             "visible": 0,
         });
-        match capture(spec, &build, &url, &html, size, inputs) {
+        match capture(spec, &build, &url, &html, size) {
             Ok(Capture {
                 png,
                 sample,
@@ -308,10 +302,9 @@ pub(crate) fn run(args: &[String]) -> Result {
     );
     let (projects, out) = (args.required("projects")?, args.required("out")?);
     let specs = catalog::select(catalog::comparisons()?, args.only())?;
-    let inputs = determinism::load()?;
     let mut complete = true;
     for spec in &specs {
-        complete &= reference(spec, Path::new(projects), Path::new(out), &inputs)?;
+        complete &= reference(spec, Path::new(projects), Path::new(out))?;
     }
     ensure!(complete, "Some original viewports are unavailable");
     Ok(())

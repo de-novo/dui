@@ -39,15 +39,14 @@ fn values_at(animations: &V, times: &[f64], rest: &V) -> Vec<f64> {
         })
     };
     let runs: Vec<_> = times.iter().map(|time| showing(*time)).collect();
-    let calls = runs.iter().zip(times).filter_map(|(run, time)| {
+    let mut shown = runs.iter().zip(times).filter_map(|(run, time)| {
         let run = (*run)?;
         let timing = &animations[run]["timing"];
         let duration = &timing["durationMs"];
-        let track = json!({"$ref": ["held0", run, "tracks", 0]});
+        let track = &animations[run]["tracks"][0];
         let passed = (time - delay_of(timing)) % num(duration);
-        Some(json!([track, {"durationMs": duration}, passed]))
+        Some(between(track, json!({"durationMs": duration}), passed))
     });
-    let mut shown = replayed("play-motion.between", &[animations], calls).into_iter();
     let values = runs.iter().map(|run| {
         if run.is_none() {
             return num(rest);
@@ -148,10 +147,9 @@ fn a_spring_after_a_finger_begins_at_rest_whether_its_speed_was() {
         let (track, timing) = (&run["tracks"][0], &run["timing"]);
         let calls = after.iter().map(|row| {
             let time = num(&row[0]) - num(&at[first][0]);
-            json!([{"$ref": "held0"}, {"$ref": "held1"}, time])
+            between(track, timing, time)
         });
-        let found = replayed("play-motion.between", &[track, timing], calls);
-        for (shown, at) in after.iter().zip(found) {
+        for (shown, at) in after.iter().zip(calls) {
             let [one, other] = [0, 1].map(|end| number_in(&at[end]["value"]));
             let value = one + (other - one) * num(&at[2]);
             // SwiftUI moves the spring in steps, and the sampler here does not.

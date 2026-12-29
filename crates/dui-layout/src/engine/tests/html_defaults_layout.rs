@@ -397,3 +397,48 @@ fn a_line_break_inside_an_inline_block_does_not_break_the_line_around_it() {
     );
     assert!(tree.root.height < 45.0, "one line: {:?}", tree.root);
 }
+
+/// The top and the height of each box of a page with an element `tag` over its `main`.
+fn boxes_beside_main(tag: &str, display: &sm::StyleValue) -> BTreeMap<String, (f64, f64)> {
+    let probe = element("probe", tag, vec![text("source", "body { color: red }")]);
+    let probe = styled(probe, &[(P::Display, display.clone())]);
+    let main = block("main", "main", vec![text("words", "Orders")]);
+    let root = block(
+        "root",
+        "body",
+        vec![sm::Node::Element(probe), sm::Node::Element(main)],
+    );
+    let tree = layout_test_tree(styled(root, &[(P::Width, px(300.0))]));
+    let mut boxes = Vec::new();
+    flatten_boxes(&tree.root, &mut boxes);
+    let place = |node: &&BoxNode| (node.id.clone(), (node.y, node.height));
+    boxes.iter().map(place).collect()
+}
+
+#[test]
+fn an_element_that_html_hides_stays_hidden_while_its_display_is_unknown() {
+    let unknown = sm::StyleValue::Unresolved {
+        text: "none".to_owned(),
+        reason: "unreadable stylesheet".to_owned(),
+        refinement: None,
+    };
+    for tag in [
+        "area", "base", "basefont", "datalist", "head", "link", "meta", "noembed", "noframes",
+        "param", "rp", "script", "style", "template", "title",
+    ] {
+        let boxes = boxes_beside_main(tag, &unknown);
+        let height = boxes.get("probe").map_or(0.0, |(_, height)| *height);
+        assert_eq!(height, 0.0, "{tag}: {boxes:?}");
+        assert_eq!(boxes["main"].0, 0.0, "{tag}: {boxes:?}");
+        assert!(boxes["main"].1 > 0.0, "{tag}: {boxes:?}");
+        // A page that shows such an element, as `style { display: block }` does.
+        let boxes = boxes_beside_main(tag, &keyword("block"));
+        assert!(boxes["probe"].1 > 0.0, "{tag}: {boxes:?}");
+        assert!(boxes["main"].0 > 0.0, "{tag}: {boxes:?}");
+    }
+    // Any other element keeps its box.
+    for tag in ["div", "p", "span"] {
+        let boxes = boxes_beside_main(tag, &unknown);
+        assert!(boxes["main"].0 > 0.0, "{tag}: {boxes:?}");
+    }
+}

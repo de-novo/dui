@@ -198,6 +198,14 @@ mod tests {
             minimums("linux", "KO_kr")?,
             Some(json!({"hardPx":0,"logicalPx":10}))
         );
+        for (platform, language, size) in [
+            ("linux", "en-US", 6),
+            ("macos", "en-US", 9),
+            ("macos", "ko", 10),
+        ] {
+            let sizes = json!({"hardPx":0,"logicalPx":size});
+            assert_eq!(minimums(platform, language)?, Some(sizes));
+        }
         assert_eq!(minimums("other", "ko")?, None);
         Ok(())
     }
