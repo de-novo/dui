@@ -17,17 +17,25 @@
 4. [항목 설정](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/android/src/main/java/com/facebook/react/popupmenu/ReactPopupMenuManager.kt#L33)으로 목록을 전달한다. [컨테이너](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/android/src/main/java/com/facebook/react/popupmenu/ReactPopupMenuContainer.kt#L30)는 인덱스를 [메뉴 순서](https://developer.android.com/reference/android/view/MenuItem#getOrder%28%29)로 쓰고 전달기가 있으면 선택된 순서를 보낸다. [Android 데이터](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/android/src/main/java/com/facebook/react/popupmenu/PopupMenuSelectionEvent.kt#L21)에는 `target`과 `item`이 있다. [명세](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/js/PopupMenuAndroidNativeComponent.android.js#L16)는 `Int32`를 선언하고 [생성된 이벤트](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/android/src/main/jni/react/renderer/components/ReactPopupMenuAndroidSpecs/EventEmitters.cpp#L16)는 `item`을 담는다. [래퍼](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/js/PopupMenuAndroid.android.js#L49)는 콜백에 숫자만 전달한다. 인덱스·표시 문구·목록 판본을 따로 확인한다.
 5. [닫힘](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/android/src/main/java/com/facebook/react/popupmenu/ReactPopupMenuContainer.kt#L44)은 별도 리스너가 있다. [Kotlin](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/android/src/main/java/com/facebook/react/popupmenu/PopupMenuDismissEvent.kt#L18)은 널 데이터, [생성된 C++](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/android/src/main/jni/react/renderer/components/ReactPopupMenuAndroidSpecs/EventEmitters.cpp#L25)는 빈 데이터를 만들고 [JS](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/js/PopupMenuAndroid.android.js#L55)는 인자 없이 전달한다. [등록 이름 둘](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native-popup-menu-android/android/src/main/java/com/facebook/react/popupmenu/ReactPopupMenuManager.kt#L56)은 독립이다. 클릭으로 메뉴가 닫히는 경우까지 실제 전달 여부와 순서를 관측한다.
 
+<a id="rn125"></a>
+
 ## RN125 · 첫 항목과 마지막 항목
 
 초기 미선택, 메뉴 열림, 항목 강조, 콜백, 창 닫힘, 안정화된 [선택 문구](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/PopupMenuAndroid/PopupMenuAndroidExample.js#L37)와 다시 열기를 기록한다. 위치 `0`과 `4`를 검사한다. 받아들인 동작마다 의도한 항목이 한 번 선택돼야 한다. [버튼 역할](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/Libraries/Components/Button.js#L278), 메뉴 진입 초점, 안내 순서와 초점 복귀를 확인한다. 함께 발생한 닫힘은 따로 기록한다.
+
+<a id="rn126"></a>
 
 ## RN126 · 취소와 위치 변경
 
 선택값이 있는 상태에서 다시 열고 뒤로 가기와 바깥 터치로 각각 취소한다. 닫힘만으로 [소유자 값](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/PopupMenuAndroid/PopupMenuAndroidExample.js#L28)이 바뀌지 않는지 본다. 아래쪽 가장자리 근처, 큰 글자, 어두운 테마와 RTL에서 반복한다. 기준 경계·표시 방향·여백·잘림·스크롤 도달 범위·선택 강조·초점·실제 문구 순서를 대조한다. 앱이 메뉴 기하를 지정하지 않는다.
 
+<a id="rn127"></a>
+
 ## RN127 · 분리된 기준점과 목록 변경
 
 자식 없음, 여러 자식, 비거나 중복된 문구, 참조 제거와 열린 상태에서의 목록 재정렬을 별도 컴포넌트 검사로 둔다. [선택 처리기](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/PopupMenuAndroid/PopupMenuAndroidExample.js#L41)는 인덱스로 항목을 바로 찾는다. 열 때와 전달할 때의 목록을 각각 보존한다. 오래된 인덱스·기준점 부재·전달기 부재로 선택을 추정하지 않는다. 관측 전까지 네이티브 결과는 미확인이다.
+
+<a id="rn128"></a>
 
 ## RN128 · Android 외 가져오기와 호스트 부재
 

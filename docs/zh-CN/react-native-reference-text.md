@@ -4,6 +4,8 @@
 
 [文件与坐标](react-native-reference.md#read) · [测量区域](../evidence/react-native/0.89.1/reference/text.tsv) · [布局证据](react-native-layout-evidence.md)
 
+<a id="rn97"></a>
+
 ## RN97 · 测量可见变化
 
 [示例](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/Text/TextWidthModeExample.js#L23)将相同顺序的文本放进独立横向滚动视图。上排请求 `auto`，下排请求 `longest-line`。[样式](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/Text/TextWidthModeExample.js#L68)声明单项最大宽度 `120`、间距 `16`、允许收缩、字号 `12` 及背景 `#ff8a80`。这些是声明输入。下表使用已存物理像素。
@@ -18,6 +20,8 @@
 - 选择完全匹配的不透明背景像素，找出连续占用行，再求各带内占用列及每项占用行。字形会遮住背景，须区分样本数与矩形面积。投影得到 `11` 个区域。Android 上排第三项无可见样本，不能推断实际尺寸。
 - iOS 第二项可见背景缩窄 `57` 像素，第三项起点也提前 `57` 像素。Android 第二项可见宽度相差 `25` 像素。上排区间触及右边界。两个系统的下排第二项都触及底边。不可由裁切边缘推导全宽、下伸长度、字形度量、密度或应用裁切。
 
+<a id="rn98"></a>
+
 ## RN98 · 核对原生判定
 
 [段落转换](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactCommon/react/renderer/attributedstring/conversions.h#L1145)读取 `experimental_textWidthMode`。[初始值](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactCommon/react/renderer/attributedstring/ParagraphAttributes.h#L52)为 `Auto`。[无效值](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactCommon/react/renderer/attributedstring/conversions.h#L214)经过诊断及预期检查，若继续执行则回退自动宽度。分别保留无效输入与错误。
@@ -26,6 +30,8 @@
 - [Android](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/TextLayoutManager.kt#L1338)在 `AT_MOST` 和 `longest-line` 下尝试更窄的布局。[限制计入行数并特殊处理以换行符结束的行](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/TextLayoutManager.kt#L1779)。最长测量宽度向上取整，至少 `1` 像素。候选宽度必须更小。[接纳条件](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/TextLayoutManager.kt#L1363)比较计入的行数。相同行数无法证明断行位置相同。
 
 比较省略与显式默认、固定与上限约束、硬与软换行、行数上限、省略、方向反转、自定义字体加载和字体放大。固定两个滚动视图的偏移。在同一系统上记录各行范围、基线、前进宽度、内容边界与全宽对照。
+
+<a id="rn99"></a>
 
 ## RN99 · 跟踪共享模型
 

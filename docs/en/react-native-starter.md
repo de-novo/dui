@@ -19,17 +19,25 @@ Open `rntester://example/NewAppScreenExample` through [iOS](https://github.com/r
 
 [Style positions](../evidence/react-native/0.89.1/companion/styles.tsv) include `47` fields in `11` starter style groups, `10` inline selections and `2` themed text branches. The remaining `4` menu container fields and `3` development fallback fields belong to the [popup](react-native-popup.md). These `66` records use `31` declared style paths and reach `33` distinct destination candidates. A dash for a palette cell means the row does not select a palette member. Conditional expressions are recorded by their input and branch.
 
+<a id="rn121"></a>
+
 ## RN121 · Check the width boundary
 
 Compare [window widths](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/new-app-screen/src/NewAppScreen.js#L55) `599`, `600` and `601`. [Card maximum](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/new-app-screen/src/NewAppScreen.js#L103) is `360` through `600` and `240` above it. Keep width distinct from the [shell height test](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L111). The [wrapping container](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/new-app-screen/src/NewAppScreen.js#L184) requests gaps of `12` and maximum width `800`. At full card width `240`, two cards need `492` and three need `744` before surrounding padding. Probe measured inner widths one unit on either side and exactly at each boundary. Record actual columns, spacing and order. These are conditional arithmetic checks.
+
+<a id="rn122"></a>
 
 ## RN122 · Switch the image with the theme
 
 [Both source images](../evidence/react-native/0.89.1/companion/assets.tsv) are `600 × 600`. Independent decoding with FFmpeg and ImageMagick agreed on RGBA bytes for each. The two alpha planes match exactly, with `251579` transparent, `11485` partial and `96936` opaque pixels each. Color bytes differ. Trace [the active asset](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/new-app-screen/src/NewAppScreen.js#L68) and [the requested height `80` and ratio `1`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/new-app-screen/src/NewAppScreen.js#L156) through scale and sampling. Change theme during scrolling. Require the new asset and palette together. A matching silhouette cannot detect a stale color.
 
+<a id="rn123"></a>
+
 ## RN123 · Nested scrolling and larger text
 
 Record the unmodified example first. For a separate component-level test use a long mixed-script file name and asymmetric insets. At default and enlarged text sizes check the outer viewport, inner scroll extent, content offsets, last reachable card, line breaks and focus reveal. Repeat in RTL. Do not silently apply the same insets to both scroll views. Track whether the engine row is absent or present before comparing vertical offsets.
+
+<a id="rn124"></a>
 
 ## RN124 · Press, cancel and isolate the action
 

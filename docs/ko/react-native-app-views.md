@@ -21,11 +21,15 @@
 
 [Fabric 이름](https://reactnative.dev/docs/fabric-native-components-introduction)을 [`AppSpecs`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/package.json#L41), [iOS 포드](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/Podfile#L56), [조건부 컴포넌트 맵](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTester/SceneDelegate.mm#L115), [Android 관리자 조회](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/android/app/src/main/java/com/facebook/react/uiapp/RNTesterApplication.kt#L81)와 대조한다. 다른 [iOS 관리자](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/NativeComponentExample/ios/RNTMyNativeViewManager.mm#L18)도 같은 `RNTMyNativeView` 이름을 내보내지만 명령이 더 적다. 마운트별 실제 클래스와 아키텍처를 남긴다. 둘을 보이는 뷰로 세면 한 위치가 중복된다.
 
+<a id="rn129"></a>
+
 ## RN129 · 탭 선택과 재선택
 
 1. `components-tab`, `apis-tab`, `playground-tab`의 [키·제목·기호·ID](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L60)를 기록한다. [iOS는 컨트롤러를 한 번 만든다](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L124). 키 목록이 바뀌면 오류를 기록한다. 같은 키로 제목만 바꿔도 항목을 다시 만들지 않는다. [접근성 식별자](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L165), 읽는 이름과 선택 상태를 따로 검증한다.
 2. 예제에서 현재 탭을 다시 누른 뒤 다른 탭을 누른다. [델리게이트](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L191)는 키를 보낼 수 있고 즉시 선택은 거부한다. [JS가 키를 확인](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L343)하고 [동작을 보낸다](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L161). [리듀서](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/utils/RNTesterNavigationReducer.js#L71)는 예제와 딥 링크를 지우고 실험 탭 동작에만 `PlaygroundExample`을 연다. 같은 탭을 다시 눌러도 선택을 유지한 채 내용이 바뀔 수 있다.
 3. `selectedTab`이 [공유 자식 컨테이너](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L176)로 돌아오는지 본다. 모르는 키면 그대로다. [창 분리](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L87)를 포함해 이동 전후 부모와 프레임을 확인한다. 이벤트 발신자나 JS 응답이 없으면 전환을 확정하지 않는다.
+
+<a id="rn130"></a>
 
 ## RN130 · iOS 창과 탭 바의 경계
 
@@ -41,6 +45,8 @@
 | 같은 조건에서 위쪽이 양수 | `1,3,84,7` | `1,3,0,7` |
 
 [초깃값은 모두 `0`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L81)이다. 선택한 뷰가 창에 붙은 뒤 [이벤트 발신자가 늦게 연결될 때](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L205)와 [같은 여백이 반복될 때](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L234)를 다시 본다. [바깥 뷰의 양옆·아래 패딩과 제목을 감싼 뷰의 위 패딩](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L349)을 추적한다. 제목이 없어도 감싼 뷰가 남는다. 회전 후 첫 행과 마지막으로 누를 수 있는 조작부를 확인한다.
+
+<a id="rn131"></a>
 
 ## RN131 · Android 선택 상태와 첫 레이아웃
 

@@ -21,11 +21,15 @@
 
 将 [Fabric 名称](https://reactnative.dev/docs/fabric-native-components-introduction)与 [`AppSpecs`](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/package.json#L41)、[iOS 依赖](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/Podfile#L56)、[有条件的组件映射](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTester/SceneDelegate.mm#L115)和 [Android 管理器查询](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/android/app/src/main/java/com/facebook/react/uiapp/RNTesterApplication.kt#L81)核对。另一 [iOS 管理器](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/NativeComponentExample/ios/RNTMyNativeViewManager.mm#L18)也导出 `RNTMyNativeView`，命令较少。为每个挂载保留实际类与架构。把两者都算作可见视图会重复计数。
 
+<a id="rn129"></a>
+
 ## RN129 · 选择与重复选择标签
 
 1. 记录 `components-tab`、`apis-tab`、`playground-tab` 的[键、标题、符号和 ID](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L60)。[iOS 只创建一次控制器](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L124)。键列表变化会记录错误。相同键更改标题不重建标签项。分别核对[无障碍标识](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L165)、朗读名称与选中状态。
 2. 从示例中先点当前标签，再点另一标签。[委托](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L191)可发送键并阻止立即选中。[JS 校验键](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L343)后[分发操作](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L161)。[归约器](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/utils/RNTesterNavigationReducer.js#L71)清除示例和深链，仅在试验页操作时打开 `PlaygroundExample`。重复点击同一标签时，选中项可不变而内容变化。
 3. 跟踪 `selectedTab` 回到[共享子视图容器](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L176)的过程。未知键保持原位。核对移动前后的父视图与边框，包括[脱离窗口](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L87)。缺少事件发送方或 JS 返回时，转换保持未确认。
+
+<a id="rn130"></a>
 
 ## RN130 · iOS 窗口与标签栏的边界
 
@@ -41,6 +45,8 @@
 | 同一条件且顶部为正 | `1,3,84,7` | `1,3,0,7` |
 
 从[全 `0` 边距](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L81)开始。复查选中视图已进入窗口但[事件发送方稍后接入](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L205)和[相同边距重复到达](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/RNTesterTabsIOS/ios/RNTesterTabsIOSComponentView.mm#L234)的情况。跟踪[外层左右和底部内边距与标题容器的顶部内边距](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/RNTesterAppShared.js#L349)。标题为空时容器仍保留。旋转后检查首行和末个可点击控件。
+
+<a id="rn131"></a>
 
 ## RN131 · Android 选中状态与首次布局
 

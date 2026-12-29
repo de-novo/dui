@@ -4,6 +4,8 @@ English | [简体中文](../zh-CN/react-native-reference-text.md) | [한국어](
 
 [Stored files and coordinates](react-native-reference.md#read) · [Measured regions](../evidence/react-native/0.89.1/reference/text.tsv) · [Layout evidence](react-native-layout-evidence.md)
 
+<a id="rn97"></a>
+
 ## RN97 · Measure the visible change
 
 [The example](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/Text/TextWidthModeExample.js#L23) places identical label sequences in separate horizontal scroll views. The upper requests `auto`, the lower `longest-line`. [Styles](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/rn-tester/js/examples/Text/TextWidthModeExample.js#L68) specify item maximum width `120`, gap `16`, flexible shrink, text size `12` and background `#ff8a80`. Those numbers are declared inputs. The table below uses stored physical pixels.
@@ -18,6 +20,8 @@ English | [简体中文](../zh-CN/react-native-reference-text.md) | [한국어](
 - Select exact opaque background samples. Find contiguous occupied rows, then occupied columns within each band and each item's own occupied rows. Keep the sample count separate from rectangle area because glyphs cover part of the fill. The projections isolate `11` regions. A missing third region in the upper Android row records no visible sample. It gives no size for that item.
 - The second background narrows by `57` visible pixels on iOS. The third starts `57` pixels earlier. On Android the difference in visible second widths is `25`. The upper interval touches the right crop boundary. The lower second item touches the bottom on both systems. Do not infer full widths, descent, glyph metrics, density or app clipping from a cropped edge.
 
+<a id="rn98"></a>
+
 ## RN98 · Check the native decision
 
 [Paragraph conversion](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactCommon/react/renderer/attributedstring/conversions.h#L1145) consumes `experimental_textWidthMode`. The [initial value](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactCommon/react/renderer/attributedstring/ParagraphAttributes.h#L52) is `Auto`. [Invalid values](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactCommon/react/renderer/attributedstring/conversions.h#L214) have a diagnostic path with an expectation and an automatic fallback if execution continues. Preserve the invalid input and error independently.
@@ -26,6 +30,8 @@ English | [简体中文](../zh-CN/react-native-reference-text.md) | [한국어](
 - [Android](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/TextLayoutManager.kt#L1338) tries a tighter layout for `AT_MOST` and `longest-line`. It [caps the counted lines and treats newline endings specially](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/TextLayoutManager.kt#L1779). Round the longest measured width up, with a lower bound of `1` pixel. The candidate must be smaller. [Acceptance](https://github.com/react/react-native/blob/83347d9dad0e9049beaa0ed77826832534af0bc2/packages/react-native/ReactAndroid/src/main/java/com/facebook/react/views/text/TextLayoutManager.kt#L1363) compares the counted line totals. Matching counts alone do not establish identical breaks.
 
 Compare omitted and explicit defaults, exact versus bounded constraints, hard and soft breaks, finite lines, ellipsis, direction reversal, custom font loading and a text scale change. Pin offsets in both scroll views. Demand line ranges, baseline, advances, content bounds and a full-width control on the same OS.
+
+<a id="rn99"></a>
 
 ## RN99 · Trace the shared model
 
