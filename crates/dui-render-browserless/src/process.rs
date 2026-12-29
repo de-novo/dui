@@ -96,13 +96,13 @@ pub(crate) fn run_bounded_process(
         if let (Some(measure), Some(input), Some(output)) = (measure, stdin, stdout.as_mut()) {
             thread::scope(|scope| {
                 let watch = scope
-                    .spawn(|| budget::wait_observing(&mut child, budget, cancellation, sample));
+                    .spawn(|| budget::wait_for_worker(&mut child, budget, cancellation, sample));
                 let bytes = snapshot_exchange(output, input, measure).unwrap_or_default();
                 (watch.join().expect("worker watchdog"), bytes)
             })
         } else {
             let reader = drain(stdout.map(|pipe| Box::new(pipe) as Box<dyn std::io::Read + Send>));
-            let waited = budget::wait_observing(&mut child, budget, cancellation, sample);
+            let waited = budget::wait_for_worker(&mut child, budget, cancellation, sample);
             (waited, reader.join().unwrap_or_default())
         };
     let waited = waited?;

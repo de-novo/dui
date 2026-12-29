@@ -88,7 +88,12 @@ pub(super) fn page_error_first(reason: String, output: &Value) -> String {
 
 /// The name of an error, its message and its place in the source, when a source map tells it.
 pub(super) fn message(error: &Value) -> String {
-    let message = error["message"].as_str().unwrap_or("an unknown error");
+    // A terminated served worker has a plain-text resource limit reason.
+    // The program itself can return a structured exception instead.
+    let message = error["message"]
+        .as_str()
+        .or_else(|| error.as_str().filter(|reason| !reason.is_empty()))
+        .unwrap_or("an unknown error");
     let named = match error["name"].as_str() {
         Some(name) if !name.is_empty() && !message.starts_with(name) => {
             format!("{name}: {message}")
@@ -109,6 +114,16 @@ mod tests {
         with_page_error,
     };
     use serde_json::json;
+
+    #[test]
+    fn a_stopped_served_worker_keeps_its_resource_limit_reason() {
+        let why = "rss 805306369 bytes exceeds 805306368 bytes";
+        let output = json!({"failure": {"code":"memory-cap-exceeded", "error":why}});
+        let (reason, evidence) =
+            super::super::probe::structured_runtime_failure(&output).expect("the failed page");
+        assert_eq!(reason, format!("memory-cap-exceeded: {why}"));
+        assert_eq!(evidence["error"], why);
+    }
 
     #[test]
     fn an_error_of_the_page_is_told_from_a_page_that_is_missing_something() {
