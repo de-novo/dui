@@ -37,12 +37,6 @@ export interface Scope {
   sourceDirs?: string[];
   sources?: string[];
 }
-export interface Manifest extends Scope {
-  additionalScopes?: Scope[];
-  appRoot?: string;
-  host?: string;
-  rulePacks?: string[];
-}
 export interface Rule {
   kind: string;
   package: string;

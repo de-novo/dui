@@ -1,10 +1,5 @@
 // Only the installed project's sync and AST modules supply runtime values.
 export const root: string;
-export const version: string | null | undefined;
-export const compilerEvidence:
-  | import("../../typescript-compiler-discovery.mjs").TypeScriptCompilerProvenance
-  | null;
-export const discoveryEvidence: unknown;
 export const sync: { API: new (options: { cwd: string }) => unknown };
 export function probe(methods: [string, string][]): unknown;
 export const TypeFlags: typeof import("typescript/sync").TypeFlags;

@@ -7,12 +7,9 @@ import {
   SymbolFlags,
   TypeFlags,
   SignatureKind,
-  compilerEvidence,
-  discoveryEvidence,
   probe,
   root,
   sync,
-  version,
 } from "./semantic/compiler.mjs";
 import { Handles } from "./semantic/inspect.mts";
 import { ProjectSession } from "./semantic/project.mjs";
@@ -32,9 +29,6 @@ function closeSession() {
 
 send({
   probe: probe(JSON.parse(process.argv[4])),
-  compiler: version,
-  compilerProvenance: compilerEvidence,
-  compilerDiscovery: discoveryEvidence,
   enums: { NodeFlags, SymbolFlags, TypeFlags, SignatureKind },
 });
 
@@ -45,10 +39,12 @@ function invoke(request: any) {
       break;
     case "open": {
       const project = session!.open(request);
-      if (request.openFiles) session!.openExtraFiles(request.openFiles);
       handles = new Handles(project);
-      break;
+      return request.openFiles?.map((path: string) => Boolean(project.program.getSourceFile(path)));
     }
+    case "extra":
+      session!.openExtraFiles(request.params);
+      break;
     case "call":
       return handles?.invoke(session!, request);
     case "finish":

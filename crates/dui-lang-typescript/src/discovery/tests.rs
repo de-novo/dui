@@ -220,3 +220,14 @@ fn drive_relative_aliases_are_rejected_before_lookup() {
         );
     }
 }
+
+#[test]
+fn evidence_exposes_only_the_requested_candidate_summary() {
+    let temp = tempfile::tempdir().expect("project");
+    install(temp.path(), "typescript", "7.1.2");
+    let result = discover(temp.path(), &[], false);
+    let summary = super::evidence(&result, true);
+    assert_eq!(summary["candidates"][0]["version"], "7.1.2");
+    assert!(summary["candidates"][0].get("manifest").is_none());
+    assert!(super::evidence(&result, false).get("candidates").is_none());
+}

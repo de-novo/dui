@@ -601,6 +601,7 @@ fn transport() -> (TypeScriptSemanticSession, Host) {
     (
         TypeScriptSemanticSession {
             root: temp.path().into(),
+            project: Default::default(),
             samples: memory::Samples::default(),
             enums: Value::Null,
             startup: Value::Null,
@@ -766,4 +767,32 @@ fn invalid_operation_does_not_spend_an_id_or_consume_warmup() {
         .expect("open");
     assert_eq!(response["id"], 2);
     assert_eq!(response["memoryBytes"], 73);
+}
+
+#[test]
+fn extra_file_failure_retries_without_advancing_the_batch_id() {
+    let (mut service, host) = ready();
+    host.next();
+    let request = json!({"op":"inspectFiles","openFiles":["known.ts","extra.ts"]});
+    for id in [2, 3] {
+        host.reply(json!({"id":id,"value":[true,false]}));
+        if id == 2 {
+            host.reply(json!({"id":id,"error":"Error: update"}));
+            assert_eq!(
+                service.request(request.clone()).expect_err("update"),
+                "Error: update"
+            );
+        } else {
+            host.reply(json!({"id":id}));
+            service.request(request.clone()).expect("retry");
+        }
+        assert_eq!(host.next()["openFiles"], request["openFiles"]);
+        assert_eq!(
+            host.next(),
+            json!({"op":"extra","id":id,"params":{"openFiles":["extra.ts"]}})
+        );
+    }
+    host.reply(json!({"id":4,"value":[true]}));
+    service.request(request).expect("reuse");
+    assert_eq!(host.next()["openFiles"], json!(["known.ts"]));
 }
