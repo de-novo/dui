@@ -19,6 +19,7 @@ mod determinism;
 mod files;
 mod overview;
 mod pack;
+mod pages;
 mod pixels;
 mod prepare;
 mod reconstruct;
@@ -41,7 +42,8 @@ const USAGE: &str = "usage: showcase COMMAND
   canvas --capture --projects DIR --out DIR --only KEY,...
   canvas (--check | --install DESTINATION) PROJECT DIR
   pixels PNG [PNG]
-  site [--check]";
+  site [--check]
+  stage DIR [--source-only]";
 
 /// The two reviewed screen sizes.
 const VIEWPORTS: [[u32; 2]; 2] = [[390, 844], [1440, 920]];
@@ -63,6 +65,7 @@ fn run() -> Result {
         "canvas" => canvas::run(rest),
         "pixels" => pixels::run(rest),
         "site" => site::run(rest),
+        "stage" => pages::stage::run(rest),
         _ => Err(USAGE.into()),
     }
 }
