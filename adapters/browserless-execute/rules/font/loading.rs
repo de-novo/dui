@@ -2,7 +2,7 @@
 //! Only numeric face handles live here. The host dispatches events and promises.
 use super::super::protocol::protocol;
 use super::{FIELDS, utf16};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 #[derive(Default)]
 struct Batch {
@@ -146,9 +146,33 @@ pub extern "C" fn dui_font_events(set: usize) -> usize {
 pub extern "C" fn dui_font_sources() -> usize {
     16
 }
+// A report or time snapshot gets its own allowance. A body that does
+// not fit must not consume space needed by a later, smaller source.
+const BODY_LIMIT: usize = 12 * 1024 * 1024;
+thread_local! { static REMAINING:Cell<usize>=const{Cell::new(BODY_LIMIT)}; }
+
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_font_evidence(used: usize, len: usize) -> bool {
-    len <= 12 * 1024 * 1024usize && used <= 12 * 1024 * 1024 - len
+pub extern "C" fn dui_font_snapshot() {
+    REMAINING.set(BODY_LIMIT);
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_font_evidence(len: usize) -> bool {
+    let Some(left) = REMAINING.get().checked_sub(len) else {
+        return false;
+    };
+    REMAINING.set(left);
+    true
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_font_reportable(added: bool, requested: bool) -> bool {
+    added || requested
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn dui_font_id(sequence: u32) -> usize {
+    super::DESCRIPTION.with_borrow_mut(|text| {
+        *text = format!("browserless-runtime-fontface/fontface-{sequence:06}");
+        text.len()
+    })
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_font_css_length(len: usize) -> usize {
@@ -300,9 +324,23 @@ mod tests {
         assert_eq!(dui_font_remote(true, true, true), ACCEPT);
         assert!(dui_font_stop(false, true));
         assert!(!dui_font_stop(false, false));
-        assert!(dui_font_evidence(12 * 1024 * 1024 - 1, 1));
-        assert!(!dui_font_evidence(12 * 1024 * 1024, 1));
-        assert!(!dui_font_evidence(0, usize::MAX));
+        dui_font_snapshot();
+        assert!(dui_font_evidence(BODY_LIMIT - 1));
+        assert!(!dui_font_evidence(usize::MAX));
+        assert!(dui_font_evidence(1));
+        assert!(!dui_font_evidence(1));
+        dui_font_snapshot();
+        assert!(dui_font_evidence(BODY_LIMIT));
+        assert!(!dui_font_reportable(false, false));
+        assert!(dui_font_reportable(false, true));
+        assert!(dui_font_reportable(true, false));
+        for (n, suffix) in [(1, "000001"), (1000000, "1000000")] {
+            let len = dui_font_id(n);
+            super::super::DESCRIPTION.with_borrow(|text| {
+                assert_eq!(text.len(), len);
+                assert!(text.ends_with(suffix));
+            });
+        }
         assert_eq!(dui_font_css_length(usize::MAX), 262144);
         assert_eq!(dui_font_sources(), 16);
         let grammars: std::collections::BTreeMap<_, _> =

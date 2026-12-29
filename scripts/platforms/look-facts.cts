@@ -52,6 +52,9 @@ const objects = {
   put(value: number, key: number, item: number) {
     values[value][values[key]] = values[item];
   },
+  remove(value: number, key: number) {
+    delete values[value][values[key]];
+  },
   keys: (value: number) => handle(Object.keys(values[value])),
   object: () => handle({}),
   array: () => handle([]),
@@ -88,63 +91,13 @@ function load() {
   }
 }
 type Operation =
-  | "gtk_font_picker"
-  | "gtk_about_dialog"
-  | "gtk_about_credit"
-  | "gtk_grid"
-  | "gtk_grid_cell"
-  | "gtk_section_title"
-  | "gtk_tree_expander"
-  | "gtk_text_part"
-  | "gtk_icon_part"
-  | "gtk_mark_part"
-  | "gtk_ring_inside"
-  | "gtk_ring_outside"
-  | "gtk_look"
-  | "gtk_selected"
-  | "gtk_app_picker"
-  | "gtk_app_row"
-  | "gtk_cell_bar"
-  | "gtk_cell_wheel"
-  | "gtk_shortcut_label"
-  | "gtk_shortcuts_group"
-  | "gtk_shortcuts_column"
-  | "gtk_shortcuts_row"
-  | "gtk_shortcuts_section"
-  | "gtk_shortcuts_window"
-  | "gtk_window"
-  | "gtk_tooltip"
   | "gtk_faded"
   | "gtk_resolve"
-  | "gtk_fill_of"
-  | "gtk_flat"
-  | "gtk_graded"
-  | "gtk_box_style"
-  | "gtk_ring"
-  | "gtk_inner_ring"
-  | "gtk_with_lock"
   | "gtk_marks"
-  | "gtk_title_bar"
-  | "gtk_window_parts"
-  | "gtk_window_controls"
-  | "gtk_toolbar"
-  | "gtk_list"
-  | "gtk_list_row"
-  | "gtk_tree"
-  | "gtk_tree_item"
-  | "gtk_table"
-  | "gtk_table_row"
-  | "gtk_menu"
-  | "gtk_menu_bar"
-  | "gtk_menu_item"
-  | "gtk_menu_separator"
-  | "gtk_popover"
-  | "gtk_menu_bar_item"
-  | "gtk_alert_dialog"
-  | "gtk_dialog_action"
+  | "gtk_kinds"
+  | "gtk_control"
+  | "gtk_alias"
   | "gtk_palette"
-  | "gtk_calendar"
-  | "gtk_chooser"
   | "gtk_font"
   | "gtk_node"
   | "gtk_probe"
@@ -185,6 +138,14 @@ type Operation =
   | "apple_cell"
   | "control_registry"
   | "panel_system"
+  | "panel_table"
+  | "phone_bars"
+  | "phone_glass"
+  | "bar_ground"
+  | "item_styles"
+  | "shared_glass"
+  | "pad_columns"
+  | "pad_tabs"
   | "lookup"
   | "read_channels"
   | "is_near"
@@ -251,77 +212,15 @@ class Cases {
   }
 }
 
-export const gtkCalendar = (facts: GtkFacts, gtk: boolean) => call("gtk_calendar", facts, gtk);
-export const gtkChooser = (facts: GtkFacts, gtk: boolean) => call("gtk_chooser", facts, gtk);
-export const gtkTitleBar = (facts: GtkFacts, gtk: boolean) => call("gtk_title_bar", facts, gtk);
-export const gtkWindowParts = (facts: GtkFacts, gtk: boolean) =>
-  call("gtk_window_parts", facts, gtk);
-export const gtkWindowControls = (facts: GtkFacts, gtk: boolean) =>
-  call("gtk_window_controls", facts, gtk);
-export const gtkToolbar = (facts: GtkFacts, gtk: boolean) => call("gtk_toolbar", facts, gtk);
-export const gtkList = (facts: GtkFacts, gtk: boolean) => call("gtk_list", facts, gtk);
-export const gtkListRow = (facts: GtkFacts, gtk: boolean) => call("gtk_list_row", facts, gtk);
-export const gtkTree = (facts: GtkFacts, gtk: boolean) => call("gtk_tree", facts, gtk);
-export const gtkTreeItem = (facts: GtkFacts, gtk: boolean) => call("gtk_tree_item", facts, gtk);
-export const gtkTable = (facts: GtkFacts, gtk: boolean) => call("gtk_table", facts, gtk);
-export const gtkTableRow = (facts: GtkFacts, gtk: boolean) => call("gtk_table_row", facts, gtk);
-export const gtkMenu = (facts: GtkFacts, gtk: boolean) => call("gtk_menu", facts, gtk);
-export const gtkMenuBar = (facts: GtkFacts, gtk: boolean) => call("gtk_menu_bar", facts, gtk);
-export const gtkMenuItem = (facts: GtkFacts, gtk: boolean) => call("gtk_menu_item", facts, gtk);
-export const gtkMenuSeparator = (facts: GtkFacts, gtk: boolean) =>
-  call("gtk_menu_separator", facts, gtk);
-export const gtkPopover = (facts: GtkFacts, gtk: boolean) => call("gtk_popover", facts, gtk);
-export const gtkMenuBarItem = (facts: GtkFacts) => call("gtk_menu_bar_item", facts);
-export const gtkAlertDialog = (facts: GtkFacts) => call("gtk_alert_dialog", facts);
-export const gtkDialogAction = (facts: GtkFacts, button: object) =>
-  call("gtk_dialog_action", facts, button);
-export const gtkFontPicker = (facts: GtkFacts, gtk: boolean, button: object) =>
-  call("gtk_font_picker", facts, gtk, button);
-export const aboutDialog = (facts: GtkFacts, spec: object) => call("gtk_about_dialog", facts, spec);
-export const aboutCredit = (facts: GtkFacts, link: string) => call("gtk_about_credit", facts, link);
-export const grid = (facts: GtkFacts, gtk: boolean) => call("gtk_grid", facts, gtk);
-export const gridCell = (facts: GtkFacts, gtk: boolean) => call("gtk_grid_cell", facts, gtk);
-export const sectionTitle = (facts: GtkFacts, spec?: object) =>
-  call("gtk_section_title", facts, spec);
-export const treeExpander = (facts: GtkFacts, ink = "$text") =>
-  call("gtk_tree_expander", facts, ink);
-export const gtkLook = (root: object, open?: unknown[]) => call("gtk_look", root, open);
-export const gtkText = (name: string, slot = name) => call("gtk_text_part", name, slot);
-export const gtkIcon = (name: string, slot = name) => call("gtk_icon_part", name, slot);
-export const gtkMark = (name: string, glyph: string, more?: object) =>
-  call("gtk_mark_part", name, glyph, more);
-export const gtkSelected = (only: string[], under?: boolean) => call("gtk_selected", only, under);
-export const gtkRingInside = (color: string) => call("gtk_ring_inside", color);
-export const gtkRingOutside = (color: string, radius: number, only?: string[]) =>
-  call("gtk_ring_outside", color, radius, only);
-export const gtkAppPicker = (facts: GtkFacts, gtk: boolean) => call("gtk_app_picker", facts, gtk);
-export const gtkAppRow = (facts: GtkFacts, gtk: boolean) => call("gtk_app_row", facts, gtk);
-export const gtkCellBar = (facts: GtkFacts) => call("gtk_cell_bar", facts);
-export const gtkCellWheel = (facts: GtkFacts) => call("gtk_cell_wheel", facts);
-export const shortcutLabel = (facts: GtkFacts, gtk: boolean) =>
-  call("gtk_shortcut_label", facts, gtk);
-export const shortcutsGroup = (facts: GtkFacts) => call("gtk_shortcuts_group", facts);
-export const shortcutsColumn = (facts: GtkFacts) => call("gtk_shortcuts_column", facts);
-export const shortcutsRow = (facts: GtkFacts, gtk: boolean) =>
-  call("gtk_shortcuts_row", facts, gtk);
-export const shortcutsSection = (facts: GtkFacts) => call("gtk_shortcuts_section", facts);
-export const shortcutsWindow = (facts: GtkFacts, width: number, button?: object) =>
-  call("gtk_shortcuts_window", facts, width, button);
+// Node enumerates the builders and retains the current measurement objects.
+export function gtkControls(gtk: boolean) {
+  const kinds: string[] = call("gtk_kinds", null);
+  return Object.fromEntries(
+    kinds.map((kind) => [kind, (facts: GtkFacts) => call("gtk_control", facts, gtk, kind)]),
+  );
+}
+export const gtkAlias = (kind: string) => (entry: object) => call("gtk_alias", entry, kind);
 export const gtkPalette = (facts: GtkFacts, gtk: boolean) => call("gtk_palette", facts, gtk);
-export const gtkWindow = (facts: GtkFacts, spec: object) => call("gtk_window", facts, spec);
-export const gtkTooltip = (facts: GtkFacts, fill: string) =>
-  call("gtk_tooltip", facts, fill, facts.radiusScale);
-export const gtkWithLock = (facts: GtkFacts, entry: object, id = "button-lock-held") =>
-  call("gtk_with_lock", facts, entry, id);
-export const gtkFillOf = (facts: GtkFacts, color: string) => call("gtk_fill_of", facts, color);
-export const gtkFlat = (color: string) => call("gtk_flat", color);
-export const gtkGraded = (name: string) => call("gtk_graded", name);
-export const gtkBox = (facts: GtkFacts, id: string, spec: object) =>
-  call("gtk_box_style", facts, id, spec);
-export const gtkRing = (color: string, radius: number, conditions?: string[], more?: object) =>
-  call("gtk_ring", color, radius, conditions, more);
-export const gtkInnerRing = (facts: GtkFacts, id = "button-flat-focused") =>
-  call("gtk_inner_ring", facts, id);
 export const gtkMarks = () => call("gtk_marks", null);
 
 export class GtkFacts extends Cases {
@@ -421,11 +320,9 @@ export const caseSources = (mac: object, phone: object) => call("case_sources", 
 // Bind live module exports only after the first generator invocation.
 type Builder = (facts: Facts) => unknown;
 export const panelSystem = (facts: Facts) => call("panel_system", facts);
-export function controlRegistry(
-  bindings: Record<string, Builder>,
-  panels = false,
-): [string, Builder][] {
-  const rows: [string, string][] = call("control_registry", null, panels);
+export const panelTable = (facts: Facts) => call("panel_table", facts);
+export function controlRegistry(bindings: Record<string, Builder>): [string, Builder][] {
+  const rows: [string, string][] = call("control_registry", null);
   return rows.map(([kind, name]) => [kind, name ? bindings[name] : controlBuilder(kind)]);
 }
 
@@ -575,3 +472,14 @@ export const text = (name: string, slot: string) => call("apple_text", name, slo
 export const selectable = (part: object) => call("apple_selectable", part);
 export const labelWidth = () => call("apple_label_width", null);
 export const cellWidth = () => call("apple_cell", null);
+
+export const phoneBars = (facts: Facts, controls: object) => call("phone_bars", facts, controls);
+export const phoneGlass = (facts: Facts) => call("phone_glass", facts);
+export const onGround = (facts: Facts, bar: object) => call("bar_ground", facts, bar);
+export const withItemStyles = (facts: Facts, bar: object, item: object) =>
+  call("item_styles", facts, bar, item);
+export const sharedGlass = (facts: Facts) => call("shared_glass", facts);
+export const wideColumns = (facts: Facts, glass: object, base: object) =>
+  call("pad_columns", facts, glass, base);
+export const withTopTabs = (facts: Facts, bar: object, item: object) =>
+  call("pad_tabs", facts, bar, item);

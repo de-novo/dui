@@ -9,11 +9,11 @@
 //
 //   node scripts/platforms/uikit-look.mjs            compare with the recorded table
 //   node scripts/platforms/uikit-look.mjs --write    write the table
-import { Facts, controlRegistry, panelSystem, shadesOfTint, withInactive } from "../../target/look-tools/look-facts.cjs";
+import { Facts, controlRegistry, panelSystem, panelTable, phoneBars, phoneGlass, onGround, withItemStyles, sharedGlass, wideColumns, withTopTabs, shadesOfTint, withInactive } from "../../target/look-tools/look-facts.cjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { labelHeights, lineOf, typeset } from "./label-lines.mjs";
-import { backButton, navigationBar, sharedGlass, toolbar, toolbarButton } from "./uikit-look/bars.mjs";
+import { backButton, navigationBar, toolbar, toolbarButton } from "./uikit-look/bars.mjs";
 import { button, buttonToggle } from "./uikit-look/buttons.mjs";
 import { findBar } from "./uikit-look/find.mjs";
 import { controlGroup, iconLabel, labeledValue, menuPicker } from "./uikit-look/layout.mjs";
@@ -27,21 +27,12 @@ import { search, token } from "./uikit-look/search.mjs";
 import { listSection } from "./uikit-look/sections.mjs";
 import { slider } from "./uikit-look/sliders.mjs";
 import { rowCheck, rowHandle } from "./uikit-look/row-marks.mjs";
-import { splitView } from "./uikit-look/split.mjs";
 import { stepper } from "./uikit-look/steppers.mjs";
 import { tabSidebar, tabSidebarItem } from "./uikit-look/sidebar.mjs";
 import { tabBar, tabBarItem } from "./uikit-look/tabs.mjs";
 import { table as tableControl, tableRow } from "./uikit-look/table.mjs";
 import { list, sectionHeader } from "./uikit-look/tables.mjs";
 import { progress, toggle } from "./uikit-look/values.mjs";
-import { onGround } from "./uikit-look/bar-ground.mjs";
-import { withItemStyles } from "./uikit-look/tab-item-styles.mjs";
-import { bottomSheet } from "./uikit-look/bottom-sheet.mjs";
-import { colorSheet } from "./uikit-look/color-sheet.mjs";
-import { formatItem, formatPanel, formatRow, formatStyle } from "./uikit-look/formats.mjs";
-import { withTopTabs } from "./uikit-look/top-tabs.mjs";
-import { wideColumns } from "./uikit-look/columns.mjs";
-import { phoneBars, phoneGlass } from "./uikit-look/phone-bars.mjs";
 import { SHAPED_BY_PHONE, onPhone } from "./uikit-look/phone.mjs";
 
 const bindings = {
@@ -68,7 +59,6 @@ const bindings = {
   rowHandle,
   search,
   slider,
-  splitView,
   stepper,
   toggle,
   tabBar,
@@ -226,8 +216,7 @@ export function table({ mac, phone, panels: measuredPanels, pad, tints }) {
   const controls = {};
   for (const [kind, build] of controlRegistry(bindings)) if (phone || !SHAPED_BY_PHONE.includes(kind)) controls[kind] = build(facts);
   const panels = panelFacts(facts, measuredPanels);
-  const panelBindings = { bottomSheet, colorSheet, formatItem, formatPanel, formatRow, formatStyle };
-  for (const [kind, build] of controlRegistry(panelBindings, true)) controls[kind] = build(panels);
+  Object.assign(controls, panelTable(panels));
   if (phone) Object.assign(controls, phoneBars(panels, controls), { "split-view": wideColumns(panelFacts(facts, pad), sharedGlass(facts), controls["split-view"]) });
   if (phone) phoneGlass(panels);
   controls["navigation-bar"] = onGround(panels, controls["navigation-bar"]);

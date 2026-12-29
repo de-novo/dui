@@ -311,11 +311,3 @@ export function toolbarButton(facts) {
     },
   };
 }
-
-/// What several buttons that share one capsule add to a group of buttons.
-export function sharedGlass(facts) {
-  const { height } = room(facts);
-  const { glass: [group], pictures: [first, second] } = parts(facts, "group");
-  const space = round(second.x - end(first) - 2 * (first.x - group.x));
-  return { space, surface: { height, borderRadius: height / 2, ...glass(facts) } };
-}

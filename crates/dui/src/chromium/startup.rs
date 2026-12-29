@@ -152,6 +152,8 @@ impl BrowserProcess {
             render_back_session: None,
             overlay_probes: BTreeMap::new(),
             auth_flow_cache: None,
+            #[cfg(test)]
+            open_trace: None,
         }
     }
 }
