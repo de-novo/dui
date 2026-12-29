@@ -23,14 +23,18 @@ const SLOTS: usize = 6;
 unsafe extern "C" {
     /// Calls a JavaScript function that the page gave. 1 if it returned `false`. Its exception
     /// is the host's to report.
-    fn call(function: u32, this: u32, argument: u32) -> u32;
+    /// The arguments are in the slots. `this` is a handle, or `NOTHING`.
+    fn call(function: u32, this: u32, count: usize) -> u32;
     /// Reads one property of a JavaScript object into slot 0.
     fn property(object: u32, name: *const u8, length: usize);
     /// A structured clone of a JavaScript value.
     fn copy(value: u32) -> u32;
     /// The JavaScript stack, into slot 0.
     fn stack();
+    /// The text of a file of the build, into slot 0. Null if there is none.
+    fn file(path: *const u8, length: usize);
 }
+const NOTHING: u32 = u32::MAX;
 
 struct Page {
     slots: Vec<[u32; 3]>,
@@ -73,18 +77,22 @@ fn read(slot: usize) -> Result<Value, String> {
 }
 
 fn write(result: Result<Value, String>) {
+    write_at(0, result);
+}
+/// Only one text can cross at a time.
+fn write_at(slot: usize, result: Result<Value, String>) {
     PAGE.with_borrow_mut(|page| {
         let mut text = |tag, text: String| {
             page.out.clear();
             page.out.extend(text.encode_utf16());
             [tag, page.out.as_ptr() as u32, page.out.len() as u32]
         };
-        page.slots[0] = match result {
+        page.slots[slot] = match result {
             Ok(Value::Undefined) => [UNDEFINED, 0, 0],
             Ok(Value::Null) => [NULL, 0, 0],
             Ok(Value::Bool(value)) => [BOOLEAN, u32::from(value), 0],
             Ok(Value::Number(value)) => {
-                page.numbers[0] = value;
+                page.numbers[slot] = value;
                 [NUMBER, 0, 0]
             }
             Ok(Value::Text(value)) => text(TEXT, value),
@@ -97,8 +105,11 @@ fn write(result: Result<Value, String>) {
 
 struct JavaScript;
 impl Host for JavaScript {
-    fn call(&self, function: Callback, this: u32, argument: u32) -> bool {
-        unsafe { call(function, this, argument) != 0 }
+    fn call(&self, function: Callback, this: Option<u32>, arguments: &[Value]) -> bool {
+        for (slot, argument) in arguments.iter().enumerate() {
+            write_at(slot, Ok(argument.clone()));
+        }
+        unsafe { call(function, this.unwrap_or(NOTHING), arguments.len()) != 0 }
     }
     fn property(&self, object: u32, name: &str) -> Result<Value, String> {
         unsafe { property(object, name.as_ptr(), name.len()) }
@@ -106,6 +117,13 @@ impl Host for JavaScript {
     }
     fn copy(&self, value: u32) -> u32 {
         unsafe { copy(value) }
+    }
+    fn file(&self, path: &str) -> Option<String> {
+        unsafe { file(path.as_ptr(), path.len()) }
+        match read(0) {
+            Ok(Value::Text(text)) => Some(text),
+            _ => None,
+        }
     }
     fn stack(&self) -> String {
         unsafe { stack() }
@@ -177,11 +195,30 @@ extern "C" fn invoke(member: usize, this: u32, count: usize) {
 }
 /// Slot 0 has a name that no member has. Fails if a web page would find it.
 #[unsafe(no_mangle)]
-extern "C" fn absent(interface: usize, below: u32) {
-    write(read(0).and_then(|name| match name {
-        Value::Text(name) => dom::api::absent(interface, &name, below != 0),
-        _ => Ok(Value::Undefined),
-    }));
+extern "C" fn absent(interface: usize, handle: u32) {
+    let handle = (handle != NOTHING).then_some(handle);
+    write(name().and_then(|name| dom::api::absent(interface, handle, &name)));
+}
+/// Slot 0 has the name of an `in` check.
+#[unsafe(no_mangle)]
+extern "C" fn exists(interface: usize) {
+    write(name().and_then(|name| dom::api::exists(interface, &name)));
+}
+/// Slot 0 has a name that no setter has, slot 1 its new value. True if the DOM took it.
+#[unsafe(no_mangle)]
+extern "C" fn assign(handle: u32) {
+    write(name().and_then(|name| dom::api::assign(handle, &name, &read(1)?)));
+}
+fn name() -> Result<String, String> {
+    match read(0)? {
+        Value::Text(name) => Ok(name),
+        _ => Err("a name expected".into()),
+    }
+}
+/// Milliseconds since the page started.
+#[unsafe(no_mangle)]
+extern "C" fn now() -> f64 {
+    dom::now()
 }
 /// Runs the next queued task. True while there was one.
 #[unsafe(no_mangle)]

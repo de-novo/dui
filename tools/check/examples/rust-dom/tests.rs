@@ -26,6 +26,8 @@ fn page(wasm: &Path, script: &str) -> Result<[Value; 2], String> {
     let html = r#"<!doctype html><html><head><script type="module" src="/a.js"></script></head><body><div id="root"></div></body></html>"#;
     fs::write(root.path().join("index.html"), html).expect("a document");
     fs::write(root.path().join("a.js"), script).expect("a script");
+    let other = "export default import.meta.url;";
+    fs::write(root.path().join("b.js"), other).expect("a script");
     let out = root.path().join("out");
     let run = entry(
         "node",
@@ -57,7 +59,9 @@ fn a_page_runs_on_the_rust_dom() {
     let wasm = folder.path().join("dom.wasm");
     build(&wasm).expect("the WebAssembly target");
     let shown = r#"
+        import address from "./b.js";
         const root = document.getElementById("root");
+        import("/b.js").then((b) => setTimeout(() => (root.title_ = b.default === address), 5000));
         const link = document.createElement("a");
         link.setAttribute("href", "/two");
         link.textContent = sessionStorage.getItem("who");
@@ -71,7 +75,7 @@ fn a_page_runs_on_the_rust_dom() {
           event.preventDefault();
           history.pushState(state, "", "/two");
           state.list = [];
-          link.textContent = [history.state.list.length, event.defaultPrevented, link.unknown].join();
+          link.textContent = [history.state.list.length, event.defaultPrevented, link.unknown, root.title_, address].join();
         });"#;
     let [first, second] = page(&wasm, shown).expect("a page");
     let [before, after] =
@@ -81,15 +85,18 @@ fn a_page_runs_on_the_rust_dom() {
         json!({"id": "root", "class": "ready"})
     );
     assert_eq!(before["children"][0]["children"][0]["value"], "세계 🌍");
-    assert_eq!(before["children"][0]["provenance"]["generated"]["line"], 3);
-    assert_eq!(after["children"][0]["children"][0]["value"], "1,true,");
+    assert_eq!(before["children"][0]["provenance"]["generated"]["line"], 5);
+    assert_eq!(
+        after["children"][0]["children"][0]["value"],
+        "1,true,,true,https://app.test/b.js"
+    );
     assert_eq!(second["location"]["pathname"], "/two");
 
     for (script, says) in [
-        ("document.body", "the Rust DOM trial has no Document.body"),
+        ("document.forms", "the Rust DOM trial has no Document.forms"),
         (
-            "'innerHTML' in document.getElementById('root')",
-            "has no Element.innerHTML",
+            "'outerHTML' in document.getElementById('root')",
+            "has no Element.outerHTML",
         ),
         ("fetch('/data')", "has no Window.fetch"),
         ("new Event('x')", "has no new Event"),
@@ -101,7 +108,16 @@ fn a_page_runs_on_the_rust_dom() {
             "const p = new MessageChannel(); p.port1.onmessage = () => { throw new Error('in a listener') }; p.port2.postMessage(null)",
             "in a listener",
         ),
-        ("import('/b.js')", "has no dynamic import"),
+        (
+            // The page goes on without the API, and the run still fails.
+            "try { document.forms } catch {}",
+            "has no Document.forms",
+        ),
+        (
+            "try { document.body.localName = 'x' } catch {}",
+            "Element.localName to write",
+        ),
+        ("import('package')", "no module package"),
     ] {
         let error = page(&wasm, script).expect_err(script);
         assert!(error.contains(says), "{script}: {error}");

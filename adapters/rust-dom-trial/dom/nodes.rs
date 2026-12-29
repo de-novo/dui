@@ -21,6 +21,13 @@ pub struct Element {
     pub children: Vec<u32>,
     pub parent: Option<u32>,
     pub style: Option<u32>,
+    /// The declarations of the `style` attribute.
+    pub styles: Vec<(String, String)>,
+    /// What the page or a person did to a control. The attributes keep the defaults.
+    pub value: Option<String>,
+    pub checked: Option<bool>,
+    /// The layout reads that had no answer.
+    pub reads: Vec<&'static str>,
     /// Its place in `Dom::places`. None for an element of the shipped document.
     pub created: Option<usize>,
 }
@@ -34,6 +41,12 @@ impl Element {
         let mut own = self.attributes.iter().filter(|(other, _)| other == name);
         own.next().map(|(_, value)| value.as_str())
     }
+    pub fn set(&mut self, name: &str, value: String) {
+        match self.attributes.iter_mut().find(|(other, _)| other == name) {
+            Some((_, old)) => *old = value,
+            None => self.attributes.push((name.to_owned(), value)),
+        }
+    }
 }
 
 /// The interface of each element that the screen has. Others are not built.
@@ -45,16 +58,33 @@ fn interface(namespace: &str, name: &str) -> Result<&'static str, String> {
         (HTML, "meta") => "HTMLMetaElement",
         (HTML, "link") => "HTMLLinkElement",
         (HTML, "script") => "HTMLScriptElement",
+        (HTML, "style") => "HTMLStyleElement",
         (HTML, "body") => "HTMLBodyElement",
         (HTML, "div") => "HTMLDivElement",
         (HTML, "span") => "HTMLSpanElement",
+        (HTML, "p") => "HTMLParagraphElement",
         (HTML, "a") => "HTMLAnchorElement",
+        (HTML, "img") => "HTMLImageElement",
         (HTML, "h1" | "h2") => "HTMLHeadingElement",
         (HTML, "ul") => "HTMLUListElement",
         (HTML, "li") => "HTMLLIElement",
-        (HTML, "header" | "nav" | "aside" | "main" | "section") => "HTMLElement",
+        (HTML, "button") => "HTMLButtonElement",
+        (HTML, "input") => "HTMLInputElement",
+        (HTML, "select") => "HTMLSelectElement",
+        (HTML, "option") => "HTMLOptionElement",
+        (HTML, "table") => "HTMLTableElement",
+        (HTML, "thead" | "tbody") => "HTMLTableSectionElement",
+        (HTML, "tr") => "HTMLTableRowElement",
+        (HTML, "td" | "th") => "HTMLTableCellElement",
+        (HTML, "header" | "nav" | "aside" | "main" | "section" | "kbd") => "HTMLElement",
         (SVG, "svg") => "SVGSVGElement",
+        (SVG, "g") => "SVGGElement",
+        (SVG, "title") => "SVGTitleElement",
+        (SVG, "path") => "SVGPathElement",
         (SVG, "rect") => "SVGRectElement",
+        (SVG, "circle") => "SVGCircleElement",
+        (SVG, "polyline") => "SVGPolylineElement",
+        (SVG, "line") => "SVGLineElement",
         _ => return missing(&format!("<{name}> element in {namespace}")),
     })
 }
@@ -112,6 +142,10 @@ impl Dom {
             children: Vec::new(),
             parent: None,
             style: None,
+            styles: Vec::new(),
+            value: None,
+            checked: None,
+            reads: Vec::new(),
             created,
         }))
     }
@@ -133,14 +167,14 @@ impl Dom {
     pub fn children(&self, id: u32) -> &[u32] {
         match self.objects.get(id as usize) {
             Some(Object::Element(element)) => &element.children,
-            Some(Object::Document(children)) => children,
+            Some(Object::Document(children) | Object::Fragment(children)) => children,
             _ => &[],
         }
     }
     fn children_mut(&mut self, id: u32) -> Result<&mut Vec<u32>, String> {
         match self.objects.get_mut(id as usize) {
             Some(Object::Element(element)) => Ok(&mut element.children),
-            Some(Object::Document(children)) => Ok(children),
+            Some(Object::Document(children) | Object::Fragment(children)) => Ok(children),
             _ => Err("HierarchyRequestError: this node cannot have children".into()),
         }
     }
@@ -164,6 +198,13 @@ impl Dom {
         std::iter::successors(Some(id), |id| self.parent(*id)).collect()
     }
     pub fn append(&mut self, parent: u32, child: u32) -> Result<(), String> {
+        if let Some(Object::Fragment(children)) = self.objects.get_mut(child as usize) {
+            for child in std::mem::take(children) {
+                self.set_parent(child, None)?;
+                self.append(parent, child)?;
+            }
+            return Ok(());
+        }
         if self.ancestors(parent).contains(&child) {
             return Err("HierarchyRequestError: a node cannot contain itself".into());
         }
@@ -203,6 +244,47 @@ impl Dom {
             open.extend(self.children(id).iter().rev());
         }
         None
+    }
+    /// Every element below a node, in tree order.
+    pub fn below(&self, id: u32) -> Vec<u32> {
+        let mut found = Vec::new();
+        let mut open: Vec<_> = self.children(id).iter().rev().copied().collect();
+        while let Some(id) = open.pop() {
+            if self.get(id).is_ok() {
+                found.push(id);
+            }
+            open.extend(self.children(id).iter().rev());
+        }
+        found
+    }
+    pub fn text_content(&self, id: u32) -> String {
+        match self.objects.get(id as usize) {
+            Some(Object::Text(text)) => text.data.clone(),
+            _ => self
+                .children(id)
+                .iter()
+                .map(|id| self.text_content(*id))
+                .collect(),
+        }
+    }
+    /// The addresses of the sheets of this origin that the document links.
+    pub fn linked_sheets(&self) -> Vec<String> {
+        let all = self
+            .below(DOCUMENT)
+            .into_iter()
+            .filter_map(|id| self.get(id).ok());
+        let all = all.filter(|e| e.name == "link" && e.attribute("rel") == Some("stylesheet"));
+        // The run has no network, so a sheet of another origin has no rules, as in the worker.
+        all.filter_map(|e| e.attribute("href"))
+            .filter(|href| href.starts_with('/') && !href.starts_with("//"))
+            .map(str::to_owned)
+            .collect()
+    }
+    /// The texts of the `<style>` elements.
+    pub fn written_sheets(&self) -> Vec<String> {
+        let all = self.below(DOCUMENT).into_iter();
+        let all = all.filter(|id| self.get(*id).is_ok_and(|element| element.name == "style"));
+        all.map(|id| self.text_content(id)).collect()
     }
     /// The element at `@1.2.1`: element positions from the root element down.
     pub fn at(&self, address: &str) -> Result<u32, String> {

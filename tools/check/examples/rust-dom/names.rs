@@ -28,13 +28,16 @@ fn library() -> Result<String> {
 pub fn names() -> Result<String> {
     let library = library()?;
     let head = Regex::new(r"^interface (\w+)(?:<[^{]*>)?(?: extends ([^{]+))? \{$")?;
-    let member = Regex::new(r#"^    (?:readonly |get |set )?"?([A-Za-z_]\w*)"?\??[(:<]"#)?;
+    let member =
+        Regex::new(r#"^    (?:readonly |get |set |function )?"?([A-Za-z_]\w*)"?\??[(:<]"#)?;
     let global = Regex::new(r"^declare (?:var|function) (\w+)")?;
     let mut own: BTreeMap<&str, (Vec<&str>, BTreeSet<&str>)> = BTreeMap::new();
     let mut globals = BTreeSet::new();
     let mut open = None;
     for line in library.lines() {
-        if let Some(found) = head.captures(line) {
+        if line == "declare namespace CSS {" {
+            open = Some("CSS");
+        } else if let Some(found) = head.captures(line) {
             let name = found.get(1).ok_or("a name")?.as_str();
             let parents = found.get(2).map_or("", |list| list.as_str());
             let entry = own.entry(name).or_default();
@@ -57,7 +60,7 @@ pub fn names() -> Result<String> {
     globals.extend(chrome.iter().filter_map(Value::as_str).map(str::to_owned));
 
     let mut out = String::new();
-    for (interface, _) in crate::dom::api::INTERFACES {
+    for &(interface, _) in crate::dom::api::INTERFACES {
         let mut all = BTreeSet::new();
         let mut next = vec![interface];
         while let Some(name) = next.pop() {

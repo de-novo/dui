@@ -4,6 +4,9 @@ pub mod api;
 mod events;
 mod nodes;
 pub mod report;
+mod selector;
+mod style;
+mod tasks;
 pub mod value;
 
 use address::Address;
@@ -20,6 +23,10 @@ const LOCATION: u32 = 2;
 const HISTORY: u32 = 3;
 const SESSION: u32 = 4;
 const PERFORMANCE: u32 = 5;
+const NAVIGATOR: u32 = 6;
+
+/// The width of the page.
+const WIDTH: f64 = 1440.0;
 
 /// One object that the page can hold.
 enum Object {
@@ -31,8 +38,22 @@ enum Object {
     Performance,
     Element(nodes::Element),
     Text(nodes::Text),
-    /// The `style` of an element. The screen only gets the object.
-    Style,
+    Navigator,
+    Fragment(Vec<u32>),
+    /// The `style` of an element.
+    Style(u32),
+    /// The computed style of an element.
+    Computed(u32),
+    /// The `classList` of an element.
+    Classes(u32),
+    /// The elements with a tag name below a node, always as they are now.
+    Collection(u32, &'static str),
+    Media(bool),
+    Css,
+    /// A box whose layout is not known. Each number is NaN, as in the document worker.
+    Box,
+    /// It never reports a size, because no layout is known.
+    Observer,
     /// The `relList` of a link.
     Relations,
     Event(events::Event),
@@ -49,7 +70,13 @@ struct Dom {
     state: Option<Value>,
     entries: u32,
     session: BTreeMap<String, String>,
-    tasks: VecDeque<u32>,
+    tasks: VecDeque<tasks::Task>,
+    timers: Vec<tasks::Timer>,
+    last_timer: u32,
+    /// Milliseconds since the page started. Only timers move it.
+    now: f64,
+    /// The animation rules of the linked sheets, by address.
+    sheets: BTreeMap<String, style::Animations>,
     event: Option<u32>,
     places: Vec<nodes::Place>,
     calls_in: u64,
@@ -99,7 +126,16 @@ impl Dom {
             Some(Object::Performance) => "Performance",
             Some(Object::Element(element)) => element.interface,
             Some(Object::Text(_)) => "Text",
-            Some(Object::Style) => "CSSStyleDeclaration",
+            Some(Object::Navigator) => "Navigator",
+            Some(Object::Fragment(_)) => "DocumentFragment",
+            Some(Object::Style(_)) => "CSSStyleDeclaration",
+            Some(Object::Computed(_)) => "CSSStyleDeclaration",
+            Some(Object::Classes(_)) => "DOMTokenList",
+            Some(Object::Collection(..)) => "HTMLCollection",
+            Some(Object::Css) => "CSS",
+            Some(Object::Media(_)) => "MediaQueryList",
+            Some(Object::Box) => "DOMRect",
+            Some(Object::Observer) => "ResizeObserver",
             Some(Object::Relations) => "DOMTokenList",
             Some(Object::Event(event)) => event.interface,
             Some(Object::Channel(_)) => "MessageChannel",
@@ -122,6 +158,7 @@ pub fn open(html: &str, address: &str) -> Answer {
                 Object::History,
                 Object::Session,
                 Object::Performance,
+                Object::Navigator,
             ],
             ..Dom::default()
         };
@@ -135,13 +172,13 @@ pub fn seed(key: &str, value: &str) -> Answer {
     Ok(Value::Undefined)
 }
 
-/// Delivers the next message. True while there was one.
+/// Runs the next task or timer. True while there was one.
 pub fn task() -> Answer {
-    let Some(port) = dom(|dom| dom.tasks.pop_front()) else {
-        return Ok(Value::Bool(false));
-    };
-    events::message(port)?;
-    Ok(Value::Bool(true))
+    tasks::next()
+}
+/// Milliseconds since the page started.
+pub fn now() -> f64 {
+    dom(|dom| dom.now)
 }
 
 /// `element.click()` on the element at an address of element positions from the root down.

@@ -57,6 +57,13 @@ impl Dom {
                         );
                     }
                 }
+                if !element.reads.is_empty() {
+                    let reads = element.reads.join("\",\"");
+                    let _ = write!(
+                        out,
+                        ",\"measurement\":{{\"status\":\"unresolved\",\"reads\":[\"{reads}\"]}}"
+                    );
+                }
                 out.push_str(",\"children\":[");
                 for (at, child) in element.children.iter().enumerate() {
                     out.push_str(if at == 0 { "" } else { "," });
@@ -77,7 +84,16 @@ impl Dom {
             | Object::History
             | Object::Session
             | Object::Performance
-            | Object::Style
+            | Object::Navigator
+            | Object::Fragment(_)
+            | Object::Style(_)
+            | Object::Computed(_)
+            | Object::Classes(_)
+            | Object::Collection(..)
+            | Object::Media(_)
+            | Object::Css
+            | Object::Box
+            | Object::Observer
             | Object::Relations
             | Object::Event(_)
             | Object::Channel(_)

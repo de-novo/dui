@@ -17,6 +17,7 @@ pub struct Event {
     pub name: &'static str,
     pub target: u32,
     pub phase: u32,
+    pub bubbles: bool,
     pub cancelable: bool,
     pub canceled: bool,
 }
@@ -37,6 +38,8 @@ fn options(value: Option<&Value>) -> Result<(bool, bool), String> {
     if read("signal")? != Value::Undefined {
         return missing("addEventListener option signal");
     }
+    // It changes nothing here, but a page finds out that it exists from this read.
+    read("passive")?;
     Ok((read("capture")?.truthy(), read("once")?.truthy()))
 }
 fn function(value: Option<&Value>) -> Result<Callback, String> {
@@ -154,7 +157,8 @@ fn deliver(this: u32, id: u32, name: &str, phase: u32) -> Result<(), String> {
             at.is_some()
         });
         if kept {
-            let stopped = host(|host| host.call(listener.function, this, id))?;
+            let stopped =
+                host(|host| host.call(listener.function, Some(this), &[Value::Object(id)]))?;
             if stopped && listener.handler {
                 event(id, |event| event.canceled |= event.cancelable);
             }
@@ -165,7 +169,7 @@ fn deliver(this: u32, id: u32, name: &str, phase: u32) -> Result<(), String> {
 
 /// Dispatches an event on `path`, the target first. True unless a listener canceled it.
 fn dispatch(new: Event, path: &[u32]) -> Result<bool, String> {
-    let name = new.name;
+    let (name, bubbles) = (new.name, new.bubbles);
     let (id, before) = dom(|dom| {
         let id = dom.add(Object::Event(new));
         (id, dom.event.replace(id))
@@ -175,7 +179,7 @@ fn dispatch(new: Event, path: &[u32]) -> Result<bool, String> {
             deliver(*this, id, name, CAPTURING)?;
         }
         deliver(path[0], id, name, AT_TARGET)?;
-        for this in path.iter().skip(1) {
+        for this in path.iter().skip(1).filter(|_| bubbles) {
             deliver(*this, id, name, BUBBLING)?;
         }
         Ok(())
@@ -207,6 +211,7 @@ pub fn click(target: u32) -> Result<(), String> {
         name: "click",
         target,
         phase: 0,
+        bubbles: true,
         cancelable: true,
         canceled: false,
     };
@@ -223,8 +228,27 @@ pub fn message(port: u32) -> Result<(), String> {
         name: "message",
         target: port,
         phase: 0,
+        bubbles: false,
         cancelable: false,
         canceled: false,
     };
     dispatch(new, &[port]).map(drop)
+}
+
+/// The error event of an image that the build does not have.
+pub fn failed(image: u32) -> Result<(), String> {
+    let new = Event {
+        interface: "Event",
+        name: "error",
+        target: image,
+        phase: 0,
+        bubbles: false,
+        cancelable: false,
+        canceled: false,
+    };
+    let mut path = dom(|dom| dom.ancestors(image));
+    if path.last() == Some(&DOCUMENT) {
+        path.push(WINDOW);
+    }
+    dispatch(new, &path).map(drop)
 }

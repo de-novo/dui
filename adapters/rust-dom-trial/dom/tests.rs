@@ -1,6 +1,6 @@
 use super::value::{Answer, Host, Value};
 use super::*;
-use api::{INTERFACES, absent, describe, invoke};
+use api::{INTERFACES, absent, assign, describe, exists, invoke};
 use report::report;
 use std::cell::RefCell;
 
@@ -24,9 +24,12 @@ thread_local! {
 }
 
 impl Host for Page {
-    fn call(&self, function: u32, this: u32, event: u32) -> bool {
-        let phase = number(get(event, "Event", "eventPhase"));
-        CALLS.with_borrow_mut(|calls| calls.push((function, this, phase)));
+    fn call(&self, function: u32, this: Option<u32>, arguments: &[Value]) -> bool {
+        let (event, phase) = match arguments {
+            [Value::Object(event)] => (*event, number(get(*event, "Event", "eventPhase"))),
+            _ => (0, 0),
+        };
+        CALLS.with_borrow_mut(|calls| calls.push((function, this.unwrap_or_default(), phase)));
         if function == PREVENTS {
             call(event, "Event", "preventDefault", &[]).expect("an event");
         }
@@ -48,6 +51,13 @@ impl Host for Page {
     fn stack(&self) -> String {
         "Error\n    at Object.stack (/dui/entry.mts:4:5)\n    at make (/app/assets/index.js:8:21)\n"
             .into()
+    }
+    fn file(&self, path: &str) -> Option<String> {
+        (path == "/a.css").then(|| {
+            "/* .no{animation:x} */ @keyframes in{to{animation-name:y}} @layer u{.go,.in{animation:in 1s}}\
+             @media (width>1px){.wide{animation:in 1s}} .in:open{animation:none}"
+                .into()
+        })
     }
 }
 
@@ -263,48 +273,48 @@ fn messages_wait_for_their_turn() {
     assert!(call(second, "MessagePort", "postMessage", &[text("data")]).is_err());
 }
 
+/// The error for something that this trial leaves out.
+fn lacks(answer: Answer, name: &str) {
+    assert_eq!(answer, Err(format!("the Rust DOM trial has no {name}")));
+}
+fn kind(name: &str) -> usize {
+    let mut all = INTERFACES.iter();
+    all.position(|(other, _)| *other == name)
+        .expect("an interface")
+}
+/// A read of a name that no member has.
+fn read(object: u32, name: &str) -> Answer {
+    absent(interface_of(object) as usize, Some(object), name)
+}
+
 #[test]
 fn what_the_trial_lacks_fails_with_its_name() {
     start();
-    let kind = |name: &str| {
-        INTERFACES
-            .iter()
-            .position(|(other, _)| *other == name)
-            .expect("one")
-    };
-    let lacks = |answer: Answer, name: &str| {
-        assert_eq!(answer, Err(format!("the Rust DOM trial has no {name}")));
-    };
+    let of = |interface, name| absent(kind(interface), None, name);
+    lacks(of("HTMLDivElement", "outerHTML"), "Element.outerHTML");
     lacks(
-        absent(kind("HTMLDivElement"), "innerHTML", false),
-        "Element.innerHTML",
-    );
-    lacks(
-        absent(kind("HTMLDocument"), "querySelector", false),
-        "Document.querySelector",
-    );
-    lacks(
-        absent(kind("CSSStyleDeclaration"), "color", false),
+        of("CSSStyleDeclaration", "color"),
         "CSSStyleDeclaration.color",
     );
-    lacks(call(WINDOW, "Window", "setTimeout", &[]), "setTimeout");
+    lacks(call(WINDOW, "Window", "fetch", &[]), "Window.fetch");
     // `in` does not say which object it asks.
     lacks(
-        absent(kind("EventTarget"), "innerHTML", true),
-        "Element.innerHTML",
+        exists(kind("EventTarget"), "outerHTML"),
+        "Element.outerHTML",
     );
-    assert_eq!(
-        absent(kind("Event"), "innerHTML", true),
-        Ok(Value::Undefined)
-    );
+    assert_eq!(exists(kind("Event"), "outerHTML"), Ok(Value::Undefined));
     // A name of the page's own is undefined, as in a browser.
-    assert_eq!(
-        absent(kind("HTMLDivElement"), "_reactRootContainer", false),
-        Ok(Value::Undefined)
+    let own = "_reactRootContainer";
+    assert_eq!(of("HTMLDivElement", own), Ok(Value::Undefined));
+    assert_eq!(assign(root(), own, &Value::Null), Ok(Value::Bool(false)));
+    // A write that has no rule fails too.
+    lacks(
+        assign(root(), "title", &text("x")),
+        "HTMLElement.title to write",
     );
-    assert!(describe().lines().any(|line| line == "G XMLHttpRequest"));
-    let table = call(DOCUMENT, "Document", "createElement", &[text("table")]);
-    lacks(table, "<table> element in http://www.w3.org/1999/xhtml");
+    assert!(describe().lines().any(|line| line == "G WebSocket"));
+    let video = call(DOCUMENT, "Document", "createElement", &[text("video")]);
+    lacks(video, "<video> element in http://www.w3.org/1999/xhtml");
     let signal = [text("click"), Value::Held(1), Value::Held(SIGNAL)];
     lacks(
         call(WINDOW, "EventTarget", "addEventListener", &signal),
@@ -319,10 +329,189 @@ fn what_the_trial_lacks_fails_with_its_name() {
     for page in [
         "<body>x<script>1</script>",
         "<body><svg></svg>",
-        "<body><table></table>",
+        "<body><video></video>",
     ] {
         assert!(open(page, "https://app.test/").is_err(), "{page}");
     }
+}
+
+#[test]
+fn a_selector_finds_the_first_element_in_tree_order() {
+    start();
+    let (outer, inner) = (create("nav"), create("a"));
+    append(root(), outer).expect("a child");
+    append(outer, inner).expect("a child");
+    let classes = id(get(inner, "Element", "classList"));
+    let add = [text("a:b"), text("c"), text("c")];
+    call(classes, "DOMTokenList", "add", &add).expect("classes");
+    call(classes, "DOMTokenList", "remove", &[text("c")]).expect("classes");
+    assert_eq!(
+        get(classes, "DOMTokenList", "length"),
+        Ok(Value::Number(1.0))
+    );
+    let find = |selector: &str| call(DOCUMENT, "Document", "querySelector", &[text(selector)]);
+    let found = Ok(Value::Object(inner));
+    for selector in [
+        "a",
+        ".a\\:b",
+        "nav>a",
+        "#root a",
+        "b, [class='a:b']",
+        "body > div .a\\:b",
+    ] {
+        assert_eq!(find(selector), found, "{selector}");
+    }
+    for selector in ["div > a", ".a", "[id=nav]", "b:hover"] {
+        assert_eq!(find(selector), Ok(Value::Null), "{selector}");
+    }
+    // An element could match this one, so the answer would be a guess.
+    lacks(find("a:hover"), "selector :hover");
+    let closest = call(inner, "Element", "closest", &[text("div")]);
+    assert_eq!(closest, Ok(Value::Object(root())));
+}
+
+#[test]
+fn a_style_writes_its_attribute() {
+    start();
+    let style = id(get(root(), "HTMLElement", "style"));
+    let attribute = || call(root(), "Element", "getAttribute", &[text("style")]);
+    for (name, value) in [("zIndex", text("99999999999")), ("top", Value::Number(0.0))] {
+        assert_eq!(assign(style, name, &value), Ok(Value::Bool(true)));
+    }
+    call(
+        style,
+        "CSSStyleDeclaration",
+        "setProperty",
+        &[text("--a"), text("1px")],
+    )
+    .expect("a value");
+    assert_eq!(
+        attribute(),
+        Ok(text("z-index: 2147483647; top: 0px; --a: 1px;"))
+    );
+    assert_eq!(read(style, "top"), Ok(text("0px")));
+    assign(style, "top", &text("")).expect("a removal");
+    assign(style, "margin", &text("1px")).expect("a value");
+    assert_eq!(
+        attribute(),
+        Ok(text("z-index: 2147483647; --a: 1px; margin: 1px;"))
+    );
+    lacks(
+        read(style, "marginTop"),
+        "style.margin-top beside its shorthand",
+    );
+}
+
+#[test]
+fn a_compiled_sheet_gives_the_animation() {
+    start();
+    let link = create("link");
+    for (name, value) in [("rel", "stylesheet"), ("href", "/a.css")] {
+        call(link, "Element", "setAttribute", &[text(name), text(value)]).expect("an attribute");
+    }
+    append(root(), link).expect("a child");
+    let name = |class: &str| {
+        let element = create("div");
+        call(
+            element,
+            "Element",
+            "setAttribute",
+            &[text("class"), text(class)],
+        )
+        .expect("a class");
+        let computed = call(
+            WINDOW,
+            "Window",
+            "getComputedStyle",
+            &[Value::Object(element)],
+        );
+        read(id(computed), "animationName")
+    };
+    assert_eq!(name("no"), Ok(text("none")));
+    assert_eq!(name("go"), Ok(text("in")));
+    let several = "computed animation-name from several or conditional rules";
+    lacks(name("wide"), several);
+    lacks(name("in"), "selector :open");
+}
+
+#[test]
+fn timers_move_the_clock_in_their_order() {
+    start();
+    let later = |name, function, delay| {
+        let arguments = [Value::Held(function), Value::Number(delay)];
+        number(call(WINDOW, "Window", name, &arguments))
+    };
+    later("setTimeout", 3, 40.0);
+    call(WINDOW, "Window", "requestAnimationFrame", &[Value::Held(2)]).expect("a frame");
+    let gone = later("setTimeout", 9, 1.0);
+    call(
+        WINDOW,
+        "Window",
+        "clearTimeout",
+        &[Value::Number(gone.into())],
+    )
+    .expect("a timer");
+    later("setTimeout", 1, 0.0);
+    let mut times = Vec::new();
+    while task() == Ok(Value::Bool(true)) {
+        times.push(now());
+    }
+    assert_eq!(times, [0.0, 16.0, 40.0]);
+    let ran: Vec<_> = calls().into_iter().map(|(function, ..)| function).collect();
+    assert_eq!(ran, [1, 2, 3]);
+    later("setInterval", 4, 4000.0);
+    assert_eq!(
+        [task(), task()],
+        [Ok(Value::Bool(true)), Ok(Value::Bool(true))]
+    );
+    lacks(task(), "timer that goes on after ten seconds");
+}
+
+#[test]
+fn an_image_that_the_build_lacks_fails_in_its_turn() {
+    start();
+    let image = create("img");
+    let arguments = [text("error"), Value::Held(7)];
+    call(image, "EventTarget", "addEventListener", &arguments).expect("a listener");
+    set(image, "HTMLImageElement", "src", text("/none.png"));
+    let complete = || get(image, "HTMLImageElement", "complete");
+    assert_eq!(complete(), Ok(Value::Bool(false)));
+    assert_eq!(task(), Ok(Value::Bool(true)));
+    assert_eq!(
+        (complete(), calls()),
+        (Ok(Value::Bool(true)), vec![(7, image, 2)])
+    );
+    // This trial decodes no image, so one of the build is refused.
+    set(image, "HTMLImageElement", "src", text("/a.css"));
+    lacks(task(), "image /a.css, which the build has");
+}
+
+#[test]
+fn a_fragment_gives_its_children_away() {
+    start();
+    let fragment = id(invoke(member("DocumentFragment", "new", ""), WINDOW, &[]));
+    let (first, second) = (create("option"), create("option"));
+    let select = create("select");
+    append(fragment, first).expect("a child");
+    append(fragment, second).expect("a child");
+    let options = id(get(select, "HTMLSelectElement", "options"));
+    let count = || get(options, "HTMLCollection", "length");
+    assert_eq!(count(), Ok(Value::Number(0.0)));
+    append(select, fragment).expect("the children");
+    // The list is always as the document is now.
+    assert_eq!(count(), Ok(Value::Number(2.0)));
+    assert_eq!(read(options, "1"), Ok(Value::Object(second)));
+    assert_eq!(read(options, "2"), Ok(Value::Undefined));
+    assert_eq!(get(fragment, "Node", "firstChild"), Ok(Value::Null));
+}
+
+#[test]
+fn an_unknown_size_marks_its_element() {
+    start();
+    let size = id(call(root(), "Element", "getBoundingClientRect", &[]));
+    assert!(matches!(read(size, "width"), Ok(Value::Number(width)) if width.is_nan()));
+    let mark = r#""measurement":{"status":"unresolved","reads":["getBoundingClientRect"]}"#;
+    assert!(report().contains(mark), "{}", report());
 }
 
 #[test]

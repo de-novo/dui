@@ -20,10 +20,12 @@ pub type Answer = Result<Value, String>;
 /// the page can come back in.
 pub trait Host {
     /// True if the function returned `false`.
-    fn call(&self, function: Callback, this: u32, argument: u32) -> bool;
+    fn call(&self, function: Callback, this: Option<u32>, arguments: &[Value]) -> bool;
     fn property(&self, object: u32, name: &str) -> Answer;
     fn copy(&self, value: u32) -> u32;
     fn stack(&self) -> String;
+    /// A text file of the build at an absolute path. None if the build has no such file.
+    fn file(&self, path: &str) -> Option<String>;
 }
 
 impl Value {
