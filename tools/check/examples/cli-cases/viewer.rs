@@ -76,12 +76,13 @@ pub(super) fn post(url: &str, body: &Value) -> Result<Value> {
         &response.body_mut().read_to_string()?,
     )?)
 }
-/// The type of a served file.
-pub(super) fn content_type(url: &str) -> Result<String> {
-    let response = call(url)?;
+/// The type and the bytes of a served file.
+pub(super) fn file(url: &str) -> Result<(String, Vec<u8>)> {
+    let mut response = call(url)?;
     ensure!(response.status() == 200, "{url}: {}", response.status());
     let kind = response.headers().get("content-type").ok_or("no type")?;
-    Ok(kind.to_str()?.to_owned())
+    let kind = kind.to_str()?.to_owned();
+    Ok((kind, response.body_mut().read_to_vec()?))
 }
 /// The model API also describes a refused request as JSON.
 pub(super) fn read(url: &str) -> Result<Value> {
@@ -101,9 +102,9 @@ pub(super) fn query(fields: &[(&str, &str)]) -> String {
 /// `dui open` serves the GPUI WebAssembly bundle when one is configured or embedded, and an
 /// HTML page with a root element otherwise.
 pub(super) fn shell(url: &str) -> Result<&'static str> {
-    let kind = content_type(url)?;
+    let (kind, html) = file(url)?;
     ensure!(kind.starts_with("text/html"), "{url}: {kind}");
-    let html = get(url)?;
+    let html = String::from_utf8(html)?;
     let has = |names: &[&str]| names.iter().any(|name| html.contains(name));
     let root = has(&["<div id=\"root\"></div>", "<div id='root'></div>"]);
     let gpui = has(&["dui-render-gpui-web", "id=\"tools\"", "id='tools'"]);
