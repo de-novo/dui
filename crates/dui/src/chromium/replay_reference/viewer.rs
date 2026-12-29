@@ -1,4 +1,5 @@
 //! Opt-in checks of a local GPUI WebAssembly viewer served by the shipped CLI.
+mod open;
 mod visits;
 use super::{Path, Reference, Result, Value, json};
 use crate::{
@@ -92,7 +93,9 @@ pub(super) fn state(page: &mut Reference<'_>) -> Result<Option<Value>> {
     attrs["attributes"]
         .as_array()
         .ok_or("missing root attributes")?
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .find(|pair| pair[0] == "data-dui-gpui")
         .map(|pair| {
             Ok(serde_json::from_str(
