@@ -10,7 +10,7 @@ import {
   unresolvedValue,
 } from "../../adapters/native-map/style-facts.mts";
 import { alignmentDimensions } from "../../adapters/native-map/geometry.mts";
-import { controlScreen } from "../../adapters/native-map/controls.mjs";
+import { controlScreen } from "../../adapters/native-map/controls.mts";
 import { argumentNames, definingInput, filterChain, readElements } from "../../adapters/native-map/inputs.mts";
 import { withSurroundings } from "../../adapters/native-map/surroundings.mts";
 import { resolve } from "../../adapters/native-map/observations.mts";

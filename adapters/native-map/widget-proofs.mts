@@ -36,7 +36,7 @@ import {
   weekdayNames,
 } from "./calendar-interop.mts";
 import { numbersAround, wheelsOf } from "./wheel-rows.mts";
-import { controlTree } from "./controls.mjs";
+import { controlTree, controlScreen } from "./controls.mts";
 import { convertWidget } from "../../scripts/platforms/input-proofs.mjs";
 
 import { composedArguments } from "./device.mts";
@@ -54,7 +54,7 @@ import {
   gtkAppsActions,
   shortcutActions,
 } from "./shortcut-host.mts";
-import { speakerAt } from "./local-words.mjs";
+import { speakerAt } from "./local-words.mts";
 import { gtkAboutActions, gtkFontsActions, fontOf } from "./dialog-host.mts";
 const contentActions = {
   ...gtkAppsActions,
@@ -63,8 +63,10 @@ const contentActions = {
   ...gtkFontsActions,
 };
 import { framed, sheetNumbers, scrollViewActions } from "./window-host.mts";
-import { contentRules } from "./content.mts";
+import { contentRules, changeRules } from "./content.mts";
 const api = {
+  controlScreen,
+  usualLabel: (key: string) => speakerAt({}, {}, changeRules("flutter").words).say(key),
   inputWrites,
   orderedProblem(api: string, pairs: [string, unknown][]) {
     return factProblem(
