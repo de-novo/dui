@@ -73,6 +73,8 @@ jobs:
           cargo run --locked -p dui-check -- rust-policy "$BASE_SHA"
       - name: Test the macOS cell fixture generator
         run: cargo test --locked -p dui-check --example macos-cells
+      - name: Test the Flutter visible strings generator
+        run: cargo test --locked -p dui-check --example flutter-words
       - name: Check the Rust Web API audit and its browser fixture
         run: |
           cargo test --locked -p dui-check web_api

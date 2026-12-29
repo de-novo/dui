@@ -6,6 +6,8 @@
 
 [Flutter 모바일 분석](flutter-audit.md) · [React Native 모바일 UI](react-native-ui.md) · [iOS UI](ios-ui.md) · [Android UI](android-ui.md) · [모바일 시연 후보](mobile-demos.md) · [모바일 첫 대조](mobile-comparison.md)
 
+저장소 루트에서 `cargo run --locked -p dui-check --example flutter-words -- SDK`를 실행해 [Flutter 표시 문구](../../rules/input/flutter-words.v1.json)를 확인한다. `SDK`에 Flutter SDK 경로를 지정한다. 파일을 다시 쓰려면 `--write`를 덧붙인다.
+
 [iOS 패널 분석](ios-controls.md#panels)은 측정 후에도 제약이 남은 7종과 기본 외형이 없는 5종을 구분한다.
 
 데모 사용 여부와 무관하게 [참조 자료](../../scripts/platforms/sources.json)로 수집 범위를 정한다. 선택 사항인 스냅샷 생성에는 Python 3.10 이상, Xcode SDK 26.5, Cargo 캐시의 GPUI 0.3.0, JDK 17 (`javap`), Gradle 캐시의 `androidx.compose.material3:material3-android:1.5.0`이 필요하다. 기존 입력은 건너뛴다. 최신 자료를 받으려면 새 디렉터리를 사용한다. SDK 자료는 로컬에 보관한다.
