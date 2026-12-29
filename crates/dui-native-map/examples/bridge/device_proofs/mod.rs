@@ -43,4 +43,5 @@ fn composed_rows_keep_the_control_and_callback_on_the_correct_side() {
 }
 mod compose;
 mod gtk;
+mod shortcuts;
 mod visual;
