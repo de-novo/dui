@@ -201,11 +201,16 @@ pub(super) fn load(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) -> Out
     let loaded = inner.source.work(screen, &inner.frame).and_then(|work| {
         let page = Page::open(&inner.common.origin, work, cancel)?;
         let request = page.request();
-        let document = browserless_expand::load_served_model(page.model(), &request, |step| {
-            if let ServedStep::Settled(prepared, times, _) = step {
-                end = Some(page.outcome(prepared, times));
-            }
-        })?;
+        let document = browserless_expand::load_served_model(
+            page.model(),
+            &request,
+            &inner.common.stylesheets,
+            |step| {
+                if let ServedStep::Settled(prepared, times, _) = step {
+                    end = Some(page.outcome(prepared, times));
+                }
+            },
+        )?;
         Ok(document.map(|document| KeptPage { page, document }))
     });
     let (kept, reason) = match loaded {

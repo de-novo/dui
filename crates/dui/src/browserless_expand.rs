@@ -91,12 +91,13 @@ pub(crate) use container_fixed_point::expand_container_query_fixed_point;
 pub(crate) use evidence_props::{
     EXECUTED_ASSET_PREFIX_PROP, EXECUTED_IMAGE_PATH_PROP, EXECUTED_IMAGE_URL_PROP,
 };
-pub(crate) use prepare::StaysOpen;
-pub use prepare::{KeptDocument, ServedStep, load_served_model, prepare_model, served_model};
+pub use prepare::{KeptDocument, ServedStep, prepare_model, served_model};
+pub(crate) use prepare::{StaysOpen, load_served_model};
 pub use request::{
     ExecuteOptions, ExecuteTimeSelection, ExecutionPreparation, PrepareModelRequest,
     PreparedExpansion,
 };
 pub(crate) use routes::normalize_route_path;
+pub(crate) use runtime_stylesheets::KnownStylesheets;
 pub(crate) use selected_state::{layered_values, selected_state_name};
 pub use verification::{executed_verification, label_fallback, label_success};

@@ -351,7 +351,8 @@ fn stylesheet_imports_resolve_through_the_remote_resources_the_executor_received
         }
     });
     let remote = remote.as_object().expect("remote map");
-    let gap = |css: &str| runtime_sheet_import_gap(Some(&sheet), "sheet.css", css, remote, 0);
+    let gap =
+        |css: &str| runtime_sheet_import_gap(Some(&sheet), "sheet.css", css, remote, 0, &mut false);
     // A fetched font-only import (and its own import, resolved against its final URL)
     // contributes no cascade rule.
     assert_eq!(
@@ -711,5 +712,33 @@ fn stylesheets_that_stayed_the_same_are_not_read_again() {
             runtime_stylesheet_cascade(&execution, &remote),
             "{css}"
         );
+    }
+}
+
+/// A file addition can navigate a live map to a sibling directory. A
+/// relative import is a different request, even with identical style nodes.
+#[test]
+fn unchanged_style_nodes_do_not_hide_a_new_import_gap() {
+    let sheet = json!([{
+        "kind":"style", "status":"readable",
+        "cssText":"@import 'fonts.css'; .x{color:red}"
+    }]);
+    let original = json!({"settledUrl":"https://app.invalid/old/", "stylesheets":sheet});
+    let moved = json!({"settledUrl":"https://app.invalid/new/", "stylesheets":sheet});
+    let entries = json!({"https://app.invalid/old/fonts.css":{
+        "status":"fetched", "contentType":"text/css", "body":"@font-face{font-family:A;src:local(A)}"
+    }});
+    let available = entries.as_object().expect("recorded responses");
+    let missing = Map::new();
+    let known = super::KnownStylesheets::default();
+    for (execution, remote, gap) in [
+        (&original, available, false),
+        (&moved, available, true),
+        (&original, available, false),
+        (&original, &missing, true),
+    ] {
+        let fresh = runtime_stylesheet_cascade(execution, remote).expect("cascade");
+        assert_eq!(!fresh.0.unknown_sheets.is_empty(), gap);
+        assert_eq!(known.read(execution, remote), Some(fresh));
     }
 }

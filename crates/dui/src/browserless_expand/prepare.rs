@@ -67,7 +67,8 @@ pub use follow::ServedStep;
 pub use kept::KeptDocument;
 pub(crate) use kept::StaysOpen;
 pub(super) use kept_answers::StartingAnswers;
-pub use shown_opening::{load_served_model, served_model};
+pub(crate) use shown_opening::load_served_model;
+pub use shown_opening::served_model;
 
 pub fn prepare_model<'a>(
     model: &'a SourceModel,

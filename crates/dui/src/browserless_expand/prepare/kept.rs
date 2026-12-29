@@ -4,7 +4,7 @@
 use super::{
     super::{
         exact_json::parse_exact_json_value, probe::restyled_model, probe_context::ProbeContext,
-        request::PrepareModelRequest, shown_state::label,
+        request::PrepareModelRequest, runtime_stylesheets::KnownStylesheets, shown_state::label,
     },
     first_run::{FirstRun, RecoveredReads},
     follow::{ServedDocument, ServedStep, Take, failed, milliseconds, reason_of},
@@ -22,7 +22,10 @@ use std::{
     collections::BTreeSet,
     io::Read as _,
     path::PathBuf,
-    sync::{Arc, Mutex, PoisonError, atomic::AtomicBool},
+    sync::{
+        Arc, Mutex, PoisonError,
+        atomic::{AtomicBool, Ordering},
+    },
     time::Instant,
 };
 
@@ -50,9 +53,21 @@ pub(crate) struct StaysOpen {
 pub(super) fn load_page<'a>(
     model: &'a SourceModel,
     request: &'a PrepareModelRequest<'a>,
+    sheets: &Arc<KnownStylesheets>,
     take: impl FnOnce(ServedStep<'_>),
 ) -> Result<Option<KeptDocument>, String> {
-    let plan = plan_execution(model, request).map_err(reason_of)?;
+    let cancelled = || {
+        request
+            .options
+            .cancellation
+            .as_ref()
+            .is_some_and(|flag| flag.load(Ordering::SeqCst))
+    };
+    if cancelled() {
+        return Ok(None);
+    }
+    let mut plan = plan_execution(model, request).map_err(reason_of)?;
+    plan.context.known_stylesheets = Some(Arc::clone(sheets));
     let started = Instant::now();
     let chosen = match opening::open(model, request, &plan) {
         Ok(chosen) => chosen,
@@ -61,6 +76,11 @@ pub(super) fn load_page<'a>(
             return Ok(None);
         }
     };
+    // A route change can retire this load after the worker has finished.
+    // Give the slot back before laying out or packing an obsolete page.
+    if cancelled() {
+        return Ok(None);
+    }
     let state = chosen.state_name(request.state).map(str::to_owned);
     let FirstRun {
         active,
@@ -80,7 +100,13 @@ pub(super) fn load_page<'a>(
         known: &known,
     };
     let (step, output) = document.settled(output, executed, json!({ "loadMs": loaded }));
+    if cancelled() {
+        return Ok(None);
+    }
     take(step);
+    if cancelled() {
+        return Ok(None);
+    }
     Ok(Some(KeptDocument {
         output: pack(&output).map_err(|error| error.to_string())?,
         elements: elements(&output["tree"]),

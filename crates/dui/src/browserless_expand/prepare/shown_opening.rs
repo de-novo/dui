@@ -4,6 +4,7 @@
 use super::{
     super::{
         request::PrepareModelRequest,
+        runtime_stylesheets::KnownStylesheets,
         shown_state::{EmptyPage, draws, in_state, label},
     },
     follow::{self, ServedStep, Take},
@@ -11,6 +12,7 @@ use super::{
 };
 use dui_core::source_model::{ShownState, SourceModel};
 use dui_ports::FollowEnd;
+use std::sync::Arc;
 
 /// Executes the served document and gives what it comes to, also every later state, until `take`
 /// answers false.
@@ -30,9 +32,10 @@ pub fn served_model(
 }
 
 /// Executes the served document once and gives what it comes to.
-pub fn load_served_model(
+pub(crate) fn load_served_model(
     model: &SourceModel,
     request: &PrepareModelRequest<'_>,
+    sheets: &Arc<KnownStylesheets>,
     take: impl FnOnce(ServedStep<'_>),
 ) -> Result<Option<KeptDocument>, String> {
     let mut take = Some(take);
@@ -43,7 +46,7 @@ pub fn load_served_model(
         true
     };
     let shown = run_shown(request, &mut take_once, |request, take| {
-        kept::load_page(model, request, |step| {
+        kept::load_page(model, request, sheets, |step| {
             take(step);
         })
     })?;

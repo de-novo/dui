@@ -72,6 +72,8 @@ struct Common {
     revision: AtomicU64,
     /// Sizes whose windows still need the background loaders.
     sizes: AtomicUsize,
+    /// The last complete, self-contained cascade. Each page still runs its own scripts.
+    stylesheets: Arc<crate::browserless_expand::KnownStylesheets>,
 }
 
 /// The screens in one size. All that works for them ends with this.
@@ -182,6 +184,7 @@ impl LiveServer {
                 origin,
                 revision: AtomicU64::new(0),
                 sizes: AtomicUsize::new(0),
+                stylesheets: Arc::default(),
             }),
         }
     }
