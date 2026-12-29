@@ -1,5 +1,6 @@
+import { android } from "../../../adapters/native-map/rust.mts";
 // Fields: a line under the text, thicker and in the accent color with the keyboard's focus.
-import { centred, halo, look, REACH, rule, text } from "./shared.mjs";
+const { centred, halo, look, REACH, rule, text } = android.views;
 
 const flexible = { grow: 1, shrink: 1, minWidth: 0 };
 
