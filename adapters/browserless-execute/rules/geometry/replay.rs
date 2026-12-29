@@ -258,9 +258,9 @@ pub extern "C" fn dui_geometry_write_matches(
     property && read == previous_read && preceded_by == previous_error
 }
 
-/// Only the replay's host probe may consult confirmed target geometry.
+/// Only the replay's host probe measures a target in the current document.
 /// A disconnected target always keeps its current empty answer.
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_geometry_hint(disconnected: bool, supplied: bool) -> bool {
-    !disconnected && supplied
+pub extern "C" fn dui_geometry_target(measures: bool, disconnected: bool) -> bool {
+    measures && !disconnected
 }

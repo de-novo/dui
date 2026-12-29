@@ -362,10 +362,12 @@ impl LayoutBridge<'_> {
     fn start_is_confirmed(&self, round: &MeasuredRound<'_>, run: &ExecutedRun) -> bool {
         // Its live layouts did not have the fonts that it loads itself.
         runtime_fonts::blobs(&run.output).is_empty()
-            && self
+            // Each target of an explored path has the layout of its own document already.
+            && (super::super::super::action_replay::exploring(&self.context.state)
+                || self
                 .start
                 .as_ref()
-                .is_some_and(|start| start.are_confirmed(round.reads, round.lookups, round.boxes))
+                .is_some_and(|start| start.are_confirmed(round.reads, round.lookups, round.boxes)))
     }
 
     /// Whether another run would be told to do the same, and would read the same.

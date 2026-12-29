@@ -238,8 +238,8 @@ fn a_prewrite_read_needs_the_same_property_and_preceding_failure() {
 }
 
 #[test]
-fn a_disconnected_replay_target_cannot_inherit_a_seed_box() {
-    assert!(dui_geometry_hint(false, true));
-    assert!(!dui_geometry_hint(false, false));
-    assert!(!dui_geometry_hint(true, true));
+fn only_a_connected_replay_target_is_measured_in_the_current_document() {
+    assert!(dui_geometry_target(true, false));
+    assert!(!dui_geometry_target(true, true));
+    assert!(!dui_geometry_target(false, false));
 }

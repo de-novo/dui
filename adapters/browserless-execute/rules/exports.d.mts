@@ -402,7 +402,6 @@ export interface Rules {
   dui_geometry_flow(live: boolean, bounds: boolean, capturing: boolean, prewrite: boolean): number;
   dui_geometry_flow_box(measured: boolean, x: boolean, y: boolean, anchored: boolean): number;
   dui_geometry_fragments(connected: boolean, own: boolean, shadow: boolean): number;
-  dui_geometry_hint(disconnected: boolean, supplied: boolean): number;
   dui_geometry_in_flow(): number;
   dui_geometry_kind(property: number): number;
   dui_geometry_list(hidden: boolean, inline: boolean): number;
@@ -482,6 +481,7 @@ export interface Rules {
     moved: boolean,
     capturing: boolean,
   ): number;
+  dui_geometry_target(measures: boolean, disconnected: boolean): number;
   dui_geometry_value(
     kind: number,
     root: boolean,

@@ -1,9 +1,10 @@
-//! One search may start a candidate with the seed's target geometry. No application
-//! reads, session, page, or decision about which actions are available is reused.
+//! The first run of an explored path measures each control check in the document of that moment.
+//! Nothing is carried from one path to another. A run that needs any other answer begins again.
 use super::super::{FirstRun, ProbeFailure, execute_first};
 use super::{ExecutionPlan, KeptAnswers, PrepareModelRequest, StartingAnswers, layout_options};
 use dui_core::source_model::SourceModel;
-use serde_json::Value;
+use dui_render_browserless::budget::resource_limit_of;
+use serde_json::{Value, json};
 use std::{collections::BTreeSet, sync::Arc};
 
 pub(in super::super) fn first_candidate_run(
@@ -11,64 +12,66 @@ pub(in super::super) fn first_candidate_run(
     request: &PrepareModelRequest<'_>,
     plan: &ExecutionPlan,
 ) -> Result<FirstRun, ProbeFailure> {
-    if let Some(answers) = StartingAnswers::seed(request, plan) {
+    if let Some(answers) = StartingAnswers::measuring_targets(request, plan) {
         let mut context = plan.context.clone();
         context.starting_answers = Some(answers);
-        let run = execute_first(model, request, plan, &context)?;
-        if only_targets(&run.output)
-            && run.output["metrics"]["archiveDestination"].is_null()
-            && run.recovered.rectangles.is_empty()
-        {
-            return Ok(run);
+        match execute_first(model, request, plan, &context) {
+            Ok(mut run)
+                if run.output["metrics"]["archiveDestination"].is_null()
+                    && run.recovered.rectangles.is_empty() =>
+            {
+                if asks_nothing(&run.output) {
+                    // It came to what a run without layout does.
+                    run.active.starting_answers = None;
+                    return Ok(run);
+                }
+                if only_measured_targets(&run.output) {
+                    return Ok(run);
+                }
+            }
+            Err(failure) if resource_limit_of(&failure.reason).is_some() => return Err(failure),
+            Ok(_) | Err(_) => {}
         }
     }
     execute_first(model, request, plan, &plan.context)
 }
 
-pub(in super::super) fn only_targets(output: &Value) -> bool {
+fn asks_nothing(output: &Value) -> bool {
+    let evidence = &output["measurementReads"];
+    evidence["count"] == 0 && evidence["truncated"] == 0
+}
+
+/// Whether the host alone asked for layout, and each time got that of the current document.
+fn only_measured_targets(output: &Value) -> bool {
     let evidence = &output["measurementReads"];
     evidence["truncated"] == 0
         && evidence["reads"].as_array().is_some_and(|rows| {
             !rows.is_empty()
                 && evidence["count"] == rows.len()
-                && rows
-                    .iter()
-                    .all(|row| row["replayProbe"] == true && row["api"] == "getBoundingClientRect")
+                && rows.iter().all(|row| {
+                    row["replayProbe"] == true
+                        && row["api"] == "getBoundingClientRect"
+                        && row["status"] == "known"
+                        && row["readTime"] == true
+                })
         })
 }
 
-impl KeptAnswers {
-    pub(in super::super) fn targets(&self) -> Option<Value> {
-        let lookups = self.measurements["lookups"].as_array()?;
-        if !self.reply_paths.is_empty()
-            || lookups
-                .iter()
-                .any(|row| row["xpath"] != row["settledXpath"])
+impl StartingAnswers {
+    fn measuring_targets(
+        request: &PrepareModelRequest<'_>,
+        plan: &ExecutionPlan,
+    ) -> Option<Arc<Self>> {
+        if !request.options.measure_targets
+            || plan.context.redirect.is_some()
+            || plan.context.served
+            || !super::super::super::action_replay::exploring(&plan.context.state)
         {
             return None;
         }
-        let mut measurements = self.measurements.clone();
-        let boxes = measurements["boxes"].as_object_mut()?;
-        boxes.retain(|_, rect| {
-            rect["scrollFlow"] != true
-                && rect["sizeOnly"] != true
-                && ["x", "y", "width", "height"]
-                    .iter()
-                    .all(|part| rect[*part].is_number())
-        });
-        Some(measurements)
-    }
-}
-
-impl StartingAnswers {
-    fn seed(request: &PrepareModelRequest<'_>, plan: &ExecutionPlan) -> Option<Arc<Self>> {
-        if plan.context.redirect.is_some() || request.options.exploration.as_ref()?.is_empty() {
-            return None;
-        }
-        let measurements = request.options.exploration_boxes.as_ref()?.get()?.clone();
         Some(Arc::new(Self {
             kept: KeptAnswers {
-                measurements,
+                measurements: json!({"boxes": {}, "lookups": []}),
                 reply_paths: BTreeSet::new(),
             },
             options: layout_options(request.expand_options?, &plan.context, plan.color_scheme),
@@ -79,20 +82,39 @@ impl StartingAnswers {
 
 #[cfg(test)]
 mod tests {
-    use super::only_targets;
-    use serde_json::json;
+    use super::{asks_nothing, only_measured_targets};
+    use serde_json::{Value, json};
+
+    fn output(reads: &[Value]) -> Value {
+        json!({"measurementReads": {"count": reads.len(), "truncated": 0, "reads": reads}})
+    }
 
     #[test]
-    fn require_a_complete_list_of_host_target_reads() {
-        let probe = json!({"api":"getBoundingClientRect","replayProbe":true});
-        let mut output = json!({"measurementReads":{"count":1,"truncated":0,"reads":[probe]}});
-        assert!(only_targets(&output));
-        output["measurementReads"]["truncated"] = json!(1);
-        assert!(!only_targets(&output));
-        output["measurementReads"]["truncated"] = json!(0);
-        output["measurementReads"]["count"] = json!(2);
-        assert!(!only_targets(&output));
-        output["measurementReads"]["reads"] = json!([probe,{"api":"getBoundingClientRect"}]);
-        assert!(!only_targets(&output));
+    fn a_first_run_counts_only_when_the_host_measured_every_target() {
+        let check = json!({"api": "getBoundingClientRect", "replayProbe": true,
+            "status": "known", "readTime": true});
+        assert!(only_measured_targets(&output(&[check.clone()])));
+        for (part, other) in [
+            ("status", json!("unknown")),
+            ("readTime", Value::Null),
+            ("replayProbe", Value::Null),
+            ("api", json!("clientWidth")),
+        ] {
+            let mut read = check.clone();
+            read[part] = other;
+            assert!(
+                !only_measured_targets(&output(&[check.clone(), read])),
+                "{part}"
+            );
+        }
+        for (part, other) in [("truncated", 1), ("count", 2)] {
+            let mut cut = output(std::slice::from_ref(&check));
+            cut["measurementReads"][part] = json!(other);
+            assert!(!only_measured_targets(&cut), "{part}");
+        }
+        assert!(asks_nothing(&output(&[])));
+        assert!(!asks_nothing(&output(&[check])));
+        assert!(!only_measured_targets(&output(&[])));
+        assert!(!asks_nothing(&json!({})));
     }
 }

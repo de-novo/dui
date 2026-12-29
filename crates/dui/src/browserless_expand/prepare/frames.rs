@@ -251,7 +251,7 @@ fn open_frame(
     let options = ExecuteOptions {
         base_url: (request.options.base_url.as_ref()).map(|_| String::from(address)),
         route: Some(route),
-        exploration_boxes: None,
+        measure_targets: false,
         report_path: None,
         ..request.options.clone()
     };

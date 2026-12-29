@@ -5,10 +5,9 @@ import { window } from "../host/sandbox.mjs";
 import { dom, geometry, putUnits, readback, replay, rules } from "../worker-rules.mts";
 import { composedParent, realm, type Survey } from "./replay-targets.mts";
 
-// The private replay binding is removed before application code runs. These
-// boxes never enter the shared layout answers or the host's repeat cache.
-const targets = (state._duiReplay as { targetBoxes?: Record<string, Box> } | undefined)
-  ?.targetBoxes;
+// The private replay binding is removed before application code runs.
+const measures =
+  (state._duiReplay as { measureTargets?: boolean } | undefined)?.measureTargets === true;
 
 const accessNames: Readonly<Record<number, string>> = replay.access;
 const accessCodes = new Map(
@@ -50,9 +49,10 @@ export function accessReader(survey: Survey) {
       // unknown probe to the application or invoking its DOM overrides.
       const api = "getBoundingClientRect";
       const found = rectangleLookup(node, api);
-      const hint = targets?.[found.key];
-      const box = rules.dui_geometry_hint(!!found.disconnected, hint != null) ? hint : found.box;
-      result = measuredRectFrom(node, api, { ...found, box, probe: true });
+      const current = rules.dui_geometry_target(measures, !!found.disconnected)
+        ? liveMetric(node, found)
+        : found;
+      result = measuredRectFrom(node, api, { ...current, probe: true });
       boxes.set(node, result);
     }
     return result;
