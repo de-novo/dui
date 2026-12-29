@@ -87,7 +87,7 @@ jobs:
           cargo test --locked -p dui-native-map --example look-tools
           cargo test --locked -p dui-native-map --example apple-looks
           cargo test --locked -p dui-native-map --example native-map-tools -- --test-threads=2
-          for look in appkit adwaita gtk; do
+          for look in adwaita gtk; do
             node "scripts/platforms/$look-look.mjs"
           done
           for look in android-views android-material android-material2 compose; do

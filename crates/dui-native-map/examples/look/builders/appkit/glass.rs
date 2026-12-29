@@ -48,7 +48,7 @@ pub(super) fn corner(
     )))
 }
 
-pub(super) fn cast(
+pub(crate) fn cast(
     f: &impl Measurements,
     id: &str,
     prefix: &str,
@@ -65,13 +65,13 @@ pub(super) fn cast(
             profile.push((value(point, "y")?, 1. - f64::from(channels(hex)[0]) / 255.));
         }
     }
-    Ok(match crate::paint::shadow(&profile, top, bottom) {
-        Some([down, blur, alpha]) => text(&format!(
-            "0px {down}px {blur}px 0px #000000{}",
-            crate::paint::hex_byte(alpha)
-        )),
-        None => text("0px undefinedpx undefinedpx 0px #000000NaN"),
-    })
+    let [down, blur, alpha] = crate::paint::shadow(&profile, top, bottom)
+        .filter(|[_, _, alpha]| alpha.is_finite())
+        .ok_or_else(|| format!("{id} shows no shadow over and under {top} to {bottom}"))?;
+    Ok(text(&format!(
+        "0px {down}px {blur}px 0px #000000{}",
+        crate::paint::hex_byte(alpha)
+    )))
 }
 fn shadow(f: &impl Measurements) -> Read<F> {
     let glass = sample(f, SIDE, "glass")?;
@@ -85,7 +85,7 @@ fn shadow(f: &impl Measurements) -> Read<F> {
     )
 }
 
-pub(super) fn lighting(
+pub(crate) fn lighting(
     f: &impl Measurements,
     token: &str,
     id: &str,
