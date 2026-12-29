@@ -3,7 +3,7 @@ use super::{Value, json};
 
 // Selecting a card on a narrow screen can leave a tab selected behind a
 // closed inspector. A numbered shortcut must expose the chosen panel.
-pub(super) fn tab_open(status: &Value, name: &str) -> bool {
+pub(in super::super) fn tab_open(status: &Value, name: &str) -> bool {
     status["inspectorOpen"] == true && status["tab"] == name
 }
 
@@ -51,7 +51,7 @@ pub(super) fn unbuilt<'a>(status: &'a Value, run: &Value) -> Option<&'a str> {
         .then(|| item["reason"].as_str().unwrap_or("map the project again"))
 }
 
-pub(super) fn summary(status: &Value) -> Value {
+pub(in super::super) fn summary(status: &Value) -> Value {
     let mut last = json!({});
     for key in [
         "ready",

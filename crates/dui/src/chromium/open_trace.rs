@@ -1,3 +1,6 @@
+mod gates;
+mod notices;
+pub(super) use gates::GateEvents;
 use std::collections::BTreeSet;
 
 use serde_json::Value;
@@ -7,6 +10,7 @@ use url::Url;
 pub(super) struct OpenTrace {
     requests: BTreeSet<String>,
     error: Option<String>,
+    pub(super) gates: Option<GateEvents>,
 }
 
 impl OpenTrace {
@@ -15,6 +19,12 @@ impl OpenTrace {
             return;
         }
         let params = &message["params"];
+        if let Some(gates) = &mut self.gates
+            && let Err(error) = gates.observe(message)
+        {
+            self.error = Some(error);
+            return;
+        }
         self.error = match message["method"].as_str() {
             Some("Network.requestWillBeSent") => {
                 let Ok(url) = Url::parse(params["request"]["url"].as_str().unwrap_or_default())

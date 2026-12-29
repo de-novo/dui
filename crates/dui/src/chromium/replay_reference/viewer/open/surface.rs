@@ -1,7 +1,7 @@
 //! Inspect live objects and CSS boxes through the browser protocol.
 use super::{Reference, Result, Value, json};
 
-fn inside(quad: &Value, width: u32, height: u32) -> bool {
+pub(in super::super) fn inside(quad: &Value, width: u32, height: u32) -> bool {
     let Some(points) = quad.as_array().filter(|v| v.len() == 8) else {
         return false;
     };
@@ -14,7 +14,11 @@ fn inside(quad: &Value, width: u32, height: u32) -> bool {
     points[0].as_f64() != points[2].as_f64() && points[1].as_f64() != points[7].as_f64()
 }
 
-fn property(page: &mut Reference<'_>, object: &Value, name: &str) -> Result<Value> {
+pub(in super::super) fn property(
+    page: &mut Reference<'_>,
+    object: &Value,
+    name: &str,
+) -> Result<Value> {
     let id = object["objectId"]
         .as_str()
         .ok_or("missing browser object")?;
@@ -36,7 +40,7 @@ fn property(page: &mut Reference<'_>, object: &Value, name: &str) -> Result<Valu
     Err(format!("missing {name} on {}", object["className"]).into())
 }
 
-pub(super) fn memories(page: &mut Reference<'_>) -> Result<()> {
+pub(in super::super) fn memories(page: &mut Reference<'_>) -> Result<(usize, u64)> {
     let document = page.call("DOM.getDocument", json!({"depth":0}))?;
     let node = page.call(
         "DOM.resolveNode",
@@ -55,6 +59,7 @@ pub(super) fn memories(page: &mut Reference<'_>) -> Result<()> {
         json!({"objectId":instances["objects"]["objectId"],"ownProperties":true}),
     )?;
     let mut seen = 0;
+    let mut first_bytes = 0;
     for entry in list["result"].as_array().ok_or("missing memory list")? {
         if entry["name"]
             .as_str()
@@ -68,16 +73,22 @@ pub(super) fn memories(page: &mut Reference<'_>) -> Result<()> {
                 )
                 .into());
             }
+            if seen == 0 {
+                first_bytes = property(page, &buffer, "byteLength")?["value"]
+                    .as_u64()
+                    .filter(|&b| b > 0)
+                    .ok_or("missing Wasm memory size")?;
+            }
             seen += 1;
         }
     }
     if seen == 0 {
         return Err("missing WebAssembly memory".into());
     }
-    Ok(())
+    Ok((seen, first_bytes))
 }
 
-pub(super) fn bounds(page: &mut Reference<'_>, width: u32, height: u32) -> Result<()> {
+pub(in super::super) fn bounds(page: &mut Reference<'_>, width: u32, height: u32) -> Result<()> {
     let metrics = page.call("Page.getLayoutMetrics", json!({}))?;
     let viewport = &metrics["cssLayoutViewport"];
     if viewport["clientWidth"].as_f64() != Some(width.into())
