@@ -156,3 +156,41 @@ fn an_unresolved_geometry_read_by_the_application_still_taints_the_screen() {
     assert!(screen == fs::read(cold).expect("clean model"));
     assert!(String::from_utf8_lossy(&screen).contains("layout-read-unknown"));
 }
+
+#[test]
+fn a_generated_click_measures_the_application_again_at_each_size() {
+    let mut app = compiled();
+    app.inputs["states"]["default"]["execution"]["replay"]["steps"]
+        .as_array_mut()
+        .expect("plan")
+        .push(json!({"kind":"input","targetId":"query","sampleId":"term","value":"example"}));
+    let rules = b"@import './control.css'; #submit { display:block; width:128px; height:48px; box-sizing:border-box; } #result {box-sizing:border-box; height:57px} #result.expanded {height:96px} @media (min-width:800px) { #result.expanded {height:112px} }";
+    seed_remote_cache(&cache(&app), IMPORT, "text/css", IMPORT_BYTES);
+    seed_remote_cache(&cache(&app), REMOTE_SHEET, "text/css", rules);
+    for size in [(390, 844), (1440, 920)] {
+        let graph = app.explore_at(&app.inputs, 2, 1, size);
+        let path = &graph["replays"][1];
+        assert_eq!(
+            path["trace"]["replay"]["steps"][2]["targetId"], "submit",
+            "{path}"
+        );
+        let reply = app.restore_at("r1", &size.0.to_string(), &size.1.to_string(), &[]);
+        assert_eq!(reply["replay"]["matched"], true, "{reply}");
+        let screen = fs::read_to_string(app.root.path().join("screen.json")).expect("screen");
+        assert_eq!(
+            expanded_text_by_id(&screen, "index.html#document", "result").as_deref(),
+            Some(if size.0 == 390 { "96" } else { "112" })
+        );
+        let mut inputs = app.inputs.clone();
+        inputs["states"]["default"]["execution"]["replay"]["steps"]
+            .as_array_mut()
+            .expect("plan")
+            .push(json!({"kind":"click","targetId":"submit"}));
+        let (report, cold) = app.expand(&inputs, size);
+        assert_eq!(report["execution"]["evidence"]["secondRun"]["same"], true);
+        assert_eq!(
+            report_json(&cold)["executedDocument"]["replay"],
+            path["trace"]["replay"]
+        );
+    }
+}
