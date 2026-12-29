@@ -13,7 +13,6 @@ import { menu, menuItem, menuSeparator, popover } from "./menus.mjs";
 import { menuPalette, menuSwatch } from "./palettes.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
 import { splitView } from "./splits.mjs";
-import { table, tableColumn, tableRow } from "./tables.mjs";
 import { tabSidebar, tabSidebarItem } from "./tab-sidebar.mjs";
 import { page, tabBar, tabItem } from "./tabs.mjs";
 import { colorPanel } from "./color-panel.mjs";
@@ -90,9 +89,9 @@ export const CONTROLS = {
   "tab-bar-item": tabItem,
   "tab-sidebar": tabSidebar,
   "tab-sidebar-item": tabSidebarItem,
-  table,
-  "table-column": tableColumn,
-  "table-row": (facts) => appkitLayer(facts, "table-row", tableRow(facts)),
+  table: appkitBuilder("table"),
+  "table-column": appkitBuilder("table-column"),
+  "table-row": appkitBuilder("table-row"),
   "text-area": appkitBuilder("text-area"),
   "text-label": (facts) => appkitLayer(facts, "condition-label", label(facts)),
   "text-field": (facts) => appkitLayer(facts, "field-variants", textField(facts)),

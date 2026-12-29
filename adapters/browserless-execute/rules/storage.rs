@@ -1,5 +1,9 @@
 //! Decisions over ephemeral storage. The worker retains the realm's values,
 //! getters, events and live transaction objects. Never retain stored values.
+#[path = "storage/transaction.rs"]
+mod transaction;
+#[path = "storage/traversal.rs"]
+mod traversal;
 use super::utf16;
 use std::{cell::RefCell, collections::BTreeMap};
 

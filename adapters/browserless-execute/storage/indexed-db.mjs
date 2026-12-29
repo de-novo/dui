@@ -1,6 +1,6 @@
 // Standard ephemeral in-memory IndexedDB API (IDBFactory / IDBKeyRange),
 // parallel to jsdom's ephemeral localStorage and sessionStorage.
-import { rules } from '../worker-rules.mts';
+import { putUnits, rules } from '../worker-rules.mts';
 import { nameInterface } from '../host/platform-names.mjs';
 import { define, window } from '../host/sandbox.mjs';
 import { SandboxIDBKeyRange, idbCompareKeys } from './indexed-db-keys.mjs';
@@ -23,8 +23,17 @@ function idbClone(value) {
 function idbKeyFromPath(value, keyPath) {
   if (!keyPath || value === null || typeof value !== 'object') return undefined;
   if (Array.isArray(keyPath)) return keyPath.map((part) => idbKeyFromPath(value, part));
+  const path = String(keyPath);
+  putUnits(path);
+  const address = rules.dui_idb_path();
+  const count = new Uint32Array(rules.memory.buffer, address, 1)[0];
+  // Getters can reenter the worker and replace its transfer buffers.
+  const ends = new Uint32Array(rules.memory.buffer, address + 4, count).slice();
   let current = value;
-  for (const segment of String(keyPath).split('.')) {
+  let start = 0;
+  for (const end of ends) {
+    const segment = path.slice(start, end);
+    start = end + 1;
     if (current === null || typeof current !== 'object' || !(segment in current)) return undefined;
     current = current[segment];
   }
@@ -73,7 +82,7 @@ class SandboxIDBObjectStore {
   }
   _enqueue(fn) {
     const request = makeIdbRequest(this, this.transaction);
-    this.transaction._pending += 1;
+    this.transaction._step('request');
     queueMicrotask(() => {
       if (this.transaction._aborted) return;
       try {
@@ -85,7 +94,7 @@ class SandboxIDBObjectStore {
         request.readyState = 'done';
         dispatchIdbEvent(request, 'error');
       } finally {
-        this.transaction._settleOne();
+        this.transaction._step('settled');
       }
     });
     return request;
@@ -97,12 +106,17 @@ class SandboxIDBObjectStore {
     return entries;
   }
   _resolveKey(value, explicitKey) {
-    if (explicitKey !== undefined) return explicitKey;
-    if (this.keyPath !== null && this.keyPath !== undefined) {
-      const extracted = idbKeyFromPath(value, this.keyPath);
-      if (extracted !== undefined) return extracted;
+    // Observe only the properties requested by the rule. Both can run getters.
+    let action = rules.dui_idb_key_action(0, explicitKey !== undefined);
+    if (action === 1) return explicitKey;
+    if (action === 2) {
+      const extracted = this.keyPath !== null && this.keyPath !== undefined
+        ? idbKeyFromPath(value, this.keyPath) : undefined;
+      action = rules.dui_idb_key_action(action, extracted !== undefined);
+      if (action === 3) return extracted;
     }
-    if (this.autoIncrement) {
+    if (action === 4) action = rules.dui_idb_key_action(action, !!this.autoIncrement);
+    if (action === 5) {
       const next = this._store.nextKey;
       this._store.nextKey += 1;
       return next;
@@ -171,14 +185,16 @@ class SandboxIDBObjectStore {
   }
   openCursor(query, direction = 'next') {
     const request = makeIdbRequest(this, this.transaction);
-    this.transaction._pending += 1;
+    this.transaction._step('request');
     const entries = this._sortedEntries(query);
-    if (direction === 'prev' || direction === 'prevunique') entries.reverse();
+    putUnits(typeof direction === 'string' ? direction : '');
+    const reverse = Boolean(rules.dui_idb_reverse());
     let index = 0;
     const step = () => {
-      if (this.transaction._aborted) return;
-      if (index < entries.length) {
-        const [key, value] = entries[index];
+      const position = rules.dui_idb_position(index, entries.length, reverse, this.transaction._aborted);
+      if (position === -2) return;
+      if (position !== -1) {
+        const [key, value] = entries[position];
         index += 1;
         request.result = {
           source: this,
@@ -198,7 +214,7 @@ class SandboxIDBObjectStore {
         request.result = null;
         request.readyState = 'done';
         dispatchIdbEvent(request, 'success');
-        this.transaction._settleOne();
+        this.transaction._step('settled');
       }
     };
     queueMicrotask(step);
@@ -234,35 +250,30 @@ class SandboxIDBTransaction extends EventTargetBase {
     this._pending = 0;
     this._completed = false;
     this._aborted = false;
-    queueMicrotask(() => {
-      if (this._pending === 0) this._complete();
-    });
+    queueMicrotask(() => this._step('initial'));
   }
   objectStore(name) {
     const storeData = this.db._stores.get(String(name));
     if (!storeData) throw new window.DOMException(`Object store '${name}' not found`, 'NotFoundError');
     return new SandboxIDBObjectStore(storeData, this);
   }
-  _settleOne() {
-    this._pending -= 1;
-    if (this._pending <= 0) {
-      queueMicrotask(() => {
-        if (this._pending <= 0) this._complete();
-      });
-    }
-  }
-  _complete() {
-    if (this._completed || this._aborted) return;
-    this._completed = true;
-    dispatchIdbEvent(this, 'complete');
+  _step(event) {
+    const { _pending, _completed, _aborted } = this;
+    putUnits(event);
+    const address = rules.dui_idb_transaction(_pending, _completed, _aborted);
+    const [pending, completed, aborted, check] = new Float64Array(rules.memory.buffer, address, 4);
+    this._pending = pending;
+    this._completed = Boolean(completed);
+    this._aborted = Boolean(aborted);
+    if (check) queueMicrotask(() => this._step('idle'));
+    if (completed && !_completed) dispatchIdbEvent(this, 'complete');
+    if (aborted && !_aborted) dispatchIdbEvent(this, 'abort');
   }
   commit() {
-    this._complete();
+    this._step('commit');
   }
   abort() {
-    if (this._completed || this._aborted) return;
-    this._aborted = true;
-    dispatchIdbEvent(this, 'abort');
+    this._step('abort');
   }
 }
 class SandboxIDBDatabase extends EventTargetBase {
@@ -311,8 +322,8 @@ const sandboxIndexedDB = {
     queueMicrotask(() => {
       const existing = idbDatabases.get(dbName);
       const oldVersion = existing ? existing.version : 0;
-      const targetVersion = version === undefined ? (existing ? existing.version : 1) : Number(version);
-      const needsUpgrade = !existing || targetVersion > existing.version;
+      const targetVersion = rules.dui_idb_version(!!existing, oldVersion, version !== undefined, version === undefined ? 0 : Number(version));
+      const needsUpgrade = rules.dui_idb_upgrade(!!existing, existing?.version ?? 0, targetVersion);
       let db = existing;
       if (!db) {
         db = new SandboxIDBDatabase(dbName, targetVersion);

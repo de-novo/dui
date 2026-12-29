@@ -25,7 +25,7 @@ pub(super) fn check(root: &Path) -> Result {
         ".github/pr-evidence/apple-lines",
         ".github/pr-evidence/apple-treatments",
         ".github/pr-evidence/android-shapes",
-        "adapters/render-gpui/scripts/android-shapes",
+        "tools/check/examples/android-controls/shapes",
     ] {
         collect(&root.join(dir), &mut files)?;
     }
@@ -40,9 +40,14 @@ pub(super) fn check(root: &Path) -> Result {
             "scripts/platforms/android-host/src/dui/host/ShapeCases.java",
             "adapters/render-gpui/fonts/DroidSansFallback.ttf",
             "adapters/render-gpui/scripts/metric-lengths/proof.mts",
-            "adapters/render-gpui/scripts/android-lengths/draw.mts",
-            "adapters/render-gpui/scripts/android-lengths/model.mts",
-            "adapters/render-gpui/scripts/android-lengths/controls.mts",
+            "tools/check/examples/android-controls/main.rs",
+            "tools/check/examples/android-controls/shapes.rs",
+            "tools/check/examples/android-controls/model.rs",
+            "tools/check/examples/android-controls/render.rs",
+            "tools/check/examples/android-controls/resources.rs",
+            "tools/check/examples/android-controls/sizing/steps.rs",
+            "tools/check/examples/android-controls/variants.rs",
+            "tools/check/examples/android-controls/wire.rs",
             "adapters/render-gpui/scripts/flutter-focus/measure.mts",
             "adapters/render-gpui/scripts/platform-proofs.mjs",
             "adapters/render-gpui/scripts/picture-diff.mjs",
@@ -61,7 +66,7 @@ pub(super) fn check(root: &Path) -> Result {
         hash.update(Sha256::digest(fs::read(&file)?));
     }
     let actual = format!("{:x}", hash.finalize());
-    if actual != "73130c32f3d64bf94e465cd7e760ecec91635704cc79c43cbc87e77317caac38" {
+    if actual != "5eb3b72e61fd58bb16a6e499c53a0d2f06daadf6b3d7942faceefd8741c40b2c" {
         return Err(format!("shape archive changed: {actual}").into());
     }
     Ok(())

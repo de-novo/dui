@@ -291,6 +291,101 @@ const api = {
     return { result, own, copies };
   },
 };
+// Run one Rust test step against the live modules. Rust names the exports,
+// supplies the inputs and checks the replies. This part only carries values
+// that JSON cannot: references, callbacks, getters, symbols, maps, sets, key
+// order, undefined and non-finite numbers.
+const values = new Map<string, any>();
+const logs = new Map<string, unknown[]>();
+// A Map reads as the list of its entries, in a path as in a reply.
+const follow = (root: any, path: string[]) =>
+  path.reduce((at, key) => (at instanceof Map ? [...at] : at)[key], root);
+async function sibling(name: string) {
+  const [file, ...path] = name.split(".");
+  // `platforms/<file>` names a script converter. Other names are siblings.
+  const from = file.startsWith("platforms/") ? "../../scripts/" : "./";
+  return follow(await import(`${from}${file}.mts`), path);
+}
+async function held(v: any): Promise<any> {
+  if (Array.isArray(v)) {
+    const out: unknown[] = [];
+    for (const item of v) out.push(await held(item));
+    return out;
+  }
+  if (v === null || typeof v !== "object" || Object.getPrototypeOf(v) !== Object.prototype)
+    return v;
+  if (v.$export) return sibling(v.$export);
+  if (v.$ref) {
+    // A held value or a log. A list keeps member names that contain a dot.
+    const [name, ...path] = Array.isArray(v.$ref) ? v.$ref : v.$ref.split(".");
+    if (!values.has(name) && !logs.has(name)) throw new Error(`Nothing is held as ${name}`);
+    return follow(values.has(name) ? values.get(name) : logs.get(name), path);
+  }
+  if (v.$log) {
+    const { returns, fresh, table, throws, names, as } = await held({ ...v, $log: undefined });
+    return (...args: any[]) => {
+      const row = as === undefined ? args : [as, ...args];
+      logs.set(v.$log, [...(logs.get(v.$log) ?? []), row]);
+      if (throws !== undefined) throw new Error(throws);
+      if (fresh !== undefined) return structuredClone(fresh);
+      // Name the first arguments, then add the members of the next one.
+      if (names) {
+        const named = names.map((name: string, i: number) => [name, args[i]]);
+        return { ...Object.fromEntries(named), ...args[names.length] };
+      }
+      return table && String(args[0]) in table ? table[String(args[0])] : returns;
+    };
+  }
+  // Text and entries keep the key order that Rust would sort.
+  if (typeof v.$json === "string") return JSON.parse(v.$json);
+  if (v.$object) return Object.fromEntries(await held(v.$object));
+  if (v.$set) return new Set(await held(v.$set));
+  if (v.$map) return new Map(await held(v.$map));
+  if (v.$symbol) return Symbol(v.$symbol);
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(v)) {
+    const get = v[key]?.$getter && (await held(v[key].$getter));
+    if (get) Object.defineProperty(out, key, { get, enumerable: true, configurable: true });
+    else out[key] = await held(v[key]);
+  }
+  return out;
+}
+function wire(v: any, above: unknown[] = []): unknown {
+  if (v === undefined) return { $undefined: true };
+  if (typeof v === "number" && (!Number.isFinite(v) || Object.is(v, -0)))
+    return { $number: Object.is(v, -0) ? "-0" : String(v) };
+  if (typeof v === "function") return { $function: true };
+  if (typeof v === "symbol") return { $symbol: v.description };
+  if (v === null || typeof v !== "object" || v instanceof Date) return v;
+  if (above.includes(v)) return { $cycle: true };
+  const within = [...above, v];
+  if (v instanceof Map || v instanceof Set) return [...v].map((item) => wire(item, within));
+  if (Array.isArray(v)) return Array.from(v, (item) => wire(item, within));
+  // Reporting a value must not run its getters.
+  const getter = (key: string) => Object.getOwnPropertyDescriptor(v, key)?.get;
+  return Object.fromEntries(
+    Object.keys(v).map((key) => [key, getter(key) ? { $getter: true } : wire(v[key], within)]),
+  );
+}
+const steps: Record<string, (...args: any[]) => unknown> = {
+  $let: (name: string, value: unknown) => (values.set(name, value), wire(value)),
+  $call(name: string | null, operation: (...args: unknown[]) => unknown, args: unknown[]) {
+    try {
+      const value = operation(...args);
+      if (name !== null) values.set(name, value);
+      return { value: wire(value) };
+    } catch (error) {
+      if (name !== null) values.set(name, error);
+      const { name: kind, message } = error as Error;
+      return { error: { name: kind, message } };
+    }
+  },
+  $set: (target: any, key: string, value: unknown) => ((target[key] = value), wire(target)),
+  $same: (a: unknown, b: unknown) => a === b,
+  $show: (value: unknown) => wire(value),
+  $text: (value: unknown) => JSON.stringify(value) ?? null,
+  $calls: (name: string) => wire(logs.get(name) ?? []),
+};
 type Query = [string, unknown[]];
 function live(_: string, v: any) {
   if (v && typeof v === "object") {
@@ -304,7 +399,8 @@ function live(_: string, v: any) {
   if (v?.$unit !== undefined) return String.fromCharCode(v.$unit);
   if (v?.$ordered) return Object.fromEntries(v.$ordered);
   if (v?.$lookup) return (key: string) => v.$lookup[key];
-  if (v?.$number) return v.$number === "infinity" ? Infinity : NaN;
+  if (v?.$number === "infinity") return Infinity;
+  if (typeof v?.$number === "string") return Number(v.$number);
   return v;
 }
 // `$reply` passes a live result of the same batch, with its functions and identities.
@@ -327,7 +423,13 @@ async function exported(name: string) {
 // Each line is one batch and gets one line of replies.
 for await (const line of createInterface({ input: process.stdin })) {
   const replies: unknown[] = [];
+  values.clear();
+  logs.clear();
   for (const [name, args] of JSON.parse(line, live) as Query[]) {
+    if (Object.hasOwn(steps, name)) {
+      replies.push(steps[name](...(await held(args))));
+      continue;
+    }
     const found = await exported(name);
     replies.push(
       typeof found === "function"

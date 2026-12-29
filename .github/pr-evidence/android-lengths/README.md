@@ -24,7 +24,7 @@ Square strokes match both amounts of each property and XML omission. Removing on
 
 The [first combined publication](https://github.com/de-novo/dui/tree/06d0c0125a23575cf24f5308d75ec3462078041d/.github/pr-evidence/android-lengths) combines the [inset publication](../web-decoration-insets/README.md) at `eb9a0dd600c21084486091d837a72ce567785a4f` and the [Android publication](https://github.com/de-novo/dui/tree/d0068a1ba78a34efb5e1c2e7f96f7495233e02f1/.github/pr-evidence/android-lengths) at `d0068a1ba78a34efb5e1c2e7f96f7495233e02f1`. Both descend from the 114-case publication at `440c5c082a897726f3939678f0b8b7c77e5a1689`.
 
-The [inset audit](../../../adapters/render-gpui/scripts/android-lengths/after-insets.mts) checks exactly 37 changes per logical edge in the web and GPUI columns, all 74 Chrome verdicts and their two sets of measurements. It requires unchanged Android and Compose findings at the inset pin. At the next base, `45972090b38e49ba2fac0a9571fc28e776f18c67`, the compiled-input attribution changes the Web totals to 610 linked CSS inputs and 332 dedicated properties. That base keeps the same measured renderer column and host ledger as the inset publication. The Android audit compares this publication against that newer base. Only the ten fade equivalents change the measured counts, from 7,446 to 7,456 of 8,359 style cells. Both publications have 370 complete properties after excluding unresolved placeholders. Use the [inset replay](../web-decoration-insets/README.md#replay) to draw the independent Chrome controls. Use the integrated replay below for Android and Compose. To verify the Android-only publication, run the instructions in its linked checkout at `d0068a1ba`.
+The [inset audit](../../../tools/check/examples/android-controls/registration.rs) checks exactly 37 changes per logical edge in the web and GPUI columns, all 74 Chrome verdicts and their two sets of measurements. It requires unchanged Android and Compose findings at the inset pin. At the next base, `45972090b38e49ba2fac0a9571fc28e776f18c67`, the compiled-input attribution changes the Web totals to 610 linked CSS inputs and 332 dedicated properties. That base keeps the same measured renderer column and host ledger as the inset publication. The Android audit compares this publication against that newer base. Only the ten fade equivalents change the measured counts, from 7,446 to 7,456 of 8,359 style cells. Both publications have 370 complete properties after excluding unresolved placeholders. Use the [inset replay](../web-decoration-insets/README.md#replay) to draw the independent Chrome controls. Use the integrated replay below for Android and Compose. To verify the Android-only publication, run the instructions in its linked checkout at `d0068a1ba`.
 
 ## Integrated replay
 
@@ -46,18 +46,19 @@ npm run build:native-map
 cargo build --locked -p dui-core --example expand_controls --target-dir "$root/target"
 cargo build --locked --manifest-path "$g/tools/draw-models/Cargo.toml" --target-dir "$g/target" --bin draw-models
 bash "$a/replay.sh" "$work/replay"
-node --test --test-concurrency=2 "$a/../compose-style-controls/controls.test.mjs" "$g/scripts/compose-lengths.test.mjs" "$g/scripts/android-lengths/"*.test.mts
+node --test --test-concurrency=2 "$a/../compose-style-controls/controls.test.mjs" "$g/scripts/compose-lengths.test.mjs"
+cargo test --locked -p dui-check --example android-controls
 ```
 
-[Replay](replay.sh) calls the two proof writers, compares the 12 retained Compose pictures and all 108 Android pictures byte for byte and requires the private ledger to reproduce the tracked one. The [registration audit](../../../adapters/render-gpui/scripts/android-lengths/registration.mts) runs the original check on the exact files from `440c5c082a897726f3939678f0b8b7c77e5a1689`. It then checks the current findings, ledger, column and entire matrix against the compiled-input base with precisely ten more Android equivalents. The 22 offset findings, their scores, direct rows and 24 pictures stay identical. The [input fingerprints](../../../rules/controls/measured/android-lengths.v1.json) bind the source XML and SDK windows.
+[Replay](replay.sh) calls the two proof writers, compares the 12 retained Compose pictures and all 108 Android pictures byte for byte and requires the private ledger to reproduce the tracked one. The [registration audit](../../../tools/check/examples/android-controls/registration.rs) runs the original check on the exact files from `440c5c082a897726f3939678f0b8b7c77e5a1689`. It then checks the current findings, ledger, column and entire matrix against the compiled-input base with precisely ten more Android equivalents. The 22 offset findings, their scores, direct rows and 24 pictures stay identical. The [input fingerprints](../../../rules/controls/measured/android-lengths.v1.json) bind the source XML and SDK windows.
 
 For fresh Android SDK verification and regeneration, continue in the same shell. The following commands rewrite the generated files in this checkout. To reuse offline dependencies, copy the layoutlib jars to `$DUI_ANDROID_HOST/jars` before running setup above.
 
 ```sh
-node "$g/scripts/android-lengths/host.mts" "$work/fresh" > "$work/geometry.txt"
+cargo run --locked -q -p dui-check --example android-controls -- lengths-host "$work/fresh" > "$work/geometry.txt"
 diff -qr "$work/fresh" "$a/source"
 cmp "$work/geometry.txt" "$a/geometry.txt"
-node "$g/scripts/android-lengths/check.mts" --host-data "$work/fresh" --out "$work/publish" --proofs "$g/fixtures/platform-verdicts.json"
+cargo run --locked -q -p dui-check --example android-controls -- check --host-data "$work/fresh" --out "$work/publish" --proofs "$g/fixtures/platform-verdicts.json"
 unset CARGO_TARGET_DIR
 npm run generate:column
 npm run docs:column
@@ -65,7 +66,7 @@ npm run support:matrix
 npm run check:column
 npm run docs:column -- --check
 npm run support:matrix -- --check
-node "$g/scripts/android-lengths/registration.mts"
+cargo run --locked -q -p dui-check --example android-controls -- registration
 git diff --exit-code
 ```
 

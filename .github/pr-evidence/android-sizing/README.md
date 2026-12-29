@@ -2,7 +2,7 @@
 
 The Android 17 host uses layoutlib 17.1.1, the light device theme and en-US. [LengthWindows](../../../scripts/platforms/android-host/src/dui/host/LengthWindows.java) inflates XML inside a clipping FrameLayout with 8 dp margins. [TextSizes](../../../scripts/platforms/android-host/src/dui/host/TextSizes.java) reads the attached TextView after drawing. The four rejection tests supply the same XML attributes directly to the SDK constructor because the preview inflater catches exceptions and substitutes a placeholder. They check a zero minimum, an equal range and zero and negative steps.
 
-[The inputs](../../../adapters/render-gpui/scripts/android-sizing/controls.mts) vary one attribute at a time. The original text and dimensions come from the step, preset and stroke fixtures. The second preset array deliberately repeats a size and changes the order. Each of the original 99 cases runs at 390×844 and 1440×920, each at 1× and 2×.
+[The inputs](../../../tools/check/examples/android-controls/resources.rs) vary one attribute at a time. The original text and dimensions come from the step, preset and stroke fixtures. The second preset array deliberately repeats a size and changes the order. Each of the original 99 cases runs at 390×844 and 1440×920, each at 1× and 2×.
 
 ## What the tables measure
 
@@ -30,7 +30,7 @@ All 352 ordinary step rewrites reproduce the GPUI reference and the SDK size. Of
 
 ## Before the Rust conversion
 
-The [recorded inputs](../../../adapters/render-gpui/fixtures/android-sizing/before.json.gz) contain the XML and pre-migration model for each layout. They contain no pictures or SDK measurements. The old adapter omitted device sizing without density. The current one reports an unresolved input. [Replay](../../../adapters/render-gpui/scripts/android-sizing/baseline.mts) verifies the original model digest and the full set of XML resources before drawing either side with the current renderer.
+The [recorded inputs](../../../adapters/render-gpui/fixtures/android-sizing/before.json.gz) contain the XML and pre-migration model for each layout. They contain no pictures or SDK measurements. The old adapter omitted device sizing without density. The current one reports an unresolved input. [Replay](../../../tools/check/examples/android-controls/resources.rs) verifies the original model digest and the full set of XML resources before drawing either side with the current renderer.
 
 To reproduce that archive, start in a checkout of `a97f3e627aa90d6e24ef82b386917558375949c9` with the locked dependencies installed. The uncompressed SHA-256 must be `36f111c38baf18bb5c48570f2848188eec5277ed9ec0dbc56d8d139cd4a29d02`.
 
@@ -59,22 +59,21 @@ Use Node 26, JDK 21 and the locked dependencies. Run from the repository root on
 set -eu
 work=$(mktemp -d)
 g=adapters/render-gpui
-r=$g/scripts/android-sizing
 export DUI_ANDROID_HOST="$work/layoutlib"
 sh scripts/platforms/android-host/setup.sh "$DUI_ANDROID_HOST"
 export DUI_DRAW_FONTS="$DUI_ANDROID_HOST/fonts" DUI_DRAW_FONT_UNITS=1 DUI_DRAW_BOXES=1
 cp "$g/fonts/"*.ttf "$DUI_DRAW_FONTS/"
-node "$r/host.mts" "$work/fresh"
 export CARGO_TARGET_DIR="$work/map"
+cargo run --locked -q -p dui-check --example android-controls -- sizing-host "$work/fresh"
 npm run build:native-map
 cargo build --locked -p dui-core --example expand_controls --target-dir "$PWD/target"
 cargo build --locked --manifest-path "$g/tools/draw-models/Cargo.toml" --target-dir "$g/target" --bin draw-models
-node --test --test-concurrency=2 "$r"/*.test.mts
+cargo test --locked -p dui-check --example android-controls
 cargo test --locked -p dui-native-map --example native-map-tools android_proofs::sizing
-node "$r/compare.mts" "$work/fresh"
-node "$r/replay.mts" "$work/fresh" dashes
-node "$r/replay.mts" "$work/fresh" steps
-node "$r/tables.mts" "$work/fresh" "$work/tables"
+cargo run --locked -q -p dui-check --example android-controls -- compare "$work/fresh"
+cargo run --locked -q -p dui-check --example android-controls -- dashes "$work/fresh"
+cargo run --locked -q -p dui-check --example android-controls -- steps "$work/fresh"
+cargo run --locked -q -p dui-check --example android-controls -- tables "$work/fresh" "$work/tables"
 for name in effects steps dashes
 do
   cmp "$work/tables/$name.csv" ".github/pr-evidence/android-sizing/$name.csv"

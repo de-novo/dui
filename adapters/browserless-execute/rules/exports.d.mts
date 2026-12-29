@@ -326,6 +326,7 @@ export interface Rules {
   dui_font_events(set: number): number;
   dui_font_evidence(len: number): number;
   dui_font_fields(count: number): number;
+  dui_font_first_observation(): number;
   dui_font_hint(): number;
   dui_font_id(sequence: number): number;
   dui_font_indexes(): number;
@@ -342,7 +343,9 @@ export interface Rules {
     file: boolean,
   ): number;
   dui_font_set(ready: boolean): number;
+  dui_font_setting(): number;
   dui_font_snapshot(): void;
+  dui_font_source(standalone: boolean, accepted: number): number;
   dui_font_sources(): number;
   dui_font_stop(loaded: boolean, pending: boolean): number;
   dui_font_tech(): number;
@@ -538,9 +541,16 @@ export interface Rules {
   dui_http_entity(status: number, defined: boolean, head: boolean): number;
   dui_idb_advance(index: number, count: number): number;
   dui_idb_bound(order: number, lower: boolean, open: boolean): number;
+  dui_idb_key_action(observation: number, available: boolean): number;
   dui_idb_number(a: number, b: number): number;
+  dui_idb_path(): number;
+  dui_idb_position(index: number, size: number, reverse: boolean, aborted: boolean): number;
+  dui_idb_reverse(): number;
   dui_idb_slice(size: number, count: number): number;
+  dui_idb_transaction(pending: number, completed: boolean, aborted: boolean): number;
   dui_idb_units(split: number): number;
+  dui_idb_upgrade(exists: boolean, current: number, target: number): number;
+  dui_idb_version(exists: boolean, current: number, supplied: boolean, requested: number): number;
   dui_idle_claim(id: number): number;
   dui_idle_register(id: number, timeout: number): void;
   dui_idle_remaining(deadline: number): number;

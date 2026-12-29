@@ -49,8 +49,7 @@ fn compare(actual: &F, recorded: &F) {
     }
 }
 
-#[test]
-fn list_sections_badges_and_row_separators_match_recorded_controls() {
+fn records() -> (Recorded, F) {
     let load = |name: &str| -> F {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../rules/controls")
@@ -58,11 +57,16 @@ fn list_sections_badges_and_row_separators_match_recorded_controls() {
         serde_json::from_slice(&std::fs::read(path).expect("read AppKit records"))
             .expect("decode AppKit records")
     };
-    let mut f = Recorded {
+    let f = Recorded {
         cases: load("measured/appkit.v1.json").at("cases").clone(),
         tokens: RefCell::default(),
     };
-    let table = load("appkit.v1.json");
+    (f, load("appkit.v1.json"))
+}
+
+#[test]
+fn list_sections_badges_and_row_separators_match_recorded_controls() {
+    let (mut f, table) = records();
     for kind in ["list", "list-section", "list-row"] {
         let look = appkit::build(&f, kind).expect("measured list");
         compare(&look, table.at("controls").at(kind));
@@ -76,5 +80,36 @@ fn list_sections_badges_and_row_separators_match_recorded_controls() {
     assert_eq!(
         appkit::build(&f, "list-section").expect_err("missing headers"),
         "no measured case list.sidebar-headers"
+    );
+}
+
+#[test]
+fn table_headers_rows_filling_columns_and_outline_glyphs_match_the_host() {
+    let (mut f, table) = records();
+    for kind in ["table", "table-row", "table-column"] {
+        let look = appkit::build(&f, kind).expect("recorded table");
+        compare(&look, table.at("controls").at(kind));
+    }
+    for name in [
+        "table-row-right",
+        "table-row-down",
+        "table-column-ascending",
+        "table-column-descending",
+    ] {
+        assert_eq!(
+            f.tokens.borrow().get(name),
+            Some(table.at("glyphs").at(name)),
+            "{name}"
+        );
+    }
+    f.cases.assign("table.full-width-columns", None);
+    assert_eq!(
+        appkit::build(&f, "table").expect_err("missing table edge"),
+        "no measured case table.full-width-columns"
+    );
+    f.cases.assign("table-ascending", None);
+    assert_eq!(
+        appkit::build(&f, "table-column").expect_err("missing sort reference"),
+        "no measured case table-ascending"
     );
 }

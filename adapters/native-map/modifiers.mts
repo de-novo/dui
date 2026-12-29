@@ -1,9 +1,8 @@
 // Nested callbacks look up SDK inputs and pass through live source references.
 import { project } from "./rust.mts";
-import { Missing } from "./missing-fact.mts";
 import { plan } from "./appearance.mts";
 import { resolve } from "./observations.mts";
-import { definingInput } from "./inputs.mts";
+import { definingInput, readers } from "./inputs.mts";
 import { ruleFor, inputWrites } from "./style-facts.mts";
 import { androidValue } from "./android-host.mts";
 import { pathOutline, withLayers } from "./drawing.mts";
@@ -23,19 +22,12 @@ const ports = {
 export const composeModifiers = (results: object[]) => project("inner_modifiers", results, ports);
 export const arrangeModifiers = (results: object[], facts: object[]) =>
   project("outer_modifiers", results, ports, facts);
-const replace = (overlay: boolean) => (context: object) => {
-  const rows = project("painted_facts", context, ports, overlay);
-  if (rows.error) throw new Missing(rows.error);
-  return { instead: new Map(rows) };
-};
+const painted = (overlay: boolean) => (context: object) =>
+  readers("replaced", project("painted_facts", context, ports, overlay));
 export const appleBackgroundRules = {
-  styledBackground: replace(false),
-  paintedOver: replace(true),
+  styledBackground: painted(false),
+  paintedOver: painted(true),
 };
 export const appleMaskRules = {
-  layerMask(context: object) {
-    const out = project("mask_facts", context, ports);
-    if (out.error) throw new Missing(out.error);
-    return out;
-  },
+  layerMask: (context: object) => readers("accept", project("mask_facts", context, ports)),
 };
