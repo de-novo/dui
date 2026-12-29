@@ -12,7 +12,7 @@ import rejectionEvent from "jsdom/lib/generated/idl/PromiseRejectionEvent.js";
 import utils from "jsdom/lib/generated/idl/utils.js";
 // @ts-expect-error As above.
 import engine from "jsdom/lib/jsdom/living/helpers/events.js";
-import { hostTaskBoundary } from "../host/task-boundary.mjs";
+import { hostTaskBoundary } from "../time/instant-host.mts";
 import { markWorkerException } from "../host/error-events.mts";
 import { rules, workers as op } from "../worker-rules.mts";
 

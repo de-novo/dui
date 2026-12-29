@@ -4,7 +4,7 @@
 import idlUtils from "jsdom/lib/generated/idl/utils.js";
 import { setTimeout as nextTask } from "node:timers/promises";
 import { window } from "../host/sandbox.mjs";
-import { hostWork } from "../host/task-boundary.mjs";
+import { hostWork } from "../time/instant-host.mts";
 
 /** `url` is absent when the page asked for itself again. */
 export type NextDocument = { url?: string };

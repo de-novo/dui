@@ -9,7 +9,6 @@ import { alert } from "./dialogs.mjs";
 import { combo, field, inSidebar, label, passwordField, search, textField } from "./fields.mjs";
 import { findBar, sheet } from "./find.mjs";
 import { gauge, rating } from "./levels.mjs";
-import { list, listRow, listSection } from "./lists.mjs";
 import { menu, menuItem, menuSeparator, popover } from "./menus.mjs";
 import { menuPalette, menuSwatch } from "./palettes.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
@@ -48,9 +47,9 @@ export const CONTROLS = {
   "group-box": appkitBuilder("group-box"),
   "icon-label": appkitBuilder("icon-label"),
   "image-view": appkitBuilder("image-view"),
-  list,
-  "list-row": listRow,
-  "list-section": listSection,
+  list: appkitBuilder("list"),
+  "list-row": appkitBuilder("list-row"),
+  "list-section": appkitBuilder("list-section"),
   menu,
   "menu-button": pullDown,
   "menu-item": menuItem,
