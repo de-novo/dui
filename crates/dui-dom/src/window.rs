@@ -1,6 +1,5 @@
 //! The window, its address and its history (HTML standard, sections 7.2 and 7.4).
 use super::address::{self, Address};
-use super::free::Names;
 use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
 use super::{
@@ -21,17 +20,6 @@ pub struct Move {
     state: Option<Value>,
     hash: Option<[String; 2]>,
 }
-impl Task {
-    pub fn names(&self, names: &mut Names) {
-        match self {
-            Self::Fire(target, ..) | Self::Timeout(target) => names.objects.push(*target),
-            Self::Moved(Move { state, hash: _ }) => {
-                names.value(state.as_ref().unwrap_or(&Value::Null));
-            }
-            Self::Traverse(_) => {}
-        }
-    }
-}
 #[derive(Clone)]
 struct Entry {
     /// Whether the page itself scrolls when it comes back.
@@ -49,11 +37,6 @@ pub struct History {
     count: u64,
 }
 impl History {
-    pub fn names(&self, names: &mut Names) {
-        for entry in &self.entries {
-            names.value(&entry.state);
-        }
-    }
     fn add(&mut self, address: Address, state: Value) {
         if self.entries.is_empty() {
             self.entries.push(Entry {

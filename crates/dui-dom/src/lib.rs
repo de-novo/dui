@@ -12,7 +12,6 @@ mod css;
 mod document;
 pub mod events;
 pub mod focus;
-pub mod free;
 pub mod lists;
 mod markup;
 pub mod media;
@@ -42,8 +41,6 @@ use value::{Answer, Host, Value};
 /// These objects have fixed handles.
 pub const WINDOW: u32 = 0;
 pub const DOCUMENT: u32 = 1;
-/// How many objects are there from the start. They never end.
-const FIXED: u32 = 9;
 const LOCATION: u32 = 2;
 const HISTORY: u32 = 3;
 const SESSION: u32 = 4;
@@ -82,7 +79,7 @@ enum Object {
 
 #[derive(Default)]
 struct Dom {
-    objects: free::Objects,
+    objects: Vec<Object>,
     listeners: BTreeMap<u32, Vec<events::Listener>>,
     /// How many listeners there were.
     listener: u64,
@@ -96,8 +93,6 @@ struct Dom {
     version: u64,
     /// The lists that stay the same object, by their node and what they hold.
     lists: BTreeMap<(u32, lists::What), u32>,
-    /// The `DOMImplementation` of each document that a page asked for.
-    implementations: BTreeMap<u32, u32>,
     /// The element with the focus, unless that is the body.
     focused: Option<u32>,
     /// The version of the document when the element with the focus was looked at.
@@ -107,8 +102,6 @@ struct Dom {
     tasks: Vec<Option<window::Task>>,
     /// Every `NodeIterator`.
     iterators: Vec<u32>,
-    /// How many objects there were when a collection began.
-    parting: Option<u32>,
     name: String,
     width: f64,
     height: f64,
@@ -214,8 +207,7 @@ pub fn open(html: &str, address: &str, width: f64, height: f64) -> Answer {
                 plain("Performance"),
                 plain("Navigator"),
                 plain("Screen"),
-            ]
-            .into(),
+            ],
             ..Dom::default()
         };
         dom.parse(DOCUMENT, html)?;

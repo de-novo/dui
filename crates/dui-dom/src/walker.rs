@@ -1,7 +1,7 @@
 //! `TreeWalker` and `NodeIterator` (DOM standard, section 6).
 use super::members::{Kind::*, Member};
 use super::value::{Answer, Value};
-use super::{Dom, Object, dom, free::Names, host, illegal};
+use super::{Dom, Object, dom, host, illegal};
 
 pub struct Walker {
     pub interface: &'static str,
@@ -12,21 +12,6 @@ pub struct Walker {
     at: u32,
     before: bool,
     active: bool,
-}
-impl Walker {
-    pub fn names(&self, names: &mut Names) {
-        let Self {
-            root,
-            filter,
-            at,
-            interface: _,
-            show: _,
-            before: _,
-            active: _,
-        } = self;
-        names.objects.extend([root, at]);
-        names.value(filter);
-    }
 }
 const ACCEPT: u32 = 1;
 const REJECT: u32 = 2;
