@@ -10,6 +10,8 @@
 
 ## 状态
 
+> 以下数字描述较早的 1,453 个单元运行记录。`68fb2fd41` 的[列对比](android-host.md#column)显示共有 1,648 个条目，支持的 217 个键不变。已存样例仍覆盖 1,453 项。应将此可选渲染器与 Android 应用执行区分开。
+
 已在 Android emulator 上使用原生 Compose layout 运行官方渲染器证明。**1,453 个单元中有 217 个为 supported**：1,428 个 style 单元中的 211 个、全部 5 个 `when` 单元，以及唯一的 `node.layer` 单元。没有 role 或 motion 单元得到证明。其余 1,236 个因为尚未实现完整的原生 layout 语义探针而为 unsupported。
 
 测得的渲染器环境为 `dui-compose-api37` AVD，模拟器设备 `emu64a16k`，型号 `sdk_gphone16k_arm64`，Android 17/API 37 `arm64-v8a`；物理面板为 1080x2400、density 420；捕获 viewport 为 density override 160（比例因子 1.0）下的 390x844 和 1440x920；font scale 为 1.0，`sp` 单元另用 1.3。捕获产物和 `proof-report.json` 生成在 `adapters/render-android/build/captures/`，不会提交。
