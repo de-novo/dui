@@ -2,7 +2,7 @@
 
 # Flutter 省略、默认值与空值
 
-[位置查询](flutter-input-paths.md) · [取值核查](flutter-input-probes.md) · [断言](flutter-checks.md)
+[位置查询](flutter-input-paths.md) · [取值核查](flutter-input-probes.md) · [断言](flutter-checks.md) · [省略参数与接收方选择](flutter-omitted-inputs.md)
 
 [dui `756beee0e`](https://github.com/de-novo/dui/tree/756beee0ef1d747d103c7885ea95736e0f1b4133) · [Flutter `3.50.4`](flutter-declarations.md) · `Dart 3.14.4` · `analyzer 14.8.0`
 
@@ -44,7 +44,7 @@
 
 分析器从 3,145 个不同提供位置确定 3,676 个输入的常量值。各类型均可赋给接收声明。依赖断言及运行消费另行核验。按来源和常量摘要分为 476 条记录，分组仅适用于此版本。
 
-合读 `id`、`kind`、`type` 及 `typeSource`。前缀 `v:` 表示显示数据。方括号内依次列位置值及 `key=value` 形式的命名值。字符串使用 JSON 引号。`construction` 概述部分命名引用的构成，省略对象内部。
-`reference` 给出已知直接符号。`origins` 保留含嵌套在内的引用符号。`dv019` 与 `dv310` 显示同色，仅前者记录嵌套常量。`dv325` 与 `dv344` 的私有缩放类型声明位置不同。
-全部 706 个枚举默认值通过 `enumTarget` 关联[枚举项 ID](../evidence/flutter/3.50.4/variants.tsv)。140 个摘要指向 139 项。两个[命名默认值](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/navigator.dart#L1278)分别指向常规路径遍历的 `parentScope` 与方向遍历的 `stop`。
-`uses` 统计位置，`sourceCount` 统计组内提供位置，`sample` 指出一个提供位置。按具体输入自身来源核查。后续回退、主题、交互与绘制结果在独立观测前均为 `unverified`。
+- 合读 `id`、`kind`、`type` 及 `typeSource`。前缀 `v:` 表示显示数据。方括号内依次列位置值及 `key=value` 形式的命名值。字符串使用 JSON 引号。`construction` 概述部分命名引用的构成，省略对象内部。
+- `reference` 给出已知直接符号。`origins` 保留含嵌套在内的引用符号。`dv019` 与 `dv310` 显示同色，仅前者记录嵌套常量。`dv325` 与 `dv344` 的私有缩放类型声明位置不同。
+- 全部 706 个枚举默认值通过 `enumTarget` 关联[枚举项 ID](../evidence/flutter/3.50.4/variants.tsv)。140 个摘要指向 139 项。两个[命名默认值](https://github.com/flutter/flutter/blob/fd84ba6db81a704a5cc59ea539c3ecc244c930b3/packages/flutter/lib/src/widgets/navigator.dart#L1278)分别指向常规路径遍历的 `parentScope` 与方向遍历的 `stop`。
+- `uses` 统计位置，`sourceCount` 统计组内提供位置，`sample` 指出一个提供位置。按具体输入自身来源核查。后续回退、主题、交互与绘制结果在独立观测前均为 `unverified`。
