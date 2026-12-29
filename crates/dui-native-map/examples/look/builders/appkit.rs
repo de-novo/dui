@@ -16,14 +16,7 @@ mod scrubber;
 mod slider;
 mod text;
 mod values;
-
-// AppKit owns each arrow exactly once. Shared panel glyphs may be reused,
-// but an AppKit name collision must remain an error.
-pub(crate) trait Marks: Measurements {
-    fn register(&self, key: &str, shape: F) -> Read<()>;
-}
-
-pub(crate) fn build(f: &impl Marks, kind: &str) -> Read<F> {
+pub(crate) fn build(f: &impl Measurements, kind: &str) -> Read<F> {
     match kind {
         "slider" => values::slider(f),
         "progress-bar" => values::bar(f),

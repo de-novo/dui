@@ -64,6 +64,14 @@ impl Measurements for Recorded {
     fn ink(&self, token: &str, _: &F) -> Read<String> {
         Ok(format!("${token}"))
     }
+    fn register_glyph(&self, key: &str, shape: F) -> Read<()> {
+        let mut marks = self.tokens.borrow_mut();
+        if marks.contains_key(key) {
+            return Err(format!("two glyphs are called {key}"));
+        }
+        marks.insert(key.to_owned(), shape);
+        Ok(())
+    }
 }
 
 #[test]

@@ -21,13 +21,13 @@ fn scalar(case: &F, name: &str) -> Read<f64> {
 }
 
 // Expand the mark to whole points without moving its path within the button.
-fn mark_style(f: &impl Marks, mark: &F, key: &str, side: &str, origin: f64) -> Read<F> {
+fn mark_style(f: &impl Measurements, mark: &F, key: &str, side: &str, origin: f64) -> Read<F> {
     let mut shape = panels::directed_shape(mark, "sideChevron", side)?;
     let [x, w, dx, _] = crate::marks::whole(metric(mark, "x")? - origin, metric(mark, "width")?);
     let [y, h, dy, _] = crate::marks::whole(metric(mark, "y")?, metric(mark, "height")?);
     let view = [-dx, -dy, w, h].map(|n| js_text(round(n))).join(" ");
     shape.put("viewBox", text(&view));
-    f.register(key, shape)?;
+    f.register_glyph(key, shape)?;
     Ok(F::object([
         ("position", text("absolute")),
         ("left", number(x)),
@@ -41,7 +41,7 @@ fn mark_style(f: &impl Marks, mark: &F, key: &str, side: &str, origin: f64) -> R
     ]))
 }
 
-fn button(f: &impl Marks, case: &F, line: &F, corner: f64, left: bool) -> Read<F> {
+fn button(f: &impl Measurements, case: &F, line: &F, corner: f64, left: bool) -> Read<F> {
     let (side, edge, outer, key) = if left {
         ("left", "right", "Left", "arrowInk")
     } else {
@@ -93,7 +93,7 @@ fn button(f: &impl Marks, case: &F, line: &F, corner: f64, left: bool) -> Read<F
     ]))
 }
 
-pub(super) fn strip(f: &impl Marks) -> Read<F> {
+pub(super) fn strip(f: &impl Measurements) -> Read<F> {
     let arrows = f.case(
         ARROWS,
         &[

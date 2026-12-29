@@ -155,7 +155,7 @@ pub(super) fn column(f: &impl Measurements) -> Read<F> {
     ]))
 }
 
-fn arrow(f: &impl Marks, row: Option<&F>) -> Read<F> {
+fn arrow(f: &impl Measurements, row: Option<&F>) -> Read<F> {
     let color = |token, id, key| f.color_field(token, id, key, "color").map(F::Text);
     let (id, name, draw, variant, x, y, ink, when) = if let Some(row) = row {
         (
@@ -194,7 +194,7 @@ fn arrow(f: &impl Marks, row: Option<&F>) -> Read<F> {
         ],
     )?;
     let mark = probe(&case, id, "chosenArrow")?;
-    f.register(name, panels::directed_shape(mark, draw, "right")?)?;
+    f.register_glyph(name, panels::directed_shape(mark, draw, "right")?)?;
     let width = metric(mark, "width")?;
     let right = metric(probe(&case, id, "line")?, "x")? - metric(mark, "x")? - width - x;
     let style = F::object([
@@ -215,7 +215,7 @@ fn arrow(f: &impl Marks, row: Option<&F>) -> Read<F> {
     ]))
 }
 
-pub(super) fn row(f: &impl Marks) -> Read<F> {
+pub(super) fn row(f: &impl Measurements) -> Read<F> {
     let case = f.case(CHOSEN, &["scenes/light/measured/chosen"])?;
     let chosen = probe(&case, CHOSEN, "chosen")?;
     let h = metric(chosen, "height")?;

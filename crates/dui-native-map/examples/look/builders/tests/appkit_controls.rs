@@ -1,16 +1,5 @@
 use super::*;
 
-impl appkit::Marks for Recorded {
-    fn register(&self, key: &str, shape: F) -> Read<()> {
-        let mut marks = self.tokens.borrow_mut();
-        if marks.contains_key(key) {
-            return Err(format!("two glyphs are called {key}"));
-        }
-        marks.insert(key.to_owned(), shape);
-        Ok(())
-    }
-}
-
 #[test]
 fn measured_appkit_controls_keep_geometry_layers_and_motion_order() {
     let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
