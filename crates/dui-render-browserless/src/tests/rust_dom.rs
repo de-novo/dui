@@ -240,6 +240,11 @@ fn a_page_ends_only_for_the_nodes_that_it_still_has() {
         "(globalThis.all ??= []).push(own); own.append(",
     ));
     assert_eq!(holds["failure"]["code"], "memory-cap-exceeded");
+    // A page that can see its garbage go would see this too, so nothing is freed for it.
+    for watch in ["new WeakRef({});", "new FinalizationRegistry(() => {});"] {
+        let watches = page(&format!("{watch} {ends}"));
+        assert_eq!(watches["failure"]["code"], "memory-cap-exceeded", "{watch}");
+    }
 
     // What the page has left finds everything as it was.
     let script = format!(

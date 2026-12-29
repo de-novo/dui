@@ -3,6 +3,7 @@
 import type { HeapInfo } from "node:v8";
 import vm from "node:vm";
 import { heapCapBytes } from "../../browserless-execute/host/options.mts";
+import { rules } from "../../browserless-execute/worker-rules.mts";
 import { opened } from "./current.mts";
 
 const v8 = process.getBuiltinModule("node:v8");
@@ -15,7 +16,8 @@ setFlagsFromString("--no-expose-gc");
 /** Who began the collection that waits for its end. */
 let parted: "checkpoint" | "document" | undefined;
 function part(by: typeof parted) {
-  if (!opened || opened.watchesGarbage()) return;
+  // A page that can see its garbage go, in any realm, would see this collection too.
+  if (!opened || rules.dui_memory_fixed(false)) return;
   opened.part();
   parted = by;
 }
@@ -41,7 +43,11 @@ export function collect() {
  */
 export function getHeapStatistics(): HeapInfo {
   const isLast = parted === "checkpoint";
-  if (isLast) end();
+  if (isLast) {
+    // The worker may not have collected since the turn that a weak reference needs.
+    gc();
+    end();
+  }
   const heap = v8.getHeapStatistics();
   heap.external_memory += opened?.used() ?? 0;
   if (!isLast && heap.used_heap_size + heap.external_memory >= heapCapBytes) {
