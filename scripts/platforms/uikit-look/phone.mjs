@@ -8,7 +8,7 @@ export { reasonOfMac } from "../../../target/look-tools/look-facts.cjs";
 
 /// The knobs of glass that the same runtime leaves out, by the probe that reads them: their place is
 /// the Mac's, and their color that of the control on the page of a started iPhone (`stands` in
-/// ios-knob-places.mjs), where it is there.
+/// tools/check/examples/ios-panels/places/knob.rs), where it is there.
 const KNOBS = { slider: ["thumb"], switch: ["knob"], "segmented-control": ["selected"] };
 const WITH_KNOBS = ["list.inset-grouped.form", "list.inset-grouped.form-fields", "list.inset-grouped.form-fields-plain"];
 /// The weight of the chosen title on the page of a started iPhone. The ink of the bare runtime lies
