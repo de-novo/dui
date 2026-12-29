@@ -46,6 +46,7 @@ pub mod rectangles;
 pub mod reflection;
 mod renewal;
 pub mod resize;
+mod resource;
 pub mod scheduler;
 pub mod script;
 pub mod scroll;

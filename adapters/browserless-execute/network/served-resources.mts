@@ -1,4 +1,4 @@
-import { rules, networkRules } from "../worker-rules.mts";
+import { rules, networkRules, putUnits, resourceResult } from "../worker-rules.mts";
 import type { RequestFacts } from "./request-facts.mts";
 // Which declared, local or recorded resource answers a URL. This also runs while the
 // document is still being constructed, so it owns the late binding to its window.
@@ -39,7 +39,8 @@ export function documentParsingMode(document: Document) {
 // jsdom only fetches on behalf of a `link` (an external stylesheet) or a `style` (its
 // imports) when it fetches a stylesheet.
 export function stylesheetFetchOwner(element: Element) {
-  return element?.localName === "link" || element?.localName === "style";
+  putUnits(element?.localName ?? "");
+  return Boolean(rules.dui_resource_sheet_owner());
 }
 // HTML "process the linked resource" for a stylesheet: a response whose Content-Type is
 // not text/css is refused, unless the document is in quirks mode and the response is
@@ -49,25 +50,14 @@ export function stylesheetResponseDecision(file: string, href: string, document:
   const type = servedContentType(file);
   const css = mimeEssence(type) === "text/css";
   const mode = type === null || css ? null : documentParsingMode(document);
-  const decision = rules.dui_stylesheet_known(type !== null, css, mode === "quirks", mode !== null);
-  if (decision === 0) {
-    return {
-      outcome: "unknown",
-      reason: `stylesheet ${href} is served from ${path.basename(file)} without a known content type, so whether a browser applies it is unproven`,
-    };
-  }
-  if (decision === 1) return { outcome: "accepted", contentType: type };
-  if (decision === 2) {
-    return {
-      outcome: "unknown",
-      contentType: type,
-      reason: `stylesheet ${href} is served as ${type} and the document's compat mode is unknown, so whether a browser applies it is unproven`,
-    };
-  }
+  putUnits([mode, type, path.basename(file), href].join("\0"));
+  const value = resourceResult(rules.dui_resource_sheet(type !== null, css));
+  const split = value.indexOf("\0");
+  const reason = value.slice(split + 1);
   return {
-    outcome: "refused",
-    contentType: type,
-    reason: `stylesheet ${href} is served as ${type}, not text/css; a ${mode} document refuses it, so it contributes no rules and its link fires error`,
+    outcome: value.slice(0, split),
+    ...(type !== null ? { contentType: type } : {}),
+    ...(reason ? { reason } : {}),
   };
 }
 // The remote stylesheet input for a URL (fragment removed), or undefined.
@@ -75,7 +65,7 @@ export function remoteResourceEntry(urlText: string) {
   let href;
   try {
     const url = new URL(urlText, baseUrl);
-    if (url.protocol === "blob:") return undefined;
+    if (!rules.dui_resource_recording(url.protocol === "blob:")) return undefined;
     url.hash = "";
     href = url.href;
   } catch {
@@ -155,14 +145,10 @@ export function resolveLocal(
     url.hash = "";
     return served(url.href, destination ?? "empty")?.file ?? null;
   }
-  let pathname;
-  try {
-    pathname = decodeURIComponent(url.pathname);
-  } catch {
-    return null;
-  }
-  if (pathname.includes("\0")) return null;
-  const relative = pathname.replace(/^\/+/, "");
+  putUnits(url.pathname);
+  const length = rules.dui_resource_relative();
+  if (length < 0) return null;
+  const relative = resourceResult(length);
   const candidates = [path.join(root, relative)];
   if (source === "dist") candidates.push(path.join(root, "dist", relative));
   for (const candidate of candidates) {
@@ -203,24 +189,24 @@ function selectResourceEntry(candidate: unknown, fact: RequestFacts | null) {
 }
 export function resourceEntry(urlText: string, fact: RequestFacts | null = null) {
   const resources = state.environment?.resources ?? state.resources ?? {};
-  let absolute;
-  let pathname = null;
-  let pathWithQuery = null;
-  let sameOrigin = false;
+  let parsed;
   try {
-    absolute = new URL(urlText, baseUrl).href;
-    const parsed = new URL(absolute);
-    if (parsed.protocol === "blob:") return undefined;
-    pathname = parsed.pathname;
-    pathWithQuery = `${parsed.pathname}${parsed.search}`;
-    sameOrigin = parsed.origin === executedOrigin();
+    parsed = new URL(urlText, baseUrl);
   } catch {
-    absolute = String(urlText);
+    /* Raw spelling remains a possible key. */
   }
-  const keys: (string | null)[] = [absolute];
-  if (sameOrigin) keys.push(pathWithQuery, pathname);
-  keys.push(String(urlText));
-  for (const key of keys) {
+  const sameOrigin = !!parsed && parsed.origin === executedOrigin();
+  const order = resourceResult(
+    rules.dui_resource_keys(!!parsed, parsed?.protocol === "blob:", !!parsed?.search, sameOrigin),
+  );
+  const spellings: Record<string, string | undefined> = {
+    h: parsed?.href,
+    p: parsed?.pathname,
+    pq: parsed && parsed.pathname + parsed.search,
+    r: String(urlText),
+  };
+  for (const name of order.split(" ")) {
+    const key = spellings[name];
     if (!key || !Object.prototype.hasOwnProperty.call(resources, key)) continue;
     const selected = selectResourceEntry(resources[key], fact);
     if (selected !== undefined) return selected;
