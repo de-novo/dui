@@ -26,9 +26,8 @@ import {
   pagingActions,
   sceneWindowActions,
 } from "./content-items.mts";
-import { gtkAboutActions } from "./gtk-about.mjs";
+import { gtkAboutActions, gtkFontsActions } from "./dialog-host.mts";
 import { gtkAppsActions } from "./shortcut-host.mts";
-import { gtkFontsActions } from "./gtk-fonts.mjs";
 import { pagedRowsActions } from "./paged-rows.mjs";
 import { pangoMarkup } from "./pango-markup.mjs";
 import { card, sharePreview } from "./share-previews.mjs";
