@@ -188,24 +188,27 @@ impl Parser {
         }
     }
 
-    pub(super) fn prepare_document_insertion_for_text(&mut self, text: &str, at: usize) -> bool {
-        let whitespace = text.chars().all(is_html_whitespace_char);
-        let head_open = self
-            .head_index
-            .is_some_and(|head| self.stack_contains(head));
-        let body_open = self
-            .body_index
-            .is_some_and(|body| self.stack_contains(body));
-        if whitespace {
-            // Whitespace before html/head/body and after body is ignored by the standard.
-            return head_open || body_open;
+    /// Where a text belongs. None for blank text that the standard ignores.
+    pub(super) fn text_parent(&mut self, text: &str, at: usize) -> Option<usize> {
+        let open = |index: Option<usize>| index.is_some_and(|index| self.stack_contains(index));
+        if text.chars().all(is_html_whitespace_char) {
+            if open(self.head_index) || open(self.body_index) {
+                return Some(self.current_parent());
+            }
+            // HTML Standard §13.2.6.4.19 and §13.2.6.4.22: blank text after the body goes on
+            // in the element that was open at its end.
+            if self.body_index.is_some() {
+                return self.body_end.map(|(parent, _)| parent);
+            }
+            // §13.2.6.4.6: after the head it is a child of the root element. Before the head,
+            // §13.2.6.4.2 and §13.2.6.4.3 ignore it.
+            return self.head_index.and(self.html_index);
         }
-        if self.raw_capture.is_some() || self.in_head_template() {
-            return true;
+        if self.raw_capture.is_none() && !self.in_head_template() {
+            // Character content outside raw-text/RCDATA head elements belongs in body. This
+            // synthesizes the measured optional document structure instead of marking it unknown.
+            self.ensure_open_body_element(at);
         }
-        // Character content outside raw-text/RCDATA head elements belongs in body. This
-        // synthesizes the measured optional document structure instead of marking it unknown.
-        self.ensure_open_body_element(at);
-        true
+        Some(self.current_parent())
     }
 }
