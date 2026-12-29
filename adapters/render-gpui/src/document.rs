@@ -40,6 +40,27 @@ impl Default for RenderEnv {
     }
 }
 
+impl RenderEnv {
+    /// The viewer opens in light mode. Each document keeps its own scheme
+    /// until the user explicitly selects a theme for the preview.
+    pub(crate) fn viewer() -> Self {
+        Self {
+            color_scheme_unproven: true,
+            ..Self::default()
+        }
+    }
+
+    pub(crate) fn toggle_preview_scheme(&mut self) {
+        self.color_scheme = if self.color_scheme == "dark" {
+            "light"
+        } else {
+            "dark"
+        }
+        .into();
+        self.color_scheme_unproven = false;
+    }
+}
+
 pub(crate) fn expanded_root_font_size(model: &Value) -> Option<f32> {
     let length = model.get("documentStyle")?.get("rootFontSize")?;
     if length.get("unit").and_then(Value::as_str) != Some("px") {
@@ -71,6 +92,10 @@ pub fn resolve_document_color_scheme(model: &Value, explicit: Option<&str>) -> (
 
 pub fn render_env_for_model(model: &Value, env: &RenderEnv) -> RenderEnv {
     let mut effective = env.clone();
+    if env.color_scheme_unproven {
+        (effective.color_scheme, effective.color_scheme_unproven) =
+            resolve_document_color_scheme(model, None);
+    }
     effective.root_font_size = expanded_root_font_size(model).unwrap_or(16.0);
     effective.page_references = PageReferences::of(model_root(model));
     effective
