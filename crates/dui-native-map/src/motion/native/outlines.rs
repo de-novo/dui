@@ -18,7 +18,7 @@ pub(super) fn rounds_effect(c: &Cx, rule: &F, values: &F, phase: &str, context: 
     if !radius.is_finite() {
         return gap_at("A motion value is not known", name);
     }
-    c.math.solve(
+    let run = c.math.solve(
         Solver::Rounds,
         rec! {
             "rounds" => rounds,
@@ -27,7 +27,11 @@ pub(super) fn rounds_effect(c: &Cx, rule: &F, values: &F, phase: &str, context: 
             "height" => height,
             "room" => radius,
         },
-    )
+    )?;
+    if run == F::Null {
+        return gap("The element is too small for the corners of the screen");
+    }
+    Ok(run)
 }
 
 fn rectangle(value: Option<&F>) -> Option<F> {

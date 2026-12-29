@@ -77,6 +77,9 @@ fn slot(v: &F) -> Option<f64> {
 pub(super) fn is_known(v: &F) -> bool {
     v != &F::Null && slot(v) != Some(0.)
 }
+pub(super) fn is_record(v: &F) -> bool {
+    v.is_object() && slot(v).is_none()
+}
 /// The fields of a record of the source. A function has none.
 pub(super) fn entries(v: &F) -> &[(String, F)] {
     if slot(v).is_some() { &[] } else { v.pairs() }

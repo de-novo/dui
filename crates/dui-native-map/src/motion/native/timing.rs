@@ -6,7 +6,7 @@ use super::table::{
     rule_of, solver_values,
 };
 use super::value::{
-    each, given, is, is_node, named, plain, rec, spelled, tail, truth, with, without,
+    each, given, is, is_node, is_record, named, plain, rec, spelled, tail, truth, with, without,
 };
 use super::{Cx, F, Read, keys, layers, running};
 use crate::motion::{curves, prepare, solvers::Solver, solvers::sample, timing};
@@ -508,6 +508,9 @@ fn weights(call: &Call) -> Read<F> {
     let mut frames = Vec::new();
     for (i, item) in items.iter().enumerate() {
         let tween = item.at("tween");
+        if !is_record(tween) {
+            return gap_at("A motion value is not known", "tween");
+        }
         let begin = tween.field("begin");
         let linear = F::Text("linear".into());
         let curve = curve_of(call.platform, Some(tween.field("curve").unwrap_or(&linear)))?;

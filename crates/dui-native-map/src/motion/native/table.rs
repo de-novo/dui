@@ -1,6 +1,6 @@
 //! Rules, arguments and gaps, and the calls into the solvers. The solvers see
 //! finite numbers only.
-use super::value::{crossing, plain, rec, spelled};
+use super::value::{crossing, is_known, plain, rec, spelled};
 use super::{F, Read, assembly, prepare, scroll, solvers};
 use crate::motion::{arguments, numeric, rule};
 use solvers::{Solver, sample};
@@ -75,6 +75,20 @@ pub(super) fn list_of<'a>(values: &'a F, name: &str) -> Read<&'a [F]> {
     match values.field(name) {
         Some(F::List(items)) => Ok(items),
         _ => gap_at("The list is not known", name),
+    }
+}
+
+/// A list that may be missing. Any other value in its place is no empty list, and an unknown
+/// item is not one item less.
+pub(super) fn list_in<'a>(values: &'a F, name: &str) -> Read<&'a [F]> {
+    if !values.has(name) {
+        return Ok(&[]);
+    }
+    let items = list_of(values, name)?;
+    if items.iter().all(is_known) {
+        Ok(items)
+    } else {
+        gap_at("An item of the list is not known", name)
     }
 }
 
