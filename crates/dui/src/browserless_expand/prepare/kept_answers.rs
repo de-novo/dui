@@ -144,6 +144,14 @@ impl StartingAnswers {
         component: &str,
         input_provenance: &str,
     ) -> Result<(Value, SourceModel), ProbeFailure> {
+        // A search seed is private to the replay observer. Do not install it as
+        // layout feedback, even for the independent repetition.
+        if super::super::action_replay::exploring(&context.state) {
+            let mut probe = context.clone();
+            probe.state[super::super::action_replay::BINDING]["targetBoxes"] =
+                self.measurements()["boxes"].clone();
+            return execute_probe_detailed(&probe, source, component, None, input_provenance, None);
+        }
         let unusable = |error: String| {
             ProbeFailure::without_output(format!("execution-input-missing: {error}"))
         };

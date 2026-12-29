@@ -14,23 +14,7 @@ pub(in super::super) fn first_candidate_run(
     if let Some(answers) = StartingAnswers::seed(request, plan) {
         let mut context = plan.context.clone();
         context.starting_answers = Some(answers);
-        let run = match execute_first(model, request, plan, &context) {
-            Ok(run) => run,
-            // A script can fail on its first geometry read. Check it without the
-            // hint, but never retry a resource limit, cancellation or lost worker.
-            Err(error)
-                if dui_render_browserless::budget::resource_limit_of(&error.reason).is_none()
-                    && error.output.as_ref().is_some_and(|output| {
-                        output["measurementReads"]["count"]
-                            .as_u64()
-                            .is_some_and(|count| count > 0)
-                            && !only_targets(output)
-                    }) =>
-            {
-                return execute_first(model, request, plan, &plan.context);
-            }
-            Err(error) => return Err(error),
-        };
+        let run = execute_first(model, request, plan, &context)?;
         if only_targets(&run.output)
             && run.output["metrics"]["archiveDestination"].is_null()
             && run.recovered.rectangles.is_empty()
@@ -55,9 +39,24 @@ pub(in super::super) fn only_targets(output: &Value) -> bool {
 
 impl KeptAnswers {
     pub(in super::super) fn targets(&self) -> Option<Value> {
-        self.reply_paths
-            .is_empty()
-            .then(|| self.measurements.clone())
+        let lookups = self.measurements["lookups"].as_array()?;
+        if !self.reply_paths.is_empty()
+            || lookups
+                .iter()
+                .any(|row| row["xpath"] != row["settledXpath"])
+        {
+            return None;
+        }
+        let mut measurements = self.measurements.clone();
+        let boxes = measurements["boxes"].as_object_mut()?;
+        boxes.retain(|_, rect| {
+            rect["scrollFlow"] != true
+                && rect["sizeOnly"] != true
+                && ["x", "y", "width", "height"]
+                    .iter()
+                    .all(|part| rect[*part].is_number())
+        });
+        Some(measurements)
     }
 }
 
