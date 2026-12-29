@@ -114,6 +114,7 @@ pub mod locale;
 pub mod model;
 pub mod motion;
 pub mod nextjs;
+pub mod page_json;
 pub mod page_requests;
 pub mod route_state;
 pub mod screen_assertion;
