@@ -1390,6 +1390,8 @@ export interface Rules {
   ): number;
   dui_worker_location(length: number): number;
   dui_worker_rejection(signal: number, alive: boolean, queued: boolean, notified: boolean): number;
+  dui_worker_script(check: number, passes: boolean): number;
+  dui_worker_words(kind: number, own_message: boolean, beyond: boolean): number;
   dui_xhr_abort_event(state: number, sent: boolean): number;
   dui_xhr_bom(first: number, second: number, third: number): number;
   dui_xhr_credentials_allowed(state: number, sent: boolean): number;
