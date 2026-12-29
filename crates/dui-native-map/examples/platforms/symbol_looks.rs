@@ -84,24 +84,23 @@ fn given(animations: &V, times: &[f64]) -> Vec<BTreeMap<String, Values>> {
         .iter()
         .map(|one| json!({"durationMs": one["timing"]["durationMs"]}))
         .collect();
-    let mut owners = Vec::new();
-    let mut calls = Vec::new();
+    let mut found = vec![BTreeMap::new(); times.len()];
     for (at, time) in times.iter().enumerate() {
         for (animation, run) in list(animations).iter().zip(&runs) {
             let Some(inside) = symbol_time(&animation["timing"], *time) else {
                 continue;
             };
             for track in list(&animation["tracks"]) {
-                owners.push((at, word(&animation["target"])));
-                calls.push((track, run, inside));
+                let (from, to, share) = crate::played::between(track, run, inside);
+                let target = word(&animation["target"]).to_owned();
+                put(
+                    found[at].entry(target).or_default(),
+                    track,
+                    [&from, &to],
+                    share,
+                );
             }
         }
-    }
-    let mut found = vec![BTreeMap::new(); times.len()];
-    let shown = crate::played::between(&calls);
-    for (((at, target), call), (from, to, share)) in owners.into_iter().zip(calls).zip(shown) {
-        let values = found[at].entry(target.to_owned()).or_default();
-        put(values, call.0, [&from, &to], share);
     }
     found
 }
