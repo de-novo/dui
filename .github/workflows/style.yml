@@ -125,6 +125,7 @@ jobs:
         run: cargo test --locked -p dui-check borrowed_controls
       - name: Test the GPUI fixture checks without a display
         run: cargo test --locked -p dui-check --example gpui-fixtures
+      - run: cargo test --locked -p dui-check --example flutter-replay -- --test-threads=1
       - name: Test GPUI picture comparisons without a display
         run: cargo test --locked -p dui-check --example gpui-pictures
       - name: Test the converters of the platforms

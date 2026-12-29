@@ -41,5 +41,6 @@ cp "$g/fixtures/platform-verdicts.json" "$DUI_FOCUS_OUT/ledger.json"
 node "$g/scripts/compare-platform-pictures.mjs" --host flutter-focus --metric-lengths --host-data "$DUI_FOCUS_OUT" --out "$DUI_FOCUS_OUT/run" --proofs "$DUI_FOCUS_OUT/ledger.json"
 cmp "$g/fixtures/platform-verdicts.json" "$DUI_FOCUS_OUT/ledger.json"
 cmp "$DUI_FOCUS_OUT"/run/proof-*/scores.json .github/pr-evidence/flutter-focus-controls/scores.json
-node --test "$g/scripts/flutter-focus.test.mts" "$g/scripts/metric-lengths.test.mts"
+cargo test --locked -p dui-check --example flutter-replay -- --test-threads=1
+node --test "$g/scripts/metric-lengths.test.mts"
 ```
