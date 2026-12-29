@@ -38,11 +38,11 @@ impl Line {
     }
 }
 
-/// Chrome compares the whole CSS pixels of the line with the rounded font size and
+/// Chrome compares whole layout pixels of the line with the rounded font size and
 /// the available space. Undo the card scale before either comparison.
-fn is_normal(room: f64, own: f64, size: f64, pixel: f64) -> bool {
+fn is_normal(room: f64, own: f64, size: f64, scale: f64) -> bool {
     // Restore the precision of the projected lengths before taking whole pixels.
-    let css = |value: f64| (value / pixel) as f32;
+    let css = |value: f64| (value / scale) as f32;
     let whole = css(own).floor();
     css(room) > whole || whole <= css(size).round()
 }
@@ -58,13 +58,13 @@ pub(super) fn leading(web: bool, ascent: f64, descent: f64, height: f64) -> f64 
 
 /// How far under the top of the room a line of `height` starts. A line higher than the room
 /// starts at its top in a menu and a button, and is in the middle of a field.
-fn start(line: Line, web: bool, room: f64, height: f64, pixel: f64) -> f64 {
+fn start(line: Line, web: bool, room: f64, height: f64, scale: f64) -> f64 {
     if !web {
         return ((room - height) / 2.0).floor();
     }
     // Chrome takes whole layout units of the box but rounds the line to the nearest
     // unit. Halve the difference toward zero, then snap only the final baseline.
-    let unit = pixel / 64.0;
+    let unit = scale / 64.0;
     let spare = f64::from(((room / unit) as f32).floor()) - (height / unit).round();
     let half = (spare / 2.0).trunc() * unit;
     match line {
@@ -79,28 +79,28 @@ pub(super) fn only_line(
     values: &Values,
     (window, web): (&Window, bool),
     room: f64,
-    pixel: f64,
+    scale: f64,
 ) -> (Setting, f64) {
     let plain = keyword(values, "appearance") == Some("none");
     let native = native_controls::native(entry, values);
     let line = Line::of(native_controls::kind(entry), web, plain, native);
     let style = super::text_font::style_of(values);
-    let normal = || Setting::normal(window, web, style.clone());
-    let own = || Setting::new(window, web, style.clone()).by_mode(values, window);
+    let normal = || Setting::normal(window, web, style.clone(), scale);
+    let own = || Setting::new(window, web, style.clone(), scale).by_mode(values, window);
     let setting = match line {
         Line::Own => own(),
         Line::Normal => normal(),
-        Line::Option => Setting::option(window, web, style),
+        Line::Option => Setting::option(window, web, style, scale),
         Line::Field => {
             let own = own();
-            if is_normal(room, own.line_height, style.font.size, pixel) {
+            if is_normal(room, own.line_height, style.font.size, scale) {
                 normal()
             } else {
                 own
             }
         }
     };
-    let start = start(line, web, room, setting.line_height, pixel);
+    let start = start(line, web, room, setting.line_height, scale);
     (setting, start)
 }
 
