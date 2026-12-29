@@ -2,7 +2,7 @@
 //! starts its separator after the icon column unless the app supplies an inset.
 use super::*;
 const ROUND: &str = "!variant:plain|bordered";
-pub(super) fn corner(f: &impl Measurements) -> Read<F> {
+pub(in crate::builders::appkit) fn corner(f: &impl Measurements) -> Read<F> {
     let band = sample(f, "table-striped", "band")?;
     let missing = metric(&band, "width")? * metric(&band, "height")? - metric(&band, "area")?;
     Ok(number(round(

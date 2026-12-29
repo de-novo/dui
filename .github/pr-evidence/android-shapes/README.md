@@ -1,6 +1,6 @@
 # Android clip, dash and marker controls
 
-These are paired reference programs. [ShapeCases](../../../scripts/platforms/android-host/src/dui/host/ShapeCases.java) draws the Android side with layoutlib 17.1.1. The [model builder](../../../adapters/render-gpui/scripts/android-shapes/model.mts) independently expresses the source arguments as versioned styles. No platform screenshot or measured box enters the model. These fixtures test the renderer. They supply no XML bindings or central coverage changes.
+These are paired reference programs. [ShapeCases](../../../scripts/platforms/android-host/src/dui/host/ShapeCases.java) draws the Android side with layoutlib 17.1.1. The [model builder](../../../tools/check/examples/android-controls/shapes/model.rs) independently expresses the source arguments as versioned styles. No platform screenshot or measured box enters the model. These fixtures test the renderer. They supply no XML bindings or central coverage changes.
 
 ## Measured outcome
 
@@ -44,14 +44,13 @@ Each fraction below counts exact cases out of eight. “All arms” requires the
 
 ## Check the saved tables
 
-The [registration table](host.tsv) lists the property, value and light reference by host. Each row requires both original values at 390×844 and 1440×920, each at 1× and 2×. The alternate and the deletion each have to change more than eight pixels. The model must reproduce the SDK effect counts and every pixel of each accepted window. Each metric basis must be positive and identical across both arms of a pair. The following check needs no SDK, native builds or child processes.
+The [registration table](host.tsv) lists the property, value and light reference by host. Each row requires both original values at 390×844 and 1440×920, each at 1× and 2×. The alternate and the deletion each have to change more than eight pixels. The model must reproduce the SDK effect counts and every pixel of each accepted window. Each metric basis must be positive and identical across both arms of a pair. The Rust audit reads the saved observations without launching layoutlib or GPUI.
 
 ```sh
-r=adapters/render-gpui/scripts/android-shapes
 archive=.github/pr-evidence/android-shapes
 out=$(mktemp -d)
 cp "$archive/results.json" "$archive/variants.json" "$archive/resets.json" "$out/"
-node --permission '--allow-fs-read=*' --allow-fs-write="$out" "$r/findings.mts" "$out"
+cargo run --locked -q -p dui-check --example android-controls -- shapes-findings "$out"
 for f in findings.json host.tsv candidates.tsv reset-controls.tsv
 do
   cmp "$out/$f" "$archive/$f"
@@ -63,18 +62,17 @@ done
 Use the repository Node version, JDK 21 and the configured Android layoutlib host on a GPUI Mac. Set DUI_DRAW_FONTS to the host font directory with the renderer fonts available. Build the expand_controls example of dui-core and the draw-models tool in its adapter target. Start with an empty directory.
 
 ```sh
-r=adapters/render-gpui/scripts/android-shapes
 out=$(mktemp -d)
 export DUI_DRAW_BOXES=1 DUI_DRAW_FONT_UNITS=1
-node --test "$r"/*.test.mts
-node "$r/host.mts" "$out"
-node "$r/compare.mts" "$out"
-node "$r/replay.mts" "$out"
+cargo test --locked -p dui-check --example android-controls shapes::
+cargo run --locked -q -p dui-check --example android-controls -- shapes-host "$out"
+cargo run --locked -q -p dui-check --example android-controls -- shapes-compare "$out"
+cargo run --locked -q -p dui-check --example android-controls -- shapes-replay "$out"
 extra=$(mktemp -d)
-node "$r/reset-host.mts" "$extra"
-node "$r/reset-compare.mts" "$extra"
+cargo run --locked -q -p dui-check --example android-controls -- shapes-reset-host "$extra"
+cargo run --locked -q -p dui-check --example android-controls -- shapes-reset-compare "$extra"
 cp "$extra/resets.json" "$out/"
-node "$r/findings.mts" "$out"
+cargo run --locked -q -p dui-check --example android-controls -- shapes-findings "$out"
 for f in results.json variants.json resets.json candidates.tsv reset-controls.tsv findings.json host.tsv
 do
   cmp "$out/$f" ".github/pr-evidence/android-shapes/$f"

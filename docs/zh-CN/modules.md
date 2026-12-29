@@ -37,6 +37,8 @@ Rust 在生成两个轴向的滚动条前，检查记录的方向、滑块位置
 
 Rust 根据记录的四种样式计算列表和分区布局。测试比较分隔线位置、连续选区、侧边栏文字颜色和徽章位置。
 
+Rust 对表头和行使用相同的列测量值。记录比对涵盖分配宽度的列、层级缩进、选区连接和排序箭头。
+
 AppKit 外观生成器根据记录的案例生成抽屉边框、轻扫操作和建议列表。构建原生映射后，运行 `node scripts/platforms/appkit-look.mjs` 比较完整表格。
 
 在仓库根目录比对原生渲染器的元素边界。Android 和 iOS 的 HTML 导出及 GTK 的模型导出会显式启动 Chrome 参考宿主。请先运行 `npm --prefix adapters/render-web run build`。SwiftUI 比较仅读取文件并报告超过 2 像素的差异。这些诊断无法单独证明像素一致。
