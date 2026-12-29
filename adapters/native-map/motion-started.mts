@@ -1,3 +1,5 @@
+type Data = Record<string, any>;
+import { physics } from "./rust.mts";
 // Values that the application starts, snaps, stops or seeks, and transitions that it drives by
 // changing a state (source model §9). The call and its arguments are in the source; what surrounds
 // it comes with the fact: `values` has the value before the call and the one it goes to (the two
@@ -12,18 +14,18 @@ import { momentum, restSeconds } from "./motion-solvers.mts";
 import { gap, isRecord, motion, numberOf, own, ruleOf } from "./motion-table.mts";
 import { timingOf } from "./motion-timing.mts";
 
-const clean = (record) =>
-  Object.fromEntries(Object.entries(record).filter(([, value]) => value !== undefined));
+const clean = (record: any) =>
+  Object.fromEntries(Object.entries(record).filter(([, value]: any) => value !== undefined));
 
 /** A spring that Compose ends once the reach of its swing is within `threshold` of the goal, as
  * the share of the way it has done: Compose estimates its length by that reach (SpringEstimation.kt,
  * https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/animation/animation-core/src/commonMain/kotlin/androidx/compose/animation/core/SpringEstimation.kt). */
-function resting(spring, { distance, speed }, threshold, atLeast = 0) {
+function resting(spring: any, { distance, speed }: Data, threshold: any, atLeast: any = 0) {
   return motion({ solve: "started" }, { spring, distance, speed, threshold, atLeast });
 }
 
 /** The ends of the change, which only the application has. */
-function endsOf(fact) {
+function endsOf(fact: Data) {
   const { from, to } = fact.values ?? {};
   if (from === undefined || to === undefined) gap("startedValues");
   return { from: numberOf(fact.platform, from, "from"), to: numberOf(fact.platform, to, "to") };
@@ -31,7 +33,7 @@ function endsOf(fact) {
 
 /** The spec that moves the value: an argument of the call, the spec of the animation that the call
  * drives, or the call's own default. */
-function specOf(fact, rule) {
+function specOf(fact: Data, rule: Data) {
   const given = rule.spec === undefined ? undefined : fact.arguments?.[rule.spec];
   const spec = given ?? fact.spec ?? rule.default;
   if (spec === undefined || spec === null)
@@ -40,7 +42,7 @@ function specOf(fact, rule) {
 }
 
 /** The timing of a change from `from` to `to`, with the end of a spring where Compose ends it. */
-function changeTiming(fact, rule, ends) {
+function changeTiming(fact: Data, rule: Data, ends: any): Data {
   const { timing, frames } = timingOf(fact.platform, specOf(fact, rule));
   if (frames) gap("startedFrames");
   const distance = ends.to - ends.from;
@@ -62,21 +64,28 @@ function changeTiming(fact, rule, ends) {
  * of several dimensions when each of them is within the threshold (VectorizedSpringSpec,
  * https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/animation/animation-core/src/commonMain/kotlin/androidx/compose/animation/core/VectorizedAnimationSpec.kt).
  * `together` has the distances of all of them, which the call's arguments give. */
-function togetherSeconds(fact, rule, spring, near) {
+function togetherSeconds(fact: Data, rule: Data, spring: any, near: any) {
   if (rule.together === undefined) return 0;
   if (!Array.isArray(fact.together)) gap(rule.together, fact.call);
   for (const name of rule.specs ?? [])
     if (fact.arguments?.[name] !== undefined) gap("together", name);
-  const distances = fact.together.map((distance) => Math.abs(numberOf(fact.platform, distance, "together")));
-  return Math.max(0, ...distances.filter((distance) => distance > 0).map((distance) => restSeconds(spring, { distance, speed: 0 }, near)));
+  const distances = fact.together.map((distance: any) =>
+    Math.abs(numberOf(fact.platform, distance, "together")),
+  );
+  return Math.max(
+    0,
+    ...distances
+      .filter((distance: any) => distance > 0)
+      .map((distance: any) => restSeconds(spring, { distance, speed: 0 }, near)),
+  );
 }
 
-const track = (fact, { from, to }) => ({ property: fact.input, from, to });
-const later = (timing, fact) =>
+const track = (fact: Data, { from, to }: Data) => ({ property: fact.input, from, to });
+const later = (timing: any, fact: Data) =>
   clean({ ...timing, delayMs: (timing.delayMs ?? 0) + (fact.startsAfterMs ?? 0) || undefined });
 
 /** The value goes to its new one by the spec. */
-function goes(fact, rule) {
+function goes(fact: Data, rule: Data) {
   const ends = endsOf(fact);
   return {
     timing: later({ ...changeTiming(fact, rule, ends), fill: "both" }, fact),
@@ -89,42 +98,36 @@ function goes(fact, rule) {
  * (PagerState.animateScrollToPage, https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/pager/PagerState.kt).
  * `values` are pages, `pageSize` is a page with its spacing in the unit of the input and
  * `visiblePages` how many show. */
-function pages(fact, rule) {
+function pages(fact: Data, rule: Data) {
   const { from, to } = endsOf(fact);
   if (fact.pageSize === undefined || fact.visiblePages === undefined) gap("pagerLayout");
   const size = numberOf(fact.platform, fact.pageSize, "pageSize");
   const visible = numberOf(fact.platform, fact.visiblePages, "visiblePages");
-  const first = Math.floor(from);
-  const last = first + visible - 1;
-  const forward = to > first;
-  const away = (forward ? to > last : to < first) && Math.abs(to - first) >= rule.jumpsFrom;
-  const start = !away ? from : forward ? Math.max(to - visible, first) : Math.min(to + visible, first);
   const fraction = numberOf(fact.platform, fact.arguments?.[rule.fraction] ?? 0, rule.fraction);
-  return goes({ ...fact, values: { from: start * size, to: (to + fraction) * size } }, rule);
+  const [start, end] = physics.page_motion(from, to, visible, rule.jumpsFrom, size, fraction);
+  return goes({ ...fact, values: { from: start, to: end } }, rule);
 }
 
 /** The value has its new one at once. */
-function snaps(fact) {
+function snaps(fact: Data) {
   const ends = endsOf(fact);
   return { timing: later({ durationMs: 0, fill: "both" }, fact), ...track(fact, ends) };
 }
 
 /** The animation that `running` starts stops after `stopsAfterMs` and holds the value it has then. */
-function stops(fact) {
+function stops(fact: Data) {
   if (!isRecord(fact.running)) gap("The animation that the call stops is not known", fact.call);
   if (fact.stopsAfterMs === undefined) gap("startedStop");
   const run = startedRun({ platform: fact.platform, input: fact.input, ...fact.running });
   const { delayMs = 0, durationMs } = run.timing;
   if (durationMs === undefined)
     gap("A spring that the application stops needs the threshold where it would end");
-  const done = (fact.stopsAfterMs - delayMs) / durationMs;
-  return done >= 1
-    ? run
-    : { ...run, timing: { ...run.timing, iterations: Math.max(done, 0), fill: "both" } };
+  const done = physics.stopped(fact.stopsAfterMs, delayMs, durationMs);
+  return done >= 1 ? run : { ...run, timing: { ...run.timing, iterations: done, fill: "both" } };
 }
 
 /** A transition the application holds at `fraction` of its way. */
-function seeks(fact, rule) {
+function seeks(fact: Data, rule: Data) {
   const fraction = numberOf(
     fact.platform,
     fact.arguments?.[rule.fraction] ?? gap("startedFraction"),
@@ -134,12 +137,19 @@ function seeks(fact, rule) {
   const { durationMs } = run.timing;
   if (durationMs === undefined)
     gap("A spring that the application seeks needs the threshold where it would end");
-  return { ...run, timing: { ...run.timing, delayMs: -fraction * durationMs, paused: true } };
+  return {
+    ...run,
+    timing: {
+      ...run.timing,
+      delayMs: physics.seek_time(fraction, Number(durationMs)),
+      paused: true,
+    },
+  };
 }
 
 /** A held transition goes on from `fraction` of its way, by its own clock, or with `animationSpec`
  * as the fraction of the way by that spec. */
-function seeksOn(fact, rule) {
+function seeksOn(fact: Data, rule: Data) {
   const fraction = numberOf(fact.platform, fact.fraction ?? gap("startedFraction"), "fraction");
   const run = goes({ ...fact, startsAfterMs: undefined }, { ...rule, spec: undefined });
   const { durationMs, easing } = run.timing;
@@ -147,26 +157,40 @@ function seeksOn(fact, rule) {
     gap("A spring that the application seeks needs the threshold where it would end");
   const along = fact.arguments?.[rule.spec];
   if (along === undefined || along === null)
-    return { ...run, timing: later({ ...run.timing, delayMs: -fraction * durationMs }, fact) };
+    return {
+      ...run,
+      timing: later(
+        { ...run.timing, delayMs: physics.seek_time(fraction, Number(durationMs)) },
+        fact,
+      ),
+    };
   if (easing !== undefined)
     gap("A transition that seeks on by a spec of its own has a curve inside a curve");
   const { timing } = timingOf(fact.platform, along);
   if (timing.easing?.kind === "spring")
     gap("A transition that seeks on by a spring has a curve inside a curve");
-  const from = run.from + (run.to - run.from) * fraction;
+  const from = physics.seek_value(run.from, run.to, fraction);
   return { ...run, from, timing: later({ ...timing, fill: "both" }, fact) };
 }
 
 /** A fling goes on from the speed of the finger by the decay of the spec, and the decay says how
  * far it goes. */
-function flings(fact, rule) {
+function flings(fact: Data, rule: Data) {
   if (fact.velocity === undefined) gap("flingSpeed");
   if (fact.values?.from === undefined) gap("startedValues");
   const spec = specOf(fact, rule);
-  const { timing, distance } = timingOf(fact.platform, { ...spec, arguments: { ...spec.arguments, initialVelocity: fact.velocity } });
+  const { timing, distance } = timingOf(fact.platform, {
+    ...spec,
+    arguments: { ...spec.arguments, initialVelocity: fact.velocity },
+  });
   if (distance === undefined) gap("The spec of a fling is not a decay", spec.type);
   const from = numberOf(fact.platform, fact.values.from, "from");
-  return { timing: later({ ...timing, fill: "both" }, fact), property: fact.input, from, to: from + distance };
+  return {
+    timing: later({ ...timing, fill: "both" }, fact),
+    property: fact.input,
+    from,
+    to: from + distance,
+  };
 }
 
 const MOVES = {
@@ -181,10 +205,16 @@ const MOVES = {
   anchoredFling,
   decaysTo,
   momentum,
-  ballistic: (fact, rule) => ballistic(fact, rule, (name) => ruleOf(fact.platform, "starts", name) ?? gap("The physics is not known", name)),
+  ballistic: (fact: Data, rule: Data) =>
+    ballistic(
+      fact,
+      rule,
+      (name: string) =>
+        ruleOf(fact.platform, "starts", name) ?? gap("The physics is not known", name),
+    ),
 };
 
-function startedRun(fact) {
+function startedRun(fact: Data) {
   const rule =
     ruleOf(fact.platform, "starts", fact.call) ?? gap("The call is not known", fact.call);
   if (typeof rule.open === "string") gap(rule.open, fact.call);
@@ -195,7 +225,7 @@ function startedRun(fact) {
 }
 
 /** The animation of one started value. `tracksOf` makes the tracks of the model from two ends. */
-export function startedMotion(fact, tracksOf) {
+export function startedMotion(fact: Data, tracksOf: any) {
   const { timing, property, from, to, frames: through } = startedRun(fact);
   const frames = through ?? [
     { offset: 0, value: from },

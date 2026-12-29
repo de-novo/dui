@@ -1,10 +1,10 @@
 // Offline interchange for the motion facts of one element: `{ target, facts, … }` on standard
 // input, `{ animations, parts, unresolved }` on standard output. The facts and the other fields are
-// those of adapters/native-map/motion-facts.mjs.
+// those of adapters/native-map/motion-facts.mts.
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
-import { nativeMotion } from "../../adapters/native-map/motion-facts.mjs";
+import { nativeMotion } from "../../adapters/native-map/motion-facts.mts";
 import { convertElement } from "./convert.mjs";
 import { pathDataSegments } from "../../adapters/native-map/rust.mts";
 

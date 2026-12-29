@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { bodyPlaces } from "../../adapters/native-map/motion-bodies.mjs";
+import { bodyPlaces } from "../../adapters/native-map/motion-bodies.mts";
 import { convertMotion } from "./convert-motion.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));

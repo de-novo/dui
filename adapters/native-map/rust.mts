@@ -116,6 +116,109 @@ const wasm = load().exports as {
   ): number;
   symbol_time(frame: number, speed: number): number;
   picture_offsets(): number;
+  body_drag(
+    x: number,
+    y: number,
+    spin: number,
+    resistance: number,
+    angular: number,
+    turns: number,
+    step: number,
+  ): number;
+  body_push(
+    x: number,
+    y: number,
+    h: number,
+    v: number,
+    seconds: number,
+    mass: number,
+    inertia: number,
+  ): number;
+  body_mass(anchored: number, turns: number, density: number, area: number, spread: number): number;
+  body_line(x: number, y: number, a: number, b: number, c: number, d: number): number;
+  joint_spring(
+    ease: number,
+    length: number,
+    rest: number,
+    frequency: number,
+    damping: number,
+    seconds: number,
+  ): number;
+  joint_pull(
+    x: number,
+    y: number,
+    lever: number,
+    vx: number,
+    vy: number,
+    spin: number,
+    ox: number,
+    oy: number,
+    other: number,
+    back: number,
+    soft: number,
+    pulled: number,
+    ease: number,
+  ): number;
+  impact_push(
+    side: number,
+    impulse: number,
+    x: number,
+    y: number,
+    u: number,
+    v: number,
+    mass: number,
+    inertia: number,
+  ): number;
+  impact_speed(
+    x: number,
+    y: number,
+    u: number,
+    v: number,
+    vx: number,
+    vy: number,
+    spin: number,
+  ): number;
+  impact_ease(
+    total: number,
+    x: number,
+    y: number,
+    u: number,
+    v: number,
+    mass: number,
+    inertia: number,
+  ): number;
+  phase_step(
+    place: number,
+    speed: number,
+    seconds: number,
+    ms: number,
+    stiffness: number,
+    damping: number,
+    mass: number,
+  ): number;
+  phase_length(
+    delay: number,
+    duration: number,
+    count: number,
+    spring: number,
+    mass: number,
+    stiffness: number,
+  ): number;
+  page_motion(
+    from: number,
+    to: number,
+    visible: number,
+    jump: number,
+    size: number,
+    fraction: number,
+  ): number;
+  stopped(at: number, delay: number, duration: number): number;
+  seek_time(share: number, duration: number): number;
+  seek_value(from: number, to: number, share: number): number;
+  group_seconds(ms: number): number;
+  group_offset(parent: number, child: number): number;
+  group_path(delay: number, repeated: number, same: number): number;
+  body_outline(count: number): number;
   pace_reserve(length: number): number;
   pace_offsets(width: number): number;
   window_map(...values: number[]): number;
@@ -440,5 +543,63 @@ export const paint = {
     times.set(lengths);
     const durationMs = wasm.picture_offsets();
     return { durationMs, starts: times.slice() };
+  },
+};
+
+export const physics = {
+  group_seconds: wasm.group_seconds,
+  group_offset: wasm.group_offset,
+  group_path: wasm.group_path,
+  body_drag(...args: Parameters<typeof wasm.body_drag>) {
+    const ptr = wasm.body_drag(...args);
+    return new Float64Array(wasm.memory.buffer, ptr, 4);
+  },
+  body_push(...args: Parameters<typeof wasm.body_push>) {
+    const ptr = wasm.body_push(...args);
+    return new Float64Array(wasm.memory.buffer, ptr, 4);
+  },
+  body_mass(...args: Parameters<typeof wasm.body_mass>) {
+    const ptr = wasm.body_mass(...args);
+    return new Float64Array(wasm.memory.buffer, ptr, 4);
+  },
+  body_line(...args: Parameters<typeof wasm.body_line>) {
+    const ptr = wasm.body_line(...args);
+    return new Float64Array(wasm.memory.buffer, ptr, 4);
+  },
+  joint_spring(...args: Parameters<typeof wasm.joint_spring>) {
+    const ptr = wasm.joint_spring(...args);
+    return new Float64Array(wasm.memory.buffer, ptr, 4);
+  },
+  joint_pull: wasm.joint_pull,
+  impact_push(...args: Parameters<typeof wasm.impact_push>) {
+    const ptr = wasm.impact_push(...args);
+    return new Float64Array(wasm.memory.buffer, ptr, 4);
+  },
+  impact_speed: wasm.impact_speed,
+  impact_ease: wasm.impact_ease,
+  phase_step(...args: Parameters<typeof wasm.phase_step>) {
+    const ptr = wasm.phase_step(...args);
+    if (!ptr) return null;
+    return new Float64Array(wasm.memory.buffer, ptr, 2);
+  },
+  phase_length: wasm.phase_length,
+  page_motion(...args: Parameters<typeof wasm.page_motion>) {
+    const ptr = wasm.page_motion(...args);
+    return new Float64Array(wasm.memory.buffer, ptr, 2);
+  },
+  stopped: wasm.stopped,
+  seek_time: wasm.seek_time,
+  seek_value: wasm.seek_value,
+  outline(points: number[][]) {
+    const size = Math.max(4, points.length * 2);
+    const ptr = wasm.pace_reserve(size);
+    if (!ptr) throw new RangeError("Cannot allocate outline");
+    const data = new Float64Array(wasm.memory.buffer, ptr, size);
+    for (const [i, [x, y]] of points.entries()) {
+      data[2 * i] = x;
+      data[2 * i + 1] = y;
+    }
+    if (!wasm.body_outline(points.length)) throw new RangeError("Invalid outline");
+    return data.slice(0, 4);
   },
 };

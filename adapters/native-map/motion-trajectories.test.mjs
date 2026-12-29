@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { nativeMotion } from "./motion-facts.mjs";
+import { nativeMotion } from "./motion-facts.mts";
 import { ruleOf, widgetPlan } from "./motion-table.mts";
 import { zoomEffects } from "./motion-outlines.mts";
 
