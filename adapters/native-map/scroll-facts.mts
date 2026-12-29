@@ -1,8 +1,8 @@
 // A callback can reenter the converter, throw an arbitrary JS value or
 // return a shared SDK object. Keep it live for the duration of this request.
 import { Missing } from "./missing-fact.mts";
-import { place, placed, display } from "./observations.mts";
-import { project } from "./rust.mts";
+import { place, placed, display, measurement } from "./observations.mts";
+import { project, call } from "./rust.mts";
 import { selection } from "./android-host.mts";
 
 type Fields = Record<string, any>;
@@ -85,4 +85,54 @@ export const androidParentRules = {
   goneChildren: parentRule("goneChildren"),
   ignoredGravity: parentRule("ignoredGravity"),
   goneSibling: parentRule("goneSibling"),
+};
+
+// Native callbacks can retain identity, skip sparse rows and throw the
+// original JS value. Only the fields requested by Rust are observed.
+const host = {
+  display,
+  placed,
+  measurement,
+  resolve,
+  absent: null,
+  optional: (around: Fields, key: string) => around.ifGiven(key),
+  clear: (by: unknown, edges: unknown) =>
+    call({ preparation: "clear", value: { by, edges } }) ?? undefined,
+  defaults: (kind: string, value: unknown) => selection({ default: kind }, value),
+  channels: (value: unknown) => (Array.isArray(value) ? value.map(Number) : undefined),
+  isMissing: (error: unknown) => error instanceof Missing,
+  eachRow: (value: unknown[] | null, rule: Fields, like: unknown) =>
+    (value ?? []).flatMap((row, index) => checked(project("measured_row", row, index, rule, like))),
+  drop: (facts: unknown[], clear: boolean) => (fact: unknown) =>
+    project("measured_drop", facts, clear, fact),
+};
+const measured = (name: string) => (context: Fields) =>
+  checked(project("measured_view", name, context, host));
+export const insetRules = {
+  safeArea: measured("safeArea"),
+  viewLimits: measured("viewLimits"),
+  keyboard: measured("keyboard"),
+};
+export const pairRules = {
+  clipMode: measured("clipMode"),
+  textScale: measured("textScale"),
+  imageCenter: measured("imageCenter"),
+  decodedSize: measured("decodedSize"),
+  boxInLine: measured("boxInLine"),
+  lineOfFont: measured("lineOfFont"),
+  eachRow: measured("eachRow"),
+};
+export const toolbarRules = { selectionToolbar: measured("selectionToolbar") };
+export const composeDefaultRules = {
+  chipPadding: measured("chipPadding"),
+  searchBarWidth: measured("searchBarWidth"),
+  touchSize: measured("touchSize"),
+  indicatorLine: measured("indicatorLine"),
+  focusLayer: measured("focusLayer"),
+};
+export const appleAnchorRules = {
+  pointedRect: measured("pointedRect"),
+  shrunkText: measured("shrunkText"),
+  cornerOffset: measured("cornerOffset"),
+  scaledCell: measured("scaledCell"),
 };

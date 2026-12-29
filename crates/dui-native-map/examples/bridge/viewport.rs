@@ -484,3 +484,6 @@ fn pages(kind: Js, input: Js, resolve: Js) -> Outcome {
 pub extern "C" fn viewport_pages() -> u32 {
     result(pages(Js(1), Js(2), Js(3)))
 }
+
+#[path = "measured.rs"]
+mod measured;
