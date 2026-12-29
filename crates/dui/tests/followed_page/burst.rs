@@ -127,7 +127,7 @@ new EventSource('/events').onmessage = ({data}) => import(data);
         server.openings() > opened
     });
     assert_eq!(
-        server.questions(last),
+        server.worker_requests(last),
         1,
         "an event cannot be replayed by reopening"
     );
