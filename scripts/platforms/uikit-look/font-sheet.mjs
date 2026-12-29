@@ -1,7 +1,6 @@
 // The panel of fonts (UIFontPickerViewController): a search field over the fonts of the system,
 // each written in itself.
-import { round } from "../../../target/look-tools/look-facts.cjs";
-import { magnifier } from "../shapes.mjs";
+import { magnifier, round } from "../../../target/look-tools/look-facts.cjs";
 import { apart, placed } from "./shared.mjs";
 import { bent, floats, rim, sheetHeader, wide, words } from "./sheets.mjs";
 

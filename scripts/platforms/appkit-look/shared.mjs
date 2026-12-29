@@ -1,5 +1,5 @@
 // Helpers the control builders share.
-import { SIZES, sizeName } from "./facts.mjs";
+import { SIZES, sizeName } from "../../../target/look-tools/look-facts.cjs";
 
 /// The sizes that no `when` entry names, which the plain style draws.
 export const plain = (entries) =>

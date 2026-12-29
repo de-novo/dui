@@ -2,8 +2,7 @@
 // a chosen row, and arrows for a sorted column and for a row that holds others. SwiftUI answers
 // nothing about its texts, so the host matches their ink with system fonts. It sets them as the
 // Mac does, without the space UIKit adds between letters.
-import { round } from "../../../target/look-tools/look-facts.cjs";
-import { chevron, sideChevron } from "../shapes.mjs";
+import { chevron, round, sideChevron } from "../../../target/look-tools/look-facts.cjs";
 import { tinted, WEIGHTS } from "./shared.mjs";
 
 const [FIRST, SECOND] = ["cell.1", "cell.2"];

@@ -1,6 +1,6 @@
 // A slider that AppKit draws as a knob to turn: a disc with a mark that stands at the top for the
 // smallest value and goes round with the clock.
-import { round, sized } from "./facts.mjs";
+import { round, sized } from "../../../target/look-tools/look-facts.cjs";
 import { plain } from "./shared.mjs";
 
 export function circularSlider(facts) {

@@ -2,8 +2,7 @@
 // says that they lead to the next column. A browser that a delegate fills by cells
 // (`cells`) draws the plain rows of older systems. A column that nothing has filled yet (`empty`)
 // has a line only in a browser that has titles or keeps its columns apart.
-import { sideChevron, triangle } from "../shapes.mjs";
-import { round } from "./facts.mjs";
+import { round, sideChevron, triangle } from "../../../target/look-tools/look-facts.cjs";
 import { corner } from "./splits.mjs";
 
 const PLAIN = "column-browser";

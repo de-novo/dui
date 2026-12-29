@@ -1,5 +1,5 @@
 // The label of SwiftUI: a picture and its words, or one of them.
-import { round, sized } from "./facts.mjs";
+import { round, sized } from "../../../target/look-tools/look-facts.cjs";
 import { iconInRow } from "./list-rows.mjs";
 import { text } from "./shared.mjs";
 

@@ -1,8 +1,7 @@
 // Buttons: UIButton.Configuration in its styles and sizes. The sizes, insets, font and corner
 // come from the configuration; the fill, the light along the edge of glass and the title's color
 // come from the host's pictures.
-import { round } from "../../../target/look-tools/look-facts.cjs";
-import { chevron } from "../shapes.mjs";
+import { chevron, round } from "../../../target/look-tools/look-facts.cjs";
 import { styledOpen, styledRows, toggleButton } from "./styled-buttons.mjs";
 import { glassEdge, pair, placed, text, unmeasured } from "./shared.mjs";
 

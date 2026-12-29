@@ -160,6 +160,7 @@ export const SOURCES = {
   formats: `${DOCS}uikit/uitextformattingviewcontroller`,
   filePanel: `${DOCS}uikit/uidocumentpickerviewcontroller`,
   launchScreen: `${DOCS}swiftui/documentlaunchview`,
+  // Preserve the recorded source label across the Rust migration.
   drawn: "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied",
 };
 

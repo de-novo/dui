@@ -1,8 +1,7 @@
 // A split view in the wide window of an iPad: a column on a panel of glass, a second one beside it,
 // the page, and the button that hides or shows the first. The pictures of an iPad show the places and
 // the colors. An iPhone shows one column alone, which the converter chooses.
-import { round } from "../../../target/look-tools/look-facts.cjs";
-import { apartArrows } from "../shapes.mjs";
+import { apartArrows, round } from "../../../target/look-tools/look-facts.cjs";
 import { apart, film, placed } from "./shared.mjs";
 import { bent } from "./sheets.mjs";
 import { sidebarMark } from "./split.mjs";

@@ -134,6 +134,8 @@ fn finish(result: Reply) -> u32 {
         }
     }
 }
+#[path = "marks_host.rs"]
+mod mark_bindings;
 operation!(lookup, |f, id| case(f, id));
 operation!(read_channels, |_f, a| {
     let out = Js::array();

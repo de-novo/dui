@@ -1,7 +1,5 @@
 // A path control: the way to a file as pictures and titles, or its last step with arrows.
-import { chevron } from "../shapes.mjs";
-import { round, sized, sizeName } from "./facts.mjs";
-import { DRAWN, only, placed } from "./marks.mjs";
+import { DRAWN, chevron, only, placed, round, sizeName, sized } from "../../../target/look-tools/look-facts.cjs";
 import { plain, text } from "./shared.mjs";
 
 const POP_UP = "variant:pop-up";
