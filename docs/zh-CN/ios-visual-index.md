@@ -2,7 +2,7 @@
 
 # iOS · 从索引项定位实际界面
 
-[iOS UI](ios-ui.md) · [Apple 样本](ios-apple.md) · [输入键](../evidence/ios/navigation/inputs.tsv) · [分区](../evidence/ios/navigation/sections.tsv) · [索引快照](../evidence/ios/navigation/indexes.tsv) · [相关路径](../evidence/ios/navigation/related.tsv) · [上级文档核对](ios-owner-evidence.md)
+[iOS UI](ios-ui.md) · [Apple 样本](ios-apple.md) · [输入键](../evidence/ios/navigation/inputs.tsv) · [分区](../evidence/ios/navigation/sections.tsv) · [索引快照](../evidence/ios/navigation/indexes.tsv) · [相关路径](../evidence/ios/navigation/related.tsv) · [上级文档核对](ios-owner-evidence.md) · [29 个场景](ios-member-scenarios.md)
 
 **统计路径前先找控件。** [`toggleStyle(_:)`](https://developer.apple.com/documentation/swiftui/view/togglestyle%28_:%29) 在控件、视图基础和样式中重复出现。同一路径只跟踪一次。先只改样式，再只改值。核对[角色、外观与操作](ios-controls.md)。反向检查时，[错误提醒](https://developer.apple.com/documentation/swiftui/view/alert%28error:actions:%29)链接的[另一重载](ios-versioned-controls.md)未列在导航索引中。保留所选符号。
 

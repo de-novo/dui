@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/ios-control-inputs.md) | [한국어](../ko/ios
 
 # iOS · From a control argument to a visible result
 
-[Controls](ios-controls.md) · [122 trials](../evidence/ios/control-inputs/trials.tsv) · [Argument lookup](../evidence/ios/control-inputs/keys.tsv) · [Apple leads](../evidence/ios/control-inputs/leads.tsv) · [Apple responses](../evidence/ios/control-inputs/apple.tsv) · [dui sources](../evidence/ios/control-inputs/dui.tsv)
+[Controls](ios-controls.md) · [122 trials](../evidence/ios/control-inputs/trials.tsv) · [Argument lookup](../evidence/ios/control-inputs/keys.tsv) · [Apple leads](../evidence/ios/control-inputs/leads.tsv) · [Apple responses](../evidence/ios/control-inputs/apple.tsv) · [dui sources](../evidence/ios/control-inputs/dui.tsv) · [Declaration matches](ios-member-inputs.md)
 
 **Try `IC044` with the slider label hidden.** [Apple](https://developer.apple.com/documentation/swiftui/slider/init%28value:in:step:label:oneditingchanged:%29) still uses it for accessibility. The [control binding](https://github.com/de-novo/dui/blob/3d72595715457a6501f95c87743de2152b3d06e6/rules/controls/bindings.v1.json#L2043) explicitly ignores `label`. Follow the original name through the accessibility path before deciding whether it survives. Check the spoken name and adjustable action even if the pixels match.
 

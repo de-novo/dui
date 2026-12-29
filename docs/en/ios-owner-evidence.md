@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/ios-owner-evidence.md) | [한국어](../ko/ios
 
 # iOS · What a parent page can prove
 
-[Navigation index](ios-visual-index.md) · [SwiftUI](../evidence/ios/owners/swiftui.tsv) · [UIKit](../evidence/ios/owners/uikit.tsv) · [QuartzCore](../evidence/ios/owners/quartzcore.tsv) · [Sources](../evidence/ios/owners/sources.tsv) · [Alternatives](../evidence/ios/owners/alternatives.tsv)
+[Navigation index](ios-visual-index.md) · [SwiftUI](../evidence/ios/owners/swiftui.tsv) · [UIKit](../evidence/ios/owners/uikit.tsv) · [QuartzCore](../evidence/ios/owners/quartzcore.tsv) · [Sources](../evidence/ios/owners/sources.tsv) · [Alternatives](../evidence/ios/owners/alternatives.tsv) · [Member evidence](ios-screen-members.md)
 
 **A parent’s version is unsafe for its members.** [`UIButton`](https://developer.apple.com/documentation/uikit/uibutton) lists iOS 2.0. Its [configuration properties](ios-control-inputs.md) list 15.0. The Objective-C constructor `buttonWithConfiguration:primaryAction:` is in the alternate topic list of the same owner. Recover the exact member, language and build target before testing the title, action or highlight.
 
