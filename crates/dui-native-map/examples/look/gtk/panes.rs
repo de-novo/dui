@@ -635,4 +635,6 @@ fn entry(f: Js, gtk: bool, kind: &str) -> Reply {
     }?;
     Ok(measured(root, Js::array()))
 }
-operation!(gtk_pane, |f, gtk, kind| entry(f, gtk.yes(), &kind.text()));
+pub(super) fn build_pane(f: Js, gtk: bool, kind: &str) -> Reply {
+    entry(f, gtk, kind)
+}

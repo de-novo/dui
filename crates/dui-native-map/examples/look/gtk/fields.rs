@@ -432,12 +432,18 @@ fn area(f: Js, gtk: bool) -> Reply {
     ]);
     Ok(measured(root, Js::array()))
 }
-operation!(gtk_text_field, |f, gtk| field(f, gtk.yes(), Kind::Plain));
-operation!(gtk_password_field, |f, gtk| field(
-    f,
-    gtk.yes(),
-    Kind::Password
-));
-operation!(gtk_search_field, |f, gtk| field(f, gtk.yes(), Kind::Search));
-operation!(gtk_number_field, |f, gtk| field(f, gtk.yes(), Kind::Number));
-operation!(gtk_text_area, |f, gtk| area(f, gtk.yes()));
+pub(super) fn build_text_field(f: Js, gtk: bool) -> Reply {
+    field(f, gtk, Kind::Plain)
+}
+pub(super) fn build_password_field(f: Js, gtk: bool) -> Reply {
+    field(f, gtk, Kind::Password)
+}
+pub(super) fn build_search_field(f: Js, gtk: bool) -> Reply {
+    field(f, gtk, Kind::Search)
+}
+pub(super) fn build_number_field(f: Js, gtk: bool) -> Reply {
+    field(f, gtk, Kind::Number)
+}
+pub(super) fn build_text_area(f: Js, gtk: bool) -> Reply {
+    area(f, gtk)
+}

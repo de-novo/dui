@@ -426,11 +426,13 @@ fn scroll(f: Js, gtk: bool) -> Reply {
     root.write("parts", list([content, track]));
     Ok(measured(root, list([t(what)])))
 }
-operation!(gtk_range, |f, gtk, kind| match kind.text().as_str() {
-    "progress-bar" => progress(f, gtk.yes()),
-    "progress-ring" => spinner(f, gtk.yes()),
-    "gauge" => gauge(f, gtk.yes()),
-    "scrollbar" => scroll(f, gtk.yes()),
-    "slider" => slider::slider(f, gtk.yes()),
-    other => Err(format!("unknown GTK range {other}")),
-});
+pub(super) fn build_range(f: Js, gtk: bool, kind: &str) -> Reply {
+    match kind {
+        "progress-bar" => progress(f, gtk),
+        "progress-ring" => spinner(f, gtk),
+        "gauge" => gauge(f, gtk),
+        "scrollbar" => scroll(f, gtk),
+        "slider" => slider::slider(f, gtk),
+        other => Err(format!("unknown GTK range {other}")),
+    }
+}

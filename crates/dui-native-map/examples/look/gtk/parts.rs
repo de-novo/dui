@@ -93,9 +93,6 @@ pub(super) fn measured(root: Js, open: Js) -> Js {
     entry.write("root", root);
     entry
 }
-fn square() -> Js {
-    object([("square", n(16.))])
-}
 pub(super) fn outside(color: Js, radius: Js, only: Js) -> Js {
     let only = if unsafe { equal(only, Js::UNDEFINED) } {
         list([t("focused")])
@@ -110,30 +107,6 @@ pub(super) fn outside(color: Js, radius: Js, only: Js) -> Js {
     ]);
     object([("name", t("ring")), ("only", only), ("style", style)])
 }
-operation!(gtk_look, |root, open| Ok(measured(root, open)));
-operation!(gtk_selected, |only, under| Ok(selected(only, under.yes())));
-operation!(gtk_text_part, |name, slot| Ok(object([
-    ("name", name),
-    ("style", object([("whiteSpace", t("nowrap"))])),
-    ("slot", slot)
-])));
-operation!(gtk_icon_part, |name, slot| Ok(object([
-    ("name", name),
-    ("style", square()),
-    ("slot", slot)
-])));
-operation!(gtk_mark_part, |name, glyph, more| {
-    let style = square();
-    merge(style, more);
-    Ok(object([("name", name), ("style", style), ("glyph", glyph)]))
-});
-operation!(gtk_ring_inside, |color| Ok(object([(
-    "boxShadow",
-    Js::str(&format!("inset 0px 0px 0px 2px {}", color.text()))
-)])));
-operation!(gtk_ring_outside, |color, radius, only| Ok(outside(
-    color, radius, only
-)));
 
 // Only an unconditional inactive state applies to the search buttons.
 pub(super) fn inactive(button: Js) -> Js {

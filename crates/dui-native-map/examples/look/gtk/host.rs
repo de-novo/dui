@@ -35,6 +35,8 @@ mod parts;
 mod picker;
 #[path = "ranges.rs"]
 mod ranges;
+#[path = "registry.rs"]
+mod registry;
 #[path = "rows.rs"]
 mod rows;
 #[path = "shortcuts.rs"]
@@ -116,7 +118,6 @@ operation!(gtk_marks, |_receiver| {
     Ok(out)
 });
 
-operation!(gtk_cell_bar, |facts| cell_bar(facts));
 fn cell_bar(facts: Js) -> Reply {
     let id = "tree-progress-center";
     let ground = object([("ground", Js::literal("$view"))]);
@@ -124,7 +125,6 @@ fn cell_bar(facts: Js) -> Reply {
     facts::paint(facts, id, "fill", Js::literal("$accent"), Js::UNDEFINED)?;
     transfer(&crate::gtk::cells::bar())
 }
-operation!(gtk_cell_wheel, |facts| cell_wheel(facts));
 fn cell_wheel(facts: Js) -> Reply {
     let ground = object([("ground", Js::literal("$view"))]);
     let wheel = crate::gtk::cells::wheel(|i, color| {

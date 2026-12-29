@@ -191,7 +191,9 @@ fn toggle(f: Js, gtk: bool) -> Reply {
     root.write("parts", children);
     Ok(measured(root, Js::array()))
 }
-operation!(gtk_toggle, |f, gtk| toggle(f, gtk.yes()));
+pub(super) fn build_toggle(f: Js, gtk: bool) -> Reply {
+    toggle(f, gtk)
+}
 fn mark(f: Js, gtk: bool, check: bool) -> Reply {
     if check {
         let width = frame(f, "checkbox", "check", 0)?.field("width");
@@ -432,8 +434,12 @@ fn choice(f: Js, gtk: bool, check: bool) -> Reply {
     ]);
     Ok(measured(root, Js::array()))
 }
-operation!(gtk_checkbox, |f, gtk| choice(f, gtk.yes(), true));
-operation!(gtk_radio, |f, gtk| choice(f, gtk.yes(), false));
+pub(super) fn build_checkbox(f: Js, gtk: bool) -> Reply {
+    choice(f, gtk, true)
+}
+pub(super) fn build_radio(f: Js, gtk: bool) -> Reply {
+    choice(f, gtk, false)
+}
 const SEG: &str = "segmented-control";
 fn segments(f: Js, gtk: bool) -> Reply {
     let first = frame(f, SEG, "button", 0)?;
@@ -739,5 +745,9 @@ fn segment(f: Js, gtk: bool) -> Reply {
     ]);
     Ok(measured(root, Js::array()))
 }
-operation!(gtk_segment, |f, gtk| segment(f, gtk.yes()));
-operation!(gtk_segments, |f, gtk| segments(f, gtk.yes()));
+pub(super) fn build_segment(f: Js, gtk: bool) -> Reply {
+    segment(f, gtk)
+}
+pub(super) fn build_segments(f: Js, gtk: bool) -> Reply {
+    segments(f, gtk)
+}

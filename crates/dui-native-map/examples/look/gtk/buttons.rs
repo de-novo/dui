@@ -2,7 +2,7 @@
 use super::*;
 use parts::*;
 #[path = "combo.rs"]
-mod combo;
+pub(super) mod combo;
 const BUTTON: &str = "button";
 const NONE: Js = Js::UNDEFINED;
 const CLEAR: &str = "#00000000";
@@ -349,13 +349,15 @@ fn dialog(f: Js, gtk: bool) -> Reply {
         overlays::action(f, button(f, false, BUTTON)?)
     }
 }
-operation!(gtk_dialog_action, |f, gtk| dialog(f, gtk.yes()));
-operation!(gtk_button, |f, gtk| button(f, gtk.yes(), BUTTON));
-operation!(gtk_menu_button, |f, gtk| button(
-    f,
-    gtk.yes(),
-    "menu-button"
-));
+pub(super) fn build_dialog_action(f: Js, gtk: bool) -> Reply {
+    dialog(f, gtk)
+}
+pub(super) fn build_button(f: Js, gtk: bool) -> Reply {
+    button(f, gtk, BUTTON)
+}
+pub(super) fn build_menu_button(f: Js, gtk: bool) -> Reply {
+    button(f, gtk, "menu-button")
+}
 fn color_button(f: Js, gtk: bool) -> Reply {
     let id = "color-button";
     let area = size(f, id)?;
@@ -613,6 +615,12 @@ fn link(f: Js, gtk: bool) -> Reply {
         Js::array(),
     ))
 }
-operation!(gtk_color_button, |f, gtk| color_button(f, gtk.yes()));
-operation!(gtk_volume_button, |f, gtk| volume(f, gtk.yes()));
-operation!(gtk_link, |f, gtk| link(f, gtk.yes()));
+pub(super) fn build_color_button(f: Js, gtk: bool) -> Reply {
+    color_button(f, gtk)
+}
+pub(super) fn build_volume_button(f: Js, gtk: bool) -> Reply {
+    volume(f, gtk)
+}
+pub(super) fn build_link(f: Js, gtk: bool) -> Reply {
+    link(f, gtk)
+}

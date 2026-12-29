@@ -383,10 +383,24 @@ pub(super) fn action(f: Js, button: Js) -> Reply {
     out.write("root", root);
     Ok(out)
 }
-operation!(gtk_menu, |f, gtk| menu(f, gtk.yes()));
-operation!(gtk_menu_bar, |f, gtk| bar(f, gtk.yes()));
-operation!(gtk_menu_item, |f, gtk| menu_item(f, gtk.yes()));
-operation!(gtk_menu_separator, |f, gtk| separator(f, gtk.yes()));
-operation!(gtk_popover, |f, gtk| popover(f, gtk.yes()));
-operation!(gtk_menu_bar_item, |f| bar_item(f));
-operation!(gtk_alert_dialog, |f| alert(f));
+pub(super) fn build_menu(f: Js, gtk: bool) -> Reply {
+    menu(f, gtk)
+}
+pub(super) fn build_menu_bar(f: Js, gtk: bool) -> Reply {
+    bar(f, gtk)
+}
+pub(super) fn build_menu_item(f: Js, gtk: bool) -> Reply {
+    menu_item(f, gtk)
+}
+pub(super) fn build_menu_separator(f: Js, gtk: bool) -> Reply {
+    separator(f, gtk)
+}
+pub(super) fn build_popover(f: Js, gtk: bool) -> Reply {
+    popover(f, gtk)
+}
+pub(super) fn build_menu_bar_item(f: Js, _gtk: bool) -> Reply {
+    bar_item(f)
+}
+pub(super) fn build_alert_dialog(f: Js, _gtk: bool) -> Reply {
+    alert(f)
+}

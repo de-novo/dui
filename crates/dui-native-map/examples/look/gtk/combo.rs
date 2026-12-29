@@ -227,4 +227,6 @@ fn dropdown(f: Js, gtk: bool) -> Reply {
     ]);
     Ok(measured(root, Js::array()))
 }
-operation!(gtk_drop_down_list, |f, gtk| dropdown(f, gtk.yes()));
+pub(in super::super) fn build_drop_down_list(f: Js, gtk: bool) -> Reply {
+    dropdown(f, gtk)
+}
