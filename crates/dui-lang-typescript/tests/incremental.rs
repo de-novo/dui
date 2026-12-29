@@ -51,6 +51,48 @@ fn dependency_edits_match_a_fresh_extraction() {
 }
 
 #[test]
+fn retained_router_calls_follow_the_current_imports_through_add_rename_and_delete() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let root = temp.path();
+    let entry = root.join("main.tsx");
+    write(
+        root,
+        "main.tsx",
+        r#"import { create, Router } from "router-package";
+import Screen from "./screen";
+const routes = [{ path: "/notes", component: Screen }];
+export const app = create(routes);
+export function View() { return <Router routes={[{ path: "/all", component: Screen }]} />; }"#,
+    );
+    let page = "export default function Screen() { return <main>read</main>; }";
+    write(root, "screen/index.tsx", page);
+    let mut cache = ParseCache::default();
+    let mut check = |source: &str, reused: bool| {
+        let (current, stats) = extract_incremental(root, &entry, &mut cache).expect("update");
+        assert_eq!(current, extract(root, &entry).expect("fresh"));
+        if reused {
+            assert!(stats.reused.iter().any(|path| path == "main.tsx"));
+        }
+        for path in ["/notes", "/all"] {
+            let screen = current
+                .screens
+                .iter()
+                .find(|s| s.route.as_deref() == Some(path))
+                .expect("screen");
+            assert_eq!(screen.component, format!("{source}#Screen"));
+        }
+    };
+    check("screen/index.tsx", false);
+    check("screen/index.tsx", true);
+    write(root, "screen.tsx", page);
+    check("screen.tsx", true);
+    fs::rename(root.join("screen.tsx"), root.join("moved.tsx")).expect("move");
+    check("screen/index.tsx", true);
+    fs::remove_file(root.join("moved.tsx")).expect("delete");
+    check("screen/index.tsx", true);
+}
+
+#[test]
 fn newly_added_imports_match_a_fresh_extraction() {
     let temp = tempfile::tempdir().expect("tempdir");
     let root = temp.path();

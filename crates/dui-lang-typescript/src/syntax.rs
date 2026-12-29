@@ -16,6 +16,7 @@ mod module_paths;
 mod package_exports;
 mod parse;
 mod resolution;
+mod sites;
 
 pub(crate) use compiler_facts::{apply_syntax_facts, localized_compiler_default};
 use dui_core::source_model::{Diagnostic, FetchRead, Location, SessionRead, SessionWrite};
@@ -85,6 +86,11 @@ pub struct File {
     pub dynamic_imports: BTreeMap<String, String>,
     /// Literal aliases depend on both the syntax tree and the resolved imports.
     pub(crate) dynamic_aliases: OnceLock<BTreeMap<String, (String, String)>>,
+    /// Syntax locations survive a new module resolution. The router's
+    /// possible callees also depend on which local names are imported.
+    pub(crate) router_sites: sites::Sites,
+    import_strings: sites::Sites,
+    require_strings: sites::Sites,
     /// Static JSON objects keyed by a default-import alias or `require:<specifier>`.
     /// A template specifier is never entered. The value is the file's object, not a fallback.
     pub json_modules: BTreeMap<String, JsonModule>,
@@ -166,6 +172,9 @@ impl dui_css::Stylesheet for File {
 impl File {
     pub(super) fn replace_tree(&mut self, tree: Tree) {
         self.tree = tree;
+        self.router_sites = Default::default();
+        self.import_strings = Default::default();
+        self.require_strings = Default::default();
         self.dynamic_aliases.take();
         self.mutation_cache.clear();
         self.assignment_cache.clear();

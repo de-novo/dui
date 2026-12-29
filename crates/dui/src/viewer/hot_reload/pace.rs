@@ -18,6 +18,9 @@ const LIMIT: Duration = Duration::from_secs(6);
 /// The same for files that came or went. They can be screens, whose pictures begin afterwards. A
 /// server that writes a list of them needs a moment for it.
 const FILES_LIMIT: Duration = Duration::from_secs(1);
+/// Check structural edits again promptly. A quiet second scan can start
+/// the first picture while other screens are still being drawn.
+const FILES_CHECK: Duration = Duration::from_millis(250);
 
 /// The pictures of a running server, which are made beside the analysis of the sources.
 pub(in crate::viewer) trait ServedPictures: Send + Sync {
@@ -85,8 +88,13 @@ impl Pace {
             waiting.last_save = now;
             return if is_over { Turn::Analyse } else { Turn::Saved };
         }
-        let is_quiet = now.duration_since(waiting.last_save) >= QUIET;
-        if is_over || is_quiet && !are_at_work {
+        let quiet = now.duration_since(waiting.last_save);
+        let settled = if waiting.limit == FILES_LIMIT {
+            quiet >= FILES_CHECK
+        } else {
+            quiet >= QUIET && !are_at_work
+        };
+        if is_over || settled {
             Turn::Analyse
         } else {
             Turn::Wait
@@ -104,7 +112,11 @@ impl Pace {
             let rest = waiting
                 .limit
                 .saturating_sub(now.duration_since(waiting.since));
-            LOOK.min(rest)
+            if waiting.limit == FILES_LIMIT {
+                FILES_CHECK.min(rest)
+            } else {
+                LOOK.min(rest)
+            }
         })
     }
 }
@@ -186,6 +198,26 @@ mod tests {
         assert_eq!(pace.pause(after(start, 0.75)), Duration::from_millis(250));
         let turn = pace.turn(&saved(0), &added, true, after(start, 1.));
         assert_eq!(turn, Turn::Analyse);
+    }
+
+    #[test]
+    fn a_new_file_and_a_server_generated_index_settle_together_during_another_load() {
+        let start = Instant::now();
+        let mut pace = Pace::default();
+        let old = saved(0);
+        let mut files = old.clone();
+        files.insert("src/new.tsx".into(), (18, 1));
+        assert_eq!(pace.turn(&old, &files, true, start), Turn::Saved);
+        assert_eq!(pace.pause(start), FILES_CHECK);
+        files.insert("src/index.ts".into(), (80, 2));
+        assert_eq!(
+            pace.turn(&old, &files, true, after(start, 0.25)),
+            Turn::Saved
+        );
+        assert_eq!(
+            pace.turn(&old, &files, true, after(start, 0.5)),
+            Turn::Analyse
+        );
     }
 
     #[test]
