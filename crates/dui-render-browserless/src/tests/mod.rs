@@ -10,6 +10,7 @@ mod errors;
 mod fixed_inputs;
 mod fonts;
 mod limits;
+mod popover;
 mod names;
 mod resources;
 mod scheduling;
