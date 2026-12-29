@@ -19,9 +19,12 @@ import { convertWidget } from "../../scripts/platforms/input-proofs.mjs";
 import { composedArguments } from "./device.mts";
 import { layout } from "./tree.mts";
 import { androidLayout } from "../../scripts/platforms/android.mjs";
-import { convertCase } from "../../scripts/platforms/surroundings-proofs.mjs";
+import { androidPartRules } from "./android-context.mts";
+import { convertCase, problemOf } from "../../scripts/platforms/surroundings-proofs.mjs";
 const api = {
   convertCase,
+  problemOf,
+  androidPartNames: () => Object.keys(androidPartRules),
   layout,
   androidLayout,
   composed(node: { arguments: object }) {
