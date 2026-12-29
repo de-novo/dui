@@ -359,16 +359,23 @@ impl Viewer {
         };
         window.with_content_mask(Some(ContentMask { bounds: canvas }), |window| {
             self.paint_dots(canvas, window);
-            // The visits of a replay follow each other because a run went there, and so does
-            // the screen where another one ended. The other links are only in the source.
+            // The visits of a replay follow each other because a run went there, and so do the
+            // screens where another one ended and where a step of its replay led. The other links
+            // are only in the source.
             let known = if self.archive.is_replay() {
                 Evidence::Observed
             } else {
                 Evidence::Discovered
             };
             let links = self.archive.edges.iter().map(|&edge| (edge, known));
-            let ends = self.archive.ends().into_iter();
-            for ((a, b), evidence) in links.chain(ends.map(|edge| (edge, Evidence::Observed))) {
+            let left = self.archive.cards.iter().enumerate();
+            let left = left.filter_map(|(i, card)| {
+                let links = card.links();
+                links.has_departure().then_some(())?;
+                Some((i, links.went_to(&self.screens(i))?))
+            });
+            let went = self.archive.ends().into_iter().chain(left);
+            for ((a, b), evidence) in links.chain(went.map(|edge| (edge, Evidence::Observed))) {
                 if let (Some(from), Some(to)) = (rects[a], rects[b]) {
                     let (from, to) = (self.camera.frame(from), self.camera.frame(to));
                     let view = (self.camera.origin, canvas);

@@ -82,7 +82,7 @@ impl Travel {
 }
 
 impl Viewer {
-    fn screens(&self, here: usize) -> Screens<'_> {
+    pub(super) fn screens(&self, here: usize) -> Screens<'_> {
         let cards = self.archive.cards.iter().enumerate();
         Screens {
             all: cards
@@ -170,6 +170,9 @@ impl Viewer {
                 Unresolved::NoScreen(address) => format!("Unresolved, no screen · {address}"),
                 Unresolved::Computed => "Unresolved · address computed at run time".into(),
                 Unresolved::Several => "Unresolved · leads to several places".into(),
+                Unresolved::Ambiguous(address) => {
+                    format!("Unresolved, several screens match · {address}")
+                }
             },
         }
     }

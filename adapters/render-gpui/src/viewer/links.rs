@@ -1,10 +1,12 @@
 //! Where an element of a screen leads, and the way back.
 //!
-//! The links come from the model's edges and from the address on the element itself. Nothing here
-//! matches a route: an address leads to the screen that has the same one, or to none.
+//! The links come from the step that left the screen in a replay, from the model's edges and from
+//! the address on the element itself. Nothing here matches a route: an address leads to the screen
+//! that has the same one, or to none.
 
 use super::archive::location;
 use crate::Card;
+use dui_core::action_replay::{self, ActionKind, ReplayEvidence, UnresolvedDestination};
 use dui_core::source_model::{Edge, EdgeTarget, Expr, Screen, normalize_route};
 use dui_layout::{
     BoxNode,
@@ -60,6 +62,8 @@ pub enum Unresolved {
     Computed,
     /// The element has several links that lead to different places.
     Several,
+    /// A run came to this address, and several screens of the map match it.
+    Ambiguous(String),
 }
 
 impl Destination {
@@ -85,6 +89,8 @@ enum Target {
     Screen(String, Option<String>),
     Address(String),
     Computed,
+    /// Where a run came to, when that is no screen.
+    Unresolved(Destination),
 }
 
 /// The links that one model has, by the element and by the place in the source they come from.
@@ -92,6 +98,8 @@ enum Target {
 pub struct ModelLinks {
     of_element: BTreeMap<String, Vec<(String, Target)>>,
     at_place: BTreeMap<String, Vec<Target>>,
+    /// The ID in the page of the element that a run left the screen with.
+    departure: Option<(String, Target)>,
 }
 
 /// An element and what the model says of it.
@@ -99,6 +107,7 @@ struct Element<'a> {
     id: &'a str,
     place: Option<String>,
     address: Option<&'a str>,
+    dom_id: Option<&'a str>,
     outermost: bool,
 }
 
@@ -128,6 +137,57 @@ impl ModelLinks {
         links
     }
 
+    /// Adds where a replay of the screen left it. A step that names its element by the place in
+    /// the tree or that goes through the history belongs to no element that can be found here.
+    pub fn with_replay(mut self, replay: Option<&ReplayEvidence>, screens: &[Screen]) -> Self {
+        let left = replay.and_then(|replay| {
+            let departure = replay.departure.as_ref()?;
+            let step = replay.steps.get(departure.step)?;
+            let by_history = matches!(step.kind, ActionKind::Back | ActionKind::Forward);
+            (!step.scoped && !by_history).then_some((departure, step))
+        });
+        self.departure = left.map(|(departure, step)| {
+            let route = departure.route.clone();
+            let target = match &departure.to {
+                action_replay::Destination::Screen { screen } => {
+                    let found = screens.iter().find(|s| s.id == *screen);
+                    let known = found.and_then(|s| s.route.clone());
+                    Target::Screen(screen.clone(), Some(known.unwrap_or(route)))
+                }
+                action_replay::Destination::Unresolved { reason } => {
+                    Target::Unresolved(match reason {
+                        UnresolvedDestination::External => Destination::External(route),
+                        UnresolvedDestination::Unmapped => {
+                            Destination::Unresolved(Unresolved::NoScreen(route))
+                        }
+                        UnresolvedDestination::Ambiguous => {
+                            Destination::Unresolved(Unresolved::Ambiguous(route))
+                        }
+                    })
+                }
+            };
+            (step.target_id.clone(), target)
+        });
+        self
+    }
+
+    pub fn has_departure(&self) -> bool {
+        self.departure.is_some()
+    }
+
+    /// The screen that a run went to from this one.
+    pub fn went_to(&self, screens: &Screens) -> Option<usize> {
+        match self.departure.as_ref()?.1.find(screens) {
+            Destination::Screen { screen, .. } => Some(screen),
+            Destination::Here | Destination::External(_) | Destination::Unresolved(_) => None,
+        }
+    }
+
+    fn left_with(&self, element: &Element) -> Option<&Target> {
+        let (id, target) = self.departure.as_ref()?;
+        (element.dom_id == Some(id)).then_some(target)
+    }
+
     /// The links of this very element. A call that nobody could tie to an element starts at the
     /// outermost one, which it says nothing about.
     fn own(&self, element: &Element) -> Vec<&Target> {
@@ -147,20 +207,27 @@ impl ModelLinks {
 
     fn is_link(&self, element: &Element) -> bool {
         element.address.is_some()
+            || self.left_with(element).is_some()
             || !self.own(element).is_empty()
             || !self.written(element).is_empty()
     }
 
-    /// Where a link leads. The source's link of this element decides, then the address on the
+    /// Where a link leads. What a run saw decides, then the source's link of this element, then the address on the
     /// element, then what the source has at the element's place.
     fn follow(&self, element: &Element, screens: &Screens) -> Link {
+        let went = self.left_with(element).map(|target| target.find(screens));
+        let evidence = if went.is_some() {
+            Evidence::Observed
+        } else {
+            Evidence::Discovered
+        };
         let own = one(self.own(element).into_iter().map(|t| t.find(screens)));
         let written = one(self.written(element).into_iter().map(|t| t.find(screens)));
         let address = element.address.map(|address| find(address, screens));
         let mut conflict = None;
-        if let (Some(own), Some(said)) = (&own, &address)
-            && own.is_known()
-            && said != own
+        if let (Some(sure), Some(said)) = (went.as_ref().or(own.as_ref()), &address)
+            && sure.is_known()
+            && said != sure
         {
             conflict = element.address.map(str::to_owned);
         }
@@ -170,11 +237,11 @@ impl ModelLinks {
             let named = |to: &&Destination| **to != Destination::Unresolved(Unresolved::Computed);
             found.iter().find(named)
         };
-        let to = known.or_else(named).cloned();
+        let to = went.or_else(|| known.or_else(named).cloned());
         Link {
             element: element.id.to_owned(),
             to: to.unwrap_or(Destination::Unresolved(Unresolved::Computed)),
-            evidence: Evidence::Discovered,
+            evidence,
             conflict,
         }
     }
@@ -243,6 +310,7 @@ impl Target {
             }
             Self::Address(address) => find(address, screens),
             Self::Computed => Destination::Unresolved(Unresolved::Computed),
+            Self::Unresolved(to) => to.clone(),
         }
     }
 }
@@ -344,6 +412,7 @@ fn element<'a>(card: &'a Card, id: &'a str) -> Element<'a> {
         id,
         place: node.and_then(|node| location(&node["location"])),
         address: node.and_then(|node| node["address"].as_str()),
+        dom_id: node.and_then(|node| node["domId"].as_str()),
         outermost: !card.context.parents.contains_key(id),
     }
 }

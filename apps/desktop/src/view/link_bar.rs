@@ -110,6 +110,9 @@ impl DuiDesktopView {
             }
             Destination::Unresolved(Unresolved::Computed) => tr.link_computed.to_owned(),
             Destination::Unresolved(Unresolved::Several) => tr.link_several.to_owned(),
+            Destination::Unresolved(Unresolved::Ambiguous(address)) => {
+                format!("{} · {address}", tr.link_ambiguous)
+            }
         }
     }
 }

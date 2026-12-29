@@ -1,5 +1,9 @@
 //! Following the links of a screen in the desktop window, with the events that a person makes.
-use super::{DuiDesktopView, link_bar::BAR, viewer_links_tests::app};
+use super::{
+    DuiDesktopView,
+    link_bar::BAR,
+    viewer_links_tests::{app, departed},
+};
 use crate::{
     options::{LaunchOptions, ViewMode},
     snapshot,
@@ -20,10 +24,10 @@ struct Desk {
     _home: TempDir,
 }
 
-fn run(home: &TempDir) -> RunItem {
+fn run(home: &TempDir, model: &str) -> RunItem {
     let dir = home.path().join("run");
     fs::create_dir_all(&dir).expect("run folder");
-    fs::write(dir.join("expanded-model.json"), app()).expect("model");
+    fs::write(dir.join("expanded-model.json"), model).expect("model");
     let screen = |route: &str| ScreenItem {
         id: format!("route:{route}"),
         path: route.into(),
@@ -52,7 +56,11 @@ impl Desk {
         Self::sized(full, (1440, 920))
     }
 
-    fn sized(full: bool, (width, height): (u32, u32)) -> Self {
+    fn sized(full: bool, size: (u32, u32)) -> Self {
+        Self::of(&app(), full, size)
+    }
+
+    fn of(model: &str, full: bool, (width, height): (u32, u32)) -> Self {
         let home = tempfile::tempdir().expect("example folder");
         let mut cx = snapshot::undrawn_app();
         let opts = LaunchOptions {
@@ -62,7 +70,7 @@ impl Desk {
             ..LaunchOptions::default()
         };
         let (handle, view) = snapshot::open_offscreen(&mut cx, opts).expect("window");
-        let runs = vec![run(&home)];
+        let runs = vec![run(&home, model)];
         let mut desk = Self {
             cx,
             handle,
@@ -325,4 +333,13 @@ fn the_panel_lists_each_link_that_the_bar_counts() {
     // The run's link to the settings is on this page.
     assert_eq!(desk.places("insp-link-").len(), 2);
     assert!(desk.places("insp-edge-").is_empty());
+}
+
+#[test]
+fn a_step_that_left_the_screen_is_followed_as_an_observed_link() {
+    let screen = serde_json::json!({"kind": "screen", "screen": "route:/settings"});
+    let mut desk = Desk::of(&departed(&screen), false, (1440, 920));
+    desk.press("l l l");
+    assert_eq!(desk.label(), "/settings · Observed");
+    assert_eq!(desk.press("enter"), (2, (1, 0)));
 }

@@ -16,10 +16,14 @@
 //! resolve or draw is listed in [`PaintedCard::unverified`].
 
 use crate::i18n::UiLang;
-use dui_core::source_model::{Edge, Screen, SourceModel};
+use dui_core::{
+    action_replay::ReplayEvidence,
+    source_model::{Edge, Screen, SourceModel},
+};
 use dui_render_gpui::viewer::links::ModelLinks;
 use dui_render_gpui::{Card, RenderEnv, card_env, screen_model_owned};
 use gpui_kit::WindowTextSystem;
+use serde::Deserialize as _;
 use serde_json::Value;
 use std::{
     collections::BTreeMap,
@@ -67,7 +71,7 @@ impl RunDocument {
             Some(Value::Array(components)) => components,
             _ => Vec::new(),
         };
-        let components = components
+        let components: BTreeMap<String, Box<str>> = components
             .into_iter()
             .filter_map(|component| {
                 let id = component["id"].as_str()?.to_owned();
@@ -77,7 +81,11 @@ impl RunDocument {
         // The document was checked, so its links are readable.
         let edges = head.get_mut("edges").map(Value::take);
         let edges = edges.and_then(|edges| serde_json::from_value::<Vec<Edge>>(edges).ok());
+        // A replay is of one screen, which is the only one of its model.
+        let replay = (components.len() == 1).then(|| &head["executedDocument"]["replay"]);
+        let replay = replay.and_then(|replay| ReplayEvidence::deserialize(replay).ok());
         let links = ModelLinks::new(&edges.unwrap_or_default(), screens);
+        let links = links.with_replay(replay.as_ref(), screens);
         head["edges"] = Value::Array(Vec::new());
         let screens = screens
             .iter()

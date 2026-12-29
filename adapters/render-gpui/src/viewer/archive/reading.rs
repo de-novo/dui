@@ -89,7 +89,12 @@ impl Archive {
     pub fn read(text: &str) -> Result<Self, String> {
         let (mut model, mut shared) = Self::validated(text)?;
         let (edges, present_edges) = screen_links(&model);
-        let links = Rc::new(ModelLinks::new(&model.edges, &model.screens));
+        // A replay is of one screen, which is the only one of its model.
+        let replay = (model.executed_document.as_ref())
+            .filter(|_| model.components.len() == 1)
+            .and_then(|page| page.replay.as_ref());
+        let links = ModelLinks::new(&model.edges, &model.screens);
+        let links = Rc::new(links.with_replay(replay, &model.screens));
         let item_schemas = Rc::new(
             model
                 .item_schemas

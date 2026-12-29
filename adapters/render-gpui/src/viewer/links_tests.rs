@@ -317,3 +317,66 @@ fn places_that_are_gone_are_passed_over_and_old_ones_forgotten() {
     assert_eq!(history.back(Some(49), |_| false), None);
     assert!(history.is_empty());
 }
+
+fn replay(kind: &str, target: &str, route: &str, to: &Value) -> ReplayEvidence {
+    let raw = json!({"id": "r", "initialState": "start",
+        "steps": [{"kind": kind, "targetId": target, "outcome": "changed"}],
+        "departure": {"step": 0, "route": route, "to": to,
+            "inputs": {"queryKeys": [], "storage": [], "sessionStorage": [], "cookies": []}}});
+    serde_json::from_value(raw).expect("a replay")
+}
+
+#[test]
+fn where_a_run_went_decides_and_is_observed() {
+    let props = |id| json!({"id": id, "href": "/twice"});
+    let card = card(json!([
+        node("a", "a", 2, props("open"), json!([text("t", "Open")])),
+        node("other", "a", 3, props("stay"), json!([text("u", "Stay")])),
+        node(
+            "button",
+            "button",
+            4,
+            json!({"id": "save"}),
+            json!([text("v", "Save")])
+        ),
+    ]));
+    let to = |kind, target, route, to| {
+        ModelLinks::default().with_replay(Some(&replay(kind, target, route, &to)), &[])
+    };
+    let orders = || to_screen("route:/orders");
+    let links = to("click", "open", "/orders", orders());
+    let link = links.leads_to(&card, "t", &screens(0)).expect("a link");
+    assert_eq!((link.to, link.evidence), (screen(1), Evidence::Observed));
+    assert_eq!(link.conflict.as_deref(), Some("/twice"));
+    assert_eq!(links.went_to(&screens(0)), Some(1));
+    let link = links.leads_to(&card, "other", &screens(0)).expect("a link");
+    assert_eq!(link.evidence, Evidence::Discovered);
+
+    // The step of a control without an address makes it a link.
+    assert_eq!(ModelLinks::default().all(&card), ["a", "other"]);
+    let links = to("key", "save", "/orders", orders());
+    assert_eq!(links.all(&card), ["a", "other", "button"]);
+
+    let unresolved = |reason| json!({"kind": "unresolved", "reason": reason});
+    for (reason, route, expected) in [
+        ("unmapped", "/x", no_screen("/x")),
+        (
+            "ambiguous",
+            "/orders",
+            Destination::Unresolved(Unresolved::Ambiguous("/orders".into())),
+        ),
+        (
+            "external",
+            "mailto:",
+            Destination::External("mailto:".into()),
+        ),
+    ] {
+        let links = to("click", "open", route, unresolved(reason));
+        let link = links.leads_to(&card, "a", &screens(0)).expect("a link");
+        assert_eq!((link.to, link.evidence), (expected, Evidence::Observed));
+        assert_eq!(links.went_to(&screens(0)), None);
+    }
+
+    // Nobody pressed an element to go back.
+    assert!(!to("back", "open", "/orders", orders()).has_departure());
+}

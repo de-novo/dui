@@ -75,9 +75,13 @@ struct Map {
 }
 
 impl Map {
-    fn new((width, height): (f32, f32)) -> Self {
+    fn new(size: (f32, f32)) -> Self {
+        Self::of(&app(), size)
+    }
+
+    fn of(model: &str, (width, height): (f32, f32)) -> Self {
         let mut cx = snapshot::undrawn_app();
-        let archive = Archive::read(&app()).expect("a model");
+        let archive = Archive::read(model).expect("a model");
         let window = cx
             .open_window(size(px(width), px(height)), |window, cx| {
                 let input = Ok((archive, "test".to_owned()));
@@ -285,4 +289,43 @@ fn the_keys_for_links_are_letters_while_somebody_searches() {
     assert_eq!(said["filter"], "l");
     assert_eq!(said["links"]["back"], 1);
     assert_eq!(said["selected"], Value::Null);
+}
+
+/// The app when one page was executed and a step of its replay left it.
+pub(super) fn departed(to: &Value) -> String {
+    let mut app: Value = serde_json::from_str(&app()).expect("a model");
+    app["components"].as_array_mut().expect("pages").truncate(1);
+    for screen in app["screens"].as_array_mut().expect("screens") {
+        screen["component"] = json!("a-home");
+    }
+    app["components"][0]["root"]["children"][2]["props"]["id"] =
+        json!({"kind": "literal", "value": "last-order"});
+    let at =
+        |entry: u32| json!({"document": 1, "entry": entry, "index": entry - 1, "length": entry});
+    app["executedDocument"] = json!({"url": "https://dui.local/", "servedRoot": "file:///app/",
+        "replay": {"id": "open", "initialState": "default",
+            "steps": [{"kind": "click", "targetId": "last-order", "outcome": "changed",
+                "effects": {"markup": true, "focus": false, "control": false, "requests": false},
+                "navigation": [{"kind": "push", "from": at(1), "to": at(2), "pathChanged": true,
+                    "queryChanged": false, "fragmentChanged": false}]}],
+            "departure": {"step": 0, "route": "/settings", "to": to, "inputs": {"queryKeys": [],
+                "storage": [], "sessionStorage": [], "cookies": []}}}});
+    app.to_string()
+}
+
+#[test]
+fn a_step_that_left_the_screen_is_followed_as_an_observed_link() {
+    let screen = json!({"kind": "screen", "screen": "route:/settings"});
+    let mut map = Map::of(&departed(&screen), DESKTOP);
+    let said = map.press("right l l l");
+    assert_eq!(said["links"]["label"], "/settings · Observed");
+    assert_eq!(steps(&map.press("enter")), [2, 1, 0]);
+    assert_eq!(steps(&map.press("backspace")), [0, 0, 1]);
+
+    let several = json!({"kind": "unresolved", "reason": "ambiguous"});
+    let mut map = Map::of(&departed(&several), DESKTOP);
+    let said = map.press("right l l l");
+    let label = "Unresolved, several screens match · /settings";
+    assert_eq!(said["links"]["label"], label);
+    assert_eq!(steps(&map.press("enter")), [0, 0, 0]);
 }
