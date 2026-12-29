@@ -1,32 +1,12 @@
 //! The application chooser uses a list with heading rows, an optional empty
 //! state and extra buttons in the dialog variant.
 use super::*;
-use facts::{font, ink, node, paint};
+use facts::{font, ink, paint};
+use parts::*;
 const ALL: &str = "app-picker-all";
 const NONE: &str = "app-picker-none";
 const DIALOG: &str = "app-picker-dialog-none";
 const HEADED: &str = "app-picker-dialog-heading";
-fn t(value: &'static str) -> Js {
-    Js::literal(value)
-}
-fn n(value: f64) -> Js {
-    Js::num(value)
-}
-fn x(frame: Js) -> f64 {
-    frame.field("x").n()
-}
-fn y(frame: Js) -> f64 {
-    frame.field("y").n()
-}
-fn low(frame: Js) -> f64 {
-    y(frame) + frame.field("height").n()
-}
-fn right(frame: Js) -> f64 {
-    x(frame) + frame.field("width").n()
-}
-fn frame(facts: Js, id: &'static str, name: &'static str, index: u32) -> Reply {
-    node(facts, t(id), t(name), n(index.into()))
-}
 fn selection(facts: Js, gtk: bool) -> Result<(Js, Js), String> {
     let label = |color, index| ink(facts, t(ALL), t("label"), t(color), n(index), Js(3));
     let chosen = |id, color, options| paint(facts, id, "chosen", t(color), options);
