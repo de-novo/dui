@@ -126,9 +126,9 @@ fn combined(does: Js, values: Js, args: Js) -> Outcome {
         "tweened" => {
             let (begin, end) = (args.field("begin"), args.field("end"));
             if absent(begin) || absent(end) {
-                return Err(missing(text(choices::NO_ENDS)));
+                return Err(missing(text(moving::NO_ENDS)));
             }
-            choices::tween(begin, end, one)?
+            moving::tween(begin, end, one)?
         }
         _ => return Err(type_error("does[rule.does] is not a function")),
     })

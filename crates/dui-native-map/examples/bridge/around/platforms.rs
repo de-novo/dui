@@ -1,4 +1,4 @@
-//! Rules of GTK, Android and Apple views. A reader answers with a plan, which
+//! Rules of GTK and Apple views. A reader answers with a plan, which
 //! becomes a missing fact, a change of each fact, or the facts themselves.
 use super::*;
 const GTK_SIZES: [&str; 15] = [
@@ -39,56 +39,6 @@ const GTK_DESKTOP: [&str; 12] = [
     "alwaysSensitive",
     "treeIndent",
     "iconFile",
-];
-const ANDROID_PARTS: [&str; 22] = [
-    "themed",
-    "ratioOfPicture",
-    "clippedByLevel",
-    "scaledByLevel",
-    "statePadding",
-    "opticalBounds",
-    "iconSpace",
-    "stateAnimator",
-    "outline",
-    "clippedChildren",
-    "otherAnchor",
-    "barParts",
-    "selectorOrder",
-    "fadingBars",
-    "fastScroll",
-    "fastScrollText",
-    "fastScrollTrack",
-    "plainRows",
-    "foundLinks",
-    "fontFile",
-    "cursorBox",
-    "languageLine",
-];
-const ANDROID_WINDOWS: [&str; 12] = [
-    "barBackground",
-    "barDivider",
-    "leastWidth",
-    "floating",
-    "behindWindow",
-    "windowInDisplay",
-    "freeWindow",
-    "launcherCells",
-    "cutout",
-    "betweenBars",
-    "splitBar",
-    "rightToLeft",
-];
-const COMPOSE: [&str; 10] = [
-    "insets",
-    "greatestInsets",
-    "hairline",
-    "tonalSurface",
-    "wallpaper",
-    "cells",
-    "shiftOfAscent",
-    "family",
-    "outlineResult",
-    "callbackResult",
 ];
 const APPLE_PLACES: [&str; 12] = [
     "scenePadding",
@@ -159,47 +109,6 @@ fn uniform(widths: Js) -> bool {
     let nan = |v: Js| is_number(v) && as_number(v).is_nan();
     length(widths) > 0 && entries(widths).all(|v| equal(v, first) || nan(v) && nan(first))
 }
-pub(super) fn android_tables(given: Js) -> Js {
-    let ports = spread(
-        given,
-        object([
-            ("missing", bind("missing", NONE)),
-            ("cycle", bind("platforms.cycle", NONE)),
-            ("numberOf", bind("scroll.number", NONE)),
-            ("invalidStates", bind("platforms.invalidStates", NONE)),
-        ]),
-    );
-    object([
-        (
-            "androidPartRules",
-            rules("platforms.android", ports, &ANDROID_PARTS),
-        ),
-        (
-            "androidWindowRules",
-            rules("platforms.android", ports, &ANDROID_WINDOWS),
-        ),
-        (
-            "composeChoices",
-            rules("platforms.compose", ports, &COMPOSE),
-        ),
-    ])
-}
-fn android_rule(name: Js, ports: Js, context: Js) -> Outcome {
-    let result = replied("android_context", &[name, context, ports, nil()])?;
-    if result.yes("error") {
-        return Err(missing(result.field("error")));
-    }
-    let drops = result.yes("drop");
-    if !drops && !has(result, text("theme")) {
-        return Ok(result);
-    }
-    let change = bind("platforms.androidChange", list(&[result, ports]));
-    Ok(if drops {
-        object([("gives", result.field("gives")), ("change", change)])
-    } else {
-        object([("change", change)])
-    })
-}
 pub(super) fn visual_tables(ports: Js) -> Js {
     let table = |names: &[&str]| rules("platforms.visual", ports, names);
     let places = table(&APPLE_PLACES);
@@ -250,18 +159,6 @@ pub(super) fn apply(name: &str, held: Js, a: Js) -> Outcome {
             } else {
                 Err(failed)
             }
-        }
-        "android" => android_rule(first, second, a),
-        "androidChange" => replied("android_change", &[first, a, second, nil()]),
-        "compose" => replied("compose_choice", &[first, a, second, nil()]),
-        "cycle" => Err(failure(
-            "RangeError",
-            text("Maximum call stack size exceeded"),
-        )),
-        // The reader found no list of states.
-        "invalidStates" => {
-            member(a, "flatMap")?;
-            Err(type_error("states.flatMap is not a function"))
         }
         "visual" => visual_rule(first, second, a),
         "visualChange" => enter("visual_edit", &[first, second, at(held, 2), at(held, 3), a]),
