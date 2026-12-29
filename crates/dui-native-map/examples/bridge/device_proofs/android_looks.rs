@@ -15,6 +15,9 @@ fn read(name: &str) -> V {
     serde_json::from_slice(&bytes).expect("recorded look")
 }
 fn build(name: &str, measured: &V, known: &V) -> Result<V, String> {
+    ask("androidTable", &json!([name, measured, known]))
+}
+fn ask(operation: &str, inputs: &V) -> Result<V, String> {
     let mut host = Command::new("node")
         .current_dir(root())
         .arg("adapters/native-map/widget-proofs.mts")
@@ -23,7 +26,7 @@ fn build(name: &str, measured: &V, known: &V) -> Result<V, String> {
         .stderr(Stdio::piped())
         .spawn()
         .expect("builder host");
-    let data = json!([["androidTable", [name, measured, known]]]);
+    let data = json!([[operation, inputs]]);
     host.stdin
         .take()
         .expect("stdin")
@@ -91,7 +94,8 @@ fn framework_and_material_coverage() {
 
 /// Alters one value of the measurements at a time and expects each to be named.
 fn refuses(look: &str, wrong: &[(&str, V, &str)]) {
-    let known = read(look);
+    // The look of Compose starts from the entries of Material 3.
+    let known = read(if look == "compose" { "material3" } else { look });
     let measured = read(&format!("measured/{look}"));
     for (place, value, reason) in wrong {
         let mut changed = measured.clone();
@@ -166,6 +170,107 @@ fn material_3_refuses_each_kind_of_wrong_measurement() {
             ("date-picker", V::Null, "no measured case date-picker"),
         ],
     );
+}
+
+/// The host reads the files here. A text takes the first style that fits it, and a map of this
+/// test would give the styles in another order.
+#[test]
+fn compose_is_built_from_its_measurements() {
+    let out = Command::new("node")
+        .current_dir(root())
+        .args(["adapters/native-map/look-colors.mts", "compose"])
+        .output()
+        .expect("generator");
+    let said = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(said, "compose look: same as generated\n");
+    assert!(out.status.success());
+}
+
+#[test]
+fn compose_refuses_each_kind_of_wrong_measurement() {
+    refuses(
+        "compose",
+        &[
+            (
+                "button-compose/scenes/dark/measured/style/background",
+                json!("#112233"),
+                "no token is #6750a4 in light and #112233 in dark",
+            ),
+            (
+                "button-compose/scenes/light/measured/style/background",
+                json!("#6750a480"),
+                "#6750a480 and #d0bcff differ in alpha",
+            ),
+            (
+                "button-compose/scenes/light/measured",
+                V::Null,
+                "no measured style of button-compose in light",
+            ),
+            (
+                "segmented-control-compose/geometry/ownFrame/width",
+                json!(1),
+                "a check has ",
+            ),
+            (
+                "time-picker-compose/parts/described",
+                json!([]),
+                "time-picker-compose has no RadioButton 0",
+            ),
+            (
+                "floating-action-button-menu-compose-expanded/parts/frames/button",
+                V::Null,
+                "no measured frame button of floating-action-button-menu-compose-expanded",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn the_record_of_the_compose_shapes_has_a_line_for_each() {
+    let facts = json!({
+        "centers": { "Arch": [0.5, 0.25] },
+        "shapes": { "Arch": [[0, 1.5]], "a \"b\"": [] },
+        "unused": { "Arch": 1 },
+    });
+    let written = ask(
+        "composeShapes",
+        &json!([facts, "the host", ["shapes", "centers"]]),
+    );
+    let expected = r#"{
+  "schemaVersion": 1,
+  "source": "the host",
+  "shapes": {
+    "Arch": [[0,1.5]],
+    "a \"b\"": []
+  },
+  "centers": {
+    "Arch": [0.5,0.25]
+  }
+}
+"#;
+    assert_eq!(written, Ok(json!(expected)));
+    // Every line of the real record, whose order the map of this test does not keep.
+    let sorted = |record: &str| {
+        let mut lines: Vec<_> = record
+            .lines()
+            .map(|one| one.trim_end_matches(',').to_owned())
+            .collect();
+        lines.sort_unstable();
+        lines
+    };
+    for (file, parts) in [
+        (
+            "rules/input/material-shapes.v1.json",
+            json!(["shapes", "centers", "lists"]),
+        ),
+        ("fixtures/compose-polygons.json", json!(["polygons"])),
+    ] {
+        let recorded = std::fs::read_to_string(root().join(file)).expect(file);
+        let facts: V = serde_json::from_str(&recorded).expect(file);
+        let written = ask("composeShapes", &json!([facts, facts["source"], parts])).expect(file);
+        let written = written.as_str().expect("text");
+        assert!(sorted(written) == sorted(&recorded), "{file}");
+    }
 }
 
 #[test]

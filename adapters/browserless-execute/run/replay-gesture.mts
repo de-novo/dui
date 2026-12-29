@@ -27,7 +27,7 @@ import {
   setDispatchingViewportScroll,
   setSweepScrollDispatch,
 } from "../time/timer-arguments.mts";
-import { dom, readUnits, rules, scroll } from "../worker-rules.mts";
+import { dom, readUnits, replay, rules, scroll } from "../worker-rules.mts";
 import { accessCode, accessReader, invisible } from "./replay-access.mts";
 import { hiddenReason, type bindTargets } from "./replay-targets.mts";
 
@@ -37,36 +37,18 @@ export type Gesture =
   | { kind: "scroll"; delta: number }
   | { kind: "resize"; width: number; height: number };
 
-const kinds = {
-  hover: dom.GESTURE_HOVER,
-  leave: dom.GESTURE_LEAVE,
-  press: dom.GESTURE_PRESS,
-  release: dom.GESTURE_RELEASE,
-  cancel: dom.GESTURE_CANCEL,
-  drag: dom.GESTURE_DRAG,
-  touch: dom.GESTURE_TOUCH,
-  scroll: dom.GESTURE_SCROLL,
-  resize: dom.GESTURE_RESIZE,
-};
+const kinds = replay.gestures;
+const order = (Object.keys(kinds) as Gesture["kind"][]).sort((a, b) => kinds[a] - kinds[b]);
 
-function listens(node: Element, ...types: string[]) {
+const { hovered, pressed, touched } = replay;
+const listened = [...hovered, ...pressed, ...touched, ...replay.moved];
+
+function listens(node: Element, types: string[]) {
   const bindings = idl.implForWrapper(node)._eventListeners;
   return types.some((type) => !!bindings?.[type]?.length);
 }
 export function gestureListener(node: HTMLElement) {
-  return listens(
-    node,
-    "pointerenter",
-    "pointerover",
-    "mouseenter",
-    "mouseover",
-    "pointerdown",
-    "touchstart",
-    "wheel",
-    "dragstart",
-    "dragover",
-    "drop",
-  );
+  return listens(node, listened);
 }
 
 type Contact = { node: HTMLElement; id: string; pointerId: number; prevented: boolean };
@@ -115,14 +97,12 @@ export function bindGestures(registry: ReturnType<typeof bindTargets>) {
   );
 
   function interests(node: HTMLElement) {
-    if (held) return held.node === node ? ["release", "cancel"] : [];
-    const result: string[] = [];
-    if (over === node) result.push("leave");
-    else if (listens(node, "pointerenter", "pointerover", "mouseenter", "mouseover"))
-      result.push("hover");
-    if (listens(node, "pointerdown")) result.push("press");
-    if (listens(node, "touchstart")) result.push("touch");
-    return result;
+    const heard =
+      (listens(node, hovered) ? dom.INTEREST_HOVER : 0) |
+      (listens(node, pressed) ? dom.INTEREST_PRESS : 0) |
+      (listens(node, touched) ? dom.INTEREST_TOUCH : 0);
+    const next = rules.dui_gesture_interests(!!held, held?.node === node, over === node, heard);
+    return order.filter((kind) => next & (1 << kinds[kind]));
   }
 
   function prepare(target: HTMLElement, id: string, command: Gesture) {
@@ -136,15 +116,12 @@ export function bindGestures(registry: ReturnType<typeof bindTargets>) {
       const matches = [...window.document.querySelectorAll("[id]")].filter(
         (node) => node.id === command.to,
       );
-      if (matches.length !== 1)
-        return { action: matches.length ? dom.REPLAY_AMBIGUOUS : dom.REPLAY_MISSING };
-      const destination = matches[0];
-      if (
-        !(destination instanceof window.HTMLElement) ||
-        hiddenReason(destination) ||
-        invisible(destination)
-      )
-        return { action: dom.REPLAY_UNSUPPORTED };
+      const [found] = matches;
+      const destination = found instanceof window.HTMLElement ? found : undefined;
+      const usable = !!destination && !hiddenReason(destination) && !invisible(destination);
+      const request = dom.REPLAY_GESTURE;
+      const action = rules.dui_replay_action(request, matches.length, usable, false, false, false);
+      if (action !== request) return { action };
       drop = destination;
     }
     const end = drop && measure(drop);
@@ -183,10 +160,9 @@ export function bindGestures(registry: ReturnType<typeof bindTargets>) {
       const same = command.kind === "hover" ? over === target : held?.node === (owner ?? target);
       const touch = command.kind === "touch";
       const pointerId = touch ? 2 : 1;
-      if (command.kind === "press" || touch) {
-        held = { node: target, id, pointerId, prevented: false };
-        if (touch) capture = target;
-      }
+      const contact = rules.dui_gesture_contact(kind);
+      if (contact & dom.CONTACT_STARTS) held = { node: target, id, pointerId, prevented: false };
+      if (contact & dom.CONTACT_CAPTURES) capture = target;
       if (command.kind === "resize") {
         define("innerWidth", command.width);
         define("innerHeight", command.height);
@@ -196,34 +172,25 @@ export function bindGestures(registry: ReturnType<typeof bindTargets>) {
         const size = rules.dui_gesture_event(kind, i, !!owner, same, prevented, accept, moves);
         if (!size) break;
         const type = readUnits(rules.dui_gesture_units(), size);
-        const dropping = type === "dragenter" || type === "dragover" || type === "drop";
-        const receiver = dropping && drop ? drop : (owner ?? target);
-        const targetId = dropping && command.kind === "drag" ? command.to : (ownerId ?? id);
-        // A pointerdown can remove its own control. Never relay the
-        // compatibility mouse event to its replacement.
-        if (type === "mousedown" && !receiver.isConnected) break;
+        const face = rules.dui_gesture_interface();
+        const flags = rules.dui_gesture_flags();
+        const receiver = flags & dom.EVENT_DROPPING && drop ? drop : (owner ?? target);
+        const targetId =
+          flags & dom.EVENT_DROPPING && command.kind === "drag" ? command.to : (ownerId ?? id);
+        if (flags & dom.EVENT_NEEDS_NODE && !receiver.isConnected) break;
         if (!receiver.isConnected) throw new Error("gesture target detached during dispatch");
         let point = start?.point;
         if (point && end?.point) {
           const destination = end.point;
-          if (type === "drag")
+          if (flags & dom.EVENT_DRAGGED)
             point = point.map((v, k) => rules.dui_gesture_coordinate(v, destination[k], i, moves));
-          if (dropping || type === "dragend") point = destination;
+          if (flags & dom.EVENT_AT_END) point = destination;
         }
-        const bubbles = ![
-          "mouseenter",
-          "mouseleave",
-          "pointerenter",
-          "pointerleave",
-          "resize",
-        ].includes(type);
-        const cancelable =
-          bubbles &&
-          !["gotpointercapture", "lostpointercapture", "pointercancel", "dragend"].includes(type);
-        const down = type === "pointerdown" || type === "mousedown" || type === "gotpointercapture";
+        const bubbles = !!(flags & dom.EVENT_BUBBLES);
+        const down = !!(flags & dom.EVENT_DOWN);
         const init = {
           bubbles,
-          cancelable,
+          cancelable: !!(flags & dom.EVENT_CANCELABLE),
           composed: bubbles,
           view: window,
           clientX: point?.[0],
@@ -231,10 +198,11 @@ export function bindGestures(registry: ReturnType<typeof bindTargets>) {
           buttons: down ? 1 : 0,
         };
         let event: Event;
-        if (type === "resize") event = new Event(type);
-        else if (type === "wheel" && command.kind === "scroll")
+        if (face === dom.EVENT_PLAIN) event = new Event(type);
+        else if (face === dom.EVENT_WHEEL && command.kind === "scroll")
           event = new WheelEvent(type, { ...init, deltaY: command.delta });
-        else if (type.startsWith("touch")) {
+        else if (face === dom.EVENT_TOUCH) {
+          const contacting = !!(flags & dom.EVENT_CONTACT);
           if (!point) throw new Error("missing touch location");
           const [clientX, clientY] = point;
           const contact = Object.freeze(
@@ -250,43 +218,43 @@ export function bindGestures(registry: ReturnType<typeof bindTargets>) {
               radiusX: 1,
               radiusY: 1,
               rotationAngle: 0,
-              force: type === "touchstart" ? 0.5 : 0,
+              force: contacting ? 0.5 : 0,
             }),
           );
-          const contacts = type === "touchstart" ? [contact] : [];
+          const contacts = contacting ? [contact] : [];
           event = new TouchEvent(type, {
             ...init,
             touches: contacts,
             targetTouches: contacts,
             changedTouches: [contact],
           });
-        } else if (type.includes("pointer") || type === "click") {
+        } else if (face === dom.EVENT_POINTER) {
           event = new PointerEvent(type, {
             ...init,
             pointerId,
             pointerType: touch ? "touch" : "mouse",
             isPrimary: true,
             pressure: down ? 0.5 : 0,
-            button: type === "pointermove" ? -1 : 0,
+            button: flags & dom.EVENT_MOVE ? -1 : 0,
           });
         } else event = new MouseEvent(type, init);
-        if (type === "lostpointercapture") capture = undefined;
-        dispatchEvent.call(type === "resize" ? window : receiver, event);
+        if (flags & dom.EVENT_UNCAPTURE) capture = undefined;
+        dispatchEvent.call(face === dom.EVENT_PLAIN ? window : receiver, event);
         if (event.isTrusted) throw new Error("expected synthetic dispatch");
         events.push({ kind: type, targetId, point, prevented: event.defaultPrevented });
-        if (type === "pointerdown" && held) held.prevented = prevented = event.defaultPrevented;
-        if (type === "mousedown" && !event.defaultPrevented) focus.call(receiver);
-        if (type === "dragstart") prevented = event.defaultPrevented;
-        if (type === "dragover") accept = event.defaultPrevented;
-        if (type === "wheel" && command.kind === "scroll" && !event.defaultPrevented)
+        if (flags & dom.EVENT_HOLD && held) held.prevented = prevented = event.defaultPrevented;
+        if (flags & dom.EVENT_FOCUS && !event.defaultPrevented) focus.call(receiver);
+        if (flags & dom.EVENT_PREVENT) prevented = event.defaultPrevented;
+        if (flags & dom.EVENT_ACCEPT) accept = event.defaultPrevented;
+        if (flags & dom.EVENT_SCROLL && command.kind === "scroll" && !event.defaultPrevented)
           receiver.scrollBy({ top: command.delta, behavior: "instant" });
       }
-      if (command.kind === "release" || command.kind === "cancel" || touch) {
+      if (contact & dom.CONTACT_ENDS) {
         held = undefined;
         capture = undefined;
       }
-      if (command.kind === "hover") over = target;
-      if (command.kind === "leave") over = undefined;
+      if (contact & dom.CONTACT_ENTERS) over = target;
+      if (contact & dom.CONTACT_LEAVES) over = undefined;
       return () => ({
         trusted: false,
         events,

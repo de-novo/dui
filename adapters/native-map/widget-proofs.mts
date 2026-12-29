@@ -88,6 +88,7 @@ const api = {
   keys: (value: object) => Object.keys(value),
   invoke: (call: (...args: unknown[]) => unknown, ...args: unknown[]) => call(...args),
   androidTable: androidLook.bind(undefined, "table"),
+  composeShapes: androidLook.bind(undefined, "compose-shapes"),
   paletteItems: (...args: Parameters<typeof colorsOf>) => Array.from(colorsOf(...args)),
   definingInput,
   surroundingFiles,

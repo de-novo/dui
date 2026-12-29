@@ -75,8 +75,10 @@ fn one_class_can_be_several_controls() {
 fn the_compose_look_is_what_its_generator_writes_from_the_compose() {
     let generated = steps_of(&[(
         "look",
-        "compose-look.mjs#table",
+        "../../adapters/native-map/rust.mts#androidLook",
         json!([
+            "table",
+            "compose",
             file_of("rules/controls/measured/compose.v1.json"),
             file_of("rules/controls/material3.v1.json")
         ]),
