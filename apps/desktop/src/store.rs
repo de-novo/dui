@@ -1,12 +1,15 @@
 //! Direct SQLite reader/writer, synchronous RenderImage PNG cache, audit summary, and capture diff
 //! against `~/.dui/dui.db` and `~/.dui/blobs/` for the GPUI desktop viewer.
 
+mod old_names;
+
 use dui_core::{
     diff::{RenderDiffSummary, RenderNodeSnapshot, compute_rgba_diff, diff_render_trees},
     model::{
         CellId, Comment, CommentId, CommentStatus, CommentTarget, EdgeEndpoint, EdgeId, ProjectId,
         RunId, Screen, ScreenId, ScreenOrigin, capture::NativeSource,
     },
+    screen_names::screen_path,
 };
 use gpui_kit::RenderImage;
 use image::{Frame, RgbaImage};
@@ -600,6 +603,8 @@ pub fn load_workspace(dui_home: &Path) -> Result<DesktopWorkspace, String> {
                 && let Some(dir) = run_dir.as_deref()
             {
                 screens = archive_screens(dir);
+            } else if let Some(dir) = run_dir.as_deref() {
+                old_names::restore_screens(&mut screens, dir);
             }
             runs.push(RunItem {
                 id: run_id,
@@ -614,7 +619,8 @@ pub fn load_workspace(dui_home: &Path) -> Result<DesktopWorkspace, String> {
         }
     }
 
-    let comments = load_comments(&conn, &screen_paths)?;
+    let mut comments = load_comments(&conn, &screen_paths)?;
+    old_names::restore_comments(&mut comments, dui_home);
     Ok(DesktopWorkspace {
         dui_home: dui_home.to_path_buf(),
         db_path,
@@ -640,8 +646,7 @@ fn archive_screens(run_dir: &Path) -> Vec<ScreenItem> {
         .filter(|node| node["kind"] == "screen")
         .filter_map(|node| {
             let id = node["id"].as_str()?.to_owned();
-            let path = node["label"]
-                .as_str()
+            let path = screen_path(node)
                 .or_else(|| node["route"].as_str())
                 .unwrap_or(&id)
                 .to_owned();
@@ -1024,6 +1029,12 @@ pub fn add_comment(
     let (target, screen_path, target_label) = match anchor {
         NewCommentAnchor::Screen { id, path } => {
             let screen_id = ScreenId::parse(&id).map_err(|e| e.to_string())?;
+            // A run from before #2775 has no record under the ID that its screen is shown with.
+            conn.execute(
+                "INSERT OR IGNORE INTO screens (id, path, origin_json) VALUES (?1, ?2, ?3)",
+                params![screen_id.as_str(), &path, r#"{"kind":"entry"}"#],
+            )
+            .map_err(|e| e.to_string())?;
             (
                 CommentTarget::Screen { screen_id },
                 Some(path.clone()),

@@ -39,7 +39,7 @@ fn audit_comments<S: AppStore>(store: &mut S, project: &ProjectId) -> Vec<AuditC
         .into_iter()
         .flatten()
     {
-        let loc = store.describe_comment_target(c.target());
+        let loc = store.describe_comment_target(&c);
         let path = loc["path"].as_str().map(str::to_owned);
         let target_label = if let Some(to) = loc["to"].as_str() {
             format!("{} -> {to}", path.as_deref().unwrap_or("?"))

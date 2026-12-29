@@ -36,6 +36,30 @@ fn unusual_values_keep_their_meaning() {
             json!(null),
         ),
         (number(0.5), true, true, 0.5, "0.5", json!(0.5)),
+        (
+            Value::Instant(0.),
+            true,
+            true,
+            0.,
+            "1970-01-01T00:00:00.000Z",
+            json!("1970-01-01T00:00:00.000Z"),
+        ),
+        (
+            Value::Instant(f64::NAN),
+            true,
+            false,
+            f64::NAN,
+            "Invalid Date",
+            json!(null),
+        ),
+        (
+            Value::Operation(Operation::recorded(Ok(Value::Null))),
+            true,
+            true,
+            f64::NAN,
+            "[operation]",
+            json!(null),
+        ),
         (word(""), false, true, 0., "", json!("")),
         (word(" -1.5 "), true, true, -1.5, " -1.5 ", json!(" -1.5 ")),
         (
@@ -160,4 +184,20 @@ fn a_run_leaves_nothing_behind() {
     let failed = std::panic::catch_unwind(|| scope(&[Value::Null], |_| panic!("stopped")));
     assert!(failed.is_err());
     assert_eq!((LIVING.get(), value(Js(1)).json()), (before, json!(null)));
+}
+
+#[test]
+fn parts_of_a_text_count_as_the_host_counts() {
+    scope(&[Value::Text("a\u{1f600}é".into())], |args| {
+        assert_eq!(as_number(args[0].field("length")), 4.);
+        assert_eq!(string_value(slice(args[0], 3., f64::INFINITY)), "é");
+        assert_eq!(string_value(slice(args[0], 0., 1.)), "a");
+        assert_eq!(string_value(slice(args[0], 9., 12.)), "");
+    });
+    scope(&[Value::of(&json!([[1, [2]], 3]))], |args| {
+        assert_eq!(value(slice(args[0], 1., f64::INFINITY)).json(), json!([3]));
+        assert_eq!(value(flat_one(args[0])).json(), json!([1, [2], 3]));
+        assert!(!includes(args[0], numeric(1.)) && includes(args[0], numeric(3.)));
+        assert!(includes(list(&[numeric(f64::NAN)]), numeric(f64::NAN)));
+    });
 }

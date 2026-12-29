@@ -1,7 +1,8 @@
 //! Which scripts of a static document run, and in which order.
 
 use crate::expanded::{
-    element_with_id, expanded_root, expanded_text_by_id, read_expanded, report_json, style_entries,
+    element_with_id, expanded_root, expanded_text_by_id, find_element_by_tag, read_expanded,
+    report_json, style_entries,
 };
 use crate::fixture::{
     run_execute_with_report, run_static_expand, run_static_expand_component, write_fixture,
@@ -802,4 +803,147 @@ fn the_folder_of_a_document_may_be_given_relative_to_the_current_one() {
         .expect("dui expand runs");
     let response: Value = serde_json::from_slice(&output.stdout).expect("response");
     assert_eq!(response["execution"]["status"], "executed", "{response}");
+}
+
+/// Runs the scripts of `html`, which stands at the address of a static document.
+fn run_document(html: &str) -> (Value, Option<Value>) {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let script = "document.querySelector('#tab').textContent = document.documentElement.lang + '|'
+        + document.body.className + '|' + document.head.children.length + '|'
+        + document.querySelectorAll('html, head, body').length;";
+    write_static_fixture(root, script, "");
+    let project = root.join("static-project");
+    fs::write(project.join("index.html"), html).expect("document");
+    let model = dui_lang_html::extract(&project, Path::new("index.html")).expect("model");
+    fs::write(
+        root.join("static-model/source-model.json"),
+        serde_json::to_vec(&model).expect("model json"),
+    )
+    .expect("source model");
+    let out = root.join("expanded.json");
+    let (response, _) = run_static_expand(root, &out, &["--execute"]);
+    let execution = response["execution"].clone();
+    let shown = (execution["status"] == "executed")
+        .then(|| expanded_root(&out, "index.html#document"))
+        .and_then(|tree| element_with_id(&tree, "tab").cloned());
+    (execution, shown)
+}
+
+#[test]
+fn a_document_with_a_charset_before_its_html_tag_runs_its_scripts() {
+    let content = "<main><button id=tab>Static</button></main><script src=site.js></script>";
+    for (label, html, expected) in [
+        (
+            "written after the charset",
+            format!(
+                "<!doctype html>\n<meta charset=utf-8>\n<html lang=en>\n<head>\n<title>T</title>\n</head>\n<body class=a>{content}</body></html>"
+            ),
+            "en|a|2|3",
+        ),
+        (
+            "left out",
+            format!("<!doctype html><meta charset=utf-8><title>T</title>{content}"),
+            "||2|3",
+        ),
+        (
+            "written in order",
+            format!(
+                "<!doctype html><html lang=en><head><meta charset=utf-8><title>T</title></head><body class=a>{content}</body></html>"
+            ),
+            "en|a|2|3",
+        ),
+    ] {
+        let (execution, shown) = run_document(&html);
+        assert_eq!(execution["status"], "executed", "{label}: {execution}");
+        let shown = shown.expect("button").to_string();
+        assert!(shown.contains(expected), "{label}: {shown}");
+    }
+}
+
+#[test]
+fn a_document_that_proves_too_little_says_why_and_stays_static() {
+    let start = "<!doctype html><meta charset=utf-8><html><head><title>T</title>";
+    let content = "<main><button id=tab>Static</button></main><script src=site.js></script>";
+    for (html, reason) in [
+        (
+            format!("{start}<script>document.title = 'ran';</script>"),
+            "the static document has no shipped body markup",
+        ),
+        (
+            format!("{start}</head><body>{content}<div class='"),
+            "cannot parse HTML document completely",
+        ),
+        (
+            format!("{start}</head><body>{content}<script src=a src=b></script></body></html>"),
+            "cannot parse HTML document completely",
+        ),
+    ] {
+        let (execution, _) = run_document(&html);
+        assert_ne!(execution["status"], "executed", "{html}");
+        let said = execution["reason"].as_str().unwrap_or_default();
+        assert!(said.contains(reason), "{html}: {execution}");
+    }
+}
+
+#[test]
+fn a_repeated_html_or_body_tag_keeps_the_first_values_in_the_model_and_in_the_run() {
+    let page = |script: &str| {
+        format!(
+            "<!doctype html><html lang=en><head><title>T</title></head><body class=page title='A &amp; B'><html lang=ko dir=ltr><body class=other id=orders title=late><main><button id=tab>Static</button></main>{script}</body></html>"
+        )
+    };
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let script = "const facts = (node) => node.getAttributeNames().sort()
+        .map((name) => name + '=' + node.getAttribute(name)).join(' ');
+        document.querySelector('#tab').textContent =
+          facts(document.documentElement) + '|' + facts(document.body);";
+    write_static_fixture(root, script, "");
+    let project = root.join("static-project");
+    let map = |html: String| {
+        fs::write(project.join("index.html"), html).expect("document");
+        let model = dui_lang_html::extract(&project, Path::new("index.html")).expect("model");
+        serde_json::to_value(&model).expect("model json")
+    };
+    // A script could change the attributes, so only a page without one proves them statically.
+    let shipped = map(page("")).pointer("/components/0/root").cloned();
+    let shipped = shipped.expect("static document");
+    let model = map(page("<script src=site.js></script>"));
+    fs::write(
+        root.join("static-model/source-model.json"),
+        model.to_string(),
+    )
+    .expect("model");
+    let out = root.join("expanded.json");
+    let (response, stderr) = run_static_expand(root, &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr}"
+    );
+    let executed = expanded_root(&out, "index.html#document");
+    // What the scripts of the page read.
+    let tab = element_with_id(&executed, "tab")
+        .expect("button")
+        .to_string();
+    assert!(
+        tab.contains("dir=ltr lang=en|class=page id=orders title=A & B"),
+        "{tab}"
+    );
+    let props = |tree: &Value, tag: &str, names: &[&str]| {
+        let element = find_element_by_tag(tree, tag).expect("element");
+        let value = |name: &&str| element["props"][*name]["value"].clone();
+        names.iter().map(value).collect::<Vec<_>>()
+    };
+    for (tag, names, expected) in [
+        ("html", &["lang", "dir"][..], &["en", "ltr"][..]),
+        (
+            "body",
+            &["class", "id", "title"],
+            &["page", "orders", "A & B"],
+        ),
+    ] {
+        assert_eq!(props(&shipped, tag, names), expected, "static {tag}");
+        assert_eq!(props(&executed, tag, names), expected, "executed {tag}");
+    }
 }

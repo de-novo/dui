@@ -111,6 +111,14 @@ export const dom = new JSDOM(html, {
   resources: { interceptors: [localResourceInterceptor] },
 });
 export const { window } = dom;
+// jsdom lets a repeated html or body tag replace attributes. The host has read the first values.
+for (const [name, attributes] of state._duiJoinedAttributes ?? []) {
+  const element = name === 'html' ? window.document.documentElement : window.document.body;
+  for (const [attribute, value] of attributes) {
+    const own = element?.getAttributeNode(attribute);
+    if (own && own.value !== value) own.value = value;
+  }
+}
 // The initial mounted document snapshot reads hidden during module loading.
 // Use the same IDL values before and after the application's scripts run.
 installFormData(window);

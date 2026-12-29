@@ -242,6 +242,7 @@ impl Build<'_> {
                 to: m::EdgeTarget::Screen {
                     screen: format!("route:{}", route_for_file(&file)),
                 },
+                address: None,
                 origin: m::Origin::Syntax,
                 location: node.location.clone(),
             });

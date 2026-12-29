@@ -127,7 +127,7 @@ cargo test --locked -p dui --bin dui -- astro_map
 
 运行 `cargo test --locked -p dui-check --example worker-rules` 直接测试 Rust 决策。运行 `cargo test --locked -p dui-render-browserless` 检查打包的工作线程如何应用这些规则。
 
-**在 Rust DOM 上运行的文档工作线程。** `crates/dui-dom` 是 [#2749](https://github.com/de-novo/dui/issues/2749) 中 Rust DOM 的起点，`adapters/rust-dom` 是它的 JavaScript 一侧。发布的工作线程使用 jsdom，不包含这些代码。构建 `dui-render-browserless` 时设置 `DUI_RUST_DOM=1`，页面便在此 DOM 上运行。页面若使用尚未实现的 API，会失败并给出该 API 的名称。构建需要 Rust 的 `wasm32-unknown-unknown` 目标。
+**在 Rust DOM 上运行的文档工作线程。** `crates/dui-dom` 是 [#2749](https://github.com/de-novo/dui/issues/2749) 中 Rust DOM 的起点，`adapters/rust-dom` 是它的 JavaScript 一侧。发布的工作线程使用 jsdom，不包含这些代码。构建 `dui-render-browserless` 时设置 `DUI_RUST_DOM=1`，页面便在此 DOM 上运行。该构建原样使用 `adapters/browserless-execute` 的文件，只替换操作 jsdom 内部的文件。`crates/dui-render-browserless/build.rs` 中的表列出这些文件及其替代文件。页面若使用尚未实现的 API，会失败并给出该 API 的名称。构建需要 Rust 的 `wasm32-unknown-unknown` 目标。
 
 ```sh
 cargo test --locked -p dui-dom
