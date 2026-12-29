@@ -274,7 +274,7 @@ fn tiles(mode: Tiling, start: f32, region: f32, tile: f32, visible: (f32, f32)) 
 
 /// The scale that fits a slice of length `slice` into a region of `width`, if any.
 fn factor(width: f32, slice: f32) -> Option<f32> {
-    (slice > 0.0 && width > 0.0).then(|| width / slice)
+    (slice > 0.0 && width > 0.0).then_some(width / slice)
 }
 
 /// One region of the border image area: where it is drawn, which part of the image it

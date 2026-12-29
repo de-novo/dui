@@ -1,8 +1,8 @@
 //! Every API that a page finds, and what of it is built. The host defines them from `describe`.
 use super::value::{Answer, Value};
 use super::{
-    abort, attributes, controls, cookies, document, dom, events, focus, illegal, lists, markup,
-    missing, nodes, observers, reflect, storage, style, walker, window,
+    abort, attributes, controls, cookies, css, document, dom, events, focus, illegal, lists,
+    markup, missing, nodes, observers, reflect, storage, style, walker, window,
 };
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -61,6 +61,7 @@ const TABLES: &[&[Member]] = &[
     observers::MEMBERS,
     storage::MEMBERS,
     cookies::MEMBERS,
+    css::MEMBERS,
     style::MEMBERS,
     walker::MEMBERS,
     window::MEMBERS,

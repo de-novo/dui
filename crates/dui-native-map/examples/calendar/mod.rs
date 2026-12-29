@@ -59,6 +59,36 @@ fn in_rust(request: &V) -> Option<plain::Value> {
             let speaker = plain::word("speakerAt", &args()[1..]);
             speaker.and_then(|speaker| plain::label("shortcutText", &[args()[0].clone(), speaker]))
         }
+        "pictureFrame" => {
+            let view = &args()[0];
+            let words = ["macos", given[0]["type"].as_str()?, ""].map(|word| json!(word));
+            let rule = plain::content_operation("catalog.rules", &words.map(|v| plain::marked(&v)));
+            let rule = rule.map(|rules| plain::part(&rules, "exact.$frame"));
+            let framed = rule
+                .and_then(|rule| plain::content_operation("windows.framed", &[view.clone(), rule]));
+            framed.map(|made| {
+                let same = plain::Value::Bool(plain::same(&made, view));
+                plain::record([("result", &made), ("same", &same)])
+            })
+        }
+        "sheetNumbers" => plain::content_operation("windows.sheetNumbers", &args()),
+        "tablePage" => {
+            let context = plain::marked(&json!({"platform":"flutter","given":given[1],
+                "rule":{"pagedRows":{"rows":["child"],"cells":"cells"}}}));
+            let speaker = plain::word("speakerAt", &args()[2..]);
+            speaker.and_then(|speaker| {
+                plain::put(&context, "speaker", &speaker);
+                let found = plain::marked(&json!({"numbers":{},"slots":{}}));
+                let made = plain::added("pagedRows", &found, &args()[0], &context);
+                made.map(|(found, made)| plain::record([("result", &made), ("found", &found)]))
+            })
+        }
+        "windowScroll" => {
+            let document = json!({"children":[{"type":"document","arguments":{}}],"style":[]});
+            let context = plain::marked(&json!({"rule":given[1],"given":given[2]}));
+            let made = plain::added("scrollers", &plain::marked(&document), &args()[0], &context);
+            made.map(|(found, _)| found)
+        }
         name if DATES.contains(&name) => plain::date(name, &args()),
         name if LABELS.contains(&name) => plain::label(name, &args()),
         _ => return None,

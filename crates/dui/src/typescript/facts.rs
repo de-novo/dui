@@ -183,9 +183,6 @@ pub(super) fn assemble(result: &mut Value, report: Value) -> Result<(), (u8, Val
     for field in ["compilerProvenance", "compilerDiscovery"] {
         result[field] = report[field].clone();
     }
-    if result.get("inputTypes").is_some() {
-        return Ok(());
-    }
     for field in ["versions", "versionNotes"] {
         if let Some(value) = report.get(field) {
             result[field] = value.clone();
