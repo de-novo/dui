@@ -14,7 +14,13 @@ import {
   timeObserverOptions,
 } from "../document/mutation-handles.mts";
 import { settleAfterQuiet, settleTime } from "./time-states.mts";
-import { detachTask, enterTask, leaveTask, readTaskPriorities } from "./timer-arguments.mts";
+import {
+  detachTask,
+  enterCallback,
+  enterTask,
+  leaveTask,
+  readTaskPriorities,
+} from "./timer-arguments.mts";
 
 type Task = {
   source: number;
@@ -84,6 +90,8 @@ export async function deliverTimers(
           readTaskPriorities();
           break;
         case effect.FOCUS:
+          enterCallback(runFocusFixup);
+          timeObserver.observe(window.document, timeObserverOptions);
           runFocusFixup(rules.dui_task_id());
           break;
         case effect.DETACH:

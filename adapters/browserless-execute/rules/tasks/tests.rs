@@ -186,6 +186,22 @@ fn reaching_either_limit_leaves_the_next_task_queued() {
 }
 
 #[test]
+fn pending_documents_on_opposite_sides_of_the_horizon_report_both_limits() {
+    moments::dui_time_settle(0.);
+    instants::dui_clock_advance(10480.);
+    assert!(instants::dui_focus_schedule(1));
+    instants::dui_clock_advance(10490.);
+    assert!(instants::dui_focus_schedule(2));
+    let first = bindings::dui_task_pending();
+    assert_eq!(first, 10496.);
+    assert_eq!(moments::dui_time_unfinished(first), first);
+    assert!(
+        moments::dui_time_beyond(),
+        "second check is due at 10506 ms"
+    );
+}
+
+#[test]
 fn the_first_unbounded_link_blocks_later_deadlines_across_passes() {
     moments::dui_time_settle(0.);
     for _ in 0..MAX_DISTANT_DEPTH {
@@ -205,6 +221,8 @@ fn the_first_unbounded_link_blocks_later_deadlines_across_passes() {
         true, 12000., 2.0, true, false, false, false, false, false, false,
     );
     bindings::dui_task_pass(2, 2);
+    assert!(instants::dui_focus_schedule(11));
+    assert_eq!(bindings::next(), bindings::Next::Focus(11));
     assert_eq!(bindings::next(), bindings::Next::Blocked);
     assert!(moments::dui_time_beyond());
     assert_eq!(bindings::dui_task_count(), 2);

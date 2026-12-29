@@ -16,7 +16,6 @@ enum Stage {
     Done,
     Refresh,
     Choose,
-    Focus,
     Detach,
     Picture,
     Run,
@@ -61,14 +60,18 @@ impl Driver {
                     }
                     Next::Focus(document) => {
                         self.id = document;
-                        return self.emit(Stage::Focus, FOCUS);
+                        // The check itself does not advance the clock or
+                        // invent a timer. Observe its listeners through the
+                        // same checkpoint and release as a page callback.
+                        self.timed =
+                            moments::settlement().is_some_and(|at| instants::dui_clock_now() >= at);
+                        return self.emit(Stage::Drain, FOCUS);
                     }
                     Next::Callback(id) => {
                         self.id = id;
                         return self.emit(Stage::Detach, DETACH);
                     }
                 },
-                Stage::Focus => return self.emit(Stage::Refresh, CHECKPOINT),
                 Stage::Detach => {
                     if dui_task_take(self.id) {
                         return self.emit(Stage::Picture, SETTLE);
@@ -232,7 +235,7 @@ mod tests {
         through(&[PRIORITIES, FOCUS]);
         assert_eq!(dui_task_id(), 42);
         dui_task_remove(cancelled);
-        through(&[CHECKPOINT, PRIORITIES, DETACH, CALL]);
+        through(&[CHECKPOINT, OBSERVE, RELEASE, PRIORITIES, DETACH, CALL]);
         assert_eq!(dui_task_id(), next);
         assert!(dui_task_frame());
         assert!(!dui_task_wait());
@@ -258,7 +261,7 @@ mod tests {
         assert!(dui_task_cancel(first, true, false));
         through(&[CHECKPOINT]);
         assert!(dui_task_cancel(second, true, false));
-        through(&[PRIORITIES, SETTLE, DONE]);
+        through(&[OBSERVE, RELEASE, PRIORITIES, SETTLE, DONE]);
         assert_eq!(dui_task_count(), 0);
         assert_eq!(instants::dui_clock_now(), 0.);
     }
@@ -270,7 +273,7 @@ mod tests {
         assert_eq!(dui_task_begin(3, 3), CHECKPOINT);
         through(&[PRIORITIES, FOCUS, CHECKPOINT]);
         assert!(dui_task_cancel(id, true, false));
-        through(&[PRIORITIES, SETTLE, DONE]);
+        through(&[OBSERVE, RELEASE, PRIORITIES, SETTLE, DONE]);
         assert_eq!(dui_task_fired(), 1);
         assert_eq!(dui_task_recurring(), 1);
     }
@@ -281,10 +284,10 @@ mod tests {
         assert_eq!(dui_task_begin(3, 3), CHECKPOINT);
         through(&[PRIORITIES, FOCUS, CHECKPOINT]);
         assert!(instants::dui_focus_schedule(1));
-        through(&[PRIORITIES, FOCUS, CHECKPOINT]);
+        through(&[OBSERVE, RELEASE, PRIORITIES, FOCUS, CHECKPOINT]);
         let id = queue("timer", 0., false, false);
         assert!(moments::settlement().is_none());
-        through(&[PRIORITIES, DETACH, CALL]);
+        through(&[OBSERVE, RELEASE, PRIORITIES, DETACH, CALL]);
         assert_eq!(dui_task_id(), id);
         through(&[CHECKPOINT, OBSERVE, RELEASE, PRIORITIES, SETTLE, DONE]);
     }
@@ -299,7 +302,7 @@ mod tests {
             assert_eq!(dui_task_id(), expected);
             // A synchronous request becomes a separate bounded operation.
             assert!(instants::dui_focus_schedule(expected));
-            through(&[CHECKPOINT, PRIORITIES, DONE]);
+            through(&[CHECKPOINT, OBSERVE, RELEASE, PRIORITIES, DONE]);
             assert_eq!(dui_task_count(), 2);
             assert_eq!(dui_task_fired(), 1);
             assert_eq!(dui_task_recurring(), 1);
@@ -319,7 +322,9 @@ mod tests {
         assert_eq!(dui_task_count(), 1);
         assert_eq!(dui_task_pending(), 16.);
         assert_eq!(dui_task_begin(1, 1), CHECKPOINT);
-        through(&[PRIORITIES, FOCUS, CHECKPOINT, PRIORITIES, SETTLE, DONE]);
+        through(&[
+            PRIORITIES, FOCUS, CHECKPOINT, OBSERVE, RELEASE, PRIORITIES, SETTLE, DONE,
+        ]);
     }
 
     #[test]
@@ -402,7 +407,9 @@ mod tests {
         let id = queue("timer", 16., false, false);
         assert!(instants::dui_focus_schedule(21));
         assert_eq!(dui_task_begin(1, 3), CHECKPOINT);
-        through(&[PRIORITIES, FOCUS, CHECKPOINT, PRIORITIES, DONE]);
+        through(&[
+            PRIORITIES, FOCUS, CHECKPOINT, OBSERVE, RELEASE, PRIORITIES, DONE,
+        ]);
         assert_eq!(dui_task_count(), 1);
         assert_eq!(dui_task_recurring(), 1);
         assert!(queued(id));
@@ -411,7 +418,7 @@ mod tests {
         assert_eq!(dui_task_begin(1, 3), CHECKPOINT);
         through(&[PRIORITIES, FOCUS]);
         queue("message", 0., false, false);
-        through(&[CHECKPOINT, PRIORITIES, DONE]);
+        through(&[CHECKPOINT, OBSERVE, RELEASE, PRIORITIES, DONE]);
         assert_eq!(dui_task_count(), 1);
         assert!(moments::settlement().is_none());
     }

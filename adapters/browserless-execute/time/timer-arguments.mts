@@ -47,7 +47,8 @@ const priorities = new Map<number, () => number>();
 export const pendingTasks = rules.dui_task_count;
 export const idleDeadline = rules.dui_task_idle_deadline;
 
-export let runningTimerCallback: Handle["callback"] | null = null;
+type ActiveCallback = Handle["callback"] | ((documentId: number) => void);
+export let runningTimerCallback: ActiveCallback | null = null;
 export let runningMessageTarget: object | null = null;
 export let runningTimeDependentCallback = false;
 export let dispatchingViewportScroll = false;
@@ -135,12 +136,16 @@ export function detachTask() {
   release(id);
 }
 
+export function enterCallback(callback: ActiveCallback) {
+  runningTimerCallback = callback;
+  runningTimeDependentCallback = !!rules.dui_task_timed();
+}
+
 export function enterTask() {
   if (!detached) throw new Error("missing virtual callback");
   if (rules.dui_task_repeat()) retain(rules.dui_task_id(), detached);
-  runningTimerCallback = detached.callback;
+  enterCallback(detached.callback);
   runningMessageTarget = detached.options.messageTarget ?? null;
-  runningTimeDependentCallback = !!rules.dui_task_timed();
   return detached;
 }
 

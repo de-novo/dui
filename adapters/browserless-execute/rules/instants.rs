@@ -84,8 +84,10 @@ pub(super) fn pending_focus() -> usize {
     TIME.with_borrow(|time| time.checks.len())
 }
 
-pub(super) fn first_focus() -> Option<f64> {
-    TIME.with_borrow(|time| time.checks.front().map(|&(_, deadline)| deadline))
+/// Requests are in deadline order. Reporting needs both the earliest
+/// unfinished check and evidence that another could be past the horizon.
+pub(super) fn focus_deadlines() -> Option<(f64, f64)> {
+    TIME.with_borrow(|time| Some((time.checks.front()?.1, time.checks.back()?.1)))
 }
 
 /// Repeated requests in one frame do not postpone the first deadline.
