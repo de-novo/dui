@@ -292,7 +292,8 @@ async function held(v: any): Promise<any> {
   }
   if (v === null || typeof v !== "object" || Object.getPrototypeOf(v) !== Object.prototype)
     return v;
-  if (v.$export) return sibling(v.$export);
+  // A name with `#` is a path from the root, any other one a sibling.
+  if (v.$export) return v.$export.includes("#") ? exported(v.$export) : sibling(v.$export);
   if (v.$ref) {
     // A held value or a log. A list keeps member names that contain a dot.
     const [name, ...path] = Array.isArray(v.$ref) ? v.$ref : v.$ref.split(".");

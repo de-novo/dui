@@ -1,7 +1,7 @@
 //! Executes the page that the server has for a screen, once or as long as the screen is shown.
 
 use super::{
-    Condition, Inner, Openness, Outcome, ended,
+    Condition, Inner, LiveState, Openness, Outcome, ended,
     follower::{Follower, Found},
     kept::Restylable,
     repair::{Ended, has_changed, unless_repaired, wait_for_repair},
@@ -102,7 +102,7 @@ pub(super) fn follow(inner: &Inner, screen: &str, cancel: &Arc<AtomicBool>) {
             Ok(FollowEnd::Stopped) => return,
             // The server asked for the whole page again.
             Ok(FollowEnd::Reload) => {
-                inner.change(cancel, |state| state.last_word = Some(Instant::now()));
+                inner.change(cancel, LiveState::listen_afresh);
                 say(Condition::Loading);
             }
             // The picture is right while a fresh page opens, but not what was wrong before.

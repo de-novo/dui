@@ -25,9 +25,8 @@ fn convert(fact: V) -> V {
 fn values(made: &V, times: &[i32]) -> Vec<f64> {
     let animation = &made["animations"][0];
     assert!(known(animation), "{}", made["unresolved"]);
-    let name = "scripts/platforms/started-values.mts#valueAt";
-    let calls = times.iter().map(|time| json!([name, [animation, time]]));
-    batch(calls.collect()).iter().map(num).collect()
+    let times: Vec<_> = times.iter().map(|time| f64::from(*time)).collect();
+    crate::played::started_values(animation, &times)
 }
 
 fn end(made: &V) -> f64 {

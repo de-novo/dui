@@ -4,7 +4,6 @@ use serde_json::{Value as V, json};
 
 const CONVERT: &str = "scripts/platforms/convert-motion.mts#convertMotion";
 const SHOWN: &str = "scripts/platforms/play-motion.mts#shownAt";
-const STARTED: &str = "scripts/platforms/started-values.mts#valueAt";
 
 fn source(syntax: &str) -> V {
     json!({"syntax":syntax,"text":"sample","location":{"file":"a","line":1,"column":1,"start":0,"end":6}})
@@ -45,16 +44,13 @@ fn flutter_scrolls_follow_the_recorded_physics_and_remain_at_rest() {
         assert_eq!(result["animations"], row["animations"], "{name}");
         let samples = list(&row["at"]);
         let last = samples.last().expect("recorded position");
-        let mut times: Vec<_> = samples.iter().map(|s| s[0].clone()).collect();
-        times.push(json!(60000));
-        let calls = times
-            .iter()
-            .map(|time| json!([STARTED, [result["animations"][0], time]]))
-            .collect();
+        let mut times: Vec<_> = samples.iter().map(|s| num(&s[0])).collect();
+        times.push(60000.);
+        let shown = crate::played::started_values(&result["animations"][0], &times);
         let expected = samples.iter().chain(std::iter::once(last));
-        for ((actual, sample), time) in batch(calls).iter().zip(expected).zip(times) {
+        for ((actual, sample), time) in shown.into_iter().zip(expected).zip(times) {
             close(
-                actual,
+                &json!(actual),
                 &sample[1]["top"],
                 num(&row["tolerance"]),
                 &format!("{name} at {time} ms"),

@@ -50,7 +50,7 @@ GPUI loads Roboto and the separately cacheable [Apache-2.0 fallback](../fonts/RE
 
 ## Repeat the browser checks
 
-Set `DUI_CHROMIUM` to a local Chrome executable if it is outside the default paths. The explicit capture script starts a temporary loopback Python server and headless Chrome. Build the local CLI first. Passing `--dui` maps the [two-route TSX fixture](../fixtures/run/App.tsx) in a temporary home and generates its Pages overview with the same decoder as the export script. The interaction checks also verify multi-project switching, declared state/overlay switching, diff & comments inspection, `?manifest=showcase/projects.json`, and `?manifest=showcase/runs.json`.
+Set `DUI_CHROMIUM` to a local Chrome executable if it is outside the default paths. The explicit capture script starts a temporary loopback Python server and headless Chrome. Build the local CLI first. Passing `--dui` maps the [two-route TSX fixture](https://github.com/de-novo/dui/blob/535fc4ba0da5986bd8ff7b423559d2b352e3eeae/adapters/render-gpui/fixtures/run/App.tsx) in a temporary home and generates its Pages overview with the same decoder as the export script. The interaction checks also verify multi-project switching, declared state/overlay switching, diff & comments inspection, `?manifest=showcase/projects.json`, and `?manifest=showcase/runs.json`.
 
 ```sh
 cargo build --locked --manifest-path ../../Cargo.toml -p dui
