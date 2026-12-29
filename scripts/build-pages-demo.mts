@@ -8,15 +8,6 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import {
-  projects,
-  checkoutProject,
-  installProject,
-  buildProject,
-  type ShowcaseProject,
-} from "./prepare-showcase.mts";
-import { installCanvas } from "./showcase-canvas.mts";
-import { installComparisons } from "./showcase-pack.mts";
 import { stateScreens, verifyStateScreen, verifyStateBytes } from "./lib/pagesStateModels.ts";
 import { verifyApps } from "./lib/pagesApps.ts";
 import { selectKeepScreenIds, pruneGraphToScreens } from "./lib/pagesGraph.ts";
@@ -37,6 +28,42 @@ const root = process.cwd();
 const duiBin = process.env.DUI_BIN || path.join(root, "target", "release", "dui");
 const fallbackBin = path.join(root, "target", "debug", "dui");
 const binary = fs.existsSync(duiBin) ? duiBin : fallbackBin;
+
+type ShowcaseProject = {
+  key: string;
+  name: string;
+  project: string;
+  commit: string;
+  license: string;
+  stack: string;
+  staticSubdir: string;
+  route: string;
+  canvasSha256?: string;
+  archive?: {
+    kind: "static-build" | "vite-preview" | "next-dev";
+    maxRoutes: number;
+    modelRoutes?: string[];
+    startPath?: string;
+  };
+};
+const projects: ShowcaseProject[] = JSON.parse(
+  fs.readFileSync(new URL("showcase-projects.json", import.meta.url), "utf8"),
+).projects;
+
+/** Checkouts, builds and committed packs belong to the Rust tool, which checks the catalog. */
+function showcase(args: string[], input = ""): string {
+  return execFileSync(
+    "cargo",
+    ["run", "--quiet", "--locked", "-p", "dui-check", "--example", "showcase", "--", ...args],
+    {
+      cwd: root,
+      encoding: "utf8",
+      input,
+      maxBuffer: 64 * 1024 * 1024,
+      stdio: ["pipe", "pipe", "inherit"],
+    },
+  );
+}
 
 function pngDimensions(filePath: string): { width: number; height: number } | null {
   try {
@@ -320,7 +347,7 @@ async function captureOssProject(
 ): Promise<string> {
   const distDir = path.join(repoDir, spec.staticSubdir);
   if (spec.archive.kind !== "next-dev" && !fs.existsSync(distDir)) {
-    buildProject(spec, repoDir);
+    showcase(["prepare", "--root", path.dirname(repoDir), "--rebuild", spec.key]);
   }
   if (spec.archive.kind === "static-build") {
     const manifestPath = path.join(distDir, "dui.json");
@@ -767,8 +794,9 @@ async function main() {
     const selected = showcaseProjects.filter((spec) => !filterSet || filterSet.has(spec.key));
     const prepared = selected.map((spec, idx) => {
       console.log(`[pages-demo] preparing ${spec.project} (${spec.license})...`);
-      const repoDir = checkoutProject(spec, ossCacheRoot);
-      installProject(spec, repoDir);
+      const { checkout: repoDir } = JSON.parse(
+        showcase(["prepare", "--root", ossCacheRoot, "--checkout", spec.key]),
+      ) as { checkout: string };
       const subHome = path.join(tmpHome, `home-${spec.key}`);
       fs.mkdirSync(subHome, { recursive: true });
       return { spec, repoDir, subHome, port: 4310 + idx };
@@ -790,7 +818,7 @@ async function main() {
             spec.archive.kind === "next-dev" &&
             !fs.existsSync(path.join(repoDir, spec.staticSubdir, "BUILD_ID"))
           ) {
-            buildProject(spec, repoDir);
+            showcase(["prepare", "--root", ossCacheRoot, "--rebuild", spec.key]);
           }
           await exportModel(spec.key, [repoDir], archiveDir, subHome, {
             maxScreens: spec.archive.maxRoutes ?? 10,
@@ -816,11 +844,13 @@ async function main() {
 
     for (const spec of projects) {
       if (!spec.canvasSha256 || (filterSet && !filterSet.has(spec.key))) continue;
-      installCanvas(
-        spec,
-        path.join(root, "fixtures/showcase", spec.key),
+      showcase([
+        "canvas",
+        "--install",
         path.join(archiveDir, spec.key),
-      );
+        spec.key,
+        path.join(root, "fixtures/showcase", spec.key),
+      ]);
       runs.push({
         key: spec.key,
         projectId: "oss-" + spec.key,
@@ -832,7 +862,12 @@ async function main() {
         captureOnly: true,
       });
     }
-    installComparisons(archiveDir, runs, filterSet);
+    const only = filterSet ? ["--only", [...filterSet].join(",")] : [];
+    runs.splice(
+      0,
+      runs.length,
+      ...JSON.parse(showcase(["pack", "--install", archiveDir, ...only], JSON.stringify(runs))),
+    );
 
     // Map the site and its baseline and keep an independent capture diff for the inspector.
     {

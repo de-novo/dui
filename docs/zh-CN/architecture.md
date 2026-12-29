@@ -10,6 +10,8 @@
 
 运行 `cargo run --locked -p dui-check -- rust-policy origin/main` 比较当前提交和基准分支。PR 检查会拒绝新增的 `.mjs` 路径，包括重命名产生的路径。删除 `.mjs` 文件时，必须将逻辑直接迁移到 Rust，禁止新增可执行的 `.mts` 文件。允许类型声明（`.d.mts`）。将逻辑转移到现有 TypeScript 文件不算完成迁移。审查者仍须确认宿主绑定是否必要，以及是否有应由 Rust 实现的逻辑。
 
+执行 `npm ci --prefix fixtures/toggle` 后运行 `npm run check:capture`，验证 Vite 生产构建、插桩构建和路由发现。Rust 工具先用仓库的 TypeScript 编译器编译适配器，再加载生成的模块。运行 `cargo test --locked -p dui-check --example vite-probes` 在 Node VM 中检查真实浏览器运行时的待处理计时器。
+
 <a id="web-dependencies"></a>
 
 **Web 行为默认由 dui 用 Rust 实现（2026-12-28 决定）。** 保留现有依赖。常规 Web API 工作无需逐项调研外部替代方案。dui 负责 Web API 绑定与行为、DOM 和事件生命周期、状态转换、CSS 解释与模型转换、布局与渲染模型、构建与热重载集成、确定性和执行控制。
@@ -56,6 +58,8 @@ cargo run --locked -p dui-check --example text-data -- hyphenation --from DIR --
 
 <a id="63-project-owned-design-audit"></a>
 ### 6.3 项目提供的设计检查
+
+Rust 示例 `cli-cases` 在各自的临时项目中检查真实 CLI 输出。运行 `npm run check:design-audit` 对照项目规范检查捕获的节点并验证检查器失败的情况。`npm run check:box-model`、`npm run check:settle`、`npm run check:query-params` 和 `npm run check:audit` 共用此工具。运行最后两条命令前，用 `npm ci --prefix fixtures/toggle` 安装示例。审计还需要在 `DUI_GPUI_WEB_DIR` 指定已构建的查看器，并在 `DUI_CHROMIUM` 指定 Chrome。
 
 只有通过 `dui audit RUN_DIR --design MANIFEST` 明确指定可信清单时，CLI 才会运行项目代码。请将以下字段加入采集清单。
 

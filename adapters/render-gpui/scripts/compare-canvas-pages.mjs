@@ -10,7 +10,7 @@
 //     --target-dir adapters/render-gpui/target
 //   node adapters/render-gpui/scripts/compare-canvas-pages.mjs [--filter a,b] [--color N]
 //     [--pixels N] [--json FILE] [--out DIR] [--dui FILE] [--tool FILE]
-// Pixels are counted as in compare-chrome-pictures.mjs. The pictures stay in --out
+// Pixels are counted as in the gpui-pictures Rust example. The pictures stay in --out
 // (target/canvas-pages), one folder per page.
 
 import { spawnSync } from "node:child_process";

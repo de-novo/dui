@@ -167,3 +167,64 @@ fn saved_results_and_display_operations() {
     }
     assert_eq!(seen.len(), 21, "{seen:?}");
 }
+
+// A copied entry point resolves its own fixture URL while symlinked imports
+// still load the installed converter, rule data and Wasm from the checkout.
+#[cfg(unix)]
+#[test]
+fn recording_is_opt_in_and_rechecks_the_written_cases() {
+    use std::{fs, os::unix::fs::symlink, path::Path, process::Command};
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .expect("checkout");
+    let dir = std::env::temp_dir().join(format!("dui-context-record-{}", std::process::id()));
+    fs::create_dir(&dir).expect("isolated project");
+    let adapters = dir.join("adapters/native-map");
+    let fixtures = dir.join("fixtures/native-surroundings");
+    fs::create_dir_all(&adapters).expect("host directory");
+    fs::create_dir_all(&fixtures).expect("case directory");
+    let source = root.join("adapters/native-map");
+    for module in ["offline-styles.mts", "proof-host.mts", "rust.mts"] {
+        symlink(source.join(module), adapters.join(module)).expect("installed module");
+    }
+    let host = adapters.join("context-proof.mts");
+    fs::copy(source.join("context-proof.mts"), &host).expect("entry point");
+    let file = fixtures.join("sample.json");
+    let original = r#"{"platform":"Flutter","cases":[{"facts":[["widgets.Opacity.opacity",0.6]],"proves":{"facts/0":"widgets.Opacity.opacity"},"gives":[]}]}"#;
+    fs::write(&file, original).expect("sample");
+    let run = |args: &[&str]| {
+        Command::new("node")
+            .current_dir(&root)
+            .arg(&host)
+            .args(args)
+            .output()
+            .expect("context proof")
+    };
+    let check = run(&["--write=false"]);
+    assert!(
+        check.status.success(),
+        "{}",
+        String::from_utf8_lossy(&check.stderr)
+    );
+    assert_eq!(check.stdout, b"1 inputs, 0 not proven\n");
+    assert_eq!(fs::read_to_string(&file).expect("unchanged"), original);
+    let write = run(&["--write"]);
+    assert!(
+        write.status.success(),
+        "{}",
+        String::from_utf8_lossy(&write.stderr)
+    );
+    assert_eq!(write.stdout, check.stdout);
+    let data = fs::read_to_string(&file).expect("written fixture");
+    let record: V = serde_json::from_str(&data).expect("valid JSON");
+    assert_eq!(record["cases"][0]["gives"][0]["style"][0][0], "opacity");
+    assert_eq!(record["cases"][0]["gives"][0]["style"][0][1]["value"], 0.6);
+    assert!(data.ends_with("\n  ]\n}\n"));
+    fs::write(&file, "{").expect("broken case");
+    let invalid = run(&[]);
+    assert_eq!(invalid.status.code(), Some(1));
+    assert!(invalid.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&invalid.stderr).contains("SyntaxError"));
+    fs::remove_dir_all(dir).expect("remove isolated project");
+}

@@ -121,17 +121,22 @@ pub(super) fn plan(input: &F) -> Read<F> {
     let (values, indices) = bind(input.at("rule"), input.at("given"), true)?;
     Ok(F::object([("values", values), ("indices", indices)]))
 }
-pub(super) fn resolve(rule: &F, given: &F) -> Read<F> {
-    let args = if let F::List(items) = given {
-        F::Record(
-            items
-                .iter()
-                .enumerate()
-                .map(|(i, v)| (i.to_string(), v.clone()))
-                .collect(),
-        )
-    } else {
-        given.clone()
+/// Arguments without names go by their places, so that a rule can refuse them. A function in
+/// place of all of them names none.
+pub(super) fn by_name(given: &F) -> F {
+    let places = |values: Vec<F>| {
+        let named = values.into_iter().enumerate();
+        F::Record(named.map(|(i, v)| (i.to_string(), v)).collect())
     };
-    Ok(bind(rule, &args, false)?.0)
+    match given {
+        F::List(items) => places(items.clone()),
+        F::Text(text) => places(text.encode_utf16().map(|_| F::Text(text.clone())).collect()),
+        F::Record(fields) if fields.iter().any(|(name, _)| name == native::HANDLE) => {
+            F::Record(vec![])
+        }
+        F::Record(_) | F::Null | F::Bool(_) | F::Number(_) => given.clone(),
+    }
+}
+pub(super) fn resolve(rule: &F, given: &F) -> Read<F> {
+    Ok(bind(rule, &by_name(given), false)?.0)
 }

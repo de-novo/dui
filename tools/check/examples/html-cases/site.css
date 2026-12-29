@@ -1,0 +1,6 @@
+@font-face { font-family: Brand; src: url("fonts/brand.woff2") format("woff2"); }
+@font-face { font-family: Large; src: url("fonts/large.woff2") format("woff2"); }
+h1 { font-family: Large, sans-serif }
+body { font-family: sans-serif; margin: 16px }
+h1 { color: #333; border-bottom: 4px solid #c22 }
+label { display: block; margin: 8px 0 }

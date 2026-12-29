@@ -8,6 +8,8 @@
 
 源码分析提供声明结构、位置和候选状态。执行证据单独记录。所选状态的实际网页树来自成功执行的构建代码。[运行约定](roadmap.md)。
 
+运行 `cargo run --locked -p dui-check --example webidl-accessors -- --check` 对照固定版本的归档检查目录。离线检查时在末尾附加本地归档路径。省略 `--check` 可重新生成目录。生成器在解压前验证 SHA-512 摘要。
+
 | 部分 | 文件 |
 | --- | --- |
 | JSON Schema | [`schemas/source-model.v1.schema.json`](../../schemas/source-model.v1.schema.json) |

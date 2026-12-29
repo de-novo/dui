@@ -1,10 +1,8 @@
 // A section of a List of SwiftUI: its title, its rows with the ground and the lines around them,
 // and its footer. The places come from the layout of the collection view that SwiftUI makes, the
 // texts and colors from the pictures. A row places its own content (list.mjs).
-import { round } from "../../../target/look-tools/look-facts.cjs";
-import { LABEL_COLUMN } from "./layout.mjs";
+import { iconRoom, round, cornerAt, uikitFont as font, uikitLabel as label, uikitPair as pair, uikitOpen as unmeasured, uikitWeight } from "../../../target/look-tools/look-facts.cjs";
 import { step } from "./outline.mjs";
-import { cornerAt, font, label, pair, unmeasured, WEIGHTS } from "./shared.mjs";
 import { aside } from "./tables.mjs";
 
 const caseOf = (variant, example = "") => `list.${variant}.swiftui${example}`;
@@ -66,7 +64,7 @@ function standingOut(facts, at) {
 function footerWords(facts) {
   const word = facts.probe(GROUPED, "footer");
   const color = facts.color("listSectionText", GROUPED, "footer", "color", pair(facts, GROUPED, "ground"));
-  return { x: word.x - word.bearing, y: word.y - word.top, height: word.lineHeight, fontSize: word.fontSize, fontWeight: WEIGHTS[word.weight], color };
+  return { x: word.x - word.bearing, y: word.y - word.top, height: word.lineHeight, fontSize: word.fontSize, fontWeight: uikitWeight(word.weight), color };
 }
 
 /// The line under a row, from where its words begin to as far from the other side.
@@ -81,7 +79,6 @@ function rowLine(facts, id, token) {
 }
 
 /// The room of a label's icon, which its text and a line under it begin after.
-const ICON_ROOM = LABEL_COLUMN.width + LABEL_COLUMN.gap;
 
 /// The line that a row of the app shows, which may lie in another row. The app can hide it from
 /// either side, give it a color, and say where it begins and ends, from where the content begins.
@@ -98,8 +95,8 @@ function line(facts, id, token, only) {
       { if: ["item:has:line-start"], style: { paddingStart: { times: "item:line-start", dp: 1 } } },
       { if: ["item:has:line-end"], style: reach() },
       // It begins under the text of a label, not under its icon.
-      { if: ["item:has:labelled", "!item:has:line-start"], style: { left: from(left + ICON_ROOM) } },
-      { if: ["item:has:labelled", "!item:has:line-start", "item:has:line-end"], style: reach(-ICON_ROOM) },
+      { if: ["item:has:labelled", "!item:has:line-start"], style: { left: from(left + iconRoom()) } },
+      { if: ["item:has:labelled", "!item:has:line-start", "item:has:line-end"], style: reach(-iconRoom()) },
       // Nor under the signs that stand before a row while the list is edited.
       { if: ["item:has:editing|choosing"], style: { left: from(left + sign) } },
       { if: ["item:has:editing", "item:has:choosing"], style: { left: from(left + 2 * sign) } },
@@ -117,7 +114,7 @@ const edge = (facts, end, hidden, side) => ({
   name: "edge",
   only: ["variant:grouped", end, `!item:has:${hidden}`],
   style: { position: "absolute", left: 0, right: 0, ...side, height: facts.probe(GROUPED, "bottom", "dark").height, background: ofRow(rowLine(facts, GROUPED, "groupedTableLine").color) },
-  when: end === "last" ? [{ if: ["item:has:labelled", "!item:has:line-start"], style: { left: rowLine(facts, GROUPED, "groupedTableLine").left + ICON_ROOM } }] : [],
+  when: end === "last" ? [{ if: ["item:has:labelled", "!item:has:line-start"], style: { left: rowLine(facts, GROUPED, "groupedTableLine").left + iconRoom() } }] : [],
 });
 
 /// What a row that stands in such a section (`has:sectioned`) has of its own.

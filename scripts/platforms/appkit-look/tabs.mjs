@@ -1,6 +1,5 @@
 // Tab views: a page in a box, with the segments that choose it over one side of the box.
-import { round } from "../../../target/look-tools/look-facts.cjs";
-import { glassEdge, rings } from "./paint.mjs";
+import { round, appkitGlassEdge as glassEdge, rings } from "../../../target/look-tools/look-facts.cjs";
 import { corner, glassShadow } from "./splits.mjs";
 import { besideSidebar } from "./tab-sidebar.mjs";
 import { segment, segmentedControl, segmentHeight } from "./segments.mjs";

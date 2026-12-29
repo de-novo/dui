@@ -215,3 +215,39 @@ fn finish(
     }
     result
 }
+
+/// Public discovery evidence excludes package manifests and private loader fields.
+pub fn evidence(discovery: &Value, include_candidates: bool) -> Value {
+    let mut result = json!({
+        "status": discovery["status"],
+        "reason": discovery["reason"],
+        "diagnostics": discovery["diagnostics"],
+    });
+    if include_candidates {
+        result["candidates"] = Value::Array(
+            discovery["candidates"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|candidate| {
+                    let mut row = json!({});
+                    for field in [
+                        "kind",
+                        "specifier",
+                        "dependencySpec",
+                        "dependencyField",
+                        "directory",
+                        "name",
+                        "version",
+                        "status",
+                        "reason",
+                    ] {
+                        row[field] = candidate[field].clone();
+                    }
+                    row
+                })
+                .collect(),
+        );
+    }
+    result
+}

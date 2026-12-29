@@ -1,5 +1,5 @@
 //! A title of a navigation bar on its way to the label of the back button of the next screen, as
-//! `adapters/native-map/motion-flying-bars.mts` writes it: its text shrinks while its place in the
+//! `crates/dui-native-map/src/motion/native/bars.rs` writes it: its text shrinks while its place in the
 //! bar stays, and the way of its own screen does not take it along.
 
 use super::lookahead::{Part, options, screen};
