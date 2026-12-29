@@ -10,7 +10,6 @@ pub(super) fn expose(out: Js, names: &[(&str, &str)]) -> Result<(), Js> {
 pub(super) fn helpers() -> Outcome {
     Ok(object([
         ("spot", actions::spot()?),
-        ("compose", compose::bindings()?),
         (
             "weekdays",
             list(&["S", "M", "T", "W", "T", "F", "S"].map(text)),
@@ -129,7 +128,7 @@ pub(super) fn design(name: Js) -> Outcome {
         "android-views" => return framework(),
         "android-material" => false,
         "android-material2" => true,
-        _ => return fail("expected android-views, android-material or android-material2"),
+        _ => return fail("expected android-views, android-material, android-material2 or compose"),
     };
     let (colors, styles, controls, glyphs) = if old {
         (
@@ -157,6 +156,9 @@ pub(super) fn design(name: Js) -> Outcome {
     ))
 }
 pub(super) fn table(name: Js, measured: Js, known: Js) -> Outcome {
+    if equal(name, text("compose")) {
+        return compose::table(measured, known);
+    }
     let design = design(name)?;
     if equal(name, text("android-views")) {
         table::views(measured, known, design)

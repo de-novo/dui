@@ -1,12 +1,12 @@
 //! State layers inherit the content color and preserve each rule's conditions.
 use super::*;
-fn is_layer(part: Js) -> bool {
+pub(super) fn is_layer(part: Js) -> bool {
     matches!(
         string_value(part.field("name")).as_str(),
         "hover" | "press" | "focus"
     )
 }
-fn opacity(part: Js) -> Result<f64, Js> {
+pub(super) fn opacity(part: Js) -> Result<f64, Js> {
     let background = strict_get(strict_get(part, text("style")), text("background"));
     if !is_string(background) {
         let split = background.field("split");
@@ -47,7 +47,7 @@ fn faded(color: Js, fraction: f64) -> Js {
     };
     add(text(&format!("{name}/")), numeric(rounded / 1000.))
 }
-fn layer(root: Js, name: Js, only: Js, amount: f64, style: Js) -> Js {
+pub(super) fn layer(root: Js, name: Js, only: Js, amount: f64, style: Js) -> Js {
     let rules = root.field("when");
     if absent(rules) {
         strict_get(rules, text("filter"));
@@ -92,7 +92,7 @@ fn recolor(root: Js, part: Js) -> Outcome {
         NONE,
     ))
 }
-pub(super) fn follow(root: Js) -> Outcome {
+pub(super) fn follow(root: Js) -> Result<(), Js> {
     let parts = mapped(root.field("parts"), |_, part| {
         Ok(if is_layer(part) {
             recolor(root, part)?
@@ -101,7 +101,7 @@ pub(super) fn follow(root: Js) -> Outcome {
         })
     })?;
     put(root, "parts", parts);
-    Ok(NONE)
+    Ok(())
 }
 fn button_parts(base: Js) -> Js {
     base.field("controls")
@@ -109,39 +109,20 @@ fn button_parts(base: Js) -> Js {
         .field("root")
         .field("parts")
 }
-fn layers(root: Js, base: Js) -> Outcome {
+/// The state layers of a button, over the content of another container.
+pub(super) fn of(root: Js, base: Js) -> Outcome {
     let out = array();
     for part in entries(button_parts(base)).filter(|&part| is_layer(part)) {
         append(out, recolor(root, part)?)
     }
     Ok(out)
 }
-pub(super) fn apply(op: &str, a: Js, b: Js, c: Js, d: Js) -> Outcome {
-    Ok(match op {
-        "compose-opacity" => numeric(opacity(a)?),
-        "compose-follow" => return follow(a),
-        "compose-layer" => {
-            let args = Js(2);
-            layer(
-                a,
-                b,
-                c,
-                as_number(d),
-                if length(args) > 4 { at(args, 4) } else { NONE },
-            )
-        }
-        "compose-layers" => return layers(a, b),
-        "compose-layers-of" => {
-            return layers(
-                object([("style", object([("color", b)])), ("when", array())]),
-                a,
-            );
-        }
-        "compose-pressed" => numeric(opacity(
-            entries(button_parts(a))
-                .find(|item| equal(item.field("name"), text("press")))
-                .unwrap_or(NONE),
-        )?),
-        _ => unreachable!(),
-    })
+/// The state layers of a button in one color.
+pub(super) fn colored(base: Js, color: &str) -> Outcome {
+    of(js!({ style: { color: color }, when: [] }), base)
+}
+/// How opaque the layer of a pressed button is.
+pub(super) fn pressed(base: Js) -> Result<f64, Js> {
+    let layer = entries(button_parts(base)).find(|&item| equal(item.field("name"), text("press")));
+    opacity(layer.unwrap_or(NONE))
 }
