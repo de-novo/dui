@@ -25,6 +25,7 @@ mod memory;
 pub mod messages;
 mod month;
 mod multipart;
+pub mod network;
 pub mod observers;
 mod opacity;
 pub mod options;

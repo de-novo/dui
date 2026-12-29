@@ -3,9 +3,9 @@ import parseDataUrl from 'data-urls';
 import { remoteBodyBytes } from '../remote-rules.mjs';
 import { readArtifact, state } from '../host/artifacts.mjs';
 import { sha256Hex } from '../host/digest.mjs';
-import { network } from '../network/ledger.mjs';
-import { pendingRemoteRequest } from '../network/request-facts.mjs';
-import { documentBaseUrl, executedOrigin, resolveLocal } from '../network/served-resources.mjs';
+import { network } from '../network/ledger.mts';
+import { pendingRemoteRequest } from '../network/request-facts.mts';
+import { documentBaseUrl, executedOrigin, resolveLocal } from '../network/served-resources.mts';
 import { fontFormatHintAccepted, fontTechSupported, parseFontData } from './font-binary.mjs';
 
 const fontNetworkLedger = new Set();

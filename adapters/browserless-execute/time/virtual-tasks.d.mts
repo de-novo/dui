@@ -19,3 +19,9 @@ export declare function enqueueVirtualTask(
 export declare function cancelVirtualTask(id: number, kinds: string[], owner: object): void;
 export declare function dropTimers(owner: object): void;
 export declare function installTimers(owner: object, handlerOf: (text: string) => () => void): void;
+export declare function scheduleVirtual(
+  callback: () => void,
+  delay: number,
+  args: unknown[],
+  repeat: boolean,
+): number;
