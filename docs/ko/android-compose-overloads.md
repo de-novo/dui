@@ -2,7 +2,7 @@
 
 # Compose UI · 오버로드, 수신 객체와 생략한 입력
 
-[SDK 소유자](android-compose-sdk.md) · [화면 대조](android-compose.md) · [호스트](android-host.md) · [입력](android-inputs.md)
+[SDK 소유자](android-compose-sdk.md) · [화면 대조](android-compose.md) · [호스트](android-host.md) · [입력](android-inputs.md) · [값의 출처](android-compose-values.md)
 
 **앱이 어떤 `clickable`을 호출했는지 확인한다.** 프로젝트 의존성과 정확한 서명에서 시작한다. `CM0184`는 `interactionSource`를 생략할 수 있고 기본값은 `null`이다. `CM0183`는 `interactionSource`와 `indication` 모두 널을 허용하며 이 선언에 기본값이 없다. 호출 지점을 구분한다. 비활성화 전후에 피드백 출처, 누르고 있는 상태, 초점, 역할과 다음 동작을 확인한다.
 
