@@ -157,6 +157,27 @@ enum SnapshotFrame {
     Picture(u64, bool),
 }
 
+impl SnapshotFrame {
+    fn shown(view: &DuiDesktopView) -> Option<Self> {
+        if view.built_preview_only() {
+            Some(Self::Preview)
+        } else {
+            view.settled_picture()
+                .map(|(number, current)| Self::Picture(number, current))
+        }
+    }
+}
+
+/// Closing this window update finishes deferred visibility bookkeeping.
+/// Capture the resulting scene before polling the server again.
+pub(crate) fn render_frame(
+    cx: &mut HeadlessAppContext,
+    handle: AnyWindowHandle,
+) -> Result<(), String> {
+    cx.update_window(handle, |_, window, cx| window.render_frame(cx))
+        .map_err(|e| format!("render offscreen frame: {e}"))
+}
+
 /// Runs the window until the server said something newer than `shown` about its screen: a
 /// picture, or why the last one does not show. The headless clock stands still by itself, so it goes on with the real one.
 fn next_picture(
@@ -164,25 +185,32 @@ fn next_picture(
     handle: AnyWindowHandle,
     view: &Entity<DuiDesktopView>,
     shown: Option<SnapshotFrame>,
-) -> Result<SnapshotFrame, String> {
+    out: &Path,
+) -> Result<(SnapshotFrame, Value), String> {
     let deadline = Instant::now() + PATIENCE;
     while Instant::now() < deadline {
-        // A frame loads the models that say which screen to ask for.
-        cx.update_window(handle, |_, window, cx| window.render_frame(cx))
-            .map_err(|e| format!("render offscreen frame: {e}"))?;
+        // Process answers before drawing. Read the identity, actual paint
+        // and report from one frame with no event turn in between.
         cx.run_until_parked();
-        let (settled, preview) = cx.read_entity(view, |view, _| {
-            (view.settled_picture(), view.built_preview_only())
-        });
-        let next = if preview {
-            Some(SnapshotFrame::Preview)
-        } else {
-            settled.map(|(number, current)| SnapshotFrame::Picture(number, current))
-        };
-        if let Some(frame) = next
-            && next != shown
-        {
-            return Ok(frame);
+        render_frame(cx, handle)?;
+        let captured = cx
+            .update_window(handle, |_, window, cx| {
+                let view = view.read(cx);
+                let frame = SnapshotFrame::shown(view)?;
+                if Some(frame) == shown {
+                    return None;
+                }
+                Some(capture(window, out).map(|mut picture| {
+                    picture["live"] = view.live_report();
+                    picture["liveCard"] = view
+                        .live_card_report(&picture["live"])
+                        .unwrap_or(Value::Null);
+                    (frame, picture)
+                }))
+            })
+            .map_err(|e| format!("render offscreen frame: {e}"))?;
+        if let Some(result) = captured {
+            return result;
         }
         thread::sleep(LOOK);
         cx.advance_clock(LOOK);
@@ -200,19 +228,10 @@ fn numbered(out: &Path, place: usize) -> PathBuf {
     out.with_file_name(format!("{stem}-{place}.png"))
 }
 
-fn draw_window(
-    cx: &mut HeadlessAppContext,
-    handle: AnyWindowHandle,
-    out: &Path,
-) -> Result<Value, String> {
-    let elements = cx
-        .update_window(handle, |_, window, cx| {
-            window.render_frame(cx);
-            collect_elements(window)
-        })
-        .map_err(|e| format!("render offscreen frame: {e}"))?;
-    let img = cx
-        .capture_screenshot(handle)
+fn capture(window: &Window, out: &Path) -> Result<Value, String> {
+    let elements = collect_elements(window);
+    let img = window
+        .render_to_image()
         .map_err(|e| format!("capture desktop screenshot: {e}"))?;
     let (width, height) = img.dimensions();
     write_rgba_png(out, width, height, &img.into_raw())?;
@@ -242,13 +261,17 @@ pub fn run_snapshot(opts: LaunchOptions, out: &Path) -> Result<Value, String> {
     let mut pictures = Vec::new();
     if live {
         for place in 1..=wanted {
-            shown = Some(next_picture(&mut cx, handle, &view, shown)?);
-            let mut picture = draw_window(&mut cx, handle, &numbered(out, place))?;
-            picture["live"] = cx.read_entity(&view, |view, _| view.live_report());
+            let (frame, picture) =
+                next_picture(&mut cx, handle, &view, shown, &numbered(out, place))?;
+            shown = Some(frame);
             pictures.push(picture);
         }
     } else {
-        pictures.push(draw_window(&mut cx, handle, out)?);
+        render_frame(&mut cx, handle)?;
+        let picture = cx
+            .update_window(handle, |_, window, _| capture(window, out))
+            .map_err(|e| format!("render offscreen frame: {e}"))??;
+        pictures.push(picture);
     }
     let summary = cx.read_entity(&view, |view, _| view.summary());
 

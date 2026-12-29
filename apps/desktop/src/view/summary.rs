@@ -1,8 +1,24 @@
 //! The counts `--snapshot-out` reports about the saved runs and the cards of a frame.
 use super::DuiDesktopView;
-use crate::model_card::CardModel;
+use crate::model_card::{CardModel, PaintedCard};
+use dui_render_gpui::RenderReport;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
+
+pub(super) fn card_report(
+    screen: &str,
+    viewport: (u32, u32),
+    card: &PaintedCard,
+    report: &RenderReport,
+) -> Value {
+    json!({
+        "screen": screen,
+        "viewport": viewport,
+        "model": card.origin.label(),
+        "report": report,
+        "unverified": card.unverified,
+    })
+}
 
 impl DuiDesktopView {
     pub fn summary(&self) -> Value {
@@ -32,13 +48,7 @@ impl DuiDesktopView {
                     *painted_from.entry(painted.origin.label()).or_insert(0) += 1;
                     report_issues += report.unresolved.len() + report.unrenderable.len();
                     unverified += usize::from(!painted.unverified.is_empty());
-                    cards.push(json!({
-                        "screen": screen_id,
-                        "viewport": [width, height],
-                        "model": painted.origin.label(),
-                        "report": *report,
-                        "unverified": painted.unverified,
-                    }));
+                    cards.push(card_report(screen_id, (*width, *height), painted, &report));
                 }
                 CardModel::Unrenderable(reason) => {
                     unrenderable.push(json!({"screen": screen_id, "reason": reason.to_string()}));
