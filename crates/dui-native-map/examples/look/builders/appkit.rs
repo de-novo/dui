@@ -7,12 +7,9 @@ pub(crate) const SELECTION_STATES: [(&str, &str, &str); 2] = [
     ("inactive", "background", "$unemphasizedSelectedText"),
     ("scheme:dark", "color", "#ffffff"),
 ];
-mod drawer;
 mod image;
 mod ring;
 mod slider;
-mod suggestions;
-mod swipes;
 mod text;
 mod values;
 use values::options;
@@ -216,6 +213,10 @@ fn group(f: &impl Measurements) -> Read<F> {
         list([title, body]),
     ))
 }
+
+mod drawer;
+mod suggestions;
+mod swipes;
 
 fn part(f: &impl Measurements, id: &str, key: &str, index: usize) -> Read<F> {
     let case = f.case(id, &[&format!("parts/{key}")])?;
