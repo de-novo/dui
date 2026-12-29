@@ -38,7 +38,7 @@ impl Rows {
             locations.push(location);
             inputs.push(V::Array(given))
         }
-        let converted = bridge("--fact-elements", "Flutter", &inputs)?;
+        let converted = elements(&inputs)?;
         require!(
             converted.iter().all(|r| r["unresolvedStyle"] == json!([])),
             "unresolved layer style"

@@ -31,6 +31,8 @@ Rust 예제 `native-map-tools`는 기록된 측정값으로 Android 프레임워
 
 `cargo test --locked -p dui-check --example apple-proofs`로 기록된 심벌 모드와 AppKit 및 Catalyst 측정 단위를 검증한다. 실시간 비교에는 SDK 증거와 기존 Node 모델 변환기가 필요하다.
 
+Rust 예제 `gpui-pictures platform`은 dui가 그린 플랫폼 컨트롤을 각 호스트의 기록된 그림과 비교한다. 텍스트와 그 색, 위치를 판정하고, 그림이 증명하는 내용은 `--proofs`로 기록한다. `--metric-lengths`는 다른 단위로 쓴 길이를 다시 실행한다. `gpui-pictures sizes MODELS`는 AppKit 컨트롤이 스스로 차지하는 크기를 검사하며 macOS에서만 실행된다. 네이티브 입력 변환기는 아직 `adapters/native-map/widget-proofs.mts`를 거쳐 Node에서 실행된다. `adapters/render-gpui/scripts`에 남은 스크립트는 기록된 증거, 다른 플랫폼 스크립트, 선택 실행하는 두 가지 Chrome 비교에 쓰인다.
+
 iOS 패널의 참조 화면을 수집하려면 Xcode가 설치된 macOS에서 영어가 기본 언어인 시뮬레이터를 부팅하고 `DUI_SIMULATOR`에 해당 UDID를 지정한 뒤 `cargo run --locked -p dui-check --example ios-panels -- capture`를 실행한다. Swift 호스트가 UIKit 패널을 표시한다. 오프라인에서 `cargo run --locked -p dui-check --example ios-panels -- measure`를 실행하면 잘라낸 이미지가 교체되고 iPhone 및 iPad 표가 갱신된다. 밝은 모드나 어두운 모드의 사진이 없으면 이전 측정값을 유지한다. 표에는 기존 출처 식별자가 남는다.
 
 Rust는 기록된 폼과 라디오 그룹의 프레임으로 제목, 컨트롤과 카드 행을 배치한다. 토큰 필드는 크기별 일반 텍스트 기준선과 각 스타일을 비교해 측정한다.

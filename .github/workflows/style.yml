@@ -154,8 +154,6 @@ jobs:
         run: cargo test --locked -p dui-check --example gpui-pictures
       - name: Test the GPUI Kit capture and live editing checks without a display
         run: cargo test --locked -p dui-check --example gpui-kit
-      - name: Test the scripts that draw and compare platform pictures
-        run: node --test adapters/render-gpui/scripts/*.test.m?s
       - run: npm run support:matrix -- --check
       - name: Check the GPUI column and its documents against the picture verdicts
         run: |
