@@ -206,7 +206,7 @@ setTimeout(() => {}, 600);
     );
 }
 
-fn run_sweep_fixture(script: &str, state: serde_json::Value) -> serde_json::Value {
+pub(super) fn run_sweep_fixture(script: &str, state: serde_json::Value) -> serde_json::Value {
     let directory = tempfile::tempdir().expect("fixture");
     let build = directory.path().join("build");
     fs::create_dir_all(&build).expect("build");
@@ -374,4 +374,28 @@ setTimeout(() => {
     let times = result["timeStates"]["offered"].as_array().expect("states");
     assert_eq!(times.len(), 2, "{times:?}");
     assert_eq!(times[1]["timeMs"], 800);
+}
+
+#[test]
+fn the_final_scroll_returns_to_the_top_after_timers_at_each_stop() {
+    let out = run_sweep_fixture(
+        &order_recorder(
+            r#"
+        new IntersectionObserver(()=>{}).observe(document.getElementById('far'));
+        document.addEventListener('scroll', () => {
+          const position = scrollY;
+          mark('at' + position);
+          setTimeout(() => mark('read' + scrollY), 5);
+        });"#,
+        ),
+        serde_json::json!({"environment":{"resources":{}}}),
+    );
+    assert_eq!(
+        order_attribute(&out),
+        "at300;read300;at600;read600;at900;read900;at0;read0;"
+    );
+    assert_eq!(
+        out["viewportScrollThrough"],
+        serde_json::json!({"scrolled":true,"positions":4,"scrollHeight":1500})
+    );
 }

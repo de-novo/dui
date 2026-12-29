@@ -1,8 +1,19 @@
-// Only the host owns JS timers and callback handles. The schedule is bound
-// privately before the worker removes the plan from application inputs.
+// Retain the live delivery callbacks, worker realms and DOM observers here.
+// The Rust driver selects each effect before yielding control to this realm.
 import { state } from "../host/artifacts.mjs";
-import { rules } from "../worker-rules.mts";
+import { recordThrown } from "../host/error-handles.mts";
+import { runWithWorker } from "../dedicated/rejections.mts";
+import { hostTaskBoundary } from "../time/instant-host.mts";
+import { readUnits, rules, tasks } from "../worker-rules.mts";
 import { virtualNow } from "./instant-host.mts";
+import { runFocusFixup } from "./focus-host.mts";
+import {
+  beginTimeObservation,
+  finishTimeObservation,
+  stopTimeObservation,
+} from "../document/mutation-handles.mts";
+import { settleAfterQuiet, settleTime } from "./time-states.mts";
+import { detachTask, enterTask, leaveTask, readTaskPriorities } from "./timer-arguments.mts";
 
 type Task = {
   source: number;
@@ -18,6 +29,7 @@ type Task = {
 type Schedule = { paths: string[]; sources: string[]; kinds: string[]; tasks: Task[] };
 const plan = (state._duiReplay as { schedule?: Schedule } | undefined)?.schedule;
 export const scheduled = Boolean(plan);
+rules.dui_task_journal(scheduled);
 for (const t of plan?.tasks ?? []) {
   rules.dui_delivery_declare(t.source, t.channel, t.token, t.index, t.kind, t.delay);
 }
@@ -25,9 +37,12 @@ for (const t of plan?.tasks ?? []) {
 export function claim(source: "fetch" | "event-source" | "web-socket", path: string) {
   if (!plan) return;
   const type = plan.sources.indexOf(source);
-  const id = rules.dui_delivery_claim(type, plan.paths.indexOf(path) + 1, virtualNow());
-  if (!id) return;
-  return plan.tasks.filter((t) => t.channel === id);
+  const size = rules.dui_delivery_claim(type, plan.paths.indexOf(path) + 1, virtualNow());
+  if (size < 0) throw new RangeError("scheduled delivery allocation");
+  if (!size) return;
+  const indices: number[] = JSON.parse(readUnits(rules.dui_utf16(size), size));
+  const { tasks } = plan;
+  return indices.map((i) => tasks[i]);
 }
 
 export function deliver(t: Task) {
@@ -38,35 +53,89 @@ export function cancel(t: Task) {
   return rules.dui_delivery_finish(t.source, t.channel, t.index, virtualNow(), true);
 }
 
-export function observeTimer(id: number, repeat: boolean, delay: number) {
-  if (plan && id) rules.dui_delivery_timer(id, repeat, virtualNow(), delay);
-}
-export function endTimer(id: number, cancelled: boolean) {
-  if (plan) rules.dui_delivery_finish(0, id, 0, virtualNow(), cancelled);
-}
 export function nextDeliveries() {
   if (plan) rules.dui_delivery_advance();
 }
 
 export function readDeliveries() {
   if (!plan) return;
-  const count = rules.dui_delivery_snapshot();
-  if (count < 0) throw new RangeError("scheduled delivery limit or order");
-  const events = [];
-  const pending = [];
-  for (let i = 0; i < count; i++) {
-    const field = (n: number) => rules.dui_delivery_read(i, n);
-    const due = field(4);
-    const task = {
-      source: plan.sources[field(0)],
-      channel: field(1),
-      index: field(2),
-      kind: plan.kinds[field(3)],
-      dueMs: due < 0 ? undefined : due,
-    };
-    const sequence = field(5);
-    if (sequence) events.push({ sequence, timeMs: field(6), cancelled: Boolean(field(7)), task });
-    else pending.push(task);
+  const size = rules.dui_delivery_snapshot();
+  if (size < 0) throw new RangeError("scheduled delivery limit or order");
+  return JSON.parse(readUnits(rules.dui_utf16(size), size));
+}
+
+type Capture = (kind: "settle" | "time", at: number | null) => Promise<void>;
+const effect = tasks.effects;
+export async function deliverTimers(
+  capture: Capture,
+  rest: () => Promise<void>,
+  recurring = tasks.recurring,
+  limit = tasks.callbacks,
+) {
+  let command = rules.dui_task_begin(recurring, limit);
+  try {
+    while (command !== effect.DONE) {
+      switch (command) {
+        case effect.CHECKPOINT:
+          await hostTaskBoundary();
+          break;
+        case effect.PRIORITIES:
+          readTaskPriorities();
+          break;
+        case effect.FOCUS:
+          beginTimeObservation();
+          runFocusFixup(rules.dui_task_id());
+          break;
+        case effect.DETACH:
+          detachTask();
+          break;
+        case effect.SETTLE:
+          settleAfterQuiet();
+          await capture("settle", settleTime);
+          break;
+        case effect.REST:
+          await rest();
+          break;
+        case effect.CALL: {
+          const {
+            callback,
+            options: { owner, args },
+          } = enterTask();
+          beginTimeObservation();
+          try {
+            const result = runWithWorker(owner, () =>
+              Reflect.apply(
+                callback,
+                owner,
+                rules.dui_task_frame() ? [virtualNow()] : (args ?? []),
+              ),
+            );
+            if (rules.dui_task_wait()) await result;
+          } catch (error) {
+            recordThrown(error, { type: "timer-error" }, owner);
+          }
+          break;
+        }
+        case effect.OBSERVE:
+          finishTimeObservation();
+          break;
+        case effect.TIME:
+          await capture("time", rules.dui_task_value());
+          break;
+        case effect.RELEASE:
+          leaveTask();
+          break;
+        default:
+          throw new Error("unknown timer host effect");
+      }
+      command = rules.dui_task_resume();
+    }
+    const size = rules.dui_task_report();
+    return JSON.parse(readUnits(rules.dui_utf16(size), size));
+  } catch (error) {
+    stopTimeObservation();
+    leaveTask();
+    rules.dui_task_abort();
+    throw error;
   }
-  return { events, pending };
 }

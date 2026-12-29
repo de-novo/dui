@@ -3,8 +3,8 @@
 // a view, which the host drew in a window.
 import { DRAWN, placed, round, sideChevron, text } from "../../../target/look-tools/look-facts.cjs";
 import { hues, MIDDLE, percent, wheel } from "./colors.mjs";
-import { FONT } from "./scrubbers.mjs";
 
+const FONT = '".SF Compact", system-ui';
 const id = (variant) => `touch-bar-item.${variant}`;
 const [STEPPER, SUGGESTIONS, CLOSED, COLOR] = ["stepper", "suggestions", "suggestions-collapsed", "color"].map(id);
 const COLORS = "variant:color|color-stroke|color-text";

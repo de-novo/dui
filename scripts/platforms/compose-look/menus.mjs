@@ -1,7 +1,8 @@
 // The grouped menus of the `compose` look: groups with a container each, in a popup without
 // one, and the label over a group.
-import { answer, extend, frame, part, size, typeOf } from "./entries.mjs";
 import { corners } from "./shapes.mjs";
+import { android } from "../../../adapters/native-map/rust.mts";
+const { answer, extend, frame, part, size, typeOf } = android.compose;
 
 const GROUP = "menu-group-compose";
 const PLACES = { "-only": ["first", "last"], "-first": ["first", "!last"], "-middle": ["!first", "!last"], "-last": ["!first", "last"] };

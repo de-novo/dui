@@ -4,9 +4,7 @@
 // Kinds not listed here come from `material3` unchanged.
 import { navigationBar } from "./app-bars.mjs";
 import { button, buttonGroup, splitButton, splitLeading, splitTrailing } from "./buttons.mjs";
-import { chip } from "./chips.mts";
 import { datePicker } from "./dates.mjs";
-import { answer, described, extend, part } from "./entries.mjs";
 import { textField } from "./fields.mjs";
 import { floatingButton, floatingMenu, floatingMenuItem } from "./floating-buttons.mjs";
 import { DISC, iconButton } from "./icon-buttons.mjs";
@@ -21,6 +19,8 @@ import { segment, segmentedControl } from "./segments.mjs";
 import { rangeSlider, slider } from "./sliders.mjs";
 import { timeInput, timePicker, timeScroll, wheel } from "./time.mjs";
 import { toolbar } from "./toolbars.mjs";
+import { android } from "../../../adapters/native-map/rust.mts";
+const { answer, chip, described, extend, part } = android.compose;
 
 /// The box's outer size in the checkbox pictures (checkbox-compose-light@2x, row 24: the
 /// border runs from 14 to 34 in the 48 dp frame): Compose centres its 2 dp stroke

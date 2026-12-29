@@ -85,7 +85,16 @@ fn dispatch() -> Outcome {
             require_path(a, b, true)?;
             motion::resolve(a, &string_value(b))
         }
-        "content" => content::rows(a, b),
+        "install" => cli::install(),
+        "run" => cli::command(truth(a)),
+        "content" => {
+            let proven = if equal(b, NONE) {
+                callback(port("proven"), &[])?
+            } else {
+                b
+            };
+            content::rows(a, proven)
+        }
         "report" => cli::run(a, truth(b)),
         _ => Ok(NONE),
     }

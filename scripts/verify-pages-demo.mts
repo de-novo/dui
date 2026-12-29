@@ -15,11 +15,8 @@ import { expandedHeading, type HeadingModel } from "./lib/pagesHeading.ts";
 import { assertPublicModel } from "./lib/pagesPublicModel.ts";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import assert from "node:assert/strict";
-import { projects } from "./prepare-showcase.mts";
-import { checkCanvas } from "./showcase-canvas.mts";
-import { checkPack, measure } from "./showcase-pack.mts";
 import type { Comparison } from "./lib/comparison.ts";
-import { execFile } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -29,6 +26,15 @@ import { launchChrome } from "../adapters/render-gpui/scripts/chromium.mts";
 import { withChromiumPage, type ChromiumPage } from "./chromium-page.mts";
 
 const root = process.cwd();
+const projects: { key: string; canvasSha256?: string; archive?: object }[] = JSON.parse(
+  fs.readFileSync(new URL("showcase-projects.json", import.meta.url), "utf8"),
+).projects;
+const showcase = (...args: string[]) =>
+  execFileSync(
+    "cargo",
+    ["run", "--quiet", "--locked", "-p", "dui-check", "--example", "showcase", "--", ...args],
+    { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
+  );
 const validateModel = new Ajv2020({ strict: false }).compile(
   JSON.parse(fs.readFileSync(path.join(root, "schemas/source-model.v1.schema.json"), "utf8")),
 );
@@ -36,7 +42,7 @@ const validateModel = new Ajv2020({ strict: false }).compile(
 const layoutOnly = process.argv.includes("--layout-only");
 /** Checks the staged pages. The demo beside them was verified when it was built. */
 const pagesOnly = process.argv.includes("--pages-only");
-// `npm run build:site` writes the pages; `scripts/stage-pages.mts` adds the demo and the installer.
+// `npm run build:site` writes the pages; `showcase stage` adds the demo and the installer.
 const siteDir = path.resolve(
   root,
   process.env.DUI_SITE_DIR || (layoutOnly ? "site/dist" : "target/pages"),
@@ -93,9 +99,13 @@ function verifyRuns(runs: Entry[]): Summary[] {
         !run.comparisonOnly && !run.comparison && run.captureOnly,
         run.key + " must be captureOnly",
       );
-      checkCanvas(spec, dir);
+      showcase("canvas", "--check", spec.key, dir);
     } else if (spec) {
-      assert.deepEqual(run.comparison, checkPack(spec, dir), run.key + " invalid comparison");
+      assert.deepEqual(
+        run.comparison,
+        JSON.parse(showcase("pack", "--check", spec.key, dir)),
+        run.key + " invalid comparison",
+      );
       assert.equal(Boolean(run.comparisonOnly), !spec.archive);
       assert(!run.captureOnly, run.key + " must provide model artifacts");
       if (run.comparisonOnly) {
@@ -595,12 +605,12 @@ async function verifyContent(port: number) {
             frame.original,
             ...(frame.reconstruction ? [frame.reconstruction.image] : []),
           ];
-          const changed = await measure(
-            page,
-            files.map((file) => fs.readFileSync(path.join(archiveDir, run.key, file))),
+          const changed = showcase(
+            "pixels",
+            ...files.map((file) => path.join(archiveDir, run.key, file)),
           );
           assert.equal(
-            changed,
+            Number(changed),
             frame.reconstruction?.changedPixels ?? 0,
             run.key + " pixel count mismatch",
           );

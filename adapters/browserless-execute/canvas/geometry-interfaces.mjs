@@ -1,4 +1,5 @@
 // DOMMatrix and DOMPoint.
+import { rules, putNumbers } from '../worker-rules.mts';
 import { define, window } from '../host/sandbox.mjs';
 
 export function normalizeMatrix2D(init) {
@@ -32,15 +33,14 @@ export function normalizeMatrix2D(init) {
   return [1, 0, 0, 1, 0, 0];
 }
 
+function coordinates(length) {
+  return Array.from(new Float64Array(rules.memory.buffer, rules.dui_numbers(), length));
+}
+
 export function multiply2D(left, right) {
-  return [
-    left[0] * right[0] + left[2] * right[1],
-    left[1] * right[0] + left[3] * right[1],
-    left[0] * right[2] + left[2] * right[3],
-    left[1] * right[2] + left[3] * right[3],
-    left[0] * right[4] + left[2] * right[5] + left[4],
-    left[1] * right[4] + left[3] * right[5] + left[5],
-  ];
+  putNumbers([left[0], left[1], left[2], left[3], left[4], left[5], right[0], right[1], right[2], right[3], right[4], right[5]]);
+  rules.dui_canvas_multiply();
+  return coordinates(6);
 }
 
 const matrixStorage = new WeakMap();
@@ -89,16 +89,9 @@ class RecordingDOMMatrixReadOnly {
   flipY() { return new RecordingDOMMatrix(multiply2D(matrixStorage.get(this), [1, 0, 0, -1, 0, 0])); }
   inverse() {
     const [a, b, c, d, e, f] = matrixStorage.get(this);
-    const det = a * d - b * c;
-    if (!Number.isFinite(det) || det === 0) return new RecordingDOMMatrix([NaN, NaN, NaN, NaN, NaN, NaN]);
-    return new RecordingDOMMatrix([
-      d / det,
-      -b / det,
-      -c / det,
-      a / det,
-      (c * f - d * e) / det,
-      (b * e - a * f) / det,
-    ]);
+    putNumbers([a, b, c, d, e, f]);
+    rules.dui_canvas_inverse();
+    return new RecordingDOMMatrix(coordinates(6));
   }
   transformPoint(point = {}) {
     const x = Number(point.x ?? 0);
@@ -106,7 +99,10 @@ class RecordingDOMMatrixReadOnly {
     const z = Number(point.z ?? 0);
     const w = Number(point.w ?? 1);
     const [a, b, c, d, e, f] = matrixStorage.get(this);
-    return new window.DOMPoint(a * x + c * y + e * w, b * x + d * y + f * w, z, w);
+    putNumbers([a, b, c, d, e, f]);
+    rules.dui_canvas_point(x, y, w);
+    const [tx, ty] = coordinates(2);
+    return new window.DOMPoint(tx, ty, z, w);
   }
   toFloat32Array() {
     const [a, b, c, d, e, f] = matrixStorage.get(this);

@@ -55,7 +55,7 @@ for w in 390 1440; do
   node adapters/render-gpui/scripts/compare-html-defaults.mjs \
     --pages adapters/render-gpui/fixtures/decoration-thickness/pages.tsv \
     --width "$w" --height "$h" --out "$out/$w" --json "$out/$w/scores.json"
-  node adapters/render-gpui/scripts/compare-chrome-pictures.mjs \
+  cargo run --locked -q -p dui-check --example gpui-pictures -- \
     --filter style.textDecorationThickness--auto,style.textDecorationThickness--from-font,input.text-decoration-- \
     --width "$w" --height "$h" --out "$out/cell-$w" --json "$out/cell-$w/scores.json"
 done

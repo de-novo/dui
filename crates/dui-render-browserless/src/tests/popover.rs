@@ -527,3 +527,35 @@ read();
         ])
     );
 }
+
+#[test]
+fn changing_mode_during_stack_cleanup_aborts_only_the_pending_open() {
+    let output = run(r#"<!doctype html><body>
+<main><div><i></i></div><div><aside id="first" popover></aside></div></main>
+<section id="next" popover></section>
+<script type="module">
+const first = document.getElementById("first");
+const next = document.getElementById("next");
+const trace = window.__probe = [];
+first.showPopover();
+trace.push(document.querySelectorAll("main:has(> div > :popover-open)").length);
+first.addEventListener("beforetoggle", () => { next.popover = "manual"; }, { once: true });
+try { next.showPopover(); } catch (error) { trace.push([error.name, error.message]); }
+trace.push(first.matches(":popover-open"), next.matches(":popover-open"));
+next.showPopover();
+trace.push(next.matches(":popover-open"));
+</script>"#);
+    assert_eq!(
+        output["probe"],
+        json!([
+            1,
+            [
+                "InvalidStateError",
+                "The popover attribute changed while the popover was being shown."
+            ],
+            false,
+            false,
+            true
+        ])
+    );
+}

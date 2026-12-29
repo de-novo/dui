@@ -2,6 +2,8 @@
 
 use super::*;
 
+mod frames;
+
 #[test]
 fn finite_script_effects_follow_virtual_time_and_do_not_install_keyframes() {
     let result = run_timer_fixture(

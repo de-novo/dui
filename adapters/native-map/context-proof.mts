@@ -13,15 +13,12 @@ const ports = {
   length: (facts: Fact[]) => facts.length,
   typeError: (message: string) => ({ failed: true, error: new TypeError(message) }),
   fixtures: new URL("../../fixtures/native-surroundings/", import.meta.url),
-  from: {
-    syntax: "inline",
-    text: "app",
-    location: { file: "app", line: 1, column: 1, start: 0, end: 1 },
-  },
+  argv: process.argv,
 };
 function project(op: string, a?: unknown, b?: unknown): any {
   return checkedProject("content_proofs", op, a, b, undefined, ports);
 }
+project("context-install");
 type Fact = [path: string, value: unknown, more?: { unit?: string; state?: string; on?: string }];
 type Entry = { platform: string; facts: Fact[]; around?: Fact[] };
 type Result = {
@@ -36,6 +33,7 @@ export const problemOf = (entry: Entry, place: string): string | undefined =>
   project("context-problem", entry, place);
 export const surroundingFiles = (): string[] => project("context-files");
 export const readSurroundings = (name: string) => project("context-read", name);
+export const contextResults = (name: string) => project("context-results", name);
 export const surroundingProofs = () => project("context-map");
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url)
-  project("context-run", process.argv.includes("--write"));
+  project("context-run");

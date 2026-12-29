@@ -100,13 +100,12 @@ pub(super) fn svg_intrinsic_evidence(bytes: &[u8]) -> CssImageEvidence {
     }
     let width = root.attribute("width").and_then(svg_absolute_length_px);
     let height = root.attribute("height").and_then(svg_absolute_length_px);
-    let ratio = root
-        .attribute("viewBox")
-        .and_then(svg_viewbox_ratio)
-        .or_else(|| match (width, height) {
-            (Some(width), Some(height)) if width > 0.0 && height > 0.0 => Some(width / height),
-            _ => None,
-        });
+    let view_box = root.attribute("viewBox").and_then(svg_viewbox_ratio);
+    let ratio = match (view_box, width, height) {
+        (Some(ratio), _, _) => Some(ratio),
+        (None, Some(width), Some(height)) if width > 0.0 && height > 0.0 => Some(width / height),
+        _ => None,
+    };
     // Partial dimensions without a ratio are ambiguous here: an unsupported attribute
     // form is indistinguishable from an absent one after this bounded parse. Keep only
     // evidence that determines the missing axis (or both axes) exactly.

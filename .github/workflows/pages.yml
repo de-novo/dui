@@ -9,7 +9,7 @@ on:
     paths:
       - "site/**"
       - "scripts/install"
-      - "scripts/stage-pages.mts"
+      - "tools/check/examples/showcase/pages/**"
   workflow_run:
     workflows: ["Build the demo"]
     types: [completed]
@@ -59,7 +59,7 @@ jobs:
       - name: Stage and verify the pages
         run: |
           export DUI_CHROMIUM="$(command -v google-chrome)"
-          node scripts/stage-pages.mts target/pages
+          cargo run --locked -p dui-check --example showcase -- stage target/pages
           DUI_SITE_DIR=target/pages node scripts/verify-pages-demo.mts --pages-only
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

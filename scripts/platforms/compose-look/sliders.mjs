@@ -1,8 +1,9 @@
+import { android } from "../../../adapters/native-map/rust.mts";
+const { answer, clone, middle } = android.compose;
 // The sliders of the `compose` look, of the 2024 Material 3 design: a thick track with a gap
 // around a narrow handle, and a dot at the end of the inactive track. One description serves
 // a slider that lies, one that stands, one whose track starts at its centre and one with two
 // handles: they differ in the axis and in the pieces of the track.
-import { answer, clone, middle } from "./entries.mjs";
 
 /// What the slider pictures show (slider-compose-light@2x, rows 3 and 24) and `SliderDefaults`
 /// does not answer: the track's height, its outer and inner corners, the handle's size, the

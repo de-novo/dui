@@ -27,7 +27,7 @@ on:
       - "scripts/check-diff.mts"
       - "scripts/check-i18n.mts"
       - "scripts/check-comments.mts"
-      - "scripts/check-audit.mts"
+      - "tools/check/examples/cli-cases/**"
       - "scripts/check-transitions.mts"
       - "scripts/check-hot-reload.mts"
       - "scripts/check-project-hot-reload.mts"
@@ -62,7 +62,7 @@ on:
       - "scripts/check-diff.mts"
       - "scripts/check-i18n.mts"
       - "scripts/check-comments.mts"
-      - "scripts/check-audit.mts"
+      - "tools/check/examples/cli-cases/**"
       - "scripts/check-transitions.mts"
       - "scripts/check-hot-reload.mts"
       - "scripts/check-project-hot-reload.mts"
@@ -136,7 +136,7 @@ jobs:
           node scripts/check-diff.mts
           node scripts/check-i18n.mts
           node scripts/check-comments.mts
-          node scripts/check-audit.mts
+          cargo run --locked -p dui-check --example cli-cases -- audit
           node scripts/check-transitions.mts
           npm run check:hot-reload
           rm -rf "$RUNNER_TEMP/project-hot-reload" "$RUNNER_TEMP/project-hot-reload-home"

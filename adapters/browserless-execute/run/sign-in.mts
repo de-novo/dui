@@ -8,7 +8,7 @@ import { network, type NetworkFact } from "../network/ledger.mts";
 import { signInAttempt } from "../network/sign-in-attempt.mts";
 import { storedEntries, type StoredEntries } from "../storage/web-storage.mjs";
 import { settleAgain } from "../time/time-states.mts";
-import { settleDocument } from "./settle.mjs";
+import { settleDocument, type Progress } from "./replay-observations.mts";
 
 type Outcome =
   | "stored"
@@ -108,7 +108,7 @@ function added(before: StoredEntries, after: StoredEntries): StoredEntries {
 }
 
 /** Submits the form of the settled page once, when the host asked for it and it is filled in. */
-export async function signIn(progress: object) {
+export async function signIn(progress: Progress) {
   if (state._duiSignIn !== true) return;
   const form = signInForm();
   if (!form || !isFilled(form)) return;

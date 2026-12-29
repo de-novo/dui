@@ -106,7 +106,7 @@ for h in appkit-values-truncation flutter-text-mask; do
     node "$P/scripts/compare-platform-pictures.mjs" --host "$h" --scale "$scale" \
       --out "$O/$h-${scale}x" --json "$O/$h-$scale.json" --proofs "$O/$h.json"
   done
-  node "$P/scripts/check-text-effects.mjs" "$O" "$h" --draw-omissions > "$O/$h.tsv" || {
+  cargo run --locked -q -p dui-check --example gpui-pictures -- text "$O" "$h" --draw-omissions > "$O/$h.tsv" || {
     rc=$?
     test "$h" = appkit-values-truncation && test "$rc" = 2 || exit "$rc"
   }

@@ -1,34 +1,42 @@
 // The report of one exact virtual time, captured while its nodes are connected.
 import { collectCanvases } from '../canvas/canvas-elements.mjs';
-import { documentMutationEvidence } from '../document/mutation-handles.mts';
+import { dimensionWriteEvidence, documentMutationEvidence } from '../document/mutation-handles.mts';
 import { countDocumentElements, serializeDocumentTree } from '../document/document-tree.mjs';
 import { serializeMediaEvidence } from '../document/media-evidence.mjs';
-import { mountEvidence } from '../document/mount-handles.mts';
+import { deliverySnapshot, mountEvidence } from '../document/mount-handles.mts';
 import { documentRouting } from '../document/address-handles.mts';
 import { pageAddress } from '../document/address-reads.mts';
 import { fontFaceEvidence } from '../fonts/font-evidence.mts';
 import { baseUrl } from '../host/options.mts';
 import { window } from '../host/sandbox.mjs';
-import { hostTaskBoundary } from '../host/task-boundary.mjs';
-import { settledBoxLookups } from '../layout/box-lookups.mjs';
-import { dimensionWriteEvidence } from '../layout/dimension-writes.mjs';
-import { intersectionEvidence } from '../layout/intersection-observer.mjs';
-import { rectangleMisses } from '../layout/live-rectangles.mjs';
-import { forgetPastReads } from '../layout/past-reads.mts';
+import { hostTaskBoundary } from '../time/instant-host.mts';
 import {
-  measurementReads, measurementReadsTruncated, nonFiniteLayoutAnswers, reportedReadCount,
-  pendingResizes, viewportScrollReads,
-} from '../layout/reads.mjs';
-import { reportedLookupCount } from '../layout/replay.mjs';
-import { hasElementScroll } from '../layout/scroll-state.mjs';
-import { unresolvedScrolls } from '../layout/scrolling.mjs';
-import { deliverySnapshot } from '../layout/snapshot-exchange.mjs';
+  forgetPastReads,
+  measurementReads,
+  measurementReadsTruncated,
+  nonFiniteLayoutAnswers,
+  pendingResizes,
+  reportedLookupCount,
+  reportedReadCount,
+  settledBoxLookups,
+  viewportScrollReads,
+} from '../layout/past-reads.mts';
+import { intersectionEvidence } from '../layout/intersection-options.mts';
+import {
+  captureReplayTime,
+  markRestCaptured,
+  rectangleMisses,
+  restCaptured,
+  selectedTimeSnapshot,
+} from './replay-time.mts';
+import { hasElementScroll } from '../document/control-handles.mts';
+import { unresolvedScrolls } from '../run/replay-gesture.mts';
 import { network } from '../network/ledger.mts';
-import { captureReplayTime, markRestCaptured, restCaptured, selectedTimeSnapshot } from './replay-time.mts';
 import { runtimeStorageReads } from '../storage/web-storage.mjs';
 import { collectStylesheets } from '../style/stylesheets.mjs';
+import { deliverTimers } from '../time/delivery-host.mts';
 import { lastMutationTime } from '../time/instant-host.mts';
-import { scriptAnimationCount, scriptEffects } from '../time/script-animations.mjs';
+import { scriptAnimationCount, scriptEffects } from '../time/opacity.mts';
 import { restingChange } from '../time/shown-time.mts';
 import {
   SETTLE_QUIET_MS, executionTimeProvenance, executionTimeStateId, requestedSettleState,
@@ -124,3 +132,5 @@ export function captureLastChange(timeMs) {
   // answering that read. They are no part of the shown page.
   selectedTimeSnapshot.tree = serializeDocumentTree();
 }
+
+export const drainVirtualTimers = deliverTimers.bind(null, captureRequestedTimeSnapshot, captureRest);

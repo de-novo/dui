@@ -1,5 +1,7 @@
 //! One journal per worker. Only integer references and virtual times cross
 //! this boundary. Addresses, payloads, callbacks and signals stay with the host.
+#[path = "delivery/batch.rs"]
+mod batch;
 #[path = "../../../crates/dui-core/src/state_machine/recorded/delivery/order.rs"]
 mod order;
 use order::*;
@@ -22,19 +24,6 @@ struct Task {
 impl Task {
     fn waiting(self) -> bool {
         self.sequence == 0 && self.due.is_some()
-    }
-    fn field(&self, field: u32) -> f64 {
-        match field {
-            0 => self.source as f64,
-            1 => self.channel as f64,
-            2 => self.index as f64,
-            3 => self.kind as f64,
-            4 => self.due.map(f64::floor).unwrap_or(-1.0),
-            5 => self.sequence as f64,
-            6 => self.time.floor(),
-            7 => f64::from(self.cancelled),
-            _ => -1.0,
-        }
     }
 }
 
@@ -189,8 +178,14 @@ pub extern "C" fn dui_delivery_declare(
     });
 }
 #[unsafe(no_mangle)]
-pub extern "C" fn dui_delivery_claim(source: u32, token: u32, now: f64) -> u32 {
-    JOURNAL.with_borrow_mut(|j| j.claim(source, token, now))
+pub extern "C" fn dui_delivery_claim(source: u32, token: u32, now: f64) -> i32 {
+    JOURNAL.with_borrow_mut(|j| {
+        let channel = j.claim(source, token, now);
+        if channel == 0 {
+            return 0;
+        }
+        transfer(&j.indices(source, channel)).map_or(-1, |size| size as i32)
+    })
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_delivery_timer(channel: u32, repeat: bool, now: f64, delay: f64) {
@@ -206,14 +201,33 @@ pub extern "C" fn dui_delivery_finish(
 ) -> bool {
     JOURNAL.with_borrow_mut(|j| j.finish(source, channel, index, now, cancel))
 }
+pub(super) fn invalidate() {
+    JOURNAL.with_borrow_mut(|j| j.invalid = true);
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_delivery_snapshot() -> i32 {
-    JOURNAL.with_borrow_mut(Journal::snapshot)
+    JOURNAL.with_borrow_mut(|j| {
+        j.batch()
+            .and_then(|report| transfer(&report))
+            .map_or(-1, |size| size as i32)
+    })
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn dui_delivery_read(row: usize, field: u32) -> f64 {
-    JOURNAL.with_borrow(|j| j.view.get(row).map_or(-1.0, |i| j.tasks[*i].field(field)))
+
+/// The fixed labels and numeric fields in queue and delivery reports are ASCII.
+pub(super) fn transfer(report: &str) -> Option<usize> {
+    use super::utf16;
+    if !report.is_ascii() || utf16::dui_utf16(report.len()).is_null() {
+        return None;
+    }
+    utf16::edit(|units| {
+        for (word, byte) in units.iter_mut().zip(report.bytes()) {
+            *word = u16::from(byte);
+        }
+    });
+    Some(report.len())
 }
+
 #[unsafe(no_mangle)]
 pub extern "C" fn dui_delivery_advance() {
     JOURNAL.with_borrow_mut(|j| j.through = j.sequence);
