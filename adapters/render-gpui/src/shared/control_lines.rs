@@ -145,12 +145,14 @@ impl SharedPainter<'_> {
             content.size.height,
         ]
         .map(|side| f64::from(f32::from(side)));
+        // CSS zoom belongs to the layout. Only the camera scale is applied after layout.
+        let scale = f64::from(self.scale);
         let (setting, start) = if area {
             let style = text_font::style_of(values);
-            let setting = Setting::new(window, web, style).by_mode(values, window);
+            let setting = Setting::new(window, web, style, scale).by_mode(values, window);
             (setting, 0.0)
         } else {
-            control_rows::only_line(entry, values, (window, web), height)
+            control_rows::only_line(entry, values, (window, web), height, scale)
         };
         let wraps = area && keyword(values, "whiteSpace").is_none_or(|wrap| wrap != "pre");
         let lines = if wraps {
