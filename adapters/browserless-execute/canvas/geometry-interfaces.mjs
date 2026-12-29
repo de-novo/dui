@@ -38,7 +38,7 @@ function coordinates(length) {
 }
 
 export function multiply2D(left, right) {
-  putNumbers([...left, ...right]);
+  putNumbers([left[0], left[1], left[2], left[3], left[4], left[5], ...right]);
   rules.dui_canvas_multiply();
   return coordinates(6);
 }
@@ -88,7 +88,8 @@ class RecordingDOMMatrixReadOnly {
   flipX() { return new RecordingDOMMatrix(multiply2D(matrixStorage.get(this), [-1, 0, 0, 1, 0, 0])); }
   flipY() { return new RecordingDOMMatrix(multiply2D(matrixStorage.get(this), [1, 0, 0, -1, 0, 0])); }
   inverse() {
-    putNumbers(matrixStorage.get(this));
+    const [a, b, c, d, e, f] = matrixStorage.get(this);
+    putNumbers([a, b, c, d, e, f]);
     rules.dui_canvas_inverse();
     return new RecordingDOMMatrix(coordinates(6));
   }
@@ -97,7 +98,8 @@ class RecordingDOMMatrixReadOnly {
     const y = Number(point.y ?? 0);
     const z = Number(point.z ?? 0);
     const w = Number(point.w ?? 1);
-    putNumbers(matrixStorage.get(this));
+    const [a, b, c, d, e, f] = matrixStorage.get(this);
+    putNumbers([a, b, c, d, e, f]);
     rules.dui_canvas_point(x, y, w);
     const [tx, ty] = coordinates(2);
     return new window.DOMPoint(tx, ty, z, w);

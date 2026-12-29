@@ -77,3 +77,34 @@ return trace;
         ])
     );
 }
+
+#[test]
+fn canvas_exotic_lengths_and_invalid_receivers_preserve_host_errors() {
+    let actual = observe(
+        r#"
+const failure = operation => {
+  try { operation(); } catch (error) { return [error.name, error.message]; }
+  return null;
+};
+const same = (actual, expected) =>
+  JSON.stringify(failure(actual)) === JSON.stringify(failure(expected));
+const result = [];
+for (const read of [2, 3, 4]) {
+  let count = 0;
+  class Pixels extends Uint8ClampedArray {
+    get length() { return ++count === read ? 4n : 4; }
+  }
+  result.push(same(() => new ImageData(new Pixels(4), 1), () => 4n / 4), count);
+}
+const missing = new WeakMap();
+result.push(same(() => DOMMatrix.prototype.multiply.call({}), () => missing.get({})[0]));
+for (const method of ['inverse', 'transformPoint']) {
+  result.push(same(() => DOMMatrix.prototype[method].call({}), () => {
+    const [a, b, c, d, e, f] = missing.get({});
+  }));
+}
+return result;
+"#,
+    );
+    assert_eq!(actual, json!([true, 2, true, 3, true, 4, true, true, true]));
+}
