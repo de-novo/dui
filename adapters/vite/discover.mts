@@ -54,8 +54,7 @@ async function devServer() {
 }
 
 // Vite 7 has no parser API. The project's official TypeScript parses instead.
-const parser =
-  typeof vite.parseSync === "function" ? estree : await createTypeScriptParser(fields);
+const parser = typeof vite.parseSync === "function" ? estree : await createTypeScriptParser(fields);
 let files;
 try {
   files = sources.map(({ file, path, nodes }) =>
