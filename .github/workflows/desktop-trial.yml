@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      # Mesa draws without a graphics card. Two tests look at the pictures of the map.
       - name: Install GPUI Linux system dependencies
         run: |
           sudo apt-get update
@@ -33,7 +34,8 @@ jobs:
             libxkbcommon-dev \
             libxcb1-dev \
             libxkbcommon-x11-dev \
-            libvulkan1
+            libvulkan1 \
+            mesa-vulkan-drivers
       - name: Use the latest stable Rust toolchain
         run: |
           rustup update stable --no-self-update
