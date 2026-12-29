@@ -32,8 +32,12 @@ jobs:
           cargo --version
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          # Only main saves: a pull request's copy is readable by that pull request alone and
+          # evicts the caches everyone restores. Cargo rebuilds workspace crates after each
+          # checkout (new file times), so only their dependencies are worth storing.
+          prefix-key: v1-rust
           cache-on-failure: true
-          cache-workspace-crates: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Verify the embedded Rust worker rules
         run: |
           rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
@@ -228,8 +232,9 @@ jobs:
           cargo --version
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          prefix-key: v1-rust
           cache-on-failure: true
-          cache-workspace-crates: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: |
             . -> target
             adapters/render-gpui -> target
@@ -321,8 +326,9 @@ jobs:
           cargo --version
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          prefix-key: v1-rust
           cache-on-failure: true
-          cache-workspace-crates: true
+          save-if: ${{ github.ref == 'refs/heads/main' }}
           workspaces: adapters/render-web/model-validator -> target
       - run: npm ci --prefix adapters/render-web
       - name: Check render-web fixtures, model validator, and Chrome proofs
