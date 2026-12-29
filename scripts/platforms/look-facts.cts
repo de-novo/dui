@@ -94,6 +94,7 @@ type Operation =
   | "gtk_faded"
   | "gtk_resolve"
   | "gtk_marks"
+  | "gtk_fit"
   | "gtk_kinds"
   | "gtk_control"
   | "gtk_alias"
@@ -222,6 +223,7 @@ export function gtkControls(gtk: boolean) {
 export const gtkAlias = (kind: string) => (entry: object) => call("gtk_alias", entry, kind);
 export const gtkPalette = (facts: GtkFacts, gtk: boolean) => call("gtk_palette", facts, gtk);
 export const gtkMarks = () => call("gtk_marks", null);
+export const gtkFit = (series: unknown, durations: unknown) => call("gtk_fit", series, durations);
 
 export class GtkFacts extends Cases {
   radiusScale = 2;
