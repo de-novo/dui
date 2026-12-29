@@ -1,39 +1,24 @@
-// Node proof tools only. Rust owns the tables and conversions. The remaining
-// JS readers still associate SDK types and unresolved reasons with object identity.
-import { call, prefetch } from "./rust.mts";
+// Bindings of the Rust value readers for the Node proof tools. Node keeps the
+// identity of live SDK objects, the JSON codec, callbacks and exceptions.
+import { call, checkedProject } from "./rust.mts";
+import { Missing } from "./missing-fact.mts";
 
 const types = new WeakMap<object, string>();
 const problems = new WeakMap<object, string>();
 export const typeOf = (value: object) => types.get(value);
 export const problemOf = (value: object) => problems.get(value);
+/** The token of an Android value that sets nothing. Callers compare its identity. */
+export const NOTHING = Symbol("sets nothing");
 
-export function typed(type: string, value: unknown, unit?: string) {
-  if (value !== null && typeof value === "object") types.set(value, type);
-  return unit === undefined ? { value } : { value, unit };
-}
-
-export function problem(reason: string) {
-  const value = Object.freeze({});
-  problems.set(value, reason);
-  return { value };
-}
-
-// Opaque SDK objects and callbacks travel by reference for the duration of
-// one call. A failed member stays a problem on that member alone.
-export function transfer(reader: object, value: unknown, batch = false, keys: string[] = []) {
+// JSON calls these hooks for every member. Opaque SDK objects and callbacks
+// travel by reference for the duration of one call, and a failed member
+// stays a problem on that member alone.
+function exchange(request: object, widget: boolean) {
   const refs: unknown[] = [];
   // An explicitly supplied callback without a result still has a name.
   // JSON drops undefined keys, including in widgets nested inside a slot.
   const argumentLists = new WeakSet<object>();
-  const missing: [Record<string, unknown>, string][] = [];
-  const widget = "op" in reader && reader.op === "widget";
-  const request =
-    batch && Array.isArray(value)
-      ? value.map((item) => ({ reader, value: item }))
-      : { reader, value };
-  if (Array.isArray(request)) {
-    for (const name of keys) request.push({ reader: { op: "lookup" }, value: name });
-  }
+  const missing: [object, string][] = [];
   const result = call(
     request,
     function (this: object, key, v) {
@@ -49,7 +34,7 @@ export function transfer(reader: object, value: unknown, batch = false, keys: st
         return { "\0ref": refs.push(v) - 1 };
       return v;
     },
-    function (this: Record<string, unknown>, key, v) {
+    function (this: object, key, v) {
       if (v && typeof v === "object") {
         if (widget && "\0undefined" in v) {
           missing.push([this, key]);
@@ -61,217 +46,90 @@ export function transfer(reader: object, value: unknown, batch = false, keys: st
       return v;
     },
   );
-  for (const [obj, key] of missing) obj[key] = undefined;
-  if (keys.length) {
-    const records = result.splice(result.length - keys.length);
-    keys.forEach((key, i) => rememberName(key, records[i]));
-  }
+  for (const [owner, key] of missing) Reflect.set(owner, key, undefined);
   return result;
 }
-
-const [tables, kinds, sets, nearby, owned] = call({ reader: { op: "tables" } });
-export const nativeAliases = new Map(Object.entries(tables.aliases));
-export const nativeBundles = new Map(Object.entries(tables.bundles));
-export const nativeGaps = new Map(Object.entries(tables.gaps));
-export const namedValues = new Map(Object.entries(tables.values));
-export const namedCalls = new Map(Object.entries(tables.calls));
-export const SHAPE_KINDS = new Set<string>(kinds);
-
-export function sdkTheme(platform: string, name: string) {
-  const key = platform + "/" + name;
-  if (!Object.hasOwn(tables.themes, key)) throw new Error("Unknown theme " + key);
-  return tables.themes[key];
-}
-
-type Fields = { fit: string[] | null; allowed: string[] };
-type Names = [
-  candidates: string[],
-  family: string,
-  defining: string,
-  layer: boolean,
-  fields: Fields | null,
-];
-const names = new Map<string, Names>();
-
-// Cache misses leave the drawing pass enabled. A modifier can have
-// synthesized an input after the name lookup.
-export const mayHaveLayer = (input: string) => names.get(input)?.[3] !== false;
-
-function rememberName(value: string, result: Names) {
-  if (names.size >= 16384) names.clear();
-  names.set(value, result);
-}
-
-function lookup(value: string): Names {
-  const previous = names.get(value);
-  if (previous) return previous;
-  const result: Names = call({ reader: { op: "lookup" }, value });
-  rememberName(value, result);
-  return result;
-}
-
-export const throughFamilies = (input: string, known: (s: string) => boolean) =>
-  lookup(input)[0].find(known) ?? input;
-export const familyInput = (input?: string) => (input === undefined ? undefined : lookup(input)[1]);
-export const definingInput = (input?: string) =>
-  input === undefined ? undefined : lookup(input)[2];
-export const expandBundles = (facts: object[]) => transfer({ op: "expand" }, facts);
-
-// Remaining SDK constructors run between the two Rust passes. A batch
-// keeps each element separate, including its source order and typed objects.
-type Fact = { platform: string; path: string; value?: unknown };
-export function readElements(
-  elements: Fact[][],
-  theme: object = {},
-  construct: (facts: Fact[]) => Fact[],
-) {
-  // Resolve the names in the same Wasm call as their facts. New names
-  // introduced by SDK constructors still go through lookup on demand.
-  const keys = [
-    ...new Set(elements.flatMap((row) => row.map((f) => f.platform + "/" + f.path))),
-  ].filter((k) => !names.has(k));
-  const resolved: Fact[][] = transfer({ op: "resolve", theme }, elements, true, keys);
-  const rows: Fact[][] = transfer({ op: "expand" }, resolved.map(construct), true);
-  if (rows.length > 1 || rows[0]?.length > 1) {
-    const checks = [];
-    for (const row of rows)
-      for (const fact of row) {
-        const fields = names.get(fact.platform + "/" + fact.path)?.[4];
-        if (fields) checks.push(onlyRequest(fact.value, fields.allowed));
-        if (Array.isArray(fact.value)) checks.push(hexRequest(fact.value));
-      }
-    prefetch(checks);
-  }
-  return rows;
-}
-
-function onlyRequest(record: unknown, keys: string[]) {
-  const names =
-    record && typeof record === "object" && !Array.isArray(record)
-      ? Object.fromEntries(Object.keys(record).map((k) => [k, null]))
-      : null;
-  return { reader: { op: "only", keys }, value: names };
-}
-
-export function hasOnly(record: unknown, keys: string[]) {
-  return call(onlyRequest(record, keys));
-}
-
-export function argumentNames(input: string) {
-  const fields = lookup(input)[4]?.fit;
-  return fields ? new Set(fields) : undefined;
-}
-
-export function hasArguments(input: string, record: unknown) {
-  const fields = lookup(input)[4];
-  return fields && hasOnly(record, fields.allowed);
-}
-
-const hexRequest = (value: unknown) => ({ reader: { op: "hex" }, value });
-export const hex = (value: unknown) => call(hexRequest(value)) ?? undefined;
-export const isColor = (value: unknown) => hex(value) !== undefined;
-export const length = (value: unknown, options = {}) =>
-  call({ reader: { op: "length", ...options }, value }) ?? undefined;
-export function shadowConflict(value: string[]) {
-  return call({ reader: { op: "shadowConflict" }, value });
-}
-export function filterChain(value: unknown) {
-  return call({ reader: { op: "filterChain" }, value });
-}
-export function textTab(value: unknown) {
-  const result = call({ reader: { op: "textTab" }, value });
-  return result ? typed("textTab", result) : undefined;
-}
-
-type Context = {
-  platform?: string;
-  direction?: string;
-  siblings?: (input: string | string[], options?: { own: boolean }) => unknown;
-};
-type Options = Context & Record<string, unknown>;
-type Entry = { fact: Context; rule: Options };
-function element(kind: string, options: Options, { direction, siblings, platform }: Context) {
-  const facts: Record<string, unknown> = {};
-  if (siblings)
-    for (const key of ["translation", "first", "width", "height", "surface"]) {
-      const name = options[key];
-      if (typeof name === "string" || Array.isArray(name))
-        facts[key] = siblings(name, { own: true });
-    }
-  if (siblings)
-    for (const [role, names] of Object.entries<string | string[]>(nearby[kind] ?? {})) {
-      facts[role] = siblings(
-        typeof names === "string"
-          ? names.replace(/\{(\w+)\}/g, (_, key: string) =>
-              String((key === "platform" ? platform : options[key]) ?? ""),
-            )
-          : names,
-      );
-    }
-  if (siblings)
-    for (const [role, names] of Object.entries<string | string[]>(owned[kind] ?? {}))
-      facts[role] = siblings(names, { own: true });
-  return { direction, siblings: facts };
-}
-
-// Resolve SDK identity and source handles before the declaration reader
-// selects the shape conversion and the model property together.
-export function shapeDeclaration(
-  kind: string,
-  value: unknown,
-  unit: unknown,
-  options: Options,
-  binding: object,
-) {
-  // A graphics context call carries the typed filter alongside its options.
-  const subject =
-    kind === "contextFilter" ? (value as { filter?: { value?: object } })?.filter?.value : value;
-  const context = { ...element(kind, options, options), sdkType: typeOf(subject as object) };
-  const { size, container, parent, owner } = options;
-  const encode = ["shapePath", "outlineClip", "outlineBox"].includes(kind) ? withTypes : undefined;
-  return (
-    call(
-      {
-        reader: { op: "declaration", action: "write" },
-        value: { ...binding, value, unit, element: context, size, container, parent, owner },
-      },
-      encode,
-    ) ?? undefined
-  );
-}
-
-function group(kind: string, value: Entry[]) {
-  const first = value[0];
-  const reader = {
-    op: "group",
-    kind,
-    element: first ? element(kind, first.rule, first.fact) : {},
-  };
-  return call({ reader, value }) ?? undefined;
-}
-
-export const inputGroups = Object.fromEntries(
-  sets.map(([kind, reason]: [string, string]) => [
-    kind,
-    [(entries: Entry[]) => group(kind, entries), reason],
-  ]),
-);
-
+// JSON.stringify asks for the SDK type of every object it visits.
 function withTypes(_: string, v: unknown) {
   const tag = v && typeof v === "object" && !Array.isArray(v) ? typeOf(v) : undefined;
   return tag ? { ...(v as object), "\0sdk": tag } : v;
 }
 
-export function outlineGap(record: Record<string, { value?: object }>, size: unknown) {
-  const value = Object.values(record ?? {}).map((arg) => arg?.value && typeOf(arg.value));
-  return call({ reader: { op: "outlineGap", size }, value }) ?? undefined;
-}
+const ports = {
+  none: null,
+  nothing: NOTHING,
+  call,
+  exchange,
+  withTypes,
+  typeOf,
+  tag: (value: object, type: string) => types.set(value, type),
+  explain: (value: object, reason: string) => problems.set(value, reason),
+  freeze: Object.freeze,
+  remove: Reflect.deleteProperty,
+  string: String,
+  number: (value: any) => +value,
+  set: (items: string[]) => new Set(items),
+  map: (rows: [unknown, unknown][]) => new Map(rows),
+  bind:
+    (op: string, ...fixed: unknown[]) =>
+    (...args: unknown[]) =>
+      readers(op, ...fixed, ...args),
+  fail(message: string) {
+    throw new Error(message);
+  },
+  typeError(message: string) {
+    throw new TypeError(message);
+  },
+  missing(message: string) {
+    throw new Missing(message);
+  },
+};
+// The operation list of checkedProject belongs to rust.mts.
+export const readers = (op: string, ...args: unknown[]) =>
+  checkedProject("value_readers" as never, op, args, undefined, undefined, ports);
 
-const gap =
-  (action: string) =>
-  (...value: unknown[]) =>
-    call({ reader: { op: "fontGap", action }, value }) ?? undefined;
-export const gapAt = gap("gapAt");
-export const gapWith = gap("gapWith");
-export const styleGap = gap("styleGap");
-export const systemMetrics = gap("systemMetrics");
+export const typed = (type: string, value: unknown, unit?: string) =>
+  readers("typed", type, value, unit);
+export const problem = (reason: string): { value: object } => readers("problem", reason);
+// A hot path. The codec runs directly, without a second Wasm call around it.
+export const transfer = (reader: { op: string; [key: string]: unknown }, value: unknown) =>
+  exchange({ reader, value }, reader.op === "widget");
+
+const [tables, kinds] = call({ reader: { op: "tables" } });
+export const nativeAliases = new Map(Object.entries(tables.aliases));
+export const nativeBundles = new Map(Object.entries(tables.bundles));
+export const nativeGaps = new Map(Object.entries(tables.gaps));
+export const SHAPE_KINDS = new Set<string>(kinds);
+export const sdkTheme = (platform: string, name: string) =>
+  readers("theme", tables.themes, platform, name);
+
+export const throughFamilies = (input: string, known: (s: string) => boolean): string =>
+  readers("through", input, known);
+export const definingInput = (input?: string) => readers("defining", input);
+export const expandBundles = (facts: object[]) => transfer({ op: "expand" }, facts);
+
+type Fact = { platform: string; path: string; value?: unknown };
+export const readElements = (
+  elements: Fact[][],
+  theme: object | undefined,
+  construct: (facts: Fact[]) => Fact[],
+): Fact[][] => readers("readElements", elements, theme, construct);
+export const hasOnly = (record: unknown, keys: string[]): boolean => readers("only", record, keys);
+export const argumentNames = (input: string): Set<string> | undefined =>
+  readers("arguments", input);
+export const hasArguments = (input: string, record: unknown): boolean | null =>
+  readers("hasArguments", input, record);
+export const filterChain = (value: unknown) => call({ reader: { op: "filterChain" }, value });
+
+export const shapeDeclaration = (
+  kind: string,
+  value: unknown,
+  unit: unknown,
+  options: object,
+  binding: object,
+) => readers("shape", kind, value, unit, options, binding);
+export const inputGroups = readers("inputGroups");
+export const outlineGap = (record: Record<string, { value?: object }>, size: unknown) =>
+  readers("outlineGap", record, size);
+export const systemMetrics = (...value: unknown[]) =>
+  call({ reader: { op: "fontGap", action: "systemMetrics" }, value }) ?? undefined;

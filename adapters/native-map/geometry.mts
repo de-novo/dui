@@ -1,7 +1,7 @@
 // Live placement callbacks and model records share JS object identity.
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import { place } from "./observations.mts";
-import { definingInput } from "./inputs.mts";
+import { definingInput, readers } from "./inputs.mts";
 import { checkedProject } from "./rust.mts";
 const ports = {
   place,
@@ -13,11 +13,7 @@ const ports = {
   map: () => new Map(),
   put: (map: Map<unknown, unknown>, key: unknown, value: unknown) => map.set(key, value),
   has: (set: Set<unknown>, key: unknown) => set.has(key),
-  omit: (v: object, key: PropertyKey) => {
-    const out: Record<PropertyKey, unknown> = { ...v };
-    delete out[key];
-    return out;
-  },
+  omit: (value: object, key: PropertyKey) => readers("without", value, key),
   cycle: () => {
     throw new RangeError("Maximum call stack size exceeded");
   },

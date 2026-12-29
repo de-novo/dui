@@ -11,7 +11,7 @@ import {
 } from "./style-facts.mts";
 import { alignmentDimensions } from "./geometry.mts";
 import { controlScreen } from "./controls.mts";
-import { argumentNames, definingInput, filterChain, readElements } from "./inputs.mts";
+import { argumentNames, definingInput, filterChain, readElements, readers } from "./inputs.mts";
 import { withSurroundings } from "./surroundings.mts";
 import { resolve } from "./observations.mts";
 import { composeModifiers, arrangeModifiers } from "./modifiers.mts";
@@ -35,6 +35,10 @@ const source = validate("styleSource");
 const checks = {
   style: validate("styleDeclaration"),
   unresolvedStyle: validate("unresolvedStyle"),
+};
+const schemas = {
+  check: (key: keyof typeof checks, value: unknown) => checks[key](value),
+  problems: (key: keyof typeof checks) => ajv.errorsText(checks[key].errors),
 };
 
 type Source = {
@@ -83,10 +87,7 @@ const ports = {
   fail(message: string) {
     throw new Error(message);
   },
-  validate(key: keyof typeof checks, value: unknown) {
-    const check = checks[key];
-    if (!check(value)) throw new Error(ajv.errorsText(check.errors));
-  },
+  validate: (key: string, value: unknown) => readers("validate", schemas, key, value),
   declared: (facts: Fact[]) => project("declared", facts),
   convertElement,
   controlScreen,
@@ -97,25 +98,25 @@ function project(op: string, a: unknown, b?: unknown, c?: unknown): any {
 export function convertElements(
   elements: Fact[][],
   sourceForGroup?: Join,
-  options: Record<string, unknown> = {},
+  options?: Record<string, unknown>,
 ): ElementOutput[] {
   return project("elements", elements, sourceForGroup, options);
 }
 export function convertElement(
   facts: Fact[],
   sourceForGroup?: Join,
-  options: Record<string, unknown> = {},
+  options?: Record<string, unknown>,
 ): ElementOutput {
   return project("one", facts, sourceForGroup, options);
 }
 export function foldSelection(output: ElementOutput): ElementOutput {
   return project("selection", output);
 }
-function runConversion() {
-  const input = JSON.parse(readFileSync(0, "utf8"));
-  console.log(JSON.stringify(project("cli", input, process.argv.includes("--state"))));
-}
-export function runIfMain(url: string) {
-  if (process.argv[1] && pathToFileURL(process.argv[1]).href === url) runConversion();
-}
+const program = {
+  fileUrl: (path: string) => pathToFileURL(path).href,
+  input: () => JSON.parse(readFileSync(0, "utf8")),
+  convert: (input: unknown, state: boolean) => project("cli", input, state),
+  print: (output: unknown) => console.log(JSON.stringify(output)),
+};
+export const runIfMain = (url: string) => readers("main", url, process.argv, program);
 runIfMain(import.meta.url);

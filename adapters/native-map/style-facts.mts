@@ -6,15 +6,13 @@ import {
   shapeDeclaration,
   outlineGap,
   SHAPE_KINDS,
-  inputGroups,
+  readers,
   definingInput,
   hasArguments,
   hasOnly,
 } from "./inputs.mts";
-import { groups as drawingGroups } from "./drawing.mts";
 import { RELATIVE_GROUPS } from "./geometry.mts";
 import {
-  ANDROID_GROUPS,
   ANDROID_KINDS,
   convertAndroid,
   modelGap,
@@ -40,12 +38,7 @@ const ports = {
   android: ANDROID_KINDS,
   views: VIEW_KINDS,
   nothing: NOTHING,
-  groups: {
-    ...inputGroups,
-    ...ANDROID_GROUPS,
-    ...RELATIVE_GROUPS,
-    ...drawingGroups(convertAndroid),
-  },
+  groups: readers("styleGroups", RELATIVE_GROUPS, registry.entries),
   declarations: call({ kind: "$declarationGroups" }),
   string: String,
   serialize: JSON.stringify,

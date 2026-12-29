@@ -427,3 +427,7 @@ mod content_proof;
 #[cfg(test)]
 #[path = "bridge/device_proofs/mod.rs"]
 mod device_proofs;
+
+#[cfg(test)]
+#[path = "bridge/readers/proofs.rs"]
+mod reader_proofs;
