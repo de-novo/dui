@@ -285,13 +285,18 @@ const api = {
 };
 // Run one Rust test step against the live modules. Rust names the exports,
 // supplies the inputs and checks the replies. This part only carries values
-// that JSON cannot: references, callbacks, undefined and non-finite numbers.
+// that JSON cannot: references, callbacks, getters, symbols, maps, sets, key
+// order, undefined and non-finite numbers.
 const values = new Map<string, any>();
 const logs = new Map<string, unknown[]>();
-const follow = (root: any, path: string[]) => path.reduce((at, key) => at[key], root);
+// A Map reads as the list of its entries, in a path as in a reply.
+const follow = (root: any, path: string[]) =>
+  path.reduce((at, key) => (at instanceof Map ? [...at] : at)[key], root);
 async function exported(name: string) {
   const [file, ...path] = name.split(".");
-  return follow(await import(`./${file}.mts`), path);
+  // `platforms/<file>` names a script converter. Other names are siblings.
+  const from = file.startsWith("platforms/") ? "../../scripts/" : "./";
+  return follow(await import(`${from}${file}.mts`), path);
 }
 async function live(v: any): Promise<any> {
   if (Array.isArray(v)) {
@@ -303,19 +308,37 @@ async function live(v: any): Promise<any> {
     return v;
   if (v.$export) return exported(v.$export);
   if (v.$ref) {
-    const [name, ...path] = v.$ref.split(".");
-    return follow(values.get(name), path);
+    // A held value or a log. A list keeps member names that contain a dot.
+    const [name, ...path] = Array.isArray(v.$ref) ? v.$ref : v.$ref.split(".");
+    return follow(values.has(name) ? values.get(name) : logs.get(name), path);
   }
   if (v.$log) {
-    const { returns, table, throws } = await live({ ...v, $log: undefined });
-    return (...args: unknown[]) => {
-      logs.set(v.$log, [...(logs.get(v.$log) ?? []), args]);
+    const { returns, fresh, table, throws, names, as } = await live({ ...v, $log: undefined });
+    return (...args: any[]) => {
+      const row = as === undefined ? args : [as, ...args];
+      logs.set(v.$log, [...(logs.get(v.$log) ?? []), row]);
       if (throws !== undefined) throw new Error(throws);
-      return table ? table[String(args[0])] : returns;
+      if (fresh !== undefined) return structuredClone(fresh);
+      // Name the first arguments, then add the members of the next one.
+      if (names) {
+        const named = names.map((name: string, i: number) => [name, args[i]]);
+        return { ...Object.fromEntries(named), ...args[names.length] };
+      }
+      return table && String(args[0]) in table ? table[String(args[0])] : returns;
     };
   }
+  // Text and entries keep the key order that Rust would sort.
+  if (typeof v.$json === "string") return JSON.parse(v.$json);
+  if (v.$object) return Object.fromEntries(await live(v.$object));
+  if (v.$set) return new Set(await live(v.$set));
+  if (v.$map) return new Map(await live(v.$map));
+  if (v.$symbol) return Symbol(v.$symbol);
   const out: Record<string, unknown> = {};
-  for (const key of Object.keys(v)) out[key] = await live(v[key]);
+  for (const key of Object.keys(v)) {
+    const get = v[key]?.$getter && (await live(v[key].$getter));
+    if (get) Object.defineProperty(out, key, { get, enumerable: true, configurable: true });
+    else out[key] = await live(v[key]);
+  }
   return out;
 }
 function wire(v: any, above: unknown[] = []): unknown {
@@ -323,12 +346,17 @@ function wire(v: any, above: unknown[] = []): unknown {
   if (typeof v === "number" && (!Number.isFinite(v) || Object.is(v, -0)))
     return { $number: Object.is(v, -0) ? "-0" : String(v) };
   if (typeof v === "function") return { $function: true };
+  if (typeof v === "symbol") return { $symbol: v.description };
   if (v === null || typeof v !== "object" || v instanceof Date) return v;
   if (above.includes(v)) return { $cycle: true };
   const within = [...above, v];
   if (v instanceof Map || v instanceof Set) return [...v].map((item) => wire(item, within));
   if (Array.isArray(v)) return Array.from(v, (item) => wire(item, within));
-  return Object.fromEntries(Object.keys(v).map((key) => [key, wire(v[key], within)]));
+  // Reporting a value must not run its getters.
+  const getter = (key: string) => Object.getOwnPropertyDescriptor(v, key)?.get;
+  return Object.fromEntries(
+    Object.keys(v).map((key) => [key, getter(key) ? { $getter: true } : wire(v[key], within)]),
+  );
 }
 const steps: Record<string, (...args: any[]) => unknown> = {
   $let: (name: string, value: unknown) => (values.set(name, value), wire(value)),
@@ -338,10 +366,12 @@ const steps: Record<string, (...args: any[]) => unknown> = {
       if (name !== null) values.set(name, value);
       return { value: wire(value) };
     } catch (error) {
+      if (name !== null) values.set(name, error);
       const { name: kind, message } = error as Error;
       return { error: { name: kind, message } };
     }
   },
+  $set: (target: any, key: string, value: unknown) => ((target[key] = value), wire(target)),
   $same: (a: unknown, b: unknown) => a === b,
   $show: (value: unknown) => wire(value),
   $text: (value: unknown) => JSON.stringify(value) ?? null,
