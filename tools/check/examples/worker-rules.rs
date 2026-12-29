@@ -37,10 +37,10 @@ mod instants;
 pub mod intersection;
 #[path = "../../../adapters/browserless-execute/rules/messages.rs"]
 pub mod messages;
-#[path = "../../../adapters/browserless-execute/rules/network.rs"]
-pub mod network;
 #[path = "../../../adapters/browserless-execute/rules/moments.rs"]
 pub mod moments;
+#[path = "../../../adapters/browserless-execute/rules/network.rs"]
+pub mod network;
 #[path = "../../../adapters/browserless-execute/rules/observers.rs"]
 pub mod observers;
 #[path = "../../../adapters/browserless-execute/rules/options.rs"]
