@@ -360,7 +360,8 @@ impl<'a> Context<'a> {
     }
 
     /// Whether an item before `item` in a flex container has the size that this one leaves, or
-    /// this one can go to another line.
+    /// this one can go to another line. The room in the line does not count: nobody knows
+    /// whether it is enough.
     fn flexes_before(&self, row: &str, item: &str, main: Axis, reversed: bool) -> bool {
         let (Some(node), Some(own)) = (self.boxes.get(row), self.boxes.get(item)) else {
             return true;
@@ -375,7 +376,6 @@ impl<'a> Context<'a> {
             || !keyword_is_auto(self.style_of(row, P::MaxHeight))
                 && self.style_of(row, P::MaxHeight).is_some()
             || has_room && (is_length(self.style_of(row, P::Height)) || !self.only_minimum(row));
-        let line_has_room = self.line_has_room(node, main, reversed);
         let wraps = !matches!(self.style_of(row, P::Wrap), None | Some(V::Keyword { .. }))
             || self
                 .style_keyword(row, P::Wrap)
@@ -391,54 +391,7 @@ impl<'a> Context<'a> {
                 let grows = self
                     .style_of(&child.id, P::Grow)
                     .is_some_and(|grow| !is_zero(Some(grow)));
-                grows && has_room
-                    || has_end && !line_has_room && (wraps || self.can_shrink(child, main))
-            })
-    }
-
-    /// Whether the items of a flex line leave room as they were laid out. An unknown item that
-    /// needs more than this room is not looked for.
-    fn line_has_room(&self, node: &dui_layout::BoxNode, main: Axis, reversed: bool) -> bool {
-        let span = |node: &dui_layout::BoxNode| match main {
-            Axis::Inline => (node.x, node.x + node.width),
-            Axis::Block => (node.y, node.y + node.height),
-        };
-        let leaves_room = |outer: (f64, f64), inside: &[dui_layout::BoxNode]| {
-            inside
-                .iter()
-                .filter(|child| self.in_flow(&child.id))
-                .all(|child| {
-                    let (start, end) = span(child);
-                    if reversed {
-                        start > outer.0 + EPSILON
-                    } else {
-                        end < outer.1 - EPSILON
-                    }
-                })
-        };
-        let (start, end) = span(node);
-        let (before, after) = match main {
-            Axis::Inline => (
-                node.border.left + node.padding.left,
-                node.border.right + node.padding.right,
-            ),
-            Axis::Block => (
-                node.border.top + node.padding.top,
-                node.border.bottom + node.padding.bottom,
-            ),
-        };
-        // Only items that are packed at the start show the room behind the last one.
-        content_placement(self.style_of(&node.id, P::JustifyContent)) == Placement::Start
-            && leaves_room((start + before, end - after), &node.children)
-            // An item that grew has the room inside.
-            || node.children.iter().any(|child| {
-                self.style_of(&child.id, P::Grow)
-                    .is_some_and(|grow| !is_zero(Some(grow)))
-                    && self
-                        .elements
-                        .get(&child.id)
-                        .is_some_and(|entry| !entry.has_text)
-                    && leaves_room(span(child), &child.children)
+                grows && has_room || has_end && (wraps || self.can_shrink(child, main))
             })
     }
 

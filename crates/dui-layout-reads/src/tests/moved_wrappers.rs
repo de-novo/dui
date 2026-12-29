@@ -60,6 +60,9 @@ const PAGE: Page = Page {
     unknown: (P::Height, "height"),
 };
 
+/// A block before the wrapper that never shrinks.
+const RIGID: Styles = &[(P::Height, "1200px"), (P::Shrink, "0")];
+
 const COLUMN: [(P, &str); 3] = [
     (P::Display, "flex"),
     (P::Direction, "column"),
@@ -160,11 +163,20 @@ fn a_centered_column_moves_the_block_and_keeps_its_size() {
 
 #[test]
 fn a_column_that_starts_at_its_top_keeps_the_block_known() {
-    for value in ["start", "normal"] {
-        let found = in_column(&[(P::JustifyContent, value)]);
-        assert_eq!(found, Answer::Known, "{value}");
+    for more in [
+        &[(P::JustifyContent, "start")][..],
+        &[(P::JustifyContent, "normal")],
+        &[],
+    ] {
+        let page = Page {
+            main: &column("5000px", more),
+            beside: RIGID,
+            ..PAGE
+        };
+        assert_eq!(page.answer(), Answer::Known, "{more:?}");
+        // The block before the wrapper can shrink for it.
+        assert_eq!(in_column(more), Answer::SizeOnly, "{more:?}");
     }
-    assert_eq!(in_column(&[]), Answer::Known);
 }
 
 #[test]
@@ -197,6 +209,7 @@ fn a_block_that_takes_the_rest_of_a_column_leaves_nothing_to_center() {
     let main = [&COLUMN[..], &[(P::JustifyContent, "center")]].concat();
     let page = Page {
         main: &main,
+        beside: RIGID,
         wrapper: &[(P::Grow, "1")],
         ..PAGE
     };
@@ -397,17 +410,14 @@ fn an_item_before_the_wrapper_that_flexes_moves_it() {
         .answer()
     };
     let tall = &[(P::Height, "1200px")][..];
-    let rigid = &[(P::Height, "1200px"), (P::Shrink, "0")];
     let growing = &[(P::Grow, "1")];
     // The first block gives way to the wrapper, or takes what the wrapper leaves.
     assert_eq!(found("500px", &[], tall), Answer::SizeOnly);
     assert_eq!(found("5000px", &[], growing), Answer::SizeOnly);
-    assert_eq!(found("500px", &[], rigid), Answer::Known);
-    // The room as it was laid out counts. #2844 is about an unknown box that needs more.
-    assert_eq!(found("1400px", &[], tall), Answer::Known);
+    assert_eq!(found("500px", &[], RIGID), Answer::Known);
     // A wrapper that is too high for the first column goes to the second one.
     let wrap = &[(P::Wrap, "wrap")];
-    assert_eq!(found("1300px", wrap, rigid), Answer::SizeOnly);
+    assert_eq!(found("1300px", wrap, RIGID), Answer::SizeOnly);
 
     // A column as high as its contents never makes one of them smaller.
     let main = [(P::Display, "flex"), (P::Direction, "column")];
@@ -454,10 +464,10 @@ fn a_wrapper_as_wide_as_its_contents_gives_its_width_to_the_block() {
     let found = |main, wrapper, read, unknown| {
         Page {
             main,
+            beside: RIGID,
             wrapper,
             read,
             unknown,
-            ..PAGE
         }
         .answer()
     };
@@ -505,11 +515,20 @@ fn a_wrapper_as_wide_as_its_contents_gives_its_width_to_the_block() {
 
 /// The first block shrinks for a wrapper that needs more than the 100 px that are left.
 #[test]
-#[ignore = "#2844: the room in a flex line counts as it was laid out"]
 fn a_box_larger_than_the_room_in_its_line_moves_the_block() {
-    let page = Page {
-        main: &column("1400px", &[]),
-        ..PAGE
+    let found = |beside, wrapper| {
+        Page {
+            main: &column("1400px", &[]),
+            beside,
+            wrapper,
+            ..PAGE
+        }
+        .answer()
     };
-    assert_ne!(page.answer(), Answer::Known);
+    let tall = PAGE.beside;
+    assert_eq!(found(tall, &[]), Answer::SizeOnly);
+    assert_eq!(found(RIGID, &[]), Answer::Known);
+    // A limit that fits is no reason yet to call the block known.
+    let limited = &[(P::MaxHeight, "150px")];
+    assert_eq!(found(tall, limited), Answer::SizeOnly);
 }
