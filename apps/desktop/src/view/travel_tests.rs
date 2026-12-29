@@ -128,6 +128,7 @@ impl Desk {
         let button = MouseButton::Left;
         self.send(PlatformInput::MouseMove(MouseMoveEvent {
             position,
+            ..Default::default()
         }));
         self.send(PlatformInput::MouseDown(MouseDownEvent {
             button,
