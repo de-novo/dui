@@ -5,6 +5,7 @@ use geometry::{Layout, Styles};
 use values::overlay;
 mod geometry;
 mod lines;
+pub(super) use lines::corner;
 mod row;
 mod section;
 const SIDEBAR: &str = "variant:sidebar";
