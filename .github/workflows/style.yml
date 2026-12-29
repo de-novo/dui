@@ -235,7 +235,7 @@ jobs:
           DUI_BIN="$PWD/target/debug/dui" cargo test --locked -p dui-check --example viewer-evidence -- --ignored
           cargo run --locked -p dui-check --example vite-probes
           cargo run --locked -p dui-check --example check-inspect
-          node scripts/check-m1-gates.mts
+          cargo run --locked -p dui-check --example cli-cases -- m1-gates
           node scripts/check-i18n.mts
           cargo run --locked -p dui-check --example cache-cases -- cache
           cargo test --locked -p dui recheck
@@ -256,26 +256,26 @@ jobs:
           cargo run --locked -p dui-check --example cli-cases -- design-audit
           cargo run --locked -p dui-check --example cli-cases -- query-params
           cargo run --locked -p dui-check --example cli-cases -- p2-rules
-          node scripts/check-ui-sdk-primitives.mts
-          node scripts/check-real-api.mts
+          cargo run --locked -p dui-check --example cli-cases -- ui-sdk-primitives
+          cargo run --locked -p dui-check --example cli-cases -- real-api
           cargo run --locked -p dui-check --example cli-cases -- branch-diff
           cargo run --locked -p dui-check --example cli-cases -- universal-web
           cargo run --locked -p dui-check --example cli-cases -- tui
           cargo run --locked -p dui-check --example cli-cases -- android
           cargo run --locked -p dui-check --example cli-cases -- ios
           cargo run --locked -p dui-check --example cli-cases -- electron
-          node scripts/check-radix-nextjs.mts
+          cargo run --locked -p dui-check --example cli-cases -- radix-nextjs
           cargo run --locked -p dui-check --example cli-cases -- box-model
           cargo run --locked -p dui-check --example compiler-oracles
           cargo run --locked -p dui-check --example cli-cases -- reliability
           cargo run --locked -p dui-check --example cli-cases -- settle
-          node scripts/check-browserless-map.mts
+          cargo run --locked -p dui-check --example cli-cases -- browserless-map
           node scripts/check-map-thumbnails.mts
           node scripts/check-fact-overlays.mts
           cargo test --locked -p dui-check --example html-cases
           cargo run --locked --quiet -p dui-check --example html-cases
           node scripts/check-html-cards.mts
-          node scripts/check-auth-and-pr-diff.mts
+          cargo run --locked -p dui-check --example cli-cases -- auth-pr-diff
           cargo run --locked -p dui-check --example cli-cases -- vite7
   # The Chrome proofs of every cell take longer than one job may run, so three jobs check
   # interleaved thirds of the cells; each also regenerates the fixtures and runs the tests.
