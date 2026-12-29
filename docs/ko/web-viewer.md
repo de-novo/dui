@@ -546,6 +546,16 @@ cargo run --locked -p dui-check --example chrome-oracle -- audit \
   --out report.json --fail-on-wrong
 ```
 
+참조 캡처를 명시적으로 실행하려면 다음 명령을 사용한다. 로컬 빌드에서는 `--url URL`을 `--html dist/index.html --root dist`로 바꾼다. 진입 파일과 리소스는 제공 루트 안에 둔다. 도구는 실행 중인 브라우저 버전과 UA 기준 자료 버전을 표준 오류에 구분해 출력한다. 글꼴 최솟값 두 개를 직접 지정하지 않으면 기준 자료를 사용한다. `npm run test:oracle-alignment`로 `en-US`와 `ko-KR`에서 워커와 Chrome을 비교한다. 브라우저 검사를 건너뛰면 동등성은 미검증 상태다.
+
+```sh
+cargo run --locked -p dui-check --example capture-chrome-reference -- --capture \
+  --url "http://127.0.0.1:PORT/route" \
+  --width 1440 --height 920 \
+  --locale en-US --timezone UTC \
+  --out reference.json
+```
+
 1. 확장에 쓴 프로덕션 빌드 산출물 전체와 참조를 캡처할 때 제공한 산출물 전체를 보존한다. 수집 시점에 각 불변 아카이브의 SHA-256을 기록하고 `--model-build-sha256 HEX --chrome-build-sha256 HEX`로 두 해시를 전달한다. 도구는 이 기록을 신뢰한다. 모르는 해시는 생략한다. 소스 리비전이나 스타일시트 해시, 같은 디렉터리 이름만으로 두 빌드를 식별할 수 없다.
 2. 기록한 확장 크기를 `--model-width PX --model-height PX`로 전달한다. `--boxes`를 쓰면 저장된 박스가 같은 확장과 뷰포트에서 나왔는지 확인한다. Chrome 덤프는 `viewport`와 최종 `url`을 제공한다. 최종 경로를 `executedDocument.url` 또는 컴포넌트의 유일한 화면 경로와 대조한다. 쿼리와 프래그먼트 차이도 반영한다.
 3. 같은 단계를 비교한다. 참조가 `settle.settled: true`이면 `dui expand --execute --execute-time-ms settle`로 안정된 상태를 선택하고 `executedDocument.time.selection`을 확인한다. 초기 HTML 문서에는 스크립트 효과가 아직 반영되지 않았다. 통합 실행 결과로는 정확한 단계를 입증할 수 없다.

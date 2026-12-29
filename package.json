@@ -32,7 +32,7 @@
     "check:transitions": "tsc --project scripts && cargo build --locked && node scripts/check-transitions.mts",
     "check:comments": "tsc --project scripts && cargo build --locked && node scripts/check-comments.mts",
     "check:audit": "tsc --project scripts && cargo build --locked && cargo run --locked -p dui-check --example cli-cases -- audit",
-    "test:oracle-alignment": "node --test scripts/oracle-alignment.test.mts scripts/oracle-provenance.test.mts scripts/chrome-reference-determinism.test.mts",
+    "test:oracle-alignment": "node --test scripts/oracle-alignment.test.mts scripts/oracle-provenance.test.mts scripts/chrome-reference-determinism.test.mts && cargo test --locked -p dui-check --example capture-chrome-reference -- --include-ignored --nocapture",
     "check:design-audit": "tsc --project scripts && cargo build --locked && cargo run --locked -p dui-check --example cli-cases -- design-audit",
     "check:query-params": "tsc --project scripts && cargo build --locked && cargo run --locked -p dui-check --example cli-cases -- query-params",
     "check:p2-rules": "tsc --project scripts && cargo build --locked && node scripts/check-p2-rules.mts",
