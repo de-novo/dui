@@ -197,8 +197,21 @@ pub(super) fn run(command: &mut Command, report: &Value, dir: &Path) -> Reply {
         .spawn()
         .map_err(error)?;
     let result = (|| {
-        let stdin = child.stdin.take().expect("piped compiler stdin");
+        let mut stdin = child.stdin.take().expect("piped compiler stdin");
         let mut stdout = BufReader::new(child.stdout.take().expect("piped compiler stdout"));
+        if !report["queries"].is_array() {
+            let mut graph = json!({});
+            for scope in list(&report["scopes"]) {
+                let observed = receive(&mut stdout)?;
+                let files = super::sources::select(scope, &observed, &mut graph)?;
+                writeln!(stdin, "{files}").map_err(error)?;
+                stdin.flush().map_err(error)?;
+            }
+            drop(stdin);
+            let mut result = receive(&mut stdout)?;
+            super::sources::attach(&mut result, graph)?;
+            return Ok(result);
+        }
         let mut ready = receive(&mut stdout)?;
         let mut host = Host {
             stdin,

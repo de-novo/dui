@@ -1,9 +1,11 @@
 mod compiler_check;
 mod controls;
 mod facts;
+mod observations;
 mod primitives;
 mod queries;
 mod scan_plan;
+mod sources;
 mod versions;
 
 pub(crate) use compiler_check::{scan, write_vite_selection};
@@ -63,22 +65,7 @@ impl TypeOracle for TypeScript {
             .arg(script)
             .arg(root)
             .arg(temp.path().join("plan.json"));
-        if report["queries"].is_array() {
-            let mut result = queries::run(&mut command, &report, temp.path())?;
-            facts::assemble(&mut result, report)?;
-            return Ok(result);
-        }
-        let output = command.output().map_err(|e| failure(3, &e.to_string()))?;
-        if output.status.code() == Some(4) {
-            let unsupported =
-                serde_json::from_slice(&output.stderr).map_err(|e| failure(3, &e.to_string()))?;
-            return Err((4, unsupported));
-        }
-        if !output.status.success() {
-            return Err(failure(3, &String::from_utf8_lossy(&output.stderr)));
-        }
-        let mut result: Value =
-            serde_json::from_slice(&output.stdout).map_err(|e| failure(3, &e.to_string()))?;
+        let mut result = queries::run(&mut command, &report, temp.path())?;
         facts::assemble(&mut result, report)?;
         if result.get("inputTypes").is_some() {
             return Ok(result);

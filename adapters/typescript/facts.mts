@@ -1,4 +1,4 @@
-import type { Syntax, Type, Shape, Scope, Rule, Fact } from "./contracts.mjs";
+import type { Syntax, Type, Shape, Rule, Fact } from "./contracts.mjs";
 import type { NodeHandle, UnionType, LiteralType } from "typescript/sync";
 import type { SourceFile } from "typescript/ast";
 type Declaration = Syntax | NodeHandle;
@@ -40,12 +40,14 @@ import {
 } from "../typescript-compiler-discovery.mjs";
 
 const [root, planPath] = process.argv.slice(2);
-const { compiler: compilerSelection, rules, scopes, queries, attributes, literalKinds, controlSymbols }: {
+const { compiler: compilerSelection, rules, configs, queries, attributes, literalKinds, controlSymbols, fieldLimit, fieldRules }: {
   compiler: TypeScriptCompilerCandidate;
   rules: Rule[];
-  scopes: Scope[];
+  configs: string[];
   attributes: string[];
   controlSymbols: string[];
+  fieldLimit: number;
+  fieldRules: string[];
   literalKinds: (keyof typeof K)[];
   queries: boolean;
 } = JSON.parse(readFileSync(planPath, "utf8"));
@@ -222,24 +224,18 @@ if (queries) {
   }
   process.exit(0);
 }
+const lines = createInterface({ input: process.stdin, terminal: false });
+const requests = lines[Symbol.asyncIterator]();
 try {
-  const moduleGraph = new Map<string, Set<string>>();
+  const dependencies: [string, string, string][] = [];
   const allFacts: Fact[] = [],
     allDiagnostics = [];
-  for (const scope of scopes) {
-    const config = resolve(root, scope.tsconfig ?? "tsconfig.json");
+  for (const path of configs) {
+    const config = resolve(root, path);
     const project = compiler.project(config);
     const { program, checker } = project;
-    const localFiles = project.rootFiles
-      .filter((f) => !f.includes("/node_modules/") && !f.endsWith(".d.ts"))
-      .map((f) => relative(root, f));
-    const dirs = scope.sourceDirs ?? [];
-    const files = [
-      ...new Set([
-        ...(scope.sources ?? (dirs.length ? [] : localFiles)),
-        ...localFiles.filter((file) => dirs.some((dir) => file.startsWith(dir + "/"))),
-      ]),
-    ].sort();
+    console.log(JSON.stringify(project.rootFiles.map((file) => [file, relative(root, file)])));
+    const files: string[] = JSON.parse((await requests.next()).value!);
     const facts: Fact[] = [];
     const diagnostics = project.configDiagnostics.map((d) => ({
       file: relative(root, config),
@@ -253,7 +249,7 @@ try {
         node.children[0].kind !== K.JsxText
       )
         return null;
-      return node.children[0].getText().trim() || null;
+      return node.children[0].getText();
     }
     function binding(node: Syntax) {
       let sym = checker.getSymbolAtLocation(node);
@@ -268,24 +264,15 @@ try {
         ? decl.getStart()
         : null;
     }
-    function predicate(expr: Syntax) {
-      if (expr.kind === K.Identifier) return { binding: binding(expr), operator: "truthy" };
-      if (
-        expr.kind === K.BinaryExpression &&
-        expr.left.kind === K.Identifier &&
-        expr.operatorToken.kind === K.EqualsEqualsEqualsToken &&
-        [K.StringLiteral, K.NumericLiteral, K.TrueKeyword, K.FalseKeyword].includes(expr.right.kind)
-      ) {
-        const literal = checker.getTypeAtLocation(expr.right);
-        const rep = shape(literal);
-        if (rep.kind === "literal")
-          return {
-            binding: binding(expr.left),
-            operator: "equals",
-            value: rep.value,
-          };
-      }
-      return null;
+    function conditionObservation(expr: Syntax) {
+      if (expr.kind === K.Identifier) return { identifier: binding(expr) };
+      if (expr.kind !== K.BinaryExpression || expr.left.kind !== K.Identifier) return;
+      return {
+        left: binding(expr.left),
+        operator: K[expr.operatorToken.kind],
+        right: literalNames.get(expr.right.kind),
+        shape: literalNames.has(expr.right.kind) && shape(checker.getTypeAtLocation(expr.right)),
+      };
     }
     const shape = (t: Type | undefined, depth = 0): Shape => {
       if (!t || depth > 3) return { kind: "unknown" };
@@ -681,18 +668,8 @@ try {
       return { path: url.text, shape: describe(type, 0) };
     }
     for (const filename of files) {
-      const normFile = filename.split(sep).join("/");
-      let deps = moduleGraph.get(normFile);
-      if (!deps) {
-        deps = new Set();
-        moduleGraph.set(normFile, deps);
-      }
       const recordDep = (declPath?: string) => {
-        if (!declPath || declPath.includes("/node_modules/")) return;
-        const target = relative(root, declPath).split(sep).join("/");
-        if (target && target !== normFile && target !== ".." && !target.startsWith("../")) {
-          deps.add(target);
-        }
+        if (declPath) dependencies.push([filename, declPath, relative(root, declPath)]);
       };
       const sf = program.getSourceFile(resolve(root, filename));
       if (!sf) throw Error("not in compiler project: " + filename);
@@ -725,29 +702,24 @@ try {
           [K.AmpersandAmpersandToken, K.BarBarToken].includes(n.operatorToken.kind);
         if (n.kind === K.IfStatement || n.kind === K.ConditionalExpression || jsxGuard) {
           const expr = jsxGuard ? n.left : (n.expression ?? n.condition);
-          const span = (node: Syntax) => [node.getStart(sf), node.end];
-          const showRight = jsxGuard && n.operatorToken.kind === K.AmpersandAmpersandToken;
+          const span = (node?: Syntax) => node && [node.getStart(sf), node.end];
           facts.push({
             ...base,
-            kind: "branch",
+            kind: "branchObservation",
             label: expr.getText(),
-            predicate: predicate(expr),
-            textWhenTrue: renderedText(showRight ? n.right : n.whenTrue),
-            textWhenFalse: renderedText(jsxGuard && !showRight ? n.right : n.whenFalse),
             condition: span(expr),
-            arms: jsxGuard
-              ? { kind: "logical", right: span(n.right), and: showRight }
-              : n.kind === K.IfStatement
-                ? {
-                    kind: "if",
-                    yes: span(n.thenStatement),
-                    no: n.elseStatement ? span(n.elseStatement) : null,
-                  }
-                : {
-                    kind: "conditional",
-                    yes: span(n.whenTrue),
-                    no: span(n.whenFalse),
-                  },
+            site: {
+              test: conditionObservation(expr),
+              operator: jsxGuard && K[n.operatorToken.kind],
+              right: span(n.right),
+              rightText: renderedText(n.right),
+              then: span(n.thenStatement),
+              otherwise: span(n.elseStatement),
+              yes: span(n.whenTrue),
+              yesText: renderedText(n.whenTrue),
+              no: span(n.whenFalse),
+              noText: renderedText(n.whenFalse),
+            },
           });
         }
         if (n.kind === K.JsxOpeningElement || n.kind === K.JsxSelfClosingElement) {
@@ -909,61 +881,46 @@ try {
               label: sym.name,
               shape: prop ? shape(checker.getTypeOfSymbolAtLocation(prop, n)) : { kind: "unknown" },
             });
-          } else if (rule?.kind === "store" || rule?.kind === "machine" || rule?.kind === "form") {
-            const t = checker.getTypeAtLocation(n);
-            const props = t ? checker.getPropertiesOfType(t) : [];
+          } else if (rule && fieldRules.includes(rule.kind)) {
+            const type = checker.getTypeAtLocation(n);
+            const props = type ? checker.getPropertiesOfType(type) : [];
             const fields = [];
-            if (props.length > 0 && props.length <= 32) {
+            if (props.length <= fieldLimit) {
               for (const prop of props) {
-                const propType = checker.getTypeOfSymbolAtLocation(prop, n);
-                if (checker.getSignaturesOfType(propType, SignatureKind.Call).length) continue;
+                const member = checker.getTypeOfSymbolAtLocation(prop, n);
+                if (checker.getSignaturesOfType(member, SignatureKind.Call).length) continue;
                 fields.push({
                   name: prop.name,
-                  type: propType ? checker.typeToString(propType) : "unknown",
-                  shape: shape(propType),
-                });
-              }
-            }
-            facts.push({
-              ...base,
-              kind: rule.kind,
-              package: rule.package,
-              label:
-                n.parent.kind === K.VariableDeclaration && n.parent.name.kind === K.Identifier
-                  ? n.parent.name.getText()
-                  : sym.name,
-              type: t ? checker.typeToString(t) : "unknown",
-              shape: shape(t),
-              fields,
-            });
-          } else if (rule?.kind === "search") {
-            const t = checker.getTypeAtLocation(n);
-            const props = t ? checker.getPropertiesOfType(t) : [];
-            if (props.length > 0 && props.length <= 32) {
-              for (const prop of props) {
-                const propType = checker.getTypeOfSymbolAtLocation(prop, n);
-                if (checker.getSignaturesOfType(propType, SignatureKind.Call).length) continue;
-                facts.push({
-                  ...base,
-                  kind: "searchParam",
-                  label: prop.name,
-                  presence: false,
                   optional: Boolean(prop.flags & SymbolFlags.Optional),
-                  binding: null,
-                  type: propType ? checker.typeToString(propType) : "unknown",
-                  shape: shape(propType),
+                  type: member && checker.typeToString(member),
+                  shape: shape(member),
                 });
               }
             }
-          } else if (rule)
             facts.push({
               ...base,
-              kind: rule.kind,
-              label:
-                rule.kind === "route" && n.arguments[0]?.kind === K.StringLiteral
-                  ? n.arguments[0].text
-                  : sym.name,
+              kind: "fieldsObservation",
+              site: {
+                rule,
+                symbol: sym.name,
+                variable: n.parent.kind === K.VariableDeclaration && n.parent.name.kind === K.Identifier
+                  ? n.parent.name.getText() : undefined,
+                type: rule.kind !== "search" && type ? checker.typeToString(type) : undefined,
+                shape: rule.kind !== "search" && shape(type),
+                fields,
+              },
             });
+          } else if (rule) {
+            facts.push({
+              ...base,
+              kind: "callObservation",
+              site: {
+                rule,
+                symbol: sym.name,
+                literal: n.arguments[0]?.kind === K.StringLiteral ? n.arguments[0].text : undefined,
+              },
+            });
+          }
         } else if (n.kind === K.JsxOpeningElement || n.kind === K.JsxSelfClosingElement) {
           const tagNode = n.tagName;
           const tagText = tagNode ? tagNode.getText() : "";
@@ -1020,12 +977,13 @@ try {
   }
   console.log(
     JSON.stringify({
-      moduleGraph: Object.fromEntries([...moduleGraph].map(([file, deps]) => [file, [...deps]])),
+      dependencies,
       compiler: compiler.version,
       diagnostics: allDiagnostics,
       facts: allFacts,
     }),
   );
 } finally {
+  lines.close();
   compiler.close?.();
 }

@@ -196,7 +196,12 @@ pub(super) fn assemble(result: &mut Value, report: Value) -> Result<(), (u8, Val
     };
     let mut expanded = Vec::with_capacity(rows.len());
     for row in rows {
-        if row["kind"] == "primitiveObservation" {
+        if matches!(
+            row["kind"].as_str(),
+            Some("branchObservation" | "fieldsObservation" | "callObservation")
+        ) {
+            super::observations::expand(row, &mut expanded);
+        } else if row["kind"] == "primitiveObservation" {
             expanded.push(super::primitives::assemble(row));
         } else {
             super::controls::expand(row, list(&report["controlRules"]), &mut expanded);
