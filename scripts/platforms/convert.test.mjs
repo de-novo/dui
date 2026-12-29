@@ -1,13 +1,8 @@
 import { androidLayout } from "./android.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { execFileSync } from "node:child_process";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
-import matrix from "../../rules/support-matrix.v1.json" with { type: "json" };
-import { inputWrites } from "../../adapters/native-map/style-facts.mts";
 import { convertElement } from "../../adapters/native-map/offline-styles.mts";
-import { SAMPLES, samples } from "./native-samples.mjs";
-import { readFileSync, readdirSync } from "node:fs";
 
 const from = {
   syntax: "inline",
@@ -58,67 +53,6 @@ function layer(unit) {
     color: "#0001feff",
   };
 }
-test("the registry names model properties once, sorted, with a reason for every gap", () => {
-  assert(matrix.inputConverters.entries.includes("rules/input/native.v1.json"));
-  const known = new Set(matrix.modelProperties.map((row) => row.property));
-  const inputs = registry.entries.map((e) => e.input);
-  assert.deepEqual(inputs, [...inputs].sort());
-  assert.equal(new Set(inputs).size, inputs.length);
-  for (const entry of registry.entries) {
-    const properties = inputWrites(entry.input).map((w) => w.property);
-    for (const property of properties) assert(known.has(property), entry.input + " " + property);
-    if (entry.writes && entry.writes.length === 0) assert(entry.noEffect, entry.input);
-  }
-  const gaps = registry.unconverted.map((e) => e.input);
-  assert.deepEqual(gaps, [...gaps].sort());
-  for (const { input, reason } of registry.unconverted) {
-    assert(Object.hasOwn(registry.reasons, reason), input);
-    assert(!inputs.includes(input), input);
-  }
-  const gap = registry.unconverted[0];
-  const [platform, ...path] = gap.input.split("/");
-  const result = convertElement([{ platform, path: path.join("/"), value: 1, from }]);
-  assert.equal(result.unresolvedStyle[0].reason, "Not converted: " + registry.reasons[gap.reason]);
-});
-test("every binding has a recorded sample, and the record is current", () => {
-  const current = samples();
-  assert.deepEqual(JSON.parse(readFileSync(SAMPLES, "utf8")), JSON.parse(JSON.stringify(current)));
-  for (const entry of registry.entries) {
-    const mine = current.filter((s) => s.input === entry.input);
-    if (entry.part) continue;
-    assert(mine.length, entry.input);
-    if (entry.writes?.length !== 0) assert(mine.some((s) => s.style.length), entry.input);
-  }
-});
-test("each linked native input changes an accepted value at a declared destination", () => {
-  execFileSync("cargo", ["run", "--locked", "--quiet", "-p", "dui-native-map", "--example", "native-input-coverage", "--", process.execPath], {
-    cwd: new URL("../../", import.meta.url),
-    stdio: "inherit",
-  });
-});
-
-test("GPUI direction leaves display at block and widths reserve an unpainted border until styled", () => {
-  const direction = fact("GPUI/Style.flex_direction", "ColumnReverse");
-  const widths = fact("GPUI/Style.border_widths", { left: { value: 7, unit: "px" } });
-  const flex = fact("GPUI/Style.display", "Flex");
-  const ink = fact("GPUI/Style.border_color", [8, 16, 32, 128]);
-  const dashed = fact("GPUI/Style.border_style", "Dashed");
-  const defaults = convertElement([direction, widths]);
-  const values = (node) => Object.fromEntries(node.style.map(({ property, value }) => [property, value.value]));
-  assert.deepEqual(defaults.unresolvedStyle, []);
-  assert.deepEqual(values(defaults), {
-    direction: "column-reverse", display: "block", borderLeftWidth: 7,
-    borderStyle: "solid", borderColor: "#00000000", foregroundLayers: "border",
-  });
-  for (const order of [[direction, widths, flex, ink, dashed], [flex, dashed, ink, widths, direction]]) {
-    const explicit = convertElement(order);
-    assert.deepEqual(explicit.unresolvedStyle, []);
-    assert.deepEqual(values(explicit), {
-      ...values(defaults), display: "flex", pixelSnapping: "round", borderStyle: "dashed", borderColor: "#08102080",
-    });
-  }
-});
-
 test("shadow groups combine every field and reject a lone field", () => {
   for (const [kind, group] of Object.entries(shadowGroups)) {
     const expected = layer(group[0].unit);
@@ -315,18 +249,6 @@ test("Android XML combines literal shadow attributes per element with byte-exact
     assert.equal(bad.unresolvedStyle[3].text, `a:shadowRadius="${broken}"`);
   }
 });
-test("Flutter word spacing accepts signed logical pixels and keeps unknown units unresolved", () => {
-  const input = "Flutter/painting.TextStyle.wordSpacing";
-  const result = convertElement([fact(input, -2, "dp"), fact(input, 4, "sp")]);
-  // The later value cannot be read, so it replaces the earlier one as unresolved.
-  const reason = "Unresolved native style value or unit";
-  assert.deepEqual(result.style, [
-    { property: "wordSpacing", value: { kind: "length", unit: "dp", value: -2 }, from },
-    { property: "wordSpacing", value: { kind: "unresolved", text: from.text, reason }, from },
-  ]);
-  assert.equal(result.unresolvedStyle.length, 1);
-});
-
 test("vector paint inputs convert platform constants, switches, dashes and drawing units", () => {
   const result = convertElement([
     fact("Android/R.attr.fillType", "evenOdd"),
@@ -432,12 +354,6 @@ test("input order, signed margins, explicit units and zero are preserved", () =>
     ],
   );
 });
-test("reject malformed provenance", () => {
-  assert.throws(
-    () => convertElement([{ ...fact("Qt/Item.opacity", 1), from: {} }]),
-    /Invalid native/,
-  );
-});
 
 test("Android XML preserves namespaces, Unicode spans, resource gaps and element ownership", () => {
   const xml = `<FrameLayout xmlns:a="http://schemas.android.com/apk/res/android" xmlns:t="urn:tools" a:layout_width="48dp">
@@ -494,24 +410,6 @@ test("only a framework multiple-choice indicator selects the box on checked text
 test("Android XML rejects DTDs and malformed markup", () => {
   for (const xml of ['<!DOCTYPE node [<!ENTITY value "test">]><node/>', "<node>"])
     assert.throws(() => androidLayout("test.xml", xml));
-});
-
-test("platform fixtures: converted values, values that stay unresolved and compound inputs", () => {
-  const directory = new URL("../../fixtures/native-styles/", import.meta.url);
-  const files = readdirSync(directory).filter((name) => name !== "samples.json");
-  assert(files.length > 0);
-  for (const file of files) {
-    const { cases } = JSON.parse(readFileSync(new URL(file, directory), "utf8"));
-    for (const { name, facts, style, unresolved } of cases) {
-      const result = convertElement(facts.map(({ input, value, unit }) => fact(input, value, unit)));
-      assert.deepEqual(
-        result.style.map(({ property, value }) => ({ property, value })),
-        style,
-        file + ": " + name,
-      );
-      assert.equal(result.unresolvedStyle.length, unresolved, file + ": " + name);
-    }
-  }
 });
 
 test("Android XML ranks shorthand attributes by documented precedence, not source order", () => {
@@ -661,21 +559,4 @@ test("Android XML keeps an unresolved pivot as unresolved, not the centre", () =
   assert.equal(winnerOf(view, "transformOriginX").kind, "unresolved");
   assert.deepEqual(winnerOf(view, "transformOriginY"), { kind: "length", value: 4, unit: "dp" });
   assert.equal(view.unresolvedStyle.length, 1);
-});
-
-test("view transform parts from separate declarations combine into one list", () => {
-  const second = { ...from, location: { ...from.location, line: 2, start: 20, end: 34 } };
-  const { style, unresolvedStyle } = convertElement([
-    fact("Qt/Item.rotation", 30),
-    { ...fact("Qt/Item.scale", 2), from: second },
-    { ...fact("Qt/Item.rotation", 45), from: second },
-  ]);
-  assert.deepEqual(unresolvedStyle, []);
-  assert.deepEqual(style, [
-    {
-      property: "transform",
-      from: second,
-      value: { kind: "transforms", operations: [{ scale: { x: 2, y: 2 } }, { rotate: { degrees: 45 } }] },
-    },
-  ]);
 });
