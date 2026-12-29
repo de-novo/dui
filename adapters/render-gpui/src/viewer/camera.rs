@@ -21,7 +21,9 @@ impl Camera {
         let mut best_score = 0.;
         // Try every row break. Reserve a fixed label band for small overviews.
         for cols in 1..=count {
-            let grid = Self::with_columns(area, viewport, count, cols);
+            let Some(grid) = Self::grid(area, viewport, count, cols, 32.) else {
+                continue;
+            };
             let scale = grid.zoom;
             // Prefer intact sequences of linked screens when the resulting
             // cards are still at least 70% of the largest possible size.
@@ -53,28 +55,49 @@ impl Camera {
 
     /// The camera that shows `count` cards in so many columns.
     pub fn with_columns(area: Rect, viewport: Size<Pixels>, count: usize, columns: usize) -> Self {
-        let width = f32::from(area.size.width).max(1.);
-        let height = f32::from(area.size.height).max(1.);
+        // A followed map can keep its original column long after a fixed
+        // caption would consume the whole row. Scale the band down with it
+        // like manual zoom does. The painter omits captions below 23 px.
+        let columns = columns.max(1);
+        let rows = count.max(1).div_ceil(columns) as f32;
+        let height = f32::from(area.size.height) - 16.;
+        let label_band = (height / rows * 0.5).min(32.);
+        Self::grid(area, viewport, count, columns, label_band)
+            .unwrap_or_else(|| Self::fit(area, viewport, count, &[]))
+    }
+
+    fn grid(
+        area: Rect,
+        viewport: Size<Pixels>,
+        count: usize,
+        columns: usize,
+        label_band: f32,
+    ) -> Option<Self> {
+        let width = f32::from(area.size.width) - 24.;
+        let height = f32::from(area.size.height) - 16.;
         let w = f32::from(viewport.width);
         let h = f32::from(viewport.height);
         let rows = count.max(1).div_ceil(columns) as f32;
         let across = columns as f32;
-        let scale = ((width - 24.) / (w * across * 1.32))
-            .min((height - 16. - rows * 32.) / (h * rows * 1.06))
+        let scale = (width / (w * across * 1.32))
+            .min((height - rows * label_band) / (h * rows * 1.06))
             .min(1.);
-        let pitch = ((width - 24.) / across).min(w * scale * 2.5);
-        Self {
+        if scale <= 0. || !scale.is_finite() {
+            return None;
+        }
+        let pitch = (width / across).min(w * scale * 2.5);
+        Some(Self {
             zoom: scale,
             columns,
             pitch,
             fitted: true,
-            label_band: 32.,
+            label_band,
             origin: area.center()
                 - point(
                     px((w * scale + (across - 1.) * pitch) / 2.),
-                    px((h * scale * rows * 1.06 + 32. * rows) / 2.),
+                    px((h * scale * rows * 1.06 + label_band * rows) / 2.),
                 ),
-        }
+        })
     }
 
     // A wider map can make a smaller, unbroken sequence win the link score.
@@ -220,6 +243,49 @@ mod tests {
         assert_eq!(more.columns, before.columns);
         let last = more.frame(more.rect(free, viewport));
         assert!(area.contains(&last.origin) && area.contains(&last.bottom_right()));
+    }
+
+    #[test]
+    fn a_followed_column_can_grow_beyond_the_height_of_its_captions() {
+        for (width, height) in [(268., 778.), (1170., 854.)] {
+            let area = Rect {
+                origin: point(px(114.), px(56.)),
+                size: size(px(width), px(height)),
+            };
+            for viewport in [size(px(390.), px(844.)), size(px(1440.), px(920.))] {
+                let initial = Camera::fit(area, viewport, 1, &[]);
+                assert_eq!(initial.columns, 1);
+                let mut camera = Camera::with_columns(area, viewport, 30, initial.columns);
+                assert_eq!(camera.columns, initial.columns);
+                assert!(camera.zoom > 0. && camera.zoom.is_finite());
+                assert!(camera.pitch > 0.);
+                for i in 0..30 {
+                    let rect = camera.rect(i, viewport);
+                    assert!(rect.size.width > px(0.) && rect.size.height > px(0.));
+                    let frame = camera.frame(rect);
+                    assert!(area.contains(&frame.origin) && area.contains(&frame.bottom_right()));
+                    if i > 0 {
+                        assert!(camera.frame(camera.rect(i - 1, viewport)).bottom() < frame.top());
+                    }
+                }
+                let anchor = camera.rect(16, viewport).center();
+                camera.zoom_at(anchor, 1.5);
+                let drift = camera.rect(16, viewport).center() - anchor;
+                assert!(drift.x.abs() < px(0.01) && drift.y.abs() < px(0.01));
+            }
+        }
+    }
+
+    #[test]
+    fn a_map_area_smaller_than_the_gutters_still_has_a_usable_zoom() {
+        let area = Rect {
+            origin: point(px(0.), px(0.)),
+            size: size(px(1.), px(1.)),
+        };
+        let viewport = size(px(390.), px(844.));
+        let camera = Camera::with_columns(area, viewport, 30, 1);
+        assert!(camera.zoom > 0. && camera.zoom.is_finite());
+        assert!(camera.rect(29, viewport).size.height > px(0.));
     }
 
     #[test]

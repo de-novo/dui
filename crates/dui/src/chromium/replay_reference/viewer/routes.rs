@@ -28,13 +28,59 @@ fn card<'a>(state: &'a Value, route: &str) -> Option<&'a Value> {
     let label = format!("/{route}");
     places(state).iter().find(|item| item["route"] == label)
 }
+fn matches_viewport(report: &Value, row: &Value) -> bool {
+    let Some(id) = row["screen"].as_str() else {
+        return false;
+    };
+    let same = |v: &Value| {
+        (0..2).all(|i| {
+            report["viewport"][i]
+                .as_f64()
+                .is_some_and(|n| v[i].as_f64() == Some(n))
+        })
+    };
+    same(&row["times"]["viewport"]) && same(&report["mapFrames"][id])
+}
+
+fn selected_title(report: &Value, expected: &str) -> bool {
+    let Some(lines) = report["selectedLines"].as_str() else {
+        return false;
+    };
+    let text = lines.split_whitespace().collect::<Vec<_>>().join(" ");
+    text.contains(expected) && text.contains("Three notes saved")
+}
+
+fn links(state: &Value) -> Vec<[String; 2]> {
+    let mut links: Vec<[String; 2]> = serde_json::from_value(state["mapLinks"].clone())
+        .expect("source and destination of each displayed link");
+    links.sort();
+    assert_eq!(state["edges"].as_u64(), Some(links.len() as u64));
+    links
+}
+
+fn check_link(before: &Value, current: &Value, route: &str) {
+    let screen = |name| {
+        card(current, name).expect("route on map")["screen"]
+            .as_str()
+            .expect("screen id")
+            .to_owned()
+    };
+    let mut expected = links(before);
+    expected.push([screen(route), screen("")]);
+    expected.sort();
+    assert_eq!(links(current), expected);
+}
+
 fn painted(state: &Value, route: &str) -> Option<u64> {
     let screen = &card(state, route)?["screen"];
     let row = state["live"]
         .as_array()?
         .iter()
         .find(|row| row["screen"] == *screen)?;
-    if row["condition"] == "current" && row["painted"] == row["number"] {
+    if row["condition"] == "current"
+        && row["painted"] == row["number"]
+        && matches_viewport(state, row)
+    {
         return row["number"].as_u64();
     }
     None
@@ -179,6 +225,7 @@ fn check(page: &mut Reference<'_>, film: &mut Film, app: &Dashboard, loading: bo
                     r["condition"] == "current"
                         && r["number"].is_u64()
                         && r["painted"] == r["number"]
+                        && matches_viewport(s, r)
                 };
                 let drawn = rows.iter().filter(current).count();
                 rows.len() == 29
@@ -197,6 +244,7 @@ fn check(page: &mut Reference<'_>, film: &mut Film, app: &Dashboard, loading: bo
         added["edges"].as_u64(),
         before["edges"].as_u64().map(|n| n + 1)
     );
+    check_link(&before, &added, ORIGINAL);
     stable(&before, &added);
 
     let save = Instant::now();
@@ -206,6 +254,7 @@ fn check(page: &mut Reference<'_>, film: &mut Film, app: &Dashboard, loading: bo
         card(s, ORIGINAL).is_none() && painted(s, RENAMED).is_some()
     })?;
     assert_eq!(renamed["edges"], added["edges"]);
+    check_link(&before, &renamed, RENAMED);
     stable(&before, &renamed);
     let found = card(&renamed, RENAMED).ok_or("missing renamed card")?;
     assert_eq!(
@@ -218,6 +267,7 @@ fn check(page: &mut Reference<'_>, film: &mut Film, app: &Dashboard, loading: bo
     let selected = film.await_frame(page, "selected", Instant::now(), |s| {
         s["selection"]["route"] == found["route"]
             && s["selection"]["error"].is_null()
+            && selected_title(s, "Reading list")
             && painted(s, RENAMED).is_some()
     })?;
     let previous = painted(&selected, RENAMED).ok_or("missing selected picture")?;
@@ -225,9 +275,12 @@ fn check(page: &mut Reference<'_>, film: &mut Film, app: &Dashboard, loading: bo
     app.route(RENAMED, "Saved list")?;
     let edited = film.await_frame(page, "edited", save, |s| {
         s["selection"]["route"] == found["route"]
+            && selected_title(s, "Saved list")
+            && !selected_title(s, "Reading list")
             && painted(s, RENAMED).is_some_and(|n| n > previous)
     })?;
     assert_eq!(card(&selected, RENAMED), card(&edited, RENAMED));
+    check_link(&before, &edited, RENAMED);
     stable(&selected, &edited);
     let save = Instant::now();
     fs::remove_file(app.path(RENAMED))?;
@@ -240,11 +293,13 @@ fn check(page: &mut Reference<'_>, film: &mut Film, app: &Dashboard, loading: bo
         removed["selection"]["route"]
     );
     assert_eq!(removed["edges"], before["edges"]);
+    assert_eq!(links(&removed), links(&before));
     stable(&selected, &removed);
     page.key("Escape", "Escape", 27, "", 0)?;
     let end = film.await_frame(page, "closed", Instant::now(), |s| {
         s["selected"].is_null() && card(s, RENAMED).is_none() && places(s).len() == 29
     })?;
+    assert_eq!(links(&end), links(&before));
     stable(&before, &end);
     Ok(())
 }

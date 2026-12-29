@@ -1,13 +1,13 @@
 //! Follows the server behind `dui open` for the shown run. What it says about the screens is
-//! told at once; their pictures, which take long, are loaded beside that, one after another.
+//! told at once. New routes can fetch their first picture beside a save on the selected screen.
 
-use super::{LiveCondition, LiveNews, LivePicture, LiveQuery};
+use super::{LiveCondition, LiveNews, LivePicture, LiveQuery, LiveRoutes};
 use crate::viewer::{archive::Drawing, rest::idle};
 use gpui::{AsyncWindowContext, Context, Task, WeakEntity, Window};
 use serde_json::{Value, json};
 use std::{
     cell::RefCell,
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     future::Future,
     rc::{Rc, Weak},
     time::Duration,
@@ -31,6 +31,28 @@ pub trait LiveView: Sized + 'static {
 
     /// The screens and links that the app has by now, before what is said about them.
     fn follow_map(&mut self, _map: &Value, _window: &mut Window, _cx: &mut Context<Self>) {}
+
+    /// Map viewers can also retire routes absent from a newer snapshot and
+    /// tell the loader which screens have no archived picture to stand in.
+    fn follow_routes(
+        &mut self,
+        map: &Value,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> LiveRoutes {
+        self.follow_map(map, window, cx);
+        let removed = map["gone"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(str::to_owned)
+            .collect();
+        LiveRoutes {
+            arrived: Vec::new(),
+            removed,
+        }
+    }
 
     /// Shows what the server said. Whoever saves a file waits for it, so this takes no time.
     fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>);
@@ -133,9 +155,24 @@ struct Heard {
     drawn: BTreeMap<String, u64>,
     /// The pictures that are not drawn yet, by screen.
     awaited: BTreeMap<String, Awaited>,
-    /// Which picture is on its way, and the work that loads it and those after it.
+    /// A newly added route has no archived picture while it waits.
+    arrivals: BTreeSet<String>,
+    first: Loader,
+    ordinary: Loader,
+    drawing: Option<Queue>,
+    waiting: Option<Queue>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Queue {
+    First,
+    Ordinary,
+}
+
+#[derive(Default)]
+struct Loader {
     loading: Option<(String, u64)>,
-    loader: Option<Task<()>>,
+    task: Option<Task<()>>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -145,22 +182,32 @@ struct Awaited {
 }
 
 impl Heard {
+    fn routes(&mut self, changes: LiveRoutes) {
+        for name in changes.removed {
+            self.drawn.remove(&name);
+            self.awaited.remove(&name);
+            self.arrivals.remove(&name);
+        }
+        self.arrivals.extend(changes.arrived);
+    }
+
+    fn loader(&self, queue: Queue) -> &Loader {
+        match queue {
+            Queue::First => &self.first,
+            Queue::Ordinary => &self.ordinary,
+        }
+    }
+
+    fn loader_mut(&mut self, queue: Queue) -> &mut Loader {
+        match queue {
+            Queue::First => &mut self.first,
+            Queue::Ordinary => &mut self.ordinary,
+        }
+    }
+
     /// Takes an answer in and gives what there is to say about it.
     fn take(&mut self, answer: &Value, built_screen: Option<&str>) -> Vec<LiveNews> {
         self.revision = answer["revision"].as_u64();
-        // A map deletion has no corresponding screen update. Retire a queued
-        // download as well as the drawn number before the route can return.
-        if built_screen.is_none() {
-            for name in answer["map"]["gone"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str)
-            {
-                self.drawn.remove(name);
-                self.awaited.remove(name);
-            }
-        }
         let screens = answer["screens"].as_array().into_iter().flatten();
         let news = screens.filter_map(|screen| {
             let name = screen["screen"].as_str()?.to_owned();
@@ -200,9 +247,63 @@ impl Heard {
     }
 
     /// The awaited picture that matters most, when these screens are in view.
-    fn next(&self, in_view: &[String]) -> Option<(String, u64)> {
-        let mut names = in_view.iter().chain(self.awaited.keys());
+    fn next(&self, queue: Queue, in_view: &[String]) -> Option<(String, u64)> {
+        // Viewport and selection changes reorder ordinary work. Once a first
+        // picture starts, only its own replacement or deletion can stop it.
+        if queue == Queue::First {
+            if self.arrivals.is_empty() {
+                return None;
+            }
+            if let Some(loading) = &self.first.loading
+                && self.awaits(loading)
+            {
+                return Some(loading.clone());
+            }
+        }
+        let first = queue == Queue::First;
+        let mut names = in_view
+            .iter()
+            .chain(self.awaited.keys())
+            .filter(|name| self.arrivals.contains(*name) == first);
         names.find_map(|name| Some((name.clone(), self.awaited.get(name)?.number)))
+    }
+
+    /// A new task replaces the old one only when the wanted picture changes.
+    fn schedule(&mut self, queue: Queue, in_view: &[String]) -> bool {
+        let next = self.next(queue, in_view);
+        let loader = self.loader_mut(queue);
+        if loader.loading == next {
+            return false;
+        }
+        loader.loading = next;
+        self.release(queue);
+        true
+    }
+
+    /// The archive can resume just one unfinished layout. The other loader
+    /// may finish its download but must wait before it starts drawing.
+    fn begin_drawing(&mut self, queue: Queue) -> bool {
+        if self.drawing.is_some_and(|other| other != queue) {
+            self.waiting = Some(queue);
+            return false;
+        }
+        self.drawing = Some(queue);
+        true
+    }
+
+    /// Hand off to a ready picture before a burst of saves can claim the next turn.
+    fn release(&mut self, queue: Queue) {
+        if self.drawing == Some(queue) {
+            self.drawing = self.waiting.take();
+        } else if self.waiting == Some(queue) {
+            self.waiting = None;
+        }
+    }
+
+    fn finish(&mut self, (screen, number): (String, u64)) {
+        self.awaited.remove(&screen);
+        self.arrivals.remove(&screen);
+        self.drawn.insert(screen, number);
     }
 
     fn awaits(&self, (name, number): &(String, u64)) -> bool {
@@ -257,9 +358,12 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
             let built_screen = query.entry.built_execution.then_some(query.screen.as_str());
             if built_screen.is_none() && answer["map"].is_object() {
                 let map = &answer["map"];
-                let _ = self
+                let changes = self
                     .view
-                    .update_in(cx, |view, window, cx| view.follow_map(map, window, cx));
+                    .update_in(cx, |view, window, cx| view.follow_routes(map, window, cx));
+                if let Ok(changes) = changes {
+                    self.heard.borrow_mut().routes(changes);
+                }
             }
             let news = self.heard.borrow_mut().take(&answer, built_screen);
             let _ = self.view.update(cx, |view, cx| view.hear_live(news, cx));
@@ -272,76 +376,93 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
         shown.is_ok_and(|shown| shown.is_some_and(|shown| self.shows(&shown)))
     }
 
-    fn next(&self, cx: &mut AsyncWindowContext) -> Option<(String, u64)> {
-        let in_view = self.view.update(cx, |view, _| view.live_in_view()).ok()?;
-        self.heard.borrow().next(&in_view)
-    }
-
-    /// Loads the most important picture now, also when another one is on its way.
+    /// Keep one download for new routes and one for ordinary updates. A
+    /// loader must never keep its owning run alive across an await.
     fn load_next(self: &Rc<Self>, cx: &mut AsyncWindowContext) {
-        let next = self.next(cx);
-        if self.heard.borrow().loading == next {
+        let Ok(in_view) = self.view.update(cx, |view, _| view.live_in_view()) else {
             return;
+        };
+        for queue in [Queue::First, Queue::Ordinary] {
+            if !self.heard.borrow_mut().schedule(queue, &in_view) {
+                continue;
+            }
+            let run = Rc::downgrade(self);
+            let loading = self.heard.borrow().loader(queue).loading.is_some();
+            let task =
+                loading.then(|| cx.spawn(async move |cx| Self::load_all(run, queue, cx).await));
+            self.heard.borrow_mut().loader_mut(queue).task = task;
         }
-        if next.is_none() {
-            // A revoked picture can cancel a loader in mid-layout.
-            self.tell_whether_awaited(None, cx);
-        }
-        // The loader must not keep the run that owns it.
-        let run = Rc::downgrade(self);
-        let loader = next.map(|_| cx.spawn(async move |cx| Self::load_all(run, cx).await));
-        let mut heard = self.heard.borrow_mut();
-        heard.loading = None;
-        heard.loader = loader;
+        self.tell_whether_awaited(&in_view, cx);
     }
 
-    /// Loads and draws one picture after another until none is awaited.
-    async fn load_all(run: Weak<Self>, cx: &mut AsyncWindowContext) {
-        while let Some(run) = run.upgrade() {
-            let next = run.next(cx);
-            run.heard.borrow_mut().loading.clone_from(&next);
-            run.tell_whether_awaited(next.as_ref(), cx);
-            let Some(next) = next else {
+    async fn load_all(run: Weak<Self>, queue: Queue, cx: &mut AsyncWindowContext) {
+        while let Some(current) = run.upgrade() {
+            let Some((screen, number)) = current.heard.borrow().loader(queue).loading.clone()
+            else {
                 return;
             };
-            let (query, source) = (run.query.clone(), Rc::clone(&run.source));
-            let times = run.heard.borrow().awaited[&next.0].times.clone();
-            let run = Rc::downgrade(&run);
-            let loaded = load(&*source, &query, next.1, times).await;
-            let Some(run) = run.upgrade() else {
+            let (query, source) = (current.query.clone(), Rc::clone(&current.source));
+            let times = current.heard.borrow().awaited[&screen].times.clone();
+            drop(current);
+            let loaded = load(&*source, &query, number, times).await;
+            let Some(current) = run.upgrade() else {
                 return;
             };
+            let shown = current.is_shown(cx);
+            drop(current);
             match loaded {
-                Ok(_) if !run.is_shown(cx) => {
+                Ok(_) if !shown => {
                     cx.background_executor().timer(SELECTION_CHECK).await;
                 }
                 Ok((picture, times)) => {
-                    let (screen, number) = next;
-                    let run = Rc::downgrade(&run);
                     let picture = LivePicture {
                         screen,
                         number,
                         picture,
                         times,
                     };
-                    Self::draw(run, picture, cx).await;
+                    Self::draw(run.clone(), queue, picture, cx).await;
                 }
                 // A newer picture may have taken its place; the next answer names it.
                 Err(_) => cx.background_executor().timer(RETRY).await,
             }
+            let Some(run) = run.upgrade() else {
+                return;
+            };
+            let Ok(in_view) = run.view.update(cx, |view, _| view.live_in_view()) else {
+                return;
+            };
+            let mut heard = run.heard.borrow_mut();
+            heard.release(queue);
+            heard.schedule(queue, &in_view);
+            drop(heard);
+            run.tell_whether_awaited(&in_view, cx);
         }
     }
 
-    fn tell_whether_awaited(&self, next: Option<&(String, u64)>, cx: &mut AsyncWindowContext) {
-        let _ = self.view.update(cx, |view, cx| {
-            let in_view = view.live_in_view();
-            view.await_live(next.is_some_and(|(name, _)| in_view.contains(name)), cx);
-        });
+    fn tell_whether_awaited(&self, in_view: &[String], cx: &mut AsyncWindowContext) {
+        let heard = self.heard.borrow();
+        let awaited = heard.drawing.is_some()
+            || [&heard.first, &heard.ordinary].iter().any(|loader| {
+                loader
+                    .loading
+                    .as_ref()
+                    .is_some_and(|(name, _)| in_view.contains(name))
+            });
+        drop(heard);
+        let _ = self
+            .view
+            .update(cx, |view, cx| view.await_live(awaited, cx));
     }
 
     /// Shows a picture, unless the server has a newer one of the same screen. What the server
     /// says meanwhile passes between the parts of the drawing.
-    async fn draw(run: Weak<Self>, picture: LivePicture<V::Picture>, cx: &mut AsyncWindowContext) {
+    async fn draw(
+        run: Weak<Self>,
+        queue: Queue,
+        picture: LivePicture<V::Picture>,
+        cx: &mut AsyncWindowContext,
+    ) {
         let loaded = (picture.screen.clone(), picture.number);
         let mut picture = Some(picture);
         loop {
@@ -351,6 +472,11 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
             };
             if !run.heard.borrow().awaits(&loaded) || !run.is_shown(cx) {
                 return;
+            }
+            if !run.heard.borrow_mut().begin_drawing(queue) {
+                drop(run);
+                idle(cx).await;
+                continue;
             }
             let drawing = run.view.update_in(cx, |view, window, cx| {
                 let drawing = match picture.take() {
@@ -367,9 +493,7 @@ impl<V: LiveView, S: LiveSource<Picture = V::Picture>> Run<V, S> {
                 Ok(Drawing::Done) => {
                     // One that cannot be read or drawn stays so; asking for it again would not
                     // help.
-                    let mut heard = run.heard.borrow_mut();
-                    heard.awaited.remove(&loaded.0);
-                    heard.drawn.insert(loaded.0, loaded.1);
+                    run.heard.borrow_mut().finish(loaded);
                     return;
                 }
                 Ok(Drawing::Nothing) | Err(_) => return,
@@ -394,6 +518,7 @@ async fn load<S: LiveSource>(
         .await?;
     let fetched = S::now_ms();
     let picture = source.picture(query, &text).await;
+    times["viewport"] = json!(query.viewport);
     times["heardAtMs"] = json!(started);
     times["fetchMs"] = json!(fetched - started);
     times["readMs"] = json!(S::now_ms() - fetched);
@@ -521,14 +646,136 @@ mod tests {
         );
         heard.take(&available, None);
         heard.drawn.insert("a".to_owned(), 1);
+        heard.routes(LiveRoutes {
+            arrived: Vec::new(),
+            removed: vec!["a".into(), "b".into()],
+        });
         heard.take(
             &json!({"revision":4,"map":{"gone":["a","b"]},"screens":[]}),
             None,
         );
-        assert_eq!(heard.next(&[]), Some(("c".to_owned(), 3)));
+        assert_eq!(heard.next(Queue::Ordinary, &[]), Some(("c".to_owned(), 3)));
         assert!(!heard.awaits(&("b".to_owned(), 2)));
         let news = heard.take(&available, None);
         assert!(news.iter().all(|row| row.awaited));
+    }
+
+    #[test]
+    fn a_new_route_draws_beside_a_stalled_download_and_repeated_saves() {
+        struct Source;
+        impl LiveSource for Source {
+            type Picture = String;
+
+            async fn text(&self, path: &str) -> Result<String, String> {
+                if path == "/api/live/model?number=1" {
+                    return std::future::pending().await;
+                }
+                Ok(path.to_owned())
+            }
+
+            async fn picture(&self, _: &LiveQuery, model: &str) -> Result<String, String> {
+                Ok(model.to_owned())
+            }
+
+            fn now_ms() -> f64 {
+                0.
+            }
+        }
+
+        let runs = json!([{"key":"r","version":"one","followsServer":true}]);
+        let query = LiveQuery {
+            entry: crate::viewer::ProjectManifest::from_value(&runs)
+                .expect("runs")
+                .projects
+                .remove(0),
+            screen: "selected".into(),
+            viewport: (390, 844),
+            state: None,
+            selection: 0,
+        };
+        let mut heard = Heard::default();
+        let shown = ["selected", "earlier", "new"].map(str::to_owned);
+        heard.take(&answer(1, &[("earlier", "current", 1)]), None);
+        assert!(heard.schedule(Queue::Ordinary, &shown));
+        let earlier = heard.ordinary.loading.clone().expect("earlier download");
+        let mut stalled = std::pin::pin!(load(&Source, &query, earlier.1, json!({})));
+        let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+        assert!(stalled.as_mut().poll(&mut cx).is_pending());
+
+        heard.routes(LiveRoutes {
+            arrived: vec!["new".into()],
+            removed: vec![],
+        });
+        let mut screens = crate::viewer::live::LiveScreens::default();
+        screens.hear(heard.take(&answer(2, &[("new", "current", 2)]), None));
+        assert!(heard.schedule(Queue::First, &shown));
+        assert!(!heard.schedule(Queue::Ordinary, &shown));
+        let first = heard.first.loading.clone().expect("independent download");
+        let loaded = gpui::block_on(load(&Source, &query, first.1, json!({}))).expect("download");
+        assert_eq!(loaded.0.as_deref(), Ok("/api/live/model?number=2"));
+        assert!(stalled.as_mut().poll(&mut cx).is_pending());
+
+        for number in 3..20 {
+            heard.take(&answer(number, &[("selected", "current", number)]), None);
+            assert!(heard.schedule(Queue::Ordinary, &shown));
+            assert_eq!(heard.ordinary.loading, Some(("selected".into(), number)));
+            assert!(!heard.schedule(Queue::First, &shown));
+            assert_eq!(heard.first.loading.as_ref(), Some(&first));
+            if number == 3 {
+                assert!(heard.begin_drawing(Queue::Ordinary));
+                assert!(!heard.begin_drawing(Queue::First));
+            } else {
+                assert!(!heard.begin_drawing(Queue::Ordinary));
+                assert!(heard.begin_drawing(Queue::First));
+            }
+        }
+        screens.take(
+            LivePicture {
+                screen: first.0.clone(),
+                number: first.1,
+                picture: loaded.0,
+                times: loaded.1,
+            },
+            Source::now_ms,
+            |_, _| Ok(()),
+        );
+        heard.finish(first);
+        screens.painted("new", Some(true));
+        let report = screens.report();
+        assert_eq!(report[0]["painted"], 2);
+        assert_eq!(report[0]["times"]["viewport"], json!([390, 844]));
+        assert!(heard.schedule(Queue::First, &shown));
+        assert!(heard.first.loading.is_none());
+        assert_eq!(heard.drawn.get("new"), Some(&2));
+        assert!(heard.begin_drawing(Queue::Ordinary));
+    }
+
+    #[test]
+    fn a_first_download_rejects_older_revisions_and_restarts_after_readdition() {
+        let mut heard = Heard::default();
+        let add = || LiveRoutes {
+            arrived: vec!["x".into()],
+            removed: vec![],
+        };
+        heard.routes(add());
+        heard.take(&answer(1, &[("x", "current", 1)]), None);
+        assert!(heard.schedule(Queue::First, &[]));
+        heard.take(&answer(2, &[("x", "current", 2)]), None);
+        assert!(heard.schedule(Queue::First, &[]));
+        assert!(!heard.awaits(&("x".into(), 1)));
+        assert_eq!(heard.first.loading, Some(("x".into(), 2)));
+        assert!(heard.begin_drawing(Queue::First));
+        heard.routes(LiveRoutes {
+            arrived: vec![],
+            removed: vec!["x".into()],
+        });
+        assert!(heard.schedule(Queue::First, &[]));
+        assert!(heard.first.loading.is_none() && heard.drawing.is_none());
+        assert!(heard.arrivals.is_empty() && heard.awaited.is_empty());
+        heard.routes(add());
+        heard.take(&answer(4, &[("x", "current", 2)]), None);
+        assert!(heard.schedule(Queue::First, &[]));
+        assert_eq!(heard.first.loading, Some(("x".into(), 2)));
     }
 
     #[test]
@@ -543,7 +790,7 @@ mod tests {
         assert!(news.iter().all(|news| news.awaited));
         let in_view = ["c", "other", "b"].map(str::to_owned);
         let mut order = Vec::new();
-        while let Some((name, number)) = heard.next(&in_view) {
+        while let Some((name, number)) = heard.next(Queue::Ordinary, &in_view) {
             heard.awaited.remove(&name);
             heard.drawn.insert(name.clone(), number);
             order.push(name);
@@ -559,10 +806,10 @@ mod tests {
             {"screen":"a", "condition":"failed", "reason":"invalid inputs"}
         ]});
         heard.take(&failed, Some("a"));
-        assert!(heard.next(&[]).is_none());
+        assert!(heard.next(Queue::Ordinary, &[]).is_none());
         let news = heard.take(&answer(8, &[("a", "current", 3)]), Some("a"));
         assert!(news[0].awaited);
-        assert_eq!(heard.next(&[]), Some(("a".into(), 3)));
+        assert_eq!(heard.next(Queue::Ordinary, &[]), Some(("a".into(), 3)));
     }
 
     #[test]
@@ -592,7 +839,7 @@ mod tests {
         heard.drawn.insert("a".to_owned(), 2);
         // An error names the last good picture, which is drawn already.
         let news = heard.take(&answer(3, &[("a", "failed", 2)]), None);
-        assert!(!news[0].awaited && heard.next(&[]).is_none());
+        assert!(!news[0].awaited && heard.next(Queue::Ordinary, &[]).is_none());
         assert_eq!(
             news[0].condition,
             LiveCondition::Failed("missing bracket".to_owned())

@@ -42,6 +42,13 @@ pub struct LiveNews {
     pub place: Option<String>,
 }
 
+/// The routes that changed when the viewer accepted a map snapshot.
+#[derive(Default)]
+pub struct LiveRoutes {
+    pub arrived: Vec<String>,
+    pub removed: Vec<String>,
+}
+
 /// A picture of a screen or why it cannot be read, with its number and how long its steps took.
 pub struct LivePicture<Picture> {
     pub screen: String,
@@ -151,8 +158,18 @@ impl LiveView for Viewer {
     }
 
     fn follow_map(&mut self, map: &Value, window: &mut Window, cx: &mut Context<Self>) {
-        self.take_map(map, window);
+        self.follow_routes(map, window, cx);
+    }
+
+    fn follow_routes(
+        &mut self,
+        map: &Value,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> LiveRoutes {
+        let changes = self.take_map(map, window);
         cx.notify();
+        changes
     }
 
     fn hear_live(&mut self, news: Vec<LiveNews>, cx: &mut Context<Self>) {

@@ -143,6 +143,9 @@ impl Viewer {
             let entry = &self.projects[self.active_project].entry;
             if self.all_reports && entry.follows_server && !entry.built_execution {
                 obj.insert("mapPlaces".into(), self.map_places());
+                obj.insert("mapFrames".into(), self.map_frames());
+                obj.insert("mapLinks".into(), self.map_links());
+                obj.insert("selectedLines".into(), json!(self.selected_lines()));
             }
             let in_view = self.archive.in_view().iter();
             let in_view: Vec<_> = in_view.map(|&i| self.archive.cards[i].id()).collect();
@@ -179,6 +182,52 @@ impl Viewer {
             obj.insert("memory".into(), json!(crate::memory::held()));
         }
         status
+    }
+
+    /// Full diagnostics only. A previous picture can outlive a viewport
+    /// switch. Record what was actually laid out alongside the requested size.
+    fn map_frames(&self) -> Value {
+        let frames = self.shown().filter_map(|(_, index)| {
+            let card = &self.archive.cards[index];
+            let frame = card.frame.as_ref().ok()?;
+            let viewport = &frame.layout.tree.viewport;
+            Some((
+                card.id().to_owned(),
+                json!([viewport.width, viewport.height]),
+            ))
+        });
+        Value::Object(frames.collect())
+    }
+
+    fn map_links(&self) -> Value {
+        let cards = &self.archive.cards;
+        self.archive
+            .edges
+            .iter()
+            .map(|&(from, to)| json!([cards[from].id(), cards[to].id()]))
+            .collect()
+    }
+
+    /// Short excerpt of the selected frame's laid-out text. The root of
+    /// a document can have no text fragments of its own.
+    fn selected_lines(&self) -> Option<String> {
+        let frame = self.archive.cards[self.selected?].frame.as_ref().ok()?;
+        let mut stack = vec![&frame.layout.tree.root];
+        let mut lines = String::new();
+        let mut remaining = 2048;
+        while let Some(node) = stack.pop() {
+            for fragment in node.text_lines.iter().filter(|line| !line.list_marker) {
+                for ch in fragment.text.chars().chain(std::iter::once(' ')) {
+                    if remaining == 0 {
+                        return Some(lines);
+                    }
+                    lines.push(ch);
+                    remaining -= 1;
+                }
+            }
+            stack.extend(node.children.iter().rev());
+        }
+        Some(lines)
     }
 
     fn project_entries(&self) -> Vec<Value> {

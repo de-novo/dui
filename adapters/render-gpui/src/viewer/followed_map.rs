@@ -1,38 +1,47 @@
 //! Keeps the map the same as the screens of a running app: a new one gets a card, one that is gone
 //! leaves its place empty, and nothing else moves.
 
-use super::{Viewer, archive::Card, camera::Camera};
+use super::{Viewer, archive::Card, camera::Camera, live::LiveRoutes};
 use gpui::Window;
 use serde_json::Value;
 
 impl Viewer {
     /// Takes in the screens and links that the sources have by now.
-    pub(super) fn take_map(&mut self, map: &Value, window: &Window) {
+    pub(super) fn take_map(&mut self, map: &Value, window: &Window) -> LiveRoutes {
         let arrived = match self.archive.follow_map(map, self.selected) {
             Ok(arrived) => arrived,
             Err(reason) => {
                 self.error = Some(format!("The map of the app cannot be read: {reason}"));
-                return;
+                return LiveRoutes::default();
             }
+        };
+        let changes = LiveRoutes {
+            arrived: arrived
+                .iter()
+                .map(|&i| self.archive.cards[i].id().to_owned())
+                .collect(),
+            removed: self.archive.take_removed(),
         };
         self.visible = if self.filter.is_empty() {
             self.archive.places()
         } else {
             let mut visible = std::mem::take(&mut self.visible);
-            let is_new = |card: &usize| !visible.contains(card);
+            let known: std::collections::BTreeSet<_> = visible.iter().copied().collect();
+            let is_new = |card: &usize| !known.contains(card);
             let wanted = |card: &usize| self.matches(&self.archive.cards[*card]);
             let new: Vec<_> = arrived.into_iter().filter(is_new).filter(wanted).collect();
             visible.extend(new);
             visible
         };
-        for id in map["gone"].as_array().into_iter().flatten() {
-            self.live.forget(id.as_str().unwrap_or_default());
+        for id in &changes.removed {
+            self.live.forget(id);
         }
         let columns = self.overview.unwrap_or(self.camera).columns;
         self.columns = (columns > 0).then_some(columns);
         if self.camera.fitted {
             self.fit(window);
         }
+        changes
     }
 
     /// Use the same card rectangles as painting and hit testing, including
@@ -62,7 +71,11 @@ impl Viewer {
     /// it is selected, and says so.
     pub(super) fn shown(&self) -> impl Iterator<Item = (usize, usize)> {
         let shown = self.visible.iter().copied().enumerate();
-        shown.filter(|(_, card)| self.selected == Some(*card) || !self.archive.is_gone(*card))
+        shown.filter(|(_, card)| {
+            self.selected == Some(*card)
+                || (!self.archive.is_gone(*card)
+                    && (self.filter.is_empty() || self.matches(&self.archive.cards[*card])))
+        })
     }
 
     /// The camera that shows the whole map. As long as the app only gains and loses screens, each
