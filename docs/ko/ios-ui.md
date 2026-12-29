@@ -2,7 +2,7 @@
 
 # iOS 화면 분석
 
-[인벤토리](platform-inventory.md) · [빌드와 호스트](ios-host.md) · [모델 입력](ios-inputs.md) · [컨트롤 공백](ios-controls.md) · [Apple API 대조](ios-apple.md) · [SwiftUI](ios-swiftui.md) · [UIKit](ios-uikit.md) · [실화면 검증 사례](ios-projects.md) · [시연 후보](ios-demos.md)
+[인벤토리](platform-inventory.md) · [빌드와 호스트](ios-host.md) · [모델 입력](ios-inputs.md) · [컨트롤 공백](ios-controls.md) · [Apple API 대조](ios-apple.md) · [SwiftUI](ios-swiftui.md) · [UIKit](ios-uikit.md) · [실화면 검증 사례](ios-projects.md) · [시연 후보](ios-demos.md) · [멤버 근거](ios-screen-members.md)
 
 [#2242](https://github.com/de-novo/dui/issues/2242)는 **실제로 보이는 컨트롤러나 장면 인스턴스**부터 확인한다. 색인에 있는 화면이 열리지 않을 수 있다. 같은 선언도 창, 탐색 경로, 저장된 값에 따라 여러 번 나타난다. [두 뷰어](roadmap.md#visual-priority)를 대조할 때까지 SwiftUI와 UIKit 결과를 구분한다. 제안한 앱 비교는 모두 미검증이다.
 

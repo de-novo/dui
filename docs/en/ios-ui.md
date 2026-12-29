@@ -2,7 +2,7 @@ English | [简体中文](../zh-CN/ios-ui.md) | [한국어](../ko/ios-ui.md)
 
 # iOS screen analysis
 
-[Inventory](platform-inventory.md) · [Builds and hosts](ios-host.md) · [Model inputs](ios-inputs.md) · [Control gaps](ios-controls.md) · [Apple API review](ios-apple.md) · [SwiftUI](ios-swiftui.md) · [UIKit](ios-uikit.md) · [Real screen trials](ios-projects.md) · [Demo candidates](ios-demos.md)
+[Inventory](platform-inventory.md) · [Builds and hosts](ios-host.md) · [Model inputs](ios-inputs.md) · [Control gaps](ios-controls.md) · [Apple API review](ios-apple.md) · [SwiftUI](ios-swiftui.md) · [UIKit](ios-uikit.md) · [Real screen trials](ios-projects.md) · [Demo candidates](ios-demos.md) · [Member evidence](ios-screen-members.md)
 
 For [#2242](https://github.com/de-novo/dui/issues/2242), start with the **visible controller or scene instance**. An indexed screen may never appear. One declaration can appear in multiple windows, under different navigation paths or with different saved values. Keep SwiftUI and UIKit results separate through [both viewers](roadmap.md#visual-priority). All proposed application comparisons remain unverified.
 

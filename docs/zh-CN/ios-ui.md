@@ -2,7 +2,7 @@
 
 # iOS 界面分析
 
-[清单](platform-inventory.md) · [构建与宿主](ios-host.md) · [模型输入](ios-inputs.md) · [控件缺口](ios-controls.md) · [Apple API 核对](ios-apple.md) · [SwiftUI](ios-swiftui.md) · [UIKit](ios-uikit.md) · [真实屏幕试验](ios-projects.md) · [演示候选](ios-demos.md)
+[清单](platform-inventory.md) · [构建与宿主](ios-host.md) · [模型输入](ios-inputs.md) · [控件缺口](ios-controls.md) · [Apple API 核对](ios-apple.md) · [SwiftUI](ios-swiftui.md) · [UIKit](ios-uikit.md) · [真实屏幕试验](ios-projects.md) · [演示候选](ios-demos.md) · [成员依据](ios-screen-members.md)
 
 对 [#2242](https://github.com/de-novo/dui/issues/2242)，先确认**实际可见的控制器或场景实例**。进入索引的界面可能从未出现。同一声明能在不同窗口、导航路径或保存值下多次出现。直到比较[两个查看器](roadmap.md#visual-priority)时仍需分别记录 SwiftUI 和 UIKit。拟议的应用对照均未验证。
 

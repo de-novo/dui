@@ -2,7 +2,7 @@
 
 # iOS · 컨트롤 인수에서 화면 결과까지
 
-[컨트롤](ios-controls.md) · [검증 사례 122개](../evidence/ios/control-inputs/trials.tsv) · [인수 조회](../evidence/ios/control-inputs/keys.tsv) · [Apple 단서](../evidence/ios/control-inputs/leads.tsv) · [Apple 응답](../evidence/ios/control-inputs/apple.tsv) · [dui 출처](../evidence/ios/control-inputs/dui.tsv)
+[컨트롤](ios-controls.md) · [검증 사례 122개](../evidence/ios/control-inputs/trials.tsv) · [인수 조회](../evidence/ios/control-inputs/keys.tsv) · [Apple 단서](../evidence/ios/control-inputs/leads.tsv) · [Apple 응답](../evidence/ios/control-inputs/apple.tsv) · [dui 출처](../evidence/ios/control-inputs/dui.tsv) · [선언 대조](ios-member-inputs.md)
 
 **슬라이더 레이블을 숨기고 `IC044`를 확인한다.** [Apple](https://developer.apple.com/documentation/swiftui/slider/init%28value:in:step:label:oneditingchanged:%29)은 접근성에 계속 사용한다. [컨트롤 바인딩](https://github.com/de-novo/dui/blob/3d72595715457a6501f95c87743de2152b3d06e6/rules/controls/bindings.v1.json#L2043)은 `label`을 명시적으로 무시한다. 유지 여부를 판단하기 전에 원래 이름을 접근성 경로에서 추적한다. 픽셀이 같아도 읽히는 이름과 조절 동작을 확인한다.
 

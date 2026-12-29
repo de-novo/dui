@@ -2,7 +2,7 @@
 
 # iOS · 색인 항목에서 실제 화면 찾기
 
-[iOS UI](ios-ui.md) · [Apple 표본](ios-apple.md) · [입력 키](../evidence/ios/navigation/inputs.tsv) · [구역](../evidence/ios/navigation/sections.tsv) · [색인 판본](../evidence/ios/navigation/indexes.tsv) · [연관 경로](../evidence/ios/navigation/related.tsv) · [상위 문서 대조](ios-owner-evidence.md)
+[iOS UI](ios-ui.md) · [Apple 표본](ios-apple.md) · [입력 키](../evidence/ios/navigation/inputs.tsv) · [구역](../evidence/ios/navigation/sections.tsv) · [색인 판본](../evidence/ios/navigation/indexes.tsv) · [연관 경로](../evidence/ios/navigation/related.tsv) · [상위 문서 대조](ios-owner-evidence.md) · [시나리오 29개](ios-member-scenarios.md)
 
 **경로를 세기 전에 컨트롤을 찾는다.** [`toggleStyle(_:)`](https://developer.apple.com/documentation/swiftui/view/togglestyle%28_:%29)는 컨트롤, 뷰 기본과 스타일에 반복된다. 같은 경로를 한 번만 추적한다. 스타일만 바꾸고 다음에는 값만 바꾼다. [역할, 외형과 동작](ios-controls.md)을 확인한다. 반대로 [오류 경고창](https://developer.apple.com/documentation/swiftui/view/alert%28error:actions:%29)에서 연결하는 [다른 오버로드](ios-versioned-controls.md)는 탐색 색인에 없다. 선택된 심볼을 보존한다.
 

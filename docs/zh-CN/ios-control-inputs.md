@@ -2,7 +2,7 @@
 
 # iOS · 从控件实参到可见结果
 
-[控件](ios-controls.md) · [122 个试验](../evidence/ios/control-inputs/trials.tsv) · [实参查询](../evidence/ios/control-inputs/keys.tsv) · [Apple 线索](../evidence/ios/control-inputs/leads.tsv) · [Apple 响应](../evidence/ios/control-inputs/apple.tsv) · [dui 来源](../evidence/ios/control-inputs/dui.tsv)
+[控件](ios-controls.md) · [122 个试验](../evidence/ios/control-inputs/trials.tsv) · [实参查询](../evidence/ios/control-inputs/keys.tsv) · [Apple 线索](../evidence/ios/control-inputs/leads.tsv) · [Apple 响应](../evidence/ios/control-inputs/apple.tsv) · [dui 来源](../evidence/ios/control-inputs/dui.tsv) · [声明比对](ios-member-inputs.md)
 
 **隐藏滑块标签后检查 `IC044`。** [Apple](https://developer.apple.com/documentation/swiftui/slider/init%28value:in:step:label:oneditingchanged:%29) 仍将其用于辅助功能。[控件绑定](https://github.com/de-novo/dui/blob/3d72595715457a6501f95c87743de2152b3d06e6/rules/controls/bindings.v1.json#L2043)明确忽略 `label`。沿辅助功能路径跟踪原名后再判定是否保留。即使像素相同也要检查朗读名称和调节操作。
 
