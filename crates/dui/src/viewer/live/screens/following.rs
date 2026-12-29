@@ -4,6 +4,10 @@ use super::{Screen, Screens};
 use crate::viewer::hot_reload::ScreenMap;
 
 impl Screens {
+    pub(in crate::viewer::live) fn contains(&self, name: &str) -> bool {
+        self.known.contains_key(name)
+    }
+
     /// Takes in new screens, each behind the one that it follows in the sources, and forgets those
     /// that are gone.
     pub(in crate::viewer::live) fn follow_map(&mut self, map: &ScreenMap, revision: u64) {
@@ -17,7 +21,7 @@ impl Screens {
             }
             self.order.insert(place, name.to_owned());
             let screen = Screen {
-                added: true,
+                added: Some(revision),
                 ..Screen::new(revision)
             };
             self.known.insert(name.to_owned(), screen);

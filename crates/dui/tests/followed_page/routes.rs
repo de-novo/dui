@@ -7,7 +7,7 @@ use std::{
 };
 
 pub const OTHERS: [&str; 4] = ["/a", "/b", "/c", "/d"];
-const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
+pub(super) const PAGE: &str = r#"<!doctype html><html><head><title>Notes</title></head>
 <body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>"#;
 const MAIN: &str = "new EventSource('/events').onmessage = ({ data }) => import(data);
 import('/part.js');";

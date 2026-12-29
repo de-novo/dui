@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 impl Screen {
     /// Somebody made it just now and has not seen it yet.
     fn is_new(&self) -> bool {
-        self.added && self.picture.is_none()
+        self.added.is_some() && self.picture.is_none()
     }
 
     fn waits_new(&self) -> bool {
@@ -19,6 +19,15 @@ impl Screen {
 }
 
 impl Screens {
+    /// A new route has no last good picture. Do not starve its first load
+    /// when unrelated pages keep receiving changes from the server.
+    pub(in crate::viewer::live) fn first_load(&self, name: &str) -> Option<u64> {
+        self.known
+            .get(name)
+            .filter(|screen| screen.waits_new())?
+            .added
+    }
+
     /// How far each screen is from `shown` in the map.
     fn distances(&self, shown: &str) -> impl Iterator<Item = (usize, &String, &Screen)> {
         let here = self.order.iter().position(|name| name == shown);

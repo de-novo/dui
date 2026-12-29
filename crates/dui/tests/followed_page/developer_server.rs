@@ -501,7 +501,7 @@ impl Viewer {
     }
 
     /// What the viewer hears, with the selected card shown.
-    fn live(&self) -> Value {
+    pub(super) fn live(&self) -> Value {
         let run = &self.run;
         let screen = self.screen.borrow();
         let name = self.name;

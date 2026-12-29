@@ -2,7 +2,7 @@
 
 use super::{
     developer_server::{Server, Viewer, is_current},
-    routes::{open, part, wait_until},
+    routes::{PAGE, open, part, wait_until},
 };
 use std::{
     thread,
@@ -28,6 +28,7 @@ fn place(viewer: &Viewer) -> String {
 #[test]
 fn a_new_route_is_in_the_sources_within_ten_seconds_while_saves_never_stop() {
     let server = Server::default();
+    server.give("/new", Some(PAGE.to_owned()));
     let viewer = drawn(&server);
     assert!(!viewer.sources().contains("route:/new"));
     let routes = viewer.file(ROUTES);
@@ -40,14 +41,36 @@ fn a_new_route_is_in_the_sources_within_ten_seconds_while_saves_never_stop() {
     );
     let saved = Instant::now();
     let mut number = 0;
-    while !viewer.sources().contains("route:/new") {
-        assert!(saved.elapsed() < Duration::from_secs(10), "{number} saves");
+    loop {
+        let cards = viewer.cards();
+        if let Some(new) = cards.get("route:/new")
+            && new.picture.is_some()
+            && viewer.sources().contains("route:/new")
+            && viewer.picture(new).contains("notes")
+        {
+            break;
+        }
+        assert!(
+            saved.elapsed() < Duration::from_secs(10),
+            "{number} saves, card {:?}, source known {}, page requests {}",
+            cards.get("route:/new"),
+            viewer.sources().contains("route:/new"),
+            server.worker_requests("/new"),
+        );
         number += 1;
         viewer.save_file("src/other.ts", &format!("export const other = {number};"));
         server.update(PART, &part(&format!("{number} notes")));
-        viewer.cards();
         thread::sleep(Duration::from_millis(300));
     }
+    assert!(number > 0);
+    assert!(saved.elapsed() < Duration::from_secs(10), "{number} saves");
+    server.update(PART, &part("final notes"));
+    wait_until("the new route shows the last save after the burst", || {
+        viewer
+            .cards()
+            .get("route:/new")
+            .is_some_and(|card| is_current(card) && viewer.picture(card).contains("final notes"))
+    });
 }
 
 #[test]

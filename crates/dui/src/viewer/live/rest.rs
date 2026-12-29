@@ -120,13 +120,14 @@ fn look_at_all(
     }) else {
         return false;
     };
-    // What loads now may have read the old answers, and takes the place of what changed: it ends
-    // before it is known what the change means.
+    // An existing picture can wait for a fresh load. A new route gets
+    // its first picture even during a burst. Check what it read at completion.
     let make_room = |now: &ServedInputs| {
         if differs(&before, now)
+            && let Some(state) = inner.lock()
             && let Ok(mut taken) = taken.lock()
         {
-            taken.clear();
+            taken.retain(|name, _| state.screens.first_load(name).is_some());
         }
     };
     let origin = &inner.common.origin;
@@ -173,9 +174,10 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool, taken: &Taken) -
         let mine = Cancel::new();
         let flag = Arc::clone(&mine.0);
         taken.insert(screen.clone(), mine);
-        Some((screen, job, flag))
+        let first = state.screens.first_load(&screen);
+        Some((screen, job, flag, first))
     });
-    let Some((screen, job, flag)) = next else {
+    let Some((screen, job, flag, first)) = next else {
         // Ends the loading that other loaders still do for it.
         if let Ok(mut taken) = taken.lock() {
             taken.clear();
@@ -203,12 +205,23 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool, taken: &Taken) -
             let outcome = page::load(inner, &screen, &flag);
             inner.change(&flag, |state| {
                 forget();
-                if is_shown(state) {
+                if is_shown(state)
+                    || !state.screens.contains(&screen)
+                    || first != state.screens.first_load(&screen)
+                {
                     return;
                 }
                 let revision = state.revision;
                 let newer = differs(&state.answers, &outcome.inputs);
+                let recheck = first.is_some() && newer && outcome.picture.is_ok();
                 state.screens.finish(&screen, outcome, revision);
+                if recheck {
+                    // A picture made from different inputs must never be
+                    // reported as current before the server confirms them.
+                    state
+                        .screens
+                        .set_condition(&screen, super::Condition::Loading, revision);
+                }
                 // Only the page that stays open hears the server.
                 state.screens.take_echo();
                 // It read something newer than the last look at all screens, or it was the last

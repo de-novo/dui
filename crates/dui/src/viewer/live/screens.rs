@@ -16,7 +16,7 @@ use super::{
 use crate::{
     restyle::{Restyle, SheetSwaps},
     served_changes::{Harmless, Recorded, ServedAnswers},
-    served_inputs::{Reach, ServedInput, ServedInputs, lost, reach, refusal},
+    served_inputs::{Reach, ServedInput, ServedInputs, lost, reach, refusal, replaced},
 };
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, sync::Arc};
@@ -47,6 +47,8 @@ struct Screen {
     picture: Option<Picture>,
     /// What the picture was made of, or the same program at other addresses.
     inputs: ServedInputs,
+    /// Earlier addresses still named by this page's worker after a confirmed replacement.
+    replaced: ServedInputs,
     /// What the last execution loaded, when it gave no picture.
     failed: Option<ServedInputs>,
     /// The page that `inputs` were loaded for, and what happened to its stylesheets since.
@@ -58,8 +60,14 @@ struct Screen {
     unconfirmed: bool,
     /// Whether it was loaded before. When it waits then, somebody changed something of it.
     loaded: bool,
-    /// It was not there when the map was drawn first: somebody made it just now.
-    added: bool,
+    /// Which addition of this address a loader belongs to. The same route
+    /// can be removed and recreated while the older page is still loading.
+    added: Option<u64>,
+}
+
+fn discard_replaced(confirmed: &mut ServedInputs, inputs: &mut ServedInputs, now: &ServedInputs) {
+    confirmed.extend(replaced(inputs, now));
+    inputs.retain(|input, answer| confirmed.get(input) != Some(answer));
 }
 
 impl Screen {
@@ -71,13 +79,14 @@ impl Screen {
             computes: false,
             picture: None,
             inputs: ServedInputs::default(),
+            replaced: ServedInputs::new(),
             failed: None,
             kept: None,
             swaps: SheetSwaps::default(),
             waiting: Vec::new(),
             unconfirmed: false,
             loaded: false,
-            added: false,
+            added: None,
         }
     }
 
@@ -340,6 +349,26 @@ impl Screens {
         }
     }
 
+    /// The server check and the picture can finish in either order. Keep the
+    /// confirmed replacements for this opening only, and only for the same bytes.
+    pub(super) fn current_inputs(
+        &mut self,
+        name: &str,
+        first: bool,
+        inputs: &mut ServedInputs,
+        now: &ServedInputs,
+    ) {
+        if let Some(screen) = self.known.get_mut(name) {
+            if first {
+                screen.replaced.clear();
+            }
+            screen
+                .replaced
+                .retain(|input, answer| inputs.get(input) == Some(answer));
+            discard_replaced(&mut screen.replaced, inputs, now);
+        }
+    }
+
     /// Takes the end of an execution. A failure keeps the last good picture. So does a page
     /// that opened without a script of that picture, which this gives.
     pub(super) fn finish(
@@ -454,6 +483,7 @@ impl Screens {
         for (name, screen) in &mut self.known {
             let before = screen.condition.clone();
             let condition = if name == shown {
+                discard_replaced(&mut screen.replaced, &mut screen.inputs, &answers.now);
                 self.mistakes.after(screen, &answers.now)
             } else {
                 screen.accept(answers);

@@ -148,6 +148,19 @@ impl Heard {
     /// Takes an answer in and gives what there is to say about it.
     fn take(&mut self, answer: &Value, built_screen: Option<&str>) -> Vec<LiveNews> {
         self.revision = answer["revision"].as_u64();
+        // A map deletion has no corresponding screen update. Retire a queued
+        // download as well as the drawn number before the route can return.
+        if built_screen.is_none() {
+            for name in answer["map"]["gone"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+            {
+                self.drawn.remove(name);
+                self.awaited.remove(name);
+            }
+        }
         let screens = answer["screens"].as_array().into_iter().flatten();
         let news = screens.filter_map(|screen| {
             let name = screen["screen"].as_str()?.to_owned();
@@ -404,7 +417,11 @@ fn agrees(query: &LiveQuery, answer: &Value) -> bool {
 
 fn address(query: &LiveQuery, viewer: &str, since: Option<u64>) -> String {
     let (width, height) = query.viewport;
-    let viewer = if query.entry.built_execution { String::new() } else { format!("&viewer={}", encoded(viewer)) };
+    let viewer = if query.entry.built_execution {
+        String::new()
+    } else {
+        format!("&viewer={}", encoded(viewer))
+    };
     let since = since.map(|since| format!("&since={since}"));
     let state = query
         .state
@@ -475,7 +492,9 @@ mod tests {
         query.entry.built_execution = false;
         next.entry.built_execution = false;
         assert!(query.same_run(&next));
-        assert!(!address(&query, "window", None).contains("&state="));
+        let url = address(&query, "view & 1", None);
+        assert!(!url.contains("&state="));
+        assert!(url.ends_with("&viewer=view%20%26%201"));
     }
 
     fn answer(revision: u64, screens: &[(&str, &str, u64)]) -> Value {
@@ -487,6 +506,29 @@ mod tests {
             })
             .collect();
         json!({"revision": revision, "screens": screens})
+    }
+
+    #[test]
+    fn a_removed_route_cancels_its_download_and_can_be_drawn_again() {
+        let mut heard = Heard::default();
+        let available = answer(
+            3,
+            &[
+                ("a", "current", 1),
+                ("b", "current", 2),
+                ("c", "current", 3),
+            ],
+        );
+        heard.take(&available, None);
+        heard.drawn.insert("a".to_owned(), 1);
+        heard.take(
+            &json!({"revision":4,"map":{"gone":["a","b"]},"screens":[]}),
+            None,
+        );
+        assert_eq!(heard.next(&[]), Some(("c".to_owned(), 3)));
+        assert!(!heard.awaits(&("b".to_owned(), 2)));
+        let news = heard.take(&available, None);
+        assert!(news.iter().all(|row| row.awaited));
     }
 
     #[test]

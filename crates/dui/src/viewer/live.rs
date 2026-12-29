@@ -299,6 +299,18 @@ impl Drawn {
         let Some(mut state) = self.inner.lock() else {
             return;
         };
+        // The viewer can keep the last id in the query while the map has
+        // no routes. Cancel its page and remain subscribed to source edits.
+        if !state.screens.contains(screen) {
+            if !state.shown.is_empty() && !state.screens.contains(&state.shown) {
+                self.page = Cancel::new();
+                state.shown.clear();
+                state.turns.rest();
+                state.read_after = None;
+                self.inner.changed.notify_all();
+            }
+            return;
+        }
         if state.shown == screen {
             return;
         }

@@ -64,12 +64,19 @@ fn an_address_that_a_later_save_replaced_is_not_asked_for_again() {
         save(number);
         card = next(&viewer, "the save shows", &card);
         assert!(viewer.picture(&card).contains(&format!("{number} notes")));
-        viewer.until_all("all screens have it", is_current);
+        // The shown page can update before the server has even checked the
+        // others. Require the new text on every card before the next save.
+        let text = format!("{number} notes");
+        viewer.until_all("all screens have it", |other| {
+            is_current(other) && viewer.picture(other).contains(&text)
+        });
     }
     let before = [asked(1), asked(2)];
     save(6);
     next(&viewer, "the last save shows", &card);
-    viewer.until_all("all screens have it", is_current);
+    viewer.until_all("all screens have it", |other| {
+        is_current(other) && viewer.picture(other).contains("6 notes")
+    });
     assert_eq!([asked(1), asked(2)], before);
 }
 
@@ -81,17 +88,28 @@ fn two_viewers_of_one_size_leave_the_open_page_to_the_last_selection() {
     viewer.until_all("the map fills", is_current);
     server.wait_for_the_open_page();
     let other = viewer.beside();
+    let initial = server.openings();
     other.select("route:/a");
+    wait_until("the newly selected page listens", || {
+        server.openings() > initial
+    });
     server.wait_for_the_open_page();
-    let asked = || ["/", "/a"].map(|page| server.questions(page));
-    let before = asked();
+    // Independent freshness checks fetch the HTML too. Count actual worker
+    // page loads and stream connections, and verify the server's selection.
+    let opened = || {
+        (
+            ["/", "/a"].map(|page| server.worker_requests(page)),
+            server.openings(),
+        )
+    };
+    let before = opened();
     // Each of them asks in turn, as two open windows do.
     for _ in 0..20 {
-        viewer.cards();
-        other.cards();
+        assert_eq!(viewer.live()["shown"], "route:/a");
+        assert_eq!(other.live()["shown"], "route:/a");
         thread::sleep(Duration::from_millis(100));
     }
-    assert_eq!(asked(), before, "no page was opened anew");
+    assert_eq!(opened(), before, "no page was opened anew");
 }
 
 #[test]

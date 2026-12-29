@@ -9,7 +9,7 @@ use super::{
 };
 use crate::{
     served_changes::ServedChanges,
-    served_inputs::{ServedFacts, ServedInput, ServedInputs, replaced},
+    served_inputs::{ServedFacts, ServedInput, ServedInputs},
 };
 use dui_ports::FollowRevision;
 use std::{
@@ -83,8 +83,6 @@ pub(super) struct Follower<'a> {
     has_begun: bool,
     /// What the page that stays open loaded, also since it is open.
     loaded: ServedInputs,
-    /// Older versions of what it loaded, which its worker goes on naming.
-    replaced: ServedInputs,
     pending: Pending,
     pub(super) found: Found,
 }
@@ -104,7 +102,6 @@ impl<'a> Follower<'a> {
             started: Instant::now(),
             has_begun: false,
             loaded: ServedInputs::new(),
-            replaced: ServedInputs::new(),
             pending: None,
             found: Found::default(),
         }
@@ -205,12 +202,17 @@ impl<'a> Follower<'a> {
             Update::Picture(mut outcome, sheets) => {
                 self.found.last = Some(Ended::of(&outcome));
                 self.loaded.extend(outcome.inputs.clone());
-                self.leave_replaced_out(&mut outcome.inputs, &state.answers);
                 if outcome.picture.is_ok() {
                     state.read_after = Some(self.started);
                 }
                 // A page that is open already takes in the repair by itself.
                 let first = !std::mem::replace(&mut self.has_begun, true);
+                state.screens.current_inputs(
+                    self.screen,
+                    first,
+                    &mut outcome.inputs,
+                    &state.answers,
+                );
                 let lost = state.screens.finish(self.screen, outcome, state.revision);
                 self.found.lost = lost.filter(|_| first);
                 if self.found.lost.is_none() {
@@ -219,13 +221,6 @@ impl<'a> Follower<'a> {
             }
         }
         state.server_spoke();
-    }
-
-    /// Each save gives a file one more address. Without this, all of them would be asked for after
-    /// each later save.
-    fn leave_replaced_out(&mut self, inputs: &mut ServedInputs, answers: &ServedInputs) {
-        self.replaced.extend(replaced(inputs, answers));
-        inputs.retain(|input, answer| self.replaced.get(input) != Some(answer));
     }
 }
 

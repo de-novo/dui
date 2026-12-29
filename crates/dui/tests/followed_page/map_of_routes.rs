@@ -2,7 +2,7 @@
 
 use super::{
     developer_server::{Server, Viewer, is_current},
-    routes::{open, part, wait_until},
+    routes::{PAGE, open, part, wait_until},
 };
 use std::{
     collections::BTreeMap,
@@ -18,9 +18,8 @@ const LIMIT: Duration = Duration::from_secs(10);
 
 fn drawn(server: &Server) -> Viewer {
     server.give("/part.js", Some(part("notes")));
-    let page = r#"<!doctype html><html><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>"#;
     for path in ["/new", "/z"] {
-        server.give(path, Some(page.to_owned()));
+        server.give(path, Some(PAGE.to_owned()));
     }
     let viewer = open(server);
     viewer.until_all("the map fills", is_current);

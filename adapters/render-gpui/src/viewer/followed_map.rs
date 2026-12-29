@@ -35,6 +35,24 @@ impl Viewer {
         }
     }
 
+    /// Use the same card rectangles as painting and hit testing, including
+    /// the selected placeholder. A slot outlives the picture that occupied it.
+    pub(super) fn map_places(&self) -> Value {
+        let rect_at = self.card_rects();
+        self.shown()
+            .map(|(place, index)| {
+                let rect = rect_at(place);
+                let card = &self.archive.cards[index];
+                serde_json::json!({
+                    "screen": card.id(), "route": card.route, "place": place,
+                    "removed": self.archive.is_gone(index),
+                    "bounds": [f32::from(rect.origin.x), f32::from(rect.origin.y),
+                        f32::from(rect.size.width), f32::from(rect.size.height)]
+                })
+            })
+            .collect()
+    }
+
     pub(super) fn matches(&self, card: &Card) -> bool {
         let query = self.filter.to_lowercase();
         card.name.to_lowercase().contains(&query) || card.route.to_lowercase().contains(&query)

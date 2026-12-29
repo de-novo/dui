@@ -564,7 +564,9 @@ fn the_screens_follow_the_sources_and_a_new_one_is_drawn_first() {
     assert_eq!(way(&screens, &["b", "new"]), None, "it loads already");
     let mut drawn = Screens::new(["a", "b", "c"].map(str::to_owned).to_vec(), 1);
     drawn.follow_map(&map(&["a", "b", "new"], &[]), 5);
+    assert_eq!(drawn.first_load("new"), Some(5));
     drawn.finish("new", outcome(Ok(()), &[]), 6);
+    assert_eq!(drawn.first_load("new"), None);
     assert_eq!(way(&drawn, &["b", "c"]), None);
     drawn.set_condition("new", Condition::Loading, 7);
     assert_eq!(busy(&drawn), None, "it is one of the others now");
@@ -574,4 +576,31 @@ fn the_screens_follow_the_sources_and_a_new_one_is_drawn_first() {
     assert_eq!(screens.order, ["a", "b", "c"]);
     assert!(screens.model(2).is_some(), "the others keep their pictures");
     assert_eq!(names(&screens, 6), [""; 0]);
+    assert_eq!(screens.first_load("new"), None);
+    screens.follow_map(&map(&["a", "b", "new"], &[]), 8);
+    assert_eq!(screens.first_load("new"), Some(8));
+}
+
+#[test]
+fn the_confirmation_of_a_replaced_address_can_follow_the_picture() {
+    let mut screens = Screens::new(vec!["a".to_owned()], 1);
+    let loaded = [("/part?v=1", Some("before")), ("/part?v=2", Some("after"))];
+    screens.finish("a", outcome(Ok(()), &loaded), 2);
+    let checked = [("/part?v=1", Some("after")), ("/part?v=2", Some("after"))];
+    screens.compare("a", &answers(&checked), 3);
+    assert_eq!(screens.known["a"].inputs, inputs(&loaded[1..]));
+    // The next worker report includes its full history even after the
+    // address stopped being checked. A later load can use that URL again.
+    for (first, expected) in [(false, &loaded[1..]), (true, &loaded[..])] {
+        let mut next = inputs(&loaded);
+        screens.current_inputs("a", first, &mut next, &ServedInputs::new());
+        assert_eq!(next, inputs(expected));
+    }
+    let mut next = inputs(&loaded);
+    screens.current_inputs("a", false, &mut next, &inputs(&checked));
+    assert_eq!(next, inputs(&loaded[1..]));
+    let different = [("/part?v=1", Some("different"))];
+    let mut next = inputs(&different);
+    screens.current_inputs("a", false, &mut next, &ServedInputs::new());
+    assert_eq!(next, inputs(&different));
 }

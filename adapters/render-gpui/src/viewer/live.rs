@@ -106,7 +106,20 @@ impl LiveView for Viewer {
         }
         let there = |card: &usize| !self.archive.is_gone(*card);
         let mut others = self.shown().map(|(_, card)| card).filter(there);
-        let index = self.selected.filter(there).or_else(|| others.next())?;
+        // A temporarily empty map (or a filter without a match) must keep
+        // hearing about new routes. A removed id only keeps the subscription.
+        let index = self
+            .selected
+            .filter(there)
+            .or_else(|| others.next())
+            .or_else(|| {
+                if entry.built_execution {
+                    return None;
+                }
+                (0..self.archive.cards.len())
+                    .find(there)
+                    .or_else(|| self.archive.cards.first().map(|_| 0))
+            })?;
         let card = self.archive.cards.get(index)?;
         let (state, selection) = if entry.built_execution {
             if self.pending_state.is_some()

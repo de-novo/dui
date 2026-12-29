@@ -140,6 +140,10 @@ impl Viewer {
             let active = self.selected.and_then(|i| self.active_value_set(i));
             obj.insert("activeValueSet".into(), json!(active));
             obj.insert("live".into(), self.live_report());
+            let entry = &self.projects[self.active_project].entry;
+            if self.all_reports && entry.follows_server && !entry.built_execution {
+                obj.insert("mapPlaces".into(), self.map_places());
+            }
             let in_view = self.archive.in_view().iter();
             let in_view: Vec<_> = in_view.map(|&i| self.archive.cards[i].id()).collect();
             obj.insert("inView".into(), json!(in_view));
