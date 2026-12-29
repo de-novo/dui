@@ -1759,6 +1759,10 @@
         "contentType": {
           "type": "string"
         },
+        "requestOrigin": {
+          "type": "string",
+          "pattern": "^https?://[^/?#]+$"
+        },
         "accessControlAllowOrigin": {
           "type": "string"
         },
@@ -2005,6 +2009,22 @@
         },
         "endsAt": {
           "$ref": "#/$defs/route"
+        },
+        "shownState": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "reason"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/text"
+            },
+            "reason": {
+              "$ref": "#/$defs/text"
+            }
+          }
         },
         "component": {
           "$ref": "#/$defs/id"

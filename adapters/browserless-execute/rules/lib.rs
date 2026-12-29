@@ -7,6 +7,7 @@
 mod application_stack;
 pub mod blob_urls;
 mod canvas;
+mod cleanup;
 mod clock;
 mod controls;
 pub mod dedicated;

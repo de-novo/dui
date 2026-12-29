@@ -1,17 +1,19 @@
-// The heap cap: forced-GC checkpoints and the report written when one exceeds the cap.
+// The heap cap: memory checkpoints and the report written when one exceeds the cap.
 // Import this module before the document exists: the GC hook must not reach its context.
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { monitorMemory } from "../memory-checkpoint.mts";
 import { rules as memoryRules } from "../worker-rules.mts";
-import { heapCapBytes, out, started } from "./options.mts";
+import { followMode, heapCapBytes, out, started } from "./options.mts";
 import { hostTaskBoundary } from "../time/instant-host.mts";
+import { callBackCollected } from "./realms.mts";
 import { wallClockNow } from "./wall-clock.mts";
 
 export const { memoryEvidence, memoryCheckpoint } = monitorMemory(
   memoryRules,
   heapCapBytes,
   hostTaskBoundary,
+  (checkpoint) => Boolean(memoryRules.dui_memory_fixed(followMode && checkpoint === "output")),
   (entry, message) => {
     mkdirSync(path.dirname(out), { recursive: true });
     const report = {
@@ -36,4 +38,5 @@ export const { memoryEvidence, memoryCheckpoint } = monitorMemory(
     writeFileSync(out, `${JSON.stringify(report)}\n`);
     process.exit(0);
   },
+  callBackCollected,
 );

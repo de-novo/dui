@@ -41,6 +41,8 @@ pub(super) struct Read {
     fields: Vec<(usize, String, Field)>,
     #[serde(default)]
     codes: Vec<u64>,
+    #[serde(default)]
+    invalid: bool,
 }
 
 /// The start of each line, by the line ends of ECMAScript.
@@ -90,6 +92,13 @@ impl Tree {
         let read: Option<Read> = host.ask(&json!({"op":"file","file":name}))?;
         Ok(read.map(Self::new))
     }
+    /// A file that is read without a program, and whether it has syntax errors.
+    pub fn alone(host: &Host, file: &Path) -> Step<(Self, bool)> {
+        let read: Option<Read> = host.ask(&json!({"op":"parse","file":file}))?;
+        let read = read.ok_or_else(|| super::host::error("the compiler gave no answer"))?;
+        let invalid = read.invalid;
+        Ok((Self::new(read).0, invalid))
+    }
     /// The subtree of one node.
     pub fn below(host: &Host, node: u64) -> Step<Option<Self>> {
         let read: Option<Read> = host.ask(&json!({"op":"tree","on":node}))?;
@@ -114,7 +123,7 @@ impl Tree {
 
 /// One node.
 #[derive(Clone, Copy)]
-pub(super) struct At<'t> {
+pub(crate) struct At<'t> {
     tree: &'t Tree,
     enums: &'t Enums,
     at: usize,
@@ -144,6 +153,10 @@ impl<'t> At<'t> {
             Field::Number(number) => Some(*number),
             Field::List(_) | Field::Text(_) => None,
         }
+    }
+    /// The position of the node in its tree, where a parent comes before its children.
+    pub fn index(&self) -> usize {
+        self.at
     }
     /// The handle of the node.
     pub fn id(&self) -> u64 {
@@ -191,7 +204,7 @@ impl<'t> At<'t> {
         let at = self.row().parent?;
         Some(Self { at, ..*self })
     }
-    pub fn children(&self) -> impl ExactSizeIterator<Item = Self> + 't {
+    pub fn children(&self) -> impl ExactSizeIterator<Item = Self> + use<'t> {
         let node = *self;
         let children = self.row().children.iter();
         children.map(move |at| Self { at: *at, ..node })
@@ -199,12 +212,17 @@ impl<'t> At<'t> {
     pub fn get(&self, field: &str) -> Option<Self> {
         self.of(self.number(field)?)
     }
-    pub fn list(&self, field: &str) -> impl Iterator<Item = Self> + 't {
+    pub fn list(&self, field: &str) -> impl Iterator<Item = Self> + use<'t> {
         let node = *self;
         self.ids(field).iter().filter_map(move |id| node.of(*id))
     }
     pub fn count(&self, field: &str) -> usize {
         self.ids(field).len()
+    }
+    /// Whether the compiler set this flag on the node.
+    pub fn flagged(&self, flag: &str) -> bool {
+        let flags = self.number("flags").unwrap_or_default();
+        flags & self.enums.flag("NodeFlags", flag) != 0
     }
     /// The operator of a prefix expression, which is a kind and not a node.
     pub fn prefix(&self) -> Option<&'t str> {
