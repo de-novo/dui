@@ -131,7 +131,7 @@ cargo test --locked -p dui --bin dui chromium::replay_reference::viewer::gates::
 
 WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`. React 행은 크기 비교 전용입니다. 같은 40개 카드 지도에서 React 첫 프레임 시간과 메모리는 측정하지 않았습니다.
 
-풀 리퀘스트와 `main` 푸시에서는 [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml)이 GPUI WebAssembly 번들과 `dui` CLI를 빌드하고 `DUI_VIEWER=gpui`, `DUI_GPUI_WEB_DIR`로 11개 검증 스크립트 스위트(`check:viewer`, `check:viewer-renders`, `check:diff`, `check:i18n`, `check:comments`, `check:audit`, `check:transitions`, `check:hot-reload`, `cli-cases -- project-hot-reload`, `check:source-inputs`, `check:html-cards`)를 실행합니다. 헤드리스 GPUI PNG 출력([#1494](https://github.com/de-novo/dui/issues/1494)의 6단계)은 별도 후속 과제로 계속 추적합니다.
+풀 리퀘스트와 `main` 푸시에서는 [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml)이 GPUI WebAssembly 번들과 `dui` CLI를 빌드하고 `DUI_VIEWER=gpui`, `DUI_GPUI_WEB_DIR`로 5개 검증 스크립트 스위트(`check:viewer`, `check:viewer-renders`, `check:audit`, `check:hot-reload`, `cli-cases -- project-hot-reload`)를 실행합니다. 헤드리스 GPUI PNG 출력([#1494](https://github.com/de-novo/dui/issues/1494)의 6단계)은 별도 후속 과제로 계속 추적합니다.
 
 ## 렌더러 환경
 
