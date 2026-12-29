@@ -3,6 +3,7 @@ use crate::{
     chromium::Browser,
     failure,
     ports::{CaptureBatchJob, Host, Renderer},
+    universal_web::StaticServer,
 };
 use dui_lang_typescript::instrument::{Fact, Helpers, instrument};
 use serde::Deserialize;
@@ -18,6 +19,8 @@ use std::{
     },
     time::{Duration, Instant},
 };
+
+mod build;
 
 /// Upper bound on browsers capturing at once.
 const MAX_CONCURRENCY: usize = 4;
@@ -254,8 +257,15 @@ pub(crate) fn run_vite_web_with_facts(
 }
 
 pub(crate) struct ViteHost;
+/// The process or thread that serves the app until it is dropped.
+enum Serving {
+    /// A built Nitro server runs in the host process.
+    Nitro { _process: Server },
+    /// The host process has built a static site and exited.
+    Site { _server: StaticServer },
+}
 pub struct RunningHost {
-    _server: Server,
+    _serving: Serving,
     _work: tempfile::TempDir,
     pub(crate) port: u16,
 }
@@ -287,48 +297,36 @@ fn probed_sources(project: &Path, facts: &Value) -> Result<Value, (u8, Value)> {
     Ok(Value::Object(sources.collect()))
 }
 
-/// The host and its modules, as one program directory with the sources of the project.
-fn write_host_program(work: &Path, sources: &Value) -> Result<(), (u8, Value)> {
-    macro_rules! built {
-        ($name:literal) => {
-            ($name, include_str!(concat!(env!("OUT_DIR"), "/", $name)))
-        };
-    }
-    let sources = sources.to_string();
-    for (name, text) in [
-        ("sources.json", sources.as_str()),
-        built!("vite/module-resolution.mjs"),
-        built!("vite/host.mjs"),
-        built!("vite/nitro.mjs"),
-    ] {
-        fs::write(work.join(name), text).map_err(|e| failure(3, &e.to_string()))?;
-    }
-    Ok(())
+/// The host and its module, as one program directory with its request.
+fn write_host_program(work: &Path, request: &Value) -> std::io::Result<()> {
+    fs::write(work.join("request.json"), request.to_string())?;
+    fs::write(
+        work.join("module-resolution.mjs"),
+        include_str!(concat!(env!("OUT_DIR"), "/vite/module-resolution.mjs")),
+    )?;
+    fs::write(
+        work.join("host.mjs"),
+        include_str!(concat!(env!("OUT_DIR"), "/vite/host.mjs")),
+    )
 }
 
-/// The port the host serves on, once its build is done.
-fn wait_for_port(server: &mut Server, work: &Path) -> Result<u16, (u8, Value)> {
+/// Wait for the host process to finish a static build, or for Nitro to print its port.
+fn wait_for_build(server: &mut Server, work: &Path) -> Result<Option<u16>, (u8, Value)> {
     let start = Instant::now();
     loop {
-        if let Ok(port) = fs::read_to_string(work.join("port"))
-            && let Ok(port) = port.parse::<u16>()
-        {
-            return Ok(port);
-        }
         if let Ok(stdout) = fs::read_to_string(work.join("host.stdout"))
             && let Some(port) = stdout.lines().find_map(|line| {
                 line.strip_prefix("➜ Listening on: http://127.0.0.1:")
                     .and_then(|p| p.trim_end_matches('/').parse::<u16>().ok())
             })
         {
-            return Ok(port);
+            return Ok(Some(port));
         }
-        if server
-            .child
-            .try_wait()
-            .map_err(|e| failure(3, &e.to_string()))?
-            .is_some()
-        {
+        let status = server.child.try_wait();
+        if let Some(status) = status.map_err(|e| failure(3, &e.to_string()))? {
+            if status.success() && work.join("result.json").exists() {
+                return Ok(None);
+            }
             return Err(failure(
                 3,
                 &fs::read_to_string(work.join("host.log")).unwrap_or_default(),
@@ -349,37 +347,42 @@ impl Host for ViteHost {
         spec: &Path,
         facts: &Value,
     ) -> Result<Self::Session, (u8, Value)> {
-        let work = tempfile::tempdir().map_err(|e| failure(3, &e.to_string()))?;
+        let io = |e: std::io::Error| failure(3, &e.to_string());
+        let work = tempfile::tempdir().map_err(io)?;
         let file = |name: &str| work.path().join(name);
-        fs::create_dir_all(file("vite")).map_err(|e| failure(3, &e.to_string()))?;
         let project = project
             .canonicalize()
             .map_err(|_| failure(2, "invalid project"))?;
-        write_host_program(work.path(), &probed_sources(&project, facts)?)?;
-        let log = fs::File::create(file("host.log")).map_err(|e| failure(3, &e.to_string()))?;
+        let spec = spec
+            .canonicalize()
+            .map_err(|_| failure(2, "invalid manifest"))?;
+        let sources = probed_sources(&project, facts)?;
+        let request = build::request(&project, &spec, work.path(), sources)?;
+        write_host_program(work.path(), &request).map_err(io)?;
         let child = Command::new("node")
             .current_dir(work.path())
-            .arg(file("vite/host.mjs"))
-            .arg(&project)
-            .arg(
-                spec.canonicalize()
-                    .map_err(|_| failure(2, "invalid manifest"))?,
-            )
-            .arg(work.path())
+            .args([file("host.mjs"), file("request.json")])
             .stdin(Stdio::piped())
-            .stdout(fs::File::create(file("host.stdout")).map_err(|e| failure(3, &e.to_string()))?)
-            .stderr(log)
+            .stdout(fs::File::create(file("host.stdout")).map_err(io)?)
+            .stderr(fs::File::create(file("host.log")).map_err(io)?)
             .spawn()
-            .map_err(|e| failure(3, &e.to_string()))?;
+            .map_err(io)?;
         let guard = crate::interrupt::kill_on_interrupt(child.id());
         let mut server = Server {
             child,
             _interrupt: guard,
         };
-        let port = wait_for_port(&mut server, work.path())?;
+        let (serving, port) = match wait_for_build(&mut server, work.path())? {
+            Some(port) => (Serving::Nitro { _process: server }, port),
+            None => {
+                let server = StaticServer::start(build::site(work.path())?).map_err(io)?;
+                let port = server.port;
+                (Serving::Site { _server: server }, port)
+            }
+        };
         HOST_BUILDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         Ok(RunningHost {
-            _server: server,
+            _serving: serving,
             _work: work,
             port,
         })

@@ -1,12 +1,11 @@
 //! File lookup and response handling for loopback previews of a built directory.
 use std::{
     fs,
-    io::{BufRead, BufReader, Write},
+    io::{BufRead, BufReader, Read, Write},
     net::TcpStream,
     path::{Component, Path, PathBuf},
     time::Duration,
 };
-
 fn content_type_for(path: &Path) -> &'static str {
     match path
         .extension()
@@ -26,6 +25,7 @@ fn content_type_for(path: &Path) -> &'static str {
         Some("ico") => "image/x-icon",
         Some("woff2") => "font/woff2",
         Some("woff") => "font/woff",
+        Some("wasm") => "application/wasm",
         Some("txt" | "csv") => "text/plain; charset=utf-8",
         Some("xml") => "application/xml; charset=utf-8",
         _ => "application/octet-stream",
@@ -94,7 +94,25 @@ pub(crate) fn resolve_static_file(
     None
 }
 
-pub(crate) fn serve_connection(mut stream: TcpStream, root: &Path, spa_fallback: bool) {
+/// A request to a directory that the user names, with clean URLs.
+pub(crate) fn directory_file(
+    root: &Path,
+    spa_fallback: bool,
+    method: &str,
+    target: &str,
+) -> Result<PathBuf, &'static str> {
+    if method != "GET" && method != "HEAD" {
+        return Err("405 Method Not Allowed");
+    }
+    resolve_static_file(root, target, spa_fallback).ok_or("404 Not Found")
+}
+
+/// Answer one request. `find` maps the method, the target and whether the client accepts HTML to
+/// a file, or to the status line that refuses the request.
+pub(crate) fn serve_connection(
+    mut stream: TcpStream,
+    find: impl FnOnce(&str, &str, bool) -> Result<PathBuf, &'static str>,
+) {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
     let mut reader = BufReader::new(match stream.try_clone() {
         Ok(clone) => clone,
@@ -104,23 +122,27 @@ pub(crate) fn serve_connection(mut stream: TcpStream, root: &Path, spa_fallback:
     if reader.read_line(&mut request_line).is_err() || request_line.trim().is_empty() {
         return;
     }
-    // The rest of the request head is read too: closing with unread bytes resets the
+    // The rest of the request is read too: closing with unread bytes resets the
     // connection, and the client can lose the response.
+    let mut accepts_html = false;
+    let mut length = 0;
     let mut line = String::new();
     while reader.read_line(&mut line).is_ok_and(|n| n > 0) && line.trim_end() != "" {
+        if let Some((name, value)) = line.split_once(':') {
+            if name.eq_ignore_ascii_case("accept") {
+                accepts_html = value.contains("text/html");
+            } else if name.eq_ignore_ascii_case("content-length") {
+                length = value.trim().parse().unwrap_or(0);
+            }
+        }
         line.clear();
     }
+    let _ = std::io::copy(&mut reader.take(length), &mut std::io::sink());
     let mut parts = request_line.split_whitespace();
     let method = parts.next().unwrap_or("");
     let target = parts.next().unwrap_or("/");
-    if method != "GET" && method != "HEAD" {
-        let _ = stream.write_all(
-            b"HTTP/1.1 405 Method Not Allowed\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
-        );
-        return;
-    }
-    match resolve_static_file(root, target, spa_fallback) {
-        Some(file) => match fs::read(&file) {
+    match find(method, target, accepts_html) {
+        Ok(file) => match fs::read(&file) {
             Ok(body) => {
                 let ctype = content_type_for(&file);
                 let header = format!(
@@ -128,7 +150,7 @@ pub(crate) fn serve_connection(mut stream: TcpStream, root: &Path, spa_fallback:
                     body.len()
                 );
                 let _ = stream.write_all(header.as_bytes());
-                if method == "GET" {
+                if method != "HEAD" {
                     let _ = stream.write_all(&body);
                 }
             }
@@ -138,14 +160,14 @@ pub(crate) fn serve_connection(mut stream: TcpStream, root: &Path, spa_fallback:
                 );
             }
         },
-        None => {
-            let body = b"Not Found";
+        Err(status) => {
+            let body = &status.as_bytes()[4..];
             let header = format!(
-                "HTTP/1.1 404 Not Found\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                "HTTP/1.1 {status}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
                 body.len()
             );
             let _ = stream.write_all(header.as_bytes());
-            if method == "GET" {
+            if method != "HEAD" {
                 let _ = stream.write_all(body);
             }
         }

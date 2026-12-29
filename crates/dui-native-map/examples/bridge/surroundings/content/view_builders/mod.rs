@@ -10,6 +10,8 @@ mod dial;
 mod entries_cli;
 mod facts;
 mod fields;
+#[path = "../../../../look/flat.rs"]
+mod flat;
 #[path = "../../../../look/lines.rs"]
 mod lines;
 mod lists;
