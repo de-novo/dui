@@ -13,10 +13,6 @@ const ports = {
   overlay,
   motion,
   equal: isDeepStrictEqual,
-  filling: [
-    ["width", "100%"],
-    ["height", "100%"],
-  ],
   omit: (input: object, keys: PropertyKey[]) => {
     const out: Record<PropertyKey, unknown> = { ...input };
     for (const key of keys) delete out[key];

@@ -89,8 +89,14 @@ function load() {
 
         copy: (a: number) => hold({ ...handles[a] }),
         spread: (a: number, b: number) => hold({ ...handles[a], ...handles[b] }),
-        string: (start: number, len: number) =>
-          hold(decoder.decode(new Uint8Array(wasm.memory.buffer, start, len))),
+        string: (start: number, len: number) => hold(written(start, len)),
+        // A literal of the module. Texts of other lengths can share its address.
+        constant: (start: number, len: number) => {
+          const key = start * 2 ** 21 + len;
+          let value = literals.get(key);
+          if (value === undefined) literals.set(key, (value = written(start, len)));
+          return hold(value);
+        },
       },
       groups: {
         list: (value: number) => hold([handles[value] ?? []].flat()),
@@ -230,6 +236,7 @@ type Projection =
   | "window_action";
 const wasm = load().exports as Record<Projection, () => number> & {
   memory: WebAssembly.Memory;
+  __stack_pointer: WebAssembly.Global;
   expand_groups(): void;
   exceptional_dimension(value: number): boolean;
   reserve(length: number): number;
@@ -534,6 +541,9 @@ const wasm = load().exports as Record<Projection, () => number> & {
 };
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+const literals = new Map<number, string>();
+const written = (start: number, len: number) =>
+  decoder.decode(new Uint8Array(wasm.memory.buffer, start, len));
 
 // Small identical requests recur across elements (especially rule constants).
 // Cache wire text only. Decode against this call's reference table even on
@@ -873,10 +883,12 @@ export function expandGroups(entries: unknown, groups: object) {
   const prior = handles;
   const result: unknown[] = [];
   handles = [undefined, groups, result, entries, new Set()];
+  const stack = wasm.__stack_pointer.value;
   try {
     wasm.expand_groups();
     return result;
   } finally {
+    wasm.__stack_pointer.value = stack;
     handles = prior;
   }
 }
@@ -886,9 +898,12 @@ export function expandGroups(entries: unknown, groups: object) {
 export function project(operation: Projection, ...args: unknown[]) {
   const prior = handles;
   handles = [undefined, ...args];
+  // A host exception ends the Rust frames without giving back their stack.
+  const stack = wasm.__stack_pointer.value;
   try {
     return handles[wasm[operation]()];
   } finally {
+    wasm.__stack_pointer.value = stack;
     handles = prior;
   }
 }
