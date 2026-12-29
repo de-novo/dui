@@ -20,6 +20,15 @@
 
 提议新增依赖时，说明边界与成本，测量性能，核查[净室合规与来源](../../CONTRIBUTING.md#2-clean-room-rule)和[直接及传递依赖的许可证](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation)。保留固定输入、隔离、网络阻断、资源限制、默认无浏览器执行以及无需外部 Node 的单一二进制目标。使用交付的 CLI 和独立浏览器验证行为。仍须满足 [Web 全面验收标准](roadmap.md#web-qualification)。库或演示都不能证明支持。这些示例不代表批准引入任何库或授予许可例外。
 
+<a id="layout-text-data"></a>
+
+**布局文本数据。** [Rust 生成器](../../tools/check/examples/text-data/main.rs)根据[固定的摘要](../../tools/check/examples/text-data/pins.rs)检查每个输入。`dui-layout` 读取 `rules/text` 中打包的词典和断词模式。只有生成器可以下载这些输入。要验证本地副本，请将原始的 `<script>dict.txt` 和 `hyph-<name>.tex` 文件放入 `DIR`，然后运行以下两条命令。省略 `--from DIR` 会通过 HTTPS 下载固定版本的文件。省略 `--check` 会在验证后重新生成所选的数据及其许可证声明。
+
+```sh
+cargo run --locked -p dui-check --example text-data -- words --from DIR --check
+cargo run --locked -p dui-check --example text-data -- hyphenation --from DIR --check
+```
+
 [模块边界与版本](modules.md)
 
 <a id="engine-boundaries"></a>

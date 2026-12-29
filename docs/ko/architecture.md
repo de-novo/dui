@@ -20,6 +20,15 @@
 
 의존성을 추가로 제안할 때는 경계와 비용을 설명하고 성능을 측정하며 [클린룸 규칙과 출처](../../CONTRIBUTING.md#2-clean-room-rule), [직접·전이 의존성의 라이선스](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation)를 확인한다. 고정 입력, 격리, 네트워크 차단, 자원 한도, 브라우저 없는 기본 실행과 외부 Node가 필요 없는 단일 바이너리 목표를 유지한다. 제품 CLI와 독립 브라우저로 동작을 검증한다. [Web 전체 승인 기준](roadmap.md#web-qualification)은 그대로 적용한다. 라이브러리나 데모로 지원을 판정할 수 없다. 위 예시는 도입 승인이나 라이선스 예외를 뜻하지 않는다.
 
+<a id="layout-text-data"></a>
+
+**레이아웃용 텍스트 데이터.** [Rust 생성기](../../tools/check/examples/text-data/main.rs)는 각 입력을 [고정된 해시](../../tools/check/examples/text-data/pins.rs)와 대조한다. `dui-layout`은 `rules/text`에 저장된 단어 사전과 하이픈 규칙을 읽는다. 원본을 내려받는 작업은 생성기에서만 수행한다. 로컬 사본을 검증하려면 원본 `<script>dict.txt`와 `hyph-<name>.tex` 파일을 `DIR`에 넣고 아래 두 명령을 실행한다. `--from DIR`을 빼면 고정된 버전의 파일을 HTTPS로 내려받는다. `--check`를 빼면 검증을 마친 뒤 선택한 데이터와 라이선스 고지를 다시 생성한다.
+
+```sh
+cargo run --locked -p dui-check --example text-data -- words --from DIR --check
+cargo run --locked -p dui-check --example text-data -- hyphenation --from DIR --check
+```
+
 [모듈 경계와 버전](modules.md)
 
 <a id="engine-boundaries"></a>
