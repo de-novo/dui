@@ -1,8 +1,9 @@
+use super::tabs::*;
 use super::*;
-fn visibility(customization: Js) -> Js {
+fn visibility(customization: Js) -> Outcome {
     let settings = or(customization.field("arguments"), fresh());
     if !names(settings, &["tab", "sidebarVisibility"]) {
-        return NONE;
+        return Ok(NONE);
     }
     let tab = or(settings.field("tab"), fresh());
     let result = fresh();
@@ -11,7 +12,7 @@ fn visibility(customization: Js) -> Js {
         let mode = if names(args, &["sidebarVisibility"]) {
             args.field("sidebarVisibility")
         } else {
-            Js(7)
+            builtins::nil()
         };
         set(
             result,
@@ -30,7 +31,7 @@ fn visibility(customization: Js) -> Js {
         ]),
     )
 }
-fn filter(all: Js, rule: Js, visible: Js) -> Js {
+fn filter(all: Js, rule: Js, visible: Js) -> Outcome {
     let sidebar = rule.field("sidebar");
     let unlisted = sidebar.field("unlisted");
     let out = array();
@@ -52,7 +53,7 @@ fn filter(all: Js, rule: Js, visible: Js) -> Js {
                 ("placed", boolean(unlisted.yes("in"))),
                 ("place", own_value(args, unlisted.field("in"))),
             ]),
-        );
+        )?;
         if !truth(seen) {
             continue;
         }
@@ -60,25 +61,25 @@ fn filter(all: Js, rule: Js, visible: Js) -> Js {
         append(
             out,
             if group(page, rule) && is_array(inner) {
-                replace_group(page, rule, filter(inner, rule, visible))
+                replace_group(page, rule, filter(inner, rule, visible)?)
             } else {
                 page
             },
         )
     }
-    out
+    Ok(out)
 }
-pub(in super::super) fn listed(all: Js, given: Js, rule: Js) -> Js {
+pub(super) fn listed(all: Js, given: Js, rule: Js) -> Outcome {
     let custom = own_value(given, rule.field("sidebar").field("customized").field("by"));
     let visible = if truth(custom) {
-        visibility(custom)
+        visibility(custom)?
     } else {
         fresh()
     };
     if truth(visible) {
         filter(all, rule, visible)
     } else {
-        visible
+        Ok(visible)
     }
 }
 fn row(entry: Js, facts: Js) -> Js {
@@ -92,18 +93,18 @@ fn own_row(page: Js, overrides: Js) -> Js {
             given.field("content"),
             given.field("request").field("arguments").field("content"),
         );
-        if collection::deep_equal(content, page) {
+        if deep_equal(content, page) {
             return remove(given, &[text("request"), text("content")]);
         }
     }
     fresh()
 }
-fn rows(out: Js, all: Js, selected: Js, rule: Js, overrides: Js) {
+fn rows(out: Js, all: Js, selected: Js, rule: Js, overrides: Js) -> Result<(), Js> {
     for page in items(all) {
         let sub = inner(page, rule);
         if group(page, rule) && truth(sub) {
             let flat = rule.field("sidebar").field("flat");
-            if !(truth(flat) && holds(flat, args(page))) {
+            if !(truth(flat) && holds(flat, args(page))?) {
                 let values = remove(
                     page.field("arguments"),
                     &[
@@ -126,7 +127,7 @@ fn rows(out: Js, all: Js, selected: Js, rule: Js, overrides: Js) {
                     ),
                 )
             }
-            rows(out, sub, selected, rule, overrides);
+            rows(out, sub, selected, rule, overrides)?;
             continue;
         }
         let entry = or(tab(page, rule, false), page);
@@ -146,6 +147,7 @@ fn rows(out: Js, all: Js, selected: Js, rule: Js, overrides: Js) {
         };
         append(out, row(named, state))
     }
+    Ok(())
 }
 fn around(given: Js, parts: Js) -> Js {
     let slots = fresh();
@@ -168,9 +170,9 @@ fn around(given: Js, parts: Js) -> Js {
     }
     slots
 }
-pub(super) fn show(found: Js, all: Js, selected: Js, rule: Js, given: Js) {
+pub(super) fn show(found: Js, all: Js, selected: Js, rule: Js, given: Js) -> Result<(), Js> {
     let sidebar = rule.field("sidebar");
-    let visible = listed(all, given, rule);
+    let visible = listed(all, given, rule)?;
     if !truth(visible) {
         append(
             found.field("unresolved"),
@@ -188,7 +190,7 @@ pub(super) fn show(found: Js, all: Js, selected: Js, rule: Js, given: Js) {
         selected,
         rule,
         own_value(given, sidebar.field("items")),
-    );
+    )?;
     put(
         found,
         "sidebar",
@@ -197,5 +199,6 @@ pub(super) fn show(found: Js, all: Js, selected: Js, rule: Js, given: Js) {
             ("content", content),
             ("slots", around(given, sidebar.field("parts"))),
         ]),
-    )
+    );
+    Ok(())
 }

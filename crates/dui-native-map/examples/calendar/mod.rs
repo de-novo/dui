@@ -79,14 +79,14 @@ fn in_rust(request: &V) -> Option<plain::Value> {
             speaker.and_then(|speaker| {
                 plain::put(&context, "speaker", &speaker);
                 let found = plain::marked(&json!({"numbers":{},"slots":{}}));
-                let made = plain::window("pagedRows", &found, &args()[0], &context);
+                let made = plain::added("pagedRows", &found, &args()[0], &context);
                 made.map(|(found, made)| plain::record([("result", &made), ("found", &found)]))
             })
         }
         "windowScroll" => {
             let document = json!({"children":[{"type":"document","arguments":{}}],"style":[]});
             let context = plain::marked(&json!({"rule":given[1],"given":given[2]}));
-            let made = plain::window("scrollers", &plain::marked(&document), &args()[0], &context);
+            let made = plain::added("scrollers", &plain::marked(&document), &args()[0], &context);
             made.map(|(found, _)| found)
         }
         name if DATES.contains(&name) => plain::date(name, &args()),
