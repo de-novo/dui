@@ -194,7 +194,7 @@ fn arrow(f: &impl Measurements, row: Option<&F>) -> Read<F> {
         ],
     )?;
     let mark = probe(&case, id, "chosenArrow")?;
-    f.register_glyph(name, panels::directed_shape(mark, draw, "right")?)?;
+    f.unique_glyph(name, panels::directed_shape(mark, draw, "right")?)?;
     let width = metric(mark, "width")?;
     let right = metric(probe(&case, id, "line")?, "x")? - metric(mark, "x")? - width - x;
     let style = F::object([

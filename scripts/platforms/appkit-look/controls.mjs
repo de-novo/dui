@@ -7,14 +7,12 @@ import { checkbox, radio, toggle } from "./choices.mjs";
 import { calendar, dateField, datePicker } from "./dates.mjs";
 import { alert } from "./dialogs.mjs";
 import { combo, inSidebar, label, passwordField, search, textField } from "./fields.mjs";
-import { conditionField, conditionLabel, conditionMenu, ruleEditor, ruleRow } from "./rules.mjs";
 import { findBar, sheet } from "./find.mjs";
 import { gauge, rating } from "./levels.mjs";
 import { list, listRow, listSection } from "./lists.mjs";
 import { menu, menuItem, menuSeparator, popover } from "./menus.mjs";
 import { menuPalette, menuSwatch } from "./palettes.mjs";
 import { iconLabel } from "./icon-label.mjs";
-import { pathControl, pathItem } from "./paths.mjs";
 import { radioGroup, radioItem } from "./radio-group.mjs";
 import { scrollbar } from "./scrollbars.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
@@ -24,7 +22,6 @@ import { table, tableColumn, tableRow } from "./tables.mjs";
 import { tabSidebar, tabSidebarItem } from "./tab-sidebar.mjs";
 import { page, tabBar, tabItem } from "./tabs.mjs";
 import { colorPanel } from "./color-panel.mjs";
-import { expander } from "./disclosure.mjs";
 import { fontPanel } from "./font-panel.mjs";
 import { formEntry } from "./forms.mjs";
 import { cardField, form } from "./swiftui-forms.mjs";
@@ -46,8 +43,8 @@ export const CONTROLS = {
   "date-field": dateField,
   "date-picker": datePicker,
   divider: appkitBuilder("divider"),
-  expander,
-  "drop-down-list": (facts) => conditionMenu(popup(facts), facts),
+  expander: appkitBuilder("expander"),
+  "drop-down-list": (facts) => appkitLayer(facts, "condition-menu", popup(facts)),
   "circular-slider": appkitBuilder("circular-slider"),
   "column-browser": appkitBuilder("column-browser"),
   "browser-column": appkitBuilder("browser-column"),
@@ -70,8 +67,8 @@ export const CONTROLS = {
   "navigation-bar": navigationBar,
   page,
   "password-field": (facts) => cardField(passwordField(facts)),
-  "path-control": pathControl,
-  "path-item": pathItem,
+  "path-control": appkitBuilder("path-control"),
+  "path-item": appkitBuilder("path-item"),
   popover,
   "progress-bar": appkitBuilder("progress-bar"),
   "progress-ring": appkitBuilder("progress-ring"),
@@ -79,8 +76,8 @@ export const CONTROLS = {
   "radio-group": radioGroup,
   "radio-item": radioItem,
   "rating-bar": rating,
-  "rule-editor": ruleEditor,
-  "rule-editor-row": ruleRow,
+  "rule-editor": appkitBuilder("rule-editor"),
+  "rule-editor-row": appkitBuilder("rule-editor-row"),
   ruler: appkitBuilder("ruler"),
   "ruler-marker": appkitBuilder("ruler-marker"),
   scrollbar,
@@ -105,8 +102,8 @@ export const CONTROLS = {
   "table-column": tableColumn,
   "table-row": (facts) => appkitLayer(facts, "table-row", tableRow(facts)),
   "text-area": appkitBuilder("text-area"),
-  "text-field": (facts) => cardField(appkitLayer(facts, "text-field", formEntry(conditionField(textField(facts)), facts))),
-  "text-label": (facts) => conditionLabel(label(facts), facts),
+  "text-field": (facts) => cardField(appkitLayer(facts, "text-field", formEntry(appkitLayer(facts, "condition-field", textField(facts)), facts))),
+  "text-label": (facts) => appkitLayer(facts, "condition-label", label(facts)),
   "toggle-button": toggleButton,
   toolbar,
   "status-item": appkitBuilder("status-item"),
