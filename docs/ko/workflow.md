@@ -154,7 +154,7 @@ flowchart LR
 | 일을 시작하거나 담당이 바뀔 때 | 보드 상태, 그리고 담당자 지정 또는 작업을 맡았다는 댓글. 기준점과 완료 기준이 현재 `main`에서도 맞는지 확인한다 |
 | 범위, 순서, 방법이 바뀔 때 | 지금 유효한 내용만 남도록 이슈 본문을 고친다. 무엇이 왜 바뀌었는지 날짜와 함께 댓글로 남기고, 메인테이너가 정했으면 그 말을 인용한다 |
 | 어떤 결정이 다른 이슈의 계획을 대체할 때 | 두 이슈를 서로 링크한다. 대체된 이슈는 이유를 적고 보류하거나 닫는다 |
-| PR을 열 때 | 전체를 끝내면 `Closes #N`, 일부면 `Refs #N`. 보드 상태를 옮긴다 |
+| PR을 열 때 | 전체를 끝내면 `Closes #N`, 일부면 `Refs #N`. 보드 상태는 `In progress`로 둔다 |
 | PR이 머지될 때 | 그 PR이 증명한 완료 기준에 PR 링크와 함께 체크한다. 모두 충족하면 닫고, 아니면 다음 단계를 적는다 |
 | 맡은 일 밖의 문제를 찾았을 때 | 재현 방법을 담아 별도 이슈를 연다. 지금 이슈의 범위를 넓히지 않는다 |
 | 우선순위가 바뀔 때 | priority 라벨과 마일스톤을 함께 바꾼다 |
@@ -190,15 +190,13 @@ flowchart LR
 stateDiagram-v2
   [*] --> Todo: issue planned
   Todo --> InProgress: work starts
-  InProgress --> InReview: PR opened
-  InReview --> InProgress: changes requested
-  InReview --> Done: PR merged
+  InProgress --> Done: PR merged, criteria met
   Done --> [*]
 ```
 
 | 규칙 | 내용 |
 |---|---|
-| Status 값 | `Todo`, `In progress`, `In review`, `Done`. 막힘은 상태가 아니라 `blocked` 라벨 |
+| Status 값 | `Todo`, `In progress`, `Done`. PR이 열린 이슈는 `In progress`로 두며, 리뷰 상태는 연결된 PR에서 본다. 막힘은 상태가 아니라 `blocked` 라벨 |
 | 뷰 | 마일스톤별, area별, `needs-decision`. 뷰는 늘려도 되고 보드는 늘리지 않는다 |
 | 추가 필드 | 없음 |
 | 이슈 | 열린 이슈는 모두 보드에 있다. 이슈 본문에 상태를 쓰지 않는다 |

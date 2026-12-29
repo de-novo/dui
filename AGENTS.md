@@ -53,8 +53,8 @@ Web requires [production behavior for every public API and feature](docs/en/road
 | Checks | [Architecture §6.2](docs/en/architecture.md#62-automated-checks-ci-fails-on-any-violation) plus the touched crates' tests and `insta` snapshots. |
 | PR evidence | Rendered images or CLI / MCP output for behavior changes |
 | Milestone due dates | Only when the maintainer sets one |
-| Merge | Checks pass + no conflicts + no review blockers → the lead may merge. Merge commit, not squash |
-| Board | One Projects board, `Status`: Todo / In progress / In review / Done. No extra fields |
+| Merge | Checks pass + no conflicts + no review blockers → the lead may merge. Merge commit, not squash. A [temporary exception](docs/en/workflow.md#7-pull-requests) decided by the maintainer is in the pinned plan issue |
+| Board | One Projects board, `Status`: Todo / In progress / Done. No extra fields |
 | Branches | `feat/` `fix/` `refactor/` `chore/` `docs/` + short name, target `main` |
 | Commits | Conventional Commits, every commit signed off (`git commit -s`, DCO) |
 
@@ -93,7 +93,7 @@ For viewer UI changes, choose the skill for the stage of work:
 
 The [viewer contract](docs/en/web-viewer.md) defines archive evidence, capture status and map behavior.
 
-1. **Use Rust for every internal implementation that Rust can handle.** Use Rust 2024 for product code, runtime behavior, adapters, development tools, generators, verification, tests and fixtures. Use Rust compiled to WebAssembly where feasible. One product binary, `dui`. Only a host or official toolchain that cannot load Rust may require a minimal foreign-language entry point. Document that requirement in the PR and keep logic in Rust. Prefer generated bindings. Handwritten JavaScript at such a boundary must be TypeScript. Add no `.mjs` file. Existing non-Rust code is migration work, never precedent. Verify parity before retiring it. Preserve the developer's own build languages and artifacts. See the [decision](docs/en/architecture.md#rust-policy).
+1. **Use Rust for every internal implementation that Rust can handle.** Use Rust 2024 for product code, runtime behavior, adapters, development tools, generators, verification, tests and fixtures. Use Rust compiled to WebAssembly where feasible. One product binary, `dui`. Only a host or official toolchain that cannot load Rust may require a minimal foreign-language entry point. Document that requirement in the PR and keep logic in Rust. Prefer generated bindings. Handwritten JavaScript at such a boundary must be TypeScript. Add no `.mjs` file. Existing non-Rust code is migration work, never precedent. Port everything that is needed, even if the code gets longer. Delete what is unused instead of porting it. Verify parity before retiring it. Preserve the developer's own build languages and artifacts. See the [decision](docs/en/architecture.md#rust-policy).
 
    [Implement Web behavior in Rust by default](docs/en/architecture.md#web-dependencies). Keep existing dependencies. Routine work needs no external survey. Consider a new dependency only for an exceptionally costly, independent component with standardized inputs and outputs. Keep Web API bindings, DOM and event lifecycles, state transitions, CSS conversion, layout and rendering models, build and hot reload integration, determinism and execution control in dui. Require dated links showing reliable upstream support and lower long-term integration, update and compatibility costs than maintaining our own code. Otherwise implement in Rust. Verify licenses, performance, isolation and resource limits.
 2. **Functional core, imperative shell.** `dui-core` has no I/O, no async, no clock, no randomness; same input, same output.

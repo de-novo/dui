@@ -152,7 +152,7 @@ An issue must let someone who has read nothing else continue the work. Whoever c
 | Work starts or changes owner | Board status, and the assignee or a comment that says the work is taken. Check that the baseline and the done criteria still hold on current `main` |
 | The scope, order or approach changes | Edit the issue body so that it states only what is valid now. Add a dated comment with what changed, why, and the maintainer's words if they decided it |
 | A decision replaces another issue's plan | Link both issues. Park or close the replaced one with the reason |
-| A PR opens | `Closes #N` for the full task, `Refs #N` for a part. Move the board status |
+| A PR opens | `Closes #N` for the full task, `Refs #N` for a part. The board status stays `In progress` |
 | A PR merges | Tick the done criteria that it proved, with the PR link. Close the issue when all are met. Otherwise name the next step |
 | A problem is found outside the task | Open its own issue with a reproducer. Do not widen the current one |
 | A priority changes | Priority label and milestone together |
@@ -188,15 +188,13 @@ One board for the repo. Progress state lives only in its `Status` field.
 stateDiagram-v2
   [*] --> Todo: issue planned
   Todo --> InProgress: work starts
-  InProgress --> InReview: PR opened
-  InReview --> InProgress: changes requested
-  InReview --> Done: PR merged
+  InProgress --> Done: PR merged, criteria met
   Done --> [*]
 ```
 
 | Rule | Detail |
 |---|---|
-| Status values | `Todo`, `In progress`, `In review`, `Done`. Being blocked is the `blocked` label, not a status |
+| Status values | `Todo`, `In progress`, `Done`. An issue with an open PR stays `In progress`; the linked PR shows the review. Being blocked is the `blocked` label, not a status |
 | Views | By milestone, by area, `needs-decision`. More views are fine; more boards are not |
 | Extra fields | None |
 | Issues | Every open issue is on the board. Issue bodies do not carry status |
