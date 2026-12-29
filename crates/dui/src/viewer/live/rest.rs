@@ -165,6 +165,14 @@ fn differs(before: &ServedInputs, now: &ServedInputs) -> bool {
         .any(|(input, answer)| now.get(input).is_some_and(|new| new != answer))
 }
 
+/// Whether a save can have come while a page loaded `inputs`, since the news before were
+/// `last_news`, and no look at all screens confirmed them after it. An echo is no save: each load
+/// beside one would ask for a look, which makes the server speak again.
+fn is_unchecked(state: &LiveState, last_news: Option<Instant>, inputs: &ServedInputs) -> bool {
+    state.may_have_saved_since(last_news)
+        && (state.turns.asked().is_some() || !confirmed(inputs, &state.answers))
+}
+
 /// How many screens may load at once in each of so many sizes.
 fn loaders(sizes: usize) -> usize {
     (LOADERS / sizes.max(1)).max(1)
@@ -187,9 +195,9 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
         let flag = Arc::clone(&mine.0);
         state.taken.insert(screen.clone(), mine);
         let first = state.screens.first_load(&screen);
-        Some((screen, job, flag, first, state.last_word))
+        Some((screen, job, flag, first, state.last_news))
     });
-    let Some((screen, job, flag, first, last_word)) = next else {
+    let Some((screen, job, flag, first, last_news)) = next else {
         // Ends the loading that other loaders still do for it.
         if let Some(mut state) = inner.lock() {
             state.taken.clear();
@@ -220,10 +228,7 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
                 }
                 let revision = state.revision;
                 let newer = differs(&state.answers, &outcome.inputs);
-                let overlaps_save = state.last_word != last_word;
-                let unchecked = overlaps_save
-                    && (state.turns.asked().is_some()
-                        || !confirmed(&outcome.inputs, &state.answers));
+                let unchecked = is_unchecked(state, last_news, &outcome.inputs);
                 let recheck = outcome.picture.is_ok() && (unchecked || first.is_some() && newer);
                 let lost = state.screens.finish(&screen, outcome, revision);
                 if recheck && lost.is_none() {
@@ -247,7 +252,97 @@ fn load_next(inner: &Inner, loader: usize, cancel: &AtomicBool) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{
+        super::{Openness, Outcome},
+        *,
+    };
+    use crate::{served_changes::ServedAnswers, served_inputs::ServedFacts};
+    use serde_json::json;
+
+    const BROKEN: &str = "/bad.js does not compile";
+
+    fn inputs(url: &str, sha256: Option<&str>) -> ServedInputs {
+        let input = json!({"url": url, "destination": "script", "sha256": sha256});
+        ServedFacts::of(&json!({"served": {"inputs": [input]}})).inputs
+    }
+
+    /// The open page of the shown screen came to this error again, or for the first time.
+    fn fail(state: &mut LiveState) {
+        let outcome = Outcome {
+            picture: Err(BROKEN.to_owned()),
+            inputs: inputs("/bad.js", None),
+            refused: Vec::new(),
+            failed: Vec::new(),
+            kept: None,
+        };
+        state.screens.finish("shown", outcome, 2);
+        state.server_spoke();
+    }
+
+    /// A page listens to a server that refuses one file, and all screens were looked at.
+    fn listening_while_a_file_is_broken() -> LiveState {
+        let names = ["shown", "other"].map(str::to_owned).to_vec();
+        let mut state = LiveState::new(names, 1);
+        state.shown = "shown".to_owned();
+        state.page = Openness::Listening;
+        state.server_heard();
+        fail(&mut state);
+        let now = inputs("/bad.js", None);
+        let answers = ServedAnswers::of(now.clone());
+        state.screens.compare("shown", &answers, 3);
+        state.answers = now;
+        let words = state.turns.asked().expect("an error is news once");
+        state.turns.look(words, Instant::now());
+        state
+    }
+
+    #[test]
+    fn a_load_beside_an_echo_asks_for_no_other_look() {
+        let mut state = listening_while_a_file_is_broken();
+        let before = state.last_news;
+        // The look at all screens did not know this file.
+        let loaded = inputs("/slow.js", Some("1"));
+        assert!(!is_unchecked(&state, before, &loaded));
+        for _ in 0..3 {
+            state.server_heard();
+            assert!(
+                is_unchecked(&state, before, &loaded),
+                "it can be a save as well"
+            );
+            fail(&mut state);
+            assert_eq!(state.turns.asked(), None, "it was an echo");
+            assert!(!is_unchecked(&state, before, &loaded));
+        }
+    }
+
+    #[test]
+    fn a_load_beside_a_save_is_checked_also_while_a_file_is_broken() {
+        let mut state = listening_while_a_file_is_broken();
+        let before = state.last_news;
+        let loaded = inputs("/slow.js", Some("1"));
+        state.server_heard();
+        // The page came to something else than the error that was known.
+        state.server_spoke();
+        let words = state.turns.asked().expect("news");
+        assert!(is_unchecked(&state, before, &loaded));
+        state.turns.look(words, Instant::now());
+        assert!(
+            is_unchecked(&state, before, &loaded),
+            "that look did not ask for it"
+        );
+        state.answers.extend(loaded.clone());
+        assert!(!is_unchecked(&state, before, &loaded));
+    }
+
+    #[test]
+    fn what_a_page_heard_before_it_ended_counts_as_a_save() {
+        let mut state = listening_while_a_file_is_broken();
+        let before = state.last_news;
+        state.server_heard();
+        assert!(state.page_ended());
+        let loaded = inputs("/slow.js", Some("1"));
+        assert!(is_unchecked(&state, before, &loaded));
+    }
 
     #[test]
     fn the_sizes_share_the_loaders_and_each_has_one() {

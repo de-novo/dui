@@ -549,6 +549,20 @@ impl Viewer {
         }
     }
 
+    /// The card, as soon as dui is through with the opening of a page that imports what `server`
+    /// names. A connection to the server is not enough for that: dui then asks once more for all
+    /// that the page loaded, and takes a file that changed by then as saved before the page
+    /// listened. A page says that it listens before it draws the first of two updates, and dui
+    /// takes in the second one only after it.
+    pub fn until_it_listens(&self, server: &Server, updates: [&str; 2]) -> Card {
+        let mut card = self.until("the page opens", is_current);
+        for (number, update) in updates.iter().enumerate() {
+            server.update(&format!("/listens.js?{number}"), update);
+            card = next(self, "the page listens", &card);
+        }
+        card
+    }
+
     /// The model of the picture as text.
     pub fn picture(&self, card: &Card) -> String {
         let number = card.picture.expect("a picture");
