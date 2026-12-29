@@ -36,6 +36,16 @@ pub struct Server {
     listening: Arc<Mutex<Vec<SocketAddr>>>,
     replying: Arc<AtomicUsize>,
     held: Arc<(Mutex<BTreeSet<String>>, Condvar)>,
+    gate: Arc<(Mutex<Gate>, Condvar)>,
+}
+
+/// Where pages wait until one after another is let through. What dui itself asks for passes.
+#[derive(Default)]
+struct Gate {
+    path: Option<String>,
+    arrived: usize,
+    let_through: usize,
+    answered: usize,
 }
 
 impl Server {
@@ -105,17 +115,17 @@ impl Server {
             }
         }
         let path = request.split(' ').nth(1).unwrap_or("/").to_owned();
-        if !(identity && close) {
+        let is_page = !(identity && close);
+        if is_page {
+            trace(&format!("page asks for {path}"));
             let mut loads = self.worker_requests.lock().expect("script loads");
             *loads.entry(path.clone()).or_default() += 1;
         }
         let mut asked = self.asked.lock().expect("asked");
         *asked.entry(path.clone()).or_default() += 1;
         drop(asked);
-        if !(identity && close) {
-            trace(&format!("page asks for {path}"));
-        }
         self.wait_for_release(&path);
+        let is_gated = is_page && self.wait_at_the_gate(&path);
         if path == "/events" {
             let head = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n: open\n\n";
             // Who reads that the stream is open is told of every save from then on.
@@ -150,6 +160,50 @@ impl Server {
             "HTTP/1.1 {status}\r\ncontent-type: text/{kind}\r\ncontent-length: {length}\r\nconnection: close\r\n\r\n{text}"
         );
         stream.write_all(answer.as_bytes()).unwrap_or_default();
+        if is_gated {
+            self.gate.0.lock().expect("gate").answered += 1;
+        }
+    }
+
+    /// Lets every page that asks for `path` wait from now on, or none any more.
+    pub fn set_gate(&self, path: Option<&str>) {
+        self.gate.0.lock().expect("gate").path = path.map(str::to_owned);
+        self.gate.1.notify_all();
+    }
+
+    /// How many pages came to the gate so far.
+    pub fn arrived(&self) -> usize {
+        self.gate.0.lock().expect("gate").arrived
+    }
+
+    /// Lets the page that came next to the gate through, and waits until it has its answer.
+    pub fn let_one_through(&self) {
+        let mut gate = self.gate.0.lock().expect("gate");
+        gate.let_through += 1;
+        let page = gate.let_through;
+        trace(&format!("page {page} is let through"));
+        drop(gate);
+        self.gate.1.notify_all();
+        let started = Instant::now();
+        while self.gate.0.lock().expect("gate").answered < page {
+            assert!(started.elapsed() < PATIENCE, "page {page} gets no answer");
+            thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    /// Whether it had to wait.
+    fn wait_at_the_gate(&self, path: &str) -> bool {
+        let mut gate = self.gate.0.lock().expect("gate");
+        if gate.path.as_deref() != Some(path) {
+            return false;
+        }
+        gate.arrived += 1;
+        let page = gate.arrived;
+        let waited = self.gate.1.wait_while(gate, |gate| {
+            gate.path.as_deref() == Some(path) && gate.let_through < page
+        });
+        drop(waited.expect("gate"));
+        true
     }
 
     /// Gives `text` as the script from now on and has the open pages load themselves again.
@@ -214,7 +268,6 @@ impl Server {
             before = self.openings();
             thread::sleep(Duration::from_secs(1));
         }
-        trace(&format!("quiet for one second, openings {before}"));
     }
 
     /// How many pages were opened: each of them listens once.
@@ -225,18 +278,16 @@ impl Server {
     /// The openings whose pages are still there, counted from 0. A page that is executed once ends
     /// its connection, and one that stays open keeps it.
     pub fn pages(&self) -> Vec<usize> {
-        let streams = self.streams.lock().expect("streams");
-        let is_open = |stream: &TcpStream| {
+        let is_there = |stream: &TcpStream| {
             stream.set_nonblocking(true).expect("connection");
             let end = stream.peek(&mut [0]);
             stream.set_nonblocking(false).expect("connection");
             end.is_err_and(|error| error.kind() == ErrorKind::WouldBlock)
         };
+        let streams = self.streams.lock().expect("streams");
         let pages = streams.iter().enumerate();
-        pages
-            .filter(|(_, stream)| is_open(stream))
-            .map(|(page, _)| page)
-            .collect()
+        let pages = pages.filter(|(_, stream)| is_there(stream));
+        pages.map(|(page, _)| page).collect()
     }
 
     /// Sends `word` to all open pages.
