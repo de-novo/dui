@@ -171,6 +171,7 @@ pub fn resolved_text_style(
     let mut env = LayoutEnvironment {
         width: input.width,
         height: input.height,
+        viewport_gutter: 0.0,
         root_font_size: input.root_font_size.unwrap_or(16.0),
         font_scale: input.font_scale.unwrap_or(1.0),
         zoom: input.zoom.unwrap_or(1.0),

@@ -19,6 +19,7 @@ fn split_child(child: sm::Node) -> Option<sm::Node> {
     let env = LayoutEnvironment {
         width: 390.0,
         height: 844.0,
+        viewport_gutter: 0.0,
         root_font_size: 16.0,
         font_scale: 1.0,
         zoom: 1.0,
