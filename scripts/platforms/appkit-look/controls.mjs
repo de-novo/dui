@@ -7,8 +7,6 @@ import { checkbox, radio, toggle } from "./choices.mjs";
 import { calendar, dateField, datePicker } from "./dates.mjs";
 import { combo, field, inSidebar, label, passwordField, search, textField } from "./fields.mjs";
 import { gauge, rating } from "./levels.mjs";
-import { menu, menuItem, menuSeparator, popover } from "./menus.mjs";
-import { menuPalette, menuSwatch } from "./palettes.mjs";
 import { segment, segmentedControl, splitButton } from "./segments.mjs";
 import { page, tabBar, tabItem } from "./tabs.mjs";
 import { colorPanel } from "./color-panel.mjs";
@@ -44,18 +42,18 @@ export const CONTROLS = {
   list: appkitBuilder("list"),
   "list-row": appkitBuilder("list-row"),
   "list-section": appkitBuilder("list-section"),
-  menu,
+  menu: appkitBuilder("menu"),
   "menu-button": pullDown,
-  "menu-item": menuItem,
-  "menu-palette": menuPalette,
-  "menu-separator": menuSeparator,
-  "menu-swatch": menuSwatch,
+  "menu-item": appkitBuilder("menu-item"),
+  "menu-palette": appkitBuilder("menu-palette"),
+  "menu-separator": appkitBuilder("menu-separator"),
+  "menu-swatch": appkitBuilder("menu-swatch"),
   "navigation-bar": navigationBar,
   page,
   "path-control": appkitBuilder("path-control"),
   "path-item": appkitBuilder("path-item"),
   "password-field": (facts) => appkitLayer(facts, "card-field", passwordField(facts)),
-  popover,
+  popover: appkitBuilder("popover"),
   "progress-bar": appkitBuilder("progress-bar"),
   "progress-ring": appkitBuilder("progress-ring"),
   "radio-button": radio,
