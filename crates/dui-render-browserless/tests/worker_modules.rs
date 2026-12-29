@@ -8,9 +8,7 @@ fn modules(root: &Path, folder: &Path, all: &mut BTreeSet<String>) {
     for item in fs::read_dir(folder).expect("worker directory") {
         let path = item.expect("worker file").path();
         if path.is_dir() {
-            if path != root.join("test-support") {
-                modules(root, &path, all);
-            }
+            modules(root, &path, all);
             continue;
         }
         let name = path
@@ -20,7 +18,6 @@ fn modules(root: &Path, folder: &Path, all: &mut BTreeSet<String>) {
             .expect("UTF-8")
             .replace('\\', "/");
         if let Some((base, "mts" | "mjs")) = name.rsplit_once('.')
-            && !base.ends_with(".test")
             && !base.ends_with(".d")
         {
             all.insert(name);
