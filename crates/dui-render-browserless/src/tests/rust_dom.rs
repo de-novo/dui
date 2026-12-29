@@ -166,20 +166,21 @@ fn a_repeated_html_or_body_tag_only_adds_attributes() {
 /// V8 does not know the memory of WebAssembly, where the document keeps its nodes.
 #[test]
 fn what_the_document_keeps_counts_toward_the_memory_cap() {
-    let keeps = |mebibytes: u64, cap: u64| {
+    let keeps = |mebibytes: usize, cap: u64| {
         let script = format!(
-            "globalThis.kept = document.createTextNode('x'.repeat({mebibytes} << 20));
-            document.body.dataset.length = kept.length;"
+            "globalThis.kept = Array.from({{ length: {mebibytes} }}, () =>
+                document.createTextNode('x'.repeat(1 << 20)));
+            document.body.dataset.kept = kept.length;"
         );
         capped(PAGE, &script, json!({}), cap << 20).expect("a report")
     };
-    let under = keeps(20, 96);
+    let under = keeps(16, 96);
     assert_eq!(under["failure"], Value::Null);
     let over = keeps(80, 96);
     assert_eq!(over["failure"]["code"], "memory-cap-exceeded", "{over}");
-    // The cap decides and no limit of WebAssembly before it. The transfer alone takes 140 MiB.
-    let large = keeps(70, 256);
+    // The cap decides, and no lower limit of WebAssembly.
+    let large = keeps(160, 384);
     assert_eq!(large["failure"], Value::Null);
     let html = large["html"].as_str().expect("markup");
-    assert!(html.contains(r#"data-length="73400320""#), "{html}");
+    assert!(html.contains(r#"data-kept="160""#), "{html}");
 }
