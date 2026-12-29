@@ -167,8 +167,24 @@ export async function runMetrics() {
     return runFocus();
   }
   if (target === "android-lengths") {
-    const { check } = await import("./android-lengths/check.mts");
-    return check();
+    const { execFileSync } = await import("node:child_process");
+    execFileSync(
+      "cargo",
+      [
+        "run",
+        "--locked",
+        "--quiet",
+        "--manifest-path",
+        join(adapterRoot, "../../tools/check/Cargo.toml"),
+        "--example",
+        "android-controls",
+        "--",
+        "check",
+        ...process.argv.slice(2),
+      ],
+      { stdio: "inherit" },
+    );
+    return;
   }
   const base = optionPath("--out", "target/metric-checks");
   fs.mkdirSync(base, { recursive: true });
