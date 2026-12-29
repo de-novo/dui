@@ -1,6 +1,7 @@
 //! XHR observes Web IDL conversions and raises errors in the page's realm.
 //! Classify the resulting UTF-16 without a byte limit or case folding non-ASCII.
 use super::utf16;
+mod served;
 
 fn token(name: &[u16]) -> bool {
     !name.is_empty()
