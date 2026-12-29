@@ -30,6 +30,7 @@ const schema = JSON.parse(
 const ajv = new Ajv2020({ strict: false });
 ajv.addSchema(schema);
 const validate = (name: string) => ajv.getSchema(schema.$id + "#/$defs/" + name)!;
+export const validateNode = (value: unknown) => validate("node")(value);
 const source = validate("styleSource");
 const checks = {
   style: validate("styleDeclaration"),

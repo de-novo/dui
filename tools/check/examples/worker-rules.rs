@@ -47,6 +47,8 @@ pub mod observers;
 pub mod options;
 #[path = "../../../adapters/browserless-execute/rules/params.rs"]
 pub mod params;
+#[path = "../../../adapters/browserless-execute/rules/popover.rs"]
+pub mod popover;
 #[path = "../../../adapters/browserless-execute/rules/protocol.rs"]
 mod protocol;
 #[path = "../../../adapters/browserless-execute/rules/range_input.rs"]
@@ -187,6 +189,10 @@ fn client_rules(bytes: &[u8]) -> serde_json::Value {
             .map(|(name, (key, shifted, code, key_code))| (name, serde_json::json!({
                 "key": key, "shifted": shifted, "code": code, "keyCode": key_code,
             }))).collect::<std::collections::BTreeMap<_, _>>(),
+        "popover":codes(popover::CODES),
+        "popoverModes":popover::MODES,
+        "popoverActions":popover::ACTIONS,
+        "popoverErrors":popover::ERRORS,
         "fontDescriptors": font::INITIAL,
         "fontGrammars": font::GRAMMARS.into_iter().collect::<std::collections::BTreeMap<_,_>>(),
         "fontActions": codes(font::loading::CODES),

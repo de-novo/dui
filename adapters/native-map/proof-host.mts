@@ -9,7 +9,7 @@ import { callRule } from "./tree.mts";
 import { holds } from "./widgets.mts";
 import { colorsOf } from "./look-colors.mts";
 import { checkedProject } from "./rust.mts";
-const ports = {
+export const proofPorts = {
   changeRules,
   contentRule,
   bindingFor,
@@ -42,10 +42,10 @@ const ports = {
   tables: undefined as unknown,
 };
 function project(op: string, a?: unknown, b?: unknown, c?: unknown): any {
-  return checkedProject("content_proofs", op, a, b, c, ports);
+  return checkedProject("content_proofs", op, a, b, c, proofPorts);
 }
 export const lookTables = () => project("tables");
-ports.tables = lookTables();
+proofPorts.tables = lookTables();
 export const controlOf = (tables: object, look: string, kind: string) =>
   project("control", tables, look, kind);
 export const placesOf = (control: object) => new Set<string>(project("places", control, false));
