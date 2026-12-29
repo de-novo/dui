@@ -610,10 +610,14 @@ home=$(mktemp -d)
 run=$(HOME="$home" target/debug/dui --offline map "$app" | jq -r .output)
 HOME="$home" target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
   --inputs fixtures/state-replay/inputs.json --execute --width 390 --height 844 --out "$run/expanded-model.json"
+jq '.documentStyle | {rootFontSize, colorScheme}' "$run/expanded-model.json"
+cp "$run/expanded-model.json" "$home/before.json"
 HOME="$home" target/debug/dui --offline serve "$run" --port 0 --viewer gpui --no-execute
 ```
 
-Open the printed address with `?reports=all`. Check 390×844 and repeat at 1440×920. The initial report has 2 unresolved items. Focus the theme button and press Enter, then click it. Both selections leave 1 unresolved item, `rootFontSize`. For the control, use only `catalog.built.css`. It specifies light and starts with 1 unresolved item. Compare the [two viewer reports](https://github.com/de-novo/dui/issues/2320) independently of image similarity.
+Open the printed address with `?reports=all`. Check 390×844 and repeat at 1440×920. In both viewers, the compiled catalog proves `rootFontSize` is 16px. Only `colorScheme` remains unresolved. Focus the Web viewer’s theme button, press Enter, then click it. Each choice leaves 0 unresolved items. After stopping the server, run `cmp "$home/before.json" "$run/expanded-model.json"` to check that the model stayed unchanged.
+
+For the control, use only `catalog.built.css`. It specifies light, so both viewers start with 0 unresolved items. Older recordings can lack the root font size. Compare `colorScheme` in the [two viewer reports](https://github.com/de-novo/dui/issues/2320) separately from any other missing evidence.
 
 <a id="portable-source-map"></a>
 

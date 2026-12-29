@@ -552,10 +552,14 @@ home=$(mktemp -d)
 run=$(HOME="$home" target/debug/dui --offline map "$app" | jq -r .output)
 HOME="$home" target/debug/dui --offline expand "$run/source-model.json" --component 'index.html#document' \
   --inputs fixtures/state-replay/inputs.json --execute --width 390 --height 844 --out "$run/expanded-model.json"
+jq '.documentStyle | {rootFontSize, colorScheme}' "$run/expanded-model.json"
+cp "$run/expanded-model.json" "$home/before.json"
 HOME="$home" target/debug/dui --offline serve "$run" --port 0 --viewer gpui --no-execute
 ```
 
-在输出的地址后附加 `?reports=all` 并打开。在 390×844 下检查，然后在 1440×920 下重复。初始报告有 2 个未确定项。聚焦主题按钮并按 Enter，再点击该按钮。两次选择后都只剩下 `rootFontSize` 这 1 个未确定项。作为对照，仅使用 `catalog.built.css`。该文件指定浅色，因此初始报告有 1 个未确定项。将[两个查看器的报告](https://github.com/de-novo/dui/issues/2320)与图像相似度分开比较。
+在输出的地址后加 `?reports=all` 并打开。在 390×844 下检查，然后在 1440×920 下重复。两个查看器都能从编译后的目录示例中确认 `rootFontSize` 为 16px。只有 `colorScheme` 尚未确定。聚焦 Web 查看器的主题按钮，按 Enter，再点击该按钮。两次选择后，未确定项均为 0。停止服务器后，运行 `cmp "$home/before.json" "$run/expanded-model.json"`，确认模型未变。
+
+作为对照，仅使用 `catalog.built.css`。该文件指定浅色，因此两个查看器的初始报告均有 0 个未确定项。较早的记录可能缺少根元素字号。比较[两个查看器的报告](https://github.com/de-novo/dui/issues/2320)时，请将 `colorScheme` 与其他缺失的证据分开。
 
 <a id="portable-source-map"></a>
 
