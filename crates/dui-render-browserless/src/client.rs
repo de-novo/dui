@@ -18,6 +18,13 @@ use std::{
 const WORKER: &str = include_str!(concat!(env!("OUT_DIR"), "/browserless-worker.js"));
 const XHR_SYNC_WORKER_STUB: &str = "\"use strict\";\n// Network-capable sync XHR is disabled in dui's sandbox.\nprocess.exit(0);\n";
 
+#[cfg(not(rust_dom))]
+#[test]
+fn the_shipped_worker_has_no_rust_dom() {
+    assert!(!WORKER.contains("the Rust DOM"), "DUI_RUST_DOM is off");
+    assert!(WORKER.contains("jsdom"));
+}
+
 pub(crate) fn posix_locale(language: &str) -> String {
     let mut locale = language.replace('-', "_");
     if !locale.contains('.') {
@@ -42,6 +49,9 @@ pub(crate) fn worker_command(
     job: &BrowserlessExecutionJob,
     directory: &Path,
 ) -> Command {
+    // `rust-dom suites` counts the tests whose output has this line.
+    #[cfg(rust_dom)]
+    println!("a page runs on the Rust DOM");
     let mut command = Command::new(resolve_program(node));
     command
         .arg("--experimental-vm-modules")

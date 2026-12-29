@@ -19,6 +19,8 @@ mod popover;
 mod readback;
 mod rendered_text;
 mod resources;
+#[cfg(rust_dom)]
+mod rust_dom;
 mod scheduling;
 mod script_effects;
 mod scroll;
